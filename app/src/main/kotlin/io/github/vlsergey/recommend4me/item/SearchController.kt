@@ -105,14 +105,10 @@ class SearchController(
 
     /** Of any other facet, its values whose name or key holds the [piece] typed. */
     private fun siteValues(store: SourceStore, facet: String, piece: String, wanted: Int): List<FacetValueUse> =
-        FacetValues.of(store, facet)
-            .asSequence()
-            .filter { piece.isEmpty() || piece in it.name.lowercase() || piece in it.key.lowercase() }
-            // A value beginning with what was typed before one only holding it
-            .sortedBy { if (it.name.lowercase().startsWith(piece)) 0 else 1 }
-            .take(wanted)
-            .map { FacetValueUse(it.key, it.name, it.items, it.nameKey) }
-            .toList()
+        FacetValues.of(store, stores.typeOf(store.id).takeIf { it.type.universes }?.universes, facet, piece, wanted)
+            .map {
+                FacetValueUse(it.key, it.name, it.items, it.nameKey)
+            }
 
     override fun lookupItems(type: String, query: String, limit: Int): ResponseEntity<List<LinkedItem>> {
         val typeStore = stores.type(type) ?: return ResponseEntity.notFound().build()

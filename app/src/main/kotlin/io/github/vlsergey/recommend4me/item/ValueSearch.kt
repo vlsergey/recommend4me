@@ -2,6 +2,7 @@ package io.github.vlsergey.recommend4me.item
 
 import io.github.vlsergey.recommend4me.contenttype.StandardLanguages
 import io.github.vlsergey.recommend4me.database.source.tables.references.FACET_VALUE
+import io.github.vlsergey.recommend4me.database.source.tables.references.ITEM_FACET
 import io.github.vlsergey.recommend4me.source.SourceStore
 import io.github.vlsergey.recommend4me.tag.TagFilter
 import io.github.vlsergey.recommend4me.tag.TagRepository
@@ -9,6 +10,7 @@ import io.github.vlsergey.recommend4me.universe.FandomRepository
 import io.github.vlsergey.recommend4me.universe.UniverseFacet
 import io.github.vlsergey.recommend4me.universe.UniverseFacets
 import io.github.vlsergey.recommend4me.universe.UniverseRepository
+import org.jooq.Condition
 
 /**
  * THE VALUES OF A FACET FOUND BY A PIECE OF THEIR NAMES, any case, as the values are named ([SourceStore.names]): of
@@ -48,13 +50,31 @@ object ValueSearch {
         return named + made
     }
 
-    /** The values of the facet the site names holding [query]: of its own names, chosen in its database. */
+    /** The values of the facet the site names holding [query], or of a key holding it: chosen in its database. */
     private fun siteNamed(store: SourceStore, facet: String, query: String): Set<String> =
         store.sourceDsl
             .selectDistinct(FACET_VALUE.VALUE_KEY)
             .from(FACET_VALUE)
-            .where(FACET_VALUE.FACET.eq(facet), FACET_VALUE.NAME.containsIgnoreCase(query))
+            .where(
+                FACET_VALUE.FACET.eq(facet),
+                FACET_VALUE.NAME.containsIgnoreCase(query).or(FACET_VALUE.VALUE_KEY.containsIgnoreCase(query)),
+            )
             .fetchSet { it.value1()!! }
+
+    /**
+     * The values of the facet the source's items have whose keys hold any of the [pieces]: a pairing by its characters.
+     */
+    fun siteKeysHolding(store: SourceStore, facet: String, pieces: Collection<String>): Set<String> =
+        if (pieces.isEmpty()) emptySet()
+        else
+            store.sourceDsl
+                .selectDistinct(ITEM_FACET.VALUE_KEY)
+                .from(ITEM_FACET)
+                .where(
+                    ITEM_FACET.FACET.eq(facet),
+                    pieces.map { ITEM_FACET.VALUE_KEY.contains(it) }.reduce(Condition::or),
+                )
+                .fetchSet { it.value1()!! }
 
     private fun Map<String, String?>.holding(query: String): Set<String> = filter { (key, name) ->
         (name ?: key).contains(query, ignoreCase = true)

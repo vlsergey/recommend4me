@@ -247,6 +247,14 @@ class ScenarioTest : BaseTest() {
                 it.key
             },
         )
+        valuesPaged()
+    }
+
+    /**
+     * The values of the site's tags a page at a time, the most works first, then by the key; of a name holding a line,
+     * any case; the values a choice names told besides wherever they stand — of the filter and of the values to add.
+     */
+    private fun valuesPaged() {
         // The site's tags a page at a time, the most works first, then by the key; of a name holding a line, any case;
         // the values a choice names told besides wherever they stand
         fun tags(query: String?, offset: Int, limit: Int, keys: List<String>? = null) =
@@ -258,6 +266,12 @@ class ScenarioTest : BaseTest() {
         assertEquals(listOf("dragons" to 1), found.propertyValues.map { it.key to it.items })
         assertEquals(1, found.total)
         assertEquals(listOf("romance"), found.asked!!.map { it.key })
+        // The values to add, of the site's facet: the most used first; of a piece typed, of a name or a key holding it
+        assertEquals("fantasy", searchController.listFacetValues("test", "tag", null, 2).body!!.first().key)
+        assertEquals(
+            listOf("dragons" to 1),
+            searchController.listFacetValues("test", "tag", "drag", 10).body!!.map { it.key to it.items },
+        )
     }
 
     /**

@@ -139,7 +139,14 @@ class CorrectionsController(
         val key =
             ofEntry
                 ?: c.key?.trim()?.takeIf { it.isNotEmpty() }
-                ?: name?.let { FacetValues.keyOf(store, c.facet, it) }
+                ?: name?.let { n ->
+                    FacetValues.keyOf(
+                        store,
+                        stores.typeOf(store.id).takeIf { it.type.universes }?.universes,
+                        c.facet,
+                        n,
+                    )
+                }
                 ?: throw Refusal.NO_VALUE.refuse(
                     HttpStatus.BAD_REQUEST,
                     "Neither a key nor a name of a value of '${c.facet}' given",

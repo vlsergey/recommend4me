@@ -26,7 +26,7 @@ class TagFinding(
      * first among them; then, while fewer are found, the likest by the meaning of their names.
      */
     fun find(scope: TagScope, source: String, query: String, limit: Int): List<NamedTag> =
-        find(scope, tags.naming(scope), source, query, limit)
+        found(scope, source, query, limit).first
 
     /**
      * The tags [find] finds — and, WHEN NO TAG GOES BY THE [query] ITSELF by any of its names, the entries of the
@@ -34,8 +34,7 @@ class TagFinding(
      * a new tag (user, 2026-10-16) — made of it when the work is given it ([TagEntries.tagOfEntry]).
      */
     fun findOrNew(scope: TagScope, source: String, query: String, limit: Int): List<FoundValue> {
-        val n = tags.naming(scope)
-        val found = find(scope, n, source, query, limit)
+        val (found, n) = found(scope, source, query, limit)
         val wanted = folded(query)
         val named =
             n.stats.values.any { t ->
@@ -49,11 +48,15 @@ class TagFinding(
                     e.tags.isEmpty() -> FoundValue(null, e)
                     // An entry a tag is bound to: that tag, not a new one
                     e.tags.first().first in have -> null
-                    else ->
-                        n.stats[e.tags.first().first]
-                            ?.takeIf { it.key !in n.ignored }
-                            ?.let { FoundValue(n.named(it), null) }
-                            ?.also { have += e.tags.first().first }
+                    else -> {
+                        // The tag of the entry named by its keys: no tag of the name typed, read apart
+                        val key = e.tags.first().first
+                        val of = TagRepository.idOf(key)?.let { tags.namingOf(scope, listOf(it)) }
+                        of?.stats[key]
+                            ?.takeIf { key !in of.ignored }
+                            ?.let { FoundValue(of.named(it), null) }
+                            ?.also { have += key }
+                    }
                 }
             }
         return found.map { FoundValue(it, null) } + offered
@@ -61,14 +64,27 @@ class TagFinding(
 
     private fun folded(name: String) = name.trim().lowercase().replace('ё', 'е')
 
-    private fun find(scope: TagScope, n: Naming, source: String, query: String, limit: Int): List<NamedTag> {
+    /**
+     * The tags [find] finds, and what names those of a name holding the [query]: those found in the database by their
+     * names and named by their keys ([TagList], [Tags.namingOf]); the likest by meaning after them, of every tag's
+     * vector, worked out now (owner, 2026-11-28: the nearest of a text typed are worked out on the fly).
+     */
+    private fun found(scope: TagScope, source: String, query: String, limit: Int): Pair<List<NamedTag>, Naming> {
         val wanted = query.trim().lowercase()
-        val stats = n.stats.filterKeys { it !in n.ignored }
-        val found = LinkedHashMap<String, TagStats>()
-        byName(n, stats, source, wanted).take(limit).forEach { found[it.key] = it }
-        if (found.size < limit && wanted.isNotEmpty())
-            byMeaning(scope, n, stats, query.trim(), found.keys).take(limit - found.size).forEach { found[it.key] = it }
-        return found.values.take(limit).map(n::named)
+        val ids = scope.tags.list.ids(TagFilter(query.trim(), ignored = false))
+        val n = tags.namingOf(scope, ids)
+        val keys = ids.map(TagRepository::key).toSet()
+        val stats = n.stats.filterKeys { it in keys && it !in n.ignored }
+        val found = LinkedHashMap<String, NamedTag>()
+        byName(n, stats, source, wanted).take(limit).forEach { found[it.key] = n.named(it) }
+        if (found.size < limit && wanted.isNotEmpty()) {
+            val whole = tags.naming(scope)
+            val every = whole.stats.filterKeys { it !in whole.ignored }
+            byMeaning(scope, whole, every, query.trim(), found.keys).take(limit - found.size).forEach {
+                found[it.key] = whole.named(it)
+            }
+        }
+        return found.values.take(limit) to n
     }
 
     /**
