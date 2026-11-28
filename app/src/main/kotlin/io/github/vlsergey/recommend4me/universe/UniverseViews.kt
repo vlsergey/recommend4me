@@ -27,23 +27,38 @@ class UniverseViews(
     private val ways: FandomWays,
 ) {
 
-    /** What one asking reads: the dictionary, and of every source with fandoms its fandoms' names and works. */
-    private inner class Reading {
+    /**
+     * What one asking reads: the dictionary, and of every source with fandoms its fandoms' names and works — of the
+     * universe [only] alone, when given, and those around it: read by their keys.
+     */
+    private inner class Reading(val only: Long? = null) {
         val universes: UniverseRepository = stores.withUniverses().first().universes
-        val dictionary: FandomDictionary = universes.dictionary()
+        val dictionary: FandomDictionary =
+            if (only == null) universes.dictionary() else FandomDictionary.around(universes.fandoms, only)
+        private val refs = only?.let(dictionary::sitesOf)
         // The works of every site's fandom as counted in the queue ([FandomSiteWorks]): no value counted here
-        private val works = universes.fandoms.sites.works()
+        private val works = refs?.let(universes.fandoms.sites::works) ?: universes.fandoms.sites.works()
         val sites: List<Site> =
             stores
                 .withUniverses()
                 .flatMap { it.sources }
-                .mapNotNull { s -> UniverseFacet.fandomFacet(s.schema)?.let { Site(s, it, s.items.facetNames(it)) } }
+                .mapNotNull { s ->
+                    UniverseFacet.fandomFacet(s.schema)?.let { f ->
+                        val keys = refs?.filter { it.source == s.id }?.map { it.key }
+                        Site(s, f, if (keys == null) s.items.facetNames(f) else s.items.facetNames(f, keys))
+                    }
+                }
         private val bySource = sites.associateBy { it.store.id }
-        val names: Map<String, String> = universes.shown.of(null, dictionary)
+        val names: Map<String, String> =
+            universes.shown.of(only?.let { listOf(FandomRepository.value(it)) }, dictionary)
 
-        /** Every entry of the catalogue the dictionary keeps, by its key. */
+        /**
+         * Every entry of the catalogue the dictionary keeps, by its key — of the universe [only]'s alone, when given.
+         */
         val entries: Map<UniverseKey, StoredUniverse> by lazy {
-            universes.allEntries().associateBy { UniverseKey(it.catalogue, it.id) }
+            universes.allEntries(keys = only?.let(dictionary::entriesOf)).associateBy {
+                UniverseKey(it.catalogue, it.id)
+            }
         }
 
         /**
@@ -116,8 +131,8 @@ class UniverseViews(
      * browser. Null of no such universe.
      */
     fun one(value: String): UniverseInfo? {
-        val r = Reading()
-        val id = FandomRepository.idOf(value)?.takeIf { it in r.dictionary.fandoms } ?: return null
+        val r = FandomRepository.idOf(value)?.let(::Reading)
+        val id = r?.only?.takeIf { it in r.dictionary.fandoms } ?: return null
         val refs = r.dictionary.sitesOf(id)
         val said = r.descriptions(refs)
         r.askOf(refs, said)

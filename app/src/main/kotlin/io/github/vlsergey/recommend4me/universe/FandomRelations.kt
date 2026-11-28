@@ -32,6 +32,10 @@ class FandomRelations(private val db: DSLContext) {
                 .groupBy({ it.value1()!! }, { it.value2()!! })
                 .mapValues { it.value.toSet() }
 
+    /** The children of the fandom [id], by the index of the parents. */
+    fun childrenOf(id: Long): Set<Long> =
+        db.select(FANDOM_PARENT.CHILD).from(FANDOM_PARENT).where(FANDOM_PARENT.PARENT.eq(id)).fetchSet { it.value1()!! }
+
     /**
      * Every fandom above [id], its parents' parents too, never itself: read up a level at a time by the keys — not the
      * whole dictionary of the fandoms for one pair.

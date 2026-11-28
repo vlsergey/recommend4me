@@ -40,13 +40,14 @@ class EntryReading(
 
     /** What every catalogue finds by [query]: the user picks among them. */
     fun search(query: String): List<FoundUniverse> {
-        val dictionary = universes().dictionary()
+        val entries = universes().fandoms.entries
+        // The universe each one found is bound to, by the key of its entry: not the whole dictionary
         return plugins.catalogues.flatMap { c ->
             c.findUniverses(query, languages).map {
                 FoundUniverse(
                     c.id,
                     it,
-                    dictionary.ofEntry(UniverseFacet.valueOf(c.id, it.id)).minByOrNull { v -> v.toLong() },
+                    entries.fandomsOf(UniverseKey(c.id, it.id)).minOrNull()?.let(FandomRepository::value),
                 )
             }
         }

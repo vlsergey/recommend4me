@@ -102,6 +102,22 @@ private constructor(
         fun ofFandoms(fandoms: FandomRepository, ids: Collection<Long>): FandomDictionary =
             FandomDictionary(fandoms.rowsOf(ids), emptyMap(), fandoms.entries.ofMany(ids), emptyMap())
 
+        /**
+         * The fandom [id] as the whole dictionary tells it — its sites' fandoms, its entries, the fandoms above and
+         * under it — and those around it as rows: read by their keys alone, for its card.
+         */
+        fun around(fandoms: FandomRepository, id: Long): FandomDictionary {
+            val links =
+                fandoms.relations.parentsOf(listOf(id)) + fandoms.relations.childrenOf(id).associateWith { setOf(id) }
+            val ids = (links.keys + links.values.flatten() + id).distinct()
+            return FandomDictionary(
+                fandoms.rowsOf(ids),
+                fandoms.sites.sitesOf(id).associateWith { id },
+                fandoms.entries.ofMany(listOf(id)),
+                links,
+            )
+        }
+
         fun load(fandoms: FandomRepository): FandomDictionary =
             WholeReadRefused.check("the dictionary of the fandoms").let {
                 FandomDictionary(

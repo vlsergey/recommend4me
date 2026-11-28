@@ -69,6 +69,18 @@ class FandomSites(private val db: DSLContext) {
     }
 
     /** The works of every site's fandom as last counted ([FandomSiteWorks]); none of one not counted yet. */
+    fun works(refs: Collection<SiteFandomRef>): Map<SiteFandomRef, Int> =
+        refs
+            .mapNotNull { ref ->
+                db.select(FANDOM_SITE.WORKS)
+                    .from(FANDOM_SITE)
+                    .where(FANDOM_SITE.SOURCE.eq(ref.source), FANDOM_SITE.SITE_KEY.eq(ref.key))
+                    .fetchOne()
+                    ?.value1()
+                    ?.let { ref to it }
+            }
+            .toMap()
+
     fun works(): Map<SiteFandomRef, Int> =
         db.select(FANDOM_SITE.SOURCE, FANDOM_SITE.SITE_KEY, FANDOM_SITE.WORKS)
             .from(FANDOM_SITE)
