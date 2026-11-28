@@ -67,9 +67,8 @@ internal class FfnFields(private val items: ItemStore, private val directory: Ff
     fun learn(paths: Map<String, String>) {
         val fresh = directory.learn(paths)
         if (fresh.isEmpty()) return
-        val named = ArrayList<Pair<Long, List<String>>>()
-        items.forEachFacet(FANDOM) { id, keys -> if (keys.any { it in fresh }) named += id to keys }
-        named.forEach { (id, keys) ->
+        // The works naming them alone, by the index of the values
+        items.keysOfItemsWith(FANDOM, fresh).forEach { (id, keys) ->
             val now = directory.keysOf(keys)
             if (now != keys)
                 items.setFacet(id, FANDOM, now.zip(keys) { key, was -> FacetValue(key, was.takeIf { key != was }) })

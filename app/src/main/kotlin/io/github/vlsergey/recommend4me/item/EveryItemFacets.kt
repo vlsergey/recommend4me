@@ -1,7 +1,6 @@
 package io.github.vlsergey.recommend4me.item
 
 import io.github.vlsergey.recommend4me.correction.FacetCorrection
-import io.github.vlsergey.recommend4me.source.SourceStore
 
 /**
  * THE VALUES OF THE FACETS OF THE ITEMS A READING READS — every item of a source, or a portion of them: the site's
@@ -15,16 +14,4 @@ class EveryItemFacets(
 ) {
     /** The user's answers of every item in one list. */
     val allCorrections: List<FacetCorrection> by lazy { corrections.values.flatten() }
-
-    companion object {
-        /**
-         * Every value of every facet of every item of the [store], by item and facet: one pass over its table, a work's
-         * facets in arrays ([WorkFacets]).
-         */
-        fun siteOf(store: SourceStore): Map<Long, Map<String, List<String>>> {
-            val reading = WorkFacets.Reading()
-            store.items.forEachFacetValue(reading::add)
-            return reading.done()
-        }
-    }
 }

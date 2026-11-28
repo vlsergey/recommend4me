@@ -174,8 +174,17 @@ interface ItemFacetStore {
     /** The keys of the item's values of every facet. */
     fun facets(itemId: Long): Map<String, List<String>>
 
-    /** Every item's keys of one facet, streamed. */
-    fun forEachFacet(facet: String, action: (itemId: Long, keys: List<String>) -> Unit)
+    /**
+     * The items that have any of the values [keys] of the [facet], each with every key of its own of the facet: by the
+     * index of the values, never every item's values read.
+     */
+    fun keysOfItemsWith(facet: String, keys: Collection<String>): Map<Long, List<String>>
+
+    /**
+     * A page of the values of the [facet] the items have, the most items first, then by the key — [limit] of them from
+     * the [offset] —, each with how many items have it: chosen and counted in the database.
+     */
+    fun valuesByUses(facet: String, offset: Int, limit: Int): List<Pair<String, Int>>
 }
 
 /** THE REVIEWS OF A SOURCE'S ITEMS, as the site shows them ([ReviewData]). A part of [ItemStore]. */

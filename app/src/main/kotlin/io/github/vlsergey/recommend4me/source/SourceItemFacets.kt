@@ -112,6 +112,11 @@ internal class SourceItemFacets(private val store: SourceStore, private val even
 
     override fun facets(itemId: Long): Map<String, List<String>> = store.items.facets(itemId)
 
-    override fun forEachFacet(facet: String, action: (itemId: Long, keys: List<String>) -> Unit) =
-        store.items.forEachFacet(facet, action)
+    override fun keysOfItemsWith(facet: String, keys: Collection<String>): Map<Long, List<String>> {
+        val ids = store.items.itemsWith(facet, keys).values.flatten().toSet()
+        return store.items.facetsOf(ids).mapNotNull { (id, of) -> of[facet]?.let { id to it } }.toMap()
+    }
+
+    override fun valuesByUses(facet: String, offset: Int, limit: Int): List<Pair<String, Int>> =
+        store.items.valuesByUses(facet, offset, limit)
 }

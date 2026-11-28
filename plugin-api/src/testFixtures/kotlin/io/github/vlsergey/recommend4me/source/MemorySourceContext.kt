@@ -135,10 +135,23 @@ class MemorySourceContext(override val sourceId: String = "test") : SourceContex
 
             override fun facets(itemId: Long): Map<String, List<String>> = facets[siteOf(itemId)].orEmpty()
 
-            override fun forEachFacet(facet: String, action: (itemId: Long, keys: List<String>) -> Unit) =
-                facets.forEach { (site, f) ->
-                    f[facet]?.let { action(ids.getValue(site), it) }
-                }
+            override fun keysOfItemsWith(facet: String, keys: Collection<String>): Map<Long, List<String>> =
+                facets.entries
+                    .mapNotNull { (site, f) ->
+                        f[facet]?.takeIf { own -> own.any { it in keys } }?.let { ids.getValue(site) to it }
+                    }
+                    .toMap()
+
+            override fun valuesByUses(facet: String, offset: Int, limit: Int): List<Pair<String, Int>> =
+                facets.values
+                    .flatMap { it[facet].orEmpty() }
+                    .groupingBy { it }
+                    .eachCount()
+                    .entries
+                    .sortedWith(compareByDescending<Map.Entry<String, Int>> { it.value }.thenBy { it.key })
+                    .drop(offset)
+                    .take(limit)
+                    .map { it.key to it.value }
 
             override fun setNumbers(itemId: Long, numbers: Map<String, Double?>) {
                 val own = this@MemorySourceContext.numbers.getOrPut(siteOf(itemId)) { HashMap() }

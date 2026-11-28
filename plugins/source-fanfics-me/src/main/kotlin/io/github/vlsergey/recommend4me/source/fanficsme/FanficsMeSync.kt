@@ -126,8 +126,7 @@ class FanficsMeSync(private val context: SourceContext, private val client: Fanf
      */
     @Suppress("TooGenericExceptionCaught")
     private fun describeFandoms(job: Job) {
-        val fandoms = HashSet<String>()
-        context.items.forEachFacet(FANDOM) { _, keys -> fandoms += keys }
+        val fandoms = fandomsByWorks().toSet()
         val unread = { fandoms - context.items.facetDescriptions(FANDOM, fandoms).keys }
         if (unread().size > BY_RATING) readRating(job)
         val left = unread().sorted()
@@ -146,6 +145,19 @@ class FanficsMeSync(private val context: SourceContext, private val client: Fanf
             }
             job.progress(i + 1, left.size)
         }
+    }
+
+    /**
+     * Every fandom the works are of, the fandoms of the most works first, then by the key: a page of them at a time,
+     * chosen and counted in the database — not every work's fandoms read.
+     */
+    private fun fandomsByWorks(): List<String> {
+        val out = ArrayList<String>()
+        do {
+            val page = context.items.valuesByUses(FANDOM, out.size, FANDOMS_AT_ONCE).map { it.first }
+            out += page
+        } while (page.size == FANDOMS_AT_ONCE)
+        return out
     }
 
     /** Every page of the rating of the fandoms, as many as its paginator tells. */
@@ -170,12 +182,7 @@ class FanficsMeSync(private val context: SourceContext, private val client: Fanf
      */
     @Suppress("TooGenericExceptionCaught")
     private fun readKeywords(job: Job) {
-        val works = HashMap<String, Int>()
-        context.items.forEachFacet(FANDOM) { _, keys -> keys.forEach { works.merge(it, 1, Int::plus) } }
-        val fandoms =
-            works.entries.sortedWith(compareByDescending<Map.Entry<String, Int>> { it.value }.thenBy { it.key }).map {
-                it.key
-            }
+        val fandoms = fandomsByWorks()
         var next = job.state(NEXT_FANDOM)?.toIntOrNull() ?: 0
         job.state(TOTAL_FANDOMS, fandoms.size.toString())
         job.phase("dictionary", total = fandoms.size, processed = next)
@@ -213,6 +220,9 @@ class FanficsMeSync(private val context: SourceContext, private val client: Fanf
 
         /** How many fandoms not described make the whole rating of the fandoms worth reading, not their own pages. */
         private const val BY_RATING = 50
+
+        /** The fandoms read of the database at a time. */
+        private const val FANDOMS_AT_ONCE = 10_000
 
         /** Pages read from the top: of the updates, and after the whole catalogue for those that came out meanwhile. */
         private const val UPDATE_PAGES = 100

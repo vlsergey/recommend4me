@@ -46,11 +46,14 @@ interface ItemFacets {
     /** The items the site gives each of the [keys] of the facet: key to items. */
     fun itemsWith(facet: String, keys: Collection<String>): Map<String, List<Long>>
 
+    /**
+     * A page of the values of the facet the items have, the most items first, then by the key — [limit] of them from
+     * the [offset] —, each with how many items have it: chosen and counted in the database.
+     */
+    fun valuesByUses(facet: String, offset: Int, limit: Int): List<Pair<String, Int>>
+
     /** Every item's keys of one facet, item by item, in no order of the site's. */
     fun forEachFacet(facet: String, action: (itemId: Long, keys: List<String>) -> Unit)
-
-    /** Every facet of every item, streamed: (item, facet, key). */
-    fun forEachFacetValue(action: (itemId: Long, facet: String, key: String) -> Unit)
 }
 
 /**
@@ -120,6 +123,18 @@ internal class ItemFacetRepository(
             .fetchMap({ it.value1()!! }, { it.value2()!! })
 
     override fun anyOf(facet: String): Boolean = db.fetchExists(ITEM_FACET, ITEM_FACET.FACET.eq(facet))
+
+    override fun valuesByUses(facet: String, offset: Int, limit: Int): List<Pair<String, Int>> {
+        val uses = DSL.count()
+        return db.select(ITEM_FACET.VALUE_KEY, uses)
+            .from(ITEM_FACET)
+            .where(ITEM_FACET.FACET.eq(facet))
+            .groupBy(ITEM_FACET.VALUE_KEY)
+            .orderBy(uses.desc(), ITEM_FACET.VALUE_KEY)
+            .offset(offset)
+            .limit(limit)
+            .fetch { it.value1()!! to it.value2()!! }
+    }
 
     override fun valueUsesOf(facet: String, keys: Collection<String>): Map<String, Int> =
         keys
@@ -211,15 +226,6 @@ internal class ItemFacetRepository(
                 cursor.forEach { keys.getOrPut(it.value1()!!) { ArrayList(1) } += it.value2()!! }
             }
         keys.forEach { (id, own) -> action(id, own) }
-    }
-
-    override fun forEachFacetValue(action: (itemId: Long, facet: String, key: String) -> Unit) {
-        WholeReadRefused.check("every value of every item")
-        db.select(ITEM_FACET.ITEM_ID, ITEM_FACET.FACET, ITEM_FACET.VALUE_KEY)
-            .from(ITEM_FACET)
-            .fetchSize(STREAMED_ROWS)
-            .fetchLazy()
-            .use { cursor -> cursor.forEach { action(it.value1()!!, it.value2()!!, it.value3()!!) } }
     }
 }
 
