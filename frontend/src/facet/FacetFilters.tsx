@@ -1,5 +1,5 @@
-import { useState } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useEffect, useState } from "react";
+import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { ChevronDownIcon, Loader2Icon, SearchIcon } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { api, unwrap, type FacetFilter, type FilterValue } from "@/api/client";
@@ -18,8 +18,8 @@ import { cn } from "@/lib/utils";
 /**
  * What a filter facet shows, kept as the user meant it: the values hidden — every other shows, a
  * value a site adds later too — or, given [shown], those alone — every other hidden, one added
- * later too; and whether the works without any value of it are hidden. The one meant is the
- * shorter at the choice: two fandoms of 361 checked are those two, not 359 others unchecked.
+ * later too; and whether the works without any value of it are hidden. Two fandoms checked of
+ * none are those two; one unchecked of all is that one hidden.
  */
 export type FacetChoice = {
   hidden?: string[];
@@ -46,15 +46,18 @@ function isShown(choice: FacetChoice | undefined, key: string): boolean {
 }
 
 /**
- * The choice of a facet that shows the values [shown] of [all], written as the shorter list of the
- * two; null when it hides nothing. Asked again of the values a facet has now, it stays what it was
- * meant: the values a site added since show by a list of the hidden, and not by one of the shown.
+ * The choice of a facet with the value [key] shown or not ([on]), in its own kind: of a list of the
+ * shown, that list; else of the hidden — a value a site adds later showing. Null when it hides
+ * nothing. Every value of the facet is not needed: a page of them is read at a time.
  */
-export function compact(all: string[], shown: Set<string>, withoutHidden: boolean): FacetChoice | null {
-  const hidden = all.filter((k) => !shown.has(k));
-  if (hidden.length === 0 && !withoutHidden) return null;
-  const visible = all.filter((k) => shown.has(k));
-  return visible.length < hidden.length ? { shown: visible, withoutHidden } : { hidden, withoutHidden };
+export function toggled(choice: FacetChoice | undefined, key: string, on: boolean): FacetChoice | null {
+  const withoutHidden = choice?.withoutHidden ?? false;
+  if (choice?.shown) {
+    const shown = on ? [...new Set([...choice.shown, key])] : choice.shown.filter((k) => k !== key);
+    return { shown, withoutHidden };
+  }
+  const hidden = on ? (choice?.hidden ?? []).filter((k) => k !== key) : [...new Set([...(choice?.hidden ?? []), key])];
+  return hidden.length === 0 && !withoutHidden ? null : { hidden, withoutHidden };
 }
 
 /**
@@ -100,16 +103,41 @@ export function useFacets(type: string) {
   });
 }
 
+/** How many values of a filter a page of it holds: the next page asked for by a press. */
+const PAGE = 50;
+
 /**
  * The values of one filter with how many works have each, read apart — when it is opened, or has a
- * choice to name ([enabled]): of a facet a model works out, the model's expectations, no work read.
+ * choice to name ([enabled]) — a page at a time, the most works first, of those named holding
+ * [query] when one is; the values [keys] of the choice told besides, to name it. Of a scale every
+ * value, in its order, one page.
  */
-function useFilterValues(type: string, facet: string, enabled: boolean) {
-  return useQuery({
-    queryKey: ["facets", type, facet],
+function useFilterValues(type: string, facet: string, enabled: boolean, query = "", keys: string[] = []) {
+  return useInfiniteQuery({
+    queryKey: ["facets", type, facet, query, keys],
     enabled,
-    queryFn: async () => unwrap(await api.GET("/api/types/{type}/facets/{facet}/values", { params: { path: { type, facet } } })),
+    initialPageParam: 0,
+    queryFn: async ({ pageParam }) =>
+      unwrap(
+        await api.GET("/api/types/{type}/facets/{facet}/values", {
+          params: { path: { type, facet }, query: { query: query || undefined, offset: pageParam, limit: PAGE, keys: keys.length ? keys : undefined } },
+        }),
+      ),
+    getNextPageParam: (last, pages) => {
+      const read = pages.reduce((n, p) => n + p.values.length, 0);
+      return read < last.total && last.values.length > 0 ? read : undefined;
+    },
   });
+}
+
+/** The [text] as it stands once it has not changed for a quarter of a second: what is asked of the server. */
+function useSettled(text: string): string {
+  const [settled, setSettled] = useState(text);
+  useEffect(() => {
+    const timer = setTimeout(() => setSettled(text), 250);
+    return () => clearTimeout(timer);
+  }, [text]);
+  return settled;
 }
 
 /** How many works have a value: the model's expectation marked "≈"; nothing when not known. */
@@ -162,7 +190,7 @@ function ScaleDropdown({ type, facet, value, onChange }: { type: string; facet: 
   const choice = value[facet.id];
   const [open, setOpen] = useState(false);
   const read = useFilterValues(type, facet.id, open || choice !== undefined);
-  const scale = read.data?.values ?? [];
+  const scale = read.data?.pages[0]?.values ?? [];
   const keys = scale.map((v) => v.key);
   const from = Math.max(0, choice?.from ? keys.indexOf(choice.from) : 0);
   const toAt = choice?.to ? keys.indexOf(choice.to) : -1;
@@ -223,45 +251,47 @@ function FacetDropdown({ type, facet, value, onChange }: { type: string; facet: 
   const hasWithout = noneLabelKey !== undefined && noneLabelKey !== "";
   const withoutLabel = hasWithout ? label(noneLabelKey) : "";
   const choice = value[facet.id];
-  // Read when opened, or when chosen by: its summary names what is shown
-  const read = useFilterValues(type, facet.id, open || choice !== undefined);
-  const values = read.data?.values ?? [];
-  const keys = values.map((v) => v.key);
-  const shownValues = values.filter((v) => isShown(choice, v.key));
+  // Read when opened, or when chosen by: its summary names what is shown — the values of the choice told besides
+  const needle = useSettled(find.trim());
+  const read = useFilterValues(type, facet.id, open || choice !== undefined, needle, choice?.shown ?? []);
+  const listed = read.data?.pages.flatMap((p) => p.values) ?? [];
+  const first = read.data?.pages[0];
+  // Of every value, not of those found by a name
+  const whole = useFilterValues(type, facet.id, choice !== undefined && needle !== "", "", choice?.shown ?? []);
+  const unfound = needle ? whole.data?.pages[0] : first;
+  const count = unfound?.total ?? 0;
   const withoutShown = !choice?.withoutHidden;
-  const total = values.length + (hasWithout ? 1 : 0);
-  const shown = shownValues.length + (hasWithout && withoutShown ? 1 : 0);
+  const total = count + (hasWithout ? 1 : 0);
+  const shownValues = choice?.shown ?? null;
+  const shown = (shownValues ? shownValues.length : count - (choice?.hidden?.length ?? 0)) + (hasWithout && withoutShown ? 1 : 0);
+  const named = (key: string) => {
+    const v = [...(unfound?.asked ?? []), ...listed].find((x) => x.key === key);
+    return v ? valueName(v) : key;
+  };
   // All shown says nothing; one shown is named; else how many of how many
-  const summary = !read.data
+  const summary = !unfound
     ? null
-    : shown === total
+    : !choice
       ? null
       : shown === 0
         ? t("FacetDropdown.summaryNone")
-        : shown === 1
-          ? (shownValues[0] ? valueName(shownValues[0]) : withoutLabel)
+        : shown === 1 && shownValues
+          ? (shownValues[0] ? named(shownValues[0]) : withoutLabel)
           : t("FacetDropdown.summaryCount", { shown, total });
 
-  // The facet's own choice written anew, the shorter list; the other facets' kept
-  const choose = (visible: Set<string>, withoutHidden: boolean) => {
+  // The facet's own choice written anew; the other facets' kept
+  const set = (next: FacetChoice | null) => {
     const rest = { ...value };
     delete rest[facet.id];
-    const next = compact(keys, visible, withoutHidden);
     onChange(next ? { ...rest, [facet.id]: next } : rest);
   };
-  const visible = () => new Set(shownValues.map((v) => v.key));
-  const toggle = (key: string, on: boolean) => {
-    const v = visible();
-    if (on) v.add(key);
-    else v.delete(key);
-    choose(v, !withoutShown);
+  const toggle = (key: string, on: boolean) => set(toggled(choice, key, on));
+  const toggleWithout = (on: boolean) => {
+    const next = { ...(choice ?? { hidden: [] }), withoutHidden: !on };
+    set(!next.shown && (next.hidden ?? []).length === 0 && !next.withoutHidden ? null : next);
   };
-  const toggleWithout = (on: boolean) => choose(visible(), !on);
-  const all = () => choose(new Set(keys), false);
-  const none = () => choose(new Set(), hasWithout);
-
-  const needle = find.trim().toLowerCase();
-  const listed = needle ? values.filter((v) => valueName(v).toLowerCase().includes(needle)) : values;
+  const all = () => set(null);
+  const none = () => set({ shown: [], withoutHidden: hasWithout });
 
   return (
     <DropdownMenu
@@ -279,14 +309,14 @@ function FacetDropdown({ type, facet, value, onChange }: { type: string; facet: 
       </DropdownMenuTrigger>
       <DropdownMenuContent className="max-h-[70vh] w-auto min-w-56">
         <div className="flex gap-1">
-          <DropdownMenuItem className="flex-1 justify-center" onClick={all} closeOnClick={false} disabled={shown === total}>
+          <DropdownMenuItem className="flex-1 justify-center" onClick={all} closeOnClick={false} disabled={!choice}>
             {t("FacetDropdown.all")}
           </DropdownMenuItem>
           <DropdownMenuItem className="flex-1 justify-center" onClick={none} closeOnClick={false} disabled={shown === 0}>
             {t("FacetDropdown.none")}
           </DropdownMenuItem>
         </div>
-        {values.length > FINDABLE && (
+        {(count > FINDABLE || needle !== "") && (
           <div className="relative px-1 py-1">
             <SearchIcon className="pointer-events-none absolute top-1/2 left-3 size-3.5 -translate-y-1/2 text-muted-foreground" />
             <input
@@ -301,17 +331,22 @@ function FacetDropdown({ type, facet, value, onChange }: { type: string; facet: 
         )}
         <DropdownMenuSeparator />
         <Reading values={read} />
-        {read.data && values.length === 0 && <p className="px-2 py-1 text-xs text-muted-foreground">{t("FacetDropdown.noValues")}</p>}
+        {read.data && listed.length === 0 && <p className="px-2 py-1 text-xs text-muted-foreground">{t("FacetDropdown.noValues")}</p>}
         {listed.map((v) => (
           <DropdownMenuCheckboxItem key={v.key} checked={isShown(choice, v.key)} onCheckedChange={(on) => toggle(v.key, on)} closeOnClick={false}>
             <span className="flex-1">{valueName(v)}</span>
             <Count value={v} />
           </DropdownMenuCheckboxItem>
         ))}
-        {hasWithout && read.data && !needle && (
+        {read.hasNextPage && (
+          <DropdownMenuItem className="justify-center" onClick={() => void read.fetchNextPage()} closeOnClick={false} disabled={read.isFetchingNextPage}>
+            {read.isFetchingNextPage && <Loader2Icon className="animate-spin" />} {t("FacetDropdown.more", { shown: listed.length, total: first?.total ?? 0 })}
+          </DropdownMenuItem>
+        )}
+        {hasWithout && first && !needle && (
           <DropdownMenuCheckboxItem checked={withoutShown} onCheckedChange={toggleWithout} closeOnClick={false}>
             <span className="flex-1 italic">{withoutLabel}</span>
-            {read.data.itemsWithout !== undefined && <span className="text-xs tabular-nums text-muted-foreground">{read.data.itemsWithout}</span>}
+            {first.itemsWithout !== undefined && <span className="text-xs tabular-nums text-muted-foreground">{first.itemsWithout}</span>}
           </DropdownMenuCheckboxItem>
         )}
       </DropdownMenuContent>

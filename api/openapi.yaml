@@ -205,13 +205,12 @@ paths:
     get:
       tags: [filters]
       operationId: listFilterValues
-      summary: The values of one filter facet with how many works have each
+      summary: A page of the values of one filter facet with how many works have each, the most works first
       description: |
-        Read when the filter is opened or chosen by. Of a facet the site gives, the works' own values
-        with the user's answers, counted; of a facet a model works out (the universe, the languages),
-        the values of the model kept with how many works it expects of each - its share of the works
-        it was fitted on (estimated) - no work read, no model run; and the values the site or the user
-        give that the model does not know, counted.
+        Read when the filter is opened or chosen by: of the index of the list, the site's values, the
+        model's kept and the user's answers on top, counted - no work read, no model run. A page chosen
+        in the database, of the values named holding the line asked when one is; of a scale every value
+        in its order.
       parameters:
         - $ref: '#/components/parameters/Type'
         - name: facet
@@ -220,6 +219,28 @@ paths:
           description: The filter's id (FacetFilter.id)
           schema:
             type: string
+        - name: query
+          in: query
+          description: A piece of the name of the values, any case; every value when none
+          schema:
+            type: string
+        - name: offset
+          in: query
+          schema:
+            type: integer
+            default: 0
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            default: 50
+        - name: keys
+          in: query
+          description: Values to be told of besides the page whatever it holds (FilterValues.asked) - those a choice names
+          schema:
+            type: array
+            items:
+              type: string
       responses:
         '200':
           description: The values
@@ -4252,14 +4273,22 @@ components:
 
     FilterValues:
       type: object
-      required: [values]
+      required: [values, total]
       properties:
         itemsWithout:
           type: integer
           description: The works without any value of it; none when a model works it out - not counted without running it
         values:
           type: array
-          description: The most works first; of a scale, in its order
+          description: The page, the most works first; of a scale every value, in its order
+          items:
+            $ref: '#/components/schemas/FilterValue'
+        total:
+          type: integer
+          description: How many values the line asked lets - every value of the facet when none is asked
+        asked:
+          type: array
+          description: The values asked for by their keys (the parameter keys), whatever page holds them
           items:
             $ref: '#/components/schemas/FilterValue'
 

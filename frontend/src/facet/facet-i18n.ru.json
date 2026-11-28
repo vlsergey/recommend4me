@@ -10,6 +10,7 @@
   "FacetDropdown.estimatedHint": "Ожидание модели: её доля работ с этим значением, а не подсчёт работ",
   "FacetDropdown.findPlaceholder": "Найти…",
   "FacetDropdown.loadFailed": "Не удалось загрузить значения: {{error}}",
+  "FacetDropdown.more": "Ещё ({{shown, number}} из {{total, number}})",
   "FacetDropdown.noValues": "Значений нет",
   "FacetDropdown.none": "Ничего",
   "FacetDropdown.summaryCount": "{{shown, number}} из {{total, number}}",

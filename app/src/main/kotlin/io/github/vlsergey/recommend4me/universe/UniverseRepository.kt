@@ -107,6 +107,9 @@ class UniverseRepository(
     /** The names and the descriptions the universes are shown by. */
     val shown = FandomNames(names, fandoms, ::dictionary)
 
+    /** The universes and the characters found by a piece of their names. */
+    val search = UniverseSearch(db)
+
     /** The pages of the characters in their catalogues, by their keys. */
     val characterPages = CharacterPages(db)
 
@@ -131,8 +134,10 @@ class UniverseRepository(
         // Of the [keys] alone, by their keys, when given
         if (keys == null) read.every() else read.read(keys)
         val asked =
+            // A catalogue's universes by a list of single keys: H2 walks the whole table for a chain of "or" of pairs
             keys
-                ?.map { UNIVERSE.CATALOGUE.eq(it.catalogue).and(UNIVERSE.UNIVERSE_ID.eq(it.id)) }
+                ?.groupBy({ it.catalogue }, { it.id })
+                ?.map { (catalogue, ids) -> UNIVERSE.CATALOGUE.eq(catalogue).and(UNIVERSE.UNIVERSE_ID.`in`(ids)) }
                 ?.fold(DSL.falseCondition(), Condition::or) ?: DSL.noCondition()
         return db.selectFrom(UNIVERSE)
             .where(asked)
@@ -215,13 +220,15 @@ class UniverseRepository(
                 db.select(c.CATALOGUE, c.CHARACTER_ID, c.UNIVERSE_ID)
                     .from(c)
                     .where(
+                        // A catalogue's characters by a list of single keys, not a chain of "or" of pairs
                         chunk
                             .mapNotNull { value ->
                                 val catalogue = value.substringBefore(':', "")
                                 val id = value.substringAfter(':', "")
-                                if (catalogue.isEmpty() || id.isEmpty()) null
-                                else c.CATALOGUE.eq(catalogue).and(c.CHARACTER_ID.eq(id))
+                                if (catalogue.isEmpty() || id.isEmpty()) null else catalogue to id
                             }
+                            .groupBy({ it.first }, { it.second })
+                            .map { (catalogue, ids) -> c.CATALOGUE.eq(catalogue).and(c.CHARACTER_ID.`in`(ids)) }
                             .fold(DSL.falseCondition(), Condition::or)
                     )
                     .fetch()

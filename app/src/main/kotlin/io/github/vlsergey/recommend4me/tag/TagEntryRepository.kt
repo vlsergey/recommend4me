@@ -108,9 +108,12 @@ class TagEntryRepository(private val db: DSLContext) {
         if (refs != null && refs.isEmpty()) return emptyMap()
         // Of the [refs] alone by their keys, a [BATCH] of them a query; of every entry when none given
         val chunks = refs?.distinct()?.chunked(BATCH) ?: listOf(null)
+        // A catalogue's entries by a list of single keys: H2 walks the whole table for a chain of "or" of pairs
         fun refsOf(catalogue: Field<String?>, entry: Field<String?>, chunk: List<TagEntryRef>?): Condition =
-            chunk?.map { catalogue.eq(it.catalogue).and(entry.eq(it.entry)) }?.reduce(Condition::or)
-                ?: DSL.noCondition()
+            chunk
+                ?.groupBy({ it.catalogue }, { it.entry })
+                ?.map { (c, entries) -> catalogue.eq(c).and(entry.`in`(entries)) }
+                ?.reduce(Condition::or) ?: DSL.noCondition()
         val urls =
             chunks
                 .flatMap { chunk ->

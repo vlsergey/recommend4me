@@ -608,7 +608,7 @@ class SiteUniversesTest : SiteTestBase() {
         // Counted of the index of the list, written in the queue a second after the answer
         background.run()
         assertTrue(
-            filtersController.listFilterValues("books", "kind").body!!.propertyValues.any {
+            filtersController.listFilterValues("books", "kind", null, 0, 50, null).body!!.propertyValues.any {
                 it.nameKey == "standard:facet.kind.value.realism"
             }
         )

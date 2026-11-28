@@ -243,8 +243,21 @@ class ScenarioTest : BaseTest() {
         assertEquals(true, rating.ordered)
         assertEquals(
             listOf("g", "pg-13", "r", "nc-17", "nc-21"),
-            filtersController.listFilterValues("books", rating.id).body!!.propertyValues.map { it.key },
+            filtersController.listFilterValues("books", rating.id, null, 0, 50, null).body!!.propertyValues.map {
+                it.key
+            },
         )
+        // The site's tags a page at a time, the most works first, then by the key; of a name holding a line, any case;
+        // the values a choice names told besides wherever they stand
+        fun tags(query: String?, offset: Int, limit: Int, keys: List<String>? = null) =
+            filtersController.listFilterValues("books", "test.tag", query, offset, limit, keys).body!!
+        assertEquals(listOf("fantasy"), tags(null, 0, 1).propertyValues.map { it.key })
+        assertEquals(3, tags(null, 0, 1).total)
+        assertEquals(listOf("dragons", "romance"), tags(null, 1, 2).propertyValues.map { it.key })
+        val found = tags("drag", 0, 10, listOf("romance"))
+        assertEquals(listOf("dragons" to 1), found.propertyValues.map { it.key to it.items })
+        assertEquals(1, found.total)
+        assertEquals(listOf("romance"), found.asked!!.map { it.key })
     }
 
     /**

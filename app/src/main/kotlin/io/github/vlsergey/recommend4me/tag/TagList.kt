@@ -48,6 +48,15 @@ class TagList(private val db: DSLContext) {
             .fetch { it.value1()!! }
     }
 
+    /** The numbers of every tag the [filter] asks for, in no order. */
+    fun ids(filter: TagFilter): Set<Long> =
+        db.select(NORMALIZED_TAG.ID)
+            .from(NORMALIZED_TAG)
+            .leftJoin(TAG_STAT)
+            .on(TAG_STAT.TAG.eq(NORMALIZED_TAG.ID))
+            .where(conditionOf(filter))
+            .fetchSet { it.value1()!! }
+
     /** How many tags the [filter] asks for: counted in the database. */
     fun count(filter: TagFilter): Int =
         db.selectCount()

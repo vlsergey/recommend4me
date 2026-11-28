@@ -12,6 +12,14 @@ class FiltersController(private val filters: ListFilters) : FiltersApi {
 
     override fun listFacets(type: String): ResponseEntity<List<FacetFilter>> = ResponseEntity.ok(filters.facets(type))
 
-    override fun listFilterValues(type: String, facet: String): ResponseEntity<FilterValues> =
-        filters.filterValues(type, facet)?.let { ResponseEntity.ok(it) } ?: ResponseEntity.notFound().build()
+    override fun listFilterValues(
+        type: String,
+        facet: String,
+        query: String?,
+        offset: Int,
+        limit: Int,
+        keys: List<String>?,
+    ): ResponseEntity<FilterValues> =
+        filters.filterValues(type, facet, query, offset, limit, keys.orEmpty())?.let { ResponseEntity.ok(it) }
+            ?: ResponseEntity.notFound().build()
 }

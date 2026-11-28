@@ -29,6 +29,13 @@ class ValueAnswers(private val db: DSLContext, private val source: String) {
     fun facetsOutside(answered: Collection<String>): List<FacetCorrection> =
         answersWhere(WORK_FACET_CORRECTION.FACET.notIn(answered))
 
+    /** The values of the [facet] the user made up — named by an answer — named holding [query], any case. */
+    fun keysNamedHolding(facet: String, query: String): Set<String> =
+        db.selectDistinct(WORK_FACET_CORRECTION.VALUE_KEY)
+            .from(WORK_FACET_CORRECTION)
+            .where(WORK_FACET_CORRECTION.FACET.eq(facet), WORK_FACET_CORRECTION.NAME.containsIgnoreCase(query))
+            .fetchSet { it.value1()!! }
+
     private fun answersOn(facet: String, values: Condition, named: Condition): List<FacetCorrection> =
         answersWhere(WORK_FACET_CORRECTION.FACET.eq(facet).and(values).and(named))
 

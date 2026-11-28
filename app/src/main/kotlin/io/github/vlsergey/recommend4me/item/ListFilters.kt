@@ -3,11 +3,14 @@ package io.github.vlsergey.recommend4me.item
 import io.github.vlsergey.recommend4me.api.model.FacetFilter
 import io.github.vlsergey.recommend4me.api.model.FilterValue
 import io.github.vlsergey.recommend4me.api.model.FilterValues
+import io.github.vlsergey.recommend4me.contenttype.StandardFacet
 import io.github.vlsergey.recommend4me.i18n.I18nKeys
 import io.github.vlsergey.recommend4me.source.FacetDef
 import io.github.vlsergey.recommend4me.source.SourceStore
 import io.github.vlsergey.recommend4me.source.Stores
+import io.github.vlsergey.recommend4me.source.TypeStore
 import io.github.vlsergey.recommend4me.worklist.ListCounts
+import io.github.vlsergey.recommend4me.worklist.ListIndex
 import io.github.vlsergey.recommend4me.worklist.ListIndexes
 import org.springframework.stereotype.Component
 
@@ -40,31 +43,79 @@ class ListFilters(private val stores: Stores, private val indexes: ListIndexes) 
     }
 
     /**
-     * THE VALUES OF ONE FILTER FACET with how many works have each — every source of the type that has it — and how
-     * many have none: counted exactly of the index of the list ([ListCounts]), of the site's values, the model's kept
-     * and the user's answers on top; no work read of the databases, no model run (user, 2026-11-17: of the chain over
-     * every work at every opening, of the model's shares counted otherwise). Of a scale every value in its order, one
-     * no work has with nought; of any other the most works first. Null of no such type or filter.
+     * A PAGE OF THE VALUES OF ONE FILTER FACET with how many works have each — every source of the type that has it —
+     * and how many have none: counted exactly of the index of the list ([ListCounts]), of the site's values, the
+     * model's kept and the user's answers on top; no work read of the databases, no model run (user, 2026-11-17: of the
+     * chain over every work at every opening, of the model's shares counted otherwise). Of the values named holding
+     * [query] alone when one is ([ValueSearch]); the most works first, a page of [limit] from the [offset] chosen in
+     * the database, the total counted by the same filter; of a scale every value in its order, one no work has with
+     * nought. The values [keys] — those a choice names — told besides, wherever they stand. Null of no such type or
+     * filter.
      */
-    fun filterValues(typeId: String, facetId: String): FilterValues? {
+    fun filterValues(
+        typeId: String,
+        facetId: String,
+        query: String?,
+        offset: Int,
+        limit: Int,
+        keys: Collection<String>,
+    ): FilterValues? {
+        val type = stores.type(typeId)
         val having =
-            stores.type(typeId)?.sources.orEmpty().mapNotNull { s ->
+            type?.sources.orEmpty().mapNotNull { s ->
                 s.schema.facets.firstOrNull { it.filter && filterId(s, it) == facetId }?.let { s to it }
             }
-        if (having.isEmpty()) return null
-        val counted = ListCounts.of(indexes.of(typeId), facetId, having.map { it.first.id })
+        if (type == null || having.isEmpty()) return null
+        val index = indexes.of(typeId)
         val scale = having.firstNotNullOfOrNull { (_, def) -> def.standard?.takeIf { it.ordered } }
-        val keys = counted.counts.keys
-        val named = ValueNames.of(having, keys)
-        fun value(key: String) =
-            FilterValue(
+        val among = query?.trim()?.takeIf { it.isNotEmpty() && scale == null }?.let { amongNamed(type, having, it) }
+        val page =
+            scale?.let { stepsOf(index, facetId, it) }
+                ?: ListCounts.page(index, facetId, among, offset.coerceAtLeast(0), limit.coerceIn(1, MOST_VALUES))
+        val asked = keys.filter { k -> page.none { it.first == k } }.let { ListCounts.of(index, facetId, it) }
+        val told = Told(ValueNames.of(having, (page.map { it.first } + asked.keys).toSet()), scale)
+        return FilterValues(
+            propertyValues = page.map(told::value),
+            total = if (scale != null) page.size else ListCounts.total(index, facetId, among),
+            itemsWithout = ListCounts.without(index, facetId, having.map { it.first.id }),
+            asked = (page.filter { it.first in keys } + asked.toList()).map(told::value),
+        )
+    }
+
+    /** A value as the filter tells it: by its names ([named]), of a [scale] by the interface's words of its step. */
+    private class Told(private val named: ValueNames, private val scale: StandardFacet?) {
+        fun value(counted: Pair<String, Int>): FilterValue {
+            val (key, items) = counted
+            return FilterValue(
                 key = key,
                 name = named.names[key] ?: key,
                 nameKey = named.nameKeys[key] ?: scale?.let { I18nKeys.standardValueOf(it, key) },
-                items = counted.counts[key] ?: 0,
+                items = items,
             )
-        val values = scale?.values?.map { value(it.key) } ?: keys.map(::value).sortedByDescending { it.items ?: 0 }
-        return FilterValues(propertyValues = values, itemsWithout = counted.without)
+        }
+    }
+
+    /**
+     * Every step of the [scale] of the filter facet in its order, with how many items have it: one no item has, nought.
+     */
+    private fun stepsOf(index: ListIndex, facetId: String, scale: StandardFacet): List<Pair<String, Int>> {
+        val steps = scale.values.orEmpty().map { it.key }
+        val counts = ListCounts.of(index, facetId, steps)
+        return steps.map { it to (counts[it] ?: 0) }
+    }
+
+    /**
+     * The values of the filter facet of the sources [having] it named holding [query] ([ValueSearch]): of a pairing,
+     * those of its characters, found among the values of the index of the list.
+     */
+    private fun amongNamed(type: TypeStore, having: List<Pair<SourceStore, FacetDef>>, query: String): Set<String> {
+        val index = indexes.of(type.id)
+        val universes = type.takeIf { it.type.universes }?.universes
+        return having.flatMapTo(HashSet()) { (s, def) ->
+            ValueSearch.keysOf(s, universes, def.key, query) { pieces ->
+                ListCounts.keysHolding(index, filterId(s, def), pieces)
+            }
+        }
     }
 
     /** The names of values of a filter facet: of the sites' words ([names]), of the interface's ([nameKeys]). */
@@ -106,3 +157,6 @@ class ListFilters(private val stores: Stores, private val indexes: ListIndexes) 
             ?.between(from, to)
             ?.toSet()
 }
+
+/** The most values of a filter asked for at once. */
+private const val MOST_VALUES = 500

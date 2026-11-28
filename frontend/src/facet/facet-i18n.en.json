@@ -10,6 +10,7 @@
   "FacetDropdown.estimatedHint": "The model's expectation: its share of the works with this value, not a count of them",
   "FacetDropdown.findPlaceholder": "Find…",
   "FacetDropdown.loadFailed": "The values were not loaded: {{error}}",
+  "FacetDropdown.more": "More ({{shown, number}} of {{total, number}})",
   "FacetDropdown.noValues": "No values",
   "FacetDropdown.none": "None",
   "FacetDropdown.summaryCount": "{{shown, number}} of {{total, number}}",

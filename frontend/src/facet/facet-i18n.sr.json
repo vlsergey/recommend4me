@@ -10,6 +10,7 @@
   "FacetDropdown.estimatedHint": "Očekivanje modela: njegov udeo dela sa ovom vrednošću, ne broj dela",
   "FacetDropdown.findPlaceholder": "Pronađi…",
   "FacetDropdown.loadFailed": "Vrednosti nisu učitane: {{error}}",
+  "FacetDropdown.more": "Još ({{shown, number}} od {{total, number}})",
   "FacetDropdown.noValues": "Nema vrednosti",
   "FacetDropdown.none": "Ništa",
   "FacetDropdown.summaryCount": "{{shown, number}} od {{total, number}}",

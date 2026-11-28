@@ -23,8 +23,10 @@ class CharacterPages(private val db: DSLContext) {
                 db.select(c.CATALOGUE, c.CHARACTER_ID, c.URL)
                     .from(c)
                     .where(
+                        // A catalogue's characters by a list of single keys, not a chain of "or" of pairs
                         chunk
-                            .map { (catalogue, id) -> c.CATALOGUE.eq(catalogue).and(c.CHARACTER_ID.eq(id)) }
+                            .groupBy({ it.first }, { it.second })
+                            .map { (catalogue, ids) -> c.CATALOGUE.eq(catalogue).and(c.CHARACTER_ID.`in`(ids)) }
                             .fold(DSL.falseCondition(), Condition::or)
                     )
                     .fetch { UniverseFacet.valueOf(it.value1()!!, it.value2()!!) to it.value3()!! }

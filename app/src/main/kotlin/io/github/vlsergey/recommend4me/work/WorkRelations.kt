@@ -2,7 +2,6 @@ package io.github.vlsergey.recommend4me.work
 
 import io.github.vlsergey.recommend4me.database.dictionaries.tables.references.NORMALIZED_WORK_RELATION
 import java.time.Instant
-import org.jooq.Condition
 import org.jooq.DSLContext
 
 /**
@@ -43,16 +42,18 @@ class WorkRelations(private val db: DSLContext) {
     /** The words on the pairs of works [pairs] said anything of, the smaller id first: by the key of the pairs. */
     fun wordsOf(pairs: Collection<Pair<Long, Long>>): Map<Pair<Long, Long>, String> {
         val r = NORMALIZED_WORK_RELATION
-        return pairs
-            .map { (a, b) -> pair(a, b) }
+        val wanted = pairs.map { (a, b) -> pair(a, b) }.toSet()
+        // By the first works, a list of single keys — H2 walks the whole table for a chain of "or" —, the pairs picked
+        return wanted
+            .map { it.first }
             .distinct()
             .chunked(BATCH)
             .flatMap { chunk ->
-                db.select(r.FIRST_WORK, r.OTHER_WORK, r.KIND)
-                    .from(r)
-                    .where(chunk.map { (a, b) -> r.FIRST_WORK.eq(a).and(r.OTHER_WORK.eq(b)) }.reduce(Condition::or))
-                    .fetch { (it.value1()!! to it.value2()!!) to it.value3()!! }
+                db.select(r.FIRST_WORK, r.OTHER_WORK, r.KIND).from(r).where(r.FIRST_WORK.`in`(chunk)).fetch {
+                    (it.value1()!! to it.value2()!!) to it.value3()!!
+                }
             }
+            .filter { it.first in wanted }
             .toMap()
     }
 

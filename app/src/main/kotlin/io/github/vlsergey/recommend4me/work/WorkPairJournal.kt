@@ -73,25 +73,32 @@ class WorkPairJournal(private val db: DSLContext) {
         val j = WORK_PAIR_JOURNAL
         val pairs = words.map { pairOf(it.first, it.second) }.distinct()
         val newest = HashMap<Pair<ItemKey, ItemKey>, Pair<Instant, Long>>()
-        pairs.chunked(BATCH).forEach { chunk ->
-            val either = chunk.flatMap { (a, b) -> listOf(rowOf(a, b), rowOf(b, a)) }.reduce(Condition::or)
-            db.select(j.ID, j.SAID_AT, j.SOURCE, j.ITEM, j.OTHER_SOURCE, j.OTHER_ITEM).from(j).where(either).fetch { r
-                ->
-                val pair = pairOf(ItemKey(r.value3()!!, r.value4()!!), ItemKey(r.value5()!!, r.value6()!!))
-                val at = r.value2()!! to r.value1()!!
-                newest.merge(pair, at) { x, y -> maxOf(x, y, compareBy({ it.first }, { it.second })) }
+        val wanted = pairs.toSet()
+        // The words of the pairs' items as the first of a word — either way, so of every item of the pairs — by the
+        // index of the pairs, a list of single keys: H2 walks the whole table for a chain of "or". The pairs picked
+        pairs
+            .flatMap { it.toList() }
+            .distinct()
+            .groupBy({ it.source }, { it.id })
+            .forEach { (source, items) ->
+                items.chunked(BATCH).forEach { chunk ->
+                    db.select(j.ID, j.SAID_AT, j.SOURCE, j.ITEM, j.OTHER_SOURCE, j.OTHER_ITEM)
+                        .from(j)
+                        .where(j.SOURCE.eq(source), j.ITEM.`in`(chunk))
+                        .fetch { r ->
+                            val pair = pairOf(ItemKey(r.value3()!!, r.value4()!!), ItemKey(r.value5()!!, r.value6()!!))
+                            if (pair in wanted) {
+                                val at = r.value2()!! to r.value1()!!
+                                newest.merge(pair, at) { x, y -> maxOf(x, y, compareBy({ it.first }, { it.second })) }
+                            }
+                        }
+                }
             }
-        }
         return words.filter { newest[pairOf(it.first, it.second)]?.second == it.id }.mapTo(HashSet()) { it.id }
     }
 
     private fun ofSources(sources: Collection<String>): Condition =
         WORK_PAIR_JOURNAL.SOURCE.`in`(sources).and(WORK_PAIR_JOURNAL.OTHER_SOURCE.`in`(sources))
-
-    private fun rowOf(a: ItemKey, b: ItemKey): Condition {
-        val j = WORK_PAIR_JOURNAL
-        return j.SOURCE.eq(a.source).and(j.ITEM.eq(a.id)).and(j.OTHER_SOURCE.eq(b.source)).and(j.OTHER_ITEM.eq(b.id))
-    }
 
     private fun wordOf(r: WorkPairJournalRecord) =
         PairWord(
