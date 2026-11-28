@@ -85,9 +85,10 @@ function Marked({ quote }: { quote: MentionQuote }) {
 /** Why the dictionary has each of the [values]: the work's universes it is an entry of, with its classes there. */
 function Origins({ type, values, universes }: { type: ContentTypeInfo; values: string[]; universes: FacetValueInfo[] }) {
   const { t } = useTranslation("universe");
-  const dictionary = useUniverses(type.id, universes.length > 0);
+  // The work's universes alone, by their values
+  const dictionary = useUniverses(type.id, { values: universes.map((v) => v.key) }, universes.length > 0);
   const linked = universes
-    .map((v) => dictionary.data?.find((u) => u.value === v.key))
+    .map((v) => dictionary.data?.universes.find((u) => u.value === v.key))
     .filter((u): u is UniverseInfo => u !== undefined);
   // The entries of the linked universes whose characters are read
   const read = linked.flatMap((u) => characterEntries(u).map((e) => ({ ...entryRef(e), name: u.name })));

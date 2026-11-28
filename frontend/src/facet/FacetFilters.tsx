@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { ChevronDownIcon, Loader2Icon, SearchIcon } from "lucide-react";
 import { useTranslation } from "react-i18next";
@@ -13,6 +13,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { label, valueName } from "@/i18n/label";
+import { useSettled } from "@/lib/useSettled";
 import { cn } from "@/lib/utils";
 
 /**
@@ -130,15 +131,6 @@ function useFilterValues(type: string, facet: string, enabled: boolean, query = 
   });
 }
 
-/** The [text] as it stands once it has not changed for a quarter of a second: what is asked of the server. */
-function useSettled(text: string): string {
-  const [settled, setSettled] = useState(text);
-  useEffect(() => {
-    const timer = setTimeout(() => setSettled(text), 250);
-    return () => clearTimeout(timer);
-  }, [text]);
-  return settled;
-}
 
 /** How many works have a value: the model's expectation marked "≈"; nothing when not known. */
 function Count({ value }: { value: FilterValue }) {

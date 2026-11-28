@@ -42,6 +42,13 @@ import org.springframework.beans.factory.annotation.Autowired
 // More than a few seconds: in CI alone — the local build's tests take a minute at most together (user, 2026-11-18)
 @Tag("ci")
 class SiteUniversesTest : SiteTestBase() {
+    /** A page of the universes the list gives, of a name holding [query], of the [values] alone. */
+    private fun page(query: String? = null, values: List<String>? = null) =
+        universes.listUniverses(query, values, null, null, null, null, 0, 500).body!!
+
+    /** Every universe of the tests' data the list gives. */
+    private fun listed() = page().universes
+
     companion object {
         /** The site of this class alone: its models of its own works. */
         const val SITE = "universesite"
@@ -149,7 +156,7 @@ class SiteUniversesTest : SiteTestBase() {
         // The user's answer on one; merged into another, its fandoms and the answer are the other's
         corrections.correctFacet(site, idOf(site, "h3"), FacetCorrection(facet = "universe", added = true, key = lotr))
         universes.relateUniverses(UniverseRelationRequest(hp, lotr, UniverseRelation.MERGED))
-        assertTrue(universes.listUniverses().body!!.none { it.value == lotr })
+        assertTrue(listed().none { it.value == lotr })
         assertEquals(hp, universeOf("lotr"))
         assertEquals(3, universes.getUniverse(hp).body!!.sites.size)
         // A work of the fandom merged no answer was on drafted of the dictionary as it is, never naming a universe
@@ -227,7 +234,12 @@ class SiteUniversesTest : SiteTestBase() {
      */
     private fun namedAtOnce(universe: String, name: String) {
         assertEquals(name, universes.getUniverse(universe).body!!.name)
-        assertEquals(name, universes.listUniverses().body!!.single { it.value == universe }.name)
+        assertEquals(name, listed().single { it.value == universe }.name)
+        // Found by a piece of its name, any case, and by its value alone: a page chosen in the database
+        val found = page(query = name.drop(1).uppercase())
+        assertTrue(found.universes.any { it.value == universe })
+        val one = page(values = listOf(universe))
+        assertEquals(listOf(universe) to 1, one.universes.map { it.value } to one.total)
     }
 
     @Test
@@ -649,7 +661,7 @@ class SiteUniversesTest : SiteTestBase() {
             this.universeEntries.listCharacters("fake", "U2").body!!.single { it.character == "C1" }.names.take(2),
         )
         this.universeEntries.nameUniverseEntry("fake", "U2", LocalName("Флот"))
-        fun fleet() = this.universes.listUniverses().body!!.single { u -> u.propertyEntries.any { it.entry == "U2" } }
+        fun fleet() = listed().single { u -> u.propertyEntries.any { it.entry == "U2" } }
         assertEquals("Флот" to "Fleet", fleet().name to fleet().propertyEntries.single().catalogueName)
         // Taken back: the catalogue's names again
         this.universeEntries.nameUniverseEntry("fake", "C1", LocalName(null))

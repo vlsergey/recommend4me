@@ -8,6 +8,7 @@ import io.github.vlsergey.recommend4me.api.model.UniverseEntryBinding
 import io.github.vlsergey.recommend4me.api.model.UniverseInfo
 import io.github.vlsergey.recommend4me.api.model.UniverseKeyRef
 import io.github.vlsergey.recommend4me.api.model.UniverseName
+import io.github.vlsergey.recommend4me.api.model.UniversePage
 import io.github.vlsergey.recommend4me.api.model.UniverseRef
 import io.github.vlsergey.recommend4me.api.model.UniverseRelationRequest
 import io.github.vlsergey.recommend4me.refusal.Refusal
@@ -49,9 +50,27 @@ class UniversesController(
     private val views: UniverseViews,
 ) : UniversesApi {
 
-    override fun listUniverses(): ResponseEntity<List<UniverseInfo>> {
+    override fun listUniverses(
+        query: String?,
+        values: List<String>?,
+        characters: Boolean?,
+        entries: Boolean?,
+        with: List<String>?,
+        without: List<String>?,
+        offset: Int,
+        limit: Int,
+    ): ResponseEntity<UniversePage> {
         stores.withUniverses()
-        return ResponseEntity.ok(views.all())
+        val filter =
+            UniverseFilter(
+                values = values?.mapNotNull(FandomRepository::idOf)?.toSet(),
+                characters = characters,
+                entries = entries,
+                with = with.orEmpty().toSet(),
+                without = without.orEmpty().toSet(),
+            )
+        val (total, page) = views.page(filter, query, offset.coerceAtLeast(0), limit.coerceIn(1, MAX_UNIVERSES))
+        return ResponseEntity.ok(UniversePage(total, page))
     }
 
     override fun getUniverse(universe: String): ResponseEntity<UniverseInfo> {
@@ -167,3 +186,6 @@ class UniversesController(
         return now(FandomRepository.value(to))
     }
 }
+
+/** The most universes asked for at once. */
+private const val MAX_UNIVERSES = 500

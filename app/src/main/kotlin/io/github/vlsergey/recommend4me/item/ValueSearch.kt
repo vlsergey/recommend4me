@@ -51,7 +51,7 @@ object ValueSearch {
     }
 
     /** The values of the facet the site names holding [query], or of a key holding it: chosen in its database. */
-    private fun siteNamed(store: SourceStore, facet: String, query: String): Set<String> =
+    fun siteNamed(store: SourceStore, facet: String, query: String): Set<String> =
         store.sourceDsl
             .selectDistinct(FACET_VALUE.VALUE_KEY)
             .from(FACET_VALUE)

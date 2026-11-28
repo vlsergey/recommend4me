@@ -107,6 +107,9 @@ class UniverseRepository(
     /** The names and the descriptions the universes are shown by. */
     val shown = FandomNames(names, fandoms, ::dictionary)
 
+    /** The list of the universes, a page at a time chosen in the database. */
+    val list = UniverseList(db)
+
     /** The universes and the characters found by a piece of their names. */
     val search = UniverseSearch(db)
 

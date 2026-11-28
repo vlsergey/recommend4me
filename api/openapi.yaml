@@ -1775,17 +1775,63 @@ paths:
       tags: [universes]
       operationId: listUniverses
       summary: |
-        The universes - the normalized fandoms: every fandom of every site is bound to one, at first the one of
-        its name - with their sites' fandoms, the entries of the catalogue they are bound to and their works
+        A page of the universes - the normalized fandoms: every fandom of every site is bound to one, at first the one
+        of its name - with their sites' fandoms, the entries of the catalogue they are bound to and their works; the
+        most works first, chosen in the database
+      parameters:
+        - name: query
+          in: query
+          description: A piece of any name of theirs - their own, their sites' fandoms', their entries' - any case
+          schema:
+            type: string
+        - name: values
+          in: query
+          description: The universes of these values alone, whatever else is asked
+          schema:
+            type: array
+            items:
+              type: string
+        - name: characters
+          in: query
+          description: Those whose characters are read alone, or those whose are not; either when none
+          schema:
+            type: boolean
+        - name: entries
+          in: query
+          description: Those bound to an entry of a catalogue alone, or those bound to none; either when none
+          schema:
+            type: boolean
+        - name: with
+          in: query
+          description: Those with a fandom of every one of these sites
+          schema:
+            type: array
+            items:
+              type: string
+        - name: without
+          in: query
+          description: Those with a fandom of none of these sites
+          schema:
+            type: array
+            items:
+              type: string
+        - name: offset
+          in: query
+          schema:
+            type: integer
+            default: 0
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            default: 100
       responses:
         '200':
-          description: The universes, of the most works first
+          description: The page of the universes
           content:
             application/json:
               schema:
-                type: array
-                items:
-                  $ref: '#/components/schemas/UniverseInfo'
+                $ref: '#/components/schemas/UniversePage'
     post:
       tags: [universes]
       operationId: addUniverse
@@ -7063,6 +7109,18 @@ components:
         universe:
           type: string
           description: The universe's id within the catalogue ("Q8337")
+
+    UniversePage:
+      type: object
+      description: A page of the universes and how many the filter lets
+      required: [total, universes]
+      properties:
+        total:
+          type: integer
+        universes:
+          type: array
+          items:
+            $ref: '#/components/schemas/UniverseInfo'
 
     UniverseInfo:
       type: object

@@ -80,7 +80,12 @@ class SiteOriginalToUniverseTest : SiteTestBase() {
         val universe = drafted.single { it.draftedFrom != null }.key
         assertTrue(!universes.getUniverse(universe).body!!.characters, "the site's universe reads no characters")
         universes.relateUniverses(UniverseRelationRequest(universe, read, UniverseRelation.MERGED))
-        assertTrue(universes.listUniverses().body!!.none { it.value == read }, "merged")
+        assertTrue(
+            universes.listUniverses(null, null, null, null, null, null, 0, 500).body!!.universes.none {
+                it.value == read
+            },
+            "merged",
+        )
         assertTrue(universes.getUniverse(universe).body!!.characters, "the characters are read after the merge")
 
         capture("o2|The courier|letters|A courier carries letters across the desert|||originals:Originals")
@@ -170,7 +175,10 @@ class SiteOriginalToUniverseTest : SiteTestBase() {
      * what the search of the field finds among.
      */
     private fun foundOnTheScreen(universe: String, `when`: String) {
-        val linked = universes.listUniverses().body!!.single { it.value == universe }
+        val linked =
+            universes.listUniverses(null, null, null, null, null, null, 0, 500).body!!.universes.single {
+                it.value == universe
+            }
         assertTrue(linked.characters, "$`when`: the universe's characters are read")
         val found =
             linked.propertyEntries

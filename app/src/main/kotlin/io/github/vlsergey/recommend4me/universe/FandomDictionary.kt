@@ -103,17 +103,21 @@ private constructor(
             FandomDictionary(fandoms.rowsOf(ids), emptyMap(), fandoms.entries.ofMany(ids), emptyMap())
 
         /**
-         * The fandom [id] as the whole dictionary tells it — its sites' fandoms, its entries, the fandoms above and
-         * under it — and those around it as rows: read by their keys alone, for its card.
+         * The fandoms [ids] as the whole dictionary tells them — their sites' fandoms, their entries, the fandoms above
+         * and under them — and those around them as rows: read by their keys alone, for a card or a page.
          */
-        fun around(fandoms: FandomRepository, id: Long): FandomDictionary {
-            val links =
-                fandoms.relations.parentsOf(listOf(id)) + fandoms.relations.childrenOf(id).associateWith { setOf(id) }
-            val ids = (links.keys + links.values.flatten() + id).distinct()
+        fun around(fandoms: FandomRepository, ids: Collection<Long>): FandomDictionary {
+            val below = HashMap<Long, MutableSet<Long>>()
+            ids.forEach { id -> fandoms.relations.childrenOf(id).forEach { below.getOrPut(it) { HashSet() } += id } }
+            val links = HashMap<Long, MutableSet<Long>>()
+            (fandoms.relations.parentsOf(ids).entries + below.entries).forEach { (c, ps) ->
+                links.getOrPut(c) { HashSet() } += ps
+            }
+            val all = (links.keys + links.values.flatten() + ids).distinct()
             return FandomDictionary(
-                fandoms.rowsOf(ids),
-                fandoms.sites.sitesOf(id).associateWith { id },
-                fandoms.entries.ofMany(listOf(id)),
+                fandoms.rowsOf(all),
+                ids.flatMap { id -> fandoms.sites.sitesOf(id).map { it to id } }.toMap(),
+                fandoms.entries.ofMany(ids),
                 links,
             )
         }

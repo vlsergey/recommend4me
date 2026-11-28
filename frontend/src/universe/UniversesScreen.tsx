@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { BookOpenIcon, Loader2Icon, OrbitIcon, SearchIcon, UsersIcon } from "lucide-react";
 import { useTranslation } from "react-i18next";
-import type { ContentTypeInfo, UniverseInfo } from "@/api/client";
+import type { ContentTypeInfo } from "@/api/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -11,7 +11,7 @@ import { cn } from "@/lib/utils";
 import { followLink, screenHref } from "@/screen/screens";
 import { CatalogueSearch } from "./CatalogueSearch";
 import { UniverseCard } from "./UniverseCard";
-import { useUniverses } from "./universeQueries";
+import { useUniversePages } from "./universeQueries";
 
 /** How many universes the list shows, and adds by "more". */
 const PAGE = 100;
@@ -27,7 +27,8 @@ const HAS: Has[] = ["any", "yes", "no"];
 /** The filters of the list: bound to an entry of the catalogue, its characters read. */
 type Filters = { entries: Has; characters: Has };
 
-const lets = (has: Has, value: boolean) => has === "any" || (has === "yes") === value;
+/** Of a filter, what the server is asked: with it, without it, either. */
+const asked = (has: Has): boolean | undefined => (has === "any" ? undefined : has === "yes");
 
 /**
  * THE SCREEN OF THE UNIVERSES — the normalized fandoms — of a content type whose works may be fan
@@ -38,14 +39,13 @@ const lets = (has: Has, value: boolean) => has === "any" || (has === "yes") === 
  */
 export function UniversesScreen({ type, selected }: { type: ContentTypeInfo; selected?: string }) {
   const { t } = useTranslation("universe");
-  const universes = useUniverses(type.id);
   return (
     <div className="mx-auto grid max-w-[1800px] grid-cols-[minmax(0,1fr)] gap-4 px-4 py-4 lg:grid-cols-[minmax(0,28rem)_minmax(0,1fr)]">
       <div className={cn("flex flex-col gap-4", selected && "hidden lg:flex")}>
-        <UniverseList type={type} universes={universes.data} loading={universes.isFetching} error={universes.error?.message} selected={selected} />
+        <UniverseList type={type} selected={selected} />
       </div>
       {selected ? (
-        <UniverseCard key={selected} type={type} value={selected} dictionary={universes.data} />
+        <UniverseCard key={selected} type={type} value={selected} />
       ) : (
         <div className="flex flex-col gap-3 text-sm">
           <h1 className="flex items-center gap-2 text-xl font-semibold">
@@ -54,52 +54,45 @@ export function UniversesScreen({ type, selected }: { type: ContentTypeInfo; sel
           <p className="text-muted-foreground">{t("UniversesScreen.description")}</p>
           <h2 className="font-semibold">{t("UniversesScreen.addFromWikidata")}</h2>
           <p className="text-muted-foreground">{t("UniversesScreen.addFromWikidataHint")}</p>
-          <CatalogueSearch type={type} dictionary={universes.data} />
+          <CatalogueSearch type={type} />
         </div>
       )}
     </div>
   );
 }
 
-/** The list of the universes, of the most works first, searched by any of their names and filtered. */
-function UniverseList({
-  type,
-  universes,
-  loading,
-  error,
-  selected,
-}: {
-  type: ContentTypeInfo;
-  universes?: UniverseInfo[];
-  loading: boolean;
-  error?: string;
-  selected?: string;
-}) {
+/**
+ * The list of the universes, of the most works first, searched by any of their names and filtered: a page chosen by
+ * the server, the next asked for by "more".
+ */
+function UniverseList({ type, selected }: { type: ContentTypeInfo; selected?: string }) {
   const { t } = useTranslation("universe");
   const [input, setInput] = useState("");
   const [query, setQuery] = useState("");
-  const [limit, setLimit] = useState(PAGE);
   const [filters, setFilters] = usePref<Filters>("universes.filters", { entries: "any", characters: "any" });
   // Of every site with a fandom of a universe: whatever by default, kept in the browser by the type
   const [has, setHas] = usePref<Record<string, Has>>(`universes.has.${type.id}`, {});
-  const sites = type.sources.map((s) => s.id).filter((id) => universes?.some((u) => u.sites.some((s) => s.source === id)));
+  const sites = type.sources.map((s) => s.id);
   const of = (site: string): Has => has[site] ?? "any";
   useEffect(() => {
     const timer = setTimeout(() => {
-      setQuery(input.trim().toLocaleLowerCase());
-      setLimit(PAGE);
+      setQuery(input.trim());
     }, SEARCH_SETTLE_MS);
     return () => clearTimeout(timer);
   }, [input]);
-  const named = (u: UniverseInfo) =>
-    query === "" || [u.name, ...u.sites.map((s) => s.name), ...u.entries.map((e) => e.name)].some((n) => n.toLocaleLowerCase().includes(query));
-  const shown = (universes ?? []).filter(
-    (u) =>
-      named(u) &&
-      lets(filters.entries, u.entries.length > 0) &&
-      lets(filters.characters, u.characters) &&
-      sites.every((site) => lets(of(site), u.sites.some((s) => s.source === site))),
-  );
+  const read = useUniversePages(type.id, {
+    query,
+    entries: asked(filters.entries),
+    characters: asked(filters.characters),
+    with: sites.filter((s) => of(s) === "yes"),
+    without: sites.filter((s) => of(s) === "no"),
+    limit: PAGE,
+  });
+  const universes = read.data;
+  const shown = universes?.pages.flatMap((p) => p.universes) ?? [];
+  const total = universes?.pages[0]?.total ?? 0;
+  const loading = read.isFetching;
+  const error = read.error?.message;
   const filter = (key: string, label: string, value: Has, onChange: (has: Has) => void, title?: string) => (
     <div key={key} className="flex items-center gap-1.5 text-sm">
       <span className="text-muted-foreground" title={title}>
@@ -109,7 +102,6 @@ function UniverseList({
         value={value}
         onValueChange={(v) => {
           onChange(v as Has);
-          setLimit(PAGE);
         }}
       >
         <TabsList>
@@ -128,7 +120,7 @@ function UniverseList({
         <a href={screenHref({ kind: "universes" })} onClick={(e) => followLink(e, { kind: "universes" })} className="hover:underline">
           {t("UniverseList.title")}
         </a>
-        {universes && <span className="font-normal text-muted-foreground tabular-nums">{shown.length}</span>}
+        {universes && <span className="font-normal text-muted-foreground tabular-nums">{total}</span>}
         {loading && <Loader2Icon className="size-3.5 animate-spin text-muted-foreground" />}
       </h2>
       <div className="relative">
@@ -147,7 +139,7 @@ function UniverseList({
       {error && <p className="text-destructive">{t("UniverseList.loadFailed", { error })}</p>}
       {universes && shown.length === 0 && <p className="text-muted-foreground">{t("UniverseList.empty")}</p>}
       <ul className="flex flex-col divide-y rounded-lg border">
-        {shown.slice(0, limit).map((u) => (
+        {shown.map((u) => (
           <li key={u.value} className={cn("flex flex-wrap items-baseline gap-x-2 px-3 py-1.5 hover:bg-muted/50", u.value === selected && "bg-muted")}>
             <a
               href={screenHref({ kind: "universes", universe: u.value })}
@@ -177,9 +169,9 @@ function UniverseList({
           </li>
         ))}
       </ul>
-      {shown.length > limit && (
-        <Button variant="outline" size="sm" onClick={() => setLimit(limit + PAGE)}>
-          {t("UniverseList.more", { n: Math.min(PAGE, shown.length - limit), left: shown.length - limit })}
+      {total > shown.length && (
+        <Button variant="outline" size="sm" onClick={() => void read.fetchNextPage()} disabled={read.isFetchingNextPage}>
+          {t("UniverseList.more", { n: Math.min(PAGE, total - shown.length), left: total - shown.length })}
         </Button>
       )}
     </section>

@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { type ReactNode, useState } from "react";
 import { SearchIcon } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import type { ContentTypeInfo, FacetValueInfo, ItemFacet, SuggestedValue } from "@/api/client";
@@ -6,12 +6,17 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { FieldBlock } from "@/correction/FacetCorrections";
 import type { Corrections } from "@/correction/useCorrections";
+import { useSettled } from "@/lib/useSettled";
 import { AllNamed } from "./AllNamed";
 import { type FieldSearch, has, UNIVERSE } from "./fanficFields";
 import { type Option, Picker } from "./Picker";
 import { CatalogueSearch } from "./CatalogueSearch";
 import { useUniverses } from "./universeQueries";
 import { Chips } from "./ValueChips";
+
+
+/** How many universes the picker offers of the line typed, the most works first. */
+const PICKED = 30;
 
 /**
  * The work's universes and the suggested ones; a universe of the dictionary is added by the
@@ -75,11 +80,14 @@ function OpenUniverses({
   const { t } = useTranslation("universe");
   // A site's word pressed: typed into the picker and the catalogue's search both, the dictionary holding few of the fandoms
   const word = search?.word;
-  // A universe found by any of its names: its own, its sites' fandoms', its entries'
-  const dictionary = useUniverses(type.id);
+  // A universe found by the server by any of its names — its own, its sites' fandoms', its entries' — as the picker
+  // is open and typed in: the likeliest thirty, never every universe
+  const [line, setLine] = useState<string | null>(word ?? null);
+  const settled = useSettled(line);
+  const dictionary = useUniverses(type.id, { query: settled ?? "", limit: PICKED }, settled !== null);
   const linked = (value: string) => values.some((v) => v.key === value && has(v));
   const link = (value: string) => corrections.setFacet(UNIVERSE, { key: value }, true);
-  const options: Option[] = (dictionary.data ?? []).map((u) => ({
+  const options: Option[] = (dictionary.data?.universes ?? []).map((u) => ({
     key: u.value,
     name: u.name,
     note: u.description,
@@ -97,6 +105,7 @@ function OpenUniverses({
           word={word}
           placeholder={t("OpenUniverses.placeholder")}
           options={options}
+          onFilter={setLine}
           loading={dictionary.isLoading}
           error={dictionary.error?.message}
           empty={t("OpenUniverses.empty")}
@@ -114,7 +123,7 @@ function OpenUniverses({
             {/* The keys of the work's dialog (grades, steps) stay out of the search; Escape still closes it */}
             {/* biome-ignore lint/a11y/noStaticElementInteractions: not a control — the box only keeps the typing in the search from the keys of the work's screen */}
             <div onKeyDown={(e) => e.key !== "Escape" && e.stopPropagation()}>
-              <CatalogueSearch type={type} dictionary={dictionary.data} forWork={{ linked, link }} word={word} />
+              <CatalogueSearch type={type} forWork={{ linked, link }} word={word} />
             </div>
           </DialogContent>
         </Dialog>

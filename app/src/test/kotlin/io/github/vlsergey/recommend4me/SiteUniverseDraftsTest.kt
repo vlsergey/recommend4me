@@ -28,7 +28,7 @@ class SiteUniverseDraftsTest : SiteTestBase() {
     @Test
     fun `characters and universe drafted from the site's tags by the dictionary, the user's word over them`() {
         // The dictionary without the entry: nothing to draft from
-        universes.listUniverses().body!!.forEach { u ->
+        universes.listUniverses(null, null, null, null, null, null, 0, 500).body!!.universes.forEach { u ->
             u.propertyEntries.forEach {
                 universes.bindUniverseEntry(UniverseEntryBinding(u.value, it.catalogue, it.entry, false))
             }

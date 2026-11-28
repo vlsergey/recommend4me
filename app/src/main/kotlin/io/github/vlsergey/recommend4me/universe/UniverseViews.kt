@@ -5,6 +5,7 @@ import io.github.vlsergey.recommend4me.api.model.UniverseEntryInfo
 import io.github.vlsergey.recommend4me.api.model.UniverseInfo
 import io.github.vlsergey.recommend4me.api.model.UniverseRelation
 import io.github.vlsergey.recommend4me.api.model.UniverseSite
+import io.github.vlsergey.recommend4me.item.ValueSearch
 import io.github.vlsergey.recommend4me.source.SourceStore
 import io.github.vlsergey.recommend4me.source.Stores
 import io.github.vlsergey.recommend4me.tag.TagVectors
@@ -29,13 +30,13 @@ class UniverseViews(
 
     /**
      * What one asking reads: the dictionary, and of every source with fandoms its fandoms' names and works — of the
-     * universe [only] alone, when given, and those around it: read by their keys.
+     * universes [only] alone, when given, and those around them: read by their keys.
      */
-    private inner class Reading(val only: Long? = null) {
+    private inner class Reading(val only: Collection<Long>? = null) {
         val universes: UniverseRepository = stores.withUniverses().first().universes
         val dictionary: FandomDictionary =
             if (only == null) universes.dictionary() else FandomDictionary.around(universes.fandoms, only)
-        private val refs = only?.let(dictionary::sitesOf)
+        private val refs = only?.flatMap(dictionary::sitesOf)
         // The works of every site's fandom as counted in the queue ([FandomSiteWorks]): no value counted here
         private val works = refs?.let(universes.fandoms.sites::works) ?: universes.fandoms.sites.works()
         val sites: List<Site> =
@@ -49,14 +50,13 @@ class UniverseViews(
                     }
                 }
         private val bySource = sites.associateBy { it.store.id }
-        val names: Map<String, String> =
-            universes.shown.of(only?.let { listOf(FandomRepository.value(it)) }, dictionary)
+        val names: Map<String, String> = universes.shown.of(only?.map(FandomRepository::value), dictionary)
 
         /**
-         * Every entry of the catalogue the dictionary keeps, by its key — of the universe [only]'s alone, when given.
+         * Every entry of the catalogue the dictionary keeps, by its key — of the universes [only]'s alone, when given.
          */
         val entries: Map<UniverseKey, StoredUniverse> by lazy {
-            universes.allEntries(keys = only?.let(dictionary::entriesOf)).associateBy {
+            universes.allEntries(keys = only?.flatMap(dictionary::entriesOf)?.distinct()).associateBy {
                 UniverseKey(it.catalogue, it.id)
             }
         }
@@ -117,13 +117,36 @@ class UniverseViews(
 
     private class Site(val store: SourceStore, val facet: String, val names: Map<String, String>)
 
-    /** Every universe, of the most works first. */
-    fun all(): List<UniverseInfo> {
-        val r = Reading()
-        val described = r.universes.shown.descriptions(r.dictionary.values, r.dictionary)
-        return r.dictionary.fandoms.keys
-            .map { info(r, it, described) }
-            .sortedWith(compareByDescending<UniverseInfo> { it.works ?: -1 }.thenBy { it.name.lowercase() })
+    /**
+     * A page of the universes the [filter] asks for, of a name holding [query] when one is — their own, an entry's, a
+     * site's fandom's —, chosen in the database ([UniverseList]): [limit] from the [offset], the most works first; and
+     * how many there are. The page's universes alone read and described, by their keys.
+     */
+    fun page(filter: UniverseFilter, query: String?, offset: Int, limit: Int): Pair<Int, List<UniverseInfo>> {
+        val universes = stores.withUniverses().first().universes
+        val asked = filter.copy(named = query?.trim()?.takeIf { it.isNotEmpty() }?.let { named(universes, it) })
+        val ids = universes.list.page(asked, offset, limit)
+        val total = universes.list.count(asked)
+        if (ids.isEmpty()) return total to emptyList()
+        val r = Reading(ids)
+        val described = r.universes.shown.descriptions(ids.map(FandomRepository::value), r.dictionary)
+        return total to ids.filter { it in r.dictionary.fandoms }.map { info(r, it, described) }
+    }
+
+    /**
+     * The universes of a name holding [query]: their own and their entries' ([UniverseSearch]), their sites' fandoms'.
+     */
+    private fun named(universes: UniverseRepository, query: String): Set<Long> {
+        val ofSites =
+            stores
+                .withUniverses()
+                .flatMap { it.sources }
+                .flatMap { s ->
+                    val facet = UniverseFacet.fandomFacet(s.schema) ?: return@flatMap emptyList()
+                    val keys = ValueSearch.siteNamed(s, facet, query)
+                    universes.fandoms.sites.bindingsOf(s.id, keys).values
+                }
+        return universes.search.universesHolding(query) + ofSites
     }
 
     /**
@@ -131,8 +154,10 @@ class UniverseViews(
      * browser. Null of no such universe.
      */
     fun one(value: String): UniverseInfo? {
-        val r = FandomRepository.idOf(value)?.let(::Reading)
-        val id = r?.only?.takeIf { it in r.dictionary.fandoms } ?: return null
+        val asked = FandomRepository.idOf(value)
+        val r = asked?.let { Reading(listOf(it)) }
+        val id = asked?.takeIf { r != null && it in r.dictionary.fandoms } ?: return null
+        r!!
         val refs = r.dictionary.sitesOf(id)
         val said = r.descriptions(refs)
         r.askOf(refs, said)

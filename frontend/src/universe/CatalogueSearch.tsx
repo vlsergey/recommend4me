@@ -26,14 +26,12 @@ export type UniverseForWork = {
  */
 export function CatalogueSearch({
   type,
-  dictionary,
   forWork,
   forUniverse,
   word = "",
   typed = "",
 }: {
   type: ContentTypeInfo;
-  dictionary?: UniverseInfo[];
   forWork?: UniverseForWork;
   /** The universe the entries found are bound to. */
   forUniverse?: UniverseInfo;
@@ -74,22 +72,10 @@ export function CatalogueSearch({
       {search.data && search.data.length === 0 && <p className="text-muted-foreground">{t("CatalogueSearch.nothingFound", { query: search.variables })}</p>}
       {search.data && search.data.length > 0 && (
         <ul className="flex flex-col divide-y rounded-lg border">
-          {search.data.map((f) => {
-            // The universes as they are now, not as they were at the search: an entry bound or unbound since shows so
-            const bound = dictionary
-              ? dictionary.find((u) => u.entries.some((e) => e.catalogue === f.catalogue && e.entry === f.universe))
-              : undefined;
-            return (
-              <FoundRow
-                key={`${f.catalogue}:${f.universe}`}
-                type={type}
-                found={f}
-                bound={dictionary ? bound?.value : f.bound}
-                forWork={forWork}
-                forUniverse={forUniverse}
-              />
-            );
-          })}
+          {/* The universe each entry is bound to as the server found it, by the entry's key */}
+          {search.data.map((f) => (
+            <FoundRow key={`${f.catalogue}:${f.universe}`} type={type} found={f} bound={f.bound} forWork={forWork} forUniverse={forUniverse} />
+          ))}
         </ul>
       )}
     </div>

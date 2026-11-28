@@ -1,6 +1,8 @@
 package io.github.vlsergey.recommend4me.universe
 
 import io.github.vlsergey.recommend4me.database.dictionaries.tables.references.FANDOM
+import io.github.vlsergey.recommend4me.database.dictionaries.tables.references.FANDOM_ENTRY
+import io.github.vlsergey.recommend4me.database.dictionaries.tables.references.UNIVERSE
 import io.github.vlsergey.recommend4me.database.dictionaries.tables.references.UNIVERSE_CHARACTER
 import org.jooq.DSLContext
 
@@ -10,16 +12,29 @@ import org.jooq.DSLContext
  */
 class UniverseSearch(private val db: DSLContext) {
 
-    /** The universes named holding [query]: the user's name, the one shown, the one worked out. */
-    fun universesHolding(query: String): Set<Long> =
-        db.select(FANDOM.ID)
-            .from(FANDOM)
-            .where(
-                FANDOM.NAME.containsIgnoreCase(query)
-                    .or(FANDOM.SHOWN_NAME.containsIgnoreCase(query))
-                    .or(FANDOM.CALCULATED_NAME.containsIgnoreCase(query))
-            )
-            .fetchSet { it.value1()!! }
+    /**
+     * The universes named holding [query]: the user's name, the one shown, the one worked out — and those bound to an
+     * entry of the catalogue so named, in any language.
+     */
+    fun universesHolding(query: String): Set<Long> {
+        val own =
+            db.select(FANDOM.ID)
+                .from(FANDOM)
+                .where(
+                    FANDOM.NAME.containsIgnoreCase(query)
+                        .or(FANDOM.SHOWN_NAME.containsIgnoreCase(query))
+                        .or(FANDOM.CALCULATED_NAME.containsIgnoreCase(query))
+                )
+                .fetchSet { it.value1()!! }
+        val ofEntries =
+            db.selectDistinct(FANDOM_ENTRY.FANDOM)
+                .from(FANDOM_ENTRY)
+                .join(UNIVERSE)
+                .on(UNIVERSE.CATALOGUE.eq(FANDOM_ENTRY.CATALOGUE), UNIVERSE.UNIVERSE_ID.eq(FANDOM_ENTRY.ENTRY))
+                .where(UNIVERSE.NAME.containsIgnoreCase(query).or(UNIVERSE.LABELS.containsIgnoreCase(query)))
+                .fetchSet { it.value1()!! }
+        return own + ofEntries
+    }
 
     /**
      * The characters ("<catalogue>:<id>") named holding [query]: of their names, labels and aliases in any language.

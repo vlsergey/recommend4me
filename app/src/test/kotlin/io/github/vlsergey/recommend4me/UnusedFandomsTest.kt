@@ -55,11 +55,19 @@ class UnusedFandomsTest : SiteTestBase() {
         // Two keys of one name of no works, the universe's only: one fandom, gone with it
         assertNull(universeOf("pair"))
         assertNull(universeOf("section/pair"))
-        assertTrue(universes.listUniverses().body!!.none { it.value == pair.toString() })
+        assertTrue(
+            universes.listUniverses(null, null, null, null, null, null, 0, 500).body!!.universes.none {
+                it.value == pair.toString()
+            }
+        )
         // The twin of no works gone alone, the universe staying with the key the work has
         assertNull(universeOf("twin"))
         assertEquals(twin, universeOf("section/twin"))
-        assertTrue(universes.listUniverses().body!!.none { it.value == alone.toString() })
+        assertTrue(
+            universes.listUniverses(null, null, null, null, null, null, 0, 500).body!!.universes.none {
+                it.value == alone.toString()
+            }
+        )
         // Of a universe with a fandom of another name, and of one the user named: they stay
         assertEquals(shared, universeOf("shared"))
         assertEquals(named, universeOf("named"))

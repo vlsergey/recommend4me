@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Loader2Icon, PlusIcon, XIcon } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import type { Candidate } from "@/api/client";
@@ -64,6 +64,7 @@ export function Picker({
   onName,
   onClose,
   word,
+  onFilter,
 }: {
   label: string;
   placeholder: string;
@@ -77,13 +78,23 @@ export function Picker({
   onClose?: () => void;
   /** A site's word it is opened by: typed, but not the user's typing, so added as a name only once changed. */
   word?: string;
+  /**
+   * Of [options] the server finds by the line typed: told the line as it is typed, and as the picker opens — null as it
+   * closes —; the options are then shown as they are given, not narrowed here.
+   */
+  onFilter?: (line: string | null) => void;
 }) {
   const { t } = useTranslation("universe");
   const [open, setOpen] = useState(onClose !== undefined || !!word);
   const [filter, setFilter] = useState(word ?? "");
+  // The server told the line as the picker opens with it, and as it changes
+  useEffect(() => {
+    if (open) onFilter?.(filter);
+  }, [open, filter, onFilter]);
   const close = () => {
     setOpen(false);
     setFilter("");
+    onFilter?.(null);
     onClose?.();
   };
 
@@ -100,7 +111,7 @@ export function Picker({
   // Every word typed, each in any of its names: "мадам хуч" finds the one named "Мадам Трюк" and "Роланда Хуч"; a site's pair by both its names
   const words = needle.split(/[\s/&]+/).filter((w) => w !== "");
   const shown =
-    needle === ""
+    needle === "" || onFilter
       ? options
       : options.filter((o) => o.key.toLocaleLowerCase("ru-RU").endsWith(`:${id}`) || words.every((w) => o.names.some((n) => folded(n).includes(w))));
   const typed = filter.trim();
@@ -124,7 +135,7 @@ export function Picker({
           placeholder={placeholder}
           className="h-8"
         />
-        <span className="shrink-0 text-xs text-muted-foreground tabular-nums">{needle === "" ? options.length : t("Picker.shownOf", { shown: shown.length, total: options.length })}</span>
+        <span className="shrink-0 text-xs text-muted-foreground tabular-nums">{needle === "" || onFilter ? options.length : t("Picker.shownOf", { shown: shown.length, total: options.length })}</span>
       </div>
       {loading && <Loader2Icon className="size-4 animate-spin text-muted-foreground" />}
       {error && <p className="text-xs text-destructive">{t("Picker.loadFailed", { error })}</p>}

@@ -19,6 +19,9 @@ import { characterEntries, charactersQuery, entryRef, useUniverses } from "@/uni
 /** The cache key of the pairings known: their counts change with every answer on one. */
 const PAIRINGS = "pairings";
 
+/** The universes whose characters are read a new pairing offers the characters of, at most. */
+const WITH_CHARACTERS = 500;
+
 /** The facet of the layer the pairings are values of. */
 const FACET = "pairings";
 
@@ -142,8 +145,9 @@ function NewPairing({ type, onChosen }: { type: ContentTypeInfo; onChosen: (key:
   const [open, setOpen] = useState(false);
   const [first, setFirst] = useState<Option | null>(null);
   const [second, setSecond] = useState<Option | null>(null);
-  const dictionary = useUniverses(type.id, open);
-  const universes = dictionary.data ?? [];
+  // The universes whose characters are read alone: theirs are the characters a pairing is of
+  const dictionary = useUniverses(type.id, { characters: true, limit: WITH_CHARACTERS }, open);
+  const universes = dictionary.data?.universes ?? [];
   // The entries of every universe whose characters are read, each with its universe
   const read = universes.flatMap((u) => characterEntries(u).map((e) => ({ u, e })));
   const characters = useQueries({ queries: open ? read.map(({ e }) => charactersQuery(type.id, entryRef(e))) : [] });

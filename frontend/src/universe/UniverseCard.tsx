@@ -15,7 +15,7 @@ import { EntryCharacters } from "./EntryCharacters";
 import { LocalNameEdit } from "./LocalName";
 import { SimilarUniverses } from "./SimilarUniverses";
 import { SiteFandomName } from "./SiteFandomName";
-import { entryRef, UNIVERSES, useDictionaryChanged } from "./universeQueries";
+import { entryRef, UNIVERSES, useDictionaryChanged, useUniverses } from "./universeQueries";
 
 /** The query of one universe as it is now. */
 export function universeQuery(typeId: string, value: string) {
@@ -32,7 +32,7 @@ export function universeQuery(typeId: string, value: string) {
  * read) and the search to bind one more, the universes above and under it, and the universes alike
  * it, to merge, put under or above, or tell apart.
  */
-export function UniverseCard({ type, value, dictionary }: { type: ContentTypeInfo; value: string; dictionary?: UniverseInfo[] }) {
+export function UniverseCard({ type, value }: { type: ContentTypeInfo; value: string }) {
   const { t } = useTranslation("universe");
   const info = useQuery(universeQuery(type.id, value));
   const u = info.data;
@@ -51,8 +51,8 @@ export function UniverseCard({ type, value, dictionary }: { type: ContentTypeInf
         <>
           <Header type={type} universe={u} />
           <Sites type={type} universe={u} />
-          <Entries type={type} universe={u} dictionary={dictionary} />
-          <Around type={type} universe={u} dictionary={dictionary} />
+          <Entries type={type} universe={u} />
+          <Around type={type} universe={u} />
           <SimilarUniverses type={type} universe={u} />
         </>
       )}
@@ -204,7 +204,7 @@ function Sites({ type, universe: u }: { type: ContentTypeInfo; universe: Univers
 }
 
 /** The entries of the catalogue the universe is bound to, each unbound by its button, and the search to bind one more. */
-function Entries({ type, universe: u, dictionary }: { type: ContentTypeInfo; universe: UniverseInfo; dictionary?: UniverseInfo[] }) {
+function Entries({ type, universe: u }: { type: ContentTypeInfo; universe: UniverseInfo }) {
   const { t } = useTranslation("universe");
   return (
     <section className="flex flex-col gap-2">
@@ -217,7 +217,7 @@ function Entries({ type, universe: u, dictionary }: { type: ContentTypeInfo; uni
           ))}
         </ul>
       )}
-      <CatalogueSearch type={type} dictionary={dictionary} forUniverse={u} typed={u.entries.length === 0 ? u.name : ""} />
+      <CatalogueSearch type={type} forUniverse={u} typed={u.entries.length === 0 ? u.name : ""} />
     </section>
   );
 }
@@ -268,11 +268,12 @@ function EntryRow({ type, universe: u, entry: e }: { type: ContentTypeInfo; univ
 }
 
 /** The universes above and under this one, each a link, the link taken back by ✕. */
-function Around({ type, universe: u, dictionary }: { type: ContentTypeInfo; universe: UniverseInfo; dictionary?: UniverseInfo[] }) {
+function Around({ type, universe: u }: { type: ContentTypeInfo; universe: UniverseInfo }) {
   const { t } = useTranslation("universe");
   const changed = useChanged(type.id, u.value);
-  if (u.parents.length === 0 && u.children.length === 0) return null;
-  const nameOf = (v: string) => dictionary?.find((d) => d.value === v)?.name ?? v;
+  // The names of the universes above and under it alone, by their values
+  const around = useUniverses(type.id, { values: [...u.parents, ...u.children] }, u.parents.length + u.children.length > 0);
+  const nameOf = (v: string) => around.data?.universes.find((d) => d.value === v)?.name ?? v;
   const untie = async (other: string) => {
     ensureOk(await api.PUT("/api/universes/relation", { body: { universe: u.value, other, relation: "NONE" } }));
     await changed();
@@ -291,6 +292,7 @@ function Around({ type, universe: u, dictionary }: { type: ContentTypeInfo; univ
         ))}
       </div>
     );
+  if (u.parents.length === 0 && u.children.length === 0) return null;
   return (
     <section className="flex flex-col gap-1">
       {row(t("UniverseCard.parents"), u.parents)}
