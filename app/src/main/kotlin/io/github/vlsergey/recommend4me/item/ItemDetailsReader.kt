@@ -383,7 +383,7 @@ class ItemDetailsReader(
             val keys = values[def.key].orEmpty()
             val bySite = store.items.itemsWith(def.key, keys)
             // The user's answers on these values alone: who else the user said is of them, or is not
-            val own = store.corrections.facetsWith(def.key, keys)
+            val own = store.corrections.onValues.facetsWith(def.key, keys)
             keys.mapNotNull { value ->
                 val removed = own.filter { it.key == value && !it.added }.map { it.itemId }.toSet()
                 val ids =

@@ -31,6 +31,9 @@ class CorrectionRepository(private val db: DSLContext, private val source: Strin
 
     private fun workOf(itemId: Long, now: Instant = Instant.now()) = works.of(ItemKey(source, itemId), now)
 
+    /** The answers of the source's items found by the values and the facets they are on. */
+    val onValues = ValueAnswers(db, source)
+
     /** The works of the source's items: what a word on a value of the source reaches. */
     fun setFacet(itemId: Long, facet: String, key: String, added: Boolean, name: String?, now: Instant) {
         val f = WORK_FACET_CORRECTION
@@ -148,35 +151,6 @@ class CorrectionRepository(private val db: DSLContext, private val source: Strin
     /** Every facet correction: they are few, the user makes them by hand. */
     fun allFacets(): List<FacetCorrection> =
         WholeReadRefused.checked("every answer of the source $source") { seenFacets(SITE_WORK.SOURCE.eq(source)) }
-
-    /**
-     * The answers of every item of the source on the values [keys] of the [facet]: what holds those values; [named]
-     * alone, those that name a value the user made up.
-     */
-    fun facetsWith(facet: String, keys: Collection<String>, named: Boolean = false): List<FacetCorrection> {
-        val f = WORK_FACET_CORRECTION
-        // The answers by the index of the values, then the source's items of their works: joined in one query, every
-        // item of the source was walked to find them
-        val answers =
-            db.select(f.WORK, f.VALUE_KEY, f.ADDED, f.NAME)
-                .from(f)
-                .where(f.FACET.eq(facet), f.VALUE_KEY.`in`(keys), if (named) f.NAME.isNotNull else DSL.noCondition())
-                .fetch()
-        if (answers.isEmpty()) return emptyList()
-        // By the index of the works alone: with the source beside it, H2 walks the source's items ([SourceItems])
-        val items =
-            db.select(SITE_WORK.NORMALIZED, SITE_WORK.ITEM, SITE_WORK.SOURCE)
-                .from(SITE_WORK)
-                .where(SITE_WORK.NORMALIZED.`in`(answers.map { it.value1() }.toSet()))
-                .fetch()
-                .filter { it.value3() == source }
-                .groupBy({ it.value1() }, { it.value2() })
-        return answers.flatMap { a ->
-            items[a.value1()].orEmpty().map { item ->
-                FacetCorrection(item!!, facet, a.value2()!!, a.value3()!!, a.value4())
-            }
-        }
-    }
 
     private companion object {
         /** The ids asked for by their ids at most; of more, every answer of the source is read once and picked from. */

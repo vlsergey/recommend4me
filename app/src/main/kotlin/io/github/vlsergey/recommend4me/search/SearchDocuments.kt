@@ -140,7 +140,9 @@ class SearchDocuments(private val suggestions: FacetSuggestions, private val lis
             s.names(wanted).mapValues { (facet, named) ->
                 val keys = wanted[facet].orEmpty()
                 if (keys.isEmpty()) named
-                else named + s.corrections.facetsWith(facet, keys, named = true).associate { it.key to it.name!! }
+                else
+                    named +
+                        s.corrections.onValues.facetsWith(facet, keys, named = true).associate { it.key to it.name!! }
             }
         }
         /** Every chapter of every item with its text: of a document of the index. */

@@ -188,7 +188,7 @@ private class ValueNames(features: Collection<String>, sources: List<SourceStore
                     val left = keys.filter { (facetId to it) !in names }
                     // The names the user gave these values: the answers on them alone read
                     if (left.isNotEmpty())
-                        read(s, def, facetId, left, s.corrections.facetsWith(def.key, left, named = true))
+                        read(s, def, facetId, left, s.corrections.onValues.facetsWith(def.key, left, named = true))
                 }
         }
     }

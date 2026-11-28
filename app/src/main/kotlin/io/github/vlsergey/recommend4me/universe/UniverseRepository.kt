@@ -105,8 +105,8 @@ class UniverseRepository(
     /** The names and the descriptions the universes are shown by. */
     val shown = FandomNames(names, fandoms, ::dictionary)
 
-    /** What a catalogue answers of a universe, written into the dictionary. */
-    private val fromCatalogue = UniverseFromCatalogue(db)
+    /** What a catalogue answers of a universe, written into the dictionary, and how each was asked of it. */
+    internal val fromCatalogue = UniverseFromCatalogue(db)
 
     /** Every entry of the catalogue the dictionary keeps, by its key alone, its characters not read. */
     fun entryKeys(): List<UniverseKey> =

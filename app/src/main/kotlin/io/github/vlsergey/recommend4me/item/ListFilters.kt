@@ -83,7 +83,7 @@ class ListFilters(private val stores: Stores, private val indexes: ListIndexes) 
                 having.forEach { (s, def) ->
                     val unnamed = keys.filter { it !in names }
                     if (unnamed.isNotEmpty())
-                        s.corrections.facetsWith(def.key, unnamed, named = true).forEach {
+                        s.corrections.onValues.facetsWith(def.key, unnamed, named = true).forEach {
                             names.putIfAbsent(it.key, it.name!!)
                         }
                 }

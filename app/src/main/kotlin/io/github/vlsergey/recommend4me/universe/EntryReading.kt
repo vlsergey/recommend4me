@@ -101,20 +101,19 @@ class EntryReading(
         if (stores.types.none { it.type.universes }) return
         val universes = universes()
         val stale =
-            universes.allEntries().filter {
-                it.languages != languages || it.properties != wantedProperties(it.catalogue)
+            plugins.catalogues.flatMap { c ->
+                universes.fromCatalogue.askedOtherwise(c.id, languages, wantedProperties(c.id))
             }
         if (stale.isEmpty()) return
         background.start("universes-languages") {
-            stale.forEach { u ->
+            stale.forEach { key ->
                 try {
-                    val key = UniverseKey(u.catalogue, u.id)
                     read(key, universes.fandoms.entries.charactersRead(key))
                     events.publishEvent(UniverseChangeEvent)
                 } catch (e: Exception) {
                     // A BOUNDARY: an entry asked again of its catalogue's plugin and service in the
                     // background may fail in any way; the failure is logged and the next entry asked
-                    log.warn("The entry {} was not asked again in {}: {}", u.value, languages, e.message)
+                    log.warn("The entry {} was not asked again in {}: {}", key.value, languages, e.message)
                 }
             }
         }

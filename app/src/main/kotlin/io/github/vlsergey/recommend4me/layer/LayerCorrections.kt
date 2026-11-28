@@ -25,10 +25,10 @@ class LayerCorrections(private val stores: Stores) {
     @EventListener(ApplicationReadyEvent::class)
     fun start() {
         stores.sources.forEach { s ->
-            val facets = s.schema.facets.associateBy { it.key }
             val layerOf =
                 s.schema.facets.filter { it.editable && it.examplesFrom != null }.associateBy { it.examplesFrom!! }
-            val stale = s.corrections.allFacets().filter { facets[it.facet]?.editable != true }
+            // The answers of the facets not answered on any more alone, by the index of the facets: not every answer
+            val stale = s.corrections.onValues.facetsOutside(s.schema.facets.filter { it.editable }.map { it.key })
             if (stale.isEmpty()) return@forEach
             val now = Instant.now()
             var moved = 0
@@ -46,8 +46,9 @@ class LayerCorrections(private val stores: Stores) {
                         )
                         return@forEach
                     }
-                    val names = s.names(facet)
-                    val bound = s.tags.bindingsOf(s.id)
+                    val keys = list.map { it.key }
+                    val names = s.names(facet, keys)
+                    val bound = s.tags.bindingsOf(s.id, keys)
                     list.forEach { c ->
                         val name = names[c.key] ?: c.name ?: c.key
                         // The normalized tag the site's tag is bound to; one the user made up, a new normalized tag of
