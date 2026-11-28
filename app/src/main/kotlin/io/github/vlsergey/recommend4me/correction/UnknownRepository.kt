@@ -5,6 +5,7 @@ import io.github.vlsergey.recommend4me.database.dictionaries.tables.references.W
 import io.github.vlsergey.recommend4me.item.ItemKey
 import io.github.vlsergey.recommend4me.work.WorkRepository
 import java.time.Instant
+import org.jooq.Condition
 import org.jooq.DSLContext
 
 /** The user's word that whether the work [itemId] has the value [key] of the [facet] is not clear of it. */
@@ -37,13 +38,19 @@ class UnknownRepository(private val db: DSLContext, private val source: String, 
     }
 
     /** Every word of the [facet] of any work of the source. */
-    fun ofFacet(facet: String): List<Unknown> {
+    fun ofFacet(facet: String): List<Unknown> = said(WORK_FACET_UNKNOWN.FACET.eq(facet))
+
+    /** The words on the value [key] of the [facet] of the works of the source: by the index of the values. */
+    fun ofValue(facet: String, key: String): List<Unknown> =
+        said(WORK_FACET_UNKNOWN.FACET.eq(facet).and(WORK_FACET_UNKNOWN.VALUE_KEY.eq(key)))
+
+    private fun said(condition: Condition): List<Unknown> {
         val u = WORK_FACET_UNKNOWN
         return db.select(SITE_WORK.ITEM, u.FACET, u.VALUE_KEY, u.SAID_AT)
             .from(SITE_WORK)
             .join(u)
             .on(u.WORK.eq(SITE_WORK.NORMALIZED))
-            .where(SITE_WORK.SOURCE.eq(source), u.FACET.eq(facet))
+            .where(SITE_WORK.SOURCE.eq(source), condition)
             .fetch { Unknown(it.value1()!!, it.value2()!!, it.value3()!!, it.value4()!!) }
     }
 }

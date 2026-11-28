@@ -90,7 +90,7 @@ class Pairings(
         val members = keys.associateWith { UniverseFacet.members(it)!! }
         val characters = members.values.flatMap { it.toList() }.distinct()
         val named = dictionary.universes.names.characterNames(characters)
-        val universesOf = dictionary.universes.characterUniverses()
+        val universesOf = dictionary.universes.characterUniverses(characters)
         val universeNames = dictionary.universes.shown.of(characters.flatMap { universesOf[it].orEmpty() }.distinct())
         val names = dictionary.sources.firstOrNull()?.names(UniverseFacets.PAIRINGS, keys).orEmpty()
         return keys.map { key ->

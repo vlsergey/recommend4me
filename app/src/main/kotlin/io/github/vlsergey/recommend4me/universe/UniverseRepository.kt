@@ -6,7 +6,9 @@ import io.github.vlsergey.recommend4me.database.dictionaries.tables.references.U
 import io.github.vlsergey.recommend4me.database.dictionaries.tables.references.UNIVERSE_PROPERTY
 import io.github.vlsergey.recommend4me.preferences.CatalogueRenameRepository
 import java.time.Instant
+import org.jooq.Condition
 import org.jooq.DSLContext
+import org.jooq.impl.DSL
 
 /** A universe of the dictionary by its key: its catalogue and its id there. */
 data class UniverseKey(val catalogue: String, val id: String) {
@@ -188,13 +190,30 @@ class UniverseRepository(
             .fetch { Triple(UniverseFacet.valueOf(it.value1()!!, it.value2()!!), it.value3()!!, it.value4()!!) }
 
     /**
-     * The entries every character of the dictionary is of: character value to entry values; the universes of them of
+     * The entries the [characters] are of: character value to entry values; the universes of them of
      * [FandomDictionary.universesOfCharacters].
      */
-    fun characterEntries(): Map<String, Set<String>> =
-        db.select(UNIVERSE_CHARACTER.CATALOGUE, UNIVERSE_CHARACTER.CHARACTER_ID, UNIVERSE_CHARACTER.UNIVERSE_ID)
-            .from(UNIVERSE_CHARACTER)
-            .fetch()
+    fun characterEntries(characters: Collection<String>): Map<String, Set<String>> =
+        // By the index of the characters
+        characters
+            .distinct()
+            .chunked(BATCH)
+            .flatMap { chunk ->
+                val c = UNIVERSE_CHARACTER
+                db.select(c.CATALOGUE, c.CHARACTER_ID, c.UNIVERSE_ID)
+                    .from(c)
+                    .where(
+                        chunk
+                            .mapNotNull { value ->
+                                val catalogue = value.substringBefore(':', "")
+                                val id = value.substringAfter(':', "")
+                                if (catalogue.isEmpty() || id.isEmpty()) null
+                                else c.CATALOGUE.eq(catalogue).and(c.CHARACTER_ID.eq(id))
+                            }
+                            .fold(DSL.falseCondition(), Condition::or)
+                    )
+                    .fetch()
+            }
             .groupBy(
                 { UniverseFacet.valueOf(it.value1()!!, it.value2()!!) },
                 { UniverseFacet.valueOf(it.value1()!!, it.value3()!!) },
@@ -202,9 +221,22 @@ class UniverseRepository(
             .mapValues { it.value.toSet() }
 
     /**
-     * The universes every character of the dictionary is of: character value to universe values, of the universes whose
-     * characters are read ([FandomDictionary.universesOfCharacters]).
+     * The universes the [characters] are of, as [characterUniverses] tells it: their entries, the fandoms bound to them
+     * and those fandoms alone read, by their keys.
      */
-    fun characterUniverses(dictionary: FandomDictionary = dictionary()): Map<String, Set<String>> =
-        dictionary.universesOfCharacters(characterEntries())
+    fun characterUniverses(characters: Collection<String>): Map<String, Set<String>> {
+        val entries = characterEntries(characters)
+        val ids =
+            entries.values
+                .flatten()
+                .distinct()
+                .flatMap { e -> fandoms.entries.fandomsOf(UniverseKey(e.substringBefore(':'), e.substringAfter(':'))) }
+                .distinct()
+        return FandomDictionary.ofFandoms(fandoms, ids).universesOfCharacters(entries)
+    }
+
+    private companion object {
+        /** The characters asked for by one query at most: a list of keys in a query, not a meaning. */
+        const val BATCH = 500
+    }
 }

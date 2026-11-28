@@ -99,7 +99,7 @@ class Marking(
         val characters = charactersOf(facet, value)
         val universesOf =
             if (characters.isNullOrEmpty()) emptyMap()
-            else stores.types.first { it.type.universes }.universes.characterUniverses()
+            else stores.types.first { it.type.universes }.universes.characterUniverses(characters)
         val asked = Asked(facet, value, answered, order)
         // The works answered "has it" or "not", where the answers change told by them: of the open ones, their chances
         // made with the rest
@@ -120,16 +120,12 @@ class Marking(
         judged: MutableList<MarkingRow>,
         open: () -> Set<Long>,
     ): List<MarkingRow> {
+        // The answers on the value alone, by the index of the values
         val answers =
-            s.corrections
-                .allFacets()
-                .filter { it.facet == asked.facet && it.key == asked.value }
-                .associate { it.itemId to if (it.added) MarkVerdict.YES else MarkVerdict.NO }
-        val unknown =
-            s.unknowns
-                .ofFacet(asked.facet)
-                .filter { it.key == asked.value }
-                .associate { it.itemId to MarkVerdict.UNKNOWN }
+            s.corrections.onValues.facetsWith(asked.facet, listOf(asked.value)).associate {
+                it.itemId to if (it.added) MarkVerdict.YES else MarkVerdict.NO
+            }
+        val unknown = s.unknowns.ofValue(asked.facet, asked.value).associate { it.itemId to MarkVerdict.UNKNOWN }
         val said = unknown + answers
         val ids = if (asked.answered) said.keys else open() - said.keys
         val disputed = asked.order == MarkingOrder.DISPUTED
