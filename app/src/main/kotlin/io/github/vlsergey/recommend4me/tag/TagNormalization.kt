@@ -1,8 +1,8 @@
 package io.github.vlsergey.recommend4me.tag
 
+import io.github.vlsergey.recommend4me.item.NameKey
 import io.github.vlsergey.recommend4me.item.SiteItemWriteEvent
 import io.github.vlsergey.recommend4me.item.SiteTagSynonymChangeEvent
-import io.github.vlsergey.recommend4me.layer.LayerValues
 import io.github.vlsergey.recommend4me.source.SourceStore
 import io.github.vlsergey.recommend4me.source.Stores
 import io.github.vlsergey.recommend4me.work.WorkClusters
@@ -64,15 +64,22 @@ class TagNormalization(private val stores: Stores, private val events: Applicati
     fun siteFacetOf(s: SourceStore, facet: String): String? =
         s.schema.facets.firstOrNull { it.key == facet }?.examplesFrom
 
-    /** Every site's tag not bound yet bound now. */
+    /**
+     * Every site's tag not bound yet bound now: every value of every source's facet of the sites' tags read — a work of
+     * the queue reading everything ([io.github.vlsergey.recommend4me.task.WholeKind.NAME_TAGS]).
+     */
     fun bindNew() {
         val scope = scope() ?: return
-        bind(scope) { s, f -> s.items.valueUses(f).keys }
+        scope.sources.forEach { s ->
+            val f = siteFacetOf(s, scope.facet) ?: return@forEach
+            s.items.valueUses(f).keys.chunked(BOUND_AT_ONCE).forEach { bind(scope, s, f, it.toSet()) }
+        }
     }
 
     /**
      * The site's tags of the works [event] names bound at once, before anything reads the works: a work captured is
-     * read with its tags.
+     * read with its tags. Read by their keys alone — their bindings, names and synonyms, the tags of their names
+     * ([NameKey]) — never every binding or name of a site at a work written.
      */
     @Order(FIRST)
     @EventListener
@@ -84,108 +91,125 @@ class TagNormalization(private val stores: Stores, private val events: Applicati
         val keys = source.items.facetsOf(event.ids).values.flatMap { it[f].orEmpty() }.toSet()
         // What their site told of the tags bound anew is done of them now: of the works written alone — a binding
         // of the queue's is of the tags it changed itself
-        if (keys.isNotEmpty())
-            bind(scope) { s, _ -> if (s.id == source.id) keys else emptySet() }
-                .forEach { (of, bound) -> events.publishEvent(SiteTagBindingChangeEvent(of, bound.toSet())) }
-    }
-
-    /** The synonyms a site named bound at once: the tags' names and vectors made of them next. */
-    @Order(FIRST)
-    @EventListener(SiteTagSynonymChangeEvent::class)
-    fun synonymsSet() {
-        val scope = scope() ?: return
-        bind(scope) { _, _ -> emptySet() }
+        val bound = if (keys.isEmpty()) emptyList() else bind(scope, source, f, keys)
+        if (bound.isNotEmpty()) events.publishEvent(SiteTagBindingChangeEvent(source.id, bound.toSet()))
     }
 
     /**
-     * The site's tags [keysOf] gives of every source bound, the ones not bound yet — of whichever type: a name of a
-     * site of games and of one of books one tag — and every synonym not bound yet of a site's tag bound; how many. One
-     * at a time: two at once would make two tags of one name. The sites' tags bound anew, by source.
+     * The synonyms a site named anew bound at once, of a tag bound already: the tags' names and vectors made of them
+     * next. Of a tag not bound yet, none: its synonyms are bound with it, once a work has it.
+     */
+    @Order(FIRST)
+    @EventListener
+    fun synonymsSet(event: SiteTagSynonymChangeEvent) {
+        val scope = scope() ?: return
+        val source = scope.source(event.source)
+        if (source == null || event.told.isEmpty() || siteFacetOf(source, scope.facet) != event.facet) return
+        val made = bindSynonyms(scope, source.id, event.told)
+        if (made > 0) log.info("{} synonyms of the sites' tags bound to normalized tags", made)
+    }
+
+    /** Of the [told] synonyms of the [source] (synonym to its tag), those of a tag bound bound with it; how many. */
+    @Synchronized
+    private fun bindSynonyms(scope: TagScope, source: String, told: Map<String, String>): Int {
+        val bound = scope.tags.bindingsOf(source, told.keys + told.values)
+        val now = Instant.now()
+        var made = 0
+        told.forEach { (synonym, key) ->
+            val id = bound[key]
+            if (id != null && synonym !in bound) {
+                scope.tags.bind(SiteTagRef(source, synonym), id, now)
+                made++
+            }
+        }
+        return made
+    }
+
+    /**
+     * The site's tags [keys] of the facet [facet] of the source [s] bound, the ones not bound yet, and their synonyms
+     * with them. One at a time: two at once would make two tags of one name. The sites' tags bound anew.
      */
     @Synchronized
-    private fun bind(scope: TagScope, keysOf: (SourceStore, String) -> Set<String>): Map<String, List<String>> {
-        val bound = scope.tags.bindings()
-        val sites = scope.sources.mapNotNull { s -> siteFacetOf(s, scope.facet)?.let { s to it } }
-        val fresh =
-            sites
-                .associate { (s, f) -> s.id to keysOf(s, f).filter { SiteTagRef(s.id, it) !in bound } }
-                .filterValues { it.isNotEmpty() }
-        val synonyms = sites.associate { (s, f) -> s.id to s.items.facetSynonyms(f) }
-        // With no tag new, a synonym is bound only of a tag bound before and itself not yet: none such, nothing to do
-        val synonymsLeft = synonyms.any { (source, of) ->
-            of.any { (synonym, key) -> SiteTagRef(source, synonym) !in bound && SiteTagRef(source, key) in bound }
-        }
-        if (fresh.isEmpty() && !synonymsLeft) return emptyMap()
-        // The names of the sites' tags read only for the tags new: a synonym is bound by its tag, not by a name
-        val names = if (fresh.isEmpty()) emptyMap() else sites.associate { (s, f) -> s.id to s.names(f) }
-        val binding = Binding(scope, bound, names, synonyms)
-        val made = binding.fresh(fresh) + binding.synonyms()
-        if (made > 0) log.info("{} tags of the sites bound to normalized tags", made)
+    private fun bind(scope: TagScope, s: SourceStore, facet: String, keys: Set<String>): List<String> {
+        val bound = scope.tags.bindingsOf(s.id, keys)
+        val fresh = keys.filter { it !in bound }
+        if (fresh.isEmpty()) return emptyList()
+        val binding = Binding(scope, s, facet, fresh)
+        val made = binding.fresh() + binding.synonyms()
+        log.info("{} tags of the sites bound to normalized tags", made)
         return fresh
     }
 
     /**
-     * One binding of the sites' tags not bound yet: the tags [bound] before it, the names of the sites' tags of every
-     * source ([namesOf]) and the synonyms every source names ([synonyms]: synonym to the site's tag).
+     * One binding of the site's tags [fresh] of the source [s], not bound yet, and what it reads of them by their keys:
+     * their names, their synonyms either way, the normalized tags of those and of the site's tags of their names.
      */
     private class Binding(
         private val scope: TagScope,
-        private val bound: Map<SiteTagRef, Long>,
-        private val namesOf: Map<String, Map<String, String>>,
-        private val synonyms: Map<String, Map<String, String>>,
+        private val s: SourceStore,
+        facet: String,
+        private val fresh: List<String>,
     ) {
         private val now = Instant.now()
+        private val names = s.items.facetNames(facet, fresh)
+
+        /** Of a fresh tag that is a synonym of another, that one: synonym to the site's tag. */
+        private val synonymOf = s.items.synonymsOf(facet, fresh)
+
+        /** Of a fresh tag, its synonyms. */
+        private val synonymsFor = s.items.synonymsFor(facet, fresh)
+
+        private fun written(key: String) = (names[key] ?: key).trim()
 
         /**
-         * The normalized tags every name of a site is bound to, by the site and the name: made at the first tag new, of
-         * none else. Of one site alone — the tags of different sites mean different things till the user merges them.
+         * The site's tags named alike each name of the fresh ones ([NameKey]) — and a key that is the name itself, of
+         * no name of its own.
          */
-        private val byName: HashMap<Pair<String, String>, MutableSet<Long>> by lazy {
-            HashMap<Pair<String, String>, MutableSet<Long>>().also { out ->
-                bound.forEach { (ref, id) ->
-                    val name = LayerValues.keyOf(namesOf[ref.source]?.get(ref.tag) ?: ref.tag)
-                    out.getOrPut(ref.source to name) { HashSet() } += id
+        private val alike: Map<String, List<String>> = run {
+            val written = fresh.map(::written).distinct()
+            val named = s.items.keysNamedAlike(facet, written)
+            written.associateWith { named[it].orEmpty() + it }
+        }
+
+        /** The normalized tags of the site's tags alike and of the synonyms either way. */
+        private val bound: MutableMap<String, Long> =
+            HashMap(
+                scope.tags.bindingsOf(
+                    s.id,
+                    (alike.values.flatten() + synonymOf.values + synonymsFor.values.flatten()).toSet(),
+                )
+            )
+
+        /** The normalized tags every name of the fresh ones is bound to, of this site alone, by the name's key. */
+        private val byName: HashMap<String, MutableSet<Long>> =
+            HashMap<String, MutableSet<Long>>().also { out ->
+                alike.forEach { (name, keys) ->
+                    val of = keys.mapNotNull(bound::get)
+                    if (of.isNotEmpty()) out.getOrPut(NameKey.of(name)) { HashSet() } += of
                 }
             }
-        }
-        private val boundNow = HashMap<SiteTagRef, Long>()
 
-        /** The synonyms of every site's tag, by the site and the tag: made at the first tag new, of none else. */
-        private val synonymsFor: Map<String, Map<String, List<String>>> by lazy {
-            synonyms.mapValues { (_, of) -> of.entries.groupBy({ it.value }, { it.key }) }
+        private fun bind(key: String, id: Long) {
+            scope.tags.bind(SiteTagRef(s.id, key), id, now)
+            bound[key] = id
         }
 
-        private fun idOf(ref: SiteTagRef) = bound[ref] ?: boundNow[ref]
-
-        private fun bind(ref: SiteTagRef, id: Long) {
-            scope.tags.bind(ref, id, now)
-            boundNow[ref] = id
-        }
-
-        /** The sites' tags [fresh] of every source bound; how many. */
-        fun fresh(fresh: Map<String, List<String>>): Int {
-            fresh.forEach { (source, keys) ->
-                keys.forEach { key -> bind(SiteTagRef(source, key), tagOf(source, key)) }
-            }
-            return fresh.values.sumOf { it.size }
+        /** The fresh tags bound; how many. */
+        fun fresh(): Int {
+            fresh.forEach { key -> bind(key, tagOf(key)) }
+            return fresh.size
         }
 
         /**
-         * The tag the site's tag [key] of [source] is bound to: a synonym of a tag bound already is that tag, a tag
-         * whose synonyms are bound to exactly one tag that one; else by its name — the one tag of its name of the same
-         * site, or a new one: a tag of another site of its name is another till the user merges them (user,
-         * 2026-11-13).
+         * The tag the site's tag [key] is bound to: a synonym of a tag bound already is that tag, a tag whose synonyms
+         * are bound to exactly one tag that one; else by its name — the one tag of its name of the same site, or a new
+         * one: a tag of another site of its name is another till the user merges them (user, 2026-11-13).
          */
-        private fun tagOf(source: String, key: String): Long {
-            val written = (namesOf.getValue(source)[key] ?: key).trim()
-            val name = source to LayerValues.keyOf(written)
-            return synonyms[source]?.get(key)?.let { idOf(SiteTagRef(source, it)) }
-                ?: synonymsFor[source]
-                    ?.get(key)
-                    .orEmpty()
-                    .mapNotNull { idOf(SiteTagRef(source, it)) }
-                    .distinct()
-                    .singleOrNull()
+        private fun tagOf(key: String): Long {
+            val written = written(key)
+            val name = NameKey.of(written)
+            return synonymOf[key]?.let(bound::get)
+                ?: synonymsFor[key].orEmpty().mapNotNull(bound::get).distinct().singleOrNull()
                 ?: byName[name]?.singleOrNull()
                 ?: scope.tags.create().also {
                     byName.getOrPut(name) { HashSet() } += it
@@ -193,21 +217,17 @@ class TagNormalization(private val stores: Stores, private val events: Applicati
                 }
         }
 
-        /**
-         * The synonyms of the site's tags bound — of no work, maybe — bound with them; of a site's tag not bound yet,
-         * none: bound once a work has it. How many.
-         */
+        /** The synonyms of the fresh tags, not bound yet, bound with them; how many. */
         fun synonyms(): Int {
             var made = 0
-            synonyms.forEach { (source, of) ->
-                of.forEach { (synonym, key) ->
-                    val ref = SiteTagRef(source, synonym)
-                    val id = idOf(SiteTagRef(source, key)).takeIf { idOf(ref) == null }
-                    if (id != null) {
-                        bind(ref, id)
+            synonymsFor.forEach { (key, synonyms) ->
+                val id = bound[key] ?: return@forEach
+                synonyms
+                    .filter { it !in bound }
+                    .forEach {
+                        bind(it, id)
                         made++
                     }
-                }
             }
             return made
         }
@@ -219,5 +239,8 @@ class TagNormalization(private val stores: Stores, private val events: Applicati
 
         /** Of the start, before the other readers of the tags. */
         const val AFTER_NORMALIZATION = -5
+
+        /** The site's tags bound at a time by a binding of every one. */
+        const val BOUND_AT_ONCE = 10_000
     }
 }

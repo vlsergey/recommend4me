@@ -66,8 +66,8 @@ class SiteFandomWords(private val stores: Stores, private val editing: FandomEdi
             val child = fandoms.sites.fandomOf(SiteFandomRef(source, key)) ?: return@forEach
             val above = fandoms.sites.fandomOf(SiteFandomRef(source, parent)) ?: return@forEach
             if (child == above || fandoms.relations.apart(child, above)) return@forEach
-            val dictionary = FandomDictionary.load(fandoms)
-            if (above in dictionary.ancestors(child) || child in dictionary.ancestors(above)) return@forEach
+            if (above in fandoms.relations.ancestors(child) || child in fandoms.relations.ancestors(above))
+                return@forEach
             editing.relate(above, child, UniverseRelation.CHILD, bySite = true)
             log.info("{} of {} under {}: universe {} under {}", key, source, parent, child, above)
         }

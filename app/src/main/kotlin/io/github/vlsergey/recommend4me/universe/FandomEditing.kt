@@ -47,9 +47,9 @@ class FandomEditing(
             f.relations.unlink(other, universe)
             f.relations.unlink(universe, other)
             f.relations.forgetApart(universe, other)
-            // Of a universe put above or under another alone the whole dictionary read: no other word can loop
+            // Of a universe put above or under another alone, the universes above them read: no other word can loop
             if (relation == UniverseRelation.CHILD || relation == UniverseRelation.PARENT)
-                refuseLoop(FandomDictionary.load(f), universe, other, relation)
+                refuseLoop(f.relations, universe, other, relation)
             when (relation) {
                 UniverseRelation.MERGED -> f.merge(other, universe, now)
                 UniverseRelation.CHILD -> f.relations.link(other, universe, now)
@@ -95,14 +95,15 @@ class FandomEditing(
     }
 
     /** A universe put under one of its own descendants or above one of its ancestors refused: it would loop. */
-    private fun refuseLoop(dictionary: FandomDictionary, universe: Long, other: Long, relation: UniverseRelation) {
-        if (relation == UniverseRelation.CHILD && other in dictionary.ancestors(universe)) {
+    private fun refuseLoop(relations: FandomRelations, universe: Long, other: Long, relation: UniverseRelation) {
+        if (relation == UniverseRelation.CHILD && other in relations.ancestors(universe)) {
             throw Refusal.UNIVERSE_ABOVE.refuse(
                 HttpStatus.BAD_REQUEST,
                 "The universe $other is above $universe already: as its child it would be its own parent",
             )
         }
-        if (relation == UniverseRelation.PARENT && other in dictionary.descendants(universe)) {
+        // Below it: the universe is above the other
+        if (relation == UniverseRelation.PARENT && universe in relations.ancestors(other)) {
             throw Refusal.UNIVERSE_BELOW.refuse(
                 HttpStatus.BAD_REQUEST,
                 "The universe $other is below $universe already: as its parent it would be its own child",

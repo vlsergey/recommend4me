@@ -21,6 +21,30 @@ class FandomRelations(private val db: DSLContext) {
             .groupBy({ it.value1()!! }, { it.value2()!! })
             .mapValues { it.value.toSet() }
 
+    /** The parents of the fandoms [ids], by the index of the children: child to parents, of those that have any. */
+    fun parentsOf(ids: Collection<Long>): Map<Long, Set<Long>> =
+        if (ids.isEmpty()) emptyMap()
+        else
+            db.select(FANDOM_PARENT.CHILD, FANDOM_PARENT.PARENT)
+                .from(FANDOM_PARENT)
+                .where(FANDOM_PARENT.CHILD.`in`(ids))
+                .fetch()
+                .groupBy({ it.value1()!! }, { it.value2()!! })
+                .mapValues { it.value.toSet() }
+
+    /**
+     * Every fandom above [id], its parents' parents too, never itself: read up a level at a time by the keys — not the
+     * whole dictionary of the fandoms for one pair.
+     */
+    fun ancestors(id: Long): Set<Long> {
+        val out = LinkedHashSet<Long>()
+        var level = setOf(id)
+        while (level.isNotEmpty()) {
+            level = parentsOf(level).values.flatten().filter { it != id && out.add(it) }.toSet()
+        }
+        return out
+    }
+
     fun link(child: Long, parent: Long, now: Instant) {
         if (db.fetchExists(FANDOM_PARENT, FANDOM_PARENT.CHILD.eq(child), FANDOM_PARENT.PARENT.eq(parent))) return
         db.insertInto(FANDOM_PARENT)

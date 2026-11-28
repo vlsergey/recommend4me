@@ -1,7 +1,7 @@
 package io.github.vlsergey.recommend4me.universe
 
+import io.github.vlsergey.recommend4me.item.NameKey
 import io.github.vlsergey.recommend4me.item.SiteItemWriteEvent
-import io.github.vlsergey.recommend4me.layer.LayerValues
 import io.github.vlsergey.recommend4me.source.SourceStore
 import io.github.vlsergey.recommend4me.source.Stores
 import io.github.vlsergey.recommend4me.task.Task
@@ -75,7 +75,8 @@ class FandomNormalization(
         if (keys.isEmpty()) return
         // The names of the fandoms bound to alone worked out again: of every fandom, a batch of a dump's import a pass
         // over every value of every site, slower with every work it added (user, 2026-11-17)
-        val (touched, bound) = bind(fandoms, sites()) { s, _ -> if (s.id == event.source) keys else emptySet() }
+        val source = sites().first { it.first.id == event.source }
+        val (touched, bound) = bind(fandoms, sites(), source, keys)
         if (touched.isNotEmpty()) renameLater(touched)
         bound.groupBy({ it.source }, { it.key }).forEach { (source, of) ->
             events.publishEvent(SiteFandomBindingChangeEvent(source, of.toSet()))
@@ -105,51 +106,63 @@ class FandomNormalization(
         }
 
     /**
-     * The site's fandoms [keysOf] gives of every source bound, the ones not bound yet; the normalized fandoms they were
-     * bound to, and those sites' fandoms. One at a time: two at once would make two fandoms of one name.
+     * The site's fandoms [keys] of the [source] — the source and its facet of fandoms — bound, the ones not bound yet;
+     * the normalized fandoms they were bound to, and those sites' fandoms. Read by their keys alone: their bindings,
+     * names and synonyms, the fandoms of every site named alike ([NameKey]) — never every binding or name of every site
+     * at a work written. One at a time: two at once would make two fandoms of one name.
      */
     @Synchronized
     private fun bind(
         fandoms: FandomRepository,
         sites: List<Pair<SourceStore, String>>,
-        keysOf: (SourceStore, String) -> Set<String>,
+        source: Pair<SourceStore, String>,
+        keys: Set<String>,
     ): Pair<Set<Long>, List<SiteFandomRef>> {
-        val bound = fandoms.sites.bindings()
-        val fresh =
-            sites
-                .associate { (s, f) -> s to (f to keysOf(s, f).filter { SiteFandomRef(s.id, it) !in bound }) }
-                .filterValues { it.second.isNotEmpty() }
+        val (s, facet) = source
+        val bound = fandoms.sites.bindingsOf(s.id, keys)
+        val fresh = keys.filter { it !in bound }
         if (fresh.isEmpty()) return emptySet<Long>() to emptyList()
-        val names = sites.associate { (s, f) -> s.id to s.items.facetNames(f) }
-        // The normalized fandoms every name is bound to, of every site
-        val byName = HashMap<String, MutableSet<Long>>()
-        bound.forEach { (ref, id) ->
-            byName.getOrPut(LayerValues.keyOf(names[ref.source]?.get(ref.key) ?: ref.key)) { HashSet() } += id
-        }
+        val names = s.items.facetNames(facet, fresh)
+        val written = fresh.associateWith { (names[it] ?: it).trim() }
+        val byName = byName(fandoms, sites, written.values.distinct())
         val now = Instant.now()
         val made = HashSet<Long>()
-        fresh.forEach { (s, of) ->
-            val (facet, keys) = of
-            val said = SaidOne(s, facet, keys, fandoms)
-            keys.forEach { key ->
-                val written = (names[s.id]?.get(key) ?: key).trim()
-                val name = LayerValues.keyOf(written)
-                val id =
-                    said.universeOf(key)
-                        ?: byName[name]?.singleOrNull()
-                        ?: fandoms.create(now, calculatedName = written).also {
-                            byName.getOrPut(name) { HashSet() } += it
-                        }
-                fandoms.sites.bind(SiteFandomRef(s.id, key), id, now)
-                made += id
+        val said = SaidOne(s, facet, fresh, fandoms)
+        fresh.forEach { key ->
+            val name = NameKey.of(written.getValue(key))
+            val id =
+                said.universeOf(key)
+                    ?: byName[name]?.singleOrNull()
+                    ?: fandoms.create(now, calculatedName = written.getValue(key)).also {
+                        byName.getOrPut(name) { HashSet() } += it
+                    }
+            fandoms.sites.bind(SiteFandomRef(s.id, key), id, now)
+            made += id
+        }
+        log.info("{} fandoms of the sites bound to {} normalized fandoms", fresh.size, made.size)
+        return made to fresh.map { SiteFandomRef(s.id, it) }
+    }
+
+    /**
+     * The normalized fandoms every one of the [names] is bound to, of every site — its fandoms named alike ([NameKey]),
+     * and a key that is the name itself, of no name of its own —, by the name's key.
+     */
+    private fun byName(
+        fandoms: FandomRepository,
+        sites: List<Pair<SourceStore, String>>,
+        names: List<String>,
+    ): HashMap<String, MutableSet<Long>> {
+        val out = HashMap<String, MutableSet<Long>>()
+        sites.forEach { (s, facet) ->
+            val named = s.items.keysNamedAlike(facet, names)
+            val alike = names.associateWith { named[it].orEmpty() + it }
+            val bound = fandoms.sites.bindingsOf(s.id, alike.values.flatten().toSet())
+            alike.forEach { (name, keys) ->
+                val of = keys.mapNotNull(bound::get)
+                if (of.isNotEmpty()) out.getOrPut(NameKey.of(name)) { HashSet() } += of
             }
         }
-        log.info(
-            "{} fandoms of the sites bound to {} normalized fandoms",
-            fresh.values.sumOf { it.second.size },
-            made.size,
-        )
-        return made to fresh.flatMap { (s, of) -> of.second.map { SiteFandomRef(s.id, it) } }
+        return out
     }
 
     /**

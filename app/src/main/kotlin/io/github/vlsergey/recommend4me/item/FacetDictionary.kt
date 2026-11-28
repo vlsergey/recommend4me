@@ -39,6 +39,12 @@ interface FacetDictionary {
     /** The keys of the facet's values named each of the [names], by the index of the names: name to its keys. */
     fun keysNamed(facet: String, names: Collection<String>): Map<String, List<String>>
 
+    /**
+     * The keys of the facet's values named alike each of the [names] — of one [NameKey] — by the index of the names'
+     * keys: name to its keys.
+     */
+    fun keysNamedAlike(facet: String, names: Collection<String>): Map<String, List<String>>
+
     /** Every named value of every facet: facet to key to name. */
     fun allFacetNames(): Map<String, Map<String, String>>
 
@@ -65,8 +71,10 @@ internal class FacetDictionaryRepository(private val db: DSLContext) : FacetDict
                     .set(FACET_VALUE.FACET, facet)
                     .set(FACET_VALUE.VALUE_KEY, key.take(VALUE_KEY_LENGTH))
                     .set(FACET_VALUE.NAME, name.take(NAME_LENGTH))
+                    .set(FACET_VALUE.NAME_KEY, NameKey.of(name).take(NAME_LENGTH))
                     .onDuplicateKeyUpdate()
                     .set(FACET_VALUE.NAME, name.take(NAME_LENGTH))
+                    .set(FACET_VALUE.NAME_KEY, NameKey.of(name).take(NAME_LENGTH))
                     .execute()
             }
     }
@@ -138,6 +146,18 @@ internal class FacetDictionaryRepository(private val db: DSLContext) : FacetDict
                 db.select(FACET_VALUE.VALUE_KEY)
                     .from(FACET_VALUE)
                     .where(FACET_VALUE.FACET.eq(facet), FACET_VALUE.NAME.eq(name.take(NAME_LENGTH)))
+                    .fetch(FACET_VALUE.VALUE_KEY)
+                    .filterNotNull()
+            }
+            .filterValues { it.isNotEmpty() }
+
+    override fun keysNamedAlike(facet: String, names: Collection<String>): Map<String, List<String>> =
+        names
+            .distinct()
+            .associateWith { name ->
+                db.select(FACET_VALUE.VALUE_KEY)
+                    .from(FACET_VALUE)
+                    .where(FACET_VALUE.FACET.eq(facet), FACET_VALUE.NAME_KEY.eq(NameKey.of(name).take(NAME_LENGTH)))
                     .fetch(FACET_VALUE.VALUE_KEY)
                     .filterNotNull()
             }
