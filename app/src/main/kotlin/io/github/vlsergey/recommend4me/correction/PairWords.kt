@@ -64,7 +64,13 @@ internal class WorkPairWords(
                     works.ofItems(source, keys.map { it.id }).map { (id, work) -> ItemKey(source, id) to work }
                 }
                 .toMap()
-        val words = works.relations.words()
+        // The words on the pairs' works alone, by their keys
+        val words =
+            works.relations.wordsOf(
+                pairs
+                    .mapNotNull { (a, b) -> bound[a]?.let { x -> bound[b]?.let { y -> x to y } } }
+                    .filter { it.first != it.second }
+            )
         val groups = series.groupsOf(bound.values)
         return pairs.associateWith { (a, b) ->
             val x = bound[a] ?: return@associateWith null

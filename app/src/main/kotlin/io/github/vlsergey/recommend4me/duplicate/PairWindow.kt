@@ -35,7 +35,7 @@ class PairWindow(
     internal fun of(type: TypeStore, r: Ranked, said: Said): DuplicatePair? {
         val (first, second) = r.pair
         val described = views.describe(type, listOf(first, second))
-        val clusters = works.of(type)
+        val clusters = works.ofKeys(type, listOf(first, second))
         fun shown(key: ItemKey): Described? =
             described[key]?.let { d ->
                 Described(
@@ -49,10 +49,18 @@ class PairWindow(
         val x = shown(first)
         val y = shown(second)
         if (x == null || y == null) return null
-        val same = KinOfAuthors(type.authors.distinct.told()).share(x.authors, y.authors)
+        val same = KinOfAuthors(type.authors.distinct.toldOf(x.authors + y.authors)).share(x.authors, y.authors)
         val kin =
             if (same) null
-            else AuthorKinship.of(type, x.authors, y.authors, answers.said(type), models.of(type), clusters)
+            else
+                AuthorKinship.of(
+                    type,
+                    x.authors,
+                    y.authors,
+                    { pairs -> answers.saidOf(type, pairs) },
+                    models.of(type),
+                    { keys -> works.ofKeys(type, keys) },
+                )
         val held = SeriesDifferences.heldBySites(type, listOf(r.pair)).isNotEmpty()
         return views.pairOf(r, x, y, same, said, kin?.let(::kinOf), held)
     }

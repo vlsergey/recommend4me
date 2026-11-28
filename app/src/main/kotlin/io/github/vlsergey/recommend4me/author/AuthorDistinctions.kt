@@ -33,11 +33,32 @@ class AuthorDistinctions(private val db: DSLContext) {
         db.deleteFrom(d).where(d.FIRST_AUTHOR.eq(first), d.OTHER_AUTHOR.eq(second)).execute()
     }
 
+    /**
+     * The pairs among the [authors] told apart or said to be partly one, the smaller id first, with whether it is the
+     * latter: by the index of the first of the pair.
+     */
+    fun toldOf(authors: Collection<Long>): Map<Pair<Long, Long>, Boolean> {
+        val d = NORMALIZED_AUTHOR_DISTINCT
+        val among = authors.toSet()
+        return among
+            .chunked(BATCH)
+            .flatMap { chunk ->
+                db.select(d.FIRST_AUTHOR, d.OTHER_AUTHOR, d.PARTLY).from(d).where(d.FIRST_AUTHOR.`in`(chunk)).fetch()
+            }
+            .filter { it.value2() in among }
+            .associate { (it.value1()!! to it.value2()!!) to it.value3()!! }
+    }
+
     /** Every pair told apart or said to be partly one, the smaller id first, with whether it is the latter. */
     fun told(): Map<Pair<Long, Long>, Boolean> {
         val d = NORMALIZED_AUTHOR_DISTINCT
         return db.select(d.FIRST_AUTHOR, d.OTHER_AUTHOR, d.PARTLY)
             .from(d)
             .fetchMap({ it.value1()!! to it.value2()!! }, { it.value3()!! })
+    }
+
+    private companion object {
+        /** The authors asked for by one query at most: a list of keys in a query, not a meaning. */
+        const val BATCH = 500
     }
 }

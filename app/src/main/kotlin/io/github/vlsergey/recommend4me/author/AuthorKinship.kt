@@ -40,22 +40,21 @@ object AuthorKinship {
         type: TypeStore,
         first: Set<Long>,
         second: Set<Long>,
-        said: Map<Pair<ItemKey, ItemKey>, DuplicateAnswer>,
+        saidOf: (Collection<Pair<ItemKey, ItemKey>>) -> Map<Pair<ItemKey, ItemKey>, DuplicateAnswer>,
         chances: PairChances?,
-        clusters: WorkClusters,
+        clustersOf: (Collection<ItemKey>) -> WorkClusters,
     ): AuthorsKin? {
         val pairs = first.flatMap { a -> second.filter { it != a }.map { b -> a to b } }
         if (pairs.isEmpty()) return null
         val worksOf = worksOf(type, first + second)
-        val evidence =
-            Evidence(
-                type,
-                worksOf,
-                type.duplicates.reads.among(worksOf.values.flatten()),
-                said,
-                chances,
-                clusters,
-            )
+        val keys = worksOf.values.flatten().distinct()
+        val kept = type.duplicates.reads.among(keys)
+        // The words on the pairs of their works alone: of the works of two authors, and of those the search kept
+        val asked =
+            pairs.flatMap { (a, b) ->
+                worksOf[a].orEmpty().flatMap { x -> worksOf[b].orEmpty().filter { it != x }.map { y -> x to y } }
+            } + kept.map { it.pair }
+        val evidence = Evidence(type, worksOf, kept, saidOf(asked), chances, clustersOf(keys), first + second)
         return pairs
             .map { (a, b) -> evidence.kin(a, b) }
             .maxWith(
@@ -77,9 +76,10 @@ object AuthorKinship {
         private val said: Map<Pair<ItemKey, ItemKey>, DuplicateAnswer>,
         private val chances: PairChances?,
         private val clusters: WorkClusters,
+        authors: Set<Long>,
     ) {
-        private val told = type.authors.distinct.told()
-        private val entries = type.authors.entries.all()
+        private val told = type.authors.distinct.toldOf(authors)
+        private val entries = type.authors.entries.of(authors)
 
         /** How close the authors [a] and [b] are: of their works but those they wrote together, which tell nothing. */
         fun kin(a: Long, b: Long): AuthorsKin {

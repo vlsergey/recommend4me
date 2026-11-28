@@ -68,6 +68,34 @@ class PairAnswers(private val works: Works) {
     }
 
     /**
+     * The user's word on each of the [pairs] of items, the smaller key first, as [said] tells it of every pair — one
+     * work, different, related, one series of the two works of a normalized series —: by the keys of the pairs, their
+     * works and their series alone. A pair of no word is left out.
+     */
+    fun saidOf(
+        type: TypeStore,
+        pairs: Collection<Pair<ItemKey, ItemKey>>,
+    ): Map<Pair<ItemKey, ItemKey>, DuplicateAnswer> {
+        val ordered = pairs.map { (a, b) -> type.links.ordered(a, b) }.distinct()
+        val words = type.links.words(ordered)
+        val keys = ordered.flatMap { it.toList() }.distinct()
+        val workOf = type.works.worksOf(keys)
+        val seriesOf = type.series.ofWorks(workOf.values)
+        return ordered
+            .mapNotNull { pair ->
+                val said = words[pair]?.let { runCatching { DuplicateAnswer.valueOf(it) }.getOrNull() }
+                val x = workOf[pair.first]?.let(seriesOf::get)
+                val oneSeries = x != null && x == workOf[pair.second]?.let(seriesOf::get)
+                // A word "different" on two works of one series not heeded: the series is stronger
+                val answer =
+                    if (oneSeries && (said == null || said == DuplicateAnswer.DIFFERENT)) DuplicateAnswer.SERIES
+                    else said
+                answer?.let { pair to it }
+            }
+            .toMap()
+    }
+
+    /**
      * Of every two works of a normalized series, every pair of their items the user said nothing of — or "different" of
      * — in [out]: one series by the series.
      */

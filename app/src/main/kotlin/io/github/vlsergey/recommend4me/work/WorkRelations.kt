@@ -2,6 +2,7 @@ package io.github.vlsergey.recommend4me.work
 
 import io.github.vlsergey.recommend4me.database.dictionaries.tables.references.NORMALIZED_WORK_RELATION
 import java.time.Instant
+import org.jooq.Condition
 import org.jooq.DSLContext
 
 /**
@@ -39,6 +40,22 @@ class WorkRelations(private val db: DSLContext) {
         return db.select(r.KIND).from(r).where(r.FIRST_WORK.eq(first), r.OTHER_WORK.eq(second)).fetchOne()?.value1()
     }
 
+    /** The words on the pairs of works [pairs] said anything of, the smaller id first: by the key of the pairs. */
+    fun wordsOf(pairs: Collection<Pair<Long, Long>>): Map<Pair<Long, Long>, String> {
+        val r = NORMALIZED_WORK_RELATION
+        return pairs
+            .map { (a, b) -> pair(a, b) }
+            .distinct()
+            .chunked(BATCH)
+            .flatMap { chunk ->
+                db.select(r.FIRST_WORK, r.OTHER_WORK, r.KIND)
+                    .from(r)
+                    .where(chunk.map { (a, b) -> r.FIRST_WORK.eq(a).and(r.OTHER_WORK.eq(b)) }.reduce(Condition::or))
+                    .fetch { (it.value1()!! to it.value2()!!) to it.value3()!! }
+            }
+            .toMap()
+    }
+
     /** Every word on two works, the smaller id first. */
     fun words(): Map<Pair<Long, Long>, String> {
         val r = NORMALIZED_WORK_RELATION
@@ -48,6 +65,9 @@ class WorkRelations(private val db: DSLContext) {
     }
 
     companion object {
+        /** The pairs asked for by one query at most: a list of keys in a query, not a meaning. */
+        private const val BATCH = 200
+
         /** The two works in the order a word on them is kept: the smaller id first. */
         fun pair(a: Long, b: Long): Pair<Long, Long> = if (a <= b) a to b else b to a
 
