@@ -8,25 +8,22 @@ import io.github.vlsergey.recommend4me.correction.FacetCorrection
  * it — shown on its card, read by the model; a work the user said has not a tag has not any tag under it either — not
  * shown, the model told so. The user's "has not" of a tag above wins over a "has" of a tag under it.
  */
-class TagHierarchy(private val parents: Map<String, Set<String>>) {
-    private val children: Map<String, Set<String>> =
-        parents
-            .flatMap { (c, ps) -> ps.map { it to c } }
-            .groupBy({ it.first }, { it.second })
-            .mapValues { it.value.toSet() }
+class TagHierarchy(private val links: TagLinks) {
+    /** Of every link read at once: child to its parents. */
+    constructor(parents: Map<String, Set<String>>) : this(WholeLinks(parents))
 
     val empty: Boolean
-        get() = parents.isEmpty()
+        get() = links.empty
 
-    fun parentsOf(tag: String): Set<String> = parents[tag].orEmpty()
+    fun parentsOf(tag: String): Set<String> = links.parentsOf(listOf(tag))[tag].orEmpty()
 
-    fun childrenOf(tag: String): Set<String> = children[tag].orEmpty()
+    fun childrenOf(tag: String): Set<String> = links.childrenOf(listOf(tag))[tag].orEmpty()
 
     /** Every tag above [tag], however far. */
-    fun ancestors(tag: String): Set<String> = walk(tag, parents)
+    fun ancestors(tag: String): Set<String> = walk(tag, links::parentsOf)
 
     /** Every tag under [tag], however far. */
-    fun descendants(tag: String): Set<String> = walk(tag, children)
+    fun descendants(tag: String): Set<String> = walk(tag, links::childrenOf)
 
     /**
      * [items] in their order, but every one of them above another before it: a tag above a tag is shown before it, its
@@ -49,12 +46,13 @@ class TagHierarchy(private val parents: Map<String, Set<String>>) {
         return out.toList()
     }
 
-    private fun walk(from: String, next: Map<String, Set<String>>): Set<String> {
+    /** Every tag [next] leads to from [from], however far: a level of them at a time. */
+    private fun walk(from: String, next: (Collection<String>) -> Map<String, Set<String>>): Set<String> {
         val out = LinkedHashSet<String>()
-        val queue = ArrayDeque(next[from].orEmpty())
-        while (queue.isNotEmpty()) {
-            val t = queue.removeFirst()
-            if (t != from && out.add(t)) queue += next[t].orEmpty()
+        var level: Collection<String> = next(listOf(from))[from].orEmpty()
+        while (level.isNotEmpty()) {
+            val fresh = level.filter { it != from && out.add(it) }
+            level = if (fresh.isEmpty()) emptyList() else next(fresh).values.flatten().distinct()
         }
         return out
     }
@@ -91,8 +89,7 @@ class TagHierarchy(private val parents: Map<String, Set<String>>) {
     }
 
     /** What the hierarchy is, for a fingerprint of what is learnt from it. */
-    fun signature(): String =
-        parents.entries.sortedBy { it.key }.joinToString(";") { (c, ps) -> c + ">" + ps.sorted().joinToString(",") }
+    fun signature(): String = links.signature()
 
     companion object {
         val NONE = TagHierarchy(emptyMap())

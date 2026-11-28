@@ -307,13 +307,17 @@ class SourceStore(
     /** The facets of the layer learnt from the sites' tags by their names: the tags the user merges and names. */
     val tagFacets = schema.facets.filter { it.editable && it.examplesFrom != null }.map { it.key }.toSet()
 
-    /** The tags under other tags of every facet of tags that has any, read now: facet to its hierarchy. */
-    fun hierarchies(): Map<String, TagHierarchy> {
-        if (tagFacets.isEmpty()) return emptyMap()
-        // One tree of tags for every facet of tags: read once
-        val tree = TagHierarchy(tags.relations.parents())
-        return if (tree.empty) emptyMap() else tagFacets.associateWith { tree }
-    }
+    /**
+     * The tags under other tags of every facet of tags that has any: facet to its hierarchy, its links read by their
+     * keys as the reading that asks for it asks for them ([KeyedLinks]), never every link.
+     */
+    fun hierarchies(): Map<String, TagHierarchy> = hierarchiesOf(tagFacets, TagHierarchy(tags.relations.keyed()))
+
+    /**
+     * The tags' hierarchy of every facet of tags, every link read at once: of a model fitted on every work, whose
+     * fingerprint is of every link ([TagHierarchy.signature]).
+     */
+    fun wholeHierarchies(): Map<String, TagHierarchy> = hierarchiesOf(tagFacets, TagHierarchy(tags.relations.parents()))
 
     /** The tags the user ignores of every facet of tags that has any, read now: facet to their keys. */
     fun ignoredTags(): Map<String, Set<String>> =
@@ -439,3 +443,7 @@ class Stores(
 
     fun typeOf(sourceId: String): TypeStore = types.first { t -> t.sources.any { it.id == sourceId } }
 }
+
+/** One tree of tags for every one of the facets of tags [tagFacets]; none when no tag is under another. */
+private fun hierarchiesOf(tagFacets: Set<String>, tree: TagHierarchy): Map<String, TagHierarchy> =
+    if (tagFacets.isEmpty() || tree.empty) emptyMap() else tagFacets.associateWith { tree }

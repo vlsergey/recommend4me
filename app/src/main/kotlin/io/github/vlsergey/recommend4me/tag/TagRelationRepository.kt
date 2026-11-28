@@ -91,6 +91,9 @@ class TagRelationRepository(private val db: DSLContext) {
         }
     }
 
+    /** The links of the tags read by their keys as they are asked, for one reading ([KeyedLinks]). */
+    fun keyed(): TagLinks = KeyedLinks(db)
+
     /** [child] put under [parent] — or, [linked] false, taken from under it. */
     fun setParent(child: Long, parent: Long, linked: Boolean, now: Instant) {
         val p = NORMALIZED_TAG_PARENT

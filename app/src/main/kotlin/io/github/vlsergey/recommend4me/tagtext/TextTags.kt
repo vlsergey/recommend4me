@@ -214,15 +214,10 @@ class TextTags(
      */
     private fun leftOut(store: SourceStore, facet: String, itemId: Long): Set<String> {
         val from = store.schema.facet(facet)?.examplesFrom
-        val bound = store.tags.bindingsOf(store.id)
-        val site =
-            from
-                ?.let { f ->
-                    store.items.facetsOf(listOf(itemId))[itemId]?.get(f).orEmpty().mapNotNull {
-                        bound[it]?.let(TagRepository::key)
-                    }
-                }
-                .orEmpty()
+        // The work's own site's tags alone, and their bindings by their keys
+        val own = from?.let { f -> store.items.facetsOf(listOf(itemId))[itemId]?.get(f) }.orEmpty()
+        val bound = store.tags.bindingsOf(store.id, own)
+        val site = own.mapNotNull { bound[it]?.let(TagRepository::key) }
         val answers = store.corrections.facetsOf(itemId).filter { it.facet == facet }
         val rejected = answers.filter { !it.added }.map { it.key }.toSet()
         // Of the tags' hierarchy: a tag above one the work has — the site's or the user's yes — it has

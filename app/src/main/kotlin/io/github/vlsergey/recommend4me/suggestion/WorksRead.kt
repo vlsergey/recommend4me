@@ -72,8 +72,12 @@ internal class WorksRead(
             inputs.filter { it.name in textBlocks }.forEach { block -> block.rows.forEach { out[it] = true } }
         }
 
-    /** The tags under others of every facet of tags, read once for every facet of the pass. */
-    val hierarchies: Map<String, TagHierarchy> = store.hierarchies()
+    /**
+     * The tags under others of every facet of tags, read once for every facet of the pass, every link: the chances the
+     * chain makes may be of any tag, whose tags above it the values of the works hold — read before the computation, as
+     * the models are ([io.github.vlsergey.recommend4me.database.DatabaseRefused]).
+     */
+    val hierarchies: Map<String, TagHierarchy> = store.wholeHierarchies()
 
     /**
      * What the bases of the facets of a pass read alike of these works ([FacetBasis]): of a pass alone, read at its
