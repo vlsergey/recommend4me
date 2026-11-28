@@ -47,6 +47,9 @@ class TagRepository(private val db: DSLContext) {
     /** The tags that keep their works out of the library. */
     val keepOut = TagKeepOut(db)
 
+    /** The list of the tags, a page at a time chosen in the database. */
+    val list = TagList(db)
+
     /**
      * The writes of one action of the user on the tags — every one of them, or, failed, none: the repository [block] is
      * given writes in one transaction of the database of the user's word. A write of a repository's own transaction

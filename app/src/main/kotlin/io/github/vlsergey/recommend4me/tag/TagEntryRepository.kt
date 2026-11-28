@@ -7,7 +7,9 @@ import io.github.vlsergey.recommend4me.database.dictionaries.tables.references.T
 import io.github.vlsergey.recommend4me.database.dictionaries.tables.references.TAG_ENTRY_TOO_GENERAL
 import io.github.vlsergey.recommend4me.database.dictionaries.tables.references.TAG_VECTOR
 import java.time.Instant
+import org.jooq.Condition
 import org.jooq.DSLContext
+import org.jooq.Field
 import org.jooq.impl.DSL
 
 /** An entry of a catalogue a tag is bound to: "wikidata", "Q305561". */
@@ -21,12 +23,17 @@ data class TagEntryRef(val catalogue: String, val entry: String)
 class TagEntryRepository(private val db: DSLContext) {
 
     /** Every tag bound to entries of the catalogues: tag id to its entries, the one bound first first. */
-    fun entriesOfTags(): Map<Long, List<TagEntryRef>> {
+    fun entriesOfTags(ids: Collection<Long>? = null): Map<Long, List<TagEntryRef>> {
         val e = NORMALIZED_TAG_ENTRY
-        return db.select(e.TAG, e.CATALOGUE, e.ENTRY)
-            .from(e)
-            .orderBy(e.BOUND_AT, e.CATALOGUE, e.ENTRY)
-            .fetch()
+        val chunks = ids?.distinct()?.chunked(BATCH) ?: listOf(null)
+        return chunks
+            .flatMap { chunk ->
+                db.select(e.TAG, e.CATALOGUE, e.ENTRY, e.BOUND_AT)
+                    .from(e)
+                    .where(chunk?.let { e.TAG.`in`(it) } ?: DSL.noCondition())
+                    .fetch()
+            }
+            .sortedWith(compareBy({ it.value4() }, { it.value2() }, { it.value3() }))
             .groupBy({ it.value1()!! }, { TagEntryRef(it.value2()!!, it.value3()!!) })
     }
 
@@ -84,22 +91,46 @@ class TagEntryRepository(private val db: DSLContext) {
             .execute()
     }
 
+    /**
+     * The entries of the catalogues every tag is bound to, kept, by the tag's id — of the tags [ids] alone, by their
+     * keys, when given: the bindings and the entries read at once.
+     */
+    fun boundOfTags(ids: Collection<Long>?): Map<Long, List<BoundEntry>> {
+        val refs = entriesOfTags(ids)
+        val kept = keptEntries(refs.values.flatten().toSet())
+        return refs.mapValues { (_, list) ->
+            list.mapNotNull { ref -> kept[ref]?.let { BoundEntry(ref.catalogue, it) } }
+        }
+    }
+
     /** The entries kept — of [refs] alone, when given — with their texts: by reference. */
     fun keptEntries(refs: Collection<TagEntryRef>? = null): Map<TagEntryRef, TagEntry> {
         if (refs != null && refs.isEmpty()) return emptyMap()
-        val wanted = refs?.toSet()
+        // Of the [refs] alone by their keys, a [BATCH] of them a query; of every entry when none given
+        val chunks = refs?.distinct()?.chunked(BATCH) ?: listOf(null)
+        fun refsOf(catalogue: Field<String?>, entry: Field<String?>, chunk: List<TagEntryRef>?): Condition =
+            chunk?.map { catalogue.eq(it.catalogue).and(entry.eq(it.entry)) }?.reduce(Condition::or)
+                ?: DSL.noCondition()
         val urls =
-            db.select(TAG_ENTRY.CATALOGUE, TAG_ENTRY.ENTRY, TAG_ENTRY.URL)
-                .from(TAG_ENTRY)
-                .fetch()
-                .map { TagEntryRef(it.value1()!!, it.value2()!!) to it.value3()!! }
-                .filter { wanted == null || it.first in wanted }
+            chunks
+                .flatMap { chunk ->
+                    db.select(TAG_ENTRY.CATALOGUE, TAG_ENTRY.ENTRY, TAG_ENTRY.URL)
+                        .from(TAG_ENTRY)
+                        .where(refsOf(TAG_ENTRY.CATALOGUE, TAG_ENTRY.ENTRY, chunk))
+                        .fetch { TagEntryRef(it.value1()!!, it.value2()!!) to it.value3()!! }
+                }
                 .toMap()
         val t = TAG_ENTRY_TEXT
         val texts =
-            db.select(t.CATALOGUE, t.ENTRY, t.LANGUAGE, t.KIND, t.TEXT).from(t).orderBy(t.POSITION).fetch().groupBy {
-                TagEntryRef(it.value1()!!, it.value2()!!)
-            }
+            chunks
+                .flatMap { chunk ->
+                    db.select(t.CATALOGUE, t.ENTRY, t.LANGUAGE, t.KIND, t.TEXT, t.POSITION)
+                        .from(t)
+                        .where(refsOf(t.CATALOGUE, t.ENTRY, chunk))
+                        .fetch()
+                }
+                .sortedBy { it.value6() }
+                .groupBy { TagEntryRef(it.value1()!!, it.value2()!!) }
         return urls.mapValues { (ref, url) ->
             val own = texts[ref].orEmpty()
             fun of(kind: String) = own.filter { it.value4() == kind }.groupBy({ it.value3()!! }, { it.value5()!! })
@@ -182,5 +213,8 @@ class TagEntryRepository(private val db: DSLContext) {
         const val LABEL = "L"
         const val ALIAS = "A"
         const val DESCRIPTION = "D"
+
+        /** The tags or entries asked for by one query at most: a list of keys in a query, not a meaning. */
+        const val BATCH = 500
     }
 }

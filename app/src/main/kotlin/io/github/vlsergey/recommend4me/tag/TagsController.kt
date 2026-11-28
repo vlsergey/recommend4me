@@ -42,11 +42,20 @@ class TagsController(
         limit: Int,
     ): ResponseEntity<TagPage> {
         val (t, facet) = scope()
-        val all = tags.list(t, query, with.orEmpty().toSet(), without.orEmpty().toSet(), ignored)
+        val (total, page) =
+            tags.list(
+                t,
+                query,
+                with.orEmpty().toSet(),
+                without.orEmpty().toSet(),
+                ignored,
+                offset.coerceAtLeast(0),
+                limit.coerceIn(1, MAX_PAGE),
+            )
         return ResponseEntity.ok(
             TagPage(
-                total = all.size,
-                tags = all.drop(offset.coerceAtLeast(0)).take(limit.coerceIn(1, MAX_PAGE)).map { it.toApi(languages) },
+                total = total,
+                tags = page.map { it.toApi(languages) },
                 sources = tags.sources(t, facet),
             )
         )

@@ -72,13 +72,24 @@ class TagRelationRepository(private val db: DSLContext) {
 
     // --- The graph and the pairs told apart ---
 
-    /** Every tag's parents: child to its parents, by key. */
-    fun parents(): Map<String, Set<String>> =
-        db.select(NORMALIZED_TAG_PARENT.CHILD, NORMALIZED_TAG_PARENT.PARENT)
-            .from(NORMALIZED_TAG_PARENT)
-            .fetch()
-            .groupBy({ TagRepository.key(it.value1()!!) }, { TagRepository.key(it.value2()!!) })
-            .mapValues { it.value.toSet() }
+    /**
+     * Every tag's parents: child to its parents, by key. Of the tags [ids] alone, when given, the links above and under
+     * them — their parents and their children —, by the keys of the links.
+     */
+    fun parents(ids: Collection<Long>? = null): Map<String, Set<String>> {
+        val p = NORMALIZED_TAG_PARENT
+        val links =
+            if (ids == null) db.select(p.CHILD, p.PARENT).from(p).fetch { it.value1()!! to it.value2()!! }
+            else
+                ids.distinct().chunked(LINKS_AT_ONCE).flatMap { chunk ->
+                    db.select(p.CHILD, p.PARENT).from(p).where(p.CHILD.`in`(chunk).or(p.PARENT.`in`(chunk))).fetch {
+                        it.value1()!! to it.value2()!!
+                    }
+                }
+        return links.distinct().groupBy({ TagRepository.key(it.first) }, { TagRepository.key(it.second) }).mapValues {
+            it.value.toSet()
+        }
+    }
 
     /** [child] put under [parent] — or, [linked] false, taken from under it. */
     fun setParent(child: Long, parent: Long, linked: Boolean, now: Instant) {
@@ -135,6 +146,9 @@ class TagRelationRepository(private val db: DSLContext) {
     private companion object {
         /** The one row of the offers of the tags' graph. */
         const val OFFERS_ROW = 1
+
+        /** The tags whose links are asked for by one query at most: a list of keys in a query, not a meaning. */
+        const val LINKS_AT_ONCE = 500
     }
 }
 

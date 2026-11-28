@@ -138,9 +138,9 @@ class Tags(
      * Every normalized tag as kept in the dictionaries: its sites' tags with their names and works, its works as last
      * counted ([TagRenaming], in the background) — no work read now, no sets of works.
      */
-    fun stats(scope: TagScope): Map<String, TagStats> {
+    fun stats(scope: TagScope, ids: Collection<Long>? = null): Map<String, TagStats> {
         val out = HashMap<String, TagStats>()
-        val siteTags = scope.tags.stats.siteTags()
+        val siteTags = scope.tags.stats.siteTags(ids)
         val unnamed = unnamedOf(scope, siteTags)
         siteTags.forEach { r ->
             val t = out.getOrPut(TagRepository.key(r.normalized)) { TagStats(TagRepository.key(r.normalized)) }
@@ -158,10 +158,12 @@ class Tags(
                     },
                 )
         }
-        scope.tags.stats.counts().forEach { (id, c) ->
+        scope.tags.stats.counts(ids).forEach { (id, c) ->
             out.getOrPut(TagRepository.key(id)) { TagStats(TagRepository.key(id)) }.counts = c
         }
-        scope.tags.ids().forEach { id -> out.getOrPut(TagRepository.key(id)) { TagStats(TagRepository.key(id)) } }
+        (ids?.filter(scope.tags::exists) ?: scope.tags.ids()).forEach { id ->
+            out.getOrPut(TagRepository.key(id)) { TagStats(TagRepository.key(id)) }
+        }
         return out
     }
 
@@ -209,7 +211,7 @@ class Tags(
         Naming(
             stats,
             scope.tags.stats.explicitNames(),
-            boundEntries(scope),
+            scope.tags.entries.boundOfTags(null),
             TagHierarchy(scope.tags.relations.parents()),
             scope.tags.ignored(),
             scope.tags.keepOut.tags(),
@@ -217,15 +219,22 @@ class Tags(
         )
 
     /**
-     * The entries of the catalogues every tag is bound to, by the tag's id: the bindings and the entries kept, read at
-     * once.
+     * What the tags [ids] are named, and the tags above and under them: their statistics, names, entries and links read
+     * by their keys alone — a page of the list, one tag.
      */
-    private fun boundEntries(scope: TagScope): Map<Long, List<BoundEntry>> {
-        val refs = scope.tags.entries.entriesOfTags()
-        val kept = scope.tags.entries.keptEntries(refs.values.flatten().toSet())
-        return refs.mapValues { (_, list) ->
-            list.mapNotNull { ref -> kept[ref]?.let { BoundEntry(ref.catalogue, it) } }
-        }
+    fun namingOf(scope: TagScope, ids: Collection<Long>): Naming {
+        val links = scope.tags.relations.parents(ids)
+        val related = (links.keys + links.values.flatten()).mapNotNull(TagRepository::idOf)
+        val all = (ids + related).distinct()
+        return Naming(
+            stats(scope, all),
+            scope.tags.stats.explicitNames(all),
+            scope.tags.entries.boundOfTags(all),
+            TagHierarchy(links),
+            scope.tags.ignored(),
+            scope.tags.keepOut.tags(),
+            languages,
+        )
     }
 
     /**
@@ -268,17 +277,13 @@ class Tags(
         with: Set<String> = emptySet(),
         without: Set<String> = emptySet(),
         ignored: Boolean? = null,
-    ): List<NamedTag> {
-        val n = naming(scope)
-        val wanted = query?.trim()?.lowercase()?.takeIf { it.isNotEmpty() }
-        return n.stats.values
-            .filter { t -> wanted == null || n.allNames(t).any { it.lowercase().contains(wanted) } }
-            .map(n::named)
-            .filter { t ->
-                val from = t.stats.sources.toSet() + t.entries.map { it.catalogue }
-                (ignored == null || t.ignored == ignored) && from.containsAll(with) && from.none { it in without }
-            }
-            .sortedWith(compareByDescending<NamedTag> { it.stats.counts.works }.thenBy { it.name.name.lowercase() })
+        offset: Int,
+        limit: Int,
+    ): Pair<Int, List<NamedTag>> {
+        val filter = TagFilter(query, with, without, ignored)
+        val ids = scope.tags.list.page(filter, offset, limit)
+        val n = namingOf(scope, ids)
+        return scope.tags.list.count(filter) to ids.mapNotNull { n.stats[TagRepository.key(it)]?.let(n::named) }
     }
 
     /**

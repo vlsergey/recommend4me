@@ -85,7 +85,8 @@ class SearchController(
         val scope = tags.scope() ?: return null
         fun use(t: NamedTag) = FacetValueUse(t.stats.key, t.name.name, t.stats.counts.works, null)
         // A tag the user ignores is not offered to add
-        return if (piece.isEmpty()) tags.list(scope, null, ignored = false).take(wanted).map(::use)
+        return if (piece.isEmpty())
+            tags.list(scope, null, ignored = false, offset = 0, limit = wanted).second.map(::use)
         else
             tagFinding.findOrNew(scope, store.id, piece, wanted).mapNotNull { f ->
                 f.tag?.let(::use) ?: f.entry?.let(::newTag)

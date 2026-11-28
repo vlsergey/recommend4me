@@ -3,6 +3,7 @@ package io.github.vlsergey.recommend4me.tag
 import io.github.vlsergey.recommend4me.database.dictionaries.tables.references.NORMALIZED_TAG
 import io.github.vlsergey.recommend4me.database.dictionaries.tables.references.SITE_TAG
 import io.github.vlsergey.recommend4me.database.dictionaries.tables.references.TAG_STAT
+import org.jooq.Condition
 import org.jooq.DSLContext
 import org.jooq.exception.IntegrityConstraintViolationException
 import org.jooq.impl.DSL
@@ -39,12 +40,19 @@ data class SiteTagCount(val site: SiteTagRef, val normalized: Long, val name: St
  */
 class TagStatRepository(private val db: DSLContext) {
 
-    /** The names the user gave, by id. */
-    fun explicitNames(): Map<Long, String> =
-        db.select(NORMALIZED_TAG.ID, NORMALIZED_TAG.NAME)
-            .from(NORMALIZED_TAG)
-            .where(NORMALIZED_TAG.NAME.isNotNull)
-            .fetchMap({ it.value1()!! }, { it.value2()!! })
+    /** The names the user gave, by id: of the tags [ids] alone, by their keys, when given. */
+    fun explicitNames(ids: Collection<Long>? = null): Map<Long, String> =
+        chunksOf(ids)
+            .flatMap { chunk ->
+                db.select(NORMALIZED_TAG.ID, NORMALIZED_TAG.NAME)
+                    .from(NORMALIZED_TAG)
+                    .where(
+                        NORMALIZED_TAG.NAME.isNotNull,
+                        chunk?.let { NORMALIZED_TAG.ID.`in`(it) } ?: DSL.noCondition(),
+                    )
+                    .fetch { it.value1()!! to it.value2()!! }
+            }
+            .toMap()
 
     /**
      * What the tags of [keys] are shown by — the user's name, else the one worked out last — of every tag when null; by
@@ -111,8 +119,16 @@ class TagStatRepository(private val db: DSLContext) {
         }
     }
 
-    /** Every site's tag bound to a tag, with its name and its works as last counted ([keepStats]). */
-    fun siteTags(): List<SiteTagCount> =
+    /**
+     * Every site's tag bound to a tag, with its name and its works as last counted ([keepStats]): of the tags [ids]
+     * alone, by the index of the bindings, when given.
+     */
+    fun siteTags(ids: Collection<Long>? = null): List<SiteTagCount> =
+        chunksOf(ids).flatMap { chunk ->
+            siteTagsWhere(chunk?.let { SITE_TAG.NORMALIZED.`in`(it) } ?: DSL.noCondition())
+        }
+
+    private fun siteTagsWhere(condition: Condition): List<SiteTagCount> =
         db.select(
                 SITE_TAG.SOURCE,
                 SITE_TAG.TAG,
@@ -123,6 +139,7 @@ class TagStatRepository(private val db: DSLContext) {
                 SITE_TAG.LIKED,
             )
             .from(SITE_TAG)
+            .where(condition)
             .fetch {
                 SiteTagCount(
                     SiteTagRef(it.value1()!!, it.value2()!!),
@@ -132,11 +149,19 @@ class TagStatRepository(private val db: DSLContext) {
                 )
             }
 
-    /** Every tag's works, as last counted ([keepStats]). */
-    fun counts(): Map<Long, Counts> =
-        db.select(TAG_STAT.TAG, TAG_STAT.WORKS, TAG_STAT.GRADED, TAG_STAT.LIKED)
-            .from(TAG_STAT)
-            .fetchMap({ it.value1()!! }, { Counts(it.value2()!!, it.value3()!!, it.value4()!!) })
+    /** Every tag's works, as last counted ([keepStats]): of the tags [ids] alone, by their keys, when given. */
+    fun counts(ids: Collection<Long>? = null): Map<Long, Counts> =
+        chunksOf(ids)
+            .flatMap { chunk ->
+                db.select(TAG_STAT.TAG, TAG_STAT.WORKS, TAG_STAT.GRADED, TAG_STAT.LIKED)
+                    .from(TAG_STAT)
+                    .where(chunk?.let { TAG_STAT.TAG.`in`(it) } ?: DSL.noCondition())
+                    .fetch { it.value1()!! to Counts(it.value2()!!, it.value3()!!, it.value4()!!) }
+            }
+            .toMap()
+
+    /** The [ids] a [BATCH] of them a query; one query of every tag when null. */
+    private fun chunksOf(ids: Collection<Long>?): List<List<Long>?> = ids?.distinct()?.chunked(BATCH) ?: listOf(null)
 
     /**
      * The statistics counted now in place of those kept, the rows that changed alone: of every site's tag counted its
