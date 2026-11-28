@@ -107,6 +107,9 @@ class UniverseRepository(
     /** The names and the descriptions the universes are shown by. */
     val shown = FandomNames(names, fandoms, ::dictionary)
 
+    /** The pages of the characters in their catalogues, by their keys. */
+    val characterPages = CharacterPages(db)
+
     /** What a catalogue answers of a universe, written into the dictionary, and how each was asked of it. */
     internal val fromCatalogue = UniverseFromCatalogue(db)
 

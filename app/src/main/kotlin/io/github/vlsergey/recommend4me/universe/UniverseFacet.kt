@@ -106,22 +106,21 @@ object UniverseFacet {
     }
 
     /**
-     * The page in its catalogue of every universe of the dictionary of a type — of the first entry it is bound to — and
-     * of every character of the entries: value to address.
+     * The page in its catalogue of every one of the universes and characters [values] — of a universe, of the first
+     * entry it is bound to —: value to address. Read by their keys alone: their entries, the pages of those, the
+     * characters' own.
      */
-    fun pages(universes: UniverseRepository): Map<String, String> {
-        val out = HashMap<String, String>()
-        val read = CharactersRead(universes)
-        val entries = universes.allEntries(read).associateBy { UniverseKey(it.catalogue, it.id) }
-        entries.forEach { (key, _) -> read.of(key).forEach { c -> out[valueOf(key.catalogue, c.id)] = c.url } }
-        val dictionary = universes.dictionary()
-        dictionary.fandoms.keys.forEach { id ->
-            dictionary
-                .entriesOf(id)
-                .firstNotNullOfOrNull { entries[it] }
-                ?.let { out[FandomRepository.value(id)] = it.url }
+    fun pages(universes: UniverseRepository, values: Collection<String>): Map<String, String> {
+        val ids = values.mapNotNull(FandomRepository::idOf)
+        val entriesOf = ids.associateWith { universes.fandoms.entries.of(it) }
+        val kept =
+            universes.allEntries(keys = entriesOf.values.flatten().distinct()).associateBy {
+                UniverseKey(it.catalogue, it.id)
+            }
+        val ofUniverses = entriesOf.mapNotNull { (id, keys) ->
+            keys.firstNotNullOfOrNull { kept[it] }?.let { FandomRepository.value(id) to it.url }
         }
-        return out
+        return universes.characterPages.of(values.filter { ':' in it }) + ofUniverses
     }
 
     /**

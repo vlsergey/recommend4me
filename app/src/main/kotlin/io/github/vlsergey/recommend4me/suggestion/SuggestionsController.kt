@@ -72,7 +72,10 @@ class SuggestionsController(
     ): List<Candidate> {
         // A universe and a character are entries of a catalogue: their pages there, as the dictionary keeps them
         val type = stores.typeOf(source)
-        val pages = if (type.type.universes && facet in PAGED) UniverseFacet.pages(type.universes) else emptyMap()
+        val pages =
+            if (type.type.universes && facet in PAGED)
+                UniverseFacet.pages(type.universes, found.candidates.map { it.key })
+            else emptyMap()
         // And what it says of them: told apart by it when the names are alike
         val described = store.descriptions(facet, found.candidates.map { it.key })
         // And every name it goes by: found by any of them, as the work may name it
