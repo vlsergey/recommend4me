@@ -63,22 +63,25 @@ paths:
     get:
       tags: [history]
       operationId: listHistory
-      summary: The user's grades and marks of interest as they stand, of every content type, the newest first
+      summary: The user's grades and marks of interest as they stand, of every content type, the newest first, a page at a time
       parameters:
         - name: limit
           in: query
           schema:
             type: integer
             default: 200
+        - name: after
+          in: query
+          description: Where the page before ended (HistoryPage.next); from the newest when none
+          schema:
+            type: string
       responses:
         '200':
-          description: The latest of them
+          description: The page of them
           content:
             application/json:
               schema:
-                type: array
-                items:
-                  $ref: '#/components/schemas/HistoryEntry'
+                $ref: '#/components/schemas/HistoryPage'
 
   /api/types/{type}/items:
     post:
@@ -3760,6 +3763,19 @@ components:
           description: What moves that model's score, part by part, strongest first
           items:
             $ref: '#/components/schemas/ContributionGroup'
+
+    HistoryPage:
+      type: object
+      description: A page of the user's history, chosen in the database, and where the next one begins
+      required: [entries]
+      properties:
+        entries:
+          type: array
+          items:
+            $ref: '#/components/schemas/HistoryEntry'
+        next:
+          type: string
+          description: Where the next page begins (the parameter after); none of the last page
 
     HistoryEntry:
       type: object

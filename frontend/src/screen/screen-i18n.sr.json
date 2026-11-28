@@ -4,6 +4,7 @@
   "History.interesting": "Zanimljivo",
   "History.intro": "Sve ocene i oznake interesa kakve su sada, najnovije prvo. Naslov otvara delo: tamo se ocena ili oznaka poništava ponovnim pritiskom.",
   "History.loadError": "Istorija se nije učitala: {{error}}",
+  "History.more": "Još",
   "History.title": "Istorija ocena i oznaka",
   "History.version": "Verzije {{version}}",
   "Menu.capture": "Proširenje za pregledač",

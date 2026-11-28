@@ -1,25 +1,30 @@
-import { useQuery } from "@tanstack/react-query";
+import { useInfiniteQuery } from "@tanstack/react-query";
 import { HistoryIcon, Loader2Icon } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { api, unwrap, type Grade, type HistoryEntry } from "@/api/client";
+import { Button } from "@/components/ui/button";
 import { gradeLabel, typeIcon, typeTitle } from "@/contenttype/types";
 import { sourceShort, sourceTitle } from "@/i18n/label";
 import { itemHref } from "@/item/itemHash";
 
-/** How many of the latest grades and marks are shown. */
-const SHOWN = 200;
+/** How many grades and marks a page of the history holds: the next page asked for by a press. */
+const PAGE = 200;
 
 /**
  * THE USER'S HISTORY: every grade and mark of interest as it stands, of every type, the newest first.
  * A grade given by mistake — its work gone from the list it was given in — is found here: the title
- * opens the work's window, where it is taken back.
+ * opens the work's window, where it is taken back. A page at a time, chosen by the server in the
+ * database: the next one asked for by a press.
  */
 export function HistoryScreen() {
   const { t, i18n } = useTranslation("screen");
-  const history = useQuery({
+  const history = useInfiniteQuery({
     queryKey: ["history"],
-    queryFn: async () => unwrap(await api.GET("/api/history", { params: { query: { limit: SHOWN } } })),
+    initialPageParam: undefined as string | undefined,
+    queryFn: async ({ pageParam }) => unwrap(await api.GET("/api/history", { params: { query: { limit: PAGE, after: pageParam } } })),
+    getNextPageParam: (last) => last.next ?? undefined,
   });
+  const entries = history.data?.pages.flatMap((p) => p.entries);
   const when = new Intl.DateTimeFormat(i18n.language, { dateStyle: "medium", timeStyle: "short" });
   return (
     <div className="mx-auto flex max-w-4xl flex-col gap-3 px-4 py-4">
@@ -29,10 +34,10 @@ export function HistoryScreen() {
       <p className="text-sm text-muted-foreground">{t("History.intro")}</p>
       {history.isLoading && <Loader2Icon className="size-5 animate-spin text-muted-foreground" />}
       {history.isError && <p className="text-sm text-destructive">{t("History.loadError", { error: history.error.message })}</p>}
-      {history.data && history.data.length === 0 && <p className="text-sm text-muted-foreground">{t("History.empty")}</p>}
-      {history.data && history.data.length > 0 && (
+      {entries && entries.length === 0 && <p className="text-sm text-muted-foreground">{t("History.empty")}</p>}
+      {entries && entries.length > 0 && (
         <ul className="flex flex-col divide-y rounded-lg border">
-          {history.data.map((e) => (
+          {entries.map((e) => (
             <li key={`${e.kind}:${e.source}/${e.item}/${e.version ?? ""}`} className="flex flex-wrap items-center gap-x-3 gap-y-1 px-3 py-2 text-sm">
               <span className="w-36 shrink-0 text-xs text-muted-foreground tabular-nums">{when.format(new Date(e.at))}</span>
               <What entry={e} />
@@ -43,6 +48,11 @@ export function HistoryScreen() {
             </li>
           ))}
         </ul>
+      )}
+      {history.hasNextPage && (
+        <Button variant="outline" size="sm" className="self-start" onClick={() => void history.fetchNextPage()} disabled={history.isFetchingNextPage}>
+          {history.isFetchingNextPage && <Loader2Icon className="animate-spin" />} {t("History.more")}
+        </Button>
       )}
     </div>
   );

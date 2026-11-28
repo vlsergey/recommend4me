@@ -4,6 +4,7 @@
   "History.interesting": "Interesting",
   "History.intro": "Every grade and mark of interest as it stands, the newest first. The title opens the work: a grade or a mark is taken back there, by pressing it again.",
   "History.loadError": "The history did not load: {{error}}",
+  "History.more": "More",
   "History.title": "History of grades and marks",
   "History.version": "Of the version {{version}}",
   "Menu.capture": "Browser extension",
