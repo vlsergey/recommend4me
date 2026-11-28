@@ -1,10 +1,10 @@
 package io.github.vlsergey.recommend4me.tag
 
-import io.github.vlsergey.recommend4me.api.model.TaskKind
 import io.github.vlsergey.recommend4me.item.SiteTagParentChangeEvent
 import io.github.vlsergey.recommend4me.item.SiteTagSynonymChangeEvent
 import io.github.vlsergey.recommend4me.task.Task
 import io.github.vlsergey.recommend4me.task.Tasks
+import io.github.vlsergey.recommend4me.task.WholeKind
 import java.time.Instant
 import org.slf4j.LoggerFactory
 import org.springframework.context.event.EventListener
@@ -33,7 +33,7 @@ class SiteTagWords(
 
     // What the last run of the application left undone of it: planned again by the queue at its start
     init {
-        tasks.resumption.resumes(WORK.what) { _, reason -> plan(reason) }
+        tasks.resumption.resumes(WORK.kind) { _, reason -> plan(reason) }
     }
 
     @EventListener
@@ -113,7 +113,7 @@ class SiteTagWords(
     }
 
     private companion object {
-        val WORK = Task(TaskKind.RELATE_TAGS_BY_SITES)
+        val WORK = Task(WholeKind.RELATE_TAGS_BY_SITES)
         const val SYNONYM = "synonym"
         const val UNDER = "under"
         const val SEPARATOR = "\t"

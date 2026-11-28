@@ -9,7 +9,7 @@ import java.time.Instant
  * where it was to go on from.
  */
 data class LeftTask(
-    val work: Task,
+    val work: Task<*>,
     val reasons: Map<String, Int>,
     val priority: TaskPriority,
     val cursor: TaskCursor? = null,
@@ -31,7 +31,7 @@ interface TaskRecords {
      * from the [cursor].
      */
     fun planned(
-        work: Task,
+        work: Task<*>,
         planNo: Long,
         due: Instant,
         since: Instant,
@@ -41,7 +41,7 @@ interface TaskRecords {
     )
 
     /** The [work] of the plan [planNo] ended — done, failed or given up: its row gone, not a newer plan's. */
-    fun ended(work: Task, planNo: Long)
+    fun ended(work: Task<*>, planNo: Long)
 
     /** A run of a work ended, kept among the last of its kind. */
     fun ran(run: FinishedTask)
@@ -50,7 +50,7 @@ interface TaskRecords {
     fun runs(): List<FinishedTask>
 
     /** How long a work of the [work]'s kind is expected to take: the mean of its last runs not given up; or none. */
-    fun expected(work: Task): Long?
+    fun expected(work: Task<*>): Long?
 
     /** The works of the kind [what] the last run of the application left undone: taken, kept no more. */
     fun left(what: TaskKind): List<LeftTask>
@@ -59,21 +59,21 @@ interface TaskRecords {
      * The [keys] the [work] is to be done of — the items, the fandoms its owner names — kept till they are [done]: a
      * stop leaves them to the work planned again at the next start.
      */
-    fun want(work: Task, keys: Collection<String>)
+    fun want(work: Task<*>, keys: Collection<String>)
 
     /** The keys the [work] is to be done of, as kept. */
-    fun wanted(work: Task): List<String>
+    fun wanted(work: Task<*>): List<String>
 
     /** The [keys] of the [work] done: kept no more — those wanted since stay. */
-    fun done(work: Task, keys: Collection<String>)
+    fun done(work: Task<*>, keys: Collection<String>)
 
     /** Nothing kept between the runs: the keys of the works in the process alone. */
     object NONE : TaskRecords {
-        private val keys = HashMap<Task, MutableSet<String>>()
+        private val keys = HashMap<Task<*>, MutableSet<String>>()
         override val firstPlan = 0L
 
         override fun planned(
-            work: Task,
+            work: Task<*>,
             planNo: Long,
             due: Instant,
             since: Instant,
@@ -82,23 +82,23 @@ interface TaskRecords {
             cursor: TaskCursor?,
         ) = Unit
 
-        override fun ended(work: Task, planNo: Long) = Unit
+        override fun ended(work: Task<*>, planNo: Long) = Unit
 
         override fun ran(run: FinishedTask) = Unit
 
         override fun runs(): List<FinishedTask> = emptyList()
 
-        override fun expected(work: Task): Long? = null
+        override fun expected(work: Task<*>): Long? = null
 
         override fun left(what: TaskKind): List<LeftTask> = emptyList()
 
-        override fun want(work: Task, keys: Collection<String>) {
+        override fun want(work: Task<*>, keys: Collection<String>) {
             synchronized(this.keys) { this.keys.getOrPut(work) { LinkedHashSet() } += keys }
         }
 
-        override fun wanted(work: Task): List<String> = synchronized(keys) { keys[work]?.toList().orEmpty() }
+        override fun wanted(work: Task<*>): List<String> = synchronized(keys) { keys[work]?.toList().orEmpty() }
 
-        override fun done(work: Task, keys: Collection<String>) {
+        override fun done(work: Task<*>, keys: Collection<String>) {
             synchronized(this.keys) { this.keys[work]?.removeAll(keys.toSet()) }
         }
     }

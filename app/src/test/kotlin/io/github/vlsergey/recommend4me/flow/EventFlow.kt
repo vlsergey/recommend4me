@@ -345,8 +345,15 @@ internal class EventFlow(private val code: CodeRead) {
         private const val RESUMPTION = "${PACKAGE}task/Resumption"
         private const val WORK_DESC = "L${PACKAGE}task/Task;"
 
-        /** What names a kind of work: a `Task`, a `TaskKind` — kept in a field, given by a method. */
-        private val NAMING = setOf(WORK_DESC, "L${PACKAGE}api/model/TaskKind;")
+        /** What names a kind of work: a `Task`, a `TaskKind` or a `QueueKind` — kept in a field, given by a method. */
+        private val NAMING =
+            setOf(
+                WORK_DESC,
+                "L${PACKAGE}api/model/TaskKind;",
+                "L${PACKAGE}task/QueueKind;",
+                "L${PACKAGE}task/KeyedKind;",
+                "L${PACKAGE}task/WholeKind;",
+            )
         private const val READY = "org/springframework/boot/context/event/ApplicationReadyEvent"
         private const val REST = "Lorg/springframework/web/bind/annotation/RestController;"
         const val START = "start"

@@ -1,11 +1,11 @@
 package io.github.vlsergey.recommend4me.fulltext
 
-import io.github.vlsergey.recommend4me.api.model.TaskKind
 import io.github.vlsergey.recommend4me.plugin.Plugins
 import io.github.vlsergey.recommend4me.source.Stores
 import io.github.vlsergey.recommend4me.source.TypeStore
 import io.github.vlsergey.recommend4me.task.Task
 import io.github.vlsergey.recommend4me.task.Tasks
+import io.github.vlsergey.recommend4me.task.WholeKind
 import io.github.vlsergey.recommend4me.worklist.WorkDocumentWriteEvent
 import io.github.vlsergey.recommend4me.worklist.WorkStage
 import java.time.Instant
@@ -128,7 +128,7 @@ class FullTextCentres(
     }
 
     companion object {
-        private val KIND = TaskKind.FIT_FULL_TEXT_CENTRE
+        private val KIND = WholeKind.FIT_FULL_TEXT_CENTRE
 
         /** The chapters, and the texts searched by meaning, drawn of every source: their windows learnt of. */
         private const val CHAPTERS = 300

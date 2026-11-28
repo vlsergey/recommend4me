@@ -1,11 +1,11 @@
 package io.github.vlsergey.recommend4me.cast
 
-import io.github.vlsergey.recommend4me.api.model.TaskKind
 import io.github.vlsergey.recommend4me.api.model.WorkScope
 import io.github.vlsergey.recommend4me.item.ItemKey
 import io.github.vlsergey.recommend4me.plugin.Plugins
 import io.github.vlsergey.recommend4me.source.SourceStore
 import io.github.vlsergey.recommend4me.source.Stores
+import io.github.vlsergey.recommend4me.task.KeyedKind
 import io.github.vlsergey.recommend4me.task.Task
 import io.github.vlsergey.recommend4me.task.TaskCursor
 import io.github.vlsergey.recommend4me.task.Tasks
@@ -80,7 +80,7 @@ class CastNames(
             priority = NextWorks.priority(scope),
             cursor = cursor,
         ) {
-            turn(typeId, scope, tasks.running()?.cursor ?: TaskCursor.FIRST)?.let { tasks.again("sweep", cursor = it) }
+            turn(typeId, scope, tasks.running?.cursor ?: TaskCursor.FIRST)?.let { tasks.again("sweep", cursor = it) }
         }
 
     /**
@@ -138,7 +138,7 @@ class CastNames(
     }
 
     private companion object {
-        val KIND = TaskKind.ENCODE_SITE_ITEM_CASTS
+        val KIND = KeyedKind.ENCODE_SITE_ITEM_CASTS
 
         /** The works a turn takes (owner, 2026-11-19: "each of the tasks does at most N operations, say, 1000"). */
         const val PORTION = 1000

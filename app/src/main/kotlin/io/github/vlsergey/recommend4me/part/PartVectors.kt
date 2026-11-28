@@ -1,6 +1,5 @@
 package io.github.vlsergey.recommend4me.part
 
-import io.github.vlsergey.recommend4me.api.model.TaskKind
 import io.github.vlsergey.recommend4me.api.model.WorkScope
 import io.github.vlsergey.recommend4me.fulltext.FullTextCentreFitEvent
 import io.github.vlsergey.recommend4me.fulltext.FullTextCentres
@@ -10,6 +9,7 @@ import io.github.vlsergey.recommend4me.piece.PieceProjections
 import io.github.vlsergey.recommend4me.plugin.Plugins
 import io.github.vlsergey.recommend4me.source.Stores
 import io.github.vlsergey.recommend4me.source.TypeStore
+import io.github.vlsergey.recommend4me.task.KeyedKind
 import io.github.vlsergey.recommend4me.task.Task
 import io.github.vlsergey.recommend4me.task.TaskCursor
 import io.github.vlsergey.recommend4me.task.Tasks
@@ -72,7 +72,7 @@ class PartVectors(
     // What the last run of the application left undone of it: planned again by the queue at its start, from where it
     // was to go on — one of no type, of every type
     init {
-        tasks.resumption.resumes(TaskKind.ENCODE_SITE_ITEM_CHAPTERS) { left, reason ->
+        tasks.resumption.resumes(KeyedKind.ENCODE_SITE_ITEM_CHAPTERS) { left, reason ->
             val scopes = left.work.works?.let(::listOf) ?: WorkScope.entries
             val types = left.work.type?.let(::listOf) ?: stores.types.map { it.id }
             types.forEach { type -> scopes.forEach { plan(type, it, reason, left.cursor ?: TaskCursor.FIRST) } }
@@ -120,13 +120,13 @@ class PartVectors(
     /** The chapters of the works of the [scope] of the [typeId] planned, for the [reason], from the [cursor] on. */
     fun plan(typeId: String, scope: WorkScope, reason: String, cursor: TaskCursor) =
         tasks.plan(
-            Task(TaskKind.ENCODE_SITE_ITEM_CHAPTERS, type = typeId, works = scope),
+            Task(KeyedKind.ENCODE_SITE_ITEM_CHAPTERS, type = typeId, works = scope),
             null,
             reason,
             priority = NextWorks.priority(scope),
             cursor = cursor,
         ) {
-            turn(typeId, scope, tasks.running()?.cursor ?: TaskCursor.FIRST)?.let {
+            turn(typeId, scope, tasks.running?.cursor ?: TaskCursor.FIRST)?.let {
                 tasks.again(if (tasks.outranked) "yielded" else "sweep", cursor = it)
             }
         }

@@ -1,10 +1,10 @@
 package io.github.vlsergey.recommend4me.suggestion
 
 import io.github.vlsergey.recommend4me.SiteTestBase
-import io.github.vlsergey.recommend4me.api.model.TaskKind
 import io.github.vlsergey.recommend4me.matrix.CardSource
 import io.github.vlsergey.recommend4me.plugin.Plugins
 import io.github.vlsergey.recommend4me.task.Task
+import io.github.vlsergey.recommend4me.task.WholeKind
 import io.github.vlsergey.recommend4me.task.inBackground
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -49,7 +49,7 @@ class FacetPortionsTest : SiteTestBase() {
         val encoder = plugins.textEncoder()!!
         inBackground {
             tasks.run(
-                Task(TaskKind.FIT_FIELD_MODELS, source = store.id),
+                Task(WholeKind.FIT_FIELD_MODELS, source = store.id),
                 mapOf("asked" to 1),
                 joinAlike = false,
             ) {

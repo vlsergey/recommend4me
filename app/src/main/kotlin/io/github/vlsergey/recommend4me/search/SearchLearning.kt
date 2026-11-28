@@ -1,6 +1,5 @@
 package io.github.vlsergey.recommend4me.search
 
-import io.github.vlsergey.recommend4me.api.model.TaskKind
 import io.github.vlsergey.recommend4me.encoder.TextKind
 import io.github.vlsergey.recommend4me.item.ItemKey
 import io.github.vlsergey.recommend4me.plugin.Plugins
@@ -8,6 +7,7 @@ import io.github.vlsergey.recommend4me.source.Stores
 import io.github.vlsergey.recommend4me.source.TypeStore
 import io.github.vlsergey.recommend4me.task.Task
 import io.github.vlsergey.recommend4me.task.Tasks
+import io.github.vlsergey.recommend4me.task.WholeKind
 import io.github.vlsergey.recommend4me.textvector.TextVectors
 import io.github.vlsergey.recommend4me.vector.Vectors
 import java.time.Instant
@@ -53,14 +53,14 @@ class SearchLearning(
 
     // What the last run of the application left undone of it: planned again by the queue at its start
     init {
-        tasks.resumption.resumes(TaskKind.FIT_SEARCH_WEIGHTS) { left, reason ->
+        tasks.resumption.resumes(WholeKind.FIT_SEARCH_WEIGHTS) { left, reason ->
             left.work.type?.let { plan(it, reason) }
         }
     }
 
     /** The weights of the [type] learnt shortly after the last of a quick series of judgments. */
     private fun plan(type: String, reason: String) =
-        tasks.plan(Task(TaskKind.FIT_SEARCH_WEIGHTS, type = type), Instant.now().plusMillis(QUIET_MS), reason) {
+        tasks.plan(Task(WholeKind.FIT_SEARCH_WEIGHTS, type = type), Instant.now().plusMillis(QUIET_MS), reason) {
             stores.type(type)?.let(::learnt)
         }
 

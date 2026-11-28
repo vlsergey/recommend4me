@@ -18,9 +18,9 @@ import org.springframework.stereotype.Component
 class Resumption internal constructor(private val records: TaskRecords) {
     private val owners = ConcurrentHashMap<TaskKind, (LeftTask, String) -> Unit>()
 
-    /** How a work of the kind [what] the last run left is planned again, for each of its reasons: told by its owner. */
-    fun resumes(what: TaskKind, plan: (left: LeftTask, reason: String) -> Unit) {
-        owners[what] = plan
+    /** How a work of the [kind] the last run left is planned again, for each of its reasons: told by its owner. */
+    fun resumes(kind: QueueKind, plan: (left: LeftTask, reason: String) -> Unit) {
+        owners[kind.what] = plan
     }
 
     /** Every work the last run left undone planned again by its owner; of a kind no owner tells of, none. */

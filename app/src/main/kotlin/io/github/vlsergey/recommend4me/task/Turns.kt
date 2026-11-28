@@ -50,7 +50,7 @@ internal class Turns {
      * from the earlier cursor. The waiter, and whether it is the caller's own.
      */
     fun enter(
-        work: Task,
+        work: Task<*>,
         reasons: Map<String, Int>,
         joinAlike: Boolean,
         priority: TaskPriority,
@@ -66,13 +66,18 @@ internal class Turns {
      * it, put ahead to the [priority], going on from the earlier [cursor] — and need not be done again: it reads the
      * data as they are when it begins.
      */
-    fun joined(work: Task, reasons: Map<String, Int>, priority: TaskPriority, cursor: TaskCursor?): Boolean =
+    fun joined(work: Task<*>, reasons: Map<String, Int>, priority: TaskPriority, cursor: TaskCursor?): Boolean =
         lock.withLock {
             joinedTo(work, reasons, priority, cursor) != null
         }
 
     /** The work alike the [work] still waiting, joined by it as [joined] tells; none. Under [lock]. */
-    private fun joinedTo(work: Task, reasons: Map<String, Int>, priority: TaskPriority, cursor: TaskCursor?): Waiter? {
+    private fun joinedTo(
+        work: Task<*>,
+        reasons: Map<String, Int>,
+        priority: TaskPriority,
+        cursor: TaskCursor?,
+    ): Waiter? {
         val alike = waiting.firstOrNull { it.joinable && it.work == work } ?: return null
         alike.reasons = merged(alike.reasons, reasons)
         alike.cursor = TaskCursor.earlier(alike.cursor, cursor)
@@ -128,7 +133,7 @@ internal class Turns {
     fun waitsOf(priority: TaskPriority): Boolean = lock.withLock { waiting.any { it.priority == priority } }
 
     /** Whether the [work] waits its turn, or holds it. */
-    fun waits(work: Task): Boolean = lock.withLock { held?.work == work || waiting.any { it.work == work } }
+    fun waits(work: Task<*>): Boolean = lock.withLock { held?.work == work || waiting.any { it.work == work } }
 
     /** Whose turn comes next ([order]). Under [lock]. */
     private fun next(): Waiter? = waiting.minWithOrNull(ORDER)
@@ -152,7 +157,7 @@ internal class Turns {
  * going on from the earlier cursor — its callers wait for its [result].
  */
 internal class Waiter(
-    val work: Task,
+    val work: Task<*>,
     val since: Instant,
     @Volatile var reasons: Map<String, Int>,
     val joinable: Boolean,

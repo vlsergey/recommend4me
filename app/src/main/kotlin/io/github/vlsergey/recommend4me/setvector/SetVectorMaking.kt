@@ -1,12 +1,12 @@
 package io.github.vlsergey.recommend4me.setvector
 
-import io.github.vlsergey.recommend4me.api.model.TaskKind
 import io.github.vlsergey.recommend4me.api.model.WorkScope
 import io.github.vlsergey.recommend4me.item.ItemKey
 import io.github.vlsergey.recommend4me.part.WorkChapterWindowFillEvent
 import io.github.vlsergey.recommend4me.source.SourceStore
 import io.github.vlsergey.recommend4me.source.Stores
 import io.github.vlsergey.recommend4me.source.TypeStore
+import io.github.vlsergey.recommend4me.task.KeyedKind
 import io.github.vlsergey.recommend4me.task.Task
 import io.github.vlsergey.recommend4me.task.TaskCursor
 import io.github.vlsergey.recommend4me.task.Tasks
@@ -99,7 +99,7 @@ class SetVectorMaking(
     /** The sets of the works of the [scope] of the [typeId] planned, for the [reason], from the [cursor] on. */
     fun plan(typeId: String, scope: WorkScope, reason: String, cursor: TaskCursor) =
         tasks.plan(work(typeId, scope), null, reason, priority = NextWorks.priority(scope), cursor = cursor) {
-            turn(typeId, scope, tasks.running()?.cursor ?: TaskCursor.FIRST)?.let { tasks.again("sweep", cursor = it) }
+            turn(typeId, scope, tasks.running?.cursor ?: TaskCursor.FIRST)?.let { tasks.again("sweep", cursor = it) }
         }
 
     /**
@@ -179,7 +179,7 @@ class SetVectorMaking(
         private const val PORTION = 1000
 
         /** The task of the queue making the works' sets' vectors. */
-        private val KIND = TaskKind.MAKE_SITE_ITEM_SET_VECTORS
+        private val KIND = KeyedKind.MAKE_SITE_ITEM_SET_VECTORS
 
         /** The stage of the tasks over the works it is. */
         private val STAGE = WorkStage.SETS

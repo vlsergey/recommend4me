@@ -1,11 +1,11 @@
 package io.github.vlsergey.recommend4me.item
 
-import io.github.vlsergey.recommend4me.api.model.TaskKind
 import io.github.vlsergey.recommend4me.source.FacetRole
 import io.github.vlsergey.recommend4me.source.SourceStore
 import io.github.vlsergey.recommend4me.source.Stores
 import io.github.vlsergey.recommend4me.task.Task
 import io.github.vlsergey.recommend4me.task.Tasks
+import io.github.vlsergey.recommend4me.task.WholeKind
 import java.time.Instant
 import org.slf4j.LoggerFactory
 import org.springframework.context.event.EventListener
@@ -36,7 +36,7 @@ class NamedValues(private val stores: Stores, private val tasks: Tasks) {
     // What the last run of the application left undone of it: planned again by the queue at its start, of the keys the
     // queue kept
     init {
-        tasks.resumption.resumes(TaskKind.KEY_NAMED_VALUES) { left, reason ->
+        tasks.resumption.resumes(WholeKind.KEY_NAMED_VALUES) { left, reason ->
             val source = left.work.source
             val facet = left.work.facet
             if (source != null && facet != null) plan(source, facet, reason)
@@ -60,7 +60,7 @@ class NamedValues(private val stores: Stores, private val tasks: Tasks) {
     }
 
     /** The work of the queue of the source's facet. */
-    private fun work(source: String, facet: String) = Task(TaskKind.KEY_NAMED_VALUES, source = source, facet = facet)
+    private fun work(source: String, facet: String) = Task(WholeKind.KEY_NAMED_VALUES, source = source, facet = facet)
 
     /** The names of the keys waiting of the source's facet given those keys on every item, in the queue. */
     private fun plan(source: String, facet: String, reason: String) =

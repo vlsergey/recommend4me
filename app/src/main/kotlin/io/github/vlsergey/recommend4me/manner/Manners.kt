@@ -1,6 +1,5 @@
 package io.github.vlsergey.recommend4me.manner
 
-import io.github.vlsergey.recommend4me.api.model.TaskKind
 import io.github.vlsergey.recommend4me.api.model.TaskPriority
 import io.github.vlsergey.recommend4me.api.model.WorkScope
 import io.github.vlsergey.recommend4me.item.ItemKey
@@ -8,9 +7,11 @@ import io.github.vlsergey.recommend4me.model.ModelAutoChanges
 import io.github.vlsergey.recommend4me.part.SiteItemChapterChangeEvent
 import io.github.vlsergey.recommend4me.source.Stores
 import io.github.vlsergey.recommend4me.source.TypeStore
+import io.github.vlsergey.recommend4me.task.KeyedKind
 import io.github.vlsergey.recommend4me.task.Task
 import io.github.vlsergey.recommend4me.task.TaskCursor
 import io.github.vlsergey.recommend4me.task.Tasks
+import io.github.vlsergey.recommend4me.task.WholeKind
 import io.github.vlsergey.recommend4me.vector.Vectors
 import io.github.vlsergey.recommend4me.work.WorkClusters
 import io.github.vlsergey.recommend4me.worklist.ListIndexes
@@ -99,7 +100,7 @@ class Manners(
             priority = NextWorks.priority(scope),
             cursor = cursor,
         ) {
-            turn(typeId, scope, tasks.running()?.cursor ?: TaskCursor.FIRST)?.let { tasks.again("sweep", cursor = it) }
+            turn(typeId, scope, tasks.running?.cursor ?: TaskCursor.FIRST)?.let { tasks.again("sweep", cursor = it) }
         }
 
     /**
@@ -185,9 +186,9 @@ class Manners(
     }
 
     companion object {
-        val MAKING = TaskKind.MAKE_WORK_MANNERS
+        val MAKING = KeyedKind.MAKE_WORK_MANNERS
 
-        val FITTING = TaskKind.FIT_MANNER_WORDS
+        val FITTING = WholeKind.FIT_MANNER_WORDS
 
         /** The stage of the tasks over the works it is. */
         val STAGE = WorkStage.MANNERS

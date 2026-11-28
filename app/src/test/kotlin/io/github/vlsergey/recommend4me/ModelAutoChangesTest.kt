@@ -2,11 +2,11 @@ package io.github.vlsergey.recommend4me
 
 import io.github.vlsergey.recommend4me.api.model.FacetCorrection
 import io.github.vlsergey.recommend4me.api.model.RatingRequest
-import io.github.vlsergey.recommend4me.api.model.TaskKind
 import io.github.vlsergey.recommend4me.model.ModelAutoChanges
 import io.github.vlsergey.recommend4me.part.SiteItemChapterChangeEvent
 import io.github.vlsergey.recommend4me.setvector.SiteItemSetVectorChangeEvent
 import io.github.vlsergey.recommend4me.task.Task
+import io.github.vlsergey.recommend4me.task.WholeKind
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
@@ -30,9 +30,9 @@ class ModelAutoChangesTest : SiteTestBase() {
     private val changes
         get() = type.autoChanges
 
-    private fun fields() = Task(TaskKind.FIT_FIELD_MODELS, type = type.id)
+    private fun fields() = Task(WholeKind.FIT_FIELD_MODELS, type = type.id)
 
-    private fun grades() = Task(TaskKind.FIT_GRADE_MODELS, type = type.id)
+    private fun grades() = Task(WholeKind.FIT_GRADE_MODELS, type = type.id)
 
     private fun chapter(id: Long) = events.publishEvent(SiteItemChapterChangeEvent(site, listOf(id)))
 

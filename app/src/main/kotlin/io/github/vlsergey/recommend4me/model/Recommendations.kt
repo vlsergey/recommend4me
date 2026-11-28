@@ -1,6 +1,5 @@
 package io.github.vlsergey.recommend4me.model
 
-import io.github.vlsergey.recommend4me.api.model.TaskKind
 import io.github.vlsergey.recommend4me.api.model.TaskPriority
 import io.github.vlsergey.recommend4me.api.model.TaskStep
 import io.github.vlsergey.recommend4me.item.ItemKey
@@ -10,6 +9,7 @@ import io.github.vlsergey.recommend4me.source.Stores
 import io.github.vlsergey.recommend4me.source.TypeStore
 import io.github.vlsergey.recommend4me.task.Task
 import io.github.vlsergey.recommend4me.task.Tasks
+import io.github.vlsergey.recommend4me.task.WholeKind
 import io.github.vlsergey.recommend4me.work.Works
 import io.github.vlsergey.recommend4me.worklist.ListIndexes
 import java.time.Instant
@@ -60,7 +60,7 @@ class Recommendations(
 
     // What the last run of the application left undone of it: planned again by the queue at its start
     init {
-        tasks.resumption.resumes(TaskKind.FIT_GRADE_MODELS) { left, reason ->
+        tasks.resumption.resumes(WholeKind.FIT_GRADE_MODELS) { left, reason ->
             left.work.type?.let {
                 scheduleRetrain(
                     it,
@@ -249,6 +249,6 @@ class Recommendations(
         private const val INTEREST_FROM = 0.7
         private const val SCORING_FROM = 0.85
 
-        private fun trainingWork(typeId: String) = Task(TaskKind.FIT_GRADE_MODELS, type = typeId)
+        private fun trainingWork(typeId: String) = Task(WholeKind.FIT_GRADE_MODELS, type = typeId)
     }
 }

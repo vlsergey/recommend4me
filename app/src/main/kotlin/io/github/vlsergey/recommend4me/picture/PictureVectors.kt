@@ -1,11 +1,11 @@
 package io.github.vlsergey.recommend4me.picture
 
-import io.github.vlsergey.recommend4me.api.model.TaskKind
 import io.github.vlsergey.recommend4me.encoder.ImageEncoder
 import io.github.vlsergey.recommend4me.encoder.PreparedPicture
 import io.github.vlsergey.recommend4me.plugin.Plugins
 import io.github.vlsergey.recommend4me.source.SourceStore
 import io.github.vlsergey.recommend4me.source.Stores
+import io.github.vlsergey.recommend4me.task.KeyedKind
 import io.github.vlsergey.recommend4me.task.Task
 import io.github.vlsergey.recommend4me.task.TaskKeys
 import io.github.vlsergey.recommend4me.task.Tasks
@@ -37,7 +37,7 @@ class PictureVectors(
 ) {
     // What the last run of the application left undone of it: planned again by the queue at its start
     init {
-        tasks.resumption.resumes(TaskKind.ANALYSE_SITE_ITEM_PICTURES) { _, reason -> plan(reason) }
+        tasks.resumption.resumes(KeyedKind.ANALYSE_SITE_ITEM_PICTURES) { _, reason -> plan(reason) }
     }
 
     /** Whether pictures are to be analysed. */
@@ -142,7 +142,7 @@ class PictureVectors(
     }
 
     private companion object {
-        val WORK = Task(TaskKind.ANALYSE_SITE_ITEM_PICTURES)
+        val WORK = Task(KeyedKind.ANALYSE_SITE_ITEM_PICTURES)
 
         /** Pictures per encoder run. */
         const val BATCH = 64

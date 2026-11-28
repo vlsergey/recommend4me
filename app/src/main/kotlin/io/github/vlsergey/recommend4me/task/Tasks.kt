@@ -7,6 +7,8 @@ import io.github.vlsergey.recommend4me.api.model.TaskStep
 import io.github.vlsergey.recommend4me.api.model.WorkScope
 import io.github.vlsergey.recommend4me.background.Background
 import io.github.vlsergey.recommend4me.background.Threads
+import io.github.vlsergey.recommend4me.database.WholeReadRefused
+import io.github.vlsergey.recommend4me.database.WholeReads
 import java.time.Duration
 import java.time.Instant
 import java.util.concurrent.CancellationException
@@ -20,14 +22,18 @@ private val log = LoggerFactory.getLogger(Tasks::class.java)
  * facet, a work; of a task over the works, which of them ([works]: two tasks of one kind, the marked and rated works
  * apart from the rest). Two works alike are the same work: planned twice, it is planned once.
  */
-data class Task(
-    val what: TaskKind,
+data class Task<out K : QueueKind>(
+    val kind: K,
     val type: String? = null,
     val source: String? = null,
     val facet: String? = null,
     val item: Long? = null,
     val works: WorkScope? = null,
 ) {
+    /** The kind of the work as the interface and the records name it. */
+    val what: TaskKind
+        get() = kind.what
+
     override fun toString() =
         listOfNotNull(type, source, facet, item, works?.value).joinToString("/").ifEmpty { "all" } + ": " + what.value
 }
@@ -38,7 +44,7 @@ data class Task(
  * on from ([cursor]).
  */
 class RunningTask(
-    val work: Task,
+    val work: Task<*>,
     val since: Instant,
     val reasons: Map<String, Int>,
     val priority: TaskPriority,
@@ -62,7 +68,7 @@ internal class Again(val reason: String, val count: Int, val cursor: TaskCursor?
  * priority, and where it goes on from.
  */
 class PlannedTask(
-    val work: Task,
+    val work: Task<*>,
     val due: Instant,
     val since: Instant,
     val reasons: Map<String, Int>,
@@ -75,7 +81,7 @@ class PlannedTask(
  * and it is done again on them (a [CancellationException]), no failure.
  */
 class FinishedTask(
-    val work: Task,
+    val work: Task<*>,
     val began: Instant,
     val ended: Instant,
     val reasons: Map<String, Int>,
@@ -145,15 +151,32 @@ class Tasks(background: Background = Threads(), private val records: TaskRecords
      * ([InheritedPriority]). A work alike it joins is put ahead with it.
      */
     fun <T> run(
-        work: Task,
+        work: Task<KeyedKind>,
         reasons: Map<String, Int>? = null,
         joinAlike: Boolean = true,
         priority: TaskPriority? = null,
         body: () -> T,
+    ): T = runOf(work, reasons, joinAlike, priority) { byKeys(work, body) }
+
+    /** A work reading everything run as [run] runs one, its [body] given what reads whole ([WholeReads]). */
+    fun <T> run(
+        work: Task<WholeKind>,
+        reasons: Map<String, Int>? = null,
+        joinAlike: Boolean = true,
+        priority: TaskPriority? = null,
+        body: (WholeReads) -> T,
+    ): T = runOf(work, reasons, joinAlike, priority) { whole(body) }
+
+    private fun <T> runOf(
+        work: Task<*>,
+        reasons: Map<String, Int>?,
+        joinAlike: Boolean,
+        priority: TaskPriority?,
+        body: () -> T,
     ): T {
         Requests.refuseWaiting(work)
         // A work asking for another inside it goes on: the turn is its own, the other's input its own too
-        if (turns.heldHere()) return TaskInputs.run(work.what, body)
+        if (turns.heldHere()) return body()
         val plan = if (reasons == null) plans.take(work) else null
         val ranked = InheritedPriority.of(priority ?: plan?.priority)
         val (entry, own) = turns.enter(work, reasons ?: plan?.reasons.orEmpty(), joinAlike, ranked, plan?.cursor)
@@ -179,8 +202,7 @@ class Tasks(background: Background = Threads(), private val records: TaskRecords
             var failed = true
             var givenUp = false
             try {
-                // By how its kind finds what it is to do: a whole table refused to one taking it by dates or keys
-                return TaskInputs.run(entry.work.what, body).also {
+                return body().also {
                     failed = false
                     entry.result.complete(it)
                     running.again?.let(goesOn)
@@ -228,13 +250,36 @@ class Tasks(background: Background = Threads(), private val records: TaskRecords
      * the log.
      */
     fun <T> plan(
-        work: Task,
+        work: Task<KeyedKind>,
         due: Instant?,
         reason: String,
         count: Int = 1,
         priority: TaskPriority? = null,
         cursor: TaskCursor? = null,
         after: (T) -> Unit = {},
+        body: () -> T,
+    ) = planOf(work, due, reason, count, priority, cursor, after) { byKeys(work, body) }
+
+    /** A work reading everything planned as [plan] plans one, its [body] given what reads whole ([WholeReads]). */
+    fun <T> plan(
+        work: Task<WholeKind>,
+        due: Instant?,
+        reason: String,
+        count: Int = 1,
+        priority: TaskPriority? = null,
+        cursor: TaskCursor? = null,
+        after: (T) -> Unit = {},
+        body: (WholeReads) -> T,
+    ) = planOf(work, due, reason, count, priority, cursor, after) { whole(body) }
+
+    private fun <T> planOf(
+        work: Task<*>,
+        due: Instant?,
+        reason: String,
+        count: Int,
+        priority: TaskPriority?,
+        cursor: TaskCursor?,
+        after: (T) -> Unit,
         body: () -> T,
     ) {
         val reasons = mapOf(TaskReasonKey.forValue(reason).value to count)
@@ -244,7 +289,7 @@ class Tasks(background: Background = Threads(), private val records: TaskRecords
                 // the works of its priority; a continuation, not a new cause
                 val answer =
                     runOwn(entry, body) { a ->
-                        plan(work, null, a.reason, a.count, entry.priority, a.cursor, after, body)
+                        planOf(work, null, a.reason, a.count, entry.priority, a.cursor, after, body)
                     }
                 after(answer)
             }
@@ -293,22 +338,35 @@ class Tasks(background: Background = Threads(), private val records: TaskRecords
         get() = current?.let { it.priority != TaskPriority.ASKED && turns.waitsOf(TaskPriority.ASKED) } ?: false
 
     /** The work running now, none when idle. */
-    fun running(): RunningTask? = current
+    val running: RunningTask?
+        get() = current
 
     /** The works waiting their turn, in the order they will run: by their priorities, of one the longest waiting. */
-    fun waiting(): List<RunningTask> = turns.waiting()
+    val waiting: List<RunningTask>
+        get() = turns.waiting()
 
     /**
      * Whether the [work] is to be done: planned, waiting its turn or — when [running] counts — running now: what it
      * makes is not made yet. Not of one running: it read the data before, and is done again once planned so.
      */
-    fun due(work: Task, running: Boolean = true): Boolean =
+    fun due(work: Task<*>, running: Boolean = true): Boolean =
         plans.has(work) || turns.waits(work) || (running && current?.work == work)
 
     /** The works planned, the soonest due first. */
-    fun planned(): List<PlannedTask> = plans.list()
+    val planned: List<PlannedTask>
+        get() = plans.list()
 
     private companion object {
+        /**
+         * The body of a work taking what it is to do by dates or by keys: given nothing that reads whole, and every
+         * reading of a whole table not yet asking for [WholeReads] refused to it at run time ([WholeReadRefused]).
+         */
+        fun <T> byKeys(work: Task<KeyedKind>, body: () -> T): T =
+            WholeReadRefused.during("the work ${work.what} of the queue") { WholeReads.withheld(body) }
+
+        /** The body of a work reading everything, given what reads whole ([WholeReads]). */
+        fun <T> whole(body: (WholeReads) -> T): T = WholeReadRefused.lifted { WholeReads.given(body) }
+
         /** A wait worth telling in the log. */
         val NOTED: Duration = Duration.ofSeconds(2)
 

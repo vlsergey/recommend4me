@@ -8,11 +8,11 @@ package io.github.vlsergey.recommend4me.task
  */
 class TaskKeys internal constructor(private val records: TaskRecords) {
     /** The [keys] the [work] is to be done of, added to those it has. */
-    fun want(work: Task, keys: Collection<String>) = records.want(work, keys)
+    fun want(work: Task<*>, keys: Collection<String>) = records.want(work, keys)
 
     /** The keys the [work] is to be done of, as the queue keeps them. */
-    fun wanted(work: Task): List<String> = records.wanted(work)
+    fun wanted(work: Task<*>): List<String> = records.wanted(work)
 
     /** The [keys] of the [work] done: kept no more — those wanted since it read them stay. */
-    fun done(work: Task, keys: Collection<String>) = records.done(work, keys)
+    fun done(work: Task<*>, keys: Collection<String>) = records.done(work, keys)
 }

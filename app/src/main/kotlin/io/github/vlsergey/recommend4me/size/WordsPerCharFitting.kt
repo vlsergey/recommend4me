@@ -1,6 +1,5 @@
 package io.github.vlsergey.recommend4me.size
 
-import io.github.vlsergey.recommend4me.api.model.TaskKind
 import io.github.vlsergey.recommend4me.contenttype.StandardLanguages
 import io.github.vlsergey.recommend4me.correction.WorkFieldChangeEvent
 import io.github.vlsergey.recommend4me.item.ItemKey
@@ -11,6 +10,7 @@ import io.github.vlsergey.recommend4me.source.TypeStore
 import io.github.vlsergey.recommend4me.tag.TagChangeEvent
 import io.github.vlsergey.recommend4me.task.Task
 import io.github.vlsergey.recommend4me.task.Tasks
+import io.github.vlsergey.recommend4me.task.WholeKind
 import java.time.Instant
 import org.slf4j.LoggerFactory
 import org.springframework.context.event.EventListener
@@ -96,7 +96,7 @@ class WordsPerCharFitting(
     }
 
     companion object {
-        val FITTING = TaskKind.MEASURE_WORK_SIZES
+        val FITTING = WholeKind.MEASURE_WORK_SIZES
 
         /** What waits asking the model fitted whatever the items: no item's key. */
         private const val EVERY = "*"

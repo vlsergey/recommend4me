@@ -1,10 +1,10 @@
 package io.github.vlsergey.recommend4me.search
 
-import io.github.vlsergey.recommend4me.api.model.TaskKind
 import io.github.vlsergey.recommend4me.item.ItemKey
 import io.github.vlsergey.recommend4me.item.SiteItemRemoveEvent
 import io.github.vlsergey.recommend4me.plugin.Plugins
 import io.github.vlsergey.recommend4me.source.Stores
+import io.github.vlsergey.recommend4me.task.KeyedKind
 import io.github.vlsergey.recommend4me.task.Task
 import io.github.vlsergey.recommend4me.task.TaskKeys
 import io.github.vlsergey.recommend4me.task.Tasks
@@ -64,7 +64,7 @@ class SearchIndex(
     }
 
     private companion object {
-        val KIND = TaskKind.REMOVE_SITE_ITEM_TEXTS
+        val KIND = KeyedKind.REMOVE_SITE_ITEM_TEXTS
 
         /** The key of an item waiting in the queue: its source and its id. */
         const val SEP = '\t'

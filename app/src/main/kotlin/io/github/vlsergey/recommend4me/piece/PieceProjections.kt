@@ -1,6 +1,5 @@
 package io.github.vlsergey.recommend4me.piece
 
-import io.github.vlsergey.recommend4me.api.model.TaskKind
 import io.github.vlsergey.recommend4me.encoder.PieceEncoder
 import io.github.vlsergey.recommend4me.encoder.PieceProjection
 import io.github.vlsergey.recommend4me.plugin.Plugins
@@ -8,6 +7,7 @@ import io.github.vlsergey.recommend4me.source.Stores
 import io.github.vlsergey.recommend4me.source.TypeStore
 import io.github.vlsergey.recommend4me.task.Task
 import io.github.vlsergey.recommend4me.task.Tasks
+import io.github.vlsergey.recommend4me.task.WholeKind
 import io.github.vlsergey.recommend4me.worklist.WorkDocumentWriteEvent
 import io.github.vlsergey.recommend4me.worklist.WorkStage
 import java.time.Instant
@@ -131,7 +131,7 @@ class PieceProjections(
     }
 
     companion object {
-        private val KIND = TaskKind.FIT_PIECE_PROJECTION
+        private val KIND = WholeKind.FIT_PIECE_PROJECTION
 
         /** The numbers of a piece's vector projected. */
         const val WIDTH = 128

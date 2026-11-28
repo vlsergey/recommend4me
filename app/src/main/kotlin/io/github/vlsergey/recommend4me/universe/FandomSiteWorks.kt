@@ -1,9 +1,9 @@
 package io.github.vlsergey.recommend4me.universe
 
-import io.github.vlsergey.recommend4me.api.model.TaskKind
 import io.github.vlsergey.recommend4me.item.SiteItemWriteEvent
 import io.github.vlsergey.recommend4me.source.SourceStore
 import io.github.vlsergey.recommend4me.source.Stores
+import io.github.vlsergey.recommend4me.task.KeyedKind
 import io.github.vlsergey.recommend4me.task.Task
 import io.github.vlsergey.recommend4me.task.TaskKeys
 import io.github.vlsergey.recommend4me.task.Tasks
@@ -92,7 +92,7 @@ class FandomSiteWorks(private val stores: Stores, private val tasks: Tasks) {
 
     private companion object {
         /** The works of the sites' fandoms waiting counted: of the works written, of those not counted yet. */
-        val CHANGED = TaskKind.COUNT_FANDOM_WORKS
+        val CHANGED = KeyedKind.COUNT_FANDOM_WORKS
         val CHANGING = Task(CHANGED)
 
         /** The key of a site's fandom waiting in the queue: its source and its key. */

@@ -1,7 +1,6 @@
 package io.github.vlsergey.recommend4me
 
 import io.github.vlsergey.recommend4me.api.model.RatingRequest
-import io.github.vlsergey.recommend4me.api.model.TaskKind
 import io.github.vlsergey.recommend4me.api.model.WorkScope
 import io.github.vlsergey.recommend4me.database.worklist.tables.references.ITEM
 import io.github.vlsergey.recommend4me.item.ItemKey
@@ -10,6 +9,7 @@ import io.github.vlsergey.recommend4me.model.Averages
 import io.github.vlsergey.recommend4me.model.NumberSpread
 import io.github.vlsergey.recommend4me.model.SweepState
 import io.github.vlsergey.recommend4me.plugin.Plugins
+import io.github.vlsergey.recommend4me.task.KeyedKind
 import io.github.vlsergey.recommend4me.task.Task
 import io.github.vlsergey.recommend4me.task.TaskCursor
 import io.github.vlsergey.recommend4me.task.inBackground
@@ -56,7 +56,7 @@ class SiteWorkPredictionsTest : SiteTestBase() {
         val after = type.averageWork.load(basis)
         if (kept == null) assertNull(after) else assertAlike(kept, assertNotNull(after))
         // The pass in one go: every work scored, the average work counted along kept
-        inBackground { tasks.run(Task(TaskKind.PREDICT_WORKS)) { inOneGo() } }
+        inBackground { tasks.run(Task(KeyedKind.PREDICT_WORKS)) { inOneGo() } }
         val inOneGo = predicted()
         assertEquals(stores.source("site")!!.items.keys().map { it.id }.toSet(), inOneGo.keys)
         val swept = assertNotNull(type.averageWork.load(basis))
@@ -99,7 +99,7 @@ class SiteWorkPredictionsTest : SiteTestBase() {
         var restarted: SweepState? = null
         var before: SweepState? = null
         inBackground {
-            tasks.run(Task(TaskKind.PREDICT_WORKS)) {
+            tasks.run(Task(KeyedKind.PREDICT_WORKS)) {
                 forget(items)
                 workPredictions.begin(type, "asked")
                 val model = type.models.trainedAt()!!
@@ -130,7 +130,7 @@ class SiteWorkPredictionsTest : SiteTestBase() {
         // The same model in turns as in one go
         val (again, turned) =
             inBackground {
-                tasks.run(Task(TaskKind.PREDICT_WORKS)) {
+                tasks.run(Task(KeyedKind.PREDICT_WORKS)) {
                     inOneGo()
                     // Of the works compared: the graded are the training's
                     val graded = stores.source("site")!!.ratings.all().map { it.itemId }.toSet()

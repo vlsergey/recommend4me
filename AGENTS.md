@@ -176,11 +176,15 @@ and pictures — stays out of the queue.
 
 **A work of the queue takes what it is to do by dates or by keys, and tells which** (owner, 2026-11-27: "every task
 that has inputs remembers the date of the inputs it was run for, and the works — the next portion — are chosen by that
-date"; "fix it at the level of the framework of the tasks"). Every `TaskKind` names its input in `TaskInputs` — a stage
-over the works by its marks, a consumer of the changes by the date and the key from where it stands, the keys kept with
-it, a model fitted on everything it learns of, what the user asked of everything —, a kind told nowhere failing the
-tests; a kind taking its work by dates or keys runs with every reading of a whole table refused to it
-(`WholeReadRefused`, checked by every such reading): it fails at once, in the tests as on the user's machine. A kind
+date"; "fix it at the level of the framework of the tasks"). **The rule is in the types** (owner, 2026-11-28: "not
+only that it cannot be run wrong, but that the code cannot even be written wrong"): every kind of work is a value of
+`KeyedKind` — a stage over the works by its marks, a consumer of the changes by the date and the key from where it
+stands, the keys kept with it — or of `WholeKind` — a model fitted on everything it learns of, what the user asked of
+everything —, made in `task/TaskInputs.kt` alone, a `TaskKind` of none failing the tests. A `Task` is of its kind, and
+`Tasks.plan` and `Tasks.run` of a `WholeKind` alone give the body `WholeReads`, the argument every reading of a whole
+table takes: a stage, a consumer, a work of keys, a request, a card, a listener have none, and such a reading does not
+compile there. `WholeReads` is given by the queue alone (`TaskInputsTest`), valid on its thread for the body's time.
+**A screen never reads whole: it reads a page**, its order, its limit and where it goes on from chosen in SQL. A kind
 that still reads everything to find what changed is told so (`TaskInput.WHOLE`) and is being converted, one after
 another.
 

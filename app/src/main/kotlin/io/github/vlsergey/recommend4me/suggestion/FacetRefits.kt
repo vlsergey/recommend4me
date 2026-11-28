@@ -1,6 +1,5 @@
 package io.github.vlsergey.recommend4me.suggestion
 
-import io.github.vlsergey.recommend4me.api.model.TaskKind
 import io.github.vlsergey.recommend4me.api.model.TaskPriority
 import io.github.vlsergey.recommend4me.api.model.TaskStep
 import io.github.vlsergey.recommend4me.encoder.TextEncoder
@@ -14,6 +13,7 @@ import io.github.vlsergey.recommend4me.source.Stores
 import io.github.vlsergey.recommend4me.task.Task
 import io.github.vlsergey.recommend4me.task.TaskKeys
 import io.github.vlsergey.recommend4me.task.Tasks
+import io.github.vlsergey.recommend4me.task.WholeKind
 import java.time.Instant
 import java.util.concurrent.CancellationException
 import org.slf4j.LoggerFactory
@@ -59,7 +59,7 @@ internal class FacetRefits(
         val work = refreshing(store.type)
         // The source kept waiting in the queue: of every source of the type one work, of the sources changed
         tasks.keys.want(work, listOf(store.id))
-        val due = if (tasks.planned().any { it.work == work }) null else Instant.now().plusSeconds(DELAY_SECONDS)
+        val due = if (tasks.planned.any { it.work == work }) null else Instant.now().plusSeconds(DELAY_SECONDS)
         planRefresh(store.type, due, reason)
     }
 
@@ -93,7 +93,7 @@ internal class FacetRefits(
     // What the last run of the application left undone of it: planned again by the queue at its start
     init {
         // Of a work a source of before, that source
-        tasks.resumption.resumes(TaskKind.FIT_FIELD_MODELS) { left, reason ->
+        tasks.resumption.resumes(WholeKind.FIT_FIELD_MODELS) { left, reason ->
             left.work.source?.let { changed(it, reason) } ?: left.work.type?.let { planRefresh(it, null, reason) }
         }
     }
@@ -222,10 +222,10 @@ internal class FacetRefits(
         private const val DELAY_SECONDS = 5L
 
         /** The refresh of the facets of the type's sources, as the queue of the works tells it planned and running. */
-        private fun refreshing(type: String) = Task(TaskKind.FIT_FIELD_MODELS, type = type)
+        private fun refreshing(type: String) = Task(WholeKind.FIT_FIELD_MODELS, type = type)
 
         /** The fitting anew of a facet of the source ([searchAnew]), as the queue of the works tells it. */
         private fun fittingAnew(store: SourceStore, facetKey: String) =
-            Task(TaskKind.SEARCH_FIELD_MODEL_ANEW, source = store.id, facet = facetKey)
+            Task(WholeKind.SEARCH_FIELD_MODEL_ANEW, source = store.id, facet = facetKey)
     }
 }

@@ -1,6 +1,5 @@
 package io.github.vlsergey.recommend4me.author
 
-import io.github.vlsergey.recommend4me.api.model.TaskKind
 import io.github.vlsergey.recommend4me.api.model.TaskPriority
 import io.github.vlsergey.recommend4me.duplicate.PairAnswers
 import io.github.vlsergey.recommend4me.laps.Laps
@@ -11,6 +10,7 @@ import io.github.vlsergey.recommend4me.tag.BoundEntry
 import io.github.vlsergey.recommend4me.tag.TagEntryRef
 import io.github.vlsergey.recommend4me.task.Task
 import io.github.vlsergey.recommend4me.task.Tasks
+import io.github.vlsergey.recommend4me.task.WholeKind
 import java.time.Instant
 import org.slf4j.LoggerFactory
 import org.springframework.boot.context.event.ApplicationReadyEvent
@@ -34,7 +34,7 @@ class AuthorSearch(private val stores: Stores, private val tasks: Tasks, private
 
     // What the last run of the application left undone of it: planned again by the queue at its start
     init {
-        tasks.resumption.resumes(TaskKind.SEARCH_AUTHOR_DUPLICATES) { left, reason ->
+        tasks.resumption.resumes(WholeKind.SEARCH_AUTHOR_DUPLICATES) { left, reason ->
             left.work.type?.let(stores::type)?.let { plan(it, reason, left.priority) }
         }
     }
@@ -57,7 +57,7 @@ class AuthorSearch(private val stores: Stores, private val tasks: Tasks, private
         tasks.plan(work(type), Instant.now(), reason, priority = priority) { search(type) }
     }
 
-    private fun work(type: TypeStore) = Task(TaskKind.SEARCH_AUTHOR_DUPLICATES, type = type.id)
+    private fun work(type: TypeStore) = Task(WholeKind.SEARCH_AUTHOR_DUPLICATES, type = type.id)
 
     /**
      * The pairs of authors of the type: of every work its authors read whole — a search's, never a request's —, every

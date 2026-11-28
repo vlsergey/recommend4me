@@ -1,9 +1,9 @@
 package io.github.vlsergey.recommend4me.manner
 
-import io.github.vlsergey.recommend4me.api.model.TaskKind
 import io.github.vlsergey.recommend4me.item.SiteItemRemoveEvent
 import io.github.vlsergey.recommend4me.item.SiteItemWriteEvent
 import io.github.vlsergey.recommend4me.source.Stores
+import io.github.vlsergey.recommend4me.task.KeyedKind
 import io.github.vlsergey.recommend4me.task.Task
 import io.github.vlsergey.recommend4me.task.Tasks
 import io.github.vlsergey.recommend4me.work.WorkGroupChangeEvent
@@ -117,7 +117,7 @@ class GroupMannerChanges(
     }
 
     companion object {
-        val KIND = TaskKind.MAKE_GROUP_MANNERS
+        val KIND = KeyedKind.MAKE_GROUP_MANNERS
 
         /** The authors and the series a turn takes of each. */
         const val PORTION = 1000

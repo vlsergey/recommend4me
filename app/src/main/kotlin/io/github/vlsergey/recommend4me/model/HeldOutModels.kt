@@ -1,6 +1,5 @@
 package io.github.vlsergey.recommend4me.model
 
-import io.github.vlsergey.recommend4me.api.model.TaskKind
 import io.github.vlsergey.recommend4me.api.model.TaskPriority
 import io.github.vlsergey.recommend4me.item.ItemKey
 import io.github.vlsergey.recommend4me.plugin.Plugins
@@ -10,6 +9,7 @@ import io.github.vlsergey.recommend4me.source.Stores
 import io.github.vlsergey.recommend4me.source.TypeStore
 import io.github.vlsergey.recommend4me.task.Task
 import io.github.vlsergey.recommend4me.task.Tasks
+import io.github.vlsergey.recommend4me.task.WholeKind
 import io.github.vlsergey.recommend4me.work.Works
 import java.time.Instant
 import java.util.concurrent.ConcurrentHashMap
@@ -104,7 +104,7 @@ class HeldOutModels(
      */
     private fun planHeldOut(type: TypeStore, key: ItemKey) {
         askedAt[key] = System.currentTimeMillis()
-        val work = Task(TaskKind.FIT_HELD_OUT_MODEL, source = key.source, item = key.id)
+        val work = Task(WholeKind.FIT_HELD_OUT_MODEL, source = key.source, item = key.id)
         if (tasks.due(work)) return
         tasks.plan(work, Instant.now(), "page", priority = TaskPriority.ASKED) {
             val asked = askedAt.remove(key) ?: 0L

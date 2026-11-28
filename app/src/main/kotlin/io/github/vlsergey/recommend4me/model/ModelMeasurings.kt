@@ -1,9 +1,10 @@
 package io.github.vlsergey.recommend4me.model
 
-import io.github.vlsergey.recommend4me.api.model.TaskKind
 import io.github.vlsergey.recommend4me.api.model.TaskPriority
+import io.github.vlsergey.recommend4me.database.WholeReads
 import io.github.vlsergey.recommend4me.task.Task
 import io.github.vlsergey.recommend4me.task.Tasks
+import io.github.vlsergey.recommend4me.task.WholeKind
 import java.time.Instant
 import java.util.concurrent.ConcurrentHashMap
 import org.springframework.stereotype.Component
@@ -34,21 +35,25 @@ class ModelMeasurings(private val measures: InputMeasures, private val tasks: Ta
     fun weighingOf(typeId: String): Measuring<Weighing>? = weighing[typeId]
 
     fun measureWorth(typeId: String): Measuring<ModelWorth> =
-        start(worth, Task(TaskKind.MEASURE_PART_WORTH, type = typeId)) { measures.worth(typeId) }
+        start(worth, Task(WholeKind.MEASURE_PART_WORTH, type = typeId)) { measures.worth(typeId) }
 
     fun measureWeighing(typeId: String, cautious: Boolean): Measuring<Weighing> =
-        start(weighing, Task(TaskKind.WEIGH_PARTS, type = typeId)) { measures.weighing(typeId, cautious) }
+        start(weighing, Task(WholeKind.WEIGH_PARTS, type = typeId)) { measures.weighing(typeId, cautious) }
 
     /**
      * The measuring [work] of [body] planned at once, the user's; its failure told by the queue, the measuring ended.
      */
-    private fun <T : Any> start(of: ConcurrentHashMap<String, Measuring<T>>, work: Task, body: () -> T?): Measuring<T> =
+    private fun <T : Any> start(
+        of: ConcurrentHashMap<String, Measuring<T>>,
+        work: Task<WholeKind>,
+        body: (WholeReads) -> T?,
+    ): Measuring<T> =
         of.compute(work.type!!) { _, running ->
             if (running != null && running.finishedAt == null) return@compute running
             Measuring<T>(Instant.now()).also { m ->
-                tasks.plan(work, null, "asked", priority = TaskPriority.ASKED) {
+                tasks.plan(work, null, "asked", priority = TaskPriority.ASKED) { whole ->
                     try {
-                        m.result = body()
+                        m.result = body(whole)
                     } finally {
                         m.finishedAt = Instant.now()
                     }

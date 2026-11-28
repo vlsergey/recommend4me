@@ -47,17 +47,17 @@ class TasksTest {
     @Test
     fun `a planned work begins with the reasons it was planned for, and is planned no longer`() {
         val tasks = tasks()
-        val train = Task(TaskKind.FIT_GRADE_MODELS, type = "books")
+        val train = Task(WholeKind.FIT_GRADE_MODELS, type = "books")
         val runs = AtomicInteger()
         tasks.plan(train, Instant.now().plusSeconds(60), "grade") { runs.incrementAndGet() }
         tasks.plan(train, null, "grade") { runs.incrementAndGet() }
         tasks.plan(train, null, "answer") { runs.incrementAndGet() }
-        assertEquals(1, tasks.planned().size)
+        assertEquals(1, tasks.planned.size)
         tasks.run(train) {
-            assertEquals(mapOf("grade" to 2, "answer" to 1), tasks.running()!!.reasons)
+            assertEquals(mapOf("grade" to 2, "answer" to 1), tasks.running!!.reasons)
         }
-        assertTrue(tasks.planned().isEmpty())
-        assertNull(tasks.running())
+        assertTrue(tasks.planned.isEmpty())
+        assertNull(tasks.running)
         assertEquals(mapOf("grade" to 2, "answer" to 1), records.runs().single().reasons)
         // Run by its caller, the plan is not run again
         Thread.sleep(50)
@@ -67,7 +67,7 @@ class TasksTest {
     @Test
     fun `a work planned again and again before it is due runs once, the newer body, then what it told`() {
         val tasks = tasks()
-        val sizes = Task(TaskKind.MEASURE_WORK_SIZES, type = "books")
+        val sizes = Task(WholeKind.MEASURE_WORK_SIZES, type = "books")
         val ran = java.util.Collections.synchronizedList(ArrayList<String>())
         val told = CountDownLatch(1)
         repeat(3) { i ->
@@ -95,19 +95,19 @@ class TasksTest {
         val release = CountDownLatch(1)
         val started = CountDownLatch(1)
         val blocker = thread {
-            tasks.run(Task(TaskKind.FIT_GRADE_MODELS, type = "t"), emptyMap()) {
+            tasks.run(Task(WholeKind.FIT_GRADE_MODELS, type = "t"), emptyMap()) {
                 started.countDown()
                 release.await()
             }
         }
         started.await()
-        val vectors = Task(TaskKind.ENCODE_TAG_NAMES)
+        val vectors = Task(WholeKind.ENCODE_TAG_NAMES)
         val runs = AtomicInteger()
         tasks.plan(vectors, null, "start") { runs.incrementAndGet() }
-        while (tasks.waiting().isEmpty()) Thread.sleep(5)
+        while (tasks.waiting.isEmpty()) Thread.sleep(5)
         tasks.plan(vectors, null, "tags") { runs.incrementAndGet() }
-        assertTrue(tasks.planned().isEmpty())
-        assertEquals(mapOf("start" to 1, "tags" to 1), tasks.waiting().single().reasons)
+        assertTrue(tasks.planned.isEmpty())
+        assertEquals(mapOf("start" to 1, "tags" to 1), tasks.waiting.single().reasons)
         release.countDown()
         blocker.join()
         while (tasks.due(vectors)) Thread.sleep(5)
@@ -118,8 +118,8 @@ class TasksTest {
     fun `a failure of a planned work is told, the next planned runs all the same`() {
         val tasks = tasks()
         val done = CountDownLatch(1)
-        tasks.plan(Task(TaskKind.MAKE_WORK_MANNERS), null, "start") { error("no") }
-        tasks.plan(Task(TaskKind.MEASURE_WORK_SIZES), Instant.now().plusMillis(50), "start") { done.countDown() }
+        tasks.plan(Task(KeyedKind.MAKE_WORK_MANNERS), null, "start") { error("no") }
+        tasks.plan(Task(WholeKind.MEASURE_WORK_SIZES), Instant.now().plusMillis(50), "start") { done.countDown() }
         assertTrue(done.await(5, TimeUnit.SECONDS))
         while (records.runs().size < 2) Thread.sleep(5)
         assertEquals(listOf(true, false), records.runs().map { it.failed })
@@ -134,15 +134,15 @@ class TasksTest {
         )
         try {
             assertFailsWith<IllegalStateException> {
-                tasks.run(Task(TaskKind.FIT_HELD_OUT_MODEL, source = "s", item = 1), emptyMap()) {
+                tasks.run(Task(WholeKind.FIT_HELD_OUT_MODEL, source = "s", item = 1), emptyMap()) {
                     ran.incrementAndGet()
                 }
             }
             assertEquals(0, ran.get())
-            assertTrue(tasks.waiting().isEmpty())
+            assertTrue(tasks.waiting.isEmpty())
             // The request's attributes are not passed to a thread it starts: the background runs it
             inBackground {
-                tasks.run(Task(TaskKind.FIT_HELD_OUT_MODEL, source = "s", item = 1), emptyMap()) {
+                tasks.run(Task(WholeKind.FIT_HELD_OUT_MODEL, source = "s", item = 1), emptyMap()) {
                     ran.incrementAndGet()
                 }
             }
@@ -150,16 +150,16 @@ class TasksTest {
         } finally {
             RequestContextHolder.resetRequestAttributes()
         }
-        tasks.run(Task(TaskKind.FIT_HELD_OUT_MODEL, source = "s", item = 1), emptyMap()) { ran.incrementAndGet() }
+        tasks.run(Task(WholeKind.FIT_HELD_OUT_MODEL, source = "s", item = 1), emptyMap()) { ran.incrementAndGet() }
         assertEquals(2, ran.get())
     }
 
     @Test
     fun `the last five works done are told, the oldest first, a failed one marked`() {
         val tasks = tasks()
-        repeat(6) { i -> tasks.run(Task(TaskKind.PREDICT_WORKS, type = "t$i"), emptyMap()) {} }
+        repeat(6) { i -> tasks.run(Task(KeyedKind.PREDICT_WORKS, type = "t$i"), emptyMap()) {} }
         assertFailsWith<IllegalStateException> {
-            tasks.run(Task(TaskKind.PREDICT_WORKS, type = "bad"), emptyMap()) { error("no") }
+            tasks.run(Task(KeyedKind.PREDICT_WORKS, type = "bad"), emptyMap()) { error("no") }
         }
         val done = records.runs()
         assertEquals(listOf("t2", "t3", "t4", "t5", "bad"), done.map { it.work.type })
@@ -169,7 +169,7 @@ class TasksTest {
     @Test
     fun `a work given up for newer data is no failure, and leaves the estimate of its kind as it was`() {
         val tasks = tasks()
-        val suggester = Task(TaskKind.FIT_FIELD_MODELS, source = "s", facet = "universe")
+        val suggester = Task(WholeKind.FIT_FIELD_MODELS, source = "s", facet = "universe")
         tasks.run(suggester, emptyMap()) { Thread.sleep(30) }
         val estimate = records.expected(suggester)
         assertFailsWith<CancellationException> {
@@ -183,21 +183,21 @@ class TasksTest {
     @Test
     fun `a work is expected to take as long as the last run of its kind, of any item`() {
         val tasks = tasks()
-        assertNull(records.expected(Task(TaskKind.FIT_HELD_OUT_MODEL, source = "s", item = 1)))
-        tasks.run(Task(TaskKind.FIT_HELD_OUT_MODEL, source = "s", item = 1), emptyMap()) { Thread.sleep(30) }
-        val expected = records.expected(Task(TaskKind.FIT_HELD_OUT_MODEL, source = "s", item = 2))!!
+        assertNull(records.expected(Task(WholeKind.FIT_HELD_OUT_MODEL, source = "s", item = 1)))
+        tasks.run(Task(WholeKind.FIT_HELD_OUT_MODEL, source = "s", item = 1), emptyMap()) { Thread.sleep(30) }
+        val expected = records.expected(Task(WholeKind.FIT_HELD_OUT_MODEL, source = "s", item = 2))!!
         assertTrue(expected >= 30, "expected $expected ms")
-        assertNull(records.expected(Task(TaskKind.FIT_HELD_OUT_MODEL, source = "other", item = 2)))
+        assertNull(records.expected(Task(WholeKind.FIT_HELD_OUT_MODEL, source = "other", item = 2)))
     }
 
     @Test
     fun `works alike asked while one waits are that one, its reasons summed`() {
         val tasks = tasks()
-        val held = Task(TaskKind.ENCODE_TAG_NAMES, item = 1)
+        val held = Task(WholeKind.ENCODE_TAG_NAMES, item = 1)
         val release = CountDownLatch(1)
         val started = CountDownLatch(1)
         val blocker = thread {
-            tasks.run(Task(TaskKind.FIT_GRADE_MODELS, type = "t"), emptyMap()) {
+            tasks.run(Task(WholeKind.FIT_GRADE_MODELS, type = "t"), emptyMap()) {
                 started.countDown()
                 release.await()
             }
@@ -220,7 +220,7 @@ class TasksTest {
                         callers,
                     )
                 }
-            while (tasks.waiting().singleOrNull()?.reasons?.get("page") != 3) Thread.sleep(5)
+            while (tasks.waiting.singleOrNull()?.reasons?.get("page") != 3) Thread.sleep(5)
             // A batch of its own is not joined
             val own =
                 CompletableFuture.supplyAsync(
@@ -232,7 +232,7 @@ class TasksTest {
                     },
                     callers,
                 )
-            while (tasks.waiting().size < 2) Thread.sleep(5)
+            while (tasks.waiting.size < 2) Thread.sleep(5)
             release.countDown()
             blocker.join()
             assertEquals(listOf("answer", "answer", "answer"), answers.map { it.get(5, TimeUnit.SECONDS) })
@@ -250,7 +250,7 @@ class TasksTest {
         val started = CountDownLatch(1)
         val order = java.util.Collections.synchronizedList(ArrayList<String>())
         val blocker = thread {
-            tasks.run(Task(TaskKind.FIT_GRADE_MODELS, type = "t"), emptyMap()) {
+            tasks.run(Task(WholeKind.FIT_GRADE_MODELS, type = "t"), emptyMap()) {
                 started.countDown()
                 release.await()
                 order += "fitGradeModels"
@@ -259,34 +259,38 @@ class TasksTest {
         started.await()
         val callers = Executors.newFixedThreadPool(4)
         try {
-            fun ask(what: TaskKind, asked: Boolean, waiting: Int): CompletableFuture<Unit> =
+            fun ask(what: QueueKind, asked: Boolean, waiting: Int): CompletableFuture<Unit> =
                 CompletableFuture.supplyAsync(
                         {
-                            tasks.run(Task(what), emptyMap(), priority = TaskPriority.ASKED.takeIf { asked }) {
-                                order += what.value
+                            val priority = TaskPriority.ASKED.takeIf { asked }
+                            val done = { order += what.what.value }
+                            when (what) {
+                                is KeyedKind -> tasks.run(Task(what), emptyMap(), priority = priority) { done() }
+                                is WholeKind -> tasks.run(Task(what), emptyMap(), priority = priority) { done() }
                             }
                         },
                         callers,
                     )
-                    .also { while (tasks.waiting().size < waiting) Thread.sleep(5) }
+                    .also { while (tasks.waiting.size < waiting) Thread.sleep(5) }
             val background =
-                listOf(ask(TaskKind.MAKE_WORK_MANNERS, false, 1), ask(TaskKind.MEASURE_WORK_SIZES, false, 2))
+                listOf(ask(KeyedKind.MAKE_WORK_MANNERS, false, 1), ask(WholeKind.MEASURE_WORK_SIZES, false, 2))
             // Works of the background waiting: the one running is not asked to give way
             assertFalse(tasks.outranked)
             val all =
-                background + listOf(ask(TaskKind.INDEX_WORK_TEXTS, true, 3), ask(TaskKind.FIT_HELD_OUT_MODEL, true, 4))
+                background +
+                    listOf(ask(KeyedKind.INDEX_WORK_TEXTS, true, 3), ask(WholeKind.FIT_HELD_OUT_MODEL, true, 4))
             // A work the user asked for waiting: the one running, of the background, is asked to give way — and gives
             // it only if it can stop (owner, 2026-11-20)
             assertTrue(tasks.outranked)
             // The page of the queue tells the order they will run in, the asked ones marked
             assertEquals(
                 listOf("indexWorkTexts", "fitHeldOutModel", "makeWorkManners", "measureWorkSizes"),
-                tasks.waiting().map { it.work.what.value },
+                tasks.waiting.map { it.work.what.value },
             )
-            assertEquals(listOf(true, true, false, false), tasks.waiting().map { it.priority == TaskPriority.ASKED })
+            assertEquals(listOf(true, true, false, false), tasks.waiting.map { it.priority == TaskPriority.ASKED })
             assertTrue(
-                tasks.running()!!.work.what == TaskKind.FIT_GRADE_MODELS &&
-                    tasks.running()!!.priority == TaskPriority.BACKGROUND
+                tasks.running!!.work.what == TaskKind.FIT_GRADE_MODELS &&
+                    tasks.running!!.priority == TaskPriority.BACKGROUND
             )
             release.countDown()
             all.forEach { it.get(5, TimeUnit.SECONDS) }
@@ -307,7 +311,7 @@ class TasksTest {
         val started = CountDownLatch(1)
         val order = java.util.Collections.synchronizedList(ArrayList<String>())
         val blocker = thread {
-            tasks.run(Task(TaskKind.FIT_GRADE_MODELS, type = "t"), emptyMap()) {
+            tasks.run(Task(WholeKind.FIT_GRADE_MODELS, type = "t"), emptyMap()) {
                 started.countDown()
                 release.await()
             }
@@ -317,17 +321,17 @@ class TasksTest {
         try {
             val first =
                 CompletableFuture.supplyAsync(
-                    { tasks.run(Task(TaskKind.MAKE_SITE_ITEM_SET_VECTORS), emptyMap()) { order += "other" } },
+                    { tasks.run(Task(KeyedKind.MAKE_SITE_ITEM_SET_VECTORS), emptyMap()) { order += "other" } },
                     callers,
                 )
-            while (tasks.waiting().size < 1) Thread.sleep(5)
-            val duplicates = Task(TaskKind.SEARCH_DUPLICATES, type = "t")
+            while (tasks.waiting.size < 1) Thread.sleep(5)
+            val duplicates = Task(WholeKind.SEARCH_DUPLICATES, type = "t")
             val background =
                 CompletableFuture.supplyAsync(
                     { tasks.run(duplicates, mapOf("start" to 1)) { order += "searchDuplicates" } },
                     callers,
                 )
-            while (tasks.waiting().size < 2) Thread.sleep(5)
+            while (tasks.waiting.size < 2) Thread.sleep(5)
             val pressed =
                 CompletableFuture.supplyAsync(
                     {
@@ -337,7 +341,7 @@ class TasksTest {
                     },
                     callers,
                 )
-            while (tasks.waiting().firstOrNull()?.work != duplicates) Thread.sleep(5)
+            while (tasks.waiting.firstOrNull()?.work != duplicates) Thread.sleep(5)
             release.countDown()
             listOf(first, background, pressed).forEach { it.get(5, TimeUnit.SECONDS) }
             blocker.join()
@@ -350,13 +354,13 @@ class TasksTest {
     @Test
     fun `the tasks go by their priorities alone, however long one of a lower one waited`() {
         val now = Instant.now()
-        fun waiter(what: TaskKind, waited: Long, priority: TaskPriority, works: WorkScope? = null) =
+        fun waiter(what: QueueKind, waited: Long, priority: TaskPriority, works: WorkScope? = null) =
             Waiter(Task(what, works = works), now.minusSeconds(waited), emptyMap(), true, priority)
-        val other = waiter(TaskKind.PREDICT_WORKS, HOUR, TaskPriority.OTHER_WORKS, WorkScope.OTHER)
-        val marked = waiter(TaskKind.PREDICT_WORKS, 4, TaskPriority.MARKED_WORKS, WorkScope.MARKED)
-        val background = waiter(TaskKind.ENCODE_TAG_NAMES, HOUR, TaskPriority.BACKGROUND)
-        val user = waiter(TaskKind.WRITE_LIST_INDEX, 2, TaskPriority.USER)
-        val asked = waiter(TaskKind.FIT_GRADE_MODELS, 1, TaskPriority.ASKED)
+        val other = waiter(KeyedKind.PREDICT_WORKS, HOUR, TaskPriority.OTHER_WORKS, WorkScope.OTHER)
+        val marked = waiter(KeyedKind.PREDICT_WORKS, 4, TaskPriority.MARKED_WORKS, WorkScope.MARKED)
+        val background = waiter(WholeKind.ENCODE_TAG_NAMES, HOUR, TaskPriority.BACKGROUND)
+        val user = waiter(KeyedKind.WRITE_LIST_INDEX, 2, TaskPriority.USER)
+        val asked = waiter(WholeKind.FIT_GRADE_MODELS, 1, TaskPriority.ASKED)
         assertEquals(
             listOf(asked, user, background, marked, other),
             listOf(other, marked, background, user, asked).sortedWith(Turns.ORDER),
@@ -368,31 +372,31 @@ class TasksTest {
         val tasks = tasks()
         val done = CountDownLatch(1)
         val later = Instant.now().plusSeconds(60)
-        tasks.plan(Task(TaskKind.MEASURE_WORK_SIZES), null, "start", priority = TaskPriority.USER) {
-            tasks.plan(Task(TaskKind.MAKE_WORK_MANNERS), later, "items") {}
-            tasks.plan(Task(TaskKind.ENCODE_TAG_NAMES), later, "tags", priority = TaskPriority.OTHER_WORKS) {}
+        tasks.plan(Task(WholeKind.MEASURE_WORK_SIZES), null, "start", priority = TaskPriority.USER) {
+            tasks.plan(Task(KeyedKind.MAKE_WORK_MANNERS), later, "items") {}
+            tasks.plan(Task(WholeKind.ENCODE_TAG_NAMES), later, "tags", priority = TaskPriority.OTHER_WORKS) {}
             done.countDown()
         }
         assertTrue(done.await(5, TimeUnit.SECONDS))
-        tasks.plan(Task(TaskKind.COUNT_TAGS), later, "tags") {}
+        tasks.plan(Task(WholeKind.COUNT_TAGS), later, "tags") {}
         assertEquals(
             mapOf(
                 TaskKind.MAKE_WORK_MANNERS to TaskPriority.USER,
                 TaskKind.ENCODE_TAG_NAMES to TaskPriority.OTHER_WORKS,
                 TaskKind.COUNT_TAGS to TaskPriority.BACKGROUND,
             ),
-            tasks.planned().associate { it.work.what to it.priority },
+            tasks.planned.associate { it.work.what to it.priority },
         )
     }
 
     @Test
     fun `a task over the works goes on from where it left, of its priority`() {
         val tasks = tasks()
-        val scores = Task(TaskKind.PREDICT_WORKS, type = "books", works = WorkScope.OTHER)
+        val scores = Task(KeyedKind.PREDICT_WORKS, type = "books", works = WorkScope.OTHER)
         val seen = java.util.Collections.synchronizedList(ArrayList<Pair<TaskCursor?, TaskPriority>>())
         val done = CountDownLatch(2)
         tasks.plan(scores, null, "sweep", priority = TaskPriority.OTHER_WORKS, cursor = TaskCursor.FIRST) {
-            val running = tasks.running()!!
+            val running = tasks.running!!
             seen += running.cursor to running.priority
             if (seen.size == 1) tasks.again("sweep", cursor = TaskCursor(4.0, "w9"))
             done.countDown()
@@ -417,8 +421,8 @@ class TasksTest {
     @Test
     fun `a work inside another goes on and is not told apart`() {
         val tasks = tasks()
-        tasks.run(Task(TaskKind.FIT_GRADE_MODELS, type = "books"), emptyMap()) {
-            tasks.run(Task(TaskKind.PREDICT_WORKS, type = "books"), emptyMap()) {}
+        tasks.run(Task(WholeKind.FIT_GRADE_MODELS, type = "books"), emptyMap()) {
+            tasks.run(Task(KeyedKind.PREDICT_WORKS, type = "books"), emptyMap()) {}
         }
         assertEquals(listOf(TaskKind.FIT_GRADE_MODELS), records.runs().map { it.work.what })
     }

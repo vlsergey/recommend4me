@@ -1,12 +1,12 @@
 package io.github.vlsergey.recommend4me.tag
 
-import io.github.vlsergey.recommend4me.api.model.TaskKind
 import io.github.vlsergey.recommend4me.encoder.TextEncoder
 import io.github.vlsergey.recommend4me.item.SiteTagSynonymChangeEvent
 import io.github.vlsergey.recommend4me.item.WorkChangeEvent
 import io.github.vlsergey.recommend4me.plugin.Plugins
 import io.github.vlsergey.recommend4me.task.Task
 import io.github.vlsergey.recommend4me.task.Tasks
+import io.github.vlsergey.recommend4me.task.WholeKind
 import io.github.vlsergey.recommend4me.textvector.PhraseVectors
 import java.time.Instant
 import kotlin.math.sqrt
@@ -36,7 +36,7 @@ class TagVectors(
 ) {
     // What the last run of the application left undone of it: planned again by the queue at its start
     init {
-        tasks.resumption.resumes(VECTORS.what) { _, reason -> schedule(START_DELAY_SECONDS, reason) }
+        tasks.resumption.resumes(VECTORS.kind) { _, reason -> schedule(START_DELAY_SECONDS, reason) }
     }
 
     @EventListener(TagChangeEvent::class) fun tagsChanged() = schedule(QUIET_SECONDS, "tags")
@@ -97,7 +97,7 @@ class TagVectors(
         private const val KEEP = 500
 
         /** The making of the vectors, as the queue of the works tells it. */
-        private val VECTORS = Task(TaskKind.ENCODE_TAG_NAMES)
+        private val VECTORS = Task(WholeKind.ENCODE_TAG_NAMES)
 
         /** [v] of unit length; null of a vector of nought. */
         fun unit(v: FloatArray): FloatArray? {

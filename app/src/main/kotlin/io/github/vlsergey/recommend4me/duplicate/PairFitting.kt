@@ -1,11 +1,11 @@
 package io.github.vlsergey.recommend4me.duplicate
 
-import io.github.vlsergey.recommend4me.api.model.TaskKind
 import io.github.vlsergey.recommend4me.api.model.TaskPriority
 import io.github.vlsergey.recommend4me.source.Stores
 import io.github.vlsergey.recommend4me.source.TypeStore
 import io.github.vlsergey.recommend4me.task.Task
 import io.github.vlsergey.recommend4me.task.Tasks
+import io.github.vlsergey.recommend4me.task.WholeKind
 import java.time.Instant
 import org.slf4j.LoggerFactory
 import org.springframework.stereotype.Component
@@ -88,6 +88,6 @@ class PairFitting(
         const val QUIET_SECONDS = 3L
 
         /** The work of fitting the models of the pairs. */
-        val WHAT = TaskKind.FIT_DUPLICATE_MODEL
+        val WHAT = WholeKind.FIT_DUPLICATE_MODEL
     }
 }

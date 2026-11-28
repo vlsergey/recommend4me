@@ -1,11 +1,11 @@
 package io.github.vlsergey.recommend4me.universe
 
-import io.github.vlsergey.recommend4me.api.model.TaskKind
 import io.github.vlsergey.recommend4me.item.WorkChangeEvent
 import io.github.vlsergey.recommend4me.source.SourceStore
 import io.github.vlsergey.recommend4me.source.Stores
 import io.github.vlsergey.recommend4me.task.Task
 import io.github.vlsergey.recommend4me.task.Tasks
+import io.github.vlsergey.recommend4me.task.WholeKind
 import io.github.vlsergey.recommend4me.textvector.PhraseVectors
 import java.time.Instant
 import org.slf4j.LoggerFactory
@@ -30,7 +30,7 @@ class FandomVectors(
 ) {
     // What the last run of the application left undone of it: planned again by the queue at its start
     init {
-        tasks.resumption.resumes(VECTORS.what) { _, reason -> schedule(START_DELAY_SECONDS, reason) }
+        tasks.resumption.resumes(VECTORS.kind) { _, reason -> schedule(START_DELAY_SECONDS, reason) }
     }
 
     /** Works came or changed: their sites' fandoms bound ([FandomNormalization]), maybe new ones. */
@@ -83,6 +83,6 @@ class FandomVectors(
         const val QUIET_SECONDS = 10L
 
         /** The making of the vectors, as the queue of the works tells it. */
-        val VECTORS = Task(TaskKind.ENCODE_FANDOM_NAMES)
+        val VECTORS = Task(WholeKind.ENCODE_FANDOM_NAMES)
     }
 }

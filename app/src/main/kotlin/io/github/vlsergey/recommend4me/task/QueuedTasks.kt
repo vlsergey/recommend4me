@@ -31,7 +31,7 @@ class QueuedTasks(app: AppDatabase) : TaskRecords {
     override val firstPlan: Long = System.currentTimeMillis() * PLANS_A_MILLI
 
     override fun planned(
-        work: Task,
+        work: Task<*>,
         planNo: Long,
         due: Instant,
         since: Instant,
@@ -65,7 +65,7 @@ class QueuedTasks(app: AppDatabase) : TaskRecords {
             .execute()
     }
 
-    override fun ended(work: Task, planNo: Long) {
+    override fun ended(work: Task<*>, planNo: Long) {
         db.deleteFrom(QUEUED_TASK).where(QUEUED_TASK.TASK_KEY.eq(key(work)), QUEUED_TASK.PLAN_NO.eq(planNo)).execute()
     }
 
@@ -105,7 +105,7 @@ class QueuedTasks(app: AppDatabase) : TaskRecords {
             .mapNotNull { r ->
                 val what = kindOf(r.what!!) ?: return@mapNotNull null
                 FinishedTask(
-                    Task(what, r.typeId, r.sourceId, r.facet, r.item, scopeOf(r.works)),
+                    Task(QueueKind.of(what), r.typeId, r.sourceId, r.facet, r.item, scopeOf(r.works)),
                     r.began!!,
                     r.ended!!,
                     parsed(r.reasons!!),
@@ -115,7 +115,7 @@ class QueuedTasks(app: AppDatabase) : TaskRecords {
             }
             .reversed()
 
-    override fun expected(work: Task): Long? {
+    override fun expected(work: Task<*>): Long? {
         val last =
             db.select(TASK_RUN.BEGAN, TASK_RUN.ENDED)
                 .from(TASK_RUN)
@@ -136,7 +136,7 @@ class QueuedTasks(app: AppDatabase) : TaskRecords {
             .execute()
         return rows.map { r ->
             LeftTask(
-                Task(what, r.typeId, r.sourceId, r.facet, r.item, scopeOf(r.works)),
+                Task(QueueKind.of(what), r.typeId, r.sourceId, r.facet, r.item, scopeOf(r.works)),
                 parsed(r.reasons!!),
                 TaskPriority.entries.firstOrNull { it.value == r.priority } ?: TaskPriority.BACKGROUND,
                 r.cursorGrade?.let { TaskCursor(it, r.cursorWork) } ?: r.cursorWork?.let { TaskCursor(null, it) },
@@ -144,7 +144,7 @@ class QueuedTasks(app: AppDatabase) : TaskRecords {
         }
     }
 
-    override fun want(work: Task, keys: Collection<String>) {
+    override fun want(work: Task<*>, keys: Collection<String>) {
         if (keys.isEmpty()) return
         val taskKey = key(work)
         keys.distinct().chunked(BATCH).forEach { chunk ->
@@ -161,14 +161,14 @@ class QueuedTasks(app: AppDatabase) : TaskRecords {
         }
     }
 
-    override fun wanted(work: Task): List<String> =
+    override fun wanted(work: Task<*>): List<String> =
         db.select(QUEUED_KEY.ITEM_KEY)
             .from(QUEUED_KEY)
             .where(QUEUED_KEY.TASK_KEY.eq(key(work)))
             .fetch(QUEUED_KEY.ITEM_KEY)
             .filterNotNull()
 
-    override fun done(work: Task, keys: Collection<String>) {
+    override fun done(work: Task<*>, keys: Collection<String>) {
         val taskKey = key(work)
         keys.distinct().chunked(BATCH).forEach { chunk ->
             db.deleteFrom(QUEUED_KEY).where(QUEUED_KEY.TASK_KEY.eq(taskKey), QUEUED_KEY.ITEM_KEY.`in`(chunk)).execute()
@@ -211,7 +211,7 @@ class QueuedTasks(app: AppDatabase) : TaskRecords {
         const val PLANS_A_MILLI = 1000L
 
         /** The key of a [work]: what, type, source, facet and item, tab-separated; and of a task over works, which. */
-        fun key(work: Task): String =
+        fun key(work: Task<*>): String =
             (listOf(work.what.value, work.type, work.source, work.facet, work.item?.toString()).map { it.orEmpty() } +
                     listOfNotNull(work.works?.value))
                 .joinToString("\t")

@@ -6,7 +6,7 @@ package io.github.vlsergey.recommend4me.database
  * you load their names of the dictionary. An attempt to load ALL the values of any dictionary while the card of one
  * work is loading must end in an error"), and a work of the queue that takes what it is to do by dates or by keys
  * (owner, 2026-11-27: "every task with inputs remembers the date of the inputs it ran for, and the works are chosen by
- * it"; [io.github.vlsergey.recommend4me.task.TaskInputs]). Of ficbook's work of two sites a page took 2.6 s, nearly all
+ * it"; [io.github.vlsergey.recommend4me.task.KeyedKind]). Of ficbook's work of two sites a page took 2.6 s, nearly all
  * of it the dictionary of the fandoms read whole for every facet; the manners of the works read the part marks of every
  * one of the 1.38 million items of the books to find the one chapter read.
  *

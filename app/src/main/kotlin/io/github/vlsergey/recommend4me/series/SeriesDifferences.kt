@@ -1,12 +1,12 @@
 package io.github.vlsergey.recommend4me.series
 
-import io.github.vlsergey.recommend4me.api.model.TaskKind
 import io.github.vlsergey.recommend4me.item.ItemKey
 import io.github.vlsergey.recommend4me.item.SiteItemWriteEvent
 import io.github.vlsergey.recommend4me.source.Stores
 import io.github.vlsergey.recommend4me.source.TypeStore
 import io.github.vlsergey.recommend4me.task.Task
 import io.github.vlsergey.recommend4me.task.Tasks
+import io.github.vlsergey.recommend4me.task.WholeKind
 import io.github.vlsergey.recommend4me.work.WorkGroupChangeEvent
 import java.time.Instant
 import org.slf4j.LoggerFactory
@@ -76,7 +76,7 @@ class SeriesDifferences(private val stores: Stores, private val tasks: Tasks) {
 
     companion object {
         /** The work of the queue taking the words back. */
-        val WORK = TaskKind.ERASE_DIFFERENT_IN_SERIES
+        val WORK = WholeKind.ERASE_DIFFERENT_IN_SERIES
 
         /**
          * Of the [pairs] of items, those whose works are held in one series by the sites alone — whatever the user's

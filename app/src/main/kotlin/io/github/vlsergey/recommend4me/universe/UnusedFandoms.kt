@@ -1,11 +1,11 @@
 package io.github.vlsergey.recommend4me.universe
 
-import io.github.vlsergey.recommend4me.api.model.TaskKind
 import io.github.vlsergey.recommend4me.item.SiteItemWriteEvent
 import io.github.vlsergey.recommend4me.source.SourceStore
 import io.github.vlsergey.recommend4me.source.Stores
 import io.github.vlsergey.recommend4me.task.Task
 import io.github.vlsergey.recommend4me.task.Tasks
+import io.github.vlsergey.recommend4me.task.WholeKind
 import java.time.Duration
 import java.time.Instant
 import org.slf4j.LoggerFactory
@@ -31,7 +31,7 @@ class UnusedFandoms(private val stores: Stores, private val tasks: Tasks) {
 
     // What the last run of the application left undone of it: planned again by the queue at its start
     init {
-        tasks.resumption.resumes(LETTING_GO.what) { _, reason -> plan(reason) }
+        tasks.resumption.resumes(LETTING_GO.kind) { _, reason -> plan(reason) }
     }
 
     /**
@@ -51,7 +51,7 @@ class UnusedFandoms(private val stores: Stores, private val tasks: Tasks) {
         }
 
     private companion object {
-        val LETTING_GO = Task(TaskKind.LET_GO_UNUSED_FANDOMS)
+        val LETTING_GO = Task(WholeKind.LET_GO_UNUSED_FANDOMS)
 
         /** The quiet after the last works written: a crawl's pages written at once, the fandoms read once after. */
         val QUIET: Duration = Duration.ofMinutes(10)

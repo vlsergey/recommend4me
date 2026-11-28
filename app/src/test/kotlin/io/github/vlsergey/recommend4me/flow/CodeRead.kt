@@ -1,5 +1,6 @@
 package io.github.vlsergey.recommend4me.flow
 
+import io.github.vlsergey.recommend4me.api.model.TaskKind
 import java.nio.file.FileSystems
 import java.nio.file.Files
 import java.nio.file.Path
@@ -119,7 +120,10 @@ internal class CodeRead(val classes: Map<String, ClassRead>) {
     companion object {
         private const val PACKAGE = "io/github/vlsergey/recommend4me/"
         private const val LISTENER = "Lorg/springframework/context/event/EventListener;"
-        private const val WORK_KIND = "${PACKAGE}api/model/TaskKind"
+        /** What names a kind of work: the interface's enum, and the queue's kinds of it, typed by their input. */
+        private val WORK_KINDS =
+            setOf("${PACKAGE}api/model/TaskKind", "${PACKAGE}task/KeyedKind", "${PACKAGE}task/WholeKind")
+        private val KIND_NAMES = TaskKind.entries.map { it.name }.toSet()
         private const val FUNCTIONS = "kotlin/jvm/functions/Function"
         private const val INTRINSICS = "kotlin/jvm/internal/Intrinsics"
 
@@ -230,7 +234,8 @@ internal class CodeRead(val classes: Map<String, ClassRead>) {
 
             override fun visitFieldInsn(opcode: Int, owner: String, name: String, desc: String) {
                 when {
-                    owner == WORK_KIND && opcode == Opcodes.GETSTATIC -> m.steps += Step.Kind(name)
+                    owner in WORK_KINDS && opcode == Opcodes.GETSTATIC && name in KIND_NAMES ->
+                        m.steps += Step.Kind(name)
                     owner.startsWith(PACKAGE) ->
                         m.steps +=
                             Step.Field(owner, name, desc, opcode == Opcodes.PUTSTATIC || opcode == Opcodes.PUTFIELD)

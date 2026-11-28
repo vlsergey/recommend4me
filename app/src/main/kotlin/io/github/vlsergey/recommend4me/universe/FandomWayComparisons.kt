@@ -1,10 +1,10 @@
 package io.github.vlsergey.recommend4me.universe
 
-import io.github.vlsergey.recommend4me.api.model.TaskKind
 import io.github.vlsergey.recommend4me.api.model.TaskPriority
 import io.github.vlsergey.recommend4me.source.Stores
 import io.github.vlsergey.recommend4me.task.Task
 import io.github.vlsergey.recommend4me.task.Tasks
+import io.github.vlsergey.recommend4me.task.WholeKind
 import java.time.Instant
 import org.slf4j.LoggerFactory
 import org.springframework.stereotype.Component
@@ -47,7 +47,7 @@ class FandomWayComparisons(
             }
         return FandomWayComparison(Instant.now()).also { c ->
             last = c
-            tasks.plan(Task(TaskKind.COMPARE_FANDOM_WAYS), null, "asked", priority = TaskPriority.ASKED) { run(c) }
+            tasks.plan(Task(WholeKind.COMPARE_FANDOM_WAYS), null, "asked", priority = TaskPriority.ASKED) { run(c) }
         }
     }
 

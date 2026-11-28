@@ -1,12 +1,12 @@
 package io.github.vlsergey.recommend4me.suggestion
 
-import io.github.vlsergey.recommend4me.api.model.TaskKind
 import io.github.vlsergey.recommend4me.api.model.TaskPriority
 import io.github.vlsergey.recommend4me.model.MeasuringState
 import io.github.vlsergey.recommend4me.plugin.Plugins
 import io.github.vlsergey.recommend4me.source.SourceStore
 import io.github.vlsergey.recommend4me.task.Task
 import io.github.vlsergey.recommend4me.task.Tasks
+import io.github.vlsergey.recommend4me.task.WholeKind
 import java.time.Instant
 import java.util.concurrent.ConcurrentHashMap
 import org.slf4j.LoggerFactory
@@ -53,7 +53,7 @@ class FacetComparisons(
             if (running != null && running.finishedAt == null) return@compute running
             FacetComparison(Instant.now(), plugins.suggesters.map { MethodMeasure(it.id) }).also { c ->
                 tasks.plan(
-                    Task(TaskKind.COMPARE_FIELD_METHODS, source = store.id, facet = facet),
+                    Task(WholeKind.COMPARE_FIELD_METHODS, source = store.id, facet = facet),
                     null,
                     "asked",
                     priority = TaskPriority.ASKED,

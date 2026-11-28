@@ -1,12 +1,12 @@
 package io.github.vlsergey.recommend4me.tag
 
-import io.github.vlsergey.recommend4me.api.model.TaskKind
 import io.github.vlsergey.recommend4me.background.Background
 import io.github.vlsergey.recommend4me.item.SiteTagSynonymChangeEvent
 import io.github.vlsergey.recommend4me.item.WorkChangeEvent
 import io.github.vlsergey.recommend4me.rating.WorkGradeChangeEvent
 import io.github.vlsergey.recommend4me.task.Task
 import io.github.vlsergey.recommend4me.task.Tasks
+import io.github.vlsergey.recommend4me.task.WholeKind
 import java.time.Instant
 import org.slf4j.LoggerFactory
 import org.springframework.beans.factory.annotation.Value
@@ -42,7 +42,7 @@ class TagRenaming(
 
     private fun renamed(scope: TagScope, facet: String) {
         val started = System.currentTimeMillis()
-        val counted = tasks.run(Task(TaskKind.COUNT_TAGS)) { TagCounting(scope, facet, normalization).counted() }
+        val counted = tasks.run(Task(WholeKind.COUNT_TAGS)) { TagCounting(scope, facet, normalization).counted() }
         val n = tags.naming(scope, counted)
         val stats = n.stats
         // Of the application's working: the user's own name is shown over it, not kept in it
@@ -107,7 +107,7 @@ class TagRenaming(
 
     // What the last run of the application left undone of it: planned again by the queue at its start
     init {
-        tasks.resumption.resumes(NAMING.what) { _, reason -> schedule(reason) }
+        tasks.resumption.resumes(NAMING.kind) { _, reason -> schedule(reason) }
     }
 
     /** The start: what a stop left of the tags finished. */
@@ -124,7 +124,7 @@ class TagRenaming(
 
     private companion object {
         /** The names of the tags worked out and their works counted, as the queue of the works tells it. */
-        val NAMING = Task(TaskKind.NAME_TAGS)
+        val NAMING = Task(WholeKind.NAME_TAGS)
 
         /**
          * The quiet after the last change before the names are worked out again: a page is sent several times as it

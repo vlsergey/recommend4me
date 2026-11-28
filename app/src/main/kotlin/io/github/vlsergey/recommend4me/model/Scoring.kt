@@ -1,11 +1,11 @@
 package io.github.vlsergey.recommend4me.model
 
-import io.github.vlsergey.recommend4me.api.model.TaskKind
 import io.github.vlsergey.recommend4me.item.ItemKey
 import io.github.vlsergey.recommend4me.likeness.Likenesses
 import io.github.vlsergey.recommend4me.likeness.TypeLikeness
 import io.github.vlsergey.recommend4me.source.Stores
 import io.github.vlsergey.recommend4me.source.TypeStore
+import io.github.vlsergey.recommend4me.task.KeyedKind
 import io.github.vlsergey.recommend4me.task.Task
 import io.github.vlsergey.recommend4me.task.Tasks
 import io.github.vlsergey.recommend4me.work.Works
@@ -140,7 +140,7 @@ class Scoring(
         const val SCORE_CHUNK = 1024
 
         /** The task of the queue writing the prediction of a work the user opened. */
-        val WRITE = TaskKind.WRITE_WORK_VALUES
+        val WRITE = KeyedKind.WRITE_WORK_VALUES
     }
 }
 

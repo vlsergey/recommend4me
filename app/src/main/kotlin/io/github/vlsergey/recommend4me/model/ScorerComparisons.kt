@@ -1,10 +1,10 @@
 package io.github.vlsergey.recommend4me.model
 
-import io.github.vlsergey.recommend4me.api.model.TaskKind
 import io.github.vlsergey.recommend4me.api.model.TaskPriority
 import io.github.vlsergey.recommend4me.plugin.Plugins
 import io.github.vlsergey.recommend4me.task.Task
 import io.github.vlsergey.recommend4me.task.Tasks
+import io.github.vlsergey.recommend4me.task.WholeKind
 import java.time.Instant
 import java.util.concurrent.ConcurrentHashMap
 import org.slf4j.LoggerFactory
@@ -61,7 +61,7 @@ class ScorerComparisons(
             ScorerComparison(Instant.now(), plugins.scorers.map { ScorerMeasure(it.id) }).also { c ->
                 tasks.plan(
                     Task(
-                        if (interest) TaskKind.COMPARE_INTEREST_SCORERS else TaskKind.COMPARE_GRADE_SCORERS,
+                        if (interest) WholeKind.COMPARE_INTEREST_SCORERS else WholeKind.COMPARE_GRADE_SCORERS,
                         type = typeId,
                     ),
                     null,

@@ -1,11 +1,11 @@
 package io.github.vlsergey.recommend4me.tag
 
-import io.github.vlsergey.recommend4me.api.model.TaskKind
 import io.github.vlsergey.recommend4me.item.ItemKey
 import io.github.vlsergey.recommend4me.item.ItemRemoval
 import io.github.vlsergey.recommend4me.source.FacetValue
 import io.github.vlsergey.recommend4me.source.ItemStore
 import io.github.vlsergey.recommend4me.source.SourceStore
+import io.github.vlsergey.recommend4me.task.KeyedKind
 import io.github.vlsergey.recommend4me.task.Task
 import io.github.vlsergey.recommend4me.task.Tasks
 import org.slf4j.LoggerFactory
@@ -102,6 +102,6 @@ class KeptOutWorks(
     }
 
     private companion object {
-        val REMOVING = Task(TaskKind.KEEP_OUT_WORKS)
+        val REMOVING = Task(KeyedKind.KEEP_OUT_WORKS)
     }
 }

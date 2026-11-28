@@ -1,10 +1,10 @@
 package io.github.vlsergey.recommend4me.setvector
 
-import io.github.vlsergey.recommend4me.api.model.TaskKind
 import io.github.vlsergey.recommend4me.source.SourceStore
 import io.github.vlsergey.recommend4me.source.TypeStore
 import io.github.vlsergey.recommend4me.task.Task
 import io.github.vlsergey.recommend4me.task.Tasks
+import io.github.vlsergey.recommend4me.task.WholeKind
 import io.github.vlsergey.recommend4me.vector.Vectors
 import java.time.Instant
 import org.slf4j.LoggerFactory
@@ -68,7 +68,7 @@ class SetDirections(private val members: SetMembers, private val tasks: Tasks) {
     ): StoredEmbedding {
         val embedding =
             tasks.run(
-                Task(TaskKind.FIT_SET_DIRECTIONS, type = type.id, facet = kind.key),
+                Task(WholeKind.FIT_SET_DIRECTIONS, type = type.id, facet = kind.key),
                 mapOf("catalogueGrew" to 1),
             ) {
                 SetEmbedding.fit(sample, minOf(SetEmbedding.DIRECTIONS, sample.size - 1))

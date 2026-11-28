@@ -1,6 +1,5 @@
 package io.github.vlsergey.recommend4me.tagtext
 
-import io.github.vlsergey.recommend4me.api.model.TaskKind
 import io.github.vlsergey.recommend4me.correction.WorkFieldChangeEvent
 import io.github.vlsergey.recommend4me.database.Databases
 import io.github.vlsergey.recommend4me.encoder.TextEncoder
@@ -12,6 +11,7 @@ import io.github.vlsergey.recommend4me.source.Stores
 import io.github.vlsergey.recommend4me.tag.TagRepository
 import io.github.vlsergey.recommend4me.task.Task
 import io.github.vlsergey.recommend4me.task.Tasks
+import io.github.vlsergey.recommend4me.task.WholeKind
 import io.github.vlsergey.recommend4me.vector.Vectors
 import java.net.URLEncoder
 import java.nio.charset.StandardCharsets
@@ -318,7 +318,7 @@ class TextTags(
 
     // What the last run of the application left undone of it: planned again by the queue at its start
     init {
-        tasks.resumption.resumes(FITTING.what) { _, _ -> answered() }
+        tasks.resumption.resumes(FITTING.kind) { _, _ -> answered() }
     }
 
     /** An answer kept ([TagTextAnswerEvent]): the model fitted anew once the answers pause. */
@@ -346,7 +346,7 @@ class TextTags(
         /** The quiet after an answer before the model is fitted: the user answers in a row. */
         const val QUIET_SECONDS = 10L
 
-        val FITTING = Task(TaskKind.FIT_TAG_TEXT_MODEL)
+        val FITTING = Task(WholeKind.FIT_TAG_TEXT_MODEL)
 
         /** Why the model is fitted, as the queue of the works tells it. */
         const val REASON = "tagByText"

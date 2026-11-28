@@ -1,6 +1,5 @@
 package io.github.vlsergey.recommend4me.model
 
-import io.github.vlsergey.recommend4me.api.model.TaskKind
 import io.github.vlsergey.recommend4me.api.model.TaskPriority
 import io.github.vlsergey.recommend4me.i18n.I18nKeys
 import io.github.vlsergey.recommend4me.matrix.Matrix
@@ -11,6 +10,7 @@ import io.github.vlsergey.recommend4me.source.Stores
 import io.github.vlsergey.recommend4me.source.TypeStore
 import io.github.vlsergey.recommend4me.task.Task
 import io.github.vlsergey.recommend4me.task.Tasks
+import io.github.vlsergey.recommend4me.task.WholeKind
 import org.slf4j.LoggerFactory
 import org.springframework.stereotype.Component
 
@@ -36,7 +36,7 @@ class InputMeasures(
      */
     fun measuringInput(typeId: String, interest: Boolean = false): MeasuringInput? =
         tasks.run(
-            Task(TaskKind.READ_SCORER_INPUT, type = typeId),
+            Task(WholeKind.READ_SCORER_INPUT, type = typeId),
             mapOf("asked" to 1),
             priority = TaskPriority.ASKED,
             joinAlike = false,
@@ -55,7 +55,7 @@ class InputMeasures(
      */
     fun worth(typeId: String): ModelWorth? =
         tasks.run(
-            Task(TaskKind.MEASURE_PART_WORTH, type = typeId),
+            Task(WholeKind.MEASURE_PART_WORTH, type = typeId),
             mapOf("asked" to 1),
             priority = TaskPriority.ASKED,
         ) {
@@ -109,7 +109,7 @@ class InputMeasures(
      */
     fun weighing(typeId: String, cautious: Boolean = true): Weighing? =
         tasks.run(
-            Task(TaskKind.WEIGH_PARTS, type = typeId),
+            Task(WholeKind.WEIGH_PARTS, type = typeId),
             mapOf("asked" to 1),
             joinAlike = false,
             priority = TaskPriority.ASKED,

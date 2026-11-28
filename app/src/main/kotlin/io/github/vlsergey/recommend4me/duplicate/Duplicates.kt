@@ -1,6 +1,5 @@
 package io.github.vlsergey.recommend4me.duplicate
 
-import io.github.vlsergey.recommend4me.api.model.TaskKind
 import io.github.vlsergey.recommend4me.api.model.TaskPriority
 import io.github.vlsergey.recommend4me.correction.TypeLinkRepository
 import io.github.vlsergey.recommend4me.item.ItemKey
@@ -11,6 +10,7 @@ import io.github.vlsergey.recommend4me.source.Stores
 import io.github.vlsergey.recommend4me.source.TypeStore
 import io.github.vlsergey.recommend4me.task.Task
 import io.github.vlsergey.recommend4me.task.Tasks
+import io.github.vlsergey.recommend4me.task.WholeKind
 import io.github.vlsergey.recommend4me.work.WorkEvents
 import io.github.vlsergey.recommend4me.worklist.ListIndexes
 import java.time.Instant
@@ -78,7 +78,7 @@ class Duplicates(
 
     // What the last run of the application left undone of it: planned again by the queue at its start
     init {
-        tasks.resumption.resumes(TaskKind.SEARCH_DUPLICATES) { left, reason ->
+        tasks.resumption.resumes(WholeKind.SEARCH_DUPLICATES) { left, reason ->
             left.work.type?.let(stores::type)?.let { plan(it, reason, left.priority) }
         }
     }
@@ -102,7 +102,7 @@ class Duplicates(
         return true
     }
 
-    private fun searching(type: TypeStore) = Task(TaskKind.SEARCH_DUPLICATES, type = type.id)
+    private fun searching(type: TypeStore) = Task(WholeKind.SEARCH_DUPLICATES, type = type.id)
 
     /**
      * The search of the type ([TypeSearch]) by the models as the last fitting on the user's answers left them — of one

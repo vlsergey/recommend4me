@@ -25,9 +25,9 @@ class TasksController(
 
     override fun listTasks(): ResponseEntity<List<QueuedTask>> {
         val finished = records.runs().map { it.toApi() }
-        val running = listOfNotNull(tasks.running()).map { it.toApi(QueuedTask.State.RUNNING) }
-        val waiting = tasks.waiting().map { it.toApi(QueuedTask.State.WAITING) }
-        val planned = tasks.planned().map { it.toApi() }
+        val running = listOfNotNull(tasks.running).map { it.toApi(QueuedTask.State.RUNNING) }
+        val waiting = tasks.waiting.map { it.toApi(QueuedTask.State.WAITING) }
+        val planned = tasks.planned.map { it.toApi() }
         return ResponseEntity.ok(finished + running + waiting + planned)
     }
 
@@ -42,11 +42,11 @@ class TasksController(
         facet: String?,
         item: Long?,
     ): ResponseEntity<QueuedTask> {
-        val work = Task(what, type, source, facet, item)
+        val work = Task(QueueKind.of(what), type, source, facet, item)
         val found =
-            tasks.running()?.takeIf { it.work == work }?.toApi(QueuedTask.State.RUNNING)
-                ?: tasks.waiting().firstOrNull { it.work == work }?.toApi(QueuedTask.State.WAITING)
-                ?: tasks.planned().firstOrNull { it.work == work }?.toApi()
+            tasks.running?.takeIf { it.work == work }?.toApi(QueuedTask.State.RUNNING)
+                ?: tasks.waiting.firstOrNull { it.work == work }?.toApi(QueuedTask.State.WAITING)
+                ?: tasks.planned.firstOrNull { it.work == work }?.toApi()
                 ?: records.runs().lastOrNull { it.work == work }?.toApi()
         return found?.let { ResponseEntity.ok(it) } ?: ResponseEntity.notFound().build()
     }
@@ -76,7 +76,7 @@ class TasksController(
             )
 
     /** A work as the page shows it; one not done with how long it is expected to take. */
-    private fun queued(work: Task, state: QueuedTask.State, since: Instant, reasons: Map<String, Int>): QueuedTask {
+    private fun queued(work: Task<*>, state: QueuedTask.State, since: Instant, reasons: Map<String, Int>): QueuedTask {
         val source = work.source?.let(stores::source)
         val def = work.facet?.let { f -> source?.schema?.facets?.firstOrNull { it.key == f } }
         return QueuedTask(

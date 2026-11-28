@@ -1,12 +1,12 @@
 package io.github.vlsergey.recommend4me.universe
 
-import io.github.vlsergey.recommend4me.api.model.TaskKind
 import io.github.vlsergey.recommend4me.api.model.TaskPriority
 import io.github.vlsergey.recommend4me.matrix.CardSource
 import io.github.vlsergey.recommend4me.source.Stores
 import io.github.vlsergey.recommend4me.source.TypeStore
 import io.github.vlsergey.recommend4me.task.Task
 import io.github.vlsergey.recommend4me.task.Tasks
+import io.github.vlsergey.recommend4me.task.WholeKind
 import java.time.Instant
 import kotlin.math.ceil
 import org.slf4j.LoggerFactory
@@ -161,7 +161,7 @@ class FandomLikenessLearning(
     }
 
     /** Whether it is being learnt now. */
-    fun learning(): Boolean = tasks.running()?.work == Task(LEARNING)
+    fun learning(): Boolean = tasks.running?.work == Task(LEARNING)
 
     private fun schedule(delaySeconds: Long, reason: String) {
         if (stores.withUniverses().isEmpty()) return
@@ -169,7 +169,7 @@ class FandomLikenessLearning(
     }
 
     companion object {
-        val LEARNING = TaskKind.FIT_FANDOM_LIKENESS
+        val LEARNING = WholeKind.FIT_FANDOM_LIKENESS
 
         /**
          * How many changes of no word of the user's learn it again by themselves, of a likeness learnt of [universes]

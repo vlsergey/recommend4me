@@ -1,10 +1,10 @@
 package io.github.vlsergey.recommend4me.universe
 
-import io.github.vlsergey.recommend4me.api.model.TaskKind
 import io.github.vlsergey.recommend4me.item.WorkChangeEvent
 import io.github.vlsergey.recommend4me.source.Stores
 import io.github.vlsergey.recommend4me.task.Task
 import io.github.vlsergey.recommend4me.task.Tasks
+import io.github.vlsergey.recommend4me.task.WholeKind
 import java.time.Instant
 import org.slf4j.LoggerFactory
 import org.springframework.context.event.EventListener
@@ -24,7 +24,7 @@ class FandomShownNames(private val stores: Stores, private val tasks: Tasks) {
 
     // What the last run of the application left undone of it: planned again by the queue at its start
     init {
-        tasks.resumption.resumes(WORK.what) { _, reason -> plan(reason) }
+        tasks.resumption.resumes(WORK.kind) { _, reason -> plan(reason) }
     }
 
     @EventListener(WorkChangeEvent::class) fun itemsChanged() = plan("items")
@@ -60,7 +60,7 @@ class FandomShownNames(private val stores: Stores, private val tasks: Tasks) {
     }
 
     private companion object {
-        val WORK = Task(TaskKind.NAME_FANDOMS)
+        val WORK = Task(WholeKind.NAME_FANDOMS)
 
         /**
          * The quiet after a change before the names are worked out again: the changes of an import's batches at once.

@@ -40,7 +40,7 @@ class FandomLikenessLearningTest : BaseTest() {
     private val likeness
         get() = stores.withUniverses().first().fandomLikeness
 
-    private fun planned() = tasks.planned().any { it.work == Task(FandomLikenessLearning.LEARNING) }
+    private fun planned() = tasks.planned.any { it.work == Task(FandomLikenessLearning.LEARNING) }
 
     /** The background done, and a likeness kept as learnt of [universes] universes. */
     private fun learntOf(universes: Int) {

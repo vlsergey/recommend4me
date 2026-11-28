@@ -1,6 +1,5 @@
 package io.github.vlsergey.recommend4me
 
-import io.github.vlsergey.recommend4me.api.model.TaskKind
 import io.github.vlsergey.recommend4me.fulltext.FullTextCentres
 import io.github.vlsergey.recommend4me.fulltext.FullTextNearest
 import io.github.vlsergey.recommend4me.item.ItemKey
@@ -12,6 +11,7 @@ import io.github.vlsergey.recommend4me.search.SearchPieces
 import io.github.vlsergey.recommend4me.search.WindowTexts
 import io.github.vlsergey.recommend4me.source.PartData
 import io.github.vlsergey.recommend4me.task.Task
+import io.github.vlsergey.recommend4me.task.WholeKind
 import io.github.vlsergey.recommend4me.task.inBackground
 import java.util.Random
 import kotlin.test.assertEquals
@@ -128,7 +128,7 @@ class SearchPiecesTest : SiteTestBase() {
         // A search reading twice the windows the centre was learnt with: one learnt anew of what the type has now
         val type = stores.type(TYPE)!!
         val centre = centres.of(type)!!
-        fun planned() = tasks.planned().any { it.work == Task(TaskKind.FIT_FULL_TEXT_CENTRE, type = TYPE) }
+        fun planned() = tasks.planned.any { it.work == Task(WholeKind.FIT_FULL_TEXT_CENTRE, type = TYPE) }
         background.run()
         centres.read(type, 2 * centre.corpus - 1)
         assertTrue(!planned(), "not before")

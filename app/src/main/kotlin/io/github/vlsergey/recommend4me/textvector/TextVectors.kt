@@ -1,6 +1,5 @@
 package io.github.vlsergey.recommend4me.textvector
 
-import io.github.vlsergey.recommend4me.api.model.TaskKind
 import io.github.vlsergey.recommend4me.api.model.WorkScope
 import io.github.vlsergey.recommend4me.encoder.TextEncoder
 import io.github.vlsergey.recommend4me.fulltext.FullTextCentreFitEvent
@@ -14,6 +13,7 @@ import io.github.vlsergey.recommend4me.source.SourceSchema
 import io.github.vlsergey.recommend4me.source.SourceStore
 import io.github.vlsergey.recommend4me.source.Stores
 import io.github.vlsergey.recommend4me.source.TypeStore
+import io.github.vlsergey.recommend4me.task.KeyedKind
 import io.github.vlsergey.recommend4me.task.Task
 import io.github.vlsergey.recommend4me.task.TaskCursor
 import io.github.vlsergey.recommend4me.task.Tasks
@@ -127,7 +127,7 @@ class TextVectors(
             priority = NextWorks.priority(scope),
             cursor = cursor,
         ) {
-            turn(typeId, scope, tasks.running()?.cursor ?: TaskCursor.FIRST)?.let {
+            turn(typeId, scope, tasks.running?.cursor ?: TaskCursor.FIRST)?.let {
                 tasks.again(if (tasks.outranked) "yielded" else "sweep", cursor = it)
             }
         }
@@ -277,7 +277,7 @@ class TextVectors(
 
     companion object {
         /** The task of the queue encoding the works' texts. */
-        private val KIND = TaskKind.ENCODE_SITE_ITEM_TEXTS
+        private val KIND = KeyedKind.ENCODE_SITE_ITEM_TEXTS
 
         /** The stage of the tasks over the works it is. */
         private val STAGE = WorkStage.VECTORS
