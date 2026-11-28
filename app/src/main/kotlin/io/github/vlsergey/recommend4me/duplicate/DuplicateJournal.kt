@@ -25,11 +25,9 @@ class DuplicateJournal(
      */
     fun journal(typeId: String, offset: Int, limit: Int): WorkPairJournalPage? {
         val type = stores.type(typeId) ?: return null
-        val all = type.links.journal()
-        // The newest word of every pair: the first met, the journal the newest first
-        val newest = HashSet<Long>()
-        all.distinctBy { type.links.ordered(it.first, it.second) }.forEach { newest += it.id }
-        val page = all.drop(offset.coerceAtLeast(0)).take(limit.coerceIn(1, MAX_PAGE))
+        val page = type.links.typeJournal.page(offset.coerceAtLeast(0), limit.coerceIn(1, MAX_PAGE))
+        // The newest word of every pair of the page: the words on those pairs alone read
+        val newest = type.links.typeJournal.newestAmong(page)
         val now = type.links.words(page.map { it.first to it.second })
         val described = views.describe(type, page.flatMap { listOf(it.first, it.second) })
         fun shown(key: ItemKey) =
@@ -41,7 +39,7 @@ class DuplicateJournal(
                     url = "",
                 )
         return WorkPairJournalPage(
-            total = all.size,
+            total = type.links.typeJournal.count(),
             words =
                 page.map { w ->
                     WorkPairJournalEntry(
@@ -87,10 +85,8 @@ class DuplicateJournal(
      * now, and other than the word before it; null otherwise.
      */
     private fun undoable(type: TypeStore, id: Long): PairWord? {
-        val all = type.links.journal()
-        val word = all.firstOrNull { it.id == id } ?: return null
-        val pair = type.links.ordered(word.first, word.second)
-        val newest = all.first { type.links.ordered(it.first, it.second) == pair }.id == id
+        val word = type.links.typeJournal.word(id) ?: return null
+        val newest = id in type.links.typeJournal.newestAmong(listOf(word))
         return word.takeIf {
             !word.ofSeries &&
                 newest &&

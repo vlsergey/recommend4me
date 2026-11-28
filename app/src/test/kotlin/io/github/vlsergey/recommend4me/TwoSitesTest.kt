@@ -84,7 +84,7 @@ class TwoSitesTest : TwoSitesTestBase() {
         assertEquals(true, shown.derived)
         background.run()
         assertNull(type.links.word(d1, d2, Instant.now()))
-        val taken = type.links.journal().first { setOf(it.first, it.second) == setOf(d1, d2) }
+        val taken = type.links.typeJournal.page(0, 1000).first { setOf(it.first, it.second) == setOf(d1, d2) }
         assertTrue(taken.ofSeries && taken.answer == null && taken.before == "DIFFERENT", taken.toString())
         // Said again, the word is refused: the site's series is stronger than it
         assertEquals("seriesHolds", assertThrows<Refused> { different() }.refusal.code)

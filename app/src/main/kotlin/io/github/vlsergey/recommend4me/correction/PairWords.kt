@@ -2,7 +2,6 @@ package io.github.vlsergey.recommend4me.correction
 
 import io.github.vlsergey.recommend4me.item.ItemKey
 import io.github.vlsergey.recommend4me.series.SeriesGroups
-import io.github.vlsergey.recommend4me.work.PairWord
 import io.github.vlsergey.recommend4me.work.WorkPairJournal
 import io.github.vlsergey.recommend4me.work.WorkRelations
 import io.github.vlsergey.recommend4me.work.WorkRepository
@@ -20,8 +19,8 @@ interface PairWords {
     /** The word on every pair of items now, as [word] tells it, read in one go: of an item bound to no work, none. */
     fun words(pairs: Collection<Pair<ItemKey, ItemKey>>): Map<Pair<ItemKey, ItemKey>, String?>
 
-    /** Every word on two items of the type, the newest first. */
-    fun journal(): List<PairWord>
+    /** The journal of the words on two items of the type, read a page or a word at a time by its keys. */
+    val typeJournal: TypeJournal
 
     /** Every pair of items of different works said to be different works, the smaller key first. */
     fun distincts(): Set<Pair<ItemKey, ItemKey>>
@@ -78,7 +77,7 @@ internal class WorkPairWords(
         }
     }
 
-    override fun journal(): List<PairWord> = journal.all(sources)
+    override val typeJournal = TypeJournal(journal, sources)
 
     override fun distincts(): Set<Pair<ItemKey, ItemKey>> =
         said().filterValues { it == TypeLinkRepository.DIFFERENT }.keys

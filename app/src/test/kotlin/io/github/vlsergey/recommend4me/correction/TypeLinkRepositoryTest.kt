@@ -64,7 +64,7 @@ class TypeLinkRepositoryTest {
                     "SAME" to null,
                     "SAME" to null,
                 ),
-                links.journal().map { it.answer to it.before },
+                links.typeJournal.page(0, 100).map { it.answer to it.before },
             )
             assertEquals(
                 mapOf(
@@ -159,7 +159,7 @@ class TypeLinkRepositoryTest {
             assertTrue(series(a, d))
             links.takeBack(a, d, now)
             assertTrue(!series(a, b) && !series(b, d))
-            assertEquals(null to "SERIES", links.journal().first().let { it.answer to it.before })
+            assertEquals(null to "SERIES", links.typeJournal.page(0, 100).first().let { it.answer to it.before })
         }
     }
 }

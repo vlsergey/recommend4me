@@ -1,8 +1,10 @@
 package io.github.vlsergey.recommend4me.work
 
+import io.github.vlsergey.recommend4me.database.dictionaries.tables.records.WorkPairJournalRecord
 import io.github.vlsergey.recommend4me.database.dictionaries.tables.references.WORK_PAIR_JOURNAL
 import io.github.vlsergey.recommend4me.item.ItemKey
 import java.time.Instant
+import org.jooq.Condition
 import org.jooq.DSLContext
 
 /**
@@ -45,23 +47,69 @@ class WorkPairJournal(private val db: DSLContext) {
             .execute()
     }
 
-    /** Every word on two items of the [sources], the newest first. */
-    fun all(sources: Collection<String>): List<PairWord> {
+    /** A page of the words on two items of the [sources], the newest first: [limit] of them from [offset]. */
+    fun page(sources: Collection<String>, offset: Int, limit: Int): List<PairWord> {
         val j = WORK_PAIR_JOURNAL
         return db.selectFrom(j)
-            .where(j.SOURCE.`in`(sources), j.OTHER_SOURCE.`in`(sources))
+            .where(ofSources(sources))
             .orderBy(j.SAID_AT.desc(), j.ID.desc())
-            .fetch {
-                PairWord(
-                    it.id!!,
-                    it.saidAt!!,
-                    ItemKey(it.source!!, it.item!!),
-                    ItemKey(it.otherSource!!, it.otherItem!!),
-                    it.answer,
-                    it.answerBefore,
-                    it.restored!!,
-                    it.ofSeries!!,
-                )
+            .offset(offset)
+            .limit(limit)
+            .fetch(::wordOf)
+    }
+
+    /** How many words on two items of the [sources] there are: counted in the database. */
+    fun count(sources: Collection<String>): Int = db.fetchCount(WORK_PAIR_JOURNAL, ofSources(sources))
+
+    /** The word [id], by its key; null of none. */
+    fun word(id: Long): PairWord? =
+        db.selectFrom(WORK_PAIR_JOURNAL).where(WORK_PAIR_JOURNAL.ID.eq(id)).fetchOne()?.let(::wordOf)
+
+    /**
+     * Of the [words], those that are the newest on their pair — of the two items either way: the words on those pairs
+     * alone read, by the index of the pairs.
+     */
+    fun newestAmong(words: Collection<PairWord>): Set<Long> {
+        val j = WORK_PAIR_JOURNAL
+        val pairs = words.map { pairOf(it.first, it.second) }.distinct()
+        val newest = HashMap<Pair<ItemKey, ItemKey>, Pair<Instant, Long>>()
+        pairs.chunked(BATCH).forEach { chunk ->
+            val either = chunk.flatMap { (a, b) -> listOf(rowOf(a, b), rowOf(b, a)) }.reduce(Condition::or)
+            db.select(j.ID, j.SAID_AT, j.SOURCE, j.ITEM, j.OTHER_SOURCE, j.OTHER_ITEM).from(j).where(either).fetch { r
+                ->
+                val pair = pairOf(ItemKey(r.value3()!!, r.value4()!!), ItemKey(r.value5()!!, r.value6()!!))
+                val at = r.value2()!! to r.value1()!!
+                newest.merge(pair, at) { x, y -> maxOf(x, y, compareBy({ it.first }, { it.second })) }
             }
+        }
+        return words.filter { newest[pairOf(it.first, it.second)]?.second == it.id }.mapTo(HashSet()) { it.id }
+    }
+
+    private fun ofSources(sources: Collection<String>): Condition =
+        WORK_PAIR_JOURNAL.SOURCE.`in`(sources).and(WORK_PAIR_JOURNAL.OTHER_SOURCE.`in`(sources))
+
+    private fun rowOf(a: ItemKey, b: ItemKey): Condition {
+        val j = WORK_PAIR_JOURNAL
+        return j.SOURCE.eq(a.source).and(j.ITEM.eq(a.id)).and(j.OTHER_SOURCE.eq(b.source)).and(j.OTHER_ITEM.eq(b.id))
+    }
+
+    private fun wordOf(r: WorkPairJournalRecord) =
+        PairWord(
+            r.id!!,
+            r.saidAt!!,
+            ItemKey(r.source!!, r.item!!),
+            ItemKey(r.otherSource!!, r.otherItem!!),
+            r.answer,
+            r.answerBefore,
+            r.restored!!,
+            r.ofSeries!!,
+        )
+
+    private companion object {
+        /** The pairs asked for by one query at most: a list of keys in a query, not a meaning. */
+        const val BATCH = 200
+
+        /** The two items in the order a pair is kept in, the smaller key first. */
+        fun pairOf(a: ItemKey, b: ItemKey): Pair<ItemKey, ItemKey> = if (a.toString() < b.toString()) a to b else b to a
     }
 }
