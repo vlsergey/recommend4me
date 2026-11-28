@@ -236,7 +236,7 @@ class ItemCards(
         keys: List<ItemKey>,
         matches: Map<ItemKey, io.github.vlsergey.recommend4me.search.SearchMatch> = emptyMap(),
         places: Map<ItemKey, TextPlace> = emptyMap(),
-        clusters: WorkClusters = works.of(type),
+        clusters: WorkClusters = works.ofKeys(type, keys),
         /** The user's word on the snippet each work of [keys] is shown with for the line searched, when searched. */
         judged: Map<ItemKey, SearchFit> = emptyMap(),
         /**

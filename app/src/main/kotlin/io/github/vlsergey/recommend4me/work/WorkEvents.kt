@@ -14,7 +14,7 @@ class WorkEvents(private val stores: Stores, private val works: Works, private v
     /** The user graded the work of the item [key] — or, [merged], it was merged with another. */
     fun gradesChanged(key: ItemKey, merged: Boolean = false) {
         val type = stores.typeOf(key.source)
-        works.of(type).members(key).forEach {
+        works.ofKeys(type, listOf(key)).members(key).forEach {
             events.publishEvent(WorkGradeChangeEvent(type.id, it.source, it.id, merged))
         }
     }
@@ -22,7 +22,7 @@ class WorkEvents(private val stores: Stores, private val works: Works, private v
     /** The user marked the work of the item [key] of interest — or, [merged], it was merged with another. */
     fun interestChanged(key: ItemKey, merged: Boolean = false) {
         val type = stores.typeOf(key.source)
-        works.of(type).members(key).forEach {
+        works.ofKeys(type, listOf(key)).members(key).forEach {
             events.publishEvent(WorkInterestChangeEvent(type.id, it.source, it.id, merged))
         }
     }

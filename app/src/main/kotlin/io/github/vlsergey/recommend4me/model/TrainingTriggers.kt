@@ -80,7 +80,7 @@ class TrainingTriggers(
     @EventListener(ApplicationReadyEvent::class)
     fun trainIfMissing() {
         stores.types.forEach { t ->
-            if (kept.load(t) == null && t.sources.any { it.ratings.count() > 0 }) {
+            if (kept.load(t) == null && t.sources.any { it.ratings.gradeCounts().isNotEmpty() }) {
                 recommendations.scheduleRetrain(t.id, "noModel", byUser = false)
             }
         }

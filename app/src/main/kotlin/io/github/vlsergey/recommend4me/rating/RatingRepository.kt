@@ -155,7 +155,16 @@ class RatingRepository(private val db: DSLContext, private val source: String, p
 
     fun gradedItems(): Set<Long> = all().mapTo(HashSet()) { it.itemId }
 
-    fun count(): Int = all().size
+    /**
+     * How many grades were given through the source's items, by the grade — a grade of a work once, through the item it
+     * was given by: counted in the database.
+     */
+    fun gradeCounts(): Map<Int, Int> =
+        db.select(WORK_RATING.GRADE, DSL.count())
+            .from(WORK_RATING)
+            .where(WORK_RATING.SOURCE.eq(source), WORK_RATING.GRADE.isNotNull)
+            .groupBy(WORK_RATING.GRADE)
+            .fetchMap({ it.value1()!! }, { it.value2()!! })
 
     private companion object {
         /** The ids asked for by their ids at most; of more, every grade of the source is read once and picked from. */

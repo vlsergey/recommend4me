@@ -2,15 +2,14 @@ package io.github.vlsergey.recommend4me.model
 
 import io.github.vlsergey.recommend4me.api.model.TaskPriority
 import io.github.vlsergey.recommend4me.api.model.TaskStep
-import io.github.vlsergey.recommend4me.item.ItemKey
 import io.github.vlsergey.recommend4me.plugin.Plugins
+import io.github.vlsergey.recommend4me.rating.Grades
 import io.github.vlsergey.recommend4me.settings.Settings
 import io.github.vlsergey.recommend4me.source.Stores
 import io.github.vlsergey.recommend4me.source.TypeStore
 import io.github.vlsergey.recommend4me.task.Task
 import io.github.vlsergey.recommend4me.task.Tasks
 import io.github.vlsergey.recommend4me.task.WholeKind
-import io.github.vlsergey.recommend4me.work.Works
 import io.github.vlsergey.recommend4me.worklist.ListIndexes
 import java.time.Instant
 import java.util.concurrent.ConcurrentHashMap
@@ -37,7 +36,6 @@ class Recommendations(
     private val stores: Stores,
     private val plugins: Plugins,
     private val everyWork: EveryWork,
-    private val works: Works,
     private val settings: Settings,
     private val tasks: Tasks,
     private val kept: KeptModels,
@@ -185,19 +183,11 @@ class Recommendations(
         val type = stores.contentType(typeId)
         val model = kept.load(type)
         val changedAt = settings.get(gradesChangedAt(typeId))?.toLongOrNull() ?: 0L
-        val clusters = works.of(type)
-        // A grade of a work once, whichever of its items see it
-        val counts =
-            gradeCounts(
-                type.sources
-                    .flatMap { s ->
-                        s.ratings
-                            .all()
-                            .filter { clusters.representative(ItemKey(s.id, it.itemId)) == ItemKey(s.id, it.itemId) }
-                            .map { it.grade }
-                    }
-                    .toIntArray()
-            )
+        // A grade of a work once, through the item it was given by: counted in the database
+        val counts = IntArray(Grades.MAX)
+        type.sources.forEach { s ->
+            s.ratings.gradeCounts().forEach { (grade, n) -> counts[grade - Grades.MIN] += n }
+        }
         return ModelSummary(
             meta = model?.meta,
             training = training(typeId),
