@@ -47,6 +47,23 @@ class FandomEntries(private val db: DSLContext) {
             .where(FANDOM_ENTRY.CATALOGUE.eq(key.catalogue), FANDOM_ENTRY.ENTRY.eq(key.id))
             .fetch { it.value1()!! }
 
+    /**
+     * The entry [key] named anew by the user: the names the fandoms bound to it are shown by worked out again — till
+     * then, at a reading ([FandomNames.of]).
+     */
+    fun entryRenamed(key: UniverseKey) {
+        db.update(FANDOM)
+            .setNull(FANDOM.SHOWN_NAME)
+            .where(
+                FANDOM.ID.`in`(
+                    DSL.select(FANDOM_ENTRY.FANDOM)
+                        .from(FANDOM_ENTRY)
+                        .where(FANDOM_ENTRY.CATALOGUE.eq(key.catalogue), FANDOM_ENTRY.ENTRY.eq(key.id))
+                )
+            )
+            .execute()
+    }
+
     /** Whether a fandom bound to the entry [key] reads its characters: the entry is read with them. */
     fun charactersRead(key: UniverseKey): Boolean =
         db.fetchExists(

@@ -102,6 +102,7 @@ class Universes(
     fun setLocalName(catalogueId: String, id: String, name: String?) {
         val scope = scope()
         scope.universes.names.setLocalName(catalogueId, id, name, Instant.now())
+        scope.fandoms.entries.entryRenamed(UniverseKey(catalogueId, id))
         log.info(
             "{} named {}",
             UniverseFacet.valueOf(catalogueId, id),
