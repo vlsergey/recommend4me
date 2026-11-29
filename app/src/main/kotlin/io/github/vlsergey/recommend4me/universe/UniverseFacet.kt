@@ -116,7 +116,7 @@ object UniverseFacet {
         val ids = values.mapNotNull(FandomRepository::idOf)
         val entriesOf = ids.associateWith { universes.fandoms.entries.of(it) }
         val kept =
-            universes.allEntries(keys = entriesOf.values.flatten().distinct()).associateBy {
+            universes.storedOf(keys = entriesOf.values.flatten().distinct()).associateBy {
                 UniverseKey(it.catalogue, it.id)
             }
         val ofUniverses = entriesOf.mapNotNull { (id, keys) ->

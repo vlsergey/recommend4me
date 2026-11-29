@@ -129,7 +129,7 @@ class ItemDetailsReader(
      * The work as the dialog shows it, its chances made now in memory ([FacetSuggestions.chances]): of every item of
      * the work in one chain a source, for its card and its form alike.
      */
-    fun read(key: ItemKey): ItemDetails? = run {
+    fun read(key: ItemKey): ItemDetails? =
         stores.source(key.source)?.let { store ->
             val type = stores.typeOf(key.source)
             val clusters = works.ofKeys(type, listOf(key))
@@ -145,7 +145,6 @@ class ItemDetailsReader(
                     details(store, type, key, summary, clusters, members)
                 }
         }
-    }
 
     /**
      * The facets of the work of [key] as its screen shows them — the site's values, the drafts, the user's answers, the

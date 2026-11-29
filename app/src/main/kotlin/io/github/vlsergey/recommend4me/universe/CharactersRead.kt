@@ -1,5 +1,6 @@
 package io.github.vlsergey.recommend4me.universe
 
+import io.github.vlsergey.recommend4me.database.Which
 import io.github.vlsergey.recommend4me.database.WholeReads
 
 /**
@@ -7,7 +8,7 @@ import io.github.vlsergey.recommend4me.database.WholeReads
  * once, the names the user gave read once for them all — handed to every part of the operation that wants them, of
  * which it lives no longer. A pass of the chain of the facets read a universe's characters for the main characters,
  * again for the secondary ones, again for the pairings, and the names the user gave again for every universe; a reading
- * of every universe with its counts ([UniverseRepository.all]) and then of their characters read every universe twice.
+ * of every universe with its counts and then of their characters read every universe twice.
  *
  * MANY UNIVERSES READ AT ONCE ([read], [every]): every table of the dictionary once for them all — a universe at a time
  * was seven queries a universe, a reading of the chances every universe so.
@@ -39,7 +40,7 @@ class CharactersRead(private val universes: UniverseRepository) {
             if (whole) return@synchronized
             val missing = wanted.filter { it !in read }.distinct()
             if (missing.isEmpty()) return@synchronized
-            val found = universes.entries.ofUniverses(missing, local)
+            val found = universes.entries.ofUniverses(Which.of(missing), local)
             missing.forEach { read[it] = found[it].orEmpty() }
         }
 
@@ -62,9 +63,10 @@ class CharactersRead(private val universes: UniverseRepository) {
     /** Every universe of the dictionary read at once. */
     fun every(reads: WholeReads) =
         synchronized(read) {
-            reads.check("every universe's characters")
             if (whole) return@synchronized
-            universes.entries.ofUniverses(null, local).forEach { (key, entries) -> read.putIfAbsent(key, entries) }
+            universes.entries.ofUniverses(Which.every(reads), local).forEach { (key, entries) ->
+                read.putIfAbsent(key, entries)
+            }
             whole = true
         }
 }

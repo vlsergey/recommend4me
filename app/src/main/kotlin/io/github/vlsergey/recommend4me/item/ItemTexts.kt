@@ -19,9 +19,6 @@ interface ItemTexts {
     /** The texts of the items [ids] — of the [keys] alone when given: item to key to text. */
     fun textsOf(ids: Collection<Long>, keys: Collection<String>? = null): Map<Long, Map<String, String>>
 
-    /** Every text of the [keys] of every item, streamed item by item. */
-    fun forEachTexts(keys: Collection<String>, action: (itemId: Long, texts: Map<String, String>) -> Unit)
-
     /** [n] texts of the [keys] of items drawn at random. */
     fun sampleTexts(n: Int, keys: Collection<String>): List<String>
 }
@@ -110,19 +107,6 @@ internal class ItemTextRepository(
         return out
     }
 
-    /** In the order the rows are kept: every row of the file read once, one way along it. */
-    override fun forEachTexts(keys: Collection<String>, action: (itemId: Long, texts: Map<String, String>) -> Unit) {
-        val asked = fieldsOf(keys)
-        if (asked.isEmpty()) return
-        db.select(listOf(ITEM.INTERNAL_ID) + asked)
-            .from(ITEM)
-            .where(anyOf(asked))
-            .orderBy(ITEM.INTERNAL_ID)
-            .fetchSize(TEXTS_STREAMED)
-            .fetchLazy()
-            .use { cursor -> cursor.forEach { action(it.get(ITEM.INTERNAL_ID)!!, textsOf(it)) } }
-    }
-
     /** The columns of the [keys] the source's works have. */
     private fun fieldsOf(keys: Collection<String>): List<Field<String?>> = keys.distinct().mapNotNull { columns[it] }
 
@@ -133,9 +117,6 @@ internal class ItemTextRepository(
             .toMap()
 
     private companion object {
-        /** The rows of texts streamed at a time — long ones, fewer than of the rest: memory, not meaning. */
-        const val TEXTS_STREAMED = 500
-
         /** Whether a row has any of the texts [fields]. */
         fun anyOf(fields: List<Field<String?>>): Condition = DSL.or(fields.map { it.isNotNull })
 

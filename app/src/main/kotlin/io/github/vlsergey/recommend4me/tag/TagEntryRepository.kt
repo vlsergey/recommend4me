@@ -108,8 +108,8 @@ class TagEntryRepository(private val db: DSLContext) {
     }
 
     /**
-     * The entries of the catalogues every tag is bound to, kept, by the tag's id — of the tags [ids] alone, by their
-     * keys, when given: the bindings and the entries read at once.
+     * The entries of the catalogues the tags [which] names are bound to, kept, by the tag's id — every tag only with
+     * what the queue gave: the bindings and the entries read at once.
      */
     fun boundOfTags(which: Which<Long>): Map<Long, List<BoundEntry>> {
         val refs = entriesOfTags(which)

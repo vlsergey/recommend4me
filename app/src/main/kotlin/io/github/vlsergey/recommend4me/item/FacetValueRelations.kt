@@ -148,8 +148,7 @@ internal class FacetValueRelationRepository(private val db: DSLContext, private 
         db.transaction { c ->
             val tx = DSL.using(c)
             // The rows the values had, by their whole keys: of the facet and a list of values, H2 walks the facet's
-            // every
-            // value ([WholeKeys])
+            // every value ([WholeKeys])
             val had = before.flatMap { (key, above) -> above.map { DSL.row(facet, key, it) } }
             if (whole && had.isNotEmpty())
                 tx.deleteFrom(p).where(DSL.row(p.FACET, p.VALUE_KEY, p.PARENT_KEY).`in`(had)).execute()

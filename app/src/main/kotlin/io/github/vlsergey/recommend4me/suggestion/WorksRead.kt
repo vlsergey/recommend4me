@@ -73,27 +73,48 @@ internal class WorksRead(
             inputs.filter { it.name in textBlocks }.forEach { block -> block.rows.forEach { out[it] = true } }
         }
 
+    /** The links of the tags as this reading asks for them, read by their keys and held for its life. */
+    private val links = store.tags.relations.keyed()
+
     /**
-     * The tags above and under the works' own tags — of their values, the user's answers and the drafts —, of every
-     * facet of tags, read by their keys a level at a time ([io.github.vlsergey.recommend4me.tag.KeyedLinks.around]),
-     * never every link: what says what the works' tags say of the tags above and under them. Read before the
-     * computation, as the models are ([io.github.vlsergey.recommend4me.database.DatabaseRefused]).
+     * The tags whose every tag above is read: the works' own tags — of their values, the user's answers and the drafts
+     * — and those the chain's models gave them ([readAbove]).
      */
-    val hierarchies: Map<String, TagHierarchy> =
-        hierarchiesOf(
-            store.tagFacets,
-            TagHierarchy(
-                store.tags.relations
-                    .keyed()
-                    .around(
-                        store.tagFacets.flatMap { f ->
-                            site.values.flatMap { it[f].orEmpty() } +
-                                corrections.values.flatten().filter { it.facet == f }.map { it.key } +
-                                drafts.values.flatten().filter { it.facet == f }.map { it.key }
-                        }
-                    )
-            ),
-        )
+    private val above =
+        store.tagFacets.flatMapTo(HashSet()) { f ->
+            site.values.flatMap { it[f].orEmpty() } +
+                corrections.values.flatten().filter { it.facet == f && it.added }.map { it.key } +
+                drafts.values.flatten().filter { it.facet == f }.map { it.key }
+        }
+
+    /** The tags whose every tag under is read: those the user said a work has not, a "has not" of every tag under. */
+    private val under =
+        store.tagFacets.flatMapTo(HashSet()) { f ->
+            corrections.values.flatten().filter { it.facet == f && !it.added }.map { it.key }
+        }
+
+    /**
+     * The tags above and under the works' tags of every facet of tags, read by their keys a level at a time
+     * ([io.github.vlsergey.recommend4me.tag.KeyedLinks.around]), never every link: every tag above the works' own tags
+     * and above those the models gave them, every tag under those the user said a work has not — what [TagHierarchy]
+     * reads of them. Read before the computation, as the models are
+     * ([io.github.vlsergey.recommend4me.database.DatabaseRefused]); grown by [readAbove].
+     */
+    var hierarchies: Map<String, TagHierarchy> = around()
+        private set
+
+    private fun around() = hierarchiesOf(store.tagFacets, TagHierarchy(links.around(above, under)))
+
+    /**
+     * The tags the model gave the works of the [facet] — of a facet of tags — in [modelled], with every tag above them
+     * read by the keys of the links before they are put in the context ([given]), as the hierarchy grows: of the
+     * database, after the facet's chances are made and before the next facet's are.
+     */
+    fun readAbove(facet: String, modelled: WorkChances) {
+        if (facet !in store.tagFacets) return
+        val fresh = ids.flatMap { ModelValues.given(modelled[it]?.get(facet).orEmpty()) }.filter(above::add)
+        if (fresh.isNotEmpty()) hierarchies = around()
+    }
 
     /**
      * What the bases of the facets of a pass read alike of these works ([FacetBasis]): of a pass alone, read at its

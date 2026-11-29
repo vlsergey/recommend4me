@@ -8,6 +8,7 @@ import io.github.vlsergey.recommend4me.source.TypeStore
 import io.github.vlsergey.recommend4me.work.WorkGroupChangeEvent
 import io.github.vlsergey.recommend4me.worklist.WorkDatum
 import java.time.Instant
+import org.springframework.context.ApplicationEventPublisher
 import org.springframework.context.event.EventListener
 import org.springframework.core.annotation.Order
 import org.springframework.stereotype.Component
@@ -18,11 +19,11 @@ import org.springframework.stereotype.Component
  * it, of a work removed — their series now and those they were of read by keys, joined as [SeriesJoin] joins them, and
  * written: of a join, the number of the series that kept the most of its works, a series new numbered anew; a series
  * none of whose works is left taken away. The list of a series' works changed is dated (`normalized_series.works_at`);
- * a work moved to another series — its series a feature of the models — dated so ([WorkDatum.GROUPS]). One at a time:
- * two at once would number one series twice.
+ * a work moved to another series — its series a feature of the models — dated so ([WorkDatum.GROUPS]) and told
+ * ([WorkSeriesChangeEvent]). One at a time: two at once would number one series twice.
  */
 @Component
-class SeriesBinding(private val stores: Stores) {
+class SeriesBinding(private val stores: Stores, private val events: ApplicationEventPublisher) {
 
     /** The series of the [works] of the [type] and of the series they were of made anew, [now]. */
     @Synchronized
@@ -66,7 +67,9 @@ class SeriesBinding(private val stores: Stores) {
         val inSeries = made.flatMapTo(HashSet()) { it.works }
         val moved =
             made.zip(ids).flatMap { (m, id) -> m.works.filter { was[it] != id } } + was.keys.filter { it !in inSeries }
-        if (moved.isNotEmpty()) type.works.worksChanged(moved, WorkDatum.GROUPS, now)
+        if (moved.isEmpty()) return
+        type.works.worksChanged(moved, WorkDatum.GROUPS, now)
+        events.publishEvent(WorkSeriesChangeEvent(type.id, moved.distinct()))
     }
 
     /** Items of a source with series written: their works' series made anew, before anything reads them. */

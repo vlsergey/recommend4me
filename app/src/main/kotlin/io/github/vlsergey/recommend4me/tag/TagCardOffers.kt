@@ -22,7 +22,8 @@ internal object TagCardOffers {
 
     /**
      * The [links] of [tag] as the card offers them, the other tag named as [n] names it, the way by the labels of its
-     * entries in the user's first of the [languages] that has one, read by their keys.
+     * entries in the user's first of the [languages] that has one, read by their keys. Of a tag gone since — merged
+     * into another — none; of two tags one above the other already, however far, none.
      */
     fun of(
         scope: TagScope,
@@ -31,10 +32,15 @@ internal object TagCardOffers {
         tag: String,
         links: List<HierarchyOffer>,
     ): List<CatalogueOffer> {
-        // A link the user said since — the two tags related already, one above the other — offered no more at once
+        // A link the user said since — the two tags related already, one above the other, by every tag above them read
+        // by the keys of the links — offered no more at once
+        val above = TagHierarchy(scope.tags.relations.keyed().around(links.flatMap { it.tags }.toSet(), emptyList()))
         val open = links.filter { l ->
             val (child, parent) = l.tags
-            parent !in n.hierarchy.parentsOf(child) && child !in n.hierarchy.parentsOf(parent)
+            child in n.stats &&
+                parent in n.stats &&
+                parent !in above.ancestors(child) &&
+                child !in above.ancestors(parent)
         }
         if (open.isEmpty()) return emptyList()
         val kept = scope.tags.entries.keptEntries(Which.of(open.flatMap { it.way }.toSet()))

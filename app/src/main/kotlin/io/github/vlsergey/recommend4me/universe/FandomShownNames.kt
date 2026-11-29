@@ -16,8 +16,9 @@ private val log = LoggerFactory.getLogger(FandomShownNames::class.java)
  * THE NAME EVERY UNIVERSE IS SHOWN BY, WORKED OUT AHEAD AND KEPT WITH IT (user, 2026-11-17): its own, else the name of
  * the first entry of the catalogue it is bound to in the user's languages, else the one worked out of its sites'
  * fandoms ([FandomNames.computed]) — a page of the list names its universes by their ids alone ([FandomNames.of]).
- * Worked out again in the queue of the computations after a quiet, of every universe at once, the changed alone
- * written: on the start, on a change of the dictionary ([UniverseChangeEvent]), and as works come and bind new fandoms.
+ * Worked out again in the queue of the computations after a quiet, of the universes of no name shown — chosen in the
+ * database, a portion at a time —: on a change of the dictionary ([UniverseChangeEvent]), and as works come and bind
+ * new fandoms.
  */
 @Component
 class FandomShownNames(private val stores: Stores, private val tasks: Tasks) {
@@ -43,22 +44,33 @@ class FandomShownNames(private val stores: Stores, private val tasks: Tasks) {
     fun keep() {
         val universes = stores.types.firstOrNull { it.type.universes }?.universes ?: return
         val started = System.currentTimeMillis()
-        val unnamed = universes.fandoms.showing.unnamed()
-        val named =
-            universes.shown
-                .of(unnamed.map(FandomRepository::value))
-                .mapNotNull { (value, name) -> FandomRepository.idOf(value)?.let { it to name } }
-                .toMap()
-        universes.fandoms.showing.keep(named)
+        var after = 0L
+        var named = 0
+        do {
+            // Read before what names them: a change after it leaves its universe to be named again
+            val read = Instant.now()
+            val unnamed = universes.fandoms.showing.unnamed(after, PORTION)
+            val names =
+                universes.shown
+                    .of(unnamed.map(FandomRepository::value))
+                    .mapNotNull { (value, name) -> FandomRepository.idOf(value)?.let { it to name } }
+                    .toMap()
+            universes.fandoms.showing.keep(names, read)
+            named += names.size
+            after = unnamed.lastOrNull() ?: after
+        } while (unnamed.size == PORTION)
         log.info(
             "the names of {} universes of no name shown worked out in {} ms",
-            named.size,
+            named,
             System.currentTimeMillis() - started,
         )
     }
 
     private companion object {
         val WORK = Task(KeyedKind.NAME_FANDOMS)
+
+        /** The universes named a reading at most. */
+        const val PORTION = 1000
 
         /**
          * The quiet after a change before the names are worked out again: the changes of an import's batches at once.

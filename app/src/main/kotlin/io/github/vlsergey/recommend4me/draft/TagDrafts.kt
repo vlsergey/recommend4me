@@ -49,7 +49,7 @@ internal object WorkDrafts {
         ids: Collection<Long>,
         site: Map<Long, Map<String, List<String>>> = store.items.facetsOf(ids),
     ): Map<Long, List<LayerDraft>> {
-        val wanted = ids as? Set<String> ?: ids.toHashSet()
+        val wanted = ids as? Set<Long> ?: ids.toHashSet()
         val own = site.filterKeys { it in wanted }
         return merged(LayerDrafting.of(store, own), TagDrafts.of(store, own))
     }

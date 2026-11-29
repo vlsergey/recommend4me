@@ -39,7 +39,6 @@ class WorkRelations(private val db: DSLContext) {
         return db.select(r.KIND).from(r).where(r.FIRST_WORK.eq(first), r.OTHER_WORK.eq(second)).fetchOne()?.value1()
     }
 
-    /** The words on the pairs of works [pairs] said anything of, the smaller id first: by the key of the pairs. */
     /**
      * The pairs of the [works] the user said are [kind] — of either of the two —, the smaller id first: by the index of
      * the first works and of the other ones.

@@ -56,7 +56,7 @@ class TaskInputsTest {
                 }
                 // The queue's class or its companion
                 .map { it.key.owner.substringBefore('$') }
-                .filter { it != "${PACKAGE}database/WholeReads" && it != READS }
+                .filter { it != "${PACKAGE}database/WholeReads" }
                 .toSet()
         assertEquals(setOf("${PACKAGE}task/Tasks"), giving)
     }

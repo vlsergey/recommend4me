@@ -37,7 +37,7 @@ class TextScan(
     private val keys = store.schema.texts.filter { it.block != null || it.searchByMeaning }.map { it.key }
     private val meaningful = store.schema.texts.filter { it.searchByMeaning }.map { it.key }.toSet()
 
-    /** Every text kept of the items, of any encoder, to the hash of its vector by the encoder: one read. */
+    /** Every text kept of the items, to the hash of its vector by the encoder: one read. */
     private val stored = store.textVectors.kept(encoder, only, pieces, fullText)
     private val fields = store.corrections.fieldsOf(only)
 
@@ -51,16 +51,8 @@ class TextScan(
     private val present = HashSet<Pair<Long, String>>()
 
     init {
-        if (only == null) {
-            val considered = HashSet<Long>()
-            if (keys.isNotEmpty())
-                store.items.forEachTexts(keys) { id, texts ->
-                    considered += id
-                    consider(id, texts)
-                }
-            // The items with a title and no other text
-            titles.keys.filter { it !in considered }.forEach { consider(it, emptyMap()) }
-        } else store.items.textsOf(only, keys).let { all -> only.forEach { id -> consider(id, all[id].orEmpty()) } }
+        val all = store.items.textsOf(only, keys)
+        only.forEach { id -> consider(id, all[id].orEmpty()) }
     }
 
     /** The texts of the item [itemId], the site's [site] as the user corrected them, held against those kept. */

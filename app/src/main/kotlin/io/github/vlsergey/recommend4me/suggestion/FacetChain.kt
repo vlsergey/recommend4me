@@ -119,8 +119,10 @@ internal class FacetChain(
                     ShownChances.keep(made, facet, scored.data, it, laps = own, calibration = scored.calibration)
                 }
                 own.lap("kept", scored.data.ids.size)
-                read.given(store, facet.key, made)
             }
+            // The tags above those the model gave read before they are put in the context: of the database
+            read.readAbove(facet.key, made)
+            DatabaseRefused.during(computation(store, facet)) { read.given(store, facet.key, made) }
             own.lap("context")
             laps.restart()
         }
@@ -140,10 +142,10 @@ internal class FacetChain(
 
     /**
      * THE FACET'S CHANCES OF THE WORKS OF [read] BY ITS MODEL KEPT ([FacetSuggester.scoring]): the model, the values
-     * each work may have and the site's examples ([FacetVocabularies.vocabularyOf], light — no name of any value, no
-     * group: the model knows them) and the works' lines read; the task of the works' own features made of them and
-     * scored with the database refused. Null when the facet was never fitted, the model is not of its suggester or of
-     * the works' inputs, or the works have no value to choose from.
+     * each work may have and the site's examples ([FacetVocabularies.vocabularyOf]: no name of any value, no group, the
+     * model knows them) and the works' lines read; the task of the works' own features made of them and scored with the
+     * database refused. Null when the facet was never fitted, the model is not of its suggester or of the works'
+     * inputs, or the works have no value to choose from.
      */
     fun scored(
         store: SourceStore,

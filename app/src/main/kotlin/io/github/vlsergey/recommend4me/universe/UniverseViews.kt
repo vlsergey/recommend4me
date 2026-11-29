@@ -19,7 +19,7 @@ import org.springframework.stereotype.Component
 
 /**
  * THE UNIVERSES AS THE SCREEN OF THE UNIVERSES SHOWS THEM: each with its sites' fandoms and their works, the entries of
- * the catalogue it is bound to, its characters and its place among the others ([all], [one]); and the universes alike
+ * the catalogue it is bound to, its characters and its place among the others ([page], [one]); and the universes alike
  * one ([similar]). Every part read once for the asking ([Reading]).
  */
 @Component
@@ -68,7 +68,7 @@ class UniverseViews(
         val entries: Map<UniverseKey, StoredUniverse> by lazy {
             // Of every universe read, its entries by their keys
             universes
-                .allEntries(keys = (only ?: dictionary.fandoms.keys).flatMap(dictionary::entriesOf).distinct())
+                .storedOf(keys = (only ?: dictionary.fandoms.keys).flatMap(dictionary::entriesOf).distinct())
                 .associateBy {
                     UniverseKey(it.catalogue, it.id)
                 }

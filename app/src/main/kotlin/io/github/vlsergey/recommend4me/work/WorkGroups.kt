@@ -11,16 +11,13 @@ import org.jooq.impl.DSL
 class WorkGroups(private val db: DSLContext) {
 
     /**
-     * The normalized works of [sources] of several items — of the items [keys] alone when given — with their items in
-     * the order the work is shown by them: those with a value it is shown by first ([SITE_WORK.SHOWN_FIRST], a finished
-     * book's), then the one that says the most of it ([SITE_WORK.FULLNESS]), those alike by their keys.
+     * Every normalized work of [sources] of several items, read whole by what [reads], with their items in the order
+     * the work is shown by them: those with a value it is shown by first ([SITE_WORK.SHOWN_FIRST], a finished book's),
+     * then the one that says the most of it ([SITE_WORK.FULLNESS]), those alike by their keys.
      *
      * The works of several items read first, by themselves, not as a subquery of the second read: H2 makes such a
      * subquery again for every row whenever anything was written to the database since it last made it — while the
      * background writes, a read of a second grew to one of a minute and more, and the extension's panel waited for it.
-     * Of [keys], their works by the index of the items: of one work's page two reads of a few rows, not a grouping of
-     * every binding of every site (2026-11-19: half a second a reading of every work of several, twice a page of the
-     * extension).
      */
     fun of(reads: WholeReads, sources: Collection<String>): Map<Long, List<ItemKey>> =
         itemsOfWorks(
@@ -35,7 +32,11 @@ class WorkGroups(private val db: DSLContext) {
                 .fetchSet { it.value1()!! },
         )
 
-    /** The works of several items of the items [keys] — of one work's page, a few — and their items, as [of] of all. */
+    /**
+     * The works of several items of the items [keys] — of one work's page, a few — and their items, as [of] of all: by
+     * the index of the items, two reads of a few rows, not a grouping of every binding of every site (2026-11-19: half
+     * a second a reading of every work of several, twice a page of the extension).
+     */
     fun of(sources: Collection<String>, keys: Collection<ItemKey>): Map<Long, List<ItemKey>> =
         itemsOfWorks(
             sources,

@@ -129,10 +129,10 @@ class UniverseRepository(
             }
 
     /**
-     * Every entry of the catalogue the dictionary keeps with its counts; its characters of [read], read once for the
-     * operation that reads them too.
+     * The entries [keys] of the catalogue the dictionary keeps, with their counts, read by their keys; their characters
+     * of [read], read once for the operation that reads them too.
      */
-    fun allEntries(read: CharactersRead = CharactersRead(this), keys: Collection<UniverseKey>): List<StoredUniverse> {
+    fun storedOf(read: CharactersRead = CharactersRead(this), keys: Collection<UniverseKey>): List<StoredUniverse> {
         val local = read.local
         // Of the [keys] alone, by their keys
         read.read(keys)
@@ -165,7 +165,7 @@ class UniverseRepository(
     }
 
     fun findEntry(catalogue: String, id: String): StoredUniverse? =
-        allEntries(keys = listOf(UniverseKey(catalogue, id))).firstOrNull()
+        storedOf(keys = listOf(UniverseKey(catalogue, id))).firstOrNull()
 
     /**
      * Adds the universe, or refreshes it: its name and every entry replaced by what the catalogue says now, with the

@@ -210,7 +210,10 @@ class Duplicates(
                 type.links.link(a, b, now)
                 workEvents.merged(a)
             }
-            DuplicateAnswer.DIFFERENT -> type.links.distinct(a, b, now)
+            DuplicateAnswer.DIFFERENT -> {
+                type.links.distinct(a, b, now)
+                workEvents.saidDifferent(a, b)
+            }
             else -> type.links.relate(a, b, verdict.name, now)
         }
         // Struck out of the open pairs at once, till the next search tells every word anew

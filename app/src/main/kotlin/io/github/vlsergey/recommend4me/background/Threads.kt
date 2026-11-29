@@ -7,7 +7,6 @@ import org.slf4j.LoggerFactory
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty
 import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Configuration
-import org.springframework.scheduling.annotation.EnableScheduling
 
 private val log = LoggerFactory.getLogger(Threads::class.java)
 
@@ -17,7 +16,6 @@ private val log = LoggerFactory.getLogger(Threads::class.java)
  * hold what is started till they run it.
  */
 @Configuration
-@EnableScheduling
 @ConditionalOnProperty(name = ["recommend4me.background"], havingValue = "threads", matchIfMissing = true)
 class BackgroundThreads {
     @Bean(destroyMethod = "close") fun background(): Background = Threads()

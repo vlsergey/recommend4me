@@ -5,8 +5,9 @@ import io.github.vlsergey.recommend4me.item.ItemKey
 import io.github.vlsergey.recommend4me.source.TypeStore
 
 /**
- * The works and the authors of a type, read for one request: of every work its authors on its site by their keys, each
- * with the normalized author bound to it; its normalized authors; of every author their works and the sites of them.
+ * The works and the authors of a type, read for one operation — of some authors by their keys ([ofAuthors]), of every
+ * one by what the queue gave ([of]): of each work its authors on its site, each with the normalized author bound to it;
+ * its normalized authors; of each author their works and the sites of them.
  */
 internal class AuthorLibrary(val writersOf: Map<ItemKey, Map<String, Long>>) {
     val authorsOf: Map<ItemKey, Set<Long>> = writersOf.mapValues { it.value.values.toSet() }

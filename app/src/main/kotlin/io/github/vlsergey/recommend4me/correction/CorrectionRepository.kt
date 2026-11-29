@@ -154,7 +154,7 @@ class CorrectionRepository(private val db: DSLContext, private val source: Strin
         reads.reading("every answer of the source $source") { seenFacets(SITE_WORK.SOURCE.eq(source)) }
 
     private companion object {
-        /** The ids asked for by their ids at most; of more, every answer of the source is read once and picked from. */
+        /** The items asked for by their ids a query at most. */
         const val BATCH = 1000
 
         /** The width of the column of a value's key (VARCHAR(500)): a longer one is cut. */

@@ -58,6 +58,7 @@ class FandomEntries(private val db: DSLContext) {
     fun entryRenamed(key: UniverseKey) {
         db.update(FANDOM)
             .setNull(FANDOM.SHOWN_NAME)
+            .set(FANDOM.CHANGED_AT, Instant.now())
             .where(
                 FANDOM.ID.`in`(
                     DSL.select(FANDOM_ENTRY.FANDOM)
@@ -119,7 +120,11 @@ class FandomEntries(private val db: DSLContext) {
      * ([FandomNames.of]).
      */
     private fun renamed(id: Long) {
-        db.update(FANDOM).setNull(FANDOM.SHOWN_NAME).where(FANDOM.ID.eq(id)).execute()
+        db.update(FANDOM)
+            .setNull(FANDOM.SHOWN_NAME)
+            .set(FANDOM.CHANGED_AT, Instant.now())
+            .where(FANDOM.ID.eq(id))
+            .execute()
     }
 
     private companion object {

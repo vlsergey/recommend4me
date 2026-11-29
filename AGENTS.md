@@ -189,7 +189,7 @@ the threads a work reads side by side on are given what it read before them —,
 read everything, each a value of `WholeGrant` of the owner's word (the search by meaning, the likest by meaning, the
 marking), `WholeReads.granted` called in their places alone. **Rows asked by many keys are found by the index**: by
 their whole keys (`WholeKeys`, `(a, b) IN ((?, ?), …)`), by the first columns of a longer one joined to the keys asked
-(`AskedKeys`, `AskedPairs`: `UNNEST(?)`) — never `a = ? AND b IN (…)`, which H2 takes by `a` alone, walking its every
+(`AskedKeys`: `UNNEST(?)`, `AskedPairs`: `UNNEST(?, ?)`) — never `a = ? AND b IN (…)`, which H2 takes by `a` alone, walking its every
 row. **A reading of some rows or of every one says which in its type** (`Which`: `Which.of(keys)`, or
 `Which.every(reads)` of what the queue gave) — never a null of "every row", which a request could pass as well.
 **A screen never reads whole: it reads a page**, its order, its limit and where it goes on from chosen in SQL. A kind
@@ -198,7 +198,7 @@ another.
 
 **The queue is kept in the application's database, and a start plans nothing "just in case"**
 (user, 2026-11-18): every work planned is a row of `queued_task` till it ends, so a stop or a crash
-leaves it to the next start, where its owner takes it (`Tasks.resume`) and plans it again; the
+leaves it to the next start, where its owner takes it (`Tasks.resumption`) and plans it again; the
 last runs of every kind are kept in `task_run`, what a work to come is expected to take. **What a
 work is to be done of — the items, the fandoms its owner names — is kept with it** (`queued_key`,
 `Tasks.keys`: `want` as the change comes, `wanted` as the work begins, `done` once written), never
@@ -254,8 +254,8 @@ words of `task` together.
 
 **Nothing of the application starts a thread or a timer of its own: it asks `Background`** — the works of
 the queue begun when due, the jobs of the sites, the rounds done again and again, the loops as long as the
-application runs. In the application these are threads (`background/Threads.kt`, the configuration with
-`@EnableScheduling`); in the tests nothing runs by itself (`HeldBackground`, `recommend4me.background=held`):
+application runs. In the application these are threads (`background/Threads.kt`, its configuration
+`BackgroundThreads`); in the tests nothing runs by itself (`HeldBackground`, `recommend4me.background=held`):
 a test says `background.run()` where the application would have done it by now, and it is done at once,
 whole. No test waits for the background — no `waitFor`, no sleep, no polling (user, 2026-11-18).
 

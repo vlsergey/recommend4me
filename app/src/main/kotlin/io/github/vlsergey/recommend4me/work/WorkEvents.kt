@@ -27,6 +27,12 @@ class WorkEvents(private val stores: Stores, private val works: Works, private v
         }
     }
 
+    /** The user said the works of the items [a] and [b] different works. */
+    fun saidDifferent(a: ItemKey, b: ItemKey) {
+        val type = stores.typeOf(a.source)
+        events.publishEvent(WorkRelationChangeEvent(type.id, type.works.worksOf(listOf(a, b)).values.distinct()))
+    }
+
     /**
      * Two works merged: each item may stand under a grade and a mark it did not have — no grade or mark given, the user
      * waits for none of it learnt (owner, 2026-11-19: "I ordered nothing", of the training asked after pairs answered).

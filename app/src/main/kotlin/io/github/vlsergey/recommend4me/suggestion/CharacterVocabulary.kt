@@ -95,9 +95,8 @@ internal object CharacterVocabulary {
         )
 
     /**
-     * The characters of the universes of the works [ids] (every universe of the dictionary when null), their entries
-     * read at once: the universes by their keys alone, their characters read of those wanted. Their sexes of the same
-     * reading: a universe's characters read once.
+     * The characters of the universes of the works [ids], their entries read at once: the universes by their keys
+     * alone, their characters read of those wanted. Their sexes of the same reading: a universe's characters read once.
      */
     private fun readOf(
         type: TypeStore,

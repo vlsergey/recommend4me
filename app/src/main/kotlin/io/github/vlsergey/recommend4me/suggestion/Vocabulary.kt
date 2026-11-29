@@ -82,9 +82,8 @@ internal class Vocabulary(
     }
 
     /**
-     * Every map of names with its works ([of] of each of the works [ids], every work when null), asked of the index at
-     * once: one reading of it for them all. Every work of the source when all of them are: the index read whole, not a
-     * work at a time.
+     * Every map of names with its works ([of] of each of the works [ids]), asked of the index at once: one reading of
+     * it for them all, not a work at a time.
      */
     private fun asked(store: SourceStore, ids: Collection<Long>, of: (Long) -> Named?): List<NamesAsked> {
         val groups = IdentityHashMap<Named, MutableList<Long>>()

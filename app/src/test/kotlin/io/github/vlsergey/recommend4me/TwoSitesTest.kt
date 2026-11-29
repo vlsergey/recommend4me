@@ -92,6 +92,36 @@ class TwoSitesTest : TwoSitesTestBase() {
     }
 
     @Test
+    fun `a word of different works on two joined in one series through a third work is taken back`() {
+        fun site(body: String) =
+            captures.capturePage(CaptureRequest("https://site.example/work/${body.substringBefore('|')}", body))
+        site("sj1|Chronicle One|river|The first of a chronicle||chronicle")
+        site("sj2|Chronicle Two|river|The second of a chronicle||")
+        site("sj3|Chronicle Three|river|The third of a chronicle||")
+        val type = stores.type("books")!!
+        val (j1, j2) = listOf("sj1", "sj2").map { ItemKey("site", idOf("site", it)) }
+        fun answer(a: String, b: String, verdict: io.github.vlsergey.recommend4me.api.model.DuplicateAnswer.Verdict) =
+            duplicates.answerDuplicate(
+                "books",
+                io.github.vlsergey.recommend4me.api.model.DuplicateAnswer(
+                    ItemRef("site", idOf("site", a)),
+                    ItemRef("site", idOf("site", b)),
+                    verdict,
+                ),
+            )
+        // The second and the third one series by the user's word, the first and the second different
+        answer("sj2", "sj3", io.github.vlsergey.recommend4me.api.model.DuplicateAnswer.Verdict.SERIES)
+        answer("sj1", "sj2", io.github.vlsergey.recommend4me.api.model.DuplicateAnswer.Verdict.DIFFERENT)
+        background.run()
+        assertEquals("DIFFERENT", type.links.word(j1, j2, Instant.now()))
+        // The site puts the third in the first's series: the three one series, the word on the first two taken back —
+        // of neither of the items written
+        site("sj3|Chronicle Three|river|The third of a chronicle||chronicle")
+        background.run()
+        assertNull(type.links.word(j1, j2, Instant.now()))
+    }
+
+    @Test
     fun `the cover of a work is its own item's, else another site's`() {
         alpha("c1|The Cover|sea|A work with a cover on one site|cover.png|")
         beta("c2|The Cover|sea|A work with a cover on one site")

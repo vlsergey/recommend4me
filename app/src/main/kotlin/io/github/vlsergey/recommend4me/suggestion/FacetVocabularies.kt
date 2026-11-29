@@ -21,11 +21,12 @@ import org.springframework.stereotype.Component
 internal class FacetVocabularies(private val stores: Stores, private val universes: UniverseVocabularies) {
     /**
      * The vocabulary of the facet of the works [ids]: of the universes, or of a facet learnt from the sites' facet;
-     * null of any other. What depends on the works of them alone — the values each may have, the site's examples.
-     * [light]: what scoring the works by the scoring kept needs alone — no name of any value, no group: the scoring
-     * knows them; a pass over every work reads them of the value side ([valueSide]). [site]: the site's values of the
-     * works read already: not read again. [characters]: the dictionary's characters as the operation reads them, every
-     * universe once; [answers] the user's answers on the works, as the operation read them.
+     * null of any other. What depends on the works of them alone — the values each may have, the site's examples —:
+     * what scoring the works by the scoring kept needs, no name of any value, no group: the scoring knows them; a pass
+     * over every work reads them of the value side ([valueSide]). [made]: the chances of the facets made before it.
+     * [site]: the site's values of the works read already: not read again. [characters]: the dictionary's characters as
+     * the operation reads them, every universe once; [answers] the user's answers on the works, as the operation read
+     * them.
      */
     fun vocabularyOf(
         store: SourceStore,

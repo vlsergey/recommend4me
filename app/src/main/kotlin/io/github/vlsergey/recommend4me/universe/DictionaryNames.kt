@@ -41,20 +41,19 @@ internal constructor(
 
     /**
      * The name of every entry of [values] ("<catalogue>:<id>") the dictionary keeps — what a universe bound to it is
-     * named by — in the user's languages; of every entry when null.
+     * named by — in the user's languages, read by their keys.
      */
-    fun entryNames(values: Collection<String>?): Map<String, String> {
+    fun entryNames(values: Collection<String>): Map<String, String> {
         val u = UNIVERSE
-        val query = db.select(u.CATALOGUE, u.UNIVERSE_ID, u.LABELS, u.NAME).from(u)
-        val rows =
-            if (values == null) query.fetch()
-            else {
-                val wanted =
-                    byCatalogue(values).ifEmpty {
-                        return emptyMap()
-                    }
-                query.where(WholeKeys.of(u.CATALOGUE, u.UNIVERSE_ID, wanted)).fetch()
+        val wanted =
+            byCatalogue(values).ifEmpty {
+                return emptyMap()
             }
+        val rows =
+            db.select(u.CATALOGUE, u.UNIVERSE_ID, u.LABELS, u.NAME)
+                .from(u)
+                .where(WholeKeys.of(u.CATALOGUE, u.UNIVERSE_ID, wanted))
+                .fetch()
         val local = localNames()
         return rows.associate { r ->
             val id = r.value2()!!
@@ -67,8 +66,8 @@ internal constructor(
 
     /**
      * The name every character of [values] ("<catalogue>:<id>") is shown by — the first of its names, as
-     * [UniverseCharacter.names] orders them — and its sex, of whichever universe of the dictionary has it; of every
-     * character when null.
+     * [UniverseCharacter.names] orders them — and its sex, of whichever universe of the dictionary has it: of the
+     * characters [which] names, every one only with what the queue gave.
      */
     fun characterNames(which: Which<String>): Map<String, Pair<String, CharacterSex?>> {
         val values = which.keysOr("every character's name")

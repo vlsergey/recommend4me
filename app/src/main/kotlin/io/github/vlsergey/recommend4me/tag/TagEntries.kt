@@ -174,7 +174,8 @@ class TagEntries(
     /**
      * The entries of ONE TAG changed — bound, unbound, read again: ITS NAME ALONE worked out again, of the statistics
      * kept (user, 2026-10-16) — nothing counted anew, no other tag's name touched, the queue of the computations not
-     * waited for. Its works read again, as of any change of a tag.
+     * waited for. Its works read again, as of any change of a tag; the offers of the graph its entries are of worked
+     * out again in the queue after the quiet ([TagRenaming.schedule]).
      */
     private fun entriesChanged(scope: TagScope, facet: String, tag: String) {
         val id = TagRepository.idOf(tag)
@@ -184,5 +185,7 @@ class TagEntries(
         if (id != null && stats != null)
             scope.tags.stats.replaceCalculated(mapOf(id to TagNaming.name(stats, null, n.cataloguedOf(tag))))
         tags.told(scope, tags.itemsOf(scope, facet, listOf(tag)))
+        // The offers of the graph made of the entries worked out again: of a tag of no work too, no work told of it
+        renaming.schedule("tags")
     }
 }

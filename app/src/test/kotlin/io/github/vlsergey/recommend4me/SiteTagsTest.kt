@@ -280,6 +280,15 @@ class SiteTagsTest : SiteTestBase() {
         tagsApi.relateTags(TagRelationRequest(hulls, cargo, TagRelation.PARENT))
         assertEquals(emptyList(), tagsApi.getTag(hulls).body!!.catalogueOffers)
         tagsApi.relateTags(TagRelationRequest(hulls, cargo, TagRelation.NONE))
+        // Said through a tag between them — the cargo above the keels, the keels above the hulls —: offered no more
+        capture("t9|Keel one|keels|The keel of a hull|")
+        val keels = tag("keels")
+        tagsApi.relateTags(TagRelationRequest(hulls, keels, TagRelation.PARENT))
+        tagsApi.relateTags(TagRelationRequest(keels, cargo, TagRelation.PARENT))
+        assertEquals(emptyList(), tagsApi.getTag(hulls).body!!.catalogueOffers)
+        assertEquals(emptyList(), tagsApi.getTag(cargo).body!!.catalogueOffers)
+        tagsApi.relateTags(TagRelationRequest(keels, cargo, TagRelation.NONE))
+        tagsApi.relateTags(TagRelationRequest(hulls, keels, TagRelation.NONE))
     }
 
     /**

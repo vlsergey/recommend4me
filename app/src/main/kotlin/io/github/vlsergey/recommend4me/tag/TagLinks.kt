@@ -19,6 +19,11 @@ interface TagLinks {
     fun signature(): String
 }
 
+/** THE LINKS OF SOME TAGS READ AROUND THEM ([KeyedLinks.around]), held: of some tags alone, of no fingerprint. */
+private class LinksAround(private val held: WholeLinks) : TagLinks by held {
+    override fun signature(): String = error("The fingerprint of the links is of every link: of WholeLinks alone")
+}
+
 /** EVERY LINK READ AT ONCE ([parents]: child to its parents): what a model fitted on every work reads. */
 class WholeLinks(private val parents: Map<String, Set<String>>) : TagLinks {
     private val children: Map<String, Set<String>> =
@@ -57,15 +62,19 @@ class KeyedLinks internal constructor(private val db: DSLContext) : TagLinks {
     override fun signature(): String = error("The fingerprint of the links is of every link: of WholeLinks alone")
 
     /**
-     * The links of the [tags] and of every tag above and under them, read now a level at a time, by the keys of the
-     * links (owner, 2026-11-29: "an iterative reading in batches of the parts of this table asked for: their parent
-     * tags, and the parents of the parents, and so on"), and held whole after: for a computation that reads nothing of
-     * the database, of a few works' tags.
+     * The links of every tag above the tags [up] and under the tags [down], read now a level at a time by the keys of
+     * the links (owner, 2026-11-29: "an iterative reading in batches of the parts of this table asked for: their parent
+     * tags, and the parents of the parents, and so on") — those read before not read again — and held after: for a
+     * computation that reads nothing of the database, of a few works' tags. Of some tags alone: no fingerprint of it.
      */
-    fun around(tags: Collection<String>): WholeLinks {
-        val up = HashMap<String, MutableSet<String>>()
-        fun walk(next: (Collection<String>) -> Map<String, Set<String>>, link: (String, String) -> Unit) {
-            var frontier = tags.distinct()
+    fun around(up: Collection<String>, down: Collection<String>): TagLinks {
+        val parents = HashMap<String, MutableSet<String>>()
+        fun walk(
+            from: Collection<String>,
+            next: (Collection<String>) -> Map<String, Set<String>>,
+            link: (String, String) -> Unit,
+        ) {
+            var frontier = from.distinct()
             val seen = HashSet(frontier)
             while (frontier.isNotEmpty()) {
                 val found = next(frontier)
@@ -73,9 +82,9 @@ class KeyedLinks internal constructor(private val db: DSLContext) : TagLinks {
                 frontier = found.values.flatten().filter(seen::add)
             }
         }
-        walk(::parentsOf) { child, parent -> up.getOrPut(child) { HashSet() } += parent }
-        walk(::childrenOf) { parent, child -> up.getOrPut(child) { HashSet() } += parent }
-        return WholeLinks(up)
+        walk(up, ::parentsOf) { child, parent -> parents.getOrPut(child) { HashSet() } += parent }
+        walk(down, ::childrenOf) { parent, child -> parents.getOrPut(child) { HashSet() } += parent }
+        return LinksAround(WholeLinks(parents))
     }
 
     /** Of the [tags], the other end of their links by the column [by]: those not read yet read, a batch a query. */

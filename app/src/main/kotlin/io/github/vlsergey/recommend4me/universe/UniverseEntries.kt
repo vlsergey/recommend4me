@@ -1,6 +1,7 @@
 package io.github.vlsergey.recommend4me.universe
 
 import io.github.vlsergey.recommend4me.database.AskedPairs
+import io.github.vlsergey.recommend4me.database.Which
 import io.github.vlsergey.recommend4me.database.WholeKeys
 import io.github.vlsergey.recommend4me.database.dictionaries.tables.records.UniverseCharacterRecord
 import io.github.vlsergey.recommend4me.database.dictionaries.tables.records.UniverseClassRecord
@@ -49,18 +50,19 @@ internal constructor(
      * reading of many universes).
      */
     fun of(catalogue: String, id: String, local: Map<String, String> = names.localNames()): List<KeptEntry> =
-        UniverseKey(catalogue, id).let { key -> ofUniverses(listOf(key), local)[key].orEmpty() }
+        UniverseKey(catalogue, id).let { key -> ofUniverses(Which.of(listOf(key)), local)[key].orEmpty() }
 
     /**
-     * EVERY ENTRY OF EACH OF THE [universes] — of every universe of the dictionary when null — kept or not, by name,
-     * the names the user gave first ([local]): every table read once for them all. A universe at a time was seven
-     * queries a universe, and a reading of a catalogue's chances read every universe of the dictionary so — most of the
-     * time of the facets' dictionaries.
+     * EVERY ENTRY OF EACH OF THE UNIVERSES [which] NAMES — of every universe of the dictionary only with what the queue
+     * gave — kept or not, by name, the names the user gave first ([local]): every table read once for them all. A
+     * universe at a time was seven queries a universe, and a reading of a catalogue's chances read every universe of
+     * the dictionary so — most of the time of the facets' dictionaries.
      */
     fun ofUniverses(
-        universes: Collection<UniverseKey>?,
+        which: Which<UniverseKey>,
         local: Map<String, String> = names.localNames(),
     ): Map<UniverseKey, List<KeptEntry>> {
+        val universes = which.keysOr("every universe's entries")
         if (universes != null && universes.isEmpty()) return emptyMap()
         val classes = classesOf(universes)
         val ofEntry = entryClasses(universes)

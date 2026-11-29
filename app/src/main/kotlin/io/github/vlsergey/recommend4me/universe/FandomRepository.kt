@@ -93,6 +93,7 @@ class FandomRepository(private val db: DSLContext) {
         db.update(FANDOM)
             .set(FANDOM.NAME, name?.take(NAME_WIDTH))
             .setNull(FANDOM.SHOWN_NAME)
+            .set(FANDOM.CHANGED_AT, Instant.now())
             .where(FANDOM.ID.eq(id))
             .execute()
     }
@@ -102,6 +103,7 @@ class FandomRepository(private val db: DSLContext) {
         db.update(FANDOM)
             .set(FANDOM.CALCULATED_NAME, name?.take(NAME_WIDTH))
             .setNull(FANDOM.SHOWN_NAME)
+            .set(FANDOM.CHANGED_AT, Instant.now())
             .where(FANDOM.ID.eq(id))
             .execute()
     }

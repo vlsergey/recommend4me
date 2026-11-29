@@ -23,8 +23,8 @@ private val log = LoggerFactory.getLogger(Works::class.java)
 
 /**
  * Which items are one work: the items of a normalized work of several ([WorkRepository]), the one that says the most of
- * it first ([WorkRepository.groups]). An item of no other is a work alone. Read at the start of every operation that
- * needs it — such works are few, made by hand.
+ * it first ([WorkGroups]). An item of no other is a work alone. Read at the start of an operation: of the items it is
+ * of by their keys, of every one only by a work of the queue.
  */
 class WorkClusters(private val clusters: Map<ItemKey, List<ItemKey>>) {
     /** The item that names each work of several: the first of its members by key. */

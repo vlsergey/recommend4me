@@ -28,15 +28,6 @@ internal fun comparedAs(def: FacetDef): String? =
     }
 
 /**
- * WHAT THE SEARCH OF DUPLICATES COMPARES OF A SITE'S WORKS, read of the index of the list (user, 2026-11-18: the values
- * the model worked out are compared — the sites' own words are of domains of their own, not alike across the sites): of
- * every facet of the layer and of the standard values the works are filtered by, a work's values as the index keeps
- * them — the site's, the model's kept above its cutoff, the user's word on top — named by the facet they are compared
- * as ([comparedAs]: the main and the secondary characters one), the tags the user ignores left out; and the normalized
- * authors of the site's facet of authors, a value of [AUTHOR_FAMILY] each. No value of the site's own facets: a site's
- * tags or fandoms are its own words, of no other site.
- */
-/**
  * EVERY AUTHOR OF A SITE AS A PASS OVER EVERY WORK COMPARES THEM: the normalized author each of the site's authors is
  * bound to ([bindings]) and the name it is shown by ([names]), read whole on the thread of the work of the queue
  * ([read]) — the sites are read side by side after, on threads of their own.
@@ -45,12 +36,24 @@ internal class SiteAuthors(val bindings: Map<String, Long>, val names: Map<Strin
     companion object {
         /** Every author of the site [s] bound and named, read whole by what [reads]. */
         fun read(reads: WholeReads, s: SourceStore): SiteAuthors {
-            val facet = s.schema.facets.firstOrNull { it.role == FacetRole.AUTHOR }?.key
-            return SiteAuthors(s.authors.bindingsOf(reads, s.id), facet?.let { s.names(reads, it) }.orEmpty())
+            // A site of no facet of authors: none bound, none read
+            val facet =
+                s.schema.facets.firstOrNull { it.role == FacetRole.AUTHOR }?.key
+                    ?: return SiteAuthors(emptyMap(), emptyMap())
+            return SiteAuthors(s.authors.bindingsOf(reads, s.id), s.names(reads, facet))
         }
     }
 }
 
+/**
+ * WHAT THE SEARCH OF DUPLICATES COMPARES OF A SITE'S WORKS, read of the index of the list (user, 2026-11-18: the values
+ * the model worked out are compared — the sites' own words are of domains of their own, not alike across the sites): of
+ * every facet of the layer and of the standard values the works are filtered by, a work's values as the index keeps
+ * them — the site's, the model's kept above its cutoff, the user's word on top — named by the facet they are compared
+ * as ([comparedAs]: the main and the secondary characters one), the tags the user ignores left out; and the normalized
+ * authors of the site's facet of authors, a value of [AUTHOR_FAMILY] each. No value of the site's own facets: a site's
+ * tags or fandoms are its own words, of no other site.
+ */
 internal class ComparedValues(private val s: SourceStore, private val index: ListIndex) {
     private val compared = ComparedFacets(s)
     private val families = compared.families
@@ -104,15 +107,13 @@ internal class ComparedValues(private val s: SourceStore, private val index: Lis
             }
         }
         val keyed = System.currentTimeMillis()
-        val names = authors.names
-        val named = System.currentTimeMillis()
         val compared =
             Compared(
                 rows.names,
                 values,
                 List(kept.size) { rows.ids[kept[it]] },
                 authorsOf(authorKeys, authors.bindings),
-                namesOf(authorKeys, names),
+                namesOf(authorKeys, authors.names),
                 List(kept.size) { rows.titles[kept[it]]!! },
                 rows.numbers.mapValues { (_, all) -> DoubleArray(kept.size) { all[kept[it]] } },
                 rows.apart.mapValues { (_, all) -> List(kept.size) { all[kept[it]] } },
@@ -120,14 +121,13 @@ internal class ComparedValues(private val s: SourceStore, private val index: Lis
                 rows.interests?.let { all -> DoubleArray(kept.size) { all[kept[it]] } },
             )
         log.info(
-            "{}: the values of {} works read in {} ms: the index {}, the authors {}, their names {}, gathered {}",
+            "{}: the values of {} works read in {} ms: the index {}, the authors {}, gathered {}",
             s.id,
             kept.size,
             System.currentTimeMillis() - started,
             indexed - started,
             keyed - indexed,
-            named - keyed,
-            System.currentTimeMillis() - named,
+            System.currentTimeMillis() - keyed,
         )
         return compared
     }

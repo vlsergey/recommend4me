@@ -1,13 +1,12 @@
 package io.github.vlsergey.recommend4me.series
 
 import io.github.vlsergey.recommend4me.item.ItemKey
-import io.github.vlsergey.recommend4me.item.SiteItemWriteEvent
 import io.github.vlsergey.recommend4me.source.Stores
 import io.github.vlsergey.recommend4me.source.TypeStore
 import io.github.vlsergey.recommend4me.task.KeyedKind
 import io.github.vlsergey.recommend4me.task.Task
 import io.github.vlsergey.recommend4me.task.Tasks
-import io.github.vlsergey.recommend4me.work.WorkGroupChangeEvent
+import io.github.vlsergey.recommend4me.work.WorkRelationChangeEvent
 import java.time.Instant
 import org.slf4j.LoggerFactory
 import org.springframework.context.event.EventListener
@@ -19,10 +18,11 @@ private val log = LoggerFactory.getLogger(SeriesDifferences::class.java)
  * THE WORD "DIFFERENT" ON TWO WORKS OF ONE SERIES TAKEN BACK — of one series by the sites, or by the user's words "one
  * series" one after another —: the series is stronger than the word (owner, 2026-11-20: "the site is stronger than a
  * hand-made 'not a series'"), and two works can be no pair of different works and of one series at once, nor teach the
- * models both. Taken back in the journal, told apart there from a word the user took back. Done in the queue after a
- * quiet, of every word "different" of the type — they are few — as the items of a site that has series are written and
- * as works are regrouped: merged, taken out, put in one series or taken out of it. Till then the word is not heeded: of
- * two works of one series it is read as "one series" ([io.github.vlsergey.recommend4me.duplicate.PairAnswers]).
+ * models both. Taken back in the journal, told apart there from a word the user took back. Done in the queue of the
+ * works whose words are to be read, kept with the work as its keys: those of another normalized series now
+ * ([WorkSeriesChangeEvent] — whatever made it: a site's series written, a third work joining two, the user's groups)
+ * and the two said different ([WorkRelationChangeEvent]). Till then the word is not heeded: of two works of one series
+ * it is read as "one series" ([io.github.vlsergey.recommend4me.duplicate.PairAnswers]).
  */
 @Component
 class SeriesDifferences(private val stores: Stores, private val tasks: Tasks) {
@@ -32,18 +32,16 @@ class SeriesDifferences(private val stores: Stores, private val tasks: Tasks) {
         tasks.resumption.resumes(WORK) { left, reason -> left.work.type?.let(stores::type)?.let { plan(it, reason) } }
     }
 
+    /** Works of another series now, or of none: the words "different" on them read. */
     @EventListener
-    fun itemsWritten(event: SiteItemWriteEvent) {
-        val s = stores.source(event.source) ?: return
-        if (seriesFacetOf(s) == null) return
-        val type = stores.typeOf(event.source)
-        // The works of the items written alone, kept with the work as its keys
-        plan(type, type.works.worksOf(event.ids.map { ItemKey(event.source, it) }).values, "items")
+    fun seriesChanged(event: WorkSeriesChangeEvent) {
+        stores.type(event.type)?.let { plan(it, event.works, "regrouped") }
     }
 
+    /** Two works said different: of one series all the same — joined through a third work —, the word goes. */
     @EventListener
-    fun regrouped(event: WorkGroupChangeEvent) {
-        stores.type(event.type)?.let { plan(it, event.works, "regrouped") }
+    fun related(event: WorkRelationChangeEvent) {
+        stores.type(event.type)?.let { plan(it, event.works, "answer") }
     }
 
     private fun plan(type: TypeStore, works: Collection<Long>, reason: String) {
