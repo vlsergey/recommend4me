@@ -1,5 +1,6 @@
 package io.github.vlsergey.recommend4me.textvector
 
+import io.github.vlsergey.recommend4me.database.AskedKeys
 import io.github.vlsergey.recommend4me.database.source.tables.references.PHRASE_VECTOR
 import io.github.vlsergey.recommend4me.vector.Vectors
 import java.util.concurrent.locks.ReentrantLock
@@ -14,8 +15,9 @@ import org.jooq.DSLContext
 class PhraseVectorRepository(private val db: DSLContext, private val writing: ReentrantLock) {
 
     /**
-     * The stored vectors by [encoder] of the texts whose keys are given. Of many, the encoder's whole in one streamed
-     * pass, those asked for kept: a thousand keys at a time each read the table through in H2.
+     * The stored vectors by [encoder] of the texts whose keys are given, by their keys however many: a [BATCH] of them
+     * joined to the table as an array ([AskedKeys]), every key a lookup of the index — never the encoder's whole read
+     * to pick from (a list of a thousand keys in `IN` read the table through in H2).
      */
     fun phrases(keys: Collection<Long>, encoder: String): Map<Long, FloatArray> =
         halves(keys, encoder).mapValues { Vectors.fromHalf(it.value) }
@@ -25,45 +27,34 @@ class PhraseVectorRepository(private val db: DSLContext, private val writing: Re
      * ([io.github.vlsergey.recommend4me.matrix.HalfMatrix]) copies as they are.
      */
     fun halves(keys: Collection<Long>, encoder: String): Map<Long, ByteArray> {
-        val asked = keys.toHashSet()
         val out = HashMap<Long, ByteArray>()
-        if (asked.size <= TextVectorRepository.BATCH)
+        keys.distinct().chunked(BATCH).forEach { chunk ->
+            val asked = AskedKeys.numbers(chunk)
             db.select(PHRASE_VECTOR.TEXT_KEY, PHRASE_VECTOR.VEC)
-                .from(PHRASE_VECTOR)
-                .where(PHRASE_VECTOR.TEXT_KEY.`in`(asked), PHRASE_VECTOR.ENCODER.eq(encoder))
-                .fetch { out[it.value1()!!] = it.value2()!! }
-        else
-            db.select(PHRASE_VECTOR.TEXT_KEY, PHRASE_VECTOR.VEC)
-                .from(PHRASE_VECTOR)
+                .from(asked.table)
+                .join(PHRASE_VECTOR)
+                .on(PHRASE_VECTOR.TEXT_KEY.eq(asked.key))
                 .where(PHRASE_VECTOR.ENCODER.eq(encoder))
-                .fetchSize(TextVectorRepository.BATCH)
-                .fetchLazy()
-                .use { cursor ->
-                    cursor.forEach { r ->
-                        val key = r.value1()!!
-                        if (key in asked) out[key] = r.value2()!!
-                    }
-                }
+                .fetch { out[it.value1()!!] = it.value2()!! }
+        }
         return out
     }
 
     /**
-     * Which of the texts whose keys are given have a vector by [encoder] stored: their keys, the vectors not read. Of
-     * many, every key of the encoder in one pass.
+     * Which of the texts whose keys are given have a vector by [encoder] stored: their keys, the vectors not read — by
+     * their keys as [halves] reads them, never every key of the encoder.
      */
     fun kept(keys: Collection<Long>, encoder: String): Set<Long> {
-        val asked = keys.toHashSet()
         val out = HashSet<Long>()
-        if (asked.size <= TextVectorRepository.BATCH)
+        keys.distinct().chunked(BATCH).forEach { chunk ->
+            val asked = AskedKeys.numbers(chunk)
             db.select(PHRASE_VECTOR.TEXT_KEY)
-                .from(PHRASE_VECTOR)
-                .where(PHRASE_VECTOR.TEXT_KEY.`in`(asked), PHRASE_VECTOR.ENCODER.eq(encoder))
+                .from(asked.table)
+                .join(PHRASE_VECTOR)
+                .on(PHRASE_VECTOR.TEXT_KEY.eq(asked.key))
+                .where(PHRASE_VECTOR.ENCODER.eq(encoder))
                 .fetch { out += it.value1()!! }
-        else
-            db.select(PHRASE_VECTOR.TEXT_KEY).from(PHRASE_VECTOR).where(PHRASE_VECTOR.ENCODER.eq(encoder)).fetch {
-                val key = it.value1()!!
-                if (key in asked) out += key
-            }
+        }
         return out
     }
 
@@ -81,5 +72,10 @@ class PhraseVectorRepository(private val db: DSLContext, private val writing: Re
             // The same phrase met by two encodings at once races as a text's vector does
             writing.withLock { merges.execute() }
         }
+    }
+
+    private companion object {
+        /** The keys asked for a query at most. */
+        const val BATCH = 5000
     }
 }

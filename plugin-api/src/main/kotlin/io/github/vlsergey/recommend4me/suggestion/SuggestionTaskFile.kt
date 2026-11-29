@@ -7,6 +7,11 @@ import io.github.vlsergey.recommend4me.suggestion.TaskFileArrays.lists
 import io.github.vlsergey.recommend4me.suggestion.TaskFileArrays.longs
 import io.github.vlsergey.recommend4me.suggestion.TaskFileArrays.matrix
 import io.github.vlsergey.recommend4me.suggestion.TaskFileArrays.strings
+import io.github.vlsergey.recommend4me.suggestion.TaskFileArrays.writeInts
+import io.github.vlsergey.recommend4me.suggestion.TaskFileArrays.writeLists
+import io.github.vlsergey.recommend4me.suggestion.TaskFileArrays.writeLongs
+import io.github.vlsergey.recommend4me.suggestion.TaskFileArrays.writeMatrix
+import io.github.vlsergey.recommend4me.suggestion.TaskFileArrays.writeStrings
 import java.io.DataInputStream
 import java.io.DataOutputStream
 import java.nio.file.Files
@@ -54,46 +59,48 @@ object SuggestionTaskFile {
         Files.createDirectories(file.parent)
         DataOutputStream(GZIPOutputStream(Files.newOutputStream(file)).buffered()).use { out ->
             out.writeInt(FORMAT)
-            longs(out, task.itemIds)
+            writeLongs(out, task.itemIds)
             out.writeInt(task.inputs.size)
             task.inputs.forEach { b ->
                 out.writeUTF(b.name)
-                matrix(out, b.vectors)
-                ints(out, b.rows)
+                writeMatrix(out, b.vectors)
+                writeInts(out, b.rows)
             }
-            matrix(out, task.values)
-            strings(out, task.valueKeys)
-            listOf(task.assigned, task.confirmed, task.rejected, task.context, task.examples).forEach { lists(out, it) }
-            strings(out, task.contextKeys)
+            writeMatrix(out, task.values)
+            writeStrings(out, task.valueKeys)
+            listOf(task.assigned, task.confirmed, task.rejected, task.context, task.examples).forEach {
+                writeLists(out, it)
+            }
+            writeStrings(out, task.contextKeys)
             // Every array of the allowed once, each item by its number: one of thousands of characters for every work
             // of a universe
             val allowed = IdentityHashMap<IntArray, Int>()
             task.allowed.forEach { a -> if (a != null) allowed.putIfAbsent(a, allowed.size) }
             out.writeInt(allowed.size)
-            allowed.entries.sortedBy { it.value }.forEach { ints(out, it.key) }
+            allowed.entries.sortedBy { it.value }.forEach { writeInts(out, it.key) }
             out.writeInt(task.allowed.size)
             task.allowed.forEach { a -> out.writeInt(a?.let(allowed::getValue) ?: -1) }
             out.writeInt(task.groupings.size)
             task.groupings.forEach { g ->
                 out.writeUTF(g.name)
-                strings(out, g.groups)
-                lists(out, g.of)
+                writeStrings(out, g.groups)
+                writeLists(out, g.of)
             }
             out.writeDouble(task.lackWeight)
             // Every array of values the names are judged among once, each name by its number
             val among = IdentityHashMap<IntArray, Int>()
             task.hints.forEach { among.putIfAbsent(it.among, among.size) }
             out.writeInt(among.size)
-            among.entries.sortedBy { it.value }.forEach { ints(out, it.key) }
+            among.entries.sortedBy { it.value }.forEach { writeInts(out, it.key) }
             out.writeInt(task.hints.size)
             task.hints.forEach { h ->
                 out.writeInt(h.value)
                 out.writeInt(among.getValue(h.among))
             }
-            matrix(out, task.hintTexts)
-            lists(out, task.drafts)
+            writeMatrix(out, task.hintTexts)
+            writeLists(out, task.drafts)
             out.writeDouble(task.draftWeight)
-            lists(out, task.barred)
+            writeLists(out, task.barred)
         }
     }
 

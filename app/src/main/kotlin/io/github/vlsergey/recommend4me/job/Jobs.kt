@@ -126,7 +126,7 @@ class Jobs(
 
         override fun state(key: String): String? = settings.get("job.$sourceId.$key")
 
-        override fun state(key: String, value: String?) = settings.set("job.$sourceId.$key", value)
+        override fun setState(key: String, value: String?) = settings.set("job.$sourceId.$key", value)
     }
 
     fun status(sourceId: String): JobProgress = runs[sourceId]?.progress ?: JobProgress()

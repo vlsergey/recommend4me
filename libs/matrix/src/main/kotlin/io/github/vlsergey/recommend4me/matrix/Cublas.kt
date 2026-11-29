@@ -143,10 +143,6 @@ private constructor(
         fun download(into: Floats, intoAt: Int, at: Long, n: Int) =
             copy(into.seg.asSlice(intoAt.toLong() * Float.SIZE_BYTES), at(at), n.toLong(), DEVICE_TO_HOST)
 
-        /** [n] numbers of [from] at [fromAt] written at [at]: on the card, nothing through the main memory. */
-        fun copyFrom(from: DeviceFloats, fromAt: Long, at: Long, n: Int) =
-            copy(at(at), from.at(fromAt), n.toLong(), DEVICE_TO_DEVICE)
-
         fun at(k: Long): MemorySegment = MemorySegment.ofAddress(address.address() + k * Float.SIZE_BYTES)
 
         /** [n] numbers at [at] made nought, on the card. */
@@ -405,7 +401,6 @@ private constructor(
         internal const val OP_T = 1
         private const val HOST_TO_DEVICE = 1
         private const val DEVICE_TO_HOST = 2
-        private const val DEVICE_TO_DEVICE = 3
 
         private var opened: Cublas? = null
         private var tried = false

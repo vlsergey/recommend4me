@@ -48,7 +48,6 @@ enum class Refusal(val code: String, val params: List<String> = emptyList()) {
 
     /** A universe above or under another through others: not said of the two, of the universes between. */
     UNIVERSE_THROUGH("universeThrough"),
-    NO_SUCH_TYPE("noSuchType"),
     NO_SITE_TAGS("noSiteTags"),
     TAG_SELF("tagSelf"),
     TAG_ABOVE("tagAbove"),

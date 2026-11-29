@@ -1,7 +1,6 @@
 package io.github.vlsergey.recommend4me.textvector
 
 import io.github.vlsergey.recommend4me.database.source.tables.references.TEXT_VECTOR
-import io.github.vlsergey.recommend4me.database.streamed
 import io.github.vlsergey.recommend4me.vector.Vectors
 import java.util.concurrent.locks.ReentrantLock
 import kotlin.concurrent.withLock
@@ -149,36 +148,8 @@ class TextVectorRepository(private val db: DSLContext) {
         return out
     }
 
-    /** Every stored vector by [encoder] of the text keys [keys], streamed: (item, text key, vector). */
-    fun forEach(
-        encoder: String,
-        keys: Collection<String>,
-        action: (itemId: Long, key: String, vector: FloatArray) -> Unit,
-    ) = forEachHalves(encoder, keys) { id, key, bytes -> action(id, key, Vectors.fromHalf(bytes)) }
-
-    /** [forEach] as stored: every vector its half-precision numbers, little-endian. */
-    fun forEachHalves(
-        encoder: String,
-        keys: Collection<String>,
-        action: (itemId: Long, key: String, halves: ByteArray) -> Unit,
-    ) {
-        if (keys.isEmpty()) return
-        val marks = keys.joinToString(",") { "?" }
-        db.streamed(
-            "SELECT item_id, text_key, vec FROM text_vector WHERE encoder = ? AND text_key IN ($marks)",
-            listOf(encoder) + keys,
-        ) { r ->
-            action(r.getLong(ITEM_COLUMN), r.getString(KEY_COLUMN), r.getBytes(VECTOR_COLUMN))
-        }
-    }
-
     companion object {
         /** The rows read or written by one statement: the length of a query's list, not a meaning. */
         internal const val BATCH = 1000
-
-        /** The columns of the streamed query, by their place in it. */
-        private const val ITEM_COLUMN = 1
-        private const val KEY_COLUMN = 2
-        private const val VECTOR_COLUMN = 3
     }
 }

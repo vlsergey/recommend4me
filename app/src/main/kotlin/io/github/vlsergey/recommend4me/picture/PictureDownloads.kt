@@ -11,7 +11,6 @@ import io.github.vlsergey.recommend4me.worklist.ListIndexes
 import jakarta.annotation.PreDestroy
 import java.time.Duration
 import java.time.Instant
-import java.util.concurrent.Executors
 import org.slf4j.LoggerFactory
 import org.springframework.boot.context.event.ApplicationReadyEvent
 import org.springframework.context.ApplicationEventPublisher
@@ -40,8 +39,6 @@ class PictureDownloads(
     private val events: ApplicationEventPublisher,
     indexes: ListIndexes,
 ) {
-    private val pool =
-        Executors.newFixedThreadPool(PARALLEL) { r -> Thread(r, "picture-download").apply { isDaemon = true } }
     private val next = NextPictures(stores, indexes)
     private val fetching = PictureFetching(contexts)
     private val guard = Any()
@@ -101,7 +98,7 @@ class PictureDownloads(
     private fun round(): Boolean {
         val jobs = plugins.imageEncoder()?.let { next.of(it, WINDOW, emptySet()) }.orEmpty()
         if (jobs.isEmpty()) return false
-        val fetched = jobs.map { job -> pool.submit<Fetched> { fetching.fetch(job) } }.map { it.get() }
+        val fetched = background.sideBySide("picture-download", PARALLEL, jobs.map { job -> { fetching.fetch(job) } })
         val now = Instant.now()
         fetched.forEach { f -> if (f.original == null) failed(f, now) else kept(f) }
         fetched
@@ -152,7 +149,8 @@ class PictureDownloads(
     fun shutdown() {
         synchronized(guard) { stopping = true }
         retry?.cancel()
-        pool.shutdownNow()
+        // The downloads under way interrupted with the batch that waits for them
+        batch?.interrupt()
         batch?.await(Duration.ofSeconds(SHUTDOWN_SECONDS))
     }
 

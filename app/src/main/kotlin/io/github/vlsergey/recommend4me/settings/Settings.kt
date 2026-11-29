@@ -29,14 +29,6 @@ class Settings(app: AppDatabase) {
         }
     }
 
-    /** The settings whose names begin with [prefix], by the rest of the name. */
-    fun withPrefix(prefix: String): Map<String, String> =
-        db.select(SETTING.NAME, SETTING.CONTENT)
-            .from(SETTING)
-            .where(SETTING.NAME.startsWith(prefix))
-            .fetch()
-            .associate { it.value1()!!.removePrefix(prefix) to it.value2().orEmpty() }
-
     /** The settings of one source. */
     fun of(sourceId: String): SourceSettings =
         object : SourceSettings {

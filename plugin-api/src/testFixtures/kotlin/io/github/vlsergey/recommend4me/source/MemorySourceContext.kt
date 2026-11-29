@@ -245,6 +245,14 @@ class MemorySourceContext(override val sourceId: String = "test") : SourceContex
 
     override fun inOrder(ids: Collection<Long>): LongArray = ids.distinct().toLongArray()
 
+    /** The tasks the source began in the background, by their names: held, a test running them itself. */
+    val begun = LinkedHashMap<String, () -> Unit>()
+
+    override fun inBackground(name: String, task: () -> Unit): Begun {
+        begun[name] = task
+        return Begun {}
+    }
+
     val jobStates = HashMap<String, String>()
 
     override fun jobState(key: String): String? = jobStates[key]

@@ -105,8 +105,6 @@ class Plugins(
 
     fun source(id: String): Source? = sources.firstOrNull { it.id == id }
 
-    fun sourcesOf(typeId: String): List<Source> = sources.filter { it.contentType == typeId }
-
     /** The text encoder in use: the one named by the setting `encoder.text`, or the first that is ready. */
     fun textEncoder(): TextEncoder? = choose(textEncoders, "encoder.text", { it.id }, { it.ready() })
 

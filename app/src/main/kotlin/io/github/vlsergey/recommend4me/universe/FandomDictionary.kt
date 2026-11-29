@@ -47,9 +47,6 @@ private constructor(
     fun withCharacters(): Map<String, List<UniverseKey>> =
         fandoms.values.filter { it.characters }.associate { FandomRepository.value(it.id) to entriesOf(it.id) }
 
-    /** The fandoms bound to the entry of the value [entry] ("wikidata:Q5410773"), as values. */
-    fun ofEntry(entry: String): Set<String> = ofEntry[entry].orEmpty().map(FandomRepository::value).toSet()
-
     /**
      * The universes every character is of, of its entries' ([UniverseRepository.characterEntries]: character value to
      * entry values): the fandoms bound to them whose characters are read. A character of no such fandom: none.

@@ -26,11 +26,18 @@ internal constructor(
 ) {
 
     /**
-     * The names the user gave the universes and the characters over the catalogue's: value ("<catalogue>:<id>") to
-     * name.
+     * The names the user gave the universes and the characters [which] names ("<catalogue>:<id>") over the catalogue's,
+     * by their keys — every one only with what the queue gave: value to name.
      */
-    fun localNames(): Map<String, String> =
-        renames.all().mapKeys { (e, _) -> UniverseFacet.valueOf(e.catalogue, e.entity) }
+    fun localNames(which: Which<String>): Map<String, String> {
+        val entities: Which<CatalogueEntity> =
+            when (which) {
+                is Which.Every -> which
+                is Which.Keys ->
+                    Which.of(which.keys.mapNotNull(UniverseFacet::parse).map { (c, id) -> CatalogueEntity(c, id) })
+            }
+        return renames.namesOf(entities).mapKeys { (e, _) -> UniverseFacet.valueOf(e.catalogue, e.entity) }
+    }
 
     /**
      * The name the user gives a universe or a character of [catalogue] over the catalogue's; null or blank takes it
@@ -54,7 +61,7 @@ internal constructor(
                 .from(u)
                 .where(WholeKeys.of(u.CATALOGUE, u.UNIVERSE_ID, wanted))
                 .fetch()
-        val local = localNames()
+        val local = localNames(Which.of(values))
         return rows.associate { r ->
             val id = r.value2()!!
             val value = UniverseFacet.valueOf(r.value1()!!, id)
@@ -82,7 +89,7 @@ internal constructor(
                     }
                 query.where(WholeKeys.of(c.CATALOGUE, c.CHARACTER_ID, wanted)).fetch()
             }
-        val local = localNames()
+        val local = localNames(which)
         return rows.associate { r ->
             val id = r.value2()!!
             val name =
@@ -111,7 +118,7 @@ internal constructor(
                 return emptyMap()
             }
         val c = UNIVERSE_CHARACTER
-        val local = localNames()
+        val local = localNames(Which.of(values))
         val out = HashMap<String, List<String>>()
         db.select(c.CATALOGUE, c.CHARACTER_ID, c.LABELS, c.ALIASES, c.NAMES)
             .from(c)

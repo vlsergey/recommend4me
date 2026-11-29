@@ -1,6 +1,7 @@
 package io.github.vlsergey.recommend4me.source
 
 import io.github.vlsergey.recommend4me.author.AuthorPlaces
+import io.github.vlsergey.recommend4me.background.Background
 import io.github.vlsergey.recommend4me.item.ItemKey
 import io.github.vlsergey.recommend4me.item.ItemRemoval
 import io.github.vlsergey.recommend4me.picture.SiteItemPictureListEvent
@@ -32,6 +33,8 @@ class SourceContexts(
     private val authorPlaces: ObjectProvider<AuthorPlaces>,
     /** The index of the list: the predictions the items are put in the order of. */
     private val indexes: ListIndexes,
+    /** Where a source's own work is begun: never a thread of the source's own. */
+    private val background: Background,
 ) {
 
     fun of(sourceId: String): SourceContext {
@@ -87,6 +90,11 @@ class SourceContexts(
         }
 
         override fun jobState(key: String): String? = this@SourceContexts.settings.get("job.${store.id}.$key")
+
+        override fun inBackground(name: String, task: () -> Unit): Begun {
+            val started = background.start(name, task)
+            return Begun { started.interrupt() }
+        }
     }
 
     /**

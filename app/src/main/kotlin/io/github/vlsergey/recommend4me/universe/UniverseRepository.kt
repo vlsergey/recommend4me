@@ -1,5 +1,6 @@
 package io.github.vlsergey.recommend4me.universe
 
+import io.github.vlsergey.recommend4me.database.Which
 import io.github.vlsergey.recommend4me.database.WholeKeys
 import io.github.vlsergey.recommend4me.database.WholeReads
 import io.github.vlsergey.recommend4me.database.dictionaries.tables.references.UNIVERSE
@@ -133,9 +134,9 @@ class UniverseRepository(
      * of [read], read once for the operation that reads them too.
      */
     fun storedOf(read: CharactersRead = CharactersRead(this), keys: Collection<UniverseKey>): List<StoredUniverse> {
-        val local = read.local
-        // Of the [keys] alone, by their keys
+        // Of the [keys] alone, by their keys: their entries, the names the user gave them
         read.read(keys)
+        val local = names.localNames(Which.of(keys.map { UniverseFacet.valueOf(it.catalogue, it.id) }))
         val asked =
             // The universes by their keys asked whole: H2 walks the whole table for a chain of "or" of pairs, and every
             // universe of a catalogue for a list of its ids

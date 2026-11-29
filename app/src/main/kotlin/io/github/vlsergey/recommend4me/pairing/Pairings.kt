@@ -44,19 +44,28 @@ class Pairings(
         val weights = HashMap<String, Double>()
     }
 
-    private fun known(types: List<TypeStore>): Known {
+    /**
+     * What is said of the pairings: of every one of them for the list — the pairings the works have in the index of the
+     * list among them —, or of the pairing [one] alone, by its key, for its screen.
+     */
+    private fun known(types: List<TypeStore>, one: String? = null): Known {
         val out = Known()
-        types.forEach { t ->
-            out.listed += indexes.of(t.id).searching { ListFacetValues.valuesOf(it, UniverseFacets.PAIRINGS) }
-        }
+        if (one == null)
+            types.forEach { t ->
+                out.listed += indexes.of(t.id).searching { ListFacetValues.valuesOf(it, UniverseFacets.PAIRINGS) }
+            }
         types
             .flatMap { it.sources }
             .forEach { s ->
-                // The answers on the pairings alone, by the index of the values
-                s.corrections.onValues.ofFacet(UniverseFacets.PAIRINGS).forEach { c ->
-                    (if (c.added) out.yes else out.no).merge(c.key, 1, Int::plus)
-                }
-                s.unknowns.ofFacet(UniverseFacets.PAIRINGS).forEach { out.unknown.merge(it.key, 1, Int::plus) }
+                // The answers on the pairings alone, by the index of the values; of one pairing, by its key
+                val answers =
+                    if (one == null) s.corrections.onValues.ofFacet(UniverseFacets.PAIRINGS)
+                    else s.corrections.onValues.facetsWith(UniverseFacets.PAIRINGS, listOf(one))
+                answers.forEach { c -> (if (c.added) out.yes else out.no).merge(c.key, 1, Int::plus) }
+                val unknown =
+                    if (one == null) s.unknowns.ofFacet(UniverseFacets.PAIRINGS)
+                    else s.unknowns.ofValue(UniverseFacets.PAIRINGS, one)
+                unknown.forEach { out.unknown.merge(it.key, 1, Int::plus) }
                 suggestions.weights(s, UniverseFacets.PAIRINGS)?.forEach { (key, w) ->
                     out.weights.merge(key, w, ::maxOf)
                 }
@@ -82,7 +91,7 @@ class Pairings(
             types.firstOrNull() ?: throw Refusal.NO_UNIVERSES.refuse(HttpStatus.BAD_REQUEST, "No type has universes")
         if (UniverseFacet.members(key) == null)
             throw Refusal.NO_VALUE.refuse(HttpStatus.BAD_REQUEST, "'$key' is no pairing of two characters")
-        return described(dictionary, listOf(key), known(types)).single()
+        return described(dictionary, listOf(key), known(types, one = key)).single()
     }
 
     /** The pairings [keys] named, with their characters and universes, and what is [known] of them. */

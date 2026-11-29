@@ -100,7 +100,7 @@ class FandomSites(private val db: DSLContext) {
         }
 
     /** The works of the sites' fandoms [counted] kept, by each. */
-    fun works(counted: Map<SiteFandomRef, Int>) {
+    fun keepWorks(counted: Map<SiteFandomRef, Int>) {
         if (counted.isEmpty()) return
         db.batch(
                 counted.map { (site, works) ->

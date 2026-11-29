@@ -57,8 +57,12 @@ internal class Turns {
         cursor: TaskCursor? = null,
     ): Pair<Waiter, Boolean> = lock.withLock {
         val alike = if (joinAlike) joinedTo(work, reasons, priority, cursor) else null
-        alike?.let { it to false }
-            ?: (Waiter(work, Instant.now(), reasons, joinAlike, priority, cursor).also { waiting += it } to true)
+        val entered =
+            alike?.let { it to false }
+                ?: (Waiter(work, Instant.now(), reasons, joinAlike, priority, cursor).also { waiting += it } to true)
+        // The waiting changed: whoever waits for them looks again
+        turn.signalAll()
+        entered
     }
 
     /**
@@ -122,11 +126,19 @@ internal class Turns {
         turn.signalAll()
     }
 
-    /** The works waiting their turn, in the order they will run ([ORDER]). */
-    fun waiting(): List<RunningTask> = lock.withLock {
-        waiting.sortedWith(ORDER).map {
-            RunningTask(it.work, it.since, it.reasons, it.priority, it.cursor)
+    /**
+     * The works waiting their turn, in the order they will run ([ORDER]) — once they are as [until] says: waited for on
+     * the condition the turn is told by, woken by every change of them, never a sleep (of the tests of the queue, whose
+     * threads stand in it); at once of none.
+     */
+    fun waiting(until: (List<RunningTask>) -> Boolean = { true }): List<RunningTask> = lock.withLock {
+        var now: List<RunningTask>
+        while (true) {
+            now = waiting.sortedWith(ORDER).map { RunningTask(it.work, it.since, it.reasons, it.priority, it.cursor) }
+            if (until(now)) break
+            turn.await()
         }
+        now
     }
 
     /** Whether a work of the [priority] waits its turn. */

@@ -50,15 +50,15 @@ class FanficsMeSync(private val context: SourceContext, private val client: Fanf
         describeFandoms(job)
         readKeywords(job)
         // The next whole scrape reads the catalogue from the start again
-        job.state(NEXT_PAGE, null)
-        job.state(CATALOGUE_DONE, null)
-        job.state(NEXT_FANDOM, null)
-        job.state(COMPLETE, "true")
+        job.setState(NEXT_PAGE, null)
+        job.setState(CATALOGUE_DONE, null)
+        job.setState(NEXT_FANDOM, null)
+        job.setState(COMPLETE, "true")
     }
 
     private fun readCatalogue(job: Job) {
         var page = job.state(NEXT_PAGE)?.toIntOrNull() ?: 1
-        if (page == 1) job.state(COMPLETE, null)
+        if (page == 1) job.setState(COMPLETE, null)
         var total = job.state(TOTAL_PAGES)?.toIntOrNull() ?: page
         job.phase("catalogue", total = total, processed = page - 1)
         while (page <= total) {
@@ -66,14 +66,14 @@ class FanficsMeSync(private val context: SourceContext, private val client: Fanf
             val read = readList(page)
             job.found(read.fresh)
             total = read.totalPages ?: total
-            job.state(TOTAL_PAGES, total.toString())
-            job.state(NEXT_PAGE, (page + 1).toString())
+            job.setState(TOTAL_PAGES, total.toString())
+            job.setState(NEXT_PAGE, (page + 1).toString())
             job.progress(page, total)
             if (page % CHECKPOINT == 0) job.checkpoint()
             if (read.ids.isEmpty()) break
             page++
         }
-        job.state(CATALOGUE_DONE, "true")
+        job.setState(CATALOGUE_DONE, "true")
         log.info("the whole catalogue is read: {} pages, {} works", total, context.items.count())
     }
 
@@ -184,7 +184,7 @@ class FanficsMeSync(private val context: SourceContext, private val client: Fanf
     private fun readKeywords(job: Job) {
         val fandoms = fandomsByWorks()
         var next = job.state(NEXT_FANDOM)?.toIntOrNull() ?: 0
-        job.state(TOTAL_FANDOMS, fandoms.size.toString())
+        job.setState(TOTAL_FANDOMS, fandoms.size.toString())
         job.phase("dictionary", total = fandoms.size, processed = next)
         while (next < fandoms.size) {
             job.checkCancelled()
@@ -197,7 +197,7 @@ class FanficsMeSync(private val context: SourceContext, private val client: Fanf
                 job.error("the events of fandom ${fandoms[next]} were not read: ${e.message}")
             }
             next++
-            job.state(NEXT_FANDOM, next.toString())
+            job.setState(NEXT_FANDOM, next.toString())
             job.progress(next, fandoms.size)
         }
     }

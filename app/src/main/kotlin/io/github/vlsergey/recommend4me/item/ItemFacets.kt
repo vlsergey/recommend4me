@@ -37,9 +37,8 @@ interface ItemFacets {
 
     /**
      * The facets of the items [ids]: item to facet to keys in order. By their ids, a batch of them ([ITEM_BATCH]) a
-     * query, up to a portion of a scoring ([BY_IDS_UP_TO]); of more, every value of every item streamed once and picked
-     * from, each list put in order after: by thousands of ids the values of 31 000 works of 75 000 took 5 s — but a
-     * pass over the values of a million works for every portion of ten thousand is a hundred passes (2026-11-17).
+     * query, however many — never every value of the source read to pick from: a pass over every work reads them by
+     * [forEachFacet], of what the queue gave.
      */
     fun facetsOf(ids: Collection<Long>): Map<Long, Map<String, List<String>>>
 
@@ -152,11 +151,10 @@ internal class ItemFacetRepository(
 
     override fun facetsOf(ids: Collection<Long>): Map<Long, Map<String, List<String>>> {
         val asked = ids.toHashSet()
-        return if (asked.size > BY_IDS_UP_TO) facetsStreamed(asked)
-        else
-            HashMap<Long, Map<String, List<String>>>().apply {
-                asked.chunked(ITEM_BATCH).forEach { putAll(facetsByIds(it.toSet())) }
-            }
+        // By their ids however many: never every value of the source read to pick from
+        return HashMap<Long, Map<String, List<String>>>().apply {
+            asked.chunked(ITEM_BATCH).forEach { putAll(facetsByIds(it.toSet())) }
+        }
     }
 
     /** The facets of the items [asked], by their ids in one query: item to facet to keys in order. */
@@ -169,34 +167,6 @@ internal class ItemFacetRepository(
             .fetch {
                 out.getOrPut(it.value1()!!) { HashMap() }.getOrPut(it.value2()!!) { ArrayList() } += it.value3()!!
             }
-        return out
-    }
-
-    /**
-     * The facets of the items [asked], every value of every item streamed once and picked from, each list put in order
-     * after: item to facet to keys in order.
-     */
-    private fun facetsStreamed(asked: Set<Long>): Map<Long, Map<String, List<String>>> {
-        val placed = HashMap<Long, MutableMap<String, MutableList<Pair<Int, String>>>>()
-        db.select(ITEM_FACET.ITEM_ID, ITEM_FACET.FACET, ITEM_FACET.VALUE_KEY, ITEM_FACET.POSITION)
-            .from(ITEM_FACET)
-            .fetchSize(STREAMED_ROWS)
-            .fetchLazy()
-            .use { cursor ->
-                cursor.forEach {
-                    val id = it.value1()!!
-                    if (id in asked)
-                        placed.getOrPut(id) { HashMap() }.getOrPut(it.value2()!!) { ArrayList() } +=
-                            it.value4()!! to it.value3()!!
-                }
-            }
-        val out = HashMap<Long, MutableMap<String, MutableList<String>>>()
-        placed.forEach { (id, facets) ->
-            out[id] =
-                facets.mapValuesTo(HashMap()) { (_, keys) ->
-                    keys.sortedBy { it.first }.mapTo(ArrayList()) { it.second }
-                }
-        }
         return out
     }
 

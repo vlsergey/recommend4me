@@ -43,9 +43,6 @@ class ValueAnswers(private val db: DSLContext, private val source: String) {
             .where(WORK_FACET_CORRECTION.FACET.eq(facet), WORK_FACET_CORRECTION.NAME.containsIgnoreCase(query))
             .fetchSet { it.value1()!! }
 
-    private fun answersOn(facet: String, values: Condition, named: Condition): List<FacetCorrection> =
-        answersWhere(WORK_FACET_CORRECTION.FACET.eq(facet).and(values).and(named))
-
     private fun answersWhere(condition: Condition): List<FacetCorrection> {
         val f = WORK_FACET_CORRECTION
         // The answers by the index of the values, then the source's items of their works: joined in one query, every

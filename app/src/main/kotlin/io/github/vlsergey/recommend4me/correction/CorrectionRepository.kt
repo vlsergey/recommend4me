@@ -57,16 +57,6 @@ class CorrectionRepository(private val db: DSLContext, private val source: Strin
         db.deleteFrom(f).where(f.WORK.eq(workOf(itemId)), f.FACET.eq(facet), f.VALUE_KEY.eq(key)).execute()
     }
 
-    /** Takes every correction of the value away, from every work of the source; returns the items that had one. */
-    fun removeFacetValue(facet: String, key: String): List<Long> {
-        val f = WORK_FACET_CORRECTION
-        val value = f.FACET.eq(facet).and(f.VALUE_KEY.eq(key))
-        val items = seenFacets(value.and(SITE_WORK.SOURCE.eq(source))).map { it.itemId }
-        val works = db.select(f.WORK).from(f).where(value).fetch { it.value1()!! }
-        ownOf(db, works).chunked(BATCH).forEach { chunk -> db.deleteFrom(f).where(value, f.WORK.`in`(chunk)).execute() }
-        return items
-    }
-
     private fun seenFacets(condition: Condition): List<FacetCorrection> {
         val f = WORK_FACET_CORRECTION
         return db.select(SITE_WORK.ITEM, f.FACET, f.VALUE_KEY, f.ADDED, f.NAME)

@@ -41,7 +41,8 @@ interface Job {
     /** A value the job keeps across restarts (the next page of a catalogue). */
     fun state(key: String): String?
 
-    fun state(key: String, value: String?)
+    /** The value of [key] the job keeps across restarts written; null takes it away. */
+    fun setState(key: String, value: String?)
 }
 
 /** Thrown to stop a job the user cancelled. */

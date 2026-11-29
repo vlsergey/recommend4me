@@ -4,6 +4,11 @@ import java.nio.file.Path
 import java.time.Instant
 import org.jooq.DSLContext
 
+/** A source's own work begun in the background ([SourceContext.inBackground]): interrupted when it is to end. */
+fun interface Begun {
+    fun interrupt()
+}
+
 /** What the application hands a source to work with. */
 interface SourceContext {
     val sourceId: String
@@ -47,6 +52,13 @@ interface SourceContext {
 
     /** A value the source's jobs keep across restarts ([Job.state]), read outside of a job. */
     fun jobState(key: String): String?
+
+    /**
+     * The source's own [task] begun by the application's background, named [name] — never a thread of the source's own:
+     * in the application a thread of it, in the tests held till a test runs it. It ends as the task returns; the
+     * source's [Source.stop] ends it, interrupting it by what is given back if it waits.
+     */
+    fun inBackground(name: String, task: () -> Unit): Begun
 }
 
 /** Settings of one source, kept by the application. */

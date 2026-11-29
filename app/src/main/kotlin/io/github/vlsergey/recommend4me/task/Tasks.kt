@@ -118,7 +118,7 @@ class FinishedTask(
 @Component
 class Tasks(background: Background = Threads(), private val records: TaskRecords = TaskRecords.NONE) {
     /** Whose turn it is: the works waiting their turn and the thread holding it. */
-    private val turns = Turns()
+    internal val turns = Turns()
     private val plans = Plans(turns, background, records)
 
     @Volatile private var current: RunningTask? = null

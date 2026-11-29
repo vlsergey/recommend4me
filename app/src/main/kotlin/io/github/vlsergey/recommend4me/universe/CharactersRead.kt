@@ -5,16 +5,15 @@ import io.github.vlsergey.recommend4me.database.WholeReads
 
 /**
  * THE ENTRIES OF THE DICTIONARY'S UNIVERSES AS ONE OPERATION READS THEM: every universe's read at its first need and
- * once, the names the user gave read once for them all — handed to every part of the operation that wants them, of
- * which it lives no longer. A pass of the chain of the facets read a universe's characters for the main characters,
- * again for the secondary ones, again for the pairings, and the names the user gave again for every universe; a reading
- * of every universe with its counts and then of their characters read every universe twice.
+ * once, with the names the user gave its entries — handed to every part of the operation that wants them, of which it
+ * lives no longer. A pass of the chain of the facets read a universe's characters for the main characters, again for
+ * the secondary ones, again for the pairings, and the names the user gave again for every universe; a reading of every
+ * universe with its counts and then of their characters read every universe twice.
  *
  * MANY UNIVERSES READ AT ONCE ([read], [every]): every table of the dictionary once for them all — a universe at a time
  * was seven queries a universe, a reading of the chances every universe so.
  */
 class CharactersRead(private val universes: UniverseRepository) {
-    val local: Map<String, String> by lazy { universes.names.localNames() }
 
     /** The universes read so far; guarded by itself. */
     private val read = HashMap<UniverseKey, List<KeptEntry>>()
@@ -27,7 +26,7 @@ class CharactersRead(private val universes: UniverseRepository) {
         synchronized(read) {
             read[universe]
                 ?: if (whole) emptyList()
-                else universes.entries.of(universe.catalogue, universe.id, local).also { read[universe] = it }
+                else universes.entries.of(universe.catalogue, universe.id).also { read[universe] = it }
         }
 
     /** The entries of the [universe] kept as characters ([UniverseEntries.characters]). */
@@ -40,7 +39,7 @@ class CharactersRead(private val universes: UniverseRepository) {
             if (whole) return@synchronized
             val missing = wanted.filter { it !in read }.distinct()
             if (missing.isEmpty()) return@synchronized
-            val found = universes.entries.ofUniverses(Which.of(missing), local)
+            val found = universes.entries.ofUniverses(Which.of(missing))
             missing.forEach { read[it] = found[it].orEmpty() }
         }
 
@@ -64,7 +63,7 @@ class CharactersRead(private val universes: UniverseRepository) {
     fun every(reads: WholeReads) =
         synchronized(read) {
             if (whole) return@synchronized
-            universes.entries.ofUniverses(Which.every(reads), local).forEach { (key, entries) ->
+            universes.entries.ofUniverses(Which.every(reads)).forEach { (key, entries) ->
                 read.putIfAbsent(key, entries)
             }
             whole = true

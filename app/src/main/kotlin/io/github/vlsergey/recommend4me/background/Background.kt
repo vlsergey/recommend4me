@@ -23,8 +23,11 @@ interface Background {
      */
     fun every(name: String, first: Duration, period: Duration, task: () -> Unit): Rounds
 
-    /** [task] a loop of its own as long as the application runs, on a thread of its own: it ends as it is told to. */
-    fun endless(name: String, task: () -> Unit): Started
+    /**
+     * The [tasks] done side by side, [most] at a time at most, on threads named [name], every one waited for: what each
+     * gave, in their order. Whatever one throws is thrown here; the caller interrupted, the rest are too.
+     */
+    fun <T> sideBySide(name: String, most: Int, tasks: List<() -> T>): List<T>
 }
 
 /** A task begun: waited for, or interrupted. */

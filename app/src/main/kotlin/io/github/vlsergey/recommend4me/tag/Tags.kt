@@ -223,7 +223,7 @@ class Tags(
             scope.tags.stats.explicitNames(Which.every(reads)),
             scope.tags.entries.boundOfTags(Which.every(reads)),
             TagHierarchy(scope.tags.relations.parents(Which.every(reads))),
-            scope.tags.ignored(),
+            scope.tags.ignoring.tags(),
             scope.tags.keepOut.tags(),
             languages,
         )
@@ -241,8 +241,9 @@ class Tags(
             scope.tags.stats.explicitNames(Which.of(all)),
             scope.tags.entries.boundOfTags(Which.of(all)),
             TagHierarchy(links),
-            scope.tags.ignored(),
-            scope.tags.keepOut.tags(),
+            // Of the tags named alone: not every tag the user ignores or keeps works out by
+            scope.tags.ignoring.tagsOf(all),
+            scope.tags.keepOut.tagsOf(all),
             languages,
         )
     }

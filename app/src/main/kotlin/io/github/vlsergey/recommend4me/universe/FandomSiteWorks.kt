@@ -81,7 +81,7 @@ class FandomSiteWorks(private val stores: Stores, private val tasks: Tasks) {
     }
 
     private fun keep(fandoms: FandomRepository, changed: Map<SiteFandomRef, Int>, of: Int, started: Long) {
-        fandoms.sites.works(changed)
+        fandoms.sites.keepWorks(changed)
         log.info(
             "the works of {} sites' fandoms counted in {} ms, {} of them changed",
             of,

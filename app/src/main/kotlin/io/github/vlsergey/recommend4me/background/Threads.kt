@@ -1,6 +1,7 @@
 package io.github.vlsergey.recommend4me.background
 
 import java.time.Duration
+import java.util.concurrent.ExecutionException
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
 import org.slf4j.LoggerFactory
@@ -59,7 +60,24 @@ class Threads : Background, AutoCloseable {
         }
     }
 
-    override fun endless(name: String, task: () -> Unit): Started = start(name, task)
+    override fun <T> sideBySide(name: String, most: Int, tasks: List<() -> T>): List<T> {
+        if (tasks.isEmpty()) return emptyList()
+        val pool =
+            Executors.newFixedThreadPool(minOf(most, tasks.size)) { r -> Thread(r, name).apply { isDaemon = true } }
+        try {
+            val begun = tasks.map { task -> pool.submit<T> { task() } }
+            return begun.map { f ->
+                try {
+                    f.get()
+                } catch (e: ExecutionException) {
+                    throw e.cause ?: e
+                }
+            }
+        } finally {
+            // Ended, failed or interrupted: nothing of it left running
+            pool.shutdownNow()
+        }
+    }
 
     /**
      * A round of [task]. A BOUNDARY: a failure let out of a round of a scheduler cancels its every next round, so

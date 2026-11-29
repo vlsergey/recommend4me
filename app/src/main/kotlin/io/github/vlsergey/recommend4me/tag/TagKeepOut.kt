@@ -15,6 +15,15 @@ class TagKeepOut(private val db: DSLContext) {
         db.update(NORMALIZED_TAG).set(NORMALIZED_TAG.KEEPS_OUT, keeps).where(NORMALIZED_TAG.ID.eq(id)).execute()
     }
 
+    /** The keys of the tags [ids] that keep their works out: of those alone, by their keys. */
+    fun tagsOf(ids: Collection<Long>): Set<String> =
+        ids.distinct().chunked(BATCH).flatMapTo(HashSet()) { chunk ->
+            db.select(NORMALIZED_TAG.ID)
+                .from(NORMALIZED_TAG)
+                .where(NORMALIZED_TAG.ID.`in`(chunk), NORMALIZED_TAG.KEEPS_OUT.isTrue)
+                .fetch { TagRepository.key(it.value1()!!) }
+        }
+
     /** The keys of the tags that keep their works out. */
     fun tags(): Set<String> =
         db.select(NORMALIZED_TAG.ID).from(NORMALIZED_TAG).where(NORMALIZED_TAG.KEEPS_OUT.isTrue).fetchSet {
@@ -37,5 +46,10 @@ class TagKeepOut(private val db: DSLContext) {
                 .fetch()
                 .filter { it.value1() == source }
                 .mapTo(HashSet()) { it.value2()!! }
+    }
+
+    private companion object {
+        /** The tags asked for a query at most. */
+        const val BATCH = 1000
     }
 }

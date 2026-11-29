@@ -717,7 +717,7 @@ The keys of the standard namespace the server sends:
   `siteField` (field — the key of its label), `noValue`, `noSuchWork`, `joinTypes`, `joinSelf`,
   `badRange` (range), `noDownloads`, `siteSilent` (error), `refreshFailed`, `badGrade` (min, max),
   `badMark`, `badAnswer`, `noUniverses` (type), `notInCatalogue` (universe), `catalogueSilent`
-  (error), `noSuchUniverse`, `noSuchType`, `noSiteTags`, `tagSelf`, `tagAbove`, `tagBelow`,
+  (error), `noSuchUniverse`, `noSiteTags`, `tagSelf`, `tagAbove`, `tagBelow`,
   `noSetting` (setting), `noScorer` (scorer), `accessRefused`, `noExtensionFolder`.
 
 What the model and the search read keeps one language, Russian, whatever the user reads — the

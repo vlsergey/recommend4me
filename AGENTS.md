@@ -253,8 +253,9 @@ must be caught as the interface is built"). A new kind or reason is added to the
 words of `task` together.
 
 **Nothing of the application starts a thread or a timer of its own: it asks `Background`** — the works of
-the queue begun when due, the jobs of the sites, the rounds done again and again, the loops as long as the
-application runs. In the application these are threads (`background/Threads.kt`, its configuration
+the queue begun when due, the jobs of the sites, the rounds done again and again, what one work does side by
+side (`Background.sideBySide`), and a source's own work (`SourceContext.inBackground`: a plugin starts no
+thread either). In the application these are threads (`background/Threads.kt`, its configuration
 `BackgroundThreads`); in the tests nothing runs by itself (`HeldBackground`, `recommend4me.background=held`):
 a test says `background.run()` where the application would have done it by now, and it is done at once,
 whole. No test waits for the background — no `waitFor`, no sleep, no polling (user, 2026-11-18).

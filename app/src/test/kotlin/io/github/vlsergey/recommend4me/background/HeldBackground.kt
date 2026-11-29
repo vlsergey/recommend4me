@@ -39,7 +39,8 @@ class HeldBackground : Background {
 
     override fun every(name: String, first: Duration, period: Duration, task: () -> Unit) = Rounds {}
 
-    override fun endless(name: String, task: () -> Unit): Started = DONE_WITH
+    /** Side by side in the application; here one after another, at once, on the caller's thread. */
+    override fun <T> sideBySide(name: String, most: Int, tasks: List<() -> T>): List<T> = tasks.map { it() }
 
     private fun hold(one: Held) = lock.withLock {
         held.addLast(one)
@@ -78,6 +79,23 @@ class HeldBackground : Background {
             }
         }
         ran
+    }
+
+    /**
+     * The first task held run now, alone, as [run] runs it: what it starts in turn stays held, for a test to read as it
+     * was planned. Its name; none of nothing held.
+     */
+    fun runFirst(): String? = inBackground {
+        val next = lock.withLock { held.removeFirstOrNull()?.also { running++ } } ?: return@inBackground null
+        try {
+            next.task()
+        } finally {
+            lock.withLock {
+                running--
+                changed.signalAll()
+            }
+        }
+        next.name
     }
 
     private companion object {

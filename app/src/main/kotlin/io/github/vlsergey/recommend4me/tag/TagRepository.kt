@@ -47,6 +47,9 @@ class TagRepository(private val db: DSLContext) {
     /** The tags that keep their works out of the library. */
     val keepOut = TagKeepOut(db)
 
+    /** The tags the user ignores. */
+    val ignoring = TagIgnoring(db)
+
     /** The list of the tags, a page at a time chosen in the database. */
     val list = TagList(db)
 
@@ -147,17 +150,6 @@ class TagRepository(private val db: DSLContext) {
             .where(NORMALIZED_TAG.ID.eq(id))
             .execute()
     }
-
-    /** Whether the user ignores the tag [id]: kept with its works, not read by the model of the grades. */
-    fun ignore(id: Long, ignored: Boolean) {
-        db.update(NORMALIZED_TAG).set(NORMALIZED_TAG.IGNORED, ignored).where(NORMALIZED_TAG.ID.eq(id)).execute()
-    }
-
-    /** The keys of the tags the user ignores. */
-    fun ignored(): Set<String> =
-        db.select(NORMALIZED_TAG.ID).from(NORMALIZED_TAG).where(NORMALIZED_TAG.IGNORED.isTrue).fetchSet {
-            it.value1()!!.toString()
-        }
 
     companion object {
         /** A normalized tag as a value of the works' tags: its id written out. */

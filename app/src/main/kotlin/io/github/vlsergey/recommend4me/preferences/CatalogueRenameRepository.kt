@@ -1,5 +1,7 @@
 package io.github.vlsergey.recommend4me.preferences
 
+import io.github.vlsergey.recommend4me.database.Which
+import io.github.vlsergey.recommend4me.database.WholeKeys
 import io.github.vlsergey.recommend4me.database.preferences.tables.references.CATALOGUE_ENTITY_RENAME
 import java.time.Instant
 import org.jooq.DSLContext
@@ -18,12 +20,19 @@ data class CatalogueEntity(val catalogue: String, val entity: String)
  */
 class CatalogueRenameRepository(private val db: DSLContext) {
 
-    /** Every name the user gave, by entity. */
-    fun all(): Map<CatalogueEntity, String> {
+    /**
+     * The names the user gave the entities [which] names, by entity: by their whole keys ([WholeKeys]), every one only
+     * with what the queue gave — never every name read to pick from.
+     */
+    fun namesOf(which: Which<CatalogueEntity>): Map<CatalogueEntity, String> {
         val r = CATALOGUE_ENTITY_RENAME
-        return db.select(r.CATALOGUE, r.ENTITY, r.NAME).from(r).fetch().associate {
-            CatalogueEntity(it.value1()!!, it.value2()!!) to it.value3()!!
-        }
+        val keys = which.keysOr("every name the user gave an entity of a catalogue")
+        if (keys != null && keys.isEmpty()) return emptyMap()
+        val query = db.select(r.CATALOGUE, r.ENTITY, r.NAME).from(r)
+        val rows =
+            if (keys == null) query.fetch()
+            else query.where(WholeKeys.of(r.CATALOGUE, r.ENTITY, keys.groupBy({ it.catalogue }, { it.entity }))).fetch()
+        return rows.associate { CatalogueEntity(it.value1()!!, it.value2()!!) to it.value3()!! }
     }
 
     /** The name the user gives [entity]; null or blank takes it back. */

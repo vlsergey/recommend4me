@@ -10,35 +10,35 @@ import java.io.DataOutputStream
  * or of longs, a list of such arrays, a matrix — its size first, then its elements in order.
  */
 internal object TaskFileArrays {
-    fun strings(out: DataOutputStream, list: List<String>) {
+    fun writeStrings(out: DataOutputStream, list: List<String>) {
         out.writeInt(list.size)
         list.forEach(out::writeUTF)
     }
 
     fun strings(input: DataInputStream): List<String> = List(input.readInt()) { input.readUTF() }
 
-    fun longs(out: DataOutputStream, a: LongArray) {
+    fun writeLongs(out: DataOutputStream, a: LongArray) {
         out.writeInt(a.size)
         a.forEach(out::writeLong)
     }
 
     fun longs(input: DataInputStream): LongArray = LongArray(input.readInt()) { input.readLong() }
 
-    fun ints(out: DataOutputStream, a: IntArray) {
+    fun writeInts(out: DataOutputStream, a: IntArray) {
         out.writeInt(a.size)
         a.forEach(out::writeInt)
     }
 
     fun ints(input: DataInputStream): IntArray = IntArray(input.readInt()) { input.readInt() }
 
-    fun lists(out: DataOutputStream, list: List<IntArray>) {
+    fun writeLists(out: DataOutputStream, list: List<IntArray>) {
         out.writeInt(list.size)
-        list.forEach { ints(out, it) }
+        list.forEach { writeInts(out, it) }
     }
 
     fun lists(input: DataInputStream): List<IntArray> = List(input.readInt()) { ints(input) }
 
-    fun matrix(out: DataOutputStream, m: Matrix) {
+    fun writeMatrix(out: DataOutputStream, m: Matrix) {
         out.writeInt(m.rows)
         out.writeInt(m.cols)
         val row = FloatArray(m.cols)
@@ -49,7 +49,7 @@ internal object TaskFileArrays {
     }
 
     /** Of half precision, written as single: the file reads the same of either. */
-    fun matrix(out: DataOutputStream, m: HalfMatrix) {
+    fun writeMatrix(out: DataOutputStream, m: HalfMatrix) {
         out.writeInt(m.rows)
         out.writeInt(m.cols)
         val row = FloatArray(m.cols)

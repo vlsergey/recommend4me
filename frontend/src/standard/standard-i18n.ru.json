@@ -17,7 +17,6 @@
   "error.noScorer": "Нет способа оценки «{{scorer}}»",
   "error.noSetting": "У источника нет настройки «{{setting}}»",
   "error.noSiteTags": "Ни у одного сайта нет тегов",
-  "error.noSuchType": "Нет такого типа",
   "error.noSuchUniverse": "Нет такой вселенной в словаре",
   "error.noSuchWork": "Такой работы нет",
   "error.seriesHolds": "Обе работы в одном цикле по сайту: «Разные» не записывается — цикл сайта сильнее ответа",

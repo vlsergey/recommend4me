@@ -119,7 +119,7 @@ class TagEditing(
      */
     fun ignore(scope: TagScope, facet: String, tag: String, ignored: Boolean): NamedTag? {
         val id = scope.existing(tag) ?: return null
-        scope.tags.ignore(id, ignored)
+        scope.tags.ignoring.set(id, ignored)
         log.info("{}: tag {} {}", scope.id, id, if (ignored) "ignored" else "no longer ignored")
         // The model alone reads it otherwise: the works, their names and the search are as they were
         scope.types.forEach { events.publishEvent(TagChangeEvent(it)) }

@@ -35,33 +35,21 @@ internal constructor(
     private val names: DictionaryNames,
 ) {
 
-    /**
-     * The entries of the universe kept as characters; the names the user gave first ([local], read once for a reading
-     * of many universes).
-     */
-    fun characters(
-        catalogue: String,
-        id: String,
-        local: Map<String, String> = names.localNames(),
-    ): List<UniverseCharacter> = of(catalogue, id, local).filter { it.included }.map { it.character }
+    /** The entries of the universe kept as characters; the names the user gave first. */
+    fun characters(catalogue: String, id: String): List<UniverseCharacter> =
+        of(catalogue, id).filter { it.included }.map { it.character }
 
-    /**
-     * Every entry of the universe, kept or not, by name; the names the user gave first ([local], read once for a
-     * reading of many universes).
-     */
-    fun of(catalogue: String, id: String, local: Map<String, String> = names.localNames()): List<KeptEntry> =
-        UniverseKey(catalogue, id).let { key -> ofUniverses(Which.of(listOf(key)), local)[key].orEmpty() }
+    /** Every entry of the universe, kept or not, by name; the names the user gave first. */
+    fun of(catalogue: String, id: String): List<KeptEntry> =
+        UniverseKey(catalogue, id).let { key -> ofUniverses(Which.of(listOf(key)))[key].orEmpty() }
 
     /**
      * EVERY ENTRY OF EACH OF THE UNIVERSES [which] NAMES — of every universe of the dictionary only with what the queue
-     * gave — kept or not, by name, the names the user gave first ([local]): every table read once for them all. A
-     * universe at a time was seven queries a universe, and a reading of a catalogue's chances read every universe of
-     * the dictionary so — most of the time of the facets' dictionaries.
+     * gave — kept or not, by name, the names the user gave first, of the entries read: every table read once for them
+     * all. A universe at a time was seven queries a universe, and a reading of a catalogue's chances read every
+     * universe of the dictionary so — most of the time of the facets' dictionaries.
      */
-    fun ofUniverses(
-        which: Which<UniverseKey>,
-        local: Map<String, String> = names.localNames(),
-    ): Map<UniverseKey, List<KeptEntry>> {
+    fun ofUniverses(which: Which<UniverseKey>): Map<UniverseKey, List<KeptEntry>> {
         val universes = which.keysOr("every universe's entries")
         if (universes != null && universes.isEmpty()) return emptyMap()
         val classes = classesOf(universes)
@@ -69,24 +57,34 @@ internal constructor(
         val choices = entryChoices(universes)
         val statements = entryStatements(universes)
         val out = HashMap<UniverseKey, MutableList<KeptEntry>>()
-        db.select(*UNIVERSE_CHARACTER.fields())
-            .from(within(universes, UNIVERSE_CHARACTER, UNIVERSE_CHARACTER.CATALOGUE, UNIVERSE_CHARACTER.UNIVERSE_ID))
-            .fetchInto(UNIVERSE_CHARACTER)
-            .forEach { r ->
-                val key = UniverseKey(r.catalogue!!, r.universeId!!)
-                val own = ofEntry[key]?.get(r.characterId!!).orEmpty()
-                val stated = statements[key]?.get(r.characterId!!).orEmpty()
-                val given = local[UniverseFacet.valueOf(key.catalogue, r.characterId!!)]
-                val choice = choices[key]?.get(r.characterId!!)
-                val kept = classes[key]
-                out.getOrPut(key) { ArrayList() } +=
-                    KeptEntry(
-                        characterOf(r, own, stated, given),
-                        choice ?: (own.isEmpty() || own.any { kept?.get(it)?.included == true }),
-                        choice,
-                        given,
-                    )
+        val rows =
+            db.select(*UNIVERSE_CHARACTER.fields())
+                .from(
+                    within(universes, UNIVERSE_CHARACTER, UNIVERSE_CHARACTER.CATALOGUE, UNIVERSE_CHARACTER.UNIVERSE_ID)
+                )
+                .fetchInto(UNIVERSE_CHARACTER)
+        // The names the user gave the entries read alone, by their keys; of every universe, every one
+        val local =
+            when (which) {
+                is Which.Every -> names.localNames(which)
+                is Which.Keys ->
+                    names.localNames(Which.of(rows.map { UniverseFacet.valueOf(it.catalogue!!, it.characterId!!) }))
             }
+        rows.forEach { r ->
+            val key = UniverseKey(r.catalogue!!, r.universeId!!)
+            val own = ofEntry[key]?.get(r.characterId!!).orEmpty()
+            val stated = statements[key]?.get(r.characterId!!).orEmpty()
+            val given = local[UniverseFacet.valueOf(key.catalogue, r.characterId!!)]
+            val choice = choices[key]?.get(r.characterId!!)
+            val kept = classes[key]
+            out.getOrPut(key) { ArrayList() } +=
+                KeptEntry(
+                    characterOf(r, own, stated, given),
+                    choice ?: (own.isEmpty() || own.any { kept?.get(it)?.included == true }),
+                    choice,
+                    given,
+                )
+        }
         return out.mapValues { (_, entries) -> entries.sortedBy { it.character.names.first().lowercase() } }
     }
 

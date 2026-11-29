@@ -322,7 +322,11 @@ class SourceStore(
 
     /** The tags the user ignores of every facet of tags that has any, read now: facet to their keys. */
     fun ignoredTags(): Map<String, Set<String>> =
-        tags.ignored().takeIf { it.isNotEmpty() }?.let { ignored -> tagFacets.associateWith { ignored } }.orEmpty()
+        tags.ignoring
+            .tags()
+            .takeIf { it.isNotEmpty() }
+            ?.let { ignored -> tagFacets.associateWith { ignored } }
+            .orEmpty()
 
     /** The source database, for the source's own tables. */
     val sourceDsl = dbs.source.dsl

@@ -22,39 +22,24 @@ import org.springframework.context.ApplicationListener
  * and universes, the user's preferences and the settings — taken on every start before anything opens the databases.
  * The scrape and the model are left out: a scrape is downloaded again, a model trained again.
  *
- * The start waits only for plain copies of the files; they are zipped into one archive (`backups/backup-<time>.zip`) on
- * a thread of their own while the application runs. Copies left unzipped by a stop are zipped on the next start. The
- * newest `recommend4me.backup.keep` stay.
+ * The start waits only for plain copies of the files; they are zipped into one archive (`backups/backup-<time>.zip`)
+ * while the application runs, by the background once it is ready ([BackupArchives]). Copies left unzipped by a stop are
+ * zipped on the next start. The newest `recommend4me.backup.keep` stay.
  */
 class StartupBackup : ApplicationListener<ApplicationEnvironmentPreparedEvent> {
 
     // A BOUNDARY: whatever fails in the backup — a file locked, a walk of the files, anything else — is logged, and the
-    // application starts all the same; the archive is made on a thread of its own, its failure logged likewise
+    // application starts all the same
     @Suppress("TooGenericExceptionCaught")
     override fun onApplicationEvent(event: ApplicationEnvironmentPreparedEvent) {
         val env = event.environment
         val dataDir = Path.of(env.getRequiredProperty("recommend4me.data-dir"))
-        val keep = env.getProperty("recommend4me.backup.keep", Int::class.java, 10)
         try {
             copy(dataDir, LocalDateTime.now())
         } catch (e: Exception) {
             // A failed backup must not prevent the application from starting
             log.error("Unable to back up the databases in {}", dataDir.toAbsolutePath(), e)
         }
-        val backupDir = dataDir.resolve(BACKUPS)
-        if (!backupDir.exists()) return
-        Thread(
-                {
-                    try {
-                        compress(backupDir, keep)
-                    } catch (e: Exception) {
-                        log.error("Unable to zip the backups in {}", backupDir.toAbsolutePath(), e)
-                    }
-                },
-                "backup",
-            )
-            .apply { isDaemon = true }
-            .start()
     }
 
     companion object {

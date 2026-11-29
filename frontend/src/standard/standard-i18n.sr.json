@@ -17,7 +17,6 @@
   "error.noScorer": "Ne postoji način ocenjivanja „{{scorer}}”",
   "error.noSetting": "Izvor nema podešavanje „{{setting}}”",
   "error.noSiteTags": "Nijedan sajt nema tagove",
-  "error.noSuchType": "Takva vrsta ne postoji",
   "error.noSuchUniverse": "U rečniku nema takvog univerzuma",
   "error.noSuchWork": "Takvo delo ne postoji",
   "error.seriesHolds": "Oba rada su u istom ciklusu sajta: „Različiti” se ne čuva — ciklus sajta je jači od odgovora",

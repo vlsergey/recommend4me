@@ -201,8 +201,8 @@ interface Source : BrowserTracking, SitePictures {
     // --- Background work of its own ---
 
     /**
-     * Called once the application is up: a source may start background work of its own here (the reviews of f95zone
-     * read without end), on threads of its own, until [stop].
+     * Called once the application is up: a source may begin background work of its own here (the reviews of f95zone),
+     * by the application's background ([SourceContext.inBackground]) — never a thread of its own —, until [stop].
      */
     fun start(context: SourceContext) {}
 
