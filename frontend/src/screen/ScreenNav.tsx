@@ -1,6 +1,6 @@
 import { Fragment, type ReactNode } from "react";
 import type { TFunction } from "i18next";
-import { BookMarkedIcon, ChevronDownIcon, CopyIcon, HeartHandshakeIcon, HistoryIcon, LibraryIcon, MenuIcon, OrbitIcon, PowerIcon, RadarIcon, SlidersHorizontalIcon, TagsIcon, UsersIcon } from "lucide-react";
+import { BookMarkedIcon, ChevronDownIcon, CopyIcon, HeartHandshakeIcon, HistoryIcon, LibraryIcon, ListOrderedIcon, MenuIcon, OrbitIcon, PowerIcon, RadarIcon, SlidersHorizontalIcon, TagsIcon, UsersIcon } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import type { ContentTypeInfo } from "@/api/client";
 import { Button } from "@/components/ui/button";
@@ -75,6 +75,17 @@ function menu({ types, type, screen, theme, onTheme, onCapture, onJobDialog, onS
           label: <ModelLabel type={type} />,
           title: t("Menu.model.title"),
           active: screen.kind === "models",
+        },
+        {
+          key: "tasks",
+          screen: { kind: "tasks" },
+          label: (
+            <>
+              <ListOrderedIcon /> {t("Menu.tasks")}
+            </>
+          ),
+          title: t("Menu.tasks.title"),
+          active: screen.kind === "tasks",
         },
         {
           key: "history",

@@ -11,7 +11,6 @@ import { usePluginNamespaces } from "@/i18n/usePluginNamespaces";
 import { ITEMS } from "@/item/lists";
 import { useRefresh } from "@/lib/useRefresh";
 import { cn } from "@/lib/utils";
-import { TaskQueue } from "@/task/TaskQueue";
 import { FacetComparisonDialog } from "./FacetComparisonDialog";
 import { SearchModelCard } from "@/search/SearchModelCard";
 import { FandomLikenessCard } from "./FandomLikenessCard";
@@ -21,14 +20,18 @@ import { useModel } from "./useModel";
 
 const modelsKey = (type: string) => ["models", type];
 
-/** How often the models are asked for again till the user chooses ([RefreshSelect]); a work of the queue ended reads them at once besides ([TaskQueue]). */
+/**
+ * How often the models are asked for again till the user chooses ([RefreshSelect]); a work of the queue ended, seen on
+ * the screen of the works in the background, reads them at once besides ([TaskQueue][@/task/TaskQueue]).
+ */
 const EVERY_MS = 5000;
 
 /**
  * THE MODELS OF A CONTENT TYPE, ONE CARD EACH: the model of the grades, the model of interest, the
  * models of the pairs of duplicates, the likeness of the fandoms' names (of the type that keeps the
- * universes), and the model of every facet the application works out of every
- * source. Each tells how it was last
+ * universes), the search learnt of the user's marks, and the model of every facet the application works out of
+ * every source — the works in the background on a screen of their own ([TasksScreen][@/task/TasksScreen]). Each
+ * tells how it was last
  * fitted — when, how long it took, with what quality, which settings were chosen among which tried
  * — and lets the user fit it again, or search its method and settings anew, for this model alone.
  */
@@ -65,7 +68,6 @@ export function ModelsScreen({ type }: { type: ContentTypeInfo }) {
       </header>
       {models.isLoading && <Loader2Icon className="size-5 animate-spin text-muted-foreground" />}
       {models.isError && <p className="text-sm text-destructive">{t("ModelsScreen.loadError", { error: models.error.message })}</p>}
-      <TaskQueue />
       {grade && <GradeCard type={type} m={grade} />}
       {interest && <InterestCard type={type} m={interest} />}
       {pairs && <PairsCard type={type} m={pairs} />}

@@ -84,5 +84,6 @@
   "Theme.title": "Tema",
   "App.failed.authors": "Autori se ne prikazuju",
   "App.failed.series": "Ciklusi se ne prikazuju",
-  "App.failed.duplicates": "Duplikati se ne prikazuju"
+  "App.failed.duplicates": "Duplikati se ne prikazuju",
+  "App.failed.tasks": "Pozadinski poslovi ne mogu da se prikažu"
 }

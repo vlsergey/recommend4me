@@ -37,5 +37,7 @@
   "Menu.series": "Series",
   "Menu.series.title": "The series of works: every site's series of a work one series, with the works in order",
   "Menu.duplicates": "Duplicates",
-  "Menu.duplicates.title": "Works of different sites that may be one: mark them one work or different"
+  "Menu.duplicates.title": "Works of different sites that may be one: mark them one work or different",
+  "Menu.tasks": "Background works",
+  "Menu.tasks.title": "The queue of the computations of every type: what was done, what computes now, what waits and why"
 }

@@ -36,6 +36,7 @@ import { ScreenBar } from "@/screen/ScreenNav";
 import { StopDialog, Stopped, stopApplication, stopsWithoutAsking } from "@/screen/StopDialog";
 import { replaceScreen, useScreen, type Screen } from "@/screen/screens";
 import { HistoryScreen } from "@/history/HistoryScreen";
+import { TasksScreen } from "@/task/TasksScreen";
 import { TagsScreen } from "@/tag/TagsScreen";
 import { UniversesScreen } from "@/universe/UniversesScreen";
 import { PairingsScreen } from "@/pairing/PairingsScreen";
@@ -234,6 +235,11 @@ function TypeScreen({ type, types, screen }: { type: ContentTypeInfo; types: Con
       {screen.kind === "duplicates" && (
         <ErrorBoundary resetKey={type.id} title={t("App.failed.duplicates")}>
           <DuplicatesScreen type={type} />
+        </ErrorBoundary>
+      )}
+      {screen.kind === "tasks" && (
+        <ErrorBoundary title={t("App.failed.tasks")}>
+          <TasksScreen />
         </ErrorBoundary>
       )}
       {screen.kind === "history" && (

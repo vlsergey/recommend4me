@@ -9,9 +9,9 @@ import org.springframework.web.server.ResponseStatusException
 
 /**
  * THE SCREENS OF THE INTERFACE ARE ADDRESSES of their own — the works of a content type at "/books", the universes at
- * "/universes", the pairings at "/pairings", the tags of every site at "/tags", one of them below; the works of a type
- * of one universe at "/books/universe/<id>" — so a screen is a link, opened in a tab of its own and kept in the
- * history. Each is the same page; the interface shows the screen its address names.
+ * "/universes", the pairings at "/pairings", the tags of every site at "/tags", one of them below, the works in the
+ * background at "/tasks"; the works of a type of one universe at "/books/universe/<id>" — so a screen is a link, opened
+ * in a tab of its own and kept in the history. Each is the same page; the interface shows the screen its address names.
  */
 @Controller
 class Screens(private val stores: Stores) {
@@ -23,6 +23,7 @@ class Screens(private val stores: Stores) {
         "/tags",
         "/tags/**",
         "/history",
+        "/tasks",
         "/models",
         "/models/**",
         "/duplicates",

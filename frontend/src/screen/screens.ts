@@ -6,7 +6,7 @@ import { useEffect, useState } from "react";
  * "/universes/<id>"), the pairings of their characters at "/pairings" (the works marked
  * by one at "/pairings/<key>"), the tags of every site at "/tags" (one at "/tags/<key>") — the
  * universes, the pairings and the tags are every type's; the user's grades and marks, the newest first, at
- * "/history". The works of one universe at "/<type>/universe/<id>": the list with its filter of the
+ * "/history"; the works in the background, of every type, at "/tasks". The works of one universe at "/<type>/universe/<id>": the list with its filter of the
  * universe set to that one alone, the address made "/<type>" again. What a page shows is all in its address: opened in
  * another tab, it shows the same. A work's dialog is the "#item=…" over any of them. The server
  * answers every such address with the same page.
@@ -24,6 +24,8 @@ export type Screen =
   | { kind: "pairings"; pairing?: string }
   | { kind: "tags"; tag?: string }
   | { kind: "history" }
+  /** The works in the background, every type's: the queue of the computations ("/tasks"). */
+  | { kind: "tasks" }
   /** The models of a content type ("/models/<type>"); of the one shown last at "/models". */
   | { kind: "models"; type?: string }
   /** The works of different sites that may be one, of a content type ("/duplicates/<type>"); of the one shown last at "/duplicates". */
@@ -45,6 +47,7 @@ export function parseScreen(path: string): Screen {
   if (parts[0] === "pairings") return { kind: "pairings", pairing: parts[1] };
   if (parts[0] === "tags") return { kind: "tags", tag: parts.length > 1 ? parts.slice(1).join("/") : undefined };
   if (parts[0] === "history") return { kind: "history" };
+  if (parts[0] === "tasks") return { kind: "tasks" };
   if (parts[0] === "models") return { kind: "models", type: parts[1] };
   if (parts[0] === "duplicates") return { kind: "duplicates", type: parts[1] };
   if (parts[0] === "authors") return { kind: "authors", type: parts[1] };
@@ -67,6 +70,8 @@ export function screenHref(screen: Screen): string {
       return screen.tag ? `/tags/${screen.tag.split("/").map(encodeURIComponent).join("/")}` : "/tags";
     case "history":
       return "/history";
+    case "tasks":
+      return "/tasks";
     case "models":
       return screen.type ? `/models/${encodeURIComponent(screen.type)}` : "/models";
     case "duplicates":

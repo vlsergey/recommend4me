@@ -37,5 +37,7 @@
   "Menu.series": "Ciklusi",
   "Menu.series.title": "Ciklusi dela: ciklusi sajtova jednog dela su jedan ciklus, sa delima po redu",
   "Menu.duplicates": "Duplikati",
-  "Menu.duplicates.title": "Dela sa različitih sajtova koja mogu biti jedno: označiti jedno delo ili različita"
+  "Menu.duplicates.title": "Dela sa različitih sajtova koja mogu biti jedno: označiti jedno delo ili različita",
+  "Menu.tasks": "Pozadinski poslovi",
+  "Menu.tasks.title": "Red izračunavanja svih tipova: šta je urađeno, šta se sada računa, šta čeka i zašto"
 }
