@@ -89,7 +89,7 @@ class TagEntries(
         val id = scope.existing(tag) ?: return null
         val now = Instant.now()
         scope.tags.entries
-            .entriesOfTags()[id]
+            .entriesOfTags(listOf(id))[id]
             .orEmpty()
             .groupBy { it.catalogue }
             .forEach { (catalogueId, refs) ->
@@ -179,9 +179,10 @@ class TagEntries(
      * waited for. Its works read again, as of any change of a tag.
      */
     private fun entriesChanged(scope: TagScope, facet: String, tag: String) {
-        val n = tags.naming(scope)
         val id = TagRepository.idOf(tag)
-        val stats = n.stats[tag]
+        // The tag alone named by its key, never every tag
+        val n = id?.let { tags.namingOf(scope, listOf(it)) }
+        val stats = n?.stats?.get(tag)
         if (id != null && stats != null)
             scope.tags.stats.replaceCalculated(mapOf(id to TagNaming.name(stats, null, n.cataloguedOf(tag))))
         tags.told(scope, tags.itemsOf(scope, facet, listOf(tag)))

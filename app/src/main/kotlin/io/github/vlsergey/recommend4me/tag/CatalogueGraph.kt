@@ -18,10 +18,9 @@ class EntryLink(val child: String, val parent: String, val way: List<TagEntryRef
 
 /**
  * WHAT THE ENTRIES OF THE TAGS ARE A KIND OF, of one reading: the tags' entries and what was read up from them
- * ([EntriesAbove]), walked up [EntriesAbove.ABOVE_LEVELS] levels; their labels in the user's first language of
- * [languages] that has one. Read for one operation, kept nowhere.
+ * ([EntriesAbove]), walked up [EntriesAbove.ABOVE_LEVELS] levels. Read for one operation, kept nowhere.
  */
-class CatalogueGraph(private val scope: TagScope, private val n: Naming, private val languages: List<String>) {
+class CatalogueGraph(private val scope: TagScope, private val n: Naming) {
     val refsOf: Map<String, List<TagEntryRef>> =
         n.entries.entries
             .filter { it.value.isNotEmpty() }
@@ -84,40 +83,5 @@ class CatalogueGraph(private val scope: TagScope, private val n: Naming, private
                 }
             nearest.map { (parent, way) -> EntryLink(child, parent, way) }
         }
-    }
-
-    /** The label of every entry of [refs] in the user's first language that has one; else its id. */
-    fun labels(refs: Collection<TagEntryRef>): (TagEntryRef) -> String {
-        val kept = scope.tags.entries.keptEntries(refs.toSet())
-        return { ref ->
-            kept[ref]?.labels?.let { labels -> languages.firstNotNullOfOrNull { labels[it] } } ?: ref.entry
-        }
-    }
-
-    /**
-     * The other tags offered above and under [tag] by the catalogues: a tag bound to an entry its entries are a kind
-     * of, up to [EntriesAbove.ABOVE_LEVELS] levels — offered above it; a tag whose entries are a kind of its own —
-     * under it. Not a tag that is above or under it already, by the user's word or through others: the nearest way of
-     * each, a tag once.
-     */
-    fun offersOf(tag: String): List<CatalogueOffer> {
-        val found = links().filter { it.child == tag || it.parent == tag }
-        if (found.isEmpty()) return emptyList()
-        val label = labels(found.flatMap { it.way })
-        return found
-            .map { l ->
-                val above = l.child == tag
-                val other = if (above) l.parent else l.child
-                CatalogueOffer(
-                    l.way.first().catalogue,
-                    other,
-                    n.shown(other),
-                    if (above) TagRelation.PARENT else TagRelation.CHILD,
-                    l.way.map(label),
-                )
-            }
-            .sortedWith(
-                compareBy<CatalogueOffer> { it.relation }.thenBy { it.path.size }.thenBy { it.name.lowercase() }
-            )
     }
 }

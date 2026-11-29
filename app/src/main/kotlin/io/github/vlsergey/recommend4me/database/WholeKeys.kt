@@ -17,4 +17,9 @@ object WholeKeys {
     /** The rows whose key is [value] of the [first] column and any of [seconds] of the [second]. */
     fun <A, B> of(first: Field<A?>, second: Field<B?>, value: A, seconds: Collection<B>): Condition =
         DSL.row(first, second).`in`(seconds.map { DSL.row(DSL.`val`(value, first), DSL.`val`(it, second)) })
+
+    /** The rows whose key is any of [keys] — a value of the [first] column to the values of the [second] with it. */
+    fun <A, B> of(first: Field<A?>, second: Field<B?>, keys: Map<A, Collection<B>>): Condition =
+        DSL.row(first, second)
+            .`in`(keys.flatMap { (a, bs) -> bs.map { DSL.row(DSL.`val`(a, first), DSL.`val`(it, second)) } })
 }

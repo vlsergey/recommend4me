@@ -1,5 +1,6 @@
 package io.github.vlsergey.recommend4me.universe
 
+import io.github.vlsergey.recommend4me.database.WholeKeys
 import io.github.vlsergey.recommend4me.database.dictionaries.tables.references.UNIVERSE
 import io.github.vlsergey.recommend4me.database.dictionaries.tables.references.UNIVERSE_CHARACTER
 import io.github.vlsergey.recommend4me.preferences.CatalogueEntity
@@ -8,7 +9,6 @@ import io.github.vlsergey.recommend4me.universe.TextsByLanguage.decode
 import io.github.vlsergey.recommend4me.universe.TextsByLanguage.decodeAll
 import java.time.Instant
 import org.jooq.DSLContext
-import org.jooq.impl.DSL
 
 /**
  * THE NAMES AND THE DESCRIPTIONS THE DICTIONARY SHOWS ITS UNIVERSES AND CHARACTERS BY: the name the user gave one, else
@@ -52,13 +52,7 @@ internal constructor(
                     byCatalogue(values).ifEmpty {
                         return emptyMap()
                     }
-                query
-                    .where(
-                        DSL.or(
-                            wanted.map { (catalogue, ids) -> u.CATALOGUE.eq(catalogue).and(u.UNIVERSE_ID.`in`(ids)) }
-                        )
-                    )
-                    .fetch()
+                query.where(WholeKeys.of(u.CATALOGUE, u.UNIVERSE_ID, wanted)).fetch()
             }
         val local = localNames()
         return rows.associate { r ->
@@ -85,13 +79,7 @@ internal constructor(
                     byCatalogue(values).ifEmpty {
                         return emptyMap()
                     }
-                query
-                    .where(
-                        DSL.or(
-                            wanted.map { (catalogue, ids) -> c.CATALOGUE.eq(catalogue).and(c.CHARACTER_ID.`in`(ids)) }
-                        )
-                    )
-                    .fetch()
+                query.where(WholeKeys.of(c.CATALOGUE, c.CHARACTER_ID, wanted)).fetch()
             }
         val local = localNames()
         return rows.associate { r ->
@@ -126,7 +114,7 @@ internal constructor(
         val out = HashMap<String, List<String>>()
         db.select(c.CATALOGUE, c.CHARACTER_ID, c.LABELS, c.ALIASES, c.NAMES)
             .from(c)
-            .where(DSL.or(wanted.map { (catalogue, ids) -> c.CATALOGUE.eq(catalogue).and(c.CHARACTER_ID.`in`(ids)) }))
+            .where(WholeKeys.of(c.CATALOGUE, c.CHARACTER_ID, wanted))
             .fetch()
             .forEach { r ->
                 val value = UniverseFacet.valueOf(r.value1()!!, r.value2()!!)
@@ -159,7 +147,7 @@ internal constructor(
         val out = HashMap<String, String>()
         db.select(u.CATALOGUE, u.UNIVERSE_ID, u.LABELS, u.DESCRIPTIONS, u.DESCRIPTION)
             .from(u)
-            .where(DSL.or(wanted.map { (catalogue, ids) -> u.CATALOGUE.eq(catalogue).and(u.UNIVERSE_ID.`in`(ids)) }))
+            .where(WholeKeys.of(u.CATALOGUE, u.UNIVERSE_ID, wanted))
             .fetch()
             .forEach { r ->
                 // Of a universe saved before the texts were kept by language, the one shown then
@@ -169,7 +157,7 @@ internal constructor(
         // A character of several universes is one entry: its description the same in each
         db.select(c.CATALOGUE, c.CHARACTER_ID, c.LABELS, c.DESCRIPTIONS, c.DESCRIPTION)
             .from(c)
-            .where(DSL.or(wanted.map { (catalogue, ids) -> c.CATALOGUE.eq(catalogue).and(c.CHARACTER_ID.`in`(ids)) }))
+            .where(WholeKeys.of(c.CATALOGUE, c.CHARACTER_ID, wanted))
             .fetch()
             .forEach { r ->
                 val text = if (r.value3() != null) TextsByLanguage.shown(r.value4(), languages) else r.value5()

@@ -1,5 +1,6 @@
 package io.github.vlsergey.recommend4me.work
 
+import io.github.vlsergey.recommend4me.database.AskedKeys
 import io.github.vlsergey.recommend4me.database.dictionaries.tables.records.WorkPairJournalRecord
 import io.github.vlsergey.recommend4me.database.dictionaries.tables.references.WORK_PAIR_JOURNAL
 import io.github.vlsergey.recommend4me.item.ItemKey
@@ -75,16 +76,19 @@ class WorkPairJournal(private val db: DSLContext) {
         val newest = HashMap<Pair<ItemKey, ItemKey>, Pair<Instant, Long>>()
         val wanted = pairs.toSet()
         // The words of the pairs' items as the first of a word — either way, so of every item of the pairs — by the
-        // index of the pairs, a list of single keys: H2 walks the whole table for a chain of "or". The pairs picked
+        // index of the pairs, the items joined to it ([AskedKeys]): H2 walks the whole table for a chain of "or", and
+        // every word of the source for a list of items. The pairs picked
         pairs
             .flatMap { it.toList() }
             .distinct()
             .groupBy({ it.source }, { it.id })
             .forEach { (source, items) ->
                 items.chunked(BATCH).forEach { chunk ->
+                    val asked = AskedKeys.numbers(chunk)
                     db.select(j.ID, j.SAID_AT, j.SOURCE, j.ITEM, j.OTHER_SOURCE, j.OTHER_ITEM)
-                        .from(j)
-                        .where(j.SOURCE.eq(source), j.ITEM.`in`(chunk))
+                        .from(asked.table)
+                        .join(j)
+                        .on(j.SOURCE.eq(source), j.ITEM.eq(asked.key))
                         .fetch { r ->
                             val pair = pairOf(ItemKey(r.value3()!!, r.value4()!!), ItemKey(r.value5()!!, r.value6()!!))
                             if (pair in wanted) {

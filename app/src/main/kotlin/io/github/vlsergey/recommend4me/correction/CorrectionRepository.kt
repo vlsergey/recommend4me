@@ -1,6 +1,7 @@
 package io.github.vlsergey.recommend4me.correction
 
 import io.github.vlsergey.recommend4me.database.SourceItems
+import io.github.vlsergey.recommend4me.database.WholeKeys
 import io.github.vlsergey.recommend4me.database.WholeReadRefused
 import io.github.vlsergey.recommend4me.database.dictionaries.tables.references.SITE_WORK
 import io.github.vlsergey.recommend4me.database.dictionaries.tables.references.WORK_FACET_CORRECTION
@@ -101,7 +102,7 @@ class CorrectionRepository(private val db: DSLContext, private val source: Strin
             val f = WORK_FACET_CORRECTION
             // The answers on the values by their index — a few — then those of the source's works by theirs: not every
             // work of the source read for them, of a million works ten seconds a merging (user, 2026-11-17)
-            val answers = tx.selectFrom(f).where(f.FACET.eq(facet), f.VALUE_KEY.`in`(from + to)).fetch()
+            val answers = tx.selectFrom(f).where(WholeKeys.of(f.FACET, f.VALUE_KEY, facet, from + to)).fetch()
             val own = ownOf(tx, answers.map { it.work!! })
             answers
                 .filter { it.work in own }

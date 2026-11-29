@@ -4,6 +4,7 @@ import io.github.vlsergey.recommend4me.api.model.TaskKind
 import io.github.vlsergey.recommend4me.api.model.TaskPriority
 import io.github.vlsergey.recommend4me.api.model.WorkScope
 import io.github.vlsergey.recommend4me.database.AppDatabase
+import io.github.vlsergey.recommend4me.database.WholeKeys
 import io.github.vlsergey.recommend4me.database.app.tables.references.QUEUED_KEY
 import io.github.vlsergey.recommend4me.database.app.tables.references.QUEUED_TASK
 import io.github.vlsergey.recommend4me.database.app.tables.references.TASK_RUN
@@ -171,7 +172,10 @@ class QueuedTasks(app: AppDatabase) : TaskRecords {
     override fun done(work: Task<*>, keys: Collection<String>) {
         val taskKey = key(work)
         keys.distinct().chunked(BATCH).forEach { chunk ->
-            db.deleteFrom(QUEUED_KEY).where(QUEUED_KEY.TASK_KEY.eq(taskKey), QUEUED_KEY.ITEM_KEY.`in`(chunk)).execute()
+            // By the key asked whole: of the task and a list of items, H2 walks every key of the task
+            db.deleteFrom(QUEUED_KEY)
+                .where(WholeKeys.of(QUEUED_KEY.TASK_KEY, QUEUED_KEY.ITEM_KEY, taskKey, chunk))
+                .execute()
         }
     }
 

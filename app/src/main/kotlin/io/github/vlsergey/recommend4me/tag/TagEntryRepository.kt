@@ -1,5 +1,7 @@
 package io.github.vlsergey.recommend4me.tag
 
+import io.github.vlsergey.recommend4me.database.AskedPairs
+import io.github.vlsergey.recommend4me.database.WholeKeys
 import io.github.vlsergey.recommend4me.database.dictionaries.tables.references.NORMALIZED_TAG_ENTRY
 import io.github.vlsergey.recommend4me.database.dictionaries.tables.references.TAG_ENTRY
 import io.github.vlsergey.recommend4me.database.dictionaries.tables.references.TAG_ENTRY_ABOVE
@@ -108,12 +110,11 @@ class TagEntryRepository(private val db: DSLContext) {
         if (refs != null && refs.isEmpty()) return emptyMap()
         // Of the [refs] alone by their keys, a [BATCH] of them a query; of every entry when none given
         val chunks = refs?.distinct()?.chunked(BATCH) ?: listOf(null)
-        // A catalogue's entries by a list of single keys: H2 walks the whole table for a chain of "or" of pairs
+        // The entries by their keys asked whole: H2 walks the whole table for a chain of "or" of pairs, and every entry
+        // of a catalogue for a list of its entries
         fun refsOf(catalogue: Field<String?>, entry: Field<String?>, chunk: List<TagEntryRef>?): Condition =
-            chunk
-                ?.groupBy({ it.catalogue }, { it.entry })
-                ?.map { (c, entries) -> catalogue.eq(c).and(entry.`in`(entries)) }
-                ?.reduce(Condition::or) ?: DSL.noCondition()
+            chunk?.let { WholeKeys.of(catalogue, entry, it.groupBy({ r -> r.catalogue }, { r -> r.entry })) }
+                ?: DSL.noCondition()
         val urls =
             chunks
                 .flatMap { chunk ->
@@ -127,10 +128,14 @@ class TagEntryRepository(private val db: DSLContext) {
         val texts =
             chunks
                 .flatMap { chunk ->
-                    db.select(t.CATALOGUE, t.ENTRY, t.LANGUAGE, t.KIND, t.TEXT, t.POSITION)
-                        .from(t)
-                        .where(refsOf(t.CATALOGUE, t.ENTRY, chunk))
-                        .fetch()
+                    // The texts by the first two columns of their key, the entries joined to them ([AskedPairs])
+                    val from =
+                        chunk
+                            ?.let { AskedPairs.of(it.map { r -> r.catalogue to r.entry }) }
+                            ?.let { asked ->
+                                asked.table.join(t).on(t.CATALOGUE.eq(asked.first), t.ENTRY.eq(asked.second))
+                            } ?: t
+                    db.select(t.CATALOGUE, t.ENTRY, t.LANGUAGE, t.KIND, t.TEXT, t.POSITION).from(from).fetch()
                 }
                 .sortedBy { it.value6() }
                 .groupBy { TagEntryRef(it.value1()!!, it.value2()!!) }

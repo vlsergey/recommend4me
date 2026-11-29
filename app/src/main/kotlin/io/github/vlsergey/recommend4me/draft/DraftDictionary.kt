@@ -1,5 +1,6 @@
 package io.github.vlsergey.recommend4me.draft
 
+import io.github.vlsergey.recommend4me.database.AskedKeys
 import io.github.vlsergey.recommend4me.database.WholeKeys
 import io.github.vlsergey.recommend4me.database.dictionaries.tables.references.FANDOM
 import io.github.vlsergey.recommend4me.database.dictionaries.tables.references.FANDOM_ENTRY
@@ -94,11 +95,15 @@ class DraftDictionary(private val db: DSLContext) {
                 val (catalogue, property) = of
                 val byValue = all.associateBy { it.value }
                 byValue.keys.chunked(BATCH).forEach { chunk ->
+                    // The values joined to the index of the statements' values ([AskedKeys]): of a catalogue, a
+                    // property and a list of values, H2 walks every statement of the property
+                    val asked = AskedKeys.texts(chunk)
                     if (entries) {
                         val p = UNIVERSE_PROPERTY
                         db.select(p.UNIVERSE_ID, p.VALUE_LOWER)
-                            .from(p)
-                            .where(p.CATALOGUE.eq(catalogue), p.PROPERTY.eq(property), p.VALUE_LOWER.`in`(chunk))
+                            .from(asked.table)
+                            .join(p)
+                            .on(p.CATALOGUE.eq(catalogue), p.PROPERTY.eq(property), p.VALUE_LOWER.eq(asked.key))
                             .fetch { r ->
                                 out.getOrPut(byValue.getValue(r.value2()!!)) { HashSet() } +=
                                     UniverseFacet.valueOf(catalogue, r.value1()!!)
@@ -106,8 +111,9 @@ class DraftDictionary(private val db: DSLContext) {
                     } else {
                         val p = UNIVERSE_CHARACTER_PROPERTY
                         db.selectDistinct(p.CHARACTER_ID, p.VALUE_LOWER)
-                            .from(p)
-                            .where(p.CATALOGUE.eq(catalogue), p.PROPERTY.eq(property), p.VALUE_LOWER.`in`(chunk))
+                            .from(asked.table)
+                            .join(p)
+                            .on(p.CATALOGUE.eq(catalogue), p.PROPERTY.eq(property), p.VALUE_LOWER.eq(asked.key))
                             .fetch { r ->
                                 out.getOrPut(byValue.getValue(r.value2()!!)) { HashSet() } +=
                                     UniverseFacet.valueOf(catalogue, r.value1()!!)

@@ -95,12 +95,17 @@ class TagStatRepository(private val db: DSLContext) {
     fun replaceCalculated(named: Map<Long, ShownName>) = againIfGone {
         db.transaction { c ->
             val tx = DSL.using(c)
-            val alive = alive(tx)
+            // The tags named alone read, by their keys: one tag named anew by the user's word reads no other
+            val alive = alive(tx, named.keys)
             // Only what changed: a name or its rule changed, a tag new — not the whole table every few seconds
             val stored =
-                tx.select(TAG_STAT.TAG, TAG_STAT.CALCULATED_NAME, TAG_STAT.CALCULATED_RULE)
-                    .from(TAG_STAT)
-                    .fetch()
+                chunksOf(named.keys)
+                    .flatMap { chunk ->
+                        tx.select(TAG_STAT.TAG, TAG_STAT.CALCULATED_NAME, TAG_STAT.CALCULATED_RULE)
+                            .from(TAG_STAT)
+                            .where(chunk?.let { TAG_STAT.TAG.`in`(it) } ?: DSL.noCondition())
+                            .fetch()
+                    }
                     .associate { it.value1()!! to (it.value2() to it.value3()) }
             named.entries
                 .filter { (id, s) -> id in alive && stored[id] != (s.name.take(NAME_WIDTH) to s.rule.name) }
@@ -204,10 +209,16 @@ class TagStatRepository(private val db: DSLContext) {
 
     /**
      * THE TAGS THAT STILL ARE: a pass of the background counts the works for seconds, and a tag merged or taken out
-     * meanwhile is gone — its statistics are not written.
+     * meanwhile is gone — its statistics are not written. Of the [ids] alone, by their keys, when given.
      */
-    private fun alive(tx: DSLContext): Set<Long> =
-        tx.select(NORMALIZED_TAG.ID).from(NORMALIZED_TAG).fetchSet(NORMALIZED_TAG.ID).filterNotNull().toSet()
+    private fun alive(tx: DSLContext, ids: Collection<Long>? = null): Set<Long> =
+        chunksOf(ids).flatMapTo(HashSet()) { chunk ->
+            tx.select(NORMALIZED_TAG.ID)
+                .from(NORMALIZED_TAG)
+                .where(chunk?.let { NORMALIZED_TAG.ID.`in`(it) } ?: DSL.noCondition())
+                .fetch(NORMALIZED_TAG.ID)
+                .filterNotNull()
+        }
 
     /**
      * [write] done again once when a tag it writes of was taken out between its reading the tags that are ([alive]) and

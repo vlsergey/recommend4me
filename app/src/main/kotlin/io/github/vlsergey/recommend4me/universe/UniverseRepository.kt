@@ -1,12 +1,12 @@
 package io.github.vlsergey.recommend4me.universe
 
+import io.github.vlsergey.recommend4me.database.WholeKeys
 import io.github.vlsergey.recommend4me.database.dictionaries.tables.references.UNIVERSE
 import io.github.vlsergey.recommend4me.database.dictionaries.tables.references.UNIVERSE_CHARACTER
 import io.github.vlsergey.recommend4me.database.dictionaries.tables.references.UNIVERSE_CHARACTER_PROPERTY
 import io.github.vlsergey.recommend4me.database.dictionaries.tables.references.UNIVERSE_PROPERTY
 import io.github.vlsergey.recommend4me.preferences.CatalogueRenameRepository
 import java.time.Instant
-import org.jooq.Condition
 import org.jooq.DSLContext
 import org.jooq.impl.DSL
 
@@ -137,11 +137,11 @@ class UniverseRepository(
         // Of the [keys] alone, by their keys, when given
         if (keys == null) read.every() else read.read(keys)
         val asked =
-            // A catalogue's universes by a list of single keys: H2 walks the whole table for a chain of "or" of pairs
-            keys
-                ?.groupBy({ it.catalogue }, { it.id })
-                ?.map { (catalogue, ids) -> UNIVERSE.CATALOGUE.eq(catalogue).and(UNIVERSE.UNIVERSE_ID.`in`(ids)) }
-                ?.fold(DSL.falseCondition(), Condition::or) ?: DSL.noCondition()
+            // The universes by their keys asked whole: H2 walks the whole table for a chain of "or" of pairs, and every
+            // universe of a catalogue for a list of its ids
+            keys?.let {
+                WholeKeys.of(UNIVERSE.CATALOGUE, UNIVERSE.UNIVERSE_ID, it.groupBy({ k -> k.catalogue }, { k -> k.id }))
+            } ?: DSL.noCondition()
         return db.selectFrom(UNIVERSE)
             .where(asked)
             .fetch()
@@ -223,16 +223,19 @@ class UniverseRepository(
                 db.select(c.CATALOGUE, c.CHARACTER_ID, c.UNIVERSE_ID)
                     .from(c)
                     .where(
-                        // A catalogue's characters by a list of single keys, not a chain of "or" of pairs
-                        chunk
-                            .mapNotNull { value ->
-                                val catalogue = value.substringBefore(':', "")
-                                val id = value.substringAfter(':', "")
-                                if (catalogue.isEmpty() || id.isEmpty()) null else catalogue to id
-                            }
-                            .groupBy({ it.first }, { it.second })
-                            .map { (catalogue, ids) -> c.CATALOGUE.eq(catalogue).and(c.CHARACTER_ID.`in`(ids)) }
-                            .fold(DSL.falseCondition(), Condition::or)
+                        // The characters by their keys asked whole: H2 walks the whole table for a chain of "or" of
+                        // pairs, and every character of a catalogue for a list of its ids
+                        WholeKeys.of(
+                            c.CATALOGUE,
+                            c.CHARACTER_ID,
+                            chunk
+                                .mapNotNull { value ->
+                                    val catalogue = value.substringBefore(':', "")
+                                    val id = value.substringAfter(':', "")
+                                    if (catalogue.isEmpty() || id.isEmpty()) null else catalogue to id
+                                }
+                                .groupBy({ it.first }, { it.second }),
+                        )
                     )
                     .fetch()
             }

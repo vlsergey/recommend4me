@@ -206,7 +206,7 @@ class SourceStore(
 
     /**
      * What the values [keys] of a facet are shown by, as [names] tells, the source's own names of them given by [own]:
-     * of many facets, the source's names of them all read in one pass ([names] of many).
+     * of many facets, the source's names of them all read together ([names] of many).
      */
     private fun names(
         facet: String,
@@ -229,8 +229,7 @@ class SourceStore(
 
     /**
      * What the values of every facet of [wanted] — facet to keys — are shown by, as [names] tells of one: the source's
-     * own names of them read in one pass over its dictionary ([FacetDictionary.facetNames] of many), not a pass a
-     * facet.
+     * own names of them read by their keys ([FacetDictionary.facetNames] of many).
      */
     fun names(wanted: Map<String, Collection<String>>): Map<String, Map<String, String>> {
         val own = items.facetNames(wanted.filterValues { it.isNotEmpty() })

@@ -1,5 +1,6 @@
 package io.github.vlsergey.recommend4me.item
 
+import io.github.vlsergey.recommend4me.database.WholeKeys
 import io.github.vlsergey.recommend4me.database.source.tables.references.FACET_VALUE_PARENT
 import io.github.vlsergey.recommend4me.database.source.tables.references.FACET_VALUE_SYNONYM
 import org.jooq.DSLContext
@@ -75,7 +76,7 @@ internal class FacetValueRelationRepository(private val db: DSLContext, private 
             val tx = DSL.using(c)
             if (whole)
                 tx.deleteFrom(s)
-                    .where(s.FACET.eq(facet), s.VALUE_KEY.`in`(synonyms.keys.map { it.take(VALUE_KEY_LENGTH) }))
+                    .where(WholeKeys.of(s.FACET, s.VALUE_KEY, facet, synonyms.keys.map { it.take(VALUE_KEY_LENGTH) }))
                     .execute()
             synonyms.forEach { (key, of) ->
                 of.keys
@@ -146,10 +147,12 @@ internal class FacetValueRelationRepository(private val db: DSLContext, private 
         val before = parentsOf(facet, parents.keys.map { it.take(VALUE_KEY_LENGTH) })
         db.transaction { c ->
             val tx = DSL.using(c)
-            if (whole)
-                tx.deleteFrom(p)
-                    .where(p.FACET.eq(facet), p.VALUE_KEY.`in`(parents.keys.map { it.take(VALUE_KEY_LENGTH) }))
-                    .execute()
+            // The rows the values had, by their whole keys: of the facet and a list of values, H2 walks the facet's
+            // every
+            // value ([WholeKeys])
+            val had = before.flatMap { (key, above) -> above.map { DSL.row(facet, key, it) } }
+            if (whole && had.isNotEmpty())
+                tx.deleteFrom(p).where(DSL.row(p.FACET, p.VALUE_KEY, p.PARENT_KEY).`in`(had)).execute()
             told
                 .filter { (key, parent) -> whole || parent !in before[key].orEmpty() }
                 .forEach { (key, parent) ->

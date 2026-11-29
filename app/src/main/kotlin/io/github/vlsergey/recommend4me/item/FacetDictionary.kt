@@ -1,5 +1,6 @@
 package io.github.vlsergey.recommend4me.item
 
+import io.github.vlsergey.recommend4me.database.WholeKeys
 import io.github.vlsergey.recommend4me.database.WholeReadRefused
 import io.github.vlsergey.recommend4me.database.scanned
 import io.github.vlsergey.recommend4me.database.source.tables.references.FACET_VALUE
@@ -20,10 +21,9 @@ interface FacetDictionary {
     fun nameFacetValues(facet: String, names: Map<String, String>)
 
     /**
-     * The names of the values [keys] of a facet; a key without a name has none here. One pass over the facet's names,
-     * the keys looked up here: H2 takes a list of keys bound to the query not for the primary key but for a condition
-     * of every row of the facet, every key of it compared with every row — of the thousands of characters most of the
-     * time of reading what a model learns.
+     * The names of the values [keys] of a facet; a key without a name has none here. Every key looked up by the table's
+     * key, asked whole ([WholeKeys]): H2 takes a list of keys bound to the query not for the primary key but for a
+     * condition of every row of the facet.
      */
     fun facetNames(facet: String, keys: Collection<String>): Map<String, String>
 
@@ -31,8 +31,8 @@ interface FacetDictionary {
     fun facetNames(facet: String): Map<String, String>
 
     /**
-     * The names of the values [wanted] of every facet, facet to keys: of a few keys, each looked up; of more, one pass
-     * over the table for every facet together. Facet to key to name.
+     * The names of the values [wanted] of every facet, facet to keys, every key looked up by the table's key. Facet to
+     * key to name.
      */
     fun facetNames(wanted: Map<String, Collection<String>>): Map<String, Map<String, String>>
 
@@ -80,35 +80,24 @@ internal class FacetDictionaryRepository(private val db: DSLContext) : FacetDict
     }
 
     /**
-     * The names of the facet's values [keys]: of a few — a work's values written — each by the table's key, a lookup
-     * apiece; of more, every row of the facet read in one pass and the keys picked out of it — H2 matches a long list
-     * of keys against every row of the facet rather than by the key. A pass for a work written was a pass over every
-     * author and tag of the site a work: the import of a million works slower with every one (user, 2026-11-17).
+     * The names of the facet's values [keys], each looked up by the table's key, asked whole ([WholeKeys]): never every
+     * row of the facet read to pick out the keys asked (2026-11-29: the site's tags of a page of pairs, every name of
+     * the site read twice a page, 2.4 s).
      */
     override fun facetNames(facet: String, keys: Collection<String>): Map<String, String> =
-        when {
-            keys.isEmpty() -> emptyMap()
-            keys.size <= LOOKED_UP ->
-                keys
-                    .distinct()
-                    .mapNotNull { key ->
-                        db.select(FACET_VALUE.NAME)
-                            .from(FACET_VALUE)
-                            .where(FACET_VALUE.FACET.eq(facet), FACET_VALUE.VALUE_KEY.eq(key))
-                            .fetchOne()
-                            ?.value1()
-                            ?.let { key to it }
-                    }
-                    .toMap()
-            else -> namesInOnePass(facet, keys as? Set<String> ?: keys.toHashSet())
+        keys.distinct().chunked(BATCH).fold(HashMap()) { out, chunk ->
+            db.select(FACET_VALUE.VALUE_KEY, FACET_VALUE.NAME)
+                .from(FACET_VALUE)
+                .where(WholeKeys.of(FACET_VALUE.FACET, FACET_VALUE.VALUE_KEY, facet, chunk))
+                .forEach { out[it.value1()!!] = it.value2()!! }
+            out
         }
 
-    /** The names of the facet's values [wanted] — of every value, when null —, of one pass over the table ([scan]). */
-    private fun namesInOnePass(facet: String, wanted: Set<String>?): Map<String, String> {
+    /** The names of every value of the facet, of one pass over the table ([scan]). */
+    private fun namesInOnePass(facet: String): Map<String, String> {
         val out = HashMap<String, String>()
         scan("SELECT facet, value_key, name FROM facet_value") { r ->
-            val key = r.getString("value_key")
-            if (r.getString("facet") == facet && (wanted == null || key in wanted)) out[key] = r.getString("name")
+            if (r.getString("facet") == facet) out[r.getString("value_key")] = r.getString("name")
         }
         return out
     }
@@ -124,19 +113,12 @@ internal class FacetDictionaryRepository(private val db: DSLContext) : FacetDict
     private fun scan(sql: String, row: (ResultSet) -> Unit) = db.scanned(sql, row)
 
     override fun facetNames(facet: String): Map<String, String> =
-        WholeReadRefused.checked("every name of the facet $facet") { namesInOnePass(facet, null) }
+        WholeReadRefused.checked("every name of the facet $facet") { namesInOnePass(facet) }
 
-    override fun facetNames(wanted: Map<String, Collection<String>>): Map<String, Map<String, String>> {
-        if (wanted.values.sumOf { it.size } <= LOOKED_UP) return wanted.mapValues { (f, keys) -> facetNames(f, keys) }
-        val sets = wanted.mapValues { it.value.toHashSet() }
-        val out = HashMap<String, HashMap<String, String>>()
-        scan("SELECT facet, value_key, name FROM facet_value") { r ->
-            val facet = r.getString("facet")
-            val key = r.getString("value_key")
-            if (sets[facet]?.contains(key) == true) out.getOrPut(facet) { HashMap() }[key] = r.getString("name")
+    override fun facetNames(wanted: Map<String, Collection<String>>): Map<String, Map<String, String>> =
+        wanted.mapValues { (facet, keys) ->
+            facetNames(facet, keys)
         }
-        return out
-    }
 
     /** One lookup a name, by the index of the names: H2 matches a list bound to the query against every row. */
     override fun keysNamed(facet: String, names: Collection<String>): Map<String, List<String>> =
@@ -190,35 +172,15 @@ internal class FacetDictionaryRepository(private val db: DSLContext) : FacetDict
             }
     }
 
-    /**
-     * What the site says the values [keys] of the facet mean: of a few, each by the table's key; of more, every row of
-     * the table read in one pass ([scan]) and the keys picked out of it.
-     */
+    /** What the site says the values [keys] of the facet mean, each looked up by the table's key ([WholeKeys]). */
     override fun facetDescriptions(facet: String, keys: Collection<String>): Map<String, String> {
         val d = FACET_VALUE_DESCRIPTION
-        return when {
-            keys.isEmpty() -> emptyMap()
-            keys.size <= LOOKED_UP ->
-                keys
-                    .distinct()
-                    .mapNotNull { key ->
-                        db.select(d.DESCRIPTION)
-                            .from(d)
-                            .where(d.FACET.eq(facet), d.VALUE_KEY.eq(key))
-                            .fetchOne()
-                            ?.value1()
-                            ?.let { key to it }
-                    }
-                    .toMap()
-            else -> {
-                val wanted = keys as? Set<String> ?: keys.toHashSet()
-                val out = HashMap<String, String>()
-                scan("SELECT facet, value_key, description FROM facet_value_description") { r ->
-                    val key = r.getString("value_key")
-                    if (r.getString("facet") == facet && key in wanted) out[key] = r.getString("description")
-                }
-                out
-            }
+        return keys.distinct().chunked(BATCH).fold(HashMap()) { out, chunk ->
+            db.select(d.VALUE_KEY, d.DESCRIPTION)
+                .from(d)
+                .where(WholeKeys.of(d.FACET, d.VALUE_KEY, facet, chunk))
+                .forEach { out[it.value1()!!] = it.value2()!! }
+            out
         }
     }
 
@@ -226,10 +188,7 @@ internal class FacetDictionaryRepository(private val db: DSLContext) : FacetDict
         /** The longest description of a value the table holds (`VARCHAR(4000)`). */
         const val DESCRIPTION_LENGTH = 4000
 
-        /**
-         * The keys whose names are looked up one by one, by the table's key: a work's values; of more, one pass over
-         * the facet is fewer reads than a lookup a key ([facetNames]).
-         */
-        const val LOOKED_UP = 50
+        /** The keys asked of the table by one query. */
+        const val BATCH = 1000
     }
 }

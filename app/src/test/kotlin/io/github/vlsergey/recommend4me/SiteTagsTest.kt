@@ -258,6 +258,8 @@ class SiteTagsTest : SiteTestBase() {
         // it
         tagCataloguesApi.bindTagEntry(TagEntryRequest(hulls, "fake", "E1", true))
         tagCataloguesApi.bindTagEntry(TagEntryRequest(cargo, "fake", "E2", true))
+        // The card shows the offers worked out with the names of the tags, in the background
+        offers()
         val offered = tagsApi.getTag(hulls).body!!.catalogueOffers.single()
         assertEquals(
             Triple(cargo, TagRelation.PARENT, listOf("Корпус", "Судно")),

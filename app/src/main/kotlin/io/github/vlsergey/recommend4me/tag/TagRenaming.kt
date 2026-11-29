@@ -9,7 +9,6 @@ import io.github.vlsergey.recommend4me.task.Tasks
 import io.github.vlsergey.recommend4me.task.WholeKind
 import java.time.Instant
 import org.slf4j.LoggerFactory
-import org.springframework.beans.factory.annotation.Value
 import org.springframework.boot.context.event.ApplicationReadyEvent
 import org.springframework.context.event.EventListener
 import org.springframework.core.annotation.Order
@@ -34,8 +33,6 @@ class TagRenaming(
     private val tasks: Tasks,
     private val background: Background,
     private val json: JsonMapper,
-    /** The languages a tag's entry is asked in, the user's first. */
-    @Value("\${recommend4me.languages:ru,en}") private val languages: List<String>,
 ) {
     /** Every tag counted now and what is shown of it kept. */
     fun rename(scope: TagScope, facet: String) = tasks.run(NAMING) { renamed(scope, facet) }
@@ -56,7 +53,7 @@ class TagRenaming(
                     .associate { v -> v.site to (v.name to Counts(v.uses.works, v.uses.graded, v.uses.liked)) },
             tags = stats.values.associate { t -> t.id to t.counts },
         )
-        val offers = HierarchyOffersWorkedOut(scope, n, languages).all()
+        val offers = HierarchyOffersWorkedOut(scope, n).all()
         scope.tags.relations.keepOffers(json.writeValueAsString(offers), Instant.now())
         log.info(
             "{}: names, works and offers of {} tags counted and kept in {} ms",

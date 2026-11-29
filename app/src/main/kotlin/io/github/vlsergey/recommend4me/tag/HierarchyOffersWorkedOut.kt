@@ -15,8 +15,8 @@ private val log = LoggerFactory.getLogger(HierarchyOffersWorkedOut::class.java)
  *
  * Of one reading, kept nowhere: [TagRenaming] keeps what it gives.
  */
-class HierarchyOffersWorkedOut(private val scope: TagScope, private val n: Naming, languages: List<String>) {
-    private val graph = CatalogueGraph(scope, n, languages)
+class HierarchyOffersWorkedOut(private val scope: TagScope, private val n: Naming) {
+    private val graph = CatalogueGraph(scope, n)
 
     /** Every offer, the nearest first. */
     fun all(): List<HierarchyOffer> {

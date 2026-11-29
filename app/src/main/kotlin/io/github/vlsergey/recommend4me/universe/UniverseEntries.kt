@@ -1,5 +1,7 @@
 package io.github.vlsergey.recommend4me.universe
 
+import io.github.vlsergey.recommend4me.database.AskedPairs
+import io.github.vlsergey.recommend4me.database.WholeKeys
 import io.github.vlsergey.recommend4me.database.dictionaries.tables.records.UniverseCharacterRecord
 import io.github.vlsergey.recommend4me.database.dictionaries.tables.records.UniverseClassRecord
 import io.github.vlsergey.recommend4me.database.dictionaries.tables.references.UNIVERSE_CHARACTER
@@ -12,9 +14,9 @@ import io.github.vlsergey.recommend4me.universe.TextsByLanguage.LOCAL
 import io.github.vlsergey.recommend4me.universe.TextsByLanguage.SHOWN
 import io.github.vlsergey.recommend4me.universe.TextsByLanguage.decode
 import io.github.vlsergey.recommend4me.universe.TextsByLanguage.decodeAll
-import org.jooq.Condition
 import org.jooq.DSLContext
 import org.jooq.Field
+import org.jooq.Table
 import org.jooq.impl.DSL
 
 /**
@@ -65,9 +67,9 @@ internal constructor(
         val choices = entryChoices(universes)
         val statements = entryStatements(universes)
         val out = HashMap<UniverseKey, MutableList<KeptEntry>>()
-        db.selectFrom(UNIVERSE_CHARACTER)
-            .where(within(universes, UNIVERSE_CHARACTER.CATALOGUE, UNIVERSE_CHARACTER.UNIVERSE_ID))
-            .fetch()
+        db.select(*UNIVERSE_CHARACTER.fields())
+            .from(within(universes, UNIVERSE_CHARACTER, UNIVERSE_CHARACTER.CATALOGUE, UNIVERSE_CHARACTER.UNIVERSE_ID))
+            .fetchInto(UNIVERSE_CHARACTER)
             .forEach { r ->
                 val key = UniverseKey(r.catalogue!!, r.universeId!!)
                 val own = ofEntry[key]?.get(r.characterId!!).orEmpty()
@@ -134,8 +136,7 @@ internal constructor(
         val cc = UNIVERSE_CHARACTER_CLASS
         val ofEntry = HashMap<UniverseKey, HashMap<String, MutableList<String>>>()
         db.select(cc.CATALOGUE, cc.UNIVERSE_ID, cc.CHARACTER_ID, cc.CLASS_ID)
-            .from(cc)
-            .where(within(universes, cc.CATALOGUE, cc.UNIVERSE_ID))
+            .from(within(universes, cc, cc.CATALOGUE, cc.UNIVERSE_ID))
             .fetch {
                 ofEntry
                     .getOrPut(UniverseKey(it.value1()!!, it.value2()!!)) { HashMap() }
@@ -149,8 +150,7 @@ internal constructor(
         val ch = UNIVERSE_CHARACTER_CHOICE
         val choices = HashMap<UniverseKey, HashMap<String, Boolean>>()
         db.select(ch.CATALOGUE, ch.UNIVERSE_ID, ch.CHARACTER_ID, ch.INCLUDED)
-            .from(ch)
-            .where(within(universes, ch.CATALOGUE, ch.UNIVERSE_ID))
+            .from(within(universes, ch, ch.CATALOGUE, ch.UNIVERSE_ID))
             .fetch {
                 choices.getOrPut(UniverseKey(it.value1()!!, it.value2()!!)) { HashMap() }[it.value3()!!] = it.value4()!!
             }
@@ -166,8 +166,7 @@ internal constructor(
         val p = UNIVERSE_CHARACTER_PROPERTY
         val statements = HashMap<UniverseKey, HashMap<String, MutableMap<String, MutableList<String>>>>()
         db.select(p.CATALOGUE, p.UNIVERSE_ID, p.CHARACTER_ID, p.PROPERTY, p.PROPERTY_VALUE)
-            .from(p)
-            .where(within(universes, p.CATALOGUE, p.UNIVERSE_ID))
+            .from(within(universes, p, p.CATALOGUE, p.UNIVERSE_ID))
             .fetch {
                 statements
                     .getOrPut(UniverseKey(it.value1()!!, it.value2()!!)) { HashMap() }
@@ -191,8 +190,7 @@ internal constructor(
         val cc = UNIVERSE_CHARACTER_CLASS
         val counts = HashMap<UniverseKey, HashMap<String, Int>>()
         db.select(cc.CATALOGUE, cc.UNIVERSE_ID, cc.CLASS_ID, DSL.count())
-            .from(cc)
-            .where(within(universes, cc.CATALOGUE, cc.UNIVERSE_ID))
+            .from(within(universes, cc, cc.CATALOGUE, cc.UNIVERSE_ID))
             .groupBy(cc.CATALOGUE, cc.UNIVERSE_ID, cc.CLASS_ID)
             .fetch {
                 counts.getOrPut(UniverseKey(it.value1()!!, it.value2()!!)) { HashMap() }[it.value3()!!] = it.value4()!!
@@ -202,20 +200,13 @@ internal constructor(
         counts.forEach { (key, of) -> wanted.getOrPut(key.catalogue) { HashSet() } += of.keys }
         val known = HashMap<Pair<String, String>, UniverseClassRecord>()
         db.selectFrom(UNIVERSE_CLASS)
-            .where(
-                DSL.or(
-                    wanted.map { (catalogue, ids) ->
-                        UNIVERSE_CLASS.CATALOGUE.eq(catalogue).and(UNIVERSE_CLASS.CLASS_ID.`in`(ids))
-                    }
-                )
-            )
+            .where(WholeKeys.of(UNIVERSE_CLASS.CATALOGUE, UNIVERSE_CLASS.CLASS_ID, wanted))
             .fetch()
             .forEach { known[it.catalogue!! to it.classId!!] = it }
         val ch = UNIVERSE_CLASS_CHOICE
         val choices = HashMap<UniverseKey, HashMap<String, Boolean>>()
         db.select(ch.CATALOGUE, ch.UNIVERSE_ID, ch.CLASS_ID, ch.INCLUDED)
-            .from(ch)
-            .where(within(universes, ch.CATALOGUE, ch.UNIVERSE_ID))
+            .from(within(universes, ch, ch.CATALOGUE, ch.UNIVERSE_ID))
             .fetch {
                 choices.getOrPut(UniverseKey(it.value1()!!, it.value2()!!)) { HashMap() }[it.value3()!!] = it.value4()!!
             }
@@ -270,16 +261,19 @@ internal constructor(
     }
 }
 
-/** The rows of the [universes] alone, by a table's [catalogue] and [universe] fields; every row when null. */
+/**
+ * The rows of the table [t] of the [universes] alone, by its [catalogue] and [universe] fields — the first of its key —
+ * joined to the universes asked ([AskedPairs]): H2 walks every row of a catalogue for a list of its universes, the
+ * whole table for a chain of "or". Every row when null.
+ */
 private fun within(
     universes: Collection<UniverseKey>?,
+    t: Table<*>,
     catalogue: Field<String?>,
     universe: Field<String?>,
-): Condition =
-    if (universes == null) DSL.noCondition()
+): Table<*> =
+    if (universes == null) t
     else
-        DSL.or(
-            universes.groupBy({ it.catalogue }, { it.id }).map { (c, ids) ->
-                catalogue.eq(c).and(universe.`in`(ids.distinct()))
-            }
-        )
+        AskedPairs.of(universes.map { it.catalogue to it.id }).let { asked ->
+            asked.table.join(t).on(catalogue.eq(asked.first), universe.eq(asked.second))
+        }

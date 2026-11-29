@@ -10,6 +10,7 @@ import kotlin.concurrent.withLock
 import org.springframework.beans.factory.annotation.Value
 import org.springframework.context.ApplicationEventPublisher
 import org.springframework.stereotype.Service
+import tools.jackson.databind.json.JsonMapper
 
 /** How many works have a site's tag: all of them, the graded, the liked. */
 class Uses {
@@ -129,6 +130,7 @@ class Tags(
     private val plugins: Plugins,
     /** The languages a tag's entry is asked in, the user's first: its label in the first that has one names the tag. */
     @Value("\${recommend4me.languages:ru,en}") private val languages: List<String>,
+    private val json: JsonMapper,
 ) {
 
     /** What the tags are read over: every source of every type with a layer of tags; null when none has one. */
@@ -183,12 +185,15 @@ class Tags(
             }
             .toMap()
 
-    /** The works of the tags [keys]: by a site's tag bound to them, or by the user's word — a read of those alone. */
+    /**
+     * The works of the tags [keys]: by a site's tag bound to them, or by the user's word — a read of those alone, by
+     * their keys: the sites' tags bound to them by the index of the bindings, the answers by the index of the values.
+     */
     fun itemsOf(scope: TagScope, facet: String, keys: Collection<String>): Set<ItemKey> {
         val ids = keys.mapNotNull(TagRepository::idOf).toSet()
         if (ids.isEmpty()) return emptySet()
         val wanted = keys.toSet()
-        val sites = scope.tags.bindings().filterValues { it in ids }.keys.groupBy({ it.source }, { it.tag })
+        val sites = scope.tags.stats.siteTags(ids).groupBy({ it.site.source }, { it.site.tag })
         return scope.sources
             .flatMap { s ->
                 val bySite =
@@ -196,11 +201,7 @@ class Tags(
                         .siteFacetOf(s, facet)
                         ?.let { f -> sites[s.id]?.let { s.items.itemsWith(f, it).values.flatten() } }
                         .orEmpty()
-                val byUser =
-                    s.corrections
-                        .allFacets()
-                        .filter { it.facet == facet && it.added && it.key in wanted }
-                        .map { it.itemId }
+                val byUser = s.corrections.onValues.facetsWith(facet, wanted).filter { it.added }.map { it.itemId }
                 (bySite + byUser).map { ItemKey(s.id, it) }
             }
             .toSet()
@@ -294,11 +295,16 @@ class Tags(
         scope.sources.filter { normalization.siteFacetOf(it, facet) != null }.map { it.id } +
             plugins.tagCatalogues.map { it.id }
 
-    /** The tag [tag] named, with what its sites say it means and the other tags the catalogues offer above or under. */
+    /**
+     * The tag [tag] named, with what its sites say it means and the other tags the catalogues offer above or under
+     * ([TagCardOffers]): the tag and those of its offers read by their keys alone ([namingOf]).
+     */
     fun one(scope: TagScope, facet: String, tag: String): NamedTag? {
-        val n = naming(scope)
+        val id = TagRepository.idOf(tag) ?: return null
+        val links = TagCardOffers.linksOf(scope, json, tag)
+        val n = namingOf(scope, listOf(id) + links.flatMap { it.tags }.mapNotNull(TagRepository::idOf))
         return n.stats[tag]?.let {
-            n.named(it, descriptionsOf(scope, facet, it), CatalogueGraph(scope, n, languages).offersOf(tag))
+            n.named(it, descriptionsOf(scope, facet, it), TagCardOffers.of(scope, n, languages, tag, links))
         }
     }
 

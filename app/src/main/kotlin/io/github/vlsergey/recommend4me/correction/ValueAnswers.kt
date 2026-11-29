@@ -1,5 +1,6 @@
 package io.github.vlsergey.recommend4me.correction
 
+import io.github.vlsergey.recommend4me.database.WholeKeys
 import io.github.vlsergey.recommend4me.database.dictionaries.tables.references.SITE_WORK
 import io.github.vlsergey.recommend4me.database.dictionaries.tables.references.WORK_FACET_CORRECTION
 import org.jooq.Condition
@@ -16,10 +17,10 @@ class ValueAnswers(private val db: DSLContext, private val source: String) {
      * alone, those that name a value the user made up.
      */
     fun facetsWith(facet: String, keys: Collection<String>, named: Boolean = false): List<FacetCorrection> =
-        answersOn(
-            facet,
-            WORK_FACET_CORRECTION.VALUE_KEY.`in`(keys),
-            if (named) WORK_FACET_CORRECTION.NAME.isNotNull else DSL.noCondition(),
+        // By the index of the values asked whole: of the facet and a list of keys, H2 walks every answer on the facet
+        answersWhere(
+            WholeKeys.of(WORK_FACET_CORRECTION.FACET, WORK_FACET_CORRECTION.VALUE_KEY, facet, keys)
+                .and(if (named) WORK_FACET_CORRECTION.NAME.isNotNull else DSL.noCondition())
         )
 
     /**
