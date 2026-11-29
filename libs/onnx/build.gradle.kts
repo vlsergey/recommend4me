@@ -20,3 +20,7 @@ dependencies {
 }
 
 base.archivesName = "recommend4me-onnx"
+
+// A process of its own for every class of tests: one breaks the card's context for the rest of its process on purpose
+// (CardResetTest), and the card's tests after it in the same process would find no card
+tasks.withType<Test>().configureEach { forkEvery = 1 }

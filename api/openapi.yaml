@@ -5977,6 +5977,27 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/WorkStatus'
+        card:
+          $ref: '#/components/schemas/CardStatus'
+
+    CardStatus:
+      type: object
+      description: >
+        The card lost to the application - its context broken by a sticky error of CUDA (an illegal access of memory,
+        700), which the process does not get over: the work goes on the processor; the application stops and starts
+        again of it, the card made anew, unless it was lost again within an hour of the last start made for it. Left
+        out while the card is the application's
+      required: [lostAt, error, restarting]
+      properties:
+        lostAt:
+          type: string
+          format: date-time
+        error:
+          type: integer
+          description: The error of CUDA that told it
+        restarting:
+          type: boolean
+          description: The application stops and starts again of it now; false - lost again soon after such a start, it goes on without the card till started by hand
 
     SuggestedValue:
       type: object

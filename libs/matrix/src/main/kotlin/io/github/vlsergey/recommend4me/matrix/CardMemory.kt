@@ -60,5 +60,8 @@ class CardMemory internal constructor(private val card: Cublas, val size: Long) 
     }
 }
 
-/** No room on the card for what a block of work asked for, or would make beyond its size ([CardMemory]). */
-class NoCardRoom(message: String) : RuntimeException(message)
+/**
+ * No room on the card for what a block of work asked for, or would make beyond its size ([CardMemory]) — or no card any
+ * more ([CardLost]): the caller fits itself, the processor among the ways.
+ */
+open class NoCardRoom(message: String) : RuntimeException(message)

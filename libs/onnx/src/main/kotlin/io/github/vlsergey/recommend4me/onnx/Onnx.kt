@@ -6,6 +6,7 @@ import ai.onnxruntime.OrtException
 import ai.onnxruntime.OrtLoggingLevel
 import ai.onnxruntime.OrtSession
 import ai.onnxruntime.providers.OrtCUDAProviderOptions
+import io.github.vlsergey.recommend4me.matrix.CardLost
 import io.github.vlsergey.recommend4me.matrix.Cublas
 import io.github.vlsergey.recommend4me.matrix.FreeCardMemory
 import io.github.vlsergey.recommend4me.matrix.NoCardRoom
@@ -65,8 +66,9 @@ class Onnx(
      * pieces —, every batch handed to [run] with the run of the graph it goes through. On the card a batch is made as
      * large as the memory the card has free as it begins lets ([FreeCardMemory.withRoom]) — a run of another graph, the
      * products, another process on the card leave it fewer rows —, and that memory is the runtime's for the run alone,
-     * given back to the card as it ends; a row with no room on the card runs on the processor (owner, 2026-11-27: every
-     * plugin takes the memory it needs by what there is and gives it back, its batches smaller when there is too
+     * given back to the card as it ends; a row with no room on the card — or of a card lost to the process, a run on it
+     * failing so ([io.github.vlsergey.recommend4me.matrix.CardHealth]) — runs on the processor (owner, 2026-11-27:
+     * every plugin takes the memory it needs by what there is and gives it back, its batches smaller when there is too
      * little). [threads] caps the threads of a run on the processor (0 — every core).
      */
     fun inBatches(
@@ -93,12 +95,21 @@ class Onnx(
                     try {
                         free.withRoom(batching.memory.of(1, lengthOf(order[from])), most) { room ->
                             val n = batching.next(order, from, lengthOf, batching.cardRows, room)
-                            run(order.subList(from, from + n), GraphRun(session, shrinking))
+                            try {
+                                run(order.subList(from, from + n), GraphRun(session, shrinking))
+                            } catch (e: OrtException) {
+                                // A run failed on the card: of a card lost to the process, the batch on the processor
+                                // ([CardLost], as of no room); else the failure it was
+                                free.bytes()
+                                throw e
+                            }
                             n
                         }
                     } catch (e: NoCardRoom) {
                         val twin = processor ?: open(name, threads, cuda = false).also { processor = it }
-                        log.warn("{}: no room on the card ({}), a batch runs on the processor", name, e.message)
+                        // The card lost is told once, by its health: not again of every batch after it
+                        if (e !is CardLost)
+                            log.warn("{}: no room on the card ({}), a batch runs on the processor", name, e.message)
                         onProcessor(order, from, lengthOf, batching, GraphRun(twin, null), run, all = false)
                     }
             }

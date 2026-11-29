@@ -14,5 +14,9 @@
   "WorkProgress.idle": "{{title}}.",
   "WorkProgress.running": "{{title}} — running now.",
   "WorkProgress.speed": "Speed: {{speed}} per minute.",
-  "WorkProgress.speedLeft": "Speed: {{speed}} per minute, about {{left}} left."
+  "WorkProgress.speedLeft": "Speed: {{speed}} per minute, about {{left}} left.",
+  "CardLost.restarting": "The card is lost: restarting",
+  "CardLost.restartingHint": "The video card stopped answering at {{time}} (CUDA error {{error}}): the application cannot get it back without starting again. It stops as by the Stop button — the work running finished, the databases closed whole — and starts again in its window; till then the work goes on the processor.",
+  "CardLost.stays": "No card: on the processor",
+  "CardLost.staysHint": "The video card stopped answering at {{time}} (CUDA error {{error}}) — again within an hour of the restart made for it, so the application does not start itself again: it goes on the processor, slower, till you restart it."
 }

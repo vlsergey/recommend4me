@@ -18,7 +18,7 @@ import java.util.concurrent.atomic.AtomicLong
  * A room is held whole for as long as its run, though the run's own allocations are taken from the free bytes as it
  * makes them: counted twice while it runs, the free memory is told less than it is, never more.
  */
-class FreeCardMemory internal constructor(runtime: SymbolLookup) {
+class FreeCardMemory internal constructor(runtime: SymbolLookup, private val health: CardHealth = CardHealth.PROCESS) {
     private val memGetInfo: MethodHandle =
         Linker.nativeLinker()
             .downcallHandle(
@@ -29,7 +29,10 @@ class FreeCardMemory internal constructor(runtime: SymbolLookup) {
     /** The bytes of the rooms held now ([withRoom]). */
     private val held = AtomicLong()
 
-    /** The bytes free now for a new piece of work: the card's, less [SPARE] and the rooms held. */
+    /**
+     * The bytes free now for a new piece of work: the card's, less [SPARE] and the rooms held. Of a card lost to the
+     * process — this asking the first to find it, or one before —, [CardLost]: no room, now nor after ([CardHealth]).
+     */
     fun bytes(): Long = onCard() - SPARE - held.get()
 
     /**
@@ -53,14 +56,20 @@ class FreeCardMemory internal constructor(runtime: SymbolLookup) {
         }
     }
 
-    /** The bytes of the card's own memory free now. */
-    private fun onCard(): Long =
-        Arena.ofConfined().use { a ->
+    /**
+     * The bytes of the card's own memory free now; of a card that does not tell them — its context broken by a sticky
+     * error —, the card lost ([CardHealth.lose]).
+     */
+    private fun onCard(): Long {
+        health.check()
+        return Arena.ofConfined().use { a ->
             val free = a.allocate(ValueLayout.JAVA_LONG)
             val total = a.allocate(ValueLayout.JAVA_LONG)
-            check((memGetInfo.invokeExact(free, total) as Int) == 0) { "the card's memory not told" }
+            val status = memGetInfo.invokeExact(free, total) as Int
+            if (status != 0) throw health.lose(status, "the card's free memory asked")
             free.get(ValueLayout.JAVA_LONG, 0)
         }
+    }
 
     private companion object {
         /** The card's memory left free: cuBLAS's own, the kernels', the screen's. */

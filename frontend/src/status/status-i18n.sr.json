@@ -14,5 +14,9 @@
   "WorkProgress.idle": "{{title}}.",
   "WorkProgress.running": "{{title}} — u toku je.",
   "WorkProgress.speed": "Brzina: {{speed}} u minuti.",
-  "WorkProgress.speedLeft": "Brzina: {{speed}} u minuti, preostalo je oko {{left}}."
+  "WorkProgress.speedLeft": "Brzina: {{speed}} u minuti, preostalo je oko {{left}}.",
+  "CardLost.restarting": "Video kartica izgubljena: ponovno pokretanje",
+  "CardLost.restartingHint": "Video kartica je prestala da odgovara u {{time}} (CUDA greška {{error}}): aplikacija je ne može vratiti bez ponovnog pokretanja. Zaustavlja se kao dugmetom „Stop“ — tekući posao se završava, baze se zatvaraju cele — i ponovo pokreće u svom prozoru; do tada posao ide na procesoru.",
+  "CardLost.stays": "Bez video kartice: na procesoru",
+  "CardLost.staysHint": "Video kartica je prestala da odgovara u {{time}} (CUDA greška {{error}}) — ponovo u roku od sat vremena posle ponovnog pokretanja zbog nje, pa se aplikacija više ne pokreće sama: posao ide na procesoru, sporije, dok je vi ne pokrenete ponovo."
 }

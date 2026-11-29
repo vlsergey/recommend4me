@@ -31,6 +31,7 @@ import { SearchLine } from "@/search/SearchLine";
 import { SearchQualityDialog } from "@/search/SearchQualityDialog";
 import { SourceFilter } from "@/source/SourceFilter";
 import { WorkProgress } from "@/status/WorkProgress";
+import { CardLost } from "@/status/CardLost";
 import { useTheme } from "@/theme/ThemeToggle";
 import { ScreenBar } from "@/screen/ScreenNav";
 import { StopDialog, Stopped, stopApplication, stopsWithoutAsking } from "@/screen/StopDialog";
@@ -192,6 +193,7 @@ function TypeScreen({ type, types, screen }: { type: ContentTypeInfo; types: Con
           </div>
           <ErrorBoundary compact title={t("App.failed.progress")}>
             <WorkProgress />
+            <CardLost />
           </ErrorBoundary>
           <Button
             variant="ghost"

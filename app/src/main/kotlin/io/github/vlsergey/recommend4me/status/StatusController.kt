@@ -1,12 +1,15 @@
 package io.github.vlsergey.recommend4me.status
 
 import io.github.vlsergey.recommend4me.api.StatusApi
+import io.github.vlsergey.recommend4me.api.model.CardStatus
 import io.github.vlsergey.recommend4me.api.model.Status
 import io.github.vlsergey.recommend4me.api.model.WorkStatus
+import io.github.vlsergey.recommend4me.card.CardRestart
 import io.github.vlsergey.recommend4me.part.PartVectors
 import io.github.vlsergey.recommend4me.picture.PictureService
 import io.github.vlsergey.recommend4me.setvector.SetVectorMaking
 import io.github.vlsergey.recommend4me.textvector.TextVectors
+import java.time.ZoneOffset
 import org.springframework.http.ResponseEntity
 import org.springframework.web.bind.annotation.RestController
 
@@ -22,6 +25,7 @@ class StatusController(
     private val textVectors: TextVectors,
     private val parts: PartVectors,
     private val sets: SetVectorMaking,
+    private val card: CardRestart,
 ) : StatusApi {
 
     override fun getStatus(): ResponseEntity<Status> {
@@ -33,7 +37,8 @@ class StatusController(
                     WorkStatus("texts", 0, 0, textVectors.running),
                     WorkStatus("parts", 0, 0, parts.running()),
                     WorkStatus("sets", 0, 0, sets.running()),
-                )
+                ),
+                card.state?.let { CardStatus(it.loss.at.atOffset(ZoneOffset.UTC), it.loss.status, it.restarting) },
             )
         )
     }
