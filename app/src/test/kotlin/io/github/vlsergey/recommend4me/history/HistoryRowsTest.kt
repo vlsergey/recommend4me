@@ -66,5 +66,8 @@ class HistoryRowsTest {
             assertEquals(all, paged)
             assertEquals(emptyList(), rows.page(after, 2))
             assertNull(HistoryCursor.parse("not a cursor"))
+            // A grade of no item, a kind of neither: no cursor, not a failure of the page
+            assertNull(HistoryCursor.parse("2026-11-28T10:00:00Z|0|5|||"))
+            assertNull(HistoryCursor.parse("2026-11-28T10:00:00Z|7|5|||"))
         }
 }

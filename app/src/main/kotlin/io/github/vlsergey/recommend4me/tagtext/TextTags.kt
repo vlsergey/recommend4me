@@ -281,11 +281,12 @@ class TextTags(
 
     /**
      * At the start the answers given before they were bound to their paragraphs' hashes bound — of the texts and the
-     * cutting they were given on — and the model fitted anew: of the answers of the cutting in use alone, one of
-     * another kept before.
+     * cutting they were given on — and, of any bound, the model fitted anew: nothing planned at a start that changed
+     * nothing (user, 2026-11-18).
      */
     @EventListener(ApplicationReadyEvent::class)
     fun started() {
+        var any = 0
         stores.sources.forEach { s ->
             val unbound = s.tagTextAnswers.unbound()
             if (unbound.isEmpty()) return@forEach
@@ -307,8 +308,9 @@ class TextTags(
                 bound,
                 unbound.size,
             )
+            any += bound
         }
-        answered()
+        if (any > 0) answered()
     }
 
     // What the last run of the application left undone of it: planned again by the queue at its start

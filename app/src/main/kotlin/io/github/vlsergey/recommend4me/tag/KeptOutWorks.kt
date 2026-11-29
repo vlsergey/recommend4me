@@ -33,8 +33,10 @@ class KeptOutWorks(
     private val removal: ObjectProvider<ItemRemoval>,
     private val tasks: Tasks,
 ) {
-    /** The tags whose works are to be removed, in the queue of the computations; guarded by itself. */
-    private val tags = LinkedHashSet<String>()
+    // The tags a stop left whose works were to be removed: their works removed as the queue starts again
+    init {
+        tasks.resumption.resumes(REMOVING.kind) { _, reason -> normalization.scope()?.let { plan(it, reason) } }
+    }
 
     /**
      * Whether the values of the [facet] the source [store] just wrote keep their work out: the facet the source's tags
@@ -88,18 +90,24 @@ class KeptOutWorks(
 
     /**
      * Every work kept now that the tag [tag] keeps out removed, in the background — in the queue of the computations,
-     * what the models made of the works going with them.
+     * what the models made of the works going with them. The tag kept with the work as its key: a stop leaves it to the
+     * next start.
      */
     fun removeKept(scope: TagScope, tag: String) {
-        synchronized(tags) { tags += tag }
+        tasks.keys.want(REMOVING, listOf(tag))
+        plan(scope, "tagKeptOut")
+    }
+
+    private fun plan(scope: TagScope, reason: String) {
         // A failure is told in the log by the queue, and the word said again removes what is left
-        tasks.plan(REMOVING, null, "tagKeptOut") {
-            synchronized(tags) { tags.toList().also { tags.clear() } }
-                .forEach { t ->
-                    val found = keptOfTag(scope, t)
-                    found.forEach { (s, ids) -> ids.forEach { removal.getObject().remove(ItemKey(s.id, it)) } }
-                    log.info("The tag {} keeps its works out: {} works removed", t, found.values.sumOf { it.size })
-                }
+        tasks.plan(REMOVING, null, reason) {
+            val taken = tasks.keys.wanted(REMOVING)
+            taken.forEach { t ->
+                val found = keptOfTag(scope, t)
+                found.forEach { (s, ids) -> ids.forEach { removal.getObject().remove(ItemKey(s.id, it)) } }
+                log.info("The tag {} keeps its works out: {} works removed", t, found.values.sumOf { it.size })
+            }
+            tasks.keys.done(REMOVING, taken)
         }
     }
 

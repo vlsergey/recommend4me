@@ -5,6 +5,7 @@ import io.github.vlsergey.recommend4me.source.ItemHead
 import io.github.vlsergey.recommend4me.source.ItemStore
 import io.github.vlsergey.recommend4me.source.PartData
 import io.github.vlsergey.recommend4me.source.ReviewData
+import io.github.vlsergey.recommend4me.source.SeriesData
 import io.github.vlsergey.recommend4me.source.Upserted
 import java.time.Instant
 import java.util.concurrent.ConcurrentHashMap
@@ -56,6 +57,10 @@ internal class KeptOutItems(
 
     override fun saveParts(itemId: Long, parts: List<PartData>, whole: Boolean) {
         if (itemId !in out) items.saveParts(itemId, parts, whole)
+    }
+
+    override fun keepSeries(series: SeriesData) {
+        items.keepSeries(series.copy(works = series.works.filter { it.itemId !in out }))
     }
 
     override fun placeInSeries(itemId: Long, key: String, position: Int) {

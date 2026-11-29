@@ -45,24 +45,31 @@ data class HistoryCursor(
     companion object {
         private const val PARTS = 6
 
-        /** The cursor told by [toString]; null of none, or of a text that is not one. */
+        /**
+         * The cursor told by [toString]; null of none, or of a text that is not one — a kind of neither, a grade of no
+         * item.
+         */
         fun parse(text: String?): HistoryCursor? {
             val parts = text?.split("|", limit = PARTS)?.takeIf { it.size == PARTS } ?: return null
             val (at, kind, work) = parts
             val (source, item, version) = parts.drop(PARTS / 2)
-            return try {
-                HistoryCursor(
-                    Instant.parse(at),
-                    kind.toInt(),
-                    work.toLong(),
-                    source.ifEmpty { null },
-                    item.toLongOrNull(),
-                    version.takeIf { kind.toInt() == GRADE },
-                )
-            } catch (_: DateTimeParseException) {
-                null
-            } catch (_: NumberFormatException) {
-                null
+            val cursor =
+                try {
+                    HistoryCursor(
+                        Instant.parse(at),
+                        kind.toInt(),
+                        work.toLong(),
+                        source.ifEmpty { null },
+                        item.toLongOrNull(),
+                        version.takeIf { kind.toInt() == GRADE },
+                    )
+                } catch (_: DateTimeParseException) {
+                    null
+                } catch (_: NumberFormatException) {
+                    null
+                }
+            return cursor?.takeIf {
+                it.kind == INTEREST || (it.kind == GRADE && it.source != null && it.item != null)
             }
         }
     }

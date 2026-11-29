@@ -157,9 +157,14 @@ class Jobs(
     @Synchronized
     fun cancel(sourceId: String) {
         val run = runs[sourceId] ?: return
-        if (run.progress.state == JobState.RUNNING) {
-            run.cancelRequested = true
-            run.update { it.copy(state = JobState.CANCELLING) }
+        // Asked and changed at once: a job ending meanwhile is not made "cancelling" after it ended, never to start
+        // again
+        run.update {
+            if (it.state != JobState.RUNNING) it
+            else {
+                run.cancelRequested = true
+                it.copy(state = JobState.CANCELLING)
+            }
         }
     }
 

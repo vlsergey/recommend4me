@@ -42,6 +42,8 @@ export function CatalogueSearch({
 }) {
   const { t } = useTranslation("universe");
   const [query, setQuery] = useState(word || typed);
+  // The universes made of the entries found since the search: the search's word of them is of before
+  const [made, setMade] = useState<Record<string, string>>({});
   const search = useMutation({
     mutationFn: async (q: string) => unwrap(await api.GET("/api/universes/search", { params: { query: { query: q } } })),
   });
@@ -74,7 +76,15 @@ export function CatalogueSearch({
         <ul className="flex flex-col divide-y rounded-lg border">
           {/* The universe each entry is bound to as the server found it, by the entry's key */}
           {search.data.map((f) => (
-            <FoundRow key={`${f.catalogue}:${f.universe}`} type={type} found={f} bound={f.bound} forWork={forWork} forUniverse={forUniverse} />
+            <FoundRow
+              key={`${f.catalogue}:${f.universe}`}
+              type={type}
+              found={f}
+              bound={made[`${f.catalogue}:${f.universe}`] ?? f.bound}
+              onMade={(universe) => setMade((m) => ({ ...m, [`${f.catalogue}:${f.universe}`]: universe }))}
+              forWork={forWork}
+              forUniverse={forUniverse}
+            />
           ))}
         </ul>
       )}
@@ -86,6 +96,7 @@ function FoundRow({
   type,
   found: f,
   bound,
+  onMade,
   forWork,
   forUniverse,
 }: {
@@ -93,6 +104,8 @@ function FoundRow({
   found: FoundUniverse;
   /** The universe the entry is bound to, when one is. */
   bound?: string;
+  /** A universe made of the entry: bound to it now, never made twice. */
+  onMade: (universe: string) => void;
   forWork?: UniverseForWork;
   forUniverse?: UniverseInfo;
 }) {
@@ -109,6 +122,7 @@ function FoundRow({
         );
       }
       const universe = unwrap(await api.POST("/api/universes", { body: { catalogue: f.catalogue, universe: f.universe } }));
+      onMade(universe.value);
       if (forWork) await forWork.link(universe.value);
       return universe;
     },

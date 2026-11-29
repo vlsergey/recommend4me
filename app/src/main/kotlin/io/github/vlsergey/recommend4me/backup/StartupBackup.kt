@@ -94,18 +94,28 @@ class StartupBackup : ApplicationListener<ApplicationEnvironmentPreparedEvent> {
             if (files.isEmpty()) return null
             val target = dataDir.resolve(BACKUPS).resolve(PREFIX + STAMP.format(now))
             val tmp = target.resolveSibling(target.name + TMP)
-            files.forEach { file ->
-                val to = tmp.resolve(dataDir.relativize(file).toString())
-                Files.createDirectories(to.parent)
-                Files.copy(file, to, StandardCopyOption.REPLACE_EXISTING)
+            try {
+                files.forEach { file ->
+                    val to = tmp.resolve(dataDir.relativize(file).toString())
+                    Files.createDirectories(to.parent)
+                    Files.copy(file, to, StandardCopyOption.REPLACE_EXISTING)
+                }
+                // A copy of the same second before it — a start again at once — given way to this one
+                if (target.exists()) target.toFile().deleteRecursively()
+                Files.move(tmp, target)
+            } finally {
+                // A copy cut short goes: it is no backup
+                if (tmp.exists()) tmp.toFile().deleteRecursively()
             }
-            Files.move(tmp, target, StandardCopyOption.REPLACE_EXISTING)
             log.info("{} files of the user's own data copied to {}", files.size, target.toAbsolutePath())
             return target
         }
 
-        /** Zips every plain copy in [backupDir] and keeps the newest [keep] archives. */
+        /**
+         * Zips every plain copy in [backupDir] and keeps the newest [keep] archives; an archive a stop cut short goes.
+         */
         fun compress(backupDir: Path, keep: Int) {
+            backupDir.listDirectoryEntries("$PREFIX*$ZIP$TMP").forEach { Files.deleteIfExists(it) }
             backupDir
                 .listDirectoryEntries("$PREFIX*")
                 .filter { it.isDirectory() && !it.name.endsWith(TMP) }

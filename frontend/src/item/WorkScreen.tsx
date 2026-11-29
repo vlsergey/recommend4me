@@ -221,7 +221,7 @@ export function WorkScreen({
         </Button>
         <div className={cn("mt-1 flex-wrap items-center gap-x-3 gap-y-1 [&_button]:pointer-coarse:h-11", verdictOpen ? "flex" : "hidden min-[56rem]:flex")}>
           {/* Keyed by the work: a press at work on one is not shown on the next the screen moves to */}
-          <InterestButtons key={`interest:${summary.source}/${summary.item}`} summary={{ ...summary, grade: graded.grade, previousGrade: graded.previousGrade }} labels />
+          <InterestButtons key={`interest:${summary.source}/${summary.item}`} summary={graded} labels />
           <RatingButtons
             key={`grade:${summary.source}/${summary.item}`}
             type={type}

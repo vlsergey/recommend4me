@@ -44,11 +44,17 @@ export function useRateItem() {
         timeout: 5000,
         actionProps: {
           children: i18n.t("RateItem.undo", { ns: "item" }),
-          onClick: async () => {
-            apply(await send(summary, previous));
-            // An item put back into a list it had left needs the list from the server
-            queryClient.invalidateQueries({ queryKey: [ITEMS] });
-          },
+          // A failure of the undoing told as of any grade, never lost
+          onClick: () =>
+            send(summary, previous)
+              .then((back) => {
+                apply(back);
+                // An item put back into a list it had left needs the list from the server
+                queryClient.invalidateQueries({ queryKey: [ITEMS] });
+              })
+              .catch((error: Error) =>
+                toast.add({ title: i18n.t("RateItem.failed", { ns: "item" }), description: error.message, type: "error" }),
+              ),
         },
       });
     },

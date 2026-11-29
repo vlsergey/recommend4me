@@ -40,8 +40,10 @@ export function ModelsScreen({ type }: { type: ContentTypeInfo }) {
     refetchInterval: every || false,
   });
   const list = models.data ?? [];
-  // The methods' and the sources' titles are their own words: drawn anew once they are read
-  usePluginNamespaces([...new Set(list.flatMap((m) => [...(m.methods ?? []), ...(m.source ? [m.source] : [])]))]);
+  // The methods', the ways of reading the casts' and the sources' titles are their own words: drawn anew once read
+  usePluginNamespaces([
+    ...new Set(list.flatMap((m) => [...(m.methods ?? []), ...(m.casts ?? []), ...(m.source ? [m.source] : [])])),
+  ]);
   const grade = list.find((m) => m.kind === "GRADE");
   const interest = list.find((m) => m.kind === "INTEREST");
   const facets = list.filter(isFacetModel);

@@ -72,7 +72,15 @@ class ListFilters(private val stores: Stores, private val indexes: ListIndexes) 
         val page =
             scale?.let { stepsOf(index, facetId, it) }
                 ?: ListCounts.page(index, facetId, among, offset.coerceAtLeast(0), limit.coerceIn(1, MOST_VALUES))
-        val asked = keys.filter { k -> page.none { it.first == k } }.let { ListCounts.of(index, facetId, it) }
+        // A value chosen that no work has now is told all the same, of nought, named
+        val asked =
+            keys
+                .filter { k -> page.none { it.first == k } }
+                .distinct()
+                .let { off ->
+                    val counted = ListCounts.of(index, facetId, off)
+                    off.associateWith { counted[it] ?: 0 }
+                }
         val told = Told(ValueNames.of(having, (page.map { it.first } + asked.keys).toSet()), scale)
         return FilterValues(
             propertyValues = page.map(told::value),

@@ -63,8 +63,10 @@ class DatabaseQueriesTest : BaseTest() {
         val counted = query("SELECT count(*) AS items FROM item", database = "books/list").body!!
         assertNull(counted.error)
         assertEquals(listOf("items"), counted.columns)
-        query("CREATE TABLE query_written(x INT)", database = "books/list")
+        // Refused before it runs: a statement that is no query, a setting and a copy of no transaction among them
+        assertNotNull(query("CREATE TABLE query_written(x INT)", database = "books/list").body!!.error)
         assertNotNull(query("SELECT * FROM query_written", database = "books/list").body!!.error)
+        assertNotNull(query("SET threads = 1", database = "books/list").body!!.error)
         val authors = "books/authors_duplicates"
         val searched = { query("SELECT count(*) FROM author_search", database = authors).body!!.rows }
         val before = searched()

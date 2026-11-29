@@ -54,6 +54,9 @@ class TranslationsController(private val plugins: Plugins) {
             ?: plugins.textEncoders.firstOrNull { it.id == namespace }
             ?: plugins.imageEncoders.firstOrNull { it.id == namespace }
             ?: plugins.rerankers.firstOrNull { it.id == namespace }
+            ?: plugins.pairModels.firstOrNull { it.id == namespace }
+            ?: plugins.castReaders.firstOrNull { it.id == namespace }
+            ?: plugins.tagCatalogues.firstOrNull { it.id == namespace }
 
     companion object {
         /** A namespace is an id — "author.today" among them: dots between its words, no path within it. */

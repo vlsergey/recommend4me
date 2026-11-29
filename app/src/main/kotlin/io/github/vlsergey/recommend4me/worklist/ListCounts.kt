@@ -2,6 +2,7 @@ package io.github.vlsergey.recommend4me.worklist
 
 import io.github.vlsergey.recommend4me.database.worklist.tables.references.ITEM
 import io.github.vlsergey.recommend4me.database.worklist.tables.references.ITEM_VALUE
+import io.github.vlsergey.recommend4me.item.ValueSearch
 import org.jooq.Condition
 import org.jooq.impl.DSL
 
@@ -58,7 +59,10 @@ object ListCounts {
                     .associate { it.value1()!! to it.value2()!! }
             }
 
-    /** The values of the filter facet [facetId] whose keys hold any of the [pieces]: a pairing by its characters. */
+    /**
+     * The values of the filter facet [facetId] that are pairings of any of the characters [pieces], each whole
+     * ([ValueSearch.pairingOf]).
+     */
     fun keysHolding(index: ListIndex, facetId: String, pieces: Collection<String>): Set<String> =
         if (pieces.isEmpty()) emptySet()
         else
@@ -66,7 +70,7 @@ object ListCounts {
                 val v = ITEM_VALUE
                 db.selectDistinct(v.VALUE_KEY)
                     .from(v)
-                    .where(v.FACET.eq(facetId), pieces.map { v.VALUE_KEY.contains(it) }.reduce(Condition::or))
+                    .where(v.FACET.eq(facetId), ValueSearch.pairingOf(v.VALUE_KEY, pieces))
                     .fetchSet { it.value1()!! }
             }
 

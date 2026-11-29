@@ -1,6 +1,7 @@
 package io.github.vlsergey.recommend4me.suggestion
 
 import io.github.vlsergey.recommend4me.matrix.Blas
+import io.github.vlsergey.recommend4me.matrix.CardMemory
 import io.github.vlsergey.recommend4me.matrix.Cublas
 import io.github.vlsergey.recommend4me.matrix.CudaKernels
 import io.github.vlsergey.recommend4me.matrix.Floats
@@ -184,7 +185,13 @@ internal class Scoring(
             val cublas = blocks.firstOrNull()?.card?.cublas ?: return@run null
             if (rank > FeatureKernels.MAX_RANK || blocks.any { it.card?.cublas !== cublas }) return@run null
             val kernels = FeatureKernels.of(cublas) ?: return@run null
-            runCatching { cublas.lock.withLock { OnCard(cublas, kernels) } }
+            runCatching {
+                cublas.lock.withLock {
+                    // The block given back of what was made on it when the card has no room for the rest
+                    val memory = cublas.memory(0, Long.MAX_VALUE)
+                    runCatching { OnCard(cublas, kernels, memory) }.onFailure { memory.close() }.getOrThrow()
+                }
+            }
                 .onFailure {
                     log.warn(
                         "no room on the card for the scores of {} items of {} values: they are made in the main memory",
@@ -439,9 +446,12 @@ internal class Scoring(
          * values' coordinates, shifts and example weight, every item's fold; and the rooms of what a choosing sends and
          * takes back, grown as asked. Under the card's lock, every call.
          */
-        private inner class OnCard(val cublas: Cublas, val kernels: CudaKernels) : AutoCloseable {
+        private inner class OnCard(
+            val cublas: Cublas,
+            val kernels: CudaKernels,
             /** A block of the card's memory, held while the scores are: freed as they are. */
-            private val memory = cublas.memory(0, Long.MAX_VALUE)
+            private val memory: CardMemory,
+        ) : AutoCloseable {
             private val rooms = HashMap<String, Cublas.DeviceBytes>()
             private val pins = HashMap<String, Cublas.Pinned>()
             private var closed = false

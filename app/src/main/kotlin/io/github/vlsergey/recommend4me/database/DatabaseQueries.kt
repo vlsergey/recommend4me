@@ -7,6 +7,8 @@ import io.github.vlsergey.recommend4me.worklist.ListIndexes
 import java.sql.Connection
 import java.sql.ResultSet
 import java.sql.SQLException
+import org.duckdb.DuckDBResultSetMetaData
+import org.duckdb.StatementReturnType
 import org.springframework.http.ResponseEntity
 import org.springframework.web.bind.annotation.RestController
 
@@ -16,8 +18,10 @@ import org.springframework.web.bind.annotation.RestController
  * pools the application holds — an H2 file and a DuckDB file are open in one process alone: the DuckDB files too, the
  * index of the list and the stores of the duplicates.
  *
- * Nothing is written by it: the statement runs in a transaction rolled back after, and H2 refuses one that is no query
- * (`executeQuery`) before it runs. A query reads what was committed and holds no row another transaction writes.
+ * Nothing is written by it: the statement runs in a transaction rolled back after, and one that is no query is refused
+ * before it runs — by H2 itself (`executeQuery`), of DuckDB by what its statement prepared returns: a copy to a file,
+ * an attachment, a setting are of no transaction. A query reads what was committed and holds no row another transaction
+ * writes.
  */
 @RestController
 class DatabaseQueries(
@@ -59,6 +63,14 @@ class DatabaseQueries(
         c.autoCommit = false
         try {
             c.prepareStatement(sql).use { statement ->
+                val returns = (statement.metaData as? DuckDBResultSetMetaData)?.returnType
+                if (returns != null && returns != StatementReturnType.QUERY_RESULT)
+                    return DatabaseRows(
+                        emptyList(),
+                        emptyList(),
+                        false,
+                        error = "Only a query is run: this is $returns",
+                    )
                 statement.queryTimeout = TIMEOUT_SECONDS
                 // One more than asked: whether there are more
                 statement.maxRows = limit + 1

@@ -11,6 +11,7 @@ import io.github.vlsergey.recommend4me.universe.UniverseFacet
 import io.github.vlsergey.recommend4me.universe.UniverseFacets
 import io.github.vlsergey.recommend4me.universe.UniverseRepository
 import org.jooq.Condition
+import org.jooq.Field
 
 /**
  * THE VALUES OF A FACET FOUND BY A PIECE OF THEIR NAMES, any case, as the values are named ([SourceStore.names]): of
@@ -62,7 +63,8 @@ object ValueSearch {
             .fetchSet { it.value1()!! }
 
     /**
-     * The values of the facet the source's items have whose keys hold any of the [pieces]: a pairing by its characters.
+     * The values of the facet the source's items have that are pairings of any of the characters [pieces]: a character
+     * whole, one of the two of the pairing ([pairingOf]) — never a character whose key begins so.
      */
     fun siteKeysHolding(store: SourceStore, facet: String, pieces: Collection<String>): Set<String> =
         if (pieces.isEmpty()) emptySet()
@@ -72,9 +74,16 @@ object ValueSearch {
                 .from(ITEM_FACET)
                 .where(
                     ITEM_FACET.FACET.eq(facet),
-                    pieces.map { ITEM_FACET.VALUE_KEY.contains(it) }.reduce(Condition::or),
+                    pairingOf(ITEM_FACET.VALUE_KEY, pieces),
                 )
                 .fetchSet { it.value1()!! }
+
+    /**
+     * Whether the value [key] is a pairing of any of the characters [pieces]: "pair:<a>|<b>" of the character first or
+     * second, whole.
+     */
+    fun pairingOf(key: Field<String?>, pieces: Collection<String>): Condition =
+        pieces.flatMap { listOf(key.startsWith("pair:$it|"), key.endsWith("|$it")) }.reduce(Condition::or)
 
     private fun Map<String, String?>.holding(query: String): Set<String> = filter { (key, name) ->
         (name ?: key).contains(query, ignoreCase = true)

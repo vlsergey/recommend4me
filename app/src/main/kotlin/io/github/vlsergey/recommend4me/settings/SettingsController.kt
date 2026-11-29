@@ -24,16 +24,17 @@ class SettingsController(private val plugins: Plugins, private val settings: Set
     ): ResponseEntity<SourceSettings> {
         val s = plugins.source(source) ?: return ResponseEntity.notFound().build()
         val store = settings.of(source)
-        requestBody.forEach { (key, value) ->
-            if (s.settings.none { it.key == key }) {
+        // Every key checked before any is written: a request naming one setting the source has not writes none
+        requestBody.keys
+            .firstOrNull { key -> s.settings.none { it.key == key } }
+            ?.let { key ->
                 throw Refusal.NO_SETTING.refuse(
                     HttpStatus.BAD_REQUEST,
                     "The source $source has no setting '$key'",
                     "setting" to key,
                 )
             }
-            store.set(key, value.trim().takeIf { it.isNotEmpty() })
-        }
+        requestBody.forEach { (key, value) -> store.set(key, value.trim().takeIf { it.isNotEmpty() }) }
         return ResponseEntity.ok(of(s))
     }
 

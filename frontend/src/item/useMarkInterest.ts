@@ -44,7 +44,13 @@ export function useMarkInterest() {
         timeout: 5000,
         actionProps: {
           children: i18n.t("MarkInterest.undo", { ns: "item" }),
-          onClick: async () => apply(await send(summary, previous)),
+          // A failure of the undoing told as of any mark, never lost
+          onClick: () =>
+            send(summary, previous)
+              .then(apply)
+              .catch((error: Error) =>
+                toast.add({ title: i18n.t("MarkInterest.failed", { ns: "item" }), description: error.message, type: "error" }),
+              ),
         },
       });
     },

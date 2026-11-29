@@ -25,8 +25,8 @@ object FacetValues {
 
     /**
      * At most [wanted] values of the [facet] of the source — of the dictionary of [universes], of a type that has them
-     * —: of a [piece] typed, those whose name or key holds it, one beginning with it first; of none, the most used.
-     * Each with how many items have it, the user's answers counted.
+     * —: of a [piece] typed, those whose name or key — or another of their names — holds it ([ValueSearch]), one whose
+     * name begins with it first; of none, the most used. Each with how many items have it, the user's answers counted.
      */
     fun of(
         store: SourceStore,
@@ -38,11 +38,13 @@ object FacetValues {
         val keys =
             if (piece.isEmpty()) store.items.valuesByUses(facet, 0, wanted).map { it.first }
             else ValueSearch.keysOf(store, universes, facet, piece) { ValueSearch.siteKeysHolding(store, facet, it) }
+        // Every value found kept: one found by another of its names — a synonym, an alias, a pairing by a character's
+        // name — shown by its own, which need not hold what was typed
+        val typed = piece.lowercase()
         return used(store, facet, keys)
-            .filter { piece.isEmpty() || piece in it.name.lowercase() || piece in it.key.lowercase() }
             // A value beginning with what was typed before one only holding it
             .sortedWith(
-                compareBy<FacetValueUse> { if (it.name.lowercase().startsWith(piece)) 0 else 1 }
+                compareBy<FacetValueUse> { if (it.name.lowercase().startsWith(typed)) 0 else 1 }
                     .thenByDescending { it.items }
                     .thenBy { it.name.lowercase() }
             )
