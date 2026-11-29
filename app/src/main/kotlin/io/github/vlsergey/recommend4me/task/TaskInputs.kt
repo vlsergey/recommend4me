@@ -1,12 +1,13 @@
 package io.github.vlsergey.recommend4me.task
 
 import io.github.vlsergey.recommend4me.api.model.TaskKind
+import io.github.vlsergey.recommend4me.database.WholeReads
 
 /**
  * HOW A KIND OF WORK OF THE QUEUE FINDS WHAT IT IS TO DO (owner, 2026-11-27: "every task that has inputs remembers the
  * date of the inputs it was run for, and the works — the next portion — are chosen by that date"; "do it at the level
- * of the framework of the tasks, to fix such behaviour"). Three take it by dates or by keys ([KeyedKind]), three read
- * everything ([WholeKind]).
+ * of the framework of the tasks, to fix such behaviour"). Four take it by dates, by keys or by what lacks
+ * ([KeyedKind]), three read everything ([WholeKind]).
  */
 enum class TaskInput {
     /**
@@ -24,6 +25,12 @@ enum class TaskInput {
 
     /** The keys kept with it as it was planned ([Tasks.keys]), or the one item or source its task names. */
     KEYS,
+
+    /**
+     * What lacks, chosen in the database by a condition of the rows themselves — the tags of no vector, the universes
+     * of no name shown — never every row read to find it.
+     */
+    MISSING,
 
     /** A model fitted on everything it learns of: whole by its meaning. */
     FIT,
@@ -69,6 +76,8 @@ class KeyedKind private constructor(what: TaskKind, input: TaskInput) : QueueKin
 
         private fun keys(what: TaskKind) = KeyedKind(what, TaskInput.KEYS).also(made::add)
 
+        private fun missing(what: TaskKind) = KeyedKind(what, TaskInput.MISSING).also(made::add)
+
         @JvmField val ENCODE_SITE_ITEM_TEXTS = stage(TaskKind.ENCODE_SITE_ITEM_TEXTS)
         @JvmField val ENCODE_SITE_ITEM_CHAPTERS = stage(TaskKind.ENCODE_SITE_ITEM_CHAPTERS)
         @JvmField val ENCODE_SITE_ITEM_CASTS = stage(TaskKind.ENCODE_SITE_ITEM_CASTS)
@@ -84,6 +93,12 @@ class KeyedKind private constructor(what: TaskKind, input: TaskInput) : QueueKin
         @JvmField val REMOVE_SITE_ITEM_TEXTS = keys(TaskKind.REMOVE_SITE_ITEM_TEXTS)
         @JvmField val WRITE_WORK_VALUES = keys(TaskKind.WRITE_WORK_VALUES)
         @JvmField val KEEP_OUT_WORKS = keys(TaskKind.KEEP_OUT_WORKS)
+        @JvmField val RENAME_FANDOMS = keys(TaskKind.RENAME_FANDOMS)
+        @JvmField val RELATE_TAGS_BY_SITES = keys(TaskKind.RELATE_TAGS_BY_SITES)
+        @JvmField val ERASE_DIFFERENT_IN_SERIES = keys(TaskKind.ERASE_DIFFERENT_IN_SERIES)
+        @JvmField val KEY_NAMED_VALUES = keys(TaskKind.KEY_NAMED_VALUES)
+        @JvmField val NAME_FANDOMS = missing(TaskKind.NAME_FANDOMS)
+        @JvmField val ENCODE_TAG_NAMES = missing(TaskKind.ENCODE_TAG_NAMES)
 
         val every: List<KeyedKind>
             get() = made
@@ -127,17 +142,11 @@ class WholeKind private constructor(what: TaskKind, input: TaskInput) : QueueKin
         @JvmField val SEARCH_DUPLICATES = asked(TaskKind.SEARCH_DUPLICATES)
         @JvmField val SEARCH_AUTHOR_DUPLICATES = asked(TaskKind.SEARCH_AUTHOR_DUPLICATES)
         @JvmField val LET_GO_UNUSED_FANDOMS = whole(TaskKind.LET_GO_UNUSED_FANDOMS)
-        @JvmField val NAME_FANDOMS = whole(TaskKind.NAME_FANDOMS)
+
         @JvmField val ENCODE_FANDOM_NAMES = whole(TaskKind.ENCODE_FANDOM_NAMES)
-        @JvmField val RENAME_FANDOMS = whole(TaskKind.RENAME_FANDOMS)
+
         @JvmField val NAME_TAGS = whole(TaskKind.NAME_TAGS)
         @JvmField val COUNT_TAGS = whole(TaskKind.COUNT_TAGS)
-        @JvmField val ENCODE_TAG_NAMES = whole(TaskKind.ENCODE_TAG_NAMES)
-        @JvmField val RELATE_TAGS_BY_SITES = whole(TaskKind.RELATE_TAGS_BY_SITES)
-        @JvmField val ERASE_DIFFERENT_IN_SERIES = whole(TaskKind.ERASE_DIFFERENT_IN_SERIES)
-        // Of its keys, but the items it writes bind their sites' tags of every binding read whole
-        // (TagNormalization.bind): with the tags
-        @JvmField val KEY_NAMED_VALUES = whole(TaskKind.KEY_NAMED_VALUES)
 
         val every: List<WholeKind>
             get() = made

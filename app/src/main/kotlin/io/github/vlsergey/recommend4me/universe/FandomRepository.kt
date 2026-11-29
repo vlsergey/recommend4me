@@ -43,6 +43,9 @@ class FandomRepository(private val db: DSLContext) {
     /** One under another, two told apart. */
     val relations = FandomRelations(db)
 
+    /** The names the universes are shown by, as kept: worked out in the queue ([FandomShownNames]). */
+    val showing = FandomShowing(db)
+
     /**
      * The writes of one action of the user on the fandoms — every one of them, or, failed, none: the repository [block]
      * is given writes in one transaction.
@@ -91,17 +94,6 @@ class FandomRepository(private val db: DSLContext) {
             .set(FANDOM.NAME, name?.take(NAME_WIDTH))
             .setNull(FANDOM.SHOWN_NAME)
             .where(FANDOM.ID.eq(id))
-            .execute()
-    }
-
-    /** The names the universes [names] are shown by, kept ([FandomShownNames]): by id. */
-    fun shownNames(names: Map<Long, String>) {
-        if (names.isEmpty()) return
-        db.batch(
-                names.map { (id, name) ->
-                    db.update(FANDOM).set(FANDOM.SHOWN_NAME, name.take(NAME_WIDTH)).where(FANDOM.ID.eq(id))
-                }
-            )
             .execute()
     }
 

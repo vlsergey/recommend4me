@@ -4,9 +4,9 @@ import io.github.vlsergey.recommend4me.item.NameKey
 import io.github.vlsergey.recommend4me.item.SiteItemWriteEvent
 import io.github.vlsergey.recommend4me.source.SourceStore
 import io.github.vlsergey.recommend4me.source.Stores
+import io.github.vlsergey.recommend4me.task.KeyedKind
 import io.github.vlsergey.recommend4me.task.Task
 import io.github.vlsergey.recommend4me.task.Tasks
-import io.github.vlsergey.recommend4me.task.WholeKind
 import java.time.Instant
 import org.slf4j.LoggerFactory
 import org.springframework.context.ApplicationEventPublisher
@@ -37,7 +37,7 @@ class FandomNormalization(
     // What the last run of the application left undone of it: planned again by the queue at its start, of the fandoms
     // the queue kept
     init {
-        tasks.resumption.resumes(WholeKind.RENAME_FANDOMS) { _, reason -> planRename(reason) }
+        tasks.resumption.resumes(KeyedKind.RENAME_FANDOMS) { _, reason -> planRename(reason) }
     }
 
     /** Every source of every type with universes that has the site's fandoms, with the key of that facet. */
@@ -210,6 +210,6 @@ class FandomNormalization(
         const val FIRST = -100
 
         /** The names of fandoms worked out again ([renameLater]). */
-        private val RENAME = Task(WholeKind.RENAME_FANDOMS)
+        private val RENAME = Task(KeyedKind.RENAME_FANDOMS)
     }
 }

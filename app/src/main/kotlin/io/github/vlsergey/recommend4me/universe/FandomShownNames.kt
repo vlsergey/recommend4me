@@ -1,11 +1,10 @@
 package io.github.vlsergey.recommend4me.universe
 
-import io.github.vlsergey.recommend4me.database.WholeReads
 import io.github.vlsergey.recommend4me.item.WorkChangeEvent
 import io.github.vlsergey.recommend4me.source.Stores
+import io.github.vlsergey.recommend4me.task.KeyedKind
 import io.github.vlsergey.recommend4me.task.Task
 import io.github.vlsergey.recommend4me.task.Tasks
-import io.github.vlsergey.recommend4me.task.WholeKind
 import java.time.Instant
 import org.slf4j.LoggerFactory
 import org.springframework.context.event.EventListener
@@ -34,34 +33,32 @@ class FandomShownNames(private val stores: Stores, private val tasks: Tasks) {
 
     private fun plan(reason: String) {
         if (stores.types.none { it.type.universes }) return
-        tasks.plan(WORK, Instant.now().plusSeconds(QUIET_SECONDS), reason) { reads -> keep(reads) }
+        tasks.plan(WORK, Instant.now().plusSeconds(QUIET_SECONDS), reason) { keep() }
     }
 
-    /** Every universe's name worked out now, those that changed kept. */
-    fun keep(reads: WholeReads) {
+    /**
+     * The names of the universes of no name shown — every change of what names one forgets its name shown: its own
+     * name, its sites' fandoms', its entries' — worked out now and kept: chosen in the database, never every universe.
+     */
+    fun keep() {
         val universes = stores.types.firstOrNull { it.type.universes }?.universes ?: return
         val started = System.currentTimeMillis()
-        val dictionary = universes.dictionary(reads)
-        val changed =
+        val unnamed = universes.fandoms.showing.unnamed()
+        val named =
             universes.shown
-                .computed(dictionary)
-                .mapNotNull { (value, name) ->
-                    FandomRepository.idOf(value)
-                        ?.takeIf { dictionary.fandoms[it]?.shownName != name }
-                        ?.let { it to name }
-                }
+                .of(unnamed.map(FandomRepository::value))
+                .mapNotNull { (value, name) -> FandomRepository.idOf(value)?.let { it to name } }
                 .toMap()
-        universes.fandoms.shownNames(changed)
+        universes.fandoms.showing.keep(named)
         log.info(
-            "the names of {} universes worked out in {} ms, {} of them changed",
-            dictionary.fandoms.size,
+            "the names of {} universes of no name shown worked out in {} ms",
+            named.size,
             System.currentTimeMillis() - started,
-            changed.size,
         )
     }
 
     private companion object {
-        val WORK = Task(WholeKind.NAME_FANDOMS)
+        val WORK = Task(KeyedKind.NAME_FANDOMS)
 
         /**
          * The quiet after a change before the names are worked out again: the changes of an import's batches at once.

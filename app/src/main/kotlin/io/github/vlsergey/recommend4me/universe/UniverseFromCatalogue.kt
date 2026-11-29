@@ -79,13 +79,16 @@ internal class UniverseFromCatalogue(private val db: DSLContext) {
      * The universes bound to the [entry] told changed ([DictionaryChanges]): what its statements and its characters
      * draft of their works is read anew.
      */
-    private fun changed(t: DSLContext, catalogue: String, entry: UniverseEntry, now: Instant) =
+    private fun changed(t: DSLContext, catalogue: String, entry: UniverseEntry, now: Instant) {
+        // The names they are shown by worked out again: the entry's names are theirs
+        FandomEntries(t).entryRenamed(UniverseKey(catalogue, entry.id))
         DictionaryChanges(t)
             .values(
                 DictionaryKind.UNIVERSE,
                 FandomEntries(t).fandomsOf(UniverseKey(catalogue, entry.id)).map(FandomRepository::value),
                 now,
             )
+    }
 
     /** The universe's own row: its texts, the languages and the [properties] it was asked in and for. */
     private fun writeUniverse(

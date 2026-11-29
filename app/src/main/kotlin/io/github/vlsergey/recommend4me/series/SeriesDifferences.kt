@@ -4,9 +4,9 @@ import io.github.vlsergey.recommend4me.item.ItemKey
 import io.github.vlsergey.recommend4me.item.SiteItemWriteEvent
 import io.github.vlsergey.recommend4me.source.Stores
 import io.github.vlsergey.recommend4me.source.TypeStore
+import io.github.vlsergey.recommend4me.task.KeyedKind
 import io.github.vlsergey.recommend4me.task.Task
 import io.github.vlsergey.recommend4me.task.Tasks
-import io.github.vlsergey.recommend4me.task.WholeKind
 import io.github.vlsergey.recommend4me.work.WorkGroupChangeEvent
 import java.time.Instant
 import org.slf4j.LoggerFactory
@@ -35,24 +35,39 @@ class SeriesDifferences(private val stores: Stores, private val tasks: Tasks) {
     @EventListener
     fun itemsWritten(event: SiteItemWriteEvent) {
         val s = stores.source(event.source) ?: return
-        if (seriesFacetOf(s) != null) plan(stores.typeOf(event.source), "items")
+        if (seriesFacetOf(s) == null) return
+        val type = stores.typeOf(event.source)
+        // The works of the items written alone, kept with the work as its keys
+        plan(type, type.works.worksOf(event.ids.map { ItemKey(event.source, it) }).values, "items")
     }
 
     @EventListener
     fun regrouped(event: WorkGroupChangeEvent) {
-        stores.type(event.type)?.let { plan(it, "regrouped") }
+        stores.type(event.type)?.let { plan(it, event.works, "regrouped") }
+    }
+
+    private fun plan(type: TypeStore, works: Collection<Long>, reason: String) {
+        if (works.isEmpty()) return
+        val work = Task(WORK, type = type.id)
+        tasks.keys.want(work, works.map { it.toString() })
+        plan(type, reason)
     }
 
     private fun plan(type: TypeStore, reason: String) {
         // Due at once, no quiet: a quiet put off by every write of the sites' items never comes; planned again while it
         // waits its turn, it is that one
-        tasks.plan(Task(WORK, type = type.id), Instant.now(), reason) { erase(type) }
+        val work = Task(WORK, type = type.id)
+        tasks.plan(work, Instant.now(), reason) {
+            val taken = tasks.keys.wanted(work)
+            erase(type, taken.mapNotNull { it.toLongOrNull() })
+            tasks.keys.done(work, taken)
+        }
     }
 
-    /** Of every two works the user said to be different, those of one series: the word taken back. */
-    fun erase(type: TypeStore) {
+    /** Of the two works of every word "different" on one of the [works], those of one series: the word taken back. */
+    fun erase(type: TypeStore, works: Collection<Long>) {
         val started = System.currentTimeMillis()
-        val pairs = type.works.differentWorks()
+        val pairs = type.works.differentWorks(works)
         if (pairs.isEmpty()) return
         val series = type.series.ofWorks(pairs.flatMap { listOf(it.first, it.second) })
         val within = pairs.filter { (x, y) -> series[x]?.let { it == series[y] } == true }
@@ -76,7 +91,7 @@ class SeriesDifferences(private val stores: Stores, private val tasks: Tasks) {
 
     companion object {
         /** The work of the queue taking the words back. */
-        val WORK = WholeKind.ERASE_DIFFERENT_IN_SERIES
+        val WORK = KeyedKind.ERASE_DIFFERENT_IN_SERIES
 
         /**
          * Of the [pairs] of items, those whose works are held in one series by the sites alone — whatever the user's

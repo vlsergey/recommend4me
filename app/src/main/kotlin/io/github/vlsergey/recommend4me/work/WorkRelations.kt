@@ -40,6 +40,25 @@ class WorkRelations(private val db: DSLContext) {
     }
 
     /** The words on the pairs of works [pairs] said anything of, the smaller id first: by the key of the pairs. */
+    /**
+     * The pairs of the [works] the user said are [kind] — of either of the two —, the smaller id first: by the index of
+     * the first works and of the other ones.
+     */
+    fun saidOf(works: Collection<Long>, kind: String): List<Pair<Long, Long>> {
+        val r = NORMALIZED_WORK_RELATION
+        return works
+            .distinct()
+            .chunked(BATCH)
+            .flatMap { chunk ->
+                listOf(r.FIRST_WORK, r.OTHER_WORK).flatMap { by ->
+                    db.select(r.FIRST_WORK, r.OTHER_WORK).from(r).where(by.`in`(chunk), r.KIND.eq(kind)).fetch {
+                        it.value1()!! to it.value2()!!
+                    }
+                }
+            }
+            .distinct()
+    }
+
     fun wordsOf(pairs: Collection<Pair<Long, Long>>): Map<Pair<Long, Long>, String> {
         val r = NORMALIZED_WORK_RELATION
         val wanted = pairs.map { (a, b) -> pair(a, b) }.toSet()

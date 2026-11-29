@@ -179,7 +179,8 @@ that has inputs remembers the date of the inputs it was run for, and the works �
 date"; "fix it at the level of the framework of the tasks"). **The rule is in the types** (owner, 2026-11-28: "not
 only that it cannot be run wrong, but that the code cannot even be written wrong"): every kind of work is a value of
 `KeyedKind` — a stage over the works by its marks, a consumer of the changes by the date and the key from where it
-stands, the keys kept with it — or of `WholeKind` — a model fitted on everything it learns of, what the user asked of
+stands, the keys kept with it, what lacks chosen in the database by a condition of its own rows (`MISSING`: the tags of
+no vector, the universes of no name shown) — or of `WholeKind` — a model fitted on everything it learns of, what the user asked of
 everything —, made in `task/TaskInputs.kt` alone, a `TaskKind` of none failing the tests. A `Task` is of its kind, and
 `Tasks.plan` and `Tasks.run` of a `WholeKind` alone give the body `WholeReads`, the argument every reading of a whole
 table takes: a stage, a consumer, a work of keys, a request, a card, a listener have none, and such a reading does not
@@ -189,7 +190,8 @@ read everything, each a value of `WholeGrant` of the owner's word (the search by
 marking), `WholeReads.granted` called in their places alone. **Rows asked by many keys are found by the index**: by
 their whole keys (`WholeKeys`, `(a, b) IN ((?, ?), …)`), by the first columns of a longer one joined to the keys asked
 (`AskedKeys`, `AskedPairs`: `UNNEST(?)`) — never `a = ? AND b IN (…)`, which H2 takes by `a` alone, walking its every
-row.
+row. **A reading of some rows or of every one says which in its type** (`Which`: `Which.of(keys)`, or
+`Which.every(reads)` of what the queue gave) — never a null of "every row", which a request could pass as well.
 **A screen never reads whole: it reads a page**, its order, its limit and where it goes on from chosen in SQL. A kind
 that still reads everything to find what changed is told so (`TaskInput.WHOLE`) and is being converted, one after
 another.

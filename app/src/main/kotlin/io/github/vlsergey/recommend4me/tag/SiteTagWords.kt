@@ -3,9 +3,9 @@ package io.github.vlsergey.recommend4me.tag
 import io.github.vlsergey.recommend4me.database.Which
 import io.github.vlsergey.recommend4me.item.SiteTagParentChangeEvent
 import io.github.vlsergey.recommend4me.item.SiteTagSynonymChangeEvent
+import io.github.vlsergey.recommend4me.task.KeyedKind
 import io.github.vlsergey.recommend4me.task.Task
 import io.github.vlsergey.recommend4me.task.Tasks
-import io.github.vlsergey.recommend4me.task.WholeKind
 import java.time.Instant
 import org.slf4j.LoggerFactory
 import org.springframework.context.event.EventListener
@@ -117,7 +117,7 @@ class SiteTagWords(
     }
 
     private companion object {
-        val WORK = Task(WholeKind.RELATE_TAGS_BY_SITES)
+        val WORK = Task(KeyedKind.RELATE_TAGS_BY_SITES)
         const val SYNONYM = "synonym"
         const val UNDER = "under"
         const val SEPARATOR = "\t"

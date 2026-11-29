@@ -101,7 +101,7 @@ class TasksTest {
             }
         }
         started.await()
-        val vectors = Task(WholeKind.ENCODE_TAG_NAMES)
+        val vectors = Task(KeyedKind.ENCODE_TAG_NAMES)
         val runs = AtomicInteger()
         tasks.plan(vectors, null, "start") { runs.incrementAndGet() }
         while (tasks.waiting.isEmpty()) Thread.sleep(5)
@@ -193,7 +193,7 @@ class TasksTest {
     @Test
     fun `works alike asked while one waits are that one, its reasons summed`() {
         val tasks = tasks()
-        val held = Task(WholeKind.ENCODE_TAG_NAMES, item = 1)
+        val held = Task(KeyedKind.ENCODE_TAG_NAMES, item = 1)
         val release = CountDownLatch(1)
         val started = CountDownLatch(1)
         val blocker = thread {
@@ -358,7 +358,7 @@ class TasksTest {
             Waiter(Task(what, works = works), now.minusSeconds(waited), emptyMap(), true, priority)
         val other = waiter(KeyedKind.PREDICT_WORKS, HOUR, TaskPriority.OTHER_WORKS, WorkScope.OTHER)
         val marked = waiter(KeyedKind.PREDICT_WORKS, 4, TaskPriority.MARKED_WORKS, WorkScope.MARKED)
-        val background = waiter(WholeKind.ENCODE_TAG_NAMES, HOUR, TaskPriority.BACKGROUND)
+        val background = waiter(KeyedKind.ENCODE_TAG_NAMES, HOUR, TaskPriority.BACKGROUND)
         val user = waiter(KeyedKind.WRITE_LIST_INDEX, 2, TaskPriority.USER)
         val asked = waiter(WholeKind.FIT_GRADE_MODELS, 1, TaskPriority.ASKED)
         assertEquals(
@@ -374,7 +374,7 @@ class TasksTest {
         val later = Instant.now().plusSeconds(60)
         tasks.plan(Task(WholeKind.MEASURE_WORK_SIZES), null, "start", priority = TaskPriority.USER) {
             tasks.plan(Task(KeyedKind.MAKE_WORK_MANNERS), later, "items") {}
-            tasks.plan(Task(WholeKind.ENCODE_TAG_NAMES), later, "tags", priority = TaskPriority.OTHER_WORKS) {}
+            tasks.plan(Task(KeyedKind.ENCODE_TAG_NAMES), later, "tags", priority = TaskPriority.OTHER_WORKS) {}
             done.countDown()
         }
         assertTrue(done.await(5, TimeUnit.SECONDS))

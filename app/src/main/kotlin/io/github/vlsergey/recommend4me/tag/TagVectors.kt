@@ -4,9 +4,9 @@ import io.github.vlsergey.recommend4me.encoder.TextEncoder
 import io.github.vlsergey.recommend4me.item.SiteTagSynonymChangeEvent
 import io.github.vlsergey.recommend4me.item.WorkChangeEvent
 import io.github.vlsergey.recommend4me.plugin.Plugins
+import io.github.vlsergey.recommend4me.task.KeyedKind
 import io.github.vlsergey.recommend4me.task.Task
 import io.github.vlsergey.recommend4me.task.Tasks
-import io.github.vlsergey.recommend4me.task.WholeKind
 import io.github.vlsergey.recommend4me.textvector.PhraseVectors
 import java.time.Instant
 import kotlin.math.sqrt
@@ -97,7 +97,7 @@ class TagVectors(
         private const val KEEP = 500
 
         /** The making of the vectors, as the queue of the works tells it. */
-        private val VECTORS = Task(WholeKind.ENCODE_TAG_NAMES)
+        private val VECTORS = Task(KeyedKind.ENCODE_TAG_NAMES)
 
         /** [v] of unit length; null of a vector of nought. */
         fun unit(v: FloatArray): FloatArray? {
