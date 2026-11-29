@@ -57,5 +57,6 @@
   "SearchQualityDialog.unjudgedInTop_many": "Неотмеченных в первых {{count, number}}",
   "SearchQualityDialog.unjudgedInTop_one": "Неотмеченных в первой {{count, number}}",
   "SearchQualityDialog.unjudgedInTop_other": "Неотмеченных в первых {{count, number}}",
-  "SearchQualityDialog.weights": "Веса порядка (обучены {{at}}):"
+  "SearchQualityDialog.weights": "Веса порядка (обучены {{at}}):",
+  "SearchQualityDialog.notLearnt": "Поиск ещё не учился на ваших отметках: качество измеряется при обучении — вскоре после отметки или при обучении заново на странице моделей."
 }

@@ -6,9 +6,11 @@ import io.github.vlsergey.recommend4me.api.model.SearchFeatureWeight as ApiSearc
 import io.github.vlsergey.recommend4me.api.model.SearchQuality as ApiSearchQuality
 import io.github.vlsergey.recommend4me.api.model.SearchQualitySum as ApiSearchQualitySum
 import io.github.vlsergey.recommend4me.item.ItemKey
-import io.github.vlsergey.recommend4me.source.Stores
+import io.github.vlsergey.recommend4me.source.TypeStore
+import java.time.Instant
 import java.time.ZoneOffset
 import kotlin.math.log2
+import org.springframework.beans.factory.annotation.Value
 import org.springframework.stereotype.Component
 
 /**
@@ -19,57 +21,68 @@ import org.springframework.stereotype.Component
  * with is learnt of the other lines alone, never of its own judgments: how it does on a line it never saw — the
  * correction of the closeness by meaning of the others' snippets, the weights of the order of the others searched with
  * the correction kept. A work shown with a snippet not judged is counted apart, neither fitting nor not: a search that
- * brings up what was never seen is not told better or worse by it.
+ * brings up what was never seen is not told better or worse by it. Measured as the search is learnt, in the queue of
+ * the computations, and kept with what it learnt ([SearchFitRepository]): never at a request.
  */
 @Component
-class SearchQuality(private val stores: Stores, private val search: Search, private val learning: SearchLearning) {
+class SearchQuality(
+    private val search: Search,
+    /** The user's languages: the lines judged are searched as the first, as they are learnt of. */
+    @Value("\${recommend4me.languages:ru,en}") private val languages: List<String>,
+) {
 
     /**
-     * The measure of the type's search over the first [top] works found, the lines read as the [language]; null for no
-     * such type.
+     * The measure of the [type]'s search over the first [TOP] works found, the lines read as the first of the user's
+     * languages, of what its fitting made ([SearchLearning]): the [judgments], the lines' and snippets' vectors
+     * ([meaning]), every line searched with the correction learnt ([judged]), the [weights] learnt [fittedAt], the
+     * closeness by meaning corrected when [shifted].
      */
-    fun measure(typeId: String, top: Int, language: String): ApiSearchQuality? {
-        val type = stores.type(typeId) ?: return null
-        val kept = search.kept(type)
-        val meaning = learning.snippetLines(type)
-        // The order is learnt of the lines searched with the correction kept; the reranker's alone, of none
-        val judged = learning.lines(type, language, kept.shift).associate { it.found.line to it.judgedLine() }
-        val rows =
-            type.searchJudgments.all().toSortedMap().mapNotNull { (query, snippets) ->
-                val reranked = search.search(typeId, query, language, with = SearchLearnt(null, null))
-                val shift = QueryShift.fit(meaning.filterKeys { it != query }.values.toList())
-                val others = SearchLearnt(shift, SearchWeights.fit(judged.filterKeys { it != query }.values.toList()))
-                val learnt = search.search(typeId, query, language, with = others)
-                val plain = search.search(typeId, query, language, rerank = false)
-                fun ranksOf(found: SearchResult?) = found?.let {
-                    ranks(it.keys, search.judgedShown(typeId, it, snippets), top)
-                }
-                reranked?.let {
-                    val fits = snippets.values.flatMap { it.values }
-                    val asReranked = ranksOf(it)!!
-                    ApiQueryQuality(
-                        query = query,
-                        relevant = fits.count { f -> f == SearchFit.FITS },
-                        partly = fits.count { f -> f == SearchFit.PARTLY },
-                        irrelevant = fits.count { f -> f == SearchFit.NOT },
-                        learnt = ranksOf(learnt) ?: asReranked,
-                        reranked = asReranked,
-                        plain = ranksOf(plain) ?: asReranked,
-                        snippetsLearnt = meaning[query]?.let { l -> snippetsOrdered(l, shift) },
-                        snippetsPlain = meaning[query]?.let { l -> snippetsOrdered(l, null) },
-                    )
-                }
+    fun measure(
+        type: TypeStore,
+        judgments: LinesJudged,
+        meaning: Map<String, SnippetLine>,
+        judged: Map<String, JudgedLine>,
+        weights: SearchWeights?,
+        fittedAt: Instant,
+        shifted: Boolean,
+    ): ApiSearchQuality {
+        val typeId = type.id
+        val language = languages.first()
+        val top = TOP
+        val rows = judgments.mapNotNull { (query, snippets) ->
+            val reranked = search.search(typeId, query, language, with = SearchLearnt(null, null))
+            val shift = QueryShift.fit(meaning.filterKeys { it != query }.values.toList())
+            val others = SearchLearnt(shift, SearchWeights.fit(judged.filterKeys { it != query }.values.toList()))
+            val learnt = search.search(typeId, query, language, with = others)
+            val plain = search.search(typeId, query, language, rerank = false)
+            fun ranksOf(found: SearchResult?) = found?.let {
+                ranks(it.keys, search.judgedShown(typeId, it, snippets), top)
             }
-        val weights = type.searchWeights.read()
+            reranked?.let {
+                val fits = snippets.values.flatMap { it.values }
+                val asReranked = ranksOf(it)!!
+                ApiQueryQuality(
+                    query = query,
+                    relevant = fits.count { f -> f == SearchFit.FITS },
+                    partly = fits.count { f -> f == SearchFit.PARTLY },
+                    irrelevant = fits.count { f -> f == SearchFit.NOT },
+                    learnt = ranksOf(learnt) ?: asReranked,
+                    reranked = asReranked,
+                    plain = ranksOf(plain) ?: asReranked,
+                    snippetsLearnt = meaning[query]?.let { l -> snippetsOrdered(l, shift) },
+                    snippetsPlain = meaning[query]?.let { l -> snippetsOrdered(l, null) },
+                )
+            }
+        }
         return ApiSearchQuality(
             top = top,
             queries = rows,
             learnt = sum(rows.map { it.learnt }, rows),
             reranked = sum(rows.map { it.reranked }, rows),
             plain = sum(rows.map { it.plain }, rows),
-            weights = weights?.first?.features?.map { (name, f) -> ApiSearchFeatureWeight(name, f.weight) }.orEmpty(),
-            fittedAt = weights?.second?.atOffset(ZoneOffset.UTC),
-            shiftedAt = kept.shift?.let { learning.shiftedAt(type) }?.atOffset(ZoneOffset.UTC),
+            weights = weights?.features?.map { (name, f) -> ApiSearchFeatureWeight(name, f.weight) }.orEmpty(),
+            fittedAt = fittedAt.atOffset(ZoneOffset.UTC),
+            shiftedAt = fittedAt.takeIf { shifted }?.atOffset(ZoneOffset.UTC),
             snippetsLearnt = rows.mapNotNull { it.snippetsLearnt }.takeIf { it.isNotEmpty() }?.average(),
             snippetsPlain = rows.mapNotNull { it.snippetsPlain }.takeIf { it.isNotEmpty() }?.average(),
         )
@@ -115,6 +128,9 @@ class SearchQuality(private val stores: Stores, private val search: Search, priv
         )
 
     companion object {
+        /** The first works of a search counted: a screen of the list, what is seen without scrolling. */
+        const val TOP = 10
+
         /**
          * How well the first [top] of the works [judged] are ordered as [found], 0..1: of the works judged, in the
          * order found — those not judged left out, neither for nor against — the first [top], each bringing its gain

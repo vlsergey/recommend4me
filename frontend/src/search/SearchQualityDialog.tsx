@@ -6,7 +6,7 @@ import { api, unwrap, type QueryRanks, type SearchQuality, type SearchQualitySum
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 
-/** The first works of a search counted: a screen of the list, what is seen without scrolling. */
+/** The first works of a search counted, as the measure kept counts them: a screen of the list. */
 const TOP = 10;
 
 /**
@@ -14,8 +14,9 @@ const TOP = 10;
  * the other lines' marks alone, in the reranker's, and without the reranker — and where the works
  * shown with a snippet judged stand: the first fitting one, the fitting and the not fitting among the
  * first ones; how the closeness by meaning, the corrected and the encoder's own, orders each line's
- * snippets judged; and the weights the order is learnt as, of every line. Asked for when opened:
- * each line is searched three times.
+ * snippets judged; and the weights the order is learnt as, of every line. Measured as the search
+ * learns, in the queue of the computations, and kept: read as it was, nothing worked out at the
+ * asking; none before the search first learnt.
  */
 export function SearchQualityDialog({ type }: { type: string }) {
   const { t } = useTranslation("search");
@@ -24,7 +25,12 @@ export function SearchQualityDialog({ type }: { type: string }) {
     queryKey: ["searchQuality", type],
     enabled: open,
     staleTime: 0,
-    queryFn: async () => unwrap(await api.GET("/api/types/{type}/search/quality", { params: { path: { type }, query: { top: TOP } } })),
+    queryFn: async () => {
+      const result = await api.GET("/api/types/{type}/search/quality", { params: { path: { type } } });
+      // Not learnt of any mark yet
+      if (result.response.status === 204) return null;
+      return unwrap(result);
+    },
   });
   const q = quality.data;
   return (
@@ -43,6 +49,7 @@ export function SearchQualityDialog({ type }: { type: string }) {
               <Loader2Icon className="size-6 animate-spin" />
             </div>
           )}
+          {q === null && <div className="py-6 text-sm text-muted-foreground">{t("SearchQualityDialog.notLearnt")}</div>}
           {q && q.queries.length === 0 && (
             <div className="py-6 text-sm text-muted-foreground">{t("SearchQualityDialog.empty")}</div>
           )}

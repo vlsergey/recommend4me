@@ -44,6 +44,7 @@ import io.github.vlsergey.recommend4me.preferences.CatalogueRenameRepository
 import io.github.vlsergey.recommend4me.rating.RatingRepository
 import io.github.vlsergey.recommend4me.review.ReviewRepository
 import io.github.vlsergey.recommend4me.search.QueryShiftRepository
+import io.github.vlsergey.recommend4me.search.SearchFitRepository
 import io.github.vlsergey.recommend4me.search.SearchJudgmentRepository
 import io.github.vlsergey.recommend4me.search.SearchScoreRepository
 import io.github.vlsergey.recommend4me.search.SearchWeightRepository
@@ -410,6 +411,9 @@ class TypeStore(
     val likeness = MarkLikenessRepository(databases.model(type.id))
     val searchScores = SearchScoreRepository(databases.model(type.id))
     val searchWeights = SearchWeightRepository(databases.model(type.id))
+
+    /** How the search last learnt of the user's judgments, its quality measured so. */
+    val searchFit = SearchFitRepository(databases.model(type.id))
     val searchShift = QueryShiftRepository(databases.model(type.id))
     val duplicates = DuplicateRepository(databases.type(type.id).workDuplicates)
 

@@ -177,5 +177,15 @@
   "FandomLikeness.first": "Найдено первым",
   "FandomLikeness.firstHint": "Доля фандомов, для которых фандом их же вселенной оказался первым",
   "FandomLikeness.reciprocalHint": "Среднее 1 / место фандома своей вселенной",
-  "FandomLikeness.noneAsked": "нет вселенной из двух фандомов"
+  "FandomLikeness.noneAsked": "нет вселенной из двух фандомов",
+  "ModelsScreen.quality.NDCG": "NDCG",
+  "ModelsScreen.quality.NDCG.hint": "По запросам, у которых вы отметили сниппеты: насколько хорошо упорядочены первые найденные работы по вашим отметкам — каждый запрос ищется по выученному на остальных запросах, как никогда не виденный. От 0 до 1, чем больше, тем лучше",
+  "SearchModel.title": "Поиск",
+  "SearchModel.hint": "Учится на ваших отметках у показанных сниппетов: поправка близости по смыслу и порядок найденных работ; качество измеряется при обучении",
+  "SearchModel.lines_one": "по {{count, number}} запросу",
+  "SearchModel.lines_few": "по {{count, number}} запросам",
+  "SearchModel.lines_many": "по {{count, number}} запросам",
+  "SearchModel.lines_other": "по {{count, number}} запросам",
+  "SearchModel.baseline": "один реранкер {{value}}",
+  "SearchModel.fitHint": "Обучить поиск заново сейчас, по вашим отметкам как они есть, и измерить его качество"
 }

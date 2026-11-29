@@ -351,12 +351,12 @@ flowchart LR
 | `createTagAbove` | TagChangeEvent, WorkChangeEvent | nameTags |
 | `fitFandomLikeness` | — | fitFandomLikeness |
 | `fitPairModels` | — | fitDuplicateModel |
+| `fitSearch` | — | fitSearchWeights |
 | `getExplanation` | — | fitHeldOutModel |
 | `getHeldOut` | — | fitHeldOutModel |
 | `getItem` | SiteItemTextVectorChangeEvent | writeWorkValues |
 | `getPage` | SiteItemTextVectorChangeEvent | writeWorkValues |
 | `getPicture` | SiteFandomParentChangeEvent, SiteFandomSynonymChangeEvent, SiteItemChapterChangeEvent, SiteItemPictureListEvent, SiteItemRemoveEvent, SiteItemWriteEvent, SiteSeriesPageChangeEvent, SiteTagParentChangeEvent, SiteTagSynonymChangeEvent, WorkGroupChangeEvent, WorkSeriesChangeEvent | — |
-| `getSearchQuality` | — | fitFullTextCentre |
 | `giveMatchFeedback` | SiteItemMarkChangeEvent | — |
 | `ignoreTag` | TagChangeEvent | — |
 | `judgeSearch` | SearchJudgmentEvent | — |

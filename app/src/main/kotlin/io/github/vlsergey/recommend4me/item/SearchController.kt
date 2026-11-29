@@ -10,6 +10,7 @@ import io.github.vlsergey.recommend4me.correction.Corrected
 import io.github.vlsergey.recommend4me.correction.FacetValues
 import io.github.vlsergey.recommend4me.search.SearchFit
 import io.github.vlsergey.recommend4me.search.SearchJudgmentEvent
+import io.github.vlsergey.recommend4me.search.SearchLearning
 import io.github.vlsergey.recommend4me.search.SearchSnippet
 import io.github.vlsergey.recommend4me.source.SourceStore
 import io.github.vlsergey.recommend4me.source.Stores
@@ -21,9 +22,9 @@ import io.github.vlsergey.recommend4me.tag.Tags
 import java.time.Instant
 import org.springframework.beans.factory.annotation.Value
 import org.springframework.context.ApplicationEventPublisher
-import org.springframework.context.i18n.LocaleContextHolder
 import org.springframework.http.ResponseEntity
 import org.springframework.web.bind.annotation.RestController
+import tools.jackson.databind.json.JsonMapper
 
 /**
  * WHAT THE USER FINDS BY WHAT IS TYPED: the works by a title or a page's address, the values of a facet by their names,
@@ -32,7 +33,8 @@ import org.springframework.web.bind.annotation.RestController
 @RestController
 class SearchController(
     private val stores: Stores,
-    private val searchQuality: io.github.vlsergey.recommend4me.search.SearchQuality,
+    private val learning: SearchLearning,
+    private val json: JsonMapper,
     private val tags: Tags,
     private val tagFinding: TagFinding,
     private val events: ApplicationEventPublisher,
@@ -57,9 +59,18 @@ class SearchController(
         return ResponseEntity.noContent().build()
     }
 
-    override fun getSearchQuality(type: String, top: Int): ResponseEntity<SearchQuality> =
-        searchQuality.measure(type, top, LocaleContextHolder.getLocale().language)?.let { ResponseEntity.ok(it) }
-            ?: ResponseEntity.notFound().build()
+    /** The quality as the search's last fitting measured and kept: nothing worked out at the asking. */
+    override fun getSearchQuality(type: String): ResponseEntity<SearchQuality> {
+        val store = stores.type(type) ?: return ResponseEntity.notFound().build()
+        return store.searchFit.kept()?.let { ResponseEntity.ok(json.readValue(it.quality, SearchQuality::class.java)) }
+            ?: ResponseEntity.noContent().build()
+    }
+
+    override fun fitSearch(type: String): ResponseEntity<Unit> {
+        stores.type(type) ?: return ResponseEntity.notFound().build()
+        learning.asked(type)
+        return ResponseEntity.noContent().build()
+    }
 
     override fun listFacetValues(
         source: String,

@@ -151,5 +151,13 @@
   "FandomLikeness.first": "Found first",
   "FandomLikeness.firstHint": "The share of the fandoms asked whose own universe's fandom came first",
   "FandomLikeness.reciprocalHint": "The mean of 1 / the place of the own universe's fandom",
-  "FandomLikeness.noneAsked": "no universe of two fandoms"
+  "FandomLikeness.noneAsked": "no universe of two fandoms",
+  "ModelsScreen.quality.NDCG": "NDCG",
+  "ModelsScreen.quality.NDCG.hint": "Of the queries you marked snippets for, how well the first works found are ordered by your marks — each query searched by what was learnt of the other queries alone, as of one never seen. From 0 to 1, the higher the better",
+  "SearchModel.title": "Search",
+  "SearchModel.hint": "Learns of your marks on the snippets shown: the closeness by meaning corrected and the order of the works found; its quality measured as it learns",
+  "SearchModel.lines_one": "of {{count, number}} query",
+  "SearchModel.lines_other": "of {{count, number}} queries",
+  "SearchModel.baseline": "the reranker alone {{value}}",
+  "SearchModel.fitHint": "Learn the search again now, of your marks as they are, and measure its quality"
 }

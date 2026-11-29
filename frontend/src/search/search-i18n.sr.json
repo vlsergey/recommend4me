@@ -50,5 +50,6 @@
   "SearchQualityDialog.unjudgedInTop_few": "Neoznačenih među prva {{count, number}}",
   "SearchQualityDialog.unjudgedInTop_one": "Neoznačenih među prvim {{count, number}}",
   "SearchQualityDialog.unjudgedInTop_other": "Neoznačenih među prvih {{count, number}}",
-  "SearchQualityDialog.weights": "Težine redosleda (naučene {{at}}):"
+  "SearchQualityDialog.weights": "Težine redosleda (naučene {{at}}):",
+  "SearchQualityDialog.notLearnt": "Pretraga još nije učila na vašim oznakama: kvalitet se meri pri učenju — ubrzo posle oznake ili pri ponovnom učenju na stranici modela."
 }

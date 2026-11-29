@@ -164,5 +164,14 @@
   "FandomLikeness.first": "Nađeno prvo",
   "FandomLikeness.firstHint": "Udeo fandoma za koje je fandom njihovog univerzuma bio prvi",
   "FandomLikeness.reciprocalHint": "Prosek 1 / mesto fandoma sopstvenog univerzuma",
-  "FandomLikeness.noneAsked": "nema univerzuma od dva fandoma"
+  "FandomLikeness.noneAsked": "nema univerzuma od dva fandoma",
+  "ModelsScreen.quality.NDCG": "NDCG",
+  "ModelsScreen.quality.NDCG.hint": "Po upitima za koje ste označili isečke: koliko su dobro poređana prva pronađena dela po vašim oznakama — svaki upit se pretražuje po naučenom na ostalim upitima, kao nikad viđen. Od 0 do 1, što više, to bolje",
+  "SearchModel.title": "Pretraga",
+  "SearchModel.hint": "Uči na vašim oznakama kod prikazanih isečaka: ispravka bliskosti po smislu i redosled pronađenih dela; kvalitet se meri pri učenju",
+  "SearchModel.lines_one": "po {{count, number}} upitu",
+  "SearchModel.lines_few": "po {{count, number}} upita",
+  "SearchModel.lines_other": "po {{count, number}} upita",
+  "SearchModel.baseline": "samo reranker {{value}}",
+  "SearchModel.fitHint": "Ponovo naučiti pretragu sada, po vašim oznakama kakve jesu, i izmeriti njen kvalitet"
 }

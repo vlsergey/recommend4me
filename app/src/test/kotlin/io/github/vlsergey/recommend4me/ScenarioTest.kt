@@ -9,6 +9,7 @@ import io.github.vlsergey.recommend4me.api.model.ItemQuery
 import io.github.vlsergey.recommend4me.api.model.ItemRef
 import io.github.vlsergey.recommend4me.api.model.ItemSort
 import io.github.vlsergey.recommend4me.api.model.ItemView
+import io.github.vlsergey.recommend4me.api.model.ModelState
 import io.github.vlsergey.recommend4me.api.model.RatingRequest
 import io.github.vlsergey.recommend4me.api.model.SearchFit
 import io.github.vlsergey.recommend4me.api.model.SearchJudgment
@@ -22,6 +23,7 @@ import io.github.vlsergey.recommend4me.item.GradesController
 import io.github.vlsergey.recommend4me.item.ItemsController
 import io.github.vlsergey.recommend4me.item.MarksController
 import io.github.vlsergey.recommend4me.item.SearchController
+import io.github.vlsergey.recommend4me.model.ModelsController
 import io.github.vlsergey.recommend4me.refusal.Refusal
 import io.github.vlsergey.recommend4me.refusal.Refused
 import io.github.vlsergey.recommend4me.source.CapturedPage
@@ -86,6 +88,7 @@ class ScenarioTest : BaseTest() {
     @Autowired lateinit var items: ItemsController
     @Autowired lateinit var listIndexing: ListIndexing
     @Autowired lateinit var searchController: SearchController
+    @Autowired lateinit var models: ModelsController
     @Autowired lateinit var filtersController: FiltersController
     @Autowired lateinit var explanationController: ExplanationController
     @Autowired lateinit var gradesController: GradesController
@@ -290,10 +293,19 @@ class ScenarioTest : BaseTest() {
         judge("dragons", ABSENT_WORK, SearchFit.PARTLY)
         judge("knights", idOf("test", "w3"), SearchFit.FITS)
         judge("knights", idOf("test", "w3"), null)
-        val quality = searchController.getSearchQuality("books", 10).body!!
+        // Learnt and measured in the queue, as every model is, and kept: the asking reads what was kept
+        background.run()
+        val quality = searchController.getSearchQuality("books").body!!
         assertEquals(listOf("dragons"), quality.queries.map { it.query })
         val line = quality.queries.single()
         assertEquals(Triple(1, 1, 2), Triple(line.relevant, line.partly, line.irrelevant))
+        // On the page of the models, a model as every other: of the lines judged, not stale till a snippet is judged
+        fun search() = models.listModels("books").body!!.single { it.kind == ModelState.Kind.SEARCH }
+        assertEquals(1 to false, search().items to search().stale)
+        judge("dragons", idOf("test", "w2"), SearchFit.PARTLY)
+        assertEquals(true, search().stale)
+        background.run()
+        assertEquals(false, search().stale)
     }
 
     /** Linked, two items are one work: a grade, a mark of interest and a correction of either are of both. */

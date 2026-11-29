@@ -1,11 +1,13 @@
 package io.github.vlsergey.recommend4me.search
 
+import io.github.vlsergey.recommend4me.database.WholeReads
 import io.github.vlsergey.recommend4me.database.preferences.tables.references.SEARCH_JUDGMENT
 import io.github.vlsergey.recommend4me.item.ItemKey
 import io.github.vlsergey.recommend4me.vector.Vectors
 import java.time.Instant
 import org.jooq.DSLContext
 import org.jooq.Record
+import org.jooq.impl.DSL
 
 /**
  * The user's word on what a search showed, of one content type: how far a snippet of a work found answers a line
@@ -60,15 +62,26 @@ class SearchJudgmentRepository(
             .groupBy({ key(it) }, { judged(it) })
             .mapValues { it.value.toMap() }
 
-    /** Every line judged, with the word on every snippet judged for it, by its work. */
-    fun all(): Map<String, Map<ItemKey, Map<SearchSnippet, SearchFit>>> =
-        db.select(SEARCH_JUDGMENT.QUERY, SEARCH_JUDGMENT.SOURCE, SEARCH_JUDGMENT.ITEM_ID, SEARCH_JUDGMENT.FIELD)
+    /** Every line judged, with the word on every snippet judged for it, by its work: read whole by what [reads]. */
+    fun all(reads: WholeReads): LinesJudged =
+        reads
+            .check("every judgment of the search")
+            .let { _ -> db }
+            .select(SEARCH_JUDGMENT.QUERY, SEARCH_JUDGMENT.SOURCE, SEARCH_JUDGMENT.ITEM_ID, SEARCH_JUDGMENT.FIELD)
             .select(SEARCH_JUDGMENT.SNIPPET, SEARCH_JUDGMENT.FIT)
             .from(SEARCH_JUDGMENT)
             .where(SEARCH_JUDGMENT.SOURCE.`in`(sources))
             .fetch()
             .groupBy { it[SEARCH_JUDGMENT.QUERY]!! }
             .mapValues { (_, rows) -> rows.groupBy({ key(it) }, { judged(it) }).mapValues { it.value.toMap() } }
+
+    /** When the last snippet of the type was judged; null of none: what tells the search learnt before it. */
+    fun lastJudged(): Instant? =
+        db.select(DSL.max(SEARCH_JUDGMENT.JUDGED_AT))
+            .from(SEARCH_JUDGMENT)
+            .where(SEARCH_JUDGMENT.SOURCE.`in`(sources))
+            .fetchOne()
+            ?.value1()
 
     /** The judgments of a work removed from the library. */
     fun forget(key: ItemKey) {

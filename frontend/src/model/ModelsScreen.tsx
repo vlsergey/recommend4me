@@ -13,6 +13,7 @@ import { useRefresh } from "@/lib/useRefresh";
 import { cn } from "@/lib/utils";
 import { TaskQueue } from "@/task/TaskQueue";
 import { FacetComparisonDialog } from "./FacetComparisonDialog";
+import { SearchModelCard } from "@/search/SearchModelCard";
 import { FandomLikenessCard } from "./FandomLikenessCard";
 import { GradeModelDetails } from "./GradeModel";
 import { ScorerComparisonDialog } from "./ScorerComparisonDialog";
@@ -50,6 +51,7 @@ export function ModelsScreen({ type }: { type: ContentTypeInfo }) {
   const sources = [...new Set(facets.map((m) => m.source))];
   const pairs = list.find((m) => m.kind === "PAIRS");
   const fandoms = list.find((m) => m.kind === "FANDOMS");
+  const search = list.find((m) => m.kind === "SEARCH");
   const changed = useModelsChanged(type);
 
   return (
@@ -68,6 +70,7 @@ export function ModelsScreen({ type }: { type: ContentTypeInfo }) {
       {interest && <InterestCard type={type} m={interest} />}
       {pairs && <PairsCard type={type} m={pairs} />}
       {fandoms && <FandomLikenessCard type={type} m={fandoms} card={(props) => <ModelCard m={fandoms} {...props} />} changed={changed} />}
+      {search && <SearchModelCard type={type} m={search} card={(props) => <ModelCard m={search} {...props} />} changed={changed} />}
       {sources.map((source) => (
         <section key={source} className="flex flex-col gap-2">
           <h2 className="text-base font-semibold">{t("ModelsScreen.facetsOf", { source: sourceTitle(source) })}</h2>
@@ -415,11 +418,15 @@ function shortNumber(v: string): string {
   return Number.isFinite(n) ? String(Number(n.toPrecision(4))) : v;
 }
 
-/** The quality the held-out folds give: the share of pairs in order (of the grades, of interest) as a percent, a facet's loss as it is. */
+/**
+ * The quality the held-out folds give: the share of pairs in order (of the grades, of interest) as a percent, a facet's
+ * loss as it is, the search's NDCG of two digits.
+ */
 function Quality({ q }: { q: NonNullable<ModelState["quality"]> }) {
   const { t } = useTranslation("model");
   const words = QUALITY[q.measure];
-  const text = q.measure === "LOSS" ? qualityNumber(q.value, q.error, 4) : qualityPercent(q.value, q.error);
+  const text =
+    q.measure === "LOSS" ? qualityNumber(q.value, q.error, 4) : q.measure === "NDCG" ? qualityNumber(q.value, q.error, 2) : qualityPercent(q.value, q.error);
   return (
     <span className="font-semibold tabular-nums" title={t(words.hint)}>
       {t(words.name)} {text}
@@ -432,6 +439,7 @@ const QUALITY = {
   CONCORDANCE: { name: "ModelsScreen.quality.CONCORDANCE", hint: "ModelsScreen.quality.CONCORDANCE.hint" },
   AUC: { name: "ModelsScreen.quality.AUC", hint: "ModelsScreen.quality.AUC.hint" },
   LOSS: { name: "ModelsScreen.quality.LOSS", hint: "ModelsScreen.quality.LOSS.hint" },
+  NDCG: { name: "ModelsScreen.quality.NDCG", hint: "ModelsScreen.quality.NDCG.hint" },
 } as const;
 
 const qualityPercent = (value: number, error?: number) => `${Math.round(value * 100)}${error !== undefined ? ` ± ${Math.round(error * 100)}` : ""}%`;

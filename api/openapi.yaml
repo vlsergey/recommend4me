@@ -161,27 +161,39 @@ paths:
     get:
       tags: [search]
       operationId: getSearchQuality
-      summary: How well the search finds what the user judged, with the reranker and without
+      summary: How well the search finds what the user judged, with the reranker and without, as last learnt
       description: |
-        Every line the user judged works for is searched again, both ways; of each, where the first
-        work judged fitting stands, and how many works judged fitting and not fitting are among the
-        first [top] — the works not judged among them are counted apart, neither.
+        Measured as the search learns of the judgments, in the queue of the computations, and kept with it - never
+        at the asking: every line the user judged works for searched again, by what is learnt of the other lines,
+        by the reranker alone and without it; of each, where the first work judged fitting stands, and how many
+        works judged fitting and not fitting are among the first ones (top) - the works not judged among them are
+        counted apart, neither.
       parameters:
         - $ref: '#/components/parameters/Type'
-        - name: top
-          in: query
-          required: true
-          description: How many of the first works found are counted
-          schema:
-            type: integer
-            minimum: 1
       responses:
         '200':
-          description: The measure
+          description: The measure kept
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/SearchQuality'
+        '204':
+          description: The search has not learnt of any judgment yet
+        '404':
+          description: No such type
+
+  /api/types/{type}/models/search/fit:
+    post:
+      tags: [search]
+      operationId: fitSearch
+      summary: Learns the search of the user's judgments again in the background, as the user asked, its quality measured
+      parameters:
+        - $ref: '#/components/parameters/Type'
+      responses:
+        '204':
+          description: Planned
+        '404':
+          description: No such type
 
   /api/types/{type}/facets:
     get:
@@ -5383,15 +5395,17 @@ components:
       properties:
         id:
           type: string
-          description: '"grade", "interest", "facet:<source>:<facet>", or "pairs"'
+          description: '"grade", "interest", "facet:<source>:<facet>", "pairs", "fandoms" or "search"'
         kind:
           type: string
-          enum: [GRADE, INTEREST, FACET, PAIRS, FANDOMS]
+          enum: [GRADE, INTEREST, FACET, PAIRS, FANDOMS, SEARCH]
           description: >
             The model of the grades, of interest, of a facet of a source, the models of the pairs of duplicates - of
             one work and of one series, by one plugin that also looks for the pairs -, or the likeness of the names of
             the sites' fandoms learnt of the user's word on the universes (of the type that keeps the universes; its
-            method the way a site's fandom is read for the universes alike one: names, synonyms, added)
+            method the way a site's fandom is read for the universes alike one: names, synonyms, added), or the search
+            learnt of the user's judgments of the snippets shown - its items the lines judged, its quality how the
+            order learnt ranks the lines it never saw, its baseline the reranker's own
         source:
           type: string
           description: Of a facet's model, the source
@@ -5461,7 +5475,7 @@ components:
           description: Learnt before the latest of what it learns from changed
         baseline:
           $ref: '#/components/schemas/ModelQuality'
-          description: Of the likeness of the fandoms' names, the quality of the encoder's own likeness on the same held out
+          description: Of the likeness of the fandoms' names, the quality of the encoder's own likeness on the same held out; of the search, of the reranker's own order
         autoChanges:
           type: integer
           description: Of the likeness of the fandoms' names, the changes of no word of the user's counted since it was learnt
@@ -5474,12 +5488,14 @@ components:
       description: >
         What the model's held-out folds say of it - CONCORDANCE: of the pairs of graded works, the share put in the
         user's order, the higher the better; AUC: of the pairs of a work marked interesting and one not, the same;
-        LOSS: the held-out loss of a facet's values, the lower the better
+        LOSS: the held-out loss of a facet's values, the lower the better; NDCG: of the lines judged, how well the
+        first works found are ordered by what the user said of them, each line by what is learnt of the others, the
+        higher the better
       required: [measure, value]
       properties:
         measure:
           type: string
-          enum: [CONCORDANCE, AUC, LOSS]
+          enum: [CONCORDANCE, AUC, LOSS, NDCG]
         value:
           type: number
           format: double

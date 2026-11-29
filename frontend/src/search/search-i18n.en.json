@@ -43,5 +43,6 @@
   "SearchQualityDialog.title": "Search quality",
   "SearchQualityDialog.unjudgedInTop_one": "Unmarked in the top {{count, number}}",
   "SearchQualityDialog.unjudgedInTop_other": "Unmarked in the top {{count, number}}",
-  "SearchQualityDialog.weights": "Weights of the order (learnt {{at}}):"
+  "SearchQualityDialog.weights": "Weights of the order (learnt {{at}}):",
+  "SearchQualityDialog.notLearnt": "The search has not learnt of your marks yet: it measures its quality as it learns, shortly after a mark, or when learnt again on the page of the models."
 }

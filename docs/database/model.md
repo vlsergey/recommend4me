@@ -22,6 +22,7 @@
 | `full_text_centre` | the centre of the windows' vectors of the type and its random rotation (`rotation`, its rows one after another; a centre of none, learnt before them, learnt anew), of every encoder of windows one: the mean of the windows the encoder makes of a sample of the type's chapters and texts searched by meaning, every window's full-text vector made of its vector less it, turned by the rotation, how many windows the type had as it was learnt (`corpus`) — learnt anew as a search reads twice as many —, its key kept with every text whose full-text vectors it made (`part.full_text`, `text_vector.full_text`): a new one makes them all anew
 | `search_score` | the reranker's score of a work for a line searched |
 | `search_query_shift` | the closeness of a line and a passage by meaning corrected by the user's judgments: q·p + (q·a)(b·p), the two vectors of weights of the dimensions of the text encoder's vectors; the line's vector moved by it before it is searched |
+| `search_fit` | how the search last learnt of the user's judgments, as every model is told: when, how long, of how many lines judged, how the order learnt ranks the lines it never saw (`held_out`, mean NDCG) beside the reranker's own (`reranked`), and the measure of every line whole as the window of the search's quality shows it (`quality`, JSON) — measured in the queue, read as kept |
 | `search_weight` | the order of what a search finds learnt of the user's judgments: of every feature a work is found by — how close by meaning, how its words matched, the reranker's score — its weight on its own scale |
 | `work_size_model` | the model of how many words a site item has to a character, in one row: its weight of every feature — the site, the item's tags, languages and normalized authors as the index of the list holds them — by the feature's name, how every site counts the characters of our texts' classes, and the variances the next fitting begins at, packed (`content`), with when it was fitted; fitted again in the queue only when an item gives it something new to learn of; the other of an item's two sizes is worked out of it where it is read |
 | `author_listing` | every normalized author of works as the last search of the authors' duplicates read them: how many works they have, whether several authors of the sites are merged into them, whether they are bound to an entry, and their names on the sites and of their entries, lowercase — what the tab of all the authors chooses its page of |
@@ -153,6 +154,15 @@ erDiagram
         INTEGER scored
         INTEGER changed
         BLOB counted "null"
+    }
+    search_fit {
+        BIGINT id PK
+        TIMESTAMPTZ fitted_at
+        BIGINT millis
+        INTEGER lines
+        DOUBLE held_out "null"
+        DOUBLE reranked "null"
+        CLOB quality
     }
     search_query_shift {
         VARCHAR encoder PK
