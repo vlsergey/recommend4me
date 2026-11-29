@@ -71,7 +71,8 @@
     const values = facet.values || [];
     // The work's values the user has not answered on — not those only offered, nor those it has by a tag under them
     const open = values.filter((v) => !v.corrected && !v.offered && !v.implied);
-    if (editable && open.length > 1) {
+    // A scale is answered on as one: no "✓ all" of its steps
+    if (editable && open.length > 1 && !facet.steps?.length) {
       const all = `all|${facet.facet}`;
       label.appendChild(withFailure(ownButton(t("facet.confirmAll", { count: open.length }), t("facet.confirmAllTitle"), async () => {
         // The last answer kept says what all of them made of the facet
@@ -143,11 +144,14 @@
     const elements = [...document.querySelectorAll(decor.values)].filter((e) => !e.closest("[data-r4m]"));
     if (!elements.length) return false;
     const values = facet.values || [];
+    // The values the site's own elements show, answered on beside them
+    const onPage = new Set();
     elements.forEach((e) => {
       const label = lower(e.getAttribute("title") || e.textContent);
       // The site writes a value as the data has it; a value of the application's own, maybe as the words say it
       const v = values.find((x) => lower(x.name) === label || lower(x.key) === label || lower(nameOf(x)) === label);
       if (!v || v.corrected === "ADDED") return;
+      onPage.add(v.key);
       if (v.corrected === "REMOVED") e.classList.add("r4m-removed");
       else if (v.corrected !== "CONFIRMED" && v.chance !== undefined && v.chance !== null && v.likely === false) e.classList.add("r4m-doubted");
       const tools = el("r4m-tools", saving.has(about(decor.facet, v.key)) ? "r4m-saving" : null);
@@ -159,10 +163,11 @@
       e.insertAdjacentElement("afterend", tools);
     });
     const after = el("r4m-chips");
-    // The user's values and the model's, the suggested ones and the candidates "…" showed, in the order first shown, whichever they were then
+    // Every value of the work the page shows none of — the user's, the model's, the other sites', those only offered,
+    // by a tag, under a tag —, the suggested ones and the candidates "…" showed, in the order first shown, as in a block
     const chips = values
-      .filter((v) => v.corrected === "ADDED" || (v.inferred && v.corrected !== "REMOVED"))
-      .map((v) => ({ key: v.key, chip: () => valueChip(item, decor.facet, v) }));
+      .filter((v) => !onPage.has(v.key))
+      .map((v) => ({ key: v.key, value: v, chip: () => valueChip(item, decor.facet, v) }));
     (suggestions?.suggested || []).forEach((v) => {
       chips.push({ key: v.key, chip: () => suggestedChip(item, decor.facet, v) });
     });

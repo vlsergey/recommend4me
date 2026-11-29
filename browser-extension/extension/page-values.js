@@ -256,7 +256,8 @@
     const chip = el("r4m-chip", "r4m-suggested");
     chip.title = [v.description, t("value.suggested")].filter(Boolean).join("\n");
     chip.appendChild(el("span", null, nameOf(v)));
-    chip.appendChild(el("r4m-chance", null, percent(v.chance)));
+    // A null chance shown as none, never as "0%", as in the application
+    if (v.chance !== undefined && v.chance !== null) chip.appendChild(el("r4m-chance", null, percent(v.chance)));
     const on = about(facet, v.key);
     // Answered, it stops being a suggestion: shown as the work's value the user added or rejected
     const offered = { key: v.key, name: v.name, nameKey: v.nameKey, offered: true };

@@ -18,14 +18,19 @@
   let explanation = null;
   /** How often a model being fitted is asked for: one answer awaited. */
   const FITTING_POLL_MS = 1000;
+  /** The work ("source/item") whose explanation is being asked for: one asking at a time, not one more a reading. */
+  let asking = null;
 
   /**
    * What moves the work's prediction; of a graded work, of the model that had not seen it — the one
    * of every grade has seen the user's grade and partly learnt it by heart — with that model's score
    * ([heldOut]): the parts are of that score, not of the prediction shown.
    */
-  async function readExplanation(item) {
+  async function readExplanation(item, again = false) {
     const of = keyOf(item);
+    // Asked already, and not by its own asking again: that one answers
+    if (asking === of && !again) return;
+    asking = of;
     const path = `/api/items/${enc(item.summary.source)}/${enc(item.summary.item)}`;
     try {
       if (item.summary.grade) {
@@ -33,7 +38,8 @@
         if (answer.status === 202) {
           // Being fitted in the queue of the computations: the request never waits for it, so it is asked again
           setTimeout(() => {
-            if (r4m.view?.item && keyOf(r4m.view.item) === of) readExplanation(r4m.view.item);
+            if (r4m.view?.item && keyOf(r4m.view.item) === of) readExplanation(r4m.view.item, true);
+            else if (asking === of) asking = null;
           }, FITTING_POLL_MS);
           return;
         }
@@ -45,8 +51,10 @@
       }
     } catch {
       // The panel goes without it
+      if (asking === of) asking = null;
       return;
     }
+    if (asking === of) asking = null;
     if (r4m.view?.item && keyOf(r4m.view.item) === of) render();
   }
 

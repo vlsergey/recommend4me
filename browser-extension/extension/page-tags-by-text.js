@@ -244,7 +244,13 @@
     });
     every.addEventListener("change", () => {
       state.every = Number(every.value);
-      browser.storage.local.set({ byTextRefresh: state.every });
+      // Kept for the next window where the storage can be written; the choice is this window's all the same (a page
+      // left from before the extension was updated has no storage any more, Safari's throwing at once)
+      try {
+        browser.storage.local.set({ byTextRefresh: state.every }).catch((e) => console.warn("recommend4me: the choice of how often is not kept", e));
+      } catch (e) {
+        console.warn("recommend4me: the choice of how often is not kept", e);
+      }
       readByText(item, facet);
     });
     refresh.appendChild(every);

@@ -153,7 +153,8 @@
   function explanationLater() {
     clearTimeout(explanationTimer);
     explanationTimer = setTimeout(() => {
-      if (r4m.view?.item && r4m.pending === 0) r4m.readExplanation(r4m.view.item);
+      // Read anew whatever is being asked: an answer since changed what it is made of
+      if (r4m.view?.item && r4m.pending === 0) r4m.readExplanation(r4m.view.item, true);
     }, SETTLE_MS);
   }
 

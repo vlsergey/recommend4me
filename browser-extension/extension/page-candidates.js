@@ -12,14 +12,17 @@
   const { api, enc, el, render, suggestedChip } = r4m;
 
   /**
-   * How many times the user pressed "…" of a facet, by facet — kept while the page is open — and
-   * the candidates read for them, the likeliest first, with how many were asked of the server
+   * How many times the user pressed "…" of a facet of a work, by the work and the facet ([asked]) —
+   * kept while the page is open, another work's never shown for this one — and the candidates read for them, the likeliest first, with how many were asked of the server
    * ({ limit, named }): so many as are shown, not every one — of the tags, some 8 600, 2.4 MB, read
    * again after every answer, more than an iPad takes.
    */
   const more = new Map();
   const candidatesOf = new Map();
   const candidatesRead = new Map();
+
+  /** The key of the facet [facet] of the work [item] in the maps above. */
+  const asked = (item, facet) => `${item.summary.source}/${item.summary.item}|${facet}`;
 
   /** How many more a press of "…" shows. */
   const MORE_STEP = 5;
@@ -35,24 +38,28 @@
   /** The likeliest [limit] candidates of the facet and the [named] most named by the work's texts besides, read and kept. */
   async function readCandidates(item, facet, limit, named) {
     const s = item.summary;
-    candidatesRead.set(facet, { limit, named });
+    const key = asked(item, facet);
+    candidatesRead.set(key, { limit, named });
     try {
       const besides = named ? `&named=${named}` : "";
-      candidatesOf.set(facet, await api("GET", `/api/items/${enc(s.source)}/${enc(s.item)}/candidates?facet=${enc(facet)}&limit=${limit}${besides}`));
+      candidatesOf.set(key, await api("GET", `/api/items/${enc(s.source)}/${enc(s.item)}/candidates?facet=${enc(facet)}&limit=${limit}${besides}`));
     } catch {
       // A facet the model does not work on has none to show
-      candidatesOf.set(facet, []);
+      candidatesOf.set(key, []);
     }
   }
 
-  /** Whether the user has asked for more candidates of any facet. */
-  const candidatesAsked = () => more.size > 0;
+  /** The facets of the work [item] the user asked for more candidates of. */
+  const askedOf = (item) => [...more.keys()].filter((k) => k.startsWith(asked(item, ""))).map((k) => k.slice(asked(item, "").length));
+
+  /** Whether the user has asked for more candidates of any facet of the work [item]. */
+  const candidatesAsked = (item) => askedOf(item).length > 0;
 
   /** The candidates asked for read anew, as many as were: an answer changes which the work may yet have. */
   async function rereadCandidates(item) {
-    for (const facet of more.keys()) {
-      const asked = candidatesRead.get(facet);
-      await readCandidates(item, facet, asked.limit, asked.named);
+    for (const facet of askedOf(item)) {
+      const read = candidatesRead.get(asked(item, facet));
+      await readCandidates(item, facet, read.limit, read.named);
     }
   }
 
@@ -66,11 +73,12 @@
    */
   function moreOf(item, facet, shown) {
     const byText = BY_TEXT.has(facet);
-    const presses = more.get(facet) || 0;
+    const key = asked(item, facet);
+    const presses = more.get(key) || 0;
     const likeliestStep = byText ? MORE_LIKELIEST : MORE_STEP;
     const namedStep = byText ? MORE_NAMED : 0;
-    const all = candidatesOf.get(facet);
-    const read = candidatesRead.get(facet);
+    const all = candidatesOf.get(key);
+    const read = candidatesRead.get(key);
     const likeliest = (all || []).filter((c) => c.named !== true);
     const named = (all || []).filter((c) => c.named === true);
     const rest = likeliest.filter((c) => !shown.has(c.key));
@@ -102,7 +110,7 @@
       // The line's values may be among the candidates: so many more read
       b.classList.add("r4m-saving");
       await readCandidates(item, facet, shown.size + likeliestStep * next, byText ? shown.size + namedStep * next : undefined);
-      more.set(facet, next);
+      more.set(key, next);
       render();
     });
     return { chips, button: b };

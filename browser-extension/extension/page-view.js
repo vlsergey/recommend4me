@@ -66,7 +66,7 @@
     render();
     // The candidates asked for are read anew too, after the work is shown: an answer changes which
     // the work may yet have, and they wait for its chances to be made
-    if (r4m.view?.item && r4m.candidatesAsked()) {
+    if (r4m.view?.item && r4m.candidatesAsked(r4m.view.item)) {
       try {
         await r4m.rereadCandidates(r4m.view.item);
       } catch (e) {
