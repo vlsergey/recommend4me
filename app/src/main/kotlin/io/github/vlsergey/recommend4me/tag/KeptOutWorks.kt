@@ -81,7 +81,8 @@ class KeptOutWorks(
         val kept = keptOfTag(scope, tag)
         return KeptOutCount(
             kept.values.sumOf { it.size },
-            kept.entries.sumOf { (s, ids) -> s.ratings.gradedItems().count { it in ids } },
+            // The grades of the works kept out alone, by their keys
+            kept.entries.sumOf { (s, ids) -> s.ratings.ofItems(ids).mapTo(HashSet()) { it.itemId }.size },
         )
     }
 

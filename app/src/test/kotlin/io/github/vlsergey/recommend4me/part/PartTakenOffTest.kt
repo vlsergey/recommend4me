@@ -34,7 +34,7 @@ class PartTakenOffTest {
                 parts.windows.saveVectors(w1, "c2", "enc", "h", listOf(floatArrayOf(1f, 2f)))
                 // A page that names one chapter and is no table of contents takes nothing off
                 assertFalse(parts.save(w1, listOf(PartData("c1", -1, null, null))))
-                assertEquals(3.0, parts.counts.counted().getValue(w1).first)
+                assertEquals(3.0, parts.counts.counted(listOf(w1)).getValue(w1).first)
 
                 val at = Instant.parse("2026-11-20T12:00:00Z")
                 assertTrue(parts.save(w1, listOf(PartData("c1", 0, "One", null)), whole = true, now = at))
@@ -42,7 +42,7 @@ class PartTakenOffTest {
                 assertEquals(at, two.takenOffAt)
                 assertTrue(two.hasText)
                 assertEquals("три", parts.text(w1, "c2")!!.second)
-                assertEquals(2.0, parts.counts.counted().getValue(w1).first)
+                assertEquals(2.0, parts.counts.counted(listOf(w1)).getValue(w1).first)
                 assertEquals(listOf("c1"), parts.titlesOf(listOf(w1)).getValue(w1).map { it.first })
                 assertNull(parts.windows.windowCountsOf(listOf(w1), "enc")[w1])
                 assertEquals(listOf("c1"), parts.marks.of(listOf(w1)).getValue(w1).map { it.partId })
@@ -51,7 +51,7 @@ class PartTakenOffTest {
 
                 assertTrue(parts.save(w1, listOf(PartData("c1", 0, null, null), PartData("c2", 1, null, null))))
                 assertNull(parts.ofItem(w1).single { it.partId == "c2" }.takenOffAt)
-                assertEquals(3.0, parts.counts.counted().getValue(w1).first)
+                assertEquals(3.0, parts.counts.counted(listOf(w1)).getValue(w1).first)
                 assertNotNull(parts.windows.windowCountsOf(listOf(w1), "enc")[w1])
             }
         }

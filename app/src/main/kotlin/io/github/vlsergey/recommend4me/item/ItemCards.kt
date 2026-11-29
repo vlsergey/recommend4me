@@ -369,7 +369,7 @@ class ItemCards(
             predictions(type, source, ids) + read.predicted.filterKeys { it.source == source }.mapKeys { it.key.id }
         private val heldOut = type.heldOut.scores(source, ids)
         private val interest = store.interest.ofItems(ids)
-        private val signals = store.signals.all()
+        private val signals = store.signals.ofItems(ids)
 
         /** The card of every item that has a head, by its key. */
         fun cards(): Map<ItemKey, ItemSummary> =

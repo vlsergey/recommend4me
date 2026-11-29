@@ -144,14 +144,11 @@ class RatingRepository(private val db: DSLContext, private val source: String, p
         return seen(WORK_RATING.GRADE.isNotNull.and(ofSource))
     }
 
-    /**
-     * The grades of the items [ids]: by their ids up to a [BATCH] of them; of more, every grade read and picked from.
-     */
-    fun ofItems(ids: Collection<Long>): List<Rating> {
-        val asked = ids.toHashSet()
-        return if (asked.size > BATCH) all().filter { it.itemId in asked }
-        else seen(WORK_RATING.GRADE.isNotNull.and(SourceItems.of(SITE_WORK.SOURCE, SITE_WORK.ITEM, source, asked)))
-    }
+    /** The grades of the items [ids], by their keys, a [BATCH] of them a query: never every grade read to pick from. */
+    fun ofItems(ids: Collection<Long>): List<Rating> =
+        ids.distinct().chunked(BATCH).flatMap { chunk ->
+            seen(WORK_RATING.GRADE.isNotNull.and(SourceItems.of(SITE_WORK.SOURCE, SITE_WORK.ITEM, source, chunk)))
+        }
 
     fun gradedItems(): Set<Long> = all().mapTo(HashSet()) { it.itemId }
 

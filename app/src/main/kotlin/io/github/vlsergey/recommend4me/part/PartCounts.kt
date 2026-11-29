@@ -81,19 +81,10 @@ class PartCounts(private val db: DSLContext, private val store: PartStore) {
         return out
     }
 
-    /** The words and the characters of the texts of every item that has any, as kept. */
-    fun counted(): Map<Long, Pair<Double, Double>> {
-        val out = HashMap<Long, Pair<Double, Double>>()
-        db.select(ITEM.INTERNAL_ID, ITEM.TEXT_WORDS, ITEM.TEXT_CHARS)
-            .from(ITEM)
-            .where(ITEM.TEXT_CHARS.isNotNull)
-            .fetchSize(STREAMED)
-            .fetchLazy()
-            .use { cursor -> cursor.forEach { put(out, it.value1()!!, it.value2(), it.value3()!!) } }
-        return out
-    }
-
-    /** The same of the items [ids] alone, by the table's key, a thousand at a time. */
+    /**
+     * The words and the characters of the texts of the items [ids] that have any, as kept: by the table's key, a
+     * thousand at a time.
+     */
     fun counted(ids: Collection<Long>): Map<Long, Pair<Double, Double>> {
         val out = HashMap<Long, Pair<Double, Double>>()
         ids.distinct().chunked(BATCH).forEach { chunk ->

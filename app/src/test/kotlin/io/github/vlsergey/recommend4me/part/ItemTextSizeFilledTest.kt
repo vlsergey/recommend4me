@@ -45,7 +45,7 @@ class ItemTextSizeFilledTest {
                 val counts = PartCounts(db.dsl, store)
                 // The works kept by their numbers since (V37-V42)
                 val w1 = db.dsl.fetchValue("SELECT internal_id FROM item WHERE site_id = 'w1'") as Long
-                assertEquals(mapOf(w1 to (23.0 to 111.0)), counts.counted())
+                assertEquals(mapOf(w1 to (23.0 to 111.0)), counts.counted(listOf(w1)))
             }
         }
     }

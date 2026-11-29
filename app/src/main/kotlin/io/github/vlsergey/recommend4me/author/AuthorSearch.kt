@@ -160,7 +160,7 @@ class AuthorSearch(private val stores: Stores, private val tasks: Tasks, private
      */
     private fun listed(reads: WholeReads, type: TypeStore, library: AuthorLibrary) {
         val bound = type.authors.entries.all()
-        val merged = type.authors.merged().keys
+        val merged = type.authors.merged(reads).keys
         val names = namesOf(reads, type, bound)
         type.authorListing.replace(
             library.worksOf.map { (id, works) ->

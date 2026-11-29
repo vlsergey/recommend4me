@@ -23,13 +23,13 @@ class TextToEncode(
 /**
  * THE TEXTS OF A SOURCE'S ITEMS AS THEY ARE NOW, held against the vectors kept by [encoder], and of the texts searched
  * by meaning the pieces kept by the projection [pieces] and the full-text vectors by the centre [fullText] (none of
- * none): of every item, or of [only] those — every text the models read or the search reads by meaning, and the title,
- * as the user corrected them. A text new or changed is to be encoded ([todo]); a text kept that is no more is gone
- * ([gone]). Of one pass, kept nowhere.
+ * none): of the items [only] — every text the models read or the search reads by meaning, and the title, as the user
+ * corrected them, read by their keys. A text new or changed is to be encoded ([todo]); a text kept that is no more is
+ * gone ([gone]). Of one pass, kept nowhere.
  */
 class TextScan(
     private val store: SourceStore,
-    private val only: Collection<Long>?,
+    private val only: Collection<Long>,
     encoder: String,
     pieces: String?,
     fullText: String?,
@@ -39,11 +39,10 @@ class TextScan(
 
     /** Every text kept of the items, of any encoder, to the hash of its vector by the encoder: one read. */
     private val stored = store.textVectors.kept(encoder, only, pieces, fullText)
-    private val fields = if (only == null) store.corrections.allFields() else store.corrections.fieldsOf(only)
+    private val fields = store.corrections.fieldsOf(only)
 
     /** The title of every item, as the user corrected it: a text the models read like any other. */
-    private val titles =
-        if (only == null) store.items.titles() else store.items.heads(only).mapValues { it.value.title }
+    private val titles = store.items.heads(only).mapValues { it.value.title }
 
     /** The texts new or changed since their vectors were made. */
     val todo = ArrayList<TextToEncode>()

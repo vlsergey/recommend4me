@@ -168,13 +168,6 @@ private constructor(
             .limit(limit)
             .fetch(::head)
 
-    /** The title of every item as the site gives it: item to title. */
-    fun titles(): Map<Long, String> =
-        db.select(ITEM.INTERNAL_ID, ITEM.TITLE)
-            .from(ITEM)
-            .fetchSize(STREAMED_ROWS)
-            .fetchMap({ it.value1()!! }, { it.value2()!! })
-
     companion object {
         /** The heads streamed from the database at a time: memory, not meaning. */
         private const val HEADS_STREAMED = 2000

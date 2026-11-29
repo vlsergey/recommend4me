@@ -27,7 +27,7 @@ class AuthorPlaces(private val stores: Stores, private val binding: AuthorBindin
         val places = urls.distinct().associateWith { placeOf(owner, it) }
         authors.places.set(owner, places, Instant.now())
         bind(listOf(owner) + places.values.filterNotNull())
-        merge(authors)
+        merge(authors, places.map { (url, place) -> AuthorPlace(owner, url, place) })
     }
 
     /** The authors of the sites [refs] not bound yet bound, each to a normalized author of their own. */
@@ -58,24 +58,26 @@ class AuthorPlaces(private val stores: Stores, private val binding: AuthorBindin
     }
 
     /**
-     * Every two authors of the sites a place of one is the other: their normalized authors merged — the place's into
-     * its owner's — unless one already, or told apart or said to be partly one. One at a time: two at once would merge
-     * one author twice.
+     * The two authors of the sites of every place of [said] — an author and an account its page lists —: their
+     * normalized authors merged, the place's into its owner's, unless one already, or told apart or said to be partly
+     * one, as said by the pair of the two. The places said now alone, never every place kept. One at a time: two at
+     * once would merge one author twice.
      */
     @Synchronized
-    private fun merge(authors: AuthorRepository) {
-        val places = authors.places.all().filter { it.place != null }
-        if (places.isEmpty()) return
-        var told = authors.distinct.told()
-        places.forEach { p ->
-            val owner = authors.of(p.owner)
-            val place = authors.of(p.place!!)?.takeIf { it != owner }
-            if (owner != null && place != null && AuthorRepository.pair(owner, place) !in told) {
-                authors.merge(place, owner, Instant.now(), MergedBy.Place(p.owner))
-                log.info("{} merged into {}: a place {} lists", p.place, p.owner, p.url)
-                // The pairs told apart of the one merged are of the other now
-                told = authors.distinct.told()
+    private fun merge(authors: AuthorRepository, said: List<AuthorPlace>) {
+        said
+            .filter { it.place != null }
+            .forEach { p ->
+                val owner = authors.of(p.owner)
+                val place = authors.of(p.place!!)?.takeIf { it != owner }
+                if (
+                    owner != null &&
+                        place != null &&
+                        AuthorRepository.pair(owner, place) !in authors.distinct.toldOf(listOf(owner, place))
+                ) {
+                    authors.merge(place, owner, Instant.now(), MergedBy.Place(p.owner))
+                    log.info("{} merged into {}: a place {} lists", p.place, p.owner, p.url)
+                }
             }
-        }
     }
 }

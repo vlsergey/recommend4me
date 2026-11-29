@@ -127,10 +127,13 @@ class AuthorRepository(
             .groupBy({ it.first }, { it.second })
     }
 
-    /** Every normalized author of several authors of the sites, with them. */
-    fun merged(): Map<Long, List<SiteAuthorRef>> {
+    /** Every normalized author of several authors of the sites, with them: read whole by what [reads]. */
+    fun merged(reads: WholeReads): Map<Long, List<SiteAuthorRef>> {
         val ids =
-            db.select(SITE_AUTHOR.NORMALIZED)
+            reads
+                .check("every normalized author of several")
+                .let { _ -> db }
+                .select(SITE_AUTHOR.NORMALIZED)
                 .from(SITE_AUTHOR)
                 .groupBy(SITE_AUTHOR.NORMALIZED)
                 .having(DSL.count().gt(1))

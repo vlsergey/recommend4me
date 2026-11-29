@@ -56,7 +56,7 @@ class WorkSizesTest : SiteTestBase() {
         listIndexing.itemsChanged(b, listOf(z2), WorkDatum.DATA, "items")
         background.run()
         wholly { sizeLearning.fit(it, type) }
-        assertEquals(1000, a.parts.counts.counted().getValue(z1).first.toInt())
+        assertEquals(1000, a.parts.counts.counted(listOf(z1)).getValue(z1).first.toInt())
         val first = workSizes.ofItems(type, a, listOf(z1), a.items.numbersOf(listOf(z1)), emptyMap()).getValue(z1)
         assertEquals(SizeNumber(900.0, true), first.words)
         assertEquals(false, first.chars!!.stated)
@@ -84,6 +84,6 @@ class WorkSizesTest : SiteTestBase() {
         assertTrue(words.second!! in 950f..1050f, words.toString())
         // A text changed is counted anew as it is written, the item's sum with it
         a.parts.save(z1, listOf(PartData("1", 0, null, "слово")))
-        assertEquals(1.0 to 5.0, a.parts.counts.counted()[z1])
+        assertEquals(1.0 to 5.0, a.parts.counts.counted(listOf(z1))[z1])
     }
 }

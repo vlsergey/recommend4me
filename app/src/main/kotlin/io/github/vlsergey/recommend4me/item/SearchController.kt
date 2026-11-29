@@ -133,11 +133,8 @@ class SearchController(
                     LinkedItem(s.id, id, Corrected.title(head.title, s.corrections.fieldsOf(id)), head.url)
             }
         typeStore.sources.forEach { s ->
-            val titled =
-                s.corrections
-                    .allFields()
-                    .filter { (_, f) -> f[Corrected.TITLE]?.lowercase()?.contains(line.lowercase()) == true }
-                    .keys
+            // The titles the user gave holding the line, chosen in the database
+            val titled = s.corrections.titledHolding(line)
             (s.items.findByTitle(line, wanted) + s.items.heads(titled).values).forEach { head ->
                 val id = head.id
                 found.putIfAbsent(

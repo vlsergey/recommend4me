@@ -26,8 +26,8 @@ interface FieldCorrections {
     /** The fields the user gave the works of the items [ids]: item to field to content. */
     fun fieldsOf(ids: Collection<Long>): Map<Long, Map<String, String>>
 
-    /** Every field correction: item to field to content. */
-    fun allFields(): Map<Long, Map<String, String>>
+    /** The items whose title the user gave holds [piece], any case: chosen in the database. */
+    fun titledHolding(piece: String): Set<Long>
 }
 
 /** The [FieldCorrections] of the normalized works, in the dictionaries, as the items of the [source] see them. */
@@ -75,7 +75,15 @@ internal class WorkFieldCorrections(
             out.apply { putAll(seenFields(SourceItems.of(SITE_WORK.SOURCE, SITE_WORK.ITEM, source, chunk))) }
         }
 
-    override fun allFields(): Map<Long, Map<String, String>> = seenFields(SITE_WORK.SOURCE.eq(source))
+    override fun titledHolding(piece: String): Set<Long> {
+        val f = WORK_FIELD_CORRECTION
+        return db.select(SITE_WORK.ITEM)
+            .from(f)
+            .join(SITE_WORK)
+            .on(SITE_WORK.NORMALIZED.eq(f.WORK))
+            .where(f.FIELD.eq(Corrected.TITLE), f.CONTENT.containsIgnoreCase(piece), SITE_WORK.SOURCE.eq(source))
+            .fetchSet { it.value1()!! }
+    }
 
     private companion object {
         /** The ids of a query: memory, not meaning. */

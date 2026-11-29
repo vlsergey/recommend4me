@@ -28,28 +28,6 @@ class AuthorPlaceRepository(private val db: DSLContext) {
                 .execute()
         }
     }
-
-    /** Every place kept: whose page listed it, its address, and the author of another source it is, if any. */
-    fun all(): List<AuthorPlace> {
-        val p = SITE_AUTHOR_PLACE
-        return db.select(p.SOURCE, p.AUTHOR, p.URL, p.PLACE_SOURCE, p.PLACE_AUTHOR).from(p).fetch { r ->
-            AuthorPlace(
-                SiteAuthorRef(r.value1()!!, r.value2()!!),
-                r.value3()!!,
-                r.value4()?.let { source -> r.value5()?.let { SiteAuthorRef(source, it) } },
-            )
-        }
-    }
-
-    /** The place [url] of [owner] the author of another source [place] is — or, null, none. */
-    fun resolve(owner: SiteAuthorRef, url: String, place: SiteAuthorRef?) {
-        val p = SITE_AUTHOR_PLACE
-        db.update(p)
-            .set(p.PLACE_SOURCE, place?.source)
-            .set(p.PLACE_AUTHOR, place?.author)
-            .where(p.SOURCE.eq(owner.source), p.AUTHOR.eq(owner.author), p.URL.eq(url))
-            .execute()
-    }
 }
 
 /** A place an author's page lists: whose page, its address, and the author of another source it is, if any. */

@@ -38,11 +38,16 @@ class SignalRepository(private val db: DSLContext) {
             .fetch()
             .associate { it.value1()!! to it.value2()!! }
 
-    /** Every signal of every item: item to signal to value. */
-    fun all(): Map<Long, Map<String, String>> =
-        db.select(SITE_SIGNAL.ITEM_ID, SITE_SIGNAL.SIGNAL, SITE_SIGNAL.CONTENT)
-            .from(SITE_SIGNAL)
-            .fetch()
+    /** The signals of the items [ids], by the key of the signals, a batch a query: item to signal to value. */
+    fun ofItems(ids: Collection<Long>): Map<Long, Map<String, String>> =
+        ids.distinct()
+            .chunked(BATCH)
+            .flatMap { chunk ->
+                db.select(SITE_SIGNAL.ITEM_ID, SITE_SIGNAL.SIGNAL, SITE_SIGNAL.CONTENT)
+                    .from(SITE_SIGNAL)
+                    .where(SITE_SIGNAL.ITEM_ID.`in`(chunk))
+                    .fetch()
+            }
             .groupBy({ it.value1()!! }, { it.value2()!! to it.value3()!! })
             .mapValues { it.value.toMap() }
 
@@ -74,3 +79,6 @@ class SignalRepository(private val db: DSLContext) {
 
 /** The length of the column of a signal's content: a longer one is cut to it. */
 private const val CONTENT_LENGTH = 500
+
+/** The items asked for by one query at most: a list of keys in a query, not a meaning. */
+private const val BATCH = 1000
