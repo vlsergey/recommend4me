@@ -113,6 +113,8 @@ class DuplicateSearch(
     /** When the models were last fitted, and how long it took; none of models fitted before it was kept. */
     val fittedAt: Instant? = null,
     val fitMillis: Long? = null,
+    /** The words of the pairs the models were last fitted on, by the word, counted; none of models fitted before. */
+    val fitAnswers: Map<String, Int>? = null,
 )
 
 /** How alike a pair's texts are letter by letter as kept: of the description, the fandoms, the characters. */

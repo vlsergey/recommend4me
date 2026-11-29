@@ -10,6 +10,8 @@ import org.duckdb.DuckDBAppender
 import org.duckdb.DuckDBConnection
 import org.jooq.DSLContext
 import org.slf4j.LoggerFactory
+import tools.jackson.databind.json.JsonMapper
+import tools.jackson.module.kotlin.readValue
 
 private val log = LoggerFactory.getLogger(DuplicateRepository::class.java)
 
@@ -68,6 +70,7 @@ class DuplicateRepository(private val store: DuckDatabase) {
             .set(DUPLICATE_SEARCH.SERIES_MODEL, search.series)
             .set(DUPLICATE_SEARCH.FITTED_AT, search.fittedAt)
             .set(DUPLICATE_SEARCH.FIT_MILLIS, search.fitMillis)
+            .set(DUPLICATE_SEARCH.FIT_ANSWERS, search.fitAnswers?.let(JSON::writeValueAsString))
             .execute()
     }
 
@@ -116,15 +119,23 @@ class DuplicateRepository(private val store: DuckDatabase) {
 
     /**
      * The models of the user's answers fitted anew by the plugin of pairs [model], of the candidates as they are, at
-     * [fittedAt] in [millis].
+     * [fittedAt] in [millis], on the pairs of the words [answers] — the word to how many.
      */
-    fun keepModels(model: String, same: ByteArray?, series: ByteArray?, fittedAt: Instant, millis: Long) {
+    fun keepModels(
+        model: String,
+        same: ByteArray?,
+        series: ByteArray?,
+        fittedAt: Instant,
+        millis: Long,
+        answers: Map<String, Int>,
+    ) {
         db.update(DUPLICATE_SEARCH)
             .set(DUPLICATE_SEARCH.MODEL, model)
             .set(DUPLICATE_SEARCH.SAME_MODEL, same)
             .set(DUPLICATE_SEARCH.SERIES_MODEL, series)
             .set(DUPLICATE_SEARCH.FITTED_AT, fittedAt)
             .set(DUPLICATE_SEARCH.FIT_MILLIS, millis)
+            .set(DUPLICATE_SEARCH.FIT_ANSWERS, JSON.writeValueAsString(answers))
             .where(DUPLICATE_SEARCH.ID.eq(1))
             .execute()
     }
@@ -189,6 +200,7 @@ class DuplicateRepository(private val store: DuckDatabase) {
                 it.seriesModel,
                 it.fittedAt,
                 it.fitMillis,
+                it.fitAnswers?.let { a -> JSON.readValue<Map<String, Int>>(a) },
             )
         }
 
@@ -211,6 +223,9 @@ class DuplicateRepository(private val store: DuckDatabase) {
     }
 
     private companion object {
+        /** How the counts of the words the models were fitted on are written. */
+        val JSON: JsonMapper = JsonMapper.builder().build()
+
         /** A number of none, or the number: what the appender takes a column of nulls by. */
         fun DuckDBAppender.add(v: Float?) = if (v == null) appendNull() else append(v)
 

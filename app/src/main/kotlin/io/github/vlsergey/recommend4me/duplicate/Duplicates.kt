@@ -144,6 +144,7 @@ class Duplicates(
                 last?.series,
                 last?.fittedAt,
                 last?.fitMillis,
+                last?.fitAnswers,
             ),
             search.rarity,
         )

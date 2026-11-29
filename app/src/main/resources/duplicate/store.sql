@@ -53,7 +53,10 @@ CREATE TABLE duplicate_search (
     same_model BLOB,
     series_model BLOB,
     fitted_at TIMESTAMP WITH TIME ZONE,
-    fit_millis BIGINT
+    fit_millis BIGINT,
+    -- The words of the pairs the models were fitted on, counted: JSON of the word to how many pairs (owner, 2026-11-29),
+    -- what the page of the models shows — never every word on every pair read to count them
+    fit_answers VARCHAR(4000)
 );
 
 -- How rare every value the search compares is among every work of the type; no key kept: the values are written anew

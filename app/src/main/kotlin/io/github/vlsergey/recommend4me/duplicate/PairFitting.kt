@@ -69,7 +69,8 @@ class PairFitting(
         val said = answered.associate { (c, word) -> c.pair to word }
         val fitted = PairModels.fit(model, answered.map { it.first }, said)
         val fit = System.currentTimeMillis() - started
-        type.duplicates.keepModels(model.id, fitted.same?.pack(), fitted.series?.pack(), Instant.now(), fit)
+        val answers = said.values.groupingBy { it.name }.eachCount()
+        type.duplicates.keepModels(model.id, fitted.same?.pack(), fitted.series?.pack(), Instant.now(), fit, answers)
         log.info(
             "{}: the models of the pairs fitted on {} pairs answered — {} said one work, {} one series, {} related " +
                 "otherwise, {} different — in {} ms",

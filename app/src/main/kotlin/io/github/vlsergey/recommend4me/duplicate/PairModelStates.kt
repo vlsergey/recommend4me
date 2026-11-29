@@ -8,14 +8,14 @@ import org.springframework.stereotype.Component
 
 /**
  * THE MODELS OF THE PAIRS AS THE PAGE OF THE MODELS SHOWS THEM: the plugin they are fitted by — the one the pairs are
- * looked for by too —, when they were last fitted and how long it took, the answers they learnt from by the word; being
- * fitted while a search or a fitting is planned or running; stale when the plugin in use is not the one that made them.
+ * looked for by too —, when they were last fitted and how long it took, the answers they learnt from by the word, as
+ * the fitting kept them — never every word on every pair read to count them; being fitted while a search or a fitting
+ * is planned or running; stale when the plugin in use is not the one that made them.
  */
 @Component
 class PairModelStates(
     private val plugins: Plugins,
     private val models: PairModels,
-    private val answers: PairAnswers,
     private val duplicates: Duplicates,
     private val fitting: PairFitting,
 ) {
@@ -23,7 +23,7 @@ class PairModelStates(
     fun of(type: TypeStore): ModelState? {
         if (type.sources.size < 2) return null
         val search = type.duplicates.search()
-        val said = answers.said(type)
+        val learnt = search?.fitAnswers.orEmpty()
         val model = models.model(type.id)
         return ModelState(
             id = ID,
@@ -33,8 +33,8 @@ class PairModelStates(
             fittedAt = search?.fittedAt?.atOffset(ZoneOffset.UTC),
             millis = search?.fitMillis,
             settings = emptyMap(),
-            items = said.size,
-            answers = said.values.groupingBy { it.name }.eachCount(),
+            items = learnt.values.sum(),
+            answers = learnt,
             tried = emptyList(),
             running = duplicates.isSearching(type) || fitting.isFitting(type),
             stale = search != null && search.model != model?.id,
