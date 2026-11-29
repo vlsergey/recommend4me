@@ -77,7 +77,13 @@ class TaskInputsTest {
                 .toSet()
         // A new one is a value of WholeGrant of the owner's word, and its place named here
         assertEquals(
-            setOf("${PACKAGE}search/Search", "${PACKAGE}marking/Marking", "${PACKAGE}universe/UniverseViews"),
+            setOf(
+                "${PACKAGE}search/Search",
+                "${PACKAGE}marking/Marking",
+                "${PACKAGE}universe/UniverseViews",
+                "${PACKAGE}tag/SimilarTags",
+                "${PACKAGE}tag/TagFinding",
+            ),
             granting,
         )
     }

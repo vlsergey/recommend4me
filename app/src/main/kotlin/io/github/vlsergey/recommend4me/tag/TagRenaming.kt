@@ -1,6 +1,7 @@
 package io.github.vlsergey.recommend4me.tag
 
 import io.github.vlsergey.recommend4me.background.Background
+import io.github.vlsergey.recommend4me.database.WholeReads
 import io.github.vlsergey.recommend4me.item.SiteTagSynonymChangeEvent
 import io.github.vlsergey.recommend4me.item.WorkChangeEvent
 import io.github.vlsergey.recommend4me.rating.WorkGradeChangeEvent
@@ -35,26 +36,27 @@ class TagRenaming(
     private val json: JsonMapper,
 ) {
     /** Every tag counted now and what is shown of it kept. */
-    fun rename(scope: TagScope, facet: String) = tasks.run(NAMING) { renamed(scope, facet) }
+    fun rename(scope: TagScope, facet: String) = tasks.run(NAMING) { reads -> renamed(reads, scope, facet) }
 
-    private fun renamed(scope: TagScope, facet: String) {
+    private fun renamed(reads: WholeReads, scope: TagScope, facet: String) {
         val started = System.currentTimeMillis()
         val counted =
             tasks.run(Task(WholeKind.COUNT_TAGS)) { reads -> TagCounting(reads, scope, facet, normalization).counted() }
-        val n = tags.naming(scope, counted)
+        val n = tags.naming(reads, scope, counted)
         val stats = n.stats
         // Of the application's working: the user's own name is shown over it, not kept in it
         scope.tags.stats.replaceCalculated(
             stats.values.associate { t -> t.id to TagNaming.name(t, null, n.cataloguedOf(t.key)) }
         )
         scope.tags.stats.keepStats(
+            reads,
             sites =
                 stats.values
                     .flatMap { t -> t.variants.values }
                     .associate { v -> v.site to (v.name to Counts(v.uses.works, v.uses.graded, v.uses.liked)) },
             tags = stats.values.associate { t -> t.id to t.counts },
         )
-        val offers = HierarchyOffersWorkedOut(scope, n).all()
+        val offers = HierarchyOffersWorkedOut(scope, n, reads).all()
         scope.tags.relations.keepOffers(json.writeValueAsString(offers), Instant.now())
         log.info(
             "{}: names, works and offers of {} tags counted and kept in {} ms",
@@ -89,7 +91,7 @@ class TagRenaming(
         tasks.plan(NAMING, Instant.now().plusSeconds(RENAME_DELAY_SECONDS), reason) { reads ->
             tags.scope()?.let { scope ->
                 normalization.bindNew(reads)
-                renamed(scope, scope.facet)
+                renamed(reads, scope, scope.facet)
             }
         }
 

@@ -1,5 +1,6 @@
 package io.github.vlsergey.recommend4me.tag
 
+import io.github.vlsergey.recommend4me.database.Which
 import io.github.vlsergey.recommend4me.database.dictionaries.tables.references.NORMALIZED_TAG
 import io.github.vlsergey.recommend4me.database.dictionaries.tables.references.NORMALIZED_TAG_DISTINCT
 import io.github.vlsergey.recommend4me.database.dictionaries.tables.references.NORMALIZED_TAG_ENTRY
@@ -73,11 +74,12 @@ class TagRelationRepository(private val db: DSLContext) {
     // --- The graph and the pairs told apart ---
 
     /**
-     * Every tag's parents: child to its parents, by key. Of the tags [ids] alone, when given, the links above and under
-     * them — their parents and their children —, by the keys of the links.
+     * Every tag's parents: child to its parents, by key. Of the tags [which] asks for, the links above and under them —
+     * their parents and their children —, by the keys of the links.
      */
-    fun parents(ids: Collection<Long>? = null): Map<String, Set<String>> {
+    fun parents(which: Which<Long>): Map<String, Set<String>> {
         val p = NORMALIZED_TAG_PARENT
+        val ids = which.keysOr("every link of the tags")
         val links =
             if (ids == null) db.select(p.CHILD, p.PARENT).from(p).fetch { it.value1()!! to it.value2()!! }
             else
@@ -92,7 +94,7 @@ class TagRelationRepository(private val db: DSLContext) {
     }
 
     /** The links of the tags read by their keys as they are asked, for one reading ([KeyedLinks]). */
-    fun keyed(): TagLinks = KeyedLinks(db)
+    fun keyed(): KeyedLinks = KeyedLinks(db)
 
     /** [child] put under [parent] — or, [linked] false, taken from under it. */
     fun setParent(child: Long, parent: Long, linked: Boolean, now: Instant) {
@@ -113,6 +115,13 @@ class TagRelationRepository(private val db: DSLContext) {
             .from(NORMALIZED_TAG_DISTINCT)
             .fetch { it.value1()!! to it.value2()!! }
             .toSet()
+
+    /** Whether the user said [a] and [b] are different tags: by the key of their pair. */
+    fun toldApart(a: Long, b: Long): Boolean {
+        val (x, y) = TagRepository.pair(a, b)
+        val d = NORMALIZED_TAG_DISTINCT
+        return db.fetchExists(d, d.FIRST_TAG.eq(x), d.OTHER_TAG.eq(y))
+    }
 
     /** The user's word that [a] and [b] are different tags — or, [different] false, its taking back. */
     fun setDistinct(a: Long, b: Long, different: Boolean, now: Instant) {

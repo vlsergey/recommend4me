@@ -1,8 +1,10 @@
 package io.github.vlsergey.recommend4me.tag
 
 import io.github.vlsergey.recommend4me.database.Database
+import io.github.vlsergey.recommend4me.database.Which
 import io.github.vlsergey.recommend4me.database.dictionaries.tables.references.NORMALIZED_TAG
 import io.github.vlsergey.recommend4me.database.dictionaries.tables.references.TAG_STAT
+import io.github.vlsergey.recommend4me.wholly
 import java.nio.file.Path
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -24,15 +26,18 @@ class TagRepositoryTest {
             tags.stats.replaceCalculated(
                 mapOf(kept to ShownName("Hulls", NameRule.ALL), gone to ShownName("Sails", NameRule.ALL))
             )
-            tags.stats.keepStats(
-                emptyMap(),
-                mapOf(
-                    kept to Counts(3, 2, 1),
-                    gone to Counts(5, 0, 0),
-                ),
-            )
+            wholly { reads ->
+                tags.stats.keepStats(
+                    reads,
+                    emptyMap(),
+                    mapOf(
+                        kept to Counts(3, 2, 1),
+                        gone to Counts(5, 0, 0),
+                    ),
+                )
+            }
             assertEquals(listOf(kept), db.dsl.select(TAG_STAT.TAG).from(TAG_STAT).fetch(TAG_STAT.TAG))
-            assertEquals(mapOf(kept to Counts(3, 2, 1)), tags.stats.counts())
+            assertEquals(mapOf(kept to Counts(3, 2, 1)), tags.stats.counts(Which.of(listOf(kept, gone))))
             assertEquals(
                 "Hulls",
                 db.dsl.select(TAG_STAT.CALCULATED_NAME).from(TAG_STAT).fetchOne(TAG_STAT.CALCULATED_NAME),

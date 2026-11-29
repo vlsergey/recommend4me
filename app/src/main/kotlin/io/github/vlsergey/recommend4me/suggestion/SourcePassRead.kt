@@ -16,7 +16,7 @@ internal class TypePassRead(
     private val vocabularies: FacetVocabularies,
     val characters: CharactersRead,
     /** What reads every work, given to the work of the queue the pass is: held for the pass's time alone. */
-    private val reads: WholeReads,
+    val reads: WholeReads,
 ) {
     /** The value sides of the type's dictionaries read so far, by the facet's key; of the pass's thread alone. */
     private val sides = HashMap<String, Vocabulary?>()

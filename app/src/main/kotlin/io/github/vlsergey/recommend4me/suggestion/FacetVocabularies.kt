@@ -1,6 +1,7 @@
 package io.github.vlsergey.recommend4me.suggestion
 
 import io.github.vlsergey.recommend4me.agerating.AgeRatingVocabulary
+import io.github.vlsergey.recommend4me.database.Which
 import io.github.vlsergey.recommend4me.database.WholeReads
 import io.github.vlsergey.recommend4me.source.FacetDef
 import io.github.vlsergey.recommend4me.source.SourceStore
@@ -123,7 +124,7 @@ internal class FacetVocabularies(private val stores: Stores, private val univers
             }
         }
         // Every tag's name read whole: of tens of thousands, not a thousand at a time
-        store.tags.stats.shown(null).forEach { (key, name) -> if (key in values) values[key] = name }
+        store.tags.stats.shown(Which.every(reads)).forEach { (key, name) -> if (key in values) values[key] = name }
         return values
     }
 }

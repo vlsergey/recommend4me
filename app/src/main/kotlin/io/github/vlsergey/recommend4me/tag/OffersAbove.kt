@@ -1,5 +1,7 @@
 package io.github.vlsergey.recommend4me.tag
 
+import io.github.vlsergey.recommend4me.database.Which
+
 /**
  * THE OFFERS OF A TAG ABOVE TWO TAGS OR MORE, of one reading: a new tag of an entry no tag is bound to where two of
  * them meet first — of the entries both are a kind of, the nearest to the farther of the two: the graded works of any
@@ -30,7 +32,7 @@ class OffersAbove(
         val meetings = meetings()
         // A tag of the entry's label already — of a site, the user's — bound to it not: that tag offered above, not a
         // new one
-        val texts = scope.tags.entries.keptEntries(meetings.under.keys)
+        val texts = scope.tags.entries.keptEntries(Which.of(meetings.under.keys))
         val byName = if (meetings.under.isEmpty()) emptyMap() else tagsByName()
         return meetings.under.mapNotNull { (ref, all) ->
             // Its labels alone: an alias is too loose — "action" is one of "activity", and no "Экшн" stands for it

@@ -1,5 +1,6 @@
 package io.github.vlsergey.recommend4me.correction
 
+import io.github.vlsergey.recommend4me.database.Which
 import io.github.vlsergey.recommend4me.refusal.Refusal
 import io.github.vlsergey.recommend4me.source.SourceStore
 import io.github.vlsergey.recommend4me.universe.UniverseFacet
@@ -53,7 +54,7 @@ class Answering(private val events: ApplicationEventPublisher) {
                 throw Refusal.TAG_IMPLIED.refuse(
                     HttpStatus.CONFLICT,
                     "$key is above ${held.key}, which the user confirmed of $item",
-                    "tag" to (store.tags.stats.shown(listOf(held.key))[held.key] ?: held.key),
+                    "tag" to (store.tags.stats.shown(Which.of(listOf(held.key)))[held.key] ?: held.key),
                 )
             }
     }

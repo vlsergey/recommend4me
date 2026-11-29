@@ -1,5 +1,8 @@
 package io.github.vlsergey.recommend4me.tag
 
+import io.github.vlsergey.recommend4me.database.Which
+import io.github.vlsergey.recommend4me.database.WholeReads
+
 /**
  * Another tag offered above or under a tag ([relation]: PARENT, CHILD) by what the entries they are bound to are a kind
  * of in [catalogue]: the entries of the way up, from the lower tag's to the upper's, by their labels — "satire",
@@ -20,7 +23,7 @@ class EntryLink(val child: String, val parent: String, val way: List<TagEntryRef
  * WHAT THE ENTRIES OF THE TAGS ARE A KIND OF, of one reading: the tags' entries and what was read up from them
  * ([EntriesAbove]), walked up [EntriesAbove.ABOVE_LEVELS] levels. Read for one operation, kept nowhere.
  */
-class CatalogueGraph(private val scope: TagScope, private val n: Naming) {
+class CatalogueGraph(private val scope: TagScope, private val n: Naming, reads: WholeReads) {
     val refsOf: Map<String, List<TagEntryRef>> =
         n.entries.entries
             .filter { it.value.isNotEmpty() }
@@ -30,7 +33,7 @@ class CatalogueGraph(private val scope: TagScope, private val n: Naming) {
             refsOf.forEach { (key, refs) -> refs.forEach { m.getOrPut(it) { ArrayList() } += key } }
         }
     private val links: Map<TagEntryRef, List<TagEntryRef>> =
-        if (refsOf.isEmpty()) emptyMap() else scope.tags.entries.aboveLinks()
+        if (refsOf.isEmpty()) emptyMap() else scope.tags.entries.kinds.aboveLinks(Which.every(reads))
 
     /** Every entry reached up from [starts], with the way to it from one of them, the nearest. */
     fun up(starts: List<TagEntryRef>): Map<TagEntryRef, List<TagEntryRef>> {

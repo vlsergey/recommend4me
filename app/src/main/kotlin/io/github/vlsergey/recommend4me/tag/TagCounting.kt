@@ -32,7 +32,7 @@ class TagCounting(
             OfSource(s, siteFacet).count()
         }
         // A tag of no work yet — one the user made above others — is a tag all the same
-        scope.tags.ids().forEach { id -> out.getOrPut(TagRepository.key(id)) { TagStats(TagRepository.key(id)) } }
+        scope.tags.ids(reads).forEach { id -> out.getOrPut(TagRepository.key(id)) { TagStats(TagRepository.key(id)) } }
         rejections.forEach { (key, items) -> out[key]?.rejected?.addAll(items) }
         out.values.forEach { t -> t.counts = Counts(t.items.size, t.graded.size, t.liked.size) }
         return out

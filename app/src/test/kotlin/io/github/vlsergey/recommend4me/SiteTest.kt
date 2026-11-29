@@ -205,9 +205,9 @@ class SiteTest : SiteTestBase() {
     private fun tagsAddedByName() {
         // A tag added by its name finds a tag of that name, any case — the other classes' sites have theirs too, in the
         // one application of the tests; a new one is a new normalized tag of that name
-        val before = stores.type("books")!!.tags.ids()
+        val before = wholly { stores.type("books")!!.tags.ids(it) }
         corrections.correctFacet(site, idOf(site, "x1"), FacetCorrection(facet = "tags", added = true, name = "MAGIC"))
-        assertEquals(before, stores.type("books")!!.tags.ids())
+        assertEquals(before, wholly { stores.type("books")!!.tags.ids(it) })
         corrections.correctFacet(site, idOf(site, "x1"), FacetCorrection(facet = "tags", added = true, name = "Космос"))
         val values = items.getItem(site, idOf(site, "x1")).body!!.allFacets.single { it.facet == "tags" }.propertyValues
         // Added — or confirmed, where the model gave it too

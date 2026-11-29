@@ -1,5 +1,6 @@
 package io.github.vlsergey.recommend4me.tag
 
+import io.github.vlsergey.recommend4me.database.Which
 import io.github.vlsergey.recommend4me.encoder.TextEncoder
 import io.github.vlsergey.recommend4me.textvector.PhraseVectors
 
@@ -28,7 +29,7 @@ class TagNameVectors(
      * index of the bindings, their names by their keys.
      */
     private fun ofSites(missing: Set<Long>, ofTag: MutableMap<Long, MutableList<FloatArray>>) {
-        val sites = scope.tags.stats.siteTags(missing).associate { it.site to it.normalized }
+        val sites = scope.tags.stats.siteTags(Which.of(missing)).associate { it.site to it.normalized }
         scope.sources.forEach { s ->
             val siteFacet = normalization.siteFacetOf(s, scope.facet)
             val own = sites.filterKeys { it.source == s.id }
@@ -47,8 +48,8 @@ class TagNameVectors(
      * encoded here.
      */
     private fun ofEntries(missing: Set<Long>, ofTag: MutableMap<Long, MutableList<FloatArray>>) {
-        val bound = scope.tags.entries.entriesOfTags().filterKeys { it in missing }
-        val kept = scope.tags.entries.keptEntries(bound.values.flatten().toSet())
+        val bound = scope.tags.entries.entriesOfTags(Which.of(missing))
+        val kept = scope.tags.entries.keptEntries(Which.of(bound.values.flatten().toSet()))
         val entryNames = bound.mapValues { (_, refs) ->
             refs.flatMap { kept[it]?.let { e -> e.labels.values + e.aliases.values.flatten() }.orEmpty() }.distinct()
         }

@@ -1,6 +1,7 @@
 package io.github.vlsergey.recommend4me.author
 
 import io.github.vlsergey.recommend4me.api.model.TaskPriority
+import io.github.vlsergey.recommend4me.database.Which
 import io.github.vlsergey.recommend4me.database.WholeReads
 import io.github.vlsergey.recommend4me.duplicate.PairAnswers
 import io.github.vlsergey.recommend4me.laps.Laps
@@ -184,7 +185,7 @@ class AuthorSearch(private val stores: Stores, private val tasks: Tasks, private
             val names = s.names(facet, ofKey.keys)
             ofKey.forEach { (key, id) -> out.getOrPut(id) { HashSet() } += (names[key] ?: key).lowercase() }
         }
-        val kept = type.tags.entries.keptEntries(bound.values.flatten().toSet())
+        val kept = type.tags.entries.keptEntries(Which.of(bound.values.flatten().toSet()))
         bound.forEach { (id, refs) ->
             refs.forEach { ref ->
                 kept[ref]?.let { e ->

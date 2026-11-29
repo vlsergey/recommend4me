@@ -82,7 +82,7 @@ class TagCataloguesController(
         val t = tags.requiredScope()
         val r = tooGeneralRequest
         return try {
-            t.tags.entries.setTooGeneral(TagEntryRef(r.catalogue, r.entry), r.tooGeneral, Instant.now())
+            t.tags.entries.kinds.setTooGeneral(TagEntryRef(r.catalogue, r.entry), r.tooGeneral, Instant.now())
             ResponseEntity.noContent().build()
         } catch (e: IntegrityConstraintViolationException) {
             // An entry never read is none the offers are of

@@ -1,5 +1,7 @@
 package io.github.vlsergey.recommend4me.tag
 
+import io.github.vlsergey.recommend4me.database.Which
+import io.github.vlsergey.recommend4me.database.WholeReads
 import io.github.vlsergey.recommend4me.item.ItemKey
 import io.github.vlsergey.recommend4me.item.WorkChangeEvent
 import io.github.vlsergey.recommend4me.plugin.Plugins
@@ -137,12 +139,12 @@ class Tags(
     fun scope(): TagScope? = normalization.scope()
 
     /**
-     * Every normalized tag as kept in the dictionaries: its sites' tags with their names and works, its works as last
-     * counted ([TagRenaming], in the background) — no work read now, no sets of works.
+     * The normalized tags [which] asks for as kept in the dictionaries: their sites' tags with their names and works,
+     * their works as last counted ([TagRenaming], in the background) — no work read now, no sets of works.
      */
-    fun stats(scope: TagScope, ids: Collection<Long>? = null): Map<String, TagStats> {
+    fun stats(scope: TagScope, which: Which<Long>): Map<String, TagStats> {
         val out = HashMap<String, TagStats>()
-        val siteTags = scope.tags.stats.siteTags(ids)
+        val siteTags = scope.tags.stats.siteTags(which)
         val unnamed = unnamedOf(scope, siteTags)
         siteTags.forEach { r ->
             val t = out.getOrPut(TagRepository.key(r.normalized)) { TagStats(TagRepository.key(r.normalized)) }
@@ -160,10 +162,15 @@ class Tags(
                     },
                 )
         }
-        scope.tags.stats.counts(ids).forEach { (id, c) ->
+        scope.tags.stats.counts(which).forEach { (id, c) ->
             out.getOrPut(TagRepository.key(id)) { TagStats(TagRepository.key(id)) }.counts = c
         }
-        (ids?.filter(scope.tags::exists) ?: scope.tags.ids()).forEach { id ->
+        val ids =
+            when (which) {
+                is Which.Keys -> which.keys.filter(scope.tags::exists)
+                is Which.Every -> scope.tags.ids(which.reads)
+            }
+        ids.forEach { id ->
             out.getOrPut(TagRepository.key(id)) { TagStats(TagRepository.key(id)) }
         }
         return out
@@ -193,7 +200,7 @@ class Tags(
         val ids = keys.mapNotNull(TagRepository::idOf).toSet()
         if (ids.isEmpty()) return emptySet()
         val wanted = keys.toSet()
-        val sites = scope.tags.stats.siteTags(ids).groupBy({ it.site.source }, { it.site.tag })
+        val sites = scope.tags.stats.siteTags(Which.of(ids)).groupBy({ it.site.source }, { it.site.tag })
         return scope.sources
             .flatMap { s ->
                 val bySite =
@@ -207,13 +214,15 @@ class Tags(
             .toSet()
     }
 
-    /** What every tag of one reading is named: of [stats] — of those kept when not given. */
-    fun naming(scope: TagScope, stats: Map<String, TagStats> = stats(scope)) =
+    /**
+     * What every tag of one reading is named, read whole by what [reads]: of [stats] — of those kept when not given.
+     */
+    fun naming(reads: WholeReads, scope: TagScope, stats: Map<String, TagStats> = stats(scope, Which.every(reads))) =
         Naming(
             stats,
-            scope.tags.stats.explicitNames(),
-            scope.tags.entries.boundOfTags(null),
-            TagHierarchy(scope.tags.relations.parents()),
+            scope.tags.stats.explicitNames(Which.every(reads)),
+            scope.tags.entries.boundOfTags(Which.every(reads)),
+            TagHierarchy(scope.tags.relations.parents(Which.every(reads))),
             scope.tags.ignored(),
             scope.tags.keepOut.tags(),
             languages,
@@ -224,13 +233,13 @@ class Tags(
      * by their keys alone — a page of the list, one tag.
      */
     fun namingOf(scope: TagScope, ids: Collection<Long>): Naming {
-        val links = scope.tags.relations.parents(ids)
+        val links = scope.tags.relations.parents(Which.of(ids))
         val related = (links.keys + links.values.flatten()).mapNotNull(TagRepository::idOf)
         val all = (ids + related).distinct()
         return Naming(
-            stats(scope, all),
-            scope.tags.stats.explicitNames(all),
-            scope.tags.entries.boundOfTags(all),
+            stats(scope, Which.of(all)),
+            scope.tags.stats.explicitNames(Which.of(all)),
+            scope.tags.entries.boundOfTags(Which.of(all)),
             TagHierarchy(links),
             scope.tags.ignored(),
             scope.tags.keepOut.tags(),

@@ -5,6 +5,7 @@ import io.github.vlsergey.recommend4me.api.model.AuthorSide
 import io.github.vlsergey.recommend4me.api.model.AuthorWork
 import io.github.vlsergey.recommend4me.api.model.SiteAuthor
 import io.github.vlsergey.recommend4me.api.model.TagEntryInfo
+import io.github.vlsergey.recommend4me.database.Which
 import io.github.vlsergey.recommend4me.source.TypeStore
 import io.github.vlsergey.recommend4me.tag.BoundEntry
 import io.github.vlsergey.recommend4me.tag.TagEntryRef
@@ -41,7 +42,7 @@ class AuthorSides(
 
     /** The entries [bound] as kept, by the author. */
     fun entryInfos(type: TypeStore, bound: Map<Long, List<TagEntryRef>>): Map<Long, List<TagEntryInfo>> {
-        val kept = type.tags.entries.keptEntries(bound.values.flatten().toSet())
+        val kept = type.tags.entries.keptEntries(Which.of(bound.values.flatten().toSet()))
         return bound.mapValues { (_, refs) ->
             refs.mapNotNull { ref ->
                 kept[ref]?.let { e ->

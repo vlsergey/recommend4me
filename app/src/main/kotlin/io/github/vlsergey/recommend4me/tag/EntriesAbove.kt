@@ -1,5 +1,6 @@
 package io.github.vlsergey.recommend4me.tag
 
+import io.github.vlsergey.recommend4me.database.Which
 import io.github.vlsergey.recommend4me.plugin.Plugins
 import java.time.Instant
 import org.slf4j.LoggerFactory
@@ -29,7 +30,6 @@ class EntriesAbove(
         val now = Instant.now()
         val entries = scope.tags.entries
         fun ref(id: String) = TagEntryRef(catalogue.id, id)
-        val links = entries.aboveLinks()
         val seen = HashSet(from)
         // The entries kept: the ones bound, the ones above kept on the way
         val known = HashSet(from)
@@ -37,7 +37,9 @@ class EntriesAbove(
         var asked = 0
         repeat(ABOVE_LEVELS) {
             if (frontier.isEmpty()) return@repeat
-            val read = if (anew) emptySet() else entries.aboveRead(frontier.map(::ref))
+            val read = if (anew) emptySet() else entries.kinds.aboveRead(frontier.map(::ref))
+            // What the entries read before are a kind of, of them alone, by their keys
+            val links = entries.kinds.aboveLinks(Which.of(read))
             val said = frontier.filter { ref(it) !in read }.takeIf { it.isNotEmpty() }?.let(catalogue::above).orEmpty()
             asked += frontier.count { ref(it) !in read }
             val aboveOf = frontier.associateWith { id ->
@@ -46,7 +48,8 @@ class EntriesAbove(
             // The entries above kept before the links to them: a link is to an entry kept, one the catalogue
             // does not give — gone from it — no link, and no way on from it
             val above = aboveOf.values.flatten().distinct().filter { it !in known }
-            val kept = if (anew) emptySet() else entries.keptEntries(above.map(::ref)).keys.map { it.entry }.toSet()
+            val kept =
+                if (anew) emptySet() else entries.keptEntries(Which.of(above.map(::ref))).keys.map { it.entry }.toSet()
             known += kept
             val missing = above.filter { it !in kept }
             if (missing.isNotEmpty())
@@ -56,7 +59,7 @@ class EntriesAbove(
                 }
             frontier
                 .filter { ref(it) !in read }
-                .forEach { id -> entries.keepAbove(ref(id), said[id].orEmpty().filter { it in known }, now) }
+                .forEach { id -> entries.kinds.keepAbove(ref(id), said[id].orEmpty().filter { it in known }, now) }
             frontier = aboveOf.values.flatten().filter { it in known && seen.add(it) }.distinct()
         }
         log.info(
@@ -90,9 +93,9 @@ class EntriesAbove(
     // A catalogue is a plugin that asks a site: one that fails any way leaves the others to be read
     @Suppress("TooGenericExceptionCaught")
     fun readAboveOfBound(scope: TagScope) {
-        val bound = scope.tags.entries.entriesOfTags().values.flatten().toSet()
-        val read = scope.tags.entries.aboveRead(bound)
-        (bound - read)
+        // Chosen in the database: the bindings of an entry never read, not every binding
+        scope.tags.entries.kinds
+            .boundNeverAbove()
             .groupBy { it.catalogue }
             .forEach { (id, refs) ->
                 val catalogue = plugins.tagCatalogues.firstOrNull { it.id == id } ?: return@forEach

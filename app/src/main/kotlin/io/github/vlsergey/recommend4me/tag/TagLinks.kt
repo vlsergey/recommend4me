@@ -56,6 +56,28 @@ class KeyedLinks internal constructor(private val db: DSLContext) : TagLinks {
 
     override fun signature(): String = error("The fingerprint of the links is of every link: of WholeLinks alone")
 
+    /**
+     * The links of the [tags] and of every tag above and under them, read now a level at a time, by the keys of the
+     * links (owner, 2026-11-29: "an iterative reading in batches of the parts of this table asked for: their parent
+     * tags, and the parents of the parents, and so on"), and held whole after: for a computation that reads nothing of
+     * the database, of a few works' tags.
+     */
+    fun around(tags: Collection<String>): WholeLinks {
+        val up = HashMap<String, MutableSet<String>>()
+        fun walk(next: (Collection<String>) -> Map<String, Set<String>>, link: (String, String) -> Unit) {
+            var frontier = tags.distinct()
+            val seen = HashSet(frontier)
+            while (frontier.isNotEmpty()) {
+                val found = next(frontier)
+                found.forEach { (tag, others) -> others.forEach { link(tag, it) } }
+                frontier = found.values.flatten().filter(seen::add)
+            }
+        }
+        walk(::parentsOf) { child, parent -> up.getOrPut(child) { HashSet() } += parent }
+        walk(::childrenOf) { parent, child -> up.getOrPut(child) { HashSet() } += parent }
+        return WholeLinks(up)
+    }
+
     /** Of the [tags], the other end of their links by the column [by]: those not read yet read, a batch a query. */
     @Synchronized
     private fun read(

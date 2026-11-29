@@ -12,6 +12,7 @@ import io.github.vlsergey.recommend4me.correction.CorrectionRepository
 import io.github.vlsergey.recommend4me.correction.TypeLinkRepository
 import io.github.vlsergey.recommend4me.correction.UnknownRepository
 import io.github.vlsergey.recommend4me.database.Databases
+import io.github.vlsergey.recommend4me.database.Which
 import io.github.vlsergey.recommend4me.database.WholeReads
 import io.github.vlsergey.recommend4me.draft.DictionaryChanges
 import io.github.vlsergey.recommend4me.draft.DraftDictionary
@@ -221,7 +222,7 @@ class SourceStore(
                 keys.mapNotNull { k -> StandardLanguages.NAMES[k]?.let { k to it } }.toMap()
             facet in tagFacets -> {
                 // The tags as the user and every site name them ([TagRepository]); one the user made up, by the source
-                val shown = tags.stats.shown(keys)
+                val shown = tags.stats.shown(Which.of(keys))
                 val rest = keys.filter { it !in shown }
                 (if (rest.isEmpty()) emptyMap() else own(rest)) + shown
             }
@@ -257,7 +258,7 @@ class SourceStore(
     fun names(reads: WholeReads, facet: String): Map<String, String> =
         when {
             // The normalized tags alone: the source's names of the facet are of the sites' keys it had before them
-            facet in tagFacets -> tags.stats.shown(null)
+            facet in tagFacets -> tags.stats.shown(Which.every(reads))
             // Every language, a work in it or not yet: a value to answer by
             StandardLanguages.ofLanguages(facet) -> StandardLanguages.NAMES
             else ->
@@ -316,7 +317,8 @@ class SourceStore(
      * The tags' hierarchy of every facet of tags, every link read at once: of a model fitted on every work, whose
      * fingerprint is of every link ([TagHierarchy.signature]).
      */
-    fun wholeHierarchies(): Map<String, TagHierarchy> = hierarchiesOf(tagFacets, TagHierarchy(tags.relations.parents()))
+    fun wholeHierarchies(reads: WholeReads): Map<String, TagHierarchy> =
+        hierarchiesOf(tagFacets, TagHierarchy(tags.relations.parents(Which.every(reads))))
 
     /** The tags the user ignores of every facet of tags that has any, read now: facet to their keys. */
     fun ignoredTags(): Map<String, Set<String>> =
@@ -444,5 +446,5 @@ class Stores(
 }
 
 /** One tree of tags for every one of the facets of tags [tagFacets]; none when no tag is under another. */
-private fun hierarchiesOf(tagFacets: Set<String>, tree: TagHierarchy): Map<String, TagHierarchy> =
+internal fun hierarchiesOf(tagFacets: Set<String>, tree: TagHierarchy): Map<String, TagHierarchy> =
     if (tagFacets.isEmpty() || tree.empty) emptyMap() else tagFacets.associateWith { tree }

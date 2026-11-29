@@ -1,5 +1,8 @@
 package io.github.vlsergey.recommend4me.tag
 
+import io.github.vlsergey.recommend4me.database.Which
+import io.github.vlsergey.recommend4me.database.WholeGrant
+import io.github.vlsergey.recommend4me.database.WholeReads
 import io.github.vlsergey.recommend4me.plugin.Plugins
 import io.github.vlsergey.recommend4me.textvector.PhraseVectors
 import org.springframework.stereotype.Service
@@ -46,10 +49,25 @@ class SimilarTags(private val tags: Tags, private val phrases: PhraseVectors, pr
         offset: Int,
         limit: Int,
         ignored: Boolean? = null,
+    ): SimilarPage? =
+        // Every tag's vector read and compared on the fly, by the owner's word ([WholeGrant])
+        WholeReads.granted(WholeGrant.SIMILAR_BY_MEANING) { reads ->
+            similar(reads, scope, tag, query, hidden, offset, limit, ignored)
+        }
+
+    private fun similar(
+        reads: WholeReads,
+        scope: TagScope,
+        tag: String,
+        query: String?,
+        hidden: Set<TagRelation>,
+        offset: Int,
+        limit: Int,
+        ignored: Boolean?,
     ): SimilarPage? {
-        val stats = tags.stats(scope)
+        val stats = tags.stats(scope, Which.every(reads))
         val own = stats[tag] ?: return null
-        val n = tags.naming(scope, stats)
+        val n = tags.naming(reads, scope, stats)
         val meaning = TagMeaning(scope, stats, phrases, plugins)
         val asked = query?.trim()?.takeIf { it.isNotEmpty() }
         // The tag's own direction; till it is made, of its sites' tags' names the sources keep

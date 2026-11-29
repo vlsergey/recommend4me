@@ -17,6 +17,7 @@ import io.github.vlsergey.recommend4me.api.model.TagRelation
 import io.github.vlsergey.recommend4me.api.model.TagRelationRequest
 import io.github.vlsergey.recommend4me.api.model.TooGeneralRequest
 import io.github.vlsergey.recommend4me.contenttype.Books
+import io.github.vlsergey.recommend4me.database.Which
 import io.github.vlsergey.recommend4me.item.ItemKey
 import io.github.vlsergey.recommend4me.refusal.Refusal
 import io.github.vlsergey.recommend4me.refusal.Refused
@@ -89,7 +90,7 @@ class SiteTagsTest : SiteTestBase() {
         // The work's tag on the site no more: the site's tag bound, of no work
         capture("t20|Hull adrift||A hull adrift in deep space|")
         inBackground { tagService.scope()?.let { tagRenaming.rename(it, it.facet) } }
-        assertEquals("Driftwood", stores.type("books")!!.tags.stats.shown(listOf(drift))[drift])
+        assertEquals("Driftwood", stores.type("books")!!.tags.stats.shown(Which.of(listOf(drift)))[drift])
     }
 
     @Test
@@ -526,7 +527,10 @@ class SiteTagsTest : SiteTestBase() {
                 .single { it.name == "Пустота" }
                 .key,
         )
-        assertEquals("Пустота", type.tags.stats.explicitNames()[TagRepository.idOf(void)])
+        assertEquals(
+            "Пустота",
+            type.tags.stats.explicitNames(Which.of(listOfNotNull(TagRepository.idOf(void))))[TagRepository.idOf(void)],
+        )
         corrections.correctFacet(
             "site",
             idOf(site, "t3"),

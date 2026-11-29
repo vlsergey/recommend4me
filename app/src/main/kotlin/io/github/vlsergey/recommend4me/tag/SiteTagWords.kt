@@ -1,5 +1,6 @@
 package io.github.vlsergey.recommend4me.tag
 
+import io.github.vlsergey.recommend4me.database.Which
 import io.github.vlsergey.recommend4me.item.SiteTagParentChangeEvent
 import io.github.vlsergey.recommend4me.item.SiteTagSynonymChangeEvent
 import io.github.vlsergey.recommend4me.task.Task
@@ -77,7 +78,7 @@ class SiteTagWords(
         val tag = bound[said.key]
         val other = bound[said.other]
         if (tag == null || other == null || tag == other) return
-        val alone = scope.tags.stats.siteTags(listOf(tag)).size == 1
+        val alone = scope.tags.stats.siteTags(Which.of(listOf(tag))).size == 1
         if (said.kind == SYNONYM) synonym(scope, said, ref, tag, other, alone = alone)
         else under(scope, said, tag, other)
     }
@@ -94,8 +95,9 @@ class SiteTagWords(
     private fun under(scope: TagScope, said: Said, tag: Long, other: Long) {
         val key = TagRepository.key(tag)
         val otherKey = TagRepository.key(other)
-        val hierarchy = TagHierarchy(scope.tags.relations.parents())
-        val apart = TagRepository.pair(tag, other) in scope.tags.relations.distinct()
+        // The tags above and under the two by the keys of the links; the user's word on the two by their pair
+        val hierarchy = TagHierarchy(scope.tags.relations.keyed())
+        val apart = scope.tags.relations.toldApart(tag, other)
         if (apart || otherKey in hierarchy.ancestors(key) || key in hierarchy.ancestors(otherKey)) return
         editing.relate(scope, scope.facet, otherKey, key, TagRelation.CHILD)
         log.info("{} of {} under {}: tag {} under {}", said.key, said.source, said.other, tag, other)

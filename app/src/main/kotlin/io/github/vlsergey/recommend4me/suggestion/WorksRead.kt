@@ -9,6 +9,7 @@ import io.github.vlsergey.recommend4me.item.EveryItemFacets
 import io.github.vlsergey.recommend4me.matrix.Cublas
 import io.github.vlsergey.recommend4me.setvector.SetKind
 import io.github.vlsergey.recommend4me.source.SourceStore
+import io.github.vlsergey.recommend4me.source.hierarchiesOf
 import io.github.vlsergey.recommend4me.tag.TagHierarchy
 import io.github.vlsergey.recommend4me.textvector.TextVectors
 import io.github.vlsergey.recommend4me.universe.CharactersRead
@@ -73,11 +74,26 @@ internal class WorksRead(
         }
 
     /**
-     * The tags under others of every facet of tags, read once for every facet of the pass, every link: the chances the
-     * chain makes may be of any tag, whose tags above it the values of the works hold — read before the computation, as
-     * the models are ([io.github.vlsergey.recommend4me.database.DatabaseRefused]).
+     * The tags above and under the works' own tags — of their values, the user's answers and the drafts —, of every
+     * facet of tags, read by their keys a level at a time ([io.github.vlsergey.recommend4me.tag.KeyedLinks.around]),
+     * never every link: what says what the works' tags say of the tags above and under them. Read before the
+     * computation, as the models are ([io.github.vlsergey.recommend4me.database.DatabaseRefused]).
      */
-    val hierarchies: Map<String, TagHierarchy> = store.wholeHierarchies()
+    val hierarchies: Map<String, TagHierarchy> =
+        hierarchiesOf(
+            store.tagFacets,
+            TagHierarchy(
+                store.tags.relations
+                    .keyed()
+                    .around(
+                        store.tagFacets.flatMap { f ->
+                            site.values.flatMap { it[f].orEmpty() } +
+                                corrections.values.flatten().filter { it.facet == f }.map { it.key } +
+                                drafts.values.flatten().filter { it.facet == f }.map { it.key }
+                        }
+                    )
+            ),
+        )
 
     /**
      * What the bases of the facets of a pass read alike of these works ([FacetBasis]): of a pass alone, read at its

@@ -1,5 +1,6 @@
 package io.github.vlsergey.recommend4me.tag
 
+import io.github.vlsergey.recommend4me.database.WholeReads
 import org.slf4j.LoggerFactory
 
 private val log = LoggerFactory.getLogger(HierarchyOffersWorkedOut::class.java)
@@ -15,13 +16,13 @@ private val log = LoggerFactory.getLogger(HierarchyOffersWorkedOut::class.java)
  *
  * Of one reading, kept nowhere: [TagRenaming] keeps what it gives.
  */
-class HierarchyOffersWorkedOut(private val scope: TagScope, private val n: Naming) {
-    private val graph = CatalogueGraph(scope, n)
+class HierarchyOffersWorkedOut(private val scope: TagScope, private val n: Naming, reads: WholeReads) {
+    private val graph = CatalogueGraph(scope, n, reads)
 
     /** Every offer, the nearest first. */
     fun all(): List<HierarchyOffer> {
         val started = System.currentTimeMillis()
-        val tooGeneral = scope.tags.entries.tooGeneral()
+        val tooGeneral = scope.tags.entries.kinds.tooGeneral()
         val out = underAnother() + overTheHead() + oneEntry() + OffersAbove(scope, n, graph, tooGeneral).offers()
         // NO TAG ABOVE MORE GENERAL THAN ONE THE USER SAID IS TOO GENERAL: an entry above it in the
         // catalogue is more general still — never offered (user, 2026-10-16). The one said stays,

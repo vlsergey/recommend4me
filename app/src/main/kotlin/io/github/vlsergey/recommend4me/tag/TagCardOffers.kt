@@ -1,5 +1,6 @@
 package io.github.vlsergey.recommend4me.tag
 
+import io.github.vlsergey.recommend4me.database.Which
 import tools.jackson.databind.json.JsonMapper
 import tools.jackson.module.kotlin.readValue
 
@@ -36,7 +37,7 @@ internal object TagCardOffers {
             parent !in n.hierarchy.parentsOf(child) && child !in n.hierarchy.parentsOf(parent)
         }
         if (open.isEmpty()) return emptyList()
-        val kept = scope.tags.entries.keptEntries(open.flatMap { it.way }.toSet())
+        val kept = scope.tags.entries.keptEntries(Which.of(open.flatMap { it.way }.toSet()))
         fun label(ref: TagEntryRef) =
             kept[ref]?.labels?.let { labels -> languages.firstNotNullOfOrNull { labels[it] } } ?: ref.entry
         return open

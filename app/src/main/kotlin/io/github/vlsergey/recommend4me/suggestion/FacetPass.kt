@@ -102,7 +102,15 @@ internal class FacetPass(
      */
     fun side(counted: ValueCount, answers: List<FacetCorrection>): ValueSide {
         val vocabulary = once.type.valueSide(store, facet, counted.pairings)
-        return ValueSide.of(store, facet, encoder, counted, vocabulary, answers, store.wholeHierarchies()[facet.key])
+        return ValueSide.of(
+            store,
+            facet,
+            encoder,
+            counted,
+            vocabulary,
+            answers,
+            store.wholeHierarchies(once.type.reads)[facet.key],
+        )
     }
 
     /** The task of the portion [p] of the value [side], made with the database refused. */

@@ -41,7 +41,8 @@ class TagEditing(
             r.setParent(b, a, false, now)
             r.setParent(a, b, false, now)
             r.setDistinct(a, b, false, now)
-            refuseLoop(TagHierarchy(r.parents()), tag, other, relation)
+            // The tags above and under the two by the keys of the links, of the transaction's writes
+            refuseLoop(TagHierarchy(r.keyed()), tag, other, relation)
             when (relation) {
                 TagRelation.MERGED -> r.merge(b, a, now)
                 TagRelation.CHILD -> r.setParent(b, a, true, now)

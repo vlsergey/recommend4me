@@ -1,5 +1,7 @@
 package io.github.vlsergey.recommend4me.tag
 
+import io.github.vlsergey.recommend4me.database.WholeGrant
+import io.github.vlsergey.recommend4me.database.WholeReads
 import io.github.vlsergey.recommend4me.plugin.Plugins
 import io.github.vlsergey.recommend4me.textvector.PhraseVectors
 import org.springframework.stereotype.Service
@@ -78,7 +80,8 @@ class TagFinding(
         val found = LinkedHashMap<String, NamedTag>()
         byName(n, stats, source, wanted).take(limit).forEach { found[it.key] = n.named(it) }
         if (found.size < limit && wanted.isNotEmpty()) {
-            val whole = tags.naming(scope)
+            // Every tag's vector compared on the fly, by the owner's word ([WholeGrant])
+            val whole = WholeReads.granted(WholeGrant.SIMILAR_BY_MEANING) { reads -> tags.naming(reads, scope) }
             val every = whole.stats.filterKeys { it !in whole.ignored }
             byMeaning(scope, whole, every, query.trim(), found.keys).take(limit - found.size).forEach {
                 found[it.key] = whole.named(it)

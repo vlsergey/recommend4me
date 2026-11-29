@@ -107,8 +107,14 @@ class TagRepository(private val db: DSLContext) {
 
     fun exists(id: Long): Boolean = db.fetchExists(NORMALIZED_TAG, NORMALIZED_TAG.ID.eq(id))
 
-    /** Every normalized tag. */
-    fun ids(): Set<Long> = db.select(NORMALIZED_TAG.ID).from(NORMALIZED_TAG).fetchSet { it.value1()!! }
+    /** Every normalized tag, read whole by what [reads]. */
+    fun ids(reads: WholeReads): Set<Long> =
+        reads
+            .check("every tag")
+            .let { _ -> db }
+            .select(NORMALIZED_TAG.ID)
+            .from(NORMALIZED_TAG)
+            .fetchSet { it.value1()!! }
 
     /** [site] bound to the normalized tag [id], whatever it was bound to before. */
     fun bind(site: SiteTagRef, id: Long, now: Instant) {

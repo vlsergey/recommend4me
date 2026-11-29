@@ -1,5 +1,6 @@
 package io.github.vlsergey.recommend4me.tag
 
+import io.github.vlsergey.recommend4me.database.Which
 import io.github.vlsergey.recommend4me.plugin.Plugins
 import java.time.Instant
 import org.slf4j.LoggerFactory
@@ -29,12 +30,12 @@ class TagEntries(
      */
     fun findEntries(scope: TagScope, text: String): List<FoundEntry> {
         if (text.isBlank()) return emptyList()
-        val bound = HashMap<TagEntryRef, MutableList<String>>()
-        scope.tags.entries.entriesOfTags().forEach { (id, refs) ->
-            refs.forEach { bound.getOrPut(it) { ArrayList() } += TagRepository.key(id) }
-        }
         val found = plugins.tagCatalogues.flatMap { c -> c.find(text, languages).map { c.id to it } }
-        val names = scope.tags.stats.shown(found.flatMap { (c, e) -> bound[TagEntryRef(c, e.id)].orEmpty() })
+        // The tags bound to the entries found alone, by the index of the entries
+        val bound = found.associate { (c, e) ->
+            TagEntryRef(c, e.id) to scope.tags.entries.tagsOfEntry(TagEntryRef(c, e.id)).map(TagRepository::key)
+        }
+        val names = scope.tags.stats.shown(Which.of(found.flatMap { (c, e) -> bound[TagEntryRef(c, e.id)].orEmpty() }))
         return found.map { (c, e) ->
             FoundEntry(c, e, bound[TagEntryRef(c, e.id)].orEmpty().map { it to (names[it] ?: it) })
         }
@@ -89,7 +90,7 @@ class TagEntries(
         val id = scope.existing(tag) ?: return null
         val now = Instant.now()
         scope.tags.entries
-            .entriesOfTags(listOf(id))[id]
+            .entriesOfTags(Which.of(listOf(id)))[id]
             .orEmpty()
             .groupBy { it.catalogue }
             .forEach { (catalogueId, refs) ->
@@ -148,13 +149,10 @@ class TagEntries(
      */
     fun tagOfEntry(scope: TagScope, facet: String, catalogue: String, entry: String): String {
         val ref = TagEntryRef(catalogue, entry)
-        scope.tags.entries
-            .entriesOfTags()
-            .entries
-            .firstOrNull { (_, refs) -> ref in refs }
-            ?.let {
-                return TagRepository.key(it.key)
-            }
+        // The tags bound to the entry by the index of the entries
+        scope.tags.entries.tagsOfEntry(ref).firstOrNull()?.let {
+            return TagRepository.key(it)
+        }
         val made =
             createAbove(scope, facet, catalogue, entry, emptyList())
                 ?: throw NoSuchElementException("$catalogue has no $entry")

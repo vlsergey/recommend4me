@@ -1,5 +1,6 @@
 package io.github.vlsergey.recommend4me.tag
 
+import io.github.vlsergey.recommend4me.database.Which
 import org.springframework.stereotype.Service
 import tools.jackson.databind.json.JsonMapper
 import tools.jackson.module.kotlin.readValue
@@ -62,7 +63,7 @@ class HierarchyOffers(private val renaming: TagRenaming, private val json: JsonM
         val kept = scope.tags.relations.offers()
         // None worked out since the tags were made: worked out with their names, soon
         if (kept == null) renaming.schedule("offers")
-        val tooGeneral = scope.tags.entries.tooGeneral()
+        val tooGeneral = scope.tags.entries.kinds.tooGeneral()
         // The user's word that an entry is too general is shown at once, the offers worked out anew after the quiet
         val offers =
             kept
@@ -89,6 +90,6 @@ class HierarchyOffers(private val renaming: TagRenaming, private val json: JsonM
 
     /** The names of the tags of [offers] and their entries as kept: of one reading. */
     fun namesOf(scope: TagScope, offers: List<HierarchyOffer>): Pair<Map<String, String>, Map<TagEntryRef, TagEntry>> =
-        scope.tags.stats.shown(offers.flatMap { it.tags + listOfNotNull(it.existing) }.toSet()) to
-            scope.tags.entries.keptEntries(offers.flatMap { it.way }.toSet())
+        scope.tags.stats.shown(Which.of(offers.flatMap { it.tags + listOfNotNull(it.existing) }.toSet())) to
+            scope.tags.entries.keptEntries(Which.of(offers.flatMap { it.way }.toSet()))
 }

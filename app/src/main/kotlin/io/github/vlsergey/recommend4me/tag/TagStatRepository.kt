@@ -1,5 +1,7 @@
 package io.github.vlsergey.recommend4me.tag
 
+import io.github.vlsergey.recommend4me.database.Which
+import io.github.vlsergey.recommend4me.database.WholeReads
 import io.github.vlsergey.recommend4me.database.dictionaries.tables.references.NORMALIZED_TAG
 import io.github.vlsergey.recommend4me.database.dictionaries.tables.references.SITE_TAG
 import io.github.vlsergey.recommend4me.database.dictionaries.tables.references.TAG_STAT
@@ -40,9 +42,9 @@ data class SiteTagCount(val site: SiteTagRef, val normalized: Long, val name: St
  */
 class TagStatRepository(private val db: DSLContext) {
 
-    /** The names the user gave, by id: of the tags [ids] alone, by their keys, when given. */
-    fun explicitNames(ids: Collection<Long>? = null): Map<Long, String> =
-        chunksOf(ids)
+    /** The names the user gave, by id: of the tags [which] asks for. */
+    fun explicitNames(which: Which<Long>): Map<Long, String> =
+        chunksOf(which.keysOr("every name the user gave a tag"))
             .flatMap { chunk ->
                 db.select(NORMALIZED_TAG.ID, NORMALIZED_TAG.NAME)
                     .from(NORMALIZED_TAG)
@@ -54,12 +56,9 @@ class TagStatRepository(private val db: DSLContext) {
             }
             .toMap()
 
-    /**
-     * What the tags of [keys] are shown by — the user's name, else the one worked out last — of every tag when null; by
-     * key.
-     */
-    fun shown(keys: Collection<String>?): Map<String, String> {
-        val ids = keys?.mapNotNull(TagRepository::idOf)
+    /** What the tags [which] asks for are shown by — the user's name, else the one worked out last —, by key. */
+    fun shown(which: Which<String>): Map<String, String> {
+        val ids = which.keysOr("every tag's name shown")?.mapNotNull(TagRepository::idOf)
         if (ids != null && ids.isEmpty()) return emptyMap()
         val out = HashMap<String, String>()
         fun worked(only: List<Long>?) =
@@ -125,11 +124,11 @@ class TagStatRepository(private val db: DSLContext) {
     }
 
     /**
-     * Every site's tag bound to a tag, with its name and its works as last counted ([keepStats]): of the tags [ids]
-     * alone, by the index of the bindings, when given.
+     * Every site's tag bound to a tag, with its name and its works as last counted ([keepStats]): of the tags [which]
+     * asks for, by the index of the bindings.
      */
-    fun siteTags(ids: Collection<Long>? = null): List<SiteTagCount> =
-        chunksOf(ids).flatMap { chunk ->
+    fun siteTags(which: Which<Long>): List<SiteTagCount> =
+        chunksOf(which.keysOr("every site's tag bound")).flatMap { chunk ->
             siteTagsWhere(chunk?.let { SITE_TAG.NORMALIZED.`in`(it) } ?: DSL.noCondition())
         }
 
@@ -154,9 +153,9 @@ class TagStatRepository(private val db: DSLContext) {
                 )
             }
 
-    /** Every tag's works, as last counted ([keepStats]): of the tags [ids] alone, by their keys, when given. */
-    fun counts(ids: Collection<Long>? = null): Map<Long, Counts> =
-        chunksOf(ids)
+    /** Every tag's works, as last counted ([keepStats]): of the tags [which] asks for. */
+    fun counts(which: Which<Long>): Map<Long, Counts> =
+        chunksOf(which.keysOr("every tag's works counted"))
             .flatMap { chunk ->
                 db.select(TAG_STAT.TAG, TAG_STAT.WORKS, TAG_STAT.GRADED, TAG_STAT.LIKED)
                     .from(TAG_STAT)
@@ -172,40 +171,41 @@ class TagStatRepository(private val db: DSLContext) {
      * The statistics counted now in place of those kept, the rows that changed alone: of every site's tag counted its
      * name and works — of one not counted, no name and none — and of every tag its works.
      */
-    fun keepStats(sites: Map<SiteTagRef, Pair<String, Counts>>, tags: Map<Long, Counts>) = againIfGone {
-        db.transaction { c ->
-            val tx = DSL.using(c)
-            val st = SITE_TAG
-            tx.select(st.SOURCE, st.TAG, st.NAME, st.WORKS, st.GRADED, st.LIKED).from(st).fetch().forEach { r ->
-                val site = SiteTagRef(r.value1()!!, r.value2()!!)
-                val (name, counts) = sites[site] ?: (null to Counts(0, 0, 0))
-                if (r.value3() == name && Counts(r.value4()!!, r.value5()!!, r.value6()!!) == counts) return@forEach
-                tx.update(st)
-                    .set(st.NAME, name?.take(SITE_TAG_WIDTH))
-                    .set(st.WORKS, counts.works)
-                    .set(st.GRADED, counts.graded)
-                    .set(st.LIKED, counts.liked)
-                    .where(st.SOURCE.eq(site.source), st.TAG.eq(site.tag))
-                    .execute()
-            }
-            val alive = alive(tx)
-            val kept = TagStatRepository(tx).counts()
-            val ts = TAG_STAT
-            tags.forEach { (tag, count) ->
-                if (tag !in alive || kept[tag] == count) return@forEach
-                tx.insertInto(ts)
-                    .set(ts.TAG, tag)
-                    .set(ts.WORKS, count.works)
-                    .set(ts.GRADED, count.graded)
-                    .set(ts.LIKED, count.liked)
-                    .onDuplicateKeyUpdate()
-                    .set(ts.WORKS, count.works)
-                    .set(ts.GRADED, count.graded)
-                    .set(ts.LIKED, count.liked)
-                    .execute()
+    fun keepStats(reads: WholeReads, sites: Map<SiteTagRef, Pair<String, Counts>>, tags: Map<Long, Counts>) =
+        againIfGone {
+            db.transaction { c ->
+                val tx = DSL.using(c)
+                val st = SITE_TAG
+                tx.select(st.SOURCE, st.TAG, st.NAME, st.WORKS, st.GRADED, st.LIKED).from(st).fetch().forEach { r ->
+                    val site = SiteTagRef(r.value1()!!, r.value2()!!)
+                    val (name, counts) = sites[site] ?: (null to Counts(0, 0, 0))
+                    if (r.value3() == name && Counts(r.value4()!!, r.value5()!!, r.value6()!!) == counts) return@forEach
+                    tx.update(st)
+                        .set(st.NAME, name?.take(SITE_TAG_WIDTH))
+                        .set(st.WORKS, counts.works)
+                        .set(st.GRADED, counts.graded)
+                        .set(st.LIKED, counts.liked)
+                        .where(st.SOURCE.eq(site.source), st.TAG.eq(site.tag))
+                        .execute()
+                }
+                val alive = alive(tx)
+                val kept = TagStatRepository(tx).counts(Which.every(reads))
+                val ts = TAG_STAT
+                tags.forEach { (tag, count) ->
+                    if (tag !in alive || kept[tag] == count) return@forEach
+                    tx.insertInto(ts)
+                        .set(ts.TAG, tag)
+                        .set(ts.WORKS, count.works)
+                        .set(ts.GRADED, count.graded)
+                        .set(ts.LIKED, count.liked)
+                        .onDuplicateKeyUpdate()
+                        .set(ts.WORKS, count.works)
+                        .set(ts.GRADED, count.graded)
+                        .set(ts.LIKED, count.liked)
+                        .execute()
+                }
             }
         }
-    }
 
     /**
      * THE TAGS THAT STILL ARE: a pass of the background counts the works for seconds, and a tag merged or taken out
