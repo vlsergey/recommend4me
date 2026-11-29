@@ -10,6 +10,9 @@ rem "run.bat gpu" runs the encoders on the NVIDIA card, with the CUDA libraries 
 rem The data are kept in data\ beside this file.
 cd /d "%~dp0"
 title recommend4me
+rem Started again here when the application ends with 75 (CardRestart.EXIT_CODE): the video card lost to it by a
+rem sticky error of CUDA, which the process cannot get over - a new process makes the card's context anew
+:start
 if not exist app\build\install\recommend4me\bin\recommend4me.bat (
   echo The application is not built: run gradlew.bat installDist first
   exit /b 1
@@ -40,3 +43,7 @@ rem an allocation stall, a long stop — or not
 set GCLOG=-Xlog:gc*,safepoint:file="%DATA%\gc.log":time,uptime,level,tags:filecount=10,filesize=50m
 set JAVA_OPTS=-Drecommend4me.data-dir="%DATA%" -Drecommend4me.plugin-dirs="%PLUGINS%" -Drecommend4me.gpu=%GPU% -XX:+UseZGC %GCLOG% -XX:ErrorFile="%DATA%\hs_err_pid%%p.log" -XX:+HeapDumpOnOutOfMemoryError -XX:HeapDumpPath="%DATA%"
 call build\run\bin\recommend4me.bat %*
+if %ERRORLEVEL% equ 75 (
+  echo The video card was lost to the application: it starts again
+  goto start
+)
