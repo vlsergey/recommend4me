@@ -19,7 +19,7 @@ fun SourceStore.workTexts(itemId: Long, names: FacetNames = items::facetNames): 
  * Every text of a work its characters are counted in, each with where it is: its texts as the user corrected them — the
  * description, the notes, the site's line of its characters — the names of the values the site gives it (a tag "гарри
  * поттер" names Harry), a line each, and every chapter read. [names]: where the values' names are read — the store, or
- * a reading of every work's that has them all ([everyName]).
+ * a reading of every work's that has them all.
  */
 fun SourceStore.workPassages(itemId: Long, names: FacetNames = items::facetNames): Sequence<WorkText> {
     val chapters = ArrayList<WorkText>()
@@ -38,14 +38,4 @@ fun SourceStore.workPassages(itemId: Long, names: FacetNames = items::facetNames
     return Corrected.texts(items.texts(itemId), corrections.fieldsOf(itemId))
         .map { (key, text) -> WorkText(TextPlace(labelKey = I18nKeys.textLabel(id, key)), text) }
         .asSequence() + values.asSequence() + chapters.asSequence()
-}
-
-/**
- * The names of every value of the source's facets, each facet read whole once, when first asked for: for the texts of
- * every work of one reading. Not kept past it — a reading of every work asks for the names of most values, and a query
- * of each work's would read them again a work at a time.
- */
-fun SourceStore.everyName(): FacetNames {
-    val read = HashMap<String, Map<String, String>>()
-    return { facet, _ -> read.getOrPut(facet) { names(facet) } }
 }

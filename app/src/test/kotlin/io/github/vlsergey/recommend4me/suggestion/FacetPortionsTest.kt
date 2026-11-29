@@ -6,6 +6,7 @@ import io.github.vlsergey.recommend4me.plugin.Plugins
 import io.github.vlsergey.recommend4me.task.Task
 import io.github.vlsergey.recommend4me.task.WholeKind
 import io.github.vlsergey.recommend4me.task.inBackground
+import io.github.vlsergey.recommend4me.wholly
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -52,9 +53,13 @@ class FacetPortionsTest : SiteTestBase() {
                 Task(WholeKind.FIT_FIELD_MODELS, source = store.id),
                 mapOf("asked" to 1),
                 joinAlike = false,
-            ) {
+            ) { reads ->
                 // What a pass over the source reads once, as the background's pass reads it
-                val once = SourcePassRead(TypePassRead(vocabularies, passes.charactersRead(store)), UserWord.of(store))
+                val once =
+                    SourcePassRead(
+                        TypePassRead(vocabularies, passes.charactersRead(store), reads),
+                        UserWord.of(reads, store),
+                    )
                 facets.indices.forEach { k ->
                     val suggester = plugins.suggester(store.id, facets[k].key)
                     fitting.fit(store, facets, k, suggester, encoder, once, { false }, true)
@@ -62,7 +67,7 @@ class FacetPortionsTest : SiteTestBase() {
             }
         }
         // The values the models give every work, as the filling of the index makes them of the models kept
-        val given = modelValues.of(store, store.items.keys().map { it.id })
+        val given = modelValues.of(store, wholly { store.items.keys(it) }.map { it.id })
         return Left(
             facets.associate { it.key to store.suggestions.suggester(it.key)?.basis },
             facets.associate { it.key to store.suggestions.scoring(it.key)?.bytes?.toList() },

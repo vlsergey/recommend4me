@@ -1,7 +1,7 @@
 package io.github.vlsergey.recommend4me.item
 
 import io.github.vlsergey.recommend4me.database.WholeKeys
-import io.github.vlsergey.recommend4me.database.WholeReadRefused
+import io.github.vlsergey.recommend4me.database.WholeReads
 import io.github.vlsergey.recommend4me.database.scanned
 import io.github.vlsergey.recommend4me.database.source.tables.references.FACET_VALUE
 import io.github.vlsergey.recommend4me.database.source.tables.references.FACET_VALUE_DESCRIPTION
@@ -28,7 +28,7 @@ interface FacetDictionary {
     fun facetNames(facet: String, keys: Collection<String>): Map<String, String>
 
     /** Every named value of one facet: key to name. */
-    fun facetNames(facet: String): Map<String, String>
+    fun facetNames(reads: WholeReads, facet: String): Map<String, String>
 
     /**
      * The names of the values [wanted] of every facet, facet to keys, every key looked up by the table's key. Facet to
@@ -46,7 +46,7 @@ interface FacetDictionary {
     fun keysNamedAlike(facet: String, names: Collection<String>): Map<String, List<String>>
 
     /** Every named value of every facet: facet to key to name. */
-    fun allFacetNames(): Map<String, Map<String, String>>
+    fun allFacetNames(reads: WholeReads): Map<String, Map<String, String>>
 
     /**
      * What the site says the facet's values mean, written where new or changed; one writer at a time, as of the names.
@@ -112,8 +112,8 @@ internal class FacetDictionaryRepository(private val db: DSLContext) : FacetDict
      */
     private fun scan(sql: String, row: (ResultSet) -> Unit) = db.scanned(sql, row)
 
-    override fun facetNames(facet: String): Map<String, String> =
-        WholeReadRefused.checked("every name of the facet $facet") { namesInOnePass(facet) }
+    override fun facetNames(reads: WholeReads, facet: String): Map<String, String> =
+        reads.reading("every name of the facet $facet") { namesInOnePass(facet) }
 
     override fun facetNames(wanted: Map<String, Collection<String>>): Map<String, Map<String, String>> =
         wanted.mapValues { (facet, keys) ->
@@ -145,8 +145,8 @@ internal class FacetDictionaryRepository(private val db: DSLContext) : FacetDict
             }
             .filterValues { it.isNotEmpty() }
 
-    override fun allFacetNames(): Map<String, Map<String, String>> {
-        WholeReadRefused.check("every name of every facet")
+    override fun allFacetNames(reads: WholeReads): Map<String, Map<String, String>> {
+        reads.check("every name of every facet")
         val out = HashMap<String, HashMap<String, String>>()
         scan("SELECT facet, value_key, name FROM facet_value") { r ->
             out.getOrPut(r.getString("facet")) { HashMap() }[r.getString("value_key")] = r.getString("name")

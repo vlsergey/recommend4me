@@ -1,5 +1,6 @@
 package io.github.vlsergey.recommend4me.universe
 
+import io.github.vlsergey.recommend4me.database.WholeReads
 import io.github.vlsergey.recommend4me.matrix.HalfMatrix
 import io.github.vlsergey.recommend4me.source.SourceStore
 import io.github.vlsergey.recommend4me.source.Stores
@@ -35,10 +36,11 @@ class FandomRows(val rows: HalfMatrix, val ofFandom: Map<SiteFandomRef, FandomRo
 @Component
 class FandomRowsReading(private val stores: Stores, private val phrases: PhraseVectors) {
 
-    fun read(): FandomRows {
+    fun read(reads: WholeReads): FandomRows {
         val read =
             sources().map { (s, facet) ->
-                val names = s.items.facetNames(facet).mapValues { it.value.trim() }.filterValues { it.isNotEmpty() }
+                val names =
+                    s.items.facetNames(reads, facet).mapValues { it.value.trim() }.filterValues { it.isNotEmpty() }
                 val said =
                     s.items
                         .facetDescriptions(facet, names.keys)

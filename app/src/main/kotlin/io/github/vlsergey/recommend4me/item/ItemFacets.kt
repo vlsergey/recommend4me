@@ -1,6 +1,6 @@
 package io.github.vlsergey.recommend4me.item
 
-import io.github.vlsergey.recommend4me.database.WholeReadRefused
+import io.github.vlsergey.recommend4me.database.WholeReads
 import io.github.vlsergey.recommend4me.database.source.tables.references.FACET_VALUE
 import io.github.vlsergey.recommend4me.database.source.tables.references.FACET_VALUE_DESCRIPTION
 import io.github.vlsergey.recommend4me.database.source.tables.references.ITEM_FACET
@@ -20,8 +20,8 @@ interface ItemFacets {
      */
     fun keepOnlyFacets(facets: Collection<String>): Map<String, Int>
 
-    /** How many items have each value of a facet, as the site gives them. */
-    fun valueUses(facet: String): Map<String, Int>
+    /** How many items have each value of a facet, as the site gives them: every value, read whole. */
+    fun valueUses(reads: WholeReads, facet: String): Map<String, Int>
 
     /**
      * Whether any item has a value of the facet: one row of its index asked — of ficbook's kinds, not a count of 1.4
@@ -52,8 +52,8 @@ interface ItemFacets {
      */
     fun valuesByUses(facet: String, offset: Int, limit: Int): List<Pair<String, Int>>
 
-    /** Every item's keys of one facet, item by item, in no order of the site's. */
-    fun forEachFacet(facet: String, action: (itemId: Long, keys: List<String>) -> Unit)
+    /** Every item's keys of one facet, item by item, in no order of the site's: read whole. */
+    fun forEachFacet(reads: WholeReads, facet: String, action: (itemId: Long, keys: List<String>) -> Unit)
 }
 
 /**
@@ -113,8 +113,9 @@ internal class ItemFacetRepository(
         return gone
     }
 
-    override fun valueUses(facet: String): Map<String, Int> =
-        WholeReadRefused.check("every value of the facet $facet")
+    override fun valueUses(reads: WholeReads, facet: String): Map<String, Int> =
+        reads
+            .check("every value of the facet $facet")
             .let { _ -> db }
             .select(ITEM_FACET.VALUE_KEY, DSL.count())
             .from(ITEM_FACET)
@@ -213,8 +214,8 @@ internal class ItemFacetRepository(
             .groupBy({ it.first }, { it.second })
     }
 
-    override fun forEachFacet(facet: String, action: (itemId: Long, keys: List<String>) -> Unit) {
-        WholeReadRefused.check("every value of every item of the facet $facet")
+    override fun forEachFacet(reads: WholeReads, facet: String, action: (itemId: Long, keys: List<String>) -> Unit) {
+        reads.check("every value of every item of the facet $facet")
         // One pass of the facet's index, no order asked of the database: grouped by item here (user, 2026-11-18)
         val keys = HashMap<Long, MutableList<String>>()
         db.select(ITEM_FACET.ITEM_ID, ITEM_FACET.VALUE_KEY)

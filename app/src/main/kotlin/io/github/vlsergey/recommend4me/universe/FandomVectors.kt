@@ -1,5 +1,6 @@
 package io.github.vlsergey.recommend4me.universe
 
+import io.github.vlsergey.recommend4me.database.WholeReads
 import io.github.vlsergey.recommend4me.item.WorkChangeEvent
 import io.github.vlsergey.recommend4me.source.SourceStore
 import io.github.vlsergey.recommend4me.source.Stores
@@ -47,8 +48,8 @@ class FandomVectors(
             Instant.now().plusSeconds(delaySeconds),
             reason,
             after = { made: Int -> if (made > 0) events.publishEvent(FandomVectorChangeEvent(made)) },
-        ) {
-            fill()
+        ) { reads ->
+            fill(reads)
         }
     }
 
@@ -62,9 +63,9 @@ class FandomVectors(
      * Every name of a site's fandom and every description its site gives of one — a synonym of the name
      * ([SiteFandomVectors]) — not encoded yet encoded and kept; how many.
      */
-    fun fill(): Int =
+    fun fill(reads: WholeReads): Int =
         sites().sumOf { (s, facet) ->
-            val names = s.items.facetNames(facet)
+            val names = s.items.facetNames(reads, facet)
             val said = s.items.facetDescriptions(facet, names.keys).values
             val missing =
                 phrases.missing(s, (names.values + said).map { it.trim() }.filter { it.isNotEmpty() }.distinct())

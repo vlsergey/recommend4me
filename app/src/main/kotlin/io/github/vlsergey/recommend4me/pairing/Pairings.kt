@@ -51,10 +51,10 @@ class Pairings(
         types
             .flatMap { it.sources }
             .forEach { s ->
-                s.corrections
-                    .allFacets()
-                    .filter { it.facet == UniverseFacets.PAIRINGS }
-                    .forEach { c -> (if (c.added) out.yes else out.no).merge(c.key, 1, Int::plus) }
+                // The answers on the pairings alone, by the index of the values
+                s.corrections.onValues.ofFacet(UniverseFacets.PAIRINGS).forEach { c ->
+                    (if (c.added) out.yes else out.no).merge(c.key, 1, Int::plus)
+                }
                 s.unknowns.ofFacet(UniverseFacets.PAIRINGS).forEach { out.unknown.merge(it.key, 1, Int::plus) }
                 suggestions.weights(s, UniverseFacets.PAIRINGS)?.forEach { (key, w) ->
                     out.weights.merge(key, w, ::maxOf)

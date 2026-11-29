@@ -1,5 +1,6 @@
 package io.github.vlsergey.recommend4me.suggestion
 
+import io.github.vlsergey.recommend4me.database.WholeReads
 import io.github.vlsergey.recommend4me.source.SourceStore
 
 /**
@@ -21,10 +22,10 @@ internal class UserWord(val answers: Answers, val rated: Set<Long>) {
     }
 
     companion object {
-        /** What the user said of every work of the [store], read now. */
-        fun of(store: SourceStore): UserWord =
+        /** What the user said of every work of the [store], read now, whole by what [reads]. */
+        fun of(reads: WholeReads, store: SourceStore): UserWord =
             UserWord(
-                Answers.of(store, null),
+                Answers.every(reads, store),
                 store.ratings.all().mapTo(HashSet()) { it.itemId }.apply { addAll(store.interest.all().keys) },
             )
     }

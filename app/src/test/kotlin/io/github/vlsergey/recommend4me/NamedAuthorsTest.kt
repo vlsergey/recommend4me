@@ -25,18 +25,18 @@ class NamedAuthorsTest : TwoSitesTestBase() {
         alpha.items.setFacet(idOf("alpha", "na2"), Books.AUTHOR.key, listOf(FacetValue("name:Nell", "Nell")))
         alpha.items.setFacet(idOf("alpha", "na3"), Books.AUTHOR.key, listOf(FacetValue("name:Ned", "Ned")))
         val dictionary = stores.type("books")!!.authors
-        val byName = dictionary.bindingsOf("alpha").getValue("name:Nell")
+        val byName = dictionary.bindingsOf("alpha", listOf("name:Nell")).getValue("name:Nell")
 
         // The site's page gives the first work her own key; the dump's author of the name is she
         alpha.items.setFacet(idOf("alpha", "na1"), Books.AUTHOR.key, listOf(FacetValue("na-nell", "Nell")))
-        val nell = dictionary.bindingsOf("alpha").getValue("na-nell")
+        val nell = dictionary.bindingsOf("alpha", listOf("na-nell")).getValue("na-nell")
         assertNotEquals(byName, nell)
-        assertEquals(nell, dictionary.bindingsOf("alpha")["name:Nell"])
+        assertEquals(nell, dictionary.bindingsOf("alpha", listOf("name:Nell"))["name:Nell"])
         val merged = authors.getAuthor("books", nell).body!!.sites.single { it.author == "name:Nell" }.mergedBy!!
         assertEquals(AuthorMergedBy.By.NAME, merged.by)
 
         // Ned's name has no key of the site: his stays as it was
-        assertNotEquals(nell, dictionary.bindingsOf("alpha")["name:Ned"])
+        assertNotEquals(nell, dictionary.bindingsOf("alpha", listOf("name:Ned"))["name:Ned"])
     }
 
     /** A beta of a work is a person of the site: the author the dump gave by her name is she, no author of the work. */
@@ -52,8 +52,8 @@ class NamedAuthorsTest : TwoSitesTestBase() {
         // The site's page of the first work: its author another, Bea its beta
         alpha.items.setFacet(idOf("alpha", "nb1"), Books.AUTHOR.key, listOf(FacetValue("nb-amy", "Amy")))
         alpha.items.setFacet(idOf("alpha", "nb1"), "beta", listOf(FacetValue("nb-bea", "Bea")))
-        val bea = dictionary.bindingsOf("alpha").getValue("nb-bea")
-        assertEquals(bea, dictionary.bindingsOf("alpha")["name:Bea"])
+        val bea = dictionary.bindingsOf("alpha", listOf("nb-bea")).getValue("nb-bea")
+        assertEquals(bea, dictionary.bindingsOf("alpha", listOf("name:Bea"))["name:Bea"])
         assertEquals(
             listOf("nb-amy"),
             alpha.items.facetsOf(listOf(idOf("alpha", "nb1"))).getValue(idOf("alpha", "nb1"))[Books.AUTHOR.key],

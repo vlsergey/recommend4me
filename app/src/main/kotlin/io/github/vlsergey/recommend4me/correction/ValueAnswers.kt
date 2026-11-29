@@ -24,6 +24,12 @@ class ValueAnswers(private val db: DSLContext, private val source: String) {
         )
 
     /**
+     * The answers of every item of the source on the [facet], by the index of the values: the user's answers, by hand,
+     * of one facet — never every answer of the source.
+     */
+    fun ofFacet(facet: String): List<FacetCorrection> = answersWhere(WORK_FACET_CORRECTION.FACET.eq(facet))
+
+    /**
      * The answers of every item of the source on the facets other than [answered] — those the user answers on no more —
      * chosen in the database.
      */

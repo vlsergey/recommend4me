@@ -1,6 +1,7 @@
 package io.github.vlsergey.recommend4me.suggestion
 
 import io.github.vlsergey.recommend4me.correction.Corrected
+import io.github.vlsergey.recommend4me.database.WholeReads
 import io.github.vlsergey.recommend4me.source.FacetDef
 import io.github.vlsergey.recommend4me.source.SourceStore
 import io.github.vlsergey.recommend4me.source.Stores
@@ -32,7 +33,6 @@ internal class UniverseVocabularies(private val stores: Stores) {
         made: WorkChances,
         characters: CharactersRead,
         answers: Answers,
-        light: Boolean = false,
         site: Map<Long, Map<String, List<String>>>? = null,
     ): Vocabulary? {
         val type = stores.typeOf(store.id)
@@ -42,12 +42,12 @@ internal class UniverseVocabularies(private val stores: Stores) {
             // source ([UniverseNames])
             UniverseFacets.KIND -> Vocabulary(UniverseFacet.KINDS, null)
             // Every universe of the dictionary, linked to a work or not yet — to a work not known to have none
-            UniverseFacets.UNIVERSE -> universes(store, type, ids, characters, answers, light, site)
+            UniverseFacets.UNIVERSE -> universes(store, ids, answers, site)
             // The main characters and the secondary ones alike, each without what the other has
             UniverseFacets.CHARACTERS,
             UniverseFacets.SECONDARY_CHARACTERS ->
-                CharacterVocabulary.of(type, facet.key, ids, made, characters, answers, light)
-            UniverseFacets.PAIRINGS -> PairingVocabulary.of(store, type, made, characters, answers, light)
+                CharacterVocabulary.of(type, facet.key, ids, made, characters, answers)
+            UniverseFacets.PAIRINGS -> PairingVocabulary.of(store, type, made, characters, answers)
             else -> null
         }
     }
@@ -61,6 +61,7 @@ internal class UniverseVocabularies(private val stores: Stores) {
      * the pairings, every pair of characters any work may have, of the walk over every work. Null of any other facet.
      */
     fun valueSide(
+        reads: WholeReads,
         store: SourceStore,
         facet: FacetDef,
         characters: CharactersRead,
@@ -71,18 +72,18 @@ internal class UniverseVocabularies(private val stores: Stores) {
         return when (facet.key) {
             UniverseFacets.KIND -> Vocabulary(UniverseFacet.KINDS, null)
             UniverseFacets.UNIVERSE -> {
-                val dictionary = type.universes.dictionary()
-                val all = type.universes.shown.of(null, dictionary)
+                val dictionary = type.universes.dictionary(reads)
+                val all = type.universes.shown.computed(dictionary)
                 Vocabulary(
                     all,
                     allowed = null,
-                    hintNames = hintNames(type, dictionary, all, characters),
+                    hintNames = hintNames(reads, type, dictionary, all, characters),
                     hintAmong = { all.keys },
                 )
             }
             UniverseFacets.CHARACTERS,
-            UniverseFacets.SECONDARY_CHARACTERS -> CharacterVocabulary.valueSide(type, characters)
-            UniverseFacets.PAIRINGS -> PairingVocabulary.valueSide(store, type, characters, pairings)
+            UniverseFacets.SECONDARY_CHARACTERS -> CharacterVocabulary.valueSide(reads, type, characters)
+            UniverseFacets.PAIRINGS -> PairingVocabulary.valueSide(reads, store, type, characters, pairings)
             else -> null
         }
     }
@@ -106,11 +107,8 @@ internal class UniverseVocabularies(private val stores: Stores) {
     /** The vocabulary of the universes: every universe of the dictionary, but none of a work of no universe. */
     private fun universes(
         store: SourceStore,
-        type: TypeStore,
         ids: Collection<Long>,
-        characters: CharactersRead,
         answers: Answers,
-        light: Boolean,
         site: Map<Long, Map<String, List<String>>>?,
     ): Vocabulary {
         val kinds = kindsOf(store, ids, answers, site)
@@ -122,15 +120,7 @@ internal class UniverseVocabularies(private val stores: Stores) {
         // Of the works read, the universes' keys alone: not every universe's characters read to count them
         // Of the works read, the model's own values the candidates — every universe it knows, scored, the likeliest
         // shown: no dictionary read (owner, 2026-11-19: "take the likeliest, and of them the allowed")
-        if (light) return Vocabulary(emptyMap(), allowed = { id -> if (original(id)) emptySet() else null })
-        val dictionary = type.universes.dictionary()
-        val all = type.universes.shown.of(null, dictionary)
-        return Vocabulary(
-            all,
-            allowed = { id -> if (original(id)) emptySet() else all.keys },
-            hintNames = hintNames(type, dictionary, all, characters),
-            hintAmong = { all.keys },
-        )
+        return Vocabulary(emptyMap(), allowed = { id -> if (original(id)) emptySet() else null })
     }
 
     /**
@@ -164,6 +154,7 @@ internal class UniverseVocabularies(private val stores: Stores) {
      * ("Гарри", "Хогвартс"); a character's names are texts that name every universe it is of.
      */
     private fun hintNames(
+        reads: WholeReads,
         type: TypeStore,
         dictionary: FandomDictionary,
         all: Map<String, String>,
@@ -173,7 +164,7 @@ internal class UniverseVocabularies(private val stores: Stores) {
         all.forEach { (value, name) -> hintNames.getOrPut(value) { ArrayList() } += name }
         type.sources.forEach { s ->
             val facet = UniverseFacet.fandomFacet(s.schema) ?: return@forEach
-            val names = s.items.facetNames(facet)
+            val names = s.items.facetNames(reads, facet)
             names.forEach { (key, name) ->
                 dictionary.ofSite(s.id, key)?.let {
                     hintNames.getOrPut(FandomRepository.value(it)) { ArrayList() } += name

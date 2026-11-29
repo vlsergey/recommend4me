@@ -1,9 +1,11 @@
 package io.github.vlsergey.recommend4me.suggestion
 
+import io.github.vlsergey.recommend4me.database.WholeReads
 import io.github.vlsergey.recommend4me.source.TypeStore
 import io.github.vlsergey.recommend4me.universe.CharacterSex
 import io.github.vlsergey.recommend4me.universe.CharactersRead
 import io.github.vlsergey.recommend4me.universe.UniverseFacet
+import io.github.vlsergey.recommend4me.universe.UniverseKey
 import java.util.concurrent.ConcurrentHashMap
 
 /**
@@ -25,8 +27,8 @@ internal object CharacterVocabulary {
     )
 
     /**
-     * The vocabulary of the [facet] of characters of the works [ids]; [light]: what scoring the works by the scoring
-     * kept needs alone — the characters each may have, those it may not, their names looked for.
+     * The vocabulary of the [facet] of characters of the works [ids]: what scoring the works by the scoring kept needs
+     * alone — the characters each may have, those it may not, their names looked for.
      */
     fun of(
         type: TypeStore,
@@ -35,36 +37,28 @@ internal object CharacterVocabulary {
         made: WorkChances,
         characters: CharactersRead,
         answers: Answers,
-        light: Boolean,
     ): Vocabulary {
         val universes = WorkUniverses.universesOf(answers, made)
-        val dictionary = read(type, ids, universes, characters)
+        val dictionary = readOf(type, ids, universes, characters)
         val out = WorkUniverses.leftOut(answers, facet, made)
         val named = namedBy(universes, dictionary, out)
         val mayOf = mayHave(universes, dictionary.ofUniverse)
         val barred = { id: Long ->
             out(id).filterTo(HashSet()) { it in mayOf(id) && it !in UniverseFacet.ORIGINAL_CHARACTERS }
         }
-        if (light) return Vocabulary(emptyMap(), allowed = mayOf, names = named, barred = barred)
-        return valueSideOf(dictionary).let {
-            Vocabulary(
-                it.values,
-                hintNames = it.hintNames,
-                hintAmong = it.hintAmong,
-                allowed = mayOf,
-                barred = barred,
-                names = named,
-                groupings = it.groupings,
-            )
-        }
+        return Vocabulary(emptyMap(), allowed = mayOf, names = named, barred = barred)
     }
 
     /**
      * The value side of the dictionary of the characters of a pass over every work ([ValueSide]): every character of
      * every universe of the dictionary — and the original ones — with its names, its rivals and its sex.
      */
-    fun valueSide(type: TypeStore, characters: CharactersRead): Vocabulary =
-        valueSideOf(read(type, null, emptyMap(), characters))
+    fun valueSide(reads: WholeReads, type: TypeStore, characters: CharactersRead): Vocabulary {
+        // Every universe whose characters are read, and every entry of the dictionary, read whole
+        val read = type.universes.dictionary(reads).withCharacters()
+        characters.every(reads)
+        return valueSideOf(charactersOf(read, characters))
+    }
 
     /**
      * The value side of the characters [values] alone, of the universes the operation read already ([CharactersRead]):
@@ -105,27 +99,26 @@ internal object CharacterVocabulary {
      * read at once: the universes by their keys alone, their characters read of those wanted. Their sexes of the same
      * reading: a universe's characters read once.
      */
-    private fun read(
+    private fun readOf(
         type: TypeStore,
-        ids: Collection<Long>?,
+        ids: Collection<Long>,
         universes: Map<Long, List<String>>,
         characters: CharactersRead,
     ): Characters {
-        // The entries of every universe whose characters are read: of the works' universes — of their ids alone —, or
-        // of every one
-        val read =
-            if (ids == null) type.universes.dictionary().withCharacters()
-            else {
-                val own = ids.flatMap { universes[it].orEmpty() }.toSet()
-                val dictionary = type.universes.dictionaryOf(own)
-                own.associateWith(dictionary::characterEntries).filterValues { it.isNotEmpty() }
-            }
+        // The entries of the works' universes whose characters are read, of their ids alone
+        val own = ids.flatMap { universes[it].orEmpty() }.toSet()
+        val dictionary = type.universes.dictionaryOf(own)
+        val read = own.associateWith(dictionary::characterEntries).filterValues { it.isNotEmpty() }
+        characters.read(read.values.flatten().distinct())
+        return charactersOf(read, characters)
+    }
+
+    /** The characters of the universes' entries [read], as [characters] read them: by the universe, named, of a sex. */
+    private fun charactersOf(read: Map<String, List<UniverseKey>>, characters: CharactersRead): Characters {
         val ofUniverse = HashMap<String, Set<String>>()
         val values = HashMap<String, String>(UniverseFacet.ORIGINAL_CHARACTERS)
         val names = HashMap<String, List<String>>()
         val sexes = HashMap<String, CharacterSex>(UniverseFacet.ORIGINAL_SEXES)
-        // Their entries read at once: of every work every entry of the dictionary
-        if (ids == null) characters.every() else characters.read(read.values.flatten().distinct())
         read.forEach { (u, entries) ->
             val own = entries.flatMap { e -> characters.of(e).map { e to it } }
             ofUniverse[u] = own.map { (e, c) -> UniverseFacet.valueOf(e.catalogue, c.id) }.toSet()

@@ -164,7 +164,6 @@ internal class FacetChain(
                 made,
                 read.characters,
                 read.answers,
-                light = true,
                 site = read.site,
             )
         val lines = linesOf(store, facet, vocabulary, read)

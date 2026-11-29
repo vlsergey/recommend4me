@@ -2,6 +2,7 @@ package io.github.vlsergey.recommend4me.duplicate
 
 import io.github.vlsergey.recommend4me.author.AuthorKin
 import io.github.vlsergey.recommend4me.contenttype.StandardNumbers
+import io.github.vlsergey.recommend4me.database.WholeReads
 import io.github.vlsergey.recommend4me.item.ItemKey
 import io.github.vlsergey.recommend4me.matrix.Cublas
 import io.github.vlsergey.recommend4me.source.TypeStore
@@ -194,6 +195,7 @@ private constructor(
          * over both ways. The share of the works read told to [progress] as every site is read.
          */
         fun read(
+            reads: WholeReads,
             type: TypeStore,
             encoder: String,
             said: Map<Pair<ItemKey, ItemKey>, DuplicateAnswer>,
@@ -205,12 +207,15 @@ private constructor(
             val counts = type.sources.associate { it.id to it.items.count().toLong() }
             val total = counts.values.sum().coerceAtLeast(1).toDouble()
             val read = AtomicLong()
+            // Every site's authors bound, read on the work's own thread before the sites are read side by side: what
+            // reads whole is the work's thread's alone
+            val authors = type.sources.associate { s -> s.id to SiteAuthors.read(reads, s) }
             // The sites read side by side, each its own database: their values placed after, in the sites' order
             val sides =
                 type.sources
                     .parallelStream()
                     .map { s ->
-                        SearchSide.read(s, encoder, model, index).also {
+                        SearchSide.read(s, encoder, model, index, authors.getValue(s.id)).also {
                             progress(read.addAndGet(counts.getValue(s.id)) / total)
                         }
                     }

@@ -41,9 +41,9 @@ class TwoSitesAuthorsTest : TwoSitesTestBase() {
         betaItems.setFacet(idOf("beta", "w2"), Books.AUTHOR.key, listOf(FacetValue("anna-b", "Anna B")))
         betaItems.setFacet(idOf("beta", "w4"), Books.AUTHOR.key, listOf(FacetValue("ann", "Ann")))
         val dictionary = stores.type("books")!!.authors
-        val ann = madeInBackground { dictionary.bindingsOf("alpha")["ann"] }
-        val annaB = madeInBackground { dictionary.bindingsOf("beta")["anna-b"] }
-        val namesake = madeInBackground { dictionary.bindingsOf("beta")["ann"] }
+        val ann = madeInBackground { dictionary.bindingsOf("alpha", listOf("ann"))["ann"] }
+        val annaB = madeInBackground { dictionary.bindingsOf("beta", listOf("anna-b"))["anna-b"] }
+        val namesake = madeInBackground { dictionary.bindingsOf("beta", listOf("ann"))["ann"] }
         assertTrue(ann != namesake, "one name on two sites is no one author")
         offeredByTheirWorks(ann, annaB)
         toldApartOrPartlyOne(ann, annaB)
@@ -100,7 +100,7 @@ class TwoSitesAuthorsTest : TwoSitesTestBase() {
             Books.AUTHOR.key,
             listOf(FacetValue("anna-b", "Anna B"), FacetValue("bob", "Bob")),
         )
-        val bob = madeInBackground { dictionary.bindingsOf("beta")["bob"] }
+        val bob = madeInBackground { dictionary.bindingsOf("beta", listOf("bob"))["bob"] }
         val written = of(ann, annaB)!!.pairs.single().second
         assertEquals(listOf(bob to "Bob"), written.others.map { it.id to it.name })
         assertEquals("https://beta.example/author/bob", written.others.single().url)
@@ -155,7 +155,7 @@ class TwoSitesAuthorsTest : TwoSitesTestBase() {
         val dictionary = stores.type("books")!!.authors
         // One writer: merged, offered no more; a site's author taken out is told apart
         authors.answerAuthors(AuthorAnswer(alphaAnn, betaAnna, AuthorAnswer.Verdict.SAME))
-        assertEquals(ann, dictionary.bindingsOf("beta")["anna-b"])
+        assertEquals(ann, dictionary.bindingsOf("beta", listOf("anna-b"))["anna-b"])
         assertEquals(null, offers().firstOrNull { it.first.id == ann && it.second.id == ann })
         // A row read before the merge stays good: the author merged away answered on by their site's name
         assertEquals(
@@ -195,7 +195,7 @@ class TwoSitesAuthorsTest : TwoSitesTestBase() {
                 .toSet(),
         )
         authors.takeOutSiteAuthor(ann, "beta", "anna-b")
-        val apart = dictionary.bindingsOf("beta").getValue("anna-b")
+        val apart = dictionary.bindingsOf("beta", listOf("anna-b")).getValue("anna-b")
         assertTrue(apart != ann)
         assertEquals(null, of(ann, apart))
         authors.answerAuthors(AuthorAnswer(alphaAnn, betaAnna, AuthorAnswer.Verdict.NONE))

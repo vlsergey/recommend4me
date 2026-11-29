@@ -1,5 +1,6 @@
 package io.github.vlsergey.recommend4me.suggestion
 
+import io.github.vlsergey.recommend4me.database.WholeReads
 import io.github.vlsergey.recommend4me.source.FacetDef
 import io.github.vlsergey.recommend4me.source.SourceStore
 import io.github.vlsergey.recommend4me.source.TypeStore
@@ -11,7 +12,12 @@ import io.github.vlsergey.recommend4me.universe.CharactersRead
  * dictionary is the type's — the universes with the names every site gives them, the characters, the tags of every site
  * — alike for every source, read of the first that asks for it ([valueSide]). Of the pass alone: let go with it.
  */
-internal class TypePassRead(private val vocabularies: FacetVocabularies, val characters: CharactersRead) {
+internal class TypePassRead(
+    private val vocabularies: FacetVocabularies,
+    val characters: CharactersRead,
+    /** What reads every work, given to the work of the queue the pass is: held for the pass's time alone. */
+    private val reads: WholeReads,
+) {
     /** The value sides of the type's dictionaries read so far, by the facet's key; of the pass's thread alone. */
     private val sides = HashMap<String, Vocabulary?>()
 
@@ -20,15 +26,15 @@ internal class TypePassRead(private val vocabularies: FacetVocabularies, val cha
      * the one read for the source before it; of the pairings, made of the works' [pairings] of the source.
      */
     fun valueSide(store: SourceStore, facet: FacetDef, pairings: Set<String>): Vocabulary? {
-        if (vocabularies.ofWorks(facet)) return vocabularies.valueSide(store, facet, characters, pairings)
-        if (facet.key !in sides) sides[facet.key] = vocabularies.valueSide(store, facet, characters, pairings)
+        if (vocabularies.ofWorks(facet)) return vocabularies.valueSide(reads, store, facet, characters, pairings)
+        if (facet.key !in sides) sides[facet.key] = vocabularies.valueSide(reads, store, facet, characters, pairings)
         return sides[facet.key]
     }
 
     companion object {
-        /** What a pass over the facets of the [type]'s sources reads once, as it begins. */
-        fun of(type: TypeStore, vocabularies: FacetVocabularies) =
-            TypePassRead(vocabularies, CharactersRead(type.universes))
+        /** What a pass over the facets of the [type]'s sources reads once, as it begins, by what [reads] every work. */
+        fun of(reads: WholeReads, type: TypeStore, vocabularies: FacetVocabularies) =
+            TypePassRead(vocabularies, CharactersRead(type.universes), reads)
     }
 }
 

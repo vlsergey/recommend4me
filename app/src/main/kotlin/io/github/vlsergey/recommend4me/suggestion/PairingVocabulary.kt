@@ -1,5 +1,6 @@
 package io.github.vlsergey.recommend4me.suggestion
 
+import io.github.vlsergey.recommend4me.database.WholeReads
 import io.github.vlsergey.recommend4me.source.SourceStore
 import io.github.vlsergey.recommend4me.source.TypeStore
 import io.github.vlsergey.recommend4me.universe.CharacterSex
@@ -13,9 +14,8 @@ import io.github.vlsergey.recommend4me.universe.UniverseFacets
  */
 internal object PairingVocabulary {
     /**
-     * The vocabulary of the pairings of the works the user's [answers] and the model's characters [made] tell of;
-     * [light]: what scoring the works by the scoring kept needs alone — the pairs each may have, their names looked
-     * for.
+     * The vocabulary of the pairings of the works the user's [answers] and the model's characters [made] tell of: what
+     * scoring the works by the scoring kept needs alone — the pairs each may have, their names looked for.
      */
     fun of(
         store: SourceStore,
@@ -23,7 +23,6 @@ internal object PairingVocabulary {
         made: WorkChances,
         characters: CharactersRead,
         answers: Answers,
-        light: Boolean,
     ): Vocabulary {
         val linkedCharacters = charactersOf(answers, made)
         val pairs = pairsOf(answers, linkedCharacters)
@@ -31,17 +30,7 @@ internal object PairingVocabulary {
         // paragraph. The original characters have no names to count; one map for every work of the same
         // characters
         val named = pairedNames(store, type, answers, made, characters, linkedCharacters)
-        if (light) return Vocabulary(emptyMap(), allowed = { id -> pairs[id].orEmpty() }, names = named, paired = true)
-        val side = valueSide(store, type, characters, pairs.values.flatten().toSet())
-        return Vocabulary(
-            side.values,
-            hintNames = side.hintNames,
-            hintAmong = side.hintAmong,
-            allowed = { id -> pairs[id].orEmpty() },
-            names = named,
-            paired = true,
-            groupings = side.groupings,
-        )
+        return Vocabulary(emptyMap(), allowed = { id -> pairs[id].orEmpty() }, names = named, paired = true)
     }
 
     /**
@@ -50,8 +39,13 @@ internal object PairingVocabulary {
      * characters of the dictionary "A / B" naming no other pairing of either of them, grouped by their sexes and by the
      * characters themselves.
      */
-    fun valueSide(store: SourceStore, type: TypeStore, characters: CharactersRead, pairings: Set<String>): Vocabulary =
-        sideOf(store, pairings, UniverseFacet.sexes(type.universes, characters))
+    fun valueSide(
+        reads: WholeReads,
+        store: SourceStore,
+        type: TypeStore,
+        characters: CharactersRead,
+        pairings: Set<String>,
+    ): Vocabulary = sideOf(store, pairings, UniverseFacet.sexes(reads, type.universes, characters))
 
     /**
      * The value side of the [pairings] alone, their characters of the universes the operation read already

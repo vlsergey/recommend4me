@@ -1,5 +1,7 @@
 package io.github.vlsergey.recommend4me.search
 
+import io.github.vlsergey.recommend4me.database.WholeGrant
+import io.github.vlsergey.recommend4me.database.WholeReads
 import io.github.vlsergey.recommend4me.fulltext.FullTextNearest
 import io.github.vlsergey.recommend4me.fulltext.NearWindow
 import io.github.vlsergey.recommend4me.i18n.I18nKeys
@@ -73,7 +75,12 @@ class Search(
         override fun nearest(line: String): Map<ItemKey, SearchNearest> =
             textVectors
                 .query(line)
-                ?.let { meaning.nearest(type, shift?.of(it) ?: it) }
+                ?.let { q ->
+                    // Every full-text vector of the type read in one pass, by the owner's word ([WholeGrant])
+                    WholeReads.granted(WholeGrant.SEARCH_BY_MEANING) { reads ->
+                        meaning.nearest(reads, type, shift?.of(q) ?: q)
+                    }
+                }
                 ?.also { windows = it.windows }
                 ?.items
                 .orEmpty()

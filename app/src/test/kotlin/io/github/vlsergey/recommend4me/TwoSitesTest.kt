@@ -323,7 +323,7 @@ class TwoSitesTest : TwoSitesTestBase() {
         // this one, may be answered or one work already, and is no open pair (in some orders of the classes)
         val own = setOf(ItemKey("alpha", idOf("alpha", "m1")), ItemKey("beta", idOf("beta", "m2")))
         val kept = buildList {
-            type.duplicates.reads.forEach { add(it) }
+            wholly { reads -> type.duplicates.reads.forEach(reads) { add(it) } }
         }
             .first { setOf(it.first, it.second) == own }
         val worked =
@@ -535,7 +535,7 @@ class TwoSitesTest : TwoSitesTestBase() {
         background.run()
         var told = ""
         val alike = inBackground {
-            val read = searchDocuments.printsOf(s, s.items.keys().map { it.id }, s.hierarchies())
+            val read = searchDocuments.printsOf(s, wholly { s.items.keys(it) }.map { it.id }, s.hierarchies())
             val keys = read.keys.toList()
             // Each document made apart, as an update makes a few: what one reads of the others is not in it
             val made = keys.associateWith { k ->

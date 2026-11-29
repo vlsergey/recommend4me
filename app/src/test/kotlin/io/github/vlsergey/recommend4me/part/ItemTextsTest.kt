@@ -2,6 +2,7 @@ package io.github.vlsergey.recommend4me.part
 
 import io.github.vlsergey.recommend4me.SiteTestBase
 import io.github.vlsergey.recommend4me.source.PartData
+import io.github.vlsergey.recommend4me.wholly
 import kotlin.test.assertEquals
 import org.junit.jupiter.api.Test
 
@@ -26,7 +27,9 @@ class ItemTextsTest : SiteTestBase() {
         // The works by the application's numbers of them, in the order they were written
         val numbers = parts.keys.associateBy { idOf(site, it) }
         val read = LinkedHashMap<String, List<String>>()
-        store.parts.texts.forEach(portion = 2) { id, texts -> numbers[id]?.let { read[it] = texts } }
+        wholly { reads ->
+            store.parts.texts.forEach(reads, portion = 2) { id, texts -> numbers[id]?.let { read[it] = texts } }
+        }
         assertEquals(parts.keys.toList(), read.keys.toList(), "every item once, in the order of the key")
         parts.forEach { (id, n) -> assertEquals((1..n).map { "Part $it of $id" }, read[id], id) }
     }

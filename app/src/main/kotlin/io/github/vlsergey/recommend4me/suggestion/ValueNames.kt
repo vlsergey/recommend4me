@@ -1,7 +1,6 @@
 package io.github.vlsergey.recommend4me.suggestion
 
 import io.github.vlsergey.recommend4me.correction.FacetCorrection
-import io.github.vlsergey.recommend4me.database.WholeReadRefused
 import io.github.vlsergey.recommend4me.encoder.TextEncoder
 import io.github.vlsergey.recommend4me.encoder.TextKind
 import io.github.vlsergey.recommend4me.matrix.Matrix
@@ -14,9 +13,6 @@ import io.github.vlsergey.recommend4me.vector.Vectors
  * only when new.
  */
 internal object ValueNames {
-    /** Up to this many values their names' vectors are read by their keys; more, the facet's whole at once. */
-    private const val FEW_NAMES = 3000
-
     /** Names encoded in one call: memory, not meaning. */
     private const val ENCODE_BATCH = 64
 
@@ -62,9 +58,8 @@ internal object ValueNames {
             store.names(facet, values.filter { it !in known }) +
                 corrections.filter { it.facet == facet && it.name != null }.associate { it.key to it.name!! } +
                 known
-        // Of a few values — one item's — those alone read; of every value, the facet's whole
-        if (values.size > FEW_NAMES) WholeReadRefused.check("every name of the values of $facet")
-        val stored = store.valueNames.of(facet, encoder.id, values.takeIf { it.size <= FEW_NAMES })
+        // The values' own vectors read by their keys, never every vector of the facet
+        val stored = store.valueNames.of(facet, encoder.id, values)
         val out = HashMap<String, FloatArray>()
         val todo = ArrayList<Pair<String, String>>()
         values.forEach { key ->

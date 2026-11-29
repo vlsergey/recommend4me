@@ -140,7 +140,7 @@ class HeldOutModels(
         scorer: Scorer,
         started: Long,
     ): HeldOut? {
-        val key = works.of(type).representative(asked)
+        val key = works.ofKeys(type, listOf(asked)).representative(asked)
         // The rows of the grades are all a fitting reads; the model kept tells what the average work is.
         // The work's own read with the graded ones': it is graded, but said so all the same
         val catalogue = reader.gradedWorks(type, model.meta.averages(), also = listOf(key))

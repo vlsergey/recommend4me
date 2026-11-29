@@ -79,10 +79,10 @@ never inside it.
 The card of a work — the extension's page (`PagesController.item`) and the screen of a work
 (`ItemDetailsReader.read`) — reads the work's own items, their facets and the values of their own ids, runs them
 through the chain of the models, and reads the names of the candidates it gives by their ids (owner, 2026-11-19: "an
-attempt to load ALL the values of any dictionary while loading the card of one work must fail"). It is made inside
-`WholeReadRefused.during`: a reading of a whole dictionary or of every binding there — of the fandoms, the universes'
-characters, the tags' bindings, a facet's every value, every work of several items — fails at once. A new step of a
-card reads by keys (`bindingsOf(source, keys)`, `dictionaryOf(values)`, `CharactersRead.ofValues`); a value the model
+attempt to load ALL the values of any dictionary while loading the card of one work must fail"). A card is given no
+`WholeReads`: a reading of a whole dictionary or of every binding there — of the fandoms, the universes' characters, the
+tags' bindings, a facet's every value or name, every work of several items — takes one, and does not compile there. A
+new step of a card reads by keys (`bindingsOf(source, keys)`, `dictionaryOf(values)`, `CharactersRead.ofValues`); a value the model
 does not know is told by what the work's own universes read already (`FacetVocabularies.sideOf`).
 
 ## No repository gives a whole table
@@ -183,7 +183,13 @@ stands, the keys kept with it — or of `WholeKind` — a model fitted on everyt
 everything —, made in `task/TaskInputs.kt` alone, a `TaskKind` of none failing the tests. A `Task` is of its kind, and
 `Tasks.plan` and `Tasks.run` of a `WholeKind` alone give the body `WholeReads`, the argument every reading of a whole
 table takes: a stage, a consumer, a work of keys, a request, a card, a listener have none, and such a reading does not
-compile there. `WholeReads` is given by the queue alone (`TaskInputsTest`), valid on its thread for the body's time.
+compile there. `WholeReads` is given by the queue alone (`TaskInputsTest`), valid on its thread for the body's time —
+the threads a work reads side by side on are given what it read before them —, and to the few requests the owner let
+read everything, each a value of `WholeGrant` of the owner's word (the search by meaning, the likest by meaning, the
+marking), `WholeReads.granted` called in their places alone. **Rows asked by many keys are found by the index**: by
+their whole keys (`WholeKeys`, `(a, b) IN ((?, ?), …)`), by the first columns of a longer one joined to the keys asked
+(`AskedKeys`, `AskedPairs`: `UNNEST(?)`) — never `a = ? AND b IN (…)`, which H2 takes by `a` alone, walking its every
+row.
 **A screen never reads whole: it reads a page**, its order, its limit and where it goes on from chosen in SQL. A kind
 that still reads everything to find what changed is told so (`TaskInput.WHOLE`) and is being converted, one after
 another.

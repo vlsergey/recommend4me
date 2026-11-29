@@ -1,6 +1,7 @@
 package io.github.vlsergey.recommend4me.suggestion
 
 import io.github.vlsergey.recommend4me.database.DatabaseRefused
+import io.github.vlsergey.recommend4me.database.WholeReads
 import io.github.vlsergey.recommend4me.plugin.Plugins
 import io.github.vlsergey.recommend4me.source.SourceStore
 import org.springframework.stereotype.Component
@@ -21,20 +22,20 @@ internal class OneFacetModel(
      * time ([FacetPortions]), the facets before it of the values the last pass kept — what a comparison of them fits
      * every one on ([FacetComparisons]); null when the source has no such facet or nothing to read with.
      */
-    fun task(store: SourceStore, facetKey: String): TaskPortions? {
+    fun task(reads: WholeReads, store: SourceStore, facetKey: String): TaskPortions? {
         val facets = chain.facetsOf(store)
         val k = facets.indexOfFirst { it.key == facetKey }
         val encoder = plugins.textEncoder()
         if (k < 0 || encoder == null) return null
         val reading = FacetReading(passes, chain, vocabularies)
-        val said = UserWord.of(store)
+        val said = UserWord.of(reads, store)
         val pass =
             FacetPass(
                 store,
                 facets[k],
                 k,
                 encoder,
-                SourcePassRead(TypePassRead(vocabularies, passes.charactersRead(store)), said),
+                SourcePassRead(TypePassRead(vocabularies, passes.charactersRead(store), reads), said),
                 reading,
             ) {}
         val works = said.answered(facetKey)

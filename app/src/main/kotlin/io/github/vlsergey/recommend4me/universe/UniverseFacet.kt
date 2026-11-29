@@ -1,5 +1,6 @@
 package io.github.vlsergey.recommend4me.universe
 
+import io.github.vlsergey.recommend4me.database.WholeReads
 import io.github.vlsergey.recommend4me.i18n.I18nKeys
 import io.github.vlsergey.recommend4me.source.SourceSchema
 
@@ -94,11 +95,12 @@ object UniverseFacet {
 
     /** The sex of every character of the dictionary of a type, and of the original characters: value to sex. */
     fun sexes(
+        reads: WholeReads,
         universes: UniverseRepository,
         read: CharactersRead = CharactersRead(universes),
     ): Map<String, CharacterSex> {
         val out = HashMap<String, CharacterSex>(ORIGINAL_SEXES)
-        read.every()
+        read.every(reads)
         universes.entryKeys().forEach { u ->
             read.of(u).forEach { c -> c.sex?.let { out[valueOf(u.catalogue, c.id)] = it } }
         }

@@ -1,6 +1,7 @@
 package io.github.vlsergey.recommend4me.duplicate
 
 import io.github.vlsergey.recommend4me.author.AuthorRepository
+import io.github.vlsergey.recommend4me.database.WholeReads
 import io.github.vlsergey.recommend4me.item.ItemKey
 import io.github.vlsergey.recommend4me.model.FeatureNames
 import io.github.vlsergey.recommend4me.source.FacetDef
@@ -35,6 +36,21 @@ internal fun comparedAs(def: FacetDef): String? =
  * authors of the site's facet of authors, a value of [AUTHOR_FAMILY] each. No value of the site's own facets: a site's
  * tags or fandoms are its own words, of no other site.
  */
+/**
+ * EVERY AUTHOR OF A SITE AS A PASS OVER EVERY WORK COMPARES THEM: the normalized author each of the site's authors is
+ * bound to ([bindings]) and the name it is shown by ([names]), read whole on the thread of the work of the queue
+ * ([read]) — the sites are read side by side after, on threads of their own.
+ */
+internal class SiteAuthors(val bindings: Map<String, Long>, val names: Map<String, String>) {
+    companion object {
+        /** Every author of the site [s] bound and named, read whole by what [reads]. */
+        fun read(reads: WholeReads, s: SourceStore): SiteAuthors {
+            val facet = s.schema.facets.firstOrNull { it.role == FacetRole.AUTHOR }?.key
+            return SiteAuthors(s.authors.bindingsOf(reads, s.id), facet?.let { s.names(reads, it) }.orEmpty())
+        }
+    }
+}
+
 internal class ComparedValues(private val s: SourceStore, private val index: ListIndex) {
     private val compared = ComparedFacets(s)
     private val families = compared.families
@@ -53,7 +69,12 @@ internal class ComparedValues(private val s: SourceStore, private val index: Lis
      * the works' places throughout, no map by an id (owner, 2026-11-20: the reading of the 1.4 million works of ficbook
      * took eleven seconds, most of them maps of strings and boxed numbers).
      */
-    fun every(sizes: Collection<String>, apart: Collection<String> = emptyList()): Compared {
+    fun every(
+        /** Every author of the site bound and named, read whole before. */
+        authors: SiteAuthors,
+        sizes: Collection<String>,
+        apart: Collection<String> = emptyList(),
+    ): Compared {
         val started = System.currentTimeMillis()
         val rows =
             ListFacetValues.everyItem(
@@ -83,14 +104,14 @@ internal class ComparedValues(private val s: SourceStore, private val index: Lis
             }
         }
         val keyed = System.currentTimeMillis()
-        val names = authorFacet?.let(s::names).orEmpty()
+        val names = authors.names
         val named = System.currentTimeMillis()
         val compared =
             Compared(
                 rows.names,
                 values,
                 List(kept.size) { rows.ids[kept[it]] },
-                authorsOf(authorKeys, every = true),
+                authorsOf(authorKeys, authors.bindings),
                 namesOf(authorKeys, names),
                 List(kept.size) { rows.titles[kept[it]]!! },
                 rows.numbers.mapValues { (_, all) -> DoubleArray(kept.size) { all[kept[it]] } },
@@ -142,7 +163,7 @@ internal class ComparedValues(private val s: SourceStore, private val index: Lis
             names,
             values,
             ids,
-            authorsOf(authorKeys, every = false),
+            authorsOf(authorKeys, s.authors.bindingsOf(s.id, authorKeys.flatMap { it.orEmpty() })),
             namesOf(authorKeys, authorNames),
             emptyList(),
             sized,
@@ -163,13 +184,11 @@ internal class ComparedValues(private val s: SourceStore, private val index: Lis
     }
 
     /**
-     * The normalized authors of every work, by their places, of the site's authors' keys [authorKeys]: the bindings of
-     * every author of the site read of [every] work, of a few works theirs alone, by their keys.
+     * The normalized authors of every work, by their places, of the site's authors' keys [authorKeys], as the bindings
+     * [authors] read — of every author of the site for every work, of a few works theirs alone, by their keys.
      */
-    private fun authorsOf(authorKeys: Array<List<String>?>, every: Boolean): Array<LongArray> {
+    private fun authorsOf(authorKeys: Array<List<String>?>, authors: Map<String, Long>): Array<LongArray> {
         if (authorKeys.all { it == null }) return Array(authorKeys.size) { LongArray(0) }
-        val authors =
-            if (every) s.authors.bindingsOf(s.id) else s.authors.bindingsOf(s.id, authorKeys.flatMap { it.orEmpty() })
         return Array(authorKeys.size) { i ->
             authorKeys[i]?.mapNotNull { authors[it] }?.distinct()?.toLongArray() ?: LongArray(0)
         }

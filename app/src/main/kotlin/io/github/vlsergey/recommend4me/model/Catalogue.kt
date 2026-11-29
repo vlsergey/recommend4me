@@ -135,8 +135,10 @@ class CatalogueReader(
         likenessOf: (graded: Set<ItemKey>) -> TypeLikeness,
     ): Catalogue {
         val started = System.currentTimeMillis()
-        val clusters = works.of(type)
-        val wanted = (ratings.map { it.key } + also).flatMapTo(HashSet()) { clusters.members(it) }
+        // The works of several items of the graded ones alone, by their keys: not every work of several of the type
+        val asked = ratings.map { it.key } + also
+        val clusters = works.ofKeys(type, asked)
+        val wanted = asked.flatMapTo(HashSet()) { clusters.members(it) }
         val of = wanted.groupBy({ it.source }, { it.id })
         val series = ItemSeries.of(type, wanted)
         val index = lists.of(type.id)

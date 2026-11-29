@@ -139,14 +139,21 @@ internal class SearchSide(
          * null when it has none. Its values by their names, given their places once every site is read ([ReadSide]):
          * the sites are read side by side.
          */
-        fun read(s: SourceStore, encoder: String, model: KeptRatios, index: ListIndex): ReadSide? {
+        fun read(
+            s: SourceStore,
+            encoder: String,
+            model: KeptRatios,
+            index: ListIndex,
+            /** Every author of the site bound and named, read whole before. */
+            authors: SiteAuthors,
+        ): ReadSide? {
             val started = System.currentTimeMillis()
             // Every work of a title, ascending, as the user corrected it, its values, authors and sizes: of the index
             // of the list, not of the databases (user, 2026-11-18); the site's own fandoms, compared by their names'
             // letters, of the same pass
             val numbers = sizeNumbers(s)
             val fandomId = TextsCompared.fandomFacetId(s)
-            val compared = ComparedValues(s, index).every(numbers.keys + COUNTS, listOfNotNull(fandomId))
+            val compared = ComparedValues(s, index).every(authors, numbers.keys + COUNTS, listOfNotNull(fandomId))
             val ids = compared.ids
             if (ids.isEmpty()) return null
             val read = System.currentTimeMillis()

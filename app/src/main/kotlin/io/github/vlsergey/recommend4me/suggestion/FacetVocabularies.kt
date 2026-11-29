@@ -1,6 +1,7 @@
 package io.github.vlsergey.recommend4me.suggestion
 
 import io.github.vlsergey.recommend4me.agerating.AgeRatingVocabulary
+import io.github.vlsergey.recommend4me.database.WholeReads
 import io.github.vlsergey.recommend4me.source.FacetDef
 import io.github.vlsergey.recommend4me.source.SourceStore
 import io.github.vlsergey.recommend4me.source.Stores
@@ -32,10 +33,9 @@ internal class FacetVocabularies(private val stores: Stores, private val univers
         made: WorkChances,
         characters: CharactersRead,
         answers: Answers,
-        light: Boolean = false,
         site: Map<Long, Map<String, List<String>>>? = null,
     ): Vocabulary? =
-        universes.of(store, facet, ids, made, characters, answers, light, site)
+        universes.of(store, facet, ids, made, characters, answers, site)
             ?: AgeRatingVocabulary.of(store, facet, ids, site)
             ?: examplesFrom(store, facet)?.let { worksExamples(store, it, ids, site) }
 
@@ -45,9 +45,15 @@ internal class FacetVocabularies(private val stores: Stores, private val univers
      * [pairings]: of a facet of pairings, every pair of characters any work may have, of the walk over every work. Null
      * of a facet of no dictionary.
      */
-    fun valueSide(store: SourceStore, facet: FacetDef, characters: CharactersRead, pairings: Set<String>): Vocabulary? =
-        universes.valueSide(store, facet, characters, pairings)
-            ?: examplesFrom(store, facet)?.let { everyExample(store, it) }
+    fun valueSide(
+        reads: WholeReads,
+        store: SourceStore,
+        facet: FacetDef,
+        characters: CharactersRead,
+        pairings: Set<String>,
+    ): Vocabulary? =
+        universes.valueSide(reads, store, facet, characters, pairings)
+            ?: examplesFrom(store, facet)?.let { everyExample(reads, store, it) }
 
     /**
      * Whether the value side of the [facet] is made of the works a pass read — the pairings, of their pairs of
@@ -92,20 +98,25 @@ internal class FacetVocabularies(private val stores: Stores, private val univers
      * Of a facet learnt from the sites' facet [from], what a fitting learns from beside the works: every normalized tag
      * of the type with its name.
      */
-    private fun everyExample(store: SourceStore, from: FacetDef): Vocabulary =
-        Vocabulary(tagsOf(store, from, store.tags.bindings()), allowed = null)
+    private fun everyExample(reads: WholeReads, store: SourceStore, from: FacetDef): Vocabulary =
+        Vocabulary(tagsOf(reads, store, from, store.tags.bindings(reads)), allowed = null)
 
     /**
      * Every normalized tag a site's tag of the type is bound to, of every source of the type, with its name: a tag is
      * read by its name as the user and the sites name it ([TagRepository]). [bindings]: every site's tag bound, read.
      */
-    private fun tagsOf(store: SourceStore, from: FacetDef, bindings: Map<SiteTagRef, Long>): Map<String, String> {
+    private fun tagsOf(
+        reads: WholeReads,
+        store: SourceStore,
+        from: FacetDef,
+        bindings: Map<SiteTagRef, Long>,
+    ): Map<String, String> {
         val values = HashMap<String, String>()
         stores.typeOf(store.id).sources.forEach { s ->
             val theirs =
                 s.schema.facets.firstOrNull { it.standard != null && it.standard === from.standard } ?: return@forEach
-            val names = s.names(theirs.key)
-            s.items.valueUses(theirs.key).keys.forEach { key ->
+            val names = s.names(reads, theirs.key)
+            s.items.valueUses(reads, theirs.key).keys.forEach { key ->
                 bindings[SiteTagRef(s.id, key)]?.let {
                     values.putIfAbsent(TagRepository.key(it), (names[key] ?: key).trim())
                 }

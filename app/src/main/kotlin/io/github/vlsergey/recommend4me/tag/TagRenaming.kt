@@ -39,7 +39,8 @@ class TagRenaming(
 
     private fun renamed(scope: TagScope, facet: String) {
         val started = System.currentTimeMillis()
-        val counted = tasks.run(Task(WholeKind.COUNT_TAGS)) { TagCounting(scope, facet, normalization).counted() }
+        val counted =
+            tasks.run(Task(WholeKind.COUNT_TAGS)) { reads -> TagCounting(reads, scope, facet, normalization).counted() }
         val n = tags.naming(scope, counted)
         val stats = n.stats
         // Of the application's working: the user's own name is shown over it, not kept in it
@@ -85,9 +86,9 @@ class TagRenaming(
     fun schedule(reason: String) =
         // Planned till it begins: the offers read meanwhile are told to be worked out anew. A failure is told in the
         // log, and the next change plans it again
-        tasks.plan(NAMING, Instant.now().plusSeconds(RENAME_DELAY_SECONDS), reason) {
+        tasks.plan(NAMING, Instant.now().plusSeconds(RENAME_DELAY_SECONDS), reason) { reads ->
             tags.scope()?.let { scope ->
-                normalization.bindNew()
+                normalization.bindNew(reads)
                 renamed(scope, scope.facet)
             }
         }

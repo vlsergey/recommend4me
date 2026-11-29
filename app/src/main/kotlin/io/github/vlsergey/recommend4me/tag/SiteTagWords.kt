@@ -71,12 +71,14 @@ class SiteTagWords(
         }
 
     private fun done(scope: TagScope, said: Said) {
-        val bound = scope.tags.bindings()
+        // The two sites' tags bound by their keys, and the sites' tags of the tag by the index of the bindings
+        val bound = scope.tags.bindingsOf(said.source, listOf(said.key, said.other))
         val ref = SiteTagRef(said.source, said.key)
-        val tag = bound[ref]
-        val other = bound[SiteTagRef(said.source, said.other)]
+        val tag = bound[said.key]
+        val other = bound[said.other]
         if (tag == null || other == null || tag == other) return
-        if (said.kind == SYNONYM) synonym(scope, said, ref, tag, other, alone = bound.count { it.value == tag } == 1)
+        val alone = scope.tags.stats.siteTags(listOf(tag)).size == 1
+        if (said.kind == SYNONYM) synonym(scope, said, ref, tag, other, alone = alone)
         else under(scope, said, tag, other)
     }
 

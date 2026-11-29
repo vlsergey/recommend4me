@@ -1,6 +1,6 @@
 package io.github.vlsergey.recommend4me.item
 
-import io.github.vlsergey.recommend4me.database.WholeReadRefused
+import io.github.vlsergey.recommend4me.database.WholeReads
 import io.github.vlsergey.recommend4me.database.source.tables.references.ITEM
 import java.time.Instant
 import org.jooq.DSLContext
@@ -16,8 +16,8 @@ data class ItemKeys(val id: Long, val version: String, val updatedAt: Instant, v
  * the application first saw it — of every item, a portion of them in the order of their ids, or of some by their ids.
  */
 interface ItemKeyList {
-    /** The keys of every item. */
-    fun keys(): List<ItemKeys>
+    /** The keys of every item: read whole. */
+    fun keys(reads: WholeReads): List<ItemKeys>
 
     /**
      * The keys of the items after the item [after] — from the first when null — in the order of their ids, [count] at
@@ -32,8 +32,8 @@ interface ItemKeyList {
 /** The [ItemKeyList] of the source database [db]. */
 internal class ItemKeyRepository(private val db: DSLContext) : ItemKeyList {
 
-    override fun keys(): List<ItemKeys> =
-        WholeReadRefused.checked("every item") { select().fetchSize(STREAMED_ROWS).fetch(::keysOf) }
+    override fun keys(reads: WholeReads): List<ItemKeys> =
+        reads.reading("every item") { select().fetchSize(STREAMED_ROWS).fetch(::keysOf) }
 
     override fun keysAfter(after: Long?, count: Int): List<ItemKeys> =
         select()

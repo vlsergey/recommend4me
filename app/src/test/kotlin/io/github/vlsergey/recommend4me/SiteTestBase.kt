@@ -24,7 +24,6 @@ import io.github.vlsergey.recommend4me.settings.Settings
 import io.github.vlsergey.recommend4me.source.SourceStore
 import io.github.vlsergey.recommend4me.suggestion.FacetSuggestions
 import io.github.vlsergey.recommend4me.suggestion.SuggestionsController
-import io.github.vlsergey.recommend4me.tag.SiteTagRef
 import io.github.vlsergey.recommend4me.tag.TagCataloguesController
 import io.github.vlsergey.recommend4me.tag.TagRenaming
 import io.github.vlsergey.recommend4me.tag.TagRepository
@@ -225,5 +224,5 @@ abstract class SiteTestBase : BaseTest() {
 
     /** The key of the normalized tag the site's tag [site] is bound to. */
     protected fun tag(name: String) =
-        TagRepository.key(stores.type("books")!!.tags.bindings().getValue(SiteTagRef(site, name)))
+        TagRepository.key(stores.type("books")!!.tags.bindingsOf(site, listOf(name)).getValue(name))
 }

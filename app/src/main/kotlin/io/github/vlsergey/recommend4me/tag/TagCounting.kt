@@ -1,5 +1,6 @@
 package io.github.vlsergey.recommend4me.tag
 
+import io.github.vlsergey.recommend4me.database.WholeReads
 import io.github.vlsergey.recommend4me.item.ItemKey
 import io.github.vlsergey.recommend4me.source.SourceStore
 
@@ -10,14 +11,16 @@ import io.github.vlsergey.recommend4me.source.SourceStore
  * items of it have the tag. Of one counting, kept nowhere.
  */
 class TagCounting(
+    /** What reads every work, given to the counting's work of the queue: held for the counting's time alone. */
+    private val reads: WholeReads,
     private val scope: TagScope,
     private val facet: String,
     private val normalization: TagNormalization,
 ) {
-    private val bindings = scope.tags.bindings()
+    private val bindings = scope.tags.bindings(reads)
     private val out = HashMap<String, TagStats>()
     private val rejections = HashMap<String, MutableSet<ItemKey>>()
-    private val works = scope.works()
+    private val works = scope.works(reads)
 
     /** The sites' tags counted of the works of several items: two items of a work, one use. */
     private val usedBy = HashSet<Pair<SiteTagRef, ItemKey>>()
@@ -40,7 +43,7 @@ class TagCounting(
 
     /** The works of the source [s] counted, of its site's facet of tags [siteFacet]. */
     private inner class OfSource(private val s: SourceStore, private val siteFacet: String) {
-        private val names = s.names(siteFacet)
+        private val names = s.names(reads, siteFacet)
 
         /** The latest grade of every item, of any version: the work as the user graded it last. */
         private val grades = s.ratings.all().groupBy { it.itemId }.mapValues { (_, r) -> r.maxBy { it.ratedAt }.grade }
@@ -80,7 +83,7 @@ class TagCounting(
          * works are a set, the work one of them once.
          */
         private fun siteTags() =
-            s.items.forEachFacet(siteFacet) { id, keys ->
+            s.items.forEachFacet(reads, siteFacet) { id, keys ->
                 keys.distinct().forEach { k ->
                     val site = SiteTagRef(s.id, k)
                     val tag = tagOf(site) ?: return@forEach
@@ -114,7 +117,7 @@ class TagCounting(
         /** A tag the user gave a work the site does not; a graded work the user said has it not. */
         private fun userWord() =
             s.corrections
-                .allFacets()
+                .allFacets(reads)
                 .filter { it.facet == facet && TagRepository.idOf(it.key) != null }
                 .forEach { c ->
                     if (!c.added) {

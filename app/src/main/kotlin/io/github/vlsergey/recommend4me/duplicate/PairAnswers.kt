@@ -1,5 +1,6 @@
 package io.github.vlsergey.recommend4me.duplicate
 
+import io.github.vlsergey.recommend4me.database.WholeReads
 import io.github.vlsergey.recommend4me.item.ItemKey
 import io.github.vlsergey.recommend4me.series.NormalizedSeriesRepository
 import io.github.vlsergey.recommend4me.source.TypeStore
@@ -50,7 +51,7 @@ class PairAnswers(private val works: Works) {
      * The user's word on every pair across the sites, the smaller key first: one work (linked, by any way), different,
      * related — one series of every two works of a normalized series too.
      */
-    fun said(type: TypeStore): Said {
+    fun said(reads: WholeReads, type: TypeStore): Said {
         val out = HashMap<Pair<ItemKey, ItemKey>, DuplicateAnswer>()
         type.links.distincts().forEach { out[it] = DuplicateAnswer.DIFFERENT }
         type.links.relations().forEach { (pair, kind) ->
@@ -58,7 +59,7 @@ class PairAnswers(private val works: Works) {
         }
         val derived = ofSeries(type, out)
         derived.forEach { out[it] = DuplicateAnswer.SERIES }
-        works.of(type).linkedWorks().forEach { members ->
+        works.of(reads, type).linkedWorks().forEach { members ->
             members.forEachIndexed { k, a ->
                 // Of one site too: the pairs are looked for on every site, its own among them
                 members.drop(k + 1).forEach { b -> out[type.links.ordered(a, b)] = DuplicateAnswer.SAME }

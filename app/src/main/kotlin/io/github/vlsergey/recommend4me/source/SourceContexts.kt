@@ -2,13 +2,10 @@ package io.github.vlsergey.recommend4me.source
 
 import io.github.vlsergey.recommend4me.author.AuthorPlaces
 import io.github.vlsergey.recommend4me.item.ItemKey
-import io.github.vlsergey.recommend4me.item.ItemKeys
 import io.github.vlsergey.recommend4me.item.ItemRemoval
 import io.github.vlsergey.recommend4me.picture.SiteItemPictureListEvent
 import io.github.vlsergey.recommend4me.settings.Settings
 import io.github.vlsergey.recommend4me.tag.KeptOutWorks
-import io.github.vlsergey.recommend4me.worklist.ListIndexes
-import io.github.vlsergey.recommend4me.worklist.ListPredictions
 import java.nio.file.Path
 import java.time.Instant
 import kotlin.concurrent.withLock
@@ -31,8 +28,6 @@ class SourceContexts(
     private val keptOut: ObjectProvider<KeptOutWorks>,
     /** The places on the web the authors' pages list: got when asked for, it reads the sources too. */
     private val authorPlaces: ObjectProvider<AuthorPlaces>,
-    /** The index of the list: the predictions the items are read in the order of. */
-    private val indexes: ListIndexes,
 ) {
 
     fun of(sourceId: String): SourceContext {
@@ -73,21 +68,6 @@ class SourceContexts(
         override fun gradedItems(): Set<Long> = store.ratings.gradedItems()
 
         override fun jobState(key: String): String? = this@SourceContexts.settings.get("job.${store.id}.$key")
-
-        override fun itemsInOrder(): LongArray {
-            val graded = store.ratings.gradedItems()
-            val predictions =
-                indexes.of(store.type).searching { ListPredictions.ofEvery(it, store.id) }.mapValues { it.value.score }
-            val keys =
-                store.items
-                    .keys()
-                    .sortedWith(
-                        compareByDescending<ItemKeys> { it.id in graded }
-                            .thenByDescending { predictions[it.id] ?: Double.NEGATIVE_INFINITY }
-                            .thenByDescending { it.updatedAt }
-                    )
-            return LongArray(keys.size) { keys[it].id }
-        }
     }
 
     /**

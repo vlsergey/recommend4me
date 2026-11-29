@@ -2,6 +2,7 @@ package io.github.vlsergey.recommend4me.duplicate
 
 import io.github.vlsergey.recommend4me.api.model.TaskPriority
 import io.github.vlsergey.recommend4me.correction.TypeLinkRepository
+import io.github.vlsergey.recommend4me.database.WholeReads
 import io.github.vlsergey.recommend4me.item.ItemKey
 import io.github.vlsergey.recommend4me.matrix.CardSource
 import io.github.vlsergey.recommend4me.plugin.Plugins
@@ -98,7 +99,7 @@ class Duplicates(
         val work = searching(type)
         // A search running read the works before: asked again, it is done again after it
         if (tasks.due(work, running = false)) return false
-        tasks.plan(work, Instant.now(), reason, priority = priority) { search(type) }
+        tasks.plan(work, Instant.now(), reason, priority = priority) { reads -> search(reads, type) }
         return true
     }
 
@@ -111,12 +112,12 @@ class Duplicates(
      * duplicates must go by the model built"), the fitting is of the answers ([PairFitting]). None without a plugin of
      * pairs.
      */
-    private fun search(type: TypeStore) {
+    private fun search(reads: WholeReads, type: TypeStore) {
         val encoder = plugins.textEncoder()?.id ?: return
         val model = models.model(type.id) ?: return
         val started = System.currentTimeMillis()
-        val said = answers.said(type)
-        val search = TypeSearch.read(type, encoder, said, indexes.of(type.id)) { tasks.progress(it * READ) }
+        val said = answers.said(reads, type)
+        val search = TypeSearch.read(reads, type, encoder, said, indexes.of(type.id)) { tasks.progress(it * READ) }
         val read = System.currentTimeMillis() - started
         tasks.progress(READ)
         // The models the search is led by, as the last fitting kept them with the last search

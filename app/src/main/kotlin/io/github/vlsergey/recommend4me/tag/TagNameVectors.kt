@@ -23,14 +23,17 @@ class TagNameVectors(
         return ofTag
     }
 
-    /** The names of the sites' tags of every tag [missing] a vector, into [ofTag], one read of each source. */
+    /**
+     * The names of the sites' tags of every tag [missing] a vector, into [ofTag]: the sites' tags bound to them by the
+     * index of the bindings, their names by their keys.
+     */
     private fun ofSites(missing: Set<Long>, ofTag: MutableMap<Long, MutableList<FloatArray>>) {
-        val sites = scope.tags.bindings().filterValues { it in missing }
+        val sites = scope.tags.stats.siteTags(missing).associate { it.site to it.normalized }
         scope.sources.forEach { s ->
             val siteFacet = normalization.siteFacetOf(s, scope.facet)
             val own = sites.filterKeys { it.source == s.id }
             if (siteFacet == null || own.isEmpty()) return@forEach
-            val names = s.names(siteFacet)
+            val names = s.names(siteFacet, own.keys.map { it.tag })
             val written = own.keys.associateWith { (names[it.tag] ?: it.tag).trim() }.filterValues { it.isNotEmpty() }
             val vectors = phrases.of(s, written.values.distinct())
             written.forEach { (site, name) ->

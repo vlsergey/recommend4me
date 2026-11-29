@@ -1,6 +1,7 @@
 package io.github.vlsergey.recommend4me.suggestion
 
 import io.github.vlsergey.recommend4me.correction.FacetCorrection
+import io.github.vlsergey.recommend4me.database.WholeReads
 import io.github.vlsergey.recommend4me.source.SourceStore
 
 /**
@@ -14,12 +15,12 @@ internal class Answers(val byItem: Map<Long, List<FacetCorrection>>, val complet
     val all: List<FacetCorrection> by lazy { byItem.values.flatten() }
 
     companion object {
-        /** Of the works [ids] — of every work when null — read now. */
-        fun of(store: SourceStore, ids: Collection<Long>?): Answers =
-            Answers(
-                if (ids == null) store.corrections.allFacets().groupBy { it.itemId }
-                else store.corrections.facetsOf(ids),
-                if (ids == null) store.corrections.allComplete() else store.corrections.completeOf(ids),
-            )
+        /** Of the works [ids], read now by their keys. */
+        fun of(store: SourceStore, ids: Collection<Long>): Answers =
+            Answers(store.corrections.facetsOf(ids), store.corrections.completeOf(ids))
+
+        /** Of every work of the [store], read whole by what [reads]. */
+        fun every(reads: WholeReads, store: SourceStore): Answers =
+            Answers(store.corrections.allFacets(reads).groupBy { it.itemId }, store.corrections.allComplete())
     }
 }

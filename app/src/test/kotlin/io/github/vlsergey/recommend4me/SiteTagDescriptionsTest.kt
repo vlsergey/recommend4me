@@ -1,7 +1,6 @@
 package io.github.vlsergey.recommend4me
 
 import io.github.vlsergey.recommend4me.api.model.CaptureRequest
-import io.github.vlsergey.recommend4me.tag.SiteTagRef
 import io.github.vlsergey.recommend4me.tag.TagRepository
 import kotlin.test.assertEquals
 import org.junit.jupiter.api.Test
@@ -24,7 +23,7 @@ class SiteTagDescriptionsTest : SiteTestBase() {
     fun `a site's tag not described yet is asked of the browser once, and what the site answers describes it`() {
         capture("td1|Wreck one|wrecks,hulks|A wreck adrift|")
         val type = stores.type("books")!!
-        fun tagOf(tag: String) = TagRepository.key(type.tags.bindings().getValue(SiteTagRef(site, tag)))
+        fun tagOf(tag: String) = TagRepository.key(type.tags.bindingsOf(site, listOf(tag)).getValue(tag))
         val wrecks = tagOf("wrecks")
         val hulks = tagOf("hulks")
         refresh(stores.source(site)!!)

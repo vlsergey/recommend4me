@@ -1,6 +1,6 @@
 package io.github.vlsergey.recommend4me.universe
 
-import io.github.vlsergey.recommend4me.database.WholeReadRefused
+import io.github.vlsergey.recommend4me.database.WholeReads
 
 /**
  * THE NORMALIZED FANDOMS AS ONE OPERATION READS THEM ([load]), handed to every part of it and never kept past it: every
@@ -122,11 +122,11 @@ private constructor(
             )
         }
 
-        fun load(fandoms: FandomRepository): FandomDictionary =
-            WholeReadRefused.check("the dictionary of the fandoms").let {
+        fun load(reads: WholeReads, fandoms: FandomRepository): FandomDictionary =
+            reads.check("the dictionary of the fandoms").let {
                 FandomDictionary(
                     fandoms.all().associateBy { it.id },
-                    fandoms.sites.bindings(),
+                    fandoms.sites.bindings(reads),
                     fandoms.entries.all(),
                     fandoms.relations.parents(),
                 )

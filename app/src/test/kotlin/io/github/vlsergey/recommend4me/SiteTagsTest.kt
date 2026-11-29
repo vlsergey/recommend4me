@@ -20,7 +20,6 @@ import io.github.vlsergey.recommend4me.contenttype.Books
 import io.github.vlsergey.recommend4me.item.ItemKey
 import io.github.vlsergey.recommend4me.refusal.Refusal
 import io.github.vlsergey.recommend4me.refusal.Refused
-import io.github.vlsergey.recommend4me.tag.SiteTagRef
 import io.github.vlsergey.recommend4me.tag.TagRepository
 import io.github.vlsergey.recommend4me.task.inBackground
 import kotlin.test.assertEquals
@@ -40,7 +39,7 @@ class SiteTagsTest : SiteTestBase() {
     fun `a site's tag bound to a normalized tag, the user merges, names, takes a site's tag out and links them`() {
         // A synonym the site names of its tag before any work has it: kept, bound once the tag is
         captures.capturePage(CaptureRequest("${SiteSource.SYNONYMS}cargo", "Freight"))
-        assertNull(stores.type("books")!!.tags.bindings()[SiteTagRef("site", "freight")])
+        assertNull(stores.type("books")!!.tags.bindingsOf("site", listOf("freight"))["freight"])
         capture("t1|Hull one|hulls,cargo|Ships carry cargo between stations|")
         capture("t2|Hull two|starhulls|Freighters carry cargo between stations|")
         capture("t3|Hull three|hulls|A hull breach in deep space|")
@@ -549,7 +548,7 @@ class SiteTagsTest : SiteTestBase() {
         capture("ko1|Kept one|smugglers,ships|A smugglers' tale|")
         val store = stores.source("site")!!
         val smugglers =
-            TagRepository.key(stores.type("books")!!.tags.bindings().getValue(SiteTagRef("site", "smugglers")))
+            TagRepository.key(stores.type("books")!!.tags.bindingsOf("site", listOf("smugglers")).getValue("smugglers"))
         assertEquals(1, tagsApi.keptOutWorks(smugglers).body!!.works)
         assertTrue(tagsApi.keepOutTag(TagKeptOutRequest(smugglers, true)).body!!.keepsOut)
         // Removed in the background, with everything of it

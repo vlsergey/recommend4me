@@ -5,20 +5,15 @@ package io.github.vlsergey.recommend4me.universe
  * the first entry it is bound to ([DictionaryNames.entryNames]), else the one worked out of its sites' fandoms; what
  * the catalogue says of it, of that entry.
  */
-class FandomNames(
-    private val names: DictionaryNames,
-    private val fandoms: FandomRepository,
-    private val read: () -> FandomDictionary,
-) {
+class FandomNames(private val names: DictionaryNames, private val fandoms: FandomRepository) {
 
     /**
-     * The name every universe of [values] is shown by — every universe's when null, of the [dictionary] read already or
-     * read now; a value that is no universe, none. Of the [values] named, the names kept with them ([FandomShownNames])
-     * read by their ids alone, no dictionary: of a page of the list a few dozen universes of hundreds of thousands
-     * (user, 2026-11-17); of one changed since, worked out now of its own row and entries.
+     * The name every universe of [values] is shown by; a value that is no universe, none — every universe's
+     * ([computed]) of a dictionary read whole. The names kept with them ([FandomShownNames]) read by their ids alone,
+     * no dictionary: of a page of the list a few dozen universes of hundreds of thousands (user, 2026-11-17); of one
+     * changed since, worked out now of its own row and entries.
      */
-    fun of(values: Collection<String>?, dictionary: FandomDictionary? = null): Map<String, String> {
-        if (values == null) return computed(dictionary ?: read())
+    fun of(values: Collection<String>): Map<String, String> {
         val rows = fandoms.rowsOf(values.mapNotNull(FandomRepository::idOf))
         val kept = rows.values.filter { it.shownName != null }
         // Of a universe changed since its name was worked out — named, bound, told apart — its name worked out now

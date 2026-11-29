@@ -3,7 +3,6 @@ package io.github.vlsergey.recommend4me.task
 import io.github.vlsergey.recommend4me.Application
 import io.github.vlsergey.recommend4me.api.model.TaskKind
 import io.github.vlsergey.recommend4me.background.HeldBackground
-import io.github.vlsergey.recommend4me.database.WholeReadRefused
 import io.github.vlsergey.recommend4me.database.WholeReads
 import io.github.vlsergey.recommend4me.flow.CodeRead
 import io.github.vlsergey.recommend4me.flow.Step
@@ -33,11 +32,8 @@ class TaskInputsTest {
             whole.check("every item")
             kept = whole
             // A work by keys inside it: what the work around it was given reads nothing whole there
-            WholeReadRefused.check("every item")
             tasks.run(Task(KeyedKind.PREDICT_WORKS)) {
                 assertFailsWith<IllegalStateException> { whole.check("every item") }
-                // A reading not asking for it yet refused at run time
-                assertFailsWith<IllegalStateException> { WholeReadRefused.check("every item") }
             }
             whole.check("every item")
         }
@@ -63,6 +59,27 @@ class TaskInputsTest {
                 .filter { it != "${PACKAGE}database/WholeReads" && it != READS }
                 .toSet()
         assertEquals(setOf("${PACKAGE}task/Tasks"), giving)
+    }
+
+    @Test
+    fun `the requests the owner let read whole are those granted`() {
+        fun of(c: Class<*>) = Path.of(c.protectionDomain.codeSource.location.toURI())
+        val code = CodeRead.of(of(Application::class.java), of(Source::class.java))
+        val granting =
+            code.classes.values
+                .flatMap { c -> c.methods.values }
+                .filter { m ->
+                    m.steps.any { s ->
+                        s is Step.Call && s.target.owner == READS && s.target.name.startsWith("granted")
+                    }
+                }
+                .map { it.key.owner.substringBefore('$') }
+                .toSet()
+        // A new one is a value of WholeGrant of the owner's word, and its place named here
+        assertEquals(
+            setOf("${PACKAGE}search/Search", "${PACKAGE}marking/Marking", "${PACKAGE}universe/UniverseViews"),
+            granting,
+        )
     }
 
     private companion object {

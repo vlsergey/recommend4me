@@ -1,5 +1,6 @@
 package io.github.vlsergey.recommend4me.author
 
+import io.github.vlsergey.recommend4me.database.WholeReads
 import io.github.vlsergey.recommend4me.item.ItemKey
 import io.github.vlsergey.recommend4me.source.TypeStore
 
@@ -48,12 +49,12 @@ internal class AuthorLibrary(val writersOf: Map<ItemKey, Map<String, Long>>) {
         }
 
         /** The library of the type, every source's works read in one pass: a search's, never a request's. */
-        fun of(type: TypeStore): AuthorLibrary {
+        fun of(reads: WholeReads, type: TypeStore): AuthorLibrary {
             val writersOf = HashMap<ItemKey, Map<String, Long>>()
             type.sources.forEach { s ->
                 val facet = authorFacetOf(s) ?: return@forEach
-                val bound = s.authors.bindingsOf(s.id)
-                s.items.forEachFacet(facet) { id, keys ->
+                val bound = s.authors.bindingsOf(reads, s.id)
+                s.items.forEachFacet(reads, facet) { id, keys ->
                     writersOf[ItemKey(s.id, id)] = keys.mapNotNull { k -> bound[k]?.let { k to it } }.toMap()
                 }
             }

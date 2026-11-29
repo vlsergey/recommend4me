@@ -21,7 +21,6 @@ import io.github.vlsergey.recommend4me.settings.SettingsController
 import io.github.vlsergey.recommend4me.size.WordsPerCharLearning
 import io.github.vlsergey.recommend4me.size.WorkSizes
 import io.github.vlsergey.recommend4me.source.SourceContexts
-import io.github.vlsergey.recommend4me.tag.SiteTagRef
 import io.github.vlsergey.recommend4me.tag.TagRenaming
 import io.github.vlsergey.recommend4me.tag.TagRepository
 import io.github.vlsergey.recommend4me.tag.Tags
@@ -115,7 +114,7 @@ abstract class TwoSitesTestBase : BaseTest() {
 
     /** The key of the normalized tag the site's tag [tag] of [source] is bound to. */
     protected fun tagOf(source: String, tag: String) =
-        TagRepository.key(stores.type("books")!!.tags.bindings().getValue(SiteTagRef(source, tag)))
+        TagRepository.key(stores.type("books")!!.tags.bindingsOf(source, listOf(tag)).getValue(tag))
 
     /** A value the background makes: the background run, the value [read]. */
     protected fun <T : Any> madeInBackground(read: () -> T?): T {

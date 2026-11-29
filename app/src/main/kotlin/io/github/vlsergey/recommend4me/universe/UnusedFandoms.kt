@@ -1,5 +1,6 @@
 package io.github.vlsergey.recommend4me.universe
 
+import io.github.vlsergey.recommend4me.database.WholeReads
 import io.github.vlsergey.recommend4me.item.SiteItemWriteEvent
 import io.github.vlsergey.recommend4me.source.SourceStore
 import io.github.vlsergey.recommend4me.source.Stores
@@ -45,27 +46,29 @@ class UnusedFandoms(private val stores: Stores, private val tasks: Tasks) {
     }
 
     private fun plan(reason: String) =
-        tasks.plan(LETTING_GO, Instant.now().plus(QUIET), reason) {
-            val gone = letGo()
+        tasks.plan(LETTING_GO, Instant.now().plus(QUIET), reason) { reads ->
+            val gone = letGo(reads)
             if (gone > 0) log.info("{} sites' fandoms of no work let go of", gone)
         }
 
-    private companion object {
+    internal companion object {
+        /** The work of letting go of the unused sites' fandoms. */
         val LETTING_GO = Task(WholeKind.LET_GO_UNUSED_FANDOMS)
 
         /** The quiet after the last works written: a crawl's pages written at once, the fandoms read once after. */
-        val QUIET: Duration = Duration.ofMinutes(10)
+        private val QUIET: Duration = Duration.ofMinutes(10)
     }
 
-    /** Every unused site's fandom let go of — with its universe, or alone; how many. */
-    fun letGo(): Int = stores.withUniverses().firstOrNull()?.universes?.fandoms?.let(::letGo) ?: 0
+    /** Every unused site's fandom let go of — with its universe, or alone —, read whole by what [reads]; how many. */
+    fun letGo(reads: WholeReads): Int =
+        stores.withUniverses().firstOrNull()?.universes?.fandoms?.let { letGo(reads, it) } ?: 0
 
-    private fun letGo(fandoms: FandomRepository): Int {
+    private fun letGo(reads: WholeReads, fandoms: FandomRepository): Int {
         val sources = stores.withUniverses().flatMap { it.sources }
-        val bindings = fandoms.sites.bindings()
-        val seen = Seen.of(sources, bindings.keys)
+        val bindings = fandoms.sites.bindings(reads)
+        val seen = Seen.of(reads, sources, bindings.keys)
         val byUniverse = bindings.entries.groupBy({ it.value }, { it.key })
-        val kept = said(fandoms) + answered(sources) + fandoms.entries.all().keys
+        val kept = said(fandoms) + answered(reads, sources) + fandoms.entries.all().keys
         val alone = byUniverse.filter { (id, refs) ->
             id !in kept && refs.all { it in seen.unused } && seen.oneFandom(refs)
         }
@@ -92,13 +95,13 @@ class UnusedFandoms(private val stores: Stores, private val tasks: Tasks) {
             ref in unused && refs.any { it !in unused && it.source == ref.source && names[it] == names[ref] }
 
         companion object {
-            fun of(sources: List<SourceStore>, refs: Collection<SiteFandomRef>): Seen {
+            fun of(reads: WholeReads, sources: List<SourceStore>, refs: Collection<SiteFandomRef>): Seen {
                 val unused = HashSet<SiteFandomRef>()
                 val names = HashMap<SiteFandomRef, String>()
                 sources.forEach { s ->
                     val facet = UniverseFacet.fandomFacet(s.schema) ?: return@forEach
-                    val uses = s.items.valueUses(facet)
-                    val named = s.items.facetNames(facet)
+                    val uses = s.items.valueUses(reads, facet)
+                    val named = s.items.facetNames(reads, facet)
                     refs
                         .filter { it.source == s.id }
                         .forEach { ref ->
@@ -118,10 +121,10 @@ class UnusedFandoms(private val stores: Stores, private val tasks: Tasks) {
             fandoms.relations.distinct().flatMap { listOf(it.first, it.second) }
 
     /** The universes a work was answered with, of every source. */
-    private fun answered(sources: List<SourceStore>): Set<Long> =
+    private fun answered(reads: WholeReads, sources: List<SourceStore>): Set<Long> =
         sources.flatMapTo(HashSet()) { s ->
             s.corrections
-                .allFacets()
+                .allFacets(reads)
                 .filter { it.facet == UniverseFacet.KEY }
                 .mapNotNull { FandomRepository.idOf(it.key) }
         }

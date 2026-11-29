@@ -1,6 +1,7 @@
 package io.github.vlsergey.recommend4me.universe
 
 import io.github.vlsergey.recommend4me.api.model.TaskPriority
+import io.github.vlsergey.recommend4me.database.WholeReads
 import io.github.vlsergey.recommend4me.matrix.CardSource
 import io.github.vlsergey.recommend4me.source.Stores
 import io.github.vlsergey.recommend4me.source.TypeStore
@@ -46,18 +47,18 @@ class FandomLikenessLearning(
      * The likeness learnt again of the dictionary as it is, and kept; nothing of no universe with two names. The
      * changes of no word of the user's counted before it let go.
      */
-    fun learn() {
+    fun learn(reads: WholeReads) {
         val type = stores.withUniverses().firstOrNull() ?: return
         val counted = type.fandomLikeness.autoChanges() ?: 0
-        learn(type)
+        learn(reads, type)
         type.fandomLikeness.letGo(counted)
     }
 
-    private fun learn(type: TypeStore) {
+    private fun learn(reads: WholeReads, type: TypeStore) {
         val started = System.currentTimeMillis()
-        val dictionary = type.universes.dictionary()
+        val dictionary = type.universes.dictionary(reads)
         // The names' and the descriptions' vectors read as they are kept, into one block off the heap
-        val read = fandoms.read()
+        val read = fandoms.read(reads)
         val rows = read.rows
         val card = card()
         val word = Word(type, dictionary, read)
@@ -157,7 +158,7 @@ class FandomLikenessLearning(
     /** Learnt again at once, of the highest priority: the user asked on the page of the models. */
     fun asked() {
         if (stores.withUniverses().isEmpty()) return
-        tasks.plan(Task(LEARNING), null, "asked", priority = TaskPriority.ASKED) { learn() }
+        tasks.plan(Task(LEARNING), null, "asked", priority = TaskPriority.ASKED) { reads -> learn(reads) }
     }
 
     /** Whether it is being learnt now. */
@@ -165,7 +166,7 @@ class FandomLikenessLearning(
 
     private fun schedule(delaySeconds: Long, reason: String) {
         if (stores.withUniverses().isEmpty()) return
-        tasks.plan(Task(LEARNING), Instant.now().plusSeconds(delaySeconds), reason) { learn() }
+        tasks.plan(Task(LEARNING), Instant.now().plusSeconds(delaySeconds), reason) { reads -> learn(reads) }
     }
 
     companion object {

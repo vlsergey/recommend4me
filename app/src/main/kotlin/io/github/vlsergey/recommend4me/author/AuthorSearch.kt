@@ -1,6 +1,7 @@
 package io.github.vlsergey.recommend4me.author
 
 import io.github.vlsergey.recommend4me.api.model.TaskPriority
+import io.github.vlsergey.recommend4me.database.WholeReads
 import io.github.vlsergey.recommend4me.duplicate.PairAnswers
 import io.github.vlsergey.recommend4me.laps.Laps
 import io.github.vlsergey.recommend4me.source.FacetRole
@@ -54,7 +55,7 @@ class AuthorSearch(private val stores: Stores, private val tasks: Tasks, private
     /** The search of the type planned, in the background — first of all when the user pressed for it ([priority]). */
     fun plan(type: TypeStore, reason: String, priority: TaskPriority? = null) {
         if (tasks.due(work(type), running = false)) return
-        tasks.plan(work(type), Instant.now(), reason, priority = priority) { search(type) }
+        tasks.plan(work(type), Instant.now(), reason, priority = priority) { reads -> search(reads, type) }
     }
 
     private fun work(type: TypeStore) = Task(WholeKind.SEARCH_AUTHOR_DUPLICATES, type = type.id)
@@ -64,14 +65,14 @@ class AuthorSearch(private val stores: Stores, private val tasks: Tasks, private
      * pair of works the user said one work or a part of the other, and every pair of the last search of the works' not
      * answered on, by its chance, streamed; the pairs told apart, partly one, bound to one entry.
      */
-    private fun search(type: TypeStore) {
+    private fun search(reads: WholeReads, type: TypeStore) {
         val laps = Laps()
-        val folded = folded(type)
+        val folded = folded(reads, type)
         laps.lap("accounts by their names folded", folded)
-        val library = AuthorLibrary.of(type)
+        val library = AuthorLibrary.of(reads, type)
         laps.lap("works")
         val evidence = AuthorEvidence(library)
-        val said = answers.said(type)
+        val said = answers.said(reads, type)
         said.forEach { (pair, answer) ->
             if (WorkPair.tells(answer)) evidence.add(WorkPair(pair.first, pair.second, answer, null))
         }
@@ -102,7 +103,7 @@ class AuthorSearch(private val stores: Stores, private val tasks: Tasks, private
         laps.lap("tallied")
         type.authorCandidates.replace(pairs, Instant.now(), library.writersOf.size)
         laps.lap("written")
-        listed(type, library)
+        listed(reads, type, library)
         laps.lap("listed")
         log.info(
             "{}: the authors' duplicates looked for among {} works — {} pairs of authors, {} of them told apart or " +
@@ -122,13 +123,13 @@ class AuthorSearch(private val stores: Stores, private val tasks: Tasks, private
      * Shy Cat's own); how many. A name some work still has stays: its works are keyed first
      * ([io.github.vlsergey.recommend4me.item.NamedValues]).
      */
-    private fun folded(type: TypeStore): Int {
+    private fun folded(reads: WholeReads, type: TypeStore): Int {
         var folded = 0
         type.sources.forEach { s ->
             val facet =
                 s.schema.facets.firstOrNull { it.role == FacetRole.AUTHOR && it.byName != null } ?: return@forEach
             val prefix = facet.byName!!
-            val bound = s.authors.bindingsOf(s.id)
+            val bound = s.authors.bindingsOf(reads, s.id)
             val named = bound.filterKeys { it.startsWith(prefix) }
             if (named.isEmpty()) return@forEach
             val ofNamed = named.values.toSet()
@@ -156,10 +157,10 @@ class AuthorSearch(private val stores: Stores, private val tasks: Tasks, private
      * ([AuthorListingRepository]): their works counted, whether merged, whether bound to an entry, their names on the
      * sites and of their entries.
      */
-    private fun listed(type: TypeStore, library: AuthorLibrary) {
+    private fun listed(reads: WholeReads, type: TypeStore, library: AuthorLibrary) {
         val bound = type.authors.entries.all()
         val merged = type.authors.merged().keys
-        val names = namesOf(type, bound)
+        val names = namesOf(reads, type, bound)
         type.authorListing.replace(
             library.worksOf.map { (id, works) ->
                 AuthorListed(id, works.size, id in merged, id in bound, names[id].orEmpty().joinToString(NAMES))
@@ -171,11 +172,15 @@ class AuthorSearch(private val stores: Stores, private val tasks: Tasks, private
      * Of every author their names, lowercase: of every author of the sites bound to them, and of the entries they are
      * [bound] to — what a name is looked for in.
      */
-    private fun namesOf(type: TypeStore, bound: Map<Long, List<TagEntryRef>>): Map<Long, Set<String>> {
+    private fun namesOf(
+        reads: WholeReads,
+        type: TypeStore,
+        bound: Map<Long, List<TagEntryRef>>,
+    ): Map<Long, Set<String>> {
         val out = HashMap<Long, MutableSet<String>>()
         type.sources.forEach { s ->
             val facet = authorFacetOf(s) ?: return@forEach
-            val ofKey = s.authors.bindingsOf(s.id)
+            val ofKey = s.authors.bindingsOf(reads, s.id)
             val names = s.names(facet, ofKey.keys)
             ofKey.forEach { (key, id) -> out.getOrPut(id) { HashSet() } += (names[key] ?: key).lowercase() }
         }

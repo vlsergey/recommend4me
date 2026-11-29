@@ -238,12 +238,9 @@ internal object ListRows {
      */
     fun valuesOf(s: SourceStore, predicted: Map<Long, Predicted>): Map<Long, RowValues> {
         val ids = predicted.keys
-        // Of many — the predictions of a training — every item's version read in one pass, not a thousand at a time
+        // Of many — the predictions of a training — their versions by their keys a batch at a time, never every item
         val versions =
-            if (ids.size > MANY)
-                ids.toHashSet()
-                    .let { asked -> s.items.keys().filter { it.id in asked } }
-                    .associate { it.id to it.version }
+            if (ids.size > MANY) s.items.keysOf(ids).associate { it.id to it.version }
             else s.items.heads(ids).mapValues { it.value.version }
         val ratings = s.ratings.ofItems(ids).groupBy { it.itemId }
         val marks = s.interest.ofItems(ids)

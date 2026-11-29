@@ -2,6 +2,7 @@ package io.github.vlsergey.recommend4me.manner
 
 import io.github.vlsergey.recommend4me.api.model.TaskPriority
 import io.github.vlsergey.recommend4me.api.model.WorkScope
+import io.github.vlsergey.recommend4me.database.WholeReads
 import io.github.vlsergey.recommend4me.item.ItemKey
 import io.github.vlsergey.recommend4me.model.ModelAutoChanges
 import io.github.vlsergey.recommend4me.part.SiteItemChapterChangeEvent
@@ -153,24 +154,26 @@ class Manners(
 
     /** The words of the manners of the [type] fitted anew, for the [reason]. */
     private fun planFit(type: TypeStore, reason: String) =
-        tasks.plan(Task(FITTING, type = type.id), null, reason, priority = TaskPriority.BACKGROUND) { fit(type) }
+        tasks.plan(Task(FITTING, type = type.id), null, reason, priority = TaskPriority.BACKGROUND) { reads ->
+            fit(reads, type)
+        }
 
     /**
      * The words of the [type] fitted on every text of it, kept, and the stage marked at nought: every manner made again
      * by them. Two passes over every text: the words chosen of the first, their means and spreads of the second.
      */
-    internal fun fit(type: TypeStore) {
+    internal fun fit(reads: WholeReads, type: TypeStore) {
         val started = System.currentTimeMillis()
         val count = itemsWithText(type)
         val counted = type.autoChanges.of(ModelAutoChanges.MANNER)?.changes ?: 0
         if (count == 0) return
         val tally = WordTally()
-        type.sources.forEach { s -> s.parts.texts.forEach { _, own -> tally.add(own) } }
+        type.sources.forEach { s -> s.parts.texts.forEach(reads) { _, own -> tally.add(own) } }
         val chosen = tally.chosen(MannerWords.SIZE)
         // The shares of the chosen words in every text, their means and spreads not known yet: of a draft of them
         val draft = MannerWords(0, chosen, FloatArray(chosen.size), FloatArray(chosen.size) { 1f }, 0)
         val moments = ShareMoments(chosen)
-        type.sources.forEach { s -> s.parts.texts.forEach { _, own -> draft.shares(own)?.let(moments::add) } }
+        type.sources.forEach { s -> s.parts.texts.forEach(reads) { _, own -> draft.shares(own)?.let(moments::add) } }
         val words = moments.fitted(Vectors.keyOf("${type.id}:manner:${System.nanoTime()}"), count)
         type.mannerWords.keep(words, Instant.now())
         type.autoChanges.learnt(ModelAutoChanges.MANNER, count)

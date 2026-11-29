@@ -1,6 +1,6 @@
 package io.github.vlsergey.recommend4me.universe
 
-import io.github.vlsergey.recommend4me.database.WholeReadRefused
+import io.github.vlsergey.recommend4me.database.WholeReads
 
 /**
  * THE ENTRIES OF THE DICTIONARY'S UNIVERSES AS ONE OPERATION READS THEM: every universe's read at its first need and
@@ -60,9 +60,9 @@ class CharactersRead(private val universes: UniverseRepository) {
         }
 
     /** Every universe of the dictionary read at once. */
-    fun every() =
+    fun every(reads: WholeReads) =
         synchronized(read) {
-            WholeReadRefused.check("every universe's characters")
+            reads.check("every universe's characters")
             if (whole) return@synchronized
             universes.entries.ofUniverses(null, local).forEach { (key, entries) -> read.putIfAbsent(key, entries) }
             whole = true

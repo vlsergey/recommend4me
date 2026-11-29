@@ -1,5 +1,6 @@
 package io.github.vlsergey.recommend4me.correction
 
+import io.github.vlsergey.recommend4me.database.WholeReads
 import io.github.vlsergey.recommend4me.item.ItemKey
 import io.github.vlsergey.recommend4me.series.SeriesGroups
 import io.github.vlsergey.recommend4me.work.WorkPairJournal
@@ -29,10 +30,10 @@ class TypeLinkRepository(
 ) : PairWords by WorkPairWords(works, journal, sources, series) {
 
     /** Every work of several items: its items. */
-    fun groups(): List<List<ItemKey>> = works.groups(sources).values.toList()
+    fun groups(reads: WholeReads): List<List<ItemKey>> = works.several.of(reads, sources).values.toList()
 
     /** The works of several items of the items [keys] alone: their items. */
-    fun groupsOf(keys: Collection<ItemKey>): List<List<ItemKey>> = works.groups(sources, keys).values.toList()
+    fun groupsOf(keys: Collection<ItemKey>): List<List<ItemKey>> = works.several.of(sources, keys).values.toList()
 
     /** The two items one work: their works merged, the smaller id kept, a word between them gone. */
     fun link(a: ItemKey, b: ItemKey, now: Instant) {

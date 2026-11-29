@@ -68,7 +68,7 @@ internal class Vocabulary(
      */
     fun mentions(
         store: SourceStore,
-        ids: Collection<Long>?,
+        ids: Collection<Long>,
         typeId: String,
         search: SearchProvider?,
     ): ((Long) -> Map<String, Int>?)? {
@@ -76,9 +76,9 @@ internal class Vocabulary(
         if (of == null || search == null) return null
         val asked = asked(store, ids, of)
         val counted = if (paired) together(store, typeId, search, asked) else byName(store, typeId, search, asked)
-        val within = ids?.toHashSet()
+        val within = ids.toHashSet()
         // A work counted that names none has none, not an unknown count
-        return { id -> if (within != null && id !in within || of(id) == null) null else counted[id].orEmpty() }
+        return { id -> if (id !in within || of(id) == null) null else counted[id].orEmpty() }
     }
 
     /**
@@ -86,13 +86,12 @@ internal class Vocabulary(
      * once: one reading of it for them all. Every work of the source when all of them are: the index read whole, not a
      * work at a time.
      */
-    private fun asked(store: SourceStore, ids: Collection<Long>?, of: (Long) -> Named?): List<NamesAsked> {
-        val wanted = ids ?: store.items.keys().map { it.id }
+    private fun asked(store: SourceStore, ids: Collection<Long>, of: (Long) -> Named?): List<NamesAsked> {
         val groups = IdentityHashMap<Named, MutableList<Long>>()
-        wanted.forEach { id -> of(id)?.let { groups.getOrPut(it) { ArrayList() } += id } }
+        ids.forEach { id -> of(id)?.let { groups.getOrPut(it) { ArrayList() } += id } }
         return groups.map { (named, works) ->
             NamesAsked(
-                if (ids == null && groups.size == 1) null else works.map { ItemKey(store.id, it) },
+                works.map { ItemKey(store.id, it) },
                 named.names,
                 named.without,
             )

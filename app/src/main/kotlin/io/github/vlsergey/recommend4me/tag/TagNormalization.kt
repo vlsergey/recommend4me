@@ -1,5 +1,6 @@
 package io.github.vlsergey.recommend4me.tag
 
+import io.github.vlsergey.recommend4me.database.WholeReads
 import io.github.vlsergey.recommend4me.item.NameKey
 import io.github.vlsergey.recommend4me.item.SiteItemWriteEvent
 import io.github.vlsergey.recommend4me.item.SiteTagSynonymChangeEvent
@@ -32,8 +33,9 @@ class TagScope(val sources: List<SourceStore>, val tags: TagRepository, val face
     /** The id of the tag [key]; null of a key that is no tag, or of a tag that is no more. */
     fun existing(key: String): Long? = TagRepository.idOf(key)?.takeIf(tags::exists)
 
-    /** The works of several items of the sources, read for the operation. */
-    fun works(): WorkClusters = WorkClusters.of(sources.first().works.groups(sources.map { it.id }).values.toList())
+    /** The works of several items of the sources, read whole by what [reads] for the operation. */
+    fun works(reads: WholeReads): WorkClusters =
+        WorkClusters.of(sources.first().works.several.of(reads, sources.map { it.id }).values.toList())
 }
 
 /**
@@ -68,11 +70,11 @@ class TagNormalization(private val stores: Stores, private val events: Applicati
      * Every site's tag not bound yet bound now: every value of every source's facet of the sites' tags read — a work of
      * the queue reading everything ([io.github.vlsergey.recommend4me.task.WholeKind.NAME_TAGS]).
      */
-    fun bindNew() {
+    fun bindNew(reads: WholeReads) {
         val scope = scope() ?: return
         scope.sources.forEach { s ->
             val f = siteFacetOf(s, scope.facet) ?: return@forEach
-            s.items.valueUses(f).keys.chunked(BOUND_AT_ONCE).forEach { bind(scope, s, f, it.toSet()) }
+            s.items.valueUses(reads, f).keys.chunked(BOUND_AT_ONCE).forEach { bind(scope, s, f, it.toSet()) }
         }
     }
 

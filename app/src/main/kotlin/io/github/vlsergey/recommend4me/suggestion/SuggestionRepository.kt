@@ -1,11 +1,11 @@
 package io.github.vlsergey.recommend4me.suggestion
 
+import io.github.vlsergey.recommend4me.database.WholeKeys
 import io.github.vlsergey.recommend4me.database.model.tables.references.FACET_SUGGESTER
 import io.github.vlsergey.recommend4me.database.source.tables.references.FACET_VALUE_VECTOR
 import io.github.vlsergey.recommend4me.vector.Vectors
 import java.time.Instant
 import org.jooq.DSLContext
-import org.jooq.impl.DSL
 import tools.jackson.databind.JsonNode
 import tools.jackson.databind.json.JsonMapper
 
@@ -220,22 +220,20 @@ class SuggestionRepository(private val db: DSLContext, private val source: Strin
 class ValueNameRepository(private val db: DSLContext) {
 
     /**
-     * The stored vectors of the facet's values by [encoder] — of the [keys] alone, when given — with the hash of the
-     * name each was made of.
+     * The stored vectors of the facet's values [keys] by [encoder], with the hash of the name each was made of: by
+     * their keys asked whole ([WholeKeys]) — of the facet and a list of values, H2 walks every vector of the facet.
      */
-    fun of(facet: String, encoder: String, keys: Collection<String>? = null): Map<String, Pair<String, FloatArray>> {
-        fun read(only: Collection<String>?) =
+    fun of(facet: String, encoder: String, keys: Collection<String>): Map<String, Pair<String, FloatArray>> =
+        keys.distinct().chunked(KEYS).fold(HashMap()) { out, chunk ->
             db.select(FACET_VALUE_VECTOR.VALUE_KEY, FACET_VALUE_VECTOR.NAME_HASH, FACET_VALUE_VECTOR.VEC)
                 .from(FACET_VALUE_VECTOR)
                 .where(
-                    FACET_VALUE_VECTOR.FACET.eq(facet),
+                    WholeKeys.of(FACET_VALUE_VECTOR.FACET, FACET_VALUE_VECTOR.VALUE_KEY, facet, chunk),
                     FACET_VALUE_VECTOR.ENCODER.eq(encoder),
-                    only?.let { FACET_VALUE_VECTOR.VALUE_KEY.`in`(it) } ?: DSL.noCondition(),
                 )
-                .fetchMap({ it.value1()!! }, { it.value2()!! to Vectors.fromHalf(it.value3()!!) })
-        return if (keys == null) read(null)
-        else keys.distinct().chunked(KEYS).fold(HashMap()) { out, chunk -> out.apply { putAll(read(chunk)) } }
-    }
+                .forEach { out[it.value1()!!] = it.value2()!! to Vectors.fromHalf(it.value3()!!) }
+            out
+        }
 
     private companion object {
         /** Keys asked for in one query. */

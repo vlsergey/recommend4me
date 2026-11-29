@@ -2,6 +2,7 @@ package io.github.vlsergey.recommend4me.suggestion
 
 import io.github.vlsergey.recommend4me.api.model.TaskPriority
 import io.github.vlsergey.recommend4me.api.model.TaskStep
+import io.github.vlsergey.recommend4me.database.WholeReads
 import io.github.vlsergey.recommend4me.encoder.TextEncoder
 import io.github.vlsergey.recommend4me.i18n.I18nKeys
 import io.github.vlsergey.recommend4me.model.ModelAutoChanges
@@ -79,14 +80,14 @@ internal class FacetRefits(
      * work a source), whole in the queue of the computations, the works read with it, a portion at a time.
      */
     private fun planRefresh(type: String, due: Instant?, reason: String) =
-        tasks.plan(refreshing(type), due, reason) {
+        tasks.plan(refreshing(type), due, reason) { reads ->
             val work = refreshing(type)
             val taken = tasks.keys.wanted(work)
             val of = stores.type(type)
             val sources = of?.sources.orEmpty().filter { it.id in taken }
             // The type's dictionaries read once for every source of it
-            val once = of?.let { TypePassRead.of(it, vocabularies) }
-            sources.forEachIndexed { i, s -> refreshed(s, once!!, i, sources.size) }
+            val once = of?.let { TypePassRead.of(reads, it, vocabularies) }
+            sources.forEachIndexed { i, s -> refreshed(reads, s, once!!, i, sources.size) }
             tasks.keys.done(work, taken)
         }
 
@@ -123,8 +124,8 @@ internal class FacetRefits(
      * its own, never joined to the background's alike.
      */
     fun refresh(store: SourceStore) =
-        tasks.run(refreshing(store.type), mapOf("asked" to 1), joinAlike = false) {
-            refreshed(store, TypePassRead.of(stores.typeOf(store.id), vocabularies), 0, 1)
+        tasks.run(refreshing(store.type), mapOf("asked" to 1), joinAlike = false) { reads ->
+            refreshed(reads, store, TypePassRead.of(reads, stores.typeOf(store.id), vocabularies), 0, 1)
         }
 
     /**
@@ -138,7 +139,7 @@ internal class FacetRefits(
      * into the index of the list after them, last of the queue ([FieldModelFitEvent]; user, 2026-11-18: "split every
      * such work in two: making new models and filling the works with the new computed data").
      */
-    private fun refreshed(store: SourceStore, type: TypePassRead, of: Int, sources: Int) {
+    private fun refreshed(reads: WholeReads, store: SourceStore, type: TypePassRead, of: Int, sources: Int) {
         val encoder = plugins.textEncoder() ?: return
         val stop = { tasks.stopping }
         val facets = chain.facetsOf(store)
@@ -149,7 +150,7 @@ internal class FacetRefits(
         // What is done, told to the queue: every facet a step (user, 2026-11-18: "a progress indicator is needed")
         val steps = facets.size.coerceAtLeast(1).toDouble()
         tasks.progress(of.toDouble() / sources, TaskStep.READ_CHARACTERS)
-        val once = SourcePassRead(type, UserWord.of(store))
+        val once = SourcePassRead(type, UserWord.of(reads, store))
         val read = System.currentTimeMillis()
         val took =
             facets.indices.map { k ->
@@ -195,17 +196,24 @@ internal class FacetRefits(
             priority = TaskPriority.ASKED,
             // The facets after it in the chain read its values: every one of them fitted again, the values filled after
             after = { _: Unit -> changed(store.id, "chances") },
-        ) {
-            fittedAnew(store, facets, k, encoder)
+        ) { reads ->
+            fittedAnew(reads, store, facets, k, encoder)
         }
         return true
     }
 
     /** The [k]-th of the [facets] fitted anew ([searchAnew]). */
-    private fun fittedAnew(store: SourceStore, facets: List<FacetDef>, k: Int, encoder: TextEncoder) {
+    private fun fittedAnew(
+        reads: WholeReads,
+        store: SourceStore,
+        facets: List<FacetDef>,
+        k: Int,
+        encoder: TextEncoder,
+    ) {
         // The suggester named when it runs: one chosen meanwhile is the one fitted
         val suggester = plugins.suggester(store.id, facets[k].key) ?: return
-        val once = SourcePassRead(TypePassRead.of(stores.typeOf(store.id), vocabularies), UserWord.of(store))
+        val once =
+            SourcePassRead(TypePassRead.of(reads, stores.typeOf(store.id), vocabularies), UserWord.of(reads, store))
         fitting.fit(store, facets, k, suggester, encoder, once, { tasks.stopping }, anew = true)
     }
 

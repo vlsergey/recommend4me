@@ -3,8 +3,10 @@ package io.github.vlsergey.recommend4me.size
 import io.github.vlsergey.recommend4me.contenttype.StandardLanguages
 import io.github.vlsergey.recommend4me.contenttype.StandardNumber
 import io.github.vlsergey.recommend4me.contenttype.StandardNumbers
+import io.github.vlsergey.recommend4me.database.WholeReads
 import io.github.vlsergey.recommend4me.duplicate.AUTHOR_FAMILY
 import io.github.vlsergey.recommend4me.duplicate.ComparedValues
+import io.github.vlsergey.recommend4me.duplicate.SiteAuthors
 import io.github.vlsergey.recommend4me.item.ItemKey
 import io.github.vlsergey.recommend4me.model.FeatureNames
 import io.github.vlsergey.recommend4me.part.CharClasses
@@ -105,13 +107,15 @@ internal class SizeExamples(
     val rules: Map<String, CharRule>,
 ) {
     companion object {
-        fun read(type: TypeStore, index: ListIndex, features: SizeFeatures): SizeExamples {
+        fun read(reads: WholeReads, type: TypeStore, index: ListIndex, features: SizeFeatures): SizeExamples {
             val own = ArrayList<SizeExample>()
             val stated = HashMap<ItemKey, Stated>()
             val rules = HashMap<String, CharRule>()
-            val clusters = WorkClusters.of(type.links.groups())
+            val clusters = WorkClusters.of(type.links.groups(reads))
             type.sources.forEach { s ->
-                readSource(s, index, features, clusters, own, stated)?.let { rules[s.id] = it }
+                readSource(s, SiteAuthors.read(reads, s), index, features, clusters, own, stated)?.let {
+                    rules[s.id] = it
+                }
             }
             val across = ArrayList<SizeExample>()
             clusters.linkedWorks().forEach { members ->
@@ -130,6 +134,7 @@ internal class SizeExamples(
          */
         private fun readSource(
             s: SourceStore,
+            authors: SiteAuthors,
             index: ListIndex,
             features: SizeFeatures,
             clusters: WorkClusters,
@@ -137,7 +142,7 @@ internal class SizeExamples(
             stated: MutableMap<ItemKey, Stated>,
         ): CharRule? {
             val numbers = SourceNumbers(s)
-            val compared = ComparedValues(s, index).every(numbers.ids)
+            val compared = ComparedValues(s, index).every(authors, numbers.ids)
             val featuresOf = featuresOf(s, compared, features)
             val sizes = numbers.of(compared)
             val rule = sizes.rule()

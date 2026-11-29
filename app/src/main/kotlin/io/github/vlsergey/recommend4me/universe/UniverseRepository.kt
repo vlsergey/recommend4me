@@ -1,6 +1,7 @@
 package io.github.vlsergey.recommend4me.universe
 
 import io.github.vlsergey.recommend4me.database.WholeKeys
+import io.github.vlsergey.recommend4me.database.WholeReads
 import io.github.vlsergey.recommend4me.database.dictionaries.tables.references.UNIVERSE
 import io.github.vlsergey.recommend4me.database.dictionaries.tables.references.UNIVERSE_CHARACTER
 import io.github.vlsergey.recommend4me.database.dictionaries.tables.references.UNIVERSE_CHARACTER_PROPERTY
@@ -8,7 +9,6 @@ import io.github.vlsergey.recommend4me.database.dictionaries.tables.references.U
 import io.github.vlsergey.recommend4me.preferences.CatalogueRenameRepository
 import java.time.Instant
 import org.jooq.DSLContext
-import org.jooq.impl.DSL
 
 /** A universe of the dictionary by its key: its catalogue and its id there. */
 data class UniverseKey(val catalogue: String, val id: String) {
@@ -98,14 +98,14 @@ class UniverseRepository(
     val fandoms = FandomRepository(db)
 
     /** The universes as one operation reads them. */
-    fun dictionary(): FandomDictionary = FandomDictionary.load(fandoms)
+    fun dictionary(reads: WholeReads): FandomDictionary = FandomDictionary.load(reads, fandoms)
 
     /** The dictionary of the universes [values] alone ([FandomDictionary.ofFandoms]): of a few works'. */
     fun dictionaryOf(values: Collection<String>): FandomDictionary =
         FandomDictionary.ofFandoms(fandoms, values.mapNotNull(FandomRepository::idOf))
 
     /** The names and the descriptions the universes are shown by. */
-    val shown = FandomNames(names, fandoms, ::dictionary)
+    val shown = FandomNames(names, fandoms)
 
     /** The list of the universes, a page at a time chosen in the database. */
     val list = UniverseList(db)
@@ -129,19 +129,14 @@ class UniverseRepository(
      * Every entry of the catalogue the dictionary keeps with its counts; its characters of [read], read once for the
      * operation that reads them too.
      */
-    fun allEntries(
-        read: CharactersRead = CharactersRead(this),
-        keys: Collection<UniverseKey>? = null,
-    ): List<StoredUniverse> {
+    fun allEntries(read: CharactersRead = CharactersRead(this), keys: Collection<UniverseKey>): List<StoredUniverse> {
         val local = read.local
-        // Of the [keys] alone, by their keys, when given
-        if (keys == null) read.every() else read.read(keys)
+        // Of the [keys] alone, by their keys
+        read.read(keys)
         val asked =
             // The universes by their keys asked whole: H2 walks the whole table for a chain of "or" of pairs, and every
             // universe of a catalogue for a list of its ids
-            keys?.let {
-                WholeKeys.of(UNIVERSE.CATALOGUE, UNIVERSE.UNIVERSE_ID, it.groupBy({ k -> k.catalogue }, { k -> k.id }))
-            } ?: DSL.noCondition()
+            WholeKeys.of(UNIVERSE.CATALOGUE, UNIVERSE.UNIVERSE_ID, keys.groupBy({ k -> k.catalogue }, { k -> k.id }))
         return db.selectFrom(UNIVERSE)
             .where(asked)
             .fetch()

@@ -1,5 +1,6 @@
 package io.github.vlsergey.recommend4me.universe
 
+import io.github.vlsergey.recommend4me.database.WholeReads
 import io.github.vlsergey.recommend4me.item.WorkChangeEvent
 import io.github.vlsergey.recommend4me.source.Stores
 import io.github.vlsergey.recommend4me.task.Task
@@ -33,14 +34,14 @@ class FandomShownNames(private val stores: Stores, private val tasks: Tasks) {
 
     private fun plan(reason: String) {
         if (stores.types.none { it.type.universes }) return
-        tasks.plan(WORK, Instant.now().plusSeconds(QUIET_SECONDS), reason) { keep() }
+        tasks.plan(WORK, Instant.now().plusSeconds(QUIET_SECONDS), reason) { reads -> keep(reads) }
     }
 
     /** Every universe's name worked out now, those that changed kept. */
-    fun keep() {
+    fun keep(reads: WholeReads) {
         val universes = stores.types.firstOrNull { it.type.universes }?.universes ?: return
         val started = System.currentTimeMillis()
-        val dictionary = universes.dictionary()
+        val dictionary = universes.dictionary(reads)
         val changed =
             universes.shown
                 .computed(dictionary)

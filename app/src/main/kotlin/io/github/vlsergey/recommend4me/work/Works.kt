@@ -1,6 +1,7 @@
 package io.github.vlsergey.recommend4me.work
 
 import io.github.vlsergey.recommend4me.contenttype.StandardValue
+import io.github.vlsergey.recommend4me.database.WholeReads
 import io.github.vlsergey.recommend4me.item.ItemKey
 import io.github.vlsergey.recommend4me.item.SiteItemRemoveEvent
 import io.github.vlsergey.recommend4me.item.SiteItemWriteEvent
@@ -61,7 +62,7 @@ class WorkClusters(private val clusters: Map<ItemKey, List<ItemKey>>) {
 @Component
 class Works(private val stores: Stores, private val events: ApplicationEventPublisher) {
     /** The works of several items of a content type, across its sources and within each. */
-    fun of(type: TypeStore): WorkClusters = WorkClusters.of(type.links.groups())
+    fun of(reads: WholeReads, type: TypeStore): WorkClusters = WorkClusters.of(type.links.groups(reads))
 
     /**
      * Which items of the [type] are one work, of the works of the items [keys] alone: what a request of a few works

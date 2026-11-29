@@ -1,5 +1,7 @@
 package io.github.vlsergey.recommend4me.universe
 
+import io.github.vlsergey.recommend4me.database.WholeReads
+
 /**
  * THE NAMES OF THE LAYER OF UNIVERSES ARE THE DICTIONARY'S, whatever source shows them: a universe and a character as
  * the catalogue names them in the user's languages, a pairing by its two characters with the sign of their sexes, an
@@ -8,18 +10,36 @@ package io.github.vlsergey.recommend4me.universe
  */
 class UniverseNames(private val dictionary: UniverseRepository) {
 
-    /** The names of [keys] of [facet] — every value's when null; null for a facet not of the layer. */
+    /** The names of [keys] of [facet]; null for a facet not of the layer. */
     fun of(
         facet: String,
-        keys: Collection<String>?,
-        own: (Collection<String>?) -> Map<String, String>,
+        keys: Collection<String>,
+        own: (Collection<String>) -> Map<String, String>,
     ): Map<String, String>? {
         val named = layerNames(facet, keys) ?: return null
-        return if (keys == null) own(null) + named else namedOrOwn(keys, named, own)
+        return namedOrOwn(keys, named, own)
     }
 
-    /** The names the layer gives [keys] of [facet] — every value's when null; null for a facet not of the layer. */
-    private fun layerNames(facet: String, keys: Collection<String>?): Map<String, String>? =
+    /**
+     * The name of every value of [facet], read whole by what [reads] — the source's own names of them given by [own];
+     * null for a facet not of the layer.
+     */
+    fun every(reads: WholeReads, facet: String, own: () -> Map<String, String>): Map<String, String>? {
+        val named =
+            when (facet) {
+                UniverseFacets.KIND -> UniverseFacet.KINDS
+                UniverseFacet.KEY -> dictionary.shown.computed(dictionary.dictionary(reads))
+                in UniverseFacet.CHARACTER_FACETS ->
+                    UniverseFacet.ORIGINAL_CHARACTERS +
+                        dictionary.names.characterNames(null).mapValues { it.value.first }
+                UniverseFacets.PAIRINGS -> emptyMap()
+                else -> return null
+            }
+        return own() + named
+    }
+
+    /** The names the layer gives [keys] of [facet]; null for a facet not of the layer. */
+    private fun layerNames(facet: String, keys: Collection<String>): Map<String, String>? =
         when (facet) {
             UniverseFacets.KIND -> UniverseFacet.KINDS
             UniverseFacet.KEY -> dictionary.shown.of(keys)
@@ -33,7 +53,7 @@ class UniverseNames(private val dictionary: UniverseRepository) {
     private fun namedOrOwn(
         keys: Collection<String>,
         named: Map<String, String>,
-        own: (Collection<String>?) -> Map<String, String>,
+        own: (Collection<String>) -> Map<String, String>,
     ): Map<String, String> {
         val found = keys.mapNotNull { k -> named[k]?.let { k to it } }.toMap()
         val unnamed = keys.filter { it !in found }
@@ -64,8 +84,8 @@ class UniverseNames(private val dictionary: UniverseRepository) {
      * "A / B" of the two characters — a man before a woman — with the sign of their sexes when the dictionary tells
      * both.
      */
-    private fun pairings(keys: Collection<String>?): Map<String, String> {
-        val pairs = keys?.mapNotNull { p -> UniverseFacet.members(p)?.let { p to it } } ?: return emptyMap()
+    private fun pairings(keys: Collection<String>): Map<String, String> {
+        val pairs = keys.mapNotNull { p -> UniverseFacet.members(p)?.let { p to it } }
         val characters =
             dictionary.names.characterNames(
                 pairs.flatMap { it.second.toList() }.filter { it !in UniverseFacet.ORIGINAL_CHARACTERS }

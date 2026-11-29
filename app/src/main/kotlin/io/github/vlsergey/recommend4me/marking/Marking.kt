@@ -8,6 +8,8 @@ import io.github.vlsergey.recommend4me.api.model.MarkingOrder
 import io.github.vlsergey.recommend4me.api.model.SiteLine
 import io.github.vlsergey.recommend4me.correction.Answering
 import io.github.vlsergey.recommend4me.correction.Corrected
+import io.github.vlsergey.recommend4me.database.WholeGrant
+import io.github.vlsergey.recommend4me.database.WholeReads
 import io.github.vlsergey.recommend4me.item.ItemKey
 import io.github.vlsergey.recommend4me.item.filterId
 import io.github.vlsergey.recommend4me.refusal.Refusal
@@ -71,11 +73,16 @@ class Marking(
      * [characters] — the universes as the works are shown, the site's, the model's kept and the user's word on top, of
      * the index of the list; of any other, every work.
      */
-    private fun scope(s: SourceStore, characters: List<String>?, universesOf: Map<String, Set<String>>): Set<Long> {
+    private fun scope(
+        reads: WholeReads,
+        s: SourceStore,
+        characters: List<String>?,
+        universesOf: Map<String, Set<String>>,
+    ): Set<Long> {
         val def = s.schema.facet(UniverseFacet.KEY)
         val needed = characters.orEmpty().map { universesOf[it].orEmpty() }
         return when {
-            characters.isNullOrEmpty() -> s.items.keys().mapTo(HashSet()) { it.id }
+            characters.isNullOrEmpty() -> s.items.keys(reads).mapTo(HashSet()) { it.id }
             def == null || needed.any { it.isEmpty() } -> emptySet()
             // Of the index of the list: no work read, no model run
             else -> ListSelection.idsOf(indexes.of(s.type), s.id, filterId(s, def), needed)
@@ -94,17 +101,24 @@ class Marking(
         order: MarkingOrder,
         offset: Int,
         limit: Int,
-    ): MarkedWorks {
+    ): MarkedWorks =
+        // Every open work run through the model of the field, by the owner's word ([WholeGrant])
+        WholeReads.granted(WholeGrant.MARKING) { reads ->
+            works(reads, Asked(facet, value, answered, order), offset, limit)
+        }
+
+    private fun works(reads: WholeReads, asked: Asked, offset: Int, limit: Int): MarkedWorks {
+        val facet = asked.facet
         val sources = sourcesOf(facet)
-        val characters = charactersOf(facet, value)
+        val characters = charactersOf(facet, asked.value)
         val universesOf =
             if (characters.isNullOrEmpty()) emptyMap()
             else stores.types.first { it.type.universes }.universes.characterUniverses(characters)
-        val asked = Asked(facet, value, answered, order)
+        val order = asked.order
         // The works answered "has it" or "not", where the answers change told by them: of the open ones, their chances
         // made with the rest
         val judged = ArrayList<MarkingRow>()
-        val rows = sources.flatMap { s -> rowsOf(s, asked, judged) { scope(s, characters, universesOf) } }
+        val rows = sources.flatMap { s -> rowsOf(s, asked, judged) { scope(reads, s, characters, universesOf) } }
         val sorted = MarkingOrdering.sorted(rows, judged, order)
         val page = sorted.drop(offset.coerceAtLeast(0)).take(limit.coerceIn(1, 500))
         return MarkedWorks(total = sorted.size, works = described(page))
@@ -145,7 +159,11 @@ class Marking(
      * line of its pairings and characters of each of them.
      */
     private fun described(rows: List<MarkingRow>): List<MarkedWork> {
-        val clusters = rows.map { stores.typeOf(it.store.id) }.distinct().associateWith { works.of(it) }
+        // The works of several items of the page's works alone, by their keys
+        val clusters =
+            rows
+                .groupBy { stores.typeOf(it.store.id) }
+                .mapValues { (type, own) -> works.ofKeys(type, own.map { ItemKey(it.store.id, it.id) }) }
         val others = rows.associate { r ->
             (r.store.id to r.id) to
                 clusters.getValue(stores.typeOf(r.store.id)).members(ItemKey(r.store.id, r.id)).drop(1)

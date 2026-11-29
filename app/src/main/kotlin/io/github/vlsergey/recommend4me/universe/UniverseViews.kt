@@ -5,6 +5,8 @@ import io.github.vlsergey.recommend4me.api.model.UniverseEntryInfo
 import io.github.vlsergey.recommend4me.api.model.UniverseInfo
 import io.github.vlsergey.recommend4me.api.model.UniverseRelation
 import io.github.vlsergey.recommend4me.api.model.UniverseSite
+import io.github.vlsergey.recommend4me.database.WholeGrant
+import io.github.vlsergey.recommend4me.database.WholeReads
 import io.github.vlsergey.recommend4me.item.ValueSearch
 import io.github.vlsergey.recommend4me.source.SourceStore
 import io.github.vlsergey.recommend4me.source.Stores
@@ -32,10 +34,16 @@ class UniverseViews(
      * What one asking reads: the dictionary, and of every source with fandoms its fandoms' names and works — of the
      * universes [only] alone, when given, and those around them: read by their keys.
      */
-    private inner class Reading(val only: Collection<Long>? = null) {
+    private inner class Reading private constructor(val only: Collection<Long>?, reads: WholeReads?) {
+        /** The universes [only] alone, and those around them: read by their keys. */
+        constructor(only: Collection<Long>) : this(only, null)
+
+        /** Every universe, read whole by what [reads]. */
+        constructor(reads: WholeReads) : this(null, reads)
+
         val universes: UniverseRepository = stores.withUniverses().first().universes
         val dictionary: FandomDictionary =
-            if (only == null) universes.dictionary() else FandomDictionary.around(universes.fandoms, only)
+            if (only == null) universes.dictionary(reads!!) else FandomDictionary.around(universes.fandoms, only)
         private val refs = only?.flatMap(dictionary::sitesOf)
         // The works of every site's fandom as counted in the queue ([FandomSiteWorks]): no value counted here
         private val works = refs?.let(universes.fandoms.sites::works) ?: universes.fandoms.sites.works()
@@ -46,19 +54,24 @@ class UniverseViews(
                 .mapNotNull { s ->
                     UniverseFacet.fandomFacet(s.schema)?.let { f ->
                         val keys = refs?.filter { it.source == s.id }?.map { it.key }
-                        Site(s, f, if (keys == null) s.items.facetNames(f) else s.items.facetNames(f, keys))
+                        Site(s, f, if (keys == null) s.items.facetNames(reads!!, f) else s.items.facetNames(f, keys))
                     }
                 }
         private val bySource = sites.associateBy { it.store.id }
-        val names: Map<String, String> = universes.shown.of(only?.map(FandomRepository::value), dictionary)
+        val names: Map<String, String> =
+            if (only == null) universes.shown.computed(dictionary)
+            else universes.shown.of(only.map(FandomRepository::value))
 
         /**
          * Every entry of the catalogue the dictionary keeps, by its key — of the universes [only]'s alone, when given.
          */
         val entries: Map<UniverseKey, StoredUniverse> by lazy {
-            universes.allEntries(keys = only?.flatMap(dictionary::entriesOf)?.distinct()).associateBy {
-                UniverseKey(it.catalogue, it.id)
-            }
+            // Of every universe read, its entries by their keys
+            universes
+                .allEntries(keys = (only ?: dictionary.fandoms.keys).flatMap(dictionary::entriesOf).distinct())
+                .associateBy {
+                    UniverseKey(it.catalogue, it.id)
+                }
         }
 
         /**
@@ -214,8 +227,19 @@ class UniverseViews(
      * said each is to this one; each with that word, and what its sites say its fandoms are of. Null of no such
      * universe.
      */
-    fun similar(value: String, query: String?, filter: SimilarFilter, limit: Int): List<SimilarUniverse>? {
-        val r = Reading()
+    fun similar(value: String, query: String?, filter: SimilarFilter, limit: Int): List<SimilarUniverse>? =
+        // Every universe's vectors read and compared on the fly, by the owner's word ([WholeGrant])
+        WholeReads.granted(WholeGrant.SIMILAR_BY_MEANING) { reads ->
+            similar(Reading(reads), value, query, filter, limit)
+        }
+
+    private fun similar(
+        r: Reading,
+        value: String,
+        query: String?,
+        filter: SimilarFilter,
+        limit: Int,
+    ): List<SimilarUniverse>? {
         val id = FandomRepository.idOf(value)?.takeIf { it in r.dictionary.fandoms } ?: return null
         // The likeness of the names as the user's word on the universes taught it, the encoder's own of no word
         val learnt = stores.withUniverses().first().fandomLikeness.find()

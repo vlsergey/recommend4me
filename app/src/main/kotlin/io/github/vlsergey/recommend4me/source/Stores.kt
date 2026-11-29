@@ -12,6 +12,7 @@ import io.github.vlsergey.recommend4me.correction.CorrectionRepository
 import io.github.vlsergey.recommend4me.correction.TypeLinkRepository
 import io.github.vlsergey.recommend4me.correction.UnknownRepository
 import io.github.vlsergey.recommend4me.database.Databases
+import io.github.vlsergey.recommend4me.database.WholeReads
 import io.github.vlsergey.recommend4me.draft.DictionaryChanges
 import io.github.vlsergey.recommend4me.draft.DraftDictionary
 import io.github.vlsergey.recommend4me.duplicate.DuplicateRepository
@@ -224,7 +225,7 @@ class SourceStore(
                 val rest = keys.filter { it !in shown }
                 (if (rest.isEmpty()) emptyMap() else own(rest)) + shown
             }
-            else -> dictionaryNames?.of(facet, keys) { own(it!!) } ?: own(keys)
+            else -> dictionaryNames?.of(facet, keys, own) ?: own(keys)
         }
 
     /**
@@ -252,17 +253,16 @@ class SourceStore(
     fun allNames(facet: String, keys: Collection<String>): Map<String, List<String>> =
         if (keys.isEmpty()) emptyMap() else dictionaryNames?.allNames(facet, keys).orEmpty()
 
-    /** The name of every value of a facet the source or the dictionary names. */
-    fun names(facet: String): Map<String, String> =
+    /** The name of every value of a facet the source or the dictionary names: read whole by what [reads]. */
+    fun names(reads: WholeReads, facet: String): Map<String, String> =
         when {
             // The normalized tags alone: the source's names of the facet are of the sites' keys it had before them
             facet in tagFacets -> tags.stats.shown(null)
             // Every language, a work in it or not yet: a value to answer by
             StandardLanguages.ofLanguages(facet) -> StandardLanguages.NAMES
             else ->
-                dictionaryNames?.of(facet, null) {
-                    if (it == null) items.facetNames(facet) else items.facetNames(facet, it)
-                } ?: items.facetNames(facet)
+                dictionaryNames?.every(reads, facet) { items.facetNames(reads, facet) }
+                    ?: items.facetNames(reads, facet)
         }
 
     /**

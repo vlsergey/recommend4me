@@ -13,7 +13,7 @@ package io.github.vlsergey.recommend4me.database
  *
  * Held by its body alone: one kept past it, or handed to another thread, fails at its first use ([check]).
  */
-class WholeReads private constructor() {
+class WholeReads private constructor(private val by: String) {
     /** Fails unless this is what the current thread's work was given, and it runs still: [reading] reads whole. */
     fun check(reading: String) =
         check(held.get() === this) { "$reading read whole with what no running work of the queue was given" }
@@ -24,6 +24,8 @@ class WholeReads private constructor() {
         return read()
     }
 
+    override fun toString() = "what reads whole, given to $by"
+
     companion object {
         private val held = ThreadLocal<WholeReads?>()
 
@@ -33,7 +35,15 @@ class WholeReads private constructor() {
          * (`TaskInputsTest`).
          */
         internal fun <T> given(body: (WholeReads) -> T): T =
-            WholeReads().let { reads -> holding(reads) { body(reads) } }
+            WholeReads("a work of the queue").let { reads -> holding(reads) { body(reads) } }
+
+        /**
+         * The [body] of a request the owner let read everything — one [grant] of [WholeGrant], each of the owner's word
+         * —, given what reads whole for its time, on its thread. A request of none is given none: a whole reading is
+         * not written there.
+         */
+        fun <T> granted(grant: WholeGrant, body: (WholeReads) -> T): T =
+            WholeReads(grant.name).let { reads -> holding(reads) { body(reads) } }
 
         /**
          * The [body] of a work of the queue taking what it is to do by dates or by keys: what a work around it was
@@ -51,4 +61,31 @@ class WholeReads private constructor() {
             }
         }
     }
+}
+
+/**
+ * THE REQUESTS THE OWNER LET READ A WHOLE TABLE, each of the owner's word: the one way a request of the browser is
+ * given [WholeReads] ([WholeReads.granted]). A new one is a value here, seen in the diff, never a reading of everything
+ * slipped into a request.
+ */
+enum class WholeGrant {
+    /**
+     * The search by meaning: every full-text vector of every window of the type read in one pass of its store a search
+     * — no graph and no index of them (2026-11-25: a graph of Lucene's was minutes of random reads a search); the
+     * nearest of a line typed worked out of every vector on the fly (owner, 2026-11-28).
+     */
+    SEARCH_BY_MEANING,
+
+    /**
+     * The universes and the tags likest one by meaning, and the nearest of a text typed: worked out of every one's
+     * vector on the fly (owner, 2026-11-28: "the k nearest of the universes and the tags we compute on the fly for now
+     * — the nearest of a text typed too, and there it cannot be otherwise").
+     */
+    SIMILAR_BY_MEANING,
+
+    /**
+     * The screen of the marking: the model of a field run over every open work (owner, 2026-11-28: "rare manual work.
+     * No cache is needed").
+     */
+    MARKING,
 }

@@ -55,7 +55,7 @@ class WorkSizesTest : SiteTestBase() {
         listIndexing.itemsChanged(a, listOf(z1), WorkDatum.DATA, "items")
         listIndexing.itemsChanged(b, listOf(z2), WorkDatum.DATA, "items")
         background.run()
-        sizeLearning.fit(type)
+        wholly { sizeLearning.fit(it, type) }
         assertEquals(1000, a.parts.counts.counted().getValue(z1).first.toInt())
         val first = workSizes.ofItems(type, a, listOf(z1), a.items.numbersOf(listOf(z1)), emptyMap()).getValue(z1)
         assertEquals(SizeNumber(900.0, true), first.words)

@@ -3,6 +3,7 @@ package io.github.vlsergey.recommend4me.correction
 import io.github.vlsergey.recommend4me.database.Database
 import io.github.vlsergey.recommend4me.item.ItemKey
 import io.github.vlsergey.recommend4me.series.SeriesGroups
+import io.github.vlsergey.recommend4me.wholly
 import io.github.vlsergey.recommend4me.work.WorkPairJournal
 import io.github.vlsergey.recommend4me.work.WorkRepository
 import java.nio.file.Path
@@ -41,14 +42,14 @@ class TypeLinkRepositoryTest {
             links.relate(ItemKey("a", 1), ItemKey("b", 8), "TRANSLATION", now)
             assertEquals(
                 setOf(ItemKey("a", 1), ItemKey("a", 3), ItemKey("b", 2)),
-                links.groups().single().toSet(),
+                wholly { links.groups(it) }.single().toSet(),
             )
             assertTrue(links.ordered(ItemKey("a", 3), ItemKey("b", 7)) in links.distincts())
             assertEquals("TRANSLATION", links.relations()[links.ordered(ItemKey("b", 2), ItemKey("b", 8))])
 
             // Taken out of a work of several, an item goes on its own; gone from the library, with its work
             links.unlink(ItemKey("a", 1), ItemKey("a", 3), now)
-            assertEquals(setOf(ItemKey("a", 1), ItemKey("b", 2)), links.groups().single().toSet())
+            assertEquals(setOf(ItemKey("a", 1), ItemKey("b", 2)), wholly { links.groups(it) }.single().toSet())
 
             // Every word in the journal, the newest first, with the word the pair had before
             links.distinct(ItemKey("b", 2), ItemKey("b", 7), now)
@@ -81,7 +82,7 @@ class TypeLinkRepositoryTest {
                 ),
             )
             works.membership.forget(ItemKey("b", 2))
-            assertEquals(emptyList(), links.groups())
+            assertEquals(emptyList(), wholly { links.groups(it) })
             works.membership.forget(ItemKey("a", 1))
             assertEquals(emptySet(), links.distincts())
         }

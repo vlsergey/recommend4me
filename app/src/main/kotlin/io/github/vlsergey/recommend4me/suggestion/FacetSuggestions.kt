@@ -1,5 +1,6 @@
 package io.github.vlsergey.recommend4me.suggestion
 
+import io.github.vlsergey.recommend4me.database.WholeReads
 import io.github.vlsergey.recommend4me.item.EveryItemFacets
 import io.github.vlsergey.recommend4me.laps.Laps
 import io.github.vlsergey.recommend4me.plugin.Plugins
@@ -62,7 +63,8 @@ internal constructor(
     }
 
     /** Everything the suggesters of the facet learn from, a portion at a time ([OneFacetModel.task]). */
-    fun task(store: SourceStore, facetKey: String): TaskPortions? = ownModel.task(store, facetKey)
+    fun task(reads: WholeReads, store: SourceStore, facetKey: String): TaskPortions? =
+        ownModel.task(reads, store, facetKey)
 
     /** Whether the facet's suggester is being fitted anew ([searchAnew]). */
     fun searching(store: SourceStore, facetKey: String): Boolean = refits.searching(store, facetKey)

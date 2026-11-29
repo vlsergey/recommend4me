@@ -1,5 +1,6 @@
 package io.github.vlsergey.recommend4me.fulltext
 
+import io.github.vlsergey.recommend4me.database.WholeReads
 import io.github.vlsergey.recommend4me.item.ItemKey
 import io.github.vlsergey.recommend4me.part.PieceRepository
 import io.github.vlsergey.recommend4me.search.SearchDocuments
@@ -23,7 +24,7 @@ private val log = LoggerFactory.getLogger(FullTextNearest::class.java)
 class FullTextNearest(private val centres: FullTextCentres) {
 
     /** The windows of the [type] nearest to the line's vector [q], and its items by them; none of no centre learnt. */
-    fun nearest(type: TypeStore, q: FloatArray): FullTextFound {
+    fun nearest(reads: WholeReads, type: TypeStore, q: FloatArray): FullTextFound {
         val centre =
             centres.of(type)?.takeIf { it.centre.size == q.size } ?: return FullTextFound(emptyMap(), emptyList())
         val started = System.currentTimeMillis()
@@ -32,7 +33,7 @@ class FullTextNearest(private val centres: FullTextCentres) {
         var windows = 0L
         var unread = 0
         type.sources.forEach { s ->
-            s.parts.fullText.forEach { item, text, packed ->
+            s.parts.fullText.forEach(reads) { item, text, packed ->
                 if (!FullTextVectors.readable(packed, query)) {
                     unread++
                     return@forEach

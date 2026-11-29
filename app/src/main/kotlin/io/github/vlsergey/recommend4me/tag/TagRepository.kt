@@ -1,7 +1,7 @@
 package io.github.vlsergey.recommend4me.tag
 
 import io.github.vlsergey.recommend4me.database.WholeKeys
-import io.github.vlsergey.recommend4me.database.WholeReadRefused
+import io.github.vlsergey.recommend4me.database.WholeReads
 import io.github.vlsergey.recommend4me.database.dictionaries.tables.references.NORMALIZED_TAG
 import io.github.vlsergey.recommend4me.database.dictionaries.tables.references.SITE_TAG
 import io.github.vlsergey.recommend4me.draft.DictionaryChange
@@ -62,8 +62,9 @@ class TagRepository(private val db: DSLContext) {
     // --- The normalized tags and the sites' tags bound to them ---
 
     /** Every site's tag and the normalized tag it is bound to. */
-    fun bindings(): Map<SiteTagRef, Long> =
-        WholeReadRefused.check("every binding of the sites' tags")
+    fun bindings(reads: WholeReads): Map<SiteTagRef, Long> =
+        reads
+            .check("every binding of the sites' tags")
             .let { _ -> db }
             .select(SITE_TAG.SOURCE, SITE_TAG.TAG, SITE_TAG.NORMALIZED)
             .from(SITE_TAG)
@@ -71,8 +72,9 @@ class TagRepository(private val db: DSLContext) {
             .associate { SiteTagRef(it.value1()!!, it.value2()!!) to it.value3()!! }
 
     /** The site's tags of one [source] and the normalized tags they are bound to: site's key to id. */
-    fun bindingsOf(source: String): Map<String, Long> =
-        WholeReadRefused.check("every binding of the tags of $source")
+    fun bindingsOf(reads: WholeReads, source: String): Map<String, Long> =
+        reads
+            .check("every binding of the tags of $source")
             .let { _ -> db }
             .select(SITE_TAG.TAG, SITE_TAG.NORMALIZED)
             .from(SITE_TAG)

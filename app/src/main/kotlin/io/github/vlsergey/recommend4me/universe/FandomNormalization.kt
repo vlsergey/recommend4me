@@ -179,25 +179,19 @@ class FandomNormalization(
     }
 
     /**
-     * The name every fandom of [only] — every one when null — is shown by without a name of the user's or of an entry,
-     * worked out again: of its sites' fandoms, the name of the one of the most works; of the same, by the alphabet.
+     * The name every fandom of [wanted] is shown by without a name of the user's or of an entry, worked out again: of
+     * its sites' fandoms, the name of the one of the most works; of the same, by the alphabet. Read by their keys: the
+     * fandoms' own rows and sites' fandoms, their names and works.
      */
-    fun rename(only: Collection<Long>?) {
-        val fandoms = fandoms() ?: return
-        rename(fandoms, sites(), only)
-    }
-
-    private fun rename(fandoms: FandomRepository, sites: List<Pair<SourceStore, String>>, only: Collection<Long>?) {
-        val wanted = only?.toSet()
-        val bound = fandoms.sites.bindings().filterValues { wanted == null || it in wanted }
+    private fun rename(fandoms: FandomRepository, sites: List<Pair<SourceStore, String>>, wanted: Collection<Long>) {
+        val bound = wanted.flatMap { id -> fandoms.sites.sitesOf(id).map { it to id } }
         // Of every fandom, its sites' fandoms' names with their works: the most works first, of as many by the alphabet
         val named = HashMap<Long, MutableList<Pair<String, Int>>>()
         sites.forEach { (s, f) ->
-            val own = bound.filterKeys { it.source == s.id }
-            // Of a few fandoms, the names and the works of their sites' fandoms alone
-            val keys = own.keys.map { it.key }
-            val names = if (wanted == null) s.items.facetNames(f) else s.items.facetNames(f, keys)
-            val uses = if (wanted == null) s.items.valueUses(f) else s.items.valueUsesOf(f, keys)
+            val own = bound.filter { it.first.source == s.id }
+            val keys = own.map { it.first.key }
+            val names = s.items.facetNames(f, keys)
+            val uses = s.items.valueUsesOf(f, keys)
             own.forEach { (ref, id) ->
                 named.getOrPut(id) { ArrayList() } += (names[ref.key] ?: ref.key).trim() to (uses[ref.key] ?: 0)
             }
@@ -205,13 +199,10 @@ class FandomNormalization(
         val best = named.mapValues { (_, of) ->
             of.sortedWith(compareByDescending<Pair<String, Int>> { it.second }.thenBy { it.first }).first().first
         }
-        fandoms
-            .all()
-            .filter { wanted == null || it.id in wanted }
-            .forEach { row ->
-                val name = best[row.id]
-                if (name != row.calculatedName) fandoms.calculatedName(row.id, name)
-            }
+        fandoms.rowsOf(wanted).values.forEach { row ->
+            val name = best[row.id]
+            if (name != row.calculatedName) fandoms.calculatedName(row.id, name)
+        }
     }
 
     companion object {

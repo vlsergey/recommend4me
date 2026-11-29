@@ -1,7 +1,7 @@
 package io.github.vlsergey.recommend4me.universe
 
 import io.github.vlsergey.recommend4me.database.WholeKeys
-import io.github.vlsergey.recommend4me.database.WholeReadRefused
+import io.github.vlsergey.recommend4me.database.WholeReads
 import io.github.vlsergey.recommend4me.database.dictionaries.tables.references.FANDOM_SITE
 import io.github.vlsergey.recommend4me.draft.DictionaryChange
 import io.github.vlsergey.recommend4me.draft.DictionaryChanges
@@ -16,8 +16,9 @@ data class SiteFandomRef(val source: String, val key: String)
 class FandomSites(private val db: DSLContext) {
 
     /** Every site's fandom and the normalized fandom it is bound to. */
-    fun bindings(): Map<SiteFandomRef, Long> =
-        WholeReadRefused.check("every binding of the sites' fandoms")
+    fun bindings(reads: WholeReads): Map<SiteFandomRef, Long> =
+        reads
+            .check("every binding of the sites' fandoms")
             .let { _ -> db }
             .select(FANDOM_SITE.SOURCE, FANDOM_SITE.SITE_KEY, FANDOM_SITE.FANDOM)
             .from(FANDOM_SITE)

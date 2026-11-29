@@ -1,6 +1,7 @@
 package io.github.vlsergey.recommend4me.universe
 
 import io.github.vlsergey.recommend4me.api.model.TaskPriority
+import io.github.vlsergey.recommend4me.database.WholeReads
 import io.github.vlsergey.recommend4me.source.Stores
 import io.github.vlsergey.recommend4me.task.Task
 import io.github.vlsergey.recommend4me.task.Tasks
@@ -47,18 +48,20 @@ class FandomWayComparisons(
             }
         return FandomWayComparison(Instant.now()).also { c ->
             last = c
-            tasks.plan(Task(WholeKind.COMPARE_FANDOM_WAYS), null, "asked", priority = TaskPriority.ASKED) { run(c) }
+            tasks.plan(Task(WholeKind.COMPARE_FANDOM_WAYS), null, "asked", priority = TaskPriority.ASKED) { reads ->
+                run(reads, c)
+            }
         }
     }
 
-    private fun run(comparison: FandomWayComparison) {
+    private fun run(reads: WholeReads, comparison: FandomWayComparison) {
         val started = System.currentTimeMillis()
         // The boundary of the comparison: whatever stops it is told on the page, and the comparison finished all
         // the same — else it would stand under way till the application stops
         @Suppress("TooGenericExceptionCaught")
         try {
-            val dictionary = stores.withUniverses().firstOrNull()?.universes?.dictionary() ?: return
-            val read = fandoms.read()
+            val dictionary = stores.withUniverses().firstOrNull()?.universes?.dictionary(reads) ?: return
+            val read = fandoms.read(reads)
             comparison.found =
                 FandomRetrieval.of(
                     dictionary.fandoms.keys.associateWith { dictionary.sitesOf(it) },

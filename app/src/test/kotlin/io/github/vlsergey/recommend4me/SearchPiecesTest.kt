@@ -1,5 +1,7 @@
 package io.github.vlsergey.recommend4me
 
+import io.github.vlsergey.recommend4me.database.WholeGrant
+import io.github.vlsergey.recommend4me.database.WholeReads
 import io.github.vlsergey.recommend4me.fulltext.FullTextCentres
 import io.github.vlsergey.recommend4me.fulltext.FullTextNearest
 import io.github.vlsergey.recommend4me.item.ItemKey
@@ -57,6 +59,12 @@ class SearchPiecesTest : SiteTestBase() {
             .split(" ")
 
     /** A chapter of 210 words drawn of the [filler], the [words] put at the places they are given. */
+    /** The windows nearest to the [line] by meaning, as the search reads them. */
+    private fun nearest(line: String) =
+        WholeReads.granted(WholeGrant.SEARCH_BY_MEANING) { reads ->
+            meaning.nearest(reads, stores.type(TYPE)!!, textVectors.query(line)!!)
+        }
+
     private fun chapter(seed: Int, words: Map<Int, String> = emptyMap()): String {
         val draw = Random(seed.toLong())
         return List(210) { words[it] ?: filler[draw.nextInt(filler.size)] }.joinToString(" ")
@@ -120,7 +128,7 @@ class SearchPiecesTest : SiteTestBase() {
         assertEquals(listOf(100, 101, 102), place.marked)
 
         // The windows nearest read as the reranker reads them: of the chapter's own text, by their characters
-        val near = meaning.nearest(stores.type(TYPE)!!, textVectors.query("маяки рифов бухта")!!)
+        val near = nearest("маяки рифов бухта")
         val window = near.windows.first { it.key == together }
         val text = assertNotNull(windowTexts.of(listOf(window))[window])
         assertTrue("маяки рифов бухта" in text, text)

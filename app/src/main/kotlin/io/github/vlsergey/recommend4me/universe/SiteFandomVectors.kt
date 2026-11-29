@@ -1,7 +1,6 @@
 package io.github.vlsergey.recommend4me.universe
 
 import io.github.vlsergey.recommend4me.source.SourceStore
-import io.github.vlsergey.recommend4me.source.Stores
 import io.github.vlsergey.recommend4me.tag.TagVectors
 import io.github.vlsergey.recommend4me.textvector.PhraseVectors
 import org.springframework.stereotype.Component
@@ -22,7 +21,7 @@ class FandomVectorsOf(val name: FloatArray, val description: FloatArray?) {
  * into the name of every fandom of one.
  */
 @Component
-class SiteFandomVectors(private val stores: Stores, private val phrases: PhraseVectors) {
+class SiteFandomVectors(private val phrases: PhraseVectors) {
 
     /**
      * Of every site's fandom of the [sites] — of every source, the facet of its fandoms and their names by key — the
@@ -49,15 +48,4 @@ class SiteFandomVectors(private val stores: Stores, private val phrases: PhraseV
         }
         return out
     }
-
-    /** Of every site's fandom of every source of universes, the vectors kept. */
-    fun all(): Map<SiteFandomRef, FandomVectorsOf> =
-        of(
-            stores
-                .withUniverses()
-                .flatMap { it.sources }
-                .mapNotNull { s ->
-                    UniverseFacet.fandomFacet(s.schema)?.let { Triple(s, it, s.items.facetNames(it)) }
-                }
-        )
 }

@@ -58,7 +58,7 @@ class SiteWorkPredictionsTest : SiteTestBase() {
         // The pass in one go: every work scored, the average work counted along kept
         inBackground { tasks.run(Task(KeyedKind.PREDICT_WORKS)) { inOneGo() } }
         val inOneGo = predicted()
-        assertEquals(stores.source("site")!!.items.keys().map { it.id }.toSet(), inOneGo.keys)
+        assertEquals(wholly { stores.source("site")!!.items.keys(it) }.map { it.id }.toSet(), inOneGo.keys)
         val swept = assertNotNull(type.averageWork.load(basis))
 
         trainedWithTheAverageKept(swept)

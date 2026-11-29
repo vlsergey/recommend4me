@@ -2,6 +2,7 @@ package io.github.vlsergey.recommend4me.size
 
 import io.github.vlsergey.recommend4me.contenttype.StandardLanguages
 import io.github.vlsergey.recommend4me.correction.WorkFieldChangeEvent
+import io.github.vlsergey.recommend4me.database.WholeReads
 import io.github.vlsergey.recommend4me.item.ItemKey
 import io.github.vlsergey.recommend4me.item.SiteItemWriteEvent
 import io.github.vlsergey.recommend4me.part.SiteItemChapterChangeEvent
@@ -35,7 +36,7 @@ class WordsPerCharFitting(
      * The model fitted when what waits asks it ([EVERY]), or one of the items it names gives it something to learn of;
      * else nothing.
      */
-    private fun fitWhenNew(type: TypeStore) {
+    private fun fitWhenNew(reads: WholeReads, type: TypeStore) {
         val work = Task(FITTING, type = type.id)
         val taken = tasks.keys.wanted(work)
         if (taken.isEmpty()) return
@@ -49,7 +50,7 @@ class WordsPerCharFitting(
             given,
             if (asked) "fitted again" else "nothing new",
         )
-        if (asked) learning.fit(type)
+        if (asked) learning.fit(reads, type)
         tasks.keys.done(work, taken)
     }
 
@@ -92,7 +93,7 @@ class WordsPerCharFitting(
         if (keys.isNotEmpty()) tasks.keys.want(work, keys)
         // Due at once, no quiet: the items of the sites are written all the time, and a quiet put off by every write
         // never came (2026-11-20, two hours planned); planned again while it waits its turn, it is that one
-        tasks.plan(work, Instant.now(), reason) { fitWhenNew(type) }
+        tasks.plan(work, Instant.now(), reason) { reads -> fitWhenNew(reads, type) }
     }
 
     companion object {

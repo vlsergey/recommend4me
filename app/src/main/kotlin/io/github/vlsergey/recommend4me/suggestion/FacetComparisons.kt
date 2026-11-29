@@ -1,6 +1,7 @@
 package io.github.vlsergey.recommend4me.suggestion
 
 import io.github.vlsergey.recommend4me.api.model.TaskPriority
+import io.github.vlsergey.recommend4me.database.WholeReads
 import io.github.vlsergey.recommend4me.model.MeasuringState
 import io.github.vlsergey.recommend4me.plugin.Plugins
 import io.github.vlsergey.recommend4me.source.SourceStore
@@ -57,8 +58,8 @@ class FacetComparisons(
                     null,
                     "asked",
                     priority = TaskPriority.ASKED,
-                ) {
-                    run(store, facet, c)
+                ) { reads ->
+                    run(reads, store, facet, c)
                 }
             }
         }!!
@@ -70,9 +71,9 @@ class FacetComparisons(
      * task not read — is told on every method not measured yet, and in the log.
      */
     @Suppress("TooGenericExceptionCaught")
-    private fun run(store: SourceStore, facet: String, comparison: FacetComparison) {
+    private fun run(reads: WholeReads, store: SourceStore, facet: String, comparison: FacetComparison) {
         try {
-            val task = suggestions.task(store, facet)
+            val task = suggestions.task(reads, store, facet)
             if (task == null) {
                 comparison.methods.forEach { it.state = MeasuringState.DONE }
                 return

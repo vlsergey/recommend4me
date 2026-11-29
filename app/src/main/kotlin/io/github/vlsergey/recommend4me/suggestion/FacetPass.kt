@@ -74,7 +74,6 @@ internal class FacetPass(
                     made,
                     characters,
                     read.answers,
-                    light = true,
                     site = read.site,
                 )
             action(Portion(read, made, vocabulary, reading.chain.linesOf(store, facet, vocabulary, read)))

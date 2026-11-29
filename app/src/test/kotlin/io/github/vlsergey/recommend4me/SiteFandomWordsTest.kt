@@ -25,7 +25,7 @@ class SiteFandomWordsTest : SiteTestBase() {
 
     private fun universeOf(key: String) = fandoms.sites.fandomOf(SiteFandomRef("site", key))!!
 
-    private fun parentsOf(universe: Long) = FandomDictionary.load(fandoms).parentsOf(universe)
+    private fun parentsOf(universe: Long) = wholly { FandomDictionary.load(it, fandoms) }.parentsOf(universe)
 
     private fun fandomPage(key: String, synonyms: List<String>, parents: List<String>) {
         captures.capturePage(

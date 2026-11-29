@@ -1,5 +1,6 @@
 package io.github.vlsergey.recommend4me.size
 
+import io.github.vlsergey.recommend4me.database.WholeReads
 import io.github.vlsergey.recommend4me.laps.Laps
 import io.github.vlsergey.recommend4me.matrix.CardSource
 import io.github.vlsergey.recommend4me.matrix.Cublas
@@ -32,10 +33,10 @@ class WordsPerCharLearning(private val indexes: ListIndexes, private val cards: 
      * The model of the type fitted of every example and kept: the ridge solved on the card when there is one with room
      * for the examples, else on the processor (owner, 2026-11-20: "on the GPU at once").
      */
-    fun fit(type: TypeStore) {
+    fun fit(reads: WholeReads, type: TypeStore) {
         val laps = Laps()
         val features = SizeFeatures()
-        val examples = SizeExamples.read(type, indexes.of(type.id), features)
+        val examples = SizeExamples.read(reads, type, indexes.of(type.id), features)
         laps.lap("read")
         val sure = examples.own
         if (sure.isEmpty()) return

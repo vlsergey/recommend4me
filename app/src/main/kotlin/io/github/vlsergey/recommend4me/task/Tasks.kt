@@ -7,7 +7,6 @@ import io.github.vlsergey.recommend4me.api.model.TaskStep
 import io.github.vlsergey.recommend4me.api.model.WorkScope
 import io.github.vlsergey.recommend4me.background.Background
 import io.github.vlsergey.recommend4me.background.Threads
-import io.github.vlsergey.recommend4me.database.WholeReadRefused
 import io.github.vlsergey.recommend4me.database.WholeReads
 import java.time.Duration
 import java.time.Instant
@@ -156,7 +155,7 @@ class Tasks(background: Background = Threads(), private val records: TaskRecords
         joinAlike: Boolean = true,
         priority: TaskPriority? = null,
         body: () -> T,
-    ): T = runOf(work, reasons, joinAlike, priority) { byKeys(work, body) }
+    ): T = runOf(work, reasons, joinAlike, priority) { byKeys(body) }
 
     /** A work reading everything run as [run] runs one, its [body] given what reads whole ([WholeReads]). */
     fun <T> run(
@@ -258,7 +257,7 @@ class Tasks(background: Background = Threads(), private val records: TaskRecords
         cursor: TaskCursor? = null,
         after: (T) -> Unit = {},
         body: () -> T,
-    ) = planOf(work, due, reason, count, priority, cursor, after) { byKeys(work, body) }
+    ) = planOf(work, due, reason, count, priority, cursor, after) { byKeys(body) }
 
     /** A work reading everything planned as [plan] plans one, its [body] given what reads whole ([WholeReads]). */
     fun <T> plan(
@@ -358,14 +357,13 @@ class Tasks(background: Background = Threads(), private val records: TaskRecords
 
     private companion object {
         /**
-         * The body of a work taking what it is to do by dates or by keys: given nothing that reads whole, and every
-         * reading of a whole table not yet asking for [WholeReads] refused to it at run time ([WholeReadRefused]).
+         * The body of a work taking what it is to do by dates or by keys: given nothing that reads whole — what a work
+         * around it was given reads nothing within it.
          */
-        fun <T> byKeys(work: Task<KeyedKind>, body: () -> T): T =
-            WholeReadRefused.during("the work ${work.what} of the queue") { WholeReads.withheld(body) }
+        fun <T> byKeys(body: () -> T): T = WholeReads.withheld(body)
 
         /** The body of a work reading everything, given what reads whole ([WholeReads]). */
-        fun <T> whole(body: (WholeReads) -> T): T = WholeReadRefused.lifted { WholeReads.given(body) }
+        fun <T> whole(body: (WholeReads) -> T): T = WholeReads.given(body)
 
         /** A wait worth telling in the log. */
         val NOTED: Duration = Duration.ofSeconds(2)

@@ -19,7 +19,6 @@ import io.github.vlsergey.recommend4me.api.model.WorkSite
 import io.github.vlsergey.recommend4me.correction.Corrected
 import io.github.vlsergey.recommend4me.correction.FacetCorrection
 import io.github.vlsergey.recommend4me.correction.TypeLinkRepository
-import io.github.vlsergey.recommend4me.database.WholeReadRefused
 import io.github.vlsergey.recommend4me.i18n.I18nKeys
 import io.github.vlsergey.recommend4me.model.ContributionGroup
 import io.github.vlsergey.recommend4me.model.Details
@@ -130,24 +129,23 @@ class ItemDetailsReader(
      * The work as the dialog shows it, its chances made now in memory ([FacetSuggestions.chances]): of every item of
      * the work in one chain a source, for its card and its form alike.
      */
-    fun read(key: ItemKey): ItemDetails? =
-        WholeReadRefused.during("the screen of the work $key") {
-            stores.source(key.source)?.let { store ->
-                val type = stores.typeOf(key.source)
-                val clusters = works.ofKeys(type, listOf(key))
-                // The work the user opens made on the spot, no model touched: its texts' vectors made where there are
-                // none, its chances, its expectation of them (owner, 2026-11-19)
-                texts.encodeOwn(clusters.members(key))
-                val members = cards.membersRead(type, clusters.members(key), null)
-                val predicted = scoring.scoreItem(key, ReadWork(clusters.members(key), members.chances))
-                cards
-                    .cards(type, listOf(key), clusters = clusters, members = members, predicted = predicted)
-                    .firstOrNull()
-                    ?.let { summary ->
-                        details(store, type, key, summary, clusters, members)
-                    }
-            }
+    fun read(key: ItemKey): ItemDetails? = run {
+        stores.source(key.source)?.let { store ->
+            val type = stores.typeOf(key.source)
+            val clusters = works.ofKeys(type, listOf(key))
+            // The work the user opens made on the spot, no model touched: its texts' vectors made where there are
+            // none, its chances, its expectation of them (owner, 2026-11-19)
+            texts.encodeOwn(clusters.members(key))
+            val members = cards.membersRead(type, clusters.members(key), null)
+            val predicted = scoring.scoreItem(key, ReadWork(clusters.members(key), members.chances))
+            cards
+                .cards(type, listOf(key), clusters = clusters, members = members, predicted = predicted)
+                .firstOrNull()
+                ?.let { summary ->
+                    details(store, type, key, summary, clusters, members)
+                }
         }
+    }
 
     /**
      * The facets of the work of [key] as its screen shows them — the site's values, the drafts, the user's answers, the

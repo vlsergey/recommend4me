@@ -159,8 +159,7 @@ internal constructor(
         val characters = passes.charactersRead(store)
         val ofModel = scoredOne(store, def, itemId, made, characters)
         val answers = Answers.of(store, ids)
-        val vocabulary =
-            ofModel?.vocabulary ?: vocabularies.vocabularyOf(store, def, ids, made, characters, answers, light = true)
+        val vocabulary = ofModel?.vocabulary ?: vocabularies.vocabularyOf(store, def, ids, made, characters, answers)
         // Of the one work: what it may have but its barred, a set of its own
         val may = vocabulary?.allowed?.invoke(itemId)?.let { it - vocabulary.barred?.invoke(itemId).orEmpty() }
         val chances =

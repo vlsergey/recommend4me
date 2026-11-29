@@ -50,7 +50,7 @@ class UnusedFandomsTest : SiteTestBase() {
         assertEquals(pair, universeOf("section/pair"))
         assertEquals(twin, universeOf("section/twin"))
 
-        assertEquals(4, unused.letGo())
+        assertEquals(4, wholly { unused.letGo(it) })
         assertNull(universeOf("alone"))
         // Two keys of one name of no works, the universe's only: one fandom, gone with it
         assertNull(universeOf("pair"))
@@ -72,6 +72,6 @@ class UnusedFandomsTest : SiteTestBase() {
         assertEquals(shared, universeOf("shared"))
         assertEquals(named, universeOf("named"))
         assertNotNull(universeOf("other"))
-        assertEquals(0, unused.letGo())
+        assertEquals(0, wholly { unused.letGo(it) })
     }
 }

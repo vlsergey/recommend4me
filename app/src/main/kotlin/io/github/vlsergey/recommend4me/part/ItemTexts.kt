@@ -1,6 +1,6 @@
 package io.github.vlsergey.recommend4me.part
 
-import io.github.vlsergey.recommend4me.database.WholeReadRefused
+import io.github.vlsergey.recommend4me.database.WholeReads
 import io.github.vlsergey.recommend4me.database.source.tables.references.PART
 import org.jooq.DSLContext
 import org.jooq.impl.DSL
@@ -21,8 +21,8 @@ class ItemTexts(private val db: DSLContext, private val store: PartStore) {
      * writes of the meantime freed ("Chunk 572645 not found", 2026-11-25: every pass of the manners failed so since
      * 04:14, planned again and again, the works' stages waiting behind it).
      */
-    fun forEach(portion: Int = PORTION, action: (itemId: Long, texts: List<String>) -> Unit) {
-        WholeReadRefused.check("every text of every item")
+    fun forEach(reads: WholeReads, portion: Int = PORTION, action: (itemId: Long, texts: List<String>) -> Unit) {
+        reads.check("every text of every item")
         var item: Long? = null
         val parts = ArrayList<Pair<Int, String>>()
         fun flush() {

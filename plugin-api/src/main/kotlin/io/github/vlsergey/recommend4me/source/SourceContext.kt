@@ -39,12 +39,6 @@ interface SourceContext {
     /** The items the user has graded, any version, by their numbers: a scrape reads their pages first. */
     fun gradedItems(): Set<Long>
 
-    /**
-     * The items by their numbers in the order the user wants them worked on: the graded, then by prediction, then the
-     * newest.
-     */
-    fun itemsInOrder(): LongArray
-
     /** A value the source's jobs keep across restarts ([Job.state]), read outside of a job. */
     fun jobState(key: String): String?
 }
