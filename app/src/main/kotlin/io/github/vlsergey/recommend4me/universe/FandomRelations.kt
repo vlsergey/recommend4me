@@ -1,5 +1,6 @@
 package io.github.vlsergey.recommend4me.universe
 
+import io.github.vlsergey.recommend4me.database.WholeReads
 import io.github.vlsergey.recommend4me.database.dictionaries.tables.references.FANDOM_DISTINCT
 import io.github.vlsergey.recommend4me.database.dictionaries.tables.references.FANDOM_PARENT
 import io.github.vlsergey.recommend4me.draft.DictionaryChanges
@@ -13,9 +14,12 @@ import org.jooq.DSLContext
  */
 class FandomRelations(private val db: DSLContext) {
 
-    /** Every fandom's parents: child to parents. */
-    fun parents(): Map<Long, Set<Long>> =
-        db.select(FANDOM_PARENT.CHILD, FANDOM_PARENT.PARENT)
+    /** Every fandom's parents: child to parents, read whole by what [reads]. */
+    fun parents(reads: WholeReads): Map<Long, Set<Long>> =
+        reads
+            .check("every fandom's parents")
+            .let { _ -> db }
+            .select(FANDOM_PARENT.CHILD, FANDOM_PARENT.PARENT)
             .from(FANDOM_PARENT)
             .fetch()
             .groupBy({ it.value1()!! }, { it.value2()!! })
@@ -64,11 +68,14 @@ class FandomRelations(private val db: DSLContext) {
         DictionaryChanges(db).values(DictionaryKind.UNIVERSE, listOf(FandomRepository.value(child)), Instant.now())
     }
 
-    /** Every pair the user told apart, the smaller id first. */
-    fun distinct(): Set<Pair<Long, Long>> =
-        db.select(FANDOM_DISTINCT.FIRST_FANDOM, FANDOM_DISTINCT.OTHER_FANDOM).from(FANDOM_DISTINCT).fetchSet {
-            it.value1()!! to it.value2()!!
-        }
+    /** Every pair the user told apart, the smaller id first: read whole by what [reads]. */
+    fun distinct(reads: WholeReads): Set<Pair<Long, Long>> =
+        reads
+            .check("every pair of fandoms told apart")
+            .let { _ -> db }
+            .select(FANDOM_DISTINCT.FIRST_FANDOM, FANDOM_DISTINCT.OTHER_FANDOM)
+            .from(FANDOM_DISTINCT)
+            .fetchSet { it.value1()!! to it.value2()!! }
 
     /** Whether the user told [a] and [b] apart. */
     fun apart(a: Long, b: Long): Boolean {
@@ -94,14 +101,17 @@ class FandomRelations(private val db: DSLContext) {
 
     /** The links and the pairs told apart of the fandom [from] made of [into]: what a merge keeps of it. */
     fun move(from: Long, into: Long, now: Instant) {
-        parents().forEach { (child, of) ->
-            if (child == from) of.filter { it != into }.forEach { link(into, it, now) }
-            if (from in of && child != into) link(child, into, now)
-        }
-        distinct().forEach { (a, b) ->
-            if (a == from && b != into) tellApart(into, b, now)
-            if (b == from && a != into) tellApart(a, into, now)
-        }
+        // Of the fandom alone, by its keys: its parents, its children, the pairs it is of
+        parentsOf(listOf(from))[from].orEmpty().filter { it != into }.forEach { link(into, it, now) }
+        childrenOf(from).filter { it != into }.forEach { child -> link(child, into, now) }
+        db.select(FANDOM_DISTINCT.FIRST_FANDOM, FANDOM_DISTINCT.OTHER_FANDOM)
+            .from(FANDOM_DISTINCT)
+            .where(FANDOM_DISTINCT.FIRST_FANDOM.eq(from).or(FANDOM_DISTINCT.OTHER_FANDOM.eq(from)))
+            .fetch { it.value1()!! to it.value2()!! }
+            .forEach { (a, b) ->
+                if (a == from && b != into) tellApart(into, b, now)
+                if (b == from && a != into) tellApart(a, into, now)
+            }
     }
 
     private companion object {

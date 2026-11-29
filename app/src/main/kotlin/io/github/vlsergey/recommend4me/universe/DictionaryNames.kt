@@ -1,5 +1,6 @@
 package io.github.vlsergey.recommend4me.universe
 
+import io.github.vlsergey.recommend4me.database.Which
 import io.github.vlsergey.recommend4me.database.WholeKeys
 import io.github.vlsergey.recommend4me.database.dictionaries.tables.references.UNIVERSE
 import io.github.vlsergey.recommend4me.database.dictionaries.tables.references.UNIVERSE_CHARACTER
@@ -69,7 +70,8 @@ internal constructor(
      * [UniverseCharacter.names] orders them — and its sex, of whichever universe of the dictionary has it; of every
      * character when null.
      */
-    fun characterNames(values: Collection<String>?): Map<String, Pair<String, CharacterSex?>> {
+    fun characterNames(which: Which<String>): Map<String, Pair<String, CharacterSex?>> {
+        val values = which.keysOr("every character's name")
         val c = UNIVERSE_CHARACTER
         val query = db.select(c.CATALOGUE, c.CHARACTER_ID, c.LABELS, c.ALIASES, c.NAMES, c.SEX).from(c)
         val rows =

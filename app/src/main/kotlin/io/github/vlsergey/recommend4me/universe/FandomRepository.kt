@@ -1,5 +1,6 @@
 package io.github.vlsergey.recommend4me.universe
 
+import io.github.vlsergey.recommend4me.database.WholeReads
 import io.github.vlsergey.recommend4me.database.dictionaries.tables.references.FANDOM
 import io.github.vlsergey.recommend4me.database.dictionaries.tables.references.FANDOM_ENTRY
 import io.github.vlsergey.recommend4me.database.dictionaries.tables.references.FANDOM_SITE
@@ -50,8 +51,15 @@ class FandomRepository(private val db: DSLContext) {
         block(FandomRepository(DSL.using(c)))
     }
 
-    fun all(): List<FandomRow> =
-        db.selectFrom(FANDOM).fetch { FandomRow(it.id!!, it.name, it.calculatedName, it.characters!!, it.shownName) }
+    /** Every normalized fandom, read whole by what [reads]. */
+    fun every(reads: WholeReads): List<FandomRow> =
+        reads
+            .check("every fandom")
+            .let { _ -> db }
+            .selectFrom(FANDOM)
+            .fetch {
+                FandomRow(it.id!!, it.name, it.calculatedName, it.characters!!, it.shownName)
+            }
 
     /** The normalized fandoms [ids], by their ids, a [CHUNK] of them a query: of a page's universes, not every one. */
     fun rowsOf(ids: Collection<Long>): Map<Long, FandomRow> =

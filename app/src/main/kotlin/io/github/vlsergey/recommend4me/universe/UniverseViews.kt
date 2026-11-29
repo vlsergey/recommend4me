@@ -46,7 +46,7 @@ class UniverseViews(
             if (only == null) universes.dictionary(reads!!) else FandomDictionary.around(universes.fandoms, only)
         private val refs = only?.flatMap(dictionary::sitesOf)
         // The works of every site's fandom as counted in the queue ([FandomSiteWorks]): no value counted here
-        private val works = refs?.let(universes.fandoms.sites::works) ?: universes.fandoms.sites.works()
+        private val works = refs?.let(universes.fandoms.sites::works) ?: universes.fandoms.sites.works(reads!!)
         val sites: List<Site> =
             stores
                 .withUniverses()
@@ -230,10 +230,11 @@ class UniverseViews(
     fun similar(value: String, query: String?, filter: SimilarFilter, limit: Int): List<SimilarUniverse>? =
         // Every universe's vectors read and compared on the fly, by the owner's word ([WholeGrant])
         WholeReads.granted(WholeGrant.SIMILAR_BY_MEANING) { reads ->
-            similar(Reading(reads), value, query, filter, limit)
+            similar(reads, Reading(reads), value, query, filter, limit)
         }
 
     private fun similar(
+        reads: WholeReads,
         r: Reading,
         value: String,
         query: String?,
@@ -262,7 +263,7 @@ class UniverseViews(
                     ?.let(::listOf)
                     .orEmpty()
         val own = r.dictionary.entriesOf(id).toSet()
-        val relation = relationTo(r.universes.fandoms, r.dictionary, id)
+        val relation = relationTo(r.universes.fandoms.relations.distinct(reads), r.dictionary, id)
         val alike =
             r.dictionary.fandoms.keys
                 .filter { it != id && filter.lets(relation(it)) }
@@ -290,8 +291,7 @@ class UniverseViews(
     }
 
     /** What the user said every other universe is to [id]. */
-    private fun relationTo(fandoms: FandomRepository, d: FandomDictionary, id: Long): (Long) -> UniverseRelation {
-        val distinct = fandoms.relations.distinct()
+    private fun relationTo(distinct: Set<Pair<Long, Long>>, d: FandomDictionary, id: Long): (Long) -> UniverseRelation {
         val children = d.childrenOf(id)
         val parents = d.parentsOf(id)
         val descendants = d.descendants(id)

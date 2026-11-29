@@ -74,7 +74,7 @@ class SimilarTags(private val tags: Tags, private val phrases: PhraseVectors, pr
         val target =
             if (asked == null) meaning.names(own.key).ifEmpty { meaning.names(null, own.variants.keys) }
             else meaning.ofText(asked)
-        val relation = relationTo(scope, n, own)
+        val relation = relationTo(reads, scope, n, own)
         val others =
             stats.values
                 .filter { it.key != tag }
@@ -99,8 +99,8 @@ class SimilarTags(private val tags: Tags, private val phrases: PhraseVectors, pr
     }
 
     /** What the user said every other tag is to [own], by the other's key. */
-    private fun relationTo(scope: TagScope, n: Naming, own: TagStats): (String) -> TagRelation {
-        val distinct = scope.tags.relations.distinct()
+    private fun relationTo(reads: WholeReads, scope: TagScope, n: Naming, own: TagStats): (String) -> TagRelation {
+        val distinct = scope.tags.relations.distinct(reads)
         val descendants = n.hierarchy.descendants(own.key)
         val ancestors = n.hierarchy.ancestors(own.key)
         return { key ->

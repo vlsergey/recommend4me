@@ -68,7 +68,7 @@ class UnusedFandoms(private val stores: Stores, private val tasks: Tasks) {
         val bindings = fandoms.sites.bindings(reads)
         val seen = Seen.of(reads, sources, bindings.keys)
         val byUniverse = bindings.entries.groupBy({ it.value }, { it.key })
-        val kept = said(fandoms) + answered(reads, sources) + fandoms.entries.all().keys
+        val kept = said(reads, fandoms) + answered(reads, sources) + fandoms.entries.every(reads).keys
         val alone = byUniverse.filter { (id, refs) ->
             id !in kept && refs.all { it in seen.unused } && seen.oneFandom(refs)
         }
@@ -115,10 +115,10 @@ class UnusedFandoms(private val stores: Stores, private val tasks: Tasks) {
     }
 
     /** The universes the user named, put under or above another, told apart, or read the characters of. */
-    private fun said(fandoms: FandomRepository): Set<Long> =
-        fandoms.all().filter { it.name != null || it.characters }.map { it.id }.toSet() +
-            fandoms.relations.parents().flatMap { (child, parents) -> parents + child } +
-            fandoms.relations.distinct().flatMap { listOf(it.first, it.second) }
+    private fun said(reads: WholeReads, fandoms: FandomRepository): Set<Long> =
+        fandoms.every(reads).filter { it.name != null || it.characters }.map { it.id }.toSet() +
+            fandoms.relations.parents(reads).flatMap { (child, parents) -> parents + child } +
+            fandoms.relations.distinct(reads).flatMap { listOf(it.first, it.second) }
 
     /** The universes a work was answered with, of every source. */
     private fun answered(reads: WholeReads, sources: List<SourceStore>): Set<Long> =

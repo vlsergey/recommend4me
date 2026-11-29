@@ -16,7 +16,7 @@ private val log = LoggerFactory.getLogger(HierarchyOffersWorkedOut::class.java)
  *
  * Of one reading, kept nowhere: [TagRenaming] keeps what it gives.
  */
-class HierarchyOffersWorkedOut(private val scope: TagScope, private val n: Naming, reads: WholeReads) {
+class HierarchyOffersWorkedOut(private val scope: TagScope, private val n: Naming, private val reads: WholeReads) {
     private val graph = CatalogueGraph(scope, n, reads)
 
     /** Every offer, the nearest first. */
@@ -71,7 +71,7 @@ class HierarchyOffersWorkedOut(private val scope: TagScope, private val n: Namin
 
     /** One entry, two tags: merged, unless the user told them apart. */
     private fun oneEntry(): List<HierarchyOffer> {
-        val distinct = scope.tags.relations.distinct()
+        val distinct = scope.tags.relations.distinct(reads)
         return graph.tagsOf.flatMap { (ref, keys) ->
             val sorted = keys.sorted()
             sorted

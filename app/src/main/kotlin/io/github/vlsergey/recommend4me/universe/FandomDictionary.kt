@@ -125,10 +125,10 @@ private constructor(
         fun load(reads: WholeReads, fandoms: FandomRepository): FandomDictionary =
             reads.check("the dictionary of the fandoms").let {
                 FandomDictionary(
-                    fandoms.all().associateBy { it.id },
+                    fandoms.every(reads).associateBy { it.id },
                     fandoms.sites.bindings(reads),
-                    fandoms.entries.all(),
-                    fandoms.relations.parents(),
+                    fandoms.entries.every(reads),
+                    fandoms.relations.parents(reads),
                 )
             }
     }

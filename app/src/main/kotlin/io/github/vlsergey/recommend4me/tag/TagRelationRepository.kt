@@ -1,6 +1,7 @@
 package io.github.vlsergey.recommend4me.tag
 
 import io.github.vlsergey.recommend4me.database.Which
+import io.github.vlsergey.recommend4me.database.WholeReads
 import io.github.vlsergey.recommend4me.database.dictionaries.tables.references.NORMALIZED_TAG
 import io.github.vlsergey.recommend4me.database.dictionaries.tables.references.NORMALIZED_TAG_DISTINCT
 import io.github.vlsergey.recommend4me.database.dictionaries.tables.references.NORMALIZED_TAG_ENTRY
@@ -109,9 +110,12 @@ class TagRelationRepository(private val db: DSLContext) {
         else db.deleteFrom(p).where(p.CHILD.eq(child), p.PARENT.eq(parent)).execute()
     }
 
-    /** Every pair of tags the user said are different, the smaller id first. */
-    fun distinct(): Set<Pair<Long, Long>> =
-        db.select(NORMALIZED_TAG_DISTINCT.FIRST_TAG, NORMALIZED_TAG_DISTINCT.OTHER_TAG)
+    /** Every pair of tags the user said are different, the smaller id first: read whole by what [reads]. */
+    fun distinct(reads: WholeReads): Set<Pair<Long, Long>> =
+        reads
+            .check("every pair of tags told apart")
+            .let { _ -> db }
+            .select(NORMALIZED_TAG_DISTINCT.FIRST_TAG, NORMALIZED_TAG_DISTINCT.OTHER_TAG)
             .from(NORMALIZED_TAG_DISTINCT)
             .fetch { it.value1()!! to it.value2()!! }
             .toSet()

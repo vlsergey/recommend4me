@@ -61,7 +61,7 @@ class FandomLikenessLearning(
         val read = fandoms.read(reads)
         val rows = read.rows
         val card = card()
-        val word = Word(type, dictionary, read)
+        val word = Word(reads, type, dictionary, read)
         val byUniverse = word.byUniverse
         val loaded = System.currentTimeMillis()
         val all = word.pairsOf(byUniverse.keys)
@@ -109,7 +109,7 @@ class FandomLikenessLearning(
      * — a name's description a synonym of it, one more name of the universe —, the universes above and under each, and
      * those said different.
      */
-    private class Word(type: TypeStore, dictionary: FandomDictionary, read: FandomRows) {
+    private class Word(reads: WholeReads, type: TypeStore, dictionary: FandomDictionary, read: FandomRows) {
         val byUniverse =
             dictionary.fandoms.keys
                 .associateWith { id -> read.of(dictionary.sitesOf(id)) }
@@ -118,7 +118,7 @@ class FandomLikenessLearning(
         val different = HashMap<Long, MutableSet<Long>>()
 
         init {
-            type.universes.fandoms.relations.distinct().forEach { (a, b) ->
+            type.universes.fandoms.relations.distinct(reads).forEach { (a, b) ->
                 different.getOrPut(a) { HashSet() } += b
                 different.getOrPut(b) { HashSet() } += a
             }

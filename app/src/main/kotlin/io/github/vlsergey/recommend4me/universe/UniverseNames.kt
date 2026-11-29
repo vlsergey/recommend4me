@@ -1,5 +1,6 @@
 package io.github.vlsergey.recommend4me.universe
 
+import io.github.vlsergey.recommend4me.database.Which
 import io.github.vlsergey.recommend4me.database.WholeReads
 
 /**
@@ -31,7 +32,7 @@ class UniverseNames(private val dictionary: UniverseRepository) {
                 UniverseFacet.KEY -> dictionary.shown.computed(dictionary.dictionary(reads))
                 in UniverseFacet.CHARACTER_FACETS ->
                     UniverseFacet.ORIGINAL_CHARACTERS +
-                        dictionary.names.characterNames(null).mapValues { it.value.first }
+                        dictionary.names.characterNames(Which.every(reads)).mapValues { it.value.first }
                 UniverseFacets.PAIRINGS -> emptyMap()
                 else -> return null
             }
@@ -44,7 +45,8 @@ class UniverseNames(private val dictionary: UniverseRepository) {
             UniverseFacets.KIND -> UniverseFacet.KINDS
             UniverseFacet.KEY -> dictionary.shown.of(keys)
             in UniverseFacet.CHARACTER_FACETS ->
-                UniverseFacet.ORIGINAL_CHARACTERS + dictionary.names.characterNames(keys).mapValues { it.value.first }
+                UniverseFacet.ORIGINAL_CHARACTERS +
+                    dictionary.names.characterNames(Which.of(keys)).mapValues { it.value.first }
             UniverseFacets.PAIRINGS -> pairings(keys)
             else -> null
         }
@@ -88,7 +90,7 @@ class UniverseNames(private val dictionary: UniverseRepository) {
         val pairs = keys.mapNotNull { p -> UniverseFacet.members(p)?.let { p to it } }
         val characters =
             dictionary.names.characterNames(
-                pairs.flatMap { it.second.toList() }.filter { it !in UniverseFacet.ORIGINAL_CHARACTERS }
+                Which.of(pairs.flatMap { it.second.toList() }.filter { it !in UniverseFacet.ORIGINAL_CHARACTERS })
             )
         fun name(c: String) = UniverseFacet.ORIGINAL_CHARACTERS[c] ?: characters[c]?.first
         val sexes = UniverseFacet.ORIGINAL_SEXES + characters.mapNotNull { (c, named) -> named.second?.let { c to it } }

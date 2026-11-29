@@ -1,5 +1,6 @@
 package io.github.vlsergey.recommend4me.universe
 
+import io.github.vlsergey.recommend4me.database.WholeReads
 import io.github.vlsergey.recommend4me.database.dictionaries.tables.references.FANDOM
 import io.github.vlsergey.recommend4me.database.dictionaries.tables.references.FANDOM_ENTRY
 import io.github.vlsergey.recommend4me.database.dictionaries.tables.references.UNIVERSE
@@ -15,9 +16,12 @@ import org.jooq.impl.DSL
  */
 class FandomEntries(private val db: DSLContext) {
 
-    /** Every normalized fandom's entries, in the order bound. */
-    fun all(): Map<Long, List<UniverseKey>> =
-        db.selectFrom(FANDOM_ENTRY)
+    /** Every normalized fandom's entries, in the order bound: read whole by what [reads]. */
+    fun every(reads: WholeReads): Map<Long, List<UniverseKey>> =
+        reads
+            .check("every fandom's entries")
+            .let { _ -> db }
+            .selectFrom(FANDOM_ENTRY)
             .orderBy(FANDOM_ENTRY.BOUND_AT, FANDOM_ENTRY.ENTRY)
             .fetch()
             .groupBy({ it.fandom!! }, { UniverseKey(it.catalogue!!, it.entry!!) })

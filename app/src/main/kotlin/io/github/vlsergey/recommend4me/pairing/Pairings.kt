@@ -2,6 +2,7 @@ package io.github.vlsergey.recommend4me.pairing
 
 import io.github.vlsergey.recommend4me.api.model.Pairing
 import io.github.vlsergey.recommend4me.api.model.PairingCharacter
+import io.github.vlsergey.recommend4me.database.Which
 import io.github.vlsergey.recommend4me.refusal.Refusal
 import io.github.vlsergey.recommend4me.source.Stores
 import io.github.vlsergey.recommend4me.source.TypeStore
@@ -89,7 +90,7 @@ class Pairings(
         if (keys.isEmpty()) return emptyList()
         val members = keys.associateWith { UniverseFacet.members(it)!! }
         val characters = members.values.flatMap { it.toList() }.distinct()
-        val named = dictionary.universes.names.characterNames(characters)
+        val named = dictionary.universes.names.characterNames(Which.of(characters))
         val universesOf = dictionary.universes.characterUniverses(characters)
         val universeNames = dictionary.universes.shown.of(characters.flatMap { universesOf[it].orEmpty() }.distinct())
         val names = dictionary.sources.firstOrNull()?.names(UniverseFacets.PAIRINGS, keys).orEmpty()

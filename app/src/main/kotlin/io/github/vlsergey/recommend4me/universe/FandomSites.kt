@@ -82,8 +82,12 @@ class FandomSites(private val db: DSLContext) {
             }
             .toMap()
 
-    fun works(): Map<SiteFandomRef, Int> =
-        db.select(FANDOM_SITE.SOURCE, FANDOM_SITE.SITE_KEY, FANDOM_SITE.WORKS)
+    /** The works of every site's fandom counted, read whole by what [reads]. */
+    fun works(reads: WholeReads): Map<SiteFandomRef, Int> =
+        reads
+            .check("every site's fandom's works")
+            .let { _ -> db }
+            .select(FANDOM_SITE.SOURCE, FANDOM_SITE.SITE_KEY, FANDOM_SITE.WORKS)
             .from(FANDOM_SITE)
             .where(FANDOM_SITE.WORKS.isNotNull)
             .fetch()

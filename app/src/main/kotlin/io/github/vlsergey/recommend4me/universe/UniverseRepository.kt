@@ -4,8 +4,6 @@ import io.github.vlsergey.recommend4me.database.WholeKeys
 import io.github.vlsergey.recommend4me.database.WholeReads
 import io.github.vlsergey.recommend4me.database.dictionaries.tables.references.UNIVERSE
 import io.github.vlsergey.recommend4me.database.dictionaries.tables.references.UNIVERSE_CHARACTER
-import io.github.vlsergey.recommend4me.database.dictionaries.tables.references.UNIVERSE_CHARACTER_PROPERTY
-import io.github.vlsergey.recommend4me.database.dictionaries.tables.references.UNIVERSE_PROPERTY
 import io.github.vlsergey.recommend4me.preferences.CatalogueRenameRepository
 import java.time.Instant
 import org.jooq.DSLContext
@@ -119,11 +117,16 @@ class UniverseRepository(
     /** What a catalogue answers of a universe, written into the dictionary, and how each was asked of it. */
     internal val fromCatalogue = UniverseFromCatalogue(db)
 
-    /** Every entry of the catalogue the dictionary keeps, by its key alone, its characters not read. */
-    fun entryKeys(): List<UniverseKey> =
-        db.select(UNIVERSE.CATALOGUE, UNIVERSE.UNIVERSE_ID).from(UNIVERSE).fetch {
-            UniverseKey(it.value1()!!, it.value2()!!)
-        }
+    /** Every entry of the catalogue the dictionary keeps, by its key alone, its characters not read: read whole. */
+    fun entryKeys(reads: WholeReads): List<UniverseKey> =
+        reads
+            .check("every entry of the catalogue")
+            .let { _ -> db }
+            .select(UNIVERSE.CATALOGUE, UNIVERSE.UNIVERSE_ID)
+            .from(UNIVERSE)
+            .fetch {
+                UniverseKey(it.value1()!!, it.value2()!!)
+            }
 
     /**
      * Every entry of the catalogue the dictionary keeps with its counts; its characters of [read], read once for the
@@ -181,28 +184,6 @@ class UniverseRepository(
     /** Adds the entry, or refreshes it, its characters not read: those kept before stay as they are. */
     fun saveEntry(catalogue: String, entry: UniverseEntry, properties: Set<String>, now: Instant) =
         fromCatalogue.writeEntry(catalogue, entry, properties, now)
-
-    /** Every statement the dictionary keeps of its entries and the works within them: entry value, property, value. */
-    fun universeStatements(): List<Triple<String, String, String>> =
-        db.select(
-                UNIVERSE_PROPERTY.CATALOGUE,
-                UNIVERSE_PROPERTY.UNIVERSE_ID,
-                UNIVERSE_PROPERTY.PROPERTY,
-                UNIVERSE_PROPERTY.PROPERTY_VALUE,
-            )
-            .from(UNIVERSE_PROPERTY)
-            .fetch { Triple(UniverseFacet.valueOf(it.value1()!!, it.value2()!!), it.value3()!!, it.value4()!!) }
-
-    /** Every statement the dictionary keeps of the characters of its universes: character value, property, value. */
-    fun characterStatements(): List<Triple<String, String, String>> =
-        db.selectDistinct(
-                UNIVERSE_CHARACTER_PROPERTY.CATALOGUE,
-                UNIVERSE_CHARACTER_PROPERTY.CHARACTER_ID,
-                UNIVERSE_CHARACTER_PROPERTY.PROPERTY,
-                UNIVERSE_CHARACTER_PROPERTY.PROPERTY_VALUE,
-            )
-            .from(UNIVERSE_CHARACTER_PROPERTY)
-            .fetch { Triple(UniverseFacet.valueOf(it.value1()!!, it.value2()!!), it.value3()!!, it.value4()!!) }
 
     /**
      * The entries the [characters] are of: character value to entry values; the universes of them of

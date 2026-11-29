@@ -101,7 +101,7 @@ object UniverseFacet {
     ): Map<String, CharacterSex> {
         val out = HashMap<String, CharacterSex>(ORIGINAL_SEXES)
         read.every(reads)
-        universes.entryKeys().forEach { u ->
+        universes.entryKeys(reads).forEach { u ->
             read.of(u).forEach { c -> c.sex?.let { out[valueOf(u.catalogue, c.id)] = it } }
         }
         return out
