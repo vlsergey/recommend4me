@@ -243,6 +243,8 @@ class MemorySourceContext(override val sourceId: String = "test") : SourceContex
 
     override fun gradedItems(): Set<Long> = emptySet()
 
+    override fun inOrder(ids: Collection<Long>): LongArray = ids.distinct().toLongArray()
+
     val jobStates = HashMap<String, String>()
 
     override fun jobState(key: String): String? = jobStates[key]

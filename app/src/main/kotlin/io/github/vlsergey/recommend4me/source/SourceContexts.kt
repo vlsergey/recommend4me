@@ -6,6 +6,8 @@ import io.github.vlsergey.recommend4me.item.ItemRemoval
 import io.github.vlsergey.recommend4me.picture.SiteItemPictureListEvent
 import io.github.vlsergey.recommend4me.settings.Settings
 import io.github.vlsergey.recommend4me.tag.KeptOutWorks
+import io.github.vlsergey.recommend4me.worklist.ListIndexes
+import io.github.vlsergey.recommend4me.worklist.ListPredictions
 import java.nio.file.Path
 import java.time.Instant
 import kotlin.concurrent.withLock
@@ -28,6 +30,8 @@ class SourceContexts(
     private val keptOut: ObjectProvider<KeptOutWorks>,
     /** The places on the web the authors' pages list: got when asked for, it reads the sources too. */
     private val authorPlaces: ObjectProvider<AuthorPlaces>,
+    /** The index of the list: the predictions the items are put in the order of. */
+    private val indexes: ListIndexes,
 ) {
 
     fun of(sourceId: String): SourceContext {
@@ -66,6 +70,21 @@ class SourceContexts(
             authorPlaces.getObject().said(store.id, author, urls)
 
         override fun gradedItems(): Set<Long> = store.ratings.gradedItems()
+
+        override fun inOrder(ids: Collection<Long>): LongArray {
+            val asked = ids.distinct()
+            // Of the items asked alone, by their numbers: their grades, predictions and dates
+            val graded = store.ratings.ofItems(asked).mapTo(HashSet()) { it.itemId }
+            val predicted = indexes.of(store.type).searching { ListPredictions.of(it, store.id, asked) }
+            val heads = store.items.heads(asked)
+            return asked
+                .sortedWith(
+                    compareByDescending<Long> { it in graded }
+                        .thenByDescending { predicted[it]?.score ?: Double.NEGATIVE_INFINITY }
+                        .thenByDescending { heads[it]?.updatedAt }
+                )
+                .toLongArray()
+        }
 
         override fun jobState(key: String): String? = this@SourceContexts.settings.get("job.${store.id}.$key")
     }
