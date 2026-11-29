@@ -125,21 +125,10 @@ export function RatingButtons({
 }
 
 /**
- * What the user's grade says of interest, of a work with no mark of it: a grade of 4 or 5, of the
- * current version or the latest earlier one, that it was interesting; of 1, that it was not.
- */
-export function interestByGrade(summary: ItemSummary): boolean | undefined {
-  if (summary.interest != null) return undefined;
-  const grade = summary.grade ?? summary.previousGrade;
-  if (grade == null) return undefined;
-  return grade >= 4 ? true : grade === 1 ? false : undefined;
-}
-
-/**
  * Whether the work is interesting to read at all — beside how good it is: the user's mark, pressed
- * again to take it back; without one what a grade says of it, outlined and pressed to make it the
- * user's word; without that the model's chance. The list sorted by the formula multiplies the
- * prediction by the chance.
+ * again to take it back; without one the model's chance. A grade says nothing of it (owner,
+ * 2026-11-29: what a grade said of interest was a one-time filling of the data). The list sorted
+ * by the formula multiplies the prediction by the chance.
  */
 export function InterestButtons({
   summary,
@@ -155,8 +144,7 @@ export function InterestButtons({
 }) {
   const { t } = useTranslation("item");
   const mark = useMarkInterest();
-  const byGrade = interestByGrade(summary);
-  const chance = summary.interest == null && byGrade === undefined ? summary.interestChance : undefined;
+  const chance = summary.interest == null ? summary.interestChance : undefined;
   // At work while its own press is: the face gives way to a spinner. A failure is told by the mutation
   const press = (value: boolean) => () =>
     mark.mutateAsync({ summary, interesting: summary.interest === value ? null : value }).catch(() => undefined);
@@ -173,7 +161,6 @@ export function InterestButtons({
               className={cn(
                 "min-w-0 px-2",
                 summary.interest === true ? "border-emerald-600! bg-emerald-600! text-white! hover:bg-emerald-600/90!" : "hover:border-emerald-600 hover:text-emerald-600",
-                byGrade === true && "border-dashed border-emerald-600",
               )}
               onClick={press(true)}
               icon={<span>🤔</span>}
@@ -198,7 +185,6 @@ export function InterestButtons({
               className={cn(
                 "min-w-0 px-2",
                 summary.interest === false ? "border-grade-1! bg-grade-1! text-white! hover:bg-grade-1/90!" : "hover:border-grade-1 hover:text-grade-1",
-                byGrade === false && "border-dashed border-grade-1",
               )}
               onClick={press(false)}
               icon={<span>🥱</span>}
@@ -211,11 +197,6 @@ export function InterestButtons({
           {summary.interest === false ? t("InterestButtons.takeBackDull") : t("InterestButtons.dullHint")}
         </TooltipContent>
       </Tooltip>
-      {byGrade !== undefined && labels && (
-        <span className="text-xs text-muted-foreground" title={t("InterestButtons.byGradeHint")}>
-          {t("InterestButtons.byGrade")}
-        </span>
-      )}
       {chance != null && (
         <Tooltip>
           <TooltipTrigger render={<span className="text-xs text-muted-foreground tabular-nums" />}>{percent(chance)}</TooltipTrigger>

@@ -11,8 +11,6 @@
   "FacetBadges.unlikely": "the work most likely lacks this",
   "FactLine.reachShare": "Share of “{{reach}}”: {{value}}",
   "FactLine.updated": "updated {{ago}}",
-  "InterestButtons.byGrade": "by your grade",
-  "InterestButtons.byGradeHint": "You gave no mark of interest: this is what your grade says of it. Press the button to make it your word",
   "InterestButtons.chance": "Model: interesting with a probability of {{chance}}",
   "InterestButtons.dull": "Not interesting",
   "InterestButtons.dullHint": "Not interesting to read, even if the prediction is high",

@@ -211,14 +211,11 @@
 
   /**
    * Whether the work is interesting to read at all, beside how good it is: the user's mark; without
-   * one, what a grade says of it, a button pressed making it the user's word; without that, the
-   * chance the model gives it.
+   * one, the chance the model gives it. A grade says nothing of it, as in the application.
    */
   function interest(item) {
     const s = item.summary;
     const line = el("r4m-line", "r4m-interest");
-    const grade = s.grade || s.previousGrade;
-    const byGrade = s.interest != null || !grade ? null : grade >= 4 ? true : grade === 1 ? false : null;
     line.appendChild(el("span", null, `${t("interest.title")} `));
     // Not thumbs: a thumb says liked or not, and interest is another thing
     [[true, `🤔 ${t("interest.yes")}`], [false, `🥱 ${t("interest.no")}`]].forEach(([value, label]) => {
@@ -236,8 +233,7 @@
         `interest|${value}`,
       ));
     });
-    if (byGrade !== null) line.appendChild(el("span", "r4m-muted", ` ${t(byGrade ? "interest.yes" : "interest.no")}: ${t("interest.byGrade")}`));
-    else if (s.interest == null && s.interestChance != null) {
+    if (s.interest == null && s.interestChance != null) {
       line.appendChild(el("span", "r4m-muted", ` ${t("interest.byModel", { percent: Math.round(s.interestChance * 100) })}`));
     }
     return withFailures(line, ["interest|true", "interest|false"]);

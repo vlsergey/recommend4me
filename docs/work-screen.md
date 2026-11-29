@@ -242,8 +242,9 @@ text keeps its `RefreshSelect`. Nothing else reads by itself.
 
 The grade words stand on the buttons; the prediction beside them as a number, not as a pin on the grade line: a pin on the
 control the model learns from would anchor the grade. After a grade: "no estimate yet", then the held-out number. A grade
-of an earlier version shows as an outline with "new version". Interest implied by a grade reads "by your grade", and
-pressing it makes it the user's word.
+of an earlier version shows as an outline with "new version". Interest is the user's mark alone, the model's chance of
+none: a grade says nothing of it (owner, 2026-11-29: what a grade said of interest was a one-time filling of the
+data).
 
 ## 11. What the server gives
 
