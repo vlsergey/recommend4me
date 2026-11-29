@@ -42,7 +42,8 @@ class DuplicateViews(private val sizes: WorkSizes, private val lists: ListIndexe
         rows: List<Ranked>,
     ): List<DuplicatePair> {
         val described = describe(type, rows.flatMap { listOf(it.pair.first, it.pair.second) })
-        val kin = KinOfAuthors(type.authors.distinct.told())
+        // The user's word on the pairs of the page's authors alone, by their keys
+        val kin = KinOfAuthors(type.authors.distinct.toldOf(described.values.flatMap { it.authors }))
         val held = SeriesDifferences.heldBySites(type, rows.map { it.pair })
         return rows.mapNotNull { r ->
             val first = described[r.pair.first] ?: return@mapNotNull null

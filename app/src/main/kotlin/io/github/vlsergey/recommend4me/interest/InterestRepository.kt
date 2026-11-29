@@ -37,12 +37,12 @@ class InterestRepository(private val db: DSLContext, private val source: String,
     /** Every mark the source's items have: item to mark. */
     fun all(): Map<Long, InterestMark> = seenOf(null).associateBy { it.itemId }
 
-    /** The marks of the items [ids]: by their ids up to a [BATCH] of them; of more, every mark read and picked from. */
-    fun ofItems(ids: Collection<Long>): Map<Long, InterestMark> {
-        val asked = ids.toHashSet()
-        return if (asked.size > BATCH) all().filterKeys { it in asked }
-        else seenOf(SourceItems.of(SITE_WORK.SOURCE, SITE_WORK.ITEM, source, asked)).associateBy { it.itemId }
-    }
+    /** The marks of the items [ids], by their keys a [BATCH] at a time: never every mark read to pick from. */
+    fun ofItems(ids: Collection<Long>): Map<Long, InterestMark> =
+        ids.distinct()
+            .chunked(BATCH)
+            .flatMap { chunk -> seenOf(SourceItems.of(SITE_WORK.SOURCE, SITE_WORK.ITEM, source, chunk)) }
+            .associateBy { it.itemId }
 
     private fun seen(itemId: Long): List<InterestMark> =
         seenOf(SITE_WORK.SOURCE.eq(source).and(SITE_WORK.ITEM.eq(itemId)))

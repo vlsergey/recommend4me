@@ -184,10 +184,12 @@ class ItemList(
         val high = places.values.max()
         return type.sources
             .flatMap { s ->
-                val ratings = s.ratings.all()
+                // The grades of the works of a score held out alone, by their keys
+                val scores = type.heldOut.scores(s.id)
+                val ratings = s.ratings.ofItems(scores.keys)
                 val versions = s.items.heads(ratings.map { it.itemId }).mapValues { it.value.version }
                 val grades = cards.graded(ratings, versions).mapNotNull { (id, g) -> g.grade?.let { id to it } }.toMap()
-                type.heldOut.scores(s.id).mapNotNull { (id, score) ->
+                scores.mapNotNull { (id, score) ->
                     val place = places[grades[id]] ?: return@mapNotNull null
                     ItemKey(s.id, id) to
                         when (place) {

@@ -60,7 +60,9 @@ internal object LoosePairs {
         val familyAt = families.withIndex().associate { it.value to it.index }
         val familyOf = IntArray(places.size) { familyAt.getValue(names[it]!!.substringBefore(':')) }
         val sizeKeys = sides.flatMap { it.sizes.keys }.distinct().sorted()
-        val kin = AuthorKin(type.authors.distinct.told())
+        // The user's word on the pairs of the two works' authors alone, by their keys
+        val kin =
+            AuthorKin(type.authors.distinct.toldOf(sides.flatMap { side -> side.authors.flatMap { it.toList() } }))
         val search =
             PairSearch(
                 sides.map { it.works(rarity, familyOf, sizeKeys, kin) },

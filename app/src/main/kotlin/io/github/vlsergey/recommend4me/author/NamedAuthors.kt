@@ -43,7 +43,8 @@ class NamedAuthors {
     /** The normalized author of every key given by a name merged into that of its own key; how many merged. */
     private fun merged(source: SourceStore, owners: List<Pair<String, String>>): Int {
         val bound = source.authors.bindingsOf(source.id, owners.flatMap { listOf(it.first, it.second) })
-        val apart = source.authors.distinct.told().keys
+        // The pairs told apart of these authors alone, by their keys
+        val apart = source.authors.distinct.toldOf(bound.values).keys
         val now = Instant.now()
         // A normalized author merged into another: those after it of the one it is now
         val gone = HashMap<Long, Long>()

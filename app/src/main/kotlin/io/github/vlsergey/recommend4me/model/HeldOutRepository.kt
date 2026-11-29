@@ -74,17 +74,18 @@ class HeldOutRepository(private val db: DSLContext) {
             it.value1()!! to it.value2()!!
         }
 
-    /** The predictions of the items [ids] of a source by the model that had not seen them: item to score. */
-    fun scores(source: String, ids: Collection<Long>): Map<Long, Double> {
-        val asked = ids.toHashSet()
-        return if (asked.size > BATCH) scores(source).filterKeys { it in asked }
-        else
+    /**
+     * The predictions of the items [ids] of a source by the model that had not seen them, by their keys a [BATCH] at a
+     * time — never every score read to pick from: item to score.
+     */
+    fun scores(source: String, ids: Collection<Long>): Map<Long, Double> =
+        ids.distinct().chunked(BATCH).fold(HashMap()) { out, chunk ->
             db.select(HELD_OUT.ITEM_ID, HELD_OUT.SCORE)
                 .from(HELD_OUT)
-                .where(SourceItems.of(HELD_OUT.SOURCE, HELD_OUT.ITEM_ID, source, asked))
-                .fetch()
-                .associate { it.value1()!! to it.value2()!! }
-    }
+                .where(SourceItems.of(HELD_OUT.SOURCE, HELD_OUT.ITEM_ID, source, chunk))
+                .forEach { out[it.value1()!!] = it.value2()!! }
+            out
+        }
 
     private companion object {
         const val BATCH = 1000
