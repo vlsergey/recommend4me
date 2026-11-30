@@ -31,6 +31,7 @@ class Authors(
     private val stores: Stores,
     private val plugins: Plugins,
     private val sides: AuthorSides,
+    private val places: AuthorPlaces,
     /**
      * The languages an entry is asked in, the user's first: of its texts, those of the first that has them are shown.
      */
@@ -92,7 +93,10 @@ class Authors(
                 AuthorAnswer.Verdict.PARTIAL -> authors.distinct.tell(a, b, true, now)
                 AuthorAnswer.Verdict.NONE -> authors.distinct.takeBack(a, b)
             }
-            struck(a, b, verdict)
+            // Told apart no more: what the places of their pages make one is merged now
+            val kept =
+                if (verdict == AuthorAnswer.Verdict.NONE && places.wordTakenBack(a, b)) authors.of(first) else null
+            if (kept != null) merged(a, b, kept) else struck(a, b, verdict)
         }
         return true
     }
@@ -101,18 +105,28 @@ class Authors(
      * The pair of the authors [a] and [b] of the [verdict] struck out of the open offers of every type at once — or put
      * back —, till the next search of the authors' duplicates; of one writer, the author merged away gone.
      */
-    private fun struck(a: Long, b: Long, verdict: AuthorAnswer.Verdict) =
-        stores.types.forEach { t ->
+    private fun struck(a: Long, b: Long, verdict: AuthorAnswer.Verdict) {
+        if (verdict == AuthorAnswer.Verdict.SAME) return merged(a, b, minOf(a, b))
+        val partly =
             when (verdict) {
-                AuthorAnswer.Verdict.SAME -> {
-                    t.authorCandidates.gone(maxOf(a, b))
-                    t.authorListing.merged(maxOf(a, b), minOf(a, b))
-                }
-                AuthorAnswer.Verdict.DIFFERENT -> t.authorCandidates.said(a, b, false)
-                AuthorAnswer.Verdict.PARTIAL -> t.authorCandidates.said(a, b, true)
-                AuthorAnswer.Verdict.NONE -> t.authorCandidates.said(a, b, null)
+                AuthorAnswer.Verdict.DIFFERENT -> false
+                AuthorAnswer.Verdict.PARTIAL -> true
+                else -> null
             }
+        stores.types.forEach { it.authorCandidates.said(a, b, partly) }
+    }
+
+    /**
+     * The authors [a] and [b] made one, [kept] of them staying: the other gone from the offers and the lists of every
+     * type.
+     */
+    private fun merged(a: Long, b: Long, kept: Long) {
+        val gone = if (kept == a) b else a
+        stores.types.forEach { t ->
+            t.authorCandidates.gone(gone)
+            t.authorListing.merged(gone, kept)
         }
+    }
 
     /**
      * The entries every catalogue of tags finds by [text] — an id or a page's address is the entry itself — each with

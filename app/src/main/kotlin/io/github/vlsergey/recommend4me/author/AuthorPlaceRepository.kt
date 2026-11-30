@@ -1,5 +1,6 @@
 package io.github.vlsergey.recommend4me.author
 
+import io.github.vlsergey.recommend4me.database.AskedPairs
 import io.github.vlsergey.recommend4me.database.dictionaries.tables.references.SITE_AUTHOR_PLACE
 import java.time.Instant
 import org.jooq.DSLContext
@@ -27,6 +28,26 @@ class AuthorPlaceRepository(private val db: DSLContext) {
                 .set(p.SAID_AT, now)
                 .execute()
         }
+    }
+
+    /**
+     * The places the pages of [owners] list that are authors of other sources, as they were said last: by the first
+     * columns of the key, the owners joined to them ([AskedPairs]).
+     */
+    fun placesOf(owners: Collection<SiteAuthorRef>): List<AuthorPlace> {
+        if (owners.isEmpty()) return emptyList()
+        val p = SITE_AUTHOR_PLACE
+        val asked = AskedPairs.of(owners.map { it.source to it.author })
+        return db.select(p.SOURCE, p.AUTHOR, p.URL, p.PLACE_SOURCE, p.PLACE_AUTHOR)
+            .from(asked.table.join(p).on(p.SOURCE.eq(asked.first), p.AUTHOR.eq(asked.second)))
+            .where(p.PLACE_SOURCE.isNotNull, p.PLACE_AUTHOR.isNotNull)
+            .fetch { r ->
+                AuthorPlace(
+                    SiteAuthorRef(r.value1()!!, r.value2()!!),
+                    r.value3()!!,
+                    SiteAuthorRef(r.value4()!!, r.value5()!!),
+                )
+            }
     }
 }
 

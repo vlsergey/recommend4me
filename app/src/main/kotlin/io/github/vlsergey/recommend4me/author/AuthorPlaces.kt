@@ -30,6 +30,26 @@ class AuthorPlaces(private val stores: Stores, private val binding: AuthorBindin
         merge(authors, places.map { (url, place) -> AuthorPlace(owner, url, place) })
     }
 
+    /**
+     * The word that told the normalized authors [a] and [b] apart, or said they are partly one, taken back: the places
+     * their sites' pages list that make them one, merged now as they would have been when said — not waiting till the
+     * owner's page is read again. Whether they are one now.
+     */
+    fun wordTakenBack(a: Long, b: Long): Boolean {
+        val authors = stores.types.firstOrNull()?.authors ?: return false
+        val sites = authors.sitesOf(listOf(a, b))
+        val ofA = sites[a].orEmpty().toSet()
+        val ofB = sites[b].orEmpty().toSet()
+        val between =
+            authors.places.placesOf(ofA + ofB).filter { p ->
+                (p.owner in ofA && p.place in ofB) || (p.owner in ofB && p.place in ofA)
+            }
+        merge(authors, between)
+        val oneOfA = ofA.firstOrNull()
+        val oneOfB = ofB.firstOrNull()
+        return oneOfA != null && oneOfB != null && authors.of(oneOfA) == authors.of(oneOfB)
+    }
+
     /** The authors of the sites [refs] not bound yet bound, each to a normalized author of their own. */
     private fun bind(refs: Collection<SiteAuthorRef>) =
         refs.groupBy({ it.source }, { it.author }).forEach { (source, keys) ->

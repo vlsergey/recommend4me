@@ -16,7 +16,7 @@ import org.springframework.beans.factory.annotation.Autowired
 /**
  * An author's page listing their page on another site as a place of theirs makes the two one author, marked as merged
  * by it — at once, a work of the other known or not — and never two the user told apart; a merge of the user's is
- * marked as theirs.
+ * marked as theirs. The word that told them apart taken back, the place merges them again at once.
  */
 class AuthorPlacesTest : TwoSitesTestBase() {
     @Autowired lateinit var binding: AuthorBinding
@@ -65,9 +65,23 @@ class AuthorPlacesTest : TwoSitesTestBase() {
                 .mergedBy
         )
 
-        // Merged by the user: marked as theirs
-        authors.answerAuthors(
+        // The word taken back: the place her page lists makes them one again at once, marked by it
+        val none =
             AuthorAnswer(SiteAuthorKey("alpha", "ap-ann"), SiteAuthorKey("beta", "ap-bea"), AuthorAnswer.Verdict.NONE)
+        authors.answerAuthors(none)
+        val again = dictionary.bindingsOf("alpha", listOf("ap-ann"))["ap-ann"]!!
+        assertEquals(again, dictionary.bindingsOf("beta", listOf("ap-bea"))["ap-bea"])
+        val byPlace = authors.getAuthor("books", again).body!!.sites.single { it.source == "beta" }.mergedBy!!
+        assertEquals(AuthorMergedBy.By.PLACE, byPlace.by)
+
+        // Her page lists the place no more, the two taken apart and the word taken back: merged by the user, marked as
+        // theirs
+        contexts.of("alpha").authorPlaces("ap-ann", emptyList())
+        authors.takeOutSiteAuthor(again, "beta", "ap-bea")
+        authors.answerAuthors(none)
+        assertNotEquals(
+            dictionary.bindingsOf("alpha", listOf("ap-ann"))["ap-ann"],
+            dictionary.bindingsOf("beta", listOf("ap-bea"))["ap-bea"],
         )
         authors.answerAuthors(
             AuthorAnswer(SiteAuthorKey("alpha", "ap-ann"), SiteAuthorKey("beta", "ap-bea"), AuthorAnswer.Verdict.SAME)
