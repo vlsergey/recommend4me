@@ -118,8 +118,8 @@ class ItemList(
         /** The language the [line] is read as (ISO 639-1). */
         language: String,
         /**
-         * Every version of the page before the last, told as it is made, with the step that follows: of a search, as
-         * the search makes it ([SearchProgress]); of the cards of works not shown yet, as they are read ([Paging]).
+         * Every version of the page of a search before the last, told as it is made, with the step of the search that
+         * follows ([SearchProgress]).
          */
         versions: ((ItemPage, PageRefinement) -> Unit)? = null,
     ): ItemPage {
@@ -132,20 +132,20 @@ class ItemList(
                 ListAsked(view, order, sortNumber, relevance, facets, sources, ranges, surprise)
             }
         val progress = versions?.let { told ->
-            SearchProgress { found, next -> told(paging.of(found, told), PageRefinement.valueOf(next.name)) }
+            SearchProgress { found, next -> told(paging.of(found), PageRefinement.valueOf(next.name)) }
         }
         val found = line?.takeIf { it.isNotBlank() }?.let { search.search(typeId, it, language, progress = progress) }
-        return paging.of(found, versions)
+        return paging.of(found)
     }
 
     /**
      * The page asked of the list of the [type] — [asked] of the order of what a search found, when searched — at every
-     * version of what the search found. The card of a work is made once for the request, at the first version that
-     * shows it: made again only when the place of the line in its text the search found changed
-     * ([SearchResult.places]), what it is shown with. Of versions told, a card not shown yet is told as it is read
-     * (owner, 2026-11-30: "first show what is in the card, then load what is needed of the main database"; "split it
-     * into more phases where it can be"): at a glance, of the index of the list ([ItemCards.glances]); then as its
-     * sites' databases say it but its facets ([ItemCards.ofSites]); then whole ([ItemCards.withFacets]).
+     * version of what the search found, its cards as the index of the list holds them with what the search found in
+     * them ([ItemCards.glances]): what their sites' databases say the interface reads apart, of the cards it does not
+     * show already (owner, 2026-11-30: "the UI requests the sites' data itself after the backend returned something of
+     * the search"). The card of a work is made once for the request, at the first version that shows it: made again
+     * only when the place of the line in its text the search found changed ([SearchResult.places]), what it is shown
+     * with.
      */
     private inner class Paging(
         private val type: TypeStore,
@@ -155,8 +155,8 @@ class ItemList(
     ) {
         private val made = HashMap<ItemKey, Pair<SearchPlace?, ItemSummary>>()
 
-        /** The page of what the search [found], when searched; its versions before it [told], when asked. */
-        fun of(found: SearchResult?, told: ((ItemPage, PageRefinement) -> Unit)? = null): ItemPage {
+        /** The page of what the search [found], when searched. */
+        fun of(found: SearchResult?): ItemPage {
             val relevance = found?.keys?.withIndex()?.associate { (i, k) -> k to i }
             val page = ListQuery.page(indexes.of(type.id), type, asked(relevance), offset, limit.coerceIn(1, MAX_PAGE))
             val todo =
@@ -176,22 +176,7 @@ class ItemList(
                         ?.let { type.searchJudgments.of(it.line) }
                         ?.let { SearchSnippet.judgedShown(it, matches.mapValues { (_, m) -> SearchSnippet.of(m) }) }
                         .orEmpty()
-                val places = search.places(matches)
-                if (told == null) kept(cards.cards(type, todo, matches, places, page.clusters, judged))
-                else {
-                    // A card never shown at a glance first; one shown already stays as it is till it is read anew
-                    val unseen = todo.filter { it !in made }
-                    if (unseen.isNotEmpty()) {
-                        kept(cards.glances(type, unseen, page.clusters))
-                        told(shown(), PageRefinement.SITES)
-                    }
-                    val sited = cards.ofSites(type, todo, matches, places, page.clusters, judged)
-                    if (unseen.isNotEmpty()) {
-                        kept(sited)
-                        told(shown(), PageRefinement.FACETS)
-                    }
-                    kept(cards.withFacets(type, sited, page.clusters))
-                }
+                kept(cards.glances(type, todo, page.clusters, matches, search.places(matches), judged))
             }
             return shown()
         }

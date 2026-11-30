@@ -251,11 +251,14 @@ internal class EventFlow(private val code: CodeRead) {
         out.filterValues { it.isNotEmpty() }
     }
 
-    /** The methods of the controller [c] that answer the requests of the API. */
+    /**
+     * The methods of the controller [c] that answer the requests of the API: of its interfaces generated, and those
+     * written by hand, mapped by their own annotation.
+     */
     private fun requests(c: ClassRead): List<MethodRead> {
         val api =
             c.interfaces.filter { it.startsWith(API) }.flatMap { code.classes[it]?.methods?.keys.orEmpty() }.toSet()
-        return c.methods.values.filter { (it.key.name to it.key.desc) in api }
+        return c.methods.values.filter { (it.key.name to it.key.desc) in api || it.mapped }
     }
 
     /** A walk of [reached] from what [self] runs: what it found, what it is to go into. */

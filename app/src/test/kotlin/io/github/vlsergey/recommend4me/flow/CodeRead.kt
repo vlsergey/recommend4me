@@ -49,6 +49,12 @@ internal class MethodRead(val key: MethodKey, val access: Int) {
 
     /** The classes of the events it listens to, when it is an `@EventListener`; null of a method that is not one. */
     var listens: List<String>? = null
+
+    /**
+     * Whether it answers a request mapped by its own annotation (`@PostMapping` and the like): an operation of the API
+     * written by hand, of no interface generated (a stream).
+     */
+    var mapped = false
 }
 
 /** A class read: what it extends and implements, its annotations and methods. */
@@ -120,6 +126,8 @@ internal class CodeRead(val classes: Map<String, ClassRead>) {
     companion object {
         private const val PACKAGE = "io/github/vlsergey/recommend4me/"
         private const val LISTENER = "Lorg/springframework/context/event/EventListener;"
+        /** The package of Spring's annotations of the web: a request's mapping among them. */
+        private const val WEB = "Lorg/springframework/web/bind/annotation/"
         /** What names a kind of work: the interface's enum, and the queue's kinds of it, typed by their input. */
         private val WORK_KINDS =
             setOf("${PACKAGE}api/model/TaskKind", "${PACKAGE}task/KeyedKind", "${PACKAGE}task/WholeKind")
@@ -190,6 +198,7 @@ internal class CodeRead(val classes: Map<String, ClassRead>) {
         /** The steps of a method read in order. */
         private class Steps(private val m: MethodRead) : MethodVisitor(Opcodes.ASM9) {
             override fun visitAnnotation(descriptor: String, visible: Boolean): AnnotationVisitor? {
+                if (descriptor.startsWith(WEB) && descriptor.endsWith("Mapping;")) m.mapped = true
                 if (descriptor != LISTENER) return null
                 val named = ArrayList<String>()
                 m.listens = named

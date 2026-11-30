@@ -16,6 +16,13 @@ function eachList(queryClient: QueryClient, change: (data: Lists, key: QueryKey)
   }
 }
 
+/** The cards of every loaded list of the [type] as [change] makes them: their order is not touched. */
+export function patchLists(queryClient: QueryClient, type: string, change: (cards: ItemSummary[]) => ItemSummary[]) {
+  for (const [key] of queryClient.getQueriesData<Lists>({ queryKey: [ITEMS, type] })) {
+    queryClient.setQueryData<Lists>(key, (data) => data && { ...data, pages: data.pages.map((page) => ({ ...page, items: change(page.items) })) });
+  }
+}
+
 /** The card of an item is replaced in place in every loaded list: its order is not touched. */
 export function replaceInLists(queryClient: QueryClient, updated: ItemSummary) {
   eachList(queryClient, (data) => ({

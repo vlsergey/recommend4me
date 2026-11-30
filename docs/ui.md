@@ -117,16 +117,19 @@ A fallback `?: key` in a place that names a value is a fault waiting to be shown
 
 ## 11. A list that comes in versions says it is not done
 
-A list whose server makes it in steps — every page of the list of works (`item/ItemBoard.tsx`,
-`item/pageVersions.ts`): a search as it finds, and the cards of works not shown yet as they are read —
-shows every version as it comes: an early, rougher one at once rather than the right one half a minute
-later (owner, 2026-11-26). A card comes at a glance first, of the index of the list alone — its title,
-numbers, prediction —, then with what its sites say — its cover, links, the user's grade and interest —,
-then with its facets (owner, 2026-11-30: "first show what is in the card, then load what is needed of
-the main database"; "split it into more phases where it can be"); its grade and interest buttons are
-disabled till the user's own are read (`ItemSummary.partial`), a grade never given over one unknown.
-While a later version is coming, a line over the list, taking no room, says what is still at work
-(`ItemBoard.refining.<step>`), and the search line shows it busy while the search itself is at work;
-each new version is shown by section 1, the cards moving to their new places. The last version has no
-step, and the line goes. Only a page not shown yet is shown so: a page read again keeps what it shows
-till its last version.
+A list whose server makes it in steps — a page of the list of works searched (`item/ItemBoard.tsx`,
+`item/pageVersions.ts`), its versions told apart by their works and their order alone — shows every
+version as it comes: an early, rougher one at once rather than the right one half a minute later (owner,
+2026-11-26). While a later version is coming, a line over the list, taking no room, says what the search
+still does (`ItemBoard.refining.<step>`), and the search line shows it busy; each new version is shown by
+section 1, the cards moving to their new places. The last version has no step, and the line goes. Only a
+page not shown yet is shown so: a page read again keeps what it shows till its last version.
+
+The server gives one list of a page, its cards as the index of the list holds them — their title,
+numbers, prediction, what the search found —, and the interface reads itself what their sites say —
+their cover, links, the user's grade and interest — and their facets, the two at once
+(`item/useCardFill.ts`; owner, 2026-11-30: "the server does not return the data in two guises, of the
+search and of the sites: the UI requests the sites' data itself after the backend returned something of
+the search"), of the cards it does not show already: a card on the screen is taken as it is shown, with
+what the page tells anew of it. A card's grade and interest buttons are disabled till the user's own are
+read (`ItemSummary.partial`), a grade never given over one unknown.

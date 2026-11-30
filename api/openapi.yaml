@@ -14,6 +14,7 @@ info:
 tags:
   - name: types
   - name: items
+  - name: cards
   - name: search
   - name: filters
   - name: explanation
@@ -87,40 +88,20 @@ paths:
     post:
       tags: [items]
       operationId: listItems
-      summary: A page of the works of a content type, one card per work
-      description: |
-        Asked with a body, not with the address: the values of a filter hidden are hundreds at
-        times (every fandom but two), and an address of them all is beyond what the server reads.
-      parameters:
-        - $ref: '#/components/parameters/Type'
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/ItemQuery'
-      responses:
-        '200':
-          description: The page
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ItemPage'
-
-  /api/types/{type}/items/versions:
-    post:
-      tags: [items]
-      operationId: listItemVersions
       x-internal: true
-      summary: A page of the list, a version of it as every step of its making ends
+      summary: A page of the works of a content type, one card per work, as the index of the list holds them
       description: |
-        The page of listItems, answered as lines of JSON (NDJSON), one ItemPageVersion a line, each
-        written as the step before it ends. Of a search: the works found by words and by meaning, then
-        as the reranker reads them a portion at a time, then with their texts read by their pieces. Of
-        every page, the cards of works not shown yet as the index of the list holds them (partial SITES),
-        then with what their sites' databases say (partial FACETS), then whole - the last line, without
-        refining. A page waits for no one: a client gone ends it at its next line.
-        Written by the server's own hand on the thread of the request (x-internal: no interface generated).
+        The works of the page in their order and their count, every card as the index of the list holds
+        it (partial SITES) with what a search found in it; what its sites' databases say and its facets
+        are read by the interface apart, of the cards it does not show already (readItemCards,
+        readItemFacets). Answered as lines of JSON (NDJSON), one ItemPage a line: of a search, a version
+        of the page as every step of the search ends - the works found by words and by meaning, then as
+        the reranker reads them a portion at a time, then with their texts read by their pieces -, each
+        but the last telling the step at work after it (refining); of a list not searched, the page alone.
+        A page waits for no one: a client gone ends it at its next line. Asked with a body, not with the
+        address: the values of a filter hidden are hundreds at times (every fandom but two), and an
+        address of them all is beyond what the server reads. Written by the server's own hand on the
+        thread of the request (x-internal: the API's interface has no stream).
       parameters:
         - $ref: '#/components/parameters/Type'
       requestBody:
@@ -135,7 +116,63 @@ paths:
           content:
             application/x-ndjson:
               schema:
-                $ref: '#/components/schemas/ItemPageVersion'
+                $ref: '#/components/schemas/ItemPage'
+
+  /api/types/{type}/items/cards:
+    post:
+      tags: [cards]
+      operationId: readItemCards
+      summary: The cards of works of the list as their sites' databases say them, but their facets
+      description: |
+        Of the cards of a page of the list (listItems) the interface does not show already: their
+        version, address, cover and pictures, the works linked, the user's grade and interest, the
+        site's signals, the held-out estimate (partial FACETS). What a search found in a work is the
+        page's, not read here. Asked with a body: the keys of a page are many.
+      parameters:
+        - $ref: '#/components/parameters/Type'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ItemRefs'
+      responses:
+        '200':
+          description: The cards of the works asked for that are, in their order
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ItemSummary'
+
+  /api/types/{type}/items/facets:
+    post:
+      tags: [cards]
+      operationId: readItemFacets
+      summary: The facets on the cards of works of the list
+      description: |
+        Of the cards of a page of the list (listItems) the interface does not show already: of every
+        item of their works its site's values and, of the facets the model works out, the values the list
+        keeps it given, the user's word, the values' names. Read apart of the cards (readItemCards), at
+        the same time.
+      parameters:
+        - $ref: '#/components/parameters/Type'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ItemRefs'
+      responses:
+        '200':
+          description: The facets of the works asked for that are, in their order
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/CardFacets'
 
   /api/types/{type}/search/judgments:
     put:
@@ -4036,20 +4073,9 @@ components:
 
     ItemPage:
       type: object
-      required: [total, items]
-      properties:
-        total:
-          type: integer
-        items:
-          type: array
-          items:
-            $ref: '#/components/schemas/ItemSummary'
-
-    ItemPageVersion:
-      type: object
       description: |
-        A version of a page of the list (listItemVersions): of a search, as the search makes it; of every page,
-        its cards first as the index of the list holds them, then with what their sites say, then whole
+        A page of the list (listItems), its cards as the index of the list holds them; of a search, a version
+        of it as the search makes it, the versions told apart by their works and their order alone
       required: [total, items]
       properties:
         total:
@@ -4064,20 +4090,44 @@ components:
     PageRefinement:
       type: string
       description: |
-        The step at work after a version of a page, which may change the page: RERANKING - the works found
-        read against the line by the reranker; PIECES - the texts of the first of them read by their pieces,
-        which tells where in a text the line is said; SITES - the cards read of their sites' databases
-        (CardPart.SITES); FACETS - the facets of the cards read (CardPart.FACETS). None on the last version.
-      enum: [RERANKING, PIECES, SITES, FACETS]
+        The step of a search at work after a version of a page, which may change its works and their order:
+        RERANKING - the works found read against the line by the reranker; PIECES - the texts of the first of
+        them read by their pieces, which tells where in a text the line is said. None on the last version.
+      enum: [RERANKING, PIECES]
 
     CardPart:
       type: string
       description: |
-        What of a card is still to be read, the card a version of a page shows before it (listItemVersions):
-        SITES - all that is read of the work's sites' databases - its version, address, cover and pictures,
-        the works linked, the user's grade and interest, the site's signals, the held-out estimate - and
-        its facets; FACETS - its facets alone. A card of none is whole
+        What of a card is still to be read: SITES - all that is read of the work's sites' databases
+        (readItemCards) - its version, address, cover and pictures, the works linked, the user's grade and
+        interest, the site's signals, the held-out estimate - and its facets (readItemFacets), a card of the
+        list as its index holds it (listItems); FACETS - its facets alone (readItemCards). A card of none is
+        whole
       enum: [SITES, FACETS]
+
+    ItemRefs:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/ItemRef'
+
+    CardFacets:
+      type: object
+      required: [source, item, facets]
+      description: The facets on the card of a work of the list (readItemFacets)
+      properties:
+        source:
+          type: string
+        item:
+          type: integer
+          format: int64
+        facets:
+          type: array
+          items:
+            $ref: '#/components/schemas/ItemFacet'
 
     SearchJudgment:
       type: object

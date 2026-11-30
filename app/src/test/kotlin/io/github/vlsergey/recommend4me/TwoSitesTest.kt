@@ -16,6 +16,7 @@ import io.github.vlsergey.recommend4me.api.model.TagRelationRequest
 import io.github.vlsergey.recommend4me.contenttype.Books
 import io.github.vlsergey.recommend4me.duplicate.LoosePairs
 import io.github.vlsergey.recommend4me.item.ItemKey
+import io.github.vlsergey.recommend4me.item.page
 import io.github.vlsergey.recommend4me.refusal.Refused
 import io.github.vlsergey.recommend4me.source.FacetValue
 import io.github.vlsergey.recommend4me.source.ItemHead
@@ -528,7 +529,7 @@ class TwoSitesTest : TwoSitesTestBase() {
         // Indexed as the site wrote it first
         background.run()
         assertTrue(
-            items.listItems("books", ItemQuery(search = "water")).body!!.items.any {
+            items.page("books", ItemQuery(search = "water")).items.any {
                 it.item == idOf("alpha", "q3")
             }
         )
@@ -540,8 +541,7 @@ class TwoSitesTest : TwoSitesTestBase() {
         background.run()
         assertTrue(
             items
-                .listItems("books", ItemQuery(search = "mermaids", sort = ItemSort.SCORE))
-                .body!!
+                .page("books", ItemQuery(search = "mermaids", sort = ItemSort.SCORE))
                 .items
                 // Of the works tagged so — the other scenarios' too, in the one application of the tests
                 .any { it.item == idOf("alpha", "q3") },
@@ -585,15 +585,11 @@ class TwoSitesTest : TwoSitesTestBase() {
         alpha("q2|Gardens|garden|Roses and tulips in a spring garden||")
         background.run()
         val found =
-            items
-                .listItems("books", ItemQuery(search = "cider barrels", sort = ItemSort.SCORE))
-                .body!!
-                .items
-                .firstOrNull()
-                ?.item == idOf("alpha", "q1")
+            items.page("books", ItemQuery(search = "cider barrels", sort = ItemSort.SCORE)).items.firstOrNull()?.item ==
+                idOf("alpha", "q1")
         assertTrue(
             found,
-            "found ${items.listItems("books", ItemQuery(search = "cider barrels")).body!!.items.map { it.item }}",
+            "found ${items.page("books", ItemQuery(search = "cider barrels")).items.map { it.item }}",
         )
     }
 }

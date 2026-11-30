@@ -3,7 +3,6 @@ package io.github.vlsergey.recommend4me.item
 import io.github.vlsergey.recommend4me.api.ItemsApi
 import io.github.vlsergey.recommend4me.api.model.ItemDetails
 import io.github.vlsergey.recommend4me.api.model.ItemPage
-import io.github.vlsergey.recommend4me.api.model.ItemPageVersion
 import io.github.vlsergey.recommend4me.api.model.ItemQuery
 import io.github.vlsergey.recommend4me.api.model.PageRefinement
 import io.github.vlsergey.recommend4me.api.model.PartText
@@ -66,35 +65,28 @@ class ItemsController(
         if (removal.remove(ItemKey(source, item))) ResponseEntity.noContent().build()
         else ResponseEntity.notFound().build()
 
-    override fun listItems(type: String, itemQuery: ItemQuery): ResponseEntity<ItemPage> =
-        ResponseEntity.ok(pageOf(type, itemQuery))
-
     /**
-     * The page of [listItems], a version of it as every step of its making ends — of a search, as the search makes it;
-     * of every page, its new cards as they are read ([ItemList]): a line of JSON each, written and sent on the thread
-     * of the request as it is made (api: listItemVersions, written here by hand — the API's interface has no stream).
-     * The one who asked gone, the next line fails to be sent, and the page is given up.
+     * The page of the list, its cards as the index of the list holds them ([ItemList]): of a search, a version of it as
+     * every step of the search ends, a line of JSON each, written and sent on the thread of the request as it is made
+     * (api: listItems, written here by hand — the API's interface has no stream); of a list not searched, the page
+     * alone. The one who asked gone, the next line fails to be sent, and the page is given up.
      */
     @PostMapping(
-        "/api/types/{type}/items/versions",
+        "/api/types/{type}/items",
         consumes = [MediaType.APPLICATION_JSON_VALUE],
         produces = [MediaType.APPLICATION_NDJSON_VALUE],
     )
-    fun listItemVersions(@PathVariable type: String, @RequestBody itemQuery: ItemQuery, response: HttpServletResponse) {
+    fun listItems(@PathVariable type: String, @RequestBody itemQuery: ItemQuery, response: HttpServletResponse) {
         response.contentType = MediaType.APPLICATION_NDJSON_VALUE
         response.characterEncoding = Charsets.UTF_8.name()
         val out = response.outputStream
-        fun send(version: ItemPageVersion) {
-            out.write(json.writeValueAsBytes(version))
+        fun send(page: ItemPage) {
+            out.write(json.writeValueAsBytes(page))
             out.write('\n'.code)
             out.flush()
         }
         try {
-            val last =
-                pageOf(type, itemQuery) { page, next ->
-                    send(ItemPageVersion(page.total, page.items, next))
-                }
-            send(ItemPageVersion(last.total, last.items))
+            send(pageOf(type, itemQuery) { page, next -> send(page.copy(refining = next)) })
         } catch (e: ClientAbortException) {
             log.info("{}: a page of the list given up by the one who asked: {}", type, e.message)
         }

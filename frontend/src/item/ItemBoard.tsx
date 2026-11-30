@@ -2,7 +2,7 @@ import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { keepPreviousData, useInfiniteQuery, useQueryClient, type InfiniteData } from "@tanstack/react-query";
 import { InboxIcon, Loader2Icon } from "lucide-react";
 import { useTranslation } from "react-i18next";
-import { api, ensureOk, refKey, type ContentTypeInfo, type Grade, type ItemPageVersion, type ItemSummary, type ItemView, type PageRefinement, type SearchFit } from "@/api/client";
+import { api, ensureOk, refKey, type ContentTypeInfo, type Grade, type ItemPage, type ItemSummary, type ItemView, type PageRefinement, type SearchFit } from "@/api/client";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useCalmUpdates } from "@/lib/useCalmUpdates";
 import { useShownLate } from "@/lib/useShownLate";
@@ -16,6 +16,7 @@ import { ItemRow } from "./ItemRow";
 import { ITEMS } from "./lists";
 import { readVersions } from "./pageVersions";
 import { KEY_GRADES } from "./pieces";
+import { asShown, type CardsChange, useCardFill } from "./useCardFill";
 import { useRateItem } from "./useRateItem";
 import type { SortChoice } from "./sort";
 
@@ -58,6 +59,10 @@ type Props = {
  * the line in their texts. Each is shown as it comes, the line over the list telling what the search still
  * does; the cards move to their new places calmly ([useCalmUpdates], docs/ui.md 1, 11), as every list read
  * anew here does.
+ *
+ * A PAGE'S CARDS COME AS THE INDEX OF THE LIST HOLDS THEM, and the board reads itself what their sites say and their
+ * facets ([useCardFill]), of the cards it does not show already: a card on the screen is taken as it is shown
+ * ([asShown]), with what the page tells anew of it.
  */
 export const ItemBoard = memo(function ItemBoard({ type, view, sort, search, facets, sources, ranges, layout, onState }: Props) {
   const { t } = useTranslation("item");
@@ -76,13 +81,20 @@ export const ItemBoard = memo(function ItemBoard({ type, view, sort, search, fac
   // THE EARLY VERSION OF A PAGE NOT SHOWN YET, of the list of [key]: shown over the pages kept till the page itself
   // comes — kept here, never in the cache of the list, which a page given up mid-way (a list read again cancels the
   // page it was reading, not taking it back) would leave holding a version still at work, its line turning for ever
-  const [early, setEarly] = useState<{ key: string; at: number; version: ItemPageVersion } | null>(null);
+  const [early, setEarly] = useState<{ key: string; at: number; version: ItemPage } | null>(null);
+  // The cards the screen shows now, by their key: a page read takes them as they are, nothing of them read again
+  const onScreen = useRef(new Map<string, ItemSummary>());
+  const changeEarly = useCallback(
+    (change: CardsChange) => setEarly((e) => e && { ...e, version: { ...e.version, items: change(e.version.items) } }),
+    [],
+  );
+  const fill = useCardFill(type.id, onScreen, changeEarly);
   const list = useInfiniteQuery({
     queryKey,
     initialPageParam: 0,
     // A list given up — another search, filter or order asked for — is cancelled, its request aborted: a
     // search is seconds of the reranker, and those left to run piled up behind the one waited for
-    queryFn: async ({ pageParam, signal, queryKey }): Promise<ItemPageVersion> => {
+    queryFn: async ({ pageParam, signal, queryKey }): Promise<ItemPage> => {
       const body = {
         view,
         sort: sort.sort,
@@ -94,19 +106,24 @@ export const ItemBoard = memo(function ItemBoard({ type, view, sort, search, fac
         offset: pageParam,
         limit: PAGE_SIZE,
       };
-      // Every page in versions: of a search as it is found, of every page its new cards as they are read — at a
-      // glance, then of their sites, then whole. A page not shown yet shows its every version as it comes; a page
-      // read again keeps what it shows till its last version, not cut back to a glance meanwhile
-      const fresh = !queryClient.getQueryData<InfiniteData<ItemPageVersion, number>>(queryKey)?.pageParams.includes(pageParam);
+      // Of a search, the page in versions as it is found: a page not shown yet shows its every version as it comes, a
+      // page read again keeps what it shows till its last. Every version's cards as the screen shows them, the rest
+      // filled by the board
+      const fresh = !queryClient.getQueryData<InfiniteData<ItemPage, number>>(queryKey)?.pageParams.includes(pageParam);
       const key = JSON.stringify(queryKey);
+      const shown = (page: ItemPage): ItemPage => {
+        const items = page.items.map((card) => asShown(card, onScreen.current.get(refKey(card))));
+        fill(items);
+        return { ...page, items };
+      };
       let came = false;
       try {
         const last = await readVersions(type.id, body, signal, (version) => {
-          if (fresh && version.refining) setEarly({ key, at: pageParam, version });
+          if (version.refining && fresh) setEarly({ key, at: pageParam, version: shown(version) });
         });
         if (!last || last.refining) throw new Error(t("ItemBoard.pageBroken"));
         came = true;
-        return last;
+        return shown(last);
       } finally {
         // Failed or given up, the early version goes at once; come, it goes as the page is in the list
         if (!came) setEarly((e) => (e && e.key === key && e.at === pageParam ? null : e));
@@ -148,18 +165,18 @@ export const ItemBoard = memo(function ItemBoard({ type, view, sort, search, fac
   // The list shown is of the conditions before while the new one is asked for
   const waiting = list.isPlaceholderData && !shownEarly;
   const stale = useShownLate(waiting);
-  // What is still at work after the early version shown: none once the page itself is in the list
+  // The step of the search still at work after the early version shown: none once the page itself is in the list
   const refining = shownEarly?.version.refining;
   // The search the list shown was found by: the search is among what changed while it is another
   const shownSearch = useRef(search);
   useEffect(() => {
     if (!waiting) shownSearch.current = search;
-    const searchStep = refining === "RERANKING" || refining === "PIECES";
-    onState({ total, pending: stale, searching: (stale && shownSearch.current !== search) || searchStep });
+    onState({ total, pending: stale, searching: (stale && shownSearch.current !== search) || refining !== undefined });
   }, [total, waiting, stale, search, refining, onState]);
   // Every list read shown calmly: the cards moved to their new places, the list locked while they move
   const calm = useCalmUpdates(items, refKey, (a, b) => a === b);
   const rows = calm.shown ?? items;
+  onScreen.current = new Map(rows.map((card) => [refKey(card), card]));
 
   const { hasNextPage, isFetchingNextPage, fetchNextPage } = list;
   const more = useCallback(() => {
@@ -346,10 +363,9 @@ export const ItemBoard = memo(function ItemBoard({ type, view, sort, search, fac
 });
 
 /**
- * What is still at work after the version of a page shown, over the list under the sticky header: of a search,
- * the works read against the line by the reranker, or the places of the line in their texts looked for; of the
- * cards, what their sites say, or their facets. It takes no room, as the bar of a list asked for: the cards do
- * not move as it comes and goes.
+ * What the search still does after the version of a page shown, over the list under the sticky header: the works
+ * read against the line by the reranker, or the places of the line in their texts looked for. It takes no room, as
+ * the bar of a list asked for: the cards do not move as it comes and goes.
  */
 function Refining({ step }: { step: PageRefinement | undefined }) {
   const { t } = useTranslation("item");

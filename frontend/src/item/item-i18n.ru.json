@@ -24,8 +24,6 @@
   "ItemBoard.nothingFound": "Ничего не найдено",
   "ItemBoard.refining.RERANKING": "Поиск уточняется: найденное сверяется с запросом",
   "ItemBoard.refining.PIECES": "Поиск уточняется: ищутся места запроса в текстах",
-  "ItemBoard.refining.SITES": "Карточки читаются: что говорят сайты",
-  "ItemBoard.refining.FACETS": "Карточки читаются: их поля",
   "ItemBoard.pageBroken": "Страница оборвалась, не дойдя до конца",
   "ItemDialog.detailsFailed": "Не удалось загрузить подробности",
   "ItemDialog.drivenBy": "За счёт чего",

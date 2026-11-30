@@ -23,6 +23,7 @@ import io.github.vlsergey.recommend4me.item.GradesController
 import io.github.vlsergey.recommend4me.item.ItemsController
 import io.github.vlsergey.recommend4me.item.MarksController
 import io.github.vlsergey.recommend4me.item.SearchController
+import io.github.vlsergey.recommend4me.item.page
 import io.github.vlsergey.recommend4me.model.ModelsController
 import io.github.vlsergey.recommend4me.refusal.Refusal
 import io.github.vlsergey.recommend4me.refusal.Refused
@@ -114,20 +115,18 @@ class ScenarioTest : BaseTest() {
         inBackground {
             listIndexing.writeWaiting("books")
         }
-        return items
-            .listItems(
-                "books",
-                // Of its own site alone: the one application of the tests holds the other classes' works too
-                ItemQuery(
-                    view = view,
-                    sort = sort,
-                    sortNumber = sortNumber,
-                    facets = facets,
-                    sources = listOf("test"),
-                    ranges = range,
-                ),
-            )
-            .body!!
+        return items.page(
+            "books",
+            // Of its own site alone: the one application of the tests holds the other classes' works too
+            ItemQuery(
+                view = view,
+                sort = sort,
+                sortNumber = sortNumber,
+                facets = facets,
+                sources = listOf("test"),
+                ranges = range,
+            ),
+        )
     }
 
     @Test

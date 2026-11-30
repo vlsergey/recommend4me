@@ -87,18 +87,13 @@ class ItemCards(
     }
 
     /**
-     * The cards of [keys] of one content type, whole, in their order; [matches] what a search found in them, [places]
-     * where in the work each is ([Search.places][io.github.vlsergey.recommend4me.search.Search.places]): what their
-     * sites' databases say ([ofSites]), then their facets ([withFacets]). Every source's items are read in one go.
+     * The cards of [keys] of one content type, whole, in their order: what their sites' databases say ([ofSites]), then
+     * their facets ([withFacets]). Every source's items are read in one go.
      */
     fun cards(
         type: TypeStore,
         keys: List<ItemKey>,
-        matches: Map<ItemKey, io.github.vlsergey.recommend4me.search.SearchMatch> = emptyMap(),
-        places: Map<ItemKey, TextPlace> = emptyMap(),
         clusters: WorkClusters = works.ofKeys(type, keys),
-        /** The user's word on the snippet each work of [keys] is shown with for the line searched, when searched. */
-        judged: Map<ItemKey, SearchFit> = emptyMap(),
         /**
          * Every item of the works of [keys] read already, with the chances of the facets on a card at least; when null,
          * the values the list keeps of them ([listRead]).
@@ -109,15 +104,22 @@ class ItemCards(
          * ([io.github.vlsergey.recommend4me.model.Scoring.scoreItem]).
          */
         predicted: Map<ItemKey, Predicted> = emptyMap(),
-    ): List<ItemSummary> =
-        withFacets(type, ofSites(type, keys, matches, places, clusters, judged, predicted), clusters, members)
+    ): List<ItemSummary> = withFacets(type, ofSites(type, keys, clusters, predicted), clusters, members)
 
     /**
      * THE CARDS AT A GLANCE, of the index of the list alone (owner, 2026-11-30: "first show what is in the card, then
      * load what is needed of the main database"): every one's title, date, numbers, prediction and chance of interest,
-     * the rest of its sites' databases to come ([CardPart.SITES]).
+     * with what a search found in it — [matches], where in the work each is [places], the user's word on the snippet
+     * [judged]; what its sites' databases say the interface reads apart ([CardPart.SITES], [ofSites], [facetsOf]).
      */
-    fun glances(type: TypeStore, keys: List<ItemKey>, clusters: WorkClusters): List<ItemSummary> {
+    fun glances(
+        type: TypeStore,
+        keys: List<ItemKey>,
+        clusters: WorkClusters,
+        matches: Map<ItemKey, io.github.vlsergey.recommend4me.search.SearchMatch> = emptyMap(),
+        places: Map<ItemKey, TextPlace> = emptyMap(),
+        judged: Map<ItemKey, SearchFit> = emptyMap(),
+    ): List<ItemSummary> {
         val held = ListGlances.of(indexes.of(type.id), keys)
         return keys.mapNotNull { key ->
             val glance = held[key] ?: return@mapNotNull null
@@ -133,6 +135,8 @@ class ItemCards(
                 numbers = glance.numbers.mapNotNull { (id, value) -> byId[id]?.let { it to value } }.toMap(),
                 prediction = glance.prediction?.let(::Prediction),
                 interestChance = glance.interest,
+                searchMatch = matches[key]?.let { searchMatch(it, places[key] ?: TextPlace()) },
+                searchFit = judged[key]?.let { ApiSearchFit.valueOf(it.name) },
                 partial = CardPart.SITES,
             )
         }
@@ -145,15 +149,12 @@ class ItemCards(
     fun ofSites(
         type: TypeStore,
         keys: List<ItemKey>,
-        matches: Map<ItemKey, io.github.vlsergey.recommend4me.search.SearchMatch> = emptyMap(),
-        places: Map<ItemKey, TextPlace> = emptyMap(),
         clusters: WorkClusters = works.ofKeys(type, keys),
-        judged: Map<ItemKey, SearchFit> = emptyMap(),
         predicted: Map<ItemKey, Predicted> = emptyMap(),
     ): List<ItemSummary> {
         val out = HashMap<ItemKey, ItemSummary>()
         val all = keys.flatMap { clusters.members(it) }.distinct()
-        val read = CardsRead(type, clusters, headsOf(all), picturesOf(all), predicted, matches, places, judged)
+        val read = CardsRead(type, clusters, headsOf(all), picturesOf(all), predicted)
         keys
             .groupBy { it.source }
             .forEach { (source, list) ->
@@ -163,17 +164,27 @@ class ItemCards(
         return keys.mapNotNull { out[it] }
     }
 
-    /**
-     * The [cards] with their facets, whole: of every item of their works, its site's values and of the facets the model
-     * works out the values the list keeps it given ([listRead]) — or the [members] read already, with their chances.
-     */
+    /** The [cards] with their facets, whole ([facetsOf]). */
     fun withFacets(
         type: TypeStore,
         cards: List<ItemSummary>,
         clusters: WorkClusters,
         members: MembersRead? = null,
     ): List<ItemSummary> {
-        val keys = cards.map { ItemKey(it.source, it.item) }
+        val facets = facetsOf(type, cards.map { ItemKey(it.source, it.item) }, clusters, members)
+        return cards.map { it.copy(facets = facets[ItemKey(it.source, it.item)].orEmpty(), partial = null) }
+    }
+
+    /**
+     * The facets on the cards of [keys]: of every item of their works, its site's values and of the facets the model
+     * works out the values the list keeps it given ([listRead]) — or the [members] read already, with their chances.
+     */
+    fun facetsOf(
+        type: TypeStore,
+        keys: List<ItemKey>,
+        clusters: WorkClusters = works.ofKeys(type, keys),
+        members: MembersRead? = null,
+    ): Map<ItemKey, List<ItemFacet>> {
         val read = members ?: listRead(type, keys.flatMap { clusters.members(it) }.distinct())
         val facets = HashMap<ItemKey, List<ItemFacet>>()
         keys
@@ -182,7 +193,7 @@ class ItemCards(
                 val store = stores.source(source) ?: return@forEach
                 facets += SourceFacets(type, store, source, list.map { it.id }, clusters, read).facets()
             }
-        return cards.map { it.copy(facets = facets[ItemKey(it.source, it.item)].orEmpty(), partial = null) }
+        return facets
     }
 
     /** The heads of every member with its title as the user corrected it, to name the linked items. */
@@ -215,7 +226,7 @@ class ItemCards(
 
     /**
      * What the cards of every source of one request read together: the [heads] and the [pictures] of every member of
-     * the works shown, what a search found and the user's word on it.
+     * the works shown.
      */
     private class CardsRead(
         val type: TypeStore,
@@ -224,9 +235,6 @@ class ItemCards(
         val pictures: Map<ItemKey, Pair<Int, Boolean>>,
         /** The predictions made now of the works shown, over those the index of the list keeps. */
         val predicted: Map<ItemKey, Predicted>,
-        val matches: Map<ItemKey, io.github.vlsergey.recommend4me.search.SearchMatch>,
-        val places: Map<ItemKey, TextPlace>,
-        val judged: Map<ItemKey, SearchFit>,
     )
 
     /**
@@ -338,25 +346,22 @@ class ItemCards(
                 heldOut = heldOut[id]?.let { Prediction(it) },
                 interest = interest[id]?.interesting,
                 interestChance = predicted[id]?.interest,
-                searchMatch = searchMatch(key),
-                searchFit = read.judged[key]?.let { ApiSearchFit.valueOf(it.name) },
                 signals = signals[id]?.takeIf { it.isNotEmpty() },
             )
         }
+    }
 
-        /** What a search found in the item [key] and where in the work it is; null when not searched. */
-        private fun searchMatch(key: ItemKey): SearchMatch? =
-            read.matches[key]?.let { m ->
-                val place = read.places[key] ?: TextPlace()
-                SearchMatch(
-                    field = m.field,
-                    byMeaning = m.byMeaning,
-                    text = m.text,
-                    highlights = m.highlights.map { (s, e) -> TextRange(s, e) },
-                    labelKey = place.labelKey,
-                    title = place.title,
-                    part = place.part,
-                )
-            }
+    private companion object {
+        /** What a search found in a work, [m], and where in the work it is, [place]. */
+        fun searchMatch(m: io.github.vlsergey.recommend4me.search.SearchMatch, place: TextPlace) =
+            SearchMatch(
+                field = m.field,
+                byMeaning = m.byMeaning,
+                text = m.text,
+                highlights = m.highlights.map { (s, e) -> TextRange(s, e) },
+                labelKey = place.labelKey,
+                title = place.title,
+                part = place.part,
+            )
     }
 }

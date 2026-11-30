@@ -2,8 +2,9 @@ package io.github.vlsergey.recommend4me.item
 
 import io.github.vlsergey.recommend4me.TwoSitesTestBase
 import io.github.vlsergey.recommend4me.api.model.CardPart
-import io.github.vlsergey.recommend4me.api.model.ItemPageVersion
 import io.github.vlsergey.recommend4me.api.model.ItemQuery
+import io.github.vlsergey.recommend4me.api.model.ItemRef
+import io.github.vlsergey.recommend4me.api.model.ItemRefs
 import io.github.vlsergey.recommend4me.api.model.PageRefinement
 import java.util.Locale
 import kotlin.test.assertEquals
@@ -14,14 +15,15 @@ import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.context.i18n.LocaleContextHolder
 import org.springframework.http.MediaType
 import org.springframework.mock.web.MockHttpServletResponse
-import tools.jackson.databind.json.JsonMapper
 
 /**
- * A page of the list answered in versions (`listItemVersions`): of a search as the search makes them; of every page,
- * its cards at a glance, then as their sites say them, then whole.
+ * A page of the list (`listItems`): of a search, in versions as the search makes them, told apart by their works and
+ * their order alone; its cards as the index of the list holds them, what their sites' databases say and their facets
+ * read apart (`readItemCards`, `readItemFacets`).
  */
 class SearchVersionsTest : TwoSitesTestBase() {
-    @Autowired lateinit var json: JsonMapper
+    @Autowired lateinit var cards: ItemCards
+    @Autowired lateinit var filled: CardsController
 
     @Test
     fun `a search's page comes in versions, every one but the last telling what the search still does`() {
@@ -32,50 +34,40 @@ class SearchVersionsTest : TwoSitesTestBase() {
         background.run()
         val query = ItemQuery(search = "lamplighter lanterns")
         val response = MockHttpServletResponse()
-        items.listItemVersions("books", query, response)
+        items.listItems("books", query, response)
         assertEquals(MediaType.APPLICATION_NDJSON_VALUE, response.contentType?.substringBefore(';'))
-        val versions =
-            response.contentAsString
-                .lines()
-                .filter { it.isNotBlank() }
-                .map { json.readValue(it, ItemPageVersion::class.java) }
-        assertTrue(versions.size >= 2, "versions ${response.contentAsString}")
-        // Every version but the last says the step at work after it; the last is the page itself, as asked whole
-        versions.dropLast(1).forEach { assertTrue(it.refining != null, "a version before the last without a step") }
+        val versions = items.versions("books", query)
+        assertTrue(versions.size >= 2, "versions ${versions.map { v -> v.items.map { it.item } }}")
+        // Every version but the last says the step of the search at work after it; the last is the page itself
+        versions.dropLast(1).forEach {
+            assertTrue(it.refining in setOf(PageRefinement.RERANKING, PageRefinement.PIECES), "${it.refining}")
+        }
         assertNull(versions.last().refining)
-        assertEquals(
-            items.listItems("books", query).body!!.items.map { it.item },
-            versions.last().items.map { it.item },
-        )
         assertTrue(
             versions.first().items.any { it.item == idOf("alpha", "v1") },
             "first ${versions.first().items.map { it.item }}",
         )
+        // Every version's cards as the index of the list holds them, with what the search found in them
+        versions.forEach { v -> assertTrue(v.items.all { it.partial == CardPart.SITES && it.facets == null }) }
+        assertTrue(versions.last().items.single { it.item == idOf("alpha", "v1") }.searchMatch != null)
     }
 
     @Test
-    fun `a page's cards come at a glance of the index, then as their sites say them, then whole`() {
+    fun `a page's cards come as the index holds them, what their sites say and their facets read apart`() {
         LocaleContextHolder.setLocale(Locale.ENGLISH)
         alpha("g1|Glances|glance|A cartographer draws the glacier||")
         background.run()
         val query = ItemQuery(search = null, limit = 5)
-        val response = MockHttpServletResponse()
-        items.listItemVersions("books", query, response)
-        val versions =
-            response.contentAsString
-                .lines()
-                .filter { it.isNotBlank() }
-                .map { json.readValue(it, ItemPageVersion::class.java) }
-        assertEquals(
-            listOf(PageRefinement.SITES, PageRefinement.FACETS, null),
-            versions.map { it.refining },
-            "versions ${response.contentAsString}",
-        )
-        val (glance, sited, whole) = versions
-        val asked = items.listItems("books", query).body!!.items
-        assertEquals(asked.map { it.item }, glance.items.map { it.item })
-        // At a glance, of the index alone: the title and the numbers, nothing of the sites' databases
-        glance.items.zip(asked).forEach { (g, w) ->
+        // Of a list not searched, the page alone
+        val versions = items.versions("books", query)
+        assertEquals(listOf(null), versions.map { it.refining })
+        val glances = versions.single().items
+        val type = stores.type("books")!!
+        val keys = glances.map { ItemKey(it.source, it.item) }
+        val whole = cards.cards(type, keys)
+        assertEquals(whole.map { it.item }, glances.map { it.item })
+        // As the index holds them: the title and the numbers, nothing of the sites' databases
+        glances.zip(whole).forEach { (g, w) ->
             assertEquals(CardPart.SITES, g.partial)
             assertEquals(w.title, g.title)
             assertEquals(w.numbers, g.numbers)
@@ -83,15 +75,18 @@ class SearchVersionsTest : TwoSitesTestBase() {
             assertNull(g.url)
             assertNull(g.facets)
         }
+        val asked = ItemRefs(glances.map { ItemRef(it.source, it.item) })
         // As the sites say them: whole but their facets
-        sited.items.zip(asked).forEach { (s, w) ->
+        val sited = filled.readItemCards("books", asked).body!!
+        sited.zip(whole).forEach { (s, w) ->
             assertEquals(CardPart.FACETS, s.partial)
-            assertEquals(w.url, s.url)
-            assertEquals(w.version, s.version)
-            assertEquals(w.grade, s.grade)
-            assertNull(s.facets)
+            assertEquals(w.copy(facets = null, partial = CardPart.FACETS), s)
         }
-        assertEquals(asked, whole.items)
-        assertTrue(whole.items.all { it.partial == null && it.facets != null })
+        // Their facets, as the whole cards have them
+        val facets = filled.readItemFacets("books", asked).body!!
+        assertEquals(
+            whole.map { Triple(it.source, it.item, it.facets) },
+            facets.map { Triple(it.source, it.item, it.facets) },
+        )
     }
 }

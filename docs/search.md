@@ -95,13 +95,14 @@ centre they were made by kept with the part (`part.full_text`) and with the text
    run —, of their chapters those of the passage nearest and of the place of the pieces alone, every other named; a
    chapter named is read only where the index holds the line's words of the work in its chapters, eight at a time till
    one has them (`WorkSnippet`, `SearchContext.texts`), and for words apart only of a work found by no passage.
-8. **In versions** (`SearchProgress`, `listItemVersions`): the first page of a search is answered as lines of JSON,
+8. **In versions** (`SearchProgress`, `listItems`): the first page of a search is answered as lines of JSON,
    a version of the page each, written on the thread of the request as a step ends — the works found by words and by
    meaning (2), every portion of the reranker's but the last, the reranker's whole (4), and last the page with the
-   pieces read and the order learnt —, each but the last with the step at work after it (`SearchRefinement`). The card
-   of a work is made once a request, at the first version that shows it, made again only when its place by the pieces
-   came (`ItemList.Paging`). The one who asked gone — another line typed —, the next line fails to be sent and the
-   search ends. The interface shows each as it comes (docs/ui.md 11).
+   pieces read and the order learnt —, each but the last with the step at work after it (`PageRefinement`). Its cards
+   are as the index of the list holds them, with what the search found in them: what their sites say the interface
+   reads apart. The card of a work is made once a request, at the first version that shows it, made again only when
+   its place by the pieces came (`ItemList.Paging`). The one who asked gone — another line typed —, the next line
+   fails to be sent and the search ends. The interface shows each as it comes (docs/ui.md 11).
 
 ## The pieces
 
