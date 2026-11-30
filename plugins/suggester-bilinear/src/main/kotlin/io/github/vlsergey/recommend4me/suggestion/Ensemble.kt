@@ -89,7 +89,7 @@ internal class Ensemble(
     private val slotModel = IntArray(count) { it }
 
     /** The two products of the items' features: on the card when it is asked for and has room. */
-    private val products = ItemProducts(p, count, r, card, aT, uT, duT, gA)
+    private val products = ItemProducts.of(p, count, r, card, aT, uT, duT, gA)
     private val onCard = products.onCard
 
     /** [work] holding the card's lock when the products are made there: one thread at a time on it. */

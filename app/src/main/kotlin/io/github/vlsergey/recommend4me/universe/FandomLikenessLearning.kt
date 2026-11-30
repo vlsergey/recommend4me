@@ -34,13 +34,15 @@ class FandomLikenessLearning(
     private val cards: ObjectProvider<CardSource>,
 ) {
     /** The kernels of the likeness and the card they were compiled for: compiled once a card. */
-    @Volatile private var compiled: FandomLikeness.OnCard? = null
+    @Volatile private var compiled: FandomLikeness.CardOfLikeness? = null
 
     /** The card with the kernels of the likeness; none without a card, or of kernels that would not compile. */
-    internal fun card(): FandomLikeness.OnCard? {
+    internal fun card(): FandomLikeness.CardOfLikeness? {
         val cublas = cards.getIfAvailable()?.cublas() ?: return null
         return compiled?.takeIf { it.cublas === cublas }
-            ?: FandomLikenessOnCard.kernels(cublas)?.let { FandomLikeness.OnCard(cublas, it) }?.also { compiled = it }
+            ?: FandomLikenessOnCard.kernels(cublas)
+                ?.let { FandomLikeness.CardOfLikeness(cublas, it) }
+                ?.also { compiled = it }
     }
 
     /**

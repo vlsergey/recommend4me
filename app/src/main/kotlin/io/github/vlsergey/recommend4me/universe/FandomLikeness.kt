@@ -3,6 +3,7 @@ package io.github.vlsergey.recommend4me.universe
 import io.github.vlsergey.recommend4me.matrix.Cublas
 import io.github.vlsergey.recommend4me.matrix.CudaKernels
 import io.github.vlsergey.recommend4me.matrix.HalfMatrix
+import io.github.vlsergey.recommend4me.matrix.OnCard
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import kotlin.concurrent.withLock
@@ -41,7 +42,7 @@ class FandomLikeness(val weights: FloatArray) {
     }
 
     /** The card and the kernels of the likeness compiled for it. */
-    class OnCard(val cublas: Cublas, val kernels: CudaKernels)
+    @OnCard class CardOfLikeness(val cublas: Cublas, val kernels: CudaKernels)
 
     companion object {
         fun unpack(bytes: ByteArray): FandomLikeness {
@@ -51,7 +52,7 @@ class FandomLikeness(val weights: FloatArray) {
         }
 
         /** The weights learnt of the [pairs] of the names' [rows]; null of none. On the [card], under its lock. */
-        fun fit(pairs: NamePairs, rows: HalfMatrix, card: OnCard?): FandomLikeness? =
+        fun fit(pairs: NamePairs, rows: HalfMatrix, card: CardOfLikeness?): FandomLikeness? =
             if (pairs.size == 0) null
             else
                 FandomLikeness(
@@ -64,7 +65,7 @@ class FandomLikeness(val weights: FloatArray) {
          * The share of the [pairs] of the names' [rows] the [likeness] — the encoder's own when null — puts in the
          * user's order; NaN of none.
          */
-        fun ordered(pairs: NamePairs, rows: HalfMatrix, likeness: FandomLikeness?, card: OnCard?): Double {
+        fun ordered(pairs: NamePairs, rows: HalfMatrix, likeness: FandomLikeness?, card: CardOfLikeness?): Double {
             if (pairs.size == 0) return Double.NaN
             val w = likeness?.weights ?: FloatArray(rows.cols) { 1f }
             return card?.let { c ->

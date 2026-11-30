@@ -1,15 +1,14 @@
 package io.github.vlsergey.recommend4me.duplicate
 
 import io.github.vlsergey.recommend4me.matrix.Cublas
-import io.github.vlsergey.recommend4me.matrix.NoCardRoom
 import org.slf4j.LoggerFactory
 
 private val log = LoggerFactory.getLogger(LogisticPairModel::class.java)
 
 /**
  * THE PAIRS OF WORKS BY A LOGISTIC MODEL OF THEIR LAYERS ([Logistic]), one model a kind, and their search: on the card
- * when the launch has one ([CardSearch]) — every pair of two sites compared once, scored by every model in the same
- * kernel — else in the main memory ([ProcessorSearch]).
+ * when the launch has one ([PairSearchOnCard]) — every pair of two sites compared once, scored by every model in the
+ * same kernel — else in the main memory ([ProcessorSearch]).
  */
 class LogisticPairModel : PairModel {
     override val id = ID
@@ -31,47 +30,9 @@ class LogisticPairModel : PairModel {
         // What a pair needs to be kept, of the models as they are: told to the log, the search not yet led by it
         SearchPlan.of(search, logistic)
         val laid = logistic.map { it.laid(search.families) }
-        return card?.let { onCard(search, laid, it, progress) }
+        return card?.let { PairSearchOnCard.search(search, laid, it, progress) }
             ?: ProcessorSearch.search(search, laid, Compared(search, progress))
     }
-
-    /**
-     * The search on the card: of every work its nearest by a graph; every pair of works of trigrams of other widths.
-     * Null when the card fails it: the search is the processor's.
-     */
-    private fun onCard(
-        search: PairSearch,
-        laid: List<Logistic.Laid>,
-        card: Cublas,
-        progress: (Double) -> Unit,
-    ): List<FoundPair>? {
-        val started = System.currentTimeMillis()
-        return runCatching {
-            graph(search, laid, card)?.found()
-                ?: Compared(search, progress).let { compared ->
-                    CardSearch.search(search, laid, card, compared = compared).also {
-                        compared.told()
-                        log.info("pairs searched on the card in {} ms", System.currentTimeMillis() - started)
-                    }
-                }
-        }
-            .onFailure { e ->
-                log.warn(
-                    "the pairs were not searched on the card ({}): in the main memory",
-                    e.message ?: e.javaClass.simpleName,
-                )
-            }
-            .getOrNull()
-    }
-
-    /** The search by the graph; none when the card has no room for every work at once: the tiles' then. */
-    private fun graph(search: PairSearch, laid: List<Logistic.Laid>, card: Cublas): Likeliest? =
-        try {
-            GraphSearch.search(search, laid, card)
-        } catch (_: NoCardRoom) {
-            log.info("the graph has no room on the card: every pair searched by tiles")
-            null
-        }
 
     companion object {
         const val ID = "pair-logistic"

@@ -1,3 +1,5 @@
+@file:OnCard
+
 package io.github.vlsergey.recommend4me.universe
 
 import io.github.vlsergey.recommend4me.matrix.Cublas
@@ -18,8 +20,11 @@ private val log = LoggerFactory.getLogger(FandomLikenessOnCard::class.java)
  * weights alone brought back at the end. Held by its caller under the card's lock; its room freed by [close].
  */
 @OnCard
-internal class FandomLikenessOnCard(card: FandomLikeness.OnCard, private val pairs: NamePairs, rows: HalfMatrix) :
-    AutoCloseable {
+internal class FandomLikenessOnCard(
+    card: FandomLikeness.CardOfLikeness,
+    private val pairs: NamePairs,
+    rows: HalfMatrix,
+) : AutoCloseable {
     private val cublas = card.cublas
     private val kernels = card.kernels
     /** A block of the card's memory, held while the learning is: freed by [close]. */

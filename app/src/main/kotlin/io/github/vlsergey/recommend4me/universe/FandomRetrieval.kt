@@ -26,7 +26,7 @@ internal object FandomRetrieval {
     fun of(
         universes: Map<Long, List<SiteFandomRef>>,
         fandoms: FandomRows,
-        card: FandomLikeness.OnCard?,
+        card: FandomLikeness.CardOfLikeness?,
     ): Map<FandomWay, FandomFound?> {
         val owner = HashMap<SiteFandomRef, Long>()
         universes.forEach { (u, own) -> own.forEach { owner[it] = u } }
@@ -116,7 +116,7 @@ internal object FandomRetrieval {
     }
 
     /** The cosine of every row [asked] with every row of [rows]: asked × rows, row after row. */
-    private fun cosines(rows: HalfMatrix, asked: IntArray, card: FandomLikeness.OnCard?): Floats {
+    private fun cosines(rows: HalfMatrix, asked: IntArray, card: FandomLikeness.CardOfLikeness?): Floats {
         val n = rows.rows
         val out = Floats(asked.size * n)
         if (card != null) {

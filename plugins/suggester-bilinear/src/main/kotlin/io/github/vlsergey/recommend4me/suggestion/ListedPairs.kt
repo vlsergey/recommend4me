@@ -1,5 +1,7 @@
 package io.github.vlsergey.recommend4me.suggestion
 
+import io.github.vlsergey.recommend4me.matrix.OnCard
+
 /**
  * THE PAIRS THAT WEIGH ANYTHING OF A TASK, LISTED ([SuggestionPairs.forEach]): every pair of an item — a value it
  * merely lacks and may have, its own — with its weight, label and whether the site gives it as an example; by the
@@ -8,6 +10,7 @@ package io.github.vlsergey.recommend4me.suggestion
  * × the values — of ficbook's characters a hundred thousand of ninety-three million, a work of a universe that
  * universe's characters alone, the rest of its row weighing nothing: not every pair gone through to find them.
  */
+@OnCard
 internal class ListedPairs
 private constructor(
     val firstOfItem: LongArray,

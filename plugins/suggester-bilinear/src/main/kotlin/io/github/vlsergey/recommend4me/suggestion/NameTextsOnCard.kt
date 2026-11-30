@@ -8,11 +8,11 @@ import io.github.vlsergey.recommend4me.matrix.OnCard
 /**
  * THE NAMES AS TEXTS OF A WORK ([Problem.hints]) ON THE CARD, of every model of an ensemble at once: what
  * [NamesOfEnsemble.coordinates] and [NamesOfEnsemble.gradient] make on the processor, where the weights A and their
- * slopes lie already ([ItemProducts.OnCard]). Every text block of theirs holds the name, so a name's coordinates are
- * the name times the text blocks' weights summed, plus the constant's and the blocks' marks' — the sums by a kernel,
- * the product by cuBLAS, the names' texts put there once; the slopes back the same way, onto the slopes of A there.
- * Nothing of it crosses to the main memory: thirty billion multiplications a step of the characters' forty-five models
- * were the processor's.
+ * slopes lie already ([ProductsOnCard]). Every text block of theirs holds the name, so a name's coordinates are the
+ * name times the text blocks' weights summed, plus the constant's and the blocks' marks' — the sums by a kernel, the
+ * product by cuBLAS, the names' texts put there once; the slopes back the same way, onto the slopes of A there. Nothing
+ * of it crosses to the main memory: thirty billion multiplications a step of the characters' forty-five models were the
+ * processor's.
  */
 @OnCard
 internal class NameTextsOnCard(

@@ -257,18 +257,6 @@ internal class ItemFeatures(
         }
     }
 
-    /**
-     * Every item's ones one after another, and where each item's begin: of [rows] + 1, the last their number. As a
-     * kernel reads them.
-     */
-    fun onesFlat(): Pair<IntArray, IntArray> {
-        val at = IntArray(rows + 1)
-        for (i in 0 until rows) at[i + 1] = at[i] + ones[i].size
-        val flat = IntArray(at[rows])
-        for (i in 0 until rows) ones[i].copyInto(flat, at[i])
-        return at to flat
-    }
-
     companion object {
         /** The rows of a block made single precision at a time in the main memory: memory, not meaning. */
         const val ROWS = 4096

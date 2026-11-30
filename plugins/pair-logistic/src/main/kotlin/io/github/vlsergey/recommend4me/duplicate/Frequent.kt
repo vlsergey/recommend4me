@@ -1,5 +1,8 @@
+@file:OnCard
+
 package io.github.vlsergey.recommend4me.duplicate
 
+import io.github.vlsergey.recommend4me.matrix.OnCard
 import org.slf4j.LoggerFactory
 
 private val log = LoggerFactory.getLogger(Frequent::class.java)
@@ -11,6 +14,7 @@ private val log = LoggerFactory.getLogger(Frequent::class.java)
  * works would be an addition of every pair; of a rare one, its works walked, a few of every row. Told to the log: how
  * many values of every facet are frequent, and what either way costs of every two sites.
  */
+@OnCard
 internal object Frequent {
     /** A value of this share of a site's works or more is frequent. */
     private const val SHARE = 1.0 / 16
@@ -78,4 +82,4 @@ internal object Frequent {
 /**
  * The frequent values of a site: of every value its number among them ([index], -1 of a rare one), and their facets.
  */
-internal class FrequentValues(val index: IntArray, val family: IntArray)
+@OnCard internal class FrequentValues(val index: IntArray, val family: IntArray)

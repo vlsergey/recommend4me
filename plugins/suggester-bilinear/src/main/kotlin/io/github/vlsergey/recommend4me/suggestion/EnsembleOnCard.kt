@@ -14,7 +14,7 @@ import io.github.vlsergey.recommend4me.matrix.OnCard
 internal class EnsembleOnCard(
     private val r: Int,
     private val products: ItemProducts,
-    private val onCard: ItemProducts.OnCard,
+    private val onCard: ProductsOnCard,
     private val pairs: PairsOnCard,
     /** The model each slot holds, the held-out fold, the training's weight and the penalty of every model. */
     private val slotModel: IntArray,

@@ -5,6 +5,7 @@ import io.github.vlsergey.recommend4me.matrix.Cublas
 import io.github.vlsergey.recommend4me.matrix.HalfMatrix
 import io.github.vlsergey.recommend4me.matrix.Matrix
 import io.github.vlsergey.recommend4me.matrix.NoCardRoom
+import io.github.vlsergey.recommend4me.matrix.OnCard
 import java.util.Collections
 import java.util.IdentityHashMap
 import java.util.stream.IntStream
@@ -71,6 +72,7 @@ class InputBlock(val name: String, val vectors: HalfMatrix, val rows: IntArray, 
  * operation that put them there; [open] says whether they are there still. What a plugin made on the card of them
  * ([alongside]) lives no longer: freed with them.
  */
+@OnCard
 class CardRows(
     val cublas: Cublas,
     private val memory: CardMemory,

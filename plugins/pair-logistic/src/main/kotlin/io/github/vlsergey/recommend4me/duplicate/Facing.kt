@@ -3,6 +3,7 @@ package io.github.vlsergey.recommend4me.duplicate
 import io.github.vlsergey.recommend4me.matrix.Cublas
 import io.github.vlsergey.recommend4me.matrix.CudaKernels
 import io.github.vlsergey.recommend4me.matrix.NoCardRoom
+import io.github.vlsergey.recommend4me.matrix.OnCard
 
 /**
  * A RUN OF THE [Tile.a]-TH SITE'S WORKS AGAINST A RUN OF THE [Tile.b]-TH'S ON THE CARD ([CardSearch], [Tiles]): of
@@ -14,6 +15,7 @@ import io.github.vlsergey.recommend4me.matrix.NoCardRoom
  * frequent values a pair shares ([Frequent]) and whether it is of one author are the kernel's of the scores, of the two
  * works' lists (user, 2026-11-18: "remove the zeroings and the planes"). Freed with its [CardRoom].
  */
+@OnCard
 internal class Facing(
     private val tile: Tile,
     private val x: SiteOnCard,

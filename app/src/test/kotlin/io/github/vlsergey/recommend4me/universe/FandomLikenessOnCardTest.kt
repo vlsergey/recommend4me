@@ -16,7 +16,7 @@ import org.junit.jupiter.api.Assumptions.assumeTrue
  */
 class FandomLikenessOnCardTest {
 
-    private fun card(): FandomLikeness.OnCard {
+    private fun card(): FandomLikeness.CardOfLikeness {
         // Those of the checkout's data folder (the build's recommend4me.local-data-dir)
         val dir = Path.of(System.getProperty("recommend4me.local-data-dir") ?: "data", "cuda")
         assumeTrue(Files.exists(dir.resolve("nvrtc64_120_0.dll")), "no CUDA libraries with NVRTC")
@@ -25,7 +25,7 @@ class FandomLikenessOnCardTest {
         }
         val cublas = Cublas.open(dir)
         assumeTrue(cublas != null, "no card")
-        return FandomLikeness.OnCard(cublas!!, FandomLikenessOnCard.kernels(cublas)!!)
+        return FandomLikeness.CardOfLikeness(cublas!!, FandomLikenessOnCard.kernels(cublas)!!)
     }
 
     @Test

@@ -6,6 +6,7 @@ import io.github.vlsergey.recommend4me.matrix.Cublas
 import io.github.vlsergey.recommend4me.matrix.CudaKernels
 import io.github.vlsergey.recommend4me.matrix.Floats
 import io.github.vlsergey.recommend4me.matrix.Matrix
+import io.github.vlsergey.recommend4me.matrix.OnCard
 import io.github.vlsergey.recommend4me.matrix.Simd
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
@@ -180,7 +181,7 @@ internal class Scoring(
         /**
          * The card the task's every block of the layout is on, with the kernels of the features; null: the main memory.
          */
-        private var card: OnCard? = run {
+        private var card: ScoresOnCard? = run {
             val blocks = features.blocks
             val cublas = blocks.firstOrNull()?.card?.cublas ?: return@run null
             if (rank > FeatureKernels.MAX_RANK || blocks.any { it.card?.cublas !== cublas }) return@run null
@@ -189,7 +190,7 @@ internal class Scoring(
                 cublas.lock.withLock {
                     // The block given back of what was made on it when the card has no room for the rest
                     val memory = cublas.memory(0, Long.MAX_VALUE)
-                    runCatching { OnCard(cublas, kernels, memory) }.onFailure { memory.close() }.getOrThrow()
+                    runCatching { ScoresOnCard(cublas, kernels, memory) }.onFailure { memory.close() }.getOrThrow()
                 }
             }
                 .onFailure {
@@ -446,7 +447,8 @@ internal class Scoring(
          * values' coordinates, shifts and example weight, every item's fold; and the rooms of what a choosing sends and
          * takes back, grown as asked. Under the card's lock, every call.
          */
-        private inner class OnCard(
+        @OnCard
+        private inner class ScoresOnCard(
             val cublas: Cublas,
             val kernels: CudaKernels,
             /** A block of the card's memory, held while the scores are: freed as they are. */
@@ -500,7 +502,7 @@ internal class Scoring(
                 val started = System.nanoTime()
                 val n = task.itemCount
                 val weights = floats(stacked.size.toLong()).also { it.upload(Floats.of(stacked), 0, 0, stacked.size) }
-                val (at, flat) = features.onesFlat()
+                val (at, flat) = OnesOnCard.flat(features)
                 val onesAt = ints("onesAt", at)
                 val ones = ints("ones", flat)
                 val part = floats(features.widest.toLong() * width)

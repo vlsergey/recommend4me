@@ -1,3 +1,5 @@
+@file:OnCard
+
 package io.github.vlsergey.recommend4me.duplicate
 
 import io.github.vlsergey.recommend4me.matrix.Cublas
@@ -16,6 +18,7 @@ private val log = LoggerFactory.getLogger(GraphSearch::class.java)
  * search scores a pair: of every work, the likeliest of every model kept ([Likeliest]). Null of works whose trigrams
  * are not of one width: their search is every pair's ([CardSearch]).
  */
+@OnCard
 internal object GraphSearch {
     private val NAMES = listOf("descend", "scored")
 
@@ -269,6 +272,7 @@ internal class AllOnCard(private val all: AllWorks, room: CardRoom) {
  * neighbours' nearest kept (`descend`) — till few change, or [MOST_STEPS]. Told to the log: how many changed at every
  * step.
  */
+@OnCard
 internal class Descent(
     /** The models scoring a pair. */
     private val models: Int,

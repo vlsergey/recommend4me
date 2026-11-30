@@ -1,10 +1,12 @@
 package io.github.vlsergey.recommend4me.duplicate
 
+import io.github.vlsergey.recommend4me.matrix.OnCard
+
 /**
  * A RUN OF A SITE'S WORKS, from its [from]-th on: their [works] as a site of their own ([SiteWorks]) — the vectors over
  * the site's own memory, the rest the runs of its arrays.
  */
-internal class SiteSlice(val from: Int, val works: SiteWorks)
+@OnCard internal class SiteSlice(val from: Int, val works: SiteWorks)
 
 /**
  * THE TILES OF THE SEARCH ON THE CARD (user, 2026-11-17: "split the whole matrix into N × N and make N × N passes"):
@@ -13,6 +15,7 @@ internal class SiteSlice(val from: Int, val works: SiteWorks)
  * million works a row's planes were 74 MB, ten rows a block, and the products read the other site's every vector again
  * for every ten rows; of a run of 65 536, 3.5 MB, a thousand rows a block.
  */
+@OnCard
 internal object Tiles {
     /** The works of a run at most. */
     const val SLICE = 65_536
@@ -51,6 +54,7 @@ internal object Tiles {
  * THE [a]-TH SITE'S RUN [rows] AGAINST THE [b]-TH'S RUN [columns]: the works answered on of every row passed over by
  * their places in the run ([passed]); a run against itself never a work with itself ([self]).
  */
+@OnCard
 internal class Tile(
     val search: PairSearch,
     val a: Int,
