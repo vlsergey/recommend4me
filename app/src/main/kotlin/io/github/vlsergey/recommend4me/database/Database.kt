@@ -69,9 +69,9 @@ class Database(
                 // A writer waits for a row another transaction holds up to 10 s (2 s by default). The file
                 // is compressed: the texts of chapters, the pages kept, the reviews take a fraction of the
                 // space. Closed, it is compacted for up to [CLOSE_COMPACT_MS]: what a long run of writes left
-                // unused is given back
+                // unused is given back. Its pages read for the browser's requests first ([RequestsFirst])
                 jdbcUrl =
-                    "jdbc:h2:file:${file.toAbsolutePath().toString().replace('\\', '/')}" +
+                    "jdbc:h2:file:${RequestsFirst.url(file.toAbsolutePath().toString().replace('\\', '/'))}" +
                         ";DB_CLOSE_ON_EXIT=FALSE;LOCK_TIMEOUT=10000;COMPRESS=TRUE" +
                         ";MAX_COMPACT_TIME=$CLOSE_COMPACT_MS" +
                         (cacheMegabytes?.let { ";CACHE_SIZE=${it * 1024}" } ?: "")
