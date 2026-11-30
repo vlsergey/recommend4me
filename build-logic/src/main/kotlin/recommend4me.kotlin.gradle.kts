@@ -7,6 +7,8 @@ plugins {
     id("org.jetbrains.kotlin.jvm")
     id("dev.detekt")
     id("com.diffplug.spotless")
+    // Which methods the tests call: every test run writes it, the root's uncalledMethods tells those none calls
+    jacoco
 }
 
 val catalog = the<VersionCatalogsExtension>().named("libs")
