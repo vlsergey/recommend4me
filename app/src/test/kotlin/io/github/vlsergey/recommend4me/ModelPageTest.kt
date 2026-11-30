@@ -1,0 +1,83 @@
+package io.github.vlsergey.recommend4me
+
+import io.github.vlsergey.recommend4me.api.model.InterestRequest
+import io.github.vlsergey.recommend4me.api.model.MethodChoice
+import io.github.vlsergey.recommend4me.api.model.RatingRequest
+import io.github.vlsergey.recommend4me.api.model.ScorerChoice
+import io.github.vlsergey.recommend4me.contenttype.Books
+import io.github.vlsergey.recommend4me.model.ModelsController
+import io.github.vlsergey.recommend4me.refusal.Refused
+import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
+import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.assertThrows
+import org.springframework.beans.factory.annotation.Autowired
+
+/**
+ * THE PAGE OF THE MODELS, PRESS BY PRESS: the works graded and marked interesting or not, the models of the grades and
+ * of interest trained — a work marked by nothing shows the chance of its interest —; the scorers compared, of the
+ * grades and of interest; the groups weighed and the parts' worth measured, each in the queue and told once done; a
+ * scorer of interest chosen, an unknown one refused; a facet's method chosen and its model searched anew, an unknown
+ * method refused.
+ */
+class ModelPageTest : TwoSitesTestBase() {
+    @Autowired lateinit var models: ModelsController
+
+    @Test
+    fun `the models are trained, compared, weighed and chosen on the user's presses`() {
+        (1..COUNT).forEach { k ->
+            val sea = k % 2 == 0
+            alpha("mp$k|Page $k|${if (sea) "sea,ships" else "land,farms"}|${if (sea) "Ships at sea" else "Farms"} $k||")
+            val id = idOf("alpha", "mp$k")
+            gradesController.rateItem("alpha", id, RatingRequest(if (sea) 5 else 2))
+            gradesController.markInterest("alpha", id, InterestRequest(sea))
+        }
+        alpha("mpx|Unmarked|sea,ships|Ships at sea again||")
+        model.trainModel("books")
+        background.run()
+        val card = items.getItem("alpha", idOf("alpha", "mpx")).body!!.summary
+        assertNotNull(card.prediction, "the grade expected")
+        assertNotNull(card.interestChance, "the chance of interest of a work marked by nothing")
+
+        // The scorers compared, of the grades and of interest
+        listOf(false, true).forEach { interest ->
+            assertEquals(200, model.startScorerComparison("books", interest).statusCode.value())
+        }
+        background.run()
+        listOf(false, true).forEach { interest ->
+            val compared = model.getScorerComparison("books", interest).body!!
+            assertNotNull(compared.finishedAt, "the comparison of interest $interest ended")
+        }
+
+        // The groups weighed and the parts' worth measured, in the queue
+        assertEquals(202, model.measureWeighing("books", false).statusCode.value())
+        assertEquals(202, model.measurePartWorth("books").statusCode.value())
+        background.run()
+        assertEquals(200, model.getWeighing("books").statusCode.value())
+        assertEquals(200, model.getPartWorth("books").statusCode.value())
+
+        // A scorer of interest chosen; an unknown one refused
+        assertEquals(204, model.chooseInterestScorer("books", ScorerChoice("pairwise-logistic")).statusCode.value())
+        assertThrows<Refused> { model.chooseInterestScorer("books", ScorerChoice("nope")) }
+        assertEquals(404, model.chooseInterestScorer("nothing", ScorerChoice("pairwise-logistic")).statusCode.value())
+
+        // A facet's method chosen and its model searched anew; an unknown method or facet none
+        val facet = Books.TAGS.key
+        val method = MethodChoice("naive-bayes-1")
+        assertEquals(204, models.chooseFacetMethod("books", "alpha", facet, method).statusCode.value())
+        assertEquals(404, models.chooseFacetMethod("books", "alpha", facet, MethodChoice("nope")).statusCode.value())
+        assertEquals(204, models.searchFacetModel("books", "alpha", facet).statusCode.value())
+        assertEquals(404, models.searchFacetModel("books", "nowhere", facet).statusCode.value())
+        background.run()
+
+        (1..COUNT).forEach {
+            val id = idOf("alpha", "mp$it")
+            gradesController.unrateItem("alpha", id, null)
+            gradesController.unmarkInterest("alpha", id)
+        }
+    }
+
+    private companion object {
+        const val COUNT = 12
+    }
+}
