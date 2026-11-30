@@ -57,9 +57,12 @@ class RequestStalls(
         written = now
         val file = folder.root.resolve(STALLS).resolve("${LocalDateTime.now().format(NAME)}.txt")
         Files.createDirectories(file.parent)
+        // Every request with its own stack: a request is served on a virtual thread, which a dump of the JVM's threads
+        // does not hold
         val head =
             stalled.entries.joinToString("\n") { (thread, served) ->
-                "${served.what} on \"${thread.name}\" for ${(now - served.since) / NANOS_IN_MS} ms"
+                "${served.what} on \"${thread.name}\" for ${(now - served.since) / NANOS_IN_MS} ms\n" +
+                    thread.stackTrace.joinToString("") { "\tat $it\n" }
             }
         val threads = ManagementFactory.getThreadMXBean().dumpAllThreads(true, true)
         Files.writeString(file, head + "\n\n" + threads.joinToString("\n", transform = ::stackOf))
