@@ -2,7 +2,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { TriangleAlertIcon } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { api, ensureOk, pictureSrc, type ItemRef, type PictureInfo, type PictureMatch } from "@/api/client";
-import { itemKey } from "@/item/lists";
+import { keptOnWork } from "@/item/lists";
 import { InfluenceBadge, MarkButtons, MatchVerdict, StrengthBadge } from "@/mark/MarkButtons";
 import { cn } from "@/lib/utils";
 
@@ -81,7 +81,10 @@ function PictureMark({ item, position, mark }: { item: ItemRef; position: number
         ? await api.DELETE("/api/items/{source}/{item}/pictures/{position}/mark", { params })
         : await api.PUT("/api/items/{source}/{item}/pictures/{position}/mark", { params, body: { mark: value } }),
     );
-    await queryClient.invalidateQueries({ queryKey: itemKey(item) });
+    keptOnWork(queryClient, item, (d) => ({
+      ...d,
+      pictures: d.pictures.map((p) => (p.position === position ? { ...p, mark: value ?? undefined } : p)),
+    }));
   };
   return (
     <MarkButtons

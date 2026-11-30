@@ -3,9 +3,7 @@ import type { FacetValueInfo } from "@/api/client";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { percent } from "@/i18n/format";
 import { sourceShort } from "@/i18n/label";
-
-/** The facet of the universes: a value of it drafted is the universe of a fandom of the site. */
-const UNIVERSE = "universe";
+import { UNIVERSE } from "@/universe/fanficFields";
 
 /**
  * The model's chance is shown only by a value the user has not answered on, and only when the

@@ -1,15 +1,18 @@
-import { useEffect, useState } from "react";
-import { keepPreviousData, useQuery } from "@tanstack/react-query";
-import { UsersIcon } from "lucide-react";
+import { useState } from "react";
+import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-query";
+import { Loader2Icon, UsersIcon } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { api, unwrap, type AuthorKind, type ContentTypeInfo } from "@/api/client";
+import { AsyncButton } from "@/components/AsyncButton";
 import { RefreshSelect } from "@/components/RefreshSelect";
-import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { sourceShort, sourceTitle } from "@/i18n/label";
+import { useCalmUpdates } from "@/lib/useCalmUpdates";
 import { usePref } from "@/lib/usePref";
 import { useRefresh } from "@/lib/useRefresh";
+import { useSettled } from "@/lib/useSettled";
+import { cn } from "@/lib/utils";
 import { AuthorCard } from "./AuthorCard";
 import { type Has, Offers } from "./AuthorOffers";
 import { Accounts, authorName, authorsKey, EntryLinks } from "./pieces";
@@ -19,9 +22,6 @@ const PAGE = 50;
 
 /** How often the lists are read again till the user chooses ([RefreshSelect]): never — they change by the user's answers. */
 const EVERY_MS = 0;
-
-/** How long the typing pauses before the search of an author is read. */
-const SEARCH_SETTLE_MS = 300;
 
 /** Which list the screen shows: the pairs offered, every author, the pairs said to be partly one, those told apart. */
 type Shown = "offers" | "all" | "partial" | "different";
@@ -101,22 +101,25 @@ function AllAuthors({ type, every, onOpen }: { type: ContentTypeInfo; every: num
   const { t } = useTranslation("author");
   const [kind, setKind] = useState<AuthorKind>("ALL");
   const [typed, setTyped] = useState("");
-  const [search, setSearch] = useState("");
+  const search = useSettled(typed.trim());
   const [limit, setLimit] = useState(PAGE);
-  useEffect(() => {
-    const timer = setTimeout(() => {
-      setSearch(typed.trim());
-      setLimit(PAGE);
-    }, SEARCH_SETTLE_MS);
-    return () => clearTimeout(timer);
-  }, [typed]);
-  const list = useQuery({
-    queryKey: [...authorsKey(type.id), "list", kind, search, limit],
-    queryFn: async () => unwrap(await api.GET("/api/types/{type}/authors", { params: { path: { type: type.id }, query: { kind, search: search || undefined, offset: 0, limit } } })),
-    placeholderData: keepPreviousData,
-    refetchInterval: every || false,
+  // Another search: from the first page again
+  const [searched, setSearched] = useState(search);
+  if (searched !== search) {
+    setSearched(search);
+    setLimit(PAGE);
+  }
+  const queryClient = useQueryClient();
+  const listOf = (count: number) => ({
+    queryKey: [...authorsKey(type.id), "list", kind, search, count],
+    queryFn: async () =>
+      unwrap(await api.GET("/api/types/{type}/authors", { params: { path: { type: type.id }, query: { kind, search: search || undefined, offset: 0, limit: count } } })),
   });
+  // The rows shown stay while more of them are read
+  const list = useQuery({ ...listOf(limit), placeholderData: keepPreviousData, refetchInterval: every || false });
   const data = list.data;
+  const calm = useCalmUpdates(data?.authors, (a) => String(a.id), (a, b) => JSON.stringify(a) === JSON.stringify(b));
+  const authors = calm.shown ?? [];
   return (
     <div className="flex flex-col gap-3">
       <div className="flex flex-wrap items-center gap-2">
@@ -137,15 +140,16 @@ function AllAuthors({ type, every, onOpen }: { type: ContentTypeInfo; every: num
           </TabsList>
         </Tabs>
         {data && <span className="text-sm text-muted-foreground tabular-nums">{t("All.total", { count: data.total })}</span>}
+        {calm.locked && <Loader2Icon className="size-4 animate-spin text-muted-foreground" />}
       </div>
       {list.isLoading && <p className="text-sm text-muted-foreground">{t("Offers.loading")}</p>}
       {list.isError && <p className="text-sm text-destructive">{t("Offers.failed", { error: list.error.message })}</p>}
-      {data && data.authors.length === 0 && <p className="text-sm text-muted-foreground">{t("All.none")}</p>}
-      {data && data.authors.length > 0 && (
-        <ul className="flex flex-col divide-y rounded-lg border">
-          {data.authors.map((a) => (
-            <li key={a.id} className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5 px-3 py-1.5">
-              <button type="button" className="min-w-0 truncate text-left font-medium underline-offset-2 hover:underline" title={t("AuthorHead.openHint")} onClick={() => onOpen(a.id)}>
+      {data && authors.length === 0 && <p className="text-sm text-muted-foreground">{t("All.none")}</p>}
+      {authors.length > 0 && (
+        <ul className={cn("flex flex-col divide-y rounded-lg border", calm.locked && "pointer-events-none")} aria-busy={calm.locked}>
+          {authors.map((a) => (
+            <li key={a.id} ref={calm.rowRef(String(a.id))} className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5 px-3 py-1.5">
+              <button type="button" disabled={calm.locked} className="min-w-0 truncate text-left font-medium underline-offset-2 hover:underline" title={t("AuthorHead.openHint")} onClick={() => onOpen(a.id)}>
                 {authorName(a)}
               </button>
               <EntryLinks author={a} />
@@ -155,10 +159,20 @@ function AllAuthors({ type, every, onOpen }: { type: ContentTypeInfo; every: num
           ))}
         </ul>
       )}
-      {data && data.total > data.authors.length && (
-        <Button variant="outline" size="sm" className="self-start" onClick={() => setLimit(limit + PAGE)}>
-          {t("Offers.more", { count: Math.min(PAGE, data.total - data.authors.length) })}
-        </Button>
+      {data && data.total > authors.length && (
+        <AsyncButton
+          variant="outline"
+          size="sm"
+          className="self-start"
+          disabled={calm.locked}
+          onClick={async () => {
+            // Read by its own press: busy while it is, the list shown once it is there
+            await queryClient.fetchQuery(listOf(limit + PAGE));
+            setLimit(limit + PAGE);
+          }}
+        >
+          {t("Offers.more", { count: Math.min(PAGE, data.total - authors.length) })}
+        </AsyncButton>
       )}
     </div>
   );

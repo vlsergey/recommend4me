@@ -1,5 +1,5 @@
-import { useState } from "react";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useEffect, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { BanIcon, CheckIcon, FileTextIcon, Loader2Icon, MinusIcon, Trash2Icon, XIcon } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { api, unwrap, type ItemRef, type TagByText, type TagByTextVerdict } from "@/api/client";
@@ -14,7 +14,7 @@ import { useRefresh } from "@/lib/useRefresh";
 import { cn } from "@/lib/utils";
 import { TagNameLink } from "@/tag/TagNameLink";
 
-export const tagsByTextKey = (item: ItemRef) => ["tagsByText", item.source, item.item];
+const tagsByTextKey = (item: ItemRef) => ["tagsByText", item.source, item.item];
 
 /** How often the list is asked for again while the chapters' paragraphs are still being encoded: a wait for what was asked, not a refresh. */
 const PENDING_POLL_MS = 3000;
@@ -55,6 +55,8 @@ export function TagsByText({
   const { t } = useTranslation("tagtext");
   const [open, setOpen] = useState(false);
   const [every, setEvery] = useRefresh("tagtext.refresh", EVERY_MS);
+  // The list's rows moving: its heading shows it (docs/ui.md, section 2)
+  const [locked, setLocked] = useState(false);
   return (
     <div className={className}>
       <Button variant="outline" size={size} className="gap-1" onClick={() => setOpen(true)} title={t("TagsByText.toggleHint")}>
@@ -66,12 +68,13 @@ export function TagsByText({
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
               {t("TagsByText.title")}
+              {locked && <Loader2Icon className="size-4 animate-spin text-muted-foreground" />}
               {/* Beside the closing cross */}
               <RefreshSelect every={every} onChange={setEvery} className="mr-8 ml-auto" />
             </DialogTitle>
             <DialogDescription>{t("TagsByText.toggleHint")}</DialogDescription>
           </DialogHeader>
-          {open && <TagsByTextList item={item} facet={facet} corrections={corrections} every={every} />}
+          {open && <TagsByTextList item={item} facet={facet} corrections={corrections} every={every} onLocked={setLocked} />}
         </DialogContent>
       </Dialog>
     </div>
@@ -79,13 +82,25 @@ export function TagsByText({
 }
 
 /**
- * The list of the window, read while it is open — as often as chosen, and anew after every answer —
+ * The list of the window, read while it is open — as often as chosen, an answer reading nothing —
  * shown calmly ([useCalmUpdates]): another list read, the rows move to it, the list taking no press
  * meanwhile; a row answered on fades and the rows after it move up into its place.
  */
-function TagsByTextList({ item, facet, corrections, every }: { item: ItemRef; facet: string; corrections: Corrections; every: number }) {
+function TagsByTextList({
+  item,
+  facet,
+  corrections,
+  every,
+  onLocked,
+}: {
+  item: ItemRef;
+  facet: string;
+  corrections: Corrections;
+  every: number;
+  /** Told whether the rows are moving, the list locked. */
+  onLocked: (locked: boolean) => void;
+}) {
   const { t } = useTranslation("tagtext");
-  const queryClient = useQueryClient();
   const list = useQuery({
     queryKey: tagsByTextKey(item),
     queryFn: async () =>
@@ -95,6 +110,7 @@ function TagsByTextList({ item, facet, corrections, every }: { item: ItemRef; fa
   const data = list.data;
   const calm = useCalmUpdates(data?.tags, rowOf, sameRow);
   const shown = calm.shown ?? [];
+  useEffect(() => onLocked(calm.locked), [calm.locked, onLocked]);
   /** The user's word on a row: once kept, the row leaves. */
   const answer = async (tag: TagByText, verdict: TagByTextVerdict) => {
     await corrections.answerTagByText(tag, verdict);
@@ -109,7 +125,6 @@ function TagsByTextList({ item, facet, corrections, every }: { item: ItemRef; fa
   const ignore = async (tag: TagByText) => {
     await corrections.ignoreTag(facet, tag.key);
     calm.remove(shown.filter((x) => x.key === tag.key).map(rowOf));
-    queryClient.invalidateQueries({ queryKey: tagsByTextKey(item) });
   };
   return (
     <div className="-mx-1 flex min-h-0 flex-col gap-3 overflow-y-auto px-1">
@@ -120,7 +135,6 @@ function TagsByTextList({ item, facet, corrections, every }: { item: ItemRef; fa
       {shown.length > 0 && data && !data.fitted && (
         <p className="flex items-center gap-2 text-sm text-muted-foreground">
           {t("TagsByText.notFitted")}
-          {calm.locked && <Loader2Icon className="size-3.5 animate-spin" />}
         </p>
       )}
       {shown.length > 0 && (

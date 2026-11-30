@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { BrainCircuitIcon, Loader2Icon, RefreshCwIcon, SearchCheckIcon } from "lucide-react";
 import { useTranslation } from "react-i18next";
@@ -68,7 +69,7 @@ export function ModelsScreen({ type }: { type: ContentTypeInfo }) {
       </header>
       {models.isLoading && <Loader2Icon className="size-5 animate-spin text-muted-foreground" />}
       {models.isError && <p className="text-sm text-destructive">{t("ModelsScreen.loadError", { error: models.error.message })}</p>}
-      {grade && <GradeCard type={type} m={grade} />}
+      {grade && <GradeCard type={type} m={grade} every={every} />}
       {interest && <InterestCard type={type} m={interest} />}
       {pairs && <PairsCard type={type} m={pairs} />}
       {fandoms && <FandomLikenessCard type={type} m={fandoms} card={(props) => <ModelCard m={fandoms} {...props} />} changed={changed} />}
@@ -101,12 +102,15 @@ function useModelsChanged(type: ContentTypeInfo) {
 }
 
 /** The model of the grades: its card, and the details the dialog of the model showed, unfolded on asking. */
-function GradeCard({ type, m }: { type: ContentTypeInfo; m: ModelState }) {
+function GradeCard({ type, m, every }: { type: ContentTypeInfo; m: ModelState; /** How often the page reads itself again. */ every: number }) {
   const { t } = useTranslation("model");
   const changed = useModelsChanged(type);
-  const model = useModel(type.id);
+  // A training pressed for here: followed till it ends
+  const [pressed, setPressed] = useState(false);
+  const model = useModel(type.id, { every, pressed });
   const train = async () => {
     unwrap(await api.POST("/api/types/{type}/model/train", { params: { path: { type: type.id } } }));
+    setPressed(true);
     await changed();
   };
   const choose = useMutation({
@@ -135,7 +139,7 @@ function GradeCard({ type, m }: { type: ContentTypeInfo; m: ModelState }) {
         <details className="group">
           <summary className="cursor-pointer text-sm text-muted-foreground hover:text-foreground">{t("ModelsScreen.details")}</summary>
           <div className="mt-3 flex flex-col gap-4">
-            <GradeModelDetails type={type} m={model.data} />
+            <GradeModelDetails type={type} m={model.data} onPressed={() => setPressed(true)} />
           </div>
         </details>
       )}

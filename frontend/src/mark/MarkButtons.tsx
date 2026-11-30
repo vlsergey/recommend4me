@@ -4,7 +4,7 @@ import { useTranslation } from "react-i18next";
 import { api, ensureOk, type ItemRef } from "@/api/client";
 import { AsyncButton } from "@/components/AsyncButton";
 import { toast } from "@/components/ui/toast";
-import { itemKey } from "@/item/lists";
+import { keptOnWork } from "@/item/lists";
 import { cn } from "@/lib/utils";
 
 /**
@@ -78,7 +78,25 @@ export function MatchVerdict({
         },
       }),
     );
-    await queryClient.invalidateQueries({ queryKey: itemKey(item) });
+    const kept = value === 0 ? undefined : value;
+    const of = (markItem: ItemRef) => markItem.source === mark.source && markItem.item === mark.item;
+    keptOnWork(queryClient, item, (d) =>
+      kind === "PICTURE"
+        ? {
+            ...d,
+            pictureMatches: d.pictureMatches.map((m) =>
+              of({ source: m.markSource, item: m.markItem }) && String(m.markPosition) === markRef && String(m.position) === matchRef
+                ? { ...m, verdict: kept }
+                : m,
+            ),
+          }
+        : {
+            ...d,
+            reviewMatches: d.reviewMatches.map((m) =>
+              of({ source: m.markSource, item: m.markItem }) && m.markReviewId === markRef && m.reviewId === matchRef ? { ...m, verdict: kept } : m,
+            ),
+          },
+    );
   };
   const give = async (value: number) => {
     await send(value);
@@ -87,7 +105,12 @@ export function MatchVerdict({
       title: t("MatchVerdict.otherSense"),
       description: t("MatchVerdict.recountNote"),
       timeout: 5000,
-      actionProps: { children: t("MatchVerdict.undo"), onClick: () => send(0) },
+      // A failure of the undoing told, never lost
+      actionProps: {
+        children: t("MatchVerdict.undo"),
+        onClick: () =>
+          send(0).catch((error: Error) => toast.add({ title: t("MatchVerdict.undoFailed"), description: error.message, type: "error" })),
+      },
     });
   };
   // Big enough for a finger: a tablet has no pointer to aim with

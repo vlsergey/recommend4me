@@ -35,6 +35,14 @@ const SETTLE_MS = 2000;
 
 const pending = new Map<string, ReturnType<typeof setTimeout>>();
 
+/** Reads the held-out model of the work anew now: the answers have settled already, a reading waiting for them dropped. */
+export function heldOutNow(queryClient: QueryClient, item: ItemRef) {
+  const key = refKey(item);
+  clearTimeout(pending.get(key));
+  pending.delete(key);
+  queryClient.invalidateQueries({ queryKey: heldOutKey(item) });
+}
+
 /**
  * Reads the held-out model of the work anew once the user has stopped answering on it: every
  * answer within [SETTLE_MS] of the last one puts the reading off again.

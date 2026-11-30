@@ -8,11 +8,12 @@ import { ButtonGroup } from "@/components/ui/button-group";
 import { Input } from "@/components/ui/input";
 import { sourceTitle } from "@/i18n/label";
 import { usePref } from "@/lib/usePref";
+import { useSettled } from "@/lib/useSettled";
 import { cn } from "@/lib/utils";
 import { followLink, screenHref } from "@/screen/screens";
 import { IgnoreButton, type IgnoredFilter, IgnoredSelect, ignoredParam } from "./IgnoreTag";
 import { RELATIONS, type Said, THROUGH, type Through } from "./relations";
-import { QUERY_SETTLE_MS, TAGS } from "./tagQueries";
+import { TAGS } from "./tagQueries";
 import { SiteNames, TagNames } from "./TagNames";
 
 /** How many alike tags are offered for a tag. */
@@ -59,11 +60,7 @@ export function Similar({ tag }: { tag: TagInfo }) {
   const [ignoredFilter, setIgnoredFilter] = useState<IgnoredFilter>("any");
   const ignored = ignoredParam(ignoredFilter);
   const [input, setInput] = useState("");
-  const [query, setQuery] = useState("");
-  useEffect(() => {
-    const timer = setTimeout(() => setQuery(input.trim()), QUERY_SETTLE_MS);
-    return () => clearTimeout(timer);
-  }, [input]);
+  const query = useSettled(input.trim());
   const [locked, setLocked] = useState(false);
   /** The answers given since the table was read, by tag: shown pressed before the table says so. */
   const [said, setSaid] = useState<Record<string, TagRelation>>({});

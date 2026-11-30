@@ -39,13 +39,11 @@ import { replaceScreen, useScreen, type Screen } from "@/screen/screens";
 import { HistoryScreen } from "@/history/HistoryScreen";
 import { TasksScreen } from "@/task/TasksScreen";
 import { TagsScreen } from "@/tag/TagsScreen";
+import { UNIVERSE } from "@/universe/fanficFields";
 import { UniversesScreen } from "@/universe/UniversesScreen";
 import { PairingsScreen } from "@/pairing/PairingsScreen";
 
 const VIEWS: ItemView[] = ["UNRATED", "RATED", "ALL"];
-
-/** The filter facet of the universes: a universe's works asked for set it. */
-const UNIVERSE = "universe";
 
 /** The hotkeys, every one by its keys' words and what it does. */
 const HOTKEYS = ["search", "choose", "open", "grade", "neighbours", "site", "close"] as const;
@@ -336,7 +334,7 @@ function TypeScreen({ type, types, screen }: { type: ContentTypeInfo; types: Con
 
         <main className="pb-10">
           {/* Drawn anew when what it lists changes: another type, view, sorting, search or filter */}
-          <ErrorBoundary resetKey={JSON.stringify([type.id, view, sort, search, facets, sources, layout])} title={t("App.failed.list")}>
+          <ErrorBoundary resetKey={JSON.stringify([type.id, view, sort, search, facets, sources, ranges, layout])} title={t("App.failed.list")}>
             <ItemBoard type={type} view={view} sort={sort} search={search} facets={facets} sources={sources} ranges={ranges} layout={layout} onState={onListState} />
           </ErrorBoundary>
         </main>

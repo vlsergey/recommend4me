@@ -6,5 +6,6 @@
   "MatchVerdict.recountNote": "The mark will take this into account at the next recalculation",
   "MatchVerdict.sameSense": "Similar in exactly that sense",
   "MatchVerdict.takeBack": "Take back the answer",
-  "MatchVerdict.undo": "Undo"
+  "MatchVerdict.undo": "Undo",
+  "MatchVerdict.undoFailed": "The answer was not taken back"
 }

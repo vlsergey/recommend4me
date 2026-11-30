@@ -74,6 +74,14 @@ export function applyInterest(queryClient: QueryClient, updated: ItemSummary) {
   }));
 }
 
+/**
+ * A word kept on a work shown — a mark of a picture or a review, a verdict on a match — put into the work as it is
+ * shown: nothing is read again because of it (docs/ui.md, section 4).
+ */
+export function keptOnWork(queryClient: QueryClient, item: ItemRef, change: (d: ItemDetails) => ItemDetails) {
+  queryClient.setQueryData<ItemDetails>(itemKey(item), (d) => d && change(d));
+}
+
 /** New details of an item from a correction or a download: the dialog and the lists get them at once. */
 export function applyDetails(queryClient: QueryClient, details: ItemDetails, asked: ItemRef) {
   queryClient.setQueryData(itemKey(asked), details);

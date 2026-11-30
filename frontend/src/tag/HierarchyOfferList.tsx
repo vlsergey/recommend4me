@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Loader2Icon, RefreshCwIcon } from "lucide-react";
 import { useTranslation } from "react-i18next";
@@ -6,6 +6,7 @@ import { api, ensureOk, type HierarchyOffer, type HierarchyOffers, type TagRef, 
 import { AsyncButton } from "@/components/AsyncButton";
 import { Button } from "@/components/ui/button";
 import { sourceTitle } from "@/i18n/label";
+import { useCalmUpdates } from "@/lib/useCalmUpdates";
 import { cn } from "@/lib/utils";
 import { followLink, screenHref } from "@/screen/screens";
 import { TAGS, useTagsChanged } from "./tagQueries";
@@ -81,8 +82,9 @@ export function HierarchyOfferList() {
           body: { ...entryOf(o), children: o.tags.map((r) => r.key), tag: o.existing?.key },
         }),
       );
+    calm.remove([offerKey(o)]);
     setActed((s) => new Set(s).add(offerKey(o)));
-    await changed();
+    changed();
   };
   /**
    * The user's word that the entry is too general to be a tag above others — or its taking back:
@@ -91,19 +93,26 @@ export function HierarchyOfferList() {
    */
   const tooGeneral = async (o: HierarchyOffer, said: boolean) => {
     ensureOk(await api.PUT("/api/tags/too-general", { body: { ...entryOf(o), tooGeneral: said } }));
+    // Hidden as rejected: it fades where it stands, the rows after it moving up
+    if (said && !showRejected) calm.remove([offerKey(o)]);
     queryClient.setQueryData<HierarchyOffers>(offersKey, (kept) =>
       kept && { ...kept, offers: kept.offers.map((x) => (x.catalogue === o.catalogue && x.entry === o.entry ? { ...x, rejected: said } : x)) },
     );
     readLater();
   };
-  const shown = (offers.data?.offers ?? []).filter((o) => !acted.has(offerKey(o)));
-  const rejected = shown.filter((o) => o.rejected).length;
-  const list = shown.filter((o) => showRejected || !o.rejected);
+  // Made anew only of what it is made of: the calm list compares every new one it is given
+  const { rejected, list, page } = useMemo(() => {
+    const shown = (offers.data?.offers ?? []).filter((o) => !acted.has(offerKey(o)));
+    const list = shown.filter((o) => showRejected || !o.rejected);
+    return { rejected: shown.filter((o) => o.rejected).length, list, page: list.slice(0, limit) };
+  }, [offers.data, acted, showRejected, limit]);
+  const calm = useCalmUpdates(page, offerKey, (a, b) => JSON.stringify(a) === JSON.stringify(b));
+  const rows = calm.shown ?? [];
   return (
     <section className="flex flex-col gap-2 text-sm">
       <div className="flex items-center gap-2">
         <h2 className="font-semibold">{t("Hierarchy.title")}</h2>
-        {offers.isFetching && <Loader2Icon className="size-3.5 animate-spin text-muted-foreground" />}
+        {(offers.isFetching || calm.locked) && <Loader2Icon className="size-3.5 animate-spin text-muted-foreground" />}
         <AsyncButton variant="ghost" size="xs" className="ml-auto" onClick={() => offers.refetch()} title={t("Hierarchy.refreshTitle")} icon={<RefreshCwIcon />}>
           {t("Hierarchy.refresh")}
         </AsyncButton>
@@ -118,11 +127,12 @@ export function HierarchyOfferList() {
       )}
       {offers.isError && <p className="text-destructive">{t("Hierarchy.loadError", { error: offers.error.message })}</p>}
       {offers.data && list.length === 0 && <p className="text-muted-foreground">{t("Hierarchy.none")}</p>}
-      {list.length > 0 && (
-        <ul className="flex flex-col divide-y rounded-lg border">
-          {list.slice(0, limit).map((o) => (
+      {rows.length > 0 && (
+        <ul className={cn("flex flex-col divide-y rounded-lg border", calm.locked && "pointer-events-none")} aria-busy={calm.locked}>
+          {rows.map((o) => (
             <li
               key={offerKey(o)}
+              ref={calm.rowRef(offerKey(o))}
               className={cn("flex flex-wrap items-center gap-x-3 gap-y-1 px-3 py-1.5", o.rejected && "text-muted-foreground")}
             >
               <div className="flex min-w-0 flex-1 flex-col">
@@ -188,17 +198,17 @@ export function HierarchyOfferList() {
                 )}
               </div>
               {o.rejected ? (
-                <AsyncButton variant="outline" size="sm" onClick={() => tooGeneral(o, false)} title={t("Hierarchy.takeBack.title")}>
+                <AsyncButton variant="outline" size="sm" disabled={calm.locked} onClick={() => tooGeneral(o, false)} title={t("Hierarchy.takeBack.title")}>
                   {t("Hierarchy.takeBack.label")}
                 </AsyncButton>
               ) : (
                 <>
                   {(o.kind === "NEW_PARENT" || o.kind === "BIND_PARENT") && (
-                    <AsyncButton variant="ghost" size="sm" onClick={() => tooGeneral(o, true)} title={t("Hierarchy.tooGeneral.title")}>
+                    <AsyncButton variant="ghost" size="sm" disabled={calm.locked} onClick={() => tooGeneral(o, true)} title={t("Hierarchy.tooGeneral.title")}>
                       {t("Hierarchy.tooGeneral.label")}
                     </AsyncButton>
                   )}
-                  <AsyncButton variant="outline" size="sm" onClick={() => act(o)} title={t(`Hierarchy.${o.kind}.title`)}>
+                  <AsyncButton variant="outline" size="sm" disabled={calm.locked} onClick={() => act(o)} title={t(`Hierarchy.${o.kind}.title`)}>
                     {t(`Hierarchy.${o.kind}.label`)}
                   </AsyncButton>
                 </>

@@ -49,14 +49,12 @@ export function TagEntry({ tag }: { tag: TagInfo }) {
     };
   }, [tag.key]);
   const bind = async (catalogue: string, entry: string, bound: boolean) => {
-    unwrap(await api.PUT("/api/tags/entry", { body: { tag: tag.key, catalogue, entry, bound } }));
-    await changed();
+    changed(unwrap(await api.PUT("/api/tags/entry", { body: { tag: tag.key, catalogue, entry, bound } })));
   };
   const isBound = (f: FoundTagEntry) => tag.catalogueEntries.some((b) => b.catalogue === f.catalogue && b.entry === f.entry);
   // Read of the catalogues again: what was kept is shown till the new comes
   const refresh = async () => {
-    unwrap(await api.POST("/api/tags/entries/refresh", { params: { query: { tag: tag.key } } }));
-    await changed();
+    changed(unwrap(await api.POST("/api/tags/entries/refresh", { params: { query: { tag: tag.key } } })));
   };
   return (
     <section className="flex flex-col gap-1.5 text-sm">

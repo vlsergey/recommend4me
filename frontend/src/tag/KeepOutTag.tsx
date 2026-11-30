@@ -15,29 +15,34 @@ import { useTagsChanged } from "./tagQueries";
  * go, and how many of them graded: they are removed with their grades and answers. Pressed again, its
  * works are kept when a site shows them again.
  */
-export function KeepOutButton({ tag }: { tag: TagInfo }) {
+export function KeepOutButton({ tag, disabled }: { tag: TagInfo; /** Its list moving: shown disabled, the reason no press is taken. */ disabled?: boolean }) {
   const { t } = useTranslation("tag");
   const changed = useTagsChanged();
   const [asking, setAsking] = useState(false);
+  // The tag as the application kept it, till the list gives the button another
+  const [kept, setKept] = useState<{ of: TagInfo; tag: TagInfo } | null>(null);
+  const shown = kept?.of === tag ? kept.tag : tag;
   const say = async (keepsOut: boolean) => {
-    unwrap(await api.PUT("/api/tags/kept-out", { body: { tag: tag.key, keepsOut } }));
-    await changed();
+    const saved = unwrap(await api.PUT("/api/tags/kept-out", { body: { tag: tag.key, keepsOut } }));
+    setKept({ of: tag, tag: saved });
+    changed(saved);
   };
-  const title = t(tag.keepsOut ? "KeepOut.keptTitle" : "KeepOut.title");
+  const title = t(shown.keepsOut ? "KeepOut.keptTitle" : "KeepOut.title");
   return (
     <>
       <AsyncButton
-        variant={tag.keepsOut ? "secondary" : "ghost"}
+        variant={shown.keepsOut ? "secondary" : "ghost"}
         size="icon-xs"
-        className={cn("shrink-0", !tag.keepsOut && "text-muted-foreground")}
-        aria-pressed={tag.keepsOut}
+        className={cn("shrink-0", !shown.keepsOut && "text-muted-foreground")}
+        disabled={disabled}
+        aria-pressed={shown.keepsOut}
         title={title}
         aria-label={title}
         onClick={async () => {
-          if (tag.keepsOut) await say(false);
+          if (shown.keepsOut) await say(false);
           else setAsking(true);
         }}
-        icon={<BanIcon className={cn(tag.keepsOut && "text-destructive")} />}
+        icon={<BanIcon className={cn(shown.keepsOut && "text-destructive")} />}
       />
       {asking && <KeepOutConfirm tag={tag} onClose={() => setAsking(false)} onConfirm={() => say(true)} />}
     </>

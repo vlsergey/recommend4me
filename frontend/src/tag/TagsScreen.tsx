@@ -141,8 +141,7 @@ function CatalogueOffers({ tag }: { tag: TagInfo }) {
   const changed = useTagsChanged();
   if (tag.catalogueOffers.length === 0) return null;
   const relate = async (other: string, relation: TagRelation) => {
-    unwrap(await api.PUT("/api/tags/relation", { body: { tag: tag.key, other, relation } }));
-    await changed();
+    changed(unwrap(await api.PUT("/api/tags/relation", { body: { tag: tag.key, other, relation } })));
   };
   return (
     <section className="flex flex-col gap-1.5 text-sm">
@@ -181,7 +180,7 @@ function TagName({ tag }: { tag: TagInfo }) {
       unwrap(await api.PUT("/api/tags/name", { body: { tag: tag.key, name: value ?? undefined } })),
     onSuccess: (saved) => {
       setName(saved.explicitName ?? "");
-      return changed();
+      changed(saved);
     },
   });
   return (

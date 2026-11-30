@@ -134,6 +134,9 @@ function Word({
   );
 }
 
+/** A name as two names are compared: cut, in lower case. */
+const folded = (name: string) => name.trim().toLocaleLowerCase();
+
 /**
  * A fandom's universe, in the field of universes. Every fandom of a site is bound to a universe of
  * its own name at first: the universe it reached shown when named otherwise, with ✕ to take the
@@ -142,8 +145,6 @@ function Word({
  * merged there, among the alike ones: offered here, every universe of a crossover would be offered to
  * every fandom of it.
  */
-const folded = (name: string) => name.trim().toLocaleLowerCase();
-
 function FandomBinding({ said, word, universes }: { said: SiteSaid; word: SiteWord; universes: FacetValueInfo[] }) {
   const { t } = useTranslation("correction");
   const queryClient = useQueryClient();

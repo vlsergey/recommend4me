@@ -27,7 +27,8 @@ Every row is given `rowRef` of its key. The extension's lists do the same (the w
 `byTextBlock`).
 
 Where: `item/ItemBoard.tsx` (the list of the works: a card of a grid moves across as well as down),
-`marking/MarkingTable.tsx`, `duplicate/DuplicatesScreen.tsx`, `author/AuthorOffers.tsx`,
+`marking/MarkingTable.tsx`, `duplicate/DuplicatesScreen.tsx`, `duplicate/PairJournal.tsx`, `author/AuthorOffers.tsx`,
+`author/AuthorsScreen.tsx`, `series/SeriesScreen.tsx`, `tag/TagList.tsx`, `tag/HierarchyOfferList.tsx`,
 `tagtext/TagsByText.tsx`, `universe/SimilarUniverses.tsx`; `tag/SimilarTags.tsx` does the same by
 itself, made before the hook.
 
@@ -58,7 +59,11 @@ what is on the screen changes. The list is not read again because of it — with
 
 - the auto-refresh of the area is on (section 5);
 - a list of a dictionary, whose order a merge changes (tags, universes alike one), is read again
-  2 s after the last press, in the background, and shown by section 1.
+  2 s after the last press, in the background, and shown by section 1 (the tags: `tag/tagQueries.ts`
+  `useTagsChanged`, the tag the application kept shown at once in every list of the tags).
+
+A word kept on a work shown — a mark of a picture or a review, a verdict on a match — is put into the
+work as it is shown (`item/lists.ts` `keptOnWork`), the work not read again for it.
 
 No polling is started by an answer. A `pending` mark is asked again only for work the user pressed
 for on that screen, or on a screen with nothing on it yet.

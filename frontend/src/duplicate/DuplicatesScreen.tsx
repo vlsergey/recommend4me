@@ -1,8 +1,8 @@
 import { useRef, useState } from "react";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ChevronDownIcon, CopyIcon, Loader2Icon, RefreshCwIcon, Undo2Icon } from "lucide-react";
 import { useTranslation } from "react-i18next";
-import { api, ensureOk, type ContentTypeInfo, type DuplicatePage, type DuplicatePair, type DuplicateSort } from "@/api/client";
+import { api, ensureOk, type ContentTypeInfo, type DuplicatePage, type DuplicatePair, type DuplicateSort, failure } from "@/api/client";
 import { AsyncButton } from "@/components/AsyncButton";
 import { RefreshSelect } from "@/components/RefreshSelect";
 import { Button } from "@/components/ui/button";
@@ -114,22 +114,22 @@ export function DuplicatesScreen({ type }: { type: ContentTypeInfo }) {
   const searching = search.busy;
   /** When the last word was kept ([settle]): a list read that began before it may not have it. */
   const wordKept = useRef(0);
-  const list = useQuery({
-    queryKey: [...duplicatesKey(type.id), open, answers, sameAuthors, sameTitle, limit, sort],
-    enabled: tab !== "journal",
-    queryFn: async ({ signal }): Promise<DuplicatePage> => {
+  const listOf = (count: number) => ({
+    queryKey: [...duplicatesKey(type.id), open, answers, sameAuthors, sameTitle, count, sort],
+    queryFn: async ({ signal }: { signal: AbortSignal }): Promise<DuplicatePage> => {
       // A list read while a word was being kept may hold the pair as it was, the row answered on brought back:
       // read again till the list began after every word kept — the list read in the background while a search
       // runs (user, 2026-11-07)
       for (;;) {
         const began = performance.now();
-        const result = await api.GET("/api/types/{type}/duplicates", { params: { path: { type: type.id }, query: { open, answers, sameAuthors, sameTitle, offset: 0, limit, sort } }, signal });
-        if (!result.data) throw new Error(result.response.statusText || String(result.response.status));
+        const result = await api.GET("/api/types/{type}/duplicates", { params: { path: { type: type.id }, query: { open, answers, sameAuthors, sameTitle, offset: 0, limit: count, sort } }, signal });
+        if (!result.data) throw failure(result);
         if (wordKept.current < began) return result.data;
       }
     },
-    refetchInterval: every || false,
   });
+  // The rows shown stay while more of them are read
+  const list = useQuery({ ...listOf(limit), enabled: tab !== "journal", placeholderData: keepPreviousData, refetchInterval: every || false });
   const data = list.data;
   const calm = useCalmUpdates(data?.pairs, rowOf, sameRow);
   const shown = calm.shown ?? [];
@@ -236,6 +236,7 @@ export function DuplicatesScreen({ type }: { type: ContentTypeInfo }) {
         {tab !== "journal" && (
           <>
             {data && <span className="text-sm text-muted-foreground tabular-nums">{t("DuplicatesScreen.total", { count: data.total })}</span>}
+            {(calm.locked || answeringAll) && <Loader2Icon className="size-4 animate-spin text-muted-foreground" />}
             <label className="flex items-center gap-1.5 text-xs text-muted-foreground" title={t("DuplicatesScreen.sortHint")}>
               {t("DuplicatesScreen.sort")}
               <select
@@ -330,9 +331,19 @@ export function DuplicatesScreen({ type }: { type: ContentTypeInfo }) {
           )}
           {left > 0 && <AnswerAll left={left} locked={calm.locked || answeringAll} answerAll={answerAll} />}
           {data && data.total > shown.length && (
-            <Button variant="outline" size="sm" className="self-start" onClick={() => setLimit(limit + PAGE)}>
+            <AsyncButton
+              variant="outline"
+              size="sm"
+              className="self-start"
+              disabled={calm.locked || answeringAll}
+              onClick={async () => {
+                // Read by its own press: busy while it is, the list shown once it is there
+                await queryClient.fetchQuery(listOf(limit + PAGE));
+                setLimit(limit + PAGE);
+              }}
+            >
               {t("DuplicatesScreen.more", { count: Math.min(PAGE, data.total - shown.length) })}
-            </Button>
+            </AsyncButton>
           )}
         </>
       )}

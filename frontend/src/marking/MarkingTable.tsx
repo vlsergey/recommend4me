@@ -1,11 +1,10 @@
 import { useState } from "react";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { CheckIcon, HelpCircleIcon, Undo2Icon, XIcon } from "lucide-react";
+import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-query";
+import { CheckIcon, HelpCircleIcon, Loader2Icon, Undo2Icon, XIcon } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { api, ensureOk, unwrap, type MarkedWork, type MarkingOrder, type MarkVerdict } from "@/api/client";
 import { AsyncButton } from "@/components/AsyncButton";
 import { RefreshSelect } from "@/components/RefreshSelect";
-import { Button } from "@/components/ui/button";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { percent } from "@/i18n/format";
 import { sourceShort, sourceTitle } from "@/i18n/label";
@@ -78,24 +77,26 @@ export function MarkingTable({
   const [limit, setLimit] = useState(PAGE);
   const [every, setEvery] = useRefresh("marking.refresh", EVERY_MS);
   const queryClient = useQueryClient();
-  const list = useQuery({
-    queryKey: [...markingKey(facet, value), answered, order, limit],
-    queryFn: async () => unwrap(await api.GET("/api/marking/works", { params: { query: { facet, value, answered, order, offset: 0, limit } } })),
-    refetchInterval: every || false,
+  const listOf = (count: number) => ({
+    queryKey: [...markingKey(facet, value), answered, order, count],
+    queryFn: async () => unwrap(await api.GET("/api/marking/works", { params: { query: { facet, value, answered, order, offset: 0, limit: count } } })),
   });
+  // The rows shown stay while more of them are read
+  const list = useQuery({ ...listOf(limit), placeholderData: keepPreviousData, refetchInterval: every || false });
   const data = list.data;
   const calm = useCalmUpdates(data?.works, rowOf, sameRow);
   const shown = calm.shown ?? [];
-  /** What else shows the works' values read anew: their dialogs, their cards, what the screen counts. */
+  /** What else shows the works' values: their dialogs and their cards read when shown next, what the screen counts told. */
   const changed = (w: MarkedWork) => {
-    queryClient.invalidateQueries({ queryKey: itemKey(w) });
-    queryClient.invalidateQueries({ queryKey: [ITEMS] });
+    queryClient.invalidateQueries({ queryKey: itemKey(w), refetchType: "none" });
+    queryClient.invalidateQueries({ queryKey: [ITEMS], refetchType: "none" });
     onAnswered?.();
   };
   /** The user's word on a work: once kept, the row leaves — of the answered ones, it shows the new word. */
   const answer = async (w: MarkedWork, verdict: MarkVerdict) => {
     ensureOk(await api.PUT("/api/marking/answer", { body: { source: w.source, item: w.item, facet, value, verdict } }));
-    if (answered) queryClient.invalidateQueries({ queryKey: markingKey(facet, value) });
+    // Of the answered ones the row stays, its new word shown in its place
+    if (answered) calm.change((rows) => rows.map((x) => (rowOf(x) === rowOf(w) ? { ...x, answer: verdict } : x)));
     else calm.remove([rowOf(w)]);
     changed(w);
   };
@@ -121,6 +122,7 @@ export function MarkingTable({
           </TabsList>
         </Tabs>
         {data && <span className="text-sm text-muted-foreground tabular-nums">{t("MarkingTable.total", { count: data.total })}</span>}
+        {calm.locked && <Loader2Icon className="size-4 animate-spin text-muted-foreground" />}
         <label className="flex items-center gap-1.5 text-xs text-muted-foreground" title={t(`MarkingTable.orderHint.${tab}`)}>
           {t("MarkingTable.order")}
           <select
@@ -158,9 +160,19 @@ export function MarkingTable({
         </ul>
       )}
       {data && data.total > shown.length && (
-        <Button variant="outline" size="sm" className="self-start" onClick={() => setLimit(limit + PAGE)}>
+        <AsyncButton
+          variant="outline"
+          size="sm"
+          className="self-start"
+          disabled={calm.locked}
+          onClick={async () => {
+            // Read by its own press: busy while it is, the list shown once it is there
+            await queryClient.fetchQuery(listOf(limit + PAGE));
+            setLimit(limit + PAGE);
+          }}
+        >
           {t("MarkingTable.more", { count: Math.min(PAGE, data.total - shown.length) })}
-        </Button>
+        </AsyncButton>
       )}
     </div>
   );

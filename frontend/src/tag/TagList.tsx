@@ -1,17 +1,19 @@
-import { useEffect, useState } from "react";
-import { keepPreviousData, useQuery } from "@tanstack/react-query";
+import { useState } from "react";
+import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-query";
 import { CombineIcon, Loader2Icon, SearchIcon } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { api, unwrap } from "@/api/client";
+import { AsyncButton } from "@/components/AsyncButton";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { sourceShort, sourceTitle } from "@/i18n/label";
+import { useCalmUpdates } from "@/lib/useCalmUpdates";
+import { useSettled } from "@/lib/useSettled";
 import { cn } from "@/lib/utils";
 import { followLink, screenHref } from "@/screen/screens";
 import { IgnoreButton, type IgnoredFilter, IgnoredSelect, ignoredParam } from "./IgnoreTag";
 import { KeepOutButton } from "./KeepOutTag";
-import { QUERY_SETTLE_MS, TAGS } from "./tagQueries";
+import { TAGS } from "./tagQueries";
 import { SiteNames, TagNames } from "./TagNames";
 
 /** How many tags a page of the list shows, and adds by "more". */
@@ -28,31 +30,34 @@ type SourceFilter = (typeof SOURCE_FILTERS)[number];
 export function TagList({ selected }: { selected?: string }) {
   const { t } = useTranslation("tag");
   const [input, setInput] = useState("");
-  const [query, setQuery] = useState("");
+  const query = useSettled(input.trim());
   const [limit, setLimit] = useState(PAGE);
+  // Another search: from the first page again
+  const [searched, setSearched] = useState(query);
+  if (searched !== query) {
+    setSearched(query);
+    setLimit(PAGE);
+  }
   const [bySource, setBySource] = useState<Record<string, SourceFilter>>({});
   const [ignored, setIgnored] = useState<IgnoredFilter>("any");
-  useEffect(() => {
-    const timer = setTimeout(() => {
-      setQuery(input.trim());
-      setLimit(PAGE);
-    }, QUERY_SETTLE_MS);
-    return () => clearTimeout(timer);
-  }, [input]);
   const chosen = (filter: SourceFilter) => Object.keys(bySource).filter((s) => bySource[s] === filter).sort();
   const withSources = chosen("with");
   const withoutSources = chosen("without");
-  const tags = useQuery({
-    queryKey: [TAGS, "list", query, withSources, withoutSources, ignored, limit],
-    placeholderData: keepPreviousData,
+  const queryClient = useQueryClient();
+  const listOf = (count: number) => ({
+    queryKey: [TAGS, "list", query, withSources, withoutSources, ignored, count],
     queryFn: async () =>
       unwrap(
         await api.GET("/api/tags", {
-          params: { query: { query: query || undefined, with: withSources, without: withoutSources, ignored: ignoredParam(ignored), limit } },
+          params: { query: { query: query || undefined, with: withSources, without: withoutSources, ignored: ignoredParam(ignored), limit: count } },
         }),
       ),
   });
+  // The rows shown stay while more of them are read
+  const tags = useQuery({ ...listOf(limit), placeholderData: keepPreviousData });
   const page = tags.data;
+  const calm = useCalmUpdates(page?.tags, (tag) => tag.key, (a, b) => JSON.stringify(a) === JSON.stringify(b));
+  const rows = calm.shown ?? [];
   const choose = (source: string, filter: SourceFilter) => {
     setBySource((was) => ({ ...was, [source]: filter }));
     setLimit(PAGE);
@@ -95,12 +100,12 @@ export function TagList({ selected }: { selected?: string }) {
       )}
       <div className="flex items-center gap-2 text-xs text-muted-foreground">
         {page && <span>{t("TagList.total", { count: page.total })}</span>}
-        {tags.isFetching && <Loader2Icon className="size-3.5 animate-spin" />}
+        {(tags.isFetching || calm.locked) && <Loader2Icon className="size-3.5 animate-spin" />}
       </div>
       {tags.isError && <p className="text-sm text-destructive">{t("TagList.loadError", { error: tags.error.message })}</p>}
-      <ul className="flex flex-col divide-y rounded-lg border">
-        {page?.tags.map((row) => (
-          <li key={row.key} className="flex items-center pr-1.5">
+      <ul className={cn("flex flex-col divide-y rounded-lg border", calm.locked && "pointer-events-none")} aria-busy={calm.locked}>
+        {rows.map((row) => (
+          <li key={row.key} ref={calm.rowRef(row.key)} className="flex items-center pr-1.5">
             <a
               href={screenHref({ kind: "tags", tag: row.key })}
               onClick={(e) => followLink(e, { kind: "tags", tag: row.key })}
@@ -119,15 +124,24 @@ export function TagList({ selected }: { selected?: string }) {
                 {row.works}
               </span>
             </a>
-            <KeepOutButton tag={row} />
-            <IgnoreButton tag={row} />
+            <KeepOutButton tag={row} disabled={calm.locked} />
+            <IgnoreButton tag={row} disabled={calm.locked} />
           </li>
         ))}
       </ul>
-      {page && page.tags.length < page.total && (
-        <Button variant="outline" size="sm" onClick={() => setLimit(limit + PAGE)} disabled={tags.isFetching}>
+      {page && rows.length < page.total && (
+        <AsyncButton
+          variant="outline"
+          size="sm"
+          disabled={calm.locked}
+          onClick={async () => {
+            // Read by its own press: busy while it is, the list shown once it is there
+            await queryClient.fetchQuery(listOf(limit + PAGE));
+            setLimit(limit + PAGE);
+          }}
+        >
           {t("TagList.more")}
-        </Button>
+        </AsyncButton>
       )}
     </section>
   );

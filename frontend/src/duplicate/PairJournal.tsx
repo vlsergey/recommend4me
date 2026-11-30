@@ -1,16 +1,17 @@
 import { useState } from "react";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { ExternalLinkIcon, Undo2Icon } from "lucide-react";
+import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-query";
+import { ExternalLinkIcon, Loader2Icon, Undo2Icon } from "lucide-react";
 import { useTranslation } from "react-i18next";
-import { api, ensureOk, type ContentTypeInfo, type DuplicateWork, type WorkPairJournalEntry, type WorkPairJournalPage } from "@/api/client";
+import { api, ensureOk, type ContentTypeInfo, type DuplicateWork, type WorkPairJournalEntry, type WorkPairJournalPage, failure } from "@/api/client";
 import { AsyncButton } from "@/components/AsyncButton";
 import { RefreshSelect } from "@/components/RefreshSelect";
-import { Button } from "@/components/ui/button";
 import { ago, formatDate } from "@/i18n/format";
 import { sourceShort, sourceTitle } from "@/i18n/label";
 import { itemHref } from "@/item/itemHash";
 import { ITEMS, itemKey } from "@/item/lists";
+import { useCalmUpdates } from "@/lib/useCalmUpdates";
 import { useRefresh } from "@/lib/useRefresh";
+import { cn } from "@/lib/utils";
 
 /** How many words a page shows, and how many more each "more" adds. */
 const PAGE = 50;
@@ -32,7 +33,7 @@ const WORDS = {
  * different, a translation, a part, one series, here or in the window of a work — and every word taken back, with
  * the word the pair had before. The newest word on a pair, while the pair has it, is undone by a press:
  * the pair given back the word before, itself a word of the journal. Read when opened, and as often as
- * chosen; an undoing reads nothing — the word is marked undone where it stands.
+ * chosen, shown calmly ([useCalmUpdates]); an undoing reads nothing — the word is marked undone where it stands.
  */
 export function PairJournal({ type }: { type: ContentTypeInfo }) {
   const { t } = useTranslation("duplicate");
@@ -40,16 +41,19 @@ export function PairJournal({ type }: { type: ContentTypeInfo }) {
   const [every, setEvery] = useRefresh("duplicates.journal.refresh", 0);
   const [undone, setUndone] = useState<Set<number>>(new Set());
   const queryClient = useQueryClient();
-  const journal = useQuery({
-    queryKey: ["duplicates", type.id, "journal", limit],
+  const listOf = (count: number) => ({
+    queryKey: ["duplicates", type.id, "journal", count],
     queryFn: async (): Promise<WorkPairJournalPage> => {
-      const result = await api.GET("/api/types/{type}/duplicates/journal", { params: { path: { type: type.id }, query: { offset: 0, limit } } });
-      if (!result.data) throw new Error(result.response.statusText || String(result.response.status));
+      const result = await api.GET("/api/types/{type}/duplicates/journal", { params: { path: { type: type.id }, query: { offset: 0, limit: count } } });
+      if (!result.data) throw failure(result);
       return result.data;
     },
-    refetchInterval: every || false,
   });
+  // The rows shown stay while more of them are read
+  const journal = useQuery({ ...listOf(limit), placeholderData: keepPreviousData, refetchInterval: every || false });
   const data = journal.data;
+  const calm = useCalmUpdates(data?.words, (w) => String(w.id), (a, b) => JSON.stringify(a) === JSON.stringify(b));
+  const words = calm.shown ?? [];
   const undo = async (w: WorkPairJournalEntry) => {
     ensureOk(await api.POST("/api/types/{type}/duplicates/journal/{id}/undo", { params: { path: { type: type.id, id: w.id } } }));
     setUndone((before) => new Set(before).add(w.id));
@@ -64,35 +68,59 @@ export function PairJournal({ type }: { type: ContentTypeInfo }) {
       <div className="flex flex-wrap items-center gap-2">
         <p className="text-sm text-muted-foreground">{t("PairJournal.description")}</p>
         {data && <span className="text-sm text-muted-foreground tabular-nums">{t("PairJournal.total", { count: data.total })}</span>}
+        {calm.locked && <Loader2Icon className="size-4 animate-spin text-muted-foreground" />}
         <div className="ml-auto">
           <RefreshSelect every={every} onChange={setEvery} />
         </div>
       </div>
       {journal.isLoading && <p className="text-sm text-muted-foreground">{t("PairJournal.loading")}</p>}
       {journal.isError && <p className="text-sm text-destructive">{t("PairJournal.failed", { error: journal.error.message })}</p>}
-      {data && data.words.length === 0 && <p className="text-sm text-muted-foreground">{t("PairJournal.none")}</p>}
-      {data && data.words.length > 0 && (
-        <ul className="flex flex-col divide-y rounded-lg border">
-          {data.words.map((w) => (
-            <JournalRow key={w.id} word={w} undone={undone.has(w.id)} undo={() => undo(w)} />
+      {data && words.length === 0 && <p className="text-sm text-muted-foreground">{t("PairJournal.none")}</p>}
+      {words.length > 0 && (
+        <ul className={cn("flex flex-col divide-y rounded-lg border", calm.locked && "pointer-events-none")} aria-busy={calm.locked}>
+          {words.map((w) => (
+            <JournalRow key={w.id} rowRef={calm.rowRef(String(w.id))} locked={calm.locked} word={w} undone={undone.has(w.id)} undo={() => undo(w)} />
           ))}
         </ul>
       )}
-      {data && data.total > data.words.length && (
-        <Button variant="outline" size="sm" className="self-start" onClick={() => setLimit(limit + PAGE)}>
-          {t("PairJournal.more", { count: Math.min(PAGE, data.total - data.words.length) })}
-        </Button>
+      {data && data.total > words.length && (
+        <AsyncButton
+          variant="outline"
+          size="sm"
+          className="self-start"
+          disabled={calm.locked}
+          onClick={async () => {
+            // Read by its own press: busy while it is, the list shown once it is there
+            await queryClient.fetchQuery(listOf(limit + PAGE));
+            setLimit(limit + PAGE);
+          }}
+        >
+          {t("PairJournal.more", { count: Math.min(PAGE, data.total - words.length) })}
+        </AsyncButton>
       )}
     </div>
   );
 }
 
 /** A word of the journal: when, the word and the word before, the two works, and its undoing while it can be. */
-function JournalRow({ word: w, undone, undo }: { word: WorkPairJournalEntry; undone: boolean; undo: () => Promise<void> }) {
+function JournalRow({
+  word: w,
+  rowRef,
+  locked,
+  undone,
+  undo,
+}: {
+  word: WorkPairJournalEntry;
+  rowRef: (e: HTMLElement | null) => void;
+  /** The rows moving: the button shown disabled, the reason no press is taken. */
+  locked: boolean;
+  undone: boolean;
+  undo: () => Promise<void>;
+}) {
   const { t } = useTranslation("duplicate");
   const named = (word: Word) => (word ? t(WORDS[word]) : t("PairJournal.noWord"));
   return (
-    <li className="flex flex-wrap items-center gap-x-3 gap-y-1 px-3 py-2 text-sm">
+    <li ref={rowRef} className="flex flex-wrap items-center gap-x-3 gap-y-1 px-3 py-2 text-sm">
       <span className="w-28 shrink-0 text-xs text-muted-foreground tabular-nums" title={formatDate(w.saidAt)}>
         {ago(w.saidAt)}
       </span>
@@ -116,7 +144,7 @@ function JournalRow({ word: w, undone, undo }: { word: WorkPairJournalEntry; und
         <span className="text-xs text-muted-foreground">{t("PairJournal.undone")}</span>
       ) : (
         w.undoable && (
-          <AsyncButton size="sm" variant="outline" icon={<Undo2Icon />} title={t("PairJournal.undoHint", { word: named(w.before) })} onClick={undo}>
+          <AsyncButton size="sm" variant="outline" icon={<Undo2Icon />} disabled={locked} title={t("PairJournal.undoHint", { word: named(w.before) })} onClick={undo}>
             {t("PairJournal.undo")}
           </AsyncButton>
         )

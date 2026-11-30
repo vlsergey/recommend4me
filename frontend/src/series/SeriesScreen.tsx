@@ -1,15 +1,18 @@
-import { useEffect, useState } from "react";
-import { keepPreviousData, useQuery } from "@tanstack/react-query";
-import { EyeOffIcon, HistoryIcon, LibraryIcon } from "lucide-react";
+import { useState } from "react";
+import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-query";
+import { EyeOffIcon, HistoryIcon, LibraryIcon, Loader2Icon } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { api, unwrap, type ContentTypeInfo } from "@/api/client";
+import { AsyncButton } from "@/components/AsyncButton";
 import { RefreshSelect } from "@/components/RefreshSelect";
-import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { sourceShort, sourceTitle } from "@/i18n/label";
+import { useCalmUpdates } from "@/lib/useCalmUpdates";
 import { usePref } from "@/lib/usePref";
 import { useRefresh } from "@/lib/useRefresh";
+import { useSettled } from "@/lib/useSettled";
+import { cn } from "@/lib/utils";
 import { seriesHref, seriesListKey } from "./seriesHash";
 
 /** How many series a page shows, and how many more each "more" adds. */
@@ -17,9 +20,6 @@ const PAGE = 50;
 
 /** How often the list is read again till the user chooses ([RefreshSelect]): never — it changes as pages come. */
 const EVERY_MS = 0;
-
-/** How long the typing pauses before the search of a series is read. */
-const SEARCH_SETTLE_MS = 300;
 
 /** Of a filter of a site or of the user's word: whatever, with it, without it. */
 type Has = "any" | "yes" | "no";
@@ -51,8 +51,14 @@ export function SeriesScreen({ type }: { type: ContentTypeInfo }) {
   const { t } = useTranslation("series");
   const [every, setEvery] = useRefresh("series.refresh", EVERY_MS);
   const [typed, setTyped] = useState("");
-  const [search, setSearch] = useState("");
+  const search = useSettled(typed.trim());
   const [limit, setLimit] = useState(PAGE);
+  // Another search: from the first page again
+  const [searched, setSearched] = useState(search);
+  if (searched !== search) {
+    setSearched(search);
+    setLimit(PAGE);
+  }
   // Of every site with series and of the user's word: whatever by default, kept in the browser by the type
   const [has, setHas] = usePref<Record<string, Has>>(`series.has.${type.id}`, {});
   const sites = type.sources.filter((s) => s.facets.some((f) => f.role === "SERIES")).map((s) => s.id);
@@ -66,25 +72,21 @@ export function SeriesScreen({ type }: { type: ContentTypeInfo }) {
     toVisit: of(TO_VISIT) === "any" ? undefined : of(TO_VISIT) === "yes",
     minSites: minSites || undefined,
   };
-  useEffect(() => {
-    const timer = setTimeout(() => {
-      setSearch(typed.trim());
-      setLimit(PAGE);
-    }, SEARCH_SETTLE_MS);
-    return () => clearTimeout(timer);
-  }, [typed]);
-  const list = useQuery({
-    queryKey: [...seriesListKey(type.id), search, filter, limit],
+  const queryClient = useQueryClient();
+  const listOf = (count: number) => ({
+    queryKey: [...seriesListKey(type.id), search, filter, count],
     queryFn: async () =>
       unwrap(
         await api.GET("/api/types/{type}/series", {
-          params: { path: { type: type.id }, query: { search: search || undefined, ...filter, offset: 0, limit } },
+          params: { path: { type: type.id }, query: { search: search || undefined, ...filter, offset: 0, limit: count } },
         }),
       ),
-    placeholderData: keepPreviousData,
-    refetchInterval: every || false,
   });
+  // The rows shown stay while more of them are read
+  const list = useQuery({ ...listOf(limit), placeholderData: keepPreviousData, refetchInterval: every || false });
   const data = list.data;
+  const calm = useCalmUpdates(data?.series, (s) => String(s.id), (a, b) => JSON.stringify(a) === JSON.stringify(b));
+  const rows = calm.shown ?? [];
   return (
     <div className="mx-auto flex max-w-6xl flex-col gap-4 px-4 py-4">
       <header className="flex flex-col gap-1">
@@ -96,6 +98,7 @@ export function SeriesScreen({ type }: { type: ContentTypeInfo }) {
       <div className="flex flex-wrap items-center gap-2">
         <Input value={typed} onChange={(e) => setTyped(e.target.value)} placeholder={t("SeriesScreen.search")} aria-label={t("SeriesScreen.search")} className="max-w-xs" />
         {data && <span className="text-sm text-muted-foreground tabular-nums">{t("SeriesScreen.total", { count: data.total })}</span>}
+        {calm.locked && <Loader2Icon className="size-4 animate-spin text-muted-foreground" />}
         <RefreshSelect every={every} onChange={setEvery} className="ml-auto" />
       </div>
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
@@ -144,11 +147,11 @@ export function SeriesScreen({ type }: { type: ContentTypeInfo }) {
       </div>
       {list.isLoading && <p className="text-sm text-muted-foreground">{t("SeriesScreen.loading")}</p>}
       {list.isError && <p className="text-sm text-destructive">{t("SeriesScreen.failed", { error: list.error.message })}</p>}
-      {data && data.series.length === 0 && <p className="text-sm text-muted-foreground">{t("SeriesScreen.none")}</p>}
-      {data && data.series.length > 0 && (
-        <ul className="flex flex-col divide-y rounded-lg border">
-          {data.series.map((s) => (
-            <li key={s.id} className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5 px-3 py-1.5">
+      {data && rows.length === 0 && <p className="text-sm text-muted-foreground">{t("SeriesScreen.none")}</p>}
+      {rows.length > 0 && (
+        <ul className={cn("flex flex-col divide-y rounded-lg border", calm.locked && "pointer-events-none")} aria-busy={calm.locked}>
+          {rows.map((s) => (
+            <li key={s.id} ref={calm.rowRef(String(s.id))} className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5 px-3 py-1.5">
               <a href={seriesHref(type.id, s.id)} className="min-w-0 truncate font-medium underline-offset-2 hover:underline" title={t("SeriesScreen.openHint")}>
                 {s.title}
               </a>
@@ -187,10 +190,20 @@ export function SeriesScreen({ type }: { type: ContentTypeInfo }) {
           ))}
         </ul>
       )}
-      {data && data.total > data.series.length && (
-        <Button variant="outline" size="sm" className="self-start" onClick={() => setLimit(limit + PAGE)}>
-          {t("SeriesScreen.more", { count: Math.min(PAGE, data.total - data.series.length) })}
-        </Button>
+      {data && data.total > rows.length && (
+        <AsyncButton
+          variant="outline"
+          size="sm"
+          className="self-start"
+          disabled={calm.locked}
+          onClick={async () => {
+            // Read by its own press: busy while it is, the list shown once it is there
+            await queryClient.fetchQuery(listOf(limit + PAGE));
+            setLimit(limit + PAGE);
+          }}
+        >
+          {t("SeriesScreen.more", { count: Math.min(PAGE, data.total - rows.length) })}
+        </AsyncButton>
       )}
     </div>
   );

@@ -15,11 +15,10 @@ import {
   type TagByTextVerdict,
 } from "@/api/client";
 import { applyDetails, ITEMS, itemKey } from "@/item/lists";
-import { heldOutLater } from "@/item/useHeldOut";
+import { heldOutLater, heldOutNow } from "@/item/useHeldOut";
 import { answerKept, keptOn, readWork } from "@/item/workRead";
 import { candidatesKey, suggestionsKey } from "@/suggestion/useSuggestions";
 import { useTagsChanged } from "@/tag/tagQueries";
-import { tagsByTextKey } from "@/tagtext/TagsByText";
 
 /** The fields a correction overrides: the title, a text, a number. */
 export const titleField = "title";
@@ -48,7 +47,8 @@ function settleLater(queryClient: QueryClient, item: ItemRef, typeId: string) {
       queryClient.invalidateQueries({ queryKey: ["facets", typeId] });
       queryClient.invalidateQueries({ queryKey: suggestionsKey(item) });
       queryClient.invalidateQueries({ queryKey: candidatesKey(item) });
-      heldOutLater(queryClient, item);
+      // The quiet waited for already: the held-out model read with the rest, not a quiet later
+      heldOutNow(queryClient, item);
       // The work as the application now has it, in the dialog and in the lists alike
       readWork(queryClient, item).then(
         (read) => applyDetails(queryClient, read, item),
@@ -76,7 +76,7 @@ function shownName(queryClient: QueryClient, item: ItemRef, facet: string, key: 
 }
 
 /** Given by the site, the model or a draft before any answer: confirmed by a yes, not added. */
-const given = (v: FacetValueInfo) => (v.corrected == null && !v.offered && !v.implied) || (v.chance ?? 0) > 0.5 || v.draftedFrom != null;
+const given = (v: FacetValueInfo) => (v.corrected == null && !v.offered && !v.implied) || v.likely === true || v.draftedFrom != null;
 
 /**
  * A facet of the work as the answers kept make it ([answered]), as the page shows it until the work
@@ -215,7 +215,6 @@ export function useCorrections(item: ItemRef, typeId: string) {
           body: { key: tag.key, part: tag.part, paragraph: tag.paragraph, verdict },
         }),
       );
-      queryClient.invalidateQueries({ queryKey: tagsByTextKey(item) });
       if (answered.length > 0) shownAnswers(answered, { key: tag.key, name: tag.name });
     },
 
@@ -230,7 +229,7 @@ export function useCorrections(item: ItemRef, typeId: string) {
         { facet, keys: new Set([key]) },
       );
       // The tags' screens and the counts read anew; the work after the quiet, with every other answer
-      await tagsChanged({ works: false });
+      tagsChanged(undefined, { works: false });
     },
 
     /** The work's values of the facet are all named ([complete]): every other is taken from it — or that is taken back. */

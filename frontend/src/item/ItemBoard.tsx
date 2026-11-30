@@ -162,7 +162,7 @@ export const ItemBoard = memo(function ItemBoard({ type, view, sort, search, fac
   useEffect(() => {
     setSelected(0);
     setOpened(null);
-  }, [view, sort, search, facets, sources]);
+  }, [view, sort, search, facets, sources, ranges]);
 
   const onRate = useCallback((summary: ItemSummary, grade: Grade | null) => rate.mutateAsync({ summary, grade }).catch(() => undefined), [rate]);
 

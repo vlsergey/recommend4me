@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { api } from "@/api/client";
+import { api, failure } from "@/api/client";
 import type { components } from "@/api/schema";
 
 /** A work of the queue by its name, as the queue names it: what it does, and what it is of. */
@@ -24,7 +24,7 @@ export function useTask(work: TaskName, onEnd: () => void) {
     queryFn: async () => {
       const result = await api.GET("/api/tasks/task", { params: { query: work } });
       if (result.response.status === 404) return null;
-      if (!result.data) throw new Error(result.response.statusText || String(result.response.status));
+      if (!result.data) throw failure(result);
       return result.data;
     },
     refetchInterval: (query) => {

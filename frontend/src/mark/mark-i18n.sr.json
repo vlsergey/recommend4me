@@ -6,5 +6,6 @@
   "MatchVerdict.recountNote": "Oznaka će to uzeti u obzir pri sledećem preračunavanju",
   "MatchVerdict.sameSense": "Slično baš u tom smislu",
   "MatchVerdict.takeBack": "Povuci odgovor",
-  "MatchVerdict.undo": "Poništi"
+  "MatchVerdict.undo": "Poništi",
+  "MatchVerdict.undoFailed": "Odgovor nije poništen"
 }

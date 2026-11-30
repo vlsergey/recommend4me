@@ -1,12 +1,18 @@
 import { useQuery } from "@tanstack/react-query";
 import { api, unwrap, type Grade } from "@/api/client";
 
-export function useModel(type: string) {
+/** How often a training the user pressed for is asked about till it ends: a wait for what was asked, not a refresh. */
+const PENDING_POLL_MS = 1500;
+
+/**
+ * The state of the model of the grades of [type]: read as often as the area showing it chose ([every], docs/ui.md
+ * section 5), and while a training the user [pressed] for there runs — never because a grade was given (section 4).
+ */
+export function useModel(type: string, { every = 0, pressed = false }: { every?: number; pressed?: boolean } = {}) {
   return useQuery({
     queryKey: ["model", type],
     queryFn: async () => unwrap(await api.GET("/api/types/{type}/model", { params: { path: { type } } })),
-    // Training runs in the background a few seconds after a grade; follow it until it is done
-    refetchInterval: (q) => (q.state.data?.training ? 1500 : false),
+    refetchInterval: (q) => every || (pressed && q.state.data?.training ? PENDING_POLL_MS : false),
   });
 }
 

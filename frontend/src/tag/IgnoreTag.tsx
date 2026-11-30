@@ -1,4 +1,5 @@
 import { Trash2Icon } from "lucide-react";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { api, unwrap, type TagInfo } from "@/api/client";
 import { AsyncButton } from "@/components/AsyncButton";
@@ -13,20 +14,24 @@ import { useTagsChanged } from "./tagQueries";
 export function IgnoreButton({ tag, disabled }: { tag: TagInfo; /** Its list moving: shown disabled, the reason no press is taken. */ disabled?: boolean }) {
   const { t } = useTranslation("tag");
   const changed = useTagsChanged();
+  // The tag as the application kept it, till the list gives the button another
+  const [kept, setKept] = useState<{ of: TagInfo; tag: TagInfo } | null>(null);
+  const shown = kept?.of === tag ? kept.tag : tag;
   return (
     <AsyncButton
-      variant={tag.ignored ? "secondary" : "ghost"}
+      variant={shown.ignored ? "secondary" : "ghost"}
       size="icon-xs"
-      className={cn("shrink-0", !tag.ignored && "text-muted-foreground")}
+      className={cn("shrink-0", !shown.ignored && "text-muted-foreground")}
       disabled={disabled}
-      aria-pressed={tag.ignored}
-      title={t(tag.ignored ? "Ignore.ignoredTitle" : "Ignore.title")}
-      aria-label={t(tag.ignored ? "Ignore.ignoredTitle" : "Ignore.title")}
+      aria-pressed={shown.ignored}
+      title={t(shown.ignored ? "Ignore.ignoredTitle" : "Ignore.title")}
+      aria-label={t(shown.ignored ? "Ignore.ignoredTitle" : "Ignore.title")}
       onClick={async () => {
-        unwrap(await api.PUT("/api/tags/ignored", { body: { tag: tag.key, ignored: !tag.ignored } }));
-        await changed();
+        const saved = unwrap(await api.PUT("/api/tags/ignored", { body: { tag: tag.key, ignored: !shown.ignored } }));
+        setKept({ of: tag, tag: saved });
+        changed(saved);
       }}
-      icon={<Trash2Icon className={cn(tag.ignored && "text-destructive")} />}
+      icon={<Trash2Icon className={cn(shown.ignored && "text-destructive")} />}
     />
   );
 }

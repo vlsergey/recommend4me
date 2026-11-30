@@ -169,10 +169,20 @@ function Candidates({ candidates, chosen }: { candidates: ModelCandidate[]; chos
 }
 
 /** The details of the model of the grades, unfolded on its card of the page of the models: the grades, the ladder, the quality, what raises and lowers a work. */
-export function GradeModelDetails({ type, m }: { type: ContentTypeInfo; m: ModelInfo }) {
+export function GradeModelDetails({
+  type,
+  m,
+  onPressed,
+}: {
+  type: ContentTypeInfo;
+  m: ModelInfo;
+  /** A training pressed for: the card follows it till it ends. */
+  onPressed: () => void;
+}) {
   const { t } = useTranslation("model");
   const queryClient = useQueryClient();
   const trained = (data: ModelInfo) => {
+    onPressed();
     queryClient.setQueryData(["model", type.id], data);
     queryClient.invalidateQueries({ queryKey: [ITEMS, type.id] });
   };

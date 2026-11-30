@@ -51,9 +51,9 @@ const noneWord = { OFFERED: "Offers.none", DIFFERENT: "Offers.noneDifferent", PA
 /**
  * The pairs of authors by what was [said] of them, of one [author] when given, of the sites [has] lets. A filter
  * changed starts the list again from its first page, the rows shown calmly. On a tab of the screen
- * a row answered on leaves at once, nothing read again for it. In an author's card, where the pair
- * stays with its word, the answer reads every list of the authors again; [onMerged] is told of a merge:
- * the author the card is of may be no more.
+ * a row answered on leaves at once, nothing read again for it. In an author's card the pair stays with its
+ * word, shown in its place, the other lists read when shown next; [onMerged] is told of a merge — the author the
+ * card is of may be no more — and the lists of the authors are read anew.
  */
 export function Offers({
   type,
@@ -84,13 +84,15 @@ export function Offers({
     setFilteredBefore(filtered);
     setLimit(PAGE);
   }
-  const list = useQuery({
-    queryKey: [...authorsKey(type.id), "offers", said, author, onSite, offSite, limit],
+  const listOf = (count: number) => ({
+    queryKey: [...authorsKey(type.id), "offers", said, author, onSite, offSite, count],
     queryFn: async () =>
-      unwrap(await api.GET("/api/types/{type}/authors/offers", { params: { path: { type: type.id }, query: { said, author, onSite, offSite, offset: 0, limit } } })),
-    placeholderData: keepPreviousData,
-    refetchInterval: every || false,
+      unwrap(
+        await api.GET("/api/types/{type}/authors/offers", { params: { path: { type: type.id }, query: { said, author, onSite, offSite, offset: 0, limit: count } } }),
+      ),
   });
+  // The rows shown stay while more of them are read
+  const list = useQuery({ ...listOf(limit), placeholderData: keepPreviousData, refetchInterval: every || false });
   const data = list.data;
   // The search of the authors' duplicates, a work of the queue as the works' is: by the user's pressing, its state read
   // again while it is to come, the pairs read once it has ended
@@ -103,14 +105,24 @@ export function Offers({
   const offers = calm.shown ?? [];
   const answer = async (o: AuthorOffer, verdict: Verdict) => {
     ensureOk(await api.PUT("/api/authors/answer", { body: { first: accountOf(o.first), second: accountOf(o.second), verdict } }));
-    if (verdict === "SAME") onMerged?.();
-    if (author === undefined) calm.remove([rowOf(o)]);
-    else await queryClient.invalidateQueries({ queryKey: authorsKey(type.id) });
+    if (verdict === "SAME") {
+      onMerged?.();
+      // Two authors merged: the lists of the authors, a dictionary, read anew in the background
+      queryClient.invalidateQueries({ queryKey: authorsKey(type.id), refetchType: author === undefined ? "none" : "active" });
+    }
+    if (author === undefined || verdict === "SAME") calm.remove([rowOf(o)]);
+    else {
+      // The pair stays in the card with its word, shown in its place; the other lists of the authors read when shown next
+      const word = verdict === "NONE" ? undefined : verdict;
+      calm.change((rows) => rows.map((x) => (rowOf(x) === rowOf(o) ? { ...x, said: word } : x)));
+      queryClient.invalidateQueries({ queryKey: authorsKey(type.id), refetchType: "none" });
+    }
   };
   return (
     <div className="flex flex-col gap-3">
       <div className="flex flex-wrap items-center gap-2">
         {data && <span className="text-sm text-muted-foreground tabular-nums">{t("Offers.total", { count: data.total })}</span>}
+        {calm.locked && <Loader2Icon className="size-4 animate-spin text-muted-foreground" />}
         {author === undefined && (
           <div className="ml-auto flex flex-wrap items-center gap-2">
             {search.busy ? (
@@ -141,9 +153,19 @@ export function Offers({
         </ul>
       )}
       {data && data.total > offers.length && (
-        <Button variant="outline" size="sm" className="self-start" onClick={() => setLimit(limit + PAGE)}>
+        <AsyncButton
+          variant="outline"
+          size="sm"
+          className="self-start"
+          disabled={calm.locked}
+          onClick={async () => {
+            // Read by its own press: busy while it is, the list shown once it is there
+            await queryClient.fetchQuery(listOf(limit + PAGE));
+            setLimit(limit + PAGE);
+          }}
+        >
           {t("Offers.more", { count: Math.min(PAGE, data.total - offers.length) })}
-        </Button>
+        </AsyncButton>
       )}
     </div>
   );
