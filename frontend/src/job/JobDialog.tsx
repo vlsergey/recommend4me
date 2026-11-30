@@ -82,8 +82,7 @@ export function JobDialog({ source, job, onOpenChange, onNeedSettings }: Props) 
             </ul>
 
             {job && (
-              <div className="grid grid-cols-3 gap-2 text-sm">
-                <Stat label={t("JobDialog.items")} value={compact(job.items)} />
+              <div className="grid grid-cols-2 gap-2 text-sm">
                 <Stat label={t("JobDialog.newItems")} value={compact(job.newItems)} />
                 <Stat label={t("JobDialog.errors")} value={compact(job.errors)} />
               </div>

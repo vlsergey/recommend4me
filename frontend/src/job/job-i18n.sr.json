@@ -36,7 +36,6 @@
   "JobDialog.done_other": "{{what}}: gotovo {{date}}, {{count, number}} novih.",
   "JobDialog.errors": "Grešaka",
   "JobDialog.failed": "Učitavanje nije uspelo {{date}}",
-  "JobDialog.items": "Dela u bazi",
   "JobDialog.left": "preostalo je oko {{left}}",
   "JobDialog.loadUpdates": "Učitaj ažuriranja",
   "JobDialog.loadWholeCatalogue": "Učitaj ceo katalog",

@@ -105,15 +105,11 @@ class PictureRepository(private val db: DSLContext) {
         if (encoder != null) itemVectors.refreshItemVectors(listOf(itemId), encoder)
     }
 
-    fun count(): Int = db.fetchCount(PICTURE)
-
     /**
      * The pictures analysed by [encoder]; counted by the encoder alone, which its index answers without reading the
      * rows.
      */
     fun countAnalyzed(encoder: String): Int = db.fetchCount(PICTURE, PICTURE.ENCODER.eq(encoder))
-
-    fun countFailed(): Int = db.fetchCount(PICTURE, PICTURE.ERROR.isNotNull)
 
     fun saveFiles(itemId: Long, position: Int, previewFile: String?, fullFile: String?) {
         db.update(PICTURE)

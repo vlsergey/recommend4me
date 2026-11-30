@@ -242,7 +242,6 @@ class FanficsMeSync(private val context: SourceContext, private val client: Fanf
          * whole scrape came to its end.
          */
         fun progress(context: SourceContext): ScrapeProgress {
-            val items = context.items.count()
             val next = context.jobState(NEXT_PAGE)?.toIntOrNull()
             return when {
                 context.jobState(CATALOGUE_DONE) == "true" -> {
@@ -258,7 +257,7 @@ class FanficsMeSync(private val context: SourceContext, private val client: Fanf
                     val total = context.jobState(TOTAL_PAGES)?.toIntOrNull() ?: next
                     ScrapeProgress("catalogue", next - 1, total, complete = false)
                 }
-                context.jobState(COMPLETE) == "true" -> ScrapeProgress("catalogue", items, items, complete = true)
+                context.jobState(COMPLETE) == "true" -> ScrapeProgress("catalogue", 0, 0, complete = true)
                 else -> ScrapeProgress("none", 0, 0, complete = false)
             }
         }

@@ -4984,7 +4984,7 @@ components:
 
     JobStatus:
       type: object
-      required: [source, state, processed, total, newItems, errors, items]
+      required: [source, state, processed, total, newItems, errors]
       properties:
         source:
           type: string
@@ -5021,9 +5021,6 @@ components:
         finishedAt:
           type: string
           format: date-time
-        items:
-          type: integer
-          description: Items of the source in the database
         catalogue:
           $ref: '#/components/schemas/CatalogueProgress'
 

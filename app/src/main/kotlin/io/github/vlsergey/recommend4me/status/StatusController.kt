@@ -15,9 +15,11 @@ import org.springframework.web.bind.annotation.RestController
 
 /**
  * How far the background work has got, of what is known at once (user, 2026-11-18, of a status counting millions of
- * rows at every read: "why does it need those rows at all?"; "drop what cannot be taken at once"): the pictures — their
- * tables small, counted by their index — and the sets, of the pass running; of the texts and the parts only whether
- * they are encoded now: what is left of them is the queue's to tell.
+ * rows at every read: "why does it need those rows at all?"; "drop what cannot be taken at once"): the numbers of a
+ * work put there by the work itself as it goes — the pictures' analysis of every portion ([PictureVectors.progress]) —,
+ * never counted here (owner, 2026-11-30: "the requests of the status cannot do operations that count the works in the
+ * database"); of the texts, the parts and the sets only whether they are encoded now: what is left of them is the
+ * queue's to tell.
  */
 @RestController
 class StatusController(

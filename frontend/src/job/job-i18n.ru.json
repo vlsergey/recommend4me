@@ -38,7 +38,6 @@
   "JobDialog.done_other": "{{what}}: готово {{date}}, {{count, number}} новых.",
   "JobDialog.errors": "Ошибок",
   "JobDialog.failed": "Загрузка не удалась {{date}}",
-  "JobDialog.items": "Работ в базе",
   "JobDialog.left": "осталось ~{{left}}",
   "JobDialog.loadUpdates": "Загрузить обновления",
   "JobDialog.loadWholeCatalogue": "Загрузить весь каталог",

@@ -155,6 +155,13 @@ its texts' vectors where there are none (`TextVectors.encodeOwn`), its chances, 
 (`Scoring.scoreItem`) — the user marks it at once (owner, 2026-11-19: "when we open the page, I want
 to begin marking"), on its screen and on the site's page alike.
 
+**What a status shows of a work is put there by the work** (owner, 2026-11-30: "the requests of the status of the
+works running cannot do operations that need counting the works in the database"): the code doing a work tells its
+numbers as it goes — done, failed, left — kept in the memory or in its state (`Job.setState`), or handed to the one
+keeping the status once; a request of a status, asked again and again, reads them and counts nothing: no `count()` of
+a table, no rows read to tell how many (`PictureVectors.progress`, `Source.scrapeProgress`). A number nothing tells as
+it goes is not shown.
+
 **`Tasks.plan` is the one way the background is scheduled**: a work, when it is due, why, and what
 it does — no executor or timer of a component's own. Planned again before it begins, a work is done
 once; planned while one alike waits its turn, it is that one. **A task has a priority** (`TaskPriority`,

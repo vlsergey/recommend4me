@@ -1,7 +1,6 @@
 package io.github.vlsergey.recommend4me.picture
 
 import io.github.vlsergey.recommend4me.item.ItemKey
-import io.github.vlsergey.recommend4me.plugin.Plugins
 import io.github.vlsergey.recommend4me.rating.Grades
 import io.github.vlsergey.recommend4me.rating.WorkGradeChangeEvent
 import io.github.vlsergey.recommend4me.source.SourceContexts
@@ -43,7 +42,6 @@ sealed interface Served {
 @Service
 class PictureService(
     private val stores: Stores,
-    private val plugins: Plugins,
     private val contexts: SourceContexts,
     private val downloads: PictureDownloads,
     private val vectors: PictureVectors,
@@ -63,14 +61,18 @@ class PictureService(
     private fun keepsOriginals(store: SourceStore, itemId: Long): Boolean =
         (store.ratings.ofItem(itemId).maxOfOrNull { it.grade } ?: 0) >= KEEP_FROM
 
+    /**
+     * How far the analysis is, as its work told it ([PictureVectors.progress]): of this run of the application, the
+     * pictures analysed, failed and waiting — nothing counted here, the status is asked again and again.
+     */
     fun status(): PictureStatus {
-        val encoder = plugins.imageEncoder()
+        val p = vectors.progress
         return PictureStatus(
-            total = stores.sources.sumOf { it.pictures.count() },
-            analyzed = encoder?.let { e -> stores.sources.sumOf { it.pictures.countAnalyzed(e.id) } } ?: 0,
-            failed = stores.sources.sumOf { it.pictures.countFailed() },
+            total = p.analysed + p.failed + p.waiting,
+            analyzed = p.analysed,
+            failed = p.failed,
             running = downloads.running || vectors.running(),
-            perMinute = null,
+            perMinute = p.perMinute,
         )
     }
 

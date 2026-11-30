@@ -41,7 +41,6 @@ class JobsController(private val jobs: Jobs, private val stores: Stores, private
             total = p.total,
             newItems = p.newItems,
             errors = p.errors,
-            items = stores.source(source)?.items?.count() ?: 0,
             mode = p.mode?.let { ApiSourceMode.valueOf(it.name) },
             resumable = jobs.resumable(source)?.let { ApiSourceMode.valueOf(it.name) },
             phase = p.phase,

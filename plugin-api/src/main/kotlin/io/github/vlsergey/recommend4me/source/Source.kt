@@ -194,7 +194,9 @@ interface Source : BrowserTracking, SitePictures {
 
     /**
      * How far the whole catalogue is loaded ([SourceMode.SCRAPE_ALL]): what it is doing and how much of it is done,
-     * across restarts; null — the source does not tell.
+     * across restarts; null — the source does not tell. Read of what the job wrote as it went ([Job.setState]), never
+     * counted of the items: it is asked at every reading of the jobs (owner, 2026-11-30: "the requests of the status
+     * cannot do operations that count the works in the database").
      */
     fun scrapeProgress(context: SourceContext): ScrapeProgress? = null
 

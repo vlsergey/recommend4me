@@ -43,6 +43,17 @@ class PictureVectors(
     /** Whether pictures are to be analysed. */
     fun running(): Boolean = tasks.due(WORK)
 
+    /**
+     * How far the analysis has got since the application started, as the work tells it at the end of every portion of
+     * what it had in hand — never counted for the asking (owner, 2026-11-30: "the requests of the status cannot do
+     * operations that count the works in the database").
+     */
+    val progress: AnalysisProgress
+        get() = told
+
+    /** What the work told last ([progress]). */
+    @Volatile private var told = AnalysisProgress(0, 0, 0, null)
+
     @EventListener
     fun downloaded(event: SiteItemPictureDownloadEvent) {
         tasks.keys.want(WORK, event.ids.map { "${event.source}$SEP$it" })
@@ -72,25 +83,43 @@ class PictureVectors(
         if (taken.isEmpty()) return
         var room = PORTION
         val done = ArrayList<String>()
+        val started = System.nanoTime()
+        var waiting = 0
+        var analysed = 0
+        var failed = 0
         taken.groupBy({ it.substringBefore(SEP) }, { it.substringAfter(SEP).toLong() }).forEach { (source, ids) ->
             val s = stores.source(source)
             val pictures = s?.pictures?.queue?.downloadedOf(ids, encoder.id).orEmpty()
+            waiting += pictures.size
             val now = pictures.take(room)
             room -= now.size
             // Of the works of the pictures analysed whole, or of none to analyse, nothing left waiting
             val later = pictures.drop(now.size).mapTo(HashSet()) { it.itemId }
             done += ids.filter { it !in later }.map { "$source$SEP$it" }
             if (s != null && now.isNotEmpty()) {
-                now.chunked(BATCH).forEach { analysed(s, it, encoder) }
+                now.chunked(BATCH).forEach { batch ->
+                    val ready = analysed(s, batch, encoder)
+                    analysed += ready
+                    failed += batch.size - ready
+                }
                 events.publishEvent(SiteItemPictureAnalysisEvent(source, now.map { it.itemId }.distinct()))
             }
+        }
+        val minutes = (System.nanoTime() - started).toDouble() / NANOS_PER_MINUTE
+        told = told.let {
+            AnalysisProgress(
+                it.analysed + analysed,
+                it.failed + failed,
+                waiting - analysed - failed,
+                (analysed + failed).takeIf { n -> n > 0 }?.let { n -> n / minutes },
+            )
         }
         tasks.keys.done(WORK, done)
         if (done.size < taken.size) tasks.again("portion")
     }
 
-    /** The [pictures] of the source [s] decoded, prepared and encoded, their vectors kept. */
-    private fun analysed(s: SourceStore, pictures: List<Picture>, encoder: ImageEncoder) {
+    /** The [pictures] of the source [s] decoded, prepared and encoded, their vectors kept: how many were decoded. */
+    private fun analysed(s: SourceStore, pictures: List<Picture>, encoder: ImageEncoder): Int {
         val started = System.nanoTime()
         val prepared = pictures.parallelStream().map { prepared(s, it, encoder) }.toList()
         val ready = pictures.indices.filter { prepared[it] != null }
@@ -105,6 +134,7 @@ class PictureVectors(
             pictures.size - ready.size,
             (System.nanoTime() - started) / NANOS_PER_MILLI,
         )
+        return ready.size
     }
 
     /** The original of the picture read from the disk, decoded and prepared; null when no reader decodes it. */
@@ -158,5 +188,15 @@ class PictureVectors(
 
         /** The nanoseconds of a millisecond: a unit. */
         const val NANOS_PER_MILLI = 1_000_000
+
+        /** The nanoseconds of a minute: a unit. */
+        const val NANOS_PER_MINUTE = 60e9
     }
 }
+
+/**
+ * How far the analysis of the pictures has got since the application started: [analysed] and [failed] (no reader
+ * decodes them), [waiting] after its last portion — the pictures of the works in its hands then —, [perMinute] of that
+ * portion; null of none yet.
+ */
+class AnalysisProgress(val analysed: Int, val failed: Int, val waiting: Int, val perMinute: Double?)

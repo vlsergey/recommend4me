@@ -34,7 +34,6 @@
   "JobDialog.done_other": "{{what}}: done {{date}}, {{count, number}} new.",
   "JobDialog.errors": "Errors",
   "JobDialog.failed": "Loading failed {{date}}",
-  "JobDialog.items": "Works in the database",
   "JobDialog.left": "about {{left}} left",
   "JobDialog.loadUpdates": "Load updates",
   "JobDialog.loadWholeCatalogue": "Load the whole catalogue",
