@@ -34,14 +34,12 @@ neural encoder, every way of turning vectors into scores and the search are plug
 | `plugins/source-aff` | adult-fanfiction.org, browser tracking and a work's chapters on request. |
 | `plugins/source-ao3` | archiveofourown.org, browser tracking and a work's page on request. |
 | `plugins/source-author-today` | author.today, browser tracking only. |
+| `plugins/source-f95zone` | f95zone.to, adult games: the whole catalogue (the feed, then the thread page of every game), the updates, browser tracking and a game's thread page on request; a member's cookie in its settings shows the spoilers and the names of the tags. |
 | `plugins/source-ficbook` | ficbook.net, browser tracking only. |
 | `plugins/source-fanfics-me` | fanfics.me: the whole catalogue, updates, browser tracking and a work's page on request. |
 | `plugins/source-ffn` | fanfiction.net, browser tracking only: the site answers no request but a browser's. |
 | `plugins/source-molwe` | molwe.ru, browser tracking and a work's chapters on request. |
 | `browser-extension` | The Firefox extension of the browser tracking mode. |
-
-The f95zone.to source lives in a private repository of its own, `recommend4me-f95zone`, built
-against this one as a Gradle composite build.
 
 ## Plugins at run time
 

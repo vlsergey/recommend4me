@@ -39,6 +39,7 @@ include(
     "plugins:source-aff",
     "plugins:source-ao3",
     "plugins:source-author-today",
+    "plugins:source-f95zone",
     "plugins:source-fanfics-me",
     "plugins:source-ficbook",
     "plugins:source-ffn",

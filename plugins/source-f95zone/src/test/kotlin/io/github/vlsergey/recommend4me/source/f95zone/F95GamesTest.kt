@@ -1,0 +1,126 @@
+package io.github.vlsergey.recommend4me.source.f95zone
+
+import io.github.vlsergey.recommend4me.source.CapturedPage
+import io.github.vlsergey.recommend4me.source.ItemHead
+import io.github.vlsergey.recommend4me.source.MemorySourceContext
+import io.github.vlsergey.recommend4me.source.SourceContext
+import java.sql.Connection
+import java.sql.DriverManager
+import java.time.Instant
+import kotlin.test.AfterTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+import org.h2.tools.RunScript
+import org.jooq.DSLContext
+import org.jooq.SQLDialect
+import org.jooq.impl.DSL
+
+/**
+ * What a thread page writes of a game — and what a page that is not the game's writes: nothing. The plugin's own tables
+ * in a database of memory, the application's in a memory context.
+ */
+class F95GamesTest {
+
+    private val connection: Connection =
+        DriverManager.getConnection("jdbc:h2:mem:f95-${System.nanoTime()};DB_CLOSE_DELAY=-1").also { c ->
+            // The plugin's own tables as its migrations leave them; of the application's, the head of an item alone
+            c.createStatement().use { it.execute("CREATE TABLE item(internal_id BIGINT PRIMARY KEY, site_id VARCHAR)") }
+            listOf("V1__init.sql", "V4__threads_by_the_numbers_of_the_games.sql").forEach { name ->
+                javaClass.getResourceAsStream("/db/f95zone/$name")!!.reader().use { RunScript.execute(c, it) }
+            }
+        }
+    private val dsl: DSLContext = DSL.using(connection, SQLDialect.H2)
+    private val memory = MemorySourceContext("f95zone")
+    private val context: SourceContext =
+        object : SourceContext by memory {
+            override val database: DSLContext
+                get() = dsl
+        }
+    private val threads = F95Threads(dsl)
+    private val games = F95Games(context, threads)
+    private val now = Instant.parse("2026-10-14T10:00:00Z")
+
+    @AfterTest fun close() = connection.close()
+
+    private fun page(name: String) = javaClass.getResource("/threads/$name.html")!!.readText()
+
+    /** A page answered with 200 that is not the thread: an error, a login page, a guard's interstitial. */
+    private val notTheThread =
+        "<html><body><h1 class=\"p-title-value\">Sit Amet [v1.0]</h1><div class=\"blockMessage\">Oops! We ran into some problems.</div></body></html>"
+
+    /** The game of the thread 317174, written: its number. */
+    private fun game() =
+        memory.items.upsert(ItemHead("317174", "https://f95zone.to/threads/317174/", "Sit Amet", "v1.0"), now).id
+
+    @Test
+    fun `a page without the first post says nothing of the game`() {
+        assertTrue(!ThreadPageParser.parse(notTheThread).hasFirstPost)
+        assertTrue(ThreadPageParser.parse(page("317174")).hasFirstPost)
+    }
+
+    @Test
+    fun `a page without the first post changes nothing and does not mark the game read`() {
+        val id = game()
+        games.fromThread(id, ThreadPageParser.parse(page("317174")), loggedIn = true, now, fresh = true)
+        val texts = memory.texts.getValue("317174").toMap()
+        val numbers = memory.numbers["317174"].orEmpty().toMap()
+        assertTrue(texts.getValue(F95Zone.OVERVIEW).startsWith("Sit Amet lorem ipsum dolor sit amet"))
+        assertEquals("v1.0", threads.state(id)!!.detailsVersion)
+
+        // The game's new version, and a page of it that is not the thread
+        memory.items.upsert(ItemHead("317174", "https://f95zone.to/threads/317174/", "Sit Amet", "v1.1"), now)
+        games.fromThread(id, ThreadPageParser.parse(notTheThread), loggedIn = true, now, fresh = true)
+        assertEquals(texts, memory.texts.getValue("317174").toMap())
+        assertEquals(numbers, memory.numbers["317174"].orEmpty().toMap())
+        assertEquals("v1.0", threads.state(id)!!.detailsVersion, "the new version still to be read")
+    }
+
+    @Test
+    fun `a number the header does not show is not taken away`() {
+        val id = game()
+        memory.items.setNumbers(id, mapOf(F95Zone.THREAD_RATING to 4.5, F95Zone.VOTES to 33.0))
+        // A kept copy of an old parser: its header's rating is not read
+        val page = ThreadPageParser.parse(page("317174")).copy(ratingAverage = null, ratingCount = null)
+        games.fromThread(id, page, loggedIn = true, now, fresh = false)
+        assertEquals(4.5, memory.numbers.getValue("317174")[F95Zone.THREAD_RATING])
+        assertEquals(33.0, memory.numbers.getValue("317174")[F95Zone.VOTES])
+    }
+
+    @Test
+    fun `a captured page that is not the thread, or a later page of it, writes nothing`() {
+        val source = F95Zone()
+        val id = game()
+        source.capture(CapturedPage("https://f95zone.to/threads/sit-amet.317174/", page("317174"), now), context)
+        val texts = memory.texts.getValue("317174").toMap()
+
+        assertEquals(
+            emptyList(),
+            source.capture(CapturedPage("https://f95zone.to/threads/sit-amet.317174/", notTheThread, now), context),
+        )
+        // A later page: the first post on it is another's
+        assertEquals(
+            emptyList(),
+            source.capture(
+                CapturedPage("https://f95zone.to/threads/sit-amet.317174/page-7", page("210009"), now),
+                context,
+            ),
+        )
+        assertEquals(texts, memory.texts.getValue("317174").toMap())
+        // The first page is the thread itself
+        assertEquals(
+            listOf(id),
+            source.capture(
+                CapturedPage("https://f95zone.to/threads/sit-amet.317174/page-1", page("317174"), now),
+                context,
+            ),
+        )
+        // A game never seen, of a page that is not the thread: not made
+        assertEquals(
+            emptyList(),
+            source.capture(CapturedPage("https://f95zone.to/threads/other.999/", notTheThread, now), context),
+        )
+        assertNull(memory.items.idOf("999"))
+    }
+}
