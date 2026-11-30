@@ -4,6 +4,7 @@ import { ago } from "@/i18n/format";
 import { valueName } from "@/i18n/label";
 import { cn } from "@/lib/utils";
 import { SearchJudge } from "@/search/SearchJudge";
+import { cardFacets } from "./cardFacets";
 import type { ItemViewProps } from "./ItemCard";
 import {
   Cover,
@@ -23,7 +24,7 @@ import {
  */
 export const ItemRow = forwardRef<HTMLElement, ItemViewProps>(function ItemRow({ type, summary, selected, onOpen, onSelect, onRate, onJudge }, ref) {
   // Of a card whose facets are not read yet ([CardPart]), none yet
-  const facetLine = (summary.facets ?? [])
+  const facetLine = cardFacets(type, summary)
     .flatMap((f) => f.values.filter((v) => v.corrected !== "REMOVED").map(valueName))
     .join(" · ");
   return (

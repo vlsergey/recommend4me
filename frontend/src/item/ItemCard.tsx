@@ -3,6 +3,7 @@ import type { ContentTypeInfo, Grade, ItemSummary, SearchFit } from "@/api/clien
 import { ago } from "@/i18n/format";
 import { cn } from "@/lib/utils";
 import { SearchJudge } from "@/search/SearchJudge";
+import { cardFacets } from "./cardFacets";
 import {
   Cover,
   FacetBadges,
@@ -70,7 +71,7 @@ export const ItemCard = forwardRef<HTMLElement, ItemViewProps>(function ItemCard
         {onJudge && summary.searchMatch && <SearchJudge value={summary.searchFit} onJudge={onJudge} />}
 
         {/* Of a card whose facets are not read yet ([CardPart]), none yet */}
-        <FacetBadges facets={summary.facets ?? []} limit={SHOWN_FACET_VALUES} />
+        <FacetBadges facets={cardFacets(type, summary)} limit={SHOWN_FACET_VALUES} />
 
         <InterestButtons summary={summary} className="mt-auto" />
         <RatingButtons type={type} value={summary.grade as Grade | undefined} onRate={onRate} size="sm" disabled={summary.partial === "SITES"} />
