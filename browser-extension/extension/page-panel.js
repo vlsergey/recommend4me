@@ -183,7 +183,7 @@
 
   function grades(item) {
     const s = item.summary;
-    const line = el("r4m-line", "r4m-grades");
+    const line = el("r4m-line");
     line.appendChild(el("span", null, `${t("grade.title")} `));
     GRADES.forEach((grade) => {
       const label = gradeLabel(grade);

@@ -20,6 +20,8 @@
   const more = new Map();
   const candidatesOf = new Map();
   const candidatesRead = new Map();
+  /** The presses of "…" at work, by the work and the facet: the button busy while its own reading is. */
+  const reading = new Set();
 
   /** The key of the facet [facet] of the work [item] in the maps above. */
   const asked = (item, facet) => `${item.summary.source}/${item.summary.item}|${facet}`;
@@ -99,19 +101,26 @@
     const done = all && read && likeliest.length < read.limit && rest.length <= likeliestStep * presses &&
       (!byText || (named.length < read.named && restNamed.length <= namedStep * presses));
     if (done) return { chips, button: null };
-    const b = el("button", "r4m-button r4m-more", "…");
+    const b = el("button", reading.has(key) ? "r4m-button r4m-more r4m-saving" : "r4m-button r4m-more", "…");
     b.type = "button";
+    b.disabled = reading.has(key);
     // One key, not a word of every plural form: the counts are always the same, the words written for them
     b.title = byText ? t("candidate.moreByText", { likeliest: MORE_LIKELIEST, named: MORE_NAMED }) : t("candidate.more", { count: MORE_STEP });
     b.addEventListener("click", async (e) => {
       e.preventDefault();
       e.stopPropagation();
+      if (reading.has(key)) return;
       const next = presses + 1;
-      // The line's values may be among the candidates: so many more read
-      b.classList.add("r4m-saving");
-      await readCandidates(item, facet, shown.size + likeliestStep * next, byText ? shown.size + namedStep * next : undefined);
-      more.set(key, next);
+      // The line's values may be among the candidates: so many more read; busy, and drawn so, till they are
+      reading.add(key);
       render();
+      try {
+        await readCandidates(item, facet, shown.size + likeliestStep * next, byText ? shown.size + namedStep * next : undefined);
+        more.set(key, next);
+      } finally {
+        reading.delete(key);
+        render();
+      }
     });
     return { chips, button: b };
   }

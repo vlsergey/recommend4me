@@ -9,12 +9,12 @@
   window.__recommend4mePage = window.__recommend4mePage || {};
   const r4m = window.__recommend4mePage;
   if (r4m.started) return;
-  const { api, enc, el, render, ownButton, withFailure, answeredShown, correct, percent } = r4m;
+  const { api, enc, el, keyOf, render, ownButton, withFailure, answeredShown, correct, percent } = r4m;
 
   /**
-   * The tags by the work's own text, by facet, kept while the page is open: whether the block is
-   * open, the list read, its failure, and the timer of the next reading while the chapters'
-   * paragraphs are still being encoded.
+   * The tags by the work's own text, by the work and the facet ([stateOf]) — another work's never shown for this
+   * one — kept while the page is open: whether the block is open, the list read, its failure, and the timer of the
+   * next reading while the chapters' paragraphs are still being encoded.
    */
   const byText = new Map();
   /** How often the list is asked for again while the paragraphs are being encoded: a wait for what was asked, not a refresh. */
@@ -58,7 +58,7 @@
    */
   async function readByText(item, facet) {
     const s = item.summary;
-    const state = byText.get(facet);
+    const state = stateOf(item, facet);
     clearTimeout(state.timer);
     try {
       const fresh = await api("GET", `/api/items/${enc(s.source)}/${enc(s.item)}/tags/by-text`);
@@ -180,8 +180,7 @@
    */
   function byTextBlock(item, facet) {
     if (!facet.tags || facet.editable === false) return null;
-    const state = byText.get(facet.facet) || { open: false, list: null, error: null, timer: null, scroll: 0, locked: false, waiting: null, every: BY_TEXT_EVERY };
-    byText.set(facet.facet, state);
+    const state = stateOf(item, facet.facet);
     const block = el("r4m-bytext");
     const count = state.list?.tags.length ? ` (${state.list.tags.length})` : "";
     const open = el("button", "r4m-button r4m-bytext-toggle", `${t("byText.toggle")}${count}`);
@@ -198,8 +197,7 @@
 
   /** The window of the tags by the text opened — from the facet of tags or from the panel's head — and its list read. */
   async function openByText(item, facet) {
-    const state = byText.get(facet) || { open: false, list: null, error: null, timer: null, scroll: 0, locked: false, waiting: null, every: BY_TEXT_EVERY };
-    byText.set(facet, state);
+    const state = stateOf(item, facet);
     state.open = true;
     render();
     // How often, as the user chose it last; the list read all the same when that cannot be read
@@ -335,6 +333,9 @@
     const ignored = (work) => {
       const f = (work.facets || []).find((x) => x.facet === facet);
       if (f) f.values = (f.values || []).filter((v) => v.key !== tag.key || v.corrected);
+      // Nor suggested any more, as the web interface has it
+      const suggested = (work.suggestions || []).find((x) => x.facet === facet);
+      if (suggested) suggested.suggested = (suggested.suggested || []).filter((v) => v.key !== tag.key);
       removeByText(state, ofTag());
     };
     const bin = ownButton("", t("byText.ignoreHint"), () => api("PUT", "/api/tags/ignored", { tag: tag.key, ignored: true }), "r4m-button r4m-bin", ignored, on);
@@ -367,10 +368,21 @@
     return row;
   }
 
-  /** The windows of the tags by the text that are open, over the page, wherever they were opened from. */
+  /** The state of the tags by the text of the facet [facet] of the work [item], made closed of none yet. */
+  function stateOf(item, facet) {
+    const key = `${keyOf(item)}|${facet}`;
+    let state = byText.get(key);
+    if (!state) {
+      state = { work: keyOf(item), facet, open: false, list: null, error: null, timer: null, scroll: 0, locked: false, waiting: null, every: BY_TEXT_EVERY };
+      byText.set(key, state);
+    }
+    return state;
+  }
+
+  /** The windows of the tags by the text of the work [item] that are open, over the page, wherever they were opened from. */
   function drawByTextDialogs(item) {
-    byText.forEach((state, facet) => {
-      if (state.open) document.body.appendChild(byTextDialog(item, facet, state));
+    byText.forEach((state) => {
+      if (state.open && state.work === keyOf(item)) document.body.appendChild(byTextDialog(item, state.facet, state));
     });
   }
 

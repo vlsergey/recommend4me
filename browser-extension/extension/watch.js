@@ -38,11 +38,16 @@ function pageHtml() {
 function watchPage(late = []) {
   if (window.__recommend4meWatching) return;
   window.__recommend4meWatching = true;
+  // A watch of the page before its address changed: stopped, else every growth would be sent once by each
+  const before = window.__recommend4meWatch;
+  if (before) {
+    before.observer.disconnect();
+    clearTimeout(before.timer);
+  }
   const QUIET = 2500;
   const LIMIT = 60 * 1000;
   const started = Date.now();
   let lastLength = 0;
-  let timer = null;
   let filled = 0;
   const ours = (node) => node.nodeType === 1 && (node.hasAttribute("data-r4m") || node.closest("[data-r4m]"));
   const lateFilled = () =>
@@ -72,8 +77,10 @@ function watchPage(late = []) {
       observer.disconnect();
       return;
     }
-    clearTimeout(timer);
-    timer = setTimeout(send, QUIET);
+    clearTimeout(watch.timer);
+    watch.timer = setTimeout(send, QUIET);
   });
+  const watch = { observer, timer: null };
+  window.__recommend4meWatch = watch;
   observer.observe(document.documentElement, { childList: true, subtree: true, characterData: true });
 }

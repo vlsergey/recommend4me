@@ -9,7 +9,7 @@
   window.__recommend4mePage = window.__recommend4mePage || {};
   const r4m = window.__recommend4mePage;
   if (r4m.started) return;
-  const { api, enc, nameOf, el, saving, failed, apart, button, withFailure } = r4m;
+  const { api, enc, nameOf, el, keyOf, saving, failed, apart, ownButton, withFailure } = r4m;
 
   /** The facet the application gives every work of a type with universes: the universes of fan fiction. */
   const UNIVERSE = "universe";
@@ -145,11 +145,11 @@
     const out = [];
     const on = about(facet, v.key);
     if (v.corrected === "REMOVED") {
-      out.push(button("↺", t("value.restore"), () => uncorrect(item, facet, v.key), "r4m-yes", unansweredShown(facet, v.key), on));
+      out.push(ownButton("↺", t("value.restore"), () => uncorrect(item, facet, v.key), "r4m-yes", unansweredShown(facet, v.key), on));
       return out;
     }
     if (v.corrected === "ADDED" || v.corrected === "CONFIRMED") {
-      out.push(button("✕", t(v.corrected === "ADDED" ? "value.removeAdded" : "value.unanswer"), () => uncorrect(item, facet, v.key), "r4m-undo", unansweredShown(facet, v.key), on));
+      out.push(ownButton("✕", t(v.corrected === "ADDED" ? "value.removeAdded" : "value.unanswer"), () => uncorrect(item, facet, v.key), "r4m-undo", unansweredShown(facet, v.key), on));
       return out;
     }
     if (v.implied) {
@@ -158,7 +158,11 @@
       return out;
     }
     // The site gives it: told apart from the model's offers, the chance beside it the model's word
-    if (v.fromSite && !v.draftedFrom) out.push(Object.assign(el("r4m-chance", null, t("value.fromSite")), { title: t("value.fromSiteNote") }));
+    if (v.fromSite && !v.draftedFrom) {
+      // Which sites give it, before the note, as the web interface's SiteMark
+      const sites = v.sites?.length ? `${v.sites.join(", ")}. ` : "";
+      out.push(Object.assign(el("r4m-chance", null, t("value.fromSite")), { title: sites + t("value.fromSiteNote") }));
+    }
     if (v.draftedFrom) {
       // Drafted from the site's value: a universe of a fandom of the site, anything else through the dictionary — said so,
       // not a chance of the model
@@ -175,8 +179,8 @@
         title: t(unlikely ? "value.unlikely" : "value.confidence"),
       }));
     }
-    out.push(button("✓", t("value.yes"), () => correct(item, facet, { key: v.key }, true), "r4m-yes", answeredShown(facet, v, true), on));
-    out.push(button("✕", t("value.no"), () => correct(item, facet, { key: v.key }, false), "r4m-no", answeredShown(facet, v, false), on));
+    out.push(ownButton("✓", t("value.yes"), () => correct(item, facet, { key: v.key }, true), "r4m-yes", answeredShown(facet, v, true), on));
+    out.push(ownButton("✕", t("value.no"), () => correct(item, facet, { key: v.key }, false), "r4m-no", answeredShown(facet, v, false), on));
     return out;
   }
 
@@ -193,7 +197,7 @@
    * is opened again. A value that comes later goes after them. [values] — anything with a key.
    */
   function stableOrder(item, facet, values) {
-    const id = `${item.summary.source}/${item.summary.item}/${facet}`;
+    const id = `${keyOf(item)}/${facet}`;
     const order = orders.get(id) || [];
     const known = new Set(order);
     const fresh = values.filter((v) => !known.has(v.key)).map((v) => v.key);
@@ -209,7 +213,7 @@
    * as they are answered on, and they stand after a quiet line, not among the first.
    */
   function laterOffer(item, facet, values) {
-    const first = firstShown.get(`${item.summary.source}/${item.summary.item}/${facet}`);
+    const first = firstShown.get(`${keyOf(item)}/${facet}`);
     return first && values.find((v) => v.offered && !first.has(v.key));
   }
 
@@ -261,8 +265,8 @@
     const on = about(facet, v.key);
     // Answered, it stops being a suggestion: shown as the work's value the user added or rejected
     const offered = { key: v.key, name: v.name, nameKey: v.nameKey, offered: true };
-    chip.appendChild(button("✓", t("value.yes"), () => correct(item, facet, { key: v.key }, true), "r4m-yes", answeredShown(facet, offered, true), on));
-    chip.appendChild(button("✕", t("value.no"), () => correct(item, facet, { key: v.key }, false), "r4m-no", answeredShown(facet, offered, false), on));
+    chip.appendChild(ownButton("✓", t("value.yes"), () => correct(item, facet, { key: v.key }, true), "r4m-yes", answeredShown(facet, offered, true), on));
+    chip.appendChild(ownButton("✕", t("value.no"), () => correct(item, facet, { key: v.key }, false), "r4m-no", answeredShown(facet, offered, false), on));
     return withFailure(chip, on);
   }
 
@@ -274,7 +278,6 @@
     unansweredShown,
     correct,
     uncorrect,
-    facetsShown,
     percent,
     answers,
     stableOrder,

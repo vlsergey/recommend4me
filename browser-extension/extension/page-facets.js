@@ -58,6 +58,26 @@
   const held = (facet) => facet.single === true && (facet.values || []).some((v) => !v.offered && v.corrected !== "REMOVED");
 
   /**
+   * "✓ all" of a facet: the work's values the user has not answered on — not those only offered, nor those it has by a
+   * tag under them — confirmed, when there are two of them at least; none of a scale, answered on as one.
+   */
+  function confirmAll(item, facet) {
+    const open = (facet.values || []).filter((v) => !v.corrected && !v.offered && !v.implied);
+    if (open.length <= 1 || facet.steps?.length) return null;
+    const all = `all|${facet.facet}`;
+    return withFailure(ownButton(t("facet.confirmAll", { count: open.length }), t("facet.confirmAllTitle"), async () => {
+      // The last answer kept says what all of them made of the facet
+      let last;
+      for (const v of open) last = await correct(item, facet.facet, { key: v.key }, true);
+      return last;
+    }, "r4m-button r4m-all", (shown, last) => {
+      open.forEach((v) => {
+        answeredShown(facet.facet, v, true)(shown, last);
+      });
+    }, all), all);
+  }
+
+  /**
    * A facet as a block: its label, what the sites say of it, its values with the user's answers, the
    * suggestions, the field to add one.
    */
@@ -69,22 +89,8 @@
     // A facet of the site is its word: shown, never answered on
     const editable = facet.editable !== false;
     const values = facet.values || [];
-    // The work's values the user has not answered on — not those only offered, nor those it has by a tag under them
-    const open = values.filter((v) => !v.corrected && !v.offered && !v.implied);
-    // A scale is answered on as one: no "✓ all" of its steps
-    if (editable && open.length > 1 && !facet.steps?.length) {
-      const all = `all|${facet.facet}`;
-      label.appendChild(withFailure(ownButton(t("facet.confirmAll", { count: open.length }), t("facet.confirmAllTitle"), async () => {
-        // The last answer kept says what all of them made of the facet
-        let last;
-        for (const v of open) last = await correct(item, facet.facet, { key: v.key }, true);
-        return last;
-      }, "r4m-button r4m-all", (shown, last) => {
-        open.forEach((v) => {
-          answeredShown(facet.facet, v, true)(shown, last);
-        });
-      }, all), all));
-    }
+    const all = editable ? confirmAll(item, facet) : null;
+    if (all) label.appendChild(all);
     // A scale — the age rating — answered on as one
     if (editable && facet.steps?.length) {
       const words = saidBlock(item, facet, inPanel);
@@ -118,9 +124,10 @@
     });
     if (more?.button) line.appendChild(more.button);
     if (editable) line.appendChild(field);
-    block.appendChild(line);
+    // The tags by the text above the values: a source of the field too, as the web interface puts it
     const text = byTextBlock(item, facet);
     if (text) block.appendChild(text);
+    block.appendChild(line);
     return block;
   }
 
@@ -173,12 +180,18 @@
     });
     const more = !facet.complete && !held(facet) ? moreOf(item, decor.facet, shownKeys(facet, suggestions)) : null;
     if (more) chips.push(...more.chips);
-    stableOrder(item, decor.facet, chips).forEach((c) => {
+    // The offers that came after the work was opened stand after a quiet line, as in a block
+    const ordered = stableOrder(item, decor.facet, chips);
+    const later = laterOffer(item, decor.facet, ordered.filter((c) => c.value).map((c) => c.value));
+    ordered.forEach((c) => {
+      if (c.value && c.value === later) after.appendChild(Object.assign(el("r4m-later"), { title: t("facet.laterOffers") }));
       after.appendChild(c.chip());
     });
     if (more?.button) after.appendChild(more.button);
     const field = addField(item, decor.facet, labelOf(facet), held(facet));
     after.appendChild(field);
+    const all = confirmAll(item, facet);
+    if (all) after.appendChild(all);
     const allNamed = completeButton(item, facet);
     if (allNamed) after.appendChild(allNamed);
     const last = elements[elements.length - 1];
@@ -188,7 +201,7 @@
     const words = saidBlock(item, facet, false, field);
     if (words) after.insertAdjacentElement("beforebegin", words);
     const text = byTextBlock(item, facet);
-    if (text) after.insertAdjacentElement("afterend", text);
+    if (text) after.insertAdjacentElement("beforebegin", text);
     return true;
   }
 

@@ -8,7 +8,7 @@
   window.__recommend4mePage = window.__recommend4mePage || {};
   const r4m = window.__recommend4mePage;
   if (r4m.started) return;
-  const { api, enc, el, saving, button } = r4m;
+  const { api, enc, el, saving, ownButton } = r4m;
 
   /** The file an address names: what a preview and its original share. */
   function fileOf(url) {
@@ -24,8 +24,8 @@
   function marks(current, put, remove, what, set, on) {
     const bar = el("r4m-marks", saving.has(on) ? "r4m-saving" : null);
     const to = (mark) => (current === mark ? null : mark);
-    bar.appendChild(button("+", t("mark.plus", { what }), () => (current === 1 ? remove() : put(1)), `r4m-mark${current === 1 ? " r4m-current" : ""}`, (shown) => set(shown, to(1)), on));
-    bar.appendChild(button("−", t("mark.minus", { what }), () => (current === -1 ? remove() : put(-1)), `r4m-mark${current === -1 ? " r4m-current" : ""}`, (shown) => set(shown, to(-1)), on));
+    bar.appendChild(ownButton("+", t("mark.plus", { what }), () => (current === 1 ? remove() : put(1)), `r4m-mark${current === 1 ? " r4m-current" : ""}`, (shown) => set(shown, to(1)), on));
+    bar.appendChild(ownButton("−", t("mark.minus", { what }), () => (current === -1 ? remove() : put(-1)), `r4m-mark${current === -1 ? " r4m-current" : ""}`, (shown) => set(shown, to(-1)), on));
     return bar;
   }
 

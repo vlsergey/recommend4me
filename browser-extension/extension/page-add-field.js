@@ -13,6 +13,9 @@
   /** The facets that say which values a work may have — its universes, their characters, the pairs of them — hinted by its candidates. */
   const CHOSEN = ["universe", "characters", "secondary-characters", "pairings"];
 
+  /** How many values the search of a facet offers, as the web interface does. */
+  const OFFERED = 30;
+
   /** The other facet of a work's characters: a character is in one of them, never in both. */
   const OTHER_CHARACTERS = { characters: "secondary-characters", "secondary-characters": "characters" };
 
@@ -245,7 +248,9 @@
         clearTimeout(timer);
         timer = setTimeout(async () => {
           try {
-            const values = await api("GET", `/api/sources/${enc(s.source)}/facets/${enc(facet)}/values?query=${enc(input.value)}&limit=20`);
+            // As many as the web interface offers; no query of an empty line, its likeliest values given
+            const query = input.value.trim() ? `query=${enc(input.value)}&` : "";
+            const values = await api("GET", `/api/sources/${enc(s.source)}/facets/${enc(facet)}/values?${query}limit=${OFFERED}`);
             // By its key: a value of the application's own is shown by words the name typed would not match.
             // An entry of a catalogue no tag is bound to, of a facet of tags none of the name typed: a new tag, told so
             hints = values.map((v) => ({
