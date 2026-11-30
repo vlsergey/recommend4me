@@ -19,6 +19,10 @@ recommend4me:
   # A request of the browser answered this long or longer is written to slow-requests.log in the
   # data folder (request/SlowRequests)
   slow-request: 500ms
+  # The memory the index of the list of a content type (DuckDB, worklist.ListIndexes) takes at most,
+  # as DuckDB names it: its own cache of the file's blocks; a larger one on a machine of much memory
+  # keeps the columns a page of the list reads (a personal application.yaml may set it)
+  list-index-memory: 1GB
 
 spring:
   application:
