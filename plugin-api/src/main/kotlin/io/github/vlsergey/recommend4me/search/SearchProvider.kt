@@ -144,8 +144,8 @@ interface SearchContext {
 interface NameCounting {
     /**
      * HOW MANY TIMES THE WORKS' OWN WORDS ([SearchField.counted]) NAME EVERY VALUE of [names] — a value to the names it
-     * goes by — read of the index as their texts were stemmed: of the items [items], of every item indexed when null;
-     * an item none of whose words name any is left out.
+     * goes by — read of the index as their texts were stemmed: of the items [items] alone, never every item; an item
+     * none of whose words name any is left out.
      *
      * A name of several words counts whole; one word of it counts by itself only when no other value has that word in a
      * name and it is no function word; a name of one word only where it is written with a capital; at every place the
@@ -153,7 +153,7 @@ interface NameCounting {
      */
     fun mentions(
         contentType: String,
-        items: Collection<ItemKey>?,
+        items: Collection<ItemKey>,
         names: Map<String, List<String>>,
     ): Map<ItemKey, Map<String, Int>> = emptyMap()
 
@@ -170,7 +170,7 @@ interface NameCounting {
      */
     fun together(
         contentType: String,
-        items: Collection<ItemKey>?,
+        items: Collection<ItemKey>,
         names: Map<String, List<String>>,
     ): Map<ItemKey, Map<Pair<String, String>, Int>> = emptyMap()
 
@@ -246,12 +246,12 @@ interface SearchProvider : NameCounting {
 }
 
 /**
- * One asking of [SearchProvider.mentions]: the works [items] — every item indexed when null — and the [names] looked
- * for in them but those of the values [without], as if they were not among them: of the characters of one universe one
- * map for every asking, each leaving out a work's own few — the names read once for them all.
+ * One asking of [SearchProvider.mentions]: the works [items] and the [names] looked for in them but those of the values
+ * [without], as if they were not among them: of the characters of one universe one map for every asking, each leaving
+ * out a work's own few — the names read once for them all.
  */
 class NamesAsked(
-    val items: Collection<ItemKey>?,
+    val items: Collection<ItemKey>,
     val names: Map<String, List<String>>,
     val without: Set<String> = emptySet(),
 )

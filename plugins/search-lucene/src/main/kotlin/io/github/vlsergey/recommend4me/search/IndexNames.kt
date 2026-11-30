@@ -23,8 +23,8 @@ internal class Reader(val asking: Int, val matcher: NameMatcher) {
  * THE NAMES COUNTED OF THE INDEX, not of the texts, of one reading of [searcher]: of every name's stems the places in
  * the works' own fields ([LuceneIndex.IndexedField.counted]) with whether written with a capital, and the marks the
  * paragraphs begin with ([ParagraphMarks]); then the rules of [NameMatcher] over them, a field at a time — no text read
- * again, no chapter. Of every asking its works — every work indexed when null — by its own names, answered in the order
- * asked; the index read once for them all: every stem looked up once in a field of a segment, every name stemmed once.
+ * again, no chapter. Of every asking its works by its own names, answered in the order asked; the index read once for
+ * them all: every stem looked up once in a field of a segment, every name stemmed once.
  */
 internal class NameReading(
     index: LuceneIndex,
@@ -100,9 +100,9 @@ internal class NameReading(
 }
 
 /**
- * THE DOCUMENTS OF THE WORKS ASKED of one reading of [searcher]: of every asking its works' documents — every work
- * indexed when it names none ([docsOf]) — each document a place of its own among them all ([slotOf]) in the order of
- * the index ([docs]), with its work's key ([keyOf]) and the languages it was stemmed as ([languages]).
+ * THE DOCUMENTS OF THE WORKS ASKED of one reading of [searcher]: of every asking its works' documents ([docsOf]), each
+ * document a place of its own among them all ([slotOf]) in the order of the index ([docs]), with its work's key
+ * ([keyOf]) and the languages it was stemmed as ([languages]).
  */
 internal class AskedDocuments(searcher: IndexSearcher, asked: List<NamesAsked>) {
     private val reader = searcher.indexReader
@@ -115,9 +115,6 @@ internal class AskedDocuments(searcher: IndexSearcher, asked: List<NamesAsked>) 
      * search a work.
      */
     private val docOf = HashMap<ItemKey, Int>()
-
-    /** Every document of an item, in the order of the index: of the askings of every work. */
-    private val every by lazy { everyItem() }
 
     /** Of every asking, its documents. */
     val docsOf: List<IntArray>
@@ -135,10 +132,10 @@ internal class AskedDocuments(searcher: IndexSearcher, asked: List<NamesAsked>) 
     val languages: Array<List<String>>
 
     init {
-        val wanted = asked.flatMap { it.items.orEmpty() }.distinct().sortedBy { it.toString() }
+        val wanted = asked.flatMap { it.items }.distinct().sortedBy { it.toString() }
         if (wanted.isNotEmpty()) reader.leaves().forEach { documentsIn(it, wanted) }
         docsOf = asked.map { a ->
-            if (a.names.isEmpty()) IntArray(0) else a.items?.mapNotNull { docOf[it] }?.toIntArray() ?: every
+            if (a.names.isEmpty()) IntArray(0) else a.items.mapNotNull { docOf[it] }.toIntArray()
         }
         docs = docsOf.flatMap { it.asIterable() }.distinct().sorted().toIntArray()
         docs.forEachIndexed { k, doc -> slotOf[doc] = k }
@@ -148,10 +145,7 @@ internal class AskedDocuments(searcher: IndexSearcher, asked: List<NamesAsked>) 
         val languageLists = HashMap<String, List<String>>()
         languages =
             Array(docs.size) { k ->
-                val fields =
-                    if (keyOf[k] == null) setOf(LuceneIndex.ID, LuceneIndex.LANGUAGES) else setOf(LuceneIndex.LANGUAGES)
-                val d = stored.document(docs[k], fields)
-                if (keyOf[k] == null) keyOf[k] = ItemKey.parse(d.get(LuceneIndex.ID))
+                val d = stored.document(docs[k], setOf(LuceneIndex.LANGUAGES))
                 val own = d.get(LuceneIndex.LANGUAGES).orEmpty()
                 languageLists.getOrPut(own) { own.split(',').filter { it.isNotEmpty() } }
             }
@@ -195,16 +189,6 @@ internal class AskedDocuments(searcher: IndexSearcher, asked: List<NamesAsked>) 
             doc = docs.nextDoc()
         }
         return found
-    }
-
-    private fun everyItem(): IntArray {
-        val out = ArrayList<Int>()
-        var doc = if (items.length() == 0) DocIdSetIterator.NO_MORE_DOCS else items.nextSetBit(0)
-        while (doc != DocIdSetIterator.NO_MORE_DOCS) {
-            out += doc
-            doc = if (doc + 1 >= items.length()) DocIdSetIterator.NO_MORE_DOCS else items.nextSetBit(doc + 1)
-        }
-        return out.toIntArray()
     }
 }
 

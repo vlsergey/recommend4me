@@ -64,7 +64,7 @@ class MentionsTest {
     fun `the works' own words name the values by the rules of the names, counted of the index as of the texts`() {
         LuceneSearch(Files.createTempDirectory("search")).use { search ->
             search.rebuild("books", documents.asSequence())
-            val counted = search.mentions("books", null, names)
+            val counted = search.mentions("books", documents.map { it.key }, names)
             assertEquals(
                 mapOf(
                     ItemKey("test", 1) to mapOf("harry" to 3, "ron" to 1, "ginny" to 1),
@@ -114,7 +114,7 @@ class MentionsTest {
             )
         LuceneSearch(Files.createTempDirectory("search")).use { search ->
             search.rebuild("books", docs.asSequence())
-            val counted = search.mentions("books", null, potter)
+            val counted = search.mentions("books", docs.map { it.key }, potter)
             assertEquals(mapOf("harry" to 2, "hermione" to 2, "ginny" to 1), counted[ItemKey("test", 14)])
             assertEquals(mapOf("james" to 1), counted[ItemKey("test", 15)])
             assertEquals(mapOf("saw" to 1, "c3po" to 1), counted[ItemKey("test", 16)])
@@ -136,7 +136,7 @@ class MentionsTest {
             listOf(
                 NamesAsked(listOf(ItemKey("test", 11), ItemKey("test", 13)), potter),
                 NamesAsked(listOf(ItemKey("test", 12), ItemKey("test", 11)), potter - "harry"),
-                NamesAsked(null, names),
+                NamesAsked(docs.map { it.key }, names),
                 NamesAsked(listOf(ItemKey("test", 12)), emptyMap()),
             )
         LuceneSearch(Files.createTempDirectory("search")).use { search ->
@@ -191,7 +191,7 @@ class MentionsTest {
         val docs = listOf(doc(21, "ru", text), doc(22, "ru", "Гермиона.", "Рон."))
         LuceneSearch(Files.createTempDirectory("search")).use { search ->
             search.rebuild("books", docs.asSequence())
-            val together = search.together("books", null, potter)
+            val together = search.together("books", docs.map { it.key }, potter)
             assertEquals(
                 mapOf(("harry" to "hermione") to 1, ("hermione" to "ron") to 1),
                 together[ItemKey("test", 21)],

@@ -89,8 +89,8 @@ class SearchController(
 
     /**
      * Of a facet of tags: the normalized tags, found by the names on this site, on any, then by meaning
-     * ([TagFinding.find]); when none goes by the name typed, the entries of the catalogues after them — a new tag each
-     * ([TagFinding.findOrNew]). Null when there are no tags to find.
+     * ([TagFinding.findOrNew]); when none goes by the name typed, the entries of the catalogues after them — a new tag
+     * each ([TagFinding.findOrNew]). Null when there are no tags to find.
      */
     private fun tagValues(store: SourceStore, piece: String, wanted: Int): List<FacetValueUse>? {
         val scope = tags.scope() ?: return null

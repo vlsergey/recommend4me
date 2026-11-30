@@ -118,12 +118,10 @@
   "type.books.grade.4": "Very good",
   "type.books.grade.5": "Want more",
   "type.books.title": "Books",
-  "type.books.verb": "read",
   "type.games.grade.1": "Dislike",
   "type.games.grade.2": "Worth a play",
   "type.games.grade.3": "Liked it overall",
   "type.games.grade.4": "Very good",
   "type.games.grade.5": "Want more",
-  "type.games.title": "Games",
-  "type.games.verb": "play"
+  "type.games.title": "Games"
 }

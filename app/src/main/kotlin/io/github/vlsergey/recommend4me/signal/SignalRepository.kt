@@ -31,13 +31,6 @@ class SignalRepository(private val db: DSLContext) {
         }
     }
 
-    fun withSignal(signal: String): Map<Long, String> =
-        db.select(SITE_SIGNAL.ITEM_ID, SITE_SIGNAL.CONTENT)
-            .from(SITE_SIGNAL)
-            .where(SITE_SIGNAL.SIGNAL.eq(signal))
-            .fetch()
-            .associate { it.value1()!! to it.value2()!! }
-
     /** The signals of the items [ids], by the key of the signals, a batch a query: item to signal to value. */
     fun ofItems(ids: Collection<Long>): Map<Long, Map<String, String>> =
         ids.distinct()

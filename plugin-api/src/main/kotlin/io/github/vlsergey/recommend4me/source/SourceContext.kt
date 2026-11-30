@@ -76,9 +76,6 @@ interface SourceSettings {
 interface SiteSignals {
     /** Sets the [signal] of the item [itemId] to [value]; null takes it away. */
     fun setSignal(itemId: Long, signal: String, value: String?)
-
-    /** The items whose [signal] is set now, by their numbers. */
-    fun withSignal(signal: String): Map<Long, String>
 }
 
 /**
@@ -92,7 +89,7 @@ interface SiteSignals {
  * AN ITEM IS NAMED BY ITS NUMBER — the primary key of the table `item` of the source's database, `internal_id`, given
  * by [upsert] —, never by the site's id ([ItemHead.siteId], [StoredItem.siteId], the column `site_id`): a site may
  * change its ids, the number stays. The site's id is what the source reads of a page and makes addresses of
- * ([Source.itemUrl]); [idOf] and [idsOf] tell the number of it, [siteIdsOf] the other way.
+ * ([Source.itemUrl]); [idOf] and [idsOf] tell the number of it.
  *
  * Its items' facets are its [ItemFacetStore], their reviews its [ItemReviewStore], the parts of their text its
  * [ItemPartStore], the series they are parts of its [ItemSeriesStore].
@@ -140,9 +137,6 @@ interface ItemNumbers {
 
     /** The numbers of the items the site names [siteIds], by the site's id; one not kept left out. */
     fun idsOf(siteIds: Collection<String>): Map<String, Long>
-
-    /** The sites' ids of the items [ids], by the number; one not kept left out. */
-    fun siteIdsOf(ids: Collection<Long>): Map<Long, String>
 }
 
 /**

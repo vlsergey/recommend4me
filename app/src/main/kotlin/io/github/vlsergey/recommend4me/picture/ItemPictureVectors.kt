@@ -2,7 +2,6 @@ package io.github.vlsergey.recommend4me.picture
 
 import io.github.vlsergey.recommend4me.database.source.tables.references.ITEM_PICTURE_VECTOR
 import io.github.vlsergey.recommend4me.database.source.tables.references.PICTURE
-import io.github.vlsergey.recommend4me.database.streamed
 import io.github.vlsergey.recommend4me.vector.Vectors
 import org.jooq.DSLContext
 import org.jooq.impl.DSL
@@ -67,16 +66,6 @@ class ItemPictureVectors(private val db: DSLContext) {
                     .where(ITEM_PICTURE_VECTOR.ITEM_ID.eq(PICTURE.ITEM_ID), ITEM_PICTURE_VECTOR.ENCODER.eq(encoder))
             )
             .fetch { it.value1()!! }
-
-    /** Every item's stored vectors of its pictures by [encoder], streamed: (item, block key, vector). */
-    fun forEachItemVector(encoder: String, action: (itemId: Long, key: String, vector: FloatArray) -> Unit) =
-        forEachItemHalves(encoder) { id, key, bytes -> action(id, key, Vectors.fromHalf(bytes)) }
-
-    /** [forEachItemVector] as stored: every vector its half-precision numbers, little-endian. */
-    fun forEachItemHalves(encoder: String, action: (itemId: Long, key: String, halves: ByteArray) -> Unit) =
-        db.streamed("SELECT item_id, block, vec FROM item_picture_vector WHERE encoder = ?", listOf(encoder)) { r ->
-            action(r.getLong("item_id"), r.getString("block"), r.getBytes("vec"))
-        }
 
     /** The stored vectors of the items [ids]: item to block key to vector. */
     fun itemVectorsOf(ids: Collection<Long>, encoder: String): Map<Long, Map<String, FloatArray>> =

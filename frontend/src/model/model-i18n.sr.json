@@ -39,7 +39,6 @@
   "ModelDetails.spearman": "Korelacija rangova, ρ",
   "ModelDetails.spearmanHint": "Koliko se redosled dela po modelu poklapa sa redosledom vaših ocena po svih pet stepena: 0 — slučajno, 1 — potpuno",
   "ModelDetails.stale": "Ocene su se promenile posle obučavanja: predviđanja kasne. Model će se sam ponovo obučiti za nekoliko sekundi, ili pritisnite „Obuči ponovo“.",
-  "ModelDetails.title": "Model preporuka: {{type}}",
   "ModelDetails.trainFailed": "Nije uspelo: {{error}}",
   "ModelDetails.trainedAt": "obučen {{date}}",
   "ModelDetails.training": "Obučava se…",

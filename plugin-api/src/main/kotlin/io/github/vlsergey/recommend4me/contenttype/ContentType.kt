@@ -4,7 +4,7 @@ package io.github.vlsergey.recommend4me.contenttype
  * A kind of works ranked together: graded on one scale and put in order by one model, whichever source they came from.
  * A plugin may declare one as a bean; the application declares `games` and `books`.
  *
- * Its title, the labels of its five grades and its verb ("read", "play") are words of the interface, by the type's [id]
+ * Its title and the labels of its five grades are words of the interface, by the type's [id]
  * ([I18nKeys.typeTitle][io.github.vlsergey.recommend4me.i18n.I18nKeys.typeTitle]).
  */
 class ContentType(

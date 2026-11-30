@@ -4364,9 +4364,6 @@ components:
         items:
           type: integer
           description: How many works have it; none when not known - a step of a scale no model tells the share of
-        estimated:
-          type: boolean
-          description: The number is the model's expectation - its share of the works it was fitted on - not a count
 
     FacetValueUse:
       type: object

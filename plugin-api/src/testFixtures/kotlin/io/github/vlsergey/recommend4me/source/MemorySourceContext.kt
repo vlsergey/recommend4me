@@ -77,9 +77,6 @@ class MemorySourceContext(override val sourceId: String = "test") : SourceContex
             override fun idsOf(siteIds: Collection<String>): Map<String, Long> =
                 siteIds.mapNotNull { s -> this@MemorySourceContext.ids[s]?.let { s to it } }.toMap()
 
-            override fun siteIdsOf(ids: Collection<Long>): Map<Long, String> =
-                ids.mapNotNull { id -> sites[id]?.let { id to it } }.toMap()
-
             override fun find(itemId: Long) = sites[itemId]?.let(heads::get)
 
             override fun remove(itemId: Long) {
@@ -226,10 +223,11 @@ class MemorySourceContext(override val sourceId: String = "test") : SourceContex
                 val key = siteOf(itemId) to signal
                 if (value == null) signalValues.remove(key) else signalValues[key] = value
             }
-
-            override fun withSignal(signal: String): Map<Long, String> =
-                signalValues.filterKeys { it.second == signal }.mapKeys { ids.getValue(it.key.first) }
         }
+
+    /** The items whose [signal] the source set, by the site's id: what a test reads of what it wrote. */
+    fun withSignal(signal: String): Map<String, String> =
+        signalValues.filterKeys { it.second == signal }.mapKeys { it.key.first }
 
     override val folder: Path by lazy { Files.createTempDirectory("source-$sourceId") }
 

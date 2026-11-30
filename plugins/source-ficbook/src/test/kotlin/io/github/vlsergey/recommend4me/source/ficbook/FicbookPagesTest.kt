@@ -173,9 +173,9 @@ class FicbookPagesTest {
             ),
             context,
         )
-        assertEquals(mapOf("123" to "yes"), context.signals.withSignal("liked").mapKeys { context.siteOf(it.key) })
-        assertEquals(mapOf("123" to "yes"), context.signals.withSignal("read").mapKeys { context.siteOf(it.key) })
-        assertEquals(emptyMap(), context.signals.withSignal(Ficbook.SIGNAL_FOLLOWED).mapKeys { context.siteOf(it.key) })
+        assertEquals(mapOf("123" to "yes"), context.withSignal("liked"))
+        assertEquals(mapOf("123" to "yes"), context.withSignal("read"))
+        assertEquals(emptyMap(), context.withSignal(Ficbook.SIGNAL_FOLLOWED))
         // Unread and unliked again: the signals go
         source.capture(
             CapturedPage(
@@ -185,11 +185,11 @@ class FicbookPagesTest {
             ),
             context,
         )
-        assertEquals(emptyMap(), context.signals.withSignal("liked").mapKeys { context.siteOf(it.key) })
-        assertEquals(emptyMap(), context.signals.withSignal("read").mapKeys { context.siteOf(it.key) })
+        assertEquals(emptyMap(), context.withSignal("liked"))
+        assertEquals(emptyMap(), context.withSignal("read"))
         assertEquals(
             mapOf("123" to "yes"),
-            context.signals.withSignal(Ficbook.SIGNAL_FOLLOWED).mapKeys { context.siteOf(it.key) },
+            context.withSignal(Ficbook.SIGNAL_FOLLOWED),
         )
         // A page of no user says nothing of the marks: they stay
         source.capture(
@@ -202,7 +202,7 @@ class FicbookPagesTest {
         )
         assertEquals(
             mapOf("123" to "yes"),
-            context.signals.withSignal(Ficbook.SIGNAL_FOLLOWED).mapKeys { context.siteOf(it.key) },
+            context.withSignal(Ficbook.SIGNAL_FOLLOWED),
         )
     }
 

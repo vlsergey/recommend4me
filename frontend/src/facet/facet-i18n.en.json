@@ -7,7 +7,6 @@
   "ChanceMark.fromSiteNote": "The site gives the work this tag; the percentage is the model's word. Confirm or remove it",
   "ChanceMark.unlikely": "The model thinks the work more likely lacks this",
   "FacetDropdown.all": "All",
-  "FacetDropdown.estimatedHint": "The model's expectation: its share of the works with this value, not a count of them",
   "FacetDropdown.findPlaceholder": "Find…",
   "FacetDropdown.loadFailed": "The values were not loaded: {{error}}",
   "FacetDropdown.more": "More ({{shown, number}} of {{total, number}})",
@@ -17,8 +16,6 @@
   "FacetDropdown.summaryNone": "none",
   "ScaleDropdown.from": "from",
   "ScaleDropdown.to": "to",
-  "ScaleDropdown.worksEstimated_one": "≈{{count}} work by the model",
-  "ScaleDropdown.worksEstimated_other": "≈{{count}} works by the model",
   "ScaleDropdown.works_one": "{{count}} work",
   "ScaleDropdown.works_other": "{{count}} works"
 }

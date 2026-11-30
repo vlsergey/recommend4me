@@ -22,18 +22,13 @@ class TagFinding(
 ) {
 
     /**
-     * The tags of the layer found by [query] for a work of [source], at most [limit]: by their names — a name that is
+     * The tags of the layer found by [query] for a work of [source], at most [limit] — by their names: a name that is
      * the text first, then one beginning with it, then one holding it; of each, the tags a site's tag of [source] of
      * that name holds first, then by any of their names — of every site, the user's, the one shown — the most used
-     * first among them; then, while fewer are found, the likest by the meaning of their names.
-     */
-    fun find(scope: TagScope, source: String, query: String, limit: Int): List<NamedTag> =
-        found(scope, source, query, limit).first
-
-    /**
-     * The tags [find] finds — and, WHEN NO TAG GOES BY THE [query] ITSELF by any of its names, the entries of the
-     * catalogues found by it after them: of an entry a tag is bound to, that tag; of one none is, the entry, offered as
-     * a new tag (user, 2026-10-16) — made of it when the work is given it ([TagEntries.tagOfEntry]).
+     * first among them; then, while fewer are found, the likest by the meaning of their names — and, WHEN NO TAG GOES
+     * BY THE [query] ITSELF by any of its names, the entries of the catalogues found by it after them: of an entry a
+     * tag is bound to, that tag; of one none is, the entry, offered as a new tag (user, 2026-10-16) — made of it when
+     * the work is given it ([TagEntries.tagOfEntry]).
      */
     fun findOrNew(scope: TagScope, source: String, query: String, limit: Int): List<FoundValue> {
         val (found, n) = found(scope, source, query, limit)

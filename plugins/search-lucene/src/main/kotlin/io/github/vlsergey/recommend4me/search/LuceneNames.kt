@@ -20,7 +20,7 @@ internal class LuceneNames(private val indexes: LuceneIndexes) : NameCounting {
 
     override fun mentions(
         contentType: String,
-        items: Collection<ItemKey>?,
+        items: Collection<ItemKey>,
         names: Map<String, List<String>>,
     ): Map<ItemKey, Map<String, Int>> = mentions(contentType, listOf(NamesAsked(items, names))).single()
 
@@ -31,7 +31,7 @@ internal class LuceneNames(private val indexes: LuceneIndexes) : NameCounting {
 
     override fun together(
         contentType: String,
-        items: Collection<ItemKey>?,
+        items: Collection<ItemKey>,
         names: Map<String, List<String>>,
     ): Map<ItemKey, Map<Pair<String, String>, Int>> = together(contentType, listOf(NamesAsked(items, names))).single()
 

@@ -28,7 +28,6 @@ class StandardKeysTest {
         val types = listOf(Books.TYPE, BuiltInTypes.GAMES)
         types.forEach { t ->
             add(I18nKeys.typeTitle(t.id))
-            add(I18nKeys.typeVerb(t.id))
             (1..5).forEach { add(I18nKeys.typeGrade(t.id, it)) }
             (t.facets + t.layer).forEach { f ->
                 val def = f.asFacet()

@@ -36,7 +36,6 @@
   "ModelDetails.spearman": "Rank correlation, ρ",
   "ModelDetails.spearmanHint": "How closely the order of works by the model matches the order of your grades across all five levels: 0 is random, 1 is complete",
   "ModelDetails.stale": "Grades changed after training: the predictions lag behind. The model will retrain by itself in a few seconds, or press “Retrain”.",
-  "ModelDetails.title": "Recommendation model: {{type}}",
   "ModelDetails.trainFailed": "Failed: {{error}}",
   "ModelDetails.trainedAt": "trained {{date}}",
   "ModelDetails.training": "Training…",

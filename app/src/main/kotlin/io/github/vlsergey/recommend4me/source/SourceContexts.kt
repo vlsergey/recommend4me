@@ -56,8 +56,6 @@ class SourceContexts(
             object : SiteSignals {
                 override fun setSignal(itemId: Long, signal: String, value: String?) =
                     store.writing.withLock { store.signals.set(itemId, signal, value) }
-
-                override fun withSignal(signal: String): Map<Long, String> = store.signals.withSignal(signal)
             }
         override val folder: Path
             get() = store.folder

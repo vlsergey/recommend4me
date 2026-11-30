@@ -42,7 +42,6 @@
   "ModelDetails.spearman": "Ранговая корреляция, ρ",
   "ModelDetails.spearmanHint": "Насколько порядок работ по модели совпадает с порядком ваших оценок по всем пяти градациям: 0 — случайно, 1 — полностью",
   "ModelDetails.stale": "Оценки изменились после обучения: прогнозы отстают. Модель переобучится сама через несколько секунд, или нажмите «Обучить заново».",
-  "ModelDetails.title": "Модель рекомендаций: {{type}}",
   "ModelDetails.trainFailed": "Не удалось: {{error}}",
   "ModelDetails.trainedAt": "обучена {{date}}",
   "ModelDetails.training": "Обучается…",

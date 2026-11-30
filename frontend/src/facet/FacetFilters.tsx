@@ -132,16 +132,10 @@ function useFilterValues(type: string, facet: string, enabled: boolean, query = 
 }
 
 
-/** How many works have a value: the model's expectation marked "≈"; nothing when not known. */
+/** How many works have a value, counted; nothing when not known. */
 function Count({ value }: { value: FilterValue }) {
-  const { t } = useTranslation("facet");
   if (value.items === undefined) return null;
-  return (
-    <span className="text-xs tabular-nums text-muted-foreground" title={value.estimated ? t("FacetDropdown.estimatedHint") : undefined}>
-      {value.estimated ? "≈" : ""}
-      {value.items}
-    </span>
-  );
+  return <span className="text-xs tabular-nums text-muted-foreground">{value.items}</span>;
 }
 
 /** What the drop-down shows while its values are read, or why they are not. */
@@ -206,7 +200,7 @@ function ScaleDropdown({ type, facet, value, onChange }: { type: string; facet: 
           size="xs"
           variant={i === at ? "default" : "outline"}
           onClick={() => pick(i)}
-          title={v.items === undefined ? undefined : t(v.estimated ? "ScaleDropdown.worksEstimated" : "ScaleDropdown.works", { count: v.items })}
+          title={v.items === undefined ? undefined : t("ScaleDropdown.works", { count: v.items })}
         >
           {valueName(v)}
         </Button>

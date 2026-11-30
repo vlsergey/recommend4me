@@ -40,11 +40,6 @@ export function gradeLabel(typeId: string, grade: Grade): string {
   return label(`standard:type.${typeId}.grade.${grade}`);
 }
 
-/** What one does with a work of the content type: "read", "play". */
-export function typeVerb(typeId: string): string {
-  return label(`standard:type.${typeId}.verb`);
-}
-
 /**
  * The namespaces of the plugins whose words the content types are shown with: their sources', and
  * the catalogue of universes of a type that has them.

@@ -50,8 +50,6 @@ object I18nKeys : PluginKeys, SourceLabels {
 
     fun typeTitle(type: String) = qualified(STANDARD, "type.$type.title")
 
-    fun typeVerb(type: String) = qualified(STANDARD, "type.$type.verb")
-
     fun typeGrade(type: String, grade: Int) = qualified(STANDARD, "type.$type.grade.$grade")
 
     /**

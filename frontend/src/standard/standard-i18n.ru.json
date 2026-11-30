@@ -118,12 +118,10 @@
   "type.books.grade.4": "Очень хорошая",
   "type.books.grade.5": "Хочу ещё",
   "type.books.title": "Книги",
-  "type.books.verb": "читать",
   "type.games.grade.1": "Не нравится",
   "type.games.grade.2": "Можно поиграть",
   "type.games.grade.3": "В целом понравилась",
   "type.games.grade.4": "Очень хорошая",
   "type.games.grade.5": "Хочу ещё",
-  "type.games.title": "Игры",
-  "type.games.verb": "играть"
+  "type.games.title": "Игры"
 }
