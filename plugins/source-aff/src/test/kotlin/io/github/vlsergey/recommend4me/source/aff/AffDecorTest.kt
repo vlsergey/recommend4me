@@ -17,7 +17,7 @@ class AffDecorTest {
 
     @AfterTest fun close() = database.close()
 
-    private fun page(name: String) = javaClass.getResource("/pages/$name")!!.readText()
+    private fun page(name: String) = javaClass.getResource("/source-aff/pages/$name")!!.readText()
 
     @Test
     fun `a work's page has the place of the panel and of the lines of tags`() {

@@ -2,6 +2,7 @@
   "number.reviews": "Recenzije",
   "parts": "Poglavlja",
   "reviews": "Recenzije",
+  "setting.requestDelayMs": "Pauza između zahteva, ms",
   "text.annotation": "Opis",
   "text.notes": "Napomena",
   "text.pairingsLine": "Parovi i likovi na sajtu",

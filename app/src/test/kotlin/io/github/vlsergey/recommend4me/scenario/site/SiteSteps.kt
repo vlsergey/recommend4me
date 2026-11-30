@@ -9,9 +9,11 @@ import org.springframework.http.MediaType
 
 /**
  * A site a plugin asks itself, as a scenario says it answers ([FakeSites]), and the settings of its source as the user
- * gives them. The sites' answers forgotten after every scenario.
+ * gives them. After every scenario the sites' answers are forgotten and the settings it gave taken back.
  */
 class SiteSteps(private val sites: FakeSites, private val settings: SettingsController) {
+    /** The settings the scenario gave, of each source its keys. */
+    private val given = mutableMapOf<String, MutableSet<String>>()
 
     /** The site answers the [address] with the page its plugin keeps saved as [saved] (`<plugin>/pages/<name>`). */
     @Given("the site answers {string} with the page saved as {string}")
@@ -22,9 +24,21 @@ class SiteSteps(private val sites: FakeSites, private val settings: SettingsCont
         sites.answers(address, bytes, type)
     }
 
-    @Given("the setting {string} of the site {string} is {string}")
-    fun setting(key: String, source: String, value: String) =
-        assertTrue(settings.updateSourceSettings(source, mapOf(key to value)).statusCode.is2xxSuccessful)
+    /** A request of the [address] sent on by the site to the address [to]. */
+    @Given("the site sends {string} on to {string}")
+    fun sendsOn(address: String, to: String) = sites.redirects(address, to)
 
-    @After fun forgotten() = sites.forget()
+    @Given("the setting {string} of the site {string} is {string}")
+    fun setting(key: String, source: String, value: String) {
+        assertTrue(settings.updateSourceSettings(source, mapOf(key to value)).statusCode.is2xxSuccessful)
+        given.getOrPut(source) { mutableSetOf() } += key
+    }
+
+    @After
+    fun forgotten() {
+        sites.forget()
+        // A setting emptied is the source's default again
+        given.forEach { (source, keys) -> settings.updateSourceSettings(source, keys.associateWith { "" }) }
+        given.clear()
+    }
 }

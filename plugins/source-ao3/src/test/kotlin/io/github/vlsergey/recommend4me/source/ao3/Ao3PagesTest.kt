@@ -20,7 +20,7 @@ class Ao3PagesTest {
     /** The work of four chapters of seven the pages of a work show. */
     private val saints = "93948516"
 
-    private fun page(name: String) = javaClass.getResource("/pages/$name")!!.readText()
+    private fun page(name: String) = javaClass.getResource("/source-ao3/pages/$name")!!.readText()
 
     private fun capture(context: MemorySourceContext, url: String, name: String): List<String> {
         assertTrue(source.capturePatterns.any { it.matches(url) }, "$url is wanted")

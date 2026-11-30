@@ -14,5 +14,6 @@
   "text.originalTitle": "Original title",
   "text.pairingsLine": "Characters and pairings on the site",
   "title": "Fanfics.me",
-  "title.short": "FM"
+  "title.short": "FM",
+  "setting.requestDelayMs": "Delay between requests, ms"
 }

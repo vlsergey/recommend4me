@@ -5,6 +5,7 @@
   "number.reviews": "Отзывы",
   "parts": "Главы",
   "reviews": "Отзывы",
+  "setting.requestDelayMs": "Пауза между запросами, мс",
   "text.annotation": "Описание",
   "text.pairingsLine": "Пейринг на сайте",
   "title": "Adult FanFiction",

@@ -14,9 +14,11 @@ import io.github.vlsergey.recommend4me.source.FacetRole
 import io.github.vlsergey.recommend4me.source.FacetValue
 import io.github.vlsergey.recommend4me.source.NumberDef
 import io.github.vlsergey.recommend4me.source.NumberScale
+import io.github.vlsergey.recommend4me.source.PacedSite
 import io.github.vlsergey.recommend4me.source.PageDecor
 import io.github.vlsergey.recommend4me.source.ReviewDecor
 import io.github.vlsergey.recommend4me.source.SignalDef
+import io.github.vlsergey.recommend4me.source.SiteHttp
 import io.github.vlsergey.recommend4me.source.Source
 import io.github.vlsergey.recommend4me.source.SourceContext
 import io.github.vlsergey.recommend4me.source.SourceMode
@@ -27,13 +29,9 @@ import io.github.vlsergey.recommend4me.source.WantedPage
 import io.github.vlsergey.recommend4me.universe.CatalogueLookup
 import io.github.vlsergey.recommend4me.universe.LayerDraft
 import io.github.vlsergey.recommend4me.universe.UniverseFacets
-import java.net.HttpURLConnection
-import java.net.URI
-import java.net.http.HttpClient
-import java.net.http.HttpRequest
-import java.net.http.HttpResponse
 import java.time.Duration
 import java.time.Instant
+import org.springframework.web.client.RestClient
 
 /**
  * archiveofourown.org — the Archive of Our Own: fan works in every language. Read in the browser and seen by the
@@ -43,7 +41,10 @@ import java.time.Instant
  * The site's tags are its word: the fandoms, the relationships and the characters wrangled by its volunteers, which the
  * application works the universes, characters and pairings out from.
  */
-class Ao3 : Source {
+class Ao3(http: RestClient = SiteHttp.builder().build()) : Source {
+    /** The site asked by the client of the sites ([SiteHttp]), a request at a time, the pause of the settings apart. */
+    private val pacedSite = PacedSite(http, USER_AGENT, PAUSE)
+
     override val id = ID
     override val contentType = "books"
     override val homepage = BASE
@@ -98,6 +99,9 @@ class Ao3 : Source {
 
     /** Its own changes of the values kept: the direction made a standard one, the warnings tags. */
     override val migrations = listOf("classpath:db/ao3")
+
+    override val settings
+        get() = listOf(pacedSite.setting)
 
     override val capturePatterns =
         listOf(Regex("https://archiveofourown\\.org/(works|tags|users|series|collections|bookmarks)([/?#].*)?"))
@@ -206,44 +210,12 @@ class Ao3 : Source {
     /** The work's whole page — every chapter, the adult works' warning passed — read as if the browser had sent it. */
     override fun refresh(itemId: Long, context: SourceContext): Boolean {
         val url = context.items.find(itemId)?.siteId?.let { "$BASE/works/$it?view_adult=true&view_full_work=true" }
-        val page = url?.let(::fullPage)
+        val page = url?.let { fullPage(it, context) }
         return url != null && page != null && itemId in capture(CapturedPage(url, page, Instant.now()), context)
     }
 
     /** The page [url] of a work whole; null of a work the site has not. */
-    private fun fullPage(url: String): String? {
-        val response = paced {
-            http.send(
-                HttpRequest.newBuilder(URI(url)).timeout(TIMEOUT).header("User-Agent", USER_AGENT).GET().build(),
-                HttpResponse.BodyHandlers.ofString(),
-            )
-        }
-        when (response.statusCode()) {
-            HttpURLConnection.HTTP_OK -> Unit
-            HttpURLConnection.HTTP_NOT_FOUND -> return null
-            TOO_MANY_REQUESTS -> error("the site asks to wait before the next request (429)")
-            else -> error("the site answered ${response.statusCode()}")
-        }
-        return response.body()
-    }
-
-    /** When the last request to the site was sent: the next waits out [PAUSE] after it. */
-    private var lastRequest: Instant = Instant.EPOCH
-
-    /**
-     * One request at a time, [PAUSE] apart — the site's own asking of anything automated (its post on the data dump,
-     * 2021: a delay between requests, "bot" in the user agent).
-     */
-    @Synchronized
-    private fun <T> paced(request: () -> T): T {
-        val wait = Duration.between(Instant.now(), lastRequest.plus(PAUSE))
-        if (!wait.isNegative) Thread.sleep(wait.toMillis())
-        try {
-            return request()
-        } finally {
-            lastRequest = Instant.now()
-        }
-    }
+    private fun fullPage(url: String, context: SourceContext): String? = pacedSite.page(url, context.settings).found()
 
     companion object {
         /** An author's own page: their key. */
@@ -259,21 +231,11 @@ class Ao3 : Source {
         /** A work's page and its chapters. */
         private val ITEM_ADDRESS = Regex("^https?://(?:www\\.)?archiveofourown\\.org/works/(\\d+)(?:[/?#]|$)")
 
-        private val http: HttpClient =
-            HttpClient.newBuilder()
-                .followRedirects(HttpClient.Redirect.NORMAL)
-                .connectTimeout(Duration.ofSeconds(20))
-                .build()
-        private val TIMEOUT: Duration = Duration.ofSeconds(60)
-
         /** Says what asks, as the site asks a bot to: one page of a work at its reader's request. */
         private const val USER_AGENT =
             "recommend4me-bot (a personal recommender; one work's page at its user's request)"
 
         private val PAUSE: Duration = Duration.ofSeconds(5)
-
-        /** HTTP's "Too Many Requests": the site asks to wait. */
-        private const val TOO_MANY_REQUESTS = 429
 
         private const val AFTER_TAGS = "dl.work.meta dd.language"
 

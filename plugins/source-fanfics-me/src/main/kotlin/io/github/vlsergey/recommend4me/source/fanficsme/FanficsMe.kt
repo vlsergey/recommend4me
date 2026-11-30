@@ -11,10 +11,12 @@ import io.github.vlsergey.recommend4me.source.FacetRole
 import io.github.vlsergey.recommend4me.source.Job
 import io.github.vlsergey.recommend4me.source.NumberDef
 import io.github.vlsergey.recommend4me.source.NumberScale
+import io.github.vlsergey.recommend4me.source.PacedSite
 import io.github.vlsergey.recommend4me.source.PageDecor
 import io.github.vlsergey.recommend4me.source.PictureDecor
 import io.github.vlsergey.recommend4me.source.ReviewDecor
 import io.github.vlsergey.recommend4me.source.ScrapeProgress
+import io.github.vlsergey.recommend4me.source.SiteHttp
 import io.github.vlsergey.recommend4me.source.SitePictures
 import io.github.vlsergey.recommend4me.source.Source
 import io.github.vlsergey.recommend4me.source.SourceContext
@@ -25,6 +27,7 @@ import io.github.vlsergey.recommend4me.source.TextRole
 import io.github.vlsergey.recommend4me.source.WantedPage
 import io.github.vlsergey.recommend4me.universe.UniverseFacets
 import java.time.Instant
+import org.springframework.web.client.RestClient
 
 /**
  * fanfics.me — Фанфикс, the former hogwartsnet.ru: fan fiction of many fandoms, Harry Potter's first, and original
@@ -37,9 +40,12 @@ import java.time.Instant
  * encyclopedia; the genres, the warnings and the events ("События") of its lists — the three the site's tags here, each
  * described by the site's own help and the encyclopedia of a fandom. The author of a translation is its translator, who
  * put it on the site; the writer of the original is a facet of its own, named on the work's page alone. A fandom is
- * described by the line under its name, on its every page and in the rating of the fandoms.
+ * described by the line under its name, on its every page and in the rating of the fandoms. The site is asked by the
+ * client of the sites [http] ([SiteHttp]), a request at a time, the pause of the source's settings apart.
  */
-class FanficsMe : Source, SitePictures by FanficsMePictures {
+class FanficsMe(http: RestClient = SiteHttp.builder().build()) : Source, SitePictures by FanficsMePictures {
+    private val pacedSite = PacedSite(http, FanficsMeClient.USER_AGENT, FanficsMeClient.PAUSE)
+
     override val id = ID
     override val contentType = "books"
     override val homepage = BASE
@@ -92,6 +98,9 @@ class FanficsMe : Source, SitePictures by FanficsMePictures {
 
     /** The translators kept before as a facet of their own made the authors of their translations. */
     override val migrations = listOf("classpath:db/fanfics.me")
+
+    override val settings
+        get() = listOf(pacedSite.setting)
 
     /**
      * 2: the series' own pages and the lists of them, the number of a work in its series. 3: what a fandom is of, of
@@ -156,7 +165,7 @@ class FanficsMe : Source, SitePictures by FanficsMePictures {
     override fun capture(page: CapturedPage, context: SourceContext): List<Long> = FanficsMePages(context).read(page)
 
     override fun scrape(mode: SourceMode, context: SourceContext, job: Job) =
-        FanficsMeSync(context, client).run(mode, job)
+        FanficsMeSync(context, FanficsMeClient(pacedSite, context.settings)).run(mode, job)
 
     override fun scrapeProgress(context: SourceContext): ScrapeProgress = FanficsMeSync.progress(context)
 
@@ -168,6 +177,7 @@ class FanficsMe : Source, SitePictures by FanficsMePictures {
         val site = context.items.find(itemId)?.siteId
         val url = site?.let(::itemUrl)
         val pages = FanficsMePages(context)
+        val client = FanficsMeClient(pacedSite, context.settings)
         val html =
             url?.let(client::get)?.takeIf { itemId in pages.read(CapturedPage(url, it, Instant.now())) } ?: return false
         context.keepPage(url, html, itemId)
@@ -177,8 +187,6 @@ class FanficsMe : Source, SitePictures by FanficsMePictures {
         }
         return true
     }
-
-    private val client = FanficsMeClient()
 
     companion object {
         /** An author's own page: their key. */

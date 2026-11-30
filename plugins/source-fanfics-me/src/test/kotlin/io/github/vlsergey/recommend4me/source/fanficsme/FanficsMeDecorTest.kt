@@ -15,7 +15,7 @@ class FanficsMeDecorTest {
     private val decor = source.pageDecor
     private val now = Instant.parse("2026-10-28T15:00:00Z")
 
-    private fun page(name: String) = javaClass.getResource("/pages/$name")!!.readText()
+    private fun page(name: String) = javaClass.getResource("/source-fanfics-me/pages/$name")!!.readText()
 
     @Test
     fun `a work's page shows the place of the panel, of the lines worked out and its cover`() {

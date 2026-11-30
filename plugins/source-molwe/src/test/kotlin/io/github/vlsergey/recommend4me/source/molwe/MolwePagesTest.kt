@@ -21,7 +21,7 @@ class MolwePagesTest {
     private val source = Molwe()
     private val now = Instant.parse("2026-11-13T10:00:00Z")
 
-    private fun page(name: String) = javaClass.getResource("/pages/$name")!!.readText()
+    private fun page(name: String) = javaClass.getResource("/source-molwe/pages/$name")!!.readText()
 
     private fun capture(context: MemorySourceContext, url: String, name: String): List<String> {
         assertTrue(source.capturePatterns.any { it.matches(url) }, "$url is wanted")

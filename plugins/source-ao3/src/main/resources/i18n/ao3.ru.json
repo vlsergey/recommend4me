@@ -5,6 +5,7 @@
   "number.comments": "Комментарии",
   "parts": "Главы",
   "reviews": "Комментарии",
+  "setting.requestDelayMs": "Пауза между запросами, мс",
   "signal.bookmarked": "В закладках",
   "signal.bookmarked.value.yes": "да",
   "signal.later": "Отложено на потом",

@@ -5,6 +5,7 @@
   "number.comments": "Komentari",
   "parts": "Poglavlja",
   "reviews": "Komentari",
+  "setting.requestDelayMs": "Pauza između zahteva, ms",
   "signal.bookmarked": "U obeleživačima",
   "signal.bookmarked.value.yes": "da",
   "signal.later": "Ostavljeno za kasnije",

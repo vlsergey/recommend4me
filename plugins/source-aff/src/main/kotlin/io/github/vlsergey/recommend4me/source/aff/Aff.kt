@@ -11,7 +11,9 @@ import io.github.vlsergey.recommend4me.source.FacetDecor
 import io.github.vlsergey.recommend4me.source.FacetDef
 import io.github.vlsergey.recommend4me.source.NumberDef
 import io.github.vlsergey.recommend4me.source.NumberScale
+import io.github.vlsergey.recommend4me.source.PacedSite
 import io.github.vlsergey.recommend4me.source.PageDecor
+import io.github.vlsergey.recommend4me.source.SiteHttp
 import io.github.vlsergey.recommend4me.source.Source
 import io.github.vlsergey.recommend4me.source.SourceContext
 import io.github.vlsergey.recommend4me.source.SourceMode
@@ -19,13 +21,9 @@ import io.github.vlsergey.recommend4me.source.SourceSchema
 import io.github.vlsergey.recommend4me.source.TextDef
 import io.github.vlsergey.recommend4me.source.TextRole
 import io.github.vlsergey.recommend4me.universe.UniverseFacets
-import java.net.HttpURLConnection
-import java.net.URI
-import java.net.http.HttpClient
-import java.net.http.HttpRequest
-import java.net.http.HttpResponse
 import java.time.Duration
 import java.time.Instant
+import org.springframework.web.client.RestClient
 
 /**
  * adult-fanfiction.org — AFF, the Adult FanFiction archive: fan fiction and original writing for adults, in archives of
@@ -37,7 +35,10 @@ import java.time.Instant
  * A work is known by its card: what it is about, its tags, its days are on the card alone, the work's own page shows
  * its chapters.
  */
-class Aff : Source {
+class Aff(http: RestClient = SiteHttp.builder().build()) : Source {
+    /** The site asked by the client of the sites ([SiteHttp]), a request at a time, the pause of the settings apart. */
+    private val pacedSite = PacedSite(http, USER_AGENT, PAUSE)
+
     override val id = ID
     override val contentType = "books"
     override val homepage = HOME
@@ -106,6 +107,9 @@ class Aff : Source {
     /** The plugin's own table of the categories ([AffCategories]). */
     override val migrations = listOf("classpath:db/aff")
 
+    override val settings
+        get() = listOf(pacedSite.setting)
+
     /** The categories' pages kept, of the source's database: known once the application is up ([start]). */
     @Volatile private var categories: AffCategories? = null
 
@@ -162,7 +166,7 @@ class Aff : Source {
     override fun refresh(itemId: Long, context: SourceContext): Boolean {
         val site = context.items.find(itemId)?.siteId
         val first = site?.let(::itemUrl)
-        val read = first?.let(::fetch)
+        val read = first?.let { fetch(it, context) }
         val captured = read != null && itemId in capture(CapturedPage(first, read, Instant.now()), context)
         if (captured) otherChapters(itemId, site!!, context)
         return captured
@@ -179,40 +183,12 @@ class Aff : Source {
             .sortedBy { it.toIntOrNull() }
             .forEach { part ->
                 val url = partUrl(site, part)
-                fetch(url)?.let { capture(CapturedPage(url, it, Instant.now()), context) }
+                fetch(url, context)?.let { capture(CapturedPage(url, it, Instant.now()), context) }
             }
     }
 
     /** A page of the site as the browser would get it; null of a work that is not there. */
-    private fun fetch(url: String): String? {
-        val response = paced {
-            http.send(
-                HttpRequest.newBuilder(URI(url)).timeout(TIMEOUT).header("User-Agent", USER_AGENT).GET().build(),
-                HttpResponse.BodyHandlers.ofString(),
-            )
-        }
-        return when (response.statusCode()) {
-            HttpURLConnection.HTTP_OK -> response.body()
-            HttpURLConnection.HTTP_NOT_FOUND -> null
-            TOO_MANY_REQUESTS -> error("the site asks to wait before the next request (429)")
-            else -> error("the site answered ${response.statusCode()}")
-        }
-    }
-
-    /** When the last request to the site was sent: the next waits out [PAUSE] after it. */
-    private var lastRequest: Instant = Instant.EPOCH
-
-    /** One request at a time, [PAUSE] apart. */
-    @Synchronized
-    private fun <T> paced(request: () -> T): T {
-        val wait = Duration.between(Instant.now(), lastRequest.plus(PAUSE))
-        if (!wait.isNegative) Thread.sleep(wait.toMillis())
-        try {
-            return request()
-        } finally {
-            lastRequest = Instant.now()
-        }
-    }
+    private fun fetch(url: String, context: SourceContext): String? = pacedSite.page(url, context.settings).found()
 
     companion object {
         /** An author's own page: their key. */
@@ -243,21 +219,11 @@ class Aff : Source {
         /** The chapter a work's page shows when it names none. */
         const val FIRST_PART = "1"
 
-        private val http: HttpClient =
-            HttpClient.newBuilder()
-                .followRedirects(HttpClient.Redirect.NORMAL)
-                .connectTimeout(Duration.ofSeconds(20))
-                .build()
-        private val TIMEOUT: Duration = Duration.ofSeconds(60)
-
         /** Says what asks: one work's pages at its reader's request. */
         private const val USER_AGENT =
             "recommend4me-bot (a personal recommender; one work's pages at its user's request)"
 
         private val PAUSE: Duration = Duration.ofSeconds(3)
-
-        /** HTTP's "Too Many Requests": the site asks to wait. */
-        private const val TOO_MANY_REQUESTS = 429
 
         const val AUTHOR = "author"
         const val ARCHIVE = "archive"

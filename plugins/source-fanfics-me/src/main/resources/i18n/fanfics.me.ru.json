@@ -14,5 +14,6 @@
   "text.originalTitle": "Название оригинала",
   "text.pairingsLine": "Персонажи и пейринги на сайте",
   "title": "Фанфикс",
-  "title.short": "FM"
+  "title.short": "FM",
+  "setting.requestDelayMs": "Пауза между запросами, мс"
 }

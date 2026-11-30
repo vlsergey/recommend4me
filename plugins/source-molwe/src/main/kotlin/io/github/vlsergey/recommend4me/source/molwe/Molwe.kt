@@ -8,8 +8,10 @@ import io.github.vlsergey.recommend4me.source.CardDecor
 import io.github.vlsergey.recommend4me.source.FacetDecor
 import io.github.vlsergey.recommend4me.source.NumberDef
 import io.github.vlsergey.recommend4me.source.NumberScale
+import io.github.vlsergey.recommend4me.source.PacedSite
 import io.github.vlsergey.recommend4me.source.PageDecor
 import io.github.vlsergey.recommend4me.source.ReviewDecor
+import io.github.vlsergey.recommend4me.source.SiteHttp
 import io.github.vlsergey.recommend4me.source.Source
 import io.github.vlsergey.recommend4me.source.SourceContext
 import io.github.vlsergey.recommend4me.source.SourceMode
@@ -17,14 +19,10 @@ import io.github.vlsergey.recommend4me.source.SourceSchema
 import io.github.vlsergey.recommend4me.source.TextDef
 import io.github.vlsergey.recommend4me.source.TextRole
 import io.github.vlsergey.recommend4me.universe.UniverseFacets
-import java.net.HttpURLConnection
-import java.net.URI
-import java.net.http.HttpClient
-import java.net.http.HttpRequest
-import java.net.http.HttpResponse
 import java.time.Duration
 import java.time.Instant
 import org.jsoup.Jsoup
+import org.springframework.web.client.RestClient
 
 /**
  * molwe.ru — Molwe, a Russian site of fan fiction and original writing. Read in the browser and seen by the extension —
@@ -36,7 +34,10 @@ import org.jsoup.Jsoup
  * A work is known by its page whole; a card tells some of it, the two views of a list each another part ([MolweCards]).
  * Fan fiction and original writing share one numbering: a work's number is its id whichever it is.
  */
-class Molwe : Source {
+class Molwe(http: RestClient = SiteHttp.builder().build()) : Source {
+    /** The site asked by the client of the sites ([SiteHttp]), a request at a time, the pause of the settings apart. */
+    private val pacedSite = PacedSite(http, USER_AGENT, PAUSE)
+
     override val id = ID
     override val contentType = "books"
     override val homepage = HOME
@@ -44,6 +45,9 @@ class Molwe : Source {
 
     /** The columns of its texts in the item's row. */
     override val migrations = listOf("classpath:db/molwe")
+
+    override val settings
+        get() = listOf(pacedSite.setting)
 
     override val schema =
         SourceSchema(
@@ -139,7 +143,7 @@ class Molwe : Source {
      */
     override fun refresh(itemId: Long, context: SourceContext): Boolean {
         val (site, read) =
-            context.items.find(itemId)?.siteId?.let { s -> fetch(itemUrl(s))?.let { s to it } } ?: return false
+            context.items.find(itemId)?.siteId?.let { s -> fetch(itemUrl(s), context)?.let { s to it } } ?: return false
         val captured = itemId in capture(CapturedPage(read.first, read.second, Instant.now()), context)
         if (captured) chapters(itemId, site, context)
         return captured
@@ -148,7 +152,7 @@ class Molwe : Source {
     /** The chapters of the work [itemId], the site naming it [site], each read as its own page. */
     private fun chapters(itemId: Long, site: String, context: SourceContext) {
         context.items.parts(itemId).keys.forEach { part ->
-            fetch(partUrl(site, part))?.let { (url, html) ->
+            fetch(partUrl(site, part), context)?.let { (url, html) ->
                 capture(CapturedPage(url, html, Instant.now()), context)
             }
         }
@@ -158,35 +162,10 @@ class Molwe : Source {
      * A page of the site as the browser would get it — its address after the site sent it on, and its body; null of a
      * work that is not there.
      */
-    private fun fetch(url: String): Pair<String, String>? {
-        val response = paced {
-            http.send(
-                HttpRequest.newBuilder(URI(url)).timeout(TIMEOUT).header("User-Agent", USER_AGENT).GET().build(),
-                HttpResponse.BodyHandlers.ofString(),
-            )
-        }
-        return when (response.statusCode()) {
-            HttpURLConnection.HTTP_OK -> response.uri().toString() to response.body()
-            HttpURLConnection.HTTP_NOT_FOUND -> null
-            HttpURLConnection.HTTP_FORBIDDEN -> error("the site shows the work to its signed-in readers alone (403)")
-            TOO_MANY_REQUESTS -> error("the site asks to wait before the next request (429)")
-            else -> error("the site answered ${response.statusCode()}")
-        }
-    }
-
-    /** When the last request to the site was sent: the next waits out [PAUSE] after it. */
-    private var lastRequest: Instant = Instant.EPOCH
-
-    /** One request at a time, [PAUSE] apart. */
-    @Synchronized
-    private fun <T> paced(request: () -> T): T {
-        val wait = Duration.between(Instant.now(), lastRequest.plus(PAUSE))
-        if (!wait.isNegative) Thread.sleep(wait.toMillis())
-        try {
-            return request()
-        } finally {
-            lastRequest = Instant.now()
-        }
+    private fun fetch(url: String, context: SourceContext): Pair<String, String>? {
+        val answer = pacedSite.page(url, context.settings)
+        check(answer.status != HTTP_FORBIDDEN) { "the site shows the work to its signed-in readers alone (403)" }
+        return answer.found()?.let { answer.url to it }
     }
 
     companion object {
@@ -214,21 +193,14 @@ class Molwe : Source {
         /** The block of the site's tags, the third of the work's description. */
         const val TAGS_BLOCK = "#work-description > div:nth-child(3)"
 
-        private val http: HttpClient =
-            HttpClient.newBuilder()
-                .followRedirects(HttpClient.Redirect.NORMAL)
-                .connectTimeout(Duration.ofSeconds(20))
-                .build()
-        private val TIMEOUT: Duration = Duration.ofSeconds(60)
-
         /** Says what asks: one work's pages at its reader's request. */
         private const val USER_AGENT =
             "recommend4me-bot (a personal recommender; one work's pages at its user's request)"
 
         private val PAUSE: Duration = Duration.ofSeconds(3)
 
-        /** HTTP's "Too Many Requests": the site asks to wait. */
-        private const val TOO_MANY_REQUESTS = 429
+        /** HTTP's "Forbidden": the site shows the work to its signed-in readers alone. */
+        private const val HTTP_FORBIDDEN = 403
 
         const val AUTHOR = "author"
         const val FANDOM = "fandom"

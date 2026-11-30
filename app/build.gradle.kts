@@ -51,10 +51,20 @@ dependencies {
     testImplementation(project(":plugins:cast-reading"))
     // The sites read of the pages the extension sends, as the application is installed with them: their scenarios read
     // the pages each keeps saved (its test fixtures)
-    listOf("source-ficbook", "source-ffn", "source-author-today", "source-f95zone").forEach {
-        testImplementation(project(":plugins:$it"))
-        testImplementation(testFixtures(project(":plugins:$it")))
-    }
+    listOf(
+            "source-ficbook",
+            "source-ffn",
+            "source-author-today",
+            "source-f95zone",
+            "source-fanfics-me",
+            "source-aff",
+            "source-ao3",
+            "source-molwe",
+        )
+        .forEach {
+            testImplementation(project(":plugins:$it"))
+            testImplementation(testFixtures(project(":plugins:$it")))
+        }
     // The scenarios written in Gherkin (src/test/resources/features), run by JUnit Platform in the one application of
     // the tests (cucumber-spring)
     testImplementation(libs.cucumber.java)

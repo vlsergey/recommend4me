@@ -2,6 +2,7 @@
   "number.reviews": "Отзывы",
   "parts": "Главы",
   "reviews": "Отзывы",
+  "setting.requestDelayMs": "Пауза между запросами, мс",
   "text.annotation": "Описание",
   "text.notes": "Примечание",
   "text.pairingsLine": "Пэйринг и персонажи на сайте",

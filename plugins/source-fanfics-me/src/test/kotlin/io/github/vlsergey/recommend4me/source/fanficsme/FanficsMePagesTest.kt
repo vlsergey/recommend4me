@@ -16,7 +16,7 @@ class FanficsMePagesTest {
     private val source = FanficsMe()
     private val now = Instant.parse("2026-10-28T15:00:00Z")
 
-    private fun page(name: String) = javaClass.getResource("/pages/$name")!!.readText()
+    private fun page(name: String) = javaClass.getResource("/source-fanfics-me/pages/$name")!!.readText()
 
     private fun capture(context: MemorySourceContext, url: String, name: String): List<String> {
         assertTrue(source.capturePatterns.any { it.matches(url) }, "$url is wanted")

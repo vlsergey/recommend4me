@@ -14,5 +14,6 @@
   "text.originalTitle": "Naslov originala",
   "text.pairingsLine": "Likovi i parovi na sajtu",
   "title": "Fanfics.me",
-  "title.short": "FM"
+  "title.short": "FM",
+  "setting.requestDelayMs": "Pauza između zahteva, ms"
 }

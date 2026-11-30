@@ -5,6 +5,7 @@
   "number.comments": "Comments",
   "parts": "Chapters",
   "reviews": "Comments",
+  "setting.requestDelayMs": "Delay between requests, ms",
   "signal.bookmarked": "Bookmarked",
   "signal.bookmarked.value.yes": "yes",
   "signal.later": "Marked for later",

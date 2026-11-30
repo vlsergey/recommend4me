@@ -1,6 +1,7 @@
 package io.github.vlsergey.recommend4me.scenario.item
 
 import io.cucumber.java.en.Then
+import io.cucumber.java.en.When
 import io.github.vlsergey.recommend4me.item.ItemsController
 import io.github.vlsergey.recommend4me.item.SearchController
 import io.github.vlsergey.recommend4me.source.Stores
@@ -32,6 +33,19 @@ class WorkSteps(
         assertEquals(count, parts.size)
         assertEquals(first, parts.minBy { it.position }.title)
     }
+
+    /** The work read anew of its site by its plugin, as the user presses for it on its screen. */
+    @When("the user asks for the work {string} of {string} anew")
+    fun readAnew(siteId: String, source: String) =
+        assertEquals(200, items.refreshItem(source, idOf(source, siteId)).statusCode.value())
+
+    @Then("the work {string} of {string} has the text of its chapter {string}")
+    fun chapterText(siteId: String, source: String, part: String) =
+        assertEquals(true, screen(source, siteId).parts.single { it.partId == part }.hasText, "the text of $part")
+
+    @Then("the work {string} of {string} has no text of its chapter {string}")
+    fun noChapterText(siteId: String, source: String, part: String) =
+        assertEquals(false, screen(source, siteId).parts.single { it.partId == part }.hasText, "the text of $part")
 
     @Then("the work {string} of {string} has {int} reviews, the review {string} by {string}")
     fun reviews(siteId: String, source: String, count: Int, reviewId: String, author: String) {

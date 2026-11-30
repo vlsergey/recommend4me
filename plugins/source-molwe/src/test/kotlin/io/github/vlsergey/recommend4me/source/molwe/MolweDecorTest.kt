@@ -13,7 +13,7 @@ class MolweDecorTest {
     private val source = Molwe()
     private val decor = source.pageDecor
 
-    private fun page(name: String) = javaClass.getResource("/pages/$name")!!.readText()
+    private fun page(name: String) = javaClass.getResource("/source-molwe/pages/$name")!!.readText()
 
     @Test
     fun `a work's page has the place of the panel, of the lines of the facets and its reviews`() {

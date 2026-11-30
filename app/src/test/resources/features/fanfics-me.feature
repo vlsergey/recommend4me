@@ -1,0 +1,23 @@
+Feature: fanfics.me read by its job and a work read anew
+  fanfics.me is read by a job of its own besides the pages the extension sends: its catalogue, twenty cards a page,
+  ordered by the time of the update. A work is read anew on the user's press: its own page, then its whole text in the
+  site's reader. The site asked a request at a time, the pause the source's settings say apart.
+
+  Background:
+    Given the setting "requestDelayMs" of the site "fanfics.me" is "0"
+
+  Scenario: The updates give every work of the catalogue's first page, each by its card
+    Given the site answers "https://fanfics.me/find?reit1=0&page=1" with the page saved as "source-fanfics-me/pages/find.html"
+    When the user loads the updates of "fanfics.me"
+    Then the loading of "fanfics.me" ended with 5 new works and no error
+    And the work "247092" of "fanfics.me" is titled "Когда моя бабушка умрёт?"
+    And the work "247092" of "fanfics.me" links to its page "https://fanfics.me/fic247092"
+
+  Scenario: A work read anew gives the text of its chapters, of the site's reader
+    Given the extension sends the page "https://fanfics.me/fic252474" saved as "source-fanfics-me/pages/fic.html"
+    And the site answers "https://fanfics.me/fic252474" with the page saved as "source-fanfics-me/pages/fic.html"
+    And the site answers "https://fanfics.me/read.php?id=252474" with the page saved as "source-fanfics-me/pages/read-whole.html"
+    Then the work "252474" of "fanfics.me" has no text of its chapter "1"
+    When the user asks for the work "252474" of "fanfics.me" anew
+    Then the work "252474" of "fanfics.me" has the text of its chapter "1"
+    And the work "252474" of "fanfics.me" is titled "Гарри Поттер и Миррина из Слизерина"

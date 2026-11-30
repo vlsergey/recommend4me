@@ -28,7 +28,7 @@ class AffPagesTest {
     /** A work of five chapters in the first page of the Harry Potter archive. */
     private val adversary = "hp-600100589"
 
-    private fun page(name: String) = javaClass.getResource("/pages/$name")!!.readText()
+    private fun page(name: String) = javaClass.getResource("/source-aff/pages/$name")!!.readText()
 
     private fun capture(context: MemorySourceContext, url: String, html: String): List<String> {
         assertTrue(source.capturePatterns.any { it.matches(url) }, "$url is wanted")

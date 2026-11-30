@@ -2,6 +2,7 @@
   "number.reviews": "Reviews",
   "parts": "Chapters",
   "reviews": "Reviews",
+  "setting.requestDelayMs": "Delay between requests, ms",
   "text.annotation": "Description",
   "text.notes": "Notes",
   "text.pairingsLine": "Pairings and characters on the site",
