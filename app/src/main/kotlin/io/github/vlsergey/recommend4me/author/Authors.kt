@@ -117,15 +117,12 @@ class Authors(
     }
 
     /**
-     * The authors [a] and [b] made one, [kept] of them staying: the other gone from the offers and the lists of every
-     * type.
+     * The authors [a] and [b] made one, [kept] of them staying: the other gone from the lists of every type — from the
+     * offers by the merge's own event ([AuthorOffers.authorsGone]).
      */
     private fun merged(a: Long, b: Long, kept: Long) {
         val gone = if (kept == a) b else a
-        stores.types.forEach { t ->
-            t.authorCandidates.gone(gone)
-            t.authorListing.merged(gone, kept)
-        }
+        stores.types.forEach { t -> t.authorListing.merged(gone, kept) }
     }
 
     /**

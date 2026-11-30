@@ -49,6 +49,7 @@
   "OfferRow.expected": "≈{{value}} more expected",
   "OfferRow.expectedHint": "The sum of the chances of the pairs of works you did not answer on: how many of them likely match",
   "OfferRow.fewerPairs": "Fold",
+  "OfferRow.gone": "This pair is offered no more: one of the two authors has been merged with another since the search",
   "OfferRow.matching_one": "{{count, number}} work matches",
   "OfferRow.matching_other": "{{count, number}} works match",
   "OfferRow.matchingHint": "The pairs of their works you marked \"one work\" or \"partly\". Translations do not count: a translation has another author",

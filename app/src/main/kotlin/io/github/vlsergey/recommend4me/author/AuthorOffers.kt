@@ -12,8 +12,10 @@ import io.github.vlsergey.recommend4me.item.ItemKey
 import io.github.vlsergey.recommend4me.laps.Laps
 import io.github.vlsergey.recommend4me.source.Stores
 import io.github.vlsergey.recommend4me.source.TypeStore
+import io.github.vlsergey.recommend4me.work.WorkGroupChangeEvent
 import java.time.ZoneOffset
 import org.slf4j.LoggerFactory
+import org.springframework.context.event.EventListener
 import org.springframework.stereotype.Component
 
 private val log = LoggerFactory.getLogger(AuthorOffers::class.java)
@@ -67,13 +69,28 @@ class AuthorOffers(
 
     /**
      * The cards of the [pairs] of authors of the type — their order kept, the smaller id first or not —, as the last
-     * search kept them; a pair it kept none of left out. Null of no type.
+     * search kept them; a pair it kept none of left out, and one of an author merged into another since — of no author
+     * of a site any more. Null of no type.
      */
     fun cards(typeId: String, pairs: List<Pair<Long, Long>>): List<AuthorOffer>? {
         val type = stores.type(typeId) ?: return null
         val asked = pairs.map { (a, b) -> AuthorRepository.pair(a, b) }.distinct().take(MAX_PAGE)
         val kept = type.authorCandidates.ofPairs(asked).associateBy { it.pair }
-        return offersOf(type, asked.mapNotNull(kept::get))
+        return offersOf(type, asked.mapNotNull(kept::get)).filter {
+            it.first.sites.isNotEmpty() && it.second.sites.isNotEmpty()
+        }
+    }
+
+    /**
+     * The pairs of the authors merged into others gone from the offers of their type at once, however they were merged
+     * — by the user, by a place a page lists, by a name given alone —: a pair of an author no more is offered no more,
+     * till the next search finds what is left.
+     */
+    @EventListener
+    fun authorsGone(event: WorkGroupChangeEvent) {
+        if (event.goneAuthors.isEmpty()) return
+        val type = stores.type(event.type) ?: return
+        event.goneAuthors.forEach(type.authorCandidates::gone)
     }
 
     /**

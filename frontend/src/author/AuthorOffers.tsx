@@ -52,10 +52,11 @@ const sameRow = (a: AuthorOfferRow, b: AuthorOfferRow) =>
  * THE CARDS OF THE PAIRS SHOWN, read by the interface itself after their rows came (owner, 2026-11-30: "the card of a
  * pair need not be made in the same answer: give the authors' ids and the rest of DuckDB to draw the answer quickly,
  * the UI loads what it needs of the cards of the pairs"): of the rows shown, those of no card asked yet, a page of them
- * a request; every card kept till [anew] changes — another filter, a search ended, a merge.
+ * a request; every card kept till [anew] changes — another filter, a search ended, a merge. A pair asked of no card
+ * given is gone ([null]): an author of it merged into another since the search.
  */
 function useOfferCards(type: string, rows: AuthorOfferRow[], anew: string) {
-  const [cards, setCards] = useState<Map<string, AuthorOffer>>(() => new Map());
+  const [cards, setCards] = useState<Map<string, AuthorOffer | null>>(() => new Map());
   const [asked, setAsked] = useState<Set<string>>(() => new Set());
   const [failed, setFailed] = useState<string>();
   const [anewBefore, setAnewBefore] = useState(anew);
@@ -70,13 +71,15 @@ function useOfferCards(type: string, rows: AuthorOfferRow[], anew: string) {
     if (missing.length === 0) return;
     setAsked((before) => new Set([...before, ...missing.map(rowOf)]));
     for (let from = 0; from < missing.length; from += PAGE) {
-      const pairs = missing.slice(from, from + PAGE).map((r) => ({ first: r.first, second: r.second }));
+      const chunk = missing.slice(from, from + PAGE);
+      const pairs = chunk.map((r) => ({ first: r.first, second: r.second }));
       api
         .POST("/api/types/{type}/authors/offers/cards", { params: { path: { type } }, body: { pairs } })
         .then((answer) => {
           const read = unwrap(answer);
           setCards((before) => {
             const next = new Map(before);
+            for (const r of chunk) next.set(rowOf(r), null);
             for (const c of read) next.set(cardRowOf(c), c);
             return next;
           });
@@ -239,7 +242,8 @@ function OfferRow({
   answer,
 }: {
   row: AuthorOfferRow;
-  card?: AuthorOffer;
+  /** Its card: none while it is read, null of a pair gone — an author of it merged into another since the search. */
+  card?: AuthorOffer | null;
   rowRef: (e: HTMLElement | null) => void;
   /** The rows moving: the buttons shown disabled, the reason no press is taken. */
   locked: boolean;
@@ -254,7 +258,9 @@ function OfferRow({
   const say = (verdict: Verdict) => (card ? answer(card, verdict) : Promise.resolve());
   return (
     <li ref={rowRef} className="flex flex-col gap-2 rounded-lg border p-3">
-      {card ? (
+      {card === null ? (
+        <div className="text-sm text-muted-foreground">{t("OfferRow.gone")}</div>
+      ) : card ? (
         <div className="grid gap-x-4 gap-y-2 md:grid-cols-2">
           <AuthorHead author={card.first} onOpen={onOpen} />
           <AuthorHead author={card.second} onOpen={onOpen} />

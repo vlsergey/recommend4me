@@ -52,6 +52,7 @@
   "OfferRow.expected": "očekuje se još ≈{{value}}",
   "OfferRow.expectedHint": "Zbir verovatnoća parova dela bez vašeg odgovora: koliko ih se verovatno poklapa",
   "OfferRow.fewerPairs": "Skupi",
+  "OfferRow.gone": "Ovaj par se više ne predlaže: jedan od autora je posle pretrage spojen sa drugim",
   "OfferRow.matching_few": "{{count, number}} dela se poklapaju",
   "OfferRow.matching_one": "{{count, number}} delo se poklapa",
   "OfferRow.matching_other": "{{count, number}} dela se poklapa",
