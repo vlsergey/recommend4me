@@ -28,7 +28,8 @@ private val log = LoggerFactory.getLogger(NamedValues::class.java)
  * The works of a name are keyed in the queue of the computations: each is a work written anew, read again by whatever
  * listens to the items written — a third of a second a work of ficbook, minutes of an author of hundreds of works,
  * which no page sent waits for (2026-11-20: 12 s a page of a fandom of 20 works, when fandoms were keyed so). The keys
- * whose names wait are kept with the work of the queue, of the source and the facet.
+ * whose names wait are kept with the work of the queue, of the source and the facet. The names left of the items
+ * written before it keyed them were asked of the queue by a migration ([V12__named_values_left]).
  */
 @Component
 class NamedValues(private val stores: Stores, private val tasks: Tasks) {
@@ -62,15 +63,20 @@ class NamedValues(private val stores: Stores, private val tasks: Tasks) {
     /** The work of the queue of the source's facet. */
     private fun work(source: String, facet: String) = Task(KeyedKind.KEY_NAMED_VALUES, source = source, facet = facet)
 
-    /** The names of the keys waiting of the source's facet given those keys on every item, in the queue. */
+    /**
+     * The names of the keys waiting of the source's facet given those keys on every item, in the queue: [PORTION] keys
+     * a run, the rest planned again after it — a name of an author of hundreds of works takes minutes.
+     */
     private fun plan(source: String, facet: String, reason: String) =
         tasks.plan(work(source, facet), Instant.now(), reason) {
             val work = work(source, facet)
-            val taken = tasks.keys.wanted(work)
+            val wanted = tasks.keys.wanted(work)
+            val taken = wanted.take(PORTION)
             val s = stores.source(source)
             val prefix = s?.schema?.facets?.firstOrNull { it.key == facet }?.byName
             if (s != null && prefix != null) keyed(s, facet, prefix, taken.toSet())
             tasks.keys.done(work, taken)
+            if (taken.size < wanted.size) tasks.again("portion")
         }
 
     /**
@@ -105,5 +111,10 @@ class NamedValues(private val stores: Stores, private val tasks: Tasks) {
                 }
             }
         if (moved > 0) log.info("{}: {} values of {} given by their names keyed so", s.id, moved, facet)
+    }
+
+    private companion object {
+        /** The keys whose names are keyed a run at most. */
+        const val PORTION = 50
     }
 }

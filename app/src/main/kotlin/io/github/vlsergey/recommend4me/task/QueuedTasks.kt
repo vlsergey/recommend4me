@@ -200,35 +200,39 @@ class QueuedTasks(app: AppDatabase) : TaskRecords {
         if (orphans > 0) log.info("{} keys of works no longer in the queue dropped", orphans)
     }
 
-    private companion object {
+    companion object {
         /** The runs kept of every kind of work, and those whose mean a work to come is expected to take. */
-        const val KEPT_RUNS = 5
-        const val MEAN_OF = 3
+        private const val KEPT_RUNS = 5
+        private const val MEAN_OF = 3
 
         /** The last runs the interface is told of. */
-        const val TOLD_RUNS = 5
+        private const val TOLD_RUNS = 5
 
         /** The keys written or removed by one statement: the length of its list, not a meaning. */
-        const val BATCH = 1000
+        private const val BATCH = 1000
 
         /** The plans of a millisecond a run of the application may make before its numbers reach the next one's. */
-        const val PLANS_A_MILLI = 1000L
+        private const val PLANS_A_MILLI = 1000L
 
-        /** The key of a [work]: what, type, source, facet and item, tab-separated; and of a task over works, which. */
+        /**
+         * The key of a [work]: what, type, source, facet and item, tab-separated; and of a task over works, which — as
+         * a migration writing a work of the queue keys it too.
+         */
         fun key(work: Task<*>): String =
             (listOf(work.what.value, work.type, work.source, work.facet, work.item?.toString()).map { it.orEmpty() } +
                     listOfNotNull(work.works?.value))
                 .joinToString("\t")
 
         /** The kind of a work kept by its value; none of a kind no longer done. */
-        fun kindOf(value: String): TaskKind? = TaskKind.entries.firstOrNull { it.value == value }
+        private fun kindOf(value: String): TaskKind? = TaskKind.entries.firstOrNull { it.value == value }
 
         /** The works a task is of, kept by their value. */
-        fun scopeOf(value: String?): WorkScope? = WorkScope.entries.firstOrNull { it.value == value }
+        private fun scopeOf(value: String?): WorkScope? = WorkScope.entries.firstOrNull { it.value == value }
 
-        fun told(reasons: Map<String, Int>): String = reasons.entries.joinToString(",") { "${it.key}=${it.value}" }
+        private fun told(reasons: Map<String, Int>): String =
+            reasons.entries.joinToString(",") { "${it.key}=${it.value}" }
 
-        fun parsed(text: String): Map<String, Int> =
+        private fun parsed(text: String): Map<String, Int> =
             text
                 .split(',')
                 .filter { it.isNotEmpty() }
