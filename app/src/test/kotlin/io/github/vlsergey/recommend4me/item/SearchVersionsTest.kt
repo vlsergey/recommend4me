@@ -6,6 +6,8 @@ import io.github.vlsergey.recommend4me.api.model.ItemQuery
 import io.github.vlsergey.recommend4me.api.model.ItemRef
 import io.github.vlsergey.recommend4me.api.model.ItemRefs
 import io.github.vlsergey.recommend4me.api.model.PageRefinement
+import io.github.vlsergey.recommend4me.task.inBackground
+import io.github.vlsergey.recommend4me.worklist.ListIndexing
 import java.util.Locale
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
@@ -24,6 +26,7 @@ import org.springframework.mock.web.MockHttpServletResponse
 class SearchVersionsTest : TwoSitesTestBase() {
     @Autowired lateinit var cards: ItemCards
     @Autowired lateinit var filled: CardsController
+    @Autowired lateinit var listIndexing: ListIndexing
 
     @Test
     fun `a search's page comes in versions, every one but the last telling what the search still does`() {
@@ -57,7 +60,10 @@ class SearchVersionsTest : TwoSitesTestBase() {
         LocaleContextHolder.setLocale(Locale.ENGLISH)
         alpha("g1|Glances|glance|A cartographer draws the glacier||")
         background.run()
-        val query = ItemQuery(search = null, limit = 5)
+        // The index of the list written of what changed — of the other classes' works too, in the one application of
+        // the tests —, as the background does a second after: what a card shows of it is then what its sites say
+        inBackground { listIndexing.writeWaiting("books") }
+        val query = ItemQuery(search = null, sources = listOf("alpha"), limit = 5)
         // Of a list not searched, the page alone
         val versions = items.versions("books", query)
         assertEquals(listOf(null), versions.map { it.refining })
