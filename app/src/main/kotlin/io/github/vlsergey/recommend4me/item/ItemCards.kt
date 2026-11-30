@@ -295,6 +295,9 @@ class ItemCards(
         private val type = read.type
         private val fields = store.corrections.fieldsOf(ids)
         private val numbers = store.items.numbersOf(ids)
+        // The numbers the source declares alone, as the index of the list keeps them: one it does not has no name to
+        // be shown by
+        private val declared = store.schema.numbers.mapTo(HashSet()) { it.key }
         private val ratings = store.ratings.ofItems(ids)
         private val versions =
             ids.mapNotNull { id -> read.heads[ItemKey(source, id)]?.first?.let { id to it.version } }.toMap()
@@ -328,7 +331,7 @@ class ItemCards(
                 version = head.version,
                 url = head.url,
                 updatedAt = head.updatedAt.atOffset(ZoneOffset.UTC),
-                numbers = Corrected.numbers(numbers[id].orEmpty(), fields[id].orEmpty()),
+                numbers = Corrected.numbers(numbers[id].orEmpty(), fields[id].orEmpty()).filterKeys { it in declared },
                 cover =
                     clusters
                         .members(key)

@@ -69,6 +69,10 @@ class SearchVersionsTest : TwoSitesTestBase() {
         assertEquals(listOf(null), versions.map { it.refining })
         val glances = versions.single().items
         val type = stores.type("books")!!
+        // A number the source does not declare is on no card: the index keeps it not, and it has no name to be shown by
+        val g1 = idOf("alpha", "g1")
+        stores.source("alpha")!!.items.setNumbers(g1, mapOf("undeclared" to 1.0))
+        assertTrue("undeclared" !in cards.ofSites(type, listOf(ItemKey("alpha", g1))).single().numbers)
         val keys = glances.map { ItemKey(it.source, it.item) }
         val whole = cards.cards(type, keys)
         assertEquals(whole.map { it.item }, glances.map { it.item })
