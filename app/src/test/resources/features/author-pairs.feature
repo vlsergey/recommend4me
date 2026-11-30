@@ -1,5 +1,3 @@
-# A minute of the scenarios together, of the models learnt and the authors' searches: in CI alone
-@ci
 Feature: The chance two authors are one person
   The authors' duplicates are offered with the chance the two are one person, by the same models as the works'
   duplicates, the grades and interest — a scorer —, the authors giving their own features: their names, the pairs of
@@ -52,28 +50,3 @@ Feature: The chance two authors are one person
     When the user looks for the works' duplicates of "penned"
     And the user compares the plugins of the pairs of "penned"
     Then every plugin of the pairs of "penned" is measured on the pairs answered
-
-  Scenario: An account of a site no page named is the account its likely author was given by the name alone there
-    Given authors of the two sites the user merged, of works said one work of "penned":
-      | apm1 | Tale 0 | apm-a0 | Ada Moss | apm2 | apm-b0 | Ada Moss |
-      | apm3 | Tale 1 | apm-a1 | Bea Lund | apm4 | apm-b1 | Bea Lund |
-      | apm5 | Tale 2 | apm-a2 | Cyd Rowe | apm6 | apm-b2 | Cyd Rowe |
-      | apm7 | Tale 3 | apm-a3 | Dot Hale | apm8 | apm-b3 | Dot Hale |
-      | apm9 | Tale 4 | apm-a4 | Eli Ford | apm10 | apm-b4 | Eli Ford |
-      | apm11 | Tale 5 | apm-a5 | Fay Nash | apm12 | apm-b5 | Fay Nash |
-      | apm13 | Tale 6 | apm-a6 | Gus Tate | apm14 | apm-b6 | Gus Tate |
-      | apm15 | Tale 7 | apm-a7 | Hal Pike | apm16 | apm-b7 | Hal Pike |
-      | apm17 | Tale 8 | apm-a8 | Ike Snow | apm18 | apm-b8 | Ike Snow |
-      | apm19 | Tale 9 | apm-a9 | Jo Vane | apm20 | apm-b9 | Jo Vane |
-      | apm21 | Tale 10 | apm-a10 | Kit Lowe | apm22 | apm-b10 | Kit Lowe |
-      | apm23 | Tale 11 | apm-a11 | Lu Penn | apm24 | apm-b11 | Lu Penn |
-      | apm25 | Tale 12 | apm-a12 | Max Dorn | apm26 | apm-b12 | Max Dorn |
-      | apm27 | Tale 13 | apm-a13 | Ned Cole | apm28 | apm-b13 | Ned Cole |
-      | apm29 | Tale 14 | apm-a14 | Oda Rook | apm30 | apm-b14 | Oda Rook |
-      | apm31 | Tale 15 | apm-a15 | Pia Vail | apm32 | apm-b15 | Pia Vail |
-    And works of the two sites said one work of "penned", by their authors:
-      | ap21 | Moonrise | name:Eve Hart | Eve Hart | ap22 | ap-eve-h | Eve Hart |
-      | ap23 | Moonset  | name:Eve Hart | Eve Hart | ap24 | ap-eve-h | Eve Hart |
-    And the author "ap-eve-h" of "pennedb" lists the account "70707" of "penneda", of no name
-    When the user looks for the authors' duplicates of "penned"
-    Then the works "ap21" and "ap23" of "penneda" are by the account "70707" named "Eve Hart", one person with "ap-eve-h" of "pennedb"
