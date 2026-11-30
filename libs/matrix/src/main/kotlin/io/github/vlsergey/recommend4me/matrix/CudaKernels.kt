@@ -23,6 +23,7 @@ private val log = LoggerFactory.getLogger(CudaKernels::class.java)
  * kernel bounded so (`__launch_bounds__(BLOCK, BLOCKS_A_MULTIPROCESSOR)`) is compiled to fill a multiprocessor, of
  * whatever card.
  */
+@OnCard
 class CudaKernels
 private constructor(
     private val runtime: Nvrtc,

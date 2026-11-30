@@ -4,6 +4,7 @@ import io.github.vlsergey.recommend4me.matrix.CardMemory
 import io.github.vlsergey.recommend4me.matrix.Cublas
 import io.github.vlsergey.recommend4me.matrix.CudaKernels
 import io.github.vlsergey.recommend4me.matrix.NoCardRoom
+import io.github.vlsergey.recommend4me.matrix.OnCard
 import io.github.vlsergey.recommend4me.matrix.Rows
 import kotlin.concurrent.withLock
 
@@ -16,6 +17,7 @@ import kotlin.concurrent.withLock
  * — which keeps of every row the likeliest work of every model with its score; of every work the likeliest of every
  * site kept ([Likeliest]). Nothing of a pair comes back but the works kept and their scores.
  */
+@OnCard
 internal object CardSearch {
     private val NAMES = listOf("facets_onto", "best") + RowsOnCard.NAMES
 
@@ -98,6 +100,7 @@ internal object CardSearch {
  * pair of sites. Of no room — the card's own memory, not the main memory Windows would lend it — [NoCardRoom]: the
  * search fits itself to the card, a block made of the room it has ([left]), the graph given up for the tiles.
  */
+@OnCard
 internal class CardRoom private constructor(val card: Cublas, private val memory: CardMemory) : AutoCloseable {
     /** The bytes of the block not taken yet. */
     val left: Long
@@ -147,6 +150,7 @@ internal class CardRoom private constructor(val card: Cublas, private val memory
  * the rare — and its authors by their places among the site's ([Inverted.authors]), a list a work one after another;
  * and its works by every value ([Inverted]).
  */
+@OnCard
 internal class SiteOnCard(
     site: SiteWorks,
     val inverted: Inverted,
@@ -200,6 +204,7 @@ internal const val HALF_BYTES = 2L
  * Of every work, the values [kept] of its own with their weights, a list a work one after another; each written as
  * [written] — a frequent one by its number among the frequent.
  */
+@OnCard
 internal class Valued(val lists: Lists, val weights: FloatArray) {
     companion object {
         fun of(site: SiteWorks, kept: (Int) -> Boolean, written: (Int) -> Int): Valued {
@@ -222,6 +227,7 @@ internal class Valued(val lists: Lists, val weights: FloatArray) {
  * of the other site's works it stands for begins among the row's ([cum]), how long they are together ([total]): a
  * kernel's thread an entry of those lists, whatever the lists' lengths.
  */
+@OnCard
 internal class RowLists(val at: IntArray, val entries: IntArray, val cum: IntArray, val total: IntArray) {
     companion object {
         /** The [rows]' lists, of every entry's list as long as [length] says. */

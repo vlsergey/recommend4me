@@ -1,6 +1,7 @@
 package io.github.vlsergey.recommend4me.suggestion
 
 import io.github.vlsergey.recommend4me.matrix.Cublas
+import io.github.vlsergey.recommend4me.matrix.OnCard
 
 /**
  * THE VALUES' COORDINATES OF EVERY MODEL OF AN ENSEMBLE ON THE CARD, and their slopes: Vᵀ = Bᵀ Zᵀ + Eᵀ made there of
@@ -9,6 +10,7 @@ import io.github.vlsergey.recommend4me.matrix.Cublas
  * [Ensemble.evaluate] makes on the processor — two products of hundreds of the models' rows by every value's features a
  * step — of [count] models of rank [r].
  */
+@OnCard
 internal class ValuesOnCard(p: Problem, private val cublas: Cublas, room: CardRoom, count: Int, private val r: Int) {
     private val m = p.m
     private val dz = p.design.valueWidth

@@ -10,6 +10,7 @@ package io.github.vlsergey.recommend4me.matrix
  * the bus: the graph of the duplicates ran 70 times slower so (2026-11-20). Everything made here is freed as the block
  * ends ([close]).
  */
+@OnCard
 class CardMemory internal constructor(private val card: Cublas, val size: Long) : AutoCloseable {
     private val made = LinkedHashMap<AutoCloseable, Long>()
 

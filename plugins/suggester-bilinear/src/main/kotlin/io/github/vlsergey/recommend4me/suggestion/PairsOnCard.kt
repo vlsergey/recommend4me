@@ -4,6 +4,7 @@ import io.github.vlsergey.recommend4me.matrix.Cublas
 import io.github.vlsergey.recommend4me.matrix.CudaKernels
 import io.github.vlsergey.recommend4me.matrix.Floats
 import io.github.vlsergey.recommend4me.matrix.NoCardRoom
+import io.github.vlsergey.recommend4me.matrix.OnCard
 import java.util.IdentityHashMap
 import org.slf4j.LoggerFactory
 
@@ -24,6 +25,7 @@ private val log = LoggerFactory.getLogger(PairsOnCard::class.java)
  * coordinates and the biases there, and takes back the values', the biases' and the names' slopes — the items'
  * coordinates and their slopes never leave it.
  */
+@OnCard
 internal class PairsOnCard
 private constructor(
     private val p: Problem,

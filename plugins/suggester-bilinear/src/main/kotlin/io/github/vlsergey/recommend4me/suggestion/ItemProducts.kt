@@ -4,6 +4,7 @@ import io.github.vlsergey.recommend4me.matrix.CardMemory
 import io.github.vlsergey.recommend4me.matrix.Cublas
 import io.github.vlsergey.recommend4me.matrix.CudaKernels
 import io.github.vlsergey.recommend4me.matrix.Floats
+import io.github.vlsergey.recommend4me.matrix.OnCard
 import kotlin.concurrent.withLock
 
 /**
@@ -241,6 +242,7 @@ internal class ItemProducts(
  * features, where each feature's begin ([itemsAt]) and its items ([items]), for the gradient back. Put there once for
  * the fitting: the ones of every model summed there, never the weights A brought over for them.
  */
+@OnCard
 internal class OnesOnCard(
     val at: Cublas.DeviceBytes,
     val features: Cublas.DeviceBytes,
@@ -309,6 +311,7 @@ internal class OnesOnCard(
  * of a block's rows ([rows]), the slopes of a block's items ([part]); the products summed and written in single
  * precision. Twice as fast as the single precision's products, which on this card are its cores' alone.
  */
+@OnCard
 internal class HalvesOnCard(val a: Cublas.DeviceBytes, val rows: Cublas.DeviceBytes, val part: Cublas.DeviceBytes) {
     companion object {
         private const val HALF = 2L

@@ -3,6 +3,7 @@ package io.github.vlsergey.recommend4me.size
 import io.github.vlsergey.recommend4me.matrix.CardMemory
 import io.github.vlsergey.recommend4me.matrix.Cublas
 import io.github.vlsergey.recommend4me.matrix.CudaKernels
+import io.github.vlsergey.recommend4me.matrix.OnCard
 import kotlin.math.sqrt
 
 /**
@@ -13,6 +14,7 @@ import kotlin.math.sqrt
  * vector of the features goes through the bus at a step (2026-11-20: sent and brought back at every one, with the
  * vectors' sums on the processor, 7.5 ms a step). Kernels of its own ([KERNELS], `size.cu`).
  */
+@OnCard
 internal class SizeOnCard(
     private val rows: SizeRows,
     private val kernels: CudaKernels,

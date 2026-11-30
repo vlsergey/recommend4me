@@ -3,6 +3,7 @@ package io.github.vlsergey.recommend4me.suggestion
 import io.github.vlsergey.recommend4me.matrix.Cublas
 import io.github.vlsergey.recommend4me.matrix.CudaKernels
 import io.github.vlsergey.recommend4me.matrix.Floats
+import io.github.vlsergey.recommend4me.matrix.OnCard
 
 /**
  * THE NAMES AS TEXTS OF A WORK ([Problem.hints]) ON THE CARD, of every model of an ensemble at once: what
@@ -13,6 +14,7 @@ import io.github.vlsergey.recommend4me.matrix.Floats
  * Nothing of it crosses to the main memory: thirty billion multiplications a step of the characters' forty-five models
  * were the processor's.
  */
+@OnCard
 internal class NameTextsOnCard(
     p: Problem,
     private val cublas: Cublas,

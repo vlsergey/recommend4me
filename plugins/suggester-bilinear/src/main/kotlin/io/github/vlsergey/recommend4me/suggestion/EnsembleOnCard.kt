@@ -1,6 +1,7 @@
 package io.github.vlsergey.recommend4me.suggestion
 
 import io.github.vlsergey.recommend4me.matrix.Floats
+import io.github.vlsergey.recommend4me.matrix.OnCard
 
 /**
  * A STEP OF EVERY MODEL OF AN ENSEMBLE ON THE CARD ([Ensemble] with its items' features and its pairs there): the loss
@@ -9,6 +10,7 @@ import io.github.vlsergey.recommend4me.matrix.Floats
  * the gradient left there. The card waited for before every reading of the time ([timing]): what it was handed runs
  * while the processor goes on, and its time would be told of whatever waits for it next.
  */
+@OnCard
 internal class EnsembleOnCard(
     private val r: Int,
     private val products: ItemProducts,

@@ -2,12 +2,14 @@ package io.github.vlsergey.recommend4me.suggestion
 
 import io.github.vlsergey.recommend4me.matrix.Cublas
 import io.github.vlsergey.recommend4me.matrix.CudaKernels
+import io.github.vlsergey.recommend4me.matrix.OnCard
 
 /**
  * The kernels of the items' features on the card (`features.cu`): a block's rows carried onto the items' rows and
  * columns and taken from them, the ones summed, and what a row is shown with chosen. Compiled once for the card of the
  * process: the code, nothing of the data.
  */
+@OnCard
 internal object FeatureKernels {
     val NAMES =
         listOf(

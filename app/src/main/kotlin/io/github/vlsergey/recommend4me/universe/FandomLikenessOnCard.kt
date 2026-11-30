@@ -4,6 +4,7 @@ import io.github.vlsergey.recommend4me.matrix.Cublas
 import io.github.vlsergey.recommend4me.matrix.CudaKernels
 import io.github.vlsergey.recommend4me.matrix.Floats
 import io.github.vlsergey.recommend4me.matrix.HalfMatrix
+import io.github.vlsergey.recommend4me.matrix.OnCard
 import kotlin.math.pow
 import org.slf4j.LoggerFactory
 
@@ -16,6 +17,7 @@ private val log = LoggerFactory.getLogger(FandomLikenessOnCard::class.java)
  * ([NamePairs]), once; every step there, the weights, their slopes and Adam's moments never leaving the card; the
  * weights alone brought back at the end. Held by its caller under the card's lock; its room freed by [close].
  */
+@OnCard
 internal class FandomLikenessOnCard(card: FandomLikeness.OnCard, private val pairs: NamePairs, rows: HalfMatrix) :
     AutoCloseable {
     private val cublas = card.cublas

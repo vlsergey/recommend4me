@@ -2,6 +2,7 @@ package io.github.vlsergey.recommend4me.duplicate
 
 import io.github.vlsergey.recommend4me.matrix.Cublas
 import io.github.vlsergey.recommend4me.matrix.CudaKernels
+import io.github.vlsergey.recommend4me.matrix.OnCard
 import java.util.Random
 import kotlin.concurrent.withLock
 import org.slf4j.LoggerFactory
@@ -131,6 +132,7 @@ internal object GraphSearch {
  * halves, of the main memory); the lengths, the facets, the sizes, the values, the authors and their kin, the works
  * answered on.
  */
+@OnCard
 internal class AllOnCard(private val all: AllWorks, room: CardRoom) {
     companion object {
         /**

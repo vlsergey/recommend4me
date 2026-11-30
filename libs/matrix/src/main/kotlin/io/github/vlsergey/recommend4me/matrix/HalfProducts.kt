@@ -12,6 +12,7 @@ import java.lang.invoke.MethodHandle
  * inputs two bytes a number, the result summed and written in single precision — where the single precision's products
  * are the card's cores' alone.
  */
+@OnCard
 class HalfProducts internal constructor(private val cublas: Cublas) {
     private val cublasGemmEx: MethodHandle by lazy {
         val int = ValueLayout.JAVA_INT

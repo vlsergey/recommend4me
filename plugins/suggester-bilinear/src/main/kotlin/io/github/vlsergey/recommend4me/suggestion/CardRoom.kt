@@ -2,6 +2,7 @@ package io.github.vlsergey.recommend4me.suggestion
 
 import io.github.vlsergey.recommend4me.matrix.CardMemory
 import io.github.vlsergey.recommend4me.matrix.Cublas
+import io.github.vlsergey.recommend4me.matrix.OnCard
 
 /**
  * THE ROOM A FITTING TAKES ON THE CARD, a block of the card's memory ([CardMemory], owner, 2026-11-20: every operation
@@ -9,6 +10,7 @@ import io.github.vlsergey.recommend4me.matrix.Cublas
  * together with it ([close]). An array the card has no room for throws
  * [NoCardRoom][io.github.vlsergey.recommend4me.matrix.NoCardRoom], the caller giving back what was taken.
  */
+@OnCard
 internal class CardRoom(cublas: Cublas) : AutoCloseable {
     private val memory = cublas.memory(0, Long.MAX_VALUE)
 

@@ -26,6 +26,7 @@ private val log = LoggerFactory.getLogger(Cublas::class.java)
  * computations). Opened once; a card the libraries cannot use — no card, the libraries missing, a product that comes
  * out wrong — leaves it closed, and the products are the processor's.
  */
+@OnCard
 class Cublas
 private constructor(
     private val cudaMalloc: MethodHandle,

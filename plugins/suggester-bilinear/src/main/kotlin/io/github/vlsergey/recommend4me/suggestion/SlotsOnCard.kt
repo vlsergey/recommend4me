@@ -2,6 +2,7 @@ package io.github.vlsergey.recommend4me.suggestion
 
 import io.github.vlsergey.recommend4me.matrix.Cublas
 import io.github.vlsergey.recommend4me.matrix.Floats
+import io.github.vlsergey.recommend4me.matrix.OnCard
 
 /**
  * THE POINT AND THE GRADIENT OF EVERY SLOT OF AN ENSEMBLE ON THE CARD, where the products read and write them: five
@@ -9,6 +10,7 @@ import io.github.vlsergey.recommend4me.matrix.Floats
  * slots one after another ([point], [gradient]). A model's numbers are the pieces' one after another
  * ([TransposedLayout]): [size] of them.
  */
+@OnCard
 internal class SlotsOnCard(
     val point: List<Cublas.DeviceFloats>,
     val gradient: List<Cublas.DeviceFloats>,

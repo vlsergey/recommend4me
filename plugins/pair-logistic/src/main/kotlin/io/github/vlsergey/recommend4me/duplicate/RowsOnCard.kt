@@ -4,6 +4,7 @@ import io.github.vlsergey.recommend4me.matrix.ByteMatrix
 import io.github.vlsergey.recommend4me.matrix.Cublas
 import io.github.vlsergey.recommend4me.matrix.CudaKernels
 import io.github.vlsergey.recommend4me.matrix.HalfMatrix
+import io.github.vlsergey.recommend4me.matrix.OnCard
 import io.github.vlsergey.recommend4me.matrix.Rows
 import io.github.vlsergey.recommend4me.matrix.SparseRows
 
@@ -13,6 +14,7 @@ import io.github.vlsergey.recommend4me.matrix.SparseRows
  * bytes and scales sent and multiplied there (`rows.cu`) — the main memory keeps them small, the card whole (owner,
  * 2026-11-20: the search of the duplicates ran out of the main memory).
  */
+@OnCard
 internal object RowsOnCard {
     /** The kernels of `rows.cu`. */
     val NAMES = listOf("sparse_halves", "byte_halves")

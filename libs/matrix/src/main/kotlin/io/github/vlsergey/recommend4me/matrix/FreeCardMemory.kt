@@ -18,6 +18,7 @@ import java.util.concurrent.atomic.AtomicLong
  * A room is held whole for as long as its run, though the run's own allocations are taken from the free bytes as it
  * makes them: counted twice while it runs, the free memory is told less than it is, never more.
  */
+@OnCard
 class FreeCardMemory internal constructor(runtime: SymbolLookup, private val health: CardHealth = CardHealth.PROCESS) {
     private val memGetInfo: MethodHandle =
         Linker.nativeLinker()

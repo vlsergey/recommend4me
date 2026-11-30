@@ -2,6 +2,7 @@ package io.github.vlsergey.recommend4me.duplicate
 
 import io.github.vlsergey.recommend4me.matrix.ByteMatrix
 import io.github.vlsergey.recommend4me.matrix.Cublas
+import io.github.vlsergey.recommend4me.matrix.OnCard
 import io.github.vlsergey.recommend4me.matrix.Rows
 import io.github.vlsergey.recommend4me.matrix.SparseRows
 import java.util.stream.IntStream
@@ -11,6 +12,7 @@ import java.util.stream.IntStream
  * its entries [at] (u) to [at] (u + 1) of [entries], each its column in the lower two bytes and its half in the higher,
  * by their columns ascending — the sites' rows one after another.
  */
+@OnCard
 internal class SparseOnCard(val at: Cublas.DeviceBytes, val entries: Cublas.DeviceBytes) {
     companion object {
         /** The rows of the sites [rows], one site after another, of any kind made sparse ([sparse]). */
@@ -47,6 +49,7 @@ internal class SparseOnCard(val at: Cublas.DeviceBytes, val entries: Cublas.Devi
  * [cols] bytes a work ([bytes], the sites' one after another — noughts of a site of another number of columns) and its
  * scale ([scales]).
  */
+@OnCard
 internal class BytesOnCard(val bytes: Cublas.DeviceBytes, val scales: Cublas.DeviceBytes) {
     companion object {
         /** The rows [of] every site of [all], of [cols] numbers: those of the sites of another number none. */
