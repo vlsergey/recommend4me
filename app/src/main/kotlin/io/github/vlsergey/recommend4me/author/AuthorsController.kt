@@ -4,9 +4,7 @@ import io.github.vlsergey.recommend4me.api.AuthorsApi
 import io.github.vlsergey.recommend4me.api.model.AuthorAnswer
 import io.github.vlsergey.recommend4me.api.model.AuthorEntryRequest
 import io.github.vlsergey.recommend4me.api.model.AuthorKind
-import io.github.vlsergey.recommend4me.api.model.AuthorOfferPage
 import io.github.vlsergey.recommend4me.api.model.AuthorPage
-import io.github.vlsergey.recommend4me.api.model.AuthorSaid
 import io.github.vlsergey.recommend4me.api.model.AuthorSide
 import io.github.vlsergey.recommend4me.api.model.FoundAuthorEntry
 import io.github.vlsergey.recommend4me.api.model.MethodChoice
@@ -22,7 +20,6 @@ import org.springframework.web.bind.annotation.RestController
 @RestController
 class AuthorsController(
     private val authors: Authors,
-    private val offers: AuthorOffers,
     private val duplicates: AuthorSearch,
     private val stores: Stores,
     private val models: PairModels,
@@ -41,19 +38,6 @@ class AuthorsController(
 
     override fun getAuthor(type: String, id: Long): ResponseEntity<AuthorSide> =
         authors.one(type, id)?.let { ResponseEntity.ok(it) } ?: ResponseEntity.notFound().build()
-
-    override fun getAuthorOffers(
-        type: String,
-        said: AuthorSaid,
-        author: Long?,
-        onSite: List<String>?,
-        offSite: List<String>?,
-        offset: Int,
-        limit: Int,
-    ): ResponseEntity<AuthorOfferPage> =
-        offers
-            .offers(type, said, OfferFilter(author, onSite.orEmpty().toSet(), offSite.orEmpty().toSet()), offset, limit)
-            ?.let { ResponseEntity.ok(it) } ?: ResponseEntity.notFound().build()
 
     override fun searchAuthorDuplicates(type: String): ResponseEntity<Unit> {
         val store = stores.type(type) ?: return ResponseEntity.notFound().build()

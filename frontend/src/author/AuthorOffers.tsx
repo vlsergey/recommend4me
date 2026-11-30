@@ -1,8 +1,8 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-query";
 import { CheckIcon, Loader2Icon, PercentIcon, RefreshCwIcon, SplitIcon, Undo2Icon } from "lucide-react";
 import { useTranslation } from "react-i18next";
-import { api, ensureOk, unwrap, type AuthorOffer, type AuthorSaid, type AuthorWork, type ContentTypeInfo } from "@/api/client";
+import { api, ensureOk, unwrap, type AuthorOffer, type AuthorOfferRow, type AuthorSaid, type AuthorWork, type ContentTypeInfo } from "@/api/client";
 import { AsyncButton } from "@/components/AsyncButton";
 import { Button } from "@/components/ui/button";
 import { ago, formatDate, percent } from "@/i18n/format";
@@ -34,17 +34,58 @@ const sitesOf = (has: Record<string, Has>, which: Has) => {
 /** The author of a site an answer names a side by: theirs whatever the normalized authors merged since the row was read. */
 const accountOf = ({ sites: [site] }: AuthorOffer["first"]) => ({ source: site.source, author: site.author });
 
-/** A row: a pair of authors. */
-const rowOf = (o: AuthorOffer) => `${o.first.id}|${o.second.id}`;
+/** A row: a pair of authors, the smaller id first. */
+const rowOf = (o: AuthorOfferRow) => `${o.first}|${o.second}`;
+
+/** The row a card is of. */
+const cardRowOf = (c: AuthorOffer) => `${c.first.id}|${c.second.id}`;
 
 /** A row read again the same: what tells of it. */
-const sameRow = (a: AuthorOffer, b: AuthorOffer) =>
+const sameRow = (a: AuthorOfferRow, b: AuthorOfferRow) =>
   a.matching === b.matching &&
   Math.round(a.expected * 10) === Math.round(b.expected * 10) &&
   a.said === b.said &&
   a.oneEntry === b.oneEntry &&
-  a.first.entries.length === b.first.entries.length &&
-  a.second.entries.length === b.second.entries.length;
+  Math.round((a.chance ?? 0) * 1000) === Math.round((b.chance ?? 0) * 1000);
+
+/**
+ * THE CARDS OF THE PAIRS SHOWN, read by the interface itself after their rows came (owner, 2026-11-30: "the card of a
+ * pair need not be made in the same answer: give the authors' ids and the rest of DuckDB to draw the answer quickly,
+ * the UI loads what it needs of the cards of the pairs"): of the rows shown, those of no card asked yet, a page of them
+ * a request; every card kept till [anew] changes — another filter, a search ended, a merge.
+ */
+function useOfferCards(type: string, rows: AuthorOfferRow[], anew: string) {
+  const [cards, setCards] = useState<Map<string, AuthorOffer>>(() => new Map());
+  const [asked, setAsked] = useState<Set<string>>(() => new Set());
+  const [failed, setFailed] = useState<string>();
+  const [anewBefore, setAnewBefore] = useState(anew);
+  if (anewBefore !== anew) {
+    setAnewBefore(anew);
+    setCards(new Map());
+    setAsked(new Set());
+    setFailed(undefined);
+  }
+  useEffect(() => {
+    const missing = rows.filter((r) => !asked.has(rowOf(r)));
+    if (missing.length === 0) return;
+    setAsked((before) => new Set([...before, ...missing.map(rowOf)]));
+    for (let from = 0; from < missing.length; from += PAGE) {
+      const pairs = missing.slice(from, from + PAGE).map((r) => ({ first: r.first, second: r.second }));
+      api
+        .POST("/api/types/{type}/authors/offers/cards", { params: { path: { type } }, body: { pairs } })
+        .then((answer) => {
+          const read = unwrap(answer);
+          setCards((before) => {
+            const next = new Map(before);
+            for (const c of read) next.set(cardRowOf(c), c);
+            return next;
+          });
+        })
+        .catch((e: unknown) => setFailed(e instanceof Error ? e.message : String(e)));
+    }
+  }, [type, rows, asked]);
+  return { cards, failed };
+}
 
 const noneWord = { OFFERED: "Offers.none", DIFFERENT: "Offers.noneDifferent", PARTIAL: "Offers.nonePartial", ALL: "Offers.noneOfAuthor" } as const;
 
@@ -103,9 +144,13 @@ export function Offers({
   };
   const calm = useCalmUpdates(data?.offers, rowOf, sameRow);
   const offers = calm.shown ?? [];
-  const answer = async (o: AuthorOffer, verdict: Verdict) => {
-    ensureOk(await api.PUT("/api/authors/answer", { body: { first: accountOf(o.first), second: accountOf(o.second), verdict } }));
+  // The cards read anew of another filter, of a search ended, of a merge: what they show may be other
+  const [merges, setMerges] = useState(0);
+  const cards = useOfferCards(type.id, offers, JSON.stringify([said, author, filtered, data?.searchedAt, merges]));
+  const answer = async (o: AuthorOfferRow, card: AuthorOffer, verdict: Verdict) => {
+    ensureOk(await api.PUT("/api/authors/answer", { body: { first: accountOf(card.first), second: accountOf(card.second), verdict } }));
     if (verdict === "SAME") {
+      setMerges((n) => n + 1);
       onMerged?.();
       // Two authors merged: the lists of the authors, a dictionary, read anew in the background
       queryClient.invalidateQueries({ queryKey: authorsKey(type.id), refetchType: author === undefined ? "none" : "active" });
@@ -144,11 +189,20 @@ export function Offers({
       </div>
       {list.isLoading && <p className="text-sm text-muted-foreground">{t("Offers.loading")}</p>}
       {list.isError && <p className="text-sm text-destructive">{t("Offers.failed", { error: list.error.message })}</p>}
+      {cards.failed && <p className="text-sm text-destructive">{t("Offers.cardsFailed", { error: cards.failed })}</p>}
       {data && offers.length === 0 && <p className="text-sm text-muted-foreground">{t(!data.searchedAt ? "Offers.neverSearched" : noneWord[said])}</p>}
       {offers.length > 0 && (
         <ul className={cn("flex flex-col gap-3", calm.locked && "pointer-events-none")} aria-busy={calm.locked}>
           {offers.map((o) => (
-            <OfferRow key={rowOf(o)} rowRef={calm.rowRef(rowOf(o))} locked={calm.locked} offer={o} onOpen={onOpen} answer={(verdict) => answer(o, verdict)} />
+            <OfferRow
+              key={rowOf(o)}
+              rowRef={calm.rowRef(rowOf(o))}
+              locked={calm.locked}
+              row={o}
+              card={cards.cards.get(rowOf(o))}
+              onOpen={onOpen}
+              answer={(card, verdict) => answer(o, card, verdict)}
+            />
           ))}
         </ul>
       )}
@@ -171,30 +225,45 @@ export function Offers({
   );
 }
 
-/** Two authors side by side, the answers under them at one place of every row, then the works that tell. */
+/**
+ * Two authors side by side, the answers under them at one place of every row, then the works that tell: the row as
+ * the page gave it at once, the authors, their works and the pairs of them once its [card] is read. Till then the
+ * answers are disabled: an answer names the authors of the sites, which the card tells.
+ */
 function OfferRow({
-  offer: o,
+  row: o,
+  card,
   rowRef,
   locked,
   onOpen,
   answer,
 }: {
-  offer: AuthorOffer;
+  row: AuthorOfferRow;
+  card?: AuthorOffer;
   rowRef: (e: HTMLElement | null) => void;
   /** The rows moving: the buttons shown disabled, the reason no press is taken. */
   locked: boolean;
   onOpen: (id: number) => void;
-  answer: (verdict: Verdict) => Promise<void>;
+  answer: (card: AuthorOffer, verdict: Verdict) => Promise<void>;
 }) {
   const { t } = useTranslation("author");
   const [allPairs, setAllPairs] = useState(false);
-  const pairs = allPairs ? o.pairs : o.pairs.slice(0, PAIRS_SHOWN);
+  const all = card?.pairs ?? [];
+  const pairs = allPairs ? all : all.slice(0, PAIRS_SHOWN);
+  const off = locked || !card;
+  const say = (verdict: Verdict) => (card ? answer(card, verdict) : Promise.resolve());
   return (
     <li ref={rowRef} className="flex flex-col gap-2 rounded-lg border p-3">
-      <div className="grid gap-x-4 gap-y-2 md:grid-cols-2">
-        <AuthorHead author={o.first} onOpen={onOpen} />
-        <AuthorHead author={o.second} onOpen={onOpen} />
-      </div>
+      {card ? (
+        <div className="grid gap-x-4 gap-y-2 md:grid-cols-2">
+          <AuthorHead author={card.first} onOpen={onOpen} />
+          <AuthorHead author={card.second} onOpen={onOpen} />
+        </div>
+      ) : (
+        <div className="flex items-center gap-2 text-sm text-muted-foreground">
+          <Loader2Icon className="size-4 animate-spin" /> {t("OfferRow.reading", { sites: o.sites.join(", ") })}
+        </div>
+      )}
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 border-y py-1.5 text-xs text-muted-foreground">
         {o.oneEntry && (
           <span className="font-semibold text-foreground" title={t("OfferRow.oneEntryHint")}>
@@ -216,19 +285,19 @@ function OfferRow({
           {o.said ? (
             <>
               <span className="font-semibold text-foreground">{t(`OfferRow.said.${o.said}`)}</span>
-              <AsyncButton size="sm" variant="ghost" icon={<Undo2Icon />} disabled={locked} title={t("OfferRow.takeBackHint")} onClick={() => answer("NONE")}>
+              <AsyncButton size="sm" variant="ghost" icon={<Undo2Icon />} disabled={off} title={t("OfferRow.takeBackHint")} onClick={() => say("NONE")}>
                 {t("OfferRow.takeBack")}
               </AsyncButton>
             </>
           ) : (
             <>
-              <AsyncButton size="sm" variant="outline" icon={<CheckIcon />} disabled={locked} title={t("OfferRow.sameHint")} onClick={() => answer("SAME")}>
+              <AsyncButton size="sm" variant="outline" icon={<CheckIcon />} disabled={off} title={t("OfferRow.sameHint")} onClick={() => say("SAME")}>
                 {t("OfferRow.same")}
               </AsyncButton>
-              <AsyncButton size="sm" variant="outline" icon={<SplitIcon />} disabled={locked} title={t("OfferRow.differentHint")} onClick={() => answer("DIFFERENT")}>
+              <AsyncButton size="sm" variant="outline" icon={<SplitIcon />} disabled={off} title={t("OfferRow.differentHint")} onClick={() => say("DIFFERENT")}>
                 {t("OfferRow.different")}
               </AsyncButton>
-              <AsyncButton size="sm" variant="outline" icon={<PercentIcon />} disabled={locked} title={t("OfferRow.partialHint")} onClick={() => answer("PARTIAL")}>
+              <AsyncButton size="sm" variant="outline" icon={<PercentIcon />} disabled={off} title={t("OfferRow.partialHint")} onClick={() => say("PARTIAL")}>
                 {t("OfferRow.partial")}
               </AsyncButton>
             </>
@@ -248,15 +317,17 @@ function OfferRow({
           ))}
         </ul>
       )}
-      {o.pairs.length > PAIRS_SHOWN && (
+      {all.length > PAIRS_SHOWN && (
         <Button variant="ghost" size="xs" className="self-start" onClick={() => setAllPairs(!allPairs)}>
-          {allPairs ? t("OfferRow.fewerPairs") : t("OfferRow.allPairs", { count: o.pairs.length })}
+          {allPairs ? t("OfferRow.fewerPairs") : t("OfferRow.allPairs", { count: all.length })}
         </Button>
       )}
-      <div className="grid gap-x-4 md:grid-cols-2">
-        <Rest works={o.first.rest} />
-        <Rest works={o.second.rest} />
-      </div>
+      {card && (
+        <div className="grid gap-x-4 md:grid-cols-2">
+          <Rest works={card.first.rest} />
+          <Rest works={card.second.rest} />
+        </div>
+      )}
     </li>
   );
 }

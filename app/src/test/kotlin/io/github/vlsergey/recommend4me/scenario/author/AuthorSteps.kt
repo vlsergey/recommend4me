@@ -5,12 +5,13 @@ import io.cucumber.java.en.Given
 import io.cucumber.java.en.Then
 import io.cucumber.java.en.When
 import io.github.vlsergey.recommend4me.api.model.AuthorAnswer
-import io.github.vlsergey.recommend4me.api.model.AuthorOffer
+import io.github.vlsergey.recommend4me.api.model.AuthorOfferRow
 import io.github.vlsergey.recommend4me.api.model.AuthorSaid
 import io.github.vlsergey.recommend4me.api.model.CaptureRequest
 import io.github.vlsergey.recommend4me.api.model.MethodQuality
 import io.github.vlsergey.recommend4me.api.model.ModelState
 import io.github.vlsergey.recommend4me.api.model.SiteAuthorKey
+import io.github.vlsergey.recommend4me.author.AuthorOffersController
 import io.github.vlsergey.recommend4me.author.AuthorsController
 import io.github.vlsergey.recommend4me.background.HeldBackground
 import io.github.vlsergey.recommend4me.capture.CaptureController
@@ -32,6 +33,7 @@ class AuthorSteps(
     private val stores: Stores,
     private val captures: CaptureController,
     private val authors: AuthorsController,
+    private val offerPages: AuthorOffersController,
     private val models: ModelsController,
     private val comparisons: PairComparisonsController,
     private val duplicates: DuplicateSteps,
@@ -45,13 +47,13 @@ class AuthorSteps(
         stores.source(source)!!.authors.bindingsOf(source, listOf(key))[key] ?: error("$source has no author $key")
 
     /** Every offer of the type's authors, answered or not, in the order of the page. */
-    private fun offers(type: String): List<AuthorOffer> =
-        authors.getAuthorOffers(type, AuthorSaid.ALL, null, null, null, 0, MAX_PAGE).body!!.offers
+    private fun offers(type: String): List<AuthorOfferRow> =
+        offerPages.getAuthorOffers(type, AuthorSaid.ALL, null, null, null, 0, MAX_PAGE).body!!.offers
 
     /** The offer of the two authors of the sites; none when they are not offered. */
-    private fun offerOf(type: String, a: Pair<String, String>, b: Pair<String, String>): AuthorOffer? {
+    private fun offerOf(type: String, a: Pair<String, String>, b: Pair<String, String>): AuthorOfferRow? {
         val two = setOf(authorOf(a.first, a.second), authorOf(b.first, b.second))
-        return offers(type).firstOrNull { setOf(it.first.id, it.second.id) == two }
+        return offers(type).firstOrNull { setOf(it.first, it.second) == two }
     }
 
     /** A work the site's page gives, by the author [key] it names [name]; the author bound in the background. */

@@ -2,6 +2,7 @@ package io.github.vlsergey.recommend4me.author
 
 import io.github.vlsergey.recommend4me.api.model.AuthorOffer
 import io.github.vlsergey.recommend4me.api.model.AuthorOfferPage
+import io.github.vlsergey.recommend4me.api.model.AuthorOfferRow
 import io.github.vlsergey.recommend4me.api.model.AuthorSaid
 import io.github.vlsergey.recommend4me.api.model.AuthorSide
 import io.github.vlsergey.recommend4me.api.model.AuthorWorkPair
@@ -19,12 +20,14 @@ private val log = LoggerFactory.getLogger(AuthorOffers::class.java)
 
 /**
  * THE OFFERS OF TWO AUTHORS WHO MAY BE ONE, on the evidence of their works, as the last search of the authors'
- * duplicates found them ([AuthorSearch]): a page of them chosen in the database by its filter and its order
- * ([AuthorCandidateRepository.page]), and of its authors alone their works and the pairs of them read by their keys —
- * those the user said are one work or a part of the other, and those the search of the works' duplicates kept with the
- * chance they are one (owner, 2026-11-20: "the tab of the authors' duplicates reads a bounded amount of the database").
- * A translation proves no author: its translator is another. Several authors of one site may be one. Two told apart, or
- * partly one, leave the offers at once.
+ * duplicates found them ([AuthorSearch]): a page of them chosen in the store of the search by its filter and its order
+ * ([AuthorCandidateRepository.page]), its rows as kept and nothing else read (owner, 2026-11-30: "give the authors' ids
+ * and the other information of DuckDB to draw the answer quickly; the UI loads what it needs of the cards of the
+ * pairs"); and the cards of pairs asked by their keys ([cards]), of their authors alone their works and the pairs of
+ * them read by their keys — those the user said are one work or a part of the other, and those the search of the works'
+ * duplicates kept with the chance they are one (owner, 2026-11-20: "the tab of the authors' duplicates reads a bounded
+ * amount of the database"). A translation proves no author: its translator is another. Several authors of one site may
+ * be one. Two told apart, or partly one, leave the offers at once.
  */
 @Component
 class AuthorOffers(
@@ -42,11 +45,35 @@ class AuthorOffers(
         val made = type.authorCandidates.search()
         return AuthorOfferPage(
             total = total,
-            offers = offersOf(type, rows),
+            offers =
+                rows.map { row ->
+                    AuthorOfferRow(
+                        first = row.first,
+                        second = row.second,
+                        matching = row.matching,
+                        expected = row.expected.toBigDecimal(),
+                        oneEntry = row.oneEntry,
+                        said =
+                            row.partly?.let { if (it) AuthorOfferRow.Said.PARTIAL else AuthorOfferRow.Said.DIFFERENT },
+                        chance = row.chance?.toBigDecimal(),
+                        sites = row.sites.sorted(),
+                    )
+                },
             pending = search.isSearching(type),
             searchedAt = made?.madeAt?.atOffset(ZoneOffset.UTC),
             works = made?.works,
         )
+    }
+
+    /**
+     * The cards of the [pairs] of authors of the type — their order kept, the smaller id first or not —, as the last
+     * search kept them; a pair it kept none of left out. Null of no type.
+     */
+    fun cards(typeId: String, pairs: List<Pair<Long, Long>>): List<AuthorOffer>? {
+        val type = stores.type(typeId) ?: return null
+        val asked = pairs.map { (a, b) -> AuthorRepository.pair(a, b) }.distinct().take(MAX_PAGE)
+        val kept = type.authorCandidates.ofPairs(asked).associateBy { it.pair }
+        return offersOf(type, asked.mapNotNull(kept::get))
     }
 
     /**

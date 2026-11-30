@@ -816,17 +816,16 @@ paths:
 
   /api/types/{type}/authors/offers:
     get:
-      tags: [authors]
+      tags: [authorOffers]
       operationId: getAuthorOffers
-      summary: Pairs of normalized authors that may be one, on the evidence of their works - never of their names
+      summary: Pairs of normalized authors that may be one, as the last search of the authors' duplicates kept them
       description: |
-        As the last search of the authors' duplicates found them (searchAuthorDuplicates), a page chosen in the
-        database: of every two authors, the pairs of their works - one work (linked, by any way) or a part of
-        the other: the works match - and the pairs the search of the works' duplicates found, with the chance
-        they are one work. A translation proves no author, a pair said to be different counts for nothing,
-        two writers of one work are not offered. Two authors bound to one entry of a catalogue first, then the
-        most matching works, then the most expected, no threshold. A pair answered leaves the offers at once,
-        till the next search; the pairs of works of a page read anew.
+        A page chosen in the store of the authors' duplicates alone, the likeliest one person first, every row as
+        the search kept it - the two authors' ids, the chance, the works matching and expected, the sites, the
+        user's word (owner, 2026-11-30: "give the authors' ids and the other information of DuckDB to draw the
+        answer quickly; the UI loads what it needs of the cards of the pairs"). The card of a pair - the authors,
+        their works, the pairs of their works - is read by readAuthorOfferCards. A pair answered leaves the offers
+        at once, till the next search.
       parameters:
         - $ref: '#/components/parameters/Type'
         - name: said
@@ -870,6 +869,37 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/AuthorOfferPage'
+        '404':
+          description: No such type
+
+  /api/types/{type}/authors/offers/cards:
+    post:
+      tags: [authorOffers]
+      operationId: readAuthorOfferCards
+      summary: The cards of pairs of authors of a page of the offers, read by the pairs' keys
+      description: |
+        Of every two authors asked, as the last search kept them: the two with their accounts, the entries they are
+        bound to and their works in no pair, and the pairs of their works - one work (linked, by any way) or a part of
+        the other: the works match - and the pairs the search of the works' duplicates found, with the chance they
+        are one work. A translation proves no author, a pair said to be different counts for nothing. In the order
+        asked; a pair the search kept none of left out.
+      parameters:
+        - $ref: '#/components/parameters/Type'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AuthorPairRefs'
+      responses:
+        '200':
+          description: The cards
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/AuthorOffer'
         '404':
           description: No such type
 
@@ -6549,7 +6579,7 @@ components:
         offers:
           type: array
           items:
-            $ref: '#/components/schemas/AuthorOffer'
+            $ref: '#/components/schemas/AuthorOfferRow'
         pending:
           type: boolean
           description: A search of the authors' duplicates is planned or running - the pairs are to come
@@ -6560,6 +6590,60 @@ components:
         works:
           type: integer
           description: The works of the last search
+
+    AuthorOfferRow:
+      type: object
+      description: A pair of authors as the last search kept it, its card read apart (readAuthorOfferCards)
+      required: [first, second, matching, expected, oneEntry, sites]
+      properties:
+        first:
+          type: integer
+          format: int64
+          description: The normalized author of the smaller id
+        second:
+          type: integer
+          format: int64
+        matching:
+          type: integer
+          description: The pairs of their works that match by the user's word
+        expected:
+          type: number
+          description: How many more are expected to - the sum of the chances of the rest of the pairs
+        oneEntry:
+          type: boolean
+          description: Both are bound to one entry of a catalogue
+        said:
+          type: string
+          enum: [DIFFERENT, PARTIAL]
+          description: The user's word on them; none of a pair only offered
+        chance:
+          type: number
+          description: The chance the two are one person by the model of the authors' pairs, what the pairs are ordered by; none without a scorer
+        sites:
+          type: array
+          description: The sites of the works of either
+          items:
+            type: string
+
+    AuthorPairRefs:
+      type: object
+      required: [pairs]
+      properties:
+        pairs:
+          type: array
+          items:
+            $ref: '#/components/schemas/AuthorPairRef'
+
+    AuthorPairRef:
+      type: object
+      required: [first, second]
+      properties:
+        first:
+          type: integer
+          format: int64
+        second:
+          type: integer
+          format: int64
 
     AuthorPage:
       type: object

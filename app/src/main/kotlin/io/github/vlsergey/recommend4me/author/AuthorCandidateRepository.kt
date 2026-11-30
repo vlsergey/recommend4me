@@ -2,6 +2,7 @@ package io.github.vlsergey.recommend4me.author
 
 import io.github.vlsergey.recommend4me.api.model.AuthorSaid
 import io.github.vlsergey.recommend4me.database.DuckDatabase
+import io.github.vlsergey.recommend4me.database.authorduplicates.tables.records.AuthorCandidateRecord
 import io.github.vlsergey.recommend4me.database.authorduplicates.tables.references.AUTHOR_CANDIDATE
 import io.github.vlsergey.recommend4me.database.authorduplicates.tables.references.AUTHOR_SEARCH
 import java.time.Instant
@@ -133,20 +134,29 @@ class AuthorCandidateRepository(private val store: DuckDatabase) {
                 .orderBy(c.CHANCE.desc().nullsLast(), c.FIRST_AUTHOR, c.OTHER_AUTHOR)
                 .offset(offset)
                 .limit(limit)
-                .fetch { r ->
-                    AuthorCandidate(
-                        r.firstAuthor!!,
-                        r.otherAuthor!!,
-                        r.oneEntry!!,
-                        r.matching!!,
-                        r.expected!!,
-                        r.sites!!.split(',').filter { it.isNotEmpty() }.toSet(),
-                        r.answer?.let { it == PARTIAL },
-                        r.chance,
-                    )
-                }
+                .fetch(::candidateOf)
         return total to rows
     }
+
+    /** The pairs [pairs] — the smaller id first — as the last search kept them; a pair it kept none of left out. */
+    fun ofPairs(pairs: Collection<Pair<Long, Long>>): List<AuthorCandidate> =
+        if (pairs.isEmpty()) emptyList()
+        else
+            db.selectFrom(c)
+                .where(DSL.or(pairs.map { (a, b) -> c.FIRST_AUTHOR.eq(a).and(c.OTHER_AUTHOR.eq(b)) }))
+                .fetch(::candidateOf)
+
+    private fun candidateOf(r: AuthorCandidateRecord) =
+        AuthorCandidate(
+            r.firstAuthor!!,
+            r.otherAuthor!!,
+            r.oneEntry!!,
+            r.matching!!,
+            r.expected!!,
+            r.sites!!.split(',').filter { it.isNotEmpty() }.toSet(),
+            r.answer?.let { it == PARTIAL },
+            r.chance,
+        )
 
     /** The pairs of the [said] the [filter] lets: of an author, with a site's works or with none. */
     private fun condition(said: AuthorSaid, filter: OfferFilter): Condition =

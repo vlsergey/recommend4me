@@ -31,6 +31,7 @@ export type DuplicatePage = Schemas["DuplicatePage"];
 export type DuplicatePair = Schemas["DuplicatePair"];
 export type AuthorKind = Schemas["AuthorKind"];
 export type AuthorOffer = Schemas["AuthorOffer"];
+export type AuthorOfferRow = Schemas["AuthorOfferRow"];
 export type AuthorSaid = Schemas["AuthorSaid"];
 export type AuthorSide = Schemas["AuthorSide"];
 export type AuthorMergedBy = Schemas["AuthorMergedBy"];

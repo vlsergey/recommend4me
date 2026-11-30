@@ -133,3 +133,11 @@ search and of the sites: the UI requests the sites' data itself after the backen
 the search"), of the cards it does not show already: a card on the screen is taken as it is shown, with
 what the page tells anew of it. A card's grade and interest buttons are disabled till the user's own are
 read (`ItemSummary.partial`), a grade never given over one unknown.
+
+The offers of the authors' duplicates come so too (owner, 2026-11-30: "the card of a pair need not be made
+in the same answer: give the authors' ids and the other information of DuckDB to draw the answer quickly,
+and the UI loads what it needs of the cards of the pairs"): a page of them is its rows as the store of the
+search keeps them — the two ids, the chance, the works matching and expected, the sites, the word said —,
+and the interface reads the cards of the rows it shows itself, a page of them a request
+(`author/AuthorOffers.tsx` `useOfferCards`, `readAuthorOfferCards`): the authors, their works and the pairs
+of them. A row's answers are disabled till its card is read: an answer names the authors of the sites.
