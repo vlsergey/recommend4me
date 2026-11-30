@@ -29,7 +29,9 @@ jobs:
       - uses: gradle/actions/setup-gradle@v5
 
       - name: Build and test
-        run: ./gradlew build distZip --console=plain
+        # The methods no test calls listed after the tests of the build (build/uncalled-methods.txt): no card here,
+        # every class of the card's work left out by its annotation (OnCard)
+        run: ./gradlew build distZip uncalledMethods --console=plain
 
       - name: Lint the Firefox extension
         working-directory: browser-extension
@@ -43,6 +45,12 @@ jobs:
         with:
           name: test-reports
           path: "**/build/reports/tests/"
+
+      - name: The methods no test calls
+        uses: actions/upload-artifact@v7
+        with:
+          name: uncalled-methods
+          path: build/uncalled-methods.txt
 
       - uses: actions/upload-artifact@v7
         with:

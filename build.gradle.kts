@@ -10,7 +10,8 @@ plugins {
  * THE METHODS NO TEST CALLS (owner, 2026-11-30: "a list of every method called while the tests run, checked that there
  * is none uncalled"): what JaCoCo's agent wrote of every module's tests, read as one — the classes of the application's
  * packages but the generated ones (jOOQ's of every kind of database, OpenAPI's) — and every method of them no test
- * reached written to build/uncalled-methods.txt: either a scenario no test makes, or dead. Run after every module's
+ * reached written to build/uncalled-methods.txt — but the classes of the card's work (OnCard), which no test without a
+ * card reaches: either a scenario no test makes, or dead. Run after every module's
  * tests, every one of them asked for: `gradlew test uncalledMethods -PallTests --continue` (CI sets CI for -PallTests).
  */
 evaluationDependsOnChildren()
@@ -46,22 +47,42 @@ val testsCalls by
         }
     }
 
+/** The annotation of a class whose work is on the video card (OnCard, libs/matrix): no test without a card reaches it. */
+val onCard = "Lio/github/vlsergey/recommend4me/matrix/OnCard;"
+
 tasks.register("uncalledMethods") {
     description = "Every method of the application's packages no test calls, written to build/uncalled-methods.txt"
     dependsOn(testsCalls)
     val report = callsReport
     val out = layout.buildDirectory.file("uncalled-methods.txt")
+    val classes = modules.map { m -> m.the<SourceSetContainer>()["main"].output.classesDirs }
     inputs.file(report)
     outputs.file(out)
     doLast {
+        // The classes of the card's work, and every class nested in them: their own file names the annotation
+        val annotated =
+            classes
+                .flatMap { dirs -> dirs.files.filter { it.isDirectory } }
+                .flatMap { dir ->
+                    dir.walk()
+                        .filter { it.isFile && it.extension == "class" }
+                        .filter { onCard in String(it.readBytes(), Charsets.ISO_8859_1) }
+                        .map { it.relativeTo(dir).invariantSeparatorsPath.removeSuffix(".class") }
+                }
+                .toSet()
+        fun cardsWork(name: String): Boolean =
+            generateSequence(name) { n -> n.substringBeforeLast('$', "").takeIf { it.isNotEmpty() } }.any {
+                it in annotated
+            }
         val factory = javax.xml.parsers.DocumentBuilderFactory.newInstance()
         // The report names JaCoCo's DTD, not to be fetched
         factory.setFeature("http://apache.org/xml/features/nonvalidating/load-external-dtd", false)
         val doc = factory.newDocumentBuilder().parse(report.get().asFile)
         val uncalled = ArrayList<String>()
-        val classes = doc.getElementsByTagName("class")
-        for (c in 0 until classes.length) {
-            val cls = classes.item(c) as org.w3c.dom.Element
+        val reported = doc.getElementsByTagName("class")
+        for (c in 0 until reported.length) {
+            val cls = reported.item(c) as org.w3c.dom.Element
+            if (cardsWork(cls.getAttribute("name"))) continue
             val methods = cls.getElementsByTagName("method")
             for (m in 0 until methods.length) {
                 val method = methods.item(m) as org.w3c.dom.Element
