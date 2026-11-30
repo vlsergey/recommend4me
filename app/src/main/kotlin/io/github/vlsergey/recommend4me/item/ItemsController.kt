@@ -5,12 +5,11 @@ import io.github.vlsergey.recommend4me.api.model.ItemDetails
 import io.github.vlsergey.recommend4me.api.model.ItemPage
 import io.github.vlsergey.recommend4me.api.model.ItemPageVersion
 import io.github.vlsergey.recommend4me.api.model.ItemQuery
+import io.github.vlsergey.recommend4me.api.model.PageRefinement
 import io.github.vlsergey.recommend4me.api.model.PartText
-import io.github.vlsergey.recommend4me.api.model.SearchRefinement
 import io.github.vlsergey.recommend4me.picture.PictureService
 import io.github.vlsergey.recommend4me.picture.Served
 import io.github.vlsergey.recommend4me.refusal.Refusal
-import io.github.vlsergey.recommend4me.search.SearchStep
 import io.github.vlsergey.recommend4me.source.SourceContexts
 import io.github.vlsergey.recommend4me.source.SourceStore
 import io.github.vlsergey.recommend4me.source.StoredItem
@@ -71,9 +70,10 @@ class ItemsController(
         ResponseEntity.ok(pageOf(type, itemQuery))
 
     /**
-     * The page of [listItems] of a search, a version of it as every step of the search ends: a line of JSON each,
-     * written and sent on the thread of the request as it is made (api: listItemVersions, written here by hand — the
-     * API's interface has no stream). The one who asked gone, the next line fails to be sent, and the search ends.
+     * The page of [listItems], a version of it as every step of its making ends — of a search, as the search makes it;
+     * of every page, its new cards as they are read ([ItemList]): a line of JSON each, written and sent on the thread
+     * of the request as it is made (api: listItemVersions, written here by hand — the API's interface has no stream).
+     * The one who asked gone, the next line fails to be sent, and the page is given up.
      */
     @PostMapping(
         "/api/types/{type}/items/versions",
@@ -92,11 +92,11 @@ class ItemsController(
         try {
             val last =
                 pageOf(type, itemQuery) { page, next ->
-                    send(ItemPageVersion(page.total, page.items, SearchRefinement.valueOf(next.name)))
+                    send(ItemPageVersion(page.total, page.items, next))
                 }
             send(ItemPageVersion(last.total, last.items))
         } catch (e: ClientAbortException) {
-            log.info("{}: the search '{}' given up by the one who asked: {}", type, itemQuery.search, e.message)
+            log.info("{}: a page of the list given up by the one who asked: {}", type, e.message)
         }
     }
 
@@ -104,7 +104,7 @@ class ItemsController(
     private fun pageOf(
         type: String,
         q: ItemQuery,
-        versions: ((ItemPage, SearchStep) -> Unit)? = null,
+        versions: ((ItemPage, PageRefinement) -> Unit)? = null,
     ): ItemPage {
         // A field sent as null is the field left out: the defaults of the API's own schema
         val d = ItemQuery()

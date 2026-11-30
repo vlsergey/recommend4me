@@ -22,7 +22,8 @@ import {
  * phone the grades go under the work, on a line of their own; there is no room for them beside it.
  */
 export const ItemRow = forwardRef<HTMLElement, ItemViewProps>(function ItemRow({ type, summary, selected, onOpen, onSelect, onRate, onJudge }, ref) {
-  const facetLine = summary.facets
+  // Of a card whose facets are not read yet ([CardPart]), none yet
+  const facetLine = (summary.facets ?? [])
     .flatMap((f) => f.values.filter((v) => v.corrected !== "REMOVED").map(valueName))
     .join(" · ");
   return (
@@ -60,7 +61,14 @@ export const ItemRow = forwardRef<HTMLElement, ItemViewProps>(function ItemRow({
       </div>
       <ScoreBadge type={type} summary={summary} />
       <InterestButtons summary={summary} className="shrink-0" />
-      <RatingButtons type={type} value={summary.grade as Grade | undefined} onRate={onRate} size="sm" className="w-full shrink-0 md:w-80" />
+      <RatingButtons
+        type={type}
+        value={summary.grade as Grade | undefined}
+        onRate={onRate}
+        size="sm"
+        disabled={summary.partial === "SITES"}
+        className="w-full shrink-0 md:w-80"
+      />
     </article>
   );
 });

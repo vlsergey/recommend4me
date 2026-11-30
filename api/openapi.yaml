@@ -112,12 +112,14 @@ paths:
       tags: [items]
       operationId: listItemVersions
       x-internal: true
-      summary: A page of the works found by a line, a version of it as every step of the search ends
+      summary: A page of the list, a version of it as every step of its making ends
       description: |
         The page of listItems, answered as lines of JSON (NDJSON), one ItemPageVersion a line, each
-        written as the step of the search before it ends: the works found by words and by meaning, then
-        as the reranker reads them a portion at a time, then with their texts read by their pieces - the
-        last line, without refining. A search waits for no one: a client gone ends it at its next line.
+        written as the step before it ends. Of a search: the works found by words and by meaning, then
+        as the reranker reads them a portion at a time, then with their texts read by their pieces. Of
+        every page, the cards of works not shown yet as the index of the list holds them (partial SITES),
+        then with what their sites' databases say (partial FACETS), then whole - the last line, without
+        refining. A page waits for no one: a client gone ends it at its next line.
         Written by the server's own hand on the thread of the request (x-internal: no interface generated).
       parameters:
         - $ref: '#/components/parameters/Type'
@@ -3909,8 +3911,14 @@ components:
 
     ItemSummary:
       type: object
-      required: [source, item, title, version, url, updatedAt, facets, numbers, pictureCount, linked, work]
+      required: [source, item, title, updatedAt, numbers, work]
+      description: |
+        The card of an item of a list. Of a card not whole (partial), what is still to be read is left out:
+        version, url, cover, pictureCount, linked, grade, interest, signals, heldOut of SITES; facets of
+        SITES and FACETS
       properties:
+        partial:
+          $ref: '#/components/schemas/CardPart'
         work:
           type: string
           description: |
@@ -4042,7 +4050,9 @@ components:
 
     ItemPageVersion:
       type: object
-      description: A version of a page of the works found by a line (listItemVersions)
+      description: |
+        A version of a page of the list (listItemVersions): of a search, as the search makes it; of every page,
+        its cards first as the index of the list holds them, then with what their sites say, then whole
       required: [total, items]
       properties:
         total:
@@ -4052,15 +4062,25 @@ components:
           items:
             $ref: '#/components/schemas/ItemSummary'
         refining:
-          $ref: '#/components/schemas/SearchRefinement'
+          $ref: '#/components/schemas/PageRefinement'
 
-    SearchRefinement:
+    PageRefinement:
       type: string
       description: |
-        The step of the search at work after a version of its page, which may change the page: RERANKING -
-        the works read against the line by the reranker; PIECES - the texts of the first of them read by
-        their pieces, which tells where in a text the line is said. None on the last version.
-      enum: [RERANKING, PIECES]
+        The step at work after a version of a page, which may change the page: RERANKING - the works found
+        read against the line by the reranker; PIECES - the texts of the first of them read by their pieces,
+        which tells where in a text the line is said; SITES - the cards read of their sites' databases
+        (CardPart.SITES); FACETS - the facets of the cards read (CardPart.FACETS). None on the last version.
+      enum: [RERANKING, PIECES, SITES, FACETS]
+
+    CardPart:
+      type: string
+      description: |
+        What of a card is still to be read, the card a version of a page shows before it (listItemVersions):
+        SITES - all that is read of the work's sites' databases - its version, address, cover and pictures,
+        the works linked, the user's grade and interest, the site's signals, the held-out estimate - and
+        its facets; FACETS - its facets alone. A card of none is whole
+      enum: [SITES, FACETS]
 
     SearchJudgment:
       type: object

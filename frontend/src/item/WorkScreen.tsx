@@ -110,7 +110,8 @@ export function WorkScreen({
   const shown = d?.summary ?? summary;
   const source = useSource(shown.source)?.source ?? listedSource;
   const leftSource = useSource(read.source)?.source ?? source;
-  const facets = d?.allFacets ?? summary.facets;
+  // Of a card of the list whose facets are not read yet ([CardPart]), none till the work is read
+  const facets = d?.allFacets ?? summary.facets ?? [];
   const tagFacet = d?.allFacets.find((f) => f.tags && f.editable)?.facet;
   const toAnswer = (d?.allFacets.filter((f) => f.editable).flatMap((f) => f.values) ?? []).filter((v) => !decided(v) && !v.offered && !v.implied).length;
   // The grade as the work has it, the list's being gone once it leaves the list; while it is read, as the press gave it

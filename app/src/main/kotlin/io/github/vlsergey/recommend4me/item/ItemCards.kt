@@ -1,5 +1,6 @@
 package io.github.vlsergey.recommend4me.item
 
+import io.github.vlsergey.recommend4me.api.model.CardPart
 import io.github.vlsergey.recommend4me.api.model.ItemFacet
 import io.github.vlsergey.recommend4me.api.model.ItemRef
 import io.github.vlsergey.recommend4me.api.model.ItemSummary
@@ -7,26 +8,22 @@ import io.github.vlsergey.recommend4me.api.model.LinkedItem
 import io.github.vlsergey.recommend4me.api.model.Prediction
 import io.github.vlsergey.recommend4me.api.model.SearchFit as ApiSearchFit
 import io.github.vlsergey.recommend4me.api.model.SearchMatch
-import io.github.vlsergey.recommend4me.api.model.SiteSaid
 import io.github.vlsergey.recommend4me.api.model.TextRange
 import io.github.vlsergey.recommend4me.correction.Corrected
-import io.github.vlsergey.recommend4me.correction.FacetCorrection
-import io.github.vlsergey.recommend4me.laps.Laps
+import io.github.vlsergey.recommend4me.model.FeatureNames
 import io.github.vlsergey.recommend4me.model.Predicted
 import io.github.vlsergey.recommend4me.rating.Rating
 import io.github.vlsergey.recommend4me.search.SearchFit
-import io.github.vlsergey.recommend4me.source.FacetDef
 import io.github.vlsergey.recommend4me.source.SourceStore
 import io.github.vlsergey.recommend4me.source.StoredItem
 import io.github.vlsergey.recommend4me.source.Stores
 import io.github.vlsergey.recommend4me.source.TypeStore
-import io.github.vlsergey.recommend4me.suggestion.Chance
-import io.github.vlsergey.recommend4me.suggestion.FacetSuggestions
 import io.github.vlsergey.recommend4me.suggestion.ModelValues
 import io.github.vlsergey.recommend4me.work.TextPlace
 import io.github.vlsergey.recommend4me.work.WorkClusters
 import io.github.vlsergey.recommend4me.work.Works
 import io.github.vlsergey.recommend4me.worklist.ListFacetValues
+import io.github.vlsergey.recommend4me.worklist.ListGlances
 import io.github.vlsergey.recommend4me.worklist.ListIndexes
 import io.github.vlsergey.recommend4me.worklist.ListPredictions
 import java.time.ZoneOffset
@@ -35,23 +32,12 @@ import org.springframework.stereotype.Component
 /** The grade of the current version of a work, and the latest grade of an earlier one with its version. */
 data class Graded(val grade: Int?, val previousGrade: Int?, val previousVersion: String?)
 
-/**
- * Of items of works shown, every one's own values on its site and its chances of the facets wanted, read once a source
- * — one chain of the models a source for them all, not one an item ([ItemCards.membersRead]); or, of a card, of the
- * facets the model works out the values the list keeps them given beside the site's ([given]), no chance made.
- */
-class MembersRead(
-    val facets: Map<ItemKey, Map<String, List<String>>>,
-    val chances: Map<ItemKey, Map<String, Map<String, Chance>>>,
-    val given: Map<ItemKey, Map<String, List<String>>>? = null,
-)
-
 /** The cards of works as the list shows them, read in batch: one query per table per source. */
 @Component
 class ItemCards(
     private val stores: Stores,
     private val works: Works,
-    private val suggestions: FacetSuggestions,
+    private val values: WorkValueReader,
     private val indexes: ListIndexes,
 ) {
 
@@ -70,95 +56,6 @@ class ItemCards(
                 id to Graded(current?.grade, earlier?.grade, earlier?.version)
             }
             .toMap()
-
-    /**
-     * The facets of an item for the interface: every value with its name, the user's word on it, the model's chance of
-     * it, and whether the model gave it; [sources] what every site of the work says of a field, for a form to show
-     * above it ([ShownFacets]).
-     */
-    fun facets(
-        store: SourceStore,
-        work: WorkValues,
-        corrections: List<FacetCorrection>,
-        names: Map<String, Map<String, String>>,
-        sources: Map<String, List<SiteSaid>> = emptyMap(),
-        /** The facets shown with no value too: a value can be added to them. */
-        empty: (FacetDef) -> Boolean = { false },
-        /** The facets the user said the work's values of are all named: none offered besides. */
-        complete: Set<String> = emptySet(),
-        /**
-         * Of values read already, what the catalogue says of them, null of one it says nothing of: facet to key to it.
-         */
-        described: Map<String, Map<String, String?>> = emptyMap(),
-        only: (String) -> Boolean,
-    ): List<ItemFacet> {
-        val ofTags = store.schema.facets.any { only(it.key) && it.key in store.tagFacets }
-        val shown = ShownFacets(store, work, corrections, names, sources, empty, complete, ofTags, described)
-        return store.schema.facets.filter { only(it.key) }.mapNotNull(shown::of)
-    }
-
-    /**
-     * What the sites and the model give the work of the item [key] in the facets the application works out — the
-     * universes, the characters, the pairings, the tags, the age rating: of every item of a work of several, over its
-     * own [site] values and [chances]; a value given by more than one, by the likeliest. The rest of the facets are the
-     * site's own word on the item. The same whichever item of the work is read: the form of a work does not change with
-     * the site.
-     */
-    fun ofWork(
-        type: TypeStore,
-        clusters: WorkClusters,
-        key: ItemKey,
-        site: Map<String, List<String>>,
-        chances: Map<String, Map<String, Chance>>?,
-        wanted: Collection<String>? = null,
-        /** The work's other items read already, with those of other works: read here when not. */
-        read: MembersRead? = null,
-    ): WorkValues {
-        val members = clusters.members(key)
-        val store = type.source(key.source) ?: return WorkValues(site, chances)
-        val layer = store.schema.facets.filter { it.editable && (wanted == null || it.key in wanted) }
-        val sites = SitesGive()
-        // What each item gives is told by its own source: its tags are bound there
-        members
-            .groupBy { it.source }
-            .forEach { (source, items) ->
-                type.source(source)?.let { s -> sites.read(s, source, items, key, site, layer) }
-            }
-        val own = WorkValues(site, chances, sites.bySite, sites.lets, read?.given?.let { it[key].orEmpty() })
-        val others = members.drop(1)
-        return if (others.isEmpty()) own
-        else withOthers(store, others, own, wanted, read ?: membersRead(type, others, wanted))
-    }
-
-    /**
-     * THE ITEMS OF A WORK READ ONCE (owner, 2026-11-19: "read only the two works, read their facets, give them to the
-     * models"): of the items [members] — every item of one work, of the screen of a work and of the site's page alike —
-     * every one's own values on its site and its chances of the [wanted] facets (all when null): read once a source,
-     * one chain of the models for all of its items; every step told to [laps].
-     */
-    fun membersRead(
-        type: TypeStore,
-        members: Collection<ItemKey>,
-        wanted: Collection<String>?,
-        laps: Laps = Laps(),
-    ): MembersRead {
-        val facets = HashMap<ItemKey, Map<String, List<String>>>()
-        val chances = HashMap<ItemKey, Map<String, Map<String, Chance>>>()
-        members
-            .groupBy { it.source }
-            .forEach { (source, items) ->
-                val s = type.source(source) ?: return@forEach
-                val ids = items.map { it.id }
-                s.items.facetsOf(ids).forEach { (id, f) -> facets[ItemKey(source, id)] = f }
-                val within = laps.within("$source:")
-                val made =
-                    if (wanted == null) suggestions.chances(s, ids, laps = within)
-                    else suggestions.chancesOf(s, ids, wanted)
-                laps.restart()
-                made.forEach { (id, c) -> chances[ItemKey(source, id)] = c }
-            }
-        return MembersRead(facets, chances)
-    }
 
     /**
      * Of the items [members], their site's values and, of the facets the model works out, the values the list keeps
@@ -190,46 +87,9 @@ class ItemCards(
     }
 
     /**
-     * The values and the chances of the [work] with those of its [others] items added, in the facets the model works
-     * out ([wanted] of them, all when null): a value given by more than one, by the likeliest.
-     */
-    private fun withOthers(
-        store: SourceStore,
-        others: List<ItemKey>,
-        work: WorkValues,
-        wanted: Collection<String>?,
-        read: MembersRead,
-    ): WorkValues {
-        val wantedFacets = store.schema.facets.filter { wanted == null || it.key in wanted }
-        val worked = wantedFacets.filter { it.infer }.map { it.key }
-        val chanced = wantedFacets.filter { it.infer || it.suggest }.map { it.key }
-        val values = LinkedHashMap(work.site)
-        val likely = HashMap(work.chances.orEmpty())
-        val given = work.given?.let { LinkedHashMap(it) }
-        others.forEach { m ->
-            val theirs = read.facets[m].orEmpty()
-            val made = read.chances[m].orEmpty()
-            val kept = read.given?.get(m).orEmpty()
-            worked.forEach { facet -> theirs[facet]?.let { values[facet] = (values[facet].orEmpty() + it).distinct() } }
-            chanced.forEach { facet -> made[facet]?.let { likelier(likely, facet, it) } }
-            if (given != null)
-                worked.forEach { facet -> kept[facet]?.let { given[facet] = (given[facet].orEmpty() + it).distinct() } }
-        }
-        return WorkValues(values, likely, work.bySite, work.lets, given)
-    }
-
-    /** Of the [facet], each of the chances [made] by another item put in [likely] where likelier than its own. */
-    private fun likelier(likely: MutableMap<String, Map<String, Chance>>, facet: String, made: Map<String, Chance>) {
-        made.forEach { (value, chance) ->
-            val own = likely[facet].orEmpty()
-            if ((own[value]?.chance ?: -1.0) < chance.chance) likely[facet] = own + (value to chance)
-        }
-    }
-
-    /**
-     * The cards of [keys] of one content type, in their order; [matches] what a search found in them, [places] where in
-     * the work each is ([Search.places][io.github.vlsergey.recommend4me.search.Search.places]). Every source's items
-     * are read in one go.
+     * The cards of [keys] of one content type, whole, in their order; [matches] what a search found in them, [places]
+     * where in the work each is ([Search.places][io.github.vlsergey.recommend4me.search.Search.places]): what their
+     * sites' databases say ([ofSites]), then their facets ([withFacets]). Every source's items are read in one go.
      */
     fun cards(
         type: TypeStore,
@@ -249,28 +109,51 @@ class ItemCards(
          * ([io.github.vlsergey.recommend4me.model.Scoring.scoreItem]).
          */
         predicted: Map<ItemKey, Predicted> = emptyMap(),
+    ): List<ItemSummary> =
+        withFacets(type, ofSites(type, keys, matches, places, clusters, judged, predicted), clusters, members)
+
+    /**
+     * THE CARDS AT A GLANCE, of the index of the list alone (owner, 2026-11-30: "first show what is in the card, then
+     * load what is needed of the main database"): every one's title, date, numbers, prediction and chance of interest,
+     * the rest of its sites' databases to come ([CardPart.SITES]).
+     */
+    fun glances(type: TypeStore, keys: List<ItemKey>, clusters: WorkClusters): List<ItemSummary> {
+        val held = ListGlances.of(indexes.of(type.id), keys)
+        return keys.mapNotNull { key ->
+            val glance = held[key] ?: return@mapNotNull null
+            val store = type.source(key.source) ?: return@mapNotNull null
+            // The index keeps a number by its id among the type's; a card, by its key within its source
+            val byId = store.schema.numbers.associate { FeatureNames.numberId(store.source, it) to it.key }
+            ItemSummary(
+                source = key.source,
+                item = key.id,
+                work = clusters.representative(key).toString(),
+                title = glance.title,
+                updatedAt = glance.updated.atOffset(ZoneOffset.UTC),
+                numbers = glance.numbers.mapNotNull { (id, value) -> byId[id]?.let { it to value } }.toMap(),
+                prediction = glance.prediction?.let(::Prediction),
+                interestChance = glance.interest,
+                partial = CardPart.SITES,
+            )
+        }
+    }
+
+    /**
+     * The cards of [keys] as their sites' databases say them, in their order — every one but its facets
+     * ([CardPart.FACETS], [withFacets]); the parameters as of [cards].
+     */
+    fun ofSites(
+        type: TypeStore,
+        keys: List<ItemKey>,
+        matches: Map<ItemKey, io.github.vlsergey.recommend4me.search.SearchMatch> = emptyMap(),
+        places: Map<ItemKey, TextPlace> = emptyMap(),
+        clusters: WorkClusters = works.ofKeys(type, keys),
+        judged: Map<ItemKey, SearchFit> = emptyMap(),
+        predicted: Map<ItemKey, Predicted> = emptyMap(),
     ): List<ItemSummary> {
         val out = HashMap<ItemKey, ItemSummary>()
         val all = keys.flatMap { clusters.members(it) }.distinct()
-        // Every item of the works shown, theirs and their other items', read once a source: the facets of every card
-        val onCard =
-            keys
-                .map { it.source }
-                .distinct()
-                .flatMap { stores.source(it)?.schema?.facets.orEmpty().filter { f -> f.onCard }.map { f -> f.key } }
-                .toSet()
-        val read =
-            CardsRead(
-                type,
-                clusters,
-                headsOf(all),
-                picturesOf(all),
-                members ?: listRead(type, all),
-                predicted,
-                matches,
-                places,
-                judged,
-            )
+        val read = CardsRead(type, clusters, headsOf(all), picturesOf(all), predicted, matches, places, judged)
         keys
             .groupBy { it.source }
             .forEach { (source, list) ->
@@ -278,6 +161,28 @@ class ItemCards(
                 out += SourceCards(store, source, list.map { it.id }, read).cards()
             }
         return keys.mapNotNull { out[it] }
+    }
+
+    /**
+     * The [cards] with their facets, whole: of every item of their works, its site's values and of the facets the model
+     * works out the values the list keeps it given ([listRead]) — or the [members] read already, with their chances.
+     */
+    fun withFacets(
+        type: TypeStore,
+        cards: List<ItemSummary>,
+        clusters: WorkClusters,
+        members: MembersRead? = null,
+    ): List<ItemSummary> {
+        val keys = cards.map { ItemKey(it.source, it.item) }
+        val read = members ?: listRead(type, keys.flatMap { clusters.members(it) }.distinct())
+        val facets = HashMap<ItemKey, List<ItemFacet>>()
+        keys
+            .groupBy { it.source }
+            .forEach { (source, list) ->
+                val store = stores.source(source) ?: return@forEach
+                facets += SourceFacets(type, store, source, list.map { it.id }, clusters, read).facets()
+            }
+        return cards.map { it.copy(facets = facets[ItemKey(it.source, it.item)].orEmpty(), partial = null) }
     }
 
     /** The heads of every member with its title as the user corrected it, to name the linked items. */
@@ -317,8 +222,6 @@ class ItemCards(
         val clusters: WorkClusters,
         val heads: Map<ItemKey, Pair<StoredItem, String>>,
         val pictures: Map<ItemKey, Pair<Int, Boolean>>,
-        /** Every item of the works shown: its site's values and its chances of the facets on a card. */
-        val members: MembersRead,
         /** The predictions made now of the works shown, over those the index of the list keeps. */
         val predicted: Map<ItemKey, Predicted>,
         val matches: Map<ItemKey, io.github.vlsergey.recommend4me.search.SearchMatch>,
@@ -326,29 +229,32 @@ class ItemCards(
         val judged: Map<ItemKey, SearchFit>,
     )
 
-    /** The cards of the items [ids] of one source, every table of it read once for them all. */
-    private inner class SourceCards(
+    /**
+     * The facets on the cards of the items [ids] of one source: of every item of their works its site's values and
+     * chances or the values given it ([read]), the user's word, the values' names and what the catalogue says of them,
+     * read once for them all.
+     */
+    private inner class SourceFacets(
+        private val type: TypeStore,
         private val store: SourceStore,
         private val source: String,
         private val ids: List<Long>,
-        private val read: CardsRead,
+        private val clusters: WorkClusters,
+        private val read: MembersRead,
     ) {
-        private val type = read.type
-        private val facets = ids.mapNotNull { id -> read.members.facets[ItemKey(source, id)]?.let { id to it } }.toMap()
+        private val facets = ids.mapNotNull { id -> read.facets[ItemKey(source, id)]?.let { id to it } }.toMap()
         private val corrections = store.corrections.facetsOf(ids)
-        private val fields = store.corrections.fieldsOf(ids)
         private val onCard = store.schema.facets.filter { it.onCard }.map { it.key }.toSet()
         // The chances of the facets on a card alone, made now of these works with every other item of theirs
-        private val chances =
-            ids.mapNotNull { id -> read.members.chances[ItemKey(source, id)]?.let { id to it } }.toMap()
+        private val chances = ids.mapNotNull { id -> read.chances[ItemKey(source, id)]?.let { id to it } }.toMap()
         // Of every facet on a card, every value the cards may show: their items' and their other items', given and
         // chanced, and answered on
         private val shownKeys = onCard.associateWith { facet ->
             ids.flatMap { id ->
-                    read.clusters.members(ItemKey(source, id)).flatMap { m ->
-                        read.members.facets[m]?.get(facet).orEmpty() +
-                            ModelValues.named(read.members.chances[m]?.get(facet)) +
-                            read.members.given?.get(m)?.get(facet).orEmpty()
+                    clusters.members(ItemKey(source, id)).flatMap { m ->
+                        read.facets[m]?.get(facet).orEmpty() +
+                            ModelValues.named(read.chances[m]?.get(facet)) +
+                            read.given?.get(m)?.get(facet).orEmpty()
                     } + corrections[id].orEmpty().filter { c -> c.facet == facet }.map { c -> c.key }
                 }
                 .toSet()
@@ -359,6 +265,27 @@ class ItemCards(
         private val described = shownKeys.mapValues { (facet, keys) ->
             store.descriptions(facet, keys).let { d -> keys.associateWith { d[it] } }
         }
+
+        /** The facets on the card of every item, by its key. */
+        fun facets(): Map<ItemKey, List<ItemFacet>> = ids.associate { id ->
+            val key = ItemKey(source, id)
+            val work = values.ofWork(type, clusters, key, facets[id].orEmpty(), chances[id], onCard, read)
+            key to values.facets(store, work, corrections[id].orEmpty(), names, described = described) { it in onCard }
+        }
+    }
+
+    /**
+     * The cards of the items [ids] of one source but their facets ([CardPart.FACETS]), every table of it read once for
+     * them all.
+     */
+    private inner class SourceCards(
+        private val store: SourceStore,
+        private val source: String,
+        private val ids: List<Long>,
+        private val read: CardsRead,
+    ) {
+        private val type = read.type
+        private val fields = store.corrections.fieldsOf(ids)
         private val numbers = store.items.numbersOf(ids)
         private val ratings = store.ratings.ofItems(ids)
         private val versions =
@@ -384,8 +311,8 @@ class ItemCards(
             val id = key.id
             val g = graded[id]
             val clusters = read.clusters
-            val work = ofWork(type, clusters, key, facets[id].orEmpty(), chances[id], onCard, read.members)
             return ItemSummary(
+                partial = CardPart.FACETS,
                 source = source,
                 item = id,
                 work = clusters.representative(key).toString(),
@@ -393,7 +320,6 @@ class ItemCards(
                 version = head.version,
                 url = head.url,
                 updatedAt = head.updatedAt.atOffset(ZoneOffset.UTC),
-                facets = facets(store, work, corrections[id].orEmpty(), names, described = described) { it in onCard },
                 numbers = Corrected.numbers(numbers[id].orEmpty(), fields[id].orEmpty()),
                 cover =
                     clusters

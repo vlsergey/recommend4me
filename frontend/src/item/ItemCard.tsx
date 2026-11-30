@@ -69,10 +69,11 @@ export const ItemCard = forwardRef<HTMLElement, ItemViewProps>(function ItemCard
         {/* Judged by what it was found by: not without it */}
         {onJudge && summary.searchMatch && <SearchJudge value={summary.searchFit} onJudge={onJudge} />}
 
-        <FacetBadges facets={summary.facets} limit={SHOWN_FACET_VALUES} />
+        {/* Of a card whose facets are not read yet ([CardPart]), none yet */}
+        <FacetBadges facets={summary.facets ?? []} limit={SHOWN_FACET_VALUES} />
 
         <InterestButtons summary={summary} className="mt-auto" />
-        <RatingButtons type={type} value={summary.grade as Grade | undefined} onRate={onRate} size="sm" />
+        <RatingButtons type={type} value={summary.grade as Grade | undefined} onRate={onRate} size="sm" disabled={summary.partial === "SITES"} />
       </div>
     </article>
   );

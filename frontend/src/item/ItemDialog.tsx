@@ -55,7 +55,8 @@ export function ItemDialog({ items, index, total, onIndex, onRate, ratedLeaves, 
 
   /** A grade by a key: grades and moves on. */
   const rate = (grade: Grade | null) => {
-    if (!summary || index === null) return;
+    // A card whose grade is not read yet ([CardPart] SITES) is not graded over it
+    if (!summary || index === null || summary.partial === "SITES") return;
     const saved = onRate(summary, grade);
     setKept(null);
     if (grade !== null && !ratedLeaves) onIndex(Math.min(index + 1, items.length - 1));
@@ -94,7 +95,7 @@ export function ItemDialog({ items, index, total, onIndex, onRate, ratedLeaves, 
       } else if (KEY_GRADES[e.key]) {
         rate(KEY_GRADES[e.key]);
         e.preventDefault();
-      } else if (e.key === "o") {
+      } else if (e.key === "o" && summary.url) {
         window.open(summary.url, "_blank", "noreferrer");
       }
     };

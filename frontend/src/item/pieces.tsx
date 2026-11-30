@@ -74,6 +74,7 @@ export function RatingButtons({
   size = "default",
   labels = false,
   earlier,
+  disabled,
   className,
 }: {
   type: ContentTypeInfo;
@@ -83,6 +84,8 @@ export function RatingButtons({
   labels?: boolean;
   /** The grade of an earlier version, of a work whose new one is not graded yet: outlined on its button. */
   earlier?: { grade: Grade; version?: string };
+  /** Of a card whose grade is not read yet ([CardPart] SITES): no grade to show, none to take back. */
+  disabled?: boolean;
   className?: string;
 }) {
   const { t } = useTranslation("item");
@@ -97,6 +100,7 @@ export function RatingButtons({
                 variant="outline"
                 size={size}
                 className={cn("w-full min-w-0 px-1", value === g ? ACTIVE[g] : HOVER[g], value !== g && earlier?.grade === g && cn("border-2 border-dashed", GRADE_TEXT[g]))}
+                disabled={disabled}
                 onClick={() => onRate(value === g ? null : g)}
               />
             }
@@ -145,6 +149,8 @@ export function InterestButtons({
   const { t } = useTranslation("item");
   const mark = useMarkInterest();
   const chance = summary.interest == null ? summary.interestChance : undefined;
+  // The user's mark not read yet: nothing to show, nothing to take back
+  const unread = summary.partial === "SITES";
   // At work while its own press is: the face gives way to a spinner. A failure is told by the mutation
   const press = (value: boolean) => () =>
     mark.mutateAsync({ summary, interesting: summary.interest === value ? null : value }).catch(() => undefined);
@@ -158,6 +164,7 @@ export function InterestButtons({
               size={size}
               aria-pressed={summary.interest === true}
               aria-label={t("InterestButtons.interesting")}
+              disabled={unread}
               className={cn(
                 "min-w-0 px-2",
                 summary.interest === true ? "border-emerald-600! bg-emerald-600! text-white! hover:bg-emerald-600/90!" : "hover:border-emerald-600 hover:text-emerald-600",
@@ -182,6 +189,7 @@ export function InterestButtons({
               size={size}
               aria-pressed={summary.interest === false}
               aria-label={t("InterestButtons.dull")}
+              disabled={unread}
               className={cn(
                 "min-w-0 px-2",
                 summary.interest === false ? "border-grade-1! bg-grade-1! text-white! hover:bg-grade-1/90!" : "hover:border-grade-1 hover:text-grade-1",
@@ -413,8 +421,9 @@ export function SignalBadges({ source, signals, className }: { source?: SourceIn
  * fainter after it, each a link to the work's page there.
  */
 export function SiteBadges({ type, summary, className, badgeClassName }: { type: ContentTypeInfo; summary: ItemSummary; className?: string; badgeClassName?: string }) {
-  if (type.sources.length < 2) return null;
-  return <SiteLinks sites={[summary, ...summary.linked]} className={className} badgeClassName={badgeClassName} />;
+  // The sites' addresses not read yet ([CardPart] SITES): none to link to
+  if (type.sources.length < 2 || summary.url === undefined) return null;
+  return <SiteLinks sites={[{ ...summary, url: summary.url }, ...(summary.linked ?? [])]} className={className} badgeClassName={badgeClassName} />;
 }
 
 /** The sites of a work, each a link to the work's page there opened in a new tab: the first as it is, the others fainter. */

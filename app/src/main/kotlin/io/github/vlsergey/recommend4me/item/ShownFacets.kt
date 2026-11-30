@@ -14,8 +14,8 @@ import io.github.vlsergey.recommend4me.tag.TagHierarchy
 import io.github.vlsergey.recommend4me.universe.UniverseFacet
 
 /**
- * THE FACETS OF ONE WORK AS THE INTERFACE SHOWS THEM ([ItemCards.facets]): every value with its name, the user's word
- * on it, the model's chance of it, and whether the model gave it; [sources] what every site of the work says of a
+ * THE FACETS OF ONE WORK AS THE INTERFACE SHOWS THEM ([WorkValueReader.facets]): every value with its name, the user's
+ * word on it, the model's chance of it, and whether the model gave it; [sources] what every site of the work says of a
  * field, for a form to show above it. What every facet of the work reads is read once here; a facet itself by [of].
  */
 internal class ShownFacets(

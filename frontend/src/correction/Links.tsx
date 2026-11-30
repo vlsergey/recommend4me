@@ -31,7 +31,7 @@ export function LinkSearch({ type, summary, corrections }: { type: ContentTypeIn
       unwrap(await api.GET("/api/types/{type}/lookup", { params: { path: { type: type.id }, query: { query: search, limit: FOUND + 1 } } })),
   });
   const candidates = (found.data ?? []).filter((s) => !sameItem(s, summary)).slice(0, FOUND);
-  const linked = (s: ItemRef) => summary.linked.some((l) => sameItem(l, s));
+  const linked = (s: ItemRef) => (summary.linked ?? []).some((l) => sameItem(l, s));
 
   return (
     // biome-ignore lint/a11y/noStaticElementInteractions: not a control itself; it only keeps the keys typed in its search from reaching the screen around it

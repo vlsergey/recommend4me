@@ -2,6 +2,7 @@ package io.github.vlsergey.recommend4me.item
 
 import io.github.vlsergey.recommend4me.api.model.ItemPage
 import io.github.vlsergey.recommend4me.api.model.ItemSummary
+import io.github.vlsergey.recommend4me.api.model.PageRefinement
 import io.github.vlsergey.recommend4me.model.FeatureNames
 import io.github.vlsergey.recommend4me.model.Recommendations
 import io.github.vlsergey.recommend4me.search.Search
@@ -9,7 +10,6 @@ import io.github.vlsergey.recommend4me.search.SearchPlace
 import io.github.vlsergey.recommend4me.search.SearchProgress
 import io.github.vlsergey.recommend4me.search.SearchResult
 import io.github.vlsergey.recommend4me.search.SearchSnippet
-import io.github.vlsergey.recommend4me.search.SearchStep
 import io.github.vlsergey.recommend4me.source.FacetDef
 import io.github.vlsergey.recommend4me.source.SourceStore
 import io.github.vlsergey.recommend4me.source.Stores
@@ -118,10 +118,10 @@ class ItemList(
         /** The language the [line] is read as (ISO 639-1). */
         language: String,
         /**
-         * Of a search, every version of the page before the last, told as the search makes it, with the step of the
-         * search that follows ([SearchProgress]).
+         * Every version of the page before the last, told as it is made, with the step that follows: of a search, as
+         * the search makes it ([SearchProgress]); of the cards of works not shown yet, as they are read ([Paging]).
          */
-        versions: ((ItemPage, SearchStep) -> Unit)? = null,
+        versions: ((ItemPage, PageRefinement) -> Unit)? = null,
     ): ItemPage {
         val type = stores.type(typeId) ?: return ItemPage(0, emptyList())
         val surprise =
@@ -131,16 +131,21 @@ class ItemList(
             Paging(type, offset, limit) { relevance ->
                 ListAsked(view, order, sortNumber, relevance, facets, sources, ranges, surprise)
             }
-        val progress = versions?.let { told -> SearchProgress { found, next -> told(paging.of(found), next) } }
+        val progress = versions?.let { told ->
+            SearchProgress { found, next -> told(paging.of(found, told), PageRefinement.valueOf(next.name)) }
+        }
         val found = line?.takeIf { it.isNotBlank() }?.let { search.search(typeId, it, language, progress = progress) }
-        return paging.of(found)
+        return paging.of(found, versions)
     }
 
     /**
      * The page asked of the list of the [type] — [asked] of the order of what a search found, when searched — at every
      * version of what the search found. The card of a work is made once for the request, at the first version that
      * shows it: made again only when the place of the line in its text the search found changed
-     * ([SearchResult.places]), what it is shown with.
+     * ([SearchResult.places]), what it is shown with. Of versions told, a card not shown yet is told as it is read
+     * (owner, 2026-11-30: "first show what is in the card, then load what is needed of the main database"; "split it
+     * into more phases where it can be"): at a glance, of the index of the list ([ItemCards.glances]); then as its
+     * sites' databases say it but its facets ([ItemCards.ofSites]); then whole ([ItemCards.withFacets]).
      */
     private inner class Paging(
         private val type: TypeStore,
@@ -150,13 +155,19 @@ class ItemList(
     ) {
         private val made = HashMap<ItemKey, Pair<SearchPlace?, ItemSummary>>()
 
-        fun of(found: SearchResult?): ItemPage {
+        /** The page of what the search [found], when searched; its versions before it [told], when asked. */
+        fun of(found: SearchResult?, told: ((ItemPage, PageRefinement) -> Unit)? = null): ItemPage {
             val relevance = found?.keys?.withIndex()?.associate { (i, k) -> k to i }
             val page = ListQuery.page(indexes.of(type.id), type, asked(relevance), offset, limit.coerceIn(1, MAX_PAGE))
             val todo =
                 page.keys.filter { key ->
                     made[key]?.let { (place, _) -> place !== found?.places?.get(key) } ?: true
                 }
+            fun kept(made: List<ItemSummary>) = made.forEach { card ->
+                val key = ItemKey(card.source, card.item)
+                this.made[key] = found?.places?.get(key) to card
+            }
+            fun shown() = ItemPage(total = page.total, items = page.keys.mapNotNull { made[it]?.second })
             if (todo.isNotEmpty()) {
                 val matches = found?.let { search.matches(type.id, it, todo) }.orEmpty()
                 // The user's word on the snippet every work is shown with: of another snippet of it, none
@@ -165,12 +176,24 @@ class ItemList(
                         ?.let { type.searchJudgments.of(it.line) }
                         ?.let { SearchSnippet.judgedShown(it, matches.mapValues { (_, m) -> SearchSnippet.of(m) }) }
                         .orEmpty()
-                cards.cards(type, todo, matches, search.places(matches), page.clusters, judged).forEach { card ->
-                    val key = ItemKey(card.source, card.item)
-                    made[key] = found?.places?.get(key) to card
+                val places = search.places(matches)
+                if (told == null) kept(cards.cards(type, todo, matches, places, page.clusters, judged))
+                else {
+                    // A card never shown at a glance first; one shown already stays as it is till it is read anew
+                    val unseen = todo.filter { it !in made }
+                    if (unseen.isNotEmpty()) {
+                        kept(cards.glances(type, unseen, page.clusters))
+                        told(shown(), PageRefinement.SITES)
+                    }
+                    val sited = cards.ofSites(type, todo, matches, places, page.clusters, judged)
+                    if (unseen.isNotEmpty()) {
+                        kept(sited)
+                        told(shown(), PageRefinement.FACETS)
+                    }
+                    kept(cards.withFacets(type, sited, page.clusters))
                 }
             }
-            return ItemPage(total = page.total, items = page.keys.mapNotNull { made[it]?.second })
+            return shown()
         }
     }
 

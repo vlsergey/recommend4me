@@ -33,7 +33,7 @@ export function Ratings({ type, details: d }: { type: ContentTypeInfo; details: 
   const itemOf = (r: RatingRecord) =>
     sameItem(r, d.summary)
       ? undefined
-      : `${sourceShort(r.source)} · ${d.summary.linked.find((l) => sameItem(l, r))?.title ?? r.item}`;
+      : `${sourceShort(r.source)} · ${(d.summary.linked ?? []).find((l) => sameItem(l, r))?.title ?? r.item}`;
   return (
     <section>
       <h4 className="mb-2 text-sm font-semibold">{t("Ratings.heading")}</h4>

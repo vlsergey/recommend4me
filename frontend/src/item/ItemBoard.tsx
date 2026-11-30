@@ -2,7 +2,7 @@ import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { keepPreviousData, useInfiniteQuery, useQueryClient, type InfiniteData } from "@tanstack/react-query";
 import { InboxIcon, Loader2Icon } from "lucide-react";
 import { useTranslation } from "react-i18next";
-import { api, ensureOk, refKey, unwrap, type ContentTypeInfo, type Grade, type ItemPageVersion, type ItemSummary, type ItemView, type SearchFit, type SearchRefinement } from "@/api/client";
+import { api, ensureOk, refKey, type ContentTypeInfo, type Grade, type ItemPageVersion, type ItemSummary, type ItemView, type PageRefinement, type SearchFit } from "@/api/client";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useCalmUpdates } from "@/lib/useCalmUpdates";
 import { useShownLate } from "@/lib/useShownLate";
@@ -88,14 +88,14 @@ export const ItemBoard = memo(function ItemBoard({ type, view, sort, search, fac
         offset: pageParam,
         limit: PAGE_SIZE,
       };
-      if (!search || pageParam !== 0) return unwrap(await api.POST("/api/types/{type}/items", { signal, params: { path: { type: type.id } }, body }));
-      // The first page of a search, its every version shown as it comes — of a list asked for anew alone:
-      // a list read again keeps its pages till the last version, not cut to the first page meanwhile
-      const fresh = queryClient.getQueryData(queryKey) === undefined;
+      // Every page in versions: of a search as it is found, of every page its new cards as they are read — at a
+      // glance, then of their sites, then whole. A page not shown yet shows its every version as it comes; a page
+      // read again keeps what it shows till its last version, not cut back to a glance meanwhile
+      const fresh = !queryClient.getQueryData<InfiniteData<ItemPageVersion, number>>(queryKey)?.pageParams.includes(pageParam);
       const last = await readVersions(type.id, body, signal, (version) => {
-        if (fresh && version.refining) queryClient.setQueryData<InfiniteData<ItemPageVersion, number>>(queryKey, { pages: [version], pageParams: [0] });
+        if (fresh && version.refining) queryClient.setQueryData<InfiniteData<ItemPageVersion, number>>(queryKey, (was) => withPage(was, pageParam, version));
       });
-      if (!last || last.refining) throw new Error(t("ItemBoard.searchBroken"));
+      if (!last || last.refining) throw new Error(t("ItemBoard.pageBroken"));
       return last;
     },
     // A new filter or order keeps the list it changes until the new one comes: a checkbox ticked
@@ -122,12 +122,13 @@ export const ItemBoard = memo(function ItemBoard({ type, view, sort, search, fac
   const waiting = list.isPlaceholderData;
   const stale = useShownLate(waiting);
   // What the search still does after the version of its page shown: none once it is the page itself
-  const refining = waiting ? undefined : list.data?.pages[0]?.refining;
+  const refining = waiting ? undefined : list.data?.pages.find((p) => p.refining)?.refining;
   // The search the list shown was found by: the search is among what changed while it is another
   const shownSearch = useRef(search);
   useEffect(() => {
     if (!waiting) shownSearch.current = search;
-    onState({ total, pending: stale, searching: (stale && shownSearch.current !== search) || refining !== undefined });
+    const searchStep = refining === "RERANKING" || refining === "PIECES";
+    onState({ total, pending: stale, searching: (stale && shownSearch.current !== search) || searchStep });
   }, [total, waiting, stale, search, refining, onState]);
   // Every list read shown calmly: the cards moved to their new places, the list locked while they move
   const calm = useCalmUpdates(items, refKey, (a, b) => a === b);
@@ -318,11 +319,20 @@ export const ItemBoard = memo(function ItemBoard({ type, view, sort, search, fac
 });
 
 /**
- * What the search still does after the version of its page shown, over the list under the sticky header: the
- * works read against the line by the reranker, or the places of the line in their texts looked for. It takes
- * no room, as the bar of a list asked for: the cards do not move as it comes and goes.
+ * What is still at work after the version of a page shown, over the list under the sticky header: of a search,
+ * the works read against the line by the reranker, or the places of the line in their texts looked for; of the
+ * cards, what their sites say, or their facets. It takes no room, as the bar of a list asked for: the cards do
+ * not move as it comes and goes.
  */
-function Refining({ step }: { step: SearchRefinement | undefined }) {
+function withPage(was: InfiniteData<ItemPageVersion, number> | undefined, at: number, version: ItemPageVersion): InfiniteData<ItemPageVersion, number> {
+  if (!was) return { pages: [version], pageParams: [at] };
+  const index = was.pageParams.indexOf(at);
+  if (index < 0) return { pages: [...was.pages, version], pageParams: [...was.pageParams, at] };
+  return { pages: was.pages.map((p, i) => (i === index ? version : p)), pageParams: was.pageParams };
+}
+
+/** The line over the list telling the [step] still at work ([withPage] puts the versions of a page in place). */
+function Refining({ step }: { step: PageRefinement | undefined }) {
   const { t } = useTranslation("item");
   return (
     <div className="sticky top-14 z-30 h-0" role="status" aria-live="polite">

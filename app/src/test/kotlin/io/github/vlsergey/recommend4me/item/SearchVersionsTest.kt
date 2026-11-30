@@ -1,8 +1,10 @@
 package io.github.vlsergey.recommend4me.item
 
 import io.github.vlsergey.recommend4me.TwoSitesTestBase
+import io.github.vlsergey.recommend4me.api.model.CardPart
 import io.github.vlsergey.recommend4me.api.model.ItemPageVersion
 import io.github.vlsergey.recommend4me.api.model.ItemQuery
+import io.github.vlsergey.recommend4me.api.model.PageRefinement
 import java.util.Locale
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
@@ -14,7 +16,10 @@ import org.springframework.http.MediaType
 import org.springframework.mock.web.MockHttpServletResponse
 import tools.jackson.databind.json.JsonMapper
 
-/** The first page of a search, answered in versions as the search makes them (`listItemVersions`). */
+/**
+ * A page of the list answered in versions (`listItemVersions`): of a search as the search makes them; of every page,
+ * its cards at a glance, then as their sites say them, then whole.
+ */
 class SearchVersionsTest : TwoSitesTestBase() {
     @Autowired lateinit var json: JsonMapper
 
@@ -46,5 +51,47 @@ class SearchVersionsTest : TwoSitesTestBase() {
             versions.first().items.any { it.item == idOf("alpha", "v1") },
             "first ${versions.first().items.map { it.item }}",
         )
+    }
+
+    @Test
+    fun `a page's cards come at a glance of the index, then as their sites say them, then whole`() {
+        LocaleContextHolder.setLocale(Locale.ENGLISH)
+        alpha("g1|Glances|glance|A cartographer draws the glacier||")
+        background.run()
+        val query = ItemQuery(search = null, limit = 5)
+        val response = MockHttpServletResponse()
+        items.listItemVersions("books", query, response)
+        val versions =
+            response.contentAsString
+                .lines()
+                .filter { it.isNotBlank() }
+                .map { json.readValue(it, ItemPageVersion::class.java) }
+        assertEquals(
+            listOf(PageRefinement.SITES, PageRefinement.FACETS, null),
+            versions.map { it.refining },
+            "versions ${response.contentAsString}",
+        )
+        val (glance, sited, whole) = versions
+        val asked = items.listItems("books", query).body!!.items
+        assertEquals(asked.map { it.item }, glance.items.map { it.item })
+        // At a glance, of the index alone: the title and the numbers, nothing of the sites' databases
+        glance.items.zip(asked).forEach { (g, w) ->
+            assertEquals(CardPart.SITES, g.partial)
+            assertEquals(w.title, g.title)
+            assertEquals(w.numbers, g.numbers)
+            assertEquals(w.work, g.work)
+            assertNull(g.url)
+            assertNull(g.facets)
+        }
+        // As the sites say them: whole but their facets
+        sited.items.zip(asked).forEach { (s, w) ->
+            assertEquals(CardPart.FACETS, s.partial)
+            assertEquals(w.url, s.url)
+            assertEquals(w.version, s.version)
+            assertEquals(w.grade, s.grade)
+            assertNull(s.facets)
+        }
+        assertEquals(asked, whole.items)
+        assertTrue(whole.items.all { it.partial == null && it.facets != null })
     }
 }

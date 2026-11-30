@@ -14,6 +14,7 @@ import io.github.vlsergey.recommend4me.item.ItemCards
 import io.github.vlsergey.recommend4me.item.ItemDetailsReader
 import io.github.vlsergey.recommend4me.item.ItemKey
 import io.github.vlsergey.recommend4me.item.SitesSay
+import io.github.vlsergey.recommend4me.item.WorkValueReader
 import io.github.vlsergey.recommend4me.laps.Laps
 import io.github.vlsergey.recommend4me.model.ReadWork
 import io.github.vlsergey.recommend4me.model.Scoring
@@ -43,6 +44,7 @@ class PagesController(
     private val stores: Stores,
     private val plugins: Plugins,
     private val cards: ItemCards,
+    private val values: WorkValueReader,
     private val details: ItemDetailsReader,
     private val suggestions: FacetSuggestions,
     private val works: Works,
@@ -98,7 +100,7 @@ class PagesController(
         val wanted = wantedOf(store, decor)
         // Every item of the work read once, its chances made now in memory — one chain of the models a source — for
         // the suggestions and the values both, as the screen of a work reads them
-        val members = cards.membersRead(type, clusters.members(key), null, laps.within("chances "))
+        val members = values.membersRead(type, clusters.members(key), null, laps.within("chances "))
         val predicted = scoring.scoreItem(key, ReadWork(clusters.members(key), members.chances))
         laps.lap("expectation")
         val summary =
@@ -109,7 +111,7 @@ class PagesController(
         val suggested = suggestions.ofItem(store, itemId, chances).map { it.toApi(store) }
         laps.lap("suggestions")
         // The values of the work, of every item of it, as the web interface shows them
-        val work = cards.ofWork(type, clusters, key, members.facets[key].orEmpty(), chances, read = members)
+        val work = values.ofWork(type, clusters, key, members.facets[key].orEmpty(), chances, read = members)
         laps.lap("work's items")
         val (site, workChances) = work
         val corrections = store.corrections.facetsOf(itemId)
@@ -125,7 +127,7 @@ class PagesController(
         val said = sitesSay.of(type, store, clusters.fullestFirst(key))
         laps.lap("what the sites say")
         val facets =
-            cards.facets(
+            values.facets(
                 store,
                 work,
                 corrections,

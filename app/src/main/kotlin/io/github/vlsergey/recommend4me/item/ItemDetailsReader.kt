@@ -117,6 +117,7 @@ class ItemDetailsReader(
     private val stores: Stores,
     private val plugins: Plugins,
     private val cards: ItemCards,
+    private val values: WorkValueReader,
     private val explanations: Explanations,
     private val works: Works,
     private val sitesSay: SitesSay,
@@ -136,7 +137,7 @@ class ItemDetailsReader(
             // The work the user opens made on the spot, no model touched: its texts' vectors made where there are
             // none, its chances, its expectation of them (owner, 2026-11-19)
             texts.encodeOwn(clusters.members(key))
-            val members = cards.membersRead(type, clusters.members(key), null)
+            val members = values.membersRead(type, clusters.members(key), null)
             val predicted = scoring.scoreItem(key, ReadWork(clusters.members(key), members.chances))
             cards
                 .cards(type, listOf(key), clusters = clusters, members = members, predicted = predicted)
@@ -155,10 +156,10 @@ class ItemDetailsReader(
     fun facetsOf(key: ItemKey, clusters: WorkClusters): List<ItemFacet>? {
         val store = stores.source(key.source) ?: return null
         val type = stores.typeOf(key.source)
-        val members = cards.membersRead(type, clusters.members(key), null)
+        val members = values.membersRead(type, clusters.members(key), null)
         val corrections = store.corrections.facetsOf(key.id)
-        val work = cards.ofWork(type, clusters, key, store.items.facets(key.id), members.chances[key], read = members)
-        return cards.facets(store, work, corrections, namesOf(store, work, corrections)) { true }
+        val work = values.ofWork(type, clusters, key, store.items.facets(key.id), members.chances[key], read = members)
+        return values.facets(store, work, corrections, namesOf(store, work, corrections)) { true }
     }
 
     /**
@@ -174,7 +175,7 @@ class ItemDetailsReader(
     ): ItemDetails {
         val corrections = store.corrections.facetsOf(key.id)
         val fields = store.corrections.fieldsOf(key.id)
-        val work = cards.ofWork(type, clusters, key, store.items.facets(key.id), members.chances[key], read = members)
+        val work = values.ofWork(type, clusters, key, store.items.facets(key.id), members.chances[key], read = members)
         val names = namesOf(store, work, corrections)
         // What the model of the grades reads of the work, of the chances made of its items already
         val model = explanations.details(key, ReadWork(clusters.members(key), members.chances))
@@ -184,7 +185,7 @@ class ItemDetailsReader(
             summary = summary,
             titleCorrected = Corrected.TITLE in fields,
             allFacets =
-                cards.facets(
+                values.facets(
                     store,
                     work,
                     corrections,
