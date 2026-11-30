@@ -1,6 +1,7 @@
 package io.github.vlsergey.recommend4me.encoder
 
 import io.github.vlsergey.recommend4me.onnx.Onnx
+import io.github.vlsergey.recommend4me.onnx.PluginStart
 import io.github.vlsergey.recommend4me.onnx.TinyModels
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
@@ -9,19 +10,43 @@ import java.nio.file.Path
 import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
 import kotlin.math.cos
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 
 /**
  * The encoder's own work ([BgeM3Mechanics]) on a model of a few words ([TinyModels]) and a ColBERT head of its own, in
  * every build: what the real model's tests check only where its files are.
  */
 class BgeM3TinyModelTest : BgeM3Mechanics() {
-    override val onnx: Onnx =
-        Files.createTempDirectory("bge-m3-tiny").let { dir ->
+    private val dir =
+        Files.createTempDirectory("bge-m3-tiny").also { dir ->
             val pieces = TinyModels.tokenizer(dir.resolve(BgeM3Encoder.TOKENIZER), WORDS)
             TinyModels.textGraph(dir.resolve(BgeM3Encoder.MODEL), pieces, BgeM3Encoder.DIM)
             head(dir.resolve(BgeM3Pieces.HEAD))
-            Onnx(dir)
         }
+    override val onnx: Onnx = Onnx(dir)
+
+    @Test
+    fun `started as the application starts it, the plugin is this encoder, ready of its files, its pieces too`() {
+        PluginStart.of(dir).use { context ->
+            val started = context.getBean(TextEncoder::class.java)
+            assertTrue(started.ready())
+            assertEquals(BgeM3Encoder.ENCODER, started.id)
+            // Its windows are named by the encoder and the way it cuts a text into scenes, its pieces by its head too
+            assertTrue(started.windowsId.startsWith(started.id) && started.windowsId != started.id)
+            val pieces = started.pieces!!
+            assertTrue(pieces.ready())
+            assertTrue(pieces.id.startsWith(started.id) && pieces.id != started.windowsId)
+            assertEquals(started.dim, started.encode(listOf("дракон спит под холмом")).single()!!.size)
+        }
+        PluginStart.of(Files.createTempDirectory("bge-m3-none")).use { context ->
+            val started = context.getBean(TextEncoder::class.java)
+            assertFalse(started.ready(), "of no files, not ready")
+            assertFalse(started.pieces!!.ready(), "of no files, no pieces")
+        }
+    }
 
     private companion object {
         val WORDS =

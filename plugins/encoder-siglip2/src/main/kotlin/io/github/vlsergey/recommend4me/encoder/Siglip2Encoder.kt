@@ -198,7 +198,7 @@ class Siglip2Encoder(private val onnx: Onnx) : ImageEncoder {
             )
 
         /** Half the cores: the machine stays usable while the catalogue is analysed for days. */
-        val THREADS = max(1, Runtime.getRuntime().availableProcessors() / 2)
+        private val THREADS = max(1, Runtime.getRuntime().availableProcessors() / 2)
 
         /**
          * The image processor's binary search for the largest scale whose patches, each side rounded up to a multiple

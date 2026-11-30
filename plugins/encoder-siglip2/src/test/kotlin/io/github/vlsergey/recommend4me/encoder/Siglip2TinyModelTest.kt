@@ -1,6 +1,7 @@
 package io.github.vlsergey.recommend4me.encoder
 
 import io.github.vlsergey.recommend4me.onnx.Onnx
+import io.github.vlsergey.recommend4me.onnx.PluginStart
 import io.github.vlsergey.recommend4me.onnx.TinyModels
 import java.awt.image.BufferedImage
 import java.nio.ByteBuffer
@@ -10,6 +11,7 @@ import java.nio.file.Path
 import kotlin.math.sin
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 /**
@@ -19,12 +21,12 @@ import kotlin.test.assertTrue
  * and padding, in its own place; every vector of unit length.
  */
 class Siglip2TinyModelTest {
-    private val siglip =
-        Files.createTempDirectory("siglip2-tiny").let { dir ->
+    private val dir =
+        Files.createTempDirectory("siglip2-tiny").also { dir ->
             TinyModels.patchGraph(dir.resolve(Siglip2Encoder.MODEL), PATCH_VALUES, Siglip2Encoder.DIM)
             positions(dir.resolve(Siglip2Encoder.POSITIONS))
-            Siglip2Encoder(Onnx(dir))
         }
+    private val siglip = Siglip2Encoder(Onnx(dir))
 
     private fun cos(a: FloatArray, b: FloatArray) = a.indices.sumOf { (a[it] * b[it]).toDouble() }
 
@@ -41,6 +43,21 @@ class Siglip2TinyModelTest {
             assertEquals(1.0, cos(t, a), CLOSE)
         }
         assertTrue(cos(together[0], together[1]) < 1 - CLOSE, "two pictures, two vectors")
+    }
+
+    @Test
+    fun `started as the application starts it, the plugin is this encoder, ready of its files`() {
+        PluginStart.of(dir).use { context ->
+            val started = context.getBean(ImageEncoder::class.java)
+            assertTrue(started.ready())
+            assertEquals(Siglip2Encoder.ENCODER, started.id)
+            val vector = started.encode(listOf(started.prepare(picture(300, 200, 1)))).single()
+            assertEquals(started.dim, vector.size)
+            assertEquals(1.0, cos(vector, siglip.encode(listOf(siglip.prepare(picture(300, 200, 1)))).single()), CLOSE)
+        }
+        PluginStart.of(Files.createTempDirectory("siglip2-none")).use { context ->
+            assertFalse(context.getBean(ImageEncoder::class.java).ready(), "of no files, not ready")
+        }
     }
 
     private companion object {

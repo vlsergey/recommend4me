@@ -17,6 +17,8 @@ dependencies {
     compileOnly(libs.slf4j.api)
     testFixturesImplementation(platform(libs.spring.boot.bom))
     testFixturesImplementation(libs.kotlin.test)
+    // A plugin started in a context of Spring as the application starts it (PluginStart)
+    testFixturesImplementation(libs.spring.boot.autoconfigure)
 }
 
 base.archivesName = "recommend4me-onnx"

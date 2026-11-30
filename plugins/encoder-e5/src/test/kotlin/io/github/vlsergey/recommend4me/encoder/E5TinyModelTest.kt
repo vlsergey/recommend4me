@@ -1,11 +1,13 @@
 package io.github.vlsergey.recommend4me.encoder
 
 import io.github.vlsergey.recommend4me.onnx.Onnx
+import io.github.vlsergey.recommend4me.onnx.PluginStart
 import io.github.vlsergey.recommend4me.onnx.TinyModels
 import java.nio.file.Files
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
@@ -56,6 +58,24 @@ class E5TinyModelTest {
         assertTrue(cos(dragons!!, college!!) < 1 - CLOSE)
         val query = encoder.encode(listOf("Dragons and knights"), TextKind.QUERY).single()!!
         assertTrue(cos(dragons, query) < 1 - CLOSE)
+    }
+
+    @Test
+    fun `started as the application starts it, the plugin is this encoder, ready of its files, of no pieces`() {
+        PluginStart.of(dir).use { context ->
+            val started = context.getBean(TextEncoder::class.java)
+            assertTrue(started.ready())
+            assertEquals(E5Encoder.ENCODER, started.id)
+            // Its windows are named by the encoder alone: it cuts a text one way
+            assertEquals(started.id, started.windowsId)
+            assertNull(started.pieces)
+            val text = listOf("Dragons and knights")
+            assertContentEquals(encoder.encode(text).single(), started.encode(text).single())
+            assertEquals(started.dim, started.encode(text).single()!!.size)
+        }
+        PluginStart.of(Files.createTempDirectory("e5-none")).use { context ->
+            assertFalse(context.getBean(TextEncoder::class.java).ready(), "of no files, not ready")
+        }
     }
 
     private companion object {
