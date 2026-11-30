@@ -4,6 +4,7 @@ import io.github.vlsergey.recommend4me.api.model.TaskPriority
 import io.github.vlsergey.recommend4me.database.Which
 import io.github.vlsergey.recommend4me.database.WholeReads
 import io.github.vlsergey.recommend4me.duplicate.PairAnswers
+import io.github.vlsergey.recommend4me.duplicate.PairLearning
 import io.github.vlsergey.recommend4me.laps.Laps
 import io.github.vlsergey.recommend4me.source.FacetRole
 import io.github.vlsergey.recommend4me.source.Stores
@@ -29,10 +30,17 @@ private val log = LoggerFactory.getLogger(AuthorSearch::class.java)
  * the pair — or bound to one entry of a catalogue, with what tells of it ([AuthorEvidence]), and every pair told apart
  * or partly one; kept in place of the last search's ([AuthorCandidateRepository]), what a page of the offers is chosen
  * of; and every author of works with their works counted and their names ([AuthorListingRepository]), what the tab of
- * all the authors is. Planned by the user's pressing, and once at a start of a type never searched.
+ * all the authors is; every pair with the chance its two are one person, by the model of the authors' pairs fitted on
+ * the user's words as the search runs ([AuthorChances]). Planned by the user's pressing, and once at a start of a type
+ * never searched.
  */
 @Component
-class AuthorSearch(private val stores: Stores, private val tasks: Tasks, private val answers: PairAnswers) {
+class AuthorSearch(
+    private val stores: Stores,
+    private val tasks: Tasks,
+    private val answers: PairAnswers,
+    private val chances: AuthorChances,
+) {
 
     // What the last run of the application left undone of it: planned again by the queue at its start
     init {
@@ -72,49 +80,97 @@ class AuthorSearch(private val stores: Stores, private val tasks: Tasks, private
         laps.lap("accounts by their names folded", folded)
         val library = AuthorLibrary.of(reads, type)
         laps.lap("works")
-        val evidence = AuthorEvidence(library)
-        val said = answers.said(reads, type)
-        said.forEach { (pair, answer) ->
-            if (WorkPair.tells(answer)) evidence.add(WorkPair(pair.first, pair.second, answer, null))
-        }
-        laps.lap("words")
-        // A pair answered since the search of the works' told by the word alone
-        type.duplicates.reads.forEachChance { first, second, chance ->
-            if (first to second !in said) evidence.add(WorkPair(first, second, null, chance))
-        }
-        laps.lap("chances")
-        val told = type.authors.distinct.told()
-        val oneEntry = AuthorEvidence.oneEntry(type.authors.entries.all())
-        val known = library.sitesOf
-        val pairs =
-            (evidence.tallies.keys + oneEntry + told.keys)
-                .filter { (a, b) -> a in known && b in known }
-                .map { pair ->
-                    val tally = evidence.tallies[pair]
-                    AuthorCandidate(
-                        pair.first,
-                        pair.second,
-                        pair in oneEntry,
-                        tally?.matching ?: 0,
-                        tally?.expected ?: 0.0,
-                        known[pair.first].orEmpty() + known[pair.second].orEmpty(),
-                        told[pair],
-                    )
-                }
+        val merged = MergedSides(library, type.authors.merges.mergedByUser(reads))
+        val evidence = counted(reads, type, library, merged)
+        laps.lap("pairs of works")
+        val pairs = candidates(type, library, evidence)
         laps.lap("tallied")
-        type.authorCandidates.replace(pairs, Instant.now(), library.writersOf.size)
+        val fit = chances.of(type, library, pairs, evidence.tallies, merged)
+        laps.lap("chances")
+        val chanced = pairs.mapIndexed { k, p ->
+            val chance = fit?.chances?.get(k)
+            AuthorCandidate(p.first, p.second, p.oneEntry, p.matching, p.expected, p.sites, p.partly, chance)
+        }
+        val kept = fit?.let { AuthorModelKept(it.model, it.learnt, it.same, it.different, it.millis) }
+        type.authorCandidates.replace(chanced, Instant.now(), library.writersOf.size, kept)
         laps.lap("written")
         listed(reads, type, library)
         laps.lap("listed")
         log.info(
             "{}: the authors' duplicates looked for among {} works — {} pairs of authors, {} of them told apart or " +
-                "partly one: {}",
+                "partly one; their model {} of {} pairs said one person and {} told apart: {}",
             type.id,
             library.writersOf.size,
             pairs.size,
             pairs.count { it.partly != null },
+            if (fit?.learnt == true) "learnt" else "before any answer",
+            fit?.same ?: 0,
+            fit?.different ?: 0,
             laps,
         )
+    }
+
+    /**
+     * What the model of the authors' pairs of the [type] learns of, read as a search reads it — of every work its
+     * authors, the pairs of their works, the merges — and nothing written: the plugins of pairs compared on it
+     * ([io.github.vlsergey.recommend4me.duplicate.PairComparisons]).
+     */
+    fun learning(reads: WholeReads, type: TypeStore): PairLearning {
+        val library = AuthorLibrary.of(reads, type)
+        val merged = MergedSides(library, type.authors.merges.mergedByUser(reads))
+        val evidence = counted(reads, type, library, merged)
+        return chances.read(type, library, candidates(type, library, evidence), evidence.tallies, merged).learning
+    }
+
+    /**
+     * What the pairs of works of the [library] tell of their authors — of the normalized ones, and of the sides of the
+     * authors the user merged ([merged]) —: every pair the user said one work or a part of the other, and every pair of
+     * the last search of the works' not answered on, by its chance, streamed.
+     */
+    private fun counted(
+        reads: WholeReads,
+        type: TypeStore,
+        library: AuthorLibrary,
+        merged: MergedSides,
+    ): AuthorEvidence {
+        val evidence = AuthorEvidence(library)
+        fun add(p: WorkPair) {
+            evidence.add(p)
+            merged.add(p)
+        }
+        val said = answers.said(reads, type)
+        said.forEach { (pair, answer) ->
+            if (WorkPair.tells(answer)) add(WorkPair(pair.first, pair.second, answer, null))
+        }
+        // A pair answered since the search of the works' told by the word alone
+        type.duplicates.reads.forEachChance { first, second, chance ->
+            if (first to second !in said) add(WorkPair(first, second, null, chance))
+        }
+        return evidence
+    }
+
+    /**
+     * The pairs of authors of works of the [library]: those the pairs of their works tell of ([evidence]), those bound
+     * to one entry, those told apart or partly one.
+     */
+    private fun candidates(type: TypeStore, library: AuthorLibrary, evidence: AuthorEvidence): List<AuthorCandidate> {
+        val told = type.authors.distinct.told()
+        val oneEntry = AuthorEvidence.oneEntry(type.authors.entries.all())
+        val known = library.sitesOf
+        return (evidence.tallies.keys + oneEntry + told.keys)
+            .filter { (a, b) -> a in known && b in known }
+            .map { pair ->
+                val tally = evidence.tallies[pair]
+                AuthorCandidate(
+                    pair.first,
+                    pair.second,
+                    pair in oneEntry,
+                    tally?.matching ?: 0,
+                    tally?.expected ?: 0.0,
+                    known[pair.first].orEmpty() + known[pair.second].orEmpty(),
+                    told[pair],
+                )
+            }
     }
 
     /**
@@ -160,7 +216,7 @@ class AuthorSearch(private val stores: Stores, private val tasks: Tasks, private
      */
     private fun listed(reads: WholeReads, type: TypeStore, library: AuthorLibrary) {
         val bound = type.authors.entries.all()
-        val merged = type.authors.merged(reads).keys
+        val merged = type.authors.merges.merged(reads).keys
         val names = namesOf(reads, type, bound)
         type.authorListing.replace(
             library.worksOf.map { (id, works) ->

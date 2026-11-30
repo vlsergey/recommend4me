@@ -67,11 +67,38 @@ class Lexical(val alike: Float, val within: Float, val holding: Float) {
 }
 
 /**
- * A model of pairs fitted: how likely a pair of [PairLayers] is of its kind — one work, one series. The chances of the
+ * THE FEATURES OF THE PAIRS OF A KIND, by name, in the order a pair's values are given ([PairFeatures.values]): of two
+ * works ([WorkPairs]), of two authors — each kind its own features, one model of pairs learning of any (owner,
+ * 2026-11-30: "the duplicates of the works and of the authors by the same plugins, the authors giving some features and
+ * the books others").
+ */
+class PairLayout(val names: List<String>) {
+    /** The place of every name. */
+    val places: Map<String, Int> = names.withIndex().associate { it.value to it.index }
+
+    val size: Int
+        get() = names.size
+}
+
+/**
+ * A PAIR AS A MODEL OF PAIRS READS IT: the values of its features in the order of its kind's [PairLayout] — nought of a
+ * feature it has not, a fact of it (two sites, one author by the dictionary) one —, and how alike the two are as a
+ * whole as its kind tells it, of 0..1 ([alike]): what a model before any answer goes by.
+ */
+class PairFeatures(val values: FloatArray, val alike: Double)
+
+/** A model of pairs as the pairs of one [PairLayout] are scored by it, its weights laid out once: their chances. */
+fun interface PairScorer {
+    fun chance(pair: PairFeatures): Double
+}
+
+/**
+ * A model of pairs fitted: how likely a pair is of its kind — one work, one series, one person. The chances of the
  * millions of pairs a search keeps are asked of many threads at once.
  */
 interface FittedPairModel {
-    fun chance(layers: PairLayers): Double
+    /** The model as the pairs of the [layout] are scored. */
+    fun scorer(layout: PairLayout): PairScorer
 
     /** Its state, for [PairModel.unpack] to read again. */
     fun pack(): ByteArray
@@ -85,10 +112,10 @@ interface FittedPairModel {
 class FoundPair(val site: Int, val item: Int, val otherSite: Int, val other: Int, val kinds: Int)
 
 /**
- * A WAY OF TELLING HOW LIKELY A PAIR OF WORKS OF DIFFERENT SITES IS OF A KIND — one work, one series of works — of how
- * alike their layers are ([PairLayers]), learnt from the user's answers on pairs; and THE SEARCH of the pairs by it.
- * The application fits one model a kind, every one the same way, and asks the search for all of them at once: every
- * pair of works compared once, scored by every model.
+ * A WAY OF TELLING HOW LIKELY A PAIR IS OF A KIND — two works one work, one series of works; two authors one person —
+ * of its features ([PairFeatures]: the works' by [WorkPairs], the authors' their own), learnt from the user's answers
+ * on pairs; and THE SEARCH of the pairs of works by it. The application fits one model a kind, every one the same way,
+ * and asks the search of the works for all of theirs at once: every pair of works compared once, scored by every model.
  */
 interface PairModel {
     /** Stable: kept with the fitted states. */
@@ -98,10 +125,11 @@ interface PairModel {
     fun prior(): FittedPairModel
 
     /**
-     * Learns of the [pairs] by the user's word on each ([said], in their order): true — of the kind, false — not, null
-     * — not answered; nearly every pair a search keeps is not of the kind. Null when no pair is said to be of it.
+     * Learns of the [pairs] of the [layout] by the user's word on each ([said], in their order): true — of the kind,
+     * false — not, null — not answered; nearly every pair a search keeps is not of the kind. Null when no pair is said
+     * to be of it.
      */
-    fun fit(pairs: List<PairLayers>, said: List<Boolean?>): FittedPairModel?
+    fun fit(layout: PairLayout, pairs: List<PairFeatures>, said: List<Boolean?>): FittedPairModel?
 
     /** A state kept by [FittedPairModel.pack]; null when it is not of this model's making. */
     fun unpack(bytes: ByteArray): FittedPairModel?

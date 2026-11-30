@@ -3026,6 +3026,89 @@ paths:
         '404':
           description: No such type or plugin
 
+  /api/types/{type}/models/authorPairs/method:
+    put:
+      tags: [authors]
+      operationId: chooseAuthorPairMethod
+      summary: Makes a plugin of pairs the one the pairs of the type's authors are compared by, and looks for the authors' duplicates anew by it in the background, its model fitted with them
+      parameters:
+        - $ref: '#/components/parameters/Type'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MethodChoice'
+      responses:
+        '204':
+          description: Chosen; the search planned
+        '404':
+          description: No such type or plugin
+
+  /api/types/{type}/models/pairs/comparison:
+    get:
+      tags: [pairComparisons]
+      operationId: getPairComparison
+      summary: The comparison of the plugins of pairs of the type's pairs of works - of one work last started, while the application runs
+      parameters:
+        - $ref: '#/components/parameters/Type'
+      responses:
+        '200':
+          description: The comparison
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PairComparison'
+        '404':
+          description: No such type, or none started
+    post:
+      tags: [pairComparisons]
+      operationId: startPairComparison
+      summary: Starts comparing every plugin of pairs on the type's pairs of works - of one work in the background - each fitted without a fold of the pairs answered in turn, the fold scored by it; one under way is not started again
+      parameters:
+        - $ref: '#/components/parameters/Type'
+      responses:
+        '200':
+          description: The comparison, begun or under way
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PairComparison'
+        '404':
+          description: No such type
+
+  /api/types/{type}/models/authorPairs/comparison:
+    get:
+      tags: [authors]
+      operationId: getAuthorPairComparison
+      summary: The comparison of the plugins of pairs of the type's pairs of authors - of one person last started, while the application runs
+      parameters:
+        - $ref: '#/components/parameters/Type'
+      responses:
+        '200':
+          description: The comparison
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PairComparison'
+        '404':
+          description: No such type, or none started
+    post:
+      tags: [authors]
+      operationId: startAuthorPairComparison
+      summary: Starts comparing every plugin of pairs on the type's pairs of authors - of one person in the background - each fitted without a fold of the pairs answered in turn, the fold scored by it; one under way is not started again
+      parameters:
+        - $ref: '#/components/parameters/Type'
+      responses:
+        '200':
+          description: The comparison, begun or under way
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PairComparison'
+        '404':
+          description: No such type
+
   /api/types/{type}/models/pairs/fit:
     post:
       tags: [duplicates]
@@ -5189,6 +5272,25 @@ components:
           items:
             $ref: '#/components/schemas/MethodQuality'
 
+    PairComparison:
+      type: object
+      required: [startedAt, answered, methods]
+      properties:
+        startedAt:
+          type: string
+          format: date-time
+        finishedAt:
+          type: string
+          format: date-time
+        answered:
+          type: integer
+          description: The pairs the user answered on, the plugins measured of
+        methods:
+          type: array
+          description: Every plugin of pairs, its quality the CONCORDANCE of the pairs held out - of those said of the kind and those said not, the share put the first above
+          items:
+            $ref: '#/components/schemas/MethodQuality'
+
     MethodQuality:
       type: object
       required: [method, state, settings]
@@ -5303,10 +5405,12 @@ components:
         words checked as the interface is built
       enum:
           - analyseSiteItemPictures
+          - compareAuthorPairMethods
           - compareFandomWays
           - compareFieldMethods
           - compareGradeScorers
           - compareInterestScorers
+          - comparePairMethods
           - countFandomWorks
           - countTags
           - encodeFandomNames
@@ -5455,13 +5559,15 @@ components:
       properties:
         id:
           type: string
-          description: '"grade", "interest", "facet:<source>:<facet>", "pairs", "fandoms" or "search"'
+          description: '"grade", "interest", "facet:<source>:<facet>", "pairs", "authorPairs", "fandoms" or "search"'
         kind:
           type: string
-          enum: [GRADE, INTEREST, FACET, PAIRS, FANDOMS, SEARCH]
+          enum: [GRADE, INTEREST, FACET, PAIRS, AUTHOR_PAIRS, FANDOMS, SEARCH]
           description: >
             The model of the grades, of interest, of a facet of a source, the models of the pairs of duplicates - of
-            one work and of one series, by one plugin that also looks for the pairs -, or the likeness of the names of
+            one work and of one series, by one plugin that also looks for the pairs -, the model of the pairs of
+            authors - that two are one person, by one of the same plugins, the authors giving their own features,
+            fitted as the authors' duplicates are looked for -, or the likeness of the names of
             the sites' fandoms learnt of the user's word on the universes (of the type that keeps the universes; its
             method the way a site's fandom is read for the universes alike one: names, synonyms, added), or the search
             learnt of the user's judgments of the snippets shown - its items the lines judged, its quality how the
@@ -6640,6 +6746,9 @@ components:
           type: string
           enum: [DIFFERENT, PARTIAL]
           description: The user's word on them; none of a pair only offered
+        chance:
+          type: number
+          description: The chance the two are one person by the model of the authors' pairs, what the pairs are ordered by; none without a plugin of pairs
 
     AuthorWorkPair:
       type: object

@@ -1,31 +1,16 @@
 package io.github.vlsergey.recommend4me.duplicate
 
-import io.github.vlsergey.recommend4me.duplicate.Logistic.Companion.AUTHORS
-import io.github.vlsergey.recommend4me.duplicate.Logistic.Companion.AUTHORS_HOLDING
-import io.github.vlsergey.recommend4me.duplicate.Logistic.Companion.AUTHORS_WITHIN
 import io.github.vlsergey.recommend4me.duplicate.Logistic.Companion.CONSTANT
-import io.github.vlsergey.recommend4me.duplicate.Logistic.Companion.DESCRIPTION
-import io.github.vlsergey.recommend4me.duplicate.Logistic.Companion.PARTLY_SAME_AUTHOR
-import io.github.vlsergey.recommend4me.duplicate.Logistic.Companion.SAME_AUTHOR
-import io.github.vlsergey.recommend4me.duplicate.Logistic.Companion.SIZE
-import io.github.vlsergey.recommend4me.duplicate.Logistic.Companion.TITLE
-import io.github.vlsergey.recommend4me.duplicate.Logistic.Companion.TITLE_HOLDING
-import io.github.vlsergey.recommend4me.duplicate.Logistic.Companion.TITLE_VECTOR
-import io.github.vlsergey.recommend4me.duplicate.Logistic.Companion.TITLE_WITHIN
-import io.github.vlsergey.recommend4me.duplicate.Logistic.Companion.facet
-import io.github.vlsergey.recommend4me.duplicate.Logistic.Companion.has
-import io.github.vlsergey.recommend4me.duplicate.Logistic.Companion.letters
 import io.github.vlsergey.recommend4me.duplicate.Logistic.Companion.sigmoid
-import io.github.vlsergey.recommend4me.duplicate.Logistic.Companion.sites
 import java.util.stream.IntStream
 import kotlin.math.abs
 import kotlin.math.min
 
 /**
  * THE PAIRS AS NEWTON'S STEPS OF THE LOGISTIC MODEL READ THEM: of every pair the places of the features it has (by
- * [names]: the constant, every layer both have and that they have it, its two sites) and their values, laid out in flat
- * arrays — the i-th pair's from [start] (i) to [start] (i + 1) — made once of the layers, no map made of a pair, and
- * the steps of the weights taken on them ([step]).
+ * [names]: the constant, then the features of its kind's layout not nought) and their values, laid out in flat arrays —
+ * the i-th pair's from [start] (i) to [start] (i + 1) — made once of the pairs, no map made of a pair, and the steps of
+ * the weights taken on them ([step]).
  */
 internal class PairRows
 private constructor(
@@ -120,100 +105,25 @@ private constructor(
         /** A pivot nearer nought than this leaves its weight where it is. */
         private const val SINGULAR = 1e-12
 
-        /** The features of the authors' names a pair of them has: how alike, that both have some, the two shares. */
-        private const val AUTHOR_FEATURES = 4
-
-        /** The features before the facets', by their places. */
-        private val HEAD =
-            listOf(
-                CONSTANT,
-                TITLE,
-                TITLE_WITHIN,
-                TITLE_HOLDING,
-                DESCRIPTION,
-                has(DESCRIPTION),
-                SIZE,
-                has(SIZE),
-                SAME_AUTHOR,
-                AUTHORS,
-                has(AUTHORS),
-                AUTHORS_WITHIN,
-                AUTHORS_HOLDING,
-                TITLE_VECTOR,
-                has(TITLE_VECTOR),
-                PARTLY_SAME_AUTHOR,
-            ) + LetteredText.entries.flatMap { listOf(letters(it), has(letters(it))) }
-
-        /** How many features the pair [c] has. */
-        private fun featuresOf(c: PairLayers): Int {
-            // The constant, the title and its two shares, the sites
-            var n = 5 + 2 * c.facets.size
-            if (c.authors != null) n += AUTHOR_FEATURES
-            if (c.description != null) n += 2
-            if (c.size != null) n += 2
-            if (c.sameAuthor) n++
-            if (c.partlySameAuthor) n++
-            if (c.titleVector != null) n += 2
-            n += 2 * c.letters.size
-            return n
-        }
-
-        /**
-         * The features of the [pairs]: every one any pair has, the facets by their names in order, then the sites by
-         * theirs.
-         */
-        fun of(pairs: List<PairLayers>): PairRows {
-            val families = pairs.flatMapTo(HashSet()) { it.facets.keys }.sorted()
-            val familyAt = families.withIndex().associate { it.value to it.index }
-            val siteNames = pairs.mapTo(HashSet()) { sites(it.site, it.otherSite) }.sorted()
-            val siteAt = siteNames.withIndex().associate { it.value to HEAD.size + 2 * families.size + it.index }
-            val names = HEAD + families.flatMap { listOf(facet(it), has(facet(it))) } + siteNames
+        /** The features of the [pairs] of the [layout]: the constant, then every feature of the layout. */
+        fun of(layout: PairLayout, pairs: List<PairFeatures>): PairRows {
+            val names = listOf(CONSTANT) + layout.names
             val start = IntArray(pairs.size + 1)
-            pairs.forEachIndexed { i, c -> start[i + 1] = start[i] + featuresOf(c) }
+            pairs.forEachIndexed { i, p -> start[i + 1] = start[i] + 1 + p.values.count { it != 0f } }
             val places = IntArray(start[pairs.size])
             val values = FloatArray(start[pairs.size])
-            pairs.forEachIndexed { i, c ->
+            pairs.forEachIndexed { i, p ->
                 var at = start[i]
-                fun put(place: Int, x: Float) {
-                    places[at] = place
-                    values[at] = x
-                    at++
+                places[at] = 0
+                values[at] = 1f
+                at++
+                p.values.forEachIndexed { k, x ->
+                    if (x != 0f) {
+                        places[at] = k + 1
+                        values[at] = x
+                        at++
+                    }
                 }
-                // A layer's value, then that both have it, side by side
-                put(HEAD.indexOf(CONSTANT), 1f)
-                put(HEAD.indexOf(TITLE), c.title)
-                put(HEAD.indexOf(TITLE_WITHIN), c.titleWithin)
-                put(HEAD.indexOf(TITLE_HOLDING), c.titleHolding)
-                c.authors?.let {
-                    put(HEAD.indexOf(AUTHORS), it.alike)
-                    put(HEAD.indexOf(AUTHORS) + 1, 1f)
-                    put(HEAD.indexOf(AUTHORS_WITHIN), it.within)
-                    put(HEAD.indexOf(AUTHORS_HOLDING), it.holding)
-                }
-                c.description?.let {
-                    put(HEAD.indexOf(DESCRIPTION), it)
-                    put(HEAD.indexOf(DESCRIPTION) + 1, 1f)
-                }
-                c.size?.let {
-                    put(HEAD.indexOf(SIZE), it)
-                    put(HEAD.indexOf(SIZE) + 1, 1f)
-                }
-                if (c.sameAuthor) put(HEAD.indexOf(SAME_AUTHOR), 1f)
-                if (c.partlySameAuthor) put(HEAD.indexOf(PARTLY_SAME_AUTHOR), 1f)
-                c.titleVector?.let {
-                    put(HEAD.indexOf(TITLE_VECTOR), it)
-                    put(HEAD.indexOf(TITLE_VECTOR) + 1, 1f)
-                }
-                c.letters.forEach { (text, v) ->
-                    put(HEAD.indexOf(letters(text)), v)
-                    put(HEAD.indexOf(letters(text)) + 1, 1f)
-                }
-                c.facets.forEach { (family, v) ->
-                    val k = HEAD.size + 2 * familyAt.getValue(family)
-                    put(k, v)
-                    put(k + 1, 1f)
-                }
-                put(siteAt.getValue(sites(c.site, c.otherSite)), 1f)
             }
             return PairRows(names, start, places, values)
         }

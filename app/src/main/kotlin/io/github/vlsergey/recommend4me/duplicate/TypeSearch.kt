@@ -85,10 +85,11 @@ private constructor(
         // The layers of every pair at once — two products of a thousand numbers each, of half a million pairs — and
         // its chances of them
         val pairs = firsts.entries.toList()
+        val laid = chances.laid(layout())
         val made = arrayOfNulls<FoundCandidate>(pairs.size)
         IntStream.range(0, pairs.size).parallel().forEach { k ->
             val (pair, f) = pairs[k]
-            made[k] = chances.of(pair, f.site, f.item, f.otherSite, f.other)
+            made[k] = laid.of(pair, f.site, f.item, f.otherSite, f.other)
         }
         val found = HashMap<Pair<ItemKey, ItemKey>, FoundCandidate>(pairs.size * 2)
         pairs.forEachIndexed { k, (pair, _) ->
@@ -99,7 +100,7 @@ private constructor(
             val derived = pair in said.derived
             val kept = found[pair]
             if (kept != null) found[pair] = kept.said(word, derived)
-            else placeOf(pair)?.let { p -> found[pair] = chances.of(pair, p.a, p.i, p.b, p.j).said(word, derived) }
+            else placeOf(pair)?.let { p -> found[pair] = laid.of(pair, p.a, p.i, p.b, p.j).said(word, derived) }
         }
         return found
     }
@@ -108,12 +109,21 @@ private constructor(
      * The [pair] of the [a]-th site's [i]-th work and the [b]-th's [j]-th with its chances by these models, of its
      * layers made once.
      */
-    private fun PairChances.of(pair: Pair<ItemKey, ItemKey>, a: Int, i: Int, b: Int, j: Int): FoundCandidate {
+    private fun LaidChances.of(pair: Pair<ItemKey, ItemKey>, a: Int, i: Int, b: Int, j: Int): FoundCandidate {
         val c = candidate(pair.first, pair.second, a, i, b, j)
         val layers = c.layers
         val straight = pair.first.source == sides[a].store.id && pair.first.id == sides[a].ids[i]
-        return if (straight) FoundCandidate(c, same.chance(layers), series?.chance(layers), a, i, b, j)
-        else FoundCandidate(c, same.chance(layers), series?.chance(layers), b, j, a, i)
+        return if (straight) FoundCandidate(c, same(layers), series(layers), a, i, b, j)
+        else FoundCandidate(c, same(layers), series(layers), b, j, a, i)
+    }
+
+    /** The layout of the features of the pairs of the search: of its every facet, and of every two of its sites. */
+    private fun layout(): WorkLayout {
+        val ids = sides.map { it.store.id }.distinct()
+        return WorkLayout(
+            search.families,
+            ids.flatMap { a -> ids.map { b -> WorkPairs.sites(a, b) } }.distinct().sorted(),
+        )
     }
 
     /**

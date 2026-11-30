@@ -55,6 +55,9 @@ class AuthorRepository(
     /** The pairs told apart or said to be partly one. */
     val distinct = AuthorDistinctions(db)
 
+    /** The authors of several authors of the sites, and what the user's merges brought them. */
+    val merges = AuthorMerges(db, ::sitesOf)
+
     /** The authors of the [source] and the normalized authors they are bound to: the site's key to the id. */
     fun bindingsOf(reads: WholeReads, source: String): Map<String, Long> =
         reads
@@ -125,20 +128,6 @@ class AuthorRepository(
                     }
             }
             .groupBy({ it.first }, { it.second })
-    }
-
-    /** Every normalized author of several authors of the sites, with them: read whole by what [reads]. */
-    fun merged(reads: WholeReads): Map<Long, List<SiteAuthorRef>> {
-        val ids =
-            reads
-                .check("every normalized author of several")
-                .let { _ -> db }
-                .select(SITE_AUTHOR.NORMALIZED)
-                .from(SITE_AUTHOR)
-                .groupBy(SITE_AUTHOR.NORMALIZED)
-                .having(DSL.count().gt(1))
-                .fetch { it.value1()!! }
-        return sitesOf(ids)
     }
 
     /** The [authors] of the [source], none bound yet, bound to a normalized author each of their own, at once. */
@@ -300,7 +289,7 @@ class AuthorRepository(
          * The marks of why an author of a site was merged into their normalized author: the user's word, a place, a
          * name.
          */
-        private const val USER = "USER"
+        internal const val USER = "USER"
         private const val PLACE = "PLACE"
         private const val NAME = "NAME"
     }

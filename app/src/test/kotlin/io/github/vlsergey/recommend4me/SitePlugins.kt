@@ -9,6 +9,7 @@ import io.github.vlsergey.recommend4me.encoder.PieceEncoder
 import io.github.vlsergey.recommend4me.encoder.PieceProjection
 import io.github.vlsergey.recommend4me.encoder.TextEncoder
 import io.github.vlsergey.recommend4me.encoder.TextKind
+import io.github.vlsergey.recommend4me.scenario.author.AuthorSteps
 import io.github.vlsergey.recommend4me.source.CapturedPage
 import io.github.vlsergey.recommend4me.source.CardDecor
 import io.github.vlsergey.recommend4me.source.FacetDecor
@@ -99,6 +100,25 @@ class SitePlugins {
 
     @Bean
     fun sizesSiteB(): Source = SiteSource(WorkSizesTest.B, WorkSizesTest.TYPE, listOf(StandardNumbers.CHARS.asNumber()))
+
+    /**
+     * The content type of the scenarios of the authors' pairs (`author-pairs.feature`) and its two sites, which name
+     * the works' authors: the model of the authors' pairs learns of the type's merges and pairs told apart alone, of no
+     * other class's.
+     */
+    @Bean
+    fun pennedType(): ContentType =
+        ContentType(
+            AuthorSteps.TYPE,
+            universes = true,
+            facets = Books.TYPE.facets,
+            layer = Books.TYPE.layer,
+            numbers = Books.TYPE.numbers,
+        )
+
+    @Bean fun pennedSiteA(): Source = SiteSource(AuthorSteps.SITE_A, AuthorSteps.TYPE, authored = true)
+
+    @Bean fun pennedSiteB(): Source = SiteSource(AuthorSteps.SITE_B, AuthorSteps.TYPE, authored = true)
 
     @Bean fun wordsEncoder(): TextEncoder = WordsEncoder()
 
@@ -222,6 +242,8 @@ class SitePlugins {
         override val id: String = ID,
         override val contentType: String = Books.ID,
         private val numbers: List<NumberDef> = emptyList(),
+        /** Whether the site names the works' authors, their keys and names set by the scenario ([Books.AUTHOR]). */
+        private val authored: Boolean = false,
     ) : Source {
         companion object {
             /** The site of every class of the tests but those of a site of their own. */
@@ -268,7 +290,7 @@ class SitePlugins {
                         FacetDef("pairing", infer = true, original = "pairings"),
                         FacetDef("series", role = FacetRole.SERIES),
                         Books.FANDOM.asFacet("fandom"),
-                    ),
+                    ) + listOfNotNull(Books.AUTHOR.asFacet().takeIf { authored }),
                 texts =
                     listOf(
                         TextDef("annotation", block = "text:annotation"),

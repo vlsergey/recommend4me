@@ -6,16 +6,17 @@ import org.slf4j.LoggerFactory
 private val log = LoggerFactory.getLogger(LogisticPairModel::class.java)
 
 /**
- * THE PAIRS OF WORKS BY A LOGISTIC MODEL OF THEIR LAYERS ([Logistic]), one model a kind, and their search: on the card
- * when the launch has one ([PairSearchOnCard]) — every pair of two sites compared once, scored by every model in the
- * same kernel — else in the main memory ([ProcessorSearch]).
+ * THE PAIRS BY A LOGISTIC MODEL OF THEIR FEATURES ([Logistic]), one model a kind — of works, of authors —, and the
+ * search of the pairs of works: on the card when the launch has one ([PairSearchOnCard]) — every pair of two sites
+ * compared once, scored by every model in the same kernel — else in the main memory ([ProcessorSearch]).
  */
 class LogisticPairModel : PairModel {
     override val id = ID
 
     override fun prior(): FittedPairModel = Logistic(null)
 
-    override fun fit(pairs: List<PairLayers>, said: List<Boolean?>): FittedPairModel? = Logistic.fit(pairs, said)
+    override fun fit(layout: PairLayout, pairs: List<PairFeatures>, said: List<Boolean?>): FittedPairModel? =
+        Logistic.fit(layout, pairs, said)
 
     override fun unpack(bytes: ByteArray): FittedPairModel? = runCatching { Logistic.read(bytes) }.getOrNull()
 

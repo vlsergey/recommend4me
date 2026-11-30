@@ -13,6 +13,7 @@ import { ITEMS } from "@/item/lists";
 import { useRefresh } from "@/lib/useRefresh";
 import { cn } from "@/lib/utils";
 import { FacetComparisonDialog } from "./FacetComparisonDialog";
+import { PairComparisonDialog } from "./PairComparisonDialog";
 import { SearchModelCard } from "@/search/SearchModelCard";
 import { FandomLikenessCard } from "./FandomLikenessCard";
 import { GradeModelDetails } from "./GradeModel";
@@ -54,6 +55,7 @@ export function ModelsScreen({ type }: { type: ContentTypeInfo }) {
   const facets = list.filter(isFacetModel);
   const sources = [...new Set(facets.map((m) => m.source))];
   const pairs = list.find((m) => m.kind === "PAIRS");
+  const authorPairs = list.find((m) => m.kind === "AUTHOR_PAIRS");
   const fandoms = list.find((m) => m.kind === "FANDOMS");
   const search = list.find((m) => m.kind === "SEARCH");
   const changed = useModelsChanged(type);
@@ -72,6 +74,7 @@ export function ModelsScreen({ type }: { type: ContentTypeInfo }) {
       {grade && <GradeCard type={type} m={grade} every={every} />}
       {interest && <InterestCard type={type} m={interest} />}
       {pairs && <PairsCard type={type} m={pairs} />}
+      {authorPairs && <AuthorPairsCard type={type} m={authorPairs} />}
       {fandoms && <FandomLikenessCard type={type} m={fandoms} card={(props) => <ModelCard m={fandoms} {...props} />} changed={changed} />}
       {search && <SearchModelCard type={type} m={search} card={(props) => <ModelCard m={search} {...props} />} changed={changed} />}
       {sources.map((source) => (
@@ -240,10 +243,74 @@ function PairsCard({ type, m }: { type: ContentTypeInfo; m: ModelState }) {
               </select>
             </label>
           )}
+          <PairComparisonDialog type={type} which="pairs" current={m.method} onChoose={(id) => choose.mutate(id)} busy={m.running || choose.isPending} />
           <AsyncButton size="sm" variant="outline" onClick={fit} disabled={m.running} icon={<RefreshCwIcon />} title={t("ModelsScreen.pairFitHint")}>
             {t("ModelsScreen.retrain")}
           </AsyncButton>
           <AsyncButton size="sm" variant="outline" onClick={search} disabled={m.running} icon={<SearchCheckIcon />} title={t("ModelsScreen.pairSearchHint")}>
+            {t("ModelsScreen.pairSearch")}
+          </AsyncButton>
+        </>
+      }
+    />
+  );
+}
+
+/** The answers the model of the authors' pairs learns from: the authors merged, those told apart. */
+const AUTHOR_PAIR_ANSWERS = ["SAME", "DIFFERENT"] as const;
+
+/**
+ * The model of the pairs of authors — that two are one person —, by one of the plugins the pairs of works are, the
+ * authors giving their own features: the plugin chosen among those installed (the authors' duplicates looked for anew
+ * by it), the answers it learnt from — the authors merged, those told apart —, fitted as the authors' duplicates are
+ * looked for anew.
+ */
+function AuthorPairsCard({ type, m }: { type: ContentTypeInfo; m: ModelState }) {
+  const { t } = useTranslation("model");
+  const queryClient = useQueryClient();
+  const changed = () => queryClient.invalidateQueries({ queryKey: modelsKey(type.id) });
+  const choose = useMutation({
+    mutationFn: async (method: string) => {
+      ensureOk(await api.PUT("/api/types/{type}/models/authorPairs/method", { params: { path: { type: type.id } }, body: { method } }));
+    },
+    onSuccess: changed,
+  });
+  const search = async () => {
+    ensureOk(await api.POST("/api/types/{type}/authors/search", { params: { path: { type: type.id } } }));
+    await changed();
+  };
+  const answers = m.answers ?? {};
+  const byWord = AUTHOR_PAIR_ANSWERS.filter((a) => answers[a])
+    .map((a) => `${t(`ModelsScreen.authorAnswer.${a}`)} ${number(answers[a])}`)
+    .join(", ");
+  return (
+    <ModelCard
+      title={t("ModelsScreen.authorPairs")}
+      hint={t("ModelsScreen.authorPairsHint")}
+      m={m}
+      method={m.method ? scorerTitle(m.method) : undefined}
+      examples={m.items !== undefined ? `${t("ModelsScreen.answers", { count: m.items })}: ${byWord}` : undefined}
+      actions={
+        <>
+          {(m.methods ?? []).length > 1 && (
+            <label className="flex items-center gap-1.5 text-xs text-muted-foreground" title={t("ModelsScreen.authorPairMethodHint")}>
+              {t("ModelsScreen.pairMethod")}
+              <select
+                value={m.method ?? ""}
+                disabled={m.running || choose.isPending}
+                onChange={(e) => choose.mutate(e.target.value)}
+                className="h-8 rounded-md border border-input bg-transparent px-1.5 text-sm text-foreground outline-none focus-visible:border-ring dark:bg-input/30"
+              >
+                {(m.methods ?? []).map((id) => (
+                  <option key={id} value={id}>
+                    {scorerTitle(id)}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
+          <PairComparisonDialog type={type} which="authorPairs" current={m.method} onChoose={(id) => choose.mutate(id)} busy={m.running || choose.isPending} />
+          <AsyncButton size="sm" variant="outline" onClick={search} disabled={m.running} icon={<SearchCheckIcon />} title={t("ModelsScreen.authorPairSearchHint")}>
             {t("ModelsScreen.pairSearch")}
           </AsyncButton>
         </>

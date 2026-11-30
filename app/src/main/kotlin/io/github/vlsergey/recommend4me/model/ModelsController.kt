@@ -7,6 +7,7 @@ import io.github.vlsergey.recommend4me.api.model.MethodQuality
 import io.github.vlsergey.recommend4me.api.model.ModelQuality
 import io.github.vlsergey.recommend4me.api.model.ModelState
 import io.github.vlsergey.recommend4me.api.model.ModelTrial
+import io.github.vlsergey.recommend4me.author.AuthorPairModelStates
 import io.github.vlsergey.recommend4me.cast.CastReading
 import io.github.vlsergey.recommend4me.duplicate.PairModelStates
 import io.github.vlsergey.recommend4me.i18n.I18nKeys
@@ -38,6 +39,7 @@ class ModelsController(
     private val plugins: Plugins,
     private val stores: Stores,
     private val pairs: PairModelStates,
+    private val authorPairs: AuthorPairModelStates,
     private val castReading: CastReading,
     private val fandoms: FandomLikenessStates,
     private val search: SearchModelStates,
@@ -50,7 +52,12 @@ class ModelsController(
         return ResponseEntity.ok(
             listOf(gradeModel(summary, scorers), interestModel(type, summary, scorers)) +
                 facetModels(typeStore) +
-                listOfNotNull(pairs.of(typeStore), fandoms.of(typeStore), search.of(typeStore))
+                listOfNotNull(
+                    pairs.of(typeStore),
+                    authorPairs.of(typeStore),
+                    fandoms.of(typeStore),
+                    search.of(typeStore),
+                )
         )
     }
 

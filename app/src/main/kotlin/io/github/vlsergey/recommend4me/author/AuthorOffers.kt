@@ -115,14 +115,14 @@ class AuthorOffers(
         }
         val kept = type.duplicates.reads.among(works)
         val words = type.duplicates.reads.wordsOf(kept.map { it.pair })
-        val chances = models.of(type)
+        val chances = models.of(type)?.of(kept)
         val out = oneWork.map { WorkPair(it.first, it.second, DuplicateAnswer.SAME, null) }.toMutableList()
         kept
             .filter { it.pair !in oneWork }
             .forEach { c ->
                 val answer = words[c.pair]
                 if (WorkPair.tells(answer))
-                    out += WorkPair(c.first, c.second, answer, if (answer == null) chances?.same(c) else null)
+                    out += WorkPair(c.first, c.second, answer, if (answer == null) chances?.same(c.layers) else null)
             }
         return out
     }
@@ -151,6 +151,7 @@ class AuthorOffers(
                 },
             oneEntry = row.oneEntry,
             said = row.partly?.let { partly -> if (partly) AuthorOffer.Said.PARTIAL else AuthorOffer.Said.DIFFERENT },
+            chance = row.chance?.toBigDecimal(),
         )
 
     private companion object {

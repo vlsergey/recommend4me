@@ -138,6 +138,8 @@ class WholeKind private constructor(what: TaskKind, input: TaskInput) : QueueKin
         @JvmField val COMPARE_GRADE_SCORERS = asked(TaskKind.COMPARE_GRADE_SCORERS)
         @JvmField val COMPARE_INTEREST_SCORERS = asked(TaskKind.COMPARE_INTEREST_SCORERS)
         @JvmField val COMPARE_FANDOM_WAYS = asked(TaskKind.COMPARE_FANDOM_WAYS)
+        @JvmField val COMPARE_PAIR_METHODS = asked(TaskKind.COMPARE_PAIR_METHODS)
+        @JvmField val COMPARE_AUTHOR_PAIR_METHODS = asked(TaskKind.COMPARE_AUTHOR_PAIR_METHODS)
         @JvmField val SEARCH_DUPLICATES = asked(TaskKind.SEARCH_DUPLICATES)
         @JvmField val SEARCH_AUTHOR_DUPLICATES = asked(TaskKind.SEARCH_AUTHOR_DUPLICATES)
         @JvmField val LET_GO_UNUSED_FANDOMS = whole(TaskKind.LET_GO_UNUSED_FANDOMS)

@@ -70,11 +70,12 @@ class DuplicatePages(
                 chosen.mapNotNull { r -> r.answer?.let { r.pair to it } }.toMap(),
                 chosen.filter { it.derived }.mapTo(HashSet()) { it.pair },
             )
+        val laid = chances?.of(layers.values)
         val ranked = chosen.map { r ->
             val c = layers[r.pair]
-            val chance = c?.let { chances?.same(it) }
+            val chance = c?.let { laid?.same(it.layers) }
             // What the page is ordered by, as the search wrote it: the sort's key, not the chance alone
-            Ranked(r.pair, c, chance, c?.let { chances?.series(it) }, r.priority ?: 0.0)
+            Ranked(r.pair, c, chance, c?.let { laid?.series(it.layers) }, r.priority ?: 0.0)
         }
         return DuplicatePage(
             total = total,
@@ -139,11 +140,11 @@ class DuplicatePages(
         val type = stores.typeOf(key.source)
         val own = (type.links.groupsOf(listOf(key)).firstOrNull() ?: listOf(key)).toSet()
         val chances = models.of(type)
+        val across = type.duplicates.reads.ofItems(own).filter { (it.pair.first in own) != (it.pair.second in own) }
+        val laid = chances?.of(across)
         val found =
-            type.duplicates.reads
-                .ofItems(own)
-                .filter { (it.pair.first in own) != (it.pair.second in own) }
-                .map { c -> chances?.same(c).let { Ranked(c.pair, c, it, chances?.series(c), it ?: 0.0) } }
+            across
+                .map { c -> laid?.same(c.layers).let { Ranked(c.pair, c, it, laid?.series(c.layers), it ?: 0.0) } }
                 .sortedByDescending { it.priority }
                 // Found by several items of the work, the other is one: the likeliest pair of them, an answer going
                 // across the work

@@ -1,0 +1,127 @@
+package io.github.vlsergey.recommend4me.author
+
+import io.github.vlsergey.recommend4me.duplicate.Letters
+import io.github.vlsergey.recommend4me.duplicate.PairFeatures
+import io.github.vlsergey.recommend4me.duplicate.PairLearning
+import io.github.vlsergey.recommend4me.duplicate.PairModels
+import io.github.vlsergey.recommend4me.duplicate.Trigrams
+import io.github.vlsergey.recommend4me.item.ItemKey
+import io.github.vlsergey.recommend4me.source.TypeStore
+import org.springframework.stereotype.Component
+
+/**
+ * THE CHANCE TWO AUTHORS ARE ONE PERSON, by a model of pairs (owner, 2026-11-30: as the works' duplicates are, by the
+ * same plugins of pairs, the authors giving their own features — [AuthorPairs]): the plugin the type's authors' pairs
+ * are compared by ([PairModels.authorModel]) fitted on the user's words ([read]) and every pair of the search scored by
+ * it; before any merge, by the plugin's model before any answer.
+ */
+@Component
+class AuthorChances(private val models: PairModels) {
+
+    /**
+     * The chances of the [pairs] of the type's authors — of the works of the [library], the pairs of their works
+     * counted in [tallies] —, the model fitted on them and on the [merged]. None of no plugin of pairs.
+     */
+    internal fun of(
+        type: TypeStore,
+        library: AuthorLibrary,
+        pairs: List<AuthorCandidate>,
+        tallies: Map<Pair<Long, Long>, Tally>,
+        merged: MergedSides,
+    ): AuthorModelFit? {
+        val model = models.authorModel(type.id) ?: return null
+        val started = System.currentTimeMillis()
+        val read = read(type, library, pairs, tallies, merged)
+        val learning = read.learning
+        val fitted = model.fit(learning.layout, learning.pairs, learning.said)
+        val scorer = (fitted ?: model.prior()).scorer(learning.layout)
+        return AuthorModelFit(
+            model.id,
+            read.features.map(scorer::chance),
+            fitted != null,
+            learning.said.count { it == true },
+            learning.said.count { it == false },
+            System.currentTimeMillis() - started,
+        )
+    }
+
+    /**
+     * The features of the [pairs] in their order, and what the model of the authors' pairs learns of: the authors the
+     * user merged one person, between what each merge brought and the rest ([merged]); the pairs told apart not; the
+     * pairs only offered not answered; those said partly one left out — a part of one is neither one nor two.
+     */
+    internal fun read(
+        type: TypeStore,
+        library: AuthorLibrary,
+        pairs: List<AuthorCandidate>,
+        tallies: Map<Pair<Long, Long>, Tally>,
+        merged: MergedSides,
+    ): AuthorPairsRead {
+        val sides = Sides(type, library)
+        val ids = type.sources.map { it.id }
+        val laid = AuthorPairs(ids.flatMap { a -> ids.map { b -> AuthorPairs.sites(a, b) } }.toSet())
+        val features = pairs.map { laid.features(sides.of(it.first), sides.of(it.second), tallies[it.pair]) }
+        val same = merged.pairs().map { laid.features(sides.of(it.brought), sides.of(it.rest), it.tally) }
+        val learnt = pairs.indices.filter { pairs[it].partly != true }
+        return AuthorPairsRead(
+            features,
+            PairLearning(
+                laid.layout,
+                learnt.map { features[it] } + same,
+                learnt.map { if (pairs[it].partly == false) false else null } + same.map { true },
+            ),
+        )
+    }
+
+    /**
+     * The sides of the pairs as the model reads them: of the authors of the sites, the trigrams of their names, read
+     * once of every source, and their works.
+     */
+    private class Sides(type: TypeStore, library: AuthorLibrary) {
+        private val worksOf = HashMap<SiteAuthorRef, MutableList<ItemKey>>()
+        private val accountsOf = HashMap<Long, MutableSet<SiteAuthorRef>>()
+        private val names = HashMap<SiteAuthorRef, Trigrams>()
+
+        init {
+            library.writersOf.forEach { (work, writers) ->
+                writers.forEach { (key, id) ->
+                    val account = SiteAuthorRef(work.source, key)
+                    worksOf.getOrPut(account) { ArrayList() } += work
+                    accountsOf.getOrPut(id) { HashSet() } += account
+                }
+            }
+            type.sources.forEach { s ->
+                val facet = authorFacetOf(s) ?: return@forEach
+                val keys = worksOf.keys.filter { it.source == s.id }.map { it.author }
+                s.names(facet, keys).forEach { (key, name) ->
+                    Letters.trigrams(name)?.let { names[SiteAuthorRef(s.id, key)] = it }
+                }
+            }
+        }
+
+        fun of(id: Long): AuthorSideFeatures = of(accountsOf[id].orEmpty())
+
+        fun of(accounts: Set<SiteAuthorRef>): AuthorSideFeatures {
+            val works = accounts.flatMapTo(HashSet()) { worksOf[it].orEmpty() }
+            val site = works.groupingBy { it.source }.eachCount().maxByOrNull { it.value }?.key.orEmpty()
+            return AuthorSideFeatures(accounts.mapNotNull { names[it] }, works.size, site)
+        }
+    }
+}
+
+/** The features of the pairs of a search in their order, and what the model of the authors' pairs learns of. */
+internal class AuthorPairsRead(val features: List<PairFeatures>, val learning: PairLearning)
+
+/**
+ * The model of the authors' pairs fitted by a search: the plugin's [model], the chances of the pairs in their order,
+ * whether it learnt of the user's words ([learnt]: else the model before any answer), the pairs it learnt are one
+ * person ([same]) and not ([different]), and how long it took ([millis]).
+ */
+internal class AuthorModelFit(
+    val model: String,
+    val chances: List<Double>,
+    val learnt: Boolean,
+    val same: Int,
+    val different: Int,
+    val millis: Long,
+)

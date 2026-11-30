@@ -3,42 +3,35 @@ package io.github.vlsergey.recommend4me.duplicate
 import kotlin.math.exp
 
 /**
- * THE CHANCE A PAIR IS OF A KIND, by the user's answers: a logistic model of how alike each layer of the two is
- * ([PairLayers]) — the titles, the descriptions, the size, and every facet the sites share apart (the universes, the
- * characters, the tags, the status...) — whether both have the layer at all, whether the dictionary of authors gives
- * them one author, fully or in part, and the two sites they are of, a word of a dictionary ([sites]: a site and itself,
- * or two sites, each two its own weight), fitted on the pairs the user said are of the kind and those said not to be
- * ([fit]): which facet tells it, and how much, is learnt. [weights] by the name of the feature ([TITLE], [facet]...);
- * null — the model before any answer ([LogisticPairModel.prior]): the mean of the layers both have stands for the
- * chance, the facets' mean one layer of them. The chance of a learnt model is its score as the answers tell it
- * ([calibration]).
+ * THE CHANCE A PAIR IS OF A KIND, by the user's answers: a logistic model of a pair's features, whatever its kind gives
+ * ([PairFeatures]) — of two works how alike each layer is ([WorkPairs]: the titles, the descriptions, the size, every
+ * facet the sites share apart, whether both have the layer at all, one author by the dictionary, the two sites), of two
+ * authors their own — fitted on the pairs the user said are of the kind and those said not to be ([fit]): which feature
+ * tells it, and how much, is learnt. [weights] by the name of the feature; null — the model before any answer
+ * ([LogisticPairModel.prior]): how alike the two are as a whole stands for the chance. The chance of a learnt model is
+ * its score as the answers tell it ([calibration]).
  */
 internal class Logistic(
     val weights: Map<String, Double>?,
     val calibration: Calibration = Calibration.NONE,
 ) : FittedPairModel {
 
-    /** The weights as a pair is scored by its layers, of a learnt model ([LayerWeights]). */
-    private val byLayers = weights?.let(::LayerWeights)
-
-    override fun chance(layers: PairLayers): Double =
-        if (weights == null) score(layers) else calibration.chance(score(layers))
-
     /**
-     * The score of a pair a search orders the pairs by: of a learnt model its logit, else the mean of the layers both
-     * have.
+     * The model as the pairs of the [layout] are scored: of a learnt model its weights laid out by the places of the
+     * features once — their sum by the values of a pair its logit, made a chance by the [calibration] —, else how alike
+     * the two are as a whole ([PairFeatures.alike]). Named weights looked up a pair took 21 s of the 2.6 million pairs
+     * of a search of the books (2026-11-22).
      */
-    fun score(layers: PairLayers): Double =
-        byLayers?.score(layers)
-            ?: listOfNotNull(
-                    layers.title,
-                    layers.authors?.alike,
-                    layers.description,
-                    layers.size,
-                    layers.facets.values.takeIf { it.isNotEmpty() }?.average()?.toFloat(),
-                )
-                .map { it.toDouble() }
-                .average()
+    override fun scorer(layout: PairLayout): PairScorer {
+        val w = weights ?: return PairScorer { it.alike }
+        val constant = w[CONSTANT] ?: 0.0
+        val laid = DoubleArray(layout.size) { w[layout.names[it]] ?: 0.0 }
+        return PairScorer { pair ->
+            var z = constant
+            for (k in laid.indices) z += laid[k] * pair.values[k]
+            calibration.chance(z)
+        }
+    }
 
     /**
      * The weights by name, a line each: "<name>=<weight>" — the text the application kept of the model before it came
@@ -231,72 +224,53 @@ internal class Logistic(
     }
 
     companion object {
+        /** The feature every pair has, of value one: no feature of a kind of pairs is named so. */
         const val CONSTANT = "constant"
-        const val TITLE = "title"
 
-        /** The features of how much of the first's title the second's is, and of the second's the first's. */
-        const val TITLE_WITHIN = "titleWithin"
-        const val TITLE_HOLDING = "titleHolding"
-
-        /** The features of how alike the names of the two's authors are, letter by letter, and their shares. */
-        const val AUTHORS = "authors"
-        const val AUTHORS_WITHIN = "authorsWithin"
-        const val AUTHORS_HOLDING = "authorsHolding"
-        const val DESCRIPTION = "description"
-        const val SIZE = "size"
-
-        /** The feature of the dictionary of authors giving the two one author. */
-        const val SAME_AUTHOR = "sameAuthor"
-
-        /** The feature of the dictionary giving the two no author in common, but one in part one with the other's. */
-        const val PARTLY_SAME_AUTHOR = "partlySameAuthor"
-
-        /**
-         * The feature of how alike the titles are by meaning (owner, 2026-11-19: "for every text field both the trigram
-         * ones and the vector ones").
-         */
-        const val TITLE_VECTOR = "titleVector"
+        // The features of the pairs of works as the search's kernels read them ([WorkPairs])
+        const val TITLE = WorkPairs.TITLE
+        const val TITLE_WITHIN = WorkPairs.TITLE_WITHIN
+        const val TITLE_HOLDING = WorkPairs.TITLE_HOLDING
+        const val AUTHORS = WorkPairs.AUTHORS
+        const val AUTHORS_WITHIN = WorkPairs.AUTHORS_WITHIN
+        const val AUTHORS_HOLDING = WorkPairs.AUTHORS_HOLDING
+        const val DESCRIPTION = WorkPairs.DESCRIPTION
+        const val SIZE = WorkPairs.SIZE
+        const val SAME_AUTHOR = WorkPairs.SAME_AUTHOR
+        const val PARTLY_SAME_AUTHOR = WorkPairs.PARTLY_SAME_AUTHOR
+        const val TITLE_VECTOR = WorkPairs.TITLE_VECTOR
 
         /** The numbers of a model before its facets' in [Laid.flat]. */
         val FLAT_HEAD = 17 + 2 * LETTERED
 
-        /** The feature of how alike a text is letter by letter ([LetteredText]): "letters:<text>". */
-        fun letters(text: LetteredText) = "letters:" + text.name.lowercase()
+        fun letters(text: LetteredText) = WorkPairs.letters(text)
 
-        /** The feature of how alike the values of a facet the sites share are: "facet:<facet>". */
-        fun facet(family: String) = "facet:$family"
+        fun facet(family: String) = WorkPairs.facet(family)
 
-        /** The feature of whether both have the layer: "<layer>?". */
-        fun has(feature: String) = "$feature?"
+        fun has(feature: String) = WorkPairs.has(feature)
 
-        /** The beginning of the features of the sites. */
-        const val SITES = "sites:"
+        const val SITES = WorkPairs.SITES
+        const val SITES_APART = WorkPairs.SITES_APART
 
-        /** What stands between the two sites of their feature. */
-        const val SITES_APART = "|"
-
-        /**
-         * The feature of the two sites a pair is of, whichever is the first: "sites:<site>|<site>", in their order — a
-         * site and itself, or two.
-         */
-        fun sites(site: String, other: String) = SITES + listOf(site, other).sorted().joinToString(SITES_APART)
+        fun sites(site: String, other: String) = WorkPairs.sites(site, other)
 
         private const val STEPS = 50
 
         fun sigmoid(z: Double): Double = 1.0 / (1.0 + exp(-z))
 
         /**
-         * The model of the [pairs] by the user's word on each ([said]: true — of the kind, false — not, null — not
-         * said): a pair said of the kind weighs 1, labelled 1; one said not weighs 1, labelled 0; a pair not answered
-         * on — nearly every pair a search keeps is not of the kind — labelled 0 and weighing as much as an unanswered
-         * one is likely not of it, by the rule of succession over the answers: (not + 1) / (answered + 2). Its features
-         * every one any pair has. Newton's steps of the penalized log-likelihood, the constant not penalized. Its score
-         * made a chance by the answers ([calibrated]). Null when no pair is said to be of the kind.
+         * The model of the [pairs] of the [layout] by the user's word on each ([said]: true — of the kind, false — not,
+         * null — not said): a pair said of the kind weighs 1, labelled 1; one said not weighs 1, labelled 0; a pair not
+         * answered on — nearly every pair a search keeps is not of the kind — labelled 0 and weighing as much as an
+         * unanswered one is likely not of it, by the rule of succession over the answers: (not + 1) / (answered + 2).
+         * Its features every one any pair has. Newton's steps of the penalized log-likelihood, the constant not
+         * penalized. Its score made a chance by the answers ([calibrated]). Null when no pair is said to be of the
+         * kind.
          */
-        fun fit(pairs: List<PairLayers>, said: List<Boolean?>): Logistic? {
+        fun fit(layout: PairLayout, pairs: List<PairFeatures>, said: List<Boolean?>): Logistic? {
             require(said.size == pairs.size) { "${said.size} words on ${pairs.size} pairs" }
             if (said.none { it == true }) return null
-            val rows = PairRows.of(pairs)
+            val rows = PairRows.of(layout, pairs)
             val words =
                 ByteArray(said.size) {
                     when (said[it]) {

@@ -201,6 +201,11 @@ function OfferRow({
             {t("OfferRow.oneEntry")}
           </span>
         )}
+        {o.chance !== undefined && (
+          <span className="font-semibold text-foreground tabular-nums" title={t("OfferRow.chanceHint")}>
+            {t("OfferRow.chance", { value: percent(o.chance) })}
+          </span>
+        )}
         <span className="font-semibold text-foreground tabular-nums" title={t("OfferRow.matchingHint")}>
           {t("OfferRow.matching", { count: o.matching })}
         </span>

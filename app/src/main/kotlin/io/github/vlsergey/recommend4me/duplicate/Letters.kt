@@ -78,6 +78,14 @@ internal object Letters {
         return rows to lengths
     }
 
+    /** The trigrams of [text], those of its row not nought ([Trigrams]); none of a string of none. */
+    fun trigrams(text: String?): Trigrams? {
+        val into = FloatArray(WIDTH)
+        val length = counted(text, into) ?: return null
+        val at = into.indices.filter { into[it] != 0f }.toIntArray()
+        return Trigrams(at, FloatArray(at.size) { into[at[it]] }, length)
+    }
+
     /**
      * The counts of the trigrams of [text] as a unit row, written into [into] — nought before —, and their length; none
      * of a string of none, [into] left as it was.
@@ -96,5 +104,27 @@ internal object Letters {
         val length = sqrt(sum).toFloat()
         for (q in into.indices) into[q] /= length
         return length
+    }
+}
+
+/**
+ * A string's trigrams as [Letters] counts them, of one string alone: the buckets not nought, ascending ([at]), their
+ * values of the unit row, and the counts' [length] — two strings compared letter by letter ([lexical]) with no row of
+ * [Letters.WIDTH] made of a pair.
+ */
+internal class Trigrams(private val at: IntArray, private val values: FloatArray, private val length: Float) {
+    /** How alike this string and the [other] are letter by letter. */
+    fun lexical(other: Trigrams): Lexical {
+        var cosine = 0f
+        var i = 0
+        var j = 0
+        while (i < at.size && j < other.at.size) {
+            when {
+                at[i] < other.at[j] -> i++
+                at[i] > other.at[j] -> j++
+                else -> cosine += values[i++] * other.values[j++]
+            }
+        }
+        return Lexical.of(cosine, length, other.length)
     }
 }

@@ -88,11 +88,12 @@ object AuthorKinship {
             val own = ofA - ofB
             val other = ofB - ofA
             val matching = own.sumOf { x -> other.count { y -> matches(x, y) } }
-            val expected =
+            val open =
                 kept
                     .filter { c -> (c.first in own && c.second in other) || (c.second in own && c.first in other) }
                     .filter { said[it.pair] == null }
-                    .sumOf { chances?.same(it) ?: 0.0 }
+            val laid = chances?.of(open)
+            val expected = open.sumOf { laid?.same(it.layers) ?: 0.0 }
             val shared = entries[a].orEmpty().any { it in entries[b].orEmpty() }
             return AuthorsKin(a, b, matching, expected, shared, told[AuthorRepository.pair(a, b)])
         }

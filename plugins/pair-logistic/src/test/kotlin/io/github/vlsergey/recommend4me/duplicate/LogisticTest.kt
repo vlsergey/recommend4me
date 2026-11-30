@@ -184,7 +184,9 @@ class LogisticTest {
         val model = Logistic.fit(pairs, pairs.indices.map { if (it % 10 == 0) true else null })!!
         val rows = PairRows.of(pairs)
         val w = DoubleArray(rows.names.size) { model.weights!![rows.names[it]] ?: 0.0 }
-        pairs.indices.forEach { assertEquals(rows.logit(w, it), model.score(pairs[it]), 1e-6, "pair $it") }
+        pairs.indices.forEach {
+            assertEquals(model.calibration.chance(rows.logit(w, it)), model.chance(pairs[it]), 1e-6, "pair $it")
+        }
     }
 
     private companion object {

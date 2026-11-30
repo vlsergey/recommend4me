@@ -13,8 +13,9 @@ import org.jooq.impl.DSL
 /**
  * Two normalized authors who may be one — [first] the smaller id — as the search of the authors' duplicates found them
  * ([AuthorSearch]): whether they are bound to one entry of a catalogue ([oneEntry]), how many pairs of their works the
- * user said are one ([matching]), the chances of the rest summed ([expected]), the sites of their works ([sites]), and
- * the user's word on them ([partly]: none — not told apart; false — told apart; true — partly one).
+ * user said are one ([matching]), the chances of the rest summed ([expected]), the sites of their works ([sites]), the
+ * user's word on them ([partly]: none — not told apart; false — told apart; true — partly one), and the chance they are
+ * one person by the model of the authors' pairs ([chance]: none without a plugin of pairs — [AuthorChances]).
  */
 class AuthorCandidate(
     val first: Long,
@@ -24,13 +25,23 @@ class AuthorCandidate(
     val expected: Double,
     val sites: Set<String>,
     val partly: Boolean?,
+    val chance: Double? = null,
 ) {
     val pair: Pair<Long, Long>
         get() = first to second
 }
 
-/** When the authors' duplicates were last looked for ([madeAt]), of how many works. */
-class AuthorSearchMade(val madeAt: Instant, val works: Int)
+/**
+ * When the authors' duplicates were last looked for ([madeAt]), of how many works, and the model of the pairs it fitted
+ * ([fit]: none without a plugin of pairs).
+ */
+class AuthorSearchMade(val madeAt: Instant, val works: Int, val fit: AuthorModelKept?)
+
+/**
+ * The model of the authors' pairs a search fitted, as kept: the plugin's [model], whether it learnt of the user's words
+ * ([learnt]), of how many pairs said one person ([same]) and told apart ([different]), how long it took ([millis]).
+ */
+class AuthorModelKept(val model: String, val learnt: Boolean, val same: Int, val different: Int, val millis: Long)
 
 /**
  * THE PAIRS OF AUTHORS OF THE LAST SEARCH OF THEIR DUPLICATES, in the store of the type's authors' duplicates
@@ -46,7 +57,7 @@ class AuthorCandidateRepository(private val store: DuckDatabase) {
      * The [pairs] of a search made [at] of [works] works, in place of those before: in one transaction, a reading in
      * between sees the last search whole.
      */
-    fun replace(pairs: Collection<AuthorCandidate>, at: Instant, works: Int) {
+    fun replace(pairs: Collection<AuthorCandidate>, at: Instant, works: Int, fit: AuthorModelKept?) {
         store.transaction { connection, tx ->
             tx.deleteFrom(AUTHOR_SEARCH).execute()
             tx.deleteFrom(c).execute()
@@ -61,6 +72,8 @@ class AuthorCandidateRepository(private val store: DuckDatabase) {
                     a.append(sitesOf(it.sites))
                     val answer = answerOf(it.partly)
                     if (answer == null) a.appendNull() else a.append(answer)
+                    val chance = it.chance
+                    if (chance == null) a.appendNull() else a.append(chance)
                     a.endRow()
                 }
             }
@@ -68,17 +81,29 @@ class AuthorCandidateRepository(private val store: DuckDatabase) {
                 .set(AUTHOR_SEARCH.ID, 1)
                 .set(AUTHOR_SEARCH.MADE_AT, at)
                 .set(AUTHOR_SEARCH.WORKS, works)
+                .set(AUTHOR_SEARCH.MODEL, fit?.model)
+                .set(AUTHOR_SEARCH.LEARNT, fit?.learnt)
+                .set(AUTHOR_SEARCH.SAID_SAME, fit?.same)
+                .set(AUTHOR_SEARCH.SAID_DIFFERENT, fit?.different)
+                .set(AUTHOR_SEARCH.FIT_MILLIS, fit?.millis)
                 .execute()
         }
     }
 
     /** The last search; none of a type never searched. */
     fun search(): AuthorSearchMade? =
-        db.selectFrom(AUTHOR_SEARCH).fetchOne()?.let { AuthorSearchMade(it.madeAt!!, it.works!!) }
+        db.selectFrom(AUTHOR_SEARCH).fetchOne()?.let { r ->
+            val fit =
+                r.model?.let {
+                    AuthorModelKept(it, r.learnt == true, r.saidSame ?: 0, r.saidDifferent ?: 0, r.fitMillis ?: 0)
+                }
+            AuthorSearchMade(r.madeAt!!, r.works!!, fit)
+        }
 
     /**
-     * The pairs of the [said] the [filter] lets from [offset], [limit] of them — two bound to one entry first, then the
-     * most works matching, then the most expected — and how many it lets in all.
+     * The pairs of the [said] the [filter] lets from [offset], [limit] of them — the likeliest one person first, by the
+     * model of the authors' pairs (owner, 2026-11-30: the chance is what the screen orders the pairs by) — and how many
+     * it lets in all.
      */
     fun page(said: AuthorSaid, filter: OfferFilter, offset: Int, limit: Int): Pair<Int, List<AuthorCandidate>> {
         val where = condition(said, filter)
@@ -86,7 +111,7 @@ class AuthorCandidateRepository(private val store: DuckDatabase) {
         val rows =
             db.selectFrom(c)
                 .where(where)
-                .orderBy(c.ONE_ENTRY.desc(), c.MATCHING.desc(), c.EXPECTED.desc(), c.FIRST_AUTHOR, c.OTHER_AUTHOR)
+                .orderBy(c.CHANCE.desc().nullsLast(), c.FIRST_AUTHOR, c.OTHER_AUTHOR)
                 .offset(offset)
                 .limit(limit)
                 .fetch { r ->
@@ -98,6 +123,7 @@ class AuthorCandidateRepository(private val store: DuckDatabase) {
                         r.expected!!,
                         r.sites!!.split(',').filter { it.isNotEmpty() }.toSet(),
                         r.answer?.let { it == PARTIAL },
+                        r.chance,
                     )
                 }
         return total to rows

@@ -10,7 +10,10 @@ class PairChancesTest {
     /** A model whose chance of a pair is its title's cosine. */
     private val byTitle =
         object : FittedPairModel {
-            override fun chance(layers: PairLayers) = layers.title.toDouble()
+            override fun scorer(layout: PairLayout): PairScorer {
+                val title = layout.places.getValue(WorkPairs.TITLE)
+                return PairScorer { it.values[title].toDouble() }
+            }
 
             override fun pack() = ByteArray(0)
         }
@@ -26,7 +29,7 @@ class PairChancesTest {
         pairs: List<DuplicateCandidate>,
         said: Said,
         series: (DuplicateCandidate) -> Double? = { null },
-    ) = pairs.map { FoundCandidate(it, byTitle.chance(it.layers), series(it), 0, 0, 1, 0, said[it.pair]) }
+    ) = pairs.map { FoundCandidate(it, it.title.toDouble(), series(it), 0, 0, 1, 0, said[it.pair]) }
 
     @Test
     fun `the pairs in most doubt stand between what is said one work and what not, of a half of one kind of answer`() {
@@ -65,7 +68,11 @@ class PairChancesTest {
 
                 override fun prior() = byTitle
 
-                override fun fit(pairs: List<PairLayers>, said: List<Boolean?>): FittedPairModel? {
+                override fun fit(
+                    layout: PairLayout,
+                    pairs: List<PairFeatures>,
+                    said: List<Boolean?>,
+                ): FittedPairModel? {
                     asked += said
                     return if (said.contains(true)) byTitle else null
                 }

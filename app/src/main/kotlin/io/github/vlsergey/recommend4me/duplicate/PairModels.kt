@@ -12,9 +12,22 @@ import org.springframework.stereotype.Component
  * one). [learnt]: the model of one work is of the user's answers.
  */
 class PairChances(val same: FittedPairModel, val series: FittedPairModel?, val learnt: Boolean) {
-    fun same(c: DuplicateCandidate): Double = same.chance(c.layers)
+    /** The chances of the pairs whose features the [laid] layout makes: the models laid out for it once. */
+    fun laid(laid: WorkLayout) = LaidChances(laid, same.scorer(laid.layout), series?.scorer(laid.layout))
 
-    fun series(c: DuplicateCandidate): Double? = series?.chance(c.layers)
+    /** The chances of the [pairs], of the layout of their own facets and sites. */
+    fun of(pairs: Collection<DuplicateCandidate>) = laid(WorkPairs.layoutOf(pairs.map { it.layers }))
+
+    fun same(c: DuplicateCandidate): Double = of(listOf(c)).same(c.layers)
+
+    fun series(c: DuplicateCandidate): Double? = of(listOf(c)).series(c.layers)
+}
+
+/** The chances of pairs of works by the models laid out for their layout ([PairChances.laid]). */
+class LaidChances(private val laid: WorkLayout, private val same: PairScorer, private val series: PairScorer?) {
+    fun same(layers: PairLayers): Double = same.chance(laid.features(layers))
+
+    fun series(layers: PairLayers): Double? = series?.chance(laid.features(layers))
 }
 
 /**
@@ -39,6 +52,25 @@ class PairModels(private val plugins: Plugins, private val settings: Settings) {
     }
 
     /**
+     * The plugin of pairs a content type's authors' pairs are compared by — one of the plugins the works' pairs are,
+     * the authors giving their own features (owner, 2026-11-30) —: the one named by the setting
+     * `authors.duplicates.model.<type>`, else the first; null when none is installed.
+     */
+    fun authorModel(typeId: String): PairModel? =
+        plugins.pairModels.firstOrNull { it.id == settings.get(authorSetting(typeId)) }
+            ?: plugins.pairModels.firstOrNull()
+
+    /** The plugin of pairs [id] made the one of the type's authors' pairs; false of no such plugin. */
+    fun chooseAuthorModel(typeId: String, id: String): Boolean {
+        if (plugins.pairModels.none { it.id == id }) return false
+        settings.set(authorSetting(typeId), id)
+        return true
+    }
+
+    /** Every plugin of pairs installed, by its id. */
+    fun ids(): List<String> = plugins.pairModels.map { it.id }
+
+    /**
      * The models kept of the [type], unpacked by the plugin in use when it made them; else the model before any answer
      * of one work, and none of a series. Null without a plugin of pairs.
      */
@@ -52,6 +84,9 @@ class PairModels(private val plugins: Plugins, private val settings: Settings) {
     companion object {
         /** The setting the plugin of pairs of a content type is named by. */
         fun setting(typeId: String) = "duplicates.model.$typeId"
+
+        /** The setting the plugin of pairs of a content type's authors is named by. */
+        fun authorSetting(typeId: String) = "authors.duplicates.model.$typeId"
 
         /**
          * The models of the user's answers on the [pairs] ([said]) fitted by the [model], of the pairs answered alone —
@@ -68,19 +103,37 @@ class PairModels(private val plugins: Plugins, private val settings: Settings) {
             pairs: Collection<DuplicateCandidate>,
             said: Map<Pair<ItemKey, ItemKey>, DuplicateAnswer>,
         ): FittedPairs {
+            val (same, series) = learning(pairs, said)
+            return FittedPairs(
+                model.fit(same.layout, same.pairs, same.said),
+                model.fit(series.layout, series.pairs, series.said),
+            )
+        }
+
+        /**
+         * What the models of one work and of one series learn of ([fit]): of the [pairs] the user's answers [said] on,
+         * of the layout of their facets and sites.
+         */
+        fun learning(
+            pairs: Collection<DuplicateCandidate>,
+            said: Map<Pair<ItemKey, ItemKey>, DuplicateAnswer>,
+        ): Pair<PairLearning, PairLearning> {
             val answered = pairs.filter { it.pair in said }
             val ofSame = answered.filter {
                 said.getValue(it.pair).let { a -> a != DuplicateAnswer.TRANSLATION && a != DuplicateAnswer.PARTIAL }
             }
-            val same =
-                model.fit(ofSame.map { it.layers }, ofSame.map { said.getValue(it.pair) == DuplicateAnswer.SAME })
             val ofSeries = answered.filter { said[it.pair] != DuplicateAnswer.SAME }
-            val series =
-                model.fit(
-                    ofSeries.map { it.layers },
+            val laid = WorkPairs.layoutOf(answered.map { it.layers })
+            return PairLearning(
+                laid.layout,
+                ofSame.map { laid.features(it.layers) },
+                ofSame.map { said.getValue(it.pair) == DuplicateAnswer.SAME },
+            ) to
+                PairLearning(
+                    laid.layout,
+                    ofSeries.map { laid.features(it.layers) },
                     ofSeries.map { said.getValue(it.pair) == DuplicateAnswer.SERIES },
                 )
-            return FittedPairs(same, series)
         }
     }
 }

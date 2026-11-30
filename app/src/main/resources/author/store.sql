@@ -7,8 +7,10 @@
 -- The pairs of normalized authors who may be one, as the last search found them, written in the order of their key: no
 -- index, no key kept — a page is a pass of the columns of its filter and its sort. Of two authors — the smaller id first
 -- — whether they are bound to one entry of a catalogue, how many pairs of their works the user said are one, the
--- chances of the rest summed, the sites of their works (",a,b,"), and the user's word on them (DIFFERENT, PARTIAL, none
--- of an open pair): a pair answered struck out of the open ones at once, till the next search
+-- chances of the rest summed, the sites of their works (",a,b,"), the user's word on them (DIFFERENT, PARTIAL, none
+-- of an open pair): a pair answered struck out of the open ones at once, till the next search; and the chance they are
+-- one person by the model of the authors' pairs (author.AuthorChances; none without a plugin of pairs), what a page is
+-- ordered by
 CREATE TABLE author_candidate (
     first_author BIGINT NOT NULL,
     other_author BIGINT NOT NULL,
@@ -16,12 +18,20 @@ CREATE TABLE author_candidate (
     matching INTEGER NOT NULL,
     expected DOUBLE PRECISION NOT NULL,
     sites VARCHAR(1000) NOT NULL,
-    answer VARCHAR(20)
+    answer VARCHAR(20),
+    chance DOUBLE PRECISION
 );
 
--- The last search: one row, of id 1 — when the authors' duplicates were looked for, of how many works
+-- The last search: one row, of id 1 — when the authors' duplicates were looked for, of how many works; and the model of
+-- the pairs it fitted: the plugin's, whether it learnt of the user's words, of how many pairs said one person and told
+-- apart, how long it took (none without a plugin of pairs)
 CREATE TABLE author_search (
     id INTEGER NOT NULL PRIMARY KEY,
     made_at TIMESTAMP WITH TIME ZONE NOT NULL,
-    works INTEGER NOT NULL
+    works INTEGER NOT NULL,
+    model VARCHAR(100),
+    learnt BOOLEAN,
+    said_same INTEGER,
+    said_different INTEGER,
+    fit_millis BIGINT
 );

@@ -45,6 +45,8 @@
   "OfferRow.allPairs_other": "Prikaži svih {{count, number}} parova",
   "OfferRow.answer.PARTIAL": "delimično",
   "OfferRow.answer.SAME": "jedno delo",
+  "OfferRow.chance": "ista osoba: {{value}}",
+  "OfferRow.chanceHint": "Verovatnoća da su to ista osoba, po modelu parova autora naučenom na vašim odgovorima: autorima koje ste spojili i onima koje ste označili kao različite. Parovi su poređani po njoj",
   "OfferRow.different": "Različiti",
   "OfferRow.differentHint": "To su različiti autori: par se više ne nudi",
   "OfferRow.expected": "očekuje se još ≈{{value}}",
