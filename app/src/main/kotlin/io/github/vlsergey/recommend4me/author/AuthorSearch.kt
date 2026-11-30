@@ -40,6 +40,7 @@ class AuthorSearch(
     private val tasks: Tasks,
     private val answers: PairAnswers,
     private val chances: AuthorChances,
+    private val unnamed: UnnamedAccounts,
 ) {
 
     // What the last run of the application left undone of it: planned again by the queue at its start
@@ -108,6 +109,8 @@ class AuthorSearch(
         laps.lap("written")
         listed(reads, type, library)
         laps.lap("listed")
+        // An account of no name of a site the account its likely author was given by the name alone there
+        laps.lap("accounts of no name named", unnamed.merge(reads, type, chanced).size)
         log.info(
             "{}: the authors' duplicates looked for among {} works — {} pairs of authors, {} of them kept, " +
                 "{} told apart or partly one; their model {} of {} pairs said one person and {} told apart: {}",

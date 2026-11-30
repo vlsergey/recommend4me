@@ -13,6 +13,8 @@ import io.github.vlsergey.recommend4me.api.model.ModelState
 import io.github.vlsergey.recommend4me.api.model.SiteAuthorKey
 import io.github.vlsergey.recommend4me.author.AuthorOffersController
 import io.github.vlsergey.recommend4me.author.AuthorsController
+import io.github.vlsergey.recommend4me.author.MergedBy
+import io.github.vlsergey.recommend4me.author.SiteAuthorRef
 import io.github.vlsergey.recommend4me.background.HeldBackground
 import io.github.vlsergey.recommend4me.capture.CaptureController
 import io.github.vlsergey.recommend4me.contenttype.Books
@@ -21,6 +23,7 @@ import io.github.vlsergey.recommend4me.model.ModelsController
 import io.github.vlsergey.recommend4me.scenario.duplicate.DuplicateSteps
 import io.github.vlsergey.recommend4me.source.FacetValue
 import io.github.vlsergey.recommend4me.source.Stores
+import java.time.Instant
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
@@ -80,11 +83,58 @@ class AuthorSteps(
     }
 
     /**
+     * Of every row, two works said one work, their authors merged by the user — "| work | title | author | name | work
+     * | author | name |", as [saidOne] —: what the model of the authors' pairs learns one person of.
+     */
+    @Given("authors of the two sites the user merged, of works said one work of {string}:")
+    fun mergedOfRows(type: String, rows: DataTable) {
+        saidOne(type, rows)
+        cells(rows).forEach { row -> says(row[A_AUTHOR], SITE_A, row[B_AUTHOR], SITE_B, "one-person") }
+    }
+
+    /**
      * Of every row, the author of [SITE_A] and the author of [SITE_B] said one person or different, by the [verdict].
      */
     @When("the user says the authors of the two sites are {word}:")
     fun saysOfRows(verdict: String, rows: DataTable) =
         cells(rows).forEach { (a, b) -> says(a, SITE_A, b, SITE_B, verdict) }
+
+    /**
+     * The page of the author [key] of the [source] lists their account [account] of the site [site], no page of which
+     * named it: an account of no name, one person with them.
+     */
+    @Given("the author {string} of {string} lists the account {string} of {string}, of no name")
+    fun listsUnnamed(key: String, source: String, account: String, site: String) {
+        val authors = stores.source(site)!!.authors
+        authors.bindNew(site, listOf(account), Instant.now())
+        authors.merge(
+            authorOf(site, account),
+            authorOf(source, key),
+            Instant.now(),
+            MergedBy.Place(SiteAuthorRef(source, key)),
+        )
+    }
+
+    @Then(
+        "the works {string} and {string} of {string} are by the account {string} named {string}, " +
+            "one person with {string} of {string}"
+    )
+    fun byNamedAccount(
+        a: String,
+        b: String,
+        site: String,
+        account: String,
+        name: String,
+        other: String,
+        source: String,
+    ) {
+        val store = stores.source(site)!!
+        val works = listOf(a, b).map { store.items.idOf(it) ?: error("$site has no work $it") }
+        val authorsOf = store.items.facetsOf(works).mapValues { it.value[Books.AUTHOR.key].orEmpty() }
+        works.forEach { assertEquals(listOf(account), authorsOf[it], "the author of $it") }
+        assertEquals(name, store.items.facetNames(Books.AUTHOR.key, listOf(account))[account])
+        assertEquals(authorOf(source, other), authorOf(site, account))
+    }
 
     @When("the user looks for the authors' duplicates of {string}")
     fun search(type: String) {

@@ -319,6 +319,8 @@ flowchart LR
     w_relateTagsBySites --> e_TagChangeEvent
     w_relateTagsBySites --> e_WorkChangeEvent
     w_relateTagsBySites --> w_nameTags
+    w_searchAuthorDuplicates --> e_WorkGroupChangeEvent
+    w_searchAuthorDuplicates --> w_keyNamedValues
     w_searchFieldModelAnew --> w_fitFieldModels
     w_writeListIndex --> e_WorkDocumentWriteEvent
 ```

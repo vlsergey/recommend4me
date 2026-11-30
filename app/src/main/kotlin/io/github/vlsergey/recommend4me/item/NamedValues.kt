@@ -60,6 +60,16 @@ class NamedValues(private val stores: Stores, private val tasks: Tasks) {
         }
     }
 
+    /**
+     * The site's own [keys] of the [facet] of the [source], named since — by the user's word, by what is likely —,
+     * given in place of their names on every item, later.
+     */
+    fun named(source: String, facet: String, keys: Collection<String>) {
+        if (keys.isEmpty()) return
+        tasks.keys.want(work(source, facet), keys)
+        plan(source, facet, "regrouped")
+    }
+
     /** The work of the queue of the source's facet. */
     private fun work(source: String, facet: String) = Task(KeyedKind.KEY_NAMED_VALUES, source = source, facet = facet)
 
