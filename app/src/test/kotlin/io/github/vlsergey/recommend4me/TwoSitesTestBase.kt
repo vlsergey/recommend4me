@@ -26,8 +26,11 @@ import io.github.vlsergey.recommend4me.tag.TagRepository
 import io.github.vlsergey.recommend4me.tag.Tags
 import io.github.vlsergey.recommend4me.tag.TagsController
 import io.github.vlsergey.recommend4me.worklist.ListIndexes
+import java.awt.image.BufferedImage
+import java.io.ByteArrayOutputStream
 import java.net.InetSocketAddress
 import java.util.Collections
+import javax.imageio.ImageIO
 import kotlin.test.assertNotNull
 import org.junit.jupiter.api.BeforeAll
 import org.springframework.beans.factory.annotation.Autowired
@@ -46,13 +49,40 @@ abstract class TwoSitesTestBase : BaseTest() {
         /** How many times the picture host was asked for a picture. */
         val pictureHits: MutableList<String> = Collections.synchronizedList(ArrayList<String>())
 
-        /** A picture of a few bytes: the application keeps what the host gives, it does not decode a preview. */
-        val PNG = byteArrayOf(0x89.toByte(), 'P'.code.toByte(), 'N'.code.toByte(), 'G'.code.toByte(), 1, 2, 3)
+        /** The rows of a picture's stripe ([picture]). */
+        private val STRIPE = 12..19
+
+        /** The cover the host gives: a picture of its own, which the encoder of the tests reads ([PixelsEncoder]). */
+        val PNG = picture(COVER)
+
+        /**
+         * A picture of 64×32 of the colour [rgb] with a stripe of its own across it: what the host gives at `/pic-<rgb
+         * in hex>.png`, two of one colour alike, of others not.
+         */
+        fun picture(rgb: Int): ByteArray {
+            val image = BufferedImage(PICTURE_WIDTH, PICTURE_HEIGHT, BufferedImage.TYPE_INT_RGB)
+            for (y in 0 until PICTURE_HEIGHT) for (x in 0 until PICTURE_WIDTH) image.setRGB(
+                x,
+                y,
+                if (y in STRIPE) rgb xor STRIPE_MASK else rgb,
+            )
+            return ByteArrayOutputStream().also { ImageIO.write(image, "png", it) }.toByteArray()
+        }
+
+        /** The address of a picture of the colour [rgb] the host gives ([picture]). */
+        fun pictureOf(rgb: Int) = "pic-%06x.png".format(rgb)
+
+        private const val COVER = 0x3060C0
+        private const val PICTURE_WIDTH = 64
+        private const val PICTURE_HEIGHT = 32
+        private const val STRIPE_MASK = 0x202020
 
         val pictureBase: String
             get() = "http://127.0.0.1:${server.address.port}"
 
         private var started = false
+
+        private const val HEX = 16
 
         /**
          * The host of the pictures started, once in a process: the application of the process reads its pictures from
@@ -64,11 +94,19 @@ abstract class TwoSitesTestBase : BaseTest() {
         fun start() {
             if (started) return
             server.createContext("/") { exchange ->
-                pictureHits += exchange.requestURI.path
-                if (exchange.requestURI.path == "/cover.png") {
+                val path = exchange.requestURI.path
+                pictureHits += path
+                val bytes =
+                    when {
+                        path == "/cover.png" -> PNG
+                        path.startsWith("/pic-") && path.endsWith(".png") ->
+                            path.removePrefix("/pic-").removeSuffix(".png").toIntOrNull(HEX)?.let(::picture)
+                        else -> null
+                    }
+                if (bytes != null) {
                     exchange.responseHeaders.add("Content-Type", "image/png")
-                    exchange.sendResponseHeaders(200, PNG.size.toLong())
-                    exchange.responseBody.use { it.write(PNG) }
+                    exchange.sendResponseHeaders(200, bytes.size.toLong())
+                    exchange.responseBody.use { it.write(bytes) }
                 } else {
                     exchange.sendResponseHeaders(404, -1)
                     exchange.close()

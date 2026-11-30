@@ -4,6 +4,7 @@ import io.github.vlsergey.recommend4me.contenttype.Books
 import io.github.vlsergey.recommend4me.contenttype.ContentType
 import io.github.vlsergey.recommend4me.contenttype.StandardNumbers
 import io.github.vlsergey.recommend4me.encoder.EncodedPieces
+import io.github.vlsergey.recommend4me.encoder.ImageEncoder
 import io.github.vlsergey.recommend4me.encoder.PieceEncoder
 import io.github.vlsergey.recommend4me.encoder.PieceProjection
 import io.github.vlsergey.recommend4me.encoder.TextEncoder
@@ -97,6 +98,8 @@ class SitePlugins {
     fun sizesSiteB(): Source = SiteSource(WorkSizesTest.B, WorkSizesTest.TYPE, listOf(StandardNumbers.CHARS.asNumber()))
 
     @Bean fun wordsEncoder(): TextEncoder = WordsEncoder()
+
+    @Bean fun pixelsEncoder(): ImageEncoder = PixelsEncoder()
 
     @Bean fun fakeCatalogue(): FakeCatalogue = FakeCatalogue()
 
