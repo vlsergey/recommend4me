@@ -5,6 +5,7 @@ import io.github.vlsergey.recommend4me.item.ItemsController
 import io.github.vlsergey.recommend4me.item.SearchController
 import io.github.vlsergey.recommend4me.source.Stores
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 
 /** What the application shows of a work: its screen, as the user reads it, and the search of it by its address. */
 class WorkSteps(
@@ -30,6 +31,25 @@ class WorkSteps(
         val parts = screen(source, siteId).parts
         assertEquals(count, parts.size)
         assertEquals(first, parts.minBy { it.position }.title)
+    }
+
+    @Then("the work {string} of {string} has {int} reviews, the review {string} by {string}")
+    fun reviews(siteId: String, source: String, count: Int, reviewId: String, author: String) {
+        val screen = screen(source, siteId)
+        assertEquals(count, screen.reviewCount ?: screen.reviews.size)
+        assertEquals(author, screen.reviews.single { it.reviewId == reviewId }.author)
+    }
+
+    @Then("the review {string} of the work {string} of {string} ends with {string}")
+    fun reviewEnds(reviewId: String, siteId: String, source: String, end: String) {
+        val content = screen(source, siteId).reviews.single { it.reviewId == reviewId }.content
+        assertTrue(content.trimEnd().endsWith(end), content)
+    }
+
+    @Then("the review {string} of the work {string} of {string} no longer ends with {string}")
+    fun reviewWhole(reviewId: String, siteId: String, source: String, end: String) {
+        val content = screen(source, siteId).reviews.single { it.reviewId == reviewId }.content
+        assertTrue(!content.trimEnd().endsWith(end), content)
     }
 
     @Then("the address {string} finds the work {string} of {string} among the {string}")
