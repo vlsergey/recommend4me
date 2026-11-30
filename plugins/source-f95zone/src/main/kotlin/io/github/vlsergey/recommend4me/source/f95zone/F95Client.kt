@@ -1,14 +1,13 @@
 package io.github.vlsergey.recommend4me.source.f95zone
 
+import io.github.vlsergey.recommend4me.source.SiteHttp
 import io.github.vlsergey.recommend4me.source.SourceSettings
+import io.github.vlsergey.recommend4me.source.page
 import java.io.IOException
-import java.net.URI
-import java.net.http.HttpClient
-import java.net.http.HttpRequest
-import java.net.http.HttpResponse
 import java.time.Duration
 import java.time.Instant
 import org.slf4j.LoggerFactory
+import org.springframework.web.client.RestClient
 import tools.jackson.databind.JsonNode
 import tools.jackson.databind.json.JsonMapper
 
@@ -45,13 +44,12 @@ class F95Exception(message: String, cause: Throwable? = null, val status: Int? =
  * limiting, so the site is not hammered by the background work. The cookie of a logged-in session, the user agent and
  * the delay are the source's settings.
  */
-class F95Client(private val settings: SourceSettings, private val json: JsonMapper = JsonMapper.builder().build()) {
-
-    private val http: HttpClient =
-        HttpClient.newBuilder()
-            .followRedirects(HttpClient.Redirect.NORMAL)
-            .connectTimeout(Duration.ofSeconds(20))
-            .build()
+class F95Client(
+    private val settings: SourceSettings,
+    /** The client the site is asked by ([SiteHttp]): the fake sites in the tests. */
+    private val http: RestClient = SiteHttp.builder().build(),
+    private val json: JsonMapper = JsonMapper.builder().build(),
+) {
 
     private var lastRequestAt = 0L
 
@@ -101,25 +99,26 @@ class F95Client(private val settings: SourceSettings, private val json: JsonMapp
     /** One request to the site, after the pause owed to it. */
     private fun request(url: String): Answer {
         throttle()
-        val builder =
-            HttpRequest.newBuilder(URI.create(url))
-                .timeout(Duration.ofSeconds(60))
-                .header("User-Agent", userAgent)
-                .header("Accept-Language", "en-US,en;q=0.9")
-        cookie?.let { builder.header("Cookie", it) }
-        val response =
-            try {
-                http.send(builder.GET().build(), HttpResponse.BodyHandlers.ofString())
-            } catch (e: IOException) {
-                return Answer.Failed(
-                    F95Exception("Request to $url failed: ${e.message}", e),
-                    e.message ?: e.javaClass.simpleName,
+        val headers =
+            mapOf("User-Agent" to userAgent, "Accept-Language" to "en-US,en;q=0.9") +
+                listOfNotNull(cookie?.let { "Cookie" to it })
+        val answer = http.page(url, headers)
+        val status = answer.status
+        return when {
+            status == null ->
+                Answer.Failed(
+                    F95Exception("Request to $url failed: ${answer.failure}"),
+                    answer.failure.orEmpty(),
                     passing = true,
                 )
-            }
-        val status = response.statusCode()
-        return if (status == HTTP_OK) Answer.Body(response.body())
-        else Answer.Failed(F95Exception("HTTP $status from $url", status = status), "HTTP $status", status in PASSING)
+            answer.ok -> Answer.Body(answer.body.orEmpty())
+            else ->
+                Answer.Failed(
+                    F95Exception("HTTP $status from $url", status = status),
+                    "HTTP $status",
+                    status in PASSING,
+                )
+        }
     }
 
     /** What the site answered a request with. */

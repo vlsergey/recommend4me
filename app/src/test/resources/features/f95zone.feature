@@ -1,0 +1,16 @@
+Feature: f95zone's catalogue loaded by its job
+  f95zone is read by a job of its own besides the pages the extension sends: its feed of the latest updates page by
+  page, then the thread page of every game it found; the site asked with the pause the source's settings say.
+
+  Background:
+    Given the setting "requestDelayMs" of the site "f95zone" is "0"
+    And the site answers "https://f95zone.to/sam/latest_alpha/latest_data.php?cmd=list&cat=games&page=1&sort=date&rows=90" with the page saved as "source-f95zone/pages/feed-1.json"
+    And the site answers "https://f95zone.to/threads/317174/" with the page saved as "source-f95zone/pages/threads/317174.html"
+    And the site answers "https://f95zone.to/threads/29654/" with the page saved as "source-f95zone/pages/threads/29654-guest.html"
+
+  Scenario: The whole catalogue gives every game of the feed, each read of its thread page
+    When the user loads the whole catalogue of "f95zone"
+    Then the loading of "f95zone" ended with 2 new works and no error
+    And the catalogue of "f95zone" is loaded whole
+    And the work "317174" of "f95zone" is titled "Sit Amet"
+    And the work "29654" of "f95zone" links to its page "https://f95zone.to/threads/29654/"

@@ -6,7 +6,8 @@ import kotlin.test.assertEquals
 
 class ReviewPageParserTest {
 
-    private fun page(name: String) = ReviewPageParser.parse(javaClass.getResource("/reviews/$name.html")!!.readText())
+    private fun page(name: String) =
+        ReviewPageParser.parse(javaClass.getResource("/source-f95zone/pages/reviews/$name.html")!!.readText())
 
     @Test
     fun `reviews come with their id, author, stars, text and date, and the page count`() {

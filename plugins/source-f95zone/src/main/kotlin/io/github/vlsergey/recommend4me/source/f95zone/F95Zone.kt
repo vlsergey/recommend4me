@@ -19,6 +19,7 @@ import io.github.vlsergey.recommend4me.source.ReviewDecor
 import io.github.vlsergey.recommend4me.source.ScrapeProgress
 import io.github.vlsergey.recommend4me.source.SettingDef
 import io.github.vlsergey.recommend4me.source.SettingKind
+import io.github.vlsergey.recommend4me.source.SiteHttp
 import io.github.vlsergey.recommend4me.source.SitePictures
 import io.github.vlsergey.recommend4me.source.Source
 import io.github.vlsergey.recommend4me.source.SourceContext
@@ -28,6 +29,7 @@ import io.github.vlsergey.recommend4me.source.TextDef
 import io.github.vlsergey.recommend4me.source.TextRole
 import java.net.URI
 import java.net.URLEncoder
+import org.springframework.web.client.RestClient
 import tools.jackson.databind.json.JsonMapper
 
 /**
@@ -35,10 +37,13 @@ import tools.jackson.databind.json.JsonMapper
  * since the last time, and the pages the user opens in the browser — thread pages, their reviews, the latest updates
  * page with the names of the tags ([F95Pages]). Its pictures are downloaded as [F95Pictures] says.
  */
-class F95Zone private constructor(private val client: SourceClient) :
-    Source, BrowserTracking by F95Pages(client), SitePictures by F95Pictures(client) {
+class F95Zone private constructor(private val client: SourceClient, private val reading: ReviewReading) :
+    Source, BrowserTracking by F95Pages(client, reading), SitePictures by F95Pictures(client) {
 
-    constructor() : this(SourceClient(JsonMapper.builder().build()))
+    /** The site asked by [http] ([SiteHttp]): the fake sites in the tests. */
+    constructor(
+        http: RestClient = SiteHttp.builder().build()
+    ) : this(SourceClient(JsonMapper.builder().build(), http), ReviewReading())
 
     override val id = ID
     override val contentType = "games"
@@ -147,8 +152,6 @@ class F95Zone private constructor(private val client: SourceClient) :
                 ),
         )
 
-    private var reviews: F95Reviews? = null
-
     private fun sync(context: SourceContext): F95Sync {
         val threads = F95Threads(context.database)
         return F95Sync(
@@ -156,7 +159,7 @@ class F95Zone private constructor(private val client: SourceClient) :
             client.of(context),
             threads,
             F95Prefixes(context.database),
-            F95Games(context, threads),
+            F95Games(context, threads, reading::wanted),
             TagNames(context),
         )
     }
@@ -167,13 +170,10 @@ class F95Zone private constructor(private val client: SourceClient) :
 
     override fun scrapeProgress(context: SourceContext): ScrapeProgress = F95Sync.progress(context)
 
-    override fun start(context: SourceContext) {
-        reviews = F95Reviews(context, client.of(context), ReviewQueue(context.database)).also { it.start() }
-    }
+    override fun start(context: SourceContext) =
+        reading.start(F95Reviews(context, client.of(context), ReviewQueue(context.database)))
 
-    override fun stop() {
-        reviews?.stop()
-    }
+    override fun stop() = reading.stop()
 
     companion object {
         const val ID = "f95zone"

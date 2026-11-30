@@ -44,7 +44,7 @@ class F95GamesTest {
 
     @AfterTest fun close() = connection.close()
 
-    private fun page(name: String) = javaClass.getResource("/threads/$name.html")!!.readText()
+    private fun page(name: String) = javaClass.getResource("/source-f95zone/pages/threads/$name.html")!!.readText()
 
     /** A page answered with 200 that is not the thread: an error, a login page, a guard's interstitial. */
     private val notTheThread =
@@ -128,7 +128,7 @@ class F95GamesTest {
     fun `a page of a game's reviews the browser sends writes them, of the site's address of now and of before`() {
         val source = F95Zone()
         val id = memory.items.upsert(ItemHead("159108", F95Client.threadUrl(159108), "Lorem Ipsum", "v0.97"), now).id
-        val reviews = javaClass.getResource("/reviews/159108-page1.html")!!.readText()
+        val reviews = javaClass.getResource("/source-f95zone/pages/reviews/159108-page1.html")!!.readText()
         assertEquals(
             listOf(id),
             source.capture(
@@ -137,7 +137,7 @@ class F95GamesTest {
             ),
         )
         assertEquals(setOf("371318", "370001"), memory.items.reviewIds(id))
-        val before = javaClass.getResource("/reviews/159108-before.html")!!.readText()
+        val before = javaClass.getResource("/source-f95zone/pages/reviews/159108-before.html")!!.readText()
         assertEquals(
             listOf(id),
             source.capture(

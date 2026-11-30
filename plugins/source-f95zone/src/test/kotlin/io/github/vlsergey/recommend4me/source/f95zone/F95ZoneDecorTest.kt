@@ -26,7 +26,7 @@ class F95ZoneDecorTest {
 
     @Test
     fun `the work's tags go after the site's own, which hold every tag the parser reads`() {
-        val html = page("/threads/210009.html")
+        val html = page("/source-f95zone/pages/threads/210009.html")
         val after = decor.facets.single { it.facet == StandardTags.TAGS.key }.after!!
         val block = Jsoup.parse(html).select(after)
         assertEquals(1, block.size)
@@ -38,7 +38,7 @@ class F95ZoneDecorTest {
 
     @Test
     fun `the reviews of a page are the ones the parser reads`() {
-        val html = page("/reviews/159108-page1.html")
+        val html = page("/source-f95zone/pages/reviews/159108-page1.html")
         val r = decor.reviews!!
         val ids = Jsoup.parse(html).select(r.selector).map { it.attr(r.idAttribute).removePrefix(r.idPrefix) }
         assertEquals(ReviewPageParser.parse(html).reviews.map { it.reviewId.toString() }, ids)

@@ -94,10 +94,37 @@ class Database(
     init {
         beforeMigrations(dsl)
         val own = listOf("classpath:db/$kind")
-        if (bySchema && Schema.empty(dsl)) made(kind, own, classLoader)
+        val fresh = bySchema && Schema.empty(dsl)
+        if (fresh) made(kind, own, classLoader)
         migrate(own, "flyway_schema_history", classLoader, shared = false)
-        if (pluginMigrations.isNotEmpty())
-            migrate(pluginMigrations, "plugin_schema_history", classLoader, shared = true)
+        if (pluginMigrations.isNotEmpty()) {
+            val made = if (fresh) pluginsMade(pluginMigrations, classLoader) else null
+            migrate(pluginMigrations, PLUGIN_HISTORY, classLoader, shared = true, from = made)
+        }
+    }
+
+    /**
+     * The tables of the plugins of a new file made by their schemas at once — of every location `classpath:db/<name>`
+     * of their migrations, `schema/<name>.sql`: what those migrations leave on the application's schema —, their
+     * history begun at the last of them, as of the application's own ([made]): a migration of the data an older file
+     * kept never runs on a new one (2026-11-30: f95zone's V2, of a column the application no longer has, failed every
+     * new file of it). The migrations run as before where a plugin has no schema.
+     */
+    private fun pluginsMade(locations: List<String>, classLoader: ClassLoader): String? {
+        val scripts = locations.mapNotNull {
+            classLoader.getResource("schema/${it.substringAfterLast('/')}.sql")?.readText()
+        }
+        val last =
+            flyway(locations, PLUGIN_HISTORY, classLoader, shared = true)
+                .load()
+                .info()
+                .all()
+                .mapNotNull { it.version }
+                .maxOrNull()
+                ?.takeIf { scripts.size == locations.size } ?: return null
+        scripts.forEach { Schema.run(pool, it) }
+        log.info("{}: the plugins' tables made by their schemas, at version {}", name, last)
+        return last.version
     }
 
     /**
@@ -127,8 +154,18 @@ class Database(
      * schema the application's have filled already ([shared]): their history starts from an empty baseline, version 0,
      * so that their first migration is applied too.
      */
-    private fun migrate(locations: List<String>, table: String, classLoader: ClassLoader, shared: Boolean) {
-        val result = flyway(locations, table, classLoader, shared).baselineVersion("0").load().migrate()
+    private fun migrate(
+        locations: List<String>,
+        table: String,
+        classLoader: ClassLoader,
+        shared: Boolean,
+        /**
+         * The version the history begins at: the last the plugins' schemas made ([pluginsMade]); none, before the
+         * first.
+         */
+        from: String? = null,
+    ) {
+        val result = flyway(locations, table, classLoader, shared).baselineVersion(from ?: "0").load().migrate()
         if (result.migrationsExecuted > 0)
             log.info("{}: {} migrations of {} applied", name, result.migrationsExecuted, locations)
     }
@@ -241,6 +278,9 @@ class Database(
         }
 
         private const val POOL = 6
+
+        /** The history of the migrations of the plugins of a source's file, apart from the application's. */
+        private const val PLUGIN_HISTORY = "plugin_schema_history"
 
         /** How long a connection asked for by nobody is kept: then closed, and the file with the last of them. */
         private const val IDLE_MS = 60_000L

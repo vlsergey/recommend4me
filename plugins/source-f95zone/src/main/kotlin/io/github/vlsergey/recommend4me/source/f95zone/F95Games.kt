@@ -10,7 +10,12 @@ import java.time.Instant
 /**
  * Writes what f95zone says of its games into the application's items: the feed's entry of a game and its thread page.
  */
-class F95Games(private val context: SourceContext, private val threads: F95Threads) {
+class F95Games(
+    private val context: SourceContext,
+    private val threads: F95Threads,
+    /** Told as a thread page is written: its header counts the game's reviews ([ReviewReading]). */
+    private val threadWritten: () -> Unit = {},
+) {
 
     private val items = context.items
     private val knownPrefixes = F95Prefixes(context.database)
@@ -89,6 +94,7 @@ class F95Games(private val context: SourceContext, private val threads: F95Threa
         val version = items.find(id)?.version ?: return
         if (fresh) threads.saveDetails(id, version, loggedIn, now, page.headerOutdated, page.tags, page.reviewCount)
         else threads.saveParsed(id, page.headerOutdated, page.tags, page.reviewCount)
+        threadWritten()
     }
 
     companion object {

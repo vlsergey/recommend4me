@@ -9,7 +9,8 @@ import kotlin.test.assertTrue
 
 class ThreadPageParserTest {
 
-    private fun page(name: String) = ThreadPageParser.parse(javaClass.getResource("/threads/$name.html")!!.readText())
+    private fun page(name: String) =
+        ThreadPageParser.parse(javaClass.getResource("/source-f95zone/pages/threads/$name.html")!!.readText())
 
     @Test
     fun `labels with the colon inside the bold text split the post into sections`() {

@@ -60,6 +60,9 @@ class SitePlugins {
 
     @Bean fun descriptionSite(): Source = SiteSource(SiteTagDescriptionsTest.SITE)
 
+    /** The site of [FacetComparisonTest]: the works a facet is compared on are its own alone. */
+    @Bean fun comparisonSite(): Source = SiteSource(FacetComparisonTest.SITE)
+
     /**
      * The content type of the scenario whose computations are over every work of a type — the projection of the pieces
      * learnt, every stage set at nought by it ([SearchPiecesTest]) —, a kind of books of its own, and its site: what it

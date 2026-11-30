@@ -14,32 +14,37 @@ import org.springframework.beans.factory.annotation.Autowired
 /**
  * EVERY METHOD OF A FACET MEASURED SIDE BY SIDE, on the user's press on the page of the models: the comparison is begun
  * at once and answered as it is, every method waiting; the queue measures each on the works the user answered the facet
- * on, and the comparison ends with every method's quality or its failure; a facet the source has not is refused.
+ * on, and the comparison ends with every method's quality or its failure; a facet the source has not is refused. Of a
+ * site of its own ([SITE]): the works answered on are its own alone.
  */
-class FacetComparisonTest : TwoSitesTestBase() {
+class FacetComparisonTest : SiteTestBase() {
+    override val site = SITE
+
     @Autowired lateinit var models: ModelsController
 
     @Test
     fun `a facet's methods are compared in the queue, every one measured or failed, the comparison ended`() {
         (1..COUNT).forEach { k ->
             val sea = k % 2 == 0
-            alpha("fc$k|Tide $k|${if (sea) "sea,ships" else "land,farms"}|${if (sea) "Ships at sea" else "Farms"} $k||")
+            capture(
+                "fc$k|Tide $k|${if (sea) "sea,ships" else "land,farms"}|${if (sea) "Ships at sea" else "Farms"} $k||"
+            )
         }
         background.run()
         val facet = Books.TAGS.key
         // The works of the facet: those the user answered on
         (1..COUNT).forEach { k ->
-            val tag = tagOf("alpha", if (k % 2 == 0) "sea" else "land")
-            corrections.correctFacet("alpha", idOf("alpha", "fc$k"), FacetCorrection(facet, added = true, key = tag))
+            val tag = tag(if (k % 2 == 0) "sea" else "land")
+            corrections.correctFacet(site, idOf(site, "fc$k"), FacetCorrection(facet, added = true, key = tag))
         }
 
-        val begun = models.startFacetComparison("books", "alpha", facet).body!!
+        val begun = models.startFacetComparison("books", site, facet).body!!
         assertNull(begun.finishedAt)
         assertTrue(begun.methods.isNotEmpty())
         assertTrue(begun.methods.all { it.state == MethodQuality.State.WAITING }, "${begun.methods.map { it.state }}")
 
         background.run()
-        val ended = models.getFacetComparison("books", "alpha", facet).body!!
+        val ended = models.getFacetComparison("books", site, facet).body!!
         assertNotNull(ended.finishedAt)
         assertEquals(begun.methods.map { it.method }, ended.methods.map { it.method })
         ended.methods.forEach { m ->
@@ -55,16 +60,17 @@ class FacetComparisonTest : TwoSitesTestBase() {
         }
         assertEquals(COUNT, ended.items)
 
-        assertEquals(404, models.startFacetComparison("books", "alpha", "no-such-facet").statusCode.value())
+        assertEquals(404, models.startFacetComparison("books", site, "no-such-facet").statusCode.value())
         assertEquals(404, models.startFacetComparison("books", "nowhere", facet).statusCode.value())
-        assertEquals(404, models.getFacetComparison("books", "beta", "no-such-facet").statusCode.value())
+        assertEquals(404, models.getFacetComparison("books", site, "no-such-facet").statusCode.value())
         (1..COUNT).forEach { k ->
-            val tag = tagOf("alpha", if (k % 2 == 0) "sea" else "land")
-            corrections.uncorrectFacet("alpha", idOf("alpha", "fc$k"), facet, tag)
+            val tag = tag(if (k % 2 == 0) "sea" else "land")
+            corrections.uncorrectFacet(site, idOf(site, "fc$k"), facet, tag)
         }
     }
 
-    private companion object {
-        const val COUNT = 16
+    companion object {
+        const val SITE = "comparesite"
+        private const val COUNT = 16
     }
 }

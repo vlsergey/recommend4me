@@ -10,60 +10,61 @@ import org.slf4j.LoggerFactory
 private val log = LoggerFactory.getLogger(F95Reviews::class.java)
 
 /**
- * Reads the reviews of every game with reviews, in the background, without end: the graded games first, then the rest
- * from the top of the recommendations down; a game again when its thread header counts more reviews than were read.
- * Pages come newest first, so a game read before is read only until a page brings nothing new. The requests share the
- * client's pause with every other request to the site.
+ * Reads the reviews of every game with reviews, in the background — A BATCH, NOT A LOOP (as the pictures' downloads):
+ * begun as there may be some to read ([begin]: the start, a thread page written), it reads while games wait — the
+ * graded first, then the rest from the top of the recommendations down; a game again when its thread header counts more
+ * reviews than were read — and ends. Pages come newest first, so a game read before is read only until a page brings
+ * nothing new. The requests share the client's pause with every other request to the site. A game that failed waits
+ * [RETRY_AFTER] before it is read again, at a batch begun after that.
  */
 class F95Reviews(private val context: SourceContext, private val client: F95Client, private val queue: ReviewQueue) {
 
-    /** The loop as begun by the application's background ([SourceContext.inBackground]); none before [start]. */
+    /** The batch as begun by the application's background ([SourceContext.inBackground]); none while none runs. */
     @Volatile private var begun: Begun? = null
+
+    /** Asked again while the batch runs: it looks for games again before it ends. */
+    @Volatile private var askedAgain = false
 
     @Volatile private var stopping = false
 
-    // The boundary of the background thread: whatever ends the loop is logged, never lost with its thread
-    @Suppress("TooGenericExceptionCaught")
-    fun start() {
-        begun =
-            context.inBackground("f95-reviews") {
-                try {
-                    loop()
-                } catch (_: InterruptedException) {
-                    Thread.currentThread().interrupt()
-                } catch (e: Exception) {
-                    log.error("reading the reviews stopped", e)
-                }
+    private val guard = Any()
+
+    /** The batch begun, unless it runs: then it looks for games again before it ends. */
+    fun begin() =
+        synchronized(guard) {
+            when {
+                stopping -> Unit
+                begun != null -> askedAgain = true
+                else -> begun = context.inBackground("f95-reviews") { readAll() }
             }
-    }
+        }
 
     /**
-     * The queue read round after round till the application stops. A boundary of every round: one that fails — the
-     * database not answering while a long start holds it, the site — is logged and tried again after a [PAUSE], the
-     * loop never left for it (a round failing at the start left the reviews unread till the next start).
+     * The games waiting read, round after round, while some wait — and again while asked meanwhile. The boundary of the
+     * background: whatever ends the batch is logged, never lost with its thread.
      */
     @Suppress("TooGenericExceptionCaught")
-    private fun loop() {
-        var done = 0
-        while (!stopping) {
-            try {
-                done = round(done)
-            } catch (e: InterruptedException) {
-                throw e
-            } catch (e: Exception) {
-                log.warn("a round of the reviews failed, tried again in {}: {}", PAUSE, e.message)
-                Thread.sleep(PAUSE.toMillis())
-            }
+    private fun readAll() {
+        try {
+            var done = 0
+            do {
+                askedAgain = false
+                while (!stopping) done = round(done) ?: break
+            } while (askedAgain && !stopping)
+        } catch (_: InterruptedException) {
+            Thread.currentThread().interrupt()
+        } catch (e: Exception) {
+            log.error("reading the reviews stopped", e)
+        } finally {
+            synchronized(guard) { begun = null }
         }
     }
 
-    /**
-     * One round of the queue: a [BATCH] of the games waiting read, or a wait of [IDLE] of none; the games read so far.
-     */
-    private fun round(readBefore: Int): Int {
+    /** One round of the queue: a [BATCH] of the games waiting read; the games read so far, null of none waiting. */
+    private fun round(readBefore: Int): Int? {
         var done = readBefore
         val pending = queue.pending(Instant.now().minus(RETRY_AFTER)).associateBy { it.itemId }
-        if (pending.isEmpty()) Thread.sleep(IDLE.toMillis())
+        if (pending.isEmpty()) return null
         // The games waiting alone put in the user's order, by their numbers: never every game read to pick from
         val batch = context.inOrder(pending.keys).take(BATCH).map { pending.getValue(it) }
         for (game in batch) {
@@ -130,9 +131,5 @@ class F95Reviews(private val context: SourceContext, private val client: F95Clie
         private const val BATCH = 50
         private const val LOG_EVERY = 50
         private val RETRY_AFTER: Duration = Duration.ofDays(1)
-        private val IDLE: Duration = Duration.ofMinutes(10)
-
-        /** The wait after a round that failed before the next. */
-        private val PAUSE: Duration = Duration.ofMinutes(1)
     }
 }

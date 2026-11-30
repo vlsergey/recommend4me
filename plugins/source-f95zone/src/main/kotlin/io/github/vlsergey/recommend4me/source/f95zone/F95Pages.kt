@@ -11,7 +11,7 @@ import org.jsoup.Jsoup
  * The pages of f95zone the browser sends: the thread pages, their reviews, the latest updates page with the names of
  * the tags.
  */
-class F95Pages(private val client: SourceClient) : BrowserTracking {
+class F95Pages(private val client: SourceClient, private val reading: ReviewReading) : BrowserTracking {
 
     override val capturePatterns =
         listOf(
@@ -57,7 +57,7 @@ class F95Pages(private val client: SourceClient) : BrowserTracking {
         if (id == null) return emptyList()
         // A kept copy read again by a newer parser carries no session and no title of its own
         val kept = Jsoup.parse(page.html).body().hasAttr("data-compact")
-        F95Games(context, F95Threads(context.database))
+        F95Games(context, F95Threads(context.database), reading::wanted)
             .fromThread(id, parsed, F95Client.isLoggedIn(page.html), page.capturedAt, fresh = !kept)
         return listOf(id)
     }

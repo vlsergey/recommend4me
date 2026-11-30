@@ -30,6 +30,8 @@ cucumber-spring = { module = "io.cucumber:cucumber-spring", version.ref = "cucum
 cucumber-junit-platform-engine = { module = "io.cucumber:cucumber-junit-platform-engine", version.ref = "cucumber" }
 junit-platform-suite = { module = "org.junit.platform:junit-platform-suite" }
 spring-context = { module = "org.springframework:spring-context" }
+spring-web = { module = "org.springframework:spring-web" }
+spring-test = { module = "org.springframework:spring-test" }
 jackson-kotlin = { module = "tools.jackson.module:jackson-module-kotlin" }
 kotlin-reflect = { module = "org.jetbrains.kotlin:kotlin-reflect", version.ref = "kotlin" }
 kotlin-test = { module = "org.jetbrains.kotlin:kotlin-test-junit5", version.ref = "kotlin" }

@@ -11,6 +11,9 @@ dependencies {
     api(libs.jooq)
     // The pages the sources read, and the helpers of PageText
     api(libs.jsoup)
+    // How a plugin asks a site itself (SiteHttp): the application carries Spring's web, the plugins compile against it
+    compileOnly(platform(libs.spring.boot.bom))
+    compileOnly(libs.spring.web)
 
     // The check of a plugin's translations reads its JSON files
     testFixturesImplementation(platform(libs.spring.boot.bom))
