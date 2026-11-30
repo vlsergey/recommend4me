@@ -55,7 +55,6 @@
   "OfferRow.expected": "ещё ожидается ≈{{value}}",
   "OfferRow.expectedHint": "Сумма вероятностей пар работ без вашего ответа: сколько из них, скорее всего, совпадают",
   "OfferRow.fewerPairs": "Свернуть",
-  "OfferRow.gone": "Эта пара больше не предлагается: один из авторов после поиска объединён с другим",
   "OfferRow.matching_few": "{{count, number}} работы совпадают",
   "OfferRow.matching_many": "{{count, number}} работ совпадают",
   "OfferRow.matching_one": "{{count, number}} работа совпадает",

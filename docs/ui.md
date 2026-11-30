@@ -143,4 +143,6 @@ and the interface reads the cards of the rows it shows itself, a page of them a 
 of them. A row's answers are disabled till its card is read: an answer names the authors of the sites. A
 card is kept by its pair in the cache of the queries — another tab, another filter, a row answered on leave
 the others as they are —, read again where its authors changed — of the two merged, of every pair once a
-search has ended —, the card shown till the new one comes: an answer moves no other row.
+search has ended —, the card shown till the new one comes: an answer moves no other row. A row whose card
+comes of none — its pair gone from the store with an author merged into another — leaves the list as a row
+answered on does, no word left in its place.

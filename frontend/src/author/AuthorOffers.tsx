@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { keepPreviousData, type QueryClient, useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
 import { CheckIcon, Loader2Icon, PercentIcon, RefreshCwIcon, SplitIcon, Undo2Icon } from "lucide-react";
 import { useTranslation } from "react-i18next";
@@ -176,6 +176,14 @@ export function Offers({
   const calm = useCalmUpdates(data?.offers, rowOf, sameRow);
   const offers = calm.shown ?? [];
   const cards = useOfferCards(type.id, offers);
+  // A pair whose card came of none is gone — an author of it merged into another, the pair gone from the store with
+  // them —: it leaves the list as a row answered on does, once
+  const goneRows = offers.filter((o) => cards.cards.get(rowOf(o)) === null).map(rowOf);
+  const goneKey = goneRows.join(",");
+  // biome-ignore lint/correctness/useExhaustiveDependencies: the rows gone alone tell it; [calm] is made anew at every drawing
+  useEffect(() => {
+    if (goneRows.length > 0 && !calm.locked) calm.remove(goneRows);
+  }, [goneKey, calm.locked]);
   const answer = async (o: AuthorOfferRow, card: AuthorOffer, verdict: Verdict) => {
     ensureOk(await api.PUT("/api/authors/answer", { body: { first: accountOf(card.first), second: accountOf(card.second), verdict } }));
     if (verdict === "SAME") {
@@ -269,7 +277,7 @@ function OfferRow({
   answer,
 }: {
   row: AuthorOfferRow;
-  /** Its card: none while it is read, null of a pair gone — an author of it merged into another since the search. */
+  /** Its card: none while it is read, null of a pair gone — the row leaving the list. */
   card?: AuthorOffer | null;
   rowRef: (e: HTMLElement | null) => void;
   /** The rows moving: the buttons shown disabled, the reason no press is taken. */
@@ -285,9 +293,7 @@ function OfferRow({
   const say = (verdict: Verdict) => (card ? answer(card, verdict) : Promise.resolve());
   return (
     <li ref={rowRef} className="flex flex-col gap-2 rounded-lg border p-3">
-      {card === null ? (
-        <div className="text-sm text-muted-foreground">{t("OfferRow.gone")}</div>
-      ) : card ? (
+      {card ? (
         <div className="grid gap-x-4 gap-y-2 md:grid-cols-2">
           <AuthorHead author={card.first} onOpen={onOpen} />
           <AuthorHead author={card.second} onOpen={onOpen} />
