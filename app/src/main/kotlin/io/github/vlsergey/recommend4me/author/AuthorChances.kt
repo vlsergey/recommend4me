@@ -5,7 +5,6 @@ import io.github.vlsergey.recommend4me.duplicate.PairFeatures
 import io.github.vlsergey.recommend4me.duplicate.PairLearning
 import io.github.vlsergey.recommend4me.duplicate.PairModels
 import io.github.vlsergey.recommend4me.duplicate.ScoredPairs
-import io.github.vlsergey.recommend4me.duplicate.Trigrams
 import io.github.vlsergey.recommend4me.item.ItemKey
 import io.github.vlsergey.recommend4me.source.TypeStore
 import org.springframework.stereotype.Component
@@ -63,7 +62,10 @@ class AuthorChances(private val models: PairModels) {
         val ids = type.sources.map { it.id }
         val laid = AuthorPairs(ids.flatMap { a -> ids.map { b -> AuthorPairs.sites(a, b) } }.toSet())
         val features = pairs.map { laid.features(sides.of(it.first), sides.of(it.second), tallies[it.pair]) }
-        val same = merged.pairs().map { laid.features(sides.of(it.brought), sides.of(it.rest), it.tally) }
+        val same =
+            merged.pairs().map {
+                laid.features(sides.of(it.brought, it.author), sides.of(it.rest, it.author), it.tally)
+            }
         val learnt = pairs.indices.filter { pairs[it].partly != true }
         return AuthorPairsRead(
             features,
@@ -76,13 +78,15 @@ class AuthorChances(private val models: PairModels) {
     }
 
     /**
-     * The sides of the pairs as the model reads them: of the authors of the sites, the trigrams of their names, read
-     * once of every source, and their works.
+     * The sides of the pairs as the model reads them, of the [library]'s works: of the authors of the sites their
+     * works, the trigrams of their names and of the names in Latin letters, read once of every source. A side made once
+     * an operation, of an author or of the part of one a merge brought.
      */
-    private class Sides(type: TypeStore, library: AuthorLibrary) {
+    private class Sides(type: TypeStore, private val library: AuthorLibrary) {
         private val worksOf = HashMap<SiteAuthorRef, MutableList<ItemKey>>()
         private val accountsOf = HashMap<Long, MutableSet<SiteAuthorRef>>()
-        private val names = HashMap<SiteAuthorRef, Trigrams>()
+        private val names = HashMap<SiteAuthorRef, String>()
+        private val made = HashMap<Long, AuthorSideFeatures>()
 
         init {
             library.writersOf.forEach { (work, writers) ->
@@ -95,18 +99,25 @@ class AuthorChances(private val models: PairModels) {
             type.sources.forEach { s ->
                 val facet = authorFacetOf(s) ?: return@forEach
                 val keys = worksOf.keys.filter { it.source == s.id }.map { it.author }
-                s.names(facet, keys).forEach { (key, name) ->
-                    Letters.trigrams(name)?.let { names[SiteAuthorRef(s.id, key)] = it }
-                }
+                s.names(facet, keys).forEach { (key, name) -> names[SiteAuthorRef(s.id, key)] = name }
             }
         }
 
-        fun of(id: Long): AuthorSideFeatures = of(accountsOf[id].orEmpty())
+        fun of(id: Long): AuthorSideFeatures = made.getOrPut(id) { of(accountsOf[id].orEmpty(), id) }
 
-        fun of(accounts: Set<SiteAuthorRef>): AuthorSideFeatures {
+        /** The side of the [accounts] of the author [self]: its coauthors the others who wrote its works. */
+        fun of(accounts: Set<SiteAuthorRef>, self: Long): AuthorSideFeatures {
             val works = accounts.flatMapTo(HashSet()) { worksOf[it].orEmpty() }
             val site = works.groupingBy { it.source }.eachCount().maxByOrNull { it.value }?.key.orEmpty()
-            return AuthorSideFeatures(accounts.mapNotNull { names[it] }, works.size, site)
+            val named = accounts.mapNotNull { names[it] }
+            return AuthorSideFeatures(
+                named.mapNotNull(Letters::trigrams),
+                named.mapNotNull { Letters.trigrams(Latin.of(it)) },
+                works,
+                accounts.mapTo(HashSet()) { it.source },
+                site,
+                works.flatMapTo(HashSet()) { library.authorsOf[it].orEmpty() } - self,
+            )
         }
     }
 }

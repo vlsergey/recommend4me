@@ -51,7 +51,7 @@ internal class MergedSides(
                     tally.expected += t.expected
                 }
             }
-            MergedPair(brought, rest, tally)
+            MergedPair(id, brought, rest, tally)
         }
     }
 
@@ -70,5 +70,13 @@ internal class MergedSides(
     private fun key(a: SiteAuthorRef) = a.source + "\u0000" + a.author
 }
 
-/** Two sides of one person the user merged — the authors of the sites of each — and the pairs of their works. */
-internal class MergedPair(val brought: Set<SiteAuthorRef>, val rest: Set<SiteAuthorRef>, val tally: Tally)
+/**
+ * Two sides of one person the user merged — the normalized [author], the authors of the sites of each — and the pairs
+ * of their works.
+ */
+internal class MergedPair(
+    val author: Long,
+    val brought: Set<SiteAuthorRef>,
+    val rest: Set<SiteAuthorRef>,
+    val tally: Tally,
+)

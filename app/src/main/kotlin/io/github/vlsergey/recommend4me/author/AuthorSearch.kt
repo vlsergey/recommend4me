@@ -31,8 +31,8 @@ private val log = LoggerFactory.getLogger(AuthorSearch::class.java)
  * or partly one; kept in place of the last search's ([AuthorCandidateRepository]), what a page of the offers is chosen
  * of; and every author of works with their works counted and their names ([AuthorListingRepository]), what the tab of
  * all the authors is; every pair with the chance its two are one person, by the model of the authors' pairs fitted on
- * the user's words as the search runs ([AuthorChances]). Planned by the user's pressing, and once at a start of a type
- * never searched.
+ * the user's words as the search runs ([AuthorChances]), those of a chance below [LEAST] not kept but the answered.
+ * Planned by the user's pressing, and once at a start of a type never searched.
  */
 @Component
 class AuthorSearch(
@@ -87,9 +87,11 @@ class AuthorSearch(
         laps.lap("tallied")
         val fit = chances.of(type, library, pairs, evidence.tallies, merged)
         laps.lap("chances")
-        val chanced = pairs.mapIndexed { k, p ->
+        // A pair less likely than LEAST not kept, but one the user said a word on (owner, 2026-11-30)
+        val chanced = pairs.mapIndexedNotNull { k, p ->
             val chance = fit?.chances?.get(k)
-            AuthorCandidate(p.first, p.second, p.oneEntry, p.matching, p.expected, p.sites, p.partly, chance)
+            if (p.partly == null && chance != null && chance < LEAST) null
+            else AuthorCandidate(p.first, p.second, p.oneEntry, p.matching, p.expected, p.sites, p.partly, chance)
         }
         val kept = fit?.let {
             AuthorModelKept(
@@ -107,11 +109,12 @@ class AuthorSearch(
         listed(reads, type, library)
         laps.lap("listed")
         log.info(
-            "{}: the authors' duplicates looked for among {} works — {} pairs of authors, {} of them told apart or " +
-                "partly one; their model {} of {} pairs said one person and {} told apart: {}",
+            "{}: the authors' duplicates looked for among {} works — {} pairs of authors, {} of them kept, " +
+                "{} told apart or partly one; their model {} of {} pairs said one person and {} told apart: {}",
             type.id,
             library.writersOf.size,
             pairs.size,
+            chanced.size,
             pairs.count { it.partly != null },
             if (fit?.learnt == true) "learnt" else "before any answer",
             fit?.same ?: 0,
@@ -263,6 +266,12 @@ class AuthorSearch(
     }
 
     private companion object {
+        /**
+         * The chance of one person a pair is kept of at least, unless the user said a word on it (owner, 2026-11-30:
+         * "no sense writing into the table the authors of a chance of a match below 0.5%").
+         */
+        const val LEAST = 0.005
+
         /**
          * The place of [start] among the listeners of the application being ready: after the search of the works',
          * whose chances it reads.
