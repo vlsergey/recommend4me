@@ -22,6 +22,7 @@ import io.github.vlsergey.recommend4me.universe.UniverseFacet
 import io.github.vlsergey.recommend4me.worklist.ListFacetValues
 import io.github.vlsergey.recommend4me.worklist.ListIndexes
 import io.github.vlsergey.recommend4me.worklist.ListModelValues
+import io.github.vlsergey.recommend4me.worklist.ListRows
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertNotEquals
@@ -588,6 +589,10 @@ class SiteUniversesTest : SiteTestBase() {
                 it.key
             },
         )
+        // The list keeps it so too, whatever the model gave it before: its card and its filters
+        val f1 = idOf(site, "f1")
+        val listed = ListRows.facetsOf(store, listOf(f1), mapOf(f1 to mapOf("universe" to listOf(u1, u2))))
+        assertEquals(listOf(u2), listed[UniverseFacet.KEY]?.get(f1))
         // Taken back, the others are offered again
         corrections.uncompleteFacet(site, idOf(site, "f1"), "universe")
         val reopened = settled(idOf(site, "f1"))

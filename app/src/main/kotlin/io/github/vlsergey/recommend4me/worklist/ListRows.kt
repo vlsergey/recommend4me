@@ -275,6 +275,8 @@ internal object ListRows {
         if (defs.isEmpty()) return emptyMap()
         val site = s.items.facetsOf(ids)
         val corrections = answers ?: s.corrections.facetsOf(ids)
+        // The facets the user said the work's values of are all named: every value else counts as rejected
+        val complete = s.corrections.completeOf(ids)
         // The drafts of the layer — the site's words bound to the layer's values, a site's tag to a tag — given as the
         // model's are, before any model is fitted
         val drafts = HashMap<String, HashMap<Long, MutableList<String>>>()
@@ -286,8 +288,9 @@ internal object ListRows {
             val byItem = HashMap<Long, List<String>>()
             val modelled = if (def.infer) model.filterValues { def.key in it }.keys else emptySet()
             (site.keys + modelled + drafted.keys + corrections.keys).forEach { id ->
-                val given = site[id]?.get(def.key).orEmpty() + drafted[id].orEmpty() + model[id]?.get(def.key).orEmpty()
-                val shown = shown(def, given, corrections[id])
+                val given = drafted[id].orEmpty() + model[id]?.get(def.key).orEmpty()
+                val all = def.key in complete[id].orEmpty()
+                val shown = shown(def, site[id]?.get(def.key).orEmpty(), given, corrections[id], all)
                 if (shown.isNotEmpty()) byItem[id] = shown
             }
             FeatureNames.facetId(s.source, def) to byItem
@@ -295,13 +298,24 @@ internal object ListRows {
     }
 
     /**
-     * The values of the facet [def] of an item, the site's and the model's [given], with the user's word [own] on top.
+     * The values of the facet [def] of an item, the site's own [site] and those the drafts and the model [given], with
+     * the user's word [own] on top. Of a facet the user said the values of are all named ([allNamed]), a value given is
+     * the work's only when the user confirmed it — every other counts as rejected, as the models read it; the site's
+     * word stays, as the work's screen shows it.
      */
-    private fun shown(def: FacetDef, given: List<String>, own: List<FacetCorrection>?): List<String> {
+    private fun shown(
+        def: FacetDef,
+        site: List<String>,
+        given: List<String>,
+        own: List<FacetCorrection>?,
+        allNamed: Boolean,
+    ): List<String> {
         val mine = own.orEmpty().filter { it.facet == def.key }
-        if (mine.isEmpty()) return given.distinct()
+        val confirmed = mine.filter { it.added }.mapTo(HashSet()) { it.key }
+        val values = (site + if (allNamed) given.filter { it in confirmed } else given).distinct()
+        if (mine.isEmpty()) return values
         val single = if (def.single) setOf(def.key) else emptySet()
-        return Corrected.facets(mapOf(def.key to given.distinct()), mine, single)[def.key].orEmpty()
+        return Corrected.facets(mapOf(def.key to values), mine, single)[def.key].orEmpty()
     }
 
     /**
