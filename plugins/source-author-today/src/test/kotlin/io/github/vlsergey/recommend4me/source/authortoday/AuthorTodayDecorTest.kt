@@ -17,7 +17,7 @@ class AuthorTodayDecorTest {
     private val decor = source.pageDecor
     private val now = Instant.parse("2026-10-06T10:00:00Z")
 
-    private fun page(name: String) = javaClass.getResource("/pages/$name")!!.readText()
+    private fun page(name: String) = javaClass.getResource("/source-author-today/pages/$name")!!.readText()
 
     @Test
     fun `the addresses of a work's pages name the work`() {

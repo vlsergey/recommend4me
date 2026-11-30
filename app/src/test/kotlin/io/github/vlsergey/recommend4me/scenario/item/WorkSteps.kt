@@ -1,0 +1,41 @@
+package io.github.vlsergey.recommend4me.scenario.item
+
+import io.cucumber.java.en.Then
+import io.github.vlsergey.recommend4me.item.ItemsController
+import io.github.vlsergey.recommend4me.item.SearchController
+import io.github.vlsergey.recommend4me.source.Stores
+import kotlin.test.assertEquals
+
+/** What the application shows of a work: its screen, as the user reads it, and the search of it by its address. */
+class WorkSteps(
+    private val stores: Stores,
+    private val items: ItemsController,
+    private val search: SearchController,
+) {
+    /** The application's number of the work the site [source] names [siteId]. */
+    private fun idOf(source: String, siteId: String): Long =
+        stores.source(source)?.items?.idOf(siteId) ?: error("$source has no work $siteId")
+
+    private fun screen(source: String, siteId: String) = items.getItem(source, idOf(source, siteId)).body!!
+
+    @Then("the work {string} of {string} is titled {string}")
+    fun titled(siteId: String, source: String, title: String) =
+        assertEquals(title, screen(source, siteId).summary.title)
+
+    @Then("the work {string} of {string} links to its page {string}")
+    fun at(siteId: String, source: String, url: String) = assertEquals(url, screen(source, siteId).summary.url)
+
+    @Then("the work {string} of {string} has {int} chapters, the first titled {string}")
+    fun chapters(siteId: String, source: String, count: Int, first: String) {
+        val parts = screen(source, siteId).parts
+        assertEquals(count, parts.size)
+        assertEquals(first, parts.minBy { it.position }.title)
+    }
+
+    @Then("the address {string} finds the work {string} of {string} among the {string}")
+    fun found(address: String, siteId: String, source: String, type: String) =
+        assertEquals(
+            listOf(idOf(source, siteId)),
+            search.lookupItems(type, address).body!!.filter { it.source == source }.map { it.item },
+        )
+}

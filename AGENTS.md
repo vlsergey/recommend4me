@@ -330,6 +330,13 @@ the user would — a setting, taken back after. The classes share the applicatio
 of its own, a scenario whose models must be of its own works alone has a site of its own (`SiteSource(id)`), and what
 the background works out is checked after `background.run()`.
 
+**The tests are of scenarios, not of classes, and a new scenario is written in Gherkin** (owner, 2026-11-30: "we write
+scenario tests, not tests of a class"; "the scenario tests on cucumber"): a `.feature` of
+`app/src/test/resources/features`, its steps in the package `scenario` of the tests, by the entity they are of
+(`scenario.capture`, `scenario.item`), run in the one application of the tests (`ScenarioApplication`, a `BaseTest`).
+A site's pages it reads are the test fixtures of its plugin (`<plugin>/pages/<name>`), its plugin in the tests of the
+application as it is installed. The tests of JUnit stay till they are rewritten so (#149).
+
 **A class or a file too long is split by meaning, never by its length.** Each new one is about one thing
 — an entity, a step, a purpose the reader names ("the dictionaries of the facets", "the choice of what
 a work is shown with"), named after it and holding all of it: never "part 2", never a cut where the

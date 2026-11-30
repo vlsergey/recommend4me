@@ -14,7 +14,7 @@ class FfnDecorTest {
     private val source = Ffn()
     private val decor = source.pageDecor
 
-    private fun page(name: String) = javaClass.getResource("/pages/$name")!!.readText()
+    private fun page(name: String) = javaClass.getResource("/source-ffn/pages/$name")!!.readText()
 
     @Test
     fun `a work's page has the place of the panel and of the lines of the facets`() {

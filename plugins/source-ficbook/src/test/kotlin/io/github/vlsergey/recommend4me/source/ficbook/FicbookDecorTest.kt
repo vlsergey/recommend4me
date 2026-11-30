@@ -18,7 +18,7 @@ class FicbookDecorTest {
     private val now = Instant.parse("2026-10-06T10:00:00Z")
     private val work = "019fc2ac-ce89-7afa-aab8-b51d74fc50f7"
 
-    private fun page(name: String) = javaClass.getResource("/pages/$name")!!.readText()
+    private fun page(name: String) = javaClass.getResource("/source-ficbook/pages/$name")!!.readText()
 
     @Test
     fun `the addresses of a work's pages name the work`() {

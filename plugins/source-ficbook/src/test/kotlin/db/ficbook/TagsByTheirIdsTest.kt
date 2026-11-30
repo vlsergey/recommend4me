@@ -16,7 +16,7 @@ import org.flywaydb.core.api.migration.Context
  */
 class TagsByTheirIdsTest {
 
-    private fun page(name: String) = javaClass.getResource("/pages/$name")!!.readText()
+    private fun page(name: String) = javaClass.getResource("/source-ficbook/pages/$name")!!.readText()
 
     private fun gzip(text: String): ByteArray =
         ByteArrayOutputStream().also { b -> GZIPOutputStream(b).use { it.write(text.toByteArray()) } }.toByteArray()

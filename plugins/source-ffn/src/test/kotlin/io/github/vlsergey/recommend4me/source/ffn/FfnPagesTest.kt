@@ -27,7 +27,7 @@ class FfnPagesTest {
 
     @AfterTest fun close() = database.close()
 
-    private fun page(name: String) = javaClass.getResource("/pages/$name")!!.readText()
+    private fun page(name: String) = javaClass.getResource("/source-ffn/pages/$name")!!.readText()
 
     /** The page [html] at [url] read into the memory [context], the fandoms kept in the database of memory. */
     private fun read(context: MemorySourceContext, url: String, html: String): List<String> {

@@ -49,6 +49,18 @@ dependencies {
     testImplementation(project(":plugins:pair-logistic"))
     // The ways of reading the sites' lines of characters and pairings, as the application is installed with them
     testImplementation(project(":plugins:cast-reading"))
+    // The sites read of the pages the extension sends, as the application is installed with them: their scenarios read
+    // the pages each keeps saved (its test fixtures)
+    listOf("source-ficbook", "source-ffn", "source-author-today").forEach {
+        testImplementation(project(":plugins:$it"))
+        testImplementation(testFixtures(project(":plugins:$it")))
+    }
+    // The scenarios written in Gherkin (src/test/resources/features), run by JUnit Platform in the one application of
+    // the tests (cucumber-spring)
+    testImplementation(libs.cucumber.java)
+    testImplementation(libs.cucumber.spring)
+    testImplementation(libs.cucumber.junit.platform.engine)
+    testImplementation(libs.junit.platform.suite)
 }
 
 // --- jOOQ: the classes of the tables of every kind of database file, generated from its migrations ---

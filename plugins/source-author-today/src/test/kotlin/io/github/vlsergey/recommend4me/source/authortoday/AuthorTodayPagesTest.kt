@@ -18,7 +18,7 @@ class AuthorTodayPagesTest {
     private val source = AuthorToday()
     private val now = Instant.parse("2026-10-06T10:00:00Z")
 
-    private fun page(name: String) = javaClass.getResource("/pages/$name")!!.readText()
+    private fun page(name: String) = javaClass.getResource("/source-author-today/pages/$name")!!.readText()
 
     private fun capture(context: MemorySourceContext, url: String, html: String): List<String> {
         assertTrue(source.capturePatterns.any { it.matches(url) }, "$url is wanted")
