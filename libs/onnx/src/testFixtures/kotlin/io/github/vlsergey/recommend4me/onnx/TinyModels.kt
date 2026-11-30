@@ -109,6 +109,50 @@ object TinyModels {
         Files.write(path, graph.bytes(OPSET))
     }
 
+    /**
+     * A cross-encoder's graph at [path]: of `input_ids` and `attention_mask` of [batch, pieces] one number of a row,
+     * [output] of [batch, 1] — how many pieces of it are real, as the mask says: what a pair was read as, the pieces of
+     * its texts cut or not, told by the number it is given.
+     */
+    fun pieceCountGraph(path: Path, output: String = "logits") {
+        val graph =
+            OnnxGraph("tiny-pairs")
+                .input(IDS, OnnxGraph.INT64, BATCH, PIECES)
+                .input(MASK, OnnxGraph.INT64, BATCH, PIECES)
+                .output(output, OnnxGraph.FLOAT, BATCH, 1)
+                .constant(PIECES_AXIS, longArrayOf(1), 1)
+                .node("Cast", listOf(MASK), listOf(MASK_FLOAT), mapOf("to" to OnnxGraph.FLOAT))
+                .node("ReduceSum", listOf(MASK_FLOAT, PIECES_AXIS), listOf(output), mapOf("keepdims" to 1))
+        Files.write(path, graph.bytes(OPSET))
+    }
+
+    /**
+     * A picture encoder's graph at [path], as SigLIP 2 NaFlex is fed: `patches` of [batch, patches, [values]],
+     * `positions` of [batch, patches, [width]] and `mask` of [batch, patches]; every patch multiplied by a matrix of
+     * its own, its position added, the mean over the real patches of a picture: [output] of [batch, width]. A picture
+     * of a batch is given the same vector as alone, whatever the padding of the others.
+     */
+    fun patchGraph(path: Path, values: Int, width: Int, output: String = "embeddings") {
+        val graph =
+            OnnxGraph("tiny-pictures")
+                .input(PATCHES, OnnxGraph.FLOAT, BATCH, PIECES, values.toLong())
+                .input(POSITIONS, OnnxGraph.FLOAT, BATCH, PIECES, width.toLong())
+                .input(PATCH_MASK, OnnxGraph.INT64, BATCH, PIECES)
+                .output(output, OnnxGraph.FLOAT, BATCH, width.toLong())
+                .constant(TABLE, table(values, width), OnnxGraph.FLOAT, values.toLong(), width.toLong())
+                .constant(LAST_AXIS, longArrayOf(2), 1)
+                .constant(PIECES_AXIS, longArrayOf(1), 1)
+                .node("MatMul", listOf(PATCHES, TABLE), listOf(EMBEDDED))
+                .node("Add", listOf(EMBEDDED, POSITIONS), listOf(PLACED))
+                .node("Cast", listOf(PATCH_MASK), listOf(MASK_FLOAT), mapOf("to" to OnnxGraph.FLOAT))
+                .node("Unsqueeze", listOf(MASK_FLOAT, LAST_AXIS), listOf(MASK_ROWS))
+                .node("Mul", listOf(PLACED, MASK_ROWS), listOf(MASKED))
+                .node("ReduceSum", listOf(MASKED, PIECES_AXIS), listOf(SUM), mapOf("keepdims" to 0))
+                .node("ReduceSum", listOf(MASK_FLOAT, PIECES_AXIS), listOf(COUNT), mapOf("keepdims" to 1))
+                .node("Div", listOf(SUM, COUNT), listOf(output))
+        Files.write(path, graph.bytes(OPSET))
+    }
+
     /** Every row of [rows] a vector of its own of [width] numbers, the same in every run. */
     private fun table(rows: Int, width: Int): FloatArray =
         FloatArray(rows * width) { i -> sin(i * GOLDEN + (i / width) * PHASE).toFloat() }
@@ -131,6 +175,13 @@ object TinyModels {
     private const val PADDING_BELOW = 1e4f
     private const val LARGEST = "largest"
     private const val LARGEST_ROWS = "largest_rows"
+    private const val PIECES_AXIS = "pieces_axis"
+    private const val PATCHES = "patches"
+    private const val POSITIONS = "positions"
+    private const val PATCH_MASK = "mask"
+    private const val PLACED = "placed"
+    private const val SUM = "sum"
+    private const val COUNT = "count"
     private const val BATCH = "batch"
     private const val PIECES = "pieces"
     private const val OPSET = 17
