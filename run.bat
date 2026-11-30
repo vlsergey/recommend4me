@@ -1,6 +1,5 @@
 @echo off
-rem The application, http://localhost:8095, with every plugin of this build and — when it is built
-rem beside this repository — the plugins of recommend4me-f95zone.
+rem The application, http://localhost:8095, with every plugin of this build.
 rem Build first, once and after every change: gradlew.bat installDist
 rem
 rem A COPY IS RUN, not the build's own folder: the JVM reads classes from the jars as it goes, and a
@@ -19,10 +18,6 @@ if not exist app\build\install\recommend4me\bin\recommend4me.bat (
 )
 robocopy app\build\install\recommend4me build\run /MIR /NFL /NDL /NJH /NJS /NP >nul
 set PLUGINS=%~dp0build\run\plugins
-if exist ..\recommend4me-f95zone\plugin\build\plugin (
-  robocopy ..\recommend4me-f95zone\plugin\build\plugin build\run-extra /MIR /NFL /NDL /NJH /NJS /NP >nul
-  set PLUGINS=%~dp0build\run\plugins;%~dp0build\run-extra
-)
 set GPU=false
 if /i "%~1"=="gpu" (
   set GPU=true
