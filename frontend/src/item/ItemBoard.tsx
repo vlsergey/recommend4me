@@ -71,8 +71,14 @@ export const ItemBoard = memo(function ItemBoard({ type, view, sort, search, fac
 
   // Every facet's choice as kept — the shorter list at the choice: two fandoms checked are sent as two
   const facetChoices = useMemo(() => facetQuery(facets), [facets]);
+  const queryKey = useMemo(() => [ITEMS, type.id, view, sort, search, facetChoices, sources, ranges], [type.id, view, sort, search, facetChoices, sources, ranges]);
+  const listKey = useMemo(() => JSON.stringify(queryKey), [queryKey]);
+  // THE EARLY VERSION OF A PAGE NOT SHOWN YET, of the list of [key]: shown over the pages kept till the page itself
+  // comes — kept here, never in the cache of the list, which a page given up mid-way (a list read again cancels the
+  // page it was reading, not taking it back) would leave holding a version still at work, its line turning for ever
+  const [early, setEarly] = useState<{ key: string; at: number; version: ItemPageVersion } | null>(null);
   const list = useInfiniteQuery({
-    queryKey: [ITEMS, type.id, view, sort, search, facetChoices, sources, ranges],
+    queryKey,
     initialPageParam: 0,
     // A list given up — another search, filter or order asked for — is cancelled, its request aborted: a
     // search is seconds of the reranker, and those left to run piled up behind the one waited for
@@ -92,11 +98,19 @@ export const ItemBoard = memo(function ItemBoard({ type, view, sort, search, fac
       // glance, then of their sites, then whole. A page not shown yet shows its every version as it comes; a page
       // read again keeps what it shows till its last version, not cut back to a glance meanwhile
       const fresh = !queryClient.getQueryData<InfiniteData<ItemPageVersion, number>>(queryKey)?.pageParams.includes(pageParam);
-      const last = await readVersions(type.id, body, signal, (version) => {
-        if (fresh && version.refining) queryClient.setQueryData<InfiniteData<ItemPageVersion, number>>(queryKey, (was) => withPage(was, pageParam, version));
-      });
-      if (!last || last.refining) throw new Error(t("ItemBoard.pageBroken"));
-      return last;
+      const key = JSON.stringify(queryKey);
+      let came = false;
+      try {
+        const last = await readVersions(type.id, body, signal, (version) => {
+          if (fresh && version.refining) setEarly({ key, at: pageParam, version });
+        });
+        if (!last || last.refining) throw new Error(t("ItemBoard.pageBroken"));
+        came = true;
+        return last;
+      } finally {
+        // Failed or given up, the early version goes at once; come, it goes as the page is in the list
+        if (!came) setEarly((e) => (e && e.key === key && e.at === pageParam ? null : e));
+      }
     },
     // A new filter or order keeps the list it changes until the new one comes: a checkbox ticked
     // after another blanked the whole board each time
@@ -110,19 +124,32 @@ export const ItemBoard = memo(function ItemBoard({ type, view, sort, search, fac
   // An item may come twice: pages are asked for by offset, and between two pages the order can
   // change under them — a job adds works and re-scores them as it goes. Two items of one work
   // are two cards: a link hides neither
+  // The early version of a page of this list not in it yet: the list's own pages are of this list unless they are
+  // the placeholder of the list before
+  const ownPages = list.isPlaceholderData ? undefined : list.data;
+  const shownEarly = early && early.key === listKey && !ownPages?.pageParams.includes(early.at) ? early : null;
+  useEffect(() => {
+    if (early && !shownEarly) setEarly(null);
+  }, [early, shownEarly]);
+  const pages = useMemo(
+    () => (shownEarly ? [...(ownPages?.pages ?? []), shownEarly.version] : (list.data?.pages ?? [])),
+    [shownEarly, ownPages, list.data],
+  );
   const items: ItemSummary[] = useMemo(() => {
     const seen = new Set<string>();
-    return (list.data?.pages.flatMap((p) => p.items) ?? []).filter((s) => {
-      const key = refKey(s);
-      return !seen.has(key) && !!seen.add(key);
-    });
-  }, [list.data]);
-  const total = list.data?.pages[0]?.total;
+    return pages
+      .flatMap((p) => p.items)
+      .filter((s) => {
+        const key = refKey(s);
+        return !seen.has(key) && !!seen.add(key);
+      });
+  }, [pages]);
+  const total = pages[0]?.total;
   // The list shown is of the conditions before while the new one is asked for
-  const waiting = list.isPlaceholderData;
+  const waiting = list.isPlaceholderData && !shownEarly;
   const stale = useShownLate(waiting);
-  // What the search still does after the version of its page shown: none once it is the page itself
-  const refining = waiting ? undefined : list.data?.pages.find((p) => p.refining)?.refining;
+  // What is still at work after the early version shown: none once the page itself is in the list
+  const refining = shownEarly?.version.refining;
   // The search the list shown was found by: the search is among what changed while it is another
   const shownSearch = useRef(search);
   useEffect(() => {
@@ -324,14 +351,6 @@ export const ItemBoard = memo(function ItemBoard({ type, view, sort, search, fac
  * cards, what their sites say, or their facets. It takes no room, as the bar of a list asked for: the cards do
  * not move as it comes and goes.
  */
-function withPage(was: InfiniteData<ItemPageVersion, number> | undefined, at: number, version: ItemPageVersion): InfiniteData<ItemPageVersion, number> {
-  if (!was) return { pages: [version], pageParams: [at] };
-  const index = was.pageParams.indexOf(at);
-  if (index < 0) return { pages: [...was.pages, version], pageParams: [...was.pageParams, at] };
-  return { pages: was.pages.map((p, i) => (i === index ? version : p)), pageParams: was.pageParams };
-}
-
-/** The line over the list telling the [step] still at work ([withPage] puts the versions of a page in place). */
 function Refining({ step }: { step: PageRefinement | undefined }) {
   const { t } = useTranslation("item");
   return (
