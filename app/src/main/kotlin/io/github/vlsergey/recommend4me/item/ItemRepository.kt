@@ -153,15 +153,6 @@ private constructor(
 
     fun latestUpdate(): Instant? = db.select(DSL.max(ITEM.UPDATED_AT)).from(ITEM).fetchOne()?.value1()
 
-    /** The items whose title holds [piece], any case, the newest first. */
-    fun findByTitle(piece: String, limit: Int): List<StoredItem> =
-        db.select(HEAD)
-            .from(ITEM)
-            .where(DSL.lower(ITEM.TITLE).contains(piece.lowercase()))
-            .orderBy(ITEM.UPDATED_AT.desc())
-            .limit(limit)
-            .fetch(::head)
-
     companion object {
         /** The heads streamed from the database at a time: memory, not meaning. */
         private const val HEADS_STREAMED = 2000

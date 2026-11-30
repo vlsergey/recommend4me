@@ -400,16 +400,13 @@ class SiteTest : SiteTestBase() {
         assertEquals(listOf("/work/s1"), cards.map { it.link })
         assertEquals(4, cards.single().grade)
 
-        // A work is found by a piece of its title and by the address of its page — of this site's works: the other
-        // classes' catalogues have their works of the title too, in the one application of the tests
+        // A work is found by the address of its page, by its key — never by a piece of its title, which read every
+        // item of a source
         assertEquals(
-            listOf(idOf(site, "x1")),
-            searchController.lookupItems("books", "lost fl", 10).body!!.filter { it.source == site }.map { it.item },
+            listOf(idOf(site, "d3")),
+            searchController.lookupItems("books", "https://$site.example/work/d3").body!!.map { it.item },
         )
-        assertEquals(
-            idOf(site, "d3"),
-            searchController.lookupItems("books", "https://$site.example/work/d3", 10).body!!.first().item,
-        )
+        assertTrue(searchController.lookupItems("books", "lost fl").body!!.isEmpty())
 
         // A page of no work, and a page of no source
         assertNull(pages.getPage("https://$site.example/about").body!!.item)

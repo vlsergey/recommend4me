@@ -177,14 +177,17 @@ graded work leaves the list, so the screen holds it: `ItemDialog` keeps the work
 answer of the press, and on leaving (← →, closing) goes on from the place it left, skipping none. A phone opens on the work if it is
 ungraded (H), on the answers if graded.
 
-**Left page: to read.** Work, chapters, reviews, pictures, why, sites, evidence as they were, with these changes:
+**Left page: to read.** Work, chapters, reviews, pictures, why, sites, possible duplicates, evidence as they were, with
+these changes:
 
 - The choice of a site moves here, over the views: **it is the choice of what to read.** The form's read stays; the left page
   reads the chosen item apart, only when it is another.
 - Work: the facts of the site's own facets that are no field's source; texts and numbers to read, the ✎ gone to the form.
 - Sites: **"is this really the same work?"** (K): a table of titles, authors, the description, the counts of reviews, pictures,
-  parts, ≠ where they differ; open, refresh, not this work; the search of the same work; duplicates; relations; removing the
-  site's item.
+  parts, ≠ where they differ; open, refresh, not this work; relations; removing the site's item.
+- Possible duplicates, after the sites (owner, 2026-11-30): the works the search of the duplicates found alike this one,
+  answered there as on the screen of the duplicates; under them the same work by the address of its page, pasted from the
+  site, for what the search did not offer — never by a piece of the title, which read every item of a source.
 
 **Title, texts, numbers** at the end of the form, folded, each a field of the pattern: the rows of each site, then the value, ✎, ↺.
 Every text a site's schema declares (notes, dedication) and a value an item lacks can be given here, as `ItemTexts` and

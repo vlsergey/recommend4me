@@ -121,41 +121,23 @@ class SearchController(
                 FacetValueUse(it.key, it.name, it.items, it.nameKey)
             }
 
-    override fun lookupItems(type: String, query: String, limit: Int): ResponseEntity<List<LinkedItem>> {
+    override fun lookupItems(type: String, address: String): ResponseEntity<List<LinkedItem>> {
         val typeStore = stores.type(type) ?: return ResponseEntity.notFound().build()
-        val line = query.trim()
-        return ResponseEntity.ok(
-            if (line.isEmpty()) emptyList() else lookup(typeStore, line, limit.coerceIn(1, MAX_LOOKUP))
-        )
+        return ResponseEntity.ok(at(typeStore, address.trim()))
     }
 
     /**
-     * The works of the type whose page is at the address [line] — what the user pastes from the site — or titled so.
+     * The items of the type at the [address] of a work's page — what the user pastes from the site —, of every source
+     * that reads it, by the key of the item: never a piece of the title, which read every item of a source
+     * (2026-11-30).
      */
-    private fun lookup(typeStore: TypeStore, line: String, wanted: Int): List<LinkedItem> {
-        val found = LinkedHashMap<ItemKey, LinkedItem>()
-        // The address of a work's page first: what the user pastes from the site
-        if (line.startsWith("http"))
-            typeStore.sources.forEach { s ->
-                val site = runCatching { s.source.siteIdOf(line) }.getOrNull() ?: return@forEach
-                val id = s.items.idOf(site) ?: return@forEach
-                val head = s.items.find(id) ?: return@forEach
-                found[ItemKey(s.id, id)] =
-                    LinkedItem(s.id, id, Corrected.title(head.title, s.corrections.fieldsOf(id)), head.url)
-            }
-        typeStore.sources.forEach { s ->
-            // The titles the user gave holding the line, chosen in the database
-            val titled = s.corrections.titledHolding(line)
-            (s.items.findByTitle(line, wanted) + s.items.heads(titled).values).forEach { head ->
-                val id = head.id
-                found.putIfAbsent(
-                    ItemKey(s.id, id),
-                    LinkedItem(s.id, id, Corrected.title(head.title, s.corrections.fieldsOf(id)), head.url),
-                )
-            }
+    private fun at(typeStore: TypeStore, address: String): List<LinkedItem> =
+        typeStore.sources.mapNotNull { s ->
+            val site = runCatching { s.source.siteIdOf(address) }.getOrNull() ?: return@mapNotNull null
+            val id = s.items.idOf(site) ?: return@mapNotNull null
+            val head = s.items.find(id) ?: return@mapNotNull null
+            LinkedItem(s.id, id, Corrected.title(head.title, s.corrections.fieldsOf(id)), head.url)
         }
-        return found.values.take(wanted)
-    }
 
     private companion object {
         /** The key a new tag of an entry of a catalogue is offered by: no tag's ([FacetValueUse.entry]). */
@@ -163,8 +145,5 @@ class SearchController(
 
         /** The most values of a facet found by a name at once. */
         const val MAX_VALUES = 500
-
-        /** The most works found by a title or an address at once. */
-        const val MAX_LOOKUP = 100
     }
 }

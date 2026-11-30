@@ -60,7 +60,7 @@ export const WORK_SCREEN_CLASS = "flex h-dvh w-screen max-w-none flex-col gap-0 
 const MENTIONED: readonly string[] = ["universe", "characters", "secondary-characters", "pairings"];
 
 /** What the left page shows, one at a time. */
-type View = "work" | "chapters" | "reviews" | "pictures" | "why" | "sites" | "evidence";
+type View = "work" | "chapters" | "reviews" | "pictures" | "why" | "sites" | "duplicates" | "evidence";
 
 /**
  * THE SCREEN OF A WORK (docs/work-screen.md): the form of the work on the right, every field under
@@ -437,6 +437,7 @@ function LeftPage({
           <TabsTrigger value="sites">
             {t("WorkScreen.sites")} {sites.length}
           </TabsTrigger>
+          <TabsTrigger value="duplicates">{t("WorkScreen.possibleDuplicates")}</TabsTrigger>
           {asked && <TabsTrigger value="evidence">{t("WorkScreen.evidence", { name: asked.name })}</TabsTrigger>}
         </TabsList>
       </Tabs>
@@ -504,22 +505,28 @@ function LeftPage({
         </>
       )}
       {view === "why" && <WhyView type={type} details={d} leadTo={leadTo} />}
-      {view === "sites" && (
+      {/* The same work elsewhere as the search of the duplicates offers it, the rest by the address of its page
+          (owner, 2026-11-30: "a subtab of possible duplicates, after the sites") */}
+      {view === "duplicates" && (
         <>
-          <Part title={t("WorkScreen.sites")}>
-            <SitesTable type={type} sites={sites} series={d.series?.id} shown={shown} onShow={onShow} onTakeOut={onTakeOut} />
-          </Part>
-          <Part title={t("ItemDialog.sameWork")}>
-            <section className="flex flex-col gap-1">
-              <h4 className="text-sm font-semibold">{t("ItemDialog.sameWork")}</h4>
-              <LinkSearch type={type} summary={d.summary} corrections={corrections} />
-            </section>
-          </Part>
           <Part title={t("WorkScreen.duplicates")}>
             <section className="flex flex-col gap-1">
               <h4 className="text-sm font-semibold">{t("WorkScreen.duplicates")}</h4>
               <WorkDuplicates type={type} item={ref} sites={sites} corrections={corrections} />
             </section>
+          </Part>
+          <Part title={t("WorkScreen.byAddress")}>
+            <section className="flex flex-col gap-1">
+              <h4 className="text-sm font-semibold">{t("WorkScreen.byAddress")}</h4>
+              <LinkSearch type={type} summary={d.summary} corrections={corrections} />
+            </section>
+          </Part>
+        </>
+      )}
+      {view === "sites" && (
+        <>
+          <Part title={t("WorkScreen.sites")}>
+            <SitesTable type={type} sites={sites} series={d.series?.id} shown={shown} onShow={onShow} onTakeOut={onTakeOut} />
           </Part>
           <Part title={t("WorkScreen.relations")}>
             <WorkRelations type={type} item={ref} relations={d.relations} />
