@@ -4,6 +4,7 @@ import jakarta.servlet.FilterChain
 import jakarta.servlet.http.HttpServletRequest
 import jakarta.servlet.http.HttpServletResponse
 import java.time.Duration
+import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicInteger
 import org.slf4j.LoggerFactory
 import org.springframework.beans.factory.annotation.Value
@@ -27,12 +28,26 @@ class SlowRequests(@Value("\${recommend4me.slow-request:500ms}") private val slo
     /** The requests being served now. */
     private val serving = AtomicInteger()
 
+    /** Every request being served now, by the thread serving it: what a stall is looked for in ([RequestStalls]). */
+    private val inFlight = ConcurrentHashMap<Thread, Served>()
+
+    /** A request being served: its method and address, since when. */
+    class Served(val what: String, val since: Long)
+
+    /** The requests served for [longest] or longer now, by their threads. */
+    fun servedLongerThan(longest: Duration): Map<Thread, Served> {
+        val before = System.nanoTime() - longest.toNanos()
+        return inFlight.filterValues { it.since <= before }
+    }
+
     override fun doFilterInternal(request: HttpServletRequest, response: HttpServletResponse, chain: FilterChain) {
         val alongside = serving.getAndIncrement()
         val start = System.nanoTime()
+        inFlight[Thread.currentThread()] = Served("${request.method} ${request.requestURI}", start)
         try {
             chain.doFilter(request, response)
         } finally {
+            inFlight.remove(Thread.currentThread())
             serving.decrementAndGet()
             val took = Duration.ofNanos(System.nanoTime() - start)
             if (took >= slow) {
