@@ -140,4 +140,7 @@ and the UI loads what it needs of the cards of the pairs"): a page of them is it
 search keeps them — the two ids, the chance, the works matching and expected, the sites, the word said —,
 and the interface reads the cards of the rows it shows itself, a page of them a request
 (`author/AuthorOffers.tsx` `useOfferCards`, `readAuthorOfferCards`): the authors, their works and the pairs
-of them. A row's answers are disabled till its card is read: an answer names the authors of the sites.
+of them. A row's answers are disabled till its card is read: an answer names the authors of the sites. A
+card is kept by its pair in the cache of the queries — another tab, another filter, a row answered on leave
+the others as they are —, read again where its authors changed — of the two merged, of every pair once a
+search has ended —, the card shown till the new one comes: an answer moves no other row.

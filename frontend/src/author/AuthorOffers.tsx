@@ -1,5 +1,5 @@
-import { useEffect, useState } from "react";
-import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useState } from "react";
+import { keepPreviousData, type QueryClient, useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
 import { CheckIcon, Loader2Icon, PercentIcon, RefreshCwIcon, SplitIcon, Undo2Icon } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { api, ensureOk, unwrap, type AuthorOffer, type AuthorOfferRow, type AuthorSaid, type AuthorWork, type ContentTypeInfo } from "@/api/client";
@@ -48,46 +48,74 @@ const sameRow = (a: AuthorOfferRow, b: AuthorOfferRow) =>
   a.oneEntry === b.oneEntry &&
   Math.round((a.chance ?? 0) * 1000) === Math.round((b.chance ?? 0) * 1000);
 
+/** The key of the card of the pair [row] in the cache of the queries, under the lists of the authors. */
+const cardKey = (type: string, row: string) => [...authorsKey(type), "offerCard", row];
+
+/** Of every type, the rows whose cards are asked for and not read yet: read together, a page of them a request. */
+const waiting = new Map<string, { row: AuthorOfferRow; done: (card: AuthorOffer | null) => void; failed: (e: unknown) => void }[]>();
+
+/**
+ * The card of the pair [row] — null of a pair gone: an author of it merged into another since the search —, read with
+ * the cards of the other rows asked for at the same moment, a page of them a request.
+ */
+function readCard(type: string, row: AuthorOfferRow): Promise<AuthorOffer | null> {
+  return new Promise((done, failed) => {
+    const queue = waiting.get(type) ?? [];
+    if (queue.length === 0) {
+      waiting.set(type, queue);
+      // Every card asked for by this drawing of the rows, read together after it
+      setTimeout(() => {
+        waiting.delete(type);
+        for (let from = 0; from < queue.length; from += PAGE) {
+          const chunk = queue.slice(from, from + PAGE);
+          const pairs = chunk.map(({ row: r }) => ({ first: r.first, second: r.second }));
+          api
+            .POST("/api/types/{type}/authors/offers/cards", { params: { path: { type } }, body: { pairs } })
+            .then((answer) => {
+              const read = new Map(unwrap(answer).map((c) => [cardRowOf(c), c]));
+              for (const w of chunk) w.done(read.get(rowOf(w.row)) ?? null);
+            })
+            .catch((e: unknown) => {
+              for (const w of chunk) w.failed(e);
+            });
+        }
+      }, 0);
+    }
+    queue.push({ row, done, failed });
+  });
+}
+
 /**
  * THE CARDS OF THE PAIRS SHOWN, read by the interface itself after their rows came (owner, 2026-11-30: "the card of a
  * pair need not be made in the same answer: give the authors' ids and the rest of DuckDB to draw the answer quickly,
- * the UI loads what it needs of the cards of the pairs"): of the rows shown, those of no card asked yet, a page of them
- * a request; every card kept till [anew] changes — another filter, a search ended, a merge. A pair asked of no card
- * given is gone ([null]): an author of it merged into another since the search.
+ * the UI loads what it needs of the cards of the pairs"): of every row shown its card in the cache of the queries by
+ * its own key, those not read yet asked for together, a page of them a request. A card is kept — another tab, another
+ * filter, a row answered on leave the others as they are —; read again where its authors changed: of the two merged
+ * (`forgetCards`), of every pair once a search has ended, the card shown till the new one comes. A pair asked of no card
+ * given is gone (null).
  */
-function useOfferCards(type: string, rows: AuthorOfferRow[], anew: string) {
-  const [cards, setCards] = useState<Map<string, AuthorOffer | null>>(() => new Map());
-  const [asked, setAsked] = useState<Set<string>>(() => new Set());
-  const [failed, setFailed] = useState<string>();
-  const [anewBefore, setAnewBefore] = useState(anew);
-  if (anewBefore !== anew) {
-    setAnewBefore(anew);
-    setCards(new Map());
-    setAsked(new Set());
-    setFailed(undefined);
-  }
-  useEffect(() => {
-    const missing = rows.filter((r) => !asked.has(rowOf(r)));
-    if (missing.length === 0) return;
-    setAsked((before) => new Set([...before, ...missing.map(rowOf)]));
-    for (let from = 0; from < missing.length; from += PAGE) {
-      const chunk = missing.slice(from, from + PAGE);
-      const pairs = chunk.map((r) => ({ first: r.first, second: r.second }));
-      api
-        .POST("/api/types/{type}/authors/offers/cards", { params: { path: { type } }, body: { pairs } })
-        .then((answer) => {
-          const read = unwrap(answer);
-          setCards((before) => {
-            const next = new Map(before);
-            for (const r of chunk) next.set(rowOf(r), null);
-            for (const c of read) next.set(cardRowOf(c), c);
-            return next;
-          });
-        })
-        .catch((e: unknown) => setFailed(e instanceof Error ? e.message : String(e)));
-    }
-  }, [type, rows, asked]);
+function useOfferCards(type: string, rows: AuthorOfferRow[]) {
+  const results = useQueries({
+    queries: rows.map((r) => ({
+      queryKey: cardKey(type, rowOf(r)),
+      queryFn: () => readCard(type, r),
+      staleTime: Number.POSITIVE_INFINITY,
+    })),
+  });
+  const cards = new Map<string, AuthorOffer | null | undefined>(rows.map((r, k) => [rowOf(r), results[k]?.data]));
+  const failed = results.find((q) => q.error)?.error?.message;
   return { cards, failed };
+}
+
+/** The cards of the pairs of the authors [ids] read again where they are shown: their authors changed. */
+function forgetCards(queryClient: QueryClient, type: string, ids: number[]) {
+  queryClient.invalidateQueries({
+    queryKey: [...authorsKey(type), "offerCard"],
+    predicate: (q) => {
+      const [first, second] = String(q.queryKey[3]).split("|").map(Number);
+      return ids.includes(first) || ids.includes(second);
+    },
+  });
 }
 
 const noneWord = { OFFERED: "Offers.none", DIFFERENT: "Offers.noneDifferent", PARTIAL: "Offers.nonePartial", ALL: "Offers.noneOfAuthor" } as const;
@@ -147,13 +175,12 @@ export function Offers({
   };
   const calm = useCalmUpdates(data?.offers, rowOf, sameRow);
   const offers = calm.shown ?? [];
-  // The cards read anew of another filter, of a search ended, of a merge: what they show may be other
-  const [merges, setMerges] = useState(0);
-  const cards = useOfferCards(type.id, offers, JSON.stringify([said, author, filtered, data?.searchedAt, merges]));
+  const cards = useOfferCards(type.id, offers);
   const answer = async (o: AuthorOfferRow, card: AuthorOffer, verdict: Verdict) => {
     ensureOk(await api.PUT("/api/authors/answer", { body: { first: accountOf(card.first), second: accountOf(card.second), verdict } }));
     if (verdict === "SAME") {
-      setMerges((n) => n + 1);
+      // The cards of the two merged read again where they are shown: one is gone, the other has the accounts of both
+      forgetCards(queryClient, type.id, [o.first, o.second]);
       onMerged?.();
       // Two authors merged: the lists of the authors, a dictionary, read anew in the background
       queryClient.invalidateQueries({ queryKey: authorsKey(type.id), refetchType: author === undefined ? "none" : "active" });
