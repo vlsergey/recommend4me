@@ -56,7 +56,7 @@ class DuplicatesController(
 
     override fun choosePairMethod(type: String, methodChoice: MethodChoice): ResponseEntity<Unit> {
         val store = stores.type(type) ?: return ResponseEntity.notFound().build()
-        return if (duplicates.chooseModel(store, methodChoice.method)) ResponseEntity.noContent().build()
+        return if (duplicates.chooseScorer(store, methodChoice.method)) ResponseEntity.noContent().build()
         else ResponseEntity.notFound().build()
     }
 

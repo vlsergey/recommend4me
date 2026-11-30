@@ -191,9 +191,10 @@ function InterestCard({ type, m }: { type: ContentTypeInfo; m: ModelState }) {
 const PAIR_ANSWERS = ["SAME", "DIFFERENT", "SERIES", "TRANSLATION", "PARTIAL"] as const;
 
 /**
- * The models of the pairs of duplicates — of one work and of one series —, by one plugin that also looks
- * for the pairs: the plugin chosen among those installed (the pairs looked for anew by it), the answers
- * they learnt from by the word, fitted again or the pairs looked for anew on asking.
+ * The models of the pairs of duplicates — of one work and of one series —, their chances told by a scorer
+ * as the grades and interest are (the pairs looked for by the plugin of pairs): the scorer chosen among those
+ * installed and compared, the answers they learnt from by the word, fitted again or the pairs looked for anew
+ * on asking.
  */
 function PairsCard({ type, m }: { type: ContentTypeInfo; m: ModelState }) {
   const { t } = useTranslation("model");
@@ -260,10 +261,10 @@ function PairsCard({ type, m }: { type: ContentTypeInfo; m: ModelState }) {
 const AUTHOR_PAIR_ANSWERS = ["SAME", "DIFFERENT"] as const;
 
 /**
- * The model of the pairs of authors — that two are one person —, by one of the plugins the pairs of works are, the
- * authors giving their own features: the plugin chosen among those installed (the authors' duplicates looked for anew
- * by it), the answers it learnt from — the authors merged, those told apart —, fitted as the authors' duplicates are
- * looked for anew.
+ * The model of the pairs of authors — that two are one person —, by a scorer as the grades, interest and the pairs of
+ * works are, the authors giving their own features: the scorer chosen among those installed (the authors' duplicates
+ * looked for anew by it) and compared, the answers it learnt from — the authors merged, those told apart —, fitted as
+ * the authors' duplicates are looked for anew.
  */
 function AuthorPairsCard({ type, m }: { type: ContentTypeInfo; m: ModelState }) {
   const { t } = useTranslation("model");

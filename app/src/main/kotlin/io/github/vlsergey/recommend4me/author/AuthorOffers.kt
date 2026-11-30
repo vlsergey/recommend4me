@@ -115,14 +115,18 @@ class AuthorOffers(
         }
         val kept = type.duplicates.reads.among(works)
         val words = type.duplicates.reads.wordsOf(kept.map { it.pair })
-        val chances = models.of(type)?.of(kept)
+        val open = kept.filter { it.pair !in oneWork && words[it.pair] == null }
+        val chanceOf =
+            models.of(type)?.of(open)?.both(open.map { it.layers })?.first?.let { same ->
+                open.indices.associate { open[it].pair to same[it] }
+            }
         val out = oneWork.map { WorkPair(it.first, it.second, DuplicateAnswer.SAME, null) }.toMutableList()
         kept
             .filter { it.pair !in oneWork }
             .forEach { c ->
                 val answer = words[c.pair]
                 if (WorkPair.tells(answer))
-                    out += WorkPair(c.first, c.second, answer, if (answer == null) chances?.same(c.layers) else null)
+                    out += WorkPair(c.first, c.second, answer, if (answer == null) chanceOf?.get(c.pair) else null)
             }
         return out
     }

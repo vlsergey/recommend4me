@@ -59,8 +59,9 @@ class PairFitting(
 
     /**
      * The models fitted anew on the pairs answered, by the words kept with them — those the user said since the search
-     * among them ([DuplicateRepository.said]) —, kept with when and how long it took: what the next search keeps and
-     * orders its pairs by, and a page shows its pairs' chances by. None without a plugin.
+     * among them ([DuplicateRepository.said]) —: the plugin's the next search is led by, and the chosen scorer's the
+     * chances are told by ([ScoredPairs]); kept with when and how long it took — what the next search keeps and orders
+     * its pairs by, and a page shows its pairs' chances by. None without a plugin.
      */
     private fun fitAnew(type: TypeStore) {
         val model = models.model(type.id) ?: return
@@ -68,9 +69,22 @@ class PairFitting(
         val answered = type.duplicates.reads.answered()
         val said = answered.associate { (c, word) -> c.pair to word }
         val fitted = PairModels.fit(model, answered.map { it.first }, said)
+        // The chances told by the scorer chosen, of the same answers, each kind apart
+        val scorer = models.workScorer(type.id)
+        val (same, series) = PairModels.learning(answered.map { it.first }, said)
+        val told = scorer?.let { s -> ToldPairs(ScoredPairs.fit(s, same), ScoredPairs.fit(s, series)) }
         val fit = System.currentTimeMillis() - started
         val answers = said.values.groupingBy { it.name }.eachCount()
-        type.duplicates.keepModels(model.id, fitted.same?.pack(), fitted.series?.pack(), Instant.now(), fit, answers)
+        val kept = KeptTold(scorer?.id, told?.same?.let(models::pack), told?.series?.let(models::pack))
+        type.duplicates.keepModels(
+            model.id,
+            fitted.same?.pack(),
+            fitted.series?.pack(),
+            Instant.now(),
+            fit,
+            answers,
+            kept,
+        )
         log.info(
             "{}: the models of the pairs fitted on {} pairs answered — {} said one work, {} one series, {} related " +
                 "otherwise, {} different — in {} ms",

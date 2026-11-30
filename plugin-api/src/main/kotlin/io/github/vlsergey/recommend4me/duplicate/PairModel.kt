@@ -112,10 +112,11 @@ interface FittedPairModel {
 class FoundPair(val site: Int, val item: Int, val otherSite: Int, val other: Int, val kinds: Int)
 
 /**
- * A WAY OF TELLING HOW LIKELY A PAIR IS OF A KIND — two works one work, one series of works; two authors one person —
- * of its features ([PairFeatures]: the works' by [WorkPairs], the authors' their own), learnt from the user's answers
- * on pairs; and THE SEARCH of the pairs of works by it. The application fits one model a kind, every one the same way,
- * and asks the search of the works for all of theirs at once: every pair of works compared once, scored by every model.
+ * THE SEARCH OF THE PAIRS OF WORKS that may be of a kind — one work, one series of works —, led by a model of a pair's
+ * features ([PairFeatures], of [WorkPairs]) learnt from the user's answers on pairs. The application fits one model a
+ * kind, every one the same way, and asks the search for all of them at once: every pair of works compared once, scored
+ * by every model. The chances shown of the pairs it finds, and of the pairs of authors, are told by the scorers the
+ * grades and interest are learnt by: the application's, not the plugin's.
  */
 interface PairModel {
     /** Stable: kept with the fitted states. */

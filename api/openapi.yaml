@@ -3011,7 +3011,7 @@ paths:
     put:
       tags: [duplicates]
       operationId: choosePairMethod
-      summary: Makes a plugin of pairs the one the pairs of duplicates of the type are looked for and compared by, and looks for them anew by it in the background, its models fitted with them
+      summary: Makes a scorer - one the grades and interest are learnt by - the one the chances of the type's pairs of works are told by, fits its models on the answers and looks for the pairs anew in the background, ordered by them
       parameters:
         - $ref: '#/components/parameters/Type'
       requestBody:
@@ -3024,13 +3024,13 @@ paths:
         '204':
           description: Chosen; the search planned
         '404':
-          description: No such type or plugin
+          description: No such type or scorer
 
   /api/types/{type}/models/authorPairs/method:
     put:
       tags: [authors]
       operationId: chooseAuthorPairMethod
-      summary: Makes a plugin of pairs the one the pairs of the type's authors are compared by, and looks for the authors' duplicates anew by it in the background, its model fitted with them
+      summary: Makes a scorer - one the grades and interest are learnt by - the one the chance two of the type's authors are one person is told by, and looks for the authors' duplicates anew in the background, its model fitted with them
       parameters:
         - $ref: '#/components/parameters/Type'
       requestBody:
@@ -3043,13 +3043,13 @@ paths:
         '204':
           description: Chosen; the search planned
         '404':
-          description: No such type or plugin
+          description: No such type or scorer
 
   /api/types/{type}/models/pairs/comparison:
     get:
       tags: [pairComparisons]
       operationId: getPairComparison
-      summary: The comparison of the plugins of pairs of the type's pairs of works - of one work last started, while the application runs
+      summary: The comparison of the scorers of the type's pairs of works - of one work last started, while the application runs
       parameters:
         - $ref: '#/components/parameters/Type'
       responses:
@@ -3064,7 +3064,7 @@ paths:
     post:
       tags: [pairComparisons]
       operationId: startPairComparison
-      summary: Starts comparing every plugin of pairs on the type's pairs of works - of one work in the background - each fitted without a fold of the pairs answered in turn, the fold scored by it; one under way is not started again
+      summary: Starts comparing every scorer on the type's pairs of works - of one work in the background - each fitted without a fold of the pairs answered in turn, the fold scored by it; one under way is not started again
       parameters:
         - $ref: '#/components/parameters/Type'
       responses:
@@ -3081,7 +3081,7 @@ paths:
     get:
       tags: [authors]
       operationId: getAuthorPairComparison
-      summary: The comparison of the plugins of pairs of the type's pairs of authors - of one person last started, while the application runs
+      summary: The comparison of the scorers of the type's pairs of authors - of one person last started, while the application runs
       parameters:
         - $ref: '#/components/parameters/Type'
       responses:
@@ -3096,7 +3096,7 @@ paths:
     post:
       tags: [authors]
       operationId: startAuthorPairComparison
-      summary: Starts comparing every plugin of pairs on the type's pairs of authors - of one person in the background - each fitted without a fold of the pairs answered in turn, the fold scored by it; one under way is not started again
+      summary: Starts comparing every scorer on the type's pairs of authors - of one person in the background - each fitted without a fold of the pairs answered in turn, the fold scored by it; one under way is not started again
       parameters:
         - $ref: '#/components/parameters/Type'
       responses:
@@ -5284,10 +5284,10 @@ components:
           format: date-time
         answered:
           type: integer
-          description: The pairs the user answered on, the plugins measured of
+          description: The pairs the user answered on, the scorers measured of
         methods:
           type: array
-          description: Every plugin of pairs, its quality the CONCORDANCE of the pairs held out - of those said of the kind and those said not, the share put the first above
+          description: Every scorer, its quality the CONCORDANCE of the pairs held out - of those said of the kind and those said not, the share put the first above
           items:
             $ref: '#/components/schemas/MethodQuality'
 
@@ -5565,9 +5565,9 @@ components:
           enum: [GRADE, INTEREST, FACET, PAIRS, AUTHOR_PAIRS, FANDOMS, SEARCH]
           description: >
             The model of the grades, of interest, of a facet of a source, the models of the pairs of duplicates - of
-            one work and of one series, by one plugin that also looks for the pairs -, the model of the pairs of
-            authors - that two are one person, by one of the same plugins, the authors giving their own features,
-            fitted as the authors' duplicates are looked for -, or the likeness of the names of
+            one work and of one series, their chances told by a scorer as the grades and interest are, the pairs
+            looked for by a plugin of pairs -, the model of the pairs of authors - that two are one person, by a
+            scorer too, the authors giving their own features, fitted as the authors' duplicates are looked for -, or the likeness of the names of
             the sites' fandoms learnt of the user's word on the universes (of the type that keeps the universes; its
             method the way a site's fandom is read for the universes alike one: names, synonyms, added), or the search
             learnt of the user's judgments of the snippets shown - its items the lines judged, its quality how the
@@ -6748,7 +6748,7 @@ components:
           description: The user's word on them; none of a pair only offered
         chance:
           type: number
-          description: The chance the two are one person by the model of the authors' pairs, what the pairs are ordered by; none without a plugin of pairs
+          description: The chance the two are one person by the model of the authors' pairs - a scorer's, calibrated by the answers -, what the pairs are ordered by; none without a scorer
 
     AuthorWorkPair:
       type: object

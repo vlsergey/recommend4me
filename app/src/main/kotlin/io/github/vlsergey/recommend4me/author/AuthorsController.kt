@@ -62,7 +62,7 @@ class AuthorsController(
     }
 
     override fun chooseAuthorPairMethod(type: String, methodChoice: MethodChoice): ResponseEntity<Unit> {
-        val store = stores.type(type)?.takeIf { models.chooseAuthorModel(type, methodChoice.method) }
+        val store = stores.type(type)?.takeIf { models.chooseAuthorScorer(type, methodChoice.method) }
         store?.let { duplicates.plan(it, "asked", TaskPriority.ASKED) }
         return if (store != null) ResponseEntity.noContent().build() else ResponseEntity.notFound().build()
     }

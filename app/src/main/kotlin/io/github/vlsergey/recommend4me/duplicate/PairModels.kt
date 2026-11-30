@@ -2,18 +2,27 @@ package io.github.vlsergey.recommend4me.duplicate
 
 import io.github.vlsergey.recommend4me.item.ItemKey
 import io.github.vlsergey.recommend4me.plugin.Plugins
+import io.github.vlsergey.recommend4me.scorer.Scorer
 import io.github.vlsergey.recommend4me.settings.Settings
 import io.github.vlsergey.recommend4me.source.TypeStore
 import org.springframework.stereotype.Component
+import tools.jackson.databind.json.JsonMapper
 
 /**
- * THE CHANCES OF A PAIR by the models of the user's answers, as kept: that it is one work ([same] — the model before
- * any answer when none is fitted) and that it is one series of works ([series] — none before any answer that a pair is
- * one). [learnt]: the model of one work is of the user's answers.
+ * THE CHANCES OF A PAIR by the models of the user's answers, as kept: the models the plugin of pairs leads its search
+ * of the works by — that a pair is one work ([same]: the model before any answer when none is fitted), that it is one
+ * series ([series]: none before any answer that a pair is one); [learnt]: the model of one work is of the user's
+ * answers — and the scorer's models the chances are told by ([told]: owner, 2026-11-30, the pairs told by the same
+ * models as the grades and interest), the plugin's own while there is none of a kind.
  */
-class PairChances(val same: FittedPairModel, val series: FittedPairModel?, val learnt: Boolean) {
+class PairChances(
+    val same: FittedPairModel,
+    val series: FittedPairModel?,
+    val learnt: Boolean,
+    val told: ToldPairs = ToldPairs(null, null),
+) {
     /** The chances of the pairs whose features the [laid] layout makes: the models laid out for it once. */
-    fun laid(laid: WorkLayout) = LaidChances(laid, same.scorer(laid.layout), series?.scorer(laid.layout))
+    fun laid(laid: WorkLayout) = LaidChances(laid, same.scorer(laid.layout), series?.scorer(laid.layout), told)
 
     /** The chances of the [pairs], of the layout of their own facets and sites. */
     fun of(pairs: Collection<DuplicateCandidate>) = laid(WorkPairs.layoutOf(pairs.map { it.layers }))
@@ -23,52 +32,91 @@ class PairChances(val same: FittedPairModel, val series: FittedPairModel?, val l
     fun series(c: DuplicateCandidate): Double? = of(listOf(c)).series(c.layers)
 }
 
-/** The chances of pairs of works by the models laid out for their layout ([PairChances.laid]). */
-class LaidChances(private val laid: WorkLayout, private val same: PairScorer, private val series: PairScorer?) {
-    fun same(layers: PairLayers): Double = same.chance(laid.features(layers))
+/** The scorer's models of the pairs of works as kept: of one work ([same]) and of one series ([series]). */
+class ToldPairs(val same: ScoredPairs?, val series: ScoredPairs?)
 
-    fun series(layers: PairLayers): Double? = series?.chance(laid.features(layers))
+/**
+ * The chances of pairs of works by the models laid out for their layout ([PairChances.laid]): of a kind the scorer's
+ * model told, by it; else by the plugin's that leads the search.
+ */
+class LaidChances(
+    private val laid: WorkLayout,
+    private val same: PairScorer,
+    private val series: PairScorer?,
+    private val told: ToldPairs,
+) {
+    fun same(layers: PairLayers): Double = both(listOf(layers)).first[0]
+
+    fun series(layers: PairLayers): Double? = both(listOf(layers)).second?.get(0)
+
+    /**
+     * The chances of the pairs of the [layers], in their order — of one work, and of one series none before a pair is
+     * said one —, their features made once and scored together.
+     */
+    fun both(layers: List<PairLayers>): Pair<DoubleArray, DoubleArray?> {
+        val features = layers.map(laid::features)
+        val ofSame =
+            told.same?.chances(laid.layout, features) ?: DoubleArray(features.size) { same.chance(features[it]) }
+        val ofSeries =
+            told.series?.chances(laid.layout, features)
+                ?: series?.let { s -> DoubleArray(features.size) { s.chance(features[it]) } }
+        return ofSame to ofSeries
+    }
 }
 
 /**
- * THE MODELS OF THE PAIRS, a plugin's ([PairModel]): one a kind — one work, one series of works — fitted the same way
- * on the user's answers, kept with the search ([DuplicateSearch]) and read back by the plugin that made them.
+ * THE MODELS OF THE PAIRS: the plugin's ([PairModel]) its search of the works is led by, one a kind — one work, one
+ * series of works — fitted the same way on the user's answers; and the scorers' the chances of the pairs are told by,
+ * of the works and of the authors, one chosen for each search ([workScorer], [authorScorer]); kept with the searches
+ * and read back by what made them.
  */
 @Component
-class PairModels(private val plugins: Plugins, private val settings: Settings) {
+class PairModels(private val plugins: Plugins, private val settings: Settings, private val json: JsonMapper) {
 
     /**
-     * The plugin of pairs a content type's pairs are looked for and compared by: the one named by the setting
+     * The plugin of pairs a content type's pairs are looked for by: the one named by the setting
      * `duplicates.model.<type>`, else the first; null when none is installed — no pair is looked for then.
      */
     fun model(typeId: String): PairModel? =
         plugins.pairModels.firstOrNull { it.id == settings.get(setting(typeId)) } ?: plugins.pairModels.firstOrNull()
 
-    /** The plugin of pairs [id] made the one of the type; false of no such plugin. */
-    fun choose(typeId: String, id: String): Boolean {
-        if (plugins.pairModels.none { it.id == id }) return false
-        settings.set(setting(typeId), id)
-        return true
-    }
+    /**
+     * The scorer the chances of a content type's pairs of works are told by: the one named by the setting
+     * `duplicates.scorer.<type>`, else the first; none when none is installed.
+     */
+    fun workScorer(typeId: String): Scorer? = scorer(workSetting(typeId))
 
     /**
-     * The plugin of pairs a content type's authors' pairs are compared by — one of the plugins the works' pairs are,
-     * the authors giving their own features (owner, 2026-11-30) —: the one named by the setting
-     * `authors.duplicates.model.<type>`, else the first; null when none is installed.
+     * The scorer the chances of a content type's pairs of authors are told by — of the same scorers as the works', the
+     * authors giving their own features —: the one named by the setting `authors.duplicates.scorer.<type>`, else the
+     * first; none when none is installed.
      */
-    fun authorModel(typeId: String): PairModel? =
-        plugins.pairModels.firstOrNull { it.id == settings.get(authorSetting(typeId)) }
-            ?: plugins.pairModels.firstOrNull()
+    fun authorScorer(typeId: String): Scorer? = scorer(authorSetting(typeId))
 
-    /** The plugin of pairs [id] made the one of the type's authors' pairs; false of no such plugin. */
-    fun chooseAuthorModel(typeId: String, id: String): Boolean {
-        if (plugins.pairModels.none { it.id == id }) return false
-        settings.set(authorSetting(typeId), id)
+    /** The scorer [id] made the one of the type's pairs of works; false of no such scorer. */
+    fun chooseWorkScorer(typeId: String, id: String): Boolean = choose(workSetting(typeId), id)
+
+    /** The scorer [id] made the one of the type's pairs of authors; false of no such scorer. */
+    fun chooseAuthorScorer(typeId: String, id: String): Boolean = choose(authorSetting(typeId), id)
+
+    /** Every scorer installed, by its id: the ways the chances of the pairs may be told. */
+    fun scorerIds(): List<String> = plugins.scorers.map { it.id }
+
+    /** The scorer's model of pairs kept as [bytes], read by the scorer [id] that made it; none of one gone. */
+    fun unpack(id: String, bytes: ByteArray): ScoredPairs? =
+        plugins.scorers.firstOrNull { it.id == id }?.let { ScoredPairs.unpack(it, bytes, json) }
+
+    /** The model [told] as kept. */
+    fun pack(told: ScoredPairs): ByteArray = told.pack(json)
+
+    private fun scorer(setting: String): Scorer? =
+        plugins.scorers.firstOrNull { it.id == settings.get(setting) } ?: plugins.scorers.firstOrNull()
+
+    private fun choose(setting: String, id: String): Boolean {
+        if (plugins.scorers.none { it.id == id }) return false
+        settings.set(setting, id)
         return true
     }
-
-    /** Every plugin of pairs installed, by its id. */
-    fun ids(): List<String> = plugins.pairModels.map { it.id }
 
     /**
      * The models kept of the [type], unpacked by the plugin in use when it made them; else the model before any answer
@@ -76,17 +124,25 @@ class PairModels(private val plugins: Plugins, private val settings: Settings) {
      */
     fun of(type: TypeStore): PairChances? {
         val model = model(type.id) ?: return null
-        val search = type.duplicates.search()?.takeIf { it.model == model.id }
+        val kept = type.duplicates.search()
+        val search = kept?.takeIf { it.model == model.id }
         val same = search?.same?.let(model::unpack)
-        return PairChances(same ?: model.prior(), search?.series?.let(model::unpack), same != null)
+        val told =
+            kept?.toldScorer?.let { id ->
+                ToldPairs(kept.toldSame?.let { unpack(id, it) }, kept.toldSeries?.let { unpack(id, it) })
+            } ?: ToldPairs(null, null)
+        return PairChances(same ?: model.prior(), search?.series?.let(model::unpack), same != null, told)
     }
 
     companion object {
         /** The setting the plugin of pairs of a content type is named by. */
         fun setting(typeId: String) = "duplicates.model.$typeId"
 
-        /** The setting the plugin of pairs of a content type's authors is named by. */
-        fun authorSetting(typeId: String) = "authors.duplicates.model.$typeId"
+        /** The setting the scorer of the pairs of works of a content type is named by. */
+        fun workSetting(typeId: String) = "duplicates.scorer.$typeId"
+
+        /** The setting the scorer of the pairs of authors of a content type is named by. */
+        fun authorSetting(typeId: String) = "authors.duplicates.scorer.$typeId"
 
         /**
          * The models of the user's answers on the [pairs] ([said]) fitted by the [model], of the pairs answered alone —

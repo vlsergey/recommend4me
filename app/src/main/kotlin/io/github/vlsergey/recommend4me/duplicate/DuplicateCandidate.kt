@@ -115,6 +115,10 @@ class DuplicateSearch(
     val fitMillis: Long? = null,
     /** The words of the pairs the models were last fitted on, by the word, counted; none of models fitted before. */
     val fitAnswers: Map<String, Int>? = null,
+    /** The scorer's models the chances are told by ([ScoredPairs]): the scorer, of one work, of one series. */
+    val toldScorer: String? = null,
+    val toldSame: ByteArray? = null,
+    val toldSeries: ByteArray? = null,
 )
 
 /** How alike a pair's texts are letter by letter as kept: of the description, the fandoms, the characters. */

@@ -23,8 +23,9 @@ CREATE TABLE author_candidate (
 );
 
 -- The last search: one row, of id 1 — when the authors' duplicates were looked for, of how many works; and the model of
--- the pairs it fitted: the plugin's, whether it learnt of the user's words, of how many pairs said one person and told
--- apart, how long it took (none without a plugin of pairs)
+-- the pairs it fitted: the scorer's, whether it learnt of the user's words, of how many pairs said one person and told
+-- apart, how long it took, the concordance of the pairs held out and its standard error (none without a scorer, the
+-- concordance none of too few words for folds)
 CREATE TABLE author_search (
     id INTEGER NOT NULL PRIMARY KEY,
     made_at TIMESTAMP WITH TIME ZONE NOT NULL,
@@ -33,5 +34,7 @@ CREATE TABLE author_search (
     learnt BOOLEAN,
     said_same INTEGER,
     said_different INTEGER,
-    fit_millis BIGINT
+    fit_millis BIGINT,
+    concordance DOUBLE PRECISION,
+    concordance_se DOUBLE PRECISION
 );

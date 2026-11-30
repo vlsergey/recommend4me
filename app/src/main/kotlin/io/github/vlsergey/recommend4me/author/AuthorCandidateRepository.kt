@@ -38,10 +38,19 @@ class AuthorCandidate(
 class AuthorSearchMade(val madeAt: Instant, val works: Int, val fit: AuthorModelKept?)
 
 /**
- * The model of the authors' pairs a search fitted, as kept: the plugin's [model], whether it learnt of the user's words
- * ([learnt]), of how many pairs said one person ([same]) and told apart ([different]), how long it took ([millis]).
+ * The model of the authors' pairs a search fitted, as kept: the scorer's id ([model]), whether it learnt of the user's
+ * words ([learnt]), of how many pairs said one person ([same]) and told apart ([different]), how long it took
+ * ([millis]), the concordance of the pairs held out and its standard error (none of a model that learnt nothing).
  */
-class AuthorModelKept(val model: String, val learnt: Boolean, val same: Int, val different: Int, val millis: Long)
+class AuthorModelKept(
+    val model: String,
+    val learnt: Boolean,
+    val same: Int,
+    val different: Int,
+    val millis: Long,
+    val concordance: Double?,
+    val concordanceSe: Double?,
+)
 
 /**
  * THE PAIRS OF AUTHORS OF THE LAST SEARCH OF THEIR DUPLICATES, in the store of the type's authors' duplicates
@@ -86,6 +95,8 @@ class AuthorCandidateRepository(private val store: DuckDatabase) {
                 .set(AUTHOR_SEARCH.SAID_SAME, fit?.same)
                 .set(AUTHOR_SEARCH.SAID_DIFFERENT, fit?.different)
                 .set(AUTHOR_SEARCH.FIT_MILLIS, fit?.millis)
+                .set(AUTHOR_SEARCH.CONCORDANCE, fit?.concordance)
+                .set(AUTHOR_SEARCH.CONCORDANCE_SE, fit?.concordanceSe)
                 .execute()
         }
     }
@@ -95,7 +106,15 @@ class AuthorCandidateRepository(private val store: DuckDatabase) {
         db.selectFrom(AUTHOR_SEARCH).fetchOne()?.let { r ->
             val fit =
                 r.model?.let {
-                    AuthorModelKept(it, r.learnt == true, r.saidSame ?: 0, r.saidDifferent ?: 0, r.fitMillis ?: 0)
+                    AuthorModelKept(
+                        it,
+                        r.learnt == true,
+                        r.saidSame ?: 0,
+                        r.saidDifferent ?: 0,
+                        r.fitMillis ?: 0,
+                        r.concordance,
+                        r.concordanceSe,
+                    )
                 }
             AuthorSearchMade(r.madeAt!!, r.works!!, fit)
         }

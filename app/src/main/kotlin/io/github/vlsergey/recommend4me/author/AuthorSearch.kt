@@ -91,7 +91,17 @@ class AuthorSearch(
             val chance = fit?.chances?.get(k)
             AuthorCandidate(p.first, p.second, p.oneEntry, p.matching, p.expected, p.sites, p.partly, chance)
         }
-        val kept = fit?.let { AuthorModelKept(it.model, it.learnt, it.same, it.different, it.millis) }
+        val kept = fit?.let {
+            AuthorModelKept(
+                it.model,
+                it.learnt,
+                it.same,
+                it.different,
+                it.millis,
+                it.told?.meta?.concordance,
+                it.told?.meta?.concordanceSe,
+            )
+        }
         type.authorCandidates.replace(chanced, Instant.now(), library.writersOf.size, kept)
         laps.lap("written")
         listed(reads, type, library)

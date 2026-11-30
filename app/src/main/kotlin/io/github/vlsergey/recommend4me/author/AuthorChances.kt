@@ -4,6 +4,7 @@ import io.github.vlsergey.recommend4me.duplicate.Letters
 import io.github.vlsergey.recommend4me.duplicate.PairFeatures
 import io.github.vlsergey.recommend4me.duplicate.PairLearning
 import io.github.vlsergey.recommend4me.duplicate.PairModels
+import io.github.vlsergey.recommend4me.duplicate.ScoredPairs
 import io.github.vlsergey.recommend4me.duplicate.Trigrams
 import io.github.vlsergey.recommend4me.item.ItemKey
 import io.github.vlsergey.recommend4me.source.TypeStore
@@ -11,9 +12,10 @@ import org.springframework.stereotype.Component
 
 /**
  * THE CHANCE TWO AUTHORS ARE ONE PERSON, by a model of pairs (owner, 2026-11-30: as the works' duplicates are, by the
- * same plugins of pairs, the authors giving their own features — [AuthorPairs]): the plugin the type's authors' pairs
- * are compared by ([PairModels.authorModel]) fitted on the user's words ([read]) and every pair of the search scored by
- * it; before any merge, by the plugin's model before any answer.
+ * same models, the authors giving their own features — [AuthorPairs]): the model the type's authors' pairs are compared
+ * by — a scorer, as the grades and interest are learnt by ([PairModels.authorScorer], [ScoredPairs]) — fitted on the
+ * user's words ([read]) and every pair of the search scored by it; of too few words for its folds, how alike the two
+ * are as a whole ([io.github.vlsergey.recommend4me.duplicate.PairFeatures.alike]).
  */
 @Component
 class AuthorChances(private val models: PairModels) {
@@ -29,16 +31,16 @@ class AuthorChances(private val models: PairModels) {
         tallies: Map<Pair<Long, Long>, Tally>,
         merged: MergedSides,
     ): AuthorModelFit? {
-        val model = models.authorModel(type.id) ?: return null
+        val scorer = models.authorScorer(type.id) ?: return null
         val started = System.currentTimeMillis()
         val read = read(type, library, pairs, tallies, merged)
         val learning = read.learning
-        val fitted = model.fit(learning.layout, learning.pairs, learning.said)
-        val scorer = (fitted ?: model.prior()).scorer(learning.layout)
+        val told = ScoredPairs.fit(scorer, learning)
+        val chances = told?.chances(learning.layout, read.features)?.toList() ?: read.features.map { it.alike }
         return AuthorModelFit(
-            model.id,
-            read.features.map(scorer::chance),
-            fitted != null,
+            scorer.id,
+            chances,
+            told,
             learning.said.count { it == true },
             learning.said.count { it == false },
             System.currentTimeMillis() - started,
@@ -113,15 +115,18 @@ class AuthorChances(private val models: PairModels) {
 internal class AuthorPairsRead(val features: List<PairFeatures>, val learning: PairLearning)
 
 /**
- * The model of the authors' pairs fitted by a search: the plugin's [model], the chances of the pairs in their order,
- * whether it learnt of the user's words ([learnt]: else the model before any answer), the pairs it learnt are one
- * person ([same]) and not ([different]), and how long it took ([millis]).
+ * The model of the authors' pairs fitted by a search: the scorer's id ([model]), the chances of the pairs in their
+ * order, the scorer's model ([told]: none of too few words for its folds), the pairs answered one person ([same]) and
+ * not ([different]), and how long it took ([millis]).
  */
 internal class AuthorModelFit(
     val model: String,
     val chances: List<Double>,
-    val learnt: Boolean,
+    val told: ScoredPairs?,
     val same: Int,
     val different: Int,
     val millis: Long,
-)
+) {
+    val learnt: Boolean
+        get() = told != null
+}

@@ -1,30 +1,41 @@
 Feature: The chance two authors are one person
-  The authors' duplicates are offered with the chance the two are one person, by the same plugin of pairs as the
-  works' duplicates, the authors giving their own features: their names, the pairs of their works said one, the
-  chances of the rest, how many works each wrote, their sites. The model learns of the user's words — the authors
-  merged one person, those told apart not — as the authors' duplicates are looked for, and the offers are ordered by
-  its chance. Of a content type of their own and its two sites ("penned"): the model learns of these words alone.
+  The authors' duplicates are offered with the chance the two are one person, by the same models as the works'
+  duplicates, the grades and interest — a scorer —, the authors giving their own features: their names, the pairs of
+  their works said one, the chances of the rest, how many works each wrote, their sites. The model learns of the
+  user's words — the authors merged one person, those told apart not — as the authors' duplicates are looked for, its
+  chance made of the answers alone, and the offers are ordered by it. Of a content type of their own and its two sites
+  ("penned"): the model learns of these words alone.
 
   Scenario: The model learns of the authors merged and told apart, and orders the offers by its chance
-    Given the site "penneda" has the work "ap1" titled "Ships at sea" by the author "ap-mira" named "Mira Vale"
-    And the site "pennedb" has the work "ap2" titled "Ships at sea" by the author "ap-mira-v" named "Mira Vale"
-    And the site "penneda" has the work "ap3" titled "The farm" by the author "ap-tom" named "Tom Reed"
-    And the site "pennedb" has the work "ap4" titled "The farm" by the author "ap-olga" named "Olga Stone"
-    And the site "penneda" has the work "ap5" titled "Rain" by the author "ap-lena" named "Lena Frost"
-    And the site "pennedb" has the work "ap6" titled "Rain" by the author "ap-lena-f" named "Lena Frost"
-    And the user says the work "ap1" of "penneda" and the work "ap2" of "pennedb" of "penned" are one work
-    And the user says the work "ap3" of "penneda" and the work "ap4" of "pennedb" of "penned" are one work
-    And the user says the work "ap5" of "penneda" and the work "ap6" of "pennedb" of "penned" are one work
+    Given works of the two sites said one work of "penned", by their authors:
+      | ap1  | Ships at sea | ap-mira  | Mira Vale   | ap2  | ap-mira-v  | Mira Vale   |
+      | ap3  | The farm     | ap-tom   | Tom Reed    | ap4  | ap-olga    | Olga Stone  |
+      | ap5  | Rain         | ap-lena  | Lena Frost  | ap6  | ap-lena-f  | Lena Frost  |
+      | ap7  | Snowfall     | ap-nora  | Nora Bell   | ap8  | ap-nora-b  | Nora Bell   |
+      | ap9  | The mill     | ap-yan   | Yan Ross    | ap10 | ap-kim     | Kim Hale    |
+      | ap11 | Lanterns     | ap-ada   | Ada Fern    | ap12 | ap-ada-f   | Ada Fern    |
+      | ap13 | The bridge   | ap-leo   | Leo Marsh   | ap14 | ap-uma     | Uma Pike    |
+      | ap15 | Embers       | ap-ivy   | Ivy Stone   | ap16 | ap-ivy-s   | Ivy Stone   |
+      | ap17 | The quarry   | ap-rex   | Rex Dale    | ap18 | ap-sol     | Sol Brook   |
+      | ap19 | The orchard  | ap-ivan  | Ivan Gray   | ap20 | ap-pavel   | Pavel Lind  |
     When the user looks for the authors' duplicates of "penned"
     Then the authors "ap-mira" of "penneda" and "ap-mira-v" of "pennedb" of "penned" are offered with a chance
-    When the user says the authors "ap-mira" of "penneda" and "ap-mira-v" of "pennedb" are one-person
-    And the user says the authors "ap-tom" of "penneda" and "ap-olga" of "pennedb" are different
+    When the user says the authors of the two sites are one-person:
+      | ap-mira | ap-mira-v |
+      | ap-nora | ap-nora-b |
+      | ap-ada  | ap-ada-f  |
+      | ap-ivy  | ap-ivy-s  |
+    And the user says the authors of the two sites are different:
+      | ap-tom | ap-olga |
+      | ap-yan | ap-kim  |
+      | ap-leo | ap-uma  |
+      | ap-rex | ap-sol  |
     And the user looks for the authors' duplicates of "penned"
     Then the model of the authors' pairs of "penned" learnt of authors merged and authors told apart
     And the offers of the authors of "penned" are ordered by their chance
-    And the authors "ap-lena" of "penneda" and "ap-lena-f" of "pennedb" of "penned" are likelier one person than "ap-tom" of "penneda" and "ap-olga" of "pennedb"
+    And the authors "ap-lena" of "penneda" and "ap-lena-f" of "pennedb" of "penned" are likelier one person than "ap-ivan" of "penneda" and "ap-pavel" of "pennedb"
 
-  Scenario: The plugins of pairs are compared on both searches, each measured on the pairs answered
+  Scenario: The scorers are compared on both searches, each measured on the pairs answered
     Given the site "penneda" has the work "apc1" titled "Snow" by the author "apc-ira" named "Ira Snow"
     And the site "pennedb" has the work "apc2" titled "Snow" by the author "apc-ira-s" named "Ira Snow"
     And the site "penneda" has the work "apc3" titled "Sand" by the author "apc-kai" named "Kai Dune"

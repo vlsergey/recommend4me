@@ -1,5 +1,6 @@
 package io.github.vlsergey.recommend4me.scenario.author
 
+import io.cucumber.datatable.DataTable
 import io.cucumber.java.en.Given
 import io.cucumber.java.en.Then
 import io.cucumber.java.en.When
@@ -16,6 +17,7 @@ import io.github.vlsergey.recommend4me.capture.CaptureController
 import io.github.vlsergey.recommend4me.contenttype.Books
 import io.github.vlsergey.recommend4me.duplicate.PairComparisonsController
 import io.github.vlsergey.recommend4me.model.ModelsController
+import io.github.vlsergey.recommend4me.scenario.duplicate.DuplicateSteps
 import io.github.vlsergey.recommend4me.source.FacetValue
 import io.github.vlsergey.recommend4me.source.Stores
 import kotlin.test.assertEquals
@@ -31,9 +33,13 @@ class AuthorSteps(
     private val captures: CaptureController,
     private val authors: AuthorsController,
     private val models: ModelsController,
-    private val duplicates: PairComparisonsController,
+    private val comparisons: PairComparisonsController,
+    private val duplicates: DuplicateSteps,
     private val background: HeldBackground,
 ) {
+    /** The cells of the [rows] of a table, an empty one empty. */
+    private fun cells(rows: DataTable): List<List<String>> = rows.asLists().map { row -> row.map { it.orEmpty() } }
+
     /** The normalized author the author [key] of the [source] is bound to. */
     private fun authorOf(source: String, key: String): Long =
         stores.source(source)!!.authors.bindingsOf(source, listOf(key))[key] ?: error("$source has no author $key")
@@ -57,6 +63,26 @@ class AuthorSteps(
         store.items.setFacet(id, Books.AUTHOR.key, listOf(FacetValue(key, name)))
         background.run()
     }
+
+    /**
+     * Of every row, two works — of [SITE_A] and of [SITE_B] — each by an author (key, name), the user saying the two
+     * are one work: "| work | title | author | name | work | author | name |".
+     */
+    @Given("works of the two sites said one work of {string}, by their authors:")
+    fun saidOne(type: String, rows: DataTable) {
+        cells(rows).forEach { row ->
+            work(SITE_A, row[A_WORK], row[TITLE], row[A_AUTHOR], row[A_NAME])
+            work(SITE_B, row[B_WORK], row[TITLE], row[B_AUTHOR], row[B_NAME])
+            duplicates.oneWork(row[A_WORK], SITE_A, row[B_WORK], SITE_B, type)
+        }
+    }
+
+    /**
+     * Of every row, the author of [SITE_A] and the author of [SITE_B] said one person or different, by the [verdict].
+     */
+    @When("the user says the authors of the two sites are {word}:")
+    fun saysOfRows(verdict: String, rows: DataTable) =
+        cells(rows).forEach { (a, b) -> says(a, SITE_A, b, SITE_B, verdict) }
 
     @When("the user looks for the authors' duplicates of {string}")
     fun search(type: String) {
@@ -117,6 +143,7 @@ class AuthorSteps(
         assertTrue((m.answers?.get("SAME") ?: 0) >= 1, "${m.answers}")
         assertTrue((m.answers?.get("DIFFERENT") ?: 0) >= 1, "${m.answers}")
         assertEquals(m.method, m.methods?.first())
+        assertNotNull(m.quality, "the concordance of the pairs held out")
     }
 
     /** The plugins of pairs compared on the [search] of the [type] — "pairs" of works, "authorPairs" — in the queue. */
@@ -124,7 +151,7 @@ class AuthorSteps(
     fun compares(search: String, type: String) {
         val started =
             when (search) {
-                "pairs" -> duplicates.startPairComparison(type)
+                "pairs" -> comparisons.startPairComparison(type)
                 "authorPairs" -> authors.startAuthorPairComparison(type)
                 else -> error("No search $search")
             }
@@ -136,7 +163,7 @@ class AuthorSteps(
     fun measured(search: String, type: String) {
         val comparison =
             when (search) {
-                "pairs" -> duplicates.getPairComparison(type)
+                "pairs" -> comparisons.getPairComparison(type)
                 "authorPairs" -> authors.getAuthorPairComparison(type)
                 else -> error("No search $search")
             }.body!!
@@ -153,6 +180,15 @@ class AuthorSteps(
         const val TYPE = "penned"
         const val SITE_A = "penneda"
         const val SITE_B = "pennedb"
+
+        /** The places of a row of the works said one work: the first work, the title, its author, the second's. */
+        private const val A_WORK = 0
+        private const val TITLE = 1
+        private const val A_AUTHOR = 2
+        private const val A_NAME = 3
+        private const val B_WORK = 4
+        private const val B_AUTHOR = 5
+        private const val B_NAME = 6
 
         /** The offers a page holds at most: every one of the application of the tests. */
         private const val MAX_PAGE = 200

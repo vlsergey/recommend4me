@@ -71,6 +71,9 @@ class DuplicateRepository(private val store: DuckDatabase) {
             .set(DUPLICATE_SEARCH.FITTED_AT, search.fittedAt)
             .set(DUPLICATE_SEARCH.FIT_MILLIS, search.fitMillis)
             .set(DUPLICATE_SEARCH.FIT_ANSWERS, search.fitAnswers?.let(JSON::writeValueAsString))
+            .set(DUPLICATE_SEARCH.TOLD_SCORER, search.toldScorer)
+            .set(DUPLICATE_SEARCH.TOLD_SAME, search.toldSame)
+            .set(DUPLICATE_SEARCH.TOLD_SERIES, search.toldSeries)
             .execute()
     }
 
@@ -128,6 +131,7 @@ class DuplicateRepository(private val store: DuckDatabase) {
         fittedAt: Instant,
         millis: Long,
         answers: Map<String, Int>,
+        told: KeptTold,
     ) {
         db.update(DUPLICATE_SEARCH)
             .set(DUPLICATE_SEARCH.MODEL, model)
@@ -136,6 +140,9 @@ class DuplicateRepository(private val store: DuckDatabase) {
             .set(DUPLICATE_SEARCH.FITTED_AT, fittedAt)
             .set(DUPLICATE_SEARCH.FIT_MILLIS, millis)
             .set(DUPLICATE_SEARCH.FIT_ANSWERS, JSON.writeValueAsString(answers))
+            .set(DUPLICATE_SEARCH.TOLD_SCORER, told.scorer)
+            .set(DUPLICATE_SEARCH.TOLD_SAME, told.same)
+            .set(DUPLICATE_SEARCH.TOLD_SERIES, told.series)
             .where(DUPLICATE_SEARCH.ID.eq(1))
             .execute()
     }
@@ -201,6 +208,9 @@ class DuplicateRepository(private val store: DuckDatabase) {
                 it.fittedAt,
                 it.fitMillis,
                 it.fitAnswers?.let { a -> JSON.readValue<Map<String, Int>>(a) },
+                it.toldScorer,
+                it.toldSame,
+                it.toldSeries,
             )
         }
 
@@ -234,3 +244,6 @@ class DuplicateRepository(private val store: DuckDatabase) {
         fun DuckDBAppender.add(v: String?) = if (v == null) appendNull() else append(v)
     }
 }
+
+/** The scorer's models of the pairs as kept: the [scorer], of one work, of one series ([ScoredPairs.pack]). */
+class KeptTold(val scorer: String?, val same: ByteArray?, val series: ByteArray?)

@@ -67,11 +67,11 @@ class Duplicates(
     fun isSearching(type: TypeStore) = tasks.due(searching(type))
 
     /**
-     * The plugin of pairs [id] made the type's, its models fitted on the answers, and the pairs looked for anew by them
-     * after: the models another plugin packed it reads none of. False of no such plugin.
+     * The scorer [id] made the one the chances of the type's pairs of works are told by, its models fitted on the
+     * answers, and the pairs looked for anew after, ordered by them. False of no such scorer.
      */
-    fun chooseModel(type: TypeStore, id: String): Boolean {
-        if (!models.choose(type.id, id)) return false
+    fun chooseScorer(type: TypeStore, id: String): Boolean {
+        if (!models.chooseWorkScorer(type.id, id)) return false
         fitting.now(type)
         plan(type, "model chosen", TaskPriority.ASKED)
         return true
@@ -121,15 +121,16 @@ class Duplicates(
         val read = System.currentTimeMillis() - started
         tasks.progress(READ)
         // The models the search is led by, as the last fitting kept them with the last search
-        val last = type.duplicates.search()?.takeIf { it.model == model.id }
-        val kept = models.of(type) ?: PairChances(model.prior(), null, false)
-        val found = found(search, said, model, kept)
+        val kept = type.duplicates.search()
+        val last = kept?.takeIf { it.model == model.id }
+        val chances = models.of(type) ?: PairChances(model.prior(), null, false)
+        val found = found(search, said, model, chances)
         val compared = System.currentTimeMillis() - started
         tasks.progress(COMPARED)
-        ChanceSpread.of(found.values, search.sides.map { it.ids.size }, kept.learnt)?.let {
+        ChanceSpread.of(found.values, search.sides.map { it.ids.size }, chances.learnt)?.let {
             log.info("{}: {}", type.id, it)
         }
-        val likely = likely(found.values, kept.learnt)
+        val likely = likely(found.values, chances.learnt)
         val scores = PairScore.of(likely, WholeMatch(search.sides), PairWorth(search.sides))
         // The pairs scored before they are written: the writing told apart from what it writes
         val scored = search.inKeyOrder(likely).map { it.candidate to scores(it) }
@@ -146,6 +147,9 @@ class Duplicates(
                 last?.fittedAt,
                 last?.fitMillis,
                 last?.fitAnswers,
+                kept?.toldScorer,
+                kept?.toldSame,
+                kept?.toldSeries,
             ),
             search.rarity,
         )
@@ -164,8 +168,8 @@ class Duplicates(
             compared - read,
             score - compared,
             System.currentTimeMillis() - started - score,
-            kept.learnt,
-            kept.series != null,
+            chances.learnt,
+            chances.series != null,
         )
     }
 

@@ -87,9 +87,15 @@ private constructor(
         val pairs = firsts.entries.toList()
         val laid = chances.laid(layout())
         val made = arrayOfNulls<FoundCandidate>(pairs.size)
-        IntStream.range(0, pairs.size).parallel().forEach { k ->
-            val (pair, f) = pairs[k]
-            made[k] = laid.of(pair, f.site, f.item, f.otherSite, f.other)
+        // A chunk of pairs at a time, side by side: a scorer's model scores a matrix of many at once
+        IntStream.range(0, (pairs.size + CHUNK - 1) / CHUNK).parallel().forEach { c ->
+            val from = c * CHUNK
+            val chunk = pairs.subList(from, minOf(pairs.size, from + CHUNK))
+            laid.found(chunk.map { (pair, f) -> Placed(pair, f.site, f.item, f.otherSite, f.other) }).forEachIndexed {
+                k,
+                candidate ->
+                made[from + k] = candidate
+            }
         }
         val found = HashMap<Pair<ItemKey, ItemKey>, FoundCandidate>(pairs.size * 2)
         pairs.forEachIndexed { k, (pair, _) ->
@@ -100,21 +106,27 @@ private constructor(
             val derived = pair in said.derived
             val kept = found[pair]
             if (kept != null) found[pair] = kept.said(word, derived)
-            else placeOf(pair)?.let { p -> found[pair] = laid.of(pair, p.a, p.i, p.b, p.j).said(word, derived) }
+            else
+                placeOf(pair)?.let { p ->
+                    found[pair] = laid.found(listOf(Placed(pair, p.a, p.i, p.b, p.j))).single().said(word, derived)
+                }
         }
         return found
     }
 
-    /**
-     * The [pair] of the [a]-th site's [i]-th work and the [b]-th's [j]-th with its chances by these models, of its
-     * layers made once.
-     */
-    private fun LaidChances.of(pair: Pair<ItemKey, ItemKey>, a: Int, i: Int, b: Int, j: Int): FoundCandidate {
-        val c = candidate(pair.first, pair.second, a, i, b, j)
-        val layers = c.layers
-        val straight = pair.first.source == sides[a].store.id && pair.first.id == sides[a].ids[i]
-        return if (straight) FoundCandidate(c, same(layers), series(layers), a, i, b, j)
-        else FoundCandidate(c, same(layers), series(layers), b, j, a, i)
+    /** A pair of the [a]-th site's [i]-th work and the [b]-th's [j]-th. */
+    private class Placed(val pair: Pair<ItemKey, ItemKey>, val a: Int, val i: Int, val b: Int, val j: Int)
+
+    /** The [placed] pairs with their chances by these models, of their layers made once, scored together. */
+    private fun LaidChances.found(placed: List<Placed>): List<FoundCandidate> {
+        val candidates = placed.map { candidate(it.pair.first, it.pair.second, it.a, it.i, it.b, it.j) }
+        val (same, series) = both(candidates.map { it.layers })
+        return placed.mapIndexed { k, p ->
+            val c = candidates[k]
+            val straight = p.pair.first.source == sides[p.a].store.id && p.pair.first.id == sides[p.a].ids[p.i]
+            if (straight) FoundCandidate(c, same[k], series?.get(k), p.a, p.i, p.b, p.j)
+            else FoundCandidate(c, same[k], series?.get(k), p.b, p.j, p.a, p.i)
+        }
     }
 
     /** The layout of the features of the pairs of the search: of its every facet, and of every two of its sites. */
@@ -199,6 +211,11 @@ private constructor(
     private class Places(val a: Int, val i: Int, val b: Int, val j: Int)
 
     companion object {
+        /**
+         * The pairs made and scored at a time, side by side: many to a scorer's matrix, enough of them for the cores.
+         */
+        private const val CHUNK = 4096
+
         /**
          * The search of the [type] by the [encoder]'s vectors: every site read, every value of the type weighed by how
          * rare it is among every work of the type, its facet given its place; the pairs answered on ([said]) passed

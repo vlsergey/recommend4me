@@ -9,13 +9,13 @@ import { formatDate, percent } from "@/i18n/format";
 import { scorerTitle } from "@/i18n/label";
 import { cn } from "@/lib/utils";
 
-/** The two searches the plugins of pairs serve: of the works' duplicates, of the authors'. */
+/** The two searches of pairs a scorer tells the chances of: of the works' duplicates, of the authors'. */
 export type PairSearch = "pairs" | "authorPairs";
 
 /** How often a comparison under way is asked for again. */
 const POLL_MS = 1500;
 
-/** The comparison of the plugins of pairs of the [which] search, last started; none before any. */
+/** The comparison of the scorers of the [which] search, last started; none before any. */
 async function comparisonOf(type: string, which: PairSearch): Promise<PairComparison | null> {
   const params = { params: { path: { type } } };
   const { data, response } =
@@ -26,7 +26,7 @@ async function comparisonOf(type: string, which: PairSearch): Promise<PairCompar
   return data ?? null;
 }
 
-/** The comparison of the plugins of pairs of the [which] search, begun or under way. */
+/** The comparison of the scorers of the [which] search, begun or under way. */
 async function startOf(type: string, which: PairSearch): Promise<PairComparison> {
   const params = { params: { path: { type } } };
   return unwrap(
@@ -37,10 +37,10 @@ async function startOf(type: string, which: PairSearch): Promise<PairComparison>
 }
 
 /**
- * The plugins of pairs compared on one search — of the works' duplicates or of the authors' —, in a window of their
- * own: every plugin fitted in the background without a fold of the pairs answered in turn, the fold scored by it, the
- * same folds for every plugin — its line filled in as soon as it is measured. Closing the window does not stop it; the
- * search goes on with its plugin till another is made its own here.
+ * The scorers compared on one search — of the works' duplicates or of the authors' —, in a window of their own: every
+ * scorer — the ways the grades and interest are learnt — fitted in the background without a fold of the pairs answered
+ * in turn, the fold scored by it, the same folds for every scorer — its line filled in as soon as it is measured.
+ * Closing the window does not stop it; the search goes on with its scorer till another is made its own here.
  */
 export function PairComparisonDialog({
   type,
