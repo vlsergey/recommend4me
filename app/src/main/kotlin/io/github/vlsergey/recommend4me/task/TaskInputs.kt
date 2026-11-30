@@ -91,7 +91,6 @@ class KeyedKind private constructor(what: TaskKind, input: TaskInput) : QueueKin
         @JvmField val COUNT_FANDOM_WORKS = keys(TaskKind.COUNT_FANDOM_WORKS)
         @JvmField val ANALYSE_SITE_ITEM_PICTURES = keys(TaskKind.ANALYSE_SITE_ITEM_PICTURES)
         @JvmField val REMOVE_SITE_ITEM_TEXTS = keys(TaskKind.REMOVE_SITE_ITEM_TEXTS)
-        @JvmField val WRITE_WORK_VALUES = keys(TaskKind.WRITE_WORK_VALUES)
         @JvmField val KEEP_OUT_WORKS = keys(TaskKind.KEEP_OUT_WORKS)
         @JvmField val RENAME_FANDOMS = keys(TaskKind.RENAME_FANDOMS)
         @JvmField val RELATE_TAGS_BY_SITES = keys(TaskKind.RELATE_TAGS_BY_SITES)

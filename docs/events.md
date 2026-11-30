@@ -124,7 +124,6 @@ flowchart LR
     w_searchFieldModelAnew{{"searchFieldModelAnew"}}
     w_weighParts{{"weighParts"}}
     w_writeListIndex{{"writeListIndex"}}
-    w_writeWorkValues{{"writeWorkValues"}}
     o_job__ --> e_SiteFandomParentChangeEvent
     o_job__ --> e_SiteFandomSynonymChangeEvent
     o_job__ --> e_SiteItemChapterChangeEvent
@@ -347,21 +346,21 @@ flowchart LR
 | `chooseUniverseEntry` | UniverseChangeEvent | — |
 | `completeFacet` | WorkFieldChangeEvent | — |
 | `correctFacet` | TagChangeEvent, WorkChangeEvent, WorkFieldChangeEvent | nameTags |
-| `correctField` | SiteItemTextVectorChangeEvent, WorkChangeEvent | fitGradeModels, writeWorkValues |
+| `correctField` | SiteItemTextVectorChangeEvent, WorkChangeEvent | fitGradeModels |
 | `createTagAbove` | TagChangeEvent, WorkChangeEvent | nameTags |
 | `fitFandomLikeness` | — | fitFandomLikeness |
 | `fitPairModels` | — | fitDuplicateModel |
 | `fitSearch` | — | fitSearchWeights |
 | `getExplanation` | — | fitHeldOutModel |
 | `getHeldOut` | — | fitHeldOutModel |
-| `getItem` | SiteItemTextVectorChangeEvent | writeWorkValues |
-| `getPage` | SiteItemTextVectorChangeEvent | writeWorkValues |
+| `getItem` | SiteItemTextVectorChangeEvent | — |
+| `getPage` | SiteItemTextVectorChangeEvent | — |
 | `getPicture` | SiteFandomParentChangeEvent, SiteFandomSynonymChangeEvent, SiteItemChapterChangeEvent, SiteItemPictureListEvent, SiteItemRemoveEvent, SiteItemWriteEvent, SiteSeriesPageChangeEvent, SiteTagParentChangeEvent, SiteTagSynonymChangeEvent, WorkGroupChangeEvent, WorkSeriesChangeEvent | — |
 | `giveMatchFeedback` | SiteItemMarkChangeEvent | — |
 | `ignoreTag` | TagChangeEvent | — |
 | `judgeSearch` | SearchJudgmentEvent | — |
 | `keepOutTag` | — | keepOutWorks |
-| `linkItem` | SiteItemTextVectorChangeEvent, WorkChangeEvent, WorkGradeChangeEvent, WorkInterestChangeEvent | fitGradeModels, writeWorkValues |
+| `linkItem` | SiteItemTextVectorChangeEvent, WorkChangeEvent, WorkGradeChangeEvent, WorkInterestChangeEvent | fitGradeModels |
 | `listHierarchyOffers` | — | nameTags |
 | `listItems` | — | fitFullTextCentre |
 | `listJobs` | SiteFandomParentChangeEvent, SiteFandomSynonymChangeEvent, SiteItemChapterChangeEvent, SiteItemPictureListEvent, SiteItemRemoveEvent, SiteItemWriteEvent, SiteSeriesPageChangeEvent, SiteTagParentChangeEvent, SiteTagSynonymChangeEvent, WorkGroupChangeEvent, WorkSeriesChangeEvent | — |
@@ -374,7 +373,7 @@ flowchart LR
 | `nameUniverse` | FandomRelationChangeEvent, UniverseChangeEvent | renameFandoms |
 | `nameUniverseEntry` | UniverseChangeEvent | — |
 | `rateItem` | WorkGradeChangeEvent | — |
-| `refreshItem` | SiteFandomParentChangeEvent, SiteFandomSynonymChangeEvent, SiteItemChapterChangeEvent, SiteItemPictureListEvent, SiteItemRemoveEvent, SiteItemTextVectorChangeEvent, SiteItemWriteEvent, SiteSeriesPageChangeEvent, SiteTagParentChangeEvent, SiteTagSynonymChangeEvent, WorkGroupChangeEvent, WorkSeriesChangeEvent | writeWorkValues |
+| `refreshItem` | SiteFandomParentChangeEvent, SiteFandomSynonymChangeEvent, SiteItemChapterChangeEvent, SiteItemPictureListEvent, SiteItemRemoveEvent, SiteItemTextVectorChangeEvent, SiteItemWriteEvent, SiteSeriesPageChangeEvent, SiteTagParentChangeEvent, SiteTagSynonymChangeEvent, WorkGroupChangeEvent, WorkSeriesChangeEvent | — |
 | `refreshTagEntries` | TagChangeEvent, WorkChangeEvent | nameTags |
 | `refreshUniverse` | UniverseChangeEvent | — |
 | `relateTags` | TagChangeEvent, WorkChangeEvent | nameTags |
@@ -396,9 +395,9 @@ flowchart LR
 | `unanswerMarking` | WorkFieldChangeEvent | — |
 | `uncompleteFacet` | WorkFieldChangeEvent | — |
 | `uncorrectFacet` | WorkFieldChangeEvent | — |
-| `uncorrectField` | SiteItemTextVectorChangeEvent, WorkChangeEvent | fitGradeModels, writeWorkValues |
+| `uncorrectField` | SiteItemTextVectorChangeEvent, WorkChangeEvent | fitGradeModels |
 | `undoDuplicateWord` | WorkGradeChangeEvent, WorkGroupChangeEvent, WorkInterestChangeEvent, WorkRelationChangeEvent | fitDuplicateModel |
-| `unlinkItem` | SiteItemTextVectorChangeEvent, WorkChangeEvent | fitGradeModels, writeWorkValues |
+| `unlinkItem` | SiteItemTextVectorChangeEvent, WorkChangeEvent | fitGradeModels |
 | `unmarkInterest` | WorkInterestChangeEvent | — |
 | `unmarkPicture` | SiteItemMarkChangeEvent | — |
 | `unmarkReview` | SiteItemMarkChangeEvent | — |
