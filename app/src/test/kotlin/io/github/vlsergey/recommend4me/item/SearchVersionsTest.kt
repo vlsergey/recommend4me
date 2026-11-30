@@ -5,6 +5,7 @@ import io.github.vlsergey.recommend4me.api.model.CardPart
 import io.github.vlsergey.recommend4me.api.model.ItemQuery
 import io.github.vlsergey.recommend4me.api.model.ItemRef
 import io.github.vlsergey.recommend4me.api.model.ItemRefs
+import io.github.vlsergey.recommend4me.api.model.ItemSummary
 import io.github.vlsergey.recommend4me.api.model.PageRefinement
 import io.github.vlsergey.recommend4me.task.inBackground
 import io.github.vlsergey.recommend4me.worklist.ListIndexing
@@ -46,13 +47,16 @@ class SearchVersionsTest : TwoSitesTestBase() {
             assertTrue(it.refining in setOf(PageRefinement.RERANKING, PageRefinement.PIECES), "${it.refining}")
         }
         assertNull(versions.last().refining)
+        // A work by its source and its number: the numbers are of each source's own, another's work may have the same
+        val v1 = ItemKey("alpha", idOf("alpha", "v1"))
+        fun ItemSummary.isV1() = ItemKey(source, item) == v1
         assertTrue(
-            versions.first().items.any { it.item == idOf("alpha", "v1") },
-            "first ${versions.first().items.map { it.item }}",
+            versions.first().items.any { it.isV1() },
+            "first ${versions.first().items.map { it.source to it.item }}",
         )
         // Every version's cards as the index of the list holds them, with what the search found in them
         versions.forEach { v -> assertTrue(v.items.all { it.partial == CardPart.SITES && it.facets == null }) }
-        assertTrue(versions.last().items.single { it.item == idOf("alpha", "v1") }.searchMatch != null)
+        assertTrue(versions.last().items.single { it.isV1() }.searchMatch != null)
     }
 
     @Test
