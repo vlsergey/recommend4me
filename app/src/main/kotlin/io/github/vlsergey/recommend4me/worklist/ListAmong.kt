@@ -16,9 +16,14 @@ import org.jooq.impl.DSL
  */
 internal object ListAmong {
 
-    /** The [block] of statements reading the items [keys] by [keyIn], of the connection of [db]; emptied as it ends. */
+    /**
+     * The [block] of statements reading the items [keys] by [keyIn], of the connection of [db]; emptied as it ends. Of
+     * [BY_INDEX] keys at most, their rows found by the index of the key ([byIndex]).
+     */
     fun <T> of(db: DSLContext, keys: Collection<String>, block: () -> T): T {
         db.execute("CREATE TEMPORARY TABLE IF NOT EXISTS $TEMPORARY.$SCHEMA.$TABLE (item_key VARCHAR NOT NULL)")
+        val byIndex = keys.size <= BY_INDEX
+        if (byIndex) db.execute("SET SESSION $OR_FILTER = $BY_INDEX")
         try {
             db.connectionResult { it.unwrap(DuckDBConnection::class.java) }
                 .createAppender(TEMPORARY, SCHEMA, TABLE)
@@ -32,8 +37,22 @@ internal object ListAmong {
             return block()
         } finally {
             db.execute("DELETE FROM $TEMPORARY.$SCHEMA.$TABLE")
+            if (byIndex) db.execute("RESET SESSION $OR_FILTER")
         }
     }
+
+    /**
+     * THE ROWS OF A FEW ITEMS FOUND BY THE INDEX OF THE KEY (2026-11-30): DuckDB looks a join's keys up in the index of
+     * the table joined only while they are [OR_FILTER] (50) at most — passed to its scan as a list —, and of more scans
+     * the table whole; of a page of the list, its works with their other items were more, and every page read the
+     * values of every item of the books' index, 8.7 GB on the hard disk, a quarter of the page's time. Of [BY_INDEX]
+     * keys at most the list is passed and looked up; of more — a portion of the writing, ten thousand — a scan of the
+     * whole is the cheaper.
+     */
+    const val BY_INDEX = 1_000
+
+    /** The most keys of a join DuckDB passes to the scan of the other side as a list of them. */
+    private const val OR_FILTER = "dynamic_or_filter_threshold"
 
     /** The item's [key] being among the keys of the block ([of]). */
     fun keyIn(key: Field<String?>): Condition =
