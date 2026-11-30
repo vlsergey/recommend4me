@@ -189,6 +189,12 @@ val generateApi =
                 "useBeanValidation" to "false",
                 "enumPropertyNaming" to "UPPERCASE",
                 "serializationLibrary" to "jackson",
+                // A property the contract does not require is left out when it has no value, never written null:
+                // the interface's types (openapi-typescript) read such a property as absent or of its type, and a
+                // null the server wrote passed every check of both and failed at run time (2026-11-30: the screen
+                // of the models, a quality of no standard error)
+                "additionalModelTypeAnnotations" to
+                    "@com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL)",
             )
     }
 

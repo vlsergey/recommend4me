@@ -7171,7 +7171,7 @@ components:
 
     UniverseInfo:
       type: object
-      required: [value, name, sites, entries, characters, characterCount, works, parents, children]
+      required: [value, name, sites, entries, characters, characterCount, parents, children]
       description: A universe - a normalized fandom
       properties:
         value:
@@ -7207,8 +7207,7 @@ components:
           description: The entries of its entries kept as characters
         works:
           type: integer
-          nullable: true
-          description: The works of its sites' fandoms on the sites; null while one of them is not counted yet
+          description: The works of its sites' fandoms on the sites; none while one of them is not counted yet
         parents:
           type: array
           description: The universes it is under, by their values
@@ -7222,7 +7221,7 @@ components:
 
     UniverseSite:
       type: object
-      required: [source, key, name, works]
+      required: [source, key, name]
       description: A fandom of a site bound to a universe
       properties:
         source:
@@ -7235,8 +7234,7 @@ components:
           description: The fandom's name on the site; its key when the site gave none
         works:
           type: integer
-          nullable: true
-          description: The works of the fandom the source has; null while it is not counted yet
+          description: The works of the fandom the source has; none while it is not counted yet
         url:
           type: string
           description: The fandom's page on the site, when the source tells it
@@ -7363,7 +7361,7 @@ components:
 
     SimilarUniverse:
       type: object
-      required: [value, name, sites, works, similarity, relation]
+      required: [value, name, sites, similarity, relation]
       properties:
         value:
           type: string
@@ -7375,8 +7373,7 @@ components:
             $ref: '#/components/schemas/UniverseSite'
         works:
           type: integer
-          nullable: true
-          description: The works of its sites' fandoms on the sites; null while one of them is not counted yet
+          description: The works of its sites' fandoms on the sites; none while one of them is not counted yet
         similarity:
           type: number
           format: float
