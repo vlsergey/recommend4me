@@ -55,18 +55,6 @@ class ItemPictureVectors(private val db: DSLContext) {
         }
     }
 
-    /** The items with pictures analysed by [encoder] and no stored vectors of them by it. */
-    fun itemsWithoutVectors(encoder: String): List<Long> =
-        db.selectDistinct(PICTURE.ITEM_ID)
-            .from(PICTURE)
-            .where(analyzedBy(encoder))
-            .andNotExists(
-                DSL.selectOne()
-                    .from(ITEM_PICTURE_VECTOR)
-                    .where(ITEM_PICTURE_VECTOR.ITEM_ID.eq(PICTURE.ITEM_ID), ITEM_PICTURE_VECTOR.ENCODER.eq(encoder))
-            )
-            .fetch { it.value1()!! }
-
     /** The stored vectors of the items [ids]: item to block key to vector. */
     fun itemVectorsOf(ids: Collection<Long>, encoder: String): Map<Long, Map<String, FloatArray>> =
         itemHalvesOf(ids, encoder).mapValues { (_, own) -> own.mapValues { Vectors.fromHalf(it.value) } }

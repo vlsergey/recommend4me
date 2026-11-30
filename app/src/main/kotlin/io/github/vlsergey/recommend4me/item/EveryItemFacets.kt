@@ -11,7 +11,4 @@ import io.github.vlsergey.recommend4me.correction.FacetCorrection
 class EveryItemFacets(
     val site: Map<Long, Map<String, List<String>>>,
     val corrections: Map<Long, List<FacetCorrection>>,
-) {
-    /** The user's answers of every item in one list. */
-    val allCorrections: List<FacetCorrection> by lazy { corrections.values.flatten() }
-}
+)

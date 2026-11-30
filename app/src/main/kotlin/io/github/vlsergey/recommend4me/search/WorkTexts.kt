@@ -84,15 +84,6 @@ class WorkTexts(
         }
 
     /**
-     * Every document of the search of the [typeId] to be written written now, on the caller's thread: for the tests.
-     */
-    fun indexNow(typeId: String) =
-        WorkScope.entries.forEach { scope ->
-            var cursor: TaskCursor? = TaskCursor.FIRST
-            while (cursor != null) cursor = turn(typeId, scope, cursor)
-        }
-
-    /**
      * ONE TURN: the next [portion] works of the [scope] of the [typeId] whose documents are to be written, from the
      * [cursor] on, written; where the next turn goes on from — none when none is left.
      */

@@ -28,13 +28,6 @@ class NamePairs(
         return out
     }
 
-    /** The anchor of every pair: its index among [anchors]. */
-    fun anchorOfPair(): IntArray {
-        val out = IntArray(near.size)
-        for (i in anchors.indices) for (p in pairStart[i] until pairStart[i + 1]) out[p] = i
-        return out
-    }
-
     companion object {
         /**
          * The pairs of the universes [anchors] — each its names' rows —: every name and another of it or of a universe

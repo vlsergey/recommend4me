@@ -155,18 +155,6 @@ class SuggestionRepository(private val db: DSLContext, private val source: Strin
             .execute()
     }
 
-    /** Whether the facet's model has its scoring kept ([KeptScoring]). */
-    fun hasScoring(facet: String): Boolean =
-        db.fetchExists(
-            db.selectOne()
-                .from(FACET_SUGGESTER)
-                .where(
-                    FACET_SUGGESTER.SOURCE.eq(source),
-                    FACET_SUGGESTER.FACET.eq(facet),
-                    FACET_SUGGESTER.SCORING.isNotNull,
-                )
-        )
-
     /**
      * The facet's model as a work read is scored by: the scoring kept and the values it is of — not the state fitted,
      * not read for a page.

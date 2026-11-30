@@ -114,8 +114,20 @@ class ReviewRepository(private val db: DSLContext) {
         current?.let { action(it, list.toList()) }
     }
 
-    /** Reviews with a text and its key: those whose vector the model can find. A range, which the index answers. */
-    fun countKeyed(): Int = db.fetchCount(REVIEW, REVIEW.TEXT_KEY.ge(Long.MIN_VALUE))
+    /**
+     * The reviews with a vector by [encoder]: those the likeness to the marked ones is measured among
+     * ([forEachItemVectors]) — of a training, which reads every review. Not the reviews with a key of their text: a
+     * review's vector is made later than its key (the sets of its work), and a likeness made before them, of the marked
+     * one alone, was never made again (2026-11-30).
+     */
+    fun countEncoded(encoder: String): Int =
+        db.fetchCount(
+            db.selectOne()
+                .from(REVIEW)
+                .join(PHRASE_VECTOR)
+                .on(PHRASE_VECTOR.TEXT_KEY.eq(REVIEW.TEXT_KEY))
+                .where(PHRASE_VECTOR.ENCODER.eq(encoder))
+        )
 
     /** How many reviews of every item are stored. */
     /** How many reviews the items [ids] have: item to it, of those of any. */

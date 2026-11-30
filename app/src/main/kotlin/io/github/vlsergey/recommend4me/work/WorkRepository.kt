@@ -39,13 +39,6 @@ class WorkRepository(private val db: DSLContext) {
             }
             .toMap()
 
-    /** Every item of the [source] bound to a normalized work: item to work. */
-    fun allOf(source: String): Map<Long, Long> =
-        db.select(SITE_WORK.ITEM, SITE_WORK.NORMALIZED)
-            .from(SITE_WORK)
-            .where(SITE_WORK.SOURCE.eq(source))
-            .fetchMap({ it.value1()!! }, { it.value2()!! })
-
     /** The normalized works of the [items] of the [source]: item to work. */
     fun ofItems(source: String, items: Collection<Long>): Map<Long, Long> =
         items

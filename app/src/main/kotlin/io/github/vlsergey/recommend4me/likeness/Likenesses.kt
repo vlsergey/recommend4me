@@ -57,7 +57,7 @@ class Likenesses(private val plugins: Plugins, private val phrases: PhraseVector
                 likenessOf(
                     type,
                     MarkKind.REVIEW,
-                    type.sources.sumOf { it.reviews.countKeyed() }.toLong(),
+                    type.sources.sumOf { it.reviews.countEncoded(textEncoder.id) }.toLong(),
                     fingerprint(type, MarkKind.REVIEW, textEncoder.id),
                     graded,
                 ) {

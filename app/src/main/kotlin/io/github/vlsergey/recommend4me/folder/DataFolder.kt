@@ -28,8 +28,5 @@ class DataFolder(@Value("\${recommend4me.data-dir}") dir: String) {
     companion object {
         /** The name of the H2 file of a database without its `.mv.db`. */
         fun database(folder: Path, name: String): Path = folder.resolve(name)
-
-        /** The files whose loss nothing could make good: they are backed up on every start. */
-        val PERSONAL = listOf("corrections", "ratings")
     }
 }

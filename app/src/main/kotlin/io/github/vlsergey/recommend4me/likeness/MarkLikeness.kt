@@ -393,11 +393,5 @@ private constructor(
 
         /** No marks, no likeness: the axes of every work are missing (the average). */
         fun none(d: Int): MarkLikeness = of(emptyList(), FloatArray(d)) {}
-
-        /** The mean of [vectors], what the likeness is measured from; zero when there are none. */
-        fun centerOf(vectors: List<FloatArray>, d: Int): FloatArray =
-            FloatArray(d) { k ->
-                if (vectors.isEmpty()) 0f else (vectors.sumOf { it[k].toDouble() } / vectors.size).toFloat()
-            }
     }
 }
