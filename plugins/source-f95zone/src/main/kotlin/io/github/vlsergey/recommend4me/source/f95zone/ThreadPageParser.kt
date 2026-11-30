@@ -54,8 +54,11 @@ data class ThreadPage(
  */
 object ThreadPageParser {
 
-    /** Bump to make stored pages re-parsed on the next start. 5: a language by its code ("en"), the standard one. */
-    const val VERSION = 5
+    /**
+     * Bump to make stored pages re-parsed on the next start. 5: a language by its code ("en"), the standard one. 6: the
+     * reviews' banner of the header, the site's of 2026-11: the rating, the reviews' count.
+     */
+    const val VERSION = 6
 
     /**
      * Marks the compact copies whose header holds the thread's own rating (see

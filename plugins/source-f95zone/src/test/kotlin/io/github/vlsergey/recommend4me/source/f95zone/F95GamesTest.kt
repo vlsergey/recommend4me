@@ -123,4 +123,27 @@ class F95GamesTest {
         )
         assertNull(memory.items.idOf("999"))
     }
+
+    @Test
+    fun `a page of a game's reviews the browser sends writes them, of the site's address of now and of before`() {
+        val source = F95Zone()
+        val id = memory.items.upsert(ItemHead("159108", F95Client.threadUrl(159108), "Lorem Ipsum", "v0.97"), now).id
+        val reviews = javaClass.getResource("/reviews/159108-page1.html")!!.readText()
+        assertEquals(
+            listOf(id),
+            source.capture(
+                CapturedPage("https://f95zone.to/threads/lorem-ipsum.159108/reviews/?sort=newest", reviews, now),
+                context,
+            ),
+        )
+        assertEquals(setOf("371318", "370001"), memory.items.reviewIds(id))
+        val before = javaClass.getResource("/reviews/159108-before.html")!!.readText()
+        assertEquals(
+            listOf(id),
+            source.capture(
+                CapturedPage("https://f95zone.to/threads/lorem-ipsum.159108/br-reviews/", before, now),
+                context,
+            ),
+        )
+    }
 }

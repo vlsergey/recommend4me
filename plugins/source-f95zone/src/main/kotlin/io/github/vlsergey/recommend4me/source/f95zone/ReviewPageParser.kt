@@ -18,7 +18,11 @@ data class Review(
 /** One page of a thread's reviews (twenty, newest first) and how many pages there are. */
 data class ReviewPage(val reviews: List<Review>, val lastPage: Int)
 
-/** Parses a page of the "Reviews" tab of a thread (`/threads/<id>/br-reviews/page-<n>`). */
+/**
+ * Parses a page of the reviews of a thread: of the site's reviews of 2026-11 ("f95rv"), every version's newest first
+ * (`/threads/<id>/reviews/page-<n>?sort=newest`), a review a card; of a page kept before, the "Reviews" tab of then
+ * (`/br-reviews/page-<n>`). The highlights above the list — the most helpful, quoted — are no cards.
+ */
 object ReviewPageParser {
 
     private val NUMBER = Regex("[0-9]+(\\.[0-9]+)?")
@@ -29,7 +33,7 @@ object ReviewPageParser {
 
     fun parse(html: String): ReviewPage {
         val doc = Jsoup.parse(html, "https://f95zone.to/")
-        val reviews = doc.select(".message--review").mapNotNull { review(it) }
+        val reviews = doc.select("article.f95rv-card, .message--review").mapNotNull { review(it) }
         val lastPage = doc.select(".pageNav-main a").mapNotNull { it.text().trim().toIntOrNull() }.maxOrNull() ?: 1
         return ReviewPage(reviews, lastPage)
     }
@@ -41,7 +45,8 @@ object ReviewPageParser {
                 reviewId = id,
                 author = el.attr("data-author").ifBlank { null },
                 stars =
-                    el.selectFirst(".bratr-rating")?.attr("title")?.let { NUMBER.find(it)?.value?.toDoubleOrNull() },
+                    (el.selectFirst(".f95rv-card-rating")?.text() ?: el.selectFirst(".bratr-rating")?.attr("title"))
+                        ?.let { NUMBER.find(it)?.value?.toDoubleOrNull() },
                 content = content,
                 postedAt =
                     el.selectFirst("time[datetime]")?.attr("datetime")?.let {
@@ -53,7 +58,9 @@ object ReviewPageParser {
 
     /** The reviewer's own words; null of a review with none. */
     private fun contentOf(el: Element): String? =
-        el.selectFirst(".message-body .bbWrapper")?.let(::text)?.ifBlank { null }
+        (el.selectFirst(".f95rv-card-body") ?: el.selectFirst(".message-body .bbWrapper"))?.let(::text)?.ifBlank {
+            null
+        }
 
     /** The text with its line breaks; quotes of other posts left out — they are someone else's words. */
     private fun text(body: Element): String {

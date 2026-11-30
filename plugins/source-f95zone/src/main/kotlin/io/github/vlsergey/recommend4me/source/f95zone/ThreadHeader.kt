@@ -6,6 +6,10 @@ import org.jsoup.nodes.Element
 /**
  * The header of a thread page, as the page shows it: the title with its prefixes, the tags, the thread's own rating and
  * the tab of its reviews. The elements are kept for the compact copy of the page ([ThreadPageParser]).
+ *
+ * The rating is the reviews' since the site's reviews of 2026-11 ("f95rv"): the banner of the header shows their
+ * average — a ring to a member, stars to a guest — and how many there are; a copy kept before shows the rating widget
+ * of then, its average and its votes.
  */
 internal class ThreadHeader(doc: Document) {
 
@@ -20,7 +24,8 @@ internal class ThreadHeader(doc: Document) {
 
     val pageAction: Element? = if (outdated) null else doc.selectFirst(".p-title-pageAction")
 
-    val reviewsTab: Element? = doc.select("a.tabs-tab").firstOrNull { it.attr("href").contains("br-reviews") }
+    // "/threads/<slug>.<id>/reviews/"; "br-reviews/" of a copy kept before
+    val reviewsTab: Element? = doc.select("a.tabs-tab").firstOrNull { REVIEWS_TAB.containsMatchIn(it.attr("href")) }
 
     private val prefixes =
         doc.select("h1.p-title-value a.labelLink").mapNotNull { a ->
@@ -34,19 +39,29 @@ internal class ThreadHeader(doc: Document) {
     private val widget = pageAction?.selectFirst("select[data-initial-rating]")
     private val ratingRow = pageAction?.selectFirst(".ratingStarsRow")
 
+    // The reviews' banner: a member's ring of the average, a guest's stars; and their count
+    private val banner = pageAction?.selectFirst(".f95rv-banner")
+    private val bannerCount =
+        banner?.selectFirst(".f95rv-banner-count")?.text()?.let {
+            COUNT.find(it)?.value?.replace(",", "")?.toIntOrNull()
+        }
+
     private val ratingAverage =
         widget?.attr("data-initial-rating")?.toDoubleOrNull()
-            ?: ratingRow?.selectFirst(".bratr-rating")?.attr("title")?.let { NUMBER.find(it)?.value?.toDoubleOrNull() }
+            ?: ratingRow?.selectFirst(".bratr-rating")?.attr("title")?.let(::number)
+            ?: banner?.selectFirst(".f95rv-banner-ringValue")?.text()?.let(::number)
+            ?: banner?.selectFirst(".f95rv-stars[aria-label]")?.attr("aria-label")?.let(::number)
 
     private val ratingCount =
         (widget?.attr("data-vote-content") ?: ratingRow?.selectFirst(".ratingStarsRow-text")?.text())?.let {
             VOTES.find(it)?.groupValues?.get(1)?.replace(",", "")?.toIntOrNull()
-        }
+        } ?: bannerCount
 
     // A tab without a number in brackets is a tab of a game nobody has reviewed yet
-    private val reviewCount = reviewsTab?.let { tab ->
-        IN_BRACKETS.find(tab.text())?.groupValues?.get(1)?.replace(",", "")?.toIntOrNull() ?: 0
-    }
+    private val reviewCount =
+        reviewsTab?.let { tab ->
+            IN_BRACKETS.find(tab.text())?.groupValues?.get(1)?.replace(",", "")?.toIntOrNull() ?: 0
+        } ?: bannerCount
 
     private val title = titleElement?.let { h1 ->
         val text = h1.clone().also { it.select("a.labelLink, span.label, span.label-append").remove() }.text().trim()
@@ -82,7 +97,11 @@ internal class ThreadHeader(doc: Document) {
 
     private companion object {
         val NUMBER = Regex("[0-9]+(\\.[0-9]+)?")
+        val COUNT = Regex("[0-9][0-9,]*")
+        val REVIEWS_TAB = Regex("/(br-)?reviews/")
         val VOTES = Regex("([0-9][0-9,]*)\\s*Votes?")
         val IN_BRACKETS = Regex("\\(([0-9][0-9,]*)\\)")
+
+        fun number(text: String): Double? = NUMBER.find(text)?.value?.toDoubleOrNull()
     }
 }

@@ -154,6 +154,60 @@ class ThreadPageParserTest {
     }
 
     @Test
+    fun `the rating of the site's reviews of 2026-11 is the banner's, to a member and to a guest`() {
+        // A member is shown the stars to rate it with, the average in a ring and the reviews' count
+        val member =
+            ThreadPageParser.parse(
+                """
+                <html data-logged-in="true"><body>
+                <div class="p-title-pageAction"><div class="f95rv-banner f95rv-banner--ring">
+                  <div class="f95rv-banner-side">
+                    <span class="f95rv-rateStars" role="group" aria-label="Rate this game">
+                      <a href="/threads/lorem.292058/reviews/write?stars=1" class="f95rv-rateStar" title="Rate it 1★"></a>
+                    </span>
+                    <a href="/threads/lorem.292058/reviews/" class="f95rv-banner-count">1,024 reviews</a>
+                  </div>
+                  <a href="/threads/lorem.292058/reviews/" class="f95rv-banner-ring" aria-label="3.4 out of 5">
+                    <span class="f95rv-banner-ringValue">3.4</span></a>
+                </div></div>
+                <div class="tabs"><a class="tabs-tab is-active" href="/threads/lorem.292058/">Discussion</a>
+                  <a class="tabs-tab " href="/threads/lorem.292058/reviews/">Reviews (1,024)</a></div>
+                <article class="message-body"><div class="bbWrapper"><b>Overview</b>: A story.</div></article>
+                </body></html>
+                """
+                    .trimIndent()
+            )
+        assertEquals(3.4, member.ratingAverage)
+        assertEquals(1024, member.ratingCount)
+        assertEquals(1024, member.reviewCount)
+        // The compact copy keeps the banner, not the tab: the count of the reviews read of the banner
+        val again = ThreadPageParser.parse(member.compactHtml)
+        assertEquals(3.4, again.ratingAverage)
+        assertEquals(1024, again.reviewCount)
+
+        // A guest is shown the average as stars
+        val guest =
+            ThreadPageParser.parse(
+                """
+                <html data-logged-in="false"><body>
+                <div class="p-title-pageAction"><div class="f95rv-banner f95rv-banner--ring">
+                  <div class="f95rv-banner-side">
+                    <a href="/threads/lorem.210009/reviews/" class="f95rv-banner-stars">
+                      <span class="f95rv-stars f95rv-stars--banner" role="img" aria-label="3.1 stars"></span></a>
+                    <a href="/threads/lorem.210009/reviews/" class="f95rv-banner-count">19 reviews</a>
+                  </div>
+                </div></div>
+                <article class="message-body"><div class="bbWrapper"><b>Overview</b>: A story.</div></article>
+                </body></html>
+                """
+                    .trimIndent()
+            )
+        assertEquals(3.1, guest.ratingAverage)
+        assertEquals(19, guest.ratingCount)
+        assertEquals(19, guest.reviewCount)
+    }
+
+    @Test
     fun `a compact copy of the old kind has no rating and asks to be downloaded again`() {
         val page =
             ThreadPageParser.parse(

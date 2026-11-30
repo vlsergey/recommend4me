@@ -28,7 +28,7 @@ class F95Pages(private val client: SourceClient) : BrowserTracking {
         return when {
             path.startsWith(LATEST_UPDATES) -> dictionary(page, context)
             match == null -> emptyList()
-            match.groupValues[2].startsWith("br-reviews") -> reviews(match.groupValues[1], page, context)
+            REVIEWS.containsMatchIn(match.groupValues[2]) -> reviews(match.groupValues[1], page, context)
             // A later page of the thread: its first post is another's, not the game's
             LATER_PAGE.matches(match.groupValues[2]) -> emptyList()
             else -> thread(match.groupValues[1], page, context)
@@ -78,6 +78,9 @@ class F95Pages(private val client: SourceClient) : BrowserTracking {
     companion object {
         /** The path of the latest updates page, which carries the names of the tags. */
         private const val LATEST_UPDATES = "/sam/latest_alpha"
+
+        /** A page of a thread's reviews: "reviews/", "reviews/page-2"; "br-reviews/" of the site before 2026-11. */
+        private val REVIEWS = Regex("^(br-)?reviews(/|$)")
 
         /** "page-2" and on: a later page of a thread, after "/threads/<…>/". */
         private val LATER_PAGE = Regex("^page-(?!1(?:/|$))\\d+/?.*")

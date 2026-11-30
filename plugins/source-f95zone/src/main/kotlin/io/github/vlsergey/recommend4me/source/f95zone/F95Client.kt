@@ -74,9 +74,12 @@ class F95Client(private val settings: SourceSettings, private val json: JsonMapp
         return FetchedPage(html, isLoggedIn(html))
     }
 
-    /** A page of the thread's "Reviews" tab, newest first. */
+    /**
+     * A page of the thread's reviews, of every version newest first: the reviews' page shows the latest version's alone
+     * unless sorted (the site's reviews of 2026-11).
+     */
     fun fetchReviews(threadId: Long, page: Int): String =
-        get("$BASE/threads/$threadId/br-reviews/" + if (page > 1) "page-$page" else "")
+        get("$BASE/threads/$threadId/reviews/" + (if (page > 1) "page-$page" else "") + "?sort=newest")
 
     /** Null when the cookie is missing or not accepted, since the page is for members only. */
     fun fetchDictionary(): SiteDictionary? = parseDictionary(get("$BASE/sam/latest_alpha/"), json)

@@ -17,6 +17,7 @@ class F95ZoneDecorTest {
     @Test
     fun `the addresses of a thread name its game`() {
         assertEquals("210009", source.siteIdOf("https://f95zone.to/threads/some-game-v0-5-dev.210009/"))
+        assertEquals("210009", source.siteIdOf("https://f95zone.to/threads/some-game.210009/reviews/?sort=newest"))
         assertEquals("210009", source.siteIdOf("https://f95zone.to/threads/210009/br-reviews/page-2"))
         assertEquals("210009", source.siteIdOf("https://f95zone.to/threads/some-game.210009/post-123#post-123"))
         assertNull(source.siteIdOf("https://f95zone.to/sam/latest_alpha/"))

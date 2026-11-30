@@ -137,7 +137,7 @@ class F95Zone private constructor(private val client: SourceClient) :
             panelAfter = ".p-body-header, .p-title",
             // The site's tags are its word: the work's tags, the normalized ones answered on, after them
             facets = listOf(FacetDecor(StandardTags.TAGS.key, after = ".js-tagList")),
-            reviews = ReviewDecor(".message--review", idAttribute = "data-content", idPrefix = "review-"),
+            reviews = ReviewDecor("article.f95rv-card", idAttribute = "data-content", idPrefix = "review-"),
             // The pictures of the first post; the others are matched by their files and come to nothing
             pictures = PictureDecor(".message-threadStarterPost .bbWrapper img, article.message-body .bbWrapper img"),
             cards =
