@@ -62,8 +62,10 @@ export function ScorerComparisonDialog({
 
   return (
     <Dialog open={open} onOpenChange={opened}>
-      <DialogTrigger render={<Button size="sm" variant="ghost" className="ml-auto" title={t("ScorerComparisonDialog.compareHint")} />}>
-        <ScaleIcon /> {t("ScorerComparisonDialog.compare")}
+      <DialogTrigger
+        render={<Button size="icon-sm" variant="ghost" title={`${t("ScorerComparisonDialog.compare")}: ${t("ScorerComparisonDialog.compareHint")}`} aria-label={t("ScorerComparisonDialog.compare")} />}
+      >
+        <ScaleIcon />
       </DialogTrigger>
       <DialogContent className="max-h-[90vh] max-w-4xl overflow-y-auto">
         <DialogHeader>

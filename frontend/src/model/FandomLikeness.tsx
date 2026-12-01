@@ -98,8 +98,10 @@ function WayComparisonDialog({ type, current, onChoose, busy }: { type: ContentT
   const running = c ? !c.finishedAt : false;
   return (
     <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger render={<Button size="sm" variant="ghost" title={t("FandomLikeness.compareHint")} />}>
-        <ScaleIcon /> {t("ScorerComparisonDialog.compare")}
+      <DialogTrigger
+        render={<Button size="icon-sm" variant="ghost" title={`${t("ScorerComparisonDialog.compare")}: ${t("FandomLikeness.compareHint")}`} aria-label={t("ScorerComparisonDialog.compare")} />}
+      >
+        <ScaleIcon />
       </DialogTrigger>
       <DialogContent className="max-h-[90vh] max-w-2xl overflow-y-auto">
         <DialogHeader>

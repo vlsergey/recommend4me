@@ -80,8 +80,10 @@ export function PairComparisonDialog({
 
   return (
     <Dialog open={open} onOpenChange={opened}>
-      <DialogTrigger render={<Button size="sm" variant="ghost" title={t("PairComparisonDialog.compareHint")} />}>
-        <ScaleIcon /> {t("ScorerComparisonDialog.compare")}
+      <DialogTrigger
+        render={<Button size="icon-sm" variant="ghost" title={`${t("ScorerComparisonDialog.compare")}: ${t("PairComparisonDialog.compareHint")}`} aria-label={t("ScorerComparisonDialog.compare")} />}
+      >
+        <ScaleIcon />
       </DialogTrigger>
       <DialogContent className="max-h-[90vh] max-w-3xl overflow-y-auto">
         <DialogHeader>
