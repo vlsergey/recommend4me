@@ -177,6 +177,10 @@ export const ItemBoard = memo(function ItemBoard({ type, view, sort, search, fac
   const calm = useCalmUpdates(items, refKey, (a, b) => a === b);
   const rows = calm.shown ?? items;
   onScreen.current = new Map(rows.map((card) => [refKey(card), card]));
+  // Every card shown still lacking what its sites say or its facets asked for — not only as its page is read: a page
+  // read again as the board opened put its cards back as they came, over what was filled in meanwhile, and the first
+  // page stayed without its covers, links and the user's grade. Those at work are not asked again
+  useEffect(() => fill(rows), [rows, fill]);
 
   const { hasNextPage, isFetchingNextPage, fetchNextPage } = list;
   const more = useCallback(() => {
