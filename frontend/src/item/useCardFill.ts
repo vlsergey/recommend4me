@@ -43,14 +43,19 @@ export type CardsChange = (cards: ItemSummary[]) => ItemSummary[];
  * facets (readItemFacets), the two at once, each card once while its reading is at work. What comes is put into every
  * list of the [type] kept ([patchLists]), into what the board holds beside them ([alsoChange]: the early version of a
  * search's page) and into what the screen shows ([onScreen]) at once, so a version read next takes it. A reading that
- * failed leaves its cards as they were, read again with the next page that shows them.
+ * failed leaves its cards as they were, read again as the cards shown change. A card the server answered without — a
+ * work gone from its site or merged away since the index of the list was written — is not asked for again while the
+ * board stands: the board asks for every card shown that still lacks a part, and each answer changes the cards shown,
+ * so such a card was asked for again and again.
  */
 export function useCardFill(type: string, onScreen: React.RefObject<Map<string, ItemSummary>>, alsoChange: (change: CardsChange) => void) {
   const queryClient = useQueryClient();
   const asking = useRef({ sites: new Set<string>(), facets: new Set<string>() });
+  const answeredWithout = useRef({ sites: new Set<string>(), facets: new Set<string>() });
   return useCallback(
     (cards: ItemSummary[]) => {
       const put = (changed: Map<string, (card: ItemSummary) => ItemSummary>) => {
+        if (changed.size === 0) return;
         const change: CardsChange = (list) => list.map((c) => changed.get(refKey(c))?.(c) ?? c);
         patchLists(queryClient, type, change);
         alsoChange(change);
@@ -59,19 +64,27 @@ export function useCardFill(type: string, onScreen: React.RefObject<Map<string, 
           if (shown) onScreen.current.set(key, made(shown));
         }
       };
-      /** The cards [missing] read by [read], each one's change by [merge], those at work not asked again. */
+      /**
+       * The cards [missing] read by [read], each one's change by [merge]; those at work ([at]) and those answered
+       * without ([without]) not asked again.
+       */
       const ask = <T extends { source: string; item: number }>(
         at: Set<string>,
+        without: Set<string>,
         missing: ItemSummary[],
         read: (items: { source: string; item: number }[]) => Promise<T[]>,
         merge: (card: ItemSummary, came: T) => ItemSummary,
       ) => {
-        const asked = missing.filter((c) => !at.has(refKey(c)));
+        const asked = missing.filter((c) => !at.has(refKey(c)) && !without.has(refKey(c)));
         if (asked.length === 0) return;
         const keys = asked.map(refKey);
         for (const k of keys) at.add(k);
         read(asked.map(({ source, item }) => ({ source, item })))
-          .then((came) => put(new Map(came.map((c) => [refKey(c), (card: ItemSummary) => merge(card, c)]))))
+          .then((came) => {
+            const changed = new Map(came.map((c) => [refKey(c), (card: ItemSummary) => merge(card, c)]));
+            for (const k of keys) if (!changed.has(k)) without.add(k);
+            put(changed);
+          })
           // Left as they were: read again with the next page that shows them
           .catch(() => undefined)
           .finally(() => {
@@ -80,12 +93,14 @@ export function useCardFill(type: string, onScreen: React.RefObject<Map<string, 
       };
       ask(
         asking.current.sites,
+        answeredWithout.current.sites,
         cards.filter(unsited),
         async (items) => unwrap(await api.POST("/api/types/{type}/items/cards", { params: { path: { type } }, body: { items } })),
         withSites,
       );
       ask(
         asking.current.facets,
+        answeredWithout.current.facets,
         cards.filter(unfaceted),
         async (items) => unwrap(await api.POST("/api/types/{type}/items/facets", { params: { path: { type } }, body: { items } })),
         (card, came) => withFacets(card, came.facets),
