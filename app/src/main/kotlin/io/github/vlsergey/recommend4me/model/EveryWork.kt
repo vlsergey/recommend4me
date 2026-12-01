@@ -166,7 +166,7 @@ class EveryWork(
                     .also { told.forEach { (id, v) -> given[ItemKey(source, id)] = v } }
             }
             laps.restart()
-            val manners = TypeManners.of(type, clusters, members, values)
+            val manners = TypeManners.of(type, clusters, members, index, values)
             laps.lap("manners")
             // The vectors of the works of several items read now: a work's are made of all of its items'
             val linked = members.filter(clusters::linked)

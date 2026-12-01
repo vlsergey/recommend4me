@@ -1,36 +1,27 @@
 package io.github.vlsergey.recommend4me.manner
 
-import io.github.vlsergey.recommend4me.author.authorFacetOf
 import io.github.vlsergey.recommend4me.item.ItemKey
 import io.github.vlsergey.recommend4me.series.ItemSeries
 import io.github.vlsergey.recommend4me.source.TypeStore
 import io.github.vlsergey.recommend4me.work.WorkClusters
+import io.github.vlsergey.recommend4me.worklist.ListIndex
 
 /**
- * THE MANNERS THE MODEL READS OF A WORK, three blocks of its input: its own ([WORK]) — the mean of those of its items
- * that have a text —, its authors' ([AUTHOR]) — every normalized author's kept manner ([MannerGroups]), of several
- * authors the mean of theirs — and its series' ([SERIES]) — its normalized series' kept manner. A work of no text of
- * its own has its authors' and its series' all the same: what is known of how they write. Read for one operation.
+ * THE MANNERS THE MODEL READS OF A WORK, three blocks of its input (owner, 2026-12-01: "the numbers of the TOP 100
+ * differences of the work, the author, the series in the order of the top of the language"): of the first [WORDS] words
+ * of the top of the work's language, the shift of the work's own top from the language's ([LanguageShifts], [WORK]), of
+ * its authors' tops kept on them ([AUTHOR]: of several authors, their sum) and of its series' ([SERIES])
+ * ([GroupTopRepository]). A work of no text of its own has its authors' and its series' all the same: what is known of
+ * how they write; a work of no language, or of a language of no top yet, none. Read for one operation.
  */
 class TypeManners
 private constructor(
     private val clusters: WorkClusters,
-    /** Of every work read, by the item that names it. */
-    private val ofWork: Map<ItemKey, FloatArray>,
-    private val authorsOf: Map<ItemKey, Set<Long>>,
-    private val ofAuthor: Map<String, FloatArray>,
-    private val seriesOf: (ItemKey) -> String?,
-    private val ofSeries: Map<String, FloatArray>,
+    /** Of every work read, by the item that names it: its blocks. */
+    private val ofWork: Map<ItemKey, Map<String, FloatArray>>,
 ) {
     /** The blocks of the manners of the work of the item [key]: none of a work none of whose is known. */
-    fun blocks(key: ItemKey): Map<String, FloatArray> {
-        val work = clusters.representative(key)
-        val out = HashMap<String, FloatArray>()
-        ofWork[work]?.let { out[WORK] = it }
-        meanManner(authorsOf[work].orEmpty().mapNotNull { ofAuthor[it.toString()] })?.let { out[AUTHOR] = it }
-        seriesOf(work)?.let(ofSeries::get)?.let { out[SERIES] = it }
-        return out
-    }
+    fun blocks(key: ItemKey): Map<String, FloatArray> = ofWork[clusters.representative(key)].orEmpty()
 
     /** The [vectors] of the items [keys] with the blocks of the manners of their works. */
     fun with(
@@ -49,49 +40,58 @@ private constructor(
         const val AUTHOR = "manner:author"
         const val SERIES = "manner:series"
 
-        /** None of the type's manners: of a type of no texts read, or before the words are fitted. */
-        private fun none(clusters: WorkClusters) =
-            TypeManners(clusters, emptyMap(), emptyMap(), emptyMap(), { null }, emptyMap())
+        /** The words of the top of a language the model reads the differences of (owner, 2026-12-01). */
+        const val WORDS = 100
 
         /**
-         * The manners of the works of the items [keys] alone — of a request, of a portion of every work: their items'
-         * manners, their authors' and their series' kept ones, of no other work.
+         * The manners of the works of the items [keys] alone — of a request, of a portion of every work: their tops,
+         * their authors' and their series' kept ones, the tops of their languages; their languages, of a work of no
+         * top, as the [index] of the list holds them.
          */
         fun of(
             type: TypeStore,
             clusters: WorkClusters,
             keys: Collection<ItemKey>,
+            index: ListIndex,
             /** The site's values of the items read already, by source: not read again. */
             read: Map<String, Map<Long, Map<String, List<String>>>> = emptyMap(),
         ): TypeManners {
-            val words = type.mannerWords.id() ?: return none(clusters)
             val members = keys.flatMapTo(LinkedHashSet()) { clusters.members(it) }
-            val items = HashMap<ItemKey, MutableList<FloatArray>>()
-            val authorsOf = HashMap<ItemKey, MutableSet<Long>>()
-            members.groupBy({ it.source }, { it.id }).forEach { (source, ids) ->
-                val s = type.source(source) ?: return@forEach
-                s.manner.ofMany(ids, words).forEach { (id, v) ->
-                    items.getOrPut(clusters.representative(ItemKey(source, id))) { ArrayList() } += v
-                }
-                val facet = authorFacetOf(s) ?: return@forEach
-                val facets = read[source] ?: s.items.facetsOf(ids)
-                val bound = s.authors.bindingsOf(s.id, facets.values.flatMap { it[facet].orEmpty() })
-                facets.forEach { (id, ofItem) ->
-                    val own = ofItem[facet].orEmpty().mapNotNull(bound::get)
-                    if (own.isNotEmpty())
-                        authorsOf.getOrPut(clusters.representative(ItemKey(source, id))) { HashSet() } += own
-                }
+            val works = members.map(clusters::representative).distinct()
+            val authorsOf = HashMap<ItemKey, MutableSet<GroupRef>>()
+            MannerGroups.authorsOf(type, members, read).forEach { (item, groups) ->
+                authorsOf.getOrPut(clusters.representative(item)) { HashSet() } += groups
             }
-            val series = ItemSeries.of(type, members)
-            val seriesOf = { key: ItemKey -> series[key]?.toString() }
-            return TypeManners(
-                clusters,
-                items.mapValues { meanManner(it.value)!! },
-                authorsOf,
-                type.groupManners.of(MannerGroup.AUTHOR, authorsOf.values.flatten().map { it.toString() }, words),
-                seriesOf,
-                type.groupManners.of(MannerGroup.SERIES, members.mapNotNull(seriesOf), words),
-            )
+            val seriesOf = ItemSeries.of(type, works)
+            val authorTops = type.groupTops.of(MannerGroup.AUTHOR, authorsOf.values.flatten().map { it.id })
+            val seriesTops = type.groupTops.of(MannerGroup.SERIES, seriesOf.values)
+            val numbers = type.works.worksOf(works)
+            val tops = type.mannerTops.works.of(numbers.values)
+            val own = works.mapNotNull { w -> numbers[w]?.let(tops::get)?.let { w to it } }.toMap()
+            val listed = WorkManners.languagesOf(type, index, works.filter { it !in own })
+            val languageOf = works.mapNotNull { w -> (own[w]?.made?.language ?: listed[w])?.let { w to it } }.toMap()
+            val first =
+                languageOf.values
+                    .distinct()
+                    .mapNotNull { l -> type.mannerTops.languages.top(l)?.let { l to LanguageShifts(it, WORDS) } }
+                    .toMap()
+            val ofWork = HashMap<ItemKey, Map<String, FloatArray>>()
+            languageOf.forEach { (work, language) ->
+                val words = first[language] ?: return@forEach
+                val blocks = HashMap<String, FloatArray>()
+                own[work]?.let { blocks[WORK] = words.of(it.top) }
+                authorsOf[work]
+                    ?.mapNotNull { authorTops[it.id] }
+                    ?.takeIf { it.isNotEmpty() }
+                    ?.let { blocks[AUTHOR] = words.of(sum(it)) }
+                seriesOf[work]?.let(seriesTops::get)?.let { blocks[SERIES] = words.of(it) }
+                if (blocks.isNotEmpty()) ofWork[work] = blocks
+            }
+            return TypeManners(clusters, ofWork)
         }
+
+        /** The sum of the [tops]: one as it is. */
+        private fun sum(tops: List<WordTop>): WordTop =
+            tops.singleOrNull() ?: WordSums().also { sums -> tops.forEach { sums.add(it) } }.top()
     }
 }

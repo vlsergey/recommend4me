@@ -256,26 +256,36 @@ Scorers implement `Scorer`; anything that maps a row of features to a number fit
 ### The manner of a text
 
 How a work is written, apart from what it is about, is read by the frequencies of its words
-(`manner`): of every content type the 1000 words most frequent in the texts of its works — every
-text weighing alike, a word mostly written with a capital (a name) left out — with the mean and
-the spread of each one's share over the texts (`MannerWords`, kept in the model database). The
-manner of an item is the share of every one of them in the text of its chapters, standardised: a
-vector of a number a word, kept with the hash of the texts it was made of (`item_manner`). The
-words are fitted again whenever the number of the items with a text changes, every manner then
-made again; else the manner of an item whose chapters changed is made again by the words kept —
-in the queue, after the chapters read go quiet (`Manners`). A word is a run of letters and no
-more: no forms of a word, no grammar.
+(`manner`), and every one's frequencies are its own (owner, 2026-12-01: no word fitted on every
+text of a content type, nothing averaged over it). Of every work its text — of its item shown first
+that has one — is counted and its thousand most frequent words kept (`WordTop`): a word the 64-bit
+hash of its letters, no dictionary, a word written with a capital more than half the times it is
+met in the text (a name) left out, with the total of its words. The tops are kept by RocksDB in the
+type's folder (`MannerTops`, `types/<type>/manners`) by the work's number and its language
+(`[work][language]`), the language the work's as the index of the list holds it; beside them, in a
+family of their own, every word's count over the tops of a language's works, changed by RocksDB's
+own addition as a work's top is, nothing read, and the language's own top made of them by the
+queue (`LanguageTops`, `makeLanguageTops`). A top is made again in the stage of the manners when
+the work's text or language changes (`Manners`, `WorkManners`). A word is a run of letters and no
+more: no forms of a word, no grammar. The tops of the works kept before were made once by a
+migration of the dictionaries, every source's texts read in one pass along the keys of its store
+(`V51__work_word_tops_made`).
 
-The manner of every normalized author — the mean of the manners of all their works that have a
-text, a work's own the mean of its items' — and of every normalized series is kept too
-(`group_manner`, `MannerGroups`), with the hash of what it was made of: the words, the works and
-the texts of their items. It is made again in the same computation when that changes — a text
-read, an item written (its authors, its series), the user's word that puts works, series or
-authors together or apart (`WorkGroupChangeEvent`, told by the repositories of the dictionaries).
+The top of every normalized author — the sum of the tops of their works — and of every normalized
+series is a property of each (`normalized_author.word_top`, `normalized_series.word_top`,
+`GroupTopRepository`, `MannerGroups`), with the hash of what it was summed of: the works, their
+texts and languages. It is made again when that changes — a work's top made, an item written (its
+authors, its series), the user's word that puts works, series or authors together or apart
+(`WorkGroupChangeEvent`).
 
-The model reads three blocks of it (`TypeManners`): the work's own (`manner:work`), its normalized
-authors' kept ones (`manner:author`, of several the mean) and its normalized series' kept one
-(`manner:series`). A work of no text of its own has its authors' and its series' all the same.
+The model reads three blocks of it (`TypeManners`), of the first hundred words of the top of the
+work's language, in its order: the shift of the work's own top from the language's
+(`manner:work`), of its normalized authors' (`manner:author`, of several their sum) and of its
+normalized series' (`manner:series`) (`LanguageShifts`). A top is read within the language alone:
+its words the language's top has weigh in it what they weigh in the language; a word of the
+language it has not, which the language uses more than the least of those it has, is shifted down,
+every such word by one shift, the first of them to that least; a word the language uses less is
+not shifted. A work of no text of its own has its authors' and its series' all the same.
 
 ## Tags worked out
 

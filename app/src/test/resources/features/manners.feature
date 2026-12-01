@@ -1,0 +1,35 @@
+Feature: The manner of a work's text: the top of its words, of its author's, of its language
+  Every work's text is counted, its thousand most frequent words kept by their hashes — no dictionary, no word fitted
+  on every text — with the language of the work; the top of an author is the sum of their works', kept on the
+  normalized author; the top of a language is made of the counts of its works' words, changed as a work's top is. The
+  model reads of a work the shifts of its top, its author's and its series' from the language's, over the language's
+  first hundred words — a word the author has not, which the language uses more than the least of theirs, shifted
+  down. Of a content type of its own and its site ("worded"): its languages of these works alone.
+
+  Scenario: A work's top, its author's, its language's, and what the model reads of them
+    Given the work "mw1" by the author "mw-ann" in "ru", its text:
+      """
+      Она шла словно во сне, и вдруг остановилась. Потом она снова пошла, и снова остановилась.
+
+      Он ждал её у ворот, и она пришла. Потом они пошли вместе, и было тихо.
+      """
+    And the work "mw2" by the author "mw-ann" in "ru", its text:
+      """
+      Она смотрела словно сквозь него и молчала. Потом она снова улыбнулась, и он понял.
+      """
+    And the work "mw3" by the author "mw-bob" in "ru", its text:
+      """
+      Дождь шёл весь день. Город был серым, улицы пустыми, и никто не выходил из домов.
+      """
+    Then the work "mw1" has the top of the words of its own text in "ru"
+    And the author "mw-ann" has the top of the words of their works "mw1, mw2"
+    And the language "ru" has the top of the words of the works "mw1, mw2, mw3"
+    And the model reads of the work "mw1" the shifts of its top and of its author's "mw-ann" from "ru"
+    And of the author "mw-bob" in "ru" the words they have not are shifted as the language uses them
+    When the text of the work "mw2" becomes:
+      """
+      Она бежала и бежала, и не могла остановиться.
+      """
+    Then the work "mw2" has the top of the words of its own text in "ru"
+    And the author "mw-ann" has the top of the words of their works "mw1, mw2"
+    And the language "ru" has the top of the words of the works "mw1, mw2, mw3"

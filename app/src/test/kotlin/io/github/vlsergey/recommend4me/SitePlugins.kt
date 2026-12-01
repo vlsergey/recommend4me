@@ -10,6 +10,7 @@ import io.github.vlsergey.recommend4me.encoder.PieceProjection
 import io.github.vlsergey.recommend4me.encoder.TextEncoder
 import io.github.vlsergey.recommend4me.encoder.TextKind
 import io.github.vlsergey.recommend4me.scenario.author.AuthorSteps
+import io.github.vlsergey.recommend4me.scenario.manner.MannerSteps
 import io.github.vlsergey.recommend4me.source.CapturedPage
 import io.github.vlsergey.recommend4me.source.CardDecor
 import io.github.vlsergey.recommend4me.source.FacetDecor
@@ -119,6 +120,22 @@ class SitePlugins {
     @Bean fun pennedSiteA(): Source = SiteSource(AuthorSteps.SITE_A, AuthorSteps.TYPE, authored = true)
 
     @Bean fun pennedSiteB(): Source = SiteSource(AuthorSteps.SITE_B, AuthorSteps.TYPE, authored = true)
+
+    /**
+     * The content type of the scenarios of the manners of the texts (`manners.feature`) and its site, which names the
+     * works' authors: the tops of its languages of its works alone, of no other class's.
+     */
+    @Bean
+    fun wordedType(): ContentType =
+        ContentType(
+            MannerSteps.TYPE,
+            universes = true,
+            facets = Books.TYPE.facets,
+            layer = Books.TYPE.layer,
+            numbers = Books.TYPE.numbers,
+        )
+
+    @Bean fun wordedSite(): Source = SiteSource(MannerSteps.SITE, MannerSteps.TYPE, authored = true)
 
     @Bean fun wordsEncoder(): TextEncoder = WordsEncoder()
 

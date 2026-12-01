@@ -324,7 +324,8 @@ schema, written with every new one of them (`Database.pluginsMade`): a migration
 runs on a new one, where it may not fit the application's tables of today. **A migration of many rows
 goes a portion at a time, each kept as it is done, and tells the log how far it is every few portions** ("tags of K of
 N works keyed anew in T s"): a start it holds locks the file, and nothing else tells how long it has left (2026-11-18,
-of ficbook's V4 and V22).
+of ficbook's V4 and V22). **Any code that may run long — a migration, a pass over every row, a computation of the
+queue — tells the log its progress and the expected time of its end once a minute** (owner, 2026-12-01; `LoggedProgress`).
 
 **Every test of the application inherits `BaseTest`** and sets nothing of the context of its own — no
 `@TestPropertySource`, no `@Import`, no configuration nested in a test class: Spring starts the application once in a

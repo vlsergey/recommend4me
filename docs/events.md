@@ -101,7 +101,6 @@ flowchart LR
     w_fitFullTextCentre{{"fitFullTextCentre"}}
     w_fitGradeModels{{"fitGradeModels"}}
     w_fitHeldOutModel{{"fitHeldOutModel"}}
-    w_fitMannerWords{{"fitMannerWords"}}
     w_fitPieceProjection{{"fitPieceProjection"}}
     w_fitSearchWeights{{"fitSearchWeights"}}
     w_fitSetDirections{{"fitSetDirections"}}
@@ -111,6 +110,7 @@ flowchart LR
     w_keyNamedValues{{"keyNamedValues"}}
     w_letGoUnusedFandoms{{"letGoUnusedFandoms"}}
     w_makeGroupManners{{"makeGroupManners"}}
+    w_makeLanguageTops{{"makeLanguageTops"}}
     w_makeSiteItemSetVectors{{"makeSiteItemSetVectors"}}
     w_makeWorkManners{{"makeWorkManners"}}
     w_measurePartWorth{{"measurePartWorth"}}
@@ -183,7 +183,9 @@ flowchart LR
     o_start --> w_fitTagTextModel
     o_start --> w_indexWorkTexts
     o_start --> w_makeGroupManners
+    o_start --> w_makeLanguageTops
     o_start --> w_makeSiteItemSetVectors
+    o_start --> w_makeWorkManners
     o_start --> w_searchAuthorDuplicates
     o_start --> w_searchDuplicates
     o_start --> w_writeListIndex
@@ -211,7 +213,6 @@ flowchart LR
     e_SiteFandomSynonymChangeEvent --> w_renameFandoms
     e_SiteItemCastEncodeEvent --> w_fitFieldModels
     e_SiteItemChapterChangeEvent --> w_fitFieldModels
-    e_SiteItemChapterChangeEvent --> w_fitMannerWords
     e_SiteItemChapterChangeEvent --> w_measureWorkSizes
     e_SiteItemChapterChangeEvent --> w_writeListIndex
     e_SiteItemChapterVectorChangeEvent --> w_fitFieldModels
@@ -307,7 +308,6 @@ flowchart LR
     w_fitFieldModels --> e_FieldModelFitEvent
     w_fitFullTextCentre --> e_FullTextCentreFitEvent
     w_fitGradeModels --> w_predictWorks
-    w_fitMannerWords --> w_makeWorkManners
     w_fitPieceProjection --> e_PieceProjectionFitEvent
     w_fitSearchWeights --> w_fitFullTextCentre
     w_keepOutWorks --> e_SiteItemRemoveEvent
@@ -319,6 +319,7 @@ flowchart LR
     w_makeSiteItemSetVectors --> w_fitSetDirections
     w_makeWorkManners --> e_WorkMannerChangeEvent
     w_makeWorkManners --> e_WorkMannerFillEvent
+    w_makeWorkManners --> w_makeLanguageTops
     w_nameTags --> w_countTags
     w_relateTagsBySites --> e_TagChangeEvent
     w_relateTagsBySites --> e_WorkChangeEvent

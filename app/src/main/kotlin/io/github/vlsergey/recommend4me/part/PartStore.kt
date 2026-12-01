@@ -127,14 +127,14 @@ class PartStore(folder: Path) : AutoCloseable {
 
     /**
      * Every text kept, in the order of the keys — the parts of an item one after another —, read as one pass of the
-     * store: its item and its UTF-8 bytes.
+     * store: its item, its part and its UTF-8 bytes.
      */
-    fun forEachText(action: (itemId: String, bytes: ByteArray) -> Unit) {
+    fun forEachText(action: (itemId: String, partId: String, bytes: ByteArray) -> Unit) {
         db.newIterator(texts).use { cursor ->
             cursor.seekToFirst()
             while (cursor.isValid) {
                 val key = cursor.key().toString(Charsets.UTF_8)
-                action(key.substringBefore(SEPARATOR), cursor.value())
+                action(key.substringBefore(SEPARATOR), key.substringAfter(SEPARATOR), cursor.value())
                 cursor.next()
             }
         }

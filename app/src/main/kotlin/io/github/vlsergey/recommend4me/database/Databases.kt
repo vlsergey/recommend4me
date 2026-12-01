@@ -1,6 +1,10 @@
 package io.github.vlsergey.recommend4me.database
 
 import io.github.vlsergey.recommend4me.folder.DataFolder
+import io.github.vlsergey.recommend4me.manner.MannerTops
+import io.github.vlsergey.recommend4me.manner.SourceTexts
+import io.github.vlsergey.recommend4me.manner.TypeTexts
+import io.github.vlsergey.recommend4me.manner.V51__work_word_tops_made
 import io.github.vlsergey.recommend4me.part.PartStore
 import io.github.vlsergey.recommend4me.part.V19__parts_out_of_database
 import io.github.vlsergey.recommend4me.part.V26__item_text_size_filled
@@ -24,10 +28,15 @@ import org.springframework.stereotype.Component
 class SourceDatabases(val source: Database, val corrections: Database, val ratings: Database, val parts: PartStore)
 
 /**
- * The files of a content type: what is learnt, and the stores of the searches of its works' duplicates and of its
- * authors'.
+ * The files of a content type: what is learnt, the stores of the searches of its works' duplicates and of its authors',
+ * and the tops of the words of its works ([MannerTops]).
  */
-class TypeDatabases(val model: Database, val workDuplicates: DuckDatabase, val authorDuplicates: DuckDatabase)
+class TypeDatabases(
+    val model: Database,
+    val workDuplicates: DuckDatabase,
+    val authorDuplicates: DuckDatabase,
+    val manners: MannerTops,
+)
 
 /**
  * Every database file of every source and content type, opened and migrated on start and held open until the end: an
@@ -59,6 +68,20 @@ class Databases(folder: DataFolder, plugins: Plugins, private val tasks: Tasks) 
                     V45__normalized_series_made(
                         plugins.sources.map {
                             SourceFile(it.id, it.contentType, folder.source(it.id).resolve("source"))
+                        }
+                    ),
+                    // The tops of the words of every work made of the texts of the sources' stores
+                    V51__work_word_tops_made(
+                        plugins.types.map { t ->
+                            TypeTexts(
+                                t.id,
+                                folder.type(t.id),
+                                plugins.sources
+                                    .filter { it.contentType == t.id }
+                                    .map {
+                                        SourceTexts(it.id, folder.source(it.id).resolve("source"), folder.source(it.id))
+                                    },
+                            )
                         }
                     ),
                 ),
@@ -125,6 +148,7 @@ class Databases(folder: DataFolder, plugins: Plugins, private val tasks: Tasks) 
                             "author/store.sql",
                             AUTHOR_DUPLICATES_MEMORY,
                         ),
+                    manners = MannerTops(folder.type(t.id)),
                 )
         }
 
@@ -163,6 +187,7 @@ class Databases(folder: DataFolder, plugins: Plugins, private val tasks: Tasks) 
             it.model.close()
             it.workDuplicates.close()
             it.authorDuplicates.close()
+            it.manners.close()
         }
         dictionaries.close()
         preferences.close()

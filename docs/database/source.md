@@ -22,7 +22,6 @@
 | `series_place` | the number of a work in a series of the site, as the site tells it; that the work is of the series is its facet of the series |
 | `part` | a part of a work's text — a chapter: what it has, its text and its vectors kept outside the database, in the source's store of parts (`sources/<source>/parts/`, `PartStore`, RocksDB): the hash of its text (a part has a text when it is written), its characters and words counted as its text is written; of its windows' vectors — overlapping by half, what the models read of it and what the full-text vectors the search finds a scene of a chapter by are made of — the encoder, the text's hash and how many (`windows`); of its paragraphs' vectors — what the tags are held against to be offered by the text — the encoder and the text's hash; of its pieces' codes — what the search finds the place of a line in it by — the key of the projection they were made by (`pieces`); of the full-text vectors of its windows — what the search finds it by meaning by — the key of the centre they were made by (`full_text`); when a whole table of contents of its site no longer named it (`taken_off_at`), its text kept but nothing of the work made of it |
 | `set_vector` | a work's set — screenshots, reviews, windows of its text — as one vector of fixed length |
-| `item_manner` | the manner of a work's text: the share in it of every word its content type measures a manner by, standardised, and the hash of the texts it was made of |
 | `captured_page` | a page kept, gzipped, to be read again when the parser changes |
 | `wanted_page` | a request of the site the source wants the browser to make for it — what a tag means — asked once, done when the answer came |
 
@@ -95,12 +94,6 @@ erDiagram
         VARCHAR value_key PK
         INTEGER position
         VARCHAR name "null"
-    }
-    item_manner {
-        BIGINT item_id PK, FK
-        BIGINT words_id
-        VARCHAR text_hash
-        VARBINARY vec
     }
     item_number {
         BIGINT item_id PK, FK
@@ -203,7 +196,6 @@ erDiagram
         TIMESTAMPTZ fetched_at "null"
     }
     item ||--o{ item_facet : "item_id"
-    item ||--o{ item_manner : "item_id"
     item ||--o{ item_number : "item_id"
     item ||--o{ item_picture_vector : "item_id"
     item ||--o{ item_version : "item_id"

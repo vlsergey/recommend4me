@@ -152,7 +152,7 @@ class CatalogueReader(
                     }
                     .orEmpty()
             }
-        val vectors = TypeManners.of(type, clusters, wanted).with(vectorsOfMany(type, wanted.toList()), wanted)
+        val vectors = TypeManners.of(type, clusters, wanted, index).with(vectorsOfMany(type, wanted.toList()), wanted)
         val keys = items.map { it.key }.toSet()
         val likeness = likenessOf(ratings.map { it.key }.filter { it in keys }.toSet())
         log.info(
@@ -216,7 +216,10 @@ class CatalogueReader(
             interest.filterKeys { it in keys },
             averages = averages,
             read = { wanted ->
-                (manners ?: TypeManners.of(type, clusters, wanted)).with(vectorsOfMany(type, wanted, seen), wanted)
+                (manners ?: TypeManners.of(type, clusters, wanted, lists.of(type.id))).with(
+                    vectorsOfMany(type, wanted, seen),
+                    wanted,
+                )
             },
         )
     }
@@ -342,7 +345,7 @@ class CatalogueReader(
     ): Map<String, FloatArray> {
         val read = vectorsOfMany(type, members)
         return WorkFeatures.vectors(members.mapNotNull { read[it] }) +
-            TypeManners.of(type, works.ofKeys(type, members), members).blocks(key)
+            TypeManners.of(type, works.ofKeys(type, members), members, lists.of(type.id)).blocks(key)
     }
 
     /**

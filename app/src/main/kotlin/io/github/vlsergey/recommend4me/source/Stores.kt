@@ -26,9 +26,8 @@ import io.github.vlsergey.recommend4me.item.ItemRepository
 import io.github.vlsergey.recommend4me.item.SiteItemWriteEvent
 import io.github.vlsergey.recommend4me.item.SiteTexts
 import io.github.vlsergey.recommend4me.likeness.MarkLikenessRepository
-import io.github.vlsergey.recommend4me.manner.GroupMannerRepository
-import io.github.vlsergey.recommend4me.manner.MannerRepository
-import io.github.vlsergey.recommend4me.manner.MannerWordsRepository
+import io.github.vlsergey.recommend4me.manner.GroupTopRepository
+import io.github.vlsergey.recommend4me.manner.MannerTops
 import io.github.vlsergey.recommend4me.mark.MarkRepository
 import io.github.vlsergey.recommend4me.model.AverageWorkRepository
 import io.github.vlsergey.recommend4me.model.HeldOutRepository
@@ -159,8 +158,6 @@ class SourceStore(
     val textVectors = TextVectorRepository(dbs.source.dsl)
     val setVectors = SetVectorRepository(dbs.source.dsl)
 
-    /** The manner of every item's text, by the words of its content type ([io.github.vlsergey.recommend4me.manner]). */
-    val manner = MannerRepository(dbs.source.dsl)
     val pages = CapturedPageRepository(dbs.source.dsl)
 
     /** The requests of the site the source wants the browser to make for it. */
@@ -402,11 +399,11 @@ class TypeStore(
     val heldOut = HeldOutRepository(databases.model(type.id))
     val embeddings = SetEmbeddingRepository(databases.model(type.id))
 
-    /** The words the manners of the type's texts are measured by. */
-    val mannerWords = MannerWordsRepository(databases.model(type.id))
+    /** The tops of the words of the type's works and of its languages ([MannerTops]). */
+    val mannerTops: MannerTops = databases.type(type.id).manners
 
-    /** The manners of the type's normalized authors and series. */
-    val groupManners = GroupMannerRepository(databases.model(type.id))
+    /** The tops of the words of the normalized authors and series, kept on them. */
+    val groupTops = GroupTopRepository(databases.dictionaries.dsl)
 
     /** The likeness of the names of the sites' fandoms learnt of the user's word on the universes. */
     val fandomLikeness = FandomLikenessRepository(databases.model(type.id))

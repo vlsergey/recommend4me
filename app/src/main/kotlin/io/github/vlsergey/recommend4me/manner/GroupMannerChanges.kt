@@ -24,10 +24,9 @@ private val log = LoggerFactory.getLogger(GroupMannerChanges::class.java)
  * update of the list of works"): a consumer of the dates of those lists — of the normalized authors
  * (`normalized_author.works_at`: a work naming them or not any more, an author bound, merged or taken apart, a work of
  * theirs removed) and of the normalized series (`normalized_series.works_at`) — taking them in the order of those dates
- * and their numbers from where it stands, a [PORTION] of each a turn, their manners made anew of what they hold now
+ * and their numbers from where it stands, a [PORTION] of each a turn, their tops made anew of what they hold now
  * ([MannerGroups]) and the works of those that changed dated so ([WorkDatum.GROUPS]): the expectations read them. Where
- * it stands is kept with the marks of the index of the list of the type, of the authors and of the series apart. Of no
- * words of the manners yet, nothing: the stage of the manners makes them all once the words are fitted ([Manners]).
+ * it stands is kept with the marks of the index of the list of the type, of the authors and of the series apart.
  */
 @Component
 class GroupMannerChanges(
@@ -49,22 +48,20 @@ class GroupMannerChanges(
     fun started() =
         stores.types.forEach { type ->
             val index = lists.of(type.id)
+            // Of tops of the groups not made as this version makes them, every group's list read from the first
+            if (!type.mannerTops.made(MannerTops.GROUPS)) {
+                index.stages.forget { it == AUTHORS || it == SERIES }
+                index.commit()
+                type.mannerTops.markMade(MannerTops.GROUPS)
+            }
             val left =
                 type.authors.works.changedAfter(GroupCursor.parse(index.stages.text(AUTHORS)), 1).isNotEmpty() ||
                     type.series.worksChangedAfter(GroupCursor.parse(index.stages.text(SERIES)), 1).isNotEmpty()
-            if (left && type.mannerWords.id() != null) plan(type.id, "start")
+            if (left) plan(type.id, "start")
         }
 
-    /**
-     * Works merged, taken apart, put in a series or out of one, authors merged or taken apart: the manners of the
-     * authors gone taken away at once, of no work now.
-     */
-    @EventListener
-    fun regrouped(event: WorkGroupChangeEvent) {
-        if (event.goneAuthors.isNotEmpty())
-            stores.type(event.type)?.groupManners?.remove(MannerGroup.AUTHOR, event.goneAuthors.map { "$it" })
-        plan(event.type, "regrouped")
-    }
+    /** Works merged, taken apart, put in a series or out of one, authors merged or taken apart. */
+    @EventListener fun regrouped(event: WorkGroupChangeEvent) = plan(event.type, "regrouped")
 
     /** Items written: an author named or not any more, a work moved to another series. */
     @EventListener fun itemsWritten(event: SiteItemWriteEvent) = plan(stores.typeOf(event.source).id, "items")
@@ -85,31 +82,28 @@ class GroupMannerChanges(
      * stands, their manners made anew; whether more are left.
      */
     internal fun turn(typeId: String): Boolean {
-        val type = stores.type(typeId)
-        val words = type?.mannerWords?.id()
-        if (type == null || words == null) return false
+        val type = stores.type(typeId) ?: return false
         val started = System.currentTimeMillis()
         val index = lists.of(typeId)
         val authors = type.authors.works.changedAfter(GroupCursor.parse(index.stages.text(AUTHORS)), PORTION)
         val series = type.series.worksChangedAfter(GroupCursor.parse(index.stages.text(SERIES)), PORTION)
         val groups =
-            authors.map { GroupRef(MannerGroup.AUTHOR, "${it.id}") } +
-                series.map { GroupRef(MannerGroup.SERIES, "${it.id}") }
-        val made = MannerGroups.refresh(type, words, groups.toSet())
-        if (made.dated.isNotEmpty()) type.works.changed(made.dated, WorkDatum.GROUPS, Instant.now())
+            authors.map { GroupRef(MannerGroup.AUTHOR, it.id) } + series.map { GroupRef(MannerGroup.SERIES, it.id) }
+        val dated = MannerGroups.refresh(type, groups.toSet()).dated
+        if (dated.isNotEmpty()) type.works.changed(dated, WorkDatum.GROUPS, Instant.now())
         // Of the works the models of the grades learn of alone: the manners of the others train them nothing
-        val learnt = markedAmong(index, made.dated)
+        val learnt = markedAmong(index, dated)
         if (learnt.isNotEmpty()) events.publishEvent(WorkMannerChangeEvent(typeId, learnt.size))
         authors.lastOrNull()?.let { index.stages.changed(AUTHORS, it.toString()) }
         series.lastOrNull()?.let { index.stages.changed(SERIES, it.toString()) }
         if (groups.isNotEmpty()) {
             index.commit()
             log.info(
-                "{}: of {} authors and {} series of lists of works changed, {} manners made or taken away, in {} ms",
+                "{}: of {} authors and {} series of lists of works changed, {} works of tops changed dated, in {} ms",
                 typeId,
                 authors.size,
                 series.size,
-                made.groups,
+                dated.size,
                 System.currentTimeMillis() - started,
             )
         }

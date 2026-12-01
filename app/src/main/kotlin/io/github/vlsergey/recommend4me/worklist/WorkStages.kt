@@ -92,7 +92,8 @@ enum class WorkStage(
     ),
     // The manners of the texts: of the work's own items, of its authors' and its series' works
     MANNERS(
-        listOf(WorkDatum.DATA, WorkDatum.CHAPTERS, WorkDatum.MEMBERS),
+        // The language of the work too: the site's, the user's word, the model's kept
+        listOf(WorkDatum.DATA, WorkDatum.CHAPTERS, WorkDatum.MEMBERS, WorkDatum.ANSWERS, WorkDatum.FIELDS),
         emptyList(),
         WorkDatum.MANNERS,
         "manner",

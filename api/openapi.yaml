@@ -5507,7 +5507,6 @@ components:
           - fitPieceProjection
           - fitFullTextCentre
           - fitHeldOutModel
-          - fitMannerWords
           - fitSearchWeights
           - fitSetDirections
           - fitTagTextModel
@@ -5516,6 +5515,7 @@ components:
           - keyNamedValues
           - letGoUnusedFandoms
           - makeGroupManners
+          - makeLanguageTops
           - makeSiteItemSetVectors
           - makeWorkManners
           - measurePartWorth

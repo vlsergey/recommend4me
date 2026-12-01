@@ -41,7 +41,7 @@ class V28__item_text_classes_filled(private val store: PartStore) : BaseJavaMigr
                         (System.currentTimeMillis() - started) / MILLIS,
                     )
             }
-            store.forEachText { id, text ->
+            store.forEachText { id, _, text ->
                 if (id != item) {
                     item?.let { portion += it to sum }
                     if (portion.size >= PORTION) flush()

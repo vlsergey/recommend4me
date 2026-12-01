@@ -46,9 +46,6 @@ class PartRepository(private val db: DSLContext, private val store: PartStore) {
     /** What every part is made of, its text not read. */
     val marks = PartMarks(db)
 
-    /** The texts of the parts of every item, an item at a time. */
-    val texts = ItemTexts(db, store)
-
     /** The characters and the words of the items' texts, as they lie. */
     val counts = PartCounts(db, store)
 

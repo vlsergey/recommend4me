@@ -7,55 +7,105 @@ import io.github.vlsergey.recommend4me.source.TypeStore
 import io.github.vlsergey.recommend4me.vector.Vectors
 import io.github.vlsergey.recommend4me.work.WorkClusters
 
-/** A normalized author's or series' group of works a manner is kept of: its kind and key. */
-data class GroupRef(val kind: MannerGroup, val key: String)
+/** The groups of works a manner is of: a normalized author's works, a normalized series' works. */
+enum class MannerGroup {
+    /** Of a normalized author, by the author's id. */
+    AUTHOR,
+
+    /** Of a normalized series, by the series' number. */
+    SERIES,
+}
+
+/** A normalized author's or series' group of works: its kind and id. */
+data class GroupRef(val kind: MannerGroup, val id: Long)
 
 /**
- * THE MANNERS OF THE NORMALIZED AUTHORS AND OF THE NORMALIZED SERIES, kept ([GroupMannerRepository]): of every author
- * the mean of the manners of all their works that have a text, of every series the mean of those of its works — a
- * work's own the mean of its items'. Made of the groups asked — of the works whose own manners changed ([Manners]), of
- * the groups whose lists of works changed ([GroupMannerChanges]) — each of what it holds now: an author's items found
- * by the authors of the sites bound to them, a series' by the works kept of it
- * ([io.github.vlsergey.recommend4me.series.NormalizedSeriesRepository]); written where what it is made of changed (the
- * words, its works, the texts of their items), taken away of no work with a manner. Everything read by keys: no group,
- * work or item outside those asked; the vectors of the groups changed alone, a portion at a time.
+ * THE TOPS OF THE NORMALIZED AUTHORS AND OF THE NORMALIZED SERIES, kept as properties of each ([GroupTopRepository],
+ * owner, 2026-12-01): of every author the sum of the tops of all their works that have one, of every series of those of
+ * its works, in whatever language. Made of the groups asked — of the works whose own tops changed ([Manners]), of the
+ * groups whose lists of works changed ([GroupMannerChanges]) — each of what it holds now ([membersOf]): an author's
+ * items found by the authors of the sites bound to them, a series' by the works kept of it
+ * ([io.github.vlsergey.recommend4me.series.NormalizedSeriesRepository]); written where what it is made of changed (its
+ * works, their texts, their languages), taken away of no work with a top. Everything read by keys, the tops of the
+ * works by their numbers in their order ([WorkTops]).
  */
 internal object MannerGroups {
 
-    /** Of the groups made, how many manners were written or taken away, and every item whose groups' manners did. */
+    /** Of the groups made, how many tops were written or taken away, and every item whose groups' tops did. */
     class Made(val groups: Int, val dated: Set<ItemKey>) {
         companion object {
             val NONE = Made(0, emptySet())
         }
     }
 
-    /** A group whose manner is to be made anew: its works, by the item naming each, and what it is made of. */
-    private class Changed(val group: GroupRef, val works: List<ItemKey>, val madeOf: String)
+    /** The tops of the [groups] of the [type] made anew where what they hold changed. */
+    fun refresh(type: TypeStore, groups: Set<GroupRef>): Made {
+        if (groups.isEmpty()) return Made.NONE
+        val members = membersOf(type, groups)
+        val numbers = type.works.worksOf(members.values.flatten().distinct())
+        val stored =
+            groups
+                .groupBy({ it.kind }, { it.id })
+                .flatMap { (kind, ids) ->
+                    type.groupTops.madeOf(kind, ids).map { (id, made) -> GroupRef(kind, id) to made }
+                }
+                .toMap()
+        val changed = HashSet<GroupRef>()
+        members.entries.chunked(PORTION).forEach { portion ->
+            val works = portion.associate { (group, items) ->
+                group to items.mapNotNull(numbers::get).distinct().sorted()
+            }
+            val tops = type.mannerTops.works.of(works.values.flatten())
+            works.forEach { (group, own) ->
+                val kept = own.mapNotNull { work -> tops[work]?.let { work to it } }
+                val madeOf =
+                    kept
+                        .takeIf { it.isNotEmpty() }
+                        ?.let { found ->
+                            Vectors.hash(
+                                found.joinToString(";") { (work, top) ->
+                                    "$work=${top.made.language}:${top.made.textHash}"
+                                }
+                            )
+                        }
+                if (madeOf == stored[group]) return@forEach
+                val sum = madeOf?.let {
+                    WordSums().also { sums -> kept.forEach { sums.add(it.second.top) } }.top(WordTop.WORDS)
+                }
+                type.groupTops.save(group.kind, group.id, madeOf, sum)
+                changed += group
+            }
+        }
+        return Made(changed.size, changed.flatMapTo(HashSet()) { members[it].orEmpty() })
+    }
 
     /** The groups of the works of the [items] of the [type]: the authors every item of them names, their series. */
     fun ofItems(type: TypeStore, items: Collection<ItemKey>): Set<GroupRef> {
         val clusters = WorkClusters.of(type.links.groupsOf(items))
         val all = items.flatMapTo(LinkedHashSet()) { clusters.members(it) }
         return authorsOf(type, all).values.flatten().toSet() +
-            ItemSeries.of(type, all).values.map { GroupRef(MannerGroup.SERIES, "$it") }
+            ItemSeries.of(type, all).values.map { GroupRef(MannerGroup.SERIES, it) }
     }
 
-    /** The manners of the [groups] of the [type] made anew by the words [words] where what they hold changed. */
-    fun refresh(type: TypeStore, words: Long, groups: Set<GroupRef>): Made =
-        if (groups.isEmpty()) Made.NONE else made(type, words, membersOf(type, groups))
-
-    /** Of the [items], the normalized authors each names, as groups. */
-    private fun authorsOf(type: TypeStore, items: Collection<ItemKey>): HashMap<ItemKey, MutableSet<GroupRef>> {
+    /**
+     * Of the [items], the normalized authors each names, as groups: the site's values of those [read] already by source
+     * not read again.
+     */
+    fun authorsOf(
+        type: TypeStore,
+        items: Collection<ItemKey>,
+        read: Map<String, Map<Long, Map<String, List<String>>>> = emptyMap(),
+    ): Map<ItemKey, Set<GroupRef>> {
         val out = HashMap<ItemKey, MutableSet<GroupRef>>()
         items.groupBy({ it.source }, { it.id }).forEach { (source, ids) ->
             val s = type.source(source) ?: return@forEach
             val facet = authorFacetOf(s) ?: return@forEach
-            val named = s.items.facetsOf(ids).mapValues { it.value[facet].orEmpty() }
+            val named = (read[source] ?: s.items.facetsOf(ids)).mapValues { it.value[facet].orEmpty() }
             val bound = s.authors.bindingsOf(s.id, named.values.flatten())
             named.forEach { (id, authors) ->
                 val own = authors.mapNotNull(bound::get)
                 if (own.isNotEmpty())
-                    out.getOrPut(ItemKey(source, id)) { HashSet() } += own.map { GroupRef(MannerGroup.AUTHOR, "$it") }
+                    out.getOrPut(ItemKey(source, id)) { HashSet() } += own.map { GroupRef(MannerGroup.AUTHOR, it) }
             }
         }
         return out
@@ -65,20 +115,20 @@ internal object MannerGroups {
      * The items every one of the [groups] holds now: of an author those naming the authors of the sites bound to them,
      * of a series those of its works kept; none of a group that is no more.
      */
-    private fun membersOf(type: TypeStore, groups: Set<GroupRef>): Map<GroupRef, List<ItemKey>> {
+    fun membersOf(type: TypeStore, groups: Set<GroupRef>): Map<GroupRef, List<ItemKey>> {
         val out = groups.associateWithTo(HashMap()) { ArrayList<ItemKey>() }
-        val authors = groups.filter { it.kind == MannerGroup.AUTHOR }.mapNotNull { it.key.toLongOrNull() }
+        val authors = groups.filter { it.kind == MannerGroup.AUTHOR }.map { it.id }
         type.authors.sitesOf(authors).forEach { (author, sites) ->
             sites.groupBy({ it.source }, { it.author }).forEach { (source, named) ->
                 val s = type.source(source) ?: return@forEach
                 val facet = authorFacetOf(s) ?: return@forEach
                 s.items.itemsWith(facet, named).values.flatten().forEach {
-                    out.getValue(GroupRef(MannerGroup.AUTHOR, "$author")) += ItemKey(source, it)
+                    out.getValue(GroupRef(MannerGroup.AUTHOR, author)) += ItemKey(source, it)
                 }
             }
         }
-        val ofSeries = groups.filter { it.kind == MannerGroup.SERIES }.associateBy { it.key.toLongOrNull() }
-        val worksOf = type.series.worksOf(ofSeries.keys.filterNotNull())
+        val ofSeries = groups.filter { it.kind == MannerGroup.SERIES }.associateBy { it.id }
+        val worksOf = type.series.worksOf(ofSeries.keys)
         val itemsOf = type.works.itemsOf(worksOf.values.flatten())
         worksOf.forEach { (series, works) ->
             ofSeries[series]?.let { group -> out.getValue(group) += works.flatMap { itemsOf[it].orEmpty() } }
@@ -86,109 +136,6 @@ internal object MannerGroups {
         return out
     }
 
-    /**
-     * The manners of the groups of their [members] written where what they are made of changed, taken away of those of
-     * no work with a manner.
-     */
-    private fun made(type: TypeStore, words: Long, members: Map<GroupRef, List<ItemKey>>): Made {
-        val clusters = WorkClusters.of(type.links.groupsOf(members.values.flatten().distinct()))
-        val worksOf = members.mapValues { (_, items) -> items.map(clusters::representative).distinct() }
-        val itemsOfWorks = worksOf.values.flatten().distinct().flatMap(clusters::members)
-        val made =
-            itemsOfWorks
-                .groupBy({ it.source }, { it.id })
-                .flatMap { (source, ids) ->
-                    type.source(source)?.manner?.madeOf(ids).orEmpty().mapNotNull { (id, m) ->
-                        if (m.wordsId == words) ItemKey(source, id) to m.textHash else null
-                    }
-                }
-                .toMap()
-        val stored =
-            members.keys
-                .groupBy { it.kind }
-                .flatMap { (kind, groups) ->
-                    type.groupManners.madeOf(kind, groups.map { it.key }).map { (key, hash) ->
-                        GroupRef(kind, key) to hash
-                    }
-                }
-                .toMap()
-        val changed = ArrayList<Changed>()
-        val gone = ArrayList<GroupRef>()
-        worksOf.forEach { (group, works) ->
-            val own = works.filter { work -> clusters.members(work).any { it in made } }.sortedBy { it.toString() }
-            if (own.isEmpty()) {
-                if (group in stored) gone += group
-                return@forEach
-            }
-            val madeOf =
-                Vectors.hash(
-                    "$words\n" +
-                        own.joinToString("\n") { work ->
-                            clusters
-                                .members(work)
-                                .filter { it in made }
-                                .sortedBy { it.toString() }
-                                .joinToString(",") { "$it=${made.getValue(it)}" }
-                        }
-                )
-            if (stored[group] != madeOf) changed += Changed(group, own, madeOf)
-        }
-        inPortions(changed, clusters).forEach { written(type, words, it, clusters) }
-        gone.groupBy({ it.kind }, { it.key }).forEach { (kind, keys) -> type.groupManners.remove(kind, keys) }
-        val dated =
-            (changed.map { it.group } + gone).flatMapTo(HashSet()) { group ->
-                worksOf.getValue(group).flatMap(clusters::members)
-            }
-        return Made(changed.size + gone.size, dated)
-    }
-
-    /** The [changed] groups in portions of about [PORTION] items of their works: a group whole in one. */
-    private fun inPortions(changed: List<Changed>, clusters: WorkClusters): List<List<Changed>> {
-        val portions = ArrayList<List<Changed>>()
-        var portion = ArrayList<Changed>()
-        var items = 0
-        changed.forEach { group ->
-            portion += group
-            items += group.works.sumOf { clusters.members(it).size }
-            if (items >= PORTION) {
-                portions += portion
-                portion = ArrayList()
-                items = 0
-            }
-        }
-        if (portion.isNotEmpty()) portions += portion
-        return portions
-    }
-
-    /** The manners of the groups of a [portion] made of their works' items' vectors, read by their keys, and kept. */
-    private fun written(type: TypeStore, words: Long, portion: List<Changed>, clusters: WorkClusters) {
-        val vectors = HashMap<ItemKey, FloatArray>()
-        portion
-            .flatMap { group -> group.works.flatMap(clusters::members) }
-            .distinct()
-            .groupBy({ it.source }, { it.id })
-            .forEach { (source, ids) ->
-                type.source(source)?.manner?.ofMany(ids, words)?.forEach { (id, v) -> vectors[ItemKey(source, id)] = v }
-            }
-        portion.forEach { changed ->
-            val own = changed.works.mapNotNull { work -> meanManner(clusters.members(work).mapNotNull(vectors::get)) }
-            val kind = changed.group.kind
-            val key = changed.group.key
-            meanManner(own)?.let { type.groupManners.save(kind, key, words, GroupManner(changed.madeOf, own.size, it)) }
-        }
-    }
-
-    /** The items of the works whose vectors one portion reads: a bound on the memory, not a meaning. */
-    private const val PORTION = 10_000
+    /** The groups whose works' tops one portion reads: a bound on the memory, not a meaning. */
+    private const val PORTION = 100
 }
-
-/** The mean of manners — vectors of one length —; none of none. */
-internal fun meanManner(vectors: List<FloatArray>): FloatArray? =
-    vectors.firstOrNull()?.let { first ->
-        if (vectors.size == 1) first
-        else
-            FloatArray(first.size).also { out ->
-                vectors.forEach { v -> for (k in out.indices) out[k] += v[k] }
-                for (k in out.indices) out[k] /= vectors.size
-            }
-    }
