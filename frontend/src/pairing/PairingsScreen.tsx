@@ -44,8 +44,8 @@ const share = (w: number) => `${(w * 100).toLocaleString(intlTag(), { maximumSig
  * THE PAIRINGS: every pairing the models know or the user answered on, none kept of its own — with
  * the model's weight of it over the works as a whole, its universes and how many works the user said
  * have it, have it not, are not clear of; a new one chosen of two characters of the dictionary (its
- * key alone: marked on, it is known); and, of the one chosen, its works to mark by it, the likeliest
- * first ([MarkingTable]): its yes makes its two characters the work's main ones too.
+ * key alone: marked on, it is known); and, of the one chosen, the works the index of the list holds
+ * it of, to mark by it ([MarkingTable]): its yes makes its two characters the work's main ones too.
  */
 export function PairingsScreen({ type, selected }: { type: ContentTypeInfo; selected?: string }) {
   const { t } = useTranslation("pairing");

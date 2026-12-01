@@ -4,6 +4,8 @@ import io.github.vlsergey.recommend4me.api.model.FacetCorrection
 import io.github.vlsergey.recommend4me.api.model.FacetValueInfo
 import io.github.vlsergey.recommend4me.api.model.MarkAnswer
 import io.github.vlsergey.recommend4me.api.model.MarkVerdict
+import io.github.vlsergey.recommend4me.api.model.MarkingCardsRequest
+import io.github.vlsergey.recommend4me.api.model.MarkingItem
 import io.github.vlsergey.recommend4me.api.model.MarkingOrder
 import io.github.vlsergey.recommend4me.api.model.UniverseEntryBinding
 import io.github.vlsergey.recommend4me.api.model.UniverseRef
@@ -17,8 +19,8 @@ import org.junit.jupiter.api.Test
 
 /**
  * Characters and a universe drafted from the site's tags by the dictionary — the entries of every universe the
- * dictionary has, made and taken away — and the user's word over them; the works of a pairing of the dictionary offered
- * to mark.
+ * dictionary has, made and taken away — and the user's word over them; the works of a pairing of the dictionary to mark
+ * as the index of the list holds it, their cards read apart.
  */
 class SiteUniverseDraftsTest : SiteTestBase() {
 
@@ -61,29 +63,33 @@ class SiteUniverseDraftsTest : SiteTestBase() {
     }
 
     /** The works offered to mark by the [pairing] — those [answered] on, or not — in the [order] asked. */
-    private fun toMark(pairing: String, answered: Boolean = false, order: MarkingOrder = MarkingOrder.LIKELY) =
+    private fun toMark(pairing: String, answered: Boolean = false, order: MarkingOrder = MarkingOrder.SCORE) =
         marking.getMarkingWorks(UniverseFacets.PAIRINGS, pairing, answered, order, 0, 50).body!!.works
 
+    /** The cards of the works [ids] of the site by the [pairing], read apart. */
+    private fun cards(pairing: String, vararg ids: Long) =
+        marking
+            .readMarkingCards(
+                MarkingCardsRequest(UniverseFacets.PAIRINGS, pairing, ids.map { MarkingItem("site", it) })
+            )
+            .body!!
+
     /**
-     * A pairing of the dictionary's characters, by its key alone — none kept; the works of its universe offered to mark
-     * by it. Its key.
+     * A pairing of the dictionary's characters, by its key alone — none kept, no work of the index holding it: none
+     * offered to mark by it; the cards of its works read by their keys. Its key.
      */
     private fun pairingOfTheDictionary(): String {
-        // A pairing of the dictionary's characters, by its key alone — none kept; the works of its
-        // universe offered to mark by it, the user's three words on them
         val made = pairingsApi.getPairing(UniverseFacets.pairing("fake:C2", "fake:C1")).body!!
         assertEquals(UniverseFacets.pairing("fake:C1", "fake:C2"), made.key)
         assertEquals(setOf("Pilot", "Captain"), made.characters.map { it.name }.toSet())
-        // The universes drafted of the works kept for the marking in the queue, after the quiet
+        // The index of the list written of the works drafted, after the quiet: a universe of the pilot, no pairing
         background.run()
-        assertTrue(
-            toMark(made.key).map { it.item }.containsAll(listOf(idOf(site, "g1"), idOf(site, "g2"))),
-            "to mark: ${toMark(made.key).map { it.item }}",
-        )
-        assertEquals(
-            listOf("Space Pilot & Captain"),
-            toMark(made.key).first { it.item == idOf(site, "g1") }.lines.map { it.line },
-        )
+        assertTrue(toMark(made.key).none { it.item in setOf(idOf(site, "g1"), idOf(site, "g2")) })
+        // The cards of the works asked by their keys, in the order asked: the line of the site, no word yet
+        val read = cards(made.key, idOf(site, "g2"), idOf(site, "g1"))
+        assertEquals(listOf(idOf(site, "g2"), idOf(site, "g1")), read.map { it.item })
+        assertEquals(listOf("Space Pilot & Captain"), read.last().lines.map { it.line })
+        assertTrue(read.all { it.answer == null })
         return made.key
     }
 
@@ -128,6 +134,10 @@ class SiteUniverseDraftsTest : SiteTestBase() {
                 .associate { it.item to it.answer },
         )
         assertEquals(Triple(before.first + 1, before.second, before.third + 1), counted())
+        assertEquals(
+            listOf(MarkVerdict.YES, MarkVerdict.UNKNOWN),
+            cards(pairing, idOf(site, "g1"), idOf(site, "g2")).map { it.answer },
+        )
         // No: answered so, the characters as they were
         marking.answerMarking(MarkAnswer("site", idOf(site, "g2"), UniverseFacets.PAIRINGS, pairing, MarkVerdict.NO))
         assertEquals(
@@ -146,7 +156,10 @@ class SiteUniverseDraftsTest : SiteTestBase() {
         )
     }
 
-    /** Every order of the works of the [pairing] shows the same works, each as it was answered on; taken back. */
+    /**
+     * Every order of the works of the [pairing] shows the same works, each as it was answered on; taken back, the works
+     * neither answered nor held by the index with the pairing once it is written again.
+     */
     private fun everyOrder(pairing: String) {
         // Every order shows the same works, each as it was answered on
         MarkingOrder.entries.forEach { order ->
@@ -163,14 +176,16 @@ class SiteUniverseDraftsTest : SiteTestBase() {
                 "answered, $order",
             )
         }
-        // Taken back: the works to mark again, as they were before
+        // Taken back: neither answered, nor to mark — the index holds the pairing of neither once written again
         listOf(idOf(site, "g1"), idOf(site, "g2")).forEach {
             marking.unanswerMarking("site", it, UniverseFacets.PAIRINGS, pairing)
         }
         listOf("fake:C1", "fake:C2").forEach {
             corrections.uncorrectFacet("site", idOf(site, "g1"), UniverseFacets.CHARACTERS, it)
         }
-        assertTrue(toMark(pairing).map { it.item }.containsAll(listOf(idOf(site, "g1"), idOf(site, "g2"))))
+        background.run()
+        val both = setOf(idOf(site, "g1"), idOf(site, "g2"))
+        assertTrue(toMark(pairing).none { it.item in both } && toMark(pairing, true).none { it.item in both })
     }
 
     /**

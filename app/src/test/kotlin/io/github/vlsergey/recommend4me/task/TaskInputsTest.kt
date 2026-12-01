@@ -79,7 +79,6 @@ class TaskInputsTest {
         assertEquals(
             setOf(
                 "${PACKAGE}search/Search",
-                "${PACKAGE}marking/Marking",
                 "${PACKAGE}universe/UniverseViews",
                 "${PACKAGE}tag/SimilarTags",
                 "${PACKAGE}tag/TagFinding",

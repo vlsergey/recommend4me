@@ -24,6 +24,7 @@ export type TagByText = Schemas["TagByText"];
 export type TagByTextVerdict = Schemas["TagByTextAnswer"]["verdict"];
 export type AnsweredFacet = Schemas["AnsweredFacet"];
 export type MarkedWork = Schemas["MarkedWork"];
+export type MarkingRow = Schemas["MarkingRow"];
 export type MarkVerdict = Schemas["MarkVerdict"];
 export type MarkingOrder = Schemas["MarkingOrder"];
 export type Pairing = Schemas["Pairing"];

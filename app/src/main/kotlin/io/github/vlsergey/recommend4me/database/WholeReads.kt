@@ -82,10 +82,4 @@ enum class WholeGrant {
      * — the nearest of a text typed too, and there it cannot be otherwise").
      */
     SIMILAR_BY_MEANING,
-
-    /**
-     * The screen of the marking: the model of a field run over every open work (owner, 2026-11-28: "rare manual work.
-     * No cache is needed").
-     */
-    MARKING,
 }

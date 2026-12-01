@@ -153,7 +153,7 @@ internal object ListQuery {
     }
 
     /** The order of the list asked, the newest update first among the equal, a value of none last. */
-    private fun sort(order: ItemOrder, number: Field<Double?>?): List<SortField<*>> {
+    internal fun sort(order: ItemOrder, number: Field<Double?>?): List<SortField<*>> {
         val updated = ITEM.UPDATED.desc()
         val key = ITEM.ITEM_KEY.asc()
         return when (order) {

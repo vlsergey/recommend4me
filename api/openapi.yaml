@@ -1257,18 +1257,18 @@ paths:
     get:
       tags: [marking]
       operationId: getMarkingWorks
-      summary: The works to confirm a value of the layer on - a tag, a character, a pairing - in the order asked
+      summary: A page of the works to confirm a value of the layer on - a tag, a character, a pairing - as the index of the list holds them
       description: |
-        THE CONFIRMING OF THE APPLICATION'S MARKING, value by value: the works that may have the
-        value of the facet of the layer (one key across the sources: "tags", "characters",
-        "secondary-characters", "pairings"). Of a character or a pairing, every work that has a
-        universe of each of its characters (as the work is shown: the site's, the model's, the
-        user's word on top) - an original character is of every universe; of any other value, every
-        work of every source with the facet. Without [answered], those the user has not answered on
-        by the value; with it, those answered, with the answer. Ordered as [order] says by the
-        model's chance that the work has the value, made now (none kept; a work the model does not
-        score for it yet, last). Of each, its title, its description, the line of its pairings and
-        characters of each of its sites, and the site's tags.
+        THE CONFIRMING OF THE APPLICATION'S MARKING, value by value: the works that have the value
+        of the facet of the layer (one key across the sources: "tags", "characters",
+        "secondary-characters", "pairings") as the index of the list holds it - the site's, the
+        model's kept, the user's word on top (owner, 2026-12-01: "show only those kept in the
+        index"; "give the information of the index, as on the other pages, and the UI loads the
+        rest"). Without [answered], those the user has not answered on by the value; with it, those
+        answered, with the answer. Ordered as [order] says by what the index holds of each work,
+        the page chosen, ordered and counted in the index alone: no work read, no model run. Its
+        cards - the title, the description, the lines, the tags, the model's chance - read apart
+        (readMarkingCards).
       parameters:
         - name: facet
           in: query
@@ -1308,6 +1308,33 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/MarkedWorks'
+        '400':
+          description: No such facet of the layer, or no pairing of that key
+
+  /api/marking/works/cards:
+    post:
+      tags: [marking]
+      operationId: readMarkingCards
+      summary: The cards of works of the marking of a value, asked by their keys - their order kept, a work there is not left out
+      description: |
+        Of each work asked: its title, its description, the line of its pairings and characters of
+        each of its sites, the site's tags, the model's chance that it has the value, made now of
+        these works alone, and the user's answer on it.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MarkingCardsRequest'
+      responses:
+        '200':
+          description: The cards
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/MarkedWork'
         '400':
           description: No such facet of the layer, or no pairing of that key
 
@@ -7317,15 +7344,13 @@ components:
           description: The site's line of the work's pairings and characters, as the site writes it and the user corrected it
     MarkingOrder:
       type: string
-      enum: [LIKELY, DISPUTED, CONTRADICTORY]
-      default: LIKELY
+      enum: [SCORE, INTEREST, GRADE, UPDATED, ADDED]
+      default: SCORE
       description: >
-        The order of the works to confirm a value on. LIKELY - the likeliest to have it first. DISPUTED - those nearest
-        where the user's answers on the value change from "not" to "has it" first, whose answer teaches the model most:
-        on the scale of the chance's logit, the middle between the mean of the works answered "has it" and of those
-        answered "not" (a half while either kind is missing). CONTRADICTORY - the answered ones the model believes least
-        first: of an answer "has it" the chance it has not, of "not" the chance it has; an answer "unclear" says
-        neither, last
+        The order of the works to confirm a value on, by what the index of the list holds of each, as the list of the
+        works is sorted (ItemSort): SCORE - the prediction times the chance of interest, then the prediction; INTEREST -
+        the chance of interest, then the prediction; GRADE - the prediction, then the chance of interest; UPDATED - the
+        newest update first; ADDED - the newest in the application first
     MarkedWorks:
       type: object
       required: [total, works]
@@ -7336,7 +7361,41 @@ components:
         works:
           type: array
           items:
-            $ref: '#/components/schemas/MarkedWork'
+            $ref: '#/components/schemas/MarkingRow'
+    MarkingRow:
+      type: object
+      description: A work of a page of the marking, as the index of the list holds it; its card read apart
+      required: [source, item]
+      properties:
+        source:
+          type: string
+        item:
+          type: integer
+          format: int64
+        answer:
+          $ref: '#/components/schemas/MarkVerdict'
+    MarkingCardsRequest:
+      type: object
+      required: [facet, value, items]
+      properties:
+        facet:
+          type: string
+        value:
+          type: string
+        items:
+          type: array
+          maxItems: 200
+          items:
+            $ref: '#/components/schemas/MarkingItem'
+    MarkingItem:
+      type: object
+      required: [source, item]
+      properties:
+        source:
+          type: string
+        item:
+          type: integer
+          format: int64
     MarkAnswer:
       type: object
       required: [source, item, facet, value, verdict]

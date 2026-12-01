@@ -146,3 +146,13 @@ the others as they are —, read again where its authors changed — of the two 
 search has ended —, the card shown till the new one comes: an answer moves no other row. A row whose card
 comes of none — its pair gone from the store with an author merged into another — leaves the list as a row
 answered on does, no word left in its place.
+
+The works of the marking of a value — a pairing, a character, a tag — come so too (owner, 2026-12-01: "show only
+those kept in the index"; "give the information of the index, as on the other pages, and the UI loads the rest"): a
+page of them is the works the index of the list holds the value of — the site's, the model's kept, the user's word on
+top —, or those the user answered on, in an order of the list's own (by the formula, the interest, the grade, the
+update, the addition), chosen, ordered and counted in the index, each row its work and the user's word; and the
+interface reads the cards of the rows it shows itself, a page of them a request (`marking/MarkingTable.tsx`
+`useMarkingCards`, `readMarkingCards`): the title, the description, the lines of the sites, the tags and the model's
+chance, made of these works alone. A row's answers are disabled till its card is read; a card is kept by its work in
+the cache of the queries; a row whose card comes of none leaves as a row answered on does.

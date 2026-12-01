@@ -193,8 +193,8 @@ everything —, made in `task/TaskInputs.kt` alone, a `TaskKind` of none failing
 table takes: a stage, a consumer, a work of keys, a request, a card, a listener have none, and such a reading does not
 compile there. `WholeReads` is given by the queue alone (`TaskInputsTest`), valid on its thread for the body's time —
 the threads a work reads side by side on are given what it read before them —, and to the few requests the owner let
-read everything, each a value of `WholeGrant` of the owner's word (the search by meaning, the likest by meaning, the
-marking), `WholeReads.granted` called in their places alone. **Rows asked by many keys are found by the index**: by
+read everything, each a value of `WholeGrant` of the owner's word (the search by meaning, the likest by meaning),
+`WholeReads.granted` called in their places alone. **Rows asked by many keys are found by the index**: by
 their whole keys (`WholeKeys`, `(a, b) IN ((?, ?), …)`), by the first columns of a longer one joined to the keys asked
 (`AskedKeys`: `UNNEST(?)`, `AskedPairs`: `UNNEST(?, ?)`) — never `a = ? AND b IN (…)`, which H2 takes by `a` alone, walking its every
 row. **A reading of some rows or of every one says which in its type** (`Which`: `Which.of(keys)`, or
