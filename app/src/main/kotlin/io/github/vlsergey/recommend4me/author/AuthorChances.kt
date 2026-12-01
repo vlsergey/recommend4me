@@ -83,6 +83,8 @@ class AuthorChances(private val models: PairModels) {
                 learnt.map { features[it] } + same,
                 learnt.map { if (pairs[it].partly == false) false else null } + same.map { true },
             ),
+            learnt.map { sides.of(pairs[it].first).works to sides.of(pairs[it].second).works } +
+                merged.pairs().map { sides.of(it.brought, it.author).works to sides.of(it.rest, it.author).works },
         )
     }
 
@@ -131,8 +133,15 @@ class AuthorChances(private val models: PairModels) {
     }
 }
 
-/** The features of the pairs of a search in their order, and what the model of the authors' pairs learns of. */
-internal class AuthorPairsRead(val features: List<PairFeatures>, val learning: PairLearning)
+/**
+ * The features of the pairs of a search in their order, and what the model of the authors' pairs learns of — of every
+ * row of it the works of its two sides ([sides]).
+ */
+internal class AuthorPairsRead(
+    val features: List<PairFeatures>,
+    val learning: PairLearning,
+    val sides: List<Pair<Set<ItemKey>, Set<ItemKey>>>,
+)
 
 /**
  * The model of the authors' pairs fitted by a search: the scorer's id ([model]), the chances of the pairs in their

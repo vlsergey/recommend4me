@@ -4,8 +4,11 @@ import io.github.vlsergey.recommend4me.api.model.TaskPriority
 import io.github.vlsergey.recommend4me.database.Which
 import io.github.vlsergey.recommend4me.database.WholeReads
 import io.github.vlsergey.recommend4me.duplicate.PairAnswers
+import io.github.vlsergey.recommend4me.duplicate.PairComparisons
 import io.github.vlsergey.recommend4me.duplicate.PairLearning
 import io.github.vlsergey.recommend4me.laps.Laps
+import io.github.vlsergey.recommend4me.manner.LanguageSnapshot
+import io.github.vlsergey.recommend4me.manner.MannerPairs
 import io.github.vlsergey.recommend4me.source.FacetRole
 import io.github.vlsergey.recommend4me.source.Stores
 import io.github.vlsergey.recommend4me.source.TypeStore
@@ -135,11 +138,15 @@ class AuthorSearch(
      * authors, the pairs of their works, the merges — and nothing written: the plugins of pairs compared on it
      * ([io.github.vlsergey.recommend4me.duplicate.PairComparisons]).
      */
-    fun learning(reads: WholeReads, type: TypeStore): PairLearning {
+    fun learning(reads: WholeReads, type: TypeStore): Map<String, PairLearning> {
         val library = AuthorLibrary.of(reads, type)
         val merged = MergedSides(library, type.authors.merges.mergedByUser(reads))
         val evidence = counted(reads, type, library, merged)
-        return chances.read(type, library, candidates(type, library, evidence), evidence.tallies, merged).learning
+        val read = chances.read(type, library, candidates(type, library, evidence), evidence.tallies, merged)
+        // The same with the manners of the two sides, each the sum of its works' tops (owner, 2026-12-01: an
+        // experiment)
+        val manners = MannerPairs.ofWorkSets(type, LanguageSnapshot.current(type), read.sides)
+        return mapOf("" to read.learning, PairComparisons.WITH_MANNERS to MannerPairs.with(read.learning, manners))
     }
 
     /**

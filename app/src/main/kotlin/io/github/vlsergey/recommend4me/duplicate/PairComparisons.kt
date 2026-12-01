@@ -63,8 +63,11 @@ class PairComparisons(private val plugins: Plugins, private val tasks: Tasks) {
     /** The comparison of the plugins on the authors' duplicates of the [type] last started; none before any. */
     fun ofAuthors(type: TypeStore): PairComparison? = comparisons[key(type, WholeKind.COMPARE_AUTHOR_PAIR_METHODS)]
 
-    /** The comparison of the plugins on the works' duplicates of the [type], of what the [learning] reads. */
-    fun startOfWorks(type: TypeStore, learning: (WholeReads) -> PairLearning?): PairComparison =
+    /**
+     * The comparison of the plugins on the works' duplicates of the [type], of what the [learning] reads: of every
+     * variant of the features by its suffix ([WITH_MANNERS]).
+     */
+    fun startOfWorks(type: TypeStore, learning: (WholeReads) -> Map<String, PairLearning>?): PairComparison =
         start(key(type, WholeKind.COMPARE_PAIR_METHODS)) { c ->
             tasks.plan(
                 Task(WholeKind.COMPARE_PAIR_METHODS, type = type.id),
@@ -76,8 +79,11 @@ class PairComparisons(private val plugins: Plugins, private val tasks: Tasks) {
             }
         }
 
-    /** The comparison of the plugins on the authors' duplicates of the [type], of what the [learning] reads. */
-    fun startOfAuthors(type: TypeStore, learning: (WholeReads) -> PairLearning?): PairComparison =
+    /**
+     * The comparison of the plugins on the authors' duplicates of the [type], of what the [learning] reads: of every
+     * variant of the features by its suffix ([WITH_MANNERS]).
+     */
+    fun startOfAuthors(type: TypeStore, learning: (WholeReads) -> Map<String, PairLearning>?): PairComparison =
         start(key(type, WholeKind.COMPARE_AUTHOR_PAIR_METHODS)) { c ->
             tasks.plan(
                 Task(WholeKind.COMPARE_AUTHOR_PAIR_METHODS, type = type.id),
@@ -93,7 +99,11 @@ class PairComparisons(private val plugins: Plugins, private val tasks: Tasks) {
     private fun start(key: String, plan: (PairComparison) -> Unit): PairComparison =
         comparisons.compute(key) { _, running ->
             if (running != null && running.finishedAt == null) return@compute running
-            PairComparison(Instant.now(), plugins.scorers.map { PairMeasure(it.id) }).also(plan)
+            PairComparison(
+                    Instant.now(),
+                    VARIANTS.flatMap { suffix -> plugins.scorers.map { PairMeasure(it.id + suffix) } },
+                )
+                .also(plan)
         }!!
 
     private fun key(type: TypeStore, kind: WholeKind) = "${type.id}/$kind"
@@ -103,14 +113,16 @@ class PairComparisons(private val plugins: Plugins, private val tasks: Tasks) {
      * read — is told on every scorer not measured yet, and in the log.
      */
     @Suppress("TooGenericExceptionCaught")
-    private fun run(type: TypeStore, comparison: PairComparison, learning: () -> PairLearning?) {
+    private fun run(type: TypeStore, comparison: PairComparison, learning: () -> Map<String, PairLearning>?) {
         try {
-            val learnt = learning()
-            comparison.answered = learnt?.said?.count { it != null } ?: 0
+            val variants = learning().orEmpty()
+            comparison.answered = variants[""]?.said?.count { it != null } ?: 0
             val progress =
                 LoggedProgress(log, "${type.id}: the scorers of pairs compared", comparison.methods.size.toLong())
             comparison.methods.forEach { m ->
-                val scorer = plugins.scorers.firstOrNull { it.id == m.method }
+                val suffix = VARIANTS.last { m.method.endsWith(it) }
+                val learnt = variants[suffix]
+                val scorer = plugins.scorers.firstOrNull { it.id == m.method.removeSuffix(suffix) }
                 if (scorer == null || learnt == null) {
                     // Measured in the background, outside any request: told in English
                     m.failure = if (scorer == null) "The scorer is gone" else "No pair to learn of"
@@ -151,7 +163,17 @@ class PairComparisons(private val plugins: Plugins, private val tasks: Tasks) {
             measure.state = MeasuringState.FAILED
         }
         measure.millis = System.currentTimeMillis() - started
-        log.info("{}: {} measured on pairs in {} ms: {}", type.id, scorer.id, measure.millis, measure.concordance)
+        log.info("{}: {} measured on pairs in {} ms: {}", type.id, measure.method, measure.millis, measure.concordance)
+    }
+
+    companion object {
+        /**
+         * The suffix of a scorer measured with the manners of the two of every pair (owner, 2026-12-01: an experiment).
+         */
+        const val WITH_MANNERS = " +manners"
+
+        /** The variants of the features every scorer is measured on: as the search reads them, and with the manners. */
+        private val VARIANTS = listOf("", WITH_MANNERS)
     }
 }
 
