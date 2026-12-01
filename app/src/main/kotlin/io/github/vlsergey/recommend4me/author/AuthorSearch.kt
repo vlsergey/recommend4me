@@ -40,6 +40,7 @@ class AuthorSearch(
     private val tasks: Tasks,
     private val answers: PairAnswers,
     private val chances: AuthorChances,
+    private val merges: MergesWhileSearching,
 ) {
 
     // What the last run of the application left undone of it: planned again by the queue at its start
@@ -75,6 +76,7 @@ class AuthorSearch(
      * answered on, by its chance, streamed; the pairs told apart, partly one, bound to one entry.
      */
     private fun search(reads: WholeReads, type: TypeStore) {
+        merges.begin(type.id)
         val laps = Laps()
         val folded = folded(reads, type)
         laps.lap("accounts by their names folded", folded)
@@ -87,10 +89,13 @@ class AuthorSearch(
         laps.lap("tallied")
         val fit = chances.of(type, library, pairs, evidence.tallies, merged)
         laps.lap("chances")
-        // A pair less likely than LEAST not kept, but one the user said a word on (owner, 2026-11-30)
+        // A pair less likely than LEAST not kept, but one the user said a word on (owner, 2026-11-30); nor one of an
+        // author merged into another since the search began
+        val gone = merges.gone(type.id)
         val chanced = pairs.mapIndexedNotNull { k, p ->
             val chance = fit?.chances?.get(k)
-            if (p.partly == null && chance != null && chance < LEAST) null
+            val unlikely = p.partly == null && (chance ?: 1.0) < LEAST
+            if (unlikely || p.first in gone || p.second in gone) null
             else AuthorCandidate(p.first, p.second, p.oneEntry, p.matching, p.expected, p.sites, p.partly, chance)
         }
         val kept = fit?.let {
@@ -105,6 +110,8 @@ class AuthorSearch(
             )
         }
         type.authorCandidates.replace(chanced, Instant.now(), library.writersOf.size, kept)
+        // The authors merged away as it was written: their pairs out of it
+        merges.end(type.id).forEach(type.authorCandidates::gone)
         laps.lap("written")
         listed(reads, type, library)
         laps.lap("listed")
