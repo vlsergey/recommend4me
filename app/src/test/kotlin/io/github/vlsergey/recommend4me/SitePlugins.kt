@@ -200,6 +200,7 @@ class SitePlugins {
             listOf(
                 UniverseEntry("U1", en("Space opera"), en("Ships and pilots"), "https://fake.example/U1", languages),
                 UniverseEntry("U2", en("Fleet"), en("More ships"), "https://fake.example/U2", languages),
+                UniverseEntry("U3", en("Deep sea"), en("Submarines"), "https://fake.example/U3", languages),
             )
 
         override fun findUniverses(name: String, languages: List<String>) =

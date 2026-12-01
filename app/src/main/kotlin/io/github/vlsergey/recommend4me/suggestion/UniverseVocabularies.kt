@@ -5,10 +5,7 @@ import io.github.vlsergey.recommend4me.database.WholeReads
 import io.github.vlsergey.recommend4me.source.FacetDef
 import io.github.vlsergey.recommend4me.source.SourceStore
 import io.github.vlsergey.recommend4me.source.Stores
-import io.github.vlsergey.recommend4me.source.TypeStore
 import io.github.vlsergey.recommend4me.universe.CharactersRead
-import io.github.vlsergey.recommend4me.universe.FandomDictionary
-import io.github.vlsergey.recommend4me.universe.FandomRepository
 import io.github.vlsergey.recommend4me.universe.UniverseFacet
 import io.github.vlsergey.recommend4me.universe.UniverseFacets
 import org.springframework.stereotype.Component
@@ -57,8 +54,9 @@ internal class UniverseVocabularies(private val stores: Stores) {
 
     /**
      * The value side of the dictionary of a facet of the universes, of a pass over every work ([ValueSide]): every
-     * value it knows with the text of its name, the names it goes by, its groups — nothing of a work. [pairings]: of
-     * the pairings, every pair of characters any work may have, of the walk over every work. Null of any other facet.
+     * value it knows with the text of its name, the names it goes by, its groups — nothing of a work; of the universes
+     * none, the values the works were named with alone. [pairings]: of the pairings, every pair of characters any work
+     * may have, of the walk over every work. Null of any other facet.
      */
     fun valueSide(
         reads: WholeReads,
@@ -71,16 +69,10 @@ internal class UniverseVocabularies(private val stores: Stores) {
         if (!type.type.universes) return null
         return when (facet.key) {
             UniverseFacets.KIND -> Vocabulary(UniverseFacet.KINDS, null)
-            UniverseFacets.UNIVERSE -> {
-                val dictionary = type.universes.dictionary(reads)
-                val all = type.universes.shown.computed(dictionary)
-                Vocabulary(
-                    all,
-                    allowed = null,
-                    hintNames = hintNames(reads, type, dictionary, all, characters),
-                    hintAmong = { all.keys },
-                )
-            }
+            // The universes the works were named with alone — the user's, the sites', by a tag —, no universe of the
+            // dictionary no work was named with nor the names it goes by (owner, 2026-12-01: "guessing the universes
+            // named before is enough, and the fast assignment of the universes by a tag")
+            UniverseFacets.UNIVERSE -> Vocabulary(emptyMap(), allowed = null)
             UniverseFacets.CHARACTERS,
             UniverseFacets.SECONDARY_CHARACTERS -> CharacterVocabulary.valueSide(reads, type, characters)
             UniverseFacets.PAIRINGS -> PairingVocabulary.valueSide(reads, store, type, characters, pairings)
@@ -146,42 +138,5 @@ internal class UniverseVocabularies(private val stores: Stores) {
                         .orEmpty()
             }
         return kinds
-    }
-
-    /**
-     * The texts naming each universe of [all] (value to the name shown): a universe is named by its own name, by the
-     * names of its sites' fandoms and of its entries, and — of one whose characters are read — by its characters
-     * ("Гарри", "Хогвартс"); a character's names are texts that name every universe it is of.
-     */
-    private fun hintNames(
-        reads: WholeReads,
-        type: TypeStore,
-        dictionary: FandomDictionary,
-        all: Map<String, String>,
-        characters: CharactersRead,
-    ): Map<String, List<String>> {
-        val hintNames = HashMap<String, MutableList<String>>()
-        all.forEach { (value, name) -> hintNames.getOrPut(value) { ArrayList() } += name }
-        type.sources.forEach { s ->
-            val facet = UniverseFacet.fandomFacet(s.schema) ?: return@forEach
-            val names = s.items.facetNames(reads, facet)
-            names.forEach { (key, name) ->
-                dictionary.ofSite(s.id, key)?.let {
-                    hintNames.getOrPut(FandomRepository.value(it)) { ArrayList() } += name
-                }
-            }
-        }
-        val entries = dictionary.fandoms.keys.flatMap(dictionary::entriesOf).distinct()
-        val entryNames = type.universes.names.entryNames(entries.map { it.value })
-        dictionary.fandoms.keys.forEach { id ->
-            val value = FandomRepository.value(id)
-            dictionary.entriesOf(id).forEach { e ->
-                entryNames[e.value]?.let { hintNames.getOrPut(value) { ArrayList() } += it }
-            }
-        }
-        dictionary.withCharacters().forEach { (value, keys) ->
-            keys.forEach { e -> characters.of(e).forEach { c -> hintNames.getOrPut(value) { ArrayList() } += c.names } }
-        }
-        return hintNames.mapValues { it.value.distinct() }
     }
 }

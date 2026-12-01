@@ -562,15 +562,19 @@ class SiteUniversesTest : SiteTestBase() {
 
         // Its universes all named: no other is offered, the work has its own alone
         val u1 = this.universes.addUniverse(UniverseRef("fake", "U1")).body!!.value
-        // A universe new to the dictionary is among the values a work is scored by once the facet is
-        // fitted again, after the quiet — here at once: the scoring kept is of the values it was fitted on
+        val unnamed = this.universes.addUniverse(UniverseRef("fake", "U3")).body!!.value
+        // A universe a work was named with is among the values a work is scored by once the facet is fitted again,
+        // after the quiet — here at once: the scoring kept is of the values it was fitted on
+        capture("f2|Other fleet tales|space|Ships of another fleet|")
+        corrections.correctFacet(site, idOf(site, "f2"), FacetCorrection(facet = "universe", added = true, key = u1))
         inBackground { suggestions.refresh(store) }
+        fun universesOf(details: io.github.vlsergey.recommend4me.api.model.ItemDetails) =
+            details.allFacets.single { it.facet == "universe" }.propertyValues.map { it.key } +
+                suggestionsApi.getCandidates(site, idOf(site, "f1"), "universe", null, null).body!!.map { it.key }
         // The other universe: given by the model or offered among the candidates
-        fun other(details: io.github.vlsergey.recommend4me.api.model.ItemDetails) =
-            details.allFacets.single { it.facet == "universe" }.propertyValues.any { it.key == u1 } ||
-                suggestionsApi.getCandidates(site, idOf(site, "f1"), "universe", null, null).body!!.any {
-                    it.key == u1
-                }
+        fun other(details: io.github.vlsergey.recommend4me.api.model.ItemDetails) = u1 in universesOf(details)
+        // A universe of the dictionary no work was named with is never guessed: given nor offered
+        assertTrue(unnamed !in universesOf(items.getItem(site, idOf(site, "f1")).body!!))
         // An answer is kept at once; the chances it changes are made as the work is read
         fun settled(item: Long) = items.getItem(site, item).body!!
         corrections.correctFacet(site, idOf(site, "f1"), FacetCorrection(facet = "universe", added = true, key = u2))

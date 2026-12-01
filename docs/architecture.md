@@ -610,7 +610,8 @@ any facet's:
   the site's tags), suggested otherwise;
 - `universe` — the universes the work is fan fiction of, one or several: of its sites' fandoms
   (drafts, above), suggested from its tags and texts to a work not known to be original, to be
-  confirmed;
+  confirmed — among the universes works were named with alone: a universe of the dictionary no work
+  was named with is not guessed, nor are the names a universe goes by learnt from (owner, 2026-12-01);
 - `characters` — its main characters: of the characters of its universes — confirmed, or given
   by the model more likely than not and not rejected, none but the confirmed once the user said
   there are no others — and the original characters (ОЖП, ОМП), every name of a character held against the line the site writes
