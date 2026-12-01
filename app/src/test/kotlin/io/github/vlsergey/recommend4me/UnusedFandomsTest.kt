@@ -74,4 +74,25 @@ class UnusedFandomsTest : SiteTestBase() {
         assertNotNull(universeOf("other"))
         assertEquals(0, wholly { unused.letGo(it) })
     }
+
+    @Test
+    fun `a fandom works have that is bound to no universe is bound in the queue`() {
+        capture("uf7|Tempor|magic|Tempor||x7|unbound-fandom:Incididunt")
+        capture("uf8|Labore|magic|Labore||x8|unbound-target:Magna")
+        val fandoms = stores.type("books")!!.universes.fandoms
+        val ref = SiteFandomRef("site", "unbound-fandom")
+        // As a migration of a source's file keying the works anew leaves it: the works have it, no universe does
+        fandoms.sites.unbind(ref)
+        assertNull(fandoms.sites.fandomOf(ref))
+
+        wholly { unused.letGo(it) }
+        background.run()
+
+        val universe = assertNotNull(fandoms.sites.fandomOf(ref))
+        // Bound as the fandoms of the works written are, the user binding it where the user says
+        val other = assertNotNull(fandoms.sites.fandomOf(SiteFandomRef("site", "unbound-target")))
+        universes.bindSiteFandom(SiteFandomBinding("site", "unbound-fandom", other.toString()))
+        assertEquals(other, fandoms.sites.fandomOf(ref))
+        assertTrue(universe != other)
+    }
 }

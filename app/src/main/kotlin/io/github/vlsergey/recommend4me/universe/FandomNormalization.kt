@@ -65,7 +65,6 @@ class FandomNormalization(
     @Order(FIRST)
     @EventListener
     fun itemsChanged(event: SiteItemWriteEvent) {
-        val fandoms = fandoms() ?: return
         val keys =
             sites()
                 .firstOrNull { it.first.id == event.source }
@@ -73,10 +72,19 @@ class FandomNormalization(
                 .orEmpty()
                 .toSet()
         if (keys.isEmpty()) return
-        // The names of the fandoms bound to alone worked out again: of every fandom, a batch of a dump's import a pass
-        // over every value of every site, slower with every work it added (user, 2026-11-17)
-        val source = sites().first { it.first.id == event.source }
-        val (touched, bound) = bind(fandoms, sites(), source, keys)
+        bindOf(event.source, keys)
+    }
+
+    /**
+     * The site's fandoms [keys] of the [source] bound, the ones not bound yet, and what follows told: the names of the
+     * fandoms bound to alone worked out again — of every fandom, a batch of a dump's import a pass over every value of
+     * every site, slower with every work it added (user, 2026-11-17) —, the bindings changed. Nothing of a source with
+     * no fandoms.
+     */
+    fun bindOf(source: String, keys: Set<String>) {
+        val fandoms = fandoms() ?: return
+        val site = sites().firstOrNull { it.first.id == source } ?: return
+        val (touched, bound) = bind(fandoms, sites(), site, keys)
         if (touched.isNotEmpty()) renameLater(touched)
         bound.groupBy({ it.source }, { it.key }).forEach { (source, of) ->
             events.publishEvent(SiteFandomBindingChangeEvent(source, of.toSet()))

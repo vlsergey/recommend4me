@@ -26,9 +26,14 @@ private val log = LoggerFactory.getLogger(UnusedFandoms::class.java)
  *   have: the one the works have now ("Supergirl" and "tv/Supergirl" of fanfiction.net — two of one seen).
  *
  * A site's fandom of no works in a universe with others of other names stays.
+ *
+ * And its mirror: a site's fandom works have that is bound to no universe — of works written with no event, as a
+ * migration of a source's file keyed them anew (ficbook's V6 gave the dump's works the site's addresses of their
+ * fandoms; "movies_and_tv_series/advokat_djjavola", 2026-12-01, was shown by no universe and could not be bound) — is
+ * asked of the queue to be bound as the fandoms of the works written are ([SiteFandomsLeft]).
  */
 @Component
-class UnusedFandoms(private val stores: Stores, private val tasks: Tasks) {
+class UnusedFandoms(private val stores: Stores, private val tasks: Tasks, private val left: SiteFandomsLeft) {
 
     // What the last run of the application left undone of it: planned again by the queue at its start
     init {
@@ -67,6 +72,7 @@ class UnusedFandoms(private val stores: Stores, private val tasks: Tasks) {
         val sources = stores.withUniverses().flatMap { it.sources }
         val bindings = fandoms.sites.bindings(reads)
         val seen = Seen.of(reads, sources, bindings.keys)
+        seen.unbound.forEach { (source, keys) -> left.ask(source, keys) }
         val byUniverse = bindings.entries.groupBy({ it.value }, { it.key })
         val kept = said(reads, fandoms) + answered(reads, sources) + fandoms.entries.every(reads).keys
         val alone = byUniverse.filter { (id, refs) ->
@@ -85,8 +91,15 @@ class UnusedFandoms(private val stores: Stores, private val tasks: Tasks) {
         return alone.values.sumOf { it.size } + twins.size
     }
 
-    /** Of the sites' fandoms, those no work has, and the name each is shown by, alike of any case. */
-    private class Seen(val unused: Set<SiteFandomRef>, val names: Map<SiteFandomRef, String>) {
+    /**
+     * Of the sites' fandoms bound, those no work has, and the name each is shown by, alike of any case; of every
+     * source, the fandoms works have that are bound to none.
+     */
+    private class Seen(
+        val unused: Set<SiteFandomRef>,
+        val names: Map<SiteFandomRef, String>,
+        val unbound: Map<String, Set<String>>,
+    ) {
         /** Whether [refs] are one fandom seen: of one site, of one name. */
         fun oneFandom(refs: List<SiteFandomRef>): Boolean = refs.map { it.source to names[it] }.distinct().size == 1
 
@@ -98,18 +111,21 @@ class UnusedFandoms(private val stores: Stores, private val tasks: Tasks) {
             fun of(reads: WholeReads, sources: List<SourceStore>, refs: Collection<SiteFandomRef>): Seen {
                 val unused = HashSet<SiteFandomRef>()
                 val names = HashMap<SiteFandomRef, String>()
+                val unbound = HashMap<String, Set<String>>()
                 sources.forEach { s ->
                     val facet = UniverseFacet.fandomFacet(s.schema) ?: return@forEach
                     val uses = s.items.valueUses(reads, facet)
                     val named = s.items.facetNames(reads, facet)
-                    refs
-                        .filter { it.source == s.id }
-                        .forEach { ref ->
-                            if ((uses[ref.key] ?: 0) == 0) unused += ref
-                            names[ref] = (named[ref.key] ?: ref.key).trim().lowercase()
-                        }
+                    val own = refs.filter { it.source == s.id }
+                    own.forEach { ref ->
+                        if ((uses[ref.key] ?: 0) == 0) unused += ref
+                        names[ref] = (named[ref.key] ?: ref.key).trim().lowercase()
+                    }
+                    val bound = own.mapTo(HashSet()) { it.key }
+                    val none = uses.filter { (key, works) -> works > 0 && key !in bound }.keys
+                    if (none.isNotEmpty()) unbound[s.id] = none
                 }
-                return Seen(unused, names)
+                return Seen(unused, names, unbound)
             }
         }
     }

@@ -79,6 +79,7 @@ flowchart LR
     e_WorkSetVectorFillEvent["WorkSetVectorFillEvent"]
     e_WorkTextVectorFillEvent["WorkTextVectorFillEvent"]
     w_analyseSiteItemPictures{{"analyseSiteItemPictures"}}
+    w_bindSiteFandoms{{"bindSiteFandoms"}}
     w_compareAuthorPairMethods{{"compareAuthorPairMethods"}}
     w_compareFandomWays{{"compareFandomWays"}}
     w_compareFieldMethods{{"compareFieldMethods"}}
@@ -290,6 +291,8 @@ flowchart LR
     e_WorkTextVectorFillEvent --> w_fillWorkFields
     e_WorkTextVectorFillEvent --> w_predictWorks
     w_analyseSiteItemPictures --> e_SiteItemPictureAnalysisEvent
+    w_bindSiteFandoms --> e_SiteFandomBindingChangeEvent
+    w_bindSiteFandoms --> w_renameFandoms
     w_compareGradeScorers --> w_readScorerInput
     w_compareInterestScorers --> w_readScorerInput
     w_encodeFandomNames --> e_FandomVectorChangeEvent
@@ -309,6 +312,7 @@ flowchart LR
     w_fitSearchWeights --> w_fitFullTextCentre
     w_keepOutWorks --> e_SiteItemRemoveEvent
     w_keepOutWorks --> e_WorkSeriesChangeEvent
+    w_letGoUnusedFandoms --> w_bindSiteFandoms
     w_makeGroupManners --> e_WorkMannerChangeEvent
     w_makeSiteItemSetVectors --> e_SiteItemSetVectorChangeEvent
     w_makeSiteItemSetVectors --> e_WorkSetVectorFillEvent
