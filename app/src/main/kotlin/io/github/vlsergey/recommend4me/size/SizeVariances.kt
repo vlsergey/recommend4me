@@ -1,5 +1,6 @@
 package io.github.vlsergey.recommend4me.size
 
+import io.github.vlsergey.recommend4me.progress.LoggedProgress
 import kotlin.math.abs
 import kotlin.math.max
 import org.slf4j.LoggerFactory
@@ -66,7 +67,10 @@ internal class SizeVariances(private val rows: SizeRows, private val kinds: IntA
         // In turns: the deviation's two parts of the penalties standing, then the penalties chosen of them — till a
         // choice lowers the error held out by less than [CHANGE] of it, or moves nothing (2026-11-20: a choice of
         // steps by factors flipped between two, and every one of 200 turns chose them anew, 3618 solutions)
+        // The rounds, of the most it takes: it ends sooner as the choice settles (a fit of ten minutes, 2026-11-20)
+        val progress = LoggedProgress(log, "the rounds of the words to a character fitted", MOST_ROUNDS.toLong())
         for (round in 1..MOST_ROUNDS) {
+            progress.advance()
             val deviation = deviation(at, x)
             at = deviation.first
             x = deviation.second
@@ -80,6 +84,7 @@ internal class SizeVariances(private val rows: SizeRows, private val kinds: IntA
             at = Variances(at.noise, at.counting, chosen.tau)
             if (!better || !moved) break
         }
+        progress.endedIfLong()
         x = ridge.solve(at.weights(rows.chars, null), penalties(at.tau), x)
         return Fitted(x, penalties(at.tau), at, null, rows.chars, held)
     }

@@ -3,10 +3,14 @@ package io.github.vlsergey.recommend4me.duplicate
 import io.github.vlsergey.recommend4me.database.WholeReads
 import io.github.vlsergey.recommend4me.database.duplicates.tables.references.DUPLICATE_CANDIDATE
 import io.github.vlsergey.recommend4me.item.ItemKey
+import io.github.vlsergey.recommend4me.progress.LoggedProgress
 import org.jooq.Condition
 import org.jooq.DSLContext
 import org.jooq.Field
 import org.jooq.impl.DSL
+import org.slf4j.LoggerFactory
+
+private val log = LoggerFactory.getLogger(CandidateReads::class.java)
 
 /**
  * THE CANDIDATES OF THE LAST SEARCH READ: by their keys, by the keys of their works, the answered ones, or every one
@@ -21,7 +25,14 @@ class CandidateReads internal constructor(private val db: DSLContext) {
      * request took 4 GB, and six such requests the whole memory).
      */
     fun forEach(reads: WholeReads, action: (DuplicateCandidate) -> Unit) =
-        reads.reading("every pair of the duplicates") { stream(DSL.noCondition(), action) }
+        reads.reading("every pair of the duplicates") {
+            val progress = LoggedProgress(log, "the pairs of works read", db.fetchCount(DUPLICATE_CANDIDATE).toLong())
+            stream(DSL.noCondition()) {
+                action(it)
+                progress.advance()
+            }
+            progress.endedIfLong()
+        }
 
     /**
      * Of every pair not answered, its two works and its chance of one work as kept with it ([PairScore]), streamed:
@@ -30,6 +41,8 @@ class CandidateReads internal constructor(private val db: DSLContext) {
     fun forEachChance(action: (ItemKey, ItemKey, Double) -> Unit) {
         val c = DUPLICATE_CANDIDATE
         val names = HashMap<String, String>()
+        val progress =
+            LoggedProgress(log, "the pairs of works not answered read", db.fetchCount(c, c.ANSWER.isNull).toLong())
         db.select(c.SOURCE, c.ITEM_ID, c.OTHER_SOURCE, c.OTHER_ITEM_ID, c.SAME_CHANCE)
             .from(c)
             .where(c.ANSWER.isNull)
@@ -42,8 +55,10 @@ class CandidateReads internal constructor(private val db: DSLContext) {
                         ItemKey(names.getOrPut(r.value3()!!) { r.value3()!! }, r.value4()!!),
                         r.value5() ?: 0.0,
                     )
+                    progress.advance()
                 }
             }
+        progress.endedIfLong()
     }
 
     /**

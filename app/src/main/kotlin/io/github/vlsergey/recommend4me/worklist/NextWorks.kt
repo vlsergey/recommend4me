@@ -35,6 +35,14 @@ object NextWorks {
             next(db, scope, stale, cursor, n)
         }
 
+    /**
+     * How many items of the [scope] the condition [stale] picks from the [cursor] on: what a sweep has left, the total
+     * its progress is told by.
+     */
+    fun left(index: ListIndex, scope: WorkScope, stale: Condition, cursor: TaskCursor): Long = index.written { db ->
+        db.fetchCount(ITEM, ITEM.MARKED.eq(scope == WorkScope.MARKED), stale, after(cursor)).toLong()
+    }
+
     private fun next(db: DSLContext, scope: WorkScope, stale: Condition, cursor: TaskCursor, n: Int): List<TakenWork> =
         db.select(ITEM.ITEM_KEY, ITEM.PREDICTION)
             .from(ITEM)

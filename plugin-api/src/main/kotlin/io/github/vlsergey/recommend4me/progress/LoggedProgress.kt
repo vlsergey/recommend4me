@@ -9,12 +9,15 @@ import org.slf4j.Logger
  * THE PROGRESS OF A LONG WORK, TOLD IN THE LOG (owner, 2026-12-01: "any code that may run long writes its progress and
  * the expected time of its end to the log once a minute"): [what] it is, how much of its [total] is done, how long it
  * has taken, and when it is expected to end at the pace it has gone so far — told once an [every] at most, as it
- * advances, and once as it ends ([ended]).
+ * advances, and once as it ends ([ended]). A total known or estimated as the work begins — a count it has, an estimate
+ * of a store —; one it learns as it goes given anew ([totalKnown]); of none known, nought, no end foretold.
+ *
+ * In the plugins' API: a plugin's long work tells its progress alike — a migration of a source's file, a search.
  */
 class LoggedProgress(
     private val log: Logger,
     private val what: String,
-    private val total: Long,
+    private var total: Long,
     private val every: Duration = Duration.ofMinutes(1),
 ) {
     private val started = System.nanoTime()
@@ -31,19 +34,39 @@ class LoggedProgress(
         }
     }
 
-    /** The end of the work, told. */
-    fun ended() =
+    /** The total as the work knows it now: of a work that learns it as it goes, a site's job saying it page by page. */
+    fun totalKnown(total: Long) {
+        this.total = total
+    }
+
+    /** The end of the work, told — of a work of nothing to do that did nothing, nothing: "0 of 0" says nothing. */
+    fun ended() {
+        if (done == 0L && total <= 0L) return
         log.info("{}: {} of {} done in {}", what, done, total, Duration.ofNanos(System.nanoTime() - started).short())
+    }
+
+    /**
+     * The end of the work told if it ran long enough to tell its progress before: of a work done again and again,
+     * mostly in moments — the writing of the index of the list, a sweep of a stage —, whose every run logs its own
+     * line.
+     */
+    fun endedIfLong() {
+        if (told != started) ended()
+    }
 
     private fun tell(now: Long) {
         val spent = Duration.ofNanos(now - started)
+        if (total <= 0) {
+            log.info("{}: {} done in {}, the total not known", what, done, spent.short())
+            return
+        }
         val left = if (done == 0L) null else spent.multipliedBy((total - done).coerceAtLeast(0)).dividedBy(done)
         log.info(
             "{}: {} of {} done ({} %) in {}, {}",
             what,
             done,
             total,
-            if (total > 0) done * PERCENT / total else 0,
+            done * PERCENT / total,
             spent.short(),
             left?.let { "to end in ${it.short()}, at ${LocalTime.now().plus(it).truncatedTo(ChronoUnit.MINUTES)}" }
                 ?: "the end not known yet",

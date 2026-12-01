@@ -52,21 +52,29 @@ class ItemChanges(private val db: DSLContext) {
      * The next [limit] items after the [cursor] — of none, from the first — in the order of their changes: by the date,
      * the items of none first, then by the key; each as the cursor after it. By the index of the dates and the keys.
      */
-    fun after(cursor: ItemCursor?, limit: Int): List<ItemCursor> {
-        val at = ITEM.CHANGED_AT
-        val after =
-            when {
-                cursor == null -> DSL.noCondition()
-                cursor.at == null -> at.isNull.and(ITEM.INTERNAL_ID.gt(cursor.id)).or(at.isNotNull)
-                // A range of the index of the dates the reading begins at, not a pass of every item before the cursor
-                else -> at.ge(cursor.at).and(at.gt(cursor.at).or(ITEM.INTERNAL_ID.gt(cursor.id)))
-            }
-        return db.select(ITEM.INTERNAL_ID, at)
+    fun after(cursor: ItemCursor?, limit: Int): List<ItemCursor> =
+        db.select(ITEM.INTERNAL_ID, ITEM.CHANGED_AT)
             .from(ITEM)
-            .where(after)
-            .orderBy(at.asc().nullsFirst(), ITEM.INTERNAL_ID.asc())
+            .where(afterCursor(cursor))
+            .orderBy(ITEM.CHANGED_AT.asc().nullsFirst(), ITEM.INTERNAL_ID.asc())
             .limit(limit)
             .fetch { ItemCursor(it.value2(), it.value1()!!) }
+
+    /**
+     * How many items are after the [cursor] in the order of their changes: what a writing of the index of the list has
+     * left, counted once as it begins, the total its progress is told by.
+     */
+    fun left(cursor: ItemCursor?): Long = db.fetchCount(ITEM, afterCursor(cursor)).toLong()
+
+    /** The items after the [cursor] in the order of their changes: of none, every item. */
+    private fun afterCursor(cursor: ItemCursor?): Condition {
+        val at = ITEM.CHANGED_AT
+        return when {
+            cursor == null -> DSL.noCondition()
+            cursor.at == null -> at.isNull.and(ITEM.INTERNAL_ID.gt(cursor.id)).or(at.isNotNull)
+            // A range of the index of the dates the reading begins at, not a pass of every item before the cursor
+            else -> at.ge(cursor.at).and(at.gt(cursor.at).or(ITEM.INTERNAL_ID.gt(cursor.id)))
+        }
     }
 
     private companion object {

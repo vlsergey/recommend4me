@@ -2,7 +2,11 @@ package io.github.vlsergey.recommend4me.tag
 
 import io.github.vlsergey.recommend4me.database.Which
 import io.github.vlsergey.recommend4me.encoder.TextEncoder
+import io.github.vlsergey.recommend4me.progress.LoggedProgress
 import io.github.vlsergey.recommend4me.textvector.PhraseVectors
+import org.slf4j.LoggerFactory
+
+private val log = LoggerFactory.getLogger(TagNameVectors::class.java)
 
 /**
  * THE VECTORS OF THE NAMES OF THE TAGS of [scope] by [encoder], of one making: of every name of a tag, its sites' tags'
@@ -61,9 +65,13 @@ class TagNameVectors(
 
     private fun encode(texts: List<String>): Map<String, FloatArray> {
         val out = HashMap<String, FloatArray>()
+        val progress =
+            LoggedProgress(log, "the names of the catalogues' entries of the tags encoded", texts.size.toLong())
         texts.chunked(ENCODED_AT_ONCE).forEach { chunk ->
             chunk.zip(encoder.encode(chunk)).forEach { (text, v) -> v?.let { out[text] = it } }
+            progress.advance(chunk.size.toLong())
         }
+        progress.endedIfLong()
         return out
     }
 

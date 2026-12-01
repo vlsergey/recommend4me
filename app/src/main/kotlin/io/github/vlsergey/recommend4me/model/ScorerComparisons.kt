@@ -2,6 +2,7 @@ package io.github.vlsergey.recommend4me.model
 
 import io.github.vlsergey.recommend4me.api.model.TaskPriority
 import io.github.vlsergey.recommend4me.plugin.Plugins
+import io.github.vlsergey.recommend4me.progress.LoggedProgress
 import io.github.vlsergey.recommend4me.task.Task
 import io.github.vlsergey.recommend4me.task.Tasks
 import io.github.vlsergey.recommend4me.task.WholeKind
@@ -86,6 +87,12 @@ class ScorerComparisons(
                 return
             }
             comparison.grades = input.grades
+            val progress =
+                LoggedProgress(
+                    log,
+                    "${keyOf(typeId, interest)}: the scorers compared",
+                    comparison.scorers.size.toLong(),
+                )
             comparison.scorers.forEach { measure ->
                 val scorer = plugins.scorers.firstOrNull { it.id == measure.scorer }
                 if (scorer == null) {
@@ -117,7 +124,9 @@ class ScorerComparisons(
                     measure.millis,
                     measure.chosen?.metrics?.concordance,
                 )
+                progress.advance()
             }
+            progress.endedIfLong()
         } catch (e: Exception) {
             log.warn("{}: the scorers could not be compared", typeId, e)
             comparison.scorers

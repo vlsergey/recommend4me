@@ -6,8 +6,12 @@ import io.github.vlsergey.recommend4me.duplicate.PairLearning
 import io.github.vlsergey.recommend4me.duplicate.PairModels
 import io.github.vlsergey.recommend4me.duplicate.ScoredPairs
 import io.github.vlsergey.recommend4me.item.ItemKey
+import io.github.vlsergey.recommend4me.progress.LoggedProgress
 import io.github.vlsergey.recommend4me.source.TypeStore
+import org.slf4j.LoggerFactory
 import org.springframework.stereotype.Component
+
+private val log = LoggerFactory.getLogger(AuthorChances::class.java)
 
 /**
  * THE CHANCE TWO AUTHORS ARE ONE PERSON, by a model of pairs (owner, 2026-11-30: as the works' duplicates are, by the
@@ -61,7 +65,12 @@ class AuthorChances(private val models: PairModels) {
         val sides = Sides(type, library)
         val ids = type.sources.map { it.id }
         val laid = AuthorPairs(ids.flatMap { a -> ids.map { b -> AuthorPairs.sites(a, b) } }.toSet())
-        val features = pairs.map { laid.features(sides.of(it.first), sides.of(it.second), tallies[it.pair]) }
+        // The letters of the names of every pair of authors compared: of a library of many authors, minutes
+        val progress = LoggedProgress(log, "${type.id}: the pairs of authors compared", pairs.size.toLong())
+        val features = pairs.map {
+            laid.features(sides.of(it.first), sides.of(it.second), tallies[it.pair]).also { progress.advance() }
+        }
+        progress.endedIfLong()
         val same =
             merged.pairs().map {
                 laid.features(sides.of(it.brought, it.author), sides.of(it.rest, it.author), it.tally)

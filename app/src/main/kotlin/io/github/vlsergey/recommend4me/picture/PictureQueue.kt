@@ -52,6 +52,13 @@ class PictureQueue(private val db: DSLContext, private val itemVectors: ItemPict
             .where(due(), analyzedBy(encoder).not(), PICTURE.FULL_FILE.isNull)
             .fetchSet { it.value1()!! }
 
+    /**
+     * How many pictures wait to be downloaded for the [encoder], as [itemsWithPending] takes them: counted once as the
+     * downloads begin, the total their progress is told by — never for a request.
+     */
+    fun pendingCount(encoder: String): Long =
+        db.fetchCount(PICTURE, due(), analyzedBy(encoder).not(), PICTURE.FULL_FILE.isNull).toLong()
+
     /** The pictures of the items [itemIds] downloaded — their original on disk — and not analysed by [encoder] yet. */
     fun downloadedOf(itemIds: Collection<Long>, encoder: String): List<Picture> =
         itemIds.distinct().chunked(PICTURES_BATCH).flatMap { chunk ->

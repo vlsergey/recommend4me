@@ -1,5 +1,6 @@
 package io.github.vlsergey.recommend4me.part
 
+import io.github.vlsergey.recommend4me.progress.LoggedProgress
 import java.sql.Connection
 import org.flywaydb.core.api.migration.BaseJavaMigration
 import org.flywaydb.core.api.migration.Context
@@ -23,7 +24,8 @@ class V28__item_text_classes_filled(private val store: PartStore) : BaseJavaMigr
         val autoCommit = c.autoCommit
         c.autoCommit = false
         try {
-            val started = System.currentTimeMillis()
+            // A long start followed in the log: the file locked by the migration, nothing else tells
+            val progress = LoggedProgress(log, "texts whose characters are classed", store.textsEstimated)
             var item: String? = null
             var sum = IntArray(CharClasses.NAMES.size)
             val portion = ArrayList<Pair<String, IntArray>>()
@@ -33,13 +35,6 @@ class V28__item_text_classes_filled(private val store: PartStore) : BaseJavaMigr
                 written(c, portion)
                 items += portion.size
                 portion.clear()
-                if (items % (PORTION * TOLD_EVERY) == 0)
-                    log.info(
-                        "the classes of the characters of {} items' texts ({} MB) written in {} s",
-                        items,
-                        bytes / MEGABYTE,
-                        (System.currentTimeMillis() - started) / MILLIS,
-                    )
             }
             store.forEachText { id, _, text ->
                 if (id != item) {
@@ -51,15 +46,12 @@ class V28__item_text_classes_filled(private val store: PartStore) : BaseJavaMigr
                 val own = CharClasses.of(text)
                 for (k in sum.indices) sum[k] += own[k]
                 bytes += text.size
+                progress.advance()
             }
             item?.let { portion += it to sum }
             flush()
-            log.info(
-                "the classes of the characters of {} items' texts ({} MB) written in {} ms",
-                items,
-                bytes / MEGABYTE,
-                System.currentTimeMillis() - started,
-            )
+            progress.ended()
+            log.info("the classes of the characters of {} items' texts ({} MB) written", items, bytes / MEGABYTE)
         } finally {
             c.autoCommit = autoCommit
         }
@@ -87,10 +79,6 @@ class V28__item_text_classes_filled(private val store: PartStore) : BaseJavaMigr
         /** The items written and committed at a time. */
         const val PORTION = 5000
 
-        /** The portions between two lines of the log of how far the migration is. */
-        const val TOLD_EVERY = 20
-
         const val MEGABYTE = 1 shl 20
-        const val MILLIS = 1000
     }
 }

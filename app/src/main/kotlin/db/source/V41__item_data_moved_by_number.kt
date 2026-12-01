@@ -1,5 +1,6 @@
 package db.source
 
+import io.github.vlsergey.recommend4me.progress.LoggedProgress
 import java.sql.Connection
 import org.flywaydb.core.api.migration.BaseJavaMigration
 import org.flywaydb.core.api.migration.Context
@@ -60,8 +61,8 @@ class V41__item_data_moved_by_number : BaseJavaMigration() {
         val last = c.number("SELECT COALESCE(MAX(_ROWID_), 0) FROM $table")
         val rows = c.number("SELECT COUNT(*) FROM $table")
         var from = c.number("SELECT COALESCE(MAX(upto), 0) FROM $MOVED WHERE table_name = '$table'") + 1
-        val started = System.nanoTime()
-        var portion = 0
+        // A long start followed in the log: the file is locked by the migration, nothing else tells
+        val progress = LoggedProgress(log, "$table: the rows' numbers moved", (last - from + 1).coerceAtLeast(0))
         c.prepareStatement(insert).use { s ->
             c.prepareStatement("MERGE INTO $MOVED(table_name, upto) KEY(table_name) VALUES ('$table', ?)").use { kept ->
                 while (from <= last) {
@@ -71,25 +72,15 @@ class V41__item_data_moved_by_number : BaseJavaMigration() {
                     kept.setLong(1, from + PORTION - 1)
                     kept.executeUpdate()
                     c.commit()
+                    progress.advance(minOf(PORTION, last - from + 1))
                     from += PORTION
-                    // A long start followed in the log: the file is locked by the migration, nothing else tells
-                    if (++portion % TOLD_EVERY == 0)
-                        log.info("{}: rows up to {} of {} moved in {} s", table, from - 1, last, seconds(started))
                 }
             }
         }
+        progress.ended()
         val moved = c.number("SELECT COUNT(*) FROM ${table}_by_number")
-        log.info(
-            "{}: {} rows of {} moved in {} s, {} of no work left behind",
-            table,
-            moved,
-            rows,
-            seconds(started),
-            rows - moved,
-        )
+        log.info("{}: {} rows of {} moved, {} of no work left behind", table, moved, rows, rows - moved)
     }
-
-    private fun seconds(started: Long) = (System.nanoTime() - started) / NANOS
 
     private fun Connection.strings(sql: String): List<String> =
         createStatement().use { s ->
@@ -131,10 +122,5 @@ class V41__item_data_moved_by_number : BaseJavaMigration() {
 
         /** The rows' numbers in the file moved at a time: of ficbook's ten million values a few seconds each. */
         private const val PORTION = 100_000L
-
-        /** How many portions go between two lines of the log. */
-        private const val TOLD_EVERY = 10
-
-        private const val NANOS = 1_000_000_000L
     }
 }

@@ -21,6 +21,9 @@ class TypeWorks(private val works: WorkRepository, private val sources: Collecti
     /** The next [limit] works of the type the user's word changed after the [cursor], in the order of their changes. */
     fun after(cursor: WorkCursor?, limit: Int): List<WorkCursor> = works.changes.after(sources, cursor, limit)
 
+    /** How many works of the type the user's word changed after the [cursor] ([WorkChanges.left]). */
+    fun left(cursor: WorkCursor?): Long = works.changes.left(sources, cursor)
+
     /** The item [key] removed from the library: of no work. */
     fun forget(key: ItemKey) = works.membership.forget(key)
 

@@ -1,5 +1,6 @@
 package db.source
 
+import io.github.vlsergey.recommend4me.progress.LoggedProgress
 import java.sql.Connection
 import org.flywaydb.core.api.migration.BaseJavaMigration
 import org.flywaydb.core.api.migration.Context
@@ -44,26 +45,22 @@ class V38__items_moved_by_internal_id : BaseJavaMigration() {
         val autoCommit = c.autoCommit
         c.autoCommit = false
         try {
-            val started = System.nanoTime()
-            var moved = done.second
-            var portion = 0
+            // A long start followed in the log: the file is locked by the migration, nothing else tells
+            val progress = LoggedProgress(log, "items moved by their numbers", count - done.second)
             c.prepareStatement(move).use { s ->
                 var from = maxOf(first, done.first + 1)
                 while (from <= last) {
                     s.setLong(1, from)
                     s.setLong(2, from + PORTION - 1)
-                    moved += s.executeUpdate()
+                    progress.advance(s.executeUpdate().toLong())
                     c.commit()
                     from += PORTION
-                    // A long start followed in the log: the file is locked by the migration, nothing else tells
-                    if (++portion % TOLD_EVERY == 0)
-                        log.info("{} of {} items moved in {} s", moved, count, (System.nanoTime() - started) / NANOS)
                 }
             }
             val next = c.range("SELECT COALESCE(MAX(internal_id), 0) + 1, 0 FROM item_new").first
             c.createStatement().use { it.execute("ALTER TABLE item_new ALTER COLUMN internal_id RESTART WITH $next") }
             c.commit()
-            log.info("{} items moved in {} s", moved, (System.nanoTime() - started) / NANOS)
+            progress.ended()
         } finally {
             c.autoCommit = autoCommit
         }
@@ -86,11 +83,6 @@ class V38__items_moved_by_internal_id : BaseJavaMigration() {
     private companion object {
         /** The numbers of the rows moved at a time: of ficbook's file a few seconds of the disk. */
         const val PORTION = 20_000L
-
-        /** How many portions go between two lines of the log. */
-        const val TOLD_EVERY = 10
-
-        const val NANOS = 1_000_000_000L
 
         /** The columns of an item's head moved as they are. */
         const val HEAD =

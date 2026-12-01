@@ -20,7 +20,8 @@ internal object ListChanges {
     /**
      * One portion: the items to be written, by source ([named]); of every source where its cursor stands after them
      * ([items]) and up to when its documents then hold every change of its items ([written]); of the works likewise
-     * ([works], [worksWritten]); whether anything is left after them ([more]).
+     * ([works], [worksWritten]); whether anything is left after them ([more]); how many changed items and works it took
+     * ([taken]), as [left] counts them.
      */
     class Portion(
         val named: Map<String, Set<Long>>,
@@ -29,6 +30,7 @@ internal object ListChanges {
         val works: WorkCursor?,
         val worksWritten: Long,
         val more: Boolean,
+        val taken: Int,
     )
 
     /**
@@ -85,8 +87,16 @@ internal object ListChanges {
             works.lastOrNull() ?: before,
             if (worksCaught) started else maxOf(cursors.worksWritten(), works.last().at.toEpochMilli() - 1),
             more || !worksCaught,
+            told.values.sum() + works.size,
         )
     }
+
+    /**
+     * How many items of the sources of the [type] and works changed after the [cursors]: what a writing has left, the
+     * total its progress is told by.
+     */
+    fun left(type: TypeStore, cursors: ListCursors): Long =
+        type.works.left(cursors.works()) + type.sources.sumOf { s -> s.changes.left(cursors.of(s.id)) }
 
     /** Whether anything of the [type] is left after the [cursors]: an item of a source after its cursor, or a work. */
     fun any(type: TypeStore, cursors: ListCursors): Boolean =

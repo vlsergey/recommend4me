@@ -5,6 +5,7 @@ package io.github.vlsergey.recommend4me.duplicate
 import io.github.vlsergey.recommend4me.matrix.Cublas
 import io.github.vlsergey.recommend4me.matrix.CudaKernels
 import io.github.vlsergey.recommend4me.matrix.OnCard
+import io.github.vlsergey.recommend4me.progress.LoggedProgress
 import java.util.Random
 import kotlin.concurrent.withLock
 import org.slf4j.LoggerFactory
@@ -310,6 +311,8 @@ internal class Descent(
         val changed = room.bytes(2L * Long.SIZE_BYTES)
         val back = room.pinned(2L * Long.SIZE_BYTES)
         val steps = ArrayList<String>()
+        // The steps of the descent, of the most it takes: it ends sooner as its neighbours settle
+        val progress = LoggedProgress(log, "the steps of the descent of the graph of $n works", MOST_STEPS.toLong())
         for (step in 1..MOST_STEPS) {
             val began = System.currentTimeMillis()
             changed.zero()
@@ -336,6 +339,7 @@ internal class Descent(
             fresh = nextFresh.also { nextFresh = fresh }
             chances = nextChances.also { nextChances = chances }
             steps += "$count of $pairs pairs in ${System.currentTimeMillis() - began} ms"
+            progress.advance()
             if (count < n.toLong() * k / SETTLED) break
         }
         log.info(

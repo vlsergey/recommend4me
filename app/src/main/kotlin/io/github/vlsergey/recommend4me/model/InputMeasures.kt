@@ -4,6 +4,7 @@ import io.github.vlsergey.recommend4me.api.model.TaskPriority
 import io.github.vlsergey.recommend4me.i18n.I18nKeys
 import io.github.vlsergey.recommend4me.matrix.Matrix
 import io.github.vlsergey.recommend4me.plugin.Plugins
+import io.github.vlsergey.recommend4me.progress.LoggedProgress
 import io.github.vlsergey.recommend4me.scorer.RankingTask
 import io.github.vlsergey.recommend4me.scorer.Scorer
 import io.github.vlsergey.recommend4me.source.Stores
@@ -72,16 +73,20 @@ class InputMeasures(
                 for (r in 0 until m.rows) cols.forEach { out.held[out.row(r) + it] = 0f }
                 return out
             }
+            // A cross-validation of the model a part of the input: the parts' progress told
+            val progress = LoggedProgress(log, "$typeId: the parts of the input measured", columns.size.toLong())
             val parts = columns.map { (part, cols) ->
                 val task = RankingTask(without(p.x, cols), p.grades, p.works, p.items)
                 val xFor = p.xFor?.let { f -> { underTest: Set<Long> -> without(f(underTest), cols) } }
                 PartWorth(
-                    part,
-                    labels.getValue(part),
-                    cols.size,
-                    CrossValidation.choose(CrossValidation.measureAll(task, scorer, xFor))?.metrics,
-                )
+                        part,
+                        labels.getValue(part),
+                        cols.size,
+                        CrossValidation.choose(CrossValidation.measureAll(task, scorer, xFor))?.metrics,
+                    )
+                    .also { progress.advance() }
             }
+            progress.ended()
             ModelWorth(scorer.id, full, p.grades.size, parts.sortedBy { it.metrics?.concordance ?: Double.MAX_VALUE })
         }
 

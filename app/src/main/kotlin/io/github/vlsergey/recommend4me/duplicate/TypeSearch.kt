@@ -5,10 +5,14 @@ import io.github.vlsergey.recommend4me.contenttype.StandardNumbers
 import io.github.vlsergey.recommend4me.database.WholeReads
 import io.github.vlsergey.recommend4me.item.ItemKey
 import io.github.vlsergey.recommend4me.matrix.Cublas
+import io.github.vlsergey.recommend4me.progress.LoggedProgress
 import io.github.vlsergey.recommend4me.source.TypeStore
 import io.github.vlsergey.recommend4me.worklist.ListIndex
 import java.util.concurrent.atomic.AtomicLong
 import java.util.stream.IntStream
+import org.slf4j.LoggerFactory
+
+private val log = LoggerFactory.getLogger(TypeSearch::class.java)
 
 /**
  * A pair a search found ([candidate]) with its chances by the models the search was led by: of one work ([same]), and
@@ -234,6 +238,8 @@ private constructor(
             val counts = type.sources.associate { it.id to it.items.count().toLong() }
             val total = counts.values.sum().coerceAtLeast(1).toDouble()
             val read = AtomicLong()
+            val logged =
+                LoggedProgress(log, "${type.id}: the works of the sites read for the duplicates", total.toLong())
             // Every site's authors bound, read on the work's own thread before the sites are read side by side: what
             // reads whole is the work's thread's alone
             val authors = type.sources.associate { s -> s.id to SiteAuthors.read(reads, s) }
@@ -244,10 +250,12 @@ private constructor(
                     .map { s ->
                         SearchSide.read(s, encoder, model, index, authors.getValue(s.id)).also {
                             progress(read.addAndGet(counts.getValue(s.id)) / total)
+                            synchronized(logged) { logged.advance(counts.getValue(s.id)) }
                         }
                     }
                     .toList()
                     .mapNotNull { it?.placed(places) }
+            logged.endedIfLong()
             val works = sides.sumOf { it.ids.size }
             val having = IntArray(places.size)
             sides.forEach { side -> side.values.forEach { own -> own.forEach { having[it]++ } } }

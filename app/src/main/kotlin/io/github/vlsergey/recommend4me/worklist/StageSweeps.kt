@@ -2,8 +2,13 @@ package io.github.vlsergey.recommend4me.worklist
 
 import io.github.vlsergey.recommend4me.api.model.WorkScope
 import io.github.vlsergey.recommend4me.item.ItemKey
+import io.github.vlsergey.recommend4me.progress.LoggedProgress
 import io.github.vlsergey.recommend4me.task.TaskCursor
+import java.util.concurrent.ConcurrentHashMap
+import org.slf4j.LoggerFactory
 import org.springframework.stereotype.Component
+
+private val log = LoggerFactory.getLogger(StageSweeps::class.java)
 
 /**
  * THE SWEEPS OF THE STAGES OF THE TASKS OVER THE WORKS (owner, 2026-11-21: "every consumer has a variable of time — up
@@ -20,6 +25,11 @@ import org.springframework.stereotype.Component
  */
 @Component
 class StageSweeps(private val lists: ListIndexes) {
+    /**
+     * The progress of every sweep under way told in the log (owner, 2026-12-01), by its type, stage and scope: what the
+     * sweep itself tells as it goes, never read to answer a request.
+     */
+    private val progresses = ConcurrentHashMap<String, LoggedProgress>()
 
     /**
      * The next [portion] works of the [scope] of the [typeId] the [stage] is to do, of the [sources], from the [cursor]
@@ -35,7 +45,18 @@ class StageSweeps(private val lists: ListIndexes) {
     ): List<TakenWork> {
         val index = lists.of(typeId)
         val began = StageMarks.began(index, stage, scope) ?: begin(index, stage, scope, sources)
-        return NextWorks.next(index, scope, StageDue.of(index, stage, scope, sources, began), cursor, portion)
+        val due = StageDue.of(index, stage, scope, sources, began)
+        // A sweep is many turns of the queue, a portion each: its progress told of them all, from its first portion
+        // taken — of a sweep the application was stopped in, from where it goes on
+        val progress =
+            progresses.computeIfAbsent(sweepOf(stage, typeId, scope)) {
+                LoggedProgress(
+                    log,
+                    "$typeId: the stage $stage of the $scope works",
+                    NextWorks.left(index, scope, due, cursor),
+                )
+            }
+        return NextWorks.next(index, scope, due, cursor, portion).also { progress.advance(it.size.toLong()) }
     }
 
     /**
@@ -97,6 +118,7 @@ class StageSweeps(private val lists: ListIndexes) {
      */
     fun complete(stage: WorkStage, typeId: String, scope: WorkScope): Boolean {
         val index = lists.of(typeId)
+        progresses.remove(sweepOf(stage, typeId, scope))?.endedIfLong()
         StageMarks.began(index, stage, scope) ?: return false
         val horizons = StageMarks.horizons(index, stage, scope)
         // A mark never goes back: a writing that reached nothing of the stage may have moved it past the horizon
@@ -120,9 +142,13 @@ class StageSweeps(private val lists: ListIndexes) {
         WorkScope.entries.forEach { scope ->
             sources.forEach { index.stages.changed(StageMarks.markKey(stage, scope, it), 0L) }
             StageMarks.forgetSweep(index, stage, scope)
+            progresses.remove(sweepOf(stage, typeId, scope))
         }
         index.commit()
     }
+
+    /** The key of the sweep of the [stage] of the [scope] of the [typeId] among the [progresses]. */
+    private fun sweepOf(stage: WorkStage, typeId: String, scope: WorkScope) = "$typeId/$stage/$scope"
 
     /** A sweep of the [stage] of the [scope] begun now: of every source its horizon kept with it. */
     private fun begin(index: ListIndex, stage: WorkStage, scope: WorkScope, sources: Collection<String>): Long {

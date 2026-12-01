@@ -5,6 +5,7 @@ import io.github.vlsergey.recommend4me.database.worklist.tables.references.ITEM
 import io.github.vlsergey.recommend4me.item.ItemKey
 import io.github.vlsergey.recommend4me.item.SiteItemRemoveEvent
 import io.github.vlsergey.recommend4me.plugin.Plugins
+import io.github.vlsergey.recommend4me.progress.LoggedProgress
 import io.github.vlsergey.recommend4me.source.SourceStore
 import io.github.vlsergey.recommend4me.source.Stores
 import io.github.vlsergey.recommend4me.source.TypeStore
@@ -14,6 +15,7 @@ import io.github.vlsergey.recommend4me.task.Tasks
 import io.github.vlsergey.recommend4me.work.WorkClusters
 import io.github.vlsergey.recommend4me.work.Works
 import java.time.Instant
+import java.util.concurrent.ConcurrentHashMap
 import org.slf4j.LoggerFactory
 import org.springframework.context.ApplicationEventPublisher
 import org.springframework.context.event.EventListener
@@ -55,6 +57,12 @@ class ListIndexing(
     private val events: ApplicationEventPublisher,
     private val plugins: Plugins,
 ) {
+    /**
+     * The progress of the writing under way of every content type told in the log (owner, 2026-12-01): what the writing
+     * itself tells as it goes, never read to answer a request.
+     */
+    private val progresses = ConcurrentHashMap<String, LoggedProgress>()
+
     /**
      * The [datum] of the items [ids] of the source [s] changed: dated
      * ([io.github.vlsergey.recommend4me.item.ItemChanges]), the writing planned for the [reason] the interface words.
@@ -130,6 +138,15 @@ class ListIndexing(
         index.keepSources(type.sources.mapTo(HashSet()) { it.id })
         val cursors = ListCursors(index)
         val before = type.sources.associate { it.id to cursors.held(it.id) }
+        // A writing is many turns of the queue, a portion each: its progress told of them all, from its first portion
+        val progress =
+            progresses.computeIfAbsent(typeId) {
+                LoggedProgress(
+                    log,
+                    "$typeId: the changes written to the index of the list",
+                    ListChanges.left(type, cursors),
+                )
+            }
         // The works of several items of the portion's items alone, by their keys: not every work of several of the type
         // grouped of every binding, a second of every portion however few its items (2026-11-23)
         val portion = ListChanges.next(type, { works.ofKeys(type, it) }, cursors, PORTION, started.toEpochMilli())
@@ -174,6 +191,8 @@ class ListIndexing(
             replaced - gathered,
             committed - replaced,
         )
+        progress.advance(portion.taken.toLong())
+        if (!more) progresses.remove(typeId)?.endedIfLong()
         return more
     }
 

@@ -1,5 +1,6 @@
 package db.ficbook
 
+import io.github.vlsergey.recommend4me.progress.LoggedProgress
 import java.sql.Connection
 import org.flywaydb.core.api.migration.BaseJavaMigration
 import org.flywaydb.core.api.migration.Context
@@ -119,10 +120,9 @@ class V6__fandoms_by_their_names : BaseJavaMigration() {
             c.prepareStatement(
                 "SELECT item_id, value_key FROM item_facet WHERE item_id BETWEEN ? AND ? AND facet = 'fandom'"
             )
-        val started = System.nanoTime()
+        val progress = LoggedProgress(log, "ficbook: works whose fandoms are keyed anew", items.size.toLong())
         read.use {
-            items.chunked(PORTION).forEachIndexed { i, portion ->
-                if (i % TOLD_EVERY == 0) told(i * PORTION, items.size, started)
+            items.chunked(PORTION).forEach { portion ->
                 read.setString(1, portion.first())
                 read.setString(2, portion.last())
                 val rows =
@@ -131,18 +131,11 @@ class V6__fandoms_by_their_names : BaseJavaMigration() {
                     }
                 portion(c, rows.groupBy({ it.first }, { it.second }), moves)
                 c.commit()
+                progress.advance(portion.size.toLong())
             }
         }
-        told(items.size, items.size, started)
+        progress.ended()
     }
-
-    private fun told(done: Int, of: Int, started: Long) =
-        log.info(
-            "ficbook: fandoms of {} of {} works keyed anew in {} s",
-            done,
-            of,
-            (System.nanoTime() - started) / NANOS,
-        )
 
     /**
      * The fandoms of the works [fandoms] keyed anew by [moves], written in a batch: a work that has the address already
@@ -181,11 +174,6 @@ class V6__fandoms_by_their_names : BaseJavaMigration() {
     private companion object {
         /** The works keyed anew at a time. */
         const val PORTION = 5000
-
-        /** The portions between two lines of the log of how far the migration is. */
-        const val TOLD_EVERY = 20
-
-        const val NANOS = 1_000_000_000L
 
         /** The key of a fandom known by its name alone, as the source writes it ([Ficbook.NAME_KEY]). */
         const val NAME_KEY = "name:"

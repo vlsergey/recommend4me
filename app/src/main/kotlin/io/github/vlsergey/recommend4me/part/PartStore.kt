@@ -110,6 +110,13 @@ class PartStore(folder: Path) : AutoCloseable {
 
     fun text(itemId: String, partId: String): String? = db.get(texts, key(itemId, partId))?.toString(Charsets.UTF_8)
 
+    /**
+     * How many texts are kept, as the store estimates it of its files (`rocksdb.estimate-num-keys`) without reading
+     * them: the total a pass over every text tells its progress by.
+     */
+    val textsEstimated: Long
+        get() = db.getLongProperty(texts, ESTIMATED_KEYS)
+
     /** The texts of the parts [partIds] of the item, by part; a part of none left out. */
     fun texts(itemId: String, partIds: Collection<String>): Map<String, String> =
         multiGet(db, texts, itemId, partIds) { it.toString(Charsets.UTF_8) }
@@ -205,6 +212,9 @@ class PartStore(folder: Path) : AutoCloseable {
         /** Past every key of an item: the separator's next. */
         const val AFTER_SEPARATOR = '\u0001'
 
+        /** The property of a column family RocksDB estimates its keys by, of its files' tables. */
+        const val ESTIMATED_KEYS = "rocksdb.estimate-num-keys"
+
         /**
          * The least value kept apart from its key — a part's vectors, not a gap's —, and the size of a file of them.
          */
@@ -255,6 +265,9 @@ class PartValues(private val db: RocksDB, private val family: ColumnFamilyHandle
     fun put(itemId: String, partId: String, bytes: ByteArray) = db.put(family, PartStore.key(itemId, partId), bytes)
 
     fun delete(itemId: String, partId: String) = db.delete(family, PartStore.key(itemId, partId))
+
+    /** How many values are kept, as the store estimates it of its files without reading them. */
+    fun estimated(): Long = db.getLongProperty(family, PartStore.ESTIMATED_KEYS)
 
     /** The values of the texts [partIds] of the item, by text; a text of none left out. */
     fun of(itemId: String, partIds: Collection<String>): Map<String, ByteArray> =

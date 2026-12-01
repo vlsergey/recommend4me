@@ -4,6 +4,7 @@ import io.github.vlsergey.recommend4me.background.Background
 import io.github.vlsergey.recommend4me.background.Started
 import io.github.vlsergey.recommend4me.i18n.I18nKeys
 import io.github.vlsergey.recommend4me.model.Recommendations
+import io.github.vlsergey.recommend4me.progress.LoggedProgress
 import io.github.vlsergey.recommend4me.settings.Settings
 import io.github.vlsergey.recommend4me.source.Job
 import io.github.vlsergey.recommend4me.source.JobCancelled
@@ -81,17 +82,39 @@ class Jobs(
 
         @Volatile var cancelRequested = false
 
+        /** The phase under way told in the log too, once a minute, with when it is expected to end. */
+        private var logged: LoggedProgress? = null
+
         @Synchronized
         fun update(change: (JobProgress) -> JobProgress) {
             progress = change(progress)
         }
 
-        override fun phase(name: String, total: Int, processed: Int) = update {
-            it.copy(phase = name, phaseStartedAt = Instant.now(), processed = processed, total = total)
+        @Synchronized
+        override fun phase(name: String, total: Int, processed: Int) {
+            logged?.endedIfLong()
+            logged =
+                LoggedProgress(log, "$sourceId: the phase $name of the job", total.toLong()).also {
+                    it.advance(processed.toLong())
+                }
+            update { it.copy(phase = name, phaseStartedAt = Instant.now(), processed = processed, total = total) }
         }
 
-        override fun progress(processed: Int, total: Int?) = update {
-            it.copy(processed = processed, total = total ?: it.total)
+        @Synchronized
+        override fun progress(processed: Int, total: Int?) {
+            val was = this.progress.processed
+            logged?.let { l ->
+                total?.let { l.totalKnown(it.toLong()) }
+                l.advance((processed - was).toLong())
+            }
+            update { it.copy(processed = processed, total = total ?: it.total) }
+        }
+
+        /** The job ended: its last phase's end told, of one long enough to have told its progress. */
+        @Synchronized
+        fun ended() {
+            logged?.endedIfLong()
+            logged = null
         }
 
         override fun found(newItems: Int) = update { it.copy(newItems = it.newItems + newItems) }
@@ -195,6 +218,8 @@ class Jobs(
                     finishedAt = Instant.now(),
                 )
             }
+        } finally {
+            run.ended()
         }
     }
 

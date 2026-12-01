@@ -1,13 +1,14 @@
 package io.github.vlsergey.recommend4me.duplicate
 
+import io.github.vlsergey.recommend4me.progress.LoggedProgress
 import org.slf4j.LoggerFactory
 
 private val log = LoggerFactory.getLogger(Compared::class.java)
 
 /**
  * HOW MUCH OF A SEARCH IS DONE: the pairs compared of every pair of the sites compared ([total]), told to [progress] as
- * a share as they are compared ([add]), and to the log every [EVERY_MILLIS] (user, 2026-11-18: "is there a report of
- * the progress in per cents? it should be made").
+ * a share as they are compared ([add]), and to the log once a minute with the expected time of its end ([logged]; user,
+ * 2026-11-18: "is there a report of the progress in per cents? it should be made"; owner, 2026-12-01).
  */
 internal class Compared(search: PairSearch, private val progress: (Double) -> Unit) {
     private val total: Double =
@@ -22,7 +23,7 @@ internal class Compared(search: PairSearch, private val progress: (Double) -> Un
             .coerceAtLeast(1.0)
     private val started = System.currentTimeMillis()
     private var done = 0.0
-    private var told = started
+    private val logged = LoggedProgress(log, "pairs of works searched", total.toLong())
 
     /** The time of every step on the card, by [Phase]: what a search's time goes to. */
     private val nanos = LongArray(Phase.entries.size)
@@ -43,29 +44,18 @@ internal class Compared(search: PairSearch, private val progress: (Double) -> Un
     /** The [pairs] more compared. */
     fun add(pairs: Long) {
         done += pairs
-        val share = (done / total).coerceAtMost(1.0)
-        progress(share)
-        val now = System.currentTimeMillis()
-        if (now - told >= EVERY_MILLIS) {
-            told = now
-            log.info(
-                "pairs searched: {} % of {} in {} s ({})",
-                "%.1f".format(share * PER_CENT),
-                total.toLong(),
-                (now - started) / MILLIS_IN_SECOND,
-                steps(),
-            )
-        }
+        progress((done / total).coerceAtMost(1.0))
+        logged.advance(pairs)
     }
 
-    /** At its end, the time of every step told. */
-    fun told() =
+    /** At its end, the end and the time of every step told. */
+    fun told() {
+        logged.ended()
         log.info("pairs searched in {} s: {}", (System.currentTimeMillis() - started) / MILLIS_IN_SECOND, steps())
+    }
 
     private companion object {
         const val NANOS_IN_MILLI = 1_000_000L
-        const val EVERY_MILLIS = 30_000L
-        const val PER_CENT = 100
         const val MILLIS_IN_SECOND = 1000
     }
 }

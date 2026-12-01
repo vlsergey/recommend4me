@@ -1,5 +1,6 @@
 package io.github.vlsergey.recommend4me.source.f95zone
 
+import io.github.vlsergey.recommend4me.progress.LoggedProgress
 import io.github.vlsergey.recommend4me.source.Begun
 import io.github.vlsergey.recommend4me.source.ReviewData
 import io.github.vlsergey.recommend4me.source.SourceContext
@@ -46,10 +47,11 @@ class F95Reviews(private val context: SourceContext, private val client: F95Clie
     @Suppress("TooGenericExceptionCaught")
     private fun readAll() {
         try {
-            var done = 0
             do {
                 askedAgain = false
-                while (!stopping) done = round(done) ?: break
+                val progress = LoggedProgress(log, "the reviews of the games read", queue.countPending().toLong())
+                while (!stopping && round(progress)) continue
+                progress.endedIfLong()
             } while (askedAgain && !stopping)
         } catch (_: InterruptedException) {
             Thread.currentThread().interrupt()
@@ -60,19 +62,20 @@ class F95Reviews(private val context: SourceContext, private val client: F95Clie
         }
     }
 
-    /** One round of the queue: a [BATCH] of the games waiting read; the games read so far, null of none waiting. */
-    private fun round(readBefore: Int): Int? {
-        var done = readBefore
+    /**
+     * One round of the queue: a [BATCH] of the games waiting read, each told to the [progress]; false of none waiting.
+     */
+    private fun round(progress: LoggedProgress): Boolean {
         val pending = queue.pending(Instant.now().minus(RETRY_AFTER)).associateBy { it.itemId }
-        if (pending.isEmpty()) return null
+        if (pending.isEmpty()) return false
         // The games waiting alone put in the user's order, by their numbers: never every game read to pick from
         val batch = context.inOrder(pending.keys).take(BATCH).map { pending.getValue(it) }
         for (game in batch) {
             if (stopping) break
             readGame(game)
-            if (++done % LOG_EVERY == 0) log.info("reviews of {} games read, {} games wait", done, queue.countPending())
+            progress.advance()
         }
-        return done
+        return true
     }
 
     /**
@@ -129,7 +132,6 @@ class F95Reviews(private val context: SourceContext, private val client: F95Clie
 
     companion object {
         private const val BATCH = 50
-        private const val LOG_EVERY = 50
         private val RETRY_AFTER: Duration = Duration.ofDays(1)
     }
 }

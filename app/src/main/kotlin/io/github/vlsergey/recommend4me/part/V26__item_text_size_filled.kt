@@ -1,5 +1,6 @@
 package io.github.vlsergey.recommend4me.part
 
+import io.github.vlsergey.recommend4me.progress.LoggedProgress
 import java.sql.Connection
 import java.sql.ResultSet
 import org.flywaydb.core.api.migration.BaseJavaMigration
@@ -47,6 +48,8 @@ class V26__item_text_size_filled(private val store: PartStore) : BaseJavaMigrati
             todo += r.getString(1) to r.getString(2)
         }
         var done = 0
+        // A long start followed in the log: the file locked by the migration, nothing else tells
+        val progress = LoggedProgress(log, "the parts' texts counted", todo.size.toLong())
         c.prepareStatement("UPDATE part SET chars = ?, words = ? WHERE item_id = ? AND part_id = ?").use { u ->
             todo.chunked(PORTION).forEach { portion ->
                 portion.forEach { (item, part) ->
@@ -57,8 +60,10 @@ class V26__item_text_size_filled(private val store: PartStore) : BaseJavaMigrati
                 }
                 u.executeBatch()
                 c.commit()
+                progress.advance(portion.size.toLong())
             }
         }
+        progress.ended()
         return done
     }
 
@@ -77,25 +82,19 @@ class V26__item_text_size_filled(private val store: PartStore) : BaseJavaMigrati
             val chars = r.getObject(INDEX_CHARS) as Number?
             if (sum != null && (words?.toLong() != sum[0] || chars?.toLong() != sum[1])) stale += r.getString(1) to sum
         }
-        val started = System.currentTimeMillis()
+        val progress = LoggedProgress(log, "the items' texts' sizes written", stale.size.toLong())
         c.prepareStatement("UPDATE item SET text_words = ?, text_chars = ? WHERE item_id = ?").use { u ->
-            stale.chunked(PORTION).forEachIndexed { i, portion ->
-                // A long start followed in the log: the file locked by the migration, nothing else tells
-                if (i % TOLD_EVERY == 0 && i > 0)
-                    log.info(
-                        "the texts' sizes of {} of {} items written in {} s",
-                        i * PORTION,
-                        stale.size,
-                        (System.currentTimeMillis() - started) / MILLIS,
-                    )
+            stale.chunked(PORTION).forEach { portion ->
                 portion.forEach { (item, sum) ->
                     listOf(sum[0].toInt(), sum[1].toInt(), item).forEachIndexed { k, v -> u.setObject(k + 1, v) }
                     u.addBatch()
                 }
                 u.executeBatch()
                 c.commit()
+                progress.advance(portion.size.toLong())
             }
         }
+        progress.ended()
         return stale.size
     }
 
@@ -110,15 +109,10 @@ class V26__item_text_size_filled(private val store: PartStore) : BaseJavaMigrati
         /** The rows written and committed at a time. */
         const val PORTION = 5000
 
-        /** The portions between two lines of the log of how far the migration is. */
-        const val TOLD_EVERY = 20
-
         /** The rows streamed from the database at a time: memory, not meaning. */
         const val STREAMED = 10_000
 
         /** The place of the characters among the columns of the queries. */
         const val INDEX_CHARS = 3
-
-        const val MILLIS = 1000
     }
 }

@@ -1,6 +1,7 @@
 package io.github.vlsergey.recommend4me.series
 
 import io.github.vlsergey.recommend4me.item.ItemKey
+import io.github.vlsergey.recommend4me.progress.LoggedProgress
 import java.nio.file.Files
 import java.nio.file.Path
 import java.sql.Connection
@@ -35,7 +36,6 @@ class V45__normalized_series_made(private val sources: List<SourceFile>) : BaseJ
 
     override fun migrate(context: Context) {
         val c = context.connection
-        val started = System.currentTimeMillis()
         val read = SeriesKept()
         sources
             .filter { Files.exists(Path.of("${it.file}.mv.db")) }
@@ -53,7 +53,6 @@ class V45__normalized_series_made(private val sources: List<SourceFile>) : BaseJ
         } finally {
             c.autoCommit = autoCommit
         }
-        log.info("{} normalized series made in {} ms", todo.size, System.currentTimeMillis() - started)
     }
 
     /** The [series] written, a portion at a time, each kept as it is done. */
@@ -70,7 +69,9 @@ class V45__normalized_series_made(private val sources: List<SourceFile>) : BaseJ
         val site =
             c.prepareStatement("INSERT INTO site_series (source, series_key, normalized, bound_at) VALUES (?, ?, ?, ?)")
         val titles = read.titles(series)
-        series.chunked(PORTION).forEachIndexed { k, portion ->
+        // A long start followed in the log: the file is locked by the migration, nothing else tells
+        val progress = LoggedProgress(log, "normalized series made", series.size.toLong())
+        series.chunked(PORTION).forEach { portion ->
             portion.forEach { s ->
                 val sites = s.sites.keys.sortedBy { it.toString() }
                 val own = sites.mapNotNull { read.titleOf(it) }
@@ -102,16 +103,14 @@ class V45__normalized_series_made(private val sources: List<SourceFile>) : BaseJ
             work.executeBatch()
             site.executeBatch()
             c.commit()
-            if ((k + 1) % TOLD_EVERY == 0) log.info("{} of {} normalized series made", (k + 1) * PORTION, series.size)
+            progress.advance(portion.size.toLong())
         }
+        progress.ended()
     }
 
     private companion object {
         /** The series of one portion: kept together, a commit each. */
         const val PORTION = 1000
-
-        /** How many portions go between two lines of the log. */
-        const val TOLD_EVERY = 20
 
         /** The widths of the columns of the titles. */
         const val TITLE = 1000

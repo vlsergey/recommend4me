@@ -4,6 +4,7 @@ import io.github.vlsergey.recommend4me.item.ItemKey
 import io.github.vlsergey.recommend4me.matrix.ByteMatrix
 import io.github.vlsergey.recommend4me.matrix.Rows
 import io.github.vlsergey.recommend4me.model.FeatureNames
+import io.github.vlsergey.recommend4me.progress.LoggedProgress
 import io.github.vlsergey.recommend4me.source.SourceStore
 import io.github.vlsergey.recommend4me.textvector.TextVectors
 import io.github.vlsergey.recommend4me.universe.UniverseFacet
@@ -66,15 +67,8 @@ internal class TextsCompared(
                         ListTexts.textField(it) to texts.getValue(LetteredText.CHARACTERS).putter()
                     },
                 )
-            val fields = read.map { it.first }
             val started = System.nanoTime()
-            if (ids.size > FEW)
-                HeldTexts.forEvery(index, s.id, fields) { id, k, bytes -> at[id]?.let { read[k].second(it, bytes) } }
-            else
-                HeldTexts.of(index, ids.map { ItemKey(s.id, it) }, fields).forEach { (key, own) ->
-                    val i = at[key.id] ?: return@forEach
-                    own.forEach { (field, bytes) -> read[fields.indexOf(field)].second(i, bytes) }
-                }
+            held(s.id, ids, at, index, read)
             val streamed = System.nanoTime()
             fandomsOf(s, ids, at, index, fandomKeys)?.copyInto(texts.getValue(LetteredText.FANDOMS))
             val named = System.nanoTime()
@@ -103,6 +97,39 @@ internal class TextsCompared(
                 rows.map { it.first },
                 rows.map { it.second },
             )
+        }
+
+        /**
+         * Of the works [ids] of the [source] — their places [at] —, every doc value of the index the [read] names
+         * handed to its reader: of every work of a site in one pass of the index, its progress told; of a few by their
+         * keys.
+         */
+        private fun held(
+            source: String,
+            ids: List<Long>,
+            at: Map<Long, Int>,
+            index: ListIndex,
+            read: List<Pair<String, (Int, ByteArray) -> Unit>>,
+        ) {
+            val fields = read.map { it.first }
+            if (ids.size > FEW) {
+                // Of every work every field, of the most there are: a work may lack one
+                val progress =
+                    LoggedProgress(
+                        log,
+                        "$source: the texts compared read of the index",
+                        ids.size.toLong() * fields.size,
+                    )
+                HeldTexts.forEvery(index, source, fields) { id, k, bytes ->
+                    at[id]?.let { read[k].second(it, bytes) }
+                    progress.advance()
+                }
+                progress.endedIfLong()
+            } else
+                HeldTexts.of(index, ids.map { ItemKey(source, it) }, fields).forEach { (key, own) ->
+                    val i = at[key.id] ?: return@forEach
+                    own.forEach { (field, bytes) -> read[fields.indexOf(field)].second(i, bytes) }
+                }
         }
 
         /** The texts of the works by their places as a doc value of the index holds them: its UTF-8, a blank none. */

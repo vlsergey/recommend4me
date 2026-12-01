@@ -42,26 +42,36 @@ class WorkChanges(private val db: DSLContext) {
      * The next [limit] normalized works of items of the [sources] the user's word changed, after the [cursor] — of
      * none, from the first — in the order of their changes: by the date, then by the id; each as the cursor after it.
      */
-    fun after(sources: Collection<String>, cursor: WorkCursor?, limit: Int): List<WorkCursor> {
+    fun after(sources: Collection<String>, cursor: WorkCursor?, limit: Int): List<WorkCursor> =
+        db.select(NORMALIZED_WORK.ID, NORMALIZED_WORK.CHANGED_AT)
+            .from(NORMALIZED_WORK)
+            .where(afterCursor(sources, cursor))
+            .orderBy(NORMALIZED_WORK.CHANGED_AT.asc(), NORMALIZED_WORK.ID.asc())
+            .limit(limit)
+            .fetch { WorkCursor(it.value2()!!, it.value1()!!) }
+
+    /**
+     * How many normalized works of items of the [sources] are after the [cursor] in the order of their changes: what a
+     * writing of the index of the list has left, counted once as it begins, the total its progress is told by.
+     */
+    fun left(sources: Collection<String>, cursor: WorkCursor?): Long =
+        db.fetchCount(NORMALIZED_WORK, afterCursor(sources, cursor)).toLong()
+
+    /** The works of items of the [sources] after the [cursor] in the order of their changes. */
+    private fun afterCursor(sources: Collection<String>, cursor: WorkCursor?): Condition {
         val at = NORMALIZED_WORK.CHANGED_AT
         // A range of the index of the dates the reading begins at, not a condition it reads every work by (2026-11-23:
         // "is not null", "after or at the same date" took a pass of every work, nine of a hundred of a writing's time)
         val after =
             if (cursor == null) at.ge(Instant.EPOCH)
             else at.ge(cursor.at).and(at.gt(cursor.at).or(NORMALIZED_WORK.ID.gt(cursor.id)))
-        return db.select(NORMALIZED_WORK.ID, at)
-            .from(NORMALIZED_WORK)
-            .where(
-                after,
-                DSL.exists(
-                    DSL.selectOne()
-                        .from(SITE_WORK)
-                        .where(SITE_WORK.NORMALIZED.eq(NORMALIZED_WORK.ID), SITE_WORK.SOURCE.`in`(sources))
-                ),
+        return after.and(
+            DSL.exists(
+                DSL.selectOne()
+                    .from(SITE_WORK)
+                    .where(SITE_WORK.NORMALIZED.eq(NORMALIZED_WORK.ID), SITE_WORK.SOURCE.`in`(sources))
             )
-            .orderBy(at.asc(), NORMALIZED_WORK.ID.asc())
-            .limit(limit)
-            .fetch { WorkCursor(it.value2()!!, it.value1()!!) }
+        )
     }
 
     /**

@@ -5,6 +5,7 @@ import io.github.vlsergey.recommend4me.mark.MarkKind
 import io.github.vlsergey.recommend4me.mark.MatchFeedback
 import io.github.vlsergey.recommend4me.mark.ThingRef
 import io.github.vlsergey.recommend4me.plugin.Plugins
+import io.github.vlsergey.recommend4me.progress.LoggedProgress
 import io.github.vlsergey.recommend4me.review.ReviewRepository
 import io.github.vlsergey.recommend4me.source.TypeStore
 import io.github.vlsergey.recommend4me.textvector.PhraseVectors
@@ -48,8 +49,9 @@ class Likenesses(private val plugins: Plugins, private val phrases: PhraseVector
                     type.sources.sumOf { it.pictures.countAnalyzed(imageEncoder.id) }.toLong(),
                     fingerprint(type, MarkKind.PICTURE, imageEncoder.id),
                     graded,
-                ) {
-                    makePictures(type, imageEncoder.id, pictureCenter)
+                    passes = 1,
+                ) { progress ->
+                    makePictures(type, imageEncoder.id, pictureCenter, progress)
                 }
         val reviews =
             if (textEncoder == null) MarkLikeness.none(0)
@@ -60,8 +62,9 @@ class Likenesses(private val plugins: Plugins, private val phrases: PhraseVector
                     type.sources.sumOf { it.reviews.countEncoded(textEncoder.id) }.toLong(),
                     fingerprint(type, MarkKind.REVIEW, textEncoder.id),
                     graded,
-                ) {
-                    makeReviews(type, textEncoder.id)
+                    passes = 2,
+                ) { progress ->
+                    makeReviews(type, textEncoder.id, progress)
                 }
         return TypeLikeness(pictures, reviews)
     }
@@ -106,13 +109,18 @@ class Likenesses(private val plugins: Plugins, private val phrases: PhraseVector
         }
     }
 
+    /**
+     * The likeness of the [kind] as made last, unless what it is made of changed: else made anew ([make]) by [passes]
+     * over the [items] — the things of the kind kept —, their progress told as it is made.
+     */
     private fun likenessOf(
         type: TypeStore,
         kind: MarkKind,
         items: Long,
         fingerprint: Long,
         graded: Collection<ItemKey>,
-        make: () -> MarkLikeness,
+        passes: Int,
+        make: (LoggedProgress) -> MarkLikeness,
     ): MarkLikeness {
         val made = type.likeness.made(kind)
         if (made != null && made.fingerprint == fingerprint && items <= made.items * (1 + REMAKE_GROWTH)) {
@@ -121,7 +129,10 @@ class Likenesses(private val plugins: Plugins, private val phrases: PhraseVector
             }
         }
         val started = System.currentTimeMillis()
-        val likeness = make()
+        val progress =
+            LoggedProgress(log, "${type.id}: the things of the kind $kind passed for the likeness", items * passes)
+        val likeness = make(progress)
+        progress.endedIfLong()
         type.likeness.save(kind, likeness, LikenessMade(fingerprint, items), Instant.now())
         log.info(
             "{}: likeness to {} marked {} made over {} items in {} ms",
@@ -157,7 +168,12 @@ class Likenesses(private val plugins: Plugins, private val phrases: PhraseVector
         return Vectors.keyOf((listOf("v$VERSION", encoder) + marks.sorted() + words.sorted()).joinToString("|"))
     }
 
-    private fun makePictures(type: TypeStore, encoder: String, center: FloatArray): MarkLikeness {
+    private fun makePictures(
+        type: TypeStore,
+        encoder: String,
+        center: FloatArray,
+        progress: LoggedProgress,
+    ): MarkLikeness {
         val feedback = feedback(type, MarkKind.PICTURE)
         // The pictures the user's words on the matches name
         val named = HashMap<ThingRef, FloatArray>()
@@ -186,6 +202,7 @@ class Likenesses(private val plugins: Plugins, private val phrases: PhraseVector
             type.sources.forEach { s ->
                 s.pictures.analysed.forEachItem(encoder) { id, list ->
                     action(ItemKey(s.id, id), list.map { (p, v) -> p.toString() to v })
+                    progress.advance(list.size.toLong())
                 }
             }
         }
@@ -195,7 +212,7 @@ class Likenesses(private val plugins: Plugins, private val phrases: PhraseVector
      * A review not encoded yet is left out until it is (the set vectors encode them in the background): the likeness
      * never waits for all of them. The catalogue's mean review is counted in a first pass over the reviews' vectors.
      */
-    private fun makeReviews(type: TypeStore, encoder: String): MarkLikeness {
+    private fun makeReviews(type: TypeStore, encoder: String, progress: LoggedProgress): MarkLikeness {
         val feedback = feedback(type, MarkKind.REVIEW)
         // The reviews the user's words on the matches name, of whatever source of the type
         val named = HashMap<ThingRef, FloatArray>()
@@ -238,12 +255,16 @@ class Likenesses(private val plugins: Plugins, private val phrases: PhraseVector
                     for (k in v.indices) sum[k] += v[k].toDouble()
                     n++
                 }
+                progress.advance(list.size.toLong())
             }
         }
         val center = FloatArray(dim) { if (n > 0) (sum[it] / n).toFloat() else 0f }
         return MarkLikeness.of(marks, center) { action ->
             type.sources.forEach { s ->
-                s.reviews.forEachItemVectors(encoder) { id, list -> action(ItemKey(s.id, id), list) }
+                s.reviews.forEachItemVectors(encoder) { id, list ->
+                    action(ItemKey(s.id, id), list)
+                    progress.advance(list.size.toLong())
+                }
             }
         }
     }

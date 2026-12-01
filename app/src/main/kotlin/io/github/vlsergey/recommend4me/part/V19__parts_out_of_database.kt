@@ -1,10 +1,14 @@
 package io.github.vlsergey.recommend4me.part
 
+import io.github.vlsergey.recommend4me.progress.LoggedProgress
 import io.github.vlsergey.recommend4me.vector.Vectors
 import java.sql.Connection
 import java.sql.ResultSet
 import org.flywaydb.core.api.migration.BaseJavaMigration
 import org.flywaydb.core.api.migration.Context
+import org.slf4j.LoggerFactory
+
+private val log = LoggerFactory.getLogger(V19__parts_out_of_database::class.java)
 
 /**
  * A row of a part's vector as the database kept it: the vector's number among the part's, its bytes, its text's hash.
@@ -23,14 +27,18 @@ class V19__parts_out_of_database(private val store: PartStore) : BaseJavaMigrati
 
     override fun migrate(context: Context) {
         val c = context.connection
+        val texts = LoggedProgress(log, "the parts' texts moved out", count(c, "part WHERE content IS NOT NULL"))
         streamed(c, "SELECT item_id, part_id, content, content_hash FROM part WHERE content IS NOT NULL") { r ->
             val text = r.getString(CONTENT)
             store.putText(r.getString(ITEM), r.getString(PART), text)
             if (r.getString(CONTENT_HASH) == null) update(c, HASH, Vectors.hash(text), r)
+            texts.advance()
         }
+        texts.ended()
         byPart(
             c,
             "SELECT item_id, part_id, vec, window_no, NULL FROM part_vector ORDER BY item_id, part_id, window_no",
+            LoggedProgress(log, "the vectors of the parts' windows moved out", count(c, "part_vector")),
         ) { item, part, rows ->
             store.putWindows(item, part, rows.map { Vectors.fromHalf(it.vector) })
             update(c, WINDOWS, rows.size, item, part)
@@ -39,6 +47,7 @@ class V19__parts_out_of_database(private val store: PartStore) : BaseJavaMigrati
             c,
             "SELECT item_id, part_id, vec, paragraph_no, text_hash FROM part_paragraph_vector " +
                 "ORDER BY item_id, part_id, paragraph_no",
+            LoggedProgress(log, "the vectors of the parts' paragraphs moved out", count(c, "part_paragraph_vector")),
         ) { item, part, rows ->
             val size = rows.maxOf { it.number } + 1
             val vectors = arrayOfNulls<FloatArray>(size)
@@ -51,6 +60,15 @@ class V19__parts_out_of_database(private val store: PartStore) : BaseJavaMigrati
         }
     }
 
+    /** How many rows [from] — a table and its condition — has. */
+    private fun count(c: Connection, from: String): Long =
+        c.createStatement().use { s ->
+            s.executeQuery("SELECT COUNT(*) FROM $from").use { r ->
+                r.next()
+                r.getLong(1)
+            }
+        }
+
     /** The rows of [sql] streamed, each to [each]. */
     private fun streamed(c: Connection, sql: String, each: (ResultSet) -> Unit) =
         c.createStatement().use { s ->
@@ -60,9 +78,14 @@ class V19__parts_out_of_database(private val store: PartStore) : BaseJavaMigrati
 
     /**
      * The rows of [sql] — an item, a part, a vector, its number, its text's hash — handed to [each] a part at a time,
-     * streamed in the order of the part.
+     * streamed in the order of the part, every row told to the [progress].
      */
-    private fun byPart(c: Connection, sql: String, each: (item: String, part: String, rows: List<KeptRow>) -> Unit) {
+    private fun byPart(
+        c: Connection,
+        sql: String,
+        progress: LoggedProgress,
+        each: (item: String, part: String, rows: List<KeptRow>) -> Unit,
+    ) {
         var at: Pair<String, String>? = null
         val rows = ArrayList<KeptRow>()
         fun flush() = at?.let { (item, part) -> each(item, part, rows.toList()) }
@@ -74,8 +97,10 @@ class V19__parts_out_of_database(private val store: PartStore) : BaseJavaMigrati
                 at = place
             }
             rows += KeptRow(r.getInt(NUMBER), r.getBytes(VECTOR), r.getString(TEXT_HASH))
+            progress.advance()
         }
         flush()
+        progress.ended()
     }
 
     /** The part's [column] set to [value]: the part of the row [r]. */

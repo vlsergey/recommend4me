@@ -7,6 +7,7 @@ import io.github.vlsergey.recommend4me.item.ItemKey
 import io.github.vlsergey.recommend4me.piece.PieceProjectionFitEvent
 import io.github.vlsergey.recommend4me.piece.PieceProjections
 import io.github.vlsergey.recommend4me.plugin.Plugins
+import io.github.vlsergey.recommend4me.progress.LoggedProgress
 import io.github.vlsergey.recommend4me.source.Stores
 import io.github.vlsergey.recommend4me.source.TypeStore
 import io.github.vlsergey.recommend4me.task.KeyedKind
@@ -19,10 +20,13 @@ import io.github.vlsergey.recommend4me.worklist.NextWorks
 import io.github.vlsergey.recommend4me.worklist.StageSweeps
 import io.github.vlsergey.recommend4me.worklist.WorkDocumentWriteEvent
 import io.github.vlsergey.recommend4me.worklist.WorkStage
+import org.slf4j.LoggerFactory
 import org.springframework.boot.context.event.ApplicationReadyEvent
 import org.springframework.context.ApplicationEventPublisher
 import org.springframework.context.event.EventListener
 import org.springframework.stereotype.Service
+
+private val log = LoggerFactory.getLogger(PartVectors::class.java)
 
 /** The vectors of the windows of the chapters of these items of a source were written. */
 data class SiteItemChapterVectorChangeEvent(val source: String, val ids: List<Long>)
@@ -177,12 +181,20 @@ class PartVectors(
             val batches = works.flatMap { (source, ids) ->
                 stores.source(source)?.let { encoding.batchesOf(it, ids) }.orEmpty()
             }
+            val progress =
+                LoggedProgress(
+                    log,
+                    "the batches of chapters of ${works.values.sumOf { it.size }} works encoded",
+                    batches.size.toLong(),
+                )
             val each = batches.iterator()
             while (!tasks.stopping && !gaveWay && each.hasNext()) {
                 busy = true
                 encoding.encode(each.next(), encoded)
+                progress.advance()
                 gaveWay = tasks.outranked
             }
+            progress.endedIfLong()
         } finally {
             busy = false
         }

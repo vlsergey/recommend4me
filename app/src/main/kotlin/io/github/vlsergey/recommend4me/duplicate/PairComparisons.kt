@@ -8,6 +8,7 @@ import io.github.vlsergey.recommend4me.database.WholeReads
 import io.github.vlsergey.recommend4me.model.CrossValidation
 import io.github.vlsergey.recommend4me.model.MeasuringState
 import io.github.vlsergey.recommend4me.plugin.Plugins
+import io.github.vlsergey.recommend4me.progress.LoggedProgress
 import io.github.vlsergey.recommend4me.scorer.Scorer
 import io.github.vlsergey.recommend4me.source.TypeStore
 import io.github.vlsergey.recommend4me.task.Task
@@ -106,6 +107,8 @@ class PairComparisons(private val plugins: Plugins, private val tasks: Tasks) {
         try {
             val learnt = learning()
             comparison.answered = learnt?.said?.count { it != null } ?: 0
+            val progress =
+                LoggedProgress(log, "${type.id}: the scorers of pairs compared", comparison.methods.size.toLong())
             comparison.methods.forEach { m ->
                 val scorer = plugins.scorers.firstOrNull { it.id == m.method }
                 if (scorer == null || learnt == null) {
@@ -113,7 +116,9 @@ class PairComparisons(private val plugins: Plugins, private val tasks: Tasks) {
                     m.failure = if (scorer == null) "The scorer is gone" else "No pair to learn of"
                     m.state = MeasuringState.FAILED
                 } else measure(type, scorer, learnt, m)
+                progress.advance()
             }
+            progress.endedIfLong()
         } catch (e: Exception) {
             log.warn("{}: the scorers of pairs could not be compared", type.id, e)
             comparison.methods

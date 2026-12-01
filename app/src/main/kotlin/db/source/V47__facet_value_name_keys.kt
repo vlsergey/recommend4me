@@ -1,6 +1,7 @@
 package db.source
 
 import io.github.vlsergey.recommend4me.item.NameKey
+import io.github.vlsergey.recommend4me.progress.LoggedProgress
 import java.sql.Connection
 import org.flywaydb.core.api.migration.BaseJavaMigration
 import org.flywaydb.core.api.migration.Context
@@ -25,11 +26,10 @@ class V47__facet_value_name_keys : BaseJavaMigration() {
         val autoCommit = c.autoCommit
         c.autoCommit = false
         try {
-            val started = System.nanoTime()
-            val facets = facets(c)
-            var done = 0
-            facets.forEach { facet -> done += keyed(c, facet, started, done) }
-            log.info("names of {} values of {} facets keyed in {} s", done, facets.size, seconds(started))
+            // A long start followed in the log (2026-11-18: the file locked by the migration, nothing else tells)
+            val progress = LoggedProgress(log, "names of the facets' values keyed", unkeyed(c))
+            facets(c).forEach { facet -> keyed(c, facet, progress) }
+            progress.ended()
         } finally {
             c.autoCommit = autoCommit
         }
@@ -42,15 +42,24 @@ class V47__facet_value_name_keys : BaseJavaMigration() {
             }
         }
 
-    /** The values of the [facet] not keyed yet given their keys; how many. */
-    private fun keyed(c: Connection, facet: String, started: Long, before: Int): Int {
+    /** How many values of every facet are not keyed yet. */
+    private fun unkeyed(c: Connection): Long =
+        c.createStatement().use { s ->
+            s.executeQuery("SELECT COUNT(*) FROM facet_value WHERE name_key IS NULL").use { r ->
+                r.next()
+                r.getLong(1)
+            }
+        }
+
+    /** The values of the [facet] not keyed yet given their keys, each portion told to the [progress]. */
+    private fun keyed(c: Connection, facet: String, progress: LoggedProgress) {
         val names =
             c.prepareStatement(UNKEYED).use { s ->
                 s.setString(1, facet)
                 s.executeQuery().use { r -> buildList { while (r.next()) add(r.getString(1) to r.getString(2)) } }
             }
         c.prepareStatement("UPDATE facet_value SET name_key = ? WHERE facet = ? AND value_key = ?").use { s ->
-            names.chunked(PORTION).forEachIndexed { i, portion ->
+            names.chunked(PORTION).forEach { portion ->
                 portion.forEach { (key, name) ->
                     s.setString(KEY_AT, NameKey.of(name).take(NAME_LENGTH))
                     s.setString(FACET_AT, facet)
@@ -59,21 +68,10 @@ class V47__facet_value_name_keys : BaseJavaMigration() {
                 }
                 s.executeBatch()
                 c.commit()
-                // A long start followed in the log (2026-11-18: the file locked by the migration, nothing else tells)
-                if ((i + 1) % TOLD_EVERY == 0)
-                    log.info(
-                        "names of {} values of the facet {} keyed, {} in all, in {} s",
-                        (i + 1) * PORTION,
-                        facet,
-                        before + (i + 1) * PORTION,
-                        seconds(started),
-                    )
+                progress.advance(portion.size.toLong())
             }
         }
-        return names.size
     }
-
-    private fun seconds(started: Long) = (System.nanoTime() - started) / NANOS
 
     private companion object {
         const val UNKEYED = "SELECT value_key, name FROM facet_value WHERE facet = ? AND name_key IS NULL"
@@ -86,12 +84,7 @@ class V47__facet_value_name_keys : BaseJavaMigration() {
         /** The values keyed at a time. */
         const val PORTION = 10_000
 
-        /** The portions between two lines of the log of how far the migration is. */
-        const val TOLD_EVERY = 10
-
         /** The length of a name, and of its key. */
         const val NAME_LENGTH = 1000
-
-        const val NANOS = 1_000_000_000L
     }
 }

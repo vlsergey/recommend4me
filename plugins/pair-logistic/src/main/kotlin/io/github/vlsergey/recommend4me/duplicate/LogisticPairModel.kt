@@ -32,7 +32,9 @@ class LogisticPairModel : PairModel {
         SearchPlan.of(search, logistic)
         val laid = logistic.map { it.laid(search.families) }
         return card?.let { PairSearchOnCard.search(search, laid, it, progress) }
-            ?: ProcessorSearch.search(search, laid, Compared(search, progress))
+            ?: Compared(search, progress).let { compared ->
+                ProcessorSearch.search(search, laid, compared).also { compared.told() }
+            }
     }
 
     companion object {

@@ -1,5 +1,6 @@
 package db.source
 
+import io.github.vlsergey.recommend4me.progress.LoggedProgress
 import java.sql.Connection
 import java.sql.PreparedStatement
 import org.flywaydb.core.api.migration.BaseJavaMigration
@@ -32,16 +33,14 @@ class V22__item_facet_names : BaseJavaMigration() {
         val autoCommit = c.autoCommit
         c.autoCommit = false
         try {
-            val started = System.nanoTime()
-            items.chunked(PORTION).forEachIndexed { i, portion ->
-                // A long start followed in the log (2026-11-18: the file locked by the migration, nothing else tells)
-                if (i % TOLD_EVERY == 0) {
-                    val seconds = (System.nanoTime() - started) / NANOS
-                    log.info("values of {} of {} works named in {} s", i * PORTION, items.size, seconds)
-                }
+            // A long start followed in the log (2026-11-18: the file locked by the migration, nothing else tells)
+            val progress = LoggedProgress(log, "works whose values are named", items.size.toLong())
+            items.chunked(PORTION).forEach { portion ->
                 name(c, portion.first(), portion.last(), names)
                 c.commit()
+                progress.advance(portion.size.toLong())
             }
+            progress.ended()
         } finally {
             c.autoCommit = autoCommit
         }
@@ -92,10 +91,5 @@ class V22__item_facet_names : BaseJavaMigration() {
     private companion object {
         /** The works named at a time. */
         const val PORTION = 5000
-
-        /** The portions between two lines of the log of how far the migration is. */
-        const val TOLD_EVERY = 20
-
-        const val NANOS = 1_000_000_000L
     }
 }

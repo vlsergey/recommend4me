@@ -4,6 +4,7 @@ import io.github.vlsergey.recommend4me.api.model.TaskPriority
 import io.github.vlsergey.recommend4me.database.WholeReads
 import io.github.vlsergey.recommend4me.model.MeasuringState
 import io.github.vlsergey.recommend4me.plugin.Plugins
+import io.github.vlsergey.recommend4me.progress.LoggedProgress
 import io.github.vlsergey.recommend4me.source.SourceStore
 import io.github.vlsergey.recommend4me.task.Task
 import io.github.vlsergey.recommend4me.task.Tasks
@@ -79,6 +80,8 @@ class FacetComparisons(
                 return
             }
             comparison.items = task.items
+            val progress =
+                LoggedProgress(log, "${store.id}: the methods of $facet compared", comparison.methods.size.toLong())
             comparison.methods.forEach { measure ->
                 val suggester = plugins.suggesters.firstOrNull { it.id == measure.method }
                 if (suggester == null) {
@@ -86,7 +89,9 @@ class FacetComparisons(
                     measure.error = "The method is gone"
                     measure.state = MeasuringState.FAILED
                 } else measure(store, facet, task, suggester, measure)
+                progress.advance()
             }
+            progress.endedIfLong()
         } catch (e: Exception) {
             log.warn("{}: the methods of {} could not be compared", store.id, facet, e)
             comparison.methods

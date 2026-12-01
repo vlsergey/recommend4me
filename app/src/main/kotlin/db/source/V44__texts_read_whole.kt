@@ -1,5 +1,6 @@
 package db.source
 
+import io.github.vlsergey.recommend4me.progress.LoggedProgress
 import java.sql.Connection
 import org.flywaydb.core.api.migration.BaseJavaMigration
 import org.flywaydb.core.api.migration.Context
@@ -43,8 +44,8 @@ class V44__texts_read_whole : BaseJavaMigration() {
         val rows = c.number("SELECT COUNT(*) FROM text_vector")
         val again = c.number("SELECT COUNT(*) FROM text_vector WHERE windows IS NULL OR windows <> 1")
         var from = c.number("SELECT COALESCE(MAX(upto), 0) FROM $COPIED") + 1
-        val started = System.nanoTime()
-        var portion = 0
+        // A long start followed in the log: the file is locked by the migration, nothing else tells
+        val progress = LoggedProgress(log, "text_vector: the rows' numbers copied", (last - from + 1).coerceAtLeast(0))
         c.prepareStatement(insert).use { s ->
             c.prepareStatement("MERGE INTO $COPIED(id, upto) KEY(id) VALUES (1, ?)").use { kept ->
                 while (from <= last) {
@@ -54,22 +55,18 @@ class V44__texts_read_whole : BaseJavaMigration() {
                     kept.setLong(1, from + PORTION - 1)
                     kept.executeUpdate()
                     c.commit()
+                    progress.advance(minOf(PORTION, last - from + 1))
                     from += PORTION
-                    // A long start followed in the log: the file is locked by the migration, nothing else tells
-                    if (++portion % TOLD_EVERY == 0)
-                        log.info("text_vector: rows up to {} of {} copied in {} s", from - 1, last, seconds(started))
                 }
             }
         }
+        progress.ended()
         log.info(
-            "text_vector: {} rows copied in {} s, {} of them of more than one window to be encoded again, whole",
+            "text_vector: {} rows copied, {} of them of more than one window to be encoded again, whole",
             rows,
-            seconds(started),
             again,
         )
     }
-
-    private fun seconds(started: Long) = (System.nanoTime() - started) / NANOS
 
     private fun Connection.number(sql: String): Long =
         createStatement().use { s ->
@@ -85,10 +82,5 @@ class V44__texts_read_whole : BaseJavaMigration() {
 
         /** The rows' numbers in the file copied at a time: of ficbook's two million, a few seconds each. */
         const val PORTION = 100_000L
-
-        /** How many portions go between two lines of the log. */
-        const val TOLD_EVERY = 5
-
-        const val NANOS = 1_000_000_000L
     }
 }

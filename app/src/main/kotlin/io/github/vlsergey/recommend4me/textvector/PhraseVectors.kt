@@ -2,6 +2,7 @@ package io.github.vlsergey.recommend4me.textvector
 
 import io.github.vlsergey.recommend4me.encoder.TextEncoder
 import io.github.vlsergey.recommend4me.plugin.Plugins
+import io.github.vlsergey.recommend4me.progress.LoggedProgress
 import io.github.vlsergey.recommend4me.source.SourceStore
 import io.github.vlsergey.recommend4me.vector.Vectors
 import org.slf4j.LoggerFactory
@@ -61,28 +62,20 @@ class PhraseVectors(private val plugins: Plugins) {
     }
 
     private fun encode(store: SourceStore, texts: List<String>, encoder: TextEncoder): Map<String, FloatArray> {
-        val started = System.currentTimeMillis()
+        val progress = LoggedProgress(log, "${store.id}: short texts encoded", texts.size.toLong())
         val out = HashMap<String, FloatArray>()
         texts.chunked(PART).forEach { list ->
             val vectors = encoder.encode(list)
             val rows = list.mapIndexed { i, text -> text to (vectors[i] ?: FloatArray(encoder.dim)) }
             store.textVectors.phrases.savePhrases(rows.map { (text, v) -> Vectors.keyOf(text) to v }, encoder.id)
             rows.forEach { (text, v) -> out[text] = Vectors.fromHalf(Vectors.half(v)) }
+            progress.advance(list.size.toLong())
         }
-        if (texts.size > PART)
-            log.info(
-                "{}: {} short texts encoded in {} s",
-                store.id,
-                texts.size,
-                (System.currentTimeMillis() - started) / MILLIS_PER_SECOND,
-            )
+        if (texts.size > PART) progress.ended()
         return out
     }
 
     companion object {
         private const val PART = 2048
-
-        /** Milliseconds in a second: the log tells seconds. */
-        private const val MILLIS_PER_SECOND = 1000
     }
 }

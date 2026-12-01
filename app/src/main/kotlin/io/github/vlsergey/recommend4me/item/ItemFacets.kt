@@ -4,10 +4,14 @@ import io.github.vlsergey.recommend4me.database.WholeReads
 import io.github.vlsergey.recommend4me.database.source.tables.references.FACET_VALUE
 import io.github.vlsergey.recommend4me.database.source.tables.references.FACET_VALUE_DESCRIPTION
 import io.github.vlsergey.recommend4me.database.source.tables.references.ITEM_FACET
+import io.github.vlsergey.recommend4me.progress.LoggedProgress
 import io.github.vlsergey.recommend4me.source.FacetValue
 import org.jooq.Condition
 import org.jooq.DSLContext
 import org.jooq.impl.DSL
+import org.slf4j.LoggerFactory
+
+private val log = LoggerFactory.getLogger(ItemFacets::class.java)
 
 /** THE VALUES THE SITE GIVES ITS ITEMS of every facet, in their order, as the source database holds them. */
 interface ItemFacets {
@@ -196,7 +200,12 @@ internal class ItemFacetRepository(
             .use { cursor ->
                 cursor.forEach { keys.getOrPut(it.value1()!!) { ArrayList(1) } += it.value2()!! }
             }
-        keys.forEach { (id, own) -> action(id, own) }
+        val progress = LoggedProgress(log, "the items of the facet $facet passed", keys.size.toLong())
+        keys.forEach { (id, own) ->
+            action(id, own)
+            progress.advance()
+        }
+        progress.endedIfLong()
     }
 }
 

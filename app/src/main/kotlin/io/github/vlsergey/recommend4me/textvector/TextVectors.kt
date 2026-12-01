@@ -9,6 +9,7 @@ import io.github.vlsergey.recommend4me.item.ItemKey
 import io.github.vlsergey.recommend4me.piece.PieceProjectionFitEvent
 import io.github.vlsergey.recommend4me.piece.PieceProjections
 import io.github.vlsergey.recommend4me.plugin.Plugins
+import io.github.vlsergey.recommend4me.progress.LoggedProgress
 import io.github.vlsergey.recommend4me.source.SourceSchema
 import io.github.vlsergey.recommend4me.source.SourceStore
 import io.github.vlsergey.recommend4me.source.Stores
@@ -223,6 +224,8 @@ class TextVectors(
         if (gone.isNotEmpty())
             events.publishEvent(SiteItemTextVectorChangeEvent(store.id, gone.map { it.first }.distinct()))
         val (changed, made) = scan.todo.partition { it.vector }
+        val progress =
+            LoggedProgress(log, "${store.id}: the texts of ${ids.size} items encoded", scan.todo.size.toLong())
         for (batch in changed.chunked(BATCH)) {
             if (giveWay()) break
             // The vectors kept first: a vector kept anew forgets the pieces and the full-text vector made before
@@ -232,13 +235,16 @@ class TextVectors(
             }
             searched.keep(store, batch, vectors, with.texts)
             events.publishEvent(SiteItemTextVectorChangeEvent(store.id, batch.map { it.itemId }.distinct()))
+            progress.advance(batch.size.toLong())
         }
         // The texts whose vectors are made and whose pieces or full-text vectors are not, of a projection or a centre
         // learnt anew: nothing the models or the index read changed
         for (batch in made.chunked(BATCH)) {
             if (giveWay()) break
             searched.keepMade(store, batch, with.texts)
+            progress.advance(batch.size.toLong())
         }
+        progress.endedIfLong()
         return (changed.map { it.itemId } + gone.map { it.first }).distinct().map { ItemKey(store.id, it) }
     }
 

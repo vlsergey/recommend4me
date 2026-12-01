@@ -1,5 +1,6 @@
 package db.ficbook
 
+import io.github.vlsergey.recommend4me.progress.LoggedProgress
 import java.sql.Connection
 import org.flywaydb.core.api.migration.BaseJavaMigration
 import org.flywaydb.core.api.migration.Context
@@ -84,11 +85,10 @@ class V4__tags_by_their_ids : BaseJavaMigration() {
                 "SELECT item_id, value_key FROM item_facet WHERE item_id BETWEEN ? AND ? AND facet = 'tag' " +
                     "ORDER BY item_id, position"
             )
-        val started = System.nanoTime()
+        // A long start followed in the log (2026-11-18: the file locked by the migration, nothing else tells)
+        val progress = LoggedProgress(log, "ficbook: works whose tags are keyed anew", items.size.toLong())
         read.use {
-            items.chunked(PORTION).forEachIndexed { i, portion ->
-                // A long start followed in the log (2026-11-18: the file locked by the migration, nothing else tells)
-                if (i % TOLD_EVERY == 0) told(i * PORTION, items.size, started)
+            items.chunked(PORTION).forEach { portion ->
                 read.setString(1, portion.first())
                 read.setString(2, portion.last())
                 val rows =
@@ -97,12 +97,11 @@ class V4__tags_by_their_ids : BaseJavaMigration() {
                     }
                 portion(c, rows.groupBy({ it.first }, { it.second }), moves)
                 c.commit()
+                progress.advance(portion.size.toLong())
             }
         }
+        progress.ended()
     }
-
-    private fun told(done: Int, of: Int, started: Long) =
-        log.info("ficbook: tags of {} of {} works keyed anew in {} s", done, of, (System.nanoTime() - started) / NANOS)
 
     /**
      * The tags of the works [tags] keyed anew by [moves], written in a batch by the key: a work of two names of one tag
@@ -158,11 +157,6 @@ class V4__tags_by_their_ids : BaseJavaMigration() {
     private companion object {
         /** The works keyed anew at a time. */
         const val PORTION = 5000
-
-        /** The portions between two lines of the log of how far the migration is. */
-        const val TOLD_EVERY = 20
-
-        const val NANOS = 1_000_000_000L
 
         /** The key of a tag known by its name alone, as the source writes it ([Ficbook.NAME_KEY]). */
         const val NAME_KEY = "name:"

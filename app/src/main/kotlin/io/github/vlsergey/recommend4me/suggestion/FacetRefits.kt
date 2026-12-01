@@ -7,6 +7,7 @@ import io.github.vlsergey.recommend4me.encoder.TextEncoder
 import io.github.vlsergey.recommend4me.i18n.I18nKeys
 import io.github.vlsergey.recommend4me.model.ModelAutoChanges
 import io.github.vlsergey.recommend4me.plugin.Plugins
+import io.github.vlsergey.recommend4me.progress.LoggedProgress
 import io.github.vlsergey.recommend4me.settings.Settings
 import io.github.vlsergey.recommend4me.source.FacetDef
 import io.github.vlsergey.recommend4me.source.SourceStore
@@ -152,6 +153,7 @@ internal class FacetRefits(
         tasks.progress(of.toDouble() / sources, TaskStep.READ_CHARACTERS)
         val once = SourcePassRead(type, UserWord.of(reads, store))
         val read = System.currentTimeMillis()
+        val progress = LoggedProgress(log, "${store.id}: the models of the facets fitted", facets.size.toLong())
         val took =
             facets.indices.map { k ->
                 tasks.progress(
@@ -161,6 +163,7 @@ internal class FacetRefits(
                 )
                 val began = System.currentTimeMillis()
                 fitting.fit(store, facets, k, plugins.suggester(store.id, facets[k].key), encoder, once, stop)
+                progress.advance()
                 "${facets[k].key} ${System.currentTimeMillis() - began}"
             }
         log.info(

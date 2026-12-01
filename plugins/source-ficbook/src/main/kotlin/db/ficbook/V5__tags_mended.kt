@@ -1,5 +1,6 @@
 package db.ficbook
 
+import io.github.vlsergey.recommend4me.progress.LoggedProgress
 import java.sql.Connection
 import org.flywaydb.core.api.migration.BaseJavaMigration
 import org.flywaydb.core.api.migration.Context
@@ -49,16 +50,12 @@ class V5__tags_mended : BaseJavaMigration() {
             }
         val written = HashMap<String, MutableMap<String, Int>>()
         var moved = 0
-        val started = System.nanoTime()
+        val progress = LoggedProgress(log, "ficbook: works whose tags are mended", items.size.toLong())
         c.prepareStatement(
                 "SELECT item_id, value_key, name FROM item_facet WHERE item_id BETWEEN ? AND ? AND facet = 'tag'"
             )
             .use { read ->
-                items.chunked(PORTION).forEachIndexed { i, portion ->
-                    if (i % TOLD_EVERY == 0) {
-                        val seconds = (System.nanoTime() - started) / NANOS
-                        log.info("ficbook: tags of {} of {} works mended in {} s", i * PORTION, items.size, seconds)
-                    }
+                items.chunked(PORTION).forEach { portion ->
                     read.setString(1, portion.first())
                     read.setString(2, portion.last())
                     val rows =
@@ -67,8 +64,10 @@ class V5__tags_mended : BaseJavaMigration() {
                         }
                     moved += portion(c, rows, ids, written)
                     c.commit()
+                    progress.advance(portion.size.toLong())
                 }
             }
+        progress.ended()
         log.info("ficbook: {} tags of the works keyed anew by their names", moved)
         return written
     }
@@ -138,10 +137,5 @@ class V5__tags_mended : BaseJavaMigration() {
     private companion object {
         /** The works mended at a time. */
         const val PORTION = 5000
-
-        /** The portions between two lines of the log of how far the migration is. */
-        const val TOLD_EVERY = 20
-
-        const val NANOS = 1_000_000_000L
     }
 }

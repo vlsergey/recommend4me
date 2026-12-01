@@ -4,6 +4,7 @@ import io.github.vlsergey.recommend4me.background.Background
 import io.github.vlsergey.recommend4me.background.Later
 import io.github.vlsergey.recommend4me.background.Started
 import io.github.vlsergey.recommend4me.plugin.Plugins
+import io.github.vlsergey.recommend4me.progress.LoggedProgress
 import io.github.vlsergey.recommend4me.retry.Backoff
 import io.github.vlsergey.recommend4me.source.SourceContexts
 import io.github.vlsergey.recommend4me.source.Stores
@@ -82,7 +83,14 @@ class PictureDownloads(
         try {
             do {
                 askedAgain = false
-                while (!stopping && round()) continue
+                val encoder = plugins.imageEncoder()
+                val total = encoder?.let { e -> stores.sources.sumOf { it.pictures.queue.pendingCount(e.id) } } ?: 0
+                val progress = LoggedProgress(log, "the pictures downloaded", total)
+                do {
+                    val fetched = if (stopping) 0 else round()
+                    progress.advance(fetched.toLong())
+                } while (fetched > 0)
+                progress.endedIfLong()
             } while (askedAgain && !stopping)
         } catch (e: Exception) {
             log.error("the pictures' downloads stopped", e)
@@ -93,11 +101,12 @@ class PictureDownloads(
     }
 
     /**
-     * Up to [WINDOW] pictures downloaded side by side and kept, those of each source told; false when none was left.
+     * Up to [WINDOW] pictures downloaded side by side and kept, those of each source told; how many were tried, none
+     * when none was left.
      */
-    private fun round(): Boolean {
+    private fun round(): Int {
         val jobs = plugins.imageEncoder()?.let { next.of(it, WINDOW, emptySet()) }.orEmpty()
-        if (jobs.isEmpty()) return false
+        if (jobs.isEmpty()) return 0
         val fetched = background.sideBySide("picture-download", PARALLEL, jobs.map { job -> { fetching.fetch(job) } })
         val now = Instant.now()
         fetched.forEach { f -> if (f.original == null) failed(f, now) else kept(f) }
@@ -105,7 +114,7 @@ class PictureDownloads(
             .filter { it.original != null }
             .groupBy({ it.job.store.id }, { it.job.picture.itemId })
             .forEach { (source, ids) -> events.publishEvent(SiteItemPictureDownloadEvent(source, ids.distinct())) }
-        return true
+        return jobs.size
     }
 
     /**

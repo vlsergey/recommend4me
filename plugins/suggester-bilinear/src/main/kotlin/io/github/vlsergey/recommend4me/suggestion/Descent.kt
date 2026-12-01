@@ -2,10 +2,14 @@ package io.github.vlsergey.recommend4me.suggestion
 
 import io.github.vlsergey.recommend4me.matrix.Cublas
 import io.github.vlsergey.recommend4me.matrix.Matrix
+import io.github.vlsergey.recommend4me.progress.LoggedProgress
 import java.util.concurrent.CancellationException
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.roundToInt
+import org.slf4j.LoggerFactory
+
+private val log = LoggerFactory.getLogger(Descent::class.java)
 
 /**
  * THE DESCENT OF EVERY MODEL OF A FITTING OVER THE PORTIONS OF THE ITEMS ([TaskPortions]): a portion at a time, its
@@ -70,6 +74,8 @@ internal class Descent(
         starts.forEachIndexed { model, theta -> point.put(model, theta) }
         val losses = FloatArray(count)
         var step = 0
+        // The steps of every walk, a portion of the works a step's turn: of a facet of many works, minutes
+        val progress = LoggedProgress(log, "the steps of the descent of $count models", plan.steps.toLong())
         for (walk in 0 until plan.walks) {
             val last = walk == plan.walks - 1
             var offset = 0L
@@ -95,12 +101,14 @@ internal class Descent(
                         adam.step(losses, plan.rate(step++))
                         timing.moves += System.nanoTime() - started
                         timing.rounds++
+                        progress.advance()
                     }
                     where = placeOf(ensemble)
                 }
                 offset += n
             }
         }
+        progress.endedIfLong()
     }
 
     /** The [portion]'s blocks known to the layout carried: else the descent ends ([UnknownBlock]). */
