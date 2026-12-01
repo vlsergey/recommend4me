@@ -32,21 +32,6 @@ class TextVectorRepository(private val db: DSLContext) {
     /** The vectors of short texts by their keys, written under the same lock. */
     val phrases = PhraseVectorRepository(db, writing)
 
-    /** The hashes of the stored vectors of [encoder] of the items [ids], a batch a query: item to its texts' hashes. */
-    fun hashesOf(ids: Collection<Long>, encoder: String): Map<Long, List<String>> {
-        val out = HashMap<Long, MutableList<String>>()
-        ids.distinct().chunked(BATCH).forEach { chunk ->
-            db.select(TEXT_VECTOR.ITEM_ID, TEXT_VECTOR.TEXT_HASH)
-                .from(TEXT_VECTOR)
-                .where(
-                    TEXT_VECTOR.ENCODER.eq(encoder),
-                    TEXT_VECTOR.ITEM_ID.`in`(chunk),
-                )
-                .fetch { out.getOrPut(it.value1()!!) { ArrayList() } += it.value2()!! }
-        }
-        return out
-    }
-
     /**
      * Every stored text of the items [ids], of any encoder, a [BATCH] of them a read: (item, text key) to the hash of
      * its vector by [encoder] — null of a vector of another —, and whether its pieces are made by the projection

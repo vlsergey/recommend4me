@@ -7,6 +7,7 @@ import io.github.vlsergey.recommend4me.task.Task
 import io.github.vlsergey.recommend4me.task.WholeKind
 import io.github.vlsergey.recommend4me.task.inBackground
 import io.github.vlsergey.recommend4me.wholly
+import io.github.vlsergey.recommend4me.worklist.ListIndexes
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -33,6 +34,7 @@ class FacetPortionsTest : SiteTestBase() {
     @Autowired private lateinit var modelValues: WorkModelValues
     @Autowired private lateinit var passes: WorkPasses
     @Autowired lateinit var cards: ObjectProvider<CardSource>
+    @Autowired private lateinit var lists: ListIndexes
 
     /** What a pass over every facet of the site left: of every facet its basis, its model, the values it gave. */
     private data class Left(
@@ -45,7 +47,7 @@ class FacetPortionsTest : SiteTestBase() {
     private fun pass(most: Int): Left {
         val store = stores.source("site")!!
         val facets = chain.facetsOf(store)
-        val portioned = WorkPasses(stores, plugins, cards, most)
+        val portioned = WorkPasses(stores, plugins, cards, most, lists)
         val fitting = FacetFitting(FacetReading(portioned, chain, vocabularies), FacetScoring())
         val encoder = plugins.textEncoder()!!
         inBackground {

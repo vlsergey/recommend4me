@@ -16,30 +16,11 @@ internal class WorkBases(
     private val encoder: TextEncoder,
     private val read: WorksRead,
 ) {
-    /** Every work's fingerprint ([FacetBasis.fingerprint]), in the order of the works of [read]. */
-    val fingerprints: LongArray by lazy {
-        val ids = read.ids
-        val hashes = store.textVectors.hashesOf(ids, encoder.id)
-        val windowCounts = store.parts.windows.windowCountsOf(ids, encoder.windowsId)
-        val site = read.site
-        val corrections = read.corrections
-        val complete = read.complete
-        val drafts = read.drafts
-        val out = LongArray(ids.size)
-        IntStream.range(0, ids.size).parallel().forEach { i ->
-            val id = ids[i]
-            out[i] =
-                FacetBasis.fingerprint(
-                    site[id].orEmpty(),
-                    corrections[id].orEmpty(),
-                    hashes[id].orEmpty(),
-                    windowCounts[id] ?: 0,
-                    complete[id].orEmpty(),
-                    drafts[id].orEmpty(),
-                )
-        }
-        out
-    }
+    /**
+     * Every work's own print: the encoder its vectors are of, and when what its chances are made of last changed
+     * ([WorksRead.changed]; owner, 2026-12-01: "why hashes? we moved to dates") — in the order of the works of [read].
+     */
+    val prints: List<String> by lazy { read.ids.map { "${encoder.id}@${read.changed[it] ?: 0}" } }
 
     /**
      * Of every work, its facets as the site and the user give them — the tags with those above and under them — in the

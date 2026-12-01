@@ -44,6 +44,8 @@ internal class WorksRead(
     withInputs: Boolean = true,
     /** The site's values and the user's answers of the works, read already by the reading this serves; null: read. */
     known: EveryItemFacets? = null,
+    /** Of the works [ids], when what their chances are made of last changed, milliseconds; read as asked. */
+    private val changedOf: (List<Long>) -> Map<Long, Long> = { emptyMap() },
 ) : AutoCloseable {
     val ids: List<Long> = ids.distinct()
     val site: Map<Long, Map<String, List<String>>> = known?.site ?: store.items.facetsOf(this.ids)
@@ -121,6 +123,9 @@ internal class WorksRead(
      * first need — the chances of the works never ask for it.
      */
     val bases: WorkBases by lazy { WorkBases(store, encoder, this) }
+
+    /** Of the works, when what their chances are made of last changed, milliseconds; read as first asked. */
+    val changed: Map<Long, Long> by lazy { changedOf(this.ids) }
 
     /** What the line of each work says, by the source's facet of its entries: read at the first facet that reads it. */
     private val saidCasts = HashMap<String, List<SaidCast>>()

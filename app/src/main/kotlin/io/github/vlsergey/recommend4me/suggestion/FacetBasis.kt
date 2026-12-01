@@ -1,8 +1,6 @@
 package io.github.vlsergey.recommend4me.suggestion
 
-import io.github.vlsergey.recommend4me.correction.FacetCorrection
 import io.github.vlsergey.recommend4me.tag.TagHierarchy
-import io.github.vlsergey.recommend4me.universe.LayerDraft
 import io.github.vlsergey.recommend4me.vector.Vectors
 
 /**
@@ -20,39 +18,11 @@ internal object FacetBasis {
      * of a work all named, the values rejected to the model not taken for the user's answers; 10 — the calibration of
      * the user's answers as said alone, not spread over the values' hierarchy; 11 — the noes of a work all named among
      * them, the calibration on again; 12 — the works read a portion at a time, their fingerprints streamed in the order
-     * of their ids ([WorksPrint]), the values of the facets before kept of the same pass.
+     * of their ids ([WorksPrint]), the values of the facets before kept of the same pass; 13 — a work's own by when
+     * what its chances are made of last changed, not by the hashes of its texts' vectors read of every work (owner,
+     * 2026-12-01: "why hashes? we moved to dates and timestamps").
      */
-    private const val KEPT = 12
-
-    /**
-     * What an item's chances are made of: every value of it, the user's answers — the facets said to be all named
-     * ([complete]) among them — its texts' hashes, its chapters.
-     */
-    fun fingerprint(
-        site: Map<String, List<String>>,
-        corrections: List<FacetCorrection>,
-        textHashes: Collection<String>,
-        windows: Int,
-        complete: Collection<String>,
-        drafts: Collection<LayerDraft>,
-    ): Long =
-        Vectors.keyOf(
-            site.entries
-                .sortedBy { it.key }
-                .joinToString("\u0001") { (f, keys) -> "$f=" + keys.sorted().joinToString(",") } +
-                "\u0002" +
-                corrections.sortedWith(compareBy({ it.facet }, { it.key })).joinToString("\u0001") {
-                    "${it.facet}:${it.key}=${it.added}"
-                } +
-                "\u0002" +
-                textHashes.sorted().joinToString("\u0001") +
-                "\u0002" +
-                windows +
-                // Only when said, only when made: the fingerprints of the items without stay as they were
-                (if (complete.isEmpty()) "" else "\u0002complete=" + complete.sorted().joinToString(",")) +
-                (if (drafts.isEmpty()) ""
-                else "\u0002drafts=" + drafts.map { "${it.facet}:${it.key}" }.sorted().joinToString(","))
-        )
+    private const val KEPT = 13
 
     /**
      * The fingerprint of the whole facet of every work, of what its [works] printed of them. The values chosen from
@@ -114,7 +84,7 @@ internal class WorksPrint(private val facet: String) {
     fun add(read: WorksRead) {
         val ids = read.ids
         val bases = read.bases
-        val fingerprints = bases.fingerprints
+        val prints = bases.prints
         val facets = bases.facets
         ids.indices.forEach { i ->
             if (!first) {
@@ -122,7 +92,7 @@ internal class WorksPrint(private val facet: String) {
                 others.update(SEPARATOR)
             }
             first = false
-            works.update("${ids[i]}:${fingerprints[i]}".toByteArray())
+            works.update("${ids[i]}:${prints[i]}".toByteArray())
             others.update(
                 (ids[i].toString() + ":" + facets[i].filter { it.first != facet }.joinToString(";") { it.second })
                     .toByteArray()

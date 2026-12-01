@@ -53,7 +53,6 @@ class TextVectorRepositoryTest {
                 pool.shutdownNow()
             }
             assertEquals(1, db.dsl.fetchCount(TEXT_VECTOR))
-            assertEquals(setOf(p1), vectors.hashesOf(listOf(p1, p1 + 1), "e").keys)
         }
     }
 
