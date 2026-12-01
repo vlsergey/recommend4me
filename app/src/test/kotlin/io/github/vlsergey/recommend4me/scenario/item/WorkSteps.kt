@@ -58,6 +58,21 @@ class WorkSteps(
         assertTrue(name in said, said.toString())
     }
 
+    /** A text of the work as its site gives it, on the work's tab of its sites. */
+    @Then("the site of the work {string} of {string} says its text {string} is {string}")
+    fun siteText(siteId: String, source: String, key: String, text: String) =
+        assertEquals(
+            text,
+            screen(source, siteId)
+                .sites
+                .single { it.source == source }
+                .texts
+                .single { it.key == key }
+                .let {
+                    it.siteContent ?: it.content
+                },
+        )
+
     @Then("the work {string} of {string} links to its page {string}")
     fun at(siteId: String, source: String, url: String) = assertEquals(url, screen(source, siteId).summary.url)
 

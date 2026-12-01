@@ -9,6 +9,7 @@ import io.github.vlsergey.recommend4me.source.PartData
 import io.github.vlsergey.recommend4me.source.ReviewData
 import io.github.vlsergey.recommend4me.source.ffn.Ffn.Companion.ANNOTATION
 import io.github.vlsergey.recommend4me.source.ffn.Ffn.Companion.AUTHOR
+import io.github.vlsergey.recommend4me.source.ffn.Ffn.Companion.LANGUAGE
 import java.time.Instant
 import org.jooq.DSLContext
 import org.jsoup.Jsoup
@@ -54,20 +55,24 @@ internal class FfnPages(private val items: ItemStore, db: DSLContext) {
      */
     private fun card(card: Element, context: ListContext, archive: Map<String, String>, now: Instant): Long? {
         val link = card.selectFirst(LINK)
+        val meta = card.selectFirst("div.xgray")
+        val line = meta?.let { FfnLine.of(it.text()) }
+        // The title and the summary of a work in a Cyrillic alphabet the site keeps misread, read back; the line under
+        // the summary is the site's own
+        if (misread(line)) listOfNotNull(link, card.selectFirst("div.z-indent")).forEach { FfnMisread.repair(it, LINE) }
         val site = link?.let { Ffn.workIdOf(it.absUrl("href")) }
         val title = link?.text()?.trim()?.ifEmpty { null }
         if (site == null || title == null) return null
-        val meta = card.selectFirst("div.xgray")
         val id = items.upsert(ItemHead(site, Ffn.workUrl(site), title, updatedAt = meta?.let(::updated)), now).id
         context.category?.let { fields.category(id, it) }
         if (context.fandoms.isNotEmpty()) fields.fandoms(id, context.fandoms, archive)
-        meta?.let { fields.line(id, FfnLine.of(it.text())) }
+        line?.let { fields.line(id, it) }
         val author = card.selectFirst("a[href^=/u/]")?.let(::author) ?: context.author
         author?.let { items.setFacet(id, AUTHOR, listOf(it)) }
         // The summary whole, the words a search found in it marked bold by the site among them; the line of the site's
         // template under it apart
         card.selectFirst("div.z-indent")?.let { summary ->
-            items.setTexts(id, mapOf(ANNOTATION to PageText.of(summary, "div.z-padtop2").trim()))
+            items.setTexts(id, mapOf(ANNOTATION to PageText.of(summary, LINE).trim()))
         }
         card.selectFirst("img.cimage")?.let { items.setPictures(id, cover(it.attr("src"))) }
         return id
@@ -81,13 +86,22 @@ internal class FfnPages(private val items: ItemStore, db: DSLContext) {
      */
     private fun story(doc: Document, site: String, url: String, now: Instant): Long? {
         val top = doc.selectFirst("#profile_top")
+        val meta = top?.selectFirst("span.xgray")
+        val line = meta?.let { FfnLine.of(it.text()) }
+        // The title, the summary, the chapters' names and the text of a work in a Cyrillic alphabet the site keeps
+        // misread, read back
+        if (misread(line)) {
+            (listOfNotNull(top?.selectFirst("b.xcontrast_txt"), top?.selectFirst("> div.xcontrast_txt")) +
+                    doc.select("#chap_select option") +
+                    listOfNotNull(doc.selectFirst("#storytext")))
+                .forEach { FfnMisread.repair(it) }
+        }
         val title = top?.selectFirst("b.xcontrast_txt")?.text()?.trim()?.ifEmpty { null }
         if (top == null || title == null) return null
-        val meta = top.selectFirst("span.xgray")
         val id = items.upsert(ItemHead(site, Ffn.workUrl(site), title, updatedAt = meta?.let(::updated)), now).id
         top.selectFirst("a[href^=/u/]")?.let(::author)?.let { items.setFacet(id, AUTHOR, listOf(it)) }
         top.selectFirst("> div.xcontrast_txt")?.let { items.setTexts(id, mapOf(ANNOTATION to PageText.of(it))) }
-        meta?.let { fields.line(id, FfnLine.of(it.text())) }
+        line?.let { fields.line(id, it) }
         located(doc, id)
         val cover = doc.selectFirst("#img_large img")?.let { it.attr("data-original").ifEmpty { it.attr("src") } }
         cover?.let { items.setPictures(id, cover(it)) }
@@ -140,6 +154,9 @@ internal class FfnPages(private val items: ItemStore, db: DSLContext) {
         val rows = doc.select("#gui_table1 tbody td")
         val id = items.idOf(site)
         if (id == null || rows.isEmpty()) return null
+        // The reviews of a work in a Cyrillic alphabet the site keeps misread, read back: by its language kept
+        if (FfnMisread.of(items.facets(id)[LANGUAGE].orEmpty()))
+            rows.forEach { td -> td.selectFirst("> div")?.let { FfnMisread.repair(it) } }
         items.saveReviews(
             id,
             rows.mapNotNull { td ->
@@ -186,6 +203,13 @@ internal class FfnPages(private val items: ItemStore, db: DSLContext) {
     companion object {
         /** A work's card in a list. */
         const val CARD = "div.z-list"
+
+        /** The site's line of a work under its summary in a card. */
+        private const val LINE = "div.z-padtop2"
+
+        /** Whether the texts of a work of the [line] may be misread by the site ([FfnMisread]): by its language. */
+        private fun misread(line: FfnLine?): Boolean =
+            line?.language?.let { FfnMisread.of(listOf(FfnFields.languageCode(it))) } == true
 
         /** The link to the work in its card. */
         const val LINK = "a.stitle"

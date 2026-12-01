@@ -97,7 +97,7 @@ internal class FfnFields(private val items: ItemStore, private val directory: Ff
                 .associate { it.getDisplayLanguage(Locale.ENGLISH).lowercase() to it.language }
 
         /** The language's code; of a name no locale has, its name. */
-        private fun languageCode(name: String) = LANGUAGES[name.lowercase()] ?: name.lowercase()
+        fun languageCode(name: String) = LANGUAGES[name.lowercase()] ?: name.lowercase()
 
         /** A pairing "Harry P./Hermione G." one whatever the order of its names; a character alone its name. */
         private fun entry(written: String): FacetValue =
