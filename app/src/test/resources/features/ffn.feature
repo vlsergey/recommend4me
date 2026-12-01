@@ -27,11 +27,12 @@ Feature: FanFiction.Net read of the pages the extension sends
     And the work "90000002" of "ffn" has 3 chapters, the first titled "Capítulo um"
 
   Scenario: A list of works reads back the works the site keeps misread and leaves the others as written
-    A list mixes works of every year and language: a work in Russian the site keeps misread, one it keeps right, one in
-    French, one in Portuguese the site says is Russian.
+    A list mixes works of every year and language: a work in Russian the site keeps misread - its summary with a sign
+    windows-1252 has no byte of and a word the site keeps right -, one it keeps right, one in French, one in Portuguese
+    the site says is Russian.
     When the extension sends the page "https://www.fanfiction.net/book/Harry-Potter/?p=7" saved as "source-ffn/pages/list-misread.html"
     Then the work "90000011" of "ffn" is titled "Свет и Тьма"
-    And the site of the work "90000011" of "ffn" says its text "annotation" is "Гарри и Драко встречаются вновь — «Ёжик» №2."
+    And the site of the work "90000011" of "ffn" says its text "annotation" is "Гарри и Драко встречаются вновь — «Ёжик» №2. ♥ Пролог"
     And the work "90000012" of "ffn" is titled "Лучший друг"
     And the site of the work "90000012" of "ffn" says its text "annotation" is "Обычная история о Hogwarts."
     And the work "90000013" of "ffn" is titled "Déjà vu"
