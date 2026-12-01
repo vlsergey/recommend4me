@@ -183,8 +183,10 @@ these changes:
 - The choice of a site moves here, over the views: **it is the choice of what to read.** The form's read stays; the left page
   reads the chosen item apart, only when it is another.
 - Work: the facts of the site's own facets that are no field's source; texts and numbers to read, the ✎ gone to the form.
-- Sites: **"is this really the same work?"** (K): a table of titles, authors, the description, the counts of reviews, pictures,
-  parts, ≠ where they differ; open, refresh, not this work; relations; removing the site's item.
+- Sites: **"is this really the same work?"** (K): a table of everything each site says of the work (owner, 2026-12-01): its
+  title, every facet of the site's own — authors, co-authors apart, betas, gammas, fandoms, tags, pairings… —, the series,
+  every text, the numbers, the counts of reviews, pictures, parts; ≠ where they differ; open, refresh, not this work;
+  relations; removing the site's item.
 - Possible duplicates, after the sites (owner, 2026-11-30): the works the search of the duplicates found alike this one,
   answered there as on the screen of the duplicates; under them the same work by the address of its page, pasted from the
   site, for what the search did not offer — never by a piece of the title, which read every item of a source.
