@@ -39,7 +39,6 @@ class MannerTops(folder: Path) : AutoCloseable {
     private val db: RocksDB
 
     init {
-        RocksDB.loadLibrary()
         db =
             RocksDB.open(
                 options,
@@ -76,6 +75,11 @@ class MannerTops(folder: Path) : AutoCloseable {
     }
 
     internal companion object {
+        // RocksDB's own library loaded before anything of it is made: its addition the first, with the class
+        init {
+            RocksDB.loadLibrary()
+        }
+
         /** The store's folder, in the content type's. */
         const val FOLDER = "manners"
 
