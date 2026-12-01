@@ -44,22 +44,23 @@ internal class FacetVocabularies(private val stores: Stores, private val univers
     /**
      * THE VALUE SIDE OF THE FACET'S DICTIONARY of a pass over every work ([ValueSide]): the values known with the text
      * of their names, their groups, the names they go by and the values each name is judged among — nothing of a work.
-     * [pairings]: of a facet of pairings, every pair of characters any work may have, of the walk over every work. Null
-     * of a facet of no dictionary.
+     * [counted]: what the walk over every work tells — of the characters the values the works were named with, of the
+     * pairings every pair of characters any work may have. Null of a facet of no dictionary.
      */
     fun valueSide(
         reads: WholeReads,
         store: SourceStore,
         facet: FacetDef,
         characters: CharactersRead,
-        pairings: Set<String>,
+        counted: ValueCount,
     ): Vocabulary? =
-        universes.valueSide(reads, store, facet, characters, pairings)
+        universes.valueSide(reads, store, facet, characters, counted)
             ?: examplesFrom(store, facet)?.let { everyExample(reads, store, it) }
 
     /**
-     * Whether the value side of the [facet] is made of the works a pass read — the pairings, of their pairs of
-     * characters — not of a dictionary of the type alone, alike for every source of it ([TypePassRead]).
+     * Whether the value side of the [facet] is made of the works a pass read — the characters, of those they were named
+     * with, the pairings, of their pairs of characters — not of a dictionary of the type alone, alike for every source
+     * of it ([TypePassRead]).
      */
     fun ofWorks(facet: FacetDef): Boolean = universes.ofWorks(facet)
 

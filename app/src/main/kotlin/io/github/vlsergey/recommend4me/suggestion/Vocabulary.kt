@@ -60,6 +60,12 @@ internal class Vocabulary(
      * for every work of the same universes, this the work's own; null: none.
      */
     val barred: ((Long) -> Set<String>)? = null,
+    /**
+     * Of each item, the values it is scored among beyond those the model was made of ([KeptValues]): of the pairings,
+     * the pairs of its own characters, which no dictionary lists; null: none — a value no work was named with is not
+     * guessed (owner, 2026-12-01).
+     */
+    val beyondModel: ((Long) -> Set<String>?)? = null,
 ) {
     /**
      * How often each item's own words name each value, by [names], of the index of the [search] — a call for every map

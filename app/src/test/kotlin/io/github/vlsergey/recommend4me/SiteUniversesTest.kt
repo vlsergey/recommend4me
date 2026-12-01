@@ -317,10 +317,12 @@ class SiteUniversesTest : SiteTestBase() {
         val pairing = facets.single { it.facet == "pairings" }.propertyValues.single { it.offered != true }
         assertEquals("pair:fake:C1|fake:C2", pairing.key)
         assertEquals("Pilot / Captain", pairing.name)
-        // Beside the two it gives, the likeliest other character is offered: three to answer on at least
+        // Beside the two it gives, no other character is guessed: no work was named with another (owner, 2026-12-01).
+        // The other characters the work may have are offered by "…", with no chance
         val unanswered = characters.filter { it.corrected == null }
-        assertEquals(1, unanswered.count { it.offered == true }, "characters $characters")
-        assertTrue(unanswered.size >= 3, "characters $characters")
+        assertEquals(0, unanswered.count { it.offered == true }, "characters $characters")
+        val more = suggestionsApi.getCandidates(site, idOf(site, "p9"), "characters", null, null).body!!
+        assertTrue(more.any { it.key == "oc:female" && it.chance == null }, "more $more")
     }
 
     /**
@@ -402,7 +404,14 @@ class SiteUniversesTest : SiteTestBase() {
             "offered $offered, given $given",
         )
         assertTrue(offered.none { it.key in given }, "offered $offered, given $given")
-        assertTrue(offered.zipWithNext().all { (a, b) -> a.chance!! >= b.chance!! }, "the likeliest first: $offered")
+        // The likeliest first; after them those the model has no chance of — the original characters, no work was named
+        // with them — the most named first
+        val chances = offered.map { it.chance }
+        assertTrue(
+            chances.dropWhile { it != null }.all { it == null } &&
+                chances.filterNotNull().zipWithNext().all { (a, b) -> a >= b },
+            "the likeliest first: $offered",
+        )
         offered.find { it.key == "fake:C2" }?.let { assertEquals(3, it.mentions) }
         // Given or offered as the model's chance falls (above): when offered, no text of the work names it
         offered.find { it.key == "oc:male" }?.let { assertEquals(0, it.mentions) }

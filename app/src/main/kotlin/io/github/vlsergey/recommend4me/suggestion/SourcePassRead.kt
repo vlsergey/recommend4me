@@ -23,11 +23,12 @@ internal class TypePassRead(
 
     /**
      * The value side of the [facet] of the source [store] ([FacetVocabularies.valueSide]): of a dictionary of the type,
-     * the one read for the source before it; of the pairings, made of the works' [pairings] of the source.
+     * the one read for the source before it; of the characters and the pairings, made of what the walk over the
+     * source's works [counted].
      */
-    fun valueSide(store: SourceStore, facet: FacetDef, pairings: Set<String>): Vocabulary? {
-        if (vocabularies.ofWorks(facet)) return vocabularies.valueSide(reads, store, facet, characters, pairings)
-        if (facet.key !in sides) sides[facet.key] = vocabularies.valueSide(reads, store, facet, characters, pairings)
+    fun valueSide(store: SourceStore, facet: FacetDef, counted: ValueCount): Vocabulary? {
+        if (vocabularies.ofWorks(facet)) return vocabularies.valueSide(reads, store, facet, characters, counted)
+        if (facet.key !in sides) sides[facet.key] = vocabularies.valueSide(reads, store, facet, characters, counted)
         return sides[facet.key]
     }
 

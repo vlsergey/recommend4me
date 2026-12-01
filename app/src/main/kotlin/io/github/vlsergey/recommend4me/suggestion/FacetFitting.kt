@@ -71,9 +71,10 @@ internal class FacetFitting(private val reading: FacetReading, private val scori
         val facet = pass.facet
         val started = System.currentTimeMillis()
         val works = pass.said.answered(facet.key)
-        // The values a model learns of are the dictionary's, and what the works it learns of have and were answered
-        // of: no walk over every work to count them (owner, 2026-11-19). A value no work it learnt of had — a pairing
-        // of a work's own characters — is scored by its features as the works are read ([KeptValues])
+        // The values a model learns of are what the works it learns of have and were answered of, and of a facet of a
+        // dictionary of no universes its values: no walk over every work to count them (owner, 2026-11-19). A value no
+        // work it learnt of had — a pairing of a work's own characters — is scored by its features as the works
+        // are read ([KeptValues])
         val counted = pass.counted(works)
         val side = pass.side(counted, pass.said.answers.all)
         val read = System.currentTimeMillis() - started

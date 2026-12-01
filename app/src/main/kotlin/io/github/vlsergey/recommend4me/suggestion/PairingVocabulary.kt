@@ -30,7 +30,8 @@ internal object PairingVocabulary {
         // paragraph. The original characters have no names to count; one map for every work of the same
         // characters
         val named = pairedNames(store, type, answers, made, characters, linkedCharacters)
-        return Vocabulary(emptyMap(), allowed = { id -> pairs[id].orEmpty() }, names = named, paired = true)
+        val own = { id: Long -> pairs[id].orEmpty() }
+        return Vocabulary(emptyMap(), allowed = own, names = named, paired = true, beyondModel = own)
     }
 
     /**

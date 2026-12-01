@@ -616,7 +616,10 @@ any facet's:
   by the model more likely than not and not rejected, none but the confirmed once the user said
   there are no others — and the original characters (ОЖП, ОМП), every name of a character held against the line the site writes
   them in (`SourceSchema.universeLine`, shown above), the tags, the description and the chapters;
-- `secondary-characters` — its secondary characters, worked out and learnt as the main ones;
+- `secondary-characters` — its secondary characters, worked out and learnt as the main ones. Of either
+  kind the model guesses among the characters works were named with alone, as of the universes: a
+  character of the dictionary no work was named with is not guessed, nor are the names a character
+  goes by learnt from (owner, 2026-12-01) — it is offered as the work's texts name it ("…") or drafted;
 - `pairings` — pairs of the work's main characters, one whatever their order.
 
 A character is a work's main one or its secondary one, never both (`UniverseFacet.leftOut`): what

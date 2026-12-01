@@ -49,21 +49,25 @@ internal class UniverseVocabularies(private val stores: Stores) {
         }
     }
 
-    /** Whether the value side of the [facet] is made of the works read: of the pairings, their pairs of characters. */
-    fun ofWorks(facet: FacetDef): Boolean = facet.key == UniverseFacets.PAIRINGS
+    /**
+     * Whether the value side of the [facet] is made of the works read: of the characters, those they were named with;
+     * of the pairings, their pairs of characters.
+     */
+    fun ofWorks(facet: FacetDef): Boolean = facet.key in OF_WORKS
 
     /**
      * The value side of the dictionary of a facet of the universes, of a pass over every work ([ValueSide]): every
      * value it knows with the text of its name, the names it goes by, its groups — nothing of a work; of the universes
-     * none, the values the works were named with alone. [pairings]: of the pairings, every pair of characters any work
-     * may have, of the walk over every work. Null of any other facet.
+     * none, the values the works were named with alone; of the characters those the works were named with, of the
+     * universes the operation read already ([counted]: what the walk over every work tells); of the pairings, every
+     * pair of characters any work may have, of the walk over every work. Null of any other facet.
      */
     fun valueSide(
         reads: WholeReads,
         store: SourceStore,
         facet: FacetDef,
         characters: CharactersRead,
-        pairings: Set<String>,
+        counted: ValueCount,
     ): Vocabulary? {
         val type = stores.typeOf(store.id)
         if (!type.type.universes) return null
@@ -74,8 +78,8 @@ internal class UniverseVocabularies(private val stores: Stores) {
             // named before is enough, and the fast assignment of the universes by a tag")
             UniverseFacets.UNIVERSE -> Vocabulary(emptyMap(), allowed = null)
             UniverseFacets.CHARACTERS,
-            UniverseFacets.SECONDARY_CHARACTERS -> CharacterVocabulary.valueSide(reads, type, characters)
-            UniverseFacets.PAIRINGS -> PairingVocabulary.valueSide(reads, store, type, characters, pairings)
+            UniverseFacets.SECONDARY_CHARACTERS -> CharacterVocabulary.sideOf(characters, counted.values)
+            UniverseFacets.PAIRINGS -> PairingVocabulary.valueSide(reads, store, type, characters, counted.pairings)
             else -> null
         }
     }
@@ -138,5 +142,10 @@ internal class UniverseVocabularies(private val stores: Stores) {
                         .orEmpty()
             }
         return kinds
+    }
+
+    private companion object {
+        /** The facets whose value side is made of the works read ([ofWorks]). */
+        val OF_WORKS = setOf(UniverseFacets.CHARACTERS, UniverseFacets.SECONDARY_CHARACTERS, UniverseFacets.PAIRINGS)
     }
 }

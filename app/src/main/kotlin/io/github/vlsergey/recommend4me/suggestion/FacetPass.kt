@@ -101,7 +101,7 @@ internal class FacetPass(
      * side and of every answer of the source ([answers]).
      */
     fun side(counted: ValueCount, answers: List<FacetCorrection>): ValueSide {
-        val vocabulary = once.type.valueSide(store, facet, counted.pairings)
+        val vocabulary = once.type.valueSide(store, facet, counted)
         return ValueSide.of(
             store,
             facet,

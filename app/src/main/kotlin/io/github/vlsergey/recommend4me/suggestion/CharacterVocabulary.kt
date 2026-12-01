@@ -1,6 +1,5 @@
 package io.github.vlsergey.recommend4me.suggestion
 
-import io.github.vlsergey.recommend4me.database.WholeReads
 import io.github.vlsergey.recommend4me.source.TypeStore
 import io.github.vlsergey.recommend4me.universe.CharacterSex
 import io.github.vlsergey.recommend4me.universe.CharactersRead
@@ -50,19 +49,10 @@ internal object CharacterVocabulary {
     }
 
     /**
-     * The value side of the dictionary of the characters of a pass over every work ([ValueSide]): every character of
-     * every universe of the dictionary — and the original ones — with its names, its rivals and its sex.
-     */
-    fun valueSide(reads: WholeReads, type: TypeStore, characters: CharactersRead): Vocabulary {
-        // Every universe whose characters are read, and every entry of the dictionary, read whole
-        val read = type.universes.dictionary(reads).withCharacters()
-        characters.every(reads)
-        return valueSideOf(charactersOf(read, characters))
-    }
-
-    /**
      * The value side of the characters [values] alone, of the universes the operation read already ([CharactersRead]):
-     * what the values a model was not made of are scored by ([KeptValues]) — their names and their sexes.
+     * their names and their sexes. Of a pass over every work, the characters its works were named with: no character of
+     * the dictionary no work was named with is guessed, nor are the names a character goes by learnt from (owner,
+     * 2026-12-01: "remove it of the characters too, it works rather badly by the results").
      */
     fun sideOf(characters: CharactersRead, values: Set<String>): Vocabulary {
         val found = characters.ofValues(values)
@@ -75,13 +65,11 @@ internal object CharacterVocabulary {
         return valueSideOf(Characters(emptyMap(), shown, names, sexes))
     }
 
-    /** The values of the [dictionary] read, the names they go by, the rivals of each name, their sexes. */
+    /** The values of the [dictionary] read with their names shown, grouped by their sexes. */
     private fun valueSideOf(dictionary: Characters): Vocabulary =
         Vocabulary(
             dictionary.values,
             allowed = null,
-            hintNames = dictionary.names,
-            hintAmong = rivals(dictionary.ofUniverse),
             // A work's tags tell the sex of its main characters
             groupings = { list ->
                 listOf(
@@ -173,17 +161,5 @@ internal object CharacterVocabulary {
                 }
             }
         }
-    }
-
-    /**
-     * The characters a name of a character is judged among: a name of a character names it and none of the other
-     * characters of its universes — judged among them all, one set for every character of the same universes.
-     */
-    private fun rivals(ofUniverse: Map<String, Set<String>>): (String) -> Set<String> {
-        val universesOf = HashMap<String, MutableSet<String>>()
-        ofUniverse.forEach { (u, members) -> members.forEach { universesOf.getOrPut(it) { HashSet() } += u } }
-        val among = HashMap<Set<String>, Set<String>>()
-        universesOf.values.forEach { us -> among.getOrPut(us) { us.flatMap { ofUniverse[it].orEmpty() }.toSet() } }
-        return { c -> universesOf[c]?.let(among::getValue).orEmpty() }
     }
 }
