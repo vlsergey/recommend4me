@@ -289,19 +289,20 @@ class ItemDetailsReader(
             val s = type.source(m.source) ?: return@mapNotNull null
             val head = s.items.find(m.id) ?: return@mapNotNull null
             val fields = s.corrections.fieldsOf(m.id)
+            val had = s.items.facets(m.id)
             val authors =
                 s.schema.facets
                     .firstOrNull { it.role == FacetRole.AUTHOR }
                     ?.key
                     ?.let { facet ->
-                        val keys = s.items.facets(m.id)[facet].orEmpty()
+                        val keys = had[facet].orEmpty()
                         val names = s.names(facet, keys)
                         keys.map { names[it] ?: it }
                     }
                     .orEmpty()
             val siteSeries =
                 seriesFacetOf(s)
-                    ?.let { facet -> s.items.facets(m.id)[facet]?.firstOrNull() }
+                    ?.let { facet -> had[facet]?.firstOrNull() }
                     ?.let { value ->
                         series?.sites?.firstOrNull { it.source == m.source && it.key == value }
                     }
@@ -313,6 +314,7 @@ class ItemDetailsReader(
                 siteTitle = head.title,
                 url = head.url,
                 authors = authors,
+                facets = siteFacets(s, had),
                 texts = textValues(s, s.items.texts(m.id), fields),
                 numbers = numberValues(s, s.items.numbers(m.id), fields, withSite = true),
                 reviewCount = s.reviews.countOf(m.id),

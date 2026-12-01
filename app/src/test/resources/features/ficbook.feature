@@ -18,6 +18,10 @@ Feature: Ficbook read of the pages the extension sends
     And the extension sends the page "https://ficbook.net/fanfiction/no_fandom/originals" saved as "source-ficbook/pages/fandom-originals.html"
     Then the work "019fc2ac-ce89-7afa-aab8-b51d74fc50f7" of "ficbook" is by "makedonskayawrites, Lorem"
     And the work "019fc2ac-ce89-7afa-aab8-b51d74fc50f7" of "ficbook" has the "beta" "Ipsum"
+    And the site of the work "019fc2ac-ce89-7afa-aab8-b51d74fc50f7" of "ficbook" says its "author" are "makedonskayawrites"
+    And the site of the work "019fc2ac-ce89-7afa-aab8-b51d74fc50f7" of "ficbook" says its "coauthor" are "Lorem"
+    And the site of the work "019fc2ac-ce89-7afa-aab8-b51d74fc50f7" of "ficbook" says its "beta" are "Ipsum"
+    And the site of the work "019fc2ac-ce89-7afa-aab8-b51d74fc50f7" of "ficbook" says its "tag" include "Слоуберн"
 
   Scenario: A work's own page gives its authors whole, a co-author gone from it gone from the work
     When the extension sends the page "https://ficbook.net/readfic/019fc2ac-ce89-7afa-aab8-b51d74fc50f7" saved as "source-ficbook/pages/readfic.html"

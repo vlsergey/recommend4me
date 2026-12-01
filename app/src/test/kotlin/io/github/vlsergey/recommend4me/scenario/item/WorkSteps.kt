@@ -37,6 +37,27 @@ class WorkSteps(
             screen(source, siteId).allFacets.single { it.facet == facet }.propertyValues.joinToString(", ") { it.name },
         )
 
+    /** The names of the values of a facet as the site of the work gives them, on the work's tab of its sites. */
+    @Then("the site of the work {string} of {string} says its {string} are {string}")
+    fun siteSays(siteId: String, source: String, facet: String, names: String) =
+        assertEquals(
+            names,
+            screen(source, siteId)
+                .sites
+                .single { it.source == source }
+                .facets
+                .singleOrNull { it.key == facet }
+                ?.names
+                ?.joinToString(", "),
+        )
+
+    /** A value among those of a facet as the site of the work gives them, on the work's tab of its sites. */
+    @Then("the site of the work {string} of {string} says its {string} include {string}")
+    fun siteSaysAmong(siteId: String, source: String, facet: String, name: String) {
+        val said = screen(source, siteId).sites.single { it.source == source }.facets.single { it.key == facet }.names
+        assertTrue(name in said, said.toString())
+    }
+
     @Then("the work {string} of {string} links to its page {string}")
     fun at(siteId: String, source: String, url: String) = assertEquals(url, screen(source, siteId).summary.url)
 

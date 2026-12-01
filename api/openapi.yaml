@@ -4747,7 +4747,7 @@ components:
 
     WorkSite:
       type: object
-      required: [source, item, title, titleCorrected, siteTitle, url, authors, texts, numbers, reviewCount, pictureCount, partCount, canRefresh]
+      required: [source, item, title, titleCorrected, siteTitle, url, authors, facets, texts, numbers, reviewCount, pictureCount, partCount, canRefresh]
       properties:
         canRefresh:
           type: boolean
@@ -4791,6 +4791,28 @@ components:
         seriesPosition:
           type: integer
           description: Its number in its series of the site, when the site tells it
+        facets:
+          type: array
+          description: |
+            Every facet of the site's own the item has values of, as the site gives them, in the order of the site's
+            facets - a part of a facet apart from it (ficbook's co-authors from its authors) -; its series is the
+            series' own; the facets of the application's layer over the sites are not among them
+          items:
+            $ref: '#/components/schemas/SiteFacetValues'
+
+    SiteFacetValues:
+      type: object
+      description: The values of a facet of a site's item, by the names the site gives them, in their order
+      required: [key, labelKey, names]
+      properties:
+        key:
+          type: string
+        labelKey:
+          type: string
+        names:
+          type: array
+          items:
+            type: string
 
     RelatedWorks:
       type: object

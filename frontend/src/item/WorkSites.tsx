@@ -34,14 +34,17 @@ export function SitesTable({
   onTakeOut: (site: ItemRef) => Promise<unknown>;
 }) {
   const { t } = useTranslation("item");
-  const description = (s: WorkSite) => {
-    const key = type.sources.find((x) => x.id === s.source)?.texts.find((x) => x.role === "DESCRIPTION")?.key;
-    return s.texts.find((x) => x.key === key)?.siteContent;
-  };
+  // Every facet, text and number any of the sites has, in the order they come, each a row: what a site says of the work,
+  // whole (owner, 2026-12-01: "this page must show every data of the site")
+  const facets = [...new Map(sites.flatMap((s) => s.facets).map((f) => [f.key, f.labelKey])).entries()];
+  const texts = [...new Map(sites.flatMap((s) => s.texts).map((x) => [x.key, x.labelKey])).entries()];
   const numbers = [...new Map(sites.flatMap((s) => s.numbers).map((n) => [n.key, n.labelKey])).entries()];
   const rows: { label: string; plain: (s: WorkSite) => string | undefined; cell?: (s: WorkSite) => ReactNode }[] = [
     { label: t("WorkSites.title"), plain: (s) => s.siteTitle },
-    { label: t("WorkSites.authors"), plain: (s) => s.authors.join(", ") || undefined },
+    ...facets.map(([key, labelKey]) => ({
+      label: label(labelKey),
+      plain: (s: WorkSite) => s.facets.find((f) => f.key === key)?.names.join(", "),
+    })),
     {
       label: t("WorkSites.series"),
       plain: (s) => (s.series ? `${s.series.title}${s.seriesPosition ? ` #${s.seriesPosition}` : ""}` : undefined),
@@ -59,7 +62,17 @@ export function SitesTable({
           </span>
         ),
     },
-    { label: t("WorkSites.description"), plain: description, cell: (s) => <span className="line-clamp-6">{description(s)}</span> },
+    ...texts.map(([key, labelKey]) => {
+      const of = (s: WorkSite) => {
+        const text = s.texts.find((x) => x.key === key);
+        return text?.siteContent ?? text?.content;
+      };
+      return {
+        label: label(labelKey),
+        plain: of,
+        cell: (s: WorkSite) => <span className="line-clamp-6 whitespace-pre-line">{of(s)}</span>,
+      };
+    }),
     ...numbers.map(([key, labelKey]) => {
       const of = (s: WorkSite) => s.numbers.find((n) => n.key === key)?.siteValue ?? undefined;
       return {
