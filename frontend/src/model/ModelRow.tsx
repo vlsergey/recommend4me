@@ -23,7 +23,7 @@ export function StatusMark({ status }: { status: ModelStatus }) {
   if (status === "running") return <Loader2Icon className="size-3.5 shrink-0 animate-spin text-muted-foreground" aria-label={t("ModelsScreen.status.running")} />;
   return (
     <span
-      className={cn("size-2.5 shrink-0 rounded-full", status === "fresh" ? "bg-yes" : status === "stale" ? "bg-maybe" : "bg-muted-foreground/40")}
+      className={cn("inline-block size-2.5 shrink-0 rounded-full", status === "fresh" ? "bg-yes" : status === "stale" ? "bg-maybe" : "bg-muted-foreground/40")}
       title={t(`ModelsScreen.status.${status}`)}
     />
   );
