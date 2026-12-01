@@ -4,11 +4,8 @@ import io.github.vlsergey.recommend4me.api.model.TaskPriority
 import io.github.vlsergey.recommend4me.database.Which
 import io.github.vlsergey.recommend4me.database.WholeReads
 import io.github.vlsergey.recommend4me.duplicate.PairAnswers
-import io.github.vlsergey.recommend4me.duplicate.PairComparisons
 import io.github.vlsergey.recommend4me.duplicate.PairLearning
 import io.github.vlsergey.recommend4me.laps.Laps
-import io.github.vlsergey.recommend4me.manner.LanguageSnapshot
-import io.github.vlsergey.recommend4me.manner.MannerPairs
 import io.github.vlsergey.recommend4me.source.FacetRole
 import io.github.vlsergey.recommend4me.source.Stores
 import io.github.vlsergey.recommend4me.source.TypeStore
@@ -92,15 +89,7 @@ class AuthorSearch(
         laps.lap("tallied")
         val fit = chances.of(type, library, pairs, evidence.tallies, merged)
         laps.lap("chances")
-        // A pair less likely than LEAST not kept, but one the user said a word on (owner, 2026-11-30); nor one of an
-        // author merged into another since the search began
-        val gone = merges.gone(type.id)
-        val chanced = pairs.mapIndexedNotNull { k, p ->
-            val chance = fit?.chances?.get(k)
-            val unlikely = p.partly == null && (chance ?: 1.0) < LEAST
-            if (unlikely || p.first in gone || p.second in gone) null
-            else AuthorCandidate(p.first, p.second, p.oneEntry, p.matching, p.expected, p.sites, p.partly, chance)
-        }
+        val chanced = kept(pairs, fit, merges.gone(type.id))
         val kept = fit?.let {
             AuthorModelKept(
                 it.model,
@@ -138,15 +127,11 @@ class AuthorSearch(
      * authors, the pairs of their works, the merges — and nothing written: the plugins of pairs compared on it
      * ([io.github.vlsergey.recommend4me.duplicate.PairComparisons]).
      */
-    fun learning(reads: WholeReads, type: TypeStore): Map<String, PairLearning> {
+    fun learning(reads: WholeReads, type: TypeStore): PairLearning {
         val library = AuthorLibrary.of(reads, type)
         val merged = MergedSides(library, type.authors.merges.mergedByUser(reads))
         val evidence = counted(reads, type, library, merged)
-        val read = chances.read(type, library, candidates(type, library, evidence), evidence.tallies, merged)
-        // The same with the manners of the two sides, each the sum of its works' tops (owner, 2026-12-01: an
-        // experiment)
-        val manners = MannerPairs.ofWorkSets(type, LanguageSnapshot.current(type), read.sides)
-        return mapOf("" to read.learning, PairComparisons.WITH_MANNERS to MannerPairs.with(read.learning, manners))
+        return chances.read(type, library, candidates(type, library, evidence), evidence.tallies, merged).learning
     }
 
     /**
@@ -279,7 +264,7 @@ class AuthorSearch(
         return out
     }
 
-    private companion object {
+    internal companion object {
         /**
          * The chance of one person a pair is kept of at least, unless the user said a word on it (owner, 2026-11-30:
          * "no sense writing into the table the authors of a chance of a match below 0.5%").
@@ -296,3 +281,27 @@ class AuthorSearch(
         const val NAMES = "\u0001"
     }
 }
+
+/**
+ * The [pairs] kept, with their chances and how far their manners are apart by the [fit]: a pair less likely than
+ * [AuthorSearch.LEAST] not, but one the user said a word on (owner, 2026-11-30); nor one of an author [gone] — merged
+ * into another since the search began.
+ */
+private fun kept(pairs: List<AuthorCandidate>, fit: AuthorModelFit?, gone: Set<Long>): List<AuthorCandidate> =
+    pairs.mapIndexedNotNull { k, p ->
+        val chance = fit?.chances?.get(k)
+        val unlikely = p.partly == null && (chance ?: 1.0) < AuthorSearch.LEAST
+        if (unlikely || p.first in gone || p.second in gone) null
+        else
+            AuthorCandidate(
+                p.first,
+                p.second,
+                p.oneEntry,
+                p.matching,
+                p.expected,
+                p.sites,
+                p.partly,
+                chance,
+                fit?.manners?.get(k),
+            )
+    }

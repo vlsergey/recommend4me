@@ -6669,6 +6669,9 @@ components:
         chance:
           type: number
           description: The chance the two are one person by the model of the authors' pairs, what the pairs are ordered by; none without a scorer
+        manner:
+          type: number
+          description: How far the manners of the two are apart - of the first hundred words of their language's top, the share of their use in the language the two's tops differ by, 0 of two alike; none of two not both with a top of one language
         sites:
           type: array
           description: The sites of the works of either

@@ -1,21 +1,23 @@
 package io.github.vlsergey.recommend4me.manner
 
-import io.github.vlsergey.recommend4me.duplicate.PairFeatures
-import io.github.vlsergey.recommend4me.duplicate.PairLayout
-import io.github.vlsergey.recommend4me.duplicate.PairLearning
 import io.github.vlsergey.recommend4me.item.ItemKey
 import io.github.vlsergey.recommend4me.source.TypeStore
 import kotlin.math.abs
 
-/** A side of a pair as its manner reads: the language of its top and its shifts from the language's. */
-private class SideShifts(val language: String, val shifts: FloatArray)
+/**
+ * A side of a pair as its manner reads it: the language of its top, its shifts from the language's top over its first
+ * words ([LanguageShifts]), and the share those words have in the language.
+ */
+class SideManner(val language: String, val shifts: FloatArray, val ofLanguage: Double)
 
 /**
  * THE MANNERS OF THE TWO OF A PAIR, as features of a model of pairs (owner, 2026-12-01: "will the tops of the words
  * help the search of the duplicates, of the works and of the authors? the comparison with the top of the language, when
- * both sides have one; else noughts"): of every word of the first [TypeManners.WORDS] of the language's top, how far
- * the two's shifts from it are apart ([NAMES], "manner:<k>"), their mean ("manner") and that both have a top of one
- * language ("manner?"); noughts of a pair either side of which has none, or the two of other languages.
+ * both sides have one; else noughts" — of the authors they did, "add it for the author"): of every word of the first
+ * [TypeManners.WORDS] of the language's top, how far the two's shifts from it are apart ([NAMES], "manner:<k>"), their
+ * mean ("manner") and that both have a top of one language ("manner?"); noughts of a pair either side of which has
+ * none, or the two of other languages. How far apart the two are as the user is shown it ([divergence]): the share of
+ * the use of those words the two differ by.
  */
 object MannerPairs {
     const val MEAN = "manner"
@@ -24,61 +26,52 @@ object MannerPairs {
     /** The names of the features, in their order. */
     val NAMES: List<String> = (0 until TypeManners.WORDS).map { "manner:$it" } + listOf(MEAN, HAS)
 
-    /** The [learning] with the manners of its pairs, [extra] of every one in its order. */
-    fun with(learning: PairLearning, extra: List<FloatArray>): PairLearning =
-        PairLearning(
-            PairLayout(learning.layout.names + NAMES),
-            learning.pairs.mapIndexed { k, p -> PairFeatures(p.values + extra[k], p.alike) },
-            learning.said,
-        )
-
-    /** The manners of the pairs of works [pairs], their tops read by their numbers, by the tops of the [snapshot]. */
-    fun ofWorks(type: TypeStore, snapshot: LanguageSnapshot, pairs: List<Pair<ItemKey, ItemKey>>): List<FloatArray> {
-        val numbers = type.works.worksOf(pairs.flatMap { listOf(it.first, it.second) }.distinct())
-        val sides =
-            type.mannerTops.works
-                .of(numbers.values)
-                .mapNotNull { (work, kept) ->
-                    snapshot.shifts(kept.made.language, TypeManners.WORDS)?.let {
-                        work to SideShifts(kept.made.language, it.of(kept.top))
-                    }
-                }
-                .toMap()
-        return pairs.map { (a, b) -> features(numbers[a]?.let(sides::get), numbers[b]?.let(sides::get)) }
-    }
+    /**
+     * A side of the [top] of the language it shares the most of its words with — of an author writing in two, the one
+     * most of their words are of — by the tops of the [snapshot]; none of a language of no top.
+     */
+    fun side(snapshot: LanguageSnapshot, top: WordTop): SideManner? =
+        snapshot.likeliest(top)?.let { language ->
+            snapshot.shifts(language, TypeManners.WORDS)?.let { SideManner(language, it.of(top), it.firstShare()) }
+        }
 
     /**
-     * The manners of pairs of sides each the works [pairs] name — an author's, or the part of one a merge brought —,
-     * each side's top the sum of its works' tops, read by their numbers, in the language most of its words are of.
+     * A side of the works [items] name — an author's, or the part of one a merge brought —, its top the sum of its
+     * works' tops, read by their numbers; none of works of no top.
      */
-    fun ofWorkSets(
-        type: TypeStore,
-        snapshot: LanguageSnapshot,
-        pairs: List<Pair<Collection<ItemKey>, Collection<ItemKey>>>,
-    ): List<FloatArray> {
-        val numbers = type.works.worksOf(pairs.flatMap { it.first + it.second }.distinct())
-        val tops = type.mannerTops.works.of(numbers.values)
-        fun side(items: Collection<ItemKey>): SideShifts? {
-            val own = items.mapNotNull(numbers::get).distinct().mapNotNull(tops::get)
-            if (own.isEmpty()) return null
-            val sum = WordSums().also { sums -> own.forEach { sums.add(it.top) } }.top()
-            val language = own.groupingBy { it.made.language }.eachCount().maxByOrNull { it.value }!!.key
-            return snapshot.shifts(language, TypeManners.WORDS)?.let { SideShifts(language, it.of(sum)) }
-        }
-        return pairs.map { (a, b) -> features(side(a), side(b)) }
+    fun sideOfWorks(type: TypeStore, snapshot: LanguageSnapshot, items: Collection<ItemKey>): SideManner? {
+        val numbers = type.works.worksOf(items).values.distinct()
+        val tops = type.mannerTops.works.of(numbers).values
+        if (tops.isEmpty()) return null
+        return side(snapshot, WordSums().also { sums -> tops.forEach { sums.add(it.top) } }.top(WordTop.WORDS))
     }
 
+    /** The two sides, both of one language; none else. */
+    private fun comparable(a: SideManner?, b: SideManner?): Pair<SideManner, SideManner>? =
+        if (a != null && b != null && a.language == b.language) a to b else null
+
     /** The features of two sides: of both of one language, how far their shifts are apart; else noughts. */
-    private fun features(a: SideShifts?, b: SideShifts?): FloatArray {
+    fun features(a: SideManner?, b: SideManner?): FloatArray {
         val out = FloatArray(NAMES.size)
-        if (a == null || b == null || a.language != b.language) return out
+        val (x, y) = comparable(a, b) ?: return out
         var sum = 0.0
         for (k in 0 until TypeManners.WORDS) {
-            out[k] = abs(a.shifts[k] - b.shifts[k])
+            out[k] = abs(x.shifts[k] - y.shifts[k])
             sum += out[k]
         }
         out[TypeManners.WORDS] = (sum / TypeManners.WORDS).toFloat()
         out[TypeManners.WORDS + 1] = 1f
         return out
+    }
+
+    /**
+     * How far the manners of two sides are apart, as the user is shown it: of the language's first words, the share of
+     * their use in the language the two's differ by — 0 of two alike; none of sides not both of one language.
+     */
+    fun divergence(a: SideManner?, b: SideManner?): Double? {
+        val (x, y) = comparable(a, b)?.takeIf { it.first.ofLanguage > 0.0 } ?: return null
+        var sum = 0.0
+        for (k in 0 until TypeManners.WORDS) sum += abs(x.shifts[k] - y.shifts[k])
+        return sum / x.ofLanguage
     }
 }

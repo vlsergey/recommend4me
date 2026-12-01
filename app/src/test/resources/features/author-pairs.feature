@@ -51,6 +51,19 @@ Feature: The chance two authors are one person
     And the user compares the plugins of the pairs of "penned"
     Then every plugin of the pairs of "penned" is measured on the pairs answered
 
+  Scenario: Two authors writing in one language are offered with how far their manners are apart
+    Given the site "penneda" has the work "apm1" titled "Fog" by the author "apm-ola" named "Ola Fog" in "ru":
+      """
+      Она шла словно во сне, и вдруг остановилась. Потом она снова пошла, и снова остановилась.
+      """
+    And the site "pennedb" has the work "apm2" titled "Fog" by the author "apm-ola-f" named "Ola Fog" in "ru":
+      """
+      Она смотрела словно сквозь него и молчала. Потом она снова улыбнулась, и он понял.
+      """
+    And the user says the work "apm1" of "penneda" and the work "apm2" of "pennedb" of "penned" are one work
+    When the user looks for the authors' duplicates of "penned"
+    Then the authors "apm-ola" of "penneda" and "apm-ola-f" of "pennedb" of "penned" are offered with how far their manners are apart
+
   @ci
   Scenario: The pairs of an author merged into another leave the store at once, a page read anew of the others
     Given works of the two sites said one work of "penned", by their authors:

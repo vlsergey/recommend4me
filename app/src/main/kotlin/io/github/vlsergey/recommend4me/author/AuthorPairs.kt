@@ -5,6 +5,8 @@ import io.github.vlsergey.recommend4me.duplicate.PairFeatures
 import io.github.vlsergey.recommend4me.duplicate.PairLayout
 import io.github.vlsergey.recommend4me.duplicate.Trigrams
 import io.github.vlsergey.recommend4me.item.ItemKey
+import io.github.vlsergey.recommend4me.manner.MannerPairs
+import io.github.vlsergey.recommend4me.manner.SideManner
 
 /**
  * One side of a pair of authors as the model of pairs reads it: of the accounts on the sites it is of — of a normalized
@@ -20,6 +22,8 @@ internal class AuthorSideFeatures(
     val sites: Set<String>,
     val site: String,
     val coauthors: Set<Long>,
+    /** The manner of the author's works: their top's shifts from their language's; none of no top. */
+    val manner: SideManner? = null,
 )
 
 /**
@@ -37,10 +41,15 @@ internal class AuthorSideFeatures(
  * Measured on the 1711 pairs of authors the user answered (owner, 2026-11-30: "think and experiment which features
  * raise the quality"): the concordance of the folds held out rose from 0.976 to 0.995 of a logistic model, from 0.982
  * to 0.992 of boosted trees, most of it of [SAME_SITE], [COVERED] and [NAME_LATIN]; two names the same and the
- * universes of the works added nothing beyond their errors, and are not features.
+ * universes of the works added nothing beyond their errors, and are not features. The manners of the two (owner,
+ * 2026-12-01, [MannerPairs]: how far their shifts from their language's top are apart) took the concordance of every
+ * scorer up on the 1825 pairs answered — of boosted trees 0.9936 to 0.9957, of the kernel 0.9961 to 0.9965.
  */
 internal class AuthorPairs(sitePairs: Collection<String>) {
-    val layout = PairLayout(HEAD + sitePairs.sorted())
+    val layout = PairLayout(HEAD + MannerPairs.NAMES + sitePairs.sorted())
+
+    /** Where the features of the manners begin. */
+    private val mannerAt = layout.places.getValue(MannerPairs.NAMES.first())
 
     /** The features of the authors [a] and [b], of the pairs of their works counted in [tally]. */
     fun features(a: AuthorSideFeatures, b: AuthorSideFeatures, tally: Tally?): PairFeatures {
@@ -68,6 +77,7 @@ internal class AuthorPairs(sitePairs: Collection<String>) {
         put(COAUTHORED, share(a.works.count { it in b.works }.toDouble()))
         put(COMMON_COAUTHORS, share(a.coauthors.count { it in b.coauthors }.toDouble()))
         if (a.sites.any { it in b.sites }) put(SAME_SITE, 1.0)
+        MannerPairs.features(a.manner, b.manner).copyInto(v, mannerAt)
         layout.places[sites(a.site, b.site)]?.let { v[it] = 1f }
         return PairFeatures(v, ((name?.alike ?: 0f) + matching + expected) / ALIKE_PARTS)
     }

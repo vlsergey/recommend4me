@@ -8,6 +8,7 @@ import io.github.vlsergey.recommend4me.api.model.AuthorAnswer
 import io.github.vlsergey.recommend4me.api.model.AuthorOfferRow
 import io.github.vlsergey.recommend4me.api.model.AuthorSaid
 import io.github.vlsergey.recommend4me.api.model.CaptureRequest
+import io.github.vlsergey.recommend4me.api.model.FacetCorrection
 import io.github.vlsergey.recommend4me.api.model.MethodQuality
 import io.github.vlsergey.recommend4me.api.model.ModelState
 import io.github.vlsergey.recommend4me.api.model.SiteAuthorKey
@@ -16,10 +17,14 @@ import io.github.vlsergey.recommend4me.author.AuthorsController
 import io.github.vlsergey.recommend4me.background.HeldBackground
 import io.github.vlsergey.recommend4me.capture.CaptureController
 import io.github.vlsergey.recommend4me.contenttype.Books
+import io.github.vlsergey.recommend4me.contenttype.StandardLanguages
+import io.github.vlsergey.recommend4me.correction.CorrectionsController
 import io.github.vlsergey.recommend4me.duplicate.PairComparisonsController
 import io.github.vlsergey.recommend4me.model.ModelsController
 import io.github.vlsergey.recommend4me.scenario.duplicate.DuplicateSteps
 import io.github.vlsergey.recommend4me.source.FacetValue
+import io.github.vlsergey.recommend4me.source.PartData
+import io.github.vlsergey.recommend4me.source.SourceContexts
 import io.github.vlsergey.recommend4me.source.Stores
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
@@ -32,6 +37,8 @@ import kotlin.test.assertTrue
 class AuthorSteps(
     private val stores: Stores,
     private val captures: CaptureController,
+    private val contexts: SourceContexts,
+    private val corrections: CorrectionsController,
     private val authors: AuthorsController,
     private val offerPages: AuthorOffersController,
     private val models: ModelsController,
@@ -63,6 +70,29 @@ class AuthorSteps(
         val store = stores.source(source)!!
         val id = store.items.idOf(work) ?: error("$source has no work $work")
         store.items.setFacet(id, Books.AUTHOR.key, listOf(FacetValue(key, name)))
+        background.run()
+    }
+
+    /**
+     * A work the site's page gives, by the author [key] it names [name], in the [language] as the user says, of the
+     * chapters [text]; its top of the words and its author's made in the background.
+     */
+    @Given("the site {string} has the work {string} titled {string} by the author {string} named {string} in {string}:")
+    fun workWithText(
+        source: String,
+        work: String,
+        title: String,
+        key: String,
+        name: String,
+        language: String,
+        text: String,
+    ) {
+        work(source, work, title, key, name)
+        val id = stores.source(source)!!.items.idOf(work)!!
+        val parts = text.split("\n\n").mapIndexed { k, t -> PartData("p$k", k, "Chapter $k", t) }
+        contexts.of(source).items.saveParts(id, parts)
+        val said = FacetCorrection(facet = StandardLanguages.KEY, added = true, key = language)
+        corrections.correctFacet(source, id, said)
         background.run()
     }
 
@@ -139,6 +169,16 @@ class AuthorSteps(
         val offer = assertNotNull(offerOf(type, aSource to a, bSource to b), "$a and $b offered")
         val chance = assertNotNull(offer.chance, "the chance of $a and $b").toDouble()
         assertTrue(chance in 0.0..1.0, "$chance")
+    }
+
+    @Then(
+        "the authors {string} of {string} and {string} of {string} of {string} are offered with how far their " +
+            "manners are apart"
+    )
+    fun mannerShown(a: String, aSource: String, b: String, bSource: String, type: String) {
+        val offer = assertNotNull(offerOf(type, aSource to a, bSource to b), "$a and $b offered")
+        val manner = assertNotNull(offer.manner, "how far the manners of $a and $b are apart").toDouble()
+        assertTrue(manner in 0.0..2.0, "$manner")
     }
 
     @Then("the offers of the authors of {string} are ordered by their chance")

@@ -6,6 +6,10 @@ import io.github.vlsergey.recommend4me.duplicate.PairLearning
 import io.github.vlsergey.recommend4me.duplicate.PairModels
 import io.github.vlsergey.recommend4me.duplicate.ScoredPairs
 import io.github.vlsergey.recommend4me.item.ItemKey
+import io.github.vlsergey.recommend4me.manner.LanguageSnapshot
+import io.github.vlsergey.recommend4me.manner.MannerGroup
+import io.github.vlsergey.recommend4me.manner.MannerPairs
+import io.github.vlsergey.recommend4me.manner.SideManner
 import io.github.vlsergey.recommend4me.progress.LoggedProgress
 import io.github.vlsergey.recommend4me.source.TypeStore
 import org.slf4j.LoggerFactory
@@ -22,6 +26,10 @@ private val log = LoggerFactory.getLogger(AuthorChances::class.java)
  */
 @Component
 class AuthorChances(private val models: PairModels) {
+    private companion object {
+        /** The pairs whose authors' tops are read at once: a bound on the queries, not a meaning. */
+        const val PORTION = 5000
+    }
 
     /**
      * The chances of the [pairs] of the type's authors — of the works of the [library], the pairs of their works
@@ -47,6 +55,7 @@ class AuthorChances(private val models: PairModels) {
             learning.said.count { it == true },
             learning.said.count { it == false },
             System.currentTimeMillis() - started,
+            read.manners,
         )
     }
 
@@ -62,13 +71,23 @@ class AuthorChances(private val models: PairModels) {
         tallies: Map<Pair<Long, Long>, Tally>,
         merged: MergedSides,
     ): AuthorPairsRead {
-        val sides = Sides(type, library)
+        // The manners by the tops of the languages as they are now: the model is fitted and scores in this one search
+        val sides = Sides(type, library, LanguageSnapshot.current(type))
         val ids = type.sources.map { it.id }
         val laid = AuthorPairs(ids.flatMap { a -> ids.map { b -> AuthorPairs.sites(a, b) } }.toSet())
         // The letters of the names of every pair of authors compared: of a library of many authors, minutes
         val progress = LoggedProgress(log, "${type.id}: the pairs of authors compared", pairs.size.toLong())
-        val features = pairs.map {
-            laid.features(sides.of(it.first), sides.of(it.second), tallies[it.pair]).also { progress.advance() }
+        val features = ArrayList<PairFeatures>(pairs.size)
+        val manners = ArrayList<Double?>(pairs.size)
+        pairs.chunked(PORTION).forEach { portion ->
+            // The tops of the authors of a portion read at once, by their ids
+            sides.topsOf(portion.flatMap { listOf(it.first, it.second) })
+            portion.forEach {
+                val (a, b) = sides.of(it.first) to sides.of(it.second)
+                features += laid.features(a, b, tallies[it.pair])
+                manners += MannerPairs.divergence(a.manner, b.manner)
+                progress.advance()
+            }
         }
         progress.endedIfLong()
         val same =
@@ -83,8 +102,7 @@ class AuthorChances(private val models: PairModels) {
                 learnt.map { features[it] } + same,
                 learnt.map { if (pairs[it].partly == false) false else null } + same.map { true },
             ),
-            learnt.map { sides.of(pairs[it].first).works to sides.of(pairs[it].second).works } +
-                merged.pairs().map { sides.of(it.brought, it.author).works to sides.of(it.rest, it.author).works },
+            manners,
         )
     }
 
@@ -93,11 +111,18 @@ class AuthorChances(private val models: PairModels) {
      * works, the trigrams of their names and of the names in Latin letters, read once of every source. A side made once
      * an operation, of an author or of the part of one a merge brought.
      */
-    private class Sides(type: TypeStore, private val library: AuthorLibrary) {
+    private class Sides(
+        private val type: TypeStore,
+        private val library: AuthorLibrary,
+        private val snapshot: LanguageSnapshot,
+    ) {
         private val worksOf = HashMap<SiteAuthorRef, MutableList<ItemKey>>()
         private val accountsOf = HashMap<Long, MutableSet<SiteAuthorRef>>()
         private val names = HashMap<SiteAuthorRef, String>()
         private val made = HashMap<Long, AuthorSideFeatures>()
+
+        /** Of the normalized authors read, the manner of the top kept on each; none of one of no top. */
+        private val manners = HashMap<Long, SideManner?>()
 
         init {
             library.writersOf.forEach { (work, writers) ->
@@ -114,10 +139,31 @@ class AuthorChances(private val models: PairModels) {
             }
         }
 
-        fun of(id: Long): AuthorSideFeatures = made.getOrPut(id) { of(accountsOf[id].orEmpty(), id) }
+        /** The tops kept on the normalized authors [ids] not read yet, read by their ids: their manners. */
+        fun topsOf(ids: Collection<Long>) {
+            val asked = ids.filter { it !in manners }.distinct()
+            val tops = type.groupTops.of(MannerGroup.AUTHOR, asked)
+            asked.forEach { manners[it] = tops[it]?.let { top -> MannerPairs.side(snapshot, top) } }
+        }
 
-        /** The side of the [accounts] of the author [self]: its coauthors the others who wrote its works. */
+        /** The side of the normalized author [id]: all their accounts, the manner of the top kept on them. */
+        fun of(id: Long): AuthorSideFeatures =
+            made.getOrPut(id) {
+                topsOf(listOf(id))
+                of(accountsOf[id].orEmpty(), id, manners[id])
+            }
+
+        /**
+         * The side of the [accounts] of the author [self] — the part of one a merge brought, or the rest —: its manner
+         * the sum of its works' tops.
+         */
         fun of(accounts: Set<SiteAuthorRef>, self: Long): AuthorSideFeatures {
+            val works = accounts.flatMapTo(HashSet()) { worksOf[it].orEmpty() }
+            return of(accounts, self, MannerPairs.sideOfWorks(type, snapshot, works))
+        }
+
+        /** The side of the [accounts] of the author [self] of the [manner]: its coauthors the others of its works. */
+        private fun of(accounts: Set<SiteAuthorRef>, self: Long, manner: SideManner?): AuthorSideFeatures {
             val works = accounts.flatMapTo(HashSet()) { worksOf[it].orEmpty() }
             val site = works.groupingBy { it.source }.eachCount().maxByOrNull { it.value }?.key.orEmpty()
             val named = accounts.mapNotNull { names[it] }
@@ -128,19 +174,20 @@ class AuthorChances(private val models: PairModels) {
                 accounts.mapTo(HashSet()) { it.source },
                 site,
                 works.flatMapTo(HashSet()) { library.authorsOf[it].orEmpty() } - self,
+                manner,
             )
         }
     }
 }
 
 /**
- * The features of the pairs of a search in their order, and what the model of the authors' pairs learns of — of every
- * row of it the works of its two sides ([sides]).
+ * The features of the pairs of a search in their order, what the model of the authors' pairs learns of, and how far the
+ * manners of the two of every pair are apart ([manners], in their order).
  */
 internal class AuthorPairsRead(
     val features: List<PairFeatures>,
     val learning: PairLearning,
-    val sides: List<Pair<Set<ItemKey>, Set<ItemKey>>>,
+    val manners: List<Double?>,
 )
 
 /**
@@ -155,6 +202,8 @@ internal class AuthorModelFit(
     val same: Int,
     val different: Int,
     val millis: Long,
+    /** How far the manners of the two of every pair are apart, in their order. */
+    val manners: List<Double?>,
 ) {
     val learnt: Boolean
         get() = told != null

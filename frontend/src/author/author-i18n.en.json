@@ -48,6 +48,8 @@
   "OfferRow.differentHint": "These are different authors: the pair is offered no more",
   "OfferRow.expected": "≈{{value}} more expected",
   "OfferRow.expectedHint": "The sum of the chances of the pairs of works you did not answer on: how many of them likely match",
+  "OfferRow.manner": "manner differs: {{value}}",
+  "OfferRow.mannerHint": "How far the two write differently: of the hundred commonest words of their language, the share of their use the two differ by — the less, the more alike. Of the tops of the words of all their texts; none when either has no text, or the two write in different languages",
   "OfferRow.fewerPairs": "Fold",
   "OfferRow.matching_one": "{{count, number}} work matches",
   "OfferRow.matching_other": "{{count, number}} works match",

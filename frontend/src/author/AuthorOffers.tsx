@@ -46,7 +46,8 @@ const sameRow = (a: AuthorOfferRow, b: AuthorOfferRow) =>
   Math.round(a.expected * 10) === Math.round(b.expected * 10) &&
   a.said === b.said &&
   a.oneEntry === b.oneEntry &&
-  Math.round((a.chance ?? 0) * 1000) === Math.round((b.chance ?? 0) * 1000);
+  Math.round((a.chance ?? 0) * 1000) === Math.round((b.chance ?? 0) * 1000) &&
+  Math.round((a.manner ?? -1) * 1000) === Math.round((b.manner ?? -1) * 1000);
 
 /** The key of the card of the pair [row] in the cache of the queries, under the lists of the authors. */
 const cardKey = (type: string, row: string) => [...authorsKey(type), "offerCard", row];
@@ -320,6 +321,11 @@ function OfferRow({
         <span className="tabular-nums" title={t("OfferRow.expectedHint")}>
           {t("OfferRow.expected", { value: o.expected.toFixed(1) })}
         </span>
+        {o.manner !== undefined && (
+          <span className="tabular-nums" title={t("OfferRow.mannerHint")}>
+            {t("OfferRow.manner", { value: percent(o.manner) })}
+          </span>
+        )}
         <div className="ml-auto flex flex-wrap items-center gap-1.5">
           {o.said ? (
             <>

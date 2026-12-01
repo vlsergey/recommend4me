@@ -27,6 +27,8 @@ class AuthorCandidate(
     val sites: Set<String>,
     val partly: Boolean?,
     val chance: Double? = null,
+    /** How far the manners of the two are apart ([io.github.vlsergey.recommend4me.manner.MannerPairs.divergence]). */
+    val manner: Double? = null,
 ) {
     val pair: Pair<Long, Long>
         get() = first to second
@@ -84,6 +86,8 @@ class AuthorCandidateRepository(private val store: DuckDatabase) {
                     if (answer == null) a.appendNull() else a.append(answer)
                     val chance = it.chance
                     if (chance == null) a.appendNull() else a.append(chance)
+                    val manner = it.manner
+                    if (manner == null) a.appendNull() else a.append(manner)
                     a.endRow()
                 }
             }
@@ -156,6 +160,7 @@ class AuthorCandidateRepository(private val store: DuckDatabase) {
             r.sites!!.split(',').filter { it.isNotEmpty() }.toSet(),
             r.answer?.let { it == PARTIAL },
             r.chance,
+            r.manner,
         )
 
     /** The pairs of the [said] the [filter] lets: of an author, with a site's works or with none. */

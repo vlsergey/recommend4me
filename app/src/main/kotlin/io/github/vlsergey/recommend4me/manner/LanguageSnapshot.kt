@@ -14,6 +14,14 @@ class LanguageSnapshot(private val tops: Map<String, WordTop>) {
     /** The shifts from the top of the [language], of its first [first] words; none of a language of no top. */
     fun shifts(language: String, first: Int): LanguageShifts? = tops[language]?.let { LanguageShifts(it, first) }
 
+    /** The language the [top] shares the most of its words with ([LanguageShifts.mass]); none of no such language. */
+    fun likeliest(top: WordTop): String? =
+        tops.entries
+            .map { (language, own) -> language to LanguageShifts(own, 0).mass(top) }
+            .filter { it.second > 0.0 }
+            .maxByOrNull { it.second }
+            ?.first
+
     /** The tops as kept with a model: every one packed ([WordTop.pack]). */
     fun packed(): Map<String, ByteArray> = tops.mapValues { it.value.pack() }
 

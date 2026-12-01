@@ -51,6 +51,8 @@
   "OfferRow.differentHint": "To su različiti autori: par se više ne nudi",
   "OfferRow.expected": "očekuje se još ≈{{value}}",
   "OfferRow.expectedHint": "Zbir verovatnoća parova dela bez vašeg odgovora: koliko ih se verovatno poklapa",
+  "OfferRow.manner": "manir se razlikuje: {{value}}",
+  "OfferRow.mannerHint": "Koliko različito pišu njih dvoje: udeo upotrebe sto najčešćih reči njihovog jezika u kom se razlikuju — što manje, to sličnije. Po najčešćim rečima svih njihovih tekstova; nema ga ako neko nema tekstove ili pišu na različitim jezicima",
   "OfferRow.fewerPairs": "Skupi",
   "OfferRow.matching_few": "{{count, number}} dela se poklapaju",
   "OfferRow.matching_one": "{{count, number}} delo se poklapa",

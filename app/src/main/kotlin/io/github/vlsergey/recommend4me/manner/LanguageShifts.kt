@@ -18,6 +18,15 @@ class LanguageShifts(private val language: WordTop, private val first: Int) {
     /** The first words of the language, the greatest first. */
     private val words: LongArray = language.first(first)
 
+    /** The share the first words have in the language. */
+    fun firstShare(): Double = words.sumOf { language.share(it) }
+
+    /** The share in the language of the words of it the [top] has: how much of the top is of the language. */
+    fun mass(top: WordTop): Double =
+        (0 until language.size).sumOf { k ->
+            if (top.count(language.hashes[k]) > 0) language.share(language.hashes[k]) else 0.0
+        }
+
     /**
      * The shifts of the [top] from the language, of each of its first words in their order; noughts of a top of none.
      */

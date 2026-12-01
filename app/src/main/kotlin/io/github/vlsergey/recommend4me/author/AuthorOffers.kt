@@ -58,6 +58,7 @@ class AuthorOffers(
                         said =
                             row.partly?.let { if (it) AuthorOfferRow.Said.PARTIAL else AuthorOfferRow.Said.DIFFERENT },
                         chance = row.chance?.toBigDecimal(),
+                        manner = row.manner?.toBigDecimal(),
                         sites = row.sites.sorted(),
                     )
                 },

@@ -10,7 +10,8 @@
 -- chances of the rest summed, the sites of their works (",a,b,"), the user's word on them (DIFFERENT, PARTIAL, none
 -- of an open pair): a pair answered struck out of the open ones at once, till the next search; and the chance they are
 -- one person by the model of the authors' pairs (author.AuthorChances; none without a plugin of pairs), what a page is
--- ordered by
+-- ordered by; how far their manners are apart (manner.MannerPairs.divergence: the share of the use of their language's
+-- first words they differ by; none of two not both with a top of one language)
 CREATE TABLE author_candidate (
     first_author BIGINT NOT NULL,
     other_author BIGINT NOT NULL,
@@ -19,7 +20,8 @@ CREATE TABLE author_candidate (
     expected DOUBLE PRECISION NOT NULL,
     sites VARCHAR(1000) NOT NULL,
     answer VARCHAR(20),
-    chance DOUBLE PRECISION
+    chance DOUBLE PRECISION,
+    manner DOUBLE PRECISION
 );
 
 -- The last search: one row, of id 1 — when the authors' duplicates were looked for, of how many works; and the model of
