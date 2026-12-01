@@ -28,8 +28,9 @@ class MergesWhileSearching {
     /** The search of the type [typeId] ended: the authors merged away since it began, noted no more. */
     fun end(typeId: String): Set<Long> = goneOf.remove(typeId).orEmpty()
 
+    /** The authors merged away noted of every type searched: the normalized authors are of every type alike. */
     @EventListener
     fun authorsGone(event: WorkGroupChangeEvent) {
-        if (event.goneAuthors.isNotEmpty()) goneOf[event.type]?.addAll(event.goneAuthors)
+        if (event.goneAuthors.isNotEmpty()) goneOf.values.forEach { it.addAll(event.goneAuthors) }
     }
 }

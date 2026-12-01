@@ -89,8 +89,8 @@ class AuthorOffers(
     @EventListener
     fun authorsGone(event: WorkGroupChangeEvent) {
         if (event.goneAuthors.isEmpty()) return
-        val type = stores.type(event.type) ?: return
-        event.goneAuthors.forEach(type.authorCandidates::gone)
+        // The normalized authors are of every type alike, whichever told of their merge: gone from the offers of each
+        stores.types.forEach { t -> event.goneAuthors.forEach(t.authorCandidates::gone) }
     }
 
     /**

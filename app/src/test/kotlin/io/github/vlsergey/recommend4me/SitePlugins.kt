@@ -290,7 +290,7 @@ class SitePlugins {
                         FacetDef("pairing", infer = true, original = "pairings"),
                         FacetDef("series", role = FacetRole.SERIES),
                         Books.FANDOM.asFacet("fandom"),
-                    ) + listOfNotNull(Books.AUTHOR.asFacet().takeIf { authored }),
+                    ) + listOfNotNull(Books.AUTHOR.asFacet(byName = "name:").takeIf { authored }),
                 texts =
                     listOf(
                         TextDef("annotation", block = "text:annotation"),

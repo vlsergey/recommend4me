@@ -86,6 +86,35 @@ class AuthorSteps(
     fun saysOfRows(verdict: String, rows: DataTable) =
         cells(rows).forEach { (a, b) -> says(a, SITE_A, b, SITE_B, verdict) }
 
+    /** The rows of the offers as the user last read them: a page reloaded is compared with them. */
+    private var read: List<AuthorOfferRow> = emptyList()
+
+    @When("the user reads the offers of {string}")
+    fun reads(type: String) {
+        read = offers(type)
+        assertTrue(read.isNotEmpty(), "offers to read")
+    }
+
+    /**
+     * The offers read anew: of every pair both authors still authors — the pairs of one merged into another gone from
+     * the store, not left for the interface to hide —, and of those read before, [count] gone so.
+     */
+    @Then(
+        "the offers of {string} read anew hold no pair of an author merged into another, " +
+            "{int} of those read before gone"
+    )
+    fun readAnew(type: String, count: Int) {
+        val authors = stores.type(type)!!.authors
+        val anew = offers(type)
+        anew.forEach { assertTrue(authors.exists(it.first) && authors.exists(it.second), "${it.first}|${it.second}") }
+        val gone = read.filter { r -> anew.none { it.first == r.first && it.second == r.second } }
+        assertEquals(count, gone.size, "${gone.map { "${it.first}|${it.second}" }}")
+        assertTrue(
+            gone.all { !authors.exists(it.first) || !authors.exists(it.second) },
+            "only the pairs of an author gone",
+        )
+    }
+
     @When("the user looks for the authors' duplicates of {string}")
     fun search(type: String) {
         assertEquals(202, authors.searchAuthorDuplicates(type).statusCode.value())

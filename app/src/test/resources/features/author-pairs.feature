@@ -50,3 +50,18 @@ Feature: The chance two authors are one person
     When the user looks for the works' duplicates of "penned"
     And the user compares the plugins of the pairs of "penned"
     Then every plugin of the pairs of "penned" is measured on the pairs answered
+
+  @ci
+  Scenario: The pairs of an author merged into another leave the store at once, a page read anew of the others
+    Given works of the two sites said one work of "penned", by their authors:
+      | apr1 | Larks  | apr-ina       | Ina Lark | apr2 | apr-ina-l | Ina Lark |
+      | apr3 | Wrens  | apr-ina       | Ina Lark | apr4 | apr-ola   | Ola Wren |
+      | apr5 | Ferns  | name:Ivo Dale | Ivo Dale | apr6 | apr-ivo   | Ivo Dale |
+      | apr7 | Moss   | name:Ivo Dale | Ivo Dale | apr8 | apr-ura   | Ura Moss |
+    When the user looks for the authors' duplicates of "penned"
+    And the user reads the offers of "penned"
+    # The user's merge: "Ina Lark" of one site is of the other — her pair with "Ola Wren" one author's, not two
+    And the user says the authors "apr-ina" of "penneda" and "apr-ina-l" of "pennedb" are one-person
+    # A page of the site gives the author of the name alone a key: merged by the name, as a page is captured
+    And the site "penneda" has the work "apr9" titled "Dale" by the author "ivo-77" named "Ivo Dale"
+    Then the offers of "penned" read anew hold no pair of an author merged into another, 3 of those read before gone
