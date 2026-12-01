@@ -12,6 +12,7 @@ import io.github.vlsergey.recommend4me.contenttype.StandardLanguages
 import io.github.vlsergey.recommend4me.correction.CorrectionsController
 import io.github.vlsergey.recommend4me.item.ItemKey
 import io.github.vlsergey.recommend4me.manner.LanguageShifts
+import io.github.vlsergey.recommend4me.manner.LanguageSnapshot
 import io.github.vlsergey.recommend4me.manner.MannerGroup
 import io.github.vlsergey.recommend4me.manner.TypeManners
 import io.github.vlsergey.recommend4me.manner.WordSums
@@ -112,7 +113,9 @@ class MannerSteps(
     @Then("the model reads of the work {string} the shifts of its top and of its author's {string} from {string}")
     fun read(work: String, author: String, language: String) {
         val clusters = works.ofKeys(type, listOf(key(work)))
-        val blocks = TypeManners.of(type, clusters, listOf(key(work)), lists.of(TYPE)).blocks(key(work))
+        val blocks =
+            TypeManners.of(type, clusters, listOf(key(work)), lists.of(TYPE), LanguageSnapshot.current(type))
+                .blocks(key(work))
         val shifts = LanguageShifts(assertNotNull(type.mannerTops.languages.top(language)), TypeManners.WORDS)
         assertContentEquals(shifts.of(topOf(work)), blocks[TypeManners.WORK])
         val authorTop = type.groupTops.of(MannerGroup.AUTHOR, listOf(author(author))).getValue(author(author))

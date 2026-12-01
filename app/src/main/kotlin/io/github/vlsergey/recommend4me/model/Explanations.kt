@@ -51,7 +51,7 @@ class Explanations(
     fun explanation(key: ItemKey): List<ContributionGroup> {
         val type = stores.typeOf(key.source)
         val model = kept.load(type)
-        val input = model?.let { scoring.inputOf(type, key, likenesses.stored(type)) }
+        val input = model?.let { scoring.inputOf(type, key, likenesses.stored(type), it.meta.languages()) }
         return if (model == null || input == null) emptyList() else explain(model, input, type)
     }
 
@@ -61,7 +61,7 @@ class Explanations(
         val stored = likenesses.stored(type)
         val model = kept.load(type)
         val reviews = store.reviews.ofItem(key.id)
-        val input = model?.let { scoring.inputOf(type, key, stored, read) }
+        val input = model?.let { scoring.inputOf(type, key, stored, it.meta.languages(), read) }
         return when {
             model == null ->
                 Details(

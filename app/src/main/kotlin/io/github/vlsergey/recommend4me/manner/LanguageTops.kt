@@ -49,6 +49,23 @@ class LanguageTops internal constructor(private val db: RocksDB, private val fam
         return false
     }
 
+    /**
+     * The top of every language that has one, as last made of its counts: of every language its first key read alone —
+     * its own top, sorting before its counts —, the cursor sent past its keys at once.
+     */
+    fun all(): Map<String, WordTop> {
+        val out = HashMap<String, WordTop>()
+        db.newIterator(family).use { cursor ->
+            cursor.seekToFirst()
+            while (cursor.isValid) {
+                val key = cursor.key()
+                if (key.indexOf(SEPARATOR) < 0) out[String(key)] = WordTop.unpack(cursor.value())
+                cursor.seek(key + PAST)
+            }
+        }
+        return out
+    }
+
     /** The top of the [language], as last made of its counts ([make]); none before. */
     fun top(language: String): WordTop? = db.get(family, language.toByteArray())?.let(WordTop::unpack)
 

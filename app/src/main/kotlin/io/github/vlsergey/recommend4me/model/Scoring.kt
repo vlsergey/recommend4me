@@ -3,6 +3,7 @@ package io.github.vlsergey.recommend4me.model
 import io.github.vlsergey.recommend4me.item.ItemKey
 import io.github.vlsergey.recommend4me.likeness.Likenesses
 import io.github.vlsergey.recommend4me.likeness.TypeLikeness
+import io.github.vlsergey.recommend4me.manner.LanguageSnapshot
 import io.github.vlsergey.recommend4me.source.Stores
 import io.github.vlsergey.recommend4me.source.TypeStore
 import io.github.vlsergey.recommend4me.work.Works
@@ -75,7 +76,8 @@ class Scoring(
     fun scoreItem(key: ItemKey, read: ReadWork? = null): Map<ItemKey, Predicted> {
         val type = stores.typeOf(key.source)
         val model = kept.load(type)
-        val input = model?.let { inputOf(type, key, likenesses.stored(type), read) } ?: return emptyMap()
+        val input =
+            model?.let { inputOf(type, key, likenesses.stored(type), it.meta.languages(), read) } ?: return emptyMap()
         val prediction = Predicted(model.score(input), kept.loadInterest(type)?.chances(listOf(input))?.single())
         val members = read?.members ?: works.ofKeys(type, listOf(key)).members(key)
         return members.associateWith { prediction }
@@ -86,6 +88,8 @@ class Scoring(
         type: TypeStore,
         key: ItemKey,
         stored: TypeLikeness,
+        /** The tops of the languages the manners are read by: of the model that reads the input. */
+        languages: LanguageSnapshot,
         /** The work read already: its items and their chances, not read again. */
         read: ReadWork? = null,
     ): ItemInput? {
@@ -99,7 +103,7 @@ class Scoring(
         val likeness = members.map { likenesses.of(type, it, stored) }.filter { it.isNotEmpty() }
         return CatalogueReader.inputOf(
             item,
-            reader.vectors(type, key, members) + WorkFeatures.vectors(likeness),
+            reader.vectors(type, key, languages, members) + WorkFeatures.vectors(likeness),
             previous,
         )
     }

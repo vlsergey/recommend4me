@@ -121,6 +121,7 @@ class ModelFitting(
             topNegative = emptyList(),
             textEncoder = plugins.textEncoder()?.id,
             imageEncoder = plugins.imageEncoder()?.id,
+            languageTops = catalogue.languages.packed(),
         )
 
     /**
@@ -182,6 +183,7 @@ class ModelFitting(
                 metrics = chosen.metrics,
                 candidates = measured.map { it.result() },
                 trainMillis = System.currentTimeMillis() - began,
+                languageTops = catalogue.languages.packed(),
             )
         log.info(
             "{}: the model of interest learnt {} interesting and {} not, out-of-fold AUC {}, parameter {}",

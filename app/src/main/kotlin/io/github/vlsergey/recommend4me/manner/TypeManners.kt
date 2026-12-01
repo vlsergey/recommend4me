@@ -19,6 +19,8 @@ private constructor(
     private val clusters: WorkClusters,
     /** Of every work read, by the item that names it: its blocks. */
     private val ofWork: Map<ItemKey, Map<String, FloatArray>>,
+    /** The tops of the languages the shifts were read of: kept with a model learning of them. */
+    val snapshot: LanguageSnapshot,
 ) {
     /** The blocks of the manners of the work of the item [key]: none of a work none of whose is known. */
     fun blocks(key: ItemKey): Map<String, FloatArray> = ofWork[clusters.representative(key)].orEmpty()
@@ -53,6 +55,8 @@ private constructor(
             clusters: WorkClusters,
             keys: Collection<ItemKey>,
             index: ListIndex,
+            /** The tops of the languages the shifts are of: of the model scoring, or of now for a model learning. */
+            snapshot: LanguageSnapshot,
             /** The site's values of the items read already, by source: not read again. */
             read: Map<String, Map<Long, Map<String, List<String>>>> = emptyMap(),
         ): TypeManners {
@@ -71,10 +75,7 @@ private constructor(
             val listed = WorkManners.languagesOf(type, index, works.filter { it !in own })
             val languageOf = works.mapNotNull { w -> (own[w]?.made?.language ?: listed[w])?.let { w to it } }.toMap()
             val first =
-                languageOf.values
-                    .distinct()
-                    .mapNotNull { l -> type.mannerTops.languages.top(l)?.let { l to LanguageShifts(it, WORDS) } }
-                    .toMap()
+                languageOf.values.distinct().mapNotNull { l -> snapshot.shifts(l, WORDS)?.let { l to it } }.toMap()
             val ofWork = HashMap<ItemKey, Map<String, FloatArray>>()
             languageOf.forEach { (work, language) ->
                 val words = first[language] ?: return@forEach
@@ -87,7 +88,7 @@ private constructor(
                 seriesOf[work]?.let(seriesTops::get)?.let { blocks[SERIES] = words.of(it) }
                 if (blocks.isNotEmpty()) ofWork[work] = blocks
             }
-            return TypeManners(clusters, ofWork)
+            return TypeManners(clusters, ofWork, snapshot)
         }
 
         /** The sum of the [tops]: one as it is. */

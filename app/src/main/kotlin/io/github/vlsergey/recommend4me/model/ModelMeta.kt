@@ -1,6 +1,7 @@
 package io.github.vlsergey.recommend4me.model
 
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties
+import io.github.vlsergey.recommend4me.manner.LanguageSnapshot
 import io.github.vlsergey.recommend4me.matrix.Matrix
 import io.github.vlsergey.recommend4me.scorer.RankingTask
 
@@ -88,8 +89,16 @@ data class ModelMeta(
      * it was kept.
      */
     val trainMillis: Long? = null,
+    /**
+     * The tops of the languages the manners it learnt of were read by, packed ([LanguageSnapshot]): every scoring of it
+     * reads them, not those made since; none of a model trained before they were kept.
+     */
+    val languageTops: Map<String, ByteArray> = emptyMap(),
 ) {
     fun scale() = Scale(scoreMean, scoreSd, ladder)
+
+    /** The tops of the languages its scorings read the manners by. */
+    fun languages() = LanguageSnapshot.unpack(languageTops)
 
     fun layout() =
         FeatureLayout(
@@ -136,6 +145,8 @@ data class InterestMeta(
     val candidates: List<RankingResult> = emptyList(),
     /** How long the training took; none of a model trained before it was kept. */
     val trainMillis: Long? = null,
+    /** The tops of the languages the manners it learnt of were read by, packed, as of the model of the grades. */
+    val languageTops: Map<String, ByteArray> = emptyMap(),
 ) {
     fun layout() =
         FeatureLayout(

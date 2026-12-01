@@ -6,6 +6,7 @@ import io.github.vlsergey.recommend4me.item.ItemKeys
 import io.github.vlsergey.recommend4me.laps.Laps
 import io.github.vlsergey.recommend4me.likeness.Likenesses
 import io.github.vlsergey.recommend4me.likeness.TypeLikeness
+import io.github.vlsergey.recommend4me.manner.LanguageSnapshot
 import io.github.vlsergey.recommend4me.manner.TypeManners
 import io.github.vlsergey.recommend4me.plugin.Plugins
 import io.github.vlsergey.recommend4me.series.ItemSeries
@@ -72,7 +73,8 @@ class EveryWork(
         val rated = ratingsOf(type)
         val clusters = works.ofKeys(type, rated.map { it.key })
         val graded = rated.map { clusters.representative(it.key) }.distinct()
-        ofKeys(type, likenesses.stored(type), graded, count) { read ->
+        // Of the tops of the languages as they are now: the average a model learning now reads
+        ofKeys(type, likenesses.stored(type), graded, LanguageSnapshot.current(type), count) { read ->
             count.addAll(read)
             // Their vectors read as a scoring reads them: told to the count as they are
             read.catalogue.vectorsOfMany(read.catalogue.items.map { it.key })
@@ -97,11 +99,13 @@ class EveryWork(
         type: TypeStore,
         likeness: TypeLikeness,
         keys: Collection<ItemKey>,
+        /** The tops of the languages the manners are read by: of the model the portions are scored by. */
+        languages: LanguageSnapshot,
         seen: VectorSeen? = null,
         kept: Boolean = false,
         action: (WorkPortion) -> Unit,
     ) {
-        val pass = Pass(type, likeness, seen, kept)
+        val pass = Pass(type, likeness, languages, seen, kept)
         keys.groupBy({ it.source }, { it.id }).forEach { (source, ids) ->
             val s = type.source(source) ?: return@forEach
             pass.portion(s, s.items.keysOf(ids))?.let(action)
@@ -112,6 +116,7 @@ class EveryWork(
     private inner class Pass(
         private val type: TypeStore,
         private val likeness: TypeLikeness,
+        private val languages: LanguageSnapshot,
         private val seen: VectorSeen?,
         /** The values the models gave the items as the index of the list keeps them: no model run. */
         private val kept: Boolean,
@@ -166,7 +171,7 @@ class EveryWork(
                     .also { told.forEach { (id, v) -> given[ItemKey(source, id)] = v } }
             }
             laps.restart()
-            val manners = TypeManners.of(type, clusters, members, index, values)
+            val manners = TypeManners.of(type, clusters, members, index, languages, values)
             laps.lap("manners")
             // The vectors of the works of several items read now: a work's are made of all of its items'
             val linked = members.filter(clusters::linked)
@@ -181,6 +186,7 @@ class EveryWork(
                     interest,
                     none,
                     clusters,
+                    languages,
                     manners,
                     seen,
                     sets = true,

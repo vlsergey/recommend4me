@@ -8,6 +8,7 @@ import io.github.vlsergey.recommend4me.item.ItemKeys
 import io.github.vlsergey.recommend4me.laps.Laps
 import io.github.vlsergey.recommend4me.likeness.Likenesses
 import io.github.vlsergey.recommend4me.likeness.TypeLikeness
+import io.github.vlsergey.recommend4me.manner.LanguageSnapshot
 import io.github.vlsergey.recommend4me.manner.TypeManners
 import io.github.vlsergey.recommend4me.plugin.Plugins
 import io.github.vlsergey.recommend4me.rating.Rating
@@ -80,6 +81,8 @@ class Catalogue(
     /** The user's marks of interest. */
     val interest: Map<ItemKey, InterestMark> = emptyMap(),
     val averages: Averages = Averages(emptyMap(), emptyMap()),
+    /** The tops of the languages the manners of the works were read by: kept with a model learning of them. */
+    val languages: LanguageSnapshot = LanguageSnapshot.NONE,
     /** The vectors of [keys] read now, as [vectors] holds them: of the works whose vectors are not kept. */
     private val read: (keys: List<ItemKey>) -> Map<ItemKey, Map<String, FloatArray>> = { emptyMap() },
 ) {
@@ -152,7 +155,10 @@ class CatalogueReader(
                     }
                     .orEmpty()
             }
-        val vectors = TypeManners.of(type, clusters, wanted, index).with(vectorsOfMany(type, wanted.toList()), wanted)
+        // A model learns of the tops of the languages as they are now: kept with it, every scoring of it reads them
+        val languages = LanguageSnapshot.current(type)
+        val vectors =
+            TypeManners.of(type, clusters, wanted, index, languages).with(vectorsOfMany(type, wanted.toList()), wanted)
         val keys = items.map { it.key }.toSet()
         val likeness = likenessOf(ratings.map { it.key }.filter { it in keys }.toSet())
         log.info(
@@ -161,7 +167,7 @@ class CatalogueReader(
             items.size,
             System.currentTimeMillis() - started,
         )
-        return catalogue(type, items, ratings, vectors, likeness, interest, averages, clusters)
+        return catalogue(type, items, ratings, vectors, likeness, interest, averages, clusters, languages)
     }
 
     /**
@@ -178,6 +184,8 @@ class CatalogueReader(
         averages: Averages,
         /** Which items are one work, as the operation read it. */
         clusters: WorkClusters,
+        /** The tops of the languages the manners are read by. */
+        languages: LanguageSnapshot,
         /** The manners of every work, when read; else those of the works read later read with them. */
         manners: TypeManners? = null,
         /** Told of every vector of an item read later, as it is read. */
@@ -215,8 +223,9 @@ class CatalogueReader(
             clusters,
             interest.filterKeys { it in keys },
             averages = averages,
+            languages = languages,
             read = { wanted ->
-                (manners ?: TypeManners.of(type, clusters, wanted, lists.of(type.id))).with(
+                (manners ?: TypeManners.of(type, clusters, wanted, lists.of(type.id), languages)).with(
                     vectorsOfMany(type, wanted, seen),
                     wanted,
                 )
@@ -336,16 +345,17 @@ class CatalogueReader(
     /**
      * The vectors of the work of the item — texts, pictures, sets — without its likeness to the marks: for a request,
      * of what is kept alone, so of several items the mean of their sets too, the sets of all of them made in a
-     * computation ([SetVectors.ofWork]).
+     * computation ([SetVectors.ofWork]); its manners by the tops of the [languages] of the model that reads them.
      */
     fun vectors(
         type: TypeStore,
         key: ItemKey,
+        languages: LanguageSnapshot,
         members: List<ItemKey> = works.ofKeys(type, listOf(key)).members(key),
     ): Map<String, FloatArray> {
         val read = vectorsOfMany(type, members)
         return WorkFeatures.vectors(members.mapNotNull { read[it] }) +
-            TypeManners.of(type, works.ofKeys(type, members), members, lists.of(type.id)).blocks(key)
+            TypeManners.of(type, works.ofKeys(type, members), members, lists.of(type.id), languages).blocks(key)
     }
 
     /**

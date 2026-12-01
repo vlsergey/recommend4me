@@ -135,7 +135,7 @@ class WorkPredictions(
         var scored = 0
         var changed = 0
         val named = items.map { clusters.representative(it.key) }.distinct()
-        everyWork.ofKeys(type, likeness, named, count, kept = true) { read ->
+        everyWork.ofKeys(type, likeness, named, model.meta.languages(), count, kept = true) { read ->
             val made = scoring.score(read.catalogue, model, interest)
             count?.addAll(read)
             scored += made.items
