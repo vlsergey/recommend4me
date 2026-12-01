@@ -2,9 +2,11 @@ package io.github.vlsergey.recommend4me
 
 import io.github.vlsergey.recommend4me.api.model.SiteFandomBinding
 import io.github.vlsergey.recommend4me.api.model.UniverseName
+import io.github.vlsergey.recommend4me.refusal.Refused
 import io.github.vlsergey.recommend4me.universe.SiteFandomRef
 import io.github.vlsergey.recommend4me.universe.UnusedFandoms
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -94,5 +96,23 @@ class UnusedFandomsTest : SiteTestBase() {
         universes.bindSiteFandom(SiteFandomBinding("site", "unbound-fandom", other.toString()))
         assertEquals(other, fandoms.sites.fandomOf(ref))
         assertTrue(universe != other)
+    }
+
+    @Test
+    fun `a fandom works have that is bound to no universe is bound by the user at once, one of no work refused`() {
+        capture("uf9|Ullamco|magic|Ullamco||x9|unbound-now:Laboris")
+        capture("uf10|Nisi|magic|Nisi||x10|unbound-goal:Aliquip")
+        val fandoms = stores.type("books")!!.universes.fandoms
+        val ref = SiteFandomRef("site", "unbound-now")
+        fandoms.sites.unbind(ref)
+        val goal = assertNotNull(fandoms.sites.fandomOf(SiteFandomRef("site", "unbound-goal")))
+
+        universes.bindSiteFandom(SiteFandomBinding("site", "unbound-now", goal.toString()))
+
+        assertEquals(goal, fandoms.sites.fandomOf(ref))
+        assertFailsWith<Refused> {
+            universes.bindSiteFandom(SiteFandomBinding("site", "no-work-has-it", goal.toString()))
+        }
+        assertNull(fandoms.sites.fandomOf(SiteFandomRef("site", "no-work-has-it")))
     }
 }

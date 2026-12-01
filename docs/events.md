@@ -208,6 +208,7 @@ flowchart LR
     e_SiteFandomParentChangeEvent --> e_WorkChangeEvent
     e_SiteFandomParentChangeEvent --> w_renameFandoms
     e_SiteFandomSynonymChangeEvent --> e_FandomRelationChangeEvent
+    e_SiteFandomSynonymChangeEvent --> e_SiteFandomBindingChangeEvent
     e_SiteFandomSynonymChangeEvent --> e_UniverseChangeEvent
     e_SiteFandomSynonymChangeEvent --> e_WorkChangeEvent
     e_SiteFandomSynonymChangeEvent --> w_renameFandoms
@@ -337,7 +338,7 @@ flowchart LR
 | `answerDuplicate` | WorkGradeChangeEvent, WorkGroupChangeEvent, WorkInterestChangeEvent, WorkRelationChangeEvent | fitDuplicateModel |
 | `answerMarking` | WorkFieldChangeEvent | — |
 | `answerTagByText` | TagTextAnswerEvent, WorkFieldChangeEvent | — |
-| `bindSiteFandom` | FandomRelationChangeEvent, UniverseChangeEvent | renameFandoms |
+| `bindSiteFandom` | FandomRelationChangeEvent, SiteFandomBindingChangeEvent, UniverseChangeEvent | renameFandoms |
 | `bindSiteTag` | TagChangeEvent, WorkChangeEvent | nameTags |
 | `bindTagEntry` | TagChangeEvent, WorkChangeEvent | nameTags |
 | `bindUniverseEntry` | UniverseChangeEvent | — |
