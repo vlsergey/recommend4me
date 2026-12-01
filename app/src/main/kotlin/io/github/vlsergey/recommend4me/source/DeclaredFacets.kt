@@ -23,7 +23,8 @@ class DeclaredFacets(private val stores: Stores, private val settings: Settings)
     @EventListener(ApplicationReadyEvent::class)
     fun start() {
         stores.sources.forEach { s ->
-            val declared = s.schema.facets.map { it.key }
+            // The parts of the plugin's facets too, kept though the application sees none of them
+            val declared = s.schema.facets.map { it.key } + s.facetParts.keys
             val name = DECLARED + s.id
             val told = declared.sorted().joinToString(",")
             if (settings.get(name) == told) return@forEach

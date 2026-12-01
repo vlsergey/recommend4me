@@ -150,6 +150,14 @@ class FacetDef(
      * an author of the work.
      */
     val people: Boolean = false,
+    /**
+     * The key of another facet of the source whose part this one is (owner, 2026-12-01: "a field of the co-authors of
+     * its own for the plugin, the author and the co-authors one array for the core"): the plugin writes it apart, from
+     * what shows it — a list's card shows a work's author alone, the work's own page its co-authors too, and neither
+     * wipes the other's —, and the application sees no facet of it, only the facet [partOf] with this one's values
+     * after its own, in their order.
+     */
+    val partOf: String? = null,
 )
 
 /**

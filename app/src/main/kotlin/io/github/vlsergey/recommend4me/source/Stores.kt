@@ -107,10 +107,12 @@ class SourceStore(
                     val examples = keyOf(standard.examples)
                     standard.asLayerFacet(examplesFrom = examples, originalFacet = examples ?: keyOf(standard.original))
                 }
-        if (layer.isEmpty()) source.schema
+        val parts = source.schema.facets.any { it.partOf != null }
+        if (layer.isEmpty() && !parts) source.schema
         else
             SourceSchema(
-                facets = source.schema.facets + layer,
+                // A facet of the plugin's that is a part of another is none of the application's ([facetParts])
+                facets = source.schema.facets.filter { it.partOf == null } + layer,
                 numbers = source.schema.numbers,
                 texts = source.schema.texts,
                 reviews = source.schema.reviews,
@@ -121,6 +123,13 @@ class SourceStore(
                 picturesTell = source.schema.picturesTell,
             )
     }
+
+    /**
+     * The plugin's facets that are parts of another ([FacetDef.partOf]), by their keys: the facet each is a part of.
+     * Kept as the plugin writes them and joined to that facet's own values as they are written
+     * ([SourceItemFacets.setFacet]); the application reads that facet alone.
+     */
+    val facetParts: Map<String, String> = source.schema.facets.mapNotNull { f -> f.partOf?.let { f.key to it } }.toMap()
 
     private val dbs = databases.of(source.id)
 

@@ -20,20 +20,28 @@ internal class SourceItemFacets(private val store: SourceStore, private val even
     ItemFacetStore {
     private fun <T> write(block: () -> T): T = store.writing.withLock(block)
 
+    /** The parts of the plugin's facets joined to the facets they are parts of. */
+    private val parts = FacetParts(store)
+
+    /**
+     * The values of the facet written, joined with its parts or into the facet it is a part of ([FacetParts]): the
+     * co-authors a work's page gave stay when a list's card gives its author alone.
+     */
     override fun setFacet(itemId: Long, facet: String, values: List<FacetValue>) {
         write {
+            val (written, joined) = parts.joined(itemId, facet, values)
             // A work met as a work of a series it was not of: the series' page, read before, did not list it
             val before =
-                if (facet == seriesFacet || facet == authorFacet) store.items.facets(itemId)[facet].orEmpty()
+                if (written == seriesFacet || written == authorFacet) store.items.facets(itemId)[written].orEmpty()
                 else emptyList()
-            val newSeries = if (facet != seriesFacet) emptyList() else values.map { it.key } - before.toSet()
-            store.items.setFacet(itemId, facet, standardised(itemId, facet, values))
+            val newSeries = if (written != seriesFacet) emptyList() else joined.map { it.key } - before.toSet()
+            store.items.setFacet(itemId, written, standardised(itemId, written, joined))
             val now = Instant.now()
             store.series.worksSeen(newSeries, now)
             // An author the work names now or names no more: the list of their works changed
-            if (facet == authorFacet) {
+            if (written == authorFacet) {
                 val changed =
-                    (before.toSet() + values.map { it.key }) - (before.toSet() intersect values.map { it.key }.toSet())
+                    (before.toSet() + joined.map { it.key }) - (before.toSet() intersect joined.map { it.key }.toSet())
                 store.authors.works.changed(store.authors.bindingsOf(store.id, changed).values, now)
             }
         }

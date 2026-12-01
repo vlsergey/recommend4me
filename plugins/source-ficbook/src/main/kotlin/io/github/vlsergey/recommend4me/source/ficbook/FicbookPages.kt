@@ -12,6 +12,7 @@ import io.github.vlsergey.recommend4me.source.ficbook.Ficbook.Companion.ANNOTATI
 import io.github.vlsergey.recommend4me.source.ficbook.Ficbook.Companion.AUTHOR
 import io.github.vlsergey.recommend4me.source.ficbook.Ficbook.Companion.BASE
 import io.github.vlsergey.recommend4me.source.ficbook.Ficbook.Companion.BETA
+import io.github.vlsergey.recommend4me.source.ficbook.Ficbook.Companion.COAUTHOR
 import io.github.vlsergey.recommend4me.source.ficbook.Ficbook.Companion.COMMENTS
 import io.github.vlsergey.recommend4me.source.ficbook.Ficbook.Companion.DEDICATION
 import io.github.vlsergey.recommend4me.source.ficbook.Ficbook.Companion.GAMMA
@@ -50,6 +51,7 @@ class FicbookPages(private val context: SourceContext) {
         val doc = Jsoup.parse(page.html, page.url)
         val touched = LinkedHashSet<Long>()
         touched += cards(doc, page.capturedAt)
+        PROFILE_LIST.matchEntire(path)?.let { m -> profileList(doc, m, touched) }
         TAG_PAGE.matchEntire(path)?.groupValues?.get(1)?.let { meanings.tagPage(doc, it) }
         FANDOM_PAGE.matchEntire(path)?.groupValues?.get(1)?.let { fandoms.page(doc, it) }
         CATALOGUE.matchEntire(path)?.groupValues?.get(1)?.let { fandoms.catalogue(doc, it) }
@@ -76,6 +78,21 @@ class FicbookPages(private val context: SourceContext) {
         // The comments of a work known
         val commented = items.idOf(site)?.takeIf { comments(doc, it) }
         return listOfNotNull(read, commented).distinct()
+    }
+
+    /**
+     * A profile's list [m] of the works its author co-wrote or beta-read: the author — named as the profile's header
+     * names them — added to the co-authors or the betas of every work of its cards ([works]); a card names the work's
+     * author alone.
+     */
+    private fun profileList(doc: Document, m: MatchResult, works: Collection<Long>) {
+        val facet = PROFILE_FACETS.getValue(m.groupValues[2])
+        val name = doc.selectFirst(".profile-header-body .text-bold")?.text()?.trim()?.ifEmpty { null }
+        val person = FacetValue(m.groupValues[1], name)
+        // Added after those the work has of the facet, kept as they are
+        works.forEach { id ->
+            items.setFacet(id, facet, items.facets(id)[facet].orEmpty().map { FacetValue(it) } + person)
+        }
     }
 
     // --- Cards of a list ---
@@ -174,8 +191,13 @@ class FicbookPages(private val context: SourceContext) {
                         AUTHOR_ID.find(a.attr("href"))?.groupValues?.get(1)?.let { FacetValue(it, a.text().trim()) }
                     },
                 )
+        // The header names every one of them: the co-authors first, the author after — each written whole, the
+        // co-authors of none too
         val authors = AUTHORS.flatMap { people[it].orEmpty() }.filterNotNull()
-        if (authors.isNotEmpty()) items.setFacet(id, AUTHOR, authors)
+        if (authors.isNotEmpty()) {
+            items.setFacet(id, COAUTHOR, COAUTHORS.flatMap { people[it].orEmpty() }.filterNotNull())
+            items.setFacet(id, AUTHOR, authors)
+        }
         EDITORS.forEach { (mark, facet) -> items.setFacet(id, facet, people[mark].orEmpty().filterNotNull()) }
     }
 
@@ -315,7 +337,17 @@ class FicbookPages(private val context: SourceContext) {
          * the translator and the co-translators, whom the site marks as its authors (itemprop=author) — the author of
          * the original is a block of its own (2026-11-19).
          */
-        private val AUTHORS = listOf("автор", "соавтор", "переводчик", "сопереводчик")
+        private val AUTHORS = listOf("автор", "переводчик")
+
+        /** The marks of a work's header of its co-authors: of a translation, the co-translators. */
+        private val COAUTHORS = listOf("соавтор", "сопереводчик")
+
+        /**
+         * A profile's list of the works its author co-wrote or beta-read: "/authors/3599222/profile/coauthor",
+         * "/authors/2583506/profile/beta" — the facet the author is of each work's.
+         */
+        private val PROFILE_LIST = Regex("/authors/([^/]+)/profile/(coauthor|beta)/?")
+        private val PROFILE_FACETS = mapOf("coauthor" to COAUTHOR, "beta" to BETA)
 
         /** The marks of a work's header of the people who read it before its readers, not its authors: their facets. */
         private val EDITORS = mapOf("бета" to BETA, "гамма" to GAMMA)

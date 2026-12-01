@@ -12,3 +12,18 @@ Feature: Ficbook read of the pages the extension sends
     When the extension sends the page "https://ficbook.net/fanfiction/no_fandom/originals" saved as "source-ficbook/pages/fandom-originals.html"
     Then the work "019fc2ac-ce89-7afa-aab8-b51d74fc50f7" of "ficbook" is titled "Нас связали шрамами. Тихий дом (Том 1)"
     And the work "9876543" of "ficbook" links to its page "https://ficbook.net/readfic/9876543"
+
+  Scenario: A list's card gives a work's author alone, the co-authors and the betas its page gave kept
+    When the extension sends the page "https://ficbook.net/readfic/019fc2ac-ce89-7afa-aab8-b51d74fc50f7" saved as "source-ficbook/pages/readfic-coauthors.html"
+    And the extension sends the page "https://ficbook.net/fanfiction/no_fandom/originals" saved as "source-ficbook/pages/fandom-originals.html"
+    Then the work "019fc2ac-ce89-7afa-aab8-b51d74fc50f7" of "ficbook" is by "makedonskayawrites, Lorem"
+    And the work "019fc2ac-ce89-7afa-aab8-b51d74fc50f7" of "ficbook" has the "beta" "Ipsum"
+
+  Scenario: A work's own page gives its authors whole, a co-author gone from it gone from the work
+    When the extension sends the page "https://ficbook.net/readfic/019fc2ac-ce89-7afa-aab8-b51d74fc50f7" saved as "source-ficbook/pages/readfic.html"
+    Then the work "019fc2ac-ce89-7afa-aab8-b51d74fc50f7" of "ficbook" is by "makedonskayawrites"
+
+  Scenario: A profile's list of the works an author co-wrote adds the author to the co-authors of each
+    When the extension sends the page "https://ficbook.net/authors/4242/profile/coauthor" saved as "source-ficbook/pages/profile-coauthor.html"
+    Then the work "9876543" of "ficbook" is by "Кто-то, Amet"
+    And the work "019fc2ac-ce89-7afa-aab8-b51d74fc50f7" of "ficbook" is by "makedonskayawrites, Amet"

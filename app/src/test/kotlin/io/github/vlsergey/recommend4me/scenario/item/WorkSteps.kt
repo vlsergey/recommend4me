@@ -24,6 +24,19 @@ class WorkSteps(
     fun titled(siteId: String, source: String, title: String) =
         assertEquals(title, screen(source, siteId).summary.title)
 
+    /** The authors of the work as its screen names them on its site [source], in their order, by commas. */
+    @Then("the work {string} of {string} is by {string}")
+    fun by(siteId: String, source: String, authors: String) =
+        assertEquals(authors, screen(source, siteId).sites.single { it.source == source }.authors.joinToString(", "))
+
+    /** The names of the work's values of a facet of its site, in their order, by commas. */
+    @Then("the work {string} of {string} has the {string} {string}")
+    fun valuesOf(siteId: String, source: String, facet: String, names: String) =
+        assertEquals(
+            names,
+            screen(source, siteId).allFacets.single { it.facet == facet }.propertyValues.joinToString(", ") { it.name },
+        )
+
     @Then("the work {string} of {string} links to its page {string}")
     fun at(siteId: String, source: String, url: String) = assertEquals(url, screen(source, siteId).summary.url)
 

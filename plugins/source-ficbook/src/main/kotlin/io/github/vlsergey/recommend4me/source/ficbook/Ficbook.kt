@@ -50,6 +50,7 @@ class Ficbook : Source {
             facets =
                 listOf(
                     Books.AUTHOR.asFacet(AUTHOR, byName = NAME_KEY),
+                    FacetDef(COAUTHOR, partOf = AUTHOR),
                     FacetDef(BETA, people = true),
                     FacetDef(GAMMA, people = true),
                     Books.FANDOM.asFacet(FANDOM),
@@ -109,9 +110,11 @@ class Ficbook : Source {
      * author is. 15: its betas and gammas, facets of their own. 16: the betas and the gammas written anew, people of
      * the site bound as they are written (V3). 17: a tag by its id, its name and description bound to it (V4). 18: a
      * synonym of a tag by its name, its id counting the synonyms, not the tags (V5). 19: the translators of a
-     * translation its authors, as the site marks them.
+     * translation its authors, as the site marks them. 20: the co-authors a facet of their own, a part of the authors:
+     * a list's card writes the author alone, the work's header the co-authors; a profile's list of the works an author
+     * co-wrote or beta-read adds them.
      */
-    override val parserVersion = 19
+    override val parserVersion = 20
 
     override val signals =
         listOf(
@@ -135,6 +138,7 @@ class Ficbook : Source {
         else
             when (facet) {
                 AUTHOR,
+                COAUTHOR,
                 BETA,
                 GAMMA -> "$BASE/authors/$key"
                 SERIES -> "$BASE/series/$key"
@@ -223,6 +227,13 @@ class Ficbook : Source {
         fun tagSearch(name: String) = "$BASE/tags/search?title=${URLEncoder.encode(name, Charsets.UTF_8)}"
 
         const val AUTHOR = "author"
+
+        /**
+         * The co-authors of a work — of a translation its co-translators —, a part of its authors ([FacetDef.partOf]):
+         * a list's card shows the author alone, the work's header and a profile's list of the works co-written the
+         * co-authors.
+         */
+        const val COAUTHOR = "coauthor"
 
         /**
          * The betas of a work and its gammas: who read it before its readers, marked so in its header; no authors of

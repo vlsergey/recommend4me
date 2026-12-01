@@ -93,11 +93,11 @@ class FicbookPagesTest {
     }
 
     /**
-     * The site marks every person of a work's header: the author and the co-authors are its authors, the beta and the
-     * gamma not — kept apart.
+     * The site marks every person of a work's header: the author, the co-authors in a facet of their own — a part of
+     * the authors, which the application reads as one —, the beta and the gamma, none of the authors — kept apart.
      */
     @Test
-    fun `a work's co-authors are its authors, its beta and gamma kept apart`() {
+    fun `a work's co-authors are a part of its authors, its beta and gamma kept apart`() {
         fun person(id: String, name: String, mark: String) =
             """<div class="d-flex align-items-center gap-8"> <div class="avatar-cropper"> <a href="/authors/$id"> <img alt="$name"> </a> </div> <div class="d-flex flex-column align-items-start gap-4 text-n1"> <span class="d-inline-flex align-items-center flex-wrap gap-4"> <a href="/authors/$id" class="word-break">$name</a> </span> <span class="ds-badge ds-badge-regular">$mark</span> </div> </div>"""
         val html =
@@ -112,16 +112,18 @@ class FicbookPagesTest {
         val context = MemorySourceContext()
         source.capture(CapturedPage("https://ficbook.net/readfic/$work", html, now), context)
         val facets = context.facets.getValue(work)
-        assertEquals(listOf("019492f9-69b1-7040-8a90-9de7e3cbb01e", "111"), facets["author"])
+        assertEquals(listOf("019492f9-69b1-7040-8a90-9de7e3cbb01e"), facets["author"])
+        assertEquals(listOf("111"), facets["coauthor"])
         assertEquals(listOf("222"), facets["beta"])
         assertEquals(listOf("333"), facets["gamma"])
 
-        // A header of the author alone: the work has no beta, no gamma
+        // A header of the author alone: the work has no co-author, no beta, no gamma
         source.capture(CapturedPage("https://ficbook.net/readfic/$work", page("readfic.html"), now), context)
+        assertEquals(emptyList(), context.facets.getValue(work)["coauthor"].orEmpty())
         assertEquals(emptyList(), context.facets.getValue(work)["beta"].orEmpty())
     }
 
-    /** A translation's translator and co-translators are its authors, as the site marks them; its beta not. */
+    /** A translation's translator is its author and its co-translators its co-authors, as the site marks them. */
     @Test
     fun `a translation's translators are its authors`() {
         fun person(id: String, name: String, mark: String) =
@@ -139,8 +141,35 @@ class FicbookPagesTest {
                 .outerHtml()
         val context = MemorySourceContext()
         source.capture(CapturedPage("https://ficbook.net/readfic/$work", html, now), context)
-        assertEquals(listOf("101", "102"), context.facets.getValue(work)["author"])
+        assertEquals(listOf("101"), context.facets.getValue(work)["author"])
+        assertEquals(listOf("102"), context.facets.getValue(work)["coauthor"])
         assertEquals(listOf("103"), context.facets.getValue(work)["beta"])
+    }
+
+    /**
+     * A profile's lists of the works its author co-wrote and beta-read: the cards as any list's, their author the
+     * work's author alone; the profile's author added to the co-authors or the betas of each, as the header names them.
+     */
+    @Test
+    fun `a profile's list of the works co-written or beta-read adds its author to each`() {
+        val profile =
+            """<div class="profile-header-body"><div class="d-flex"><span class="text-t1 text-bold word-break">Amet</span></div></div>"""
+        fun list(kind: String) =
+            Jsoup.parse(page("fandom-originals.html"))
+                .also { it.body().prepend(profile) }
+                .outerHtml()
+                .let {
+                    CapturedPage("https://ficbook.net/authors/4242/profile/$kind", it, now)
+                }
+        val context = MemorySourceContext()
+        source.capture(list("coauthor"), context)
+        source.capture(list("beta"), context)
+        val facets = context.facets.getValue(work)
+        assertEquals(listOf("019492f9-69b1-7040-8a90-9de7e3cbb01e"), facets["author"])
+        assertEquals(listOf("4242"), facets["coauthor"])
+        assertEquals(listOf("4242"), facets["beta"])
+        assertEquals("Amet", context.facetNames.getValue("coauthor")["4242"])
+        assertEquals(listOf("4242"), context.facets.getValue("9876543")["coauthor"])
     }
 
     /**
