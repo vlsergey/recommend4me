@@ -1,26 +1,19 @@
-import { useState } from "react";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { BrainCircuitIcon, Loader2Icon, RefreshCwIcon, SearchCheckIcon } from "lucide-react";
+import { BrainCircuitIcon, Loader2Icon } from "lucide-react";
 import { useTranslation } from "react-i18next";
-import { api, ensureOk, unwrap, type ContentTypeInfo, type ModelState, type ModelTrial } from "@/api/client";
-import { AsyncButton } from "@/components/AsyncButton";
+import type { ContentTypeInfo } from "@/api/client";
 import { RefreshSelect } from "@/components/RefreshSelect";
 import { typeTitle } from "@/contenttype/types";
-import { duration, formatDate, number } from "@/i18n/format";
-import { label, scorerTitle, sourceTitle } from "@/i18n/label";
 import { usePluginNamespaces } from "@/i18n/usePluginNamespaces";
-import { ITEMS } from "@/item/lists";
 import { useRefresh } from "@/lib/useRefresh";
 import { cn } from "@/lib/utils";
-import { FacetComparisonDialog } from "./FacetComparisonDialog";
-import { PairComparisonDialog } from "./PairComparisonDialog";
-import { SearchModelCard } from "@/search/SearchModelCard";
-import { FandomLikenessCard } from "./FandomLikenessCard";
-import { GradeModelDetails } from "./GradeModel";
-import { ScorerComparisonDialog } from "./ScorerComparisonDialog";
-import { useModel } from "./useModel";
-
-const modelsKey = (type: string) => ["models", type];
+import { SearchModelRow } from "@/search/SearchModel";
+import { FandomLikenessRow } from "./FandomLikeness";
+import { FieldModels, isFieldModel } from "./FieldModels";
+import { GradeRow } from "./GradeModel";
+import { InterestRow } from "./InterestModel";
+import { MODEL_ROWS } from "./ModelRow";
+import { AuthorPairsRow, PairsRow } from "./PairModels";
+import { useModels } from "./useModel";
 
 /**
  * How often the models are asked for again till the user chooses ([RefreshSelect]); a work of the queue ended, seen on
@@ -29,36 +22,30 @@ const modelsKey = (type: string) => ["models", type];
 const EVERY_MS = 5000;
 
 /**
- * THE MODELS OF A CONTENT TYPE, ONE CARD EACH: the model of the grades, the model of interest, the
- * models of the pairs of duplicates, the likeness of the fandoms' names (of the type that keeps the
- * universes), the search learnt of the user's marks, and the model of every facet the application works out of
- * every source — the works in the background on a screen of their own ([TasksScreen][@/task/TasksScreen]). Each
- * tells how it was last
- * fitted — when, how long it took, with what quality, which settings were chosen among which tried
- * — and lets the user fit it again, or search its method and settings anew, for this model alone.
+ * THE MODELS OF A CONTENT TYPE (docs/models-screen.md), in two parts. The models of the user's answers — the grades,
+ * interest, the pairs of works, the pairs of authors, the likeness of the fandoms' names, the search —, a row each,
+ * every one alike: where it stands, what it learnt from and when, its method, its quality, its actions, its details
+ * unfolded on asking. The models of the fields of every site as one table, a field a row and a site a column, a cell
+ * opening the window of its model. The works in the background are on a screen of their own
+ * ([TasksScreen][@/task/TasksScreen]).
  */
 export function ModelsScreen({ type }: { type: ContentTypeInfo }) {
   const { t } = useTranslation("model");
   const [every, setEvery] = useRefresh("models.refresh", EVERY_MS);
-  const models = useQuery({
-    queryKey: modelsKey(type.id),
-    queryFn: async () => unwrap(await api.GET("/api/types/{type}/models", { params: { path: { type: type.id } } })),
-    refetchInterval: every || false,
-  });
+  const models = useModels(type.id, every);
   const list = models.data ?? [];
   // The methods', the ways of reading the casts' and the sources' titles are their own words: drawn anew once read
   usePluginNamespaces([
     ...new Set(list.flatMap((m) => [...(m.methods ?? []), ...(m.casts ?? []), ...(m.source ? [m.source] : [])])),
   ]);
-  const grade = list.find((m) => m.kind === "GRADE");
-  const interest = list.find((m) => m.kind === "INTEREST");
-  const facets = list.filter(isFacetModel);
-  const sources = [...new Set(facets.map((m) => m.source))];
-  const pairs = list.find((m) => m.kind === "PAIRS");
-  const authorPairs = list.find((m) => m.kind === "AUTHOR_PAIRS");
-  const fandoms = list.find((m) => m.kind === "FANDOMS");
-  const search = list.find((m) => m.kind === "SEARCH");
-  const changed = useModelsChanged(type);
+  const of = (kind: string) => list.find((m) => m.kind === kind);
+  const grade = of("GRADE");
+  const interest = of("INTEREST");
+  const pairs = of("PAIRS");
+  const authorPairs = of("AUTHOR_PAIRS");
+  const fandoms = of("FANDOMS");
+  const search = of("SEARCH");
+  const fields = list.filter(isFieldModel);
 
   return (
     <main className="mx-auto flex max-w-6xl flex-col gap-6 px-4 py-6">
@@ -71,484 +58,45 @@ export function ModelsScreen({ type }: { type: ContentTypeInfo }) {
       </header>
       {models.isLoading && <Loader2Icon className="size-5 animate-spin text-muted-foreground" />}
       {models.isError && <p className="text-sm text-destructive">{t("ModelsScreen.loadError", { error: models.error.message })}</p>}
-      {grade && <GradeCard type={type} m={grade} every={every} />}
-      {interest && <InterestCard type={type} m={interest} />}
-      {pairs && <PairsCard type={type} m={pairs} />}
-      {authorPairs && <AuthorPairsCard type={type} m={authorPairs} />}
-      {fandoms && <FandomLikenessCard type={type} m={fandoms} card={(props) => <ModelCard m={fandoms} {...props} />} changed={changed} />}
-      {search && <SearchModelCard type={type} m={search} card={(props) => <ModelCard m={search} {...props} />} changed={changed} />}
-      {sources.map((source) => (
-        <section key={source} className="flex flex-col gap-2">
-          <h2 className="text-base font-semibold">{t("ModelsScreen.facetsOf", { source: sourceTitle(source) })}</h2>
-          <div className="grid gap-3 lg:grid-cols-2">
-            {facets
-              .filter((m) => m.source === source)
-              .map((m) => (
-                <FacetCard key={m.id} type={type} m={m} />
-              ))}
+      {(grade || interest || pairs || authorPairs || fandoms || search) && (
+        <section className="flex flex-col gap-2">
+          <h2 className="text-base font-semibold">{t("ModelsScreen.answerModels")}</h2>
+          <div className={cn(MODEL_ROWS, "rounded-lg border bg-card")}>
+            {grade && <GradeRow type={type} m={grade} every={every} />}
+            {interest && <InterestRow type={type} m={interest} />}
+            {pairs && <PairsRow type={type} m={pairs} />}
+            {authorPairs && <AuthorPairsRow type={type} m={authorPairs} />}
+            {fandoms && <FandomLikenessRow type={type} m={fandoms} />}
+            {search && <SearchModelRow type={type} m={search} />}
           </div>
+          <StatusLegend />
         </section>
-      ))}
+      )}
+      {fields.length > 0 && <FieldModels type={type} models={fields} />}
     </main>
   );
 }
 
-/** The models asked for again, and the lists the model's scores sort: after a model is fitted or its method chosen. */
-function useModelsChanged(type: ContentTypeInfo) {
-  const queryClient = useQueryClient();
-  return () =>
-    Promise.all([
-      queryClient.invalidateQueries({ queryKey: modelsKey(type.id) }),
-      queryClient.invalidateQueries({ queryKey: ["model", type.id] }),
-      queryClient.invalidateQueries({ queryKey: [ITEMS, type.id] }),
-    ]);
-}
-
-/** The model of the grades: its card, and the details the dialog of the model showed, unfolded on asking. */
-function GradeCard({ type, m, every }: { type: ContentTypeInfo; m: ModelState; /** How often the page reads itself again. */ every: number }) {
+/** What the marks of the rows' status tell. */
+function StatusLegend() {
   const { t } = useTranslation("model");
-  const changed = useModelsChanged(type);
-  // A training pressed for here: followed till it ends
-  const [pressed, setPressed] = useState(false);
-  const model = useModel(type.id, { every, pressed });
-  const train = async () => {
-    unwrap(await api.POST("/api/types/{type}/model/train", { params: { path: { type: type.id } } }));
-    setPressed(true);
-    await changed();
-  };
-  const choose = useMutation({
-    mutationFn: async (scorer: string) => unwrap(await api.PUT("/api/types/{type}/model/scorer", { params: { path: { type: type.id } }, body: { scorer } })),
-    onSuccess: () => changed(),
-  });
   return (
-    <ModelCard
-      title={t("ModelsScreen.grade")}
-      hint={t("ModelsScreen.gradeHint")}
-      m={m}
-      method={m.method ? scorerTitle(m.method) : undefined}
-      examples={m.items !== undefined ? t("ModelsScreen.grades", { count: m.items }) : undefined}
-      actions={
-        <>
-          {(m.methods ?? []).length > 1 && (
-            <ScorerComparisonDialog type={type} current={m.method ?? ""} onChoose={(s) => choose.mutate(s)} busy={m.running || choose.isPending} />
-          )}
-          <AsyncButton size="sm" variant="outline" onClick={train} disabled={m.running} icon={<RefreshCwIcon />}>
-            {t("ModelsScreen.retrain")}
-          </AsyncButton>
-        </>
-      }
-    >
-      {model.data && (
-        <details className="group">
-          <summary className="cursor-pointer text-sm text-muted-foreground hover:text-foreground">{t("ModelsScreen.details")}</summary>
-          <div className="mt-3 flex flex-col gap-4">
-            <GradeModelDetails type={type} m={model.data} onPressed={() => setPressed(true)} />
-          </div>
-        </details>
-      )}
-    </ModelCard>
-  );
-}
-
-/** The model of interest: learnt from the marks of interest, its method its own, apart from the grades'. */
-function InterestCard({ type, m }: { type: ContentTypeInfo; m: ModelState }) {
-  const { t } = useTranslation("model");
-  const changed = useModelsChanged(type);
-  const train = async () => {
-    unwrap(await api.POST("/api/types/{type}/model/train", { params: { path: { type: type.id } } }));
-    await changed();
-  };
-  const choose = useMutation({
-    mutationFn: async (scorer: string) => {
-      ensureOk(await api.PUT("/api/types/{type}/model/interest-scorer", { params: { path: { type: type.id } }, body: { scorer } }));
-    },
-    onSuccess: () => changed(),
-  });
-  return (
-    <ModelCard
-      title={t("ModelsScreen.interest")}
-      hint={t("ModelsScreen.interestHint")}
-      m={m}
-      method={m.method ? scorerTitle(m.method) : undefined}
-      examples={
-        m.items !== undefined ? t("ModelsScreen.marks", { count: m.items, interesting: m.positives ?? 0, dull: m.items - (m.positives ?? 0) }) : undefined
-      }
-      actions={
-        <>
-          {(m.methods ?? []).length > 1 && (
-            <ScorerComparisonDialog type={type} interest current={m.method ?? ""} onChoose={(s) => choose.mutate(s)} busy={m.running || choose.isPending} />
-          )}
-          <AsyncButton size="sm" variant="outline" onClick={train} disabled={m.running} icon={<RefreshCwIcon />}>
-            {t("ModelsScreen.retrain")}
-          </AsyncButton>
-        </>
-      }
-    />
-  );
-}
-
-/** The answers the models of the pairs learn from, in the order of the buttons of the pairs. */
-const PAIR_ANSWERS = ["SAME", "DIFFERENT", "SERIES", "TRANSLATION", "PARTIAL"] as const;
-
-/**
- * The models of the pairs of duplicates — of one work and of one series —, their chances told by a scorer
- * as the grades and interest are (the pairs looked for by the plugin of pairs): the scorer chosen among those
- * installed and compared, the answers they learnt from by the word, fitted again or the pairs looked for anew
- * on asking.
- */
-function PairsCard({ type, m }: { type: ContentTypeInfo; m: ModelState }) {
-  const { t } = useTranslation("model");
-  const queryClient = useQueryClient();
-  const changed = () => queryClient.invalidateQueries({ queryKey: modelsKey(type.id) });
-  const choose = useMutation({
-    mutationFn: async (method: string) => {
-      ensureOk(await api.PUT("/api/types/{type}/models/pairs/method", { params: { path: { type: type.id } }, body: { method } }));
-    },
-    onSuccess: changed,
-  });
-  const fit = async () => {
-    ensureOk(await api.POST("/api/types/{type}/models/pairs/fit", { params: { path: { type: type.id } } }));
-    await changed();
-  };
-  const search = async () => {
-    ensureOk(await api.POST("/api/types/{type}/duplicates/search", { params: { path: { type: type.id } } }));
-    await changed();
-  };
-  const answers = m.answers ?? {};
-  const byWord = PAIR_ANSWERS.filter((a) => answers[a])
-    .map((a) => `${t(`ModelsScreen.answer.${a}`)} ${number(answers[a])}`)
-    .join(", ");
-  return (
-    <ModelCard
-      title={t("ModelsScreen.pairs")}
-      hint={t("ModelsScreen.pairsHint")}
-      m={m}
-      method={m.method ? scorerTitle(m.method) : undefined}
-      examples={m.items !== undefined ? `${t("ModelsScreen.answers", { count: m.items })}: ${byWord}` : undefined}
-      actions={
-        <>
-          {(m.methods ?? []).length > 1 && (
-            <label className="flex items-center gap-1.5 text-xs text-muted-foreground" title={t("ModelsScreen.pairMethodHint")}>
-              {t("ModelsScreen.pairMethod")}
-              <select
-                value={m.method ?? ""}
-                disabled={m.running || choose.isPending}
-                onChange={(e) => choose.mutate(e.target.value)}
-                className="h-8 rounded-md border border-input bg-transparent px-1.5 text-sm text-foreground outline-none focus-visible:border-ring dark:bg-input/30"
-              >
-                {(m.methods ?? []).map((id) => (
-                  <option key={id} value={id}>
-                    {scorerTitle(id)}
-                  </option>
-                ))}
-              </select>
-            </label>
-          )}
-          <PairComparisonDialog type={type} which="pairs" current={m.method} onChoose={(id) => choose.mutate(id)} busy={m.running || choose.isPending} />
-          <AsyncButton size="sm" variant="outline" onClick={fit} disabled={m.running} icon={<RefreshCwIcon />} title={t("ModelsScreen.pairFitHint")}>
-            {t("ModelsScreen.retrain")}
-          </AsyncButton>
-          <AsyncButton size="sm" variant="outline" onClick={search} disabled={m.running} icon={<SearchCheckIcon />} title={t("ModelsScreen.pairSearchHint")}>
-            {t("ModelsScreen.pairSearch")}
-          </AsyncButton>
-        </>
-      }
-    />
-  );
-}
-
-/** The answers the model of the authors' pairs learns from: the authors merged, those told apart. */
-const AUTHOR_PAIR_ANSWERS = ["SAME", "DIFFERENT"] as const;
-
-/**
- * The model of the pairs of authors — that two are one person —, by a scorer as the grades, interest and the pairs of
- * works are, the authors giving their own features: the scorer chosen among those installed (the authors' duplicates
- * looked for anew by it) and compared, the answers it learnt from — the authors merged, those told apart —, fitted as
- * the authors' duplicates are looked for anew.
- */
-function AuthorPairsCard({ type, m }: { type: ContentTypeInfo; m: ModelState }) {
-  const { t } = useTranslation("model");
-  const queryClient = useQueryClient();
-  const changed = () => queryClient.invalidateQueries({ queryKey: modelsKey(type.id) });
-  const choose = useMutation({
-    mutationFn: async (method: string) => {
-      ensureOk(await api.PUT("/api/types/{type}/models/authorPairs/method", { params: { path: { type: type.id } }, body: { method } }));
-    },
-    onSuccess: changed,
-  });
-  const search = async () => {
-    ensureOk(await api.POST("/api/types/{type}/authors/search", { params: { path: { type: type.id } } }));
-    await changed();
-  };
-  const answers = m.answers ?? {};
-  const byWord = AUTHOR_PAIR_ANSWERS.filter((a) => answers[a])
-    .map((a) => `${t(`ModelsScreen.authorAnswer.${a}`)} ${number(answers[a])}`)
-    .join(", ");
-  return (
-    <ModelCard
-      title={t("ModelsScreen.authorPairs")}
-      hint={t("ModelsScreen.authorPairsHint")}
-      m={m}
-      method={m.method ? scorerTitle(m.method) : undefined}
-      examples={m.items !== undefined ? `${t("ModelsScreen.answers", { count: m.items })}: ${byWord}` : undefined}
-      actions={
-        <>
-          {(m.methods ?? []).length > 1 && (
-            <label className="flex items-center gap-1.5 text-xs text-muted-foreground" title={t("ModelsScreen.authorPairMethodHint")}>
-              {t("ModelsScreen.pairMethod")}
-              <select
-                value={m.method ?? ""}
-                disabled={m.running || choose.isPending}
-                onChange={(e) => choose.mutate(e.target.value)}
-                className="h-8 rounded-md border border-input bg-transparent px-1.5 text-sm text-foreground outline-none focus-visible:border-ring dark:bg-input/30"
-              >
-                {(m.methods ?? []).map((id) => (
-                  <option key={id} value={id}>
-                    {scorerTitle(id)}
-                  </option>
-                ))}
-              </select>
-            </label>
-          )}
-          <PairComparisonDialog type={type} which="authorPairs" current={m.method} onChoose={(id) => choose.mutate(id)} busy={m.running || choose.isPending} />
-          <AsyncButton size="sm" variant="outline" onClick={search} disabled={m.running} icon={<SearchCheckIcon />} title={t("ModelsScreen.authorPairSearchHint")}>
-            {t("ModelsScreen.pairSearch")}
-          </AsyncButton>
-        </>
-      }
-    />
-  );
-}
-
-/** The model of a facet of a source: it names both, as every facet's model does. */
-type FacetModelState = ModelState & { source: string; facet: string };
-
-function isFacetModel(m: ModelState): m is FacetModelState {
-  return m.kind === "FACET" && m.source !== undefined && m.facet !== undefined;
-}
-
-/**
- * The model of a facet of a source: its suggester, fitted on its own; searched anew from scratch on asking.
- * A facet whose values the site writes in its line of characters and pairings: the way the line is read,
- * chosen among those installed (the model fitted anew with it).
- */
-function FacetCard({ type, m }: { type: ContentTypeInfo; m: FacetModelState }) {
-  const { t } = useTranslation("model");
-  const queryClient = useQueryClient();
-  const choose = useMutation({
-    mutationFn: async (method: string) => {
-      ensureOk(
-        await api.PUT("/api/types/{type}/models/facets/{source}/{facet}/method", {
-          params: { path: { type: type.id, source: m.source, facet: m.facet } },
-          body: { method },
-        }),
-      );
-    },
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: modelsKey(type.id) }),
-  });
-  const chooseCast = useMutation({
-    mutationFn: async (method: string) => {
-      ensureOk(
-        await api.PUT("/api/types/{type}/models/facets/{source}/{facet}/cast", {
-          params: { path: { type: type.id, source: m.source, facet: m.facet } },
-          body: { method },
-        }),
-      );
-    },
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: modelsKey(type.id) }),
-  });
-  const search = async () => {
-    ensureOk(
-      await api.POST("/api/types/{type}/models/facets/{source}/{facet}/search", {
-        params: { path: { type: type.id, source: m.source, facet: m.facet } },
-      }),
-    );
-    await queryClient.invalidateQueries({ queryKey: modelsKey(type.id) });
-  };
-  return (
-    <ModelCard
-      title={m.labelKey ? label(m.labelKey) : m.facet}
-      m={m}
-      method={m.method ? scorerTitle(m.method) : undefined}
-      examples={
-        m.items !== undefined ? `${t("ModelsScreen.works", { count: m.items })}, ${t("ModelsScreen.values", { count: m.values ?? 0 })}` : undefined
-      }
-      note={m.fromScratch === false ? t("ModelsScreen.walkedOn") : undefined}
-      actions={
-        <>
-          {(m.casts ?? []).length > 1 && (
-            <label className="flex items-center gap-1.5 text-xs text-muted-foreground" title={t("ModelsScreen.castHint")}>
-              {t("ModelsScreen.cast")}
-              <select
-                value={m.cast ?? ""}
-                disabled={m.running || chooseCast.isPending}
-                onChange={(e) => chooseCast.mutate(e.target.value)}
-                className="h-8 max-w-64 rounded-md border border-input bg-transparent px-1.5 text-sm text-foreground outline-none focus-visible:border-ring dark:bg-input/30"
-              >
-                {(m.casts ?? []).map((id) => (
-                  <option key={id} value={id}>
-                    {scorerTitle(id)}
-                  </option>
-                ))}
-              </select>
-            </label>
-          )}
-          {(m.methods ?? []).length > 1 && (
-            <FacetComparisonDialog
-              type={type}
-              source={m.source}
-              facet={m.facet}
-              title={m.labelKey ? label(m.labelKey) : m.facet}
-              current={m.method}
-              onChoose={(method) => choose.mutate(method)}
-              busy={m.running || choose.isPending}
-            />
-          )}
-          <AsyncButton size="sm" variant="outline" onClick={search} disabled={m.running} icon={<SearchCheckIcon />} title={t("ModelsScreen.searchHint")}>
-            {t("ModelsScreen.search")}
-          </AsyncButton>
-        </>
-      }
-    />
-  );
-}
-
-/**
- * A model's card: what it is, its method, how it was last fitted — when, how long, the quality its
- * held-out folds give with its error, the settings chosen, how much it learnt from — and every
- * setting the search tried, unfolded on asking.
- */
-function ModelCard({
-  title,
-  hint,
-  m,
-  method,
-  examples,
-  note,
-  actions,
-  children,
-}: {
-  title: string;
-  hint?: string;
-  m: ModelState;
-  method?: string;
-  examples?: string;
-  note?: string;
-  actions: React.ReactNode;
-  children?: React.ReactNode;
-}) {
-  const { t } = useTranslation("model");
-  const fitted = m.fittedAt !== undefined;
-  return (
-    <section className="flex flex-col gap-2 rounded-lg border bg-card p-4">
-      <div className="flex flex-wrap items-start gap-2">
-        <div className="flex min-w-0 flex-1 flex-col">
-          <h3 className="flex items-center gap-2 font-semibold">
-            {title}
-            {m.running && <Loader2Icon className="size-4 animate-spin text-muted-foreground" aria-label={t("ModelsScreen.running")} />}
-          </h3>
-          {hint && <p className="text-xs text-muted-foreground">{hint}</p>}
-        </div>
-        <div className="flex flex-wrap items-center gap-1">{actions}</div>
-      </div>
-      {fitted ? (
-        <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1 text-sm">
-          {m.quality && <Quality q={m.quality} />}
-          {Object.keys(m.settings).length > 0 && <span className="tabular-nums">{settingsText(m.settings, t("ModelsScreen.parameter"))}</span>}
-          {method && <span className="text-muted-foreground">{method}</span>}
-          {examples && <span className="text-muted-foreground">{examples}</span>}
-          <span className="text-muted-foreground">{t("ModelsScreen.fittedAt", { date: formatDate(m.fittedAt) })}</span>
-          {m.millis !== undefined && <span className="text-muted-foreground">{t("ModelsScreen.took", { duration: took(m.millis, t) })}</span>}
-          {note && <span className="text-muted-foreground">{note}</span>}
-        </div>
-      ) : (
-        <p className="text-sm text-muted-foreground">{m.running ? t("ModelsScreen.fitting") : t("ModelsScreen.notFitted")}</p>
-      )}
-      {m.stale && !m.running && <p className="text-sm text-maybe">{t("ModelsScreen.stale")}</p>}
-      {m.tried.length > 0 && <Tried m={m} />}
-      {children}
-    </section>
-  );
-}
-
-/** How long a fitting took, to the second — a minute or more as minutes and seconds, a long one as the coarse duration. */
-function took(millis: number, t: (key: "ModelsScreen.seconds" | "ModelsScreen.minutesSeconds", options: Record<string, unknown>) => string): string {
-  const seconds = millis / 1000;
-  if (seconds < 60) return t("ModelsScreen.seconds", { value: number(Number(seconds.toPrecision(seconds < 10 ? 2 : 3))) });
-  if (seconds < 3600) return t("ModelsScreen.minutesSeconds", { minutes: Math.floor(seconds / 60), seconds: Math.round(seconds % 60) });
-  return duration(seconds);
-}
-
-/** The settings by their names: "parameter 0.01", "r = 16 · λ = 0.1" — the scorer's one parameter by the interface's word. */
-function settingsText(settings: Record<string, string>, parameter: string): string {
-  return Object.entries(settings)
-    .map(([k, v]) => `${k === "parameter" ? parameter : k} = ${shortNumber(v)}`)
-    .join(" · ");
-}
-
-/** A setting's value as a number reads: 1.0E-4 as 0.0001, 0.30000000000000004 as 0.3. */
-function shortNumber(v: string): string {
-  const n = Number(v);
-  return Number.isFinite(n) ? String(Number(n.toPrecision(4))) : v;
-}
-
-/**
- * The quality the held-out folds give: the share of pairs in order (of the grades, of interest) as a percent, a facet's
- * loss as it is, the search's NDCG of two digits.
- */
-function Quality({ q }: { q: NonNullable<ModelState["quality"]> }) {
-  const { t } = useTranslation("model");
-  const words = QUALITY[q.measure];
-  const text =
-    q.measure === "LOSS" ? qualityNumber(q.value, q.error, 4) : q.measure === "NDCG" ? qualityNumber(q.value, q.error, 2) : qualityPercent(q.value, q.error);
-  return (
-    <span className="font-semibold tabular-nums" title={t(words.hint)}>
-      {t(words.name)} {text}
-    </span>
-  );
-}
-
-/** The words of every measure of quality: its name and what it tells. */
-const QUALITY = {
-  CONCORDANCE: { name: "ModelsScreen.quality.CONCORDANCE", hint: "ModelsScreen.quality.CONCORDANCE.hint" },
-  AUC: { name: "ModelsScreen.quality.AUC", hint: "ModelsScreen.quality.AUC.hint" },
-  LOSS: { name: "ModelsScreen.quality.LOSS", hint: "ModelsScreen.quality.LOSS.hint" },
-  NDCG: { name: "ModelsScreen.quality.NDCG", hint: "ModelsScreen.quality.NDCG.hint" },
-} as const;
-
-const qualityPercent = (value: number, error?: number) => `${Math.round(value * 100)}${error !== undefined ? ` ± ${Math.round(error * 100)}` : ""}%`;
-const qualityNumber = (value: number, error: number | undefined, digits: number) =>
-  `${value.toFixed(digits)}${error !== undefined ? ` ± ${error.toFixed(digits)}` : ""}`;
-
-/** Every setting the search tried, the chosen one marked: its quality, how long it took. */
-function Tried({ m }: { m: ModelState }) {
-  const { t } = useTranslation("model");
-  const loss = m.quality?.measure === "LOSS";
-  const chosen = (trial: ModelTrial) => Object.entries(m.settings).every(([k, v]) => trial.settings[k] === v);
-  return (
-    <details>
-      <summary className="cursor-pointer text-sm text-muted-foreground hover:text-foreground">{t("ModelsScreen.tried", { count: m.tried.length })}</summary>
-      <div className="mt-2 overflow-hidden rounded-lg border">
-        <table className="w-full text-sm">
-          <thead className="bg-muted/60 text-xs text-muted-foreground">
-            <tr>
-              <th className="px-3 py-1.5 text-left font-medium">{t("ModelsScreen.setting")}</th>
-              <th className="px-3 py-1.5 text-right font-medium">{t(QUALITY[m.quality?.measure ?? "CONCORDANCE"].name)}</th>
-              {m.tried.some((r) => r.millis !== undefined) && <th className="px-3 py-1.5 text-right font-medium">{t("ModelsScreen.time")}</th>}
-            </tr>
-          </thead>
-          <tbody>
-            {m.tried.map((r, i) => (
-              // biome-ignore lint/suspicious/noArrayIndexKey: the search's trials in the order made, never reordered; a walk on from the last fit may try one setting again
-              <tr key={i} className={cn("border-t", chosen(r) && "bg-yes/10 font-medium")}>
-                <td className="px-3 py-1 tabular-nums">{settingsText(r.settings, t("ModelsScreen.parameter"))}</td>
-                <td className="px-3 py-1 text-right tabular-nums">{loss ? qualityNumber(r.value, r.error, 4) : qualityPercent(r.value, r.error)}</td>
-                {r.millis !== undefined && <td className="px-3 py-1 text-right tabular-nums">{took(r.millis, t)}</td>}
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-    </details>
+    <p className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
+      <span className="flex items-center gap-1.5">
+        <span className="size-2.5 rounded-full bg-yes" /> {t("ModelsScreen.status.fresh")}
+      </span>
+      <span className="flex items-center gap-1.5">
+        <span className="size-2.5 rounded-full bg-maybe" /> {t("ModelsScreen.status.stale")}
+      </span>
+      <span className="flex items-center gap-1.5">
+        <span className="size-2.5 rounded-full bg-muted-foreground/40" /> {t("ModelsScreen.status.notFitted")}
+      </span>
+      <span className="flex items-center gap-1.5">
+        <Loader2Icon className="size-3.5" /> {t("ModelsScreen.status.running")}
+      </span>
+      <span className="flex items-center gap-1.5">
+        <span className="h-3 w-0.5 bg-maybe" /> {t("ModelsScreen.baselineMark")}
+      </span>
+    </p>
   );
 }

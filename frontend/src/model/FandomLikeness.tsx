@@ -8,6 +8,8 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { formatDate, number } from "@/i18n/format";
 import { cn } from "@/lib/utils";
+import { MethodChoice, ModelRow } from "./ModelRow";
+import { useModelsChanged } from "./useModel";
 
 /** How often a comparison under way is asked for again. */
 const POLL_MS = 1000;
@@ -17,24 +19,14 @@ type Way = FandomWayComparison["ways"][number]["way"];
 const comparisonKey = (type: string) => ["fandom-way-comparison", type];
 
 /**
- * THE LIKENESS OF THE FANDOMS' NAMES, of the type that keeps the universes: learnt of the user's word on the universes,
- * how right it is on the held out beside the encoder's own, the changes of no word of the user's counted since and how
- * many learn it again by themselves; the way a site's fandom is read for the universes alike one, chosen here or in the
- * window comparing the ways.
+ * THE LIKENESS OF THE FANDOMS' NAMES AS A ROW, of the type that keeps the universes: learnt of the user's word on the
+ * universes, how right it is on the held out beside the encoder's own (its mark on the bar), the changes of no word of
+ * the user's counted since and how many learn it again by themselves; the way a site's fandom is read for the
+ * universes alike one, chosen here or in the window comparing the ways.
  */
-export function FandomLikenessCard({
-  type,
-  m,
-  card,
-  changed,
-}: {
-  type: ContentTypeInfo;
-  m: ModelState;
-  /** The card of a model of the page, given its words and its actions. */
-  card: (props: { title: string; hint: string; examples?: string; method?: string; note?: string; actions: React.ReactNode }) => React.ReactNode;
-  changed: () => Promise<unknown>;
-}) {
+export function FandomLikenessRow({ type, m }: { type: ContentTypeInfo; m: ModelState }) {
   const { t } = useTranslation("model");
+  const changed = useModelsChanged(type.id, { lists: true });
   const choose = useMutation({
     mutationFn: async (method: string) => {
       ensureOk(await api.PUT("/api/types/{type}/models/fandoms/way", { params: { path: { type: type.id } }, body: { method } }));
@@ -48,37 +40,35 @@ export function FandomLikenessCard({
   const notes = [
     m.baseline && t("FandomLikeness.baseline", { value: Math.round(m.baseline.value * 1000) / 10 }),
     m.autoChanges !== undefined && t("FandomLikeness.autoChanges", { count: m.autoChanges, due: m.autoChangesDue ?? 0 }),
-  ].filter(Boolean);
-  return card({
-    title: t("FandomLikeness.title"),
-    hint: t("FandomLikeness.hint"),
-    examples: m.items !== undefined ? t("FandomLikeness.universes", { count: m.items }) : undefined,
-    method: m.method ? t("FandomLikeness.wayUsed", { way: t(`FandomLikeness.way.${m.method as Way}`) }) : undefined,
-    note: notes.join(" · ") || undefined,
-    actions: (
-      <>
-        <label className="flex items-center gap-1.5 text-xs text-muted-foreground" title={t("FandomLikeness.wayHint")}>
-          {t("FandomLikeness.wayChoice")}
-          <select
-            value={m.method ?? ""}
-            disabled={choose.isPending}
-            onChange={(e) => choose.mutate(e.target.value)}
-            className="h-8 rounded-md border border-input bg-transparent px-1.5 text-sm text-foreground outline-none focus-visible:border-ring dark:bg-input/30"
-          >
-            {(m.methods ?? []).map((way) => (
-              <option key={way} value={way}>
-                {t(`FandomLikeness.way.${way as Way}`)}
-              </option>
-            ))}
-          </select>
-        </label>
-        <WayComparisonDialog type={type} current={m.method ?? ""} onChoose={(way) => choose.mutate(way)} busy={choose.isPending} />
-        <AsyncButton size="sm" variant="outline" onClick={fit} disabled={m.running} icon={<RefreshCwIcon />} title={t("FandomLikeness.fitHint")}>
-          {t("ModelsScreen.retrain")}
-        </AsyncButton>
-      </>
-    ),
-  });
+  ].filter((n): n is string => !!n);
+  return (
+    <ModelRow
+      m={m}
+      title={t("FandomLikeness.title")}
+      about={t("FandomLikeness.hint")}
+      learnt={m.items !== undefined ? t("FandomLikeness.universes", { count: m.items }) : undefined}
+      notes={notes}
+      choice={
+        <MethodChoice
+          bare
+          label={t("FandomLikeness.wayChoice")}
+          hint={t("FandomLikeness.wayHint")}
+          value={m.method}
+          options={(m.methods ?? []).map((way) => ({ id: way, title: t(`FandomLikeness.way.${way as Way}`) }))}
+          busy={choose.isPending}
+          onChange={(way) => choose.mutate(way)}
+        />
+      }
+      actions={
+        <>
+          <WayComparisonDialog type={type} current={m.method ?? ""} onChoose={(way) => choose.mutate(way)} busy={choose.isPending} />
+          <AsyncButton size="sm" variant="outline" onClick={fit} disabled={m.running} icon={<RefreshCwIcon />} title={t("FandomLikeness.fitHint")}>
+            {t("ModelsScreen.retrain")}
+          </AsyncButton>
+        </>
+      }
+    />
+  );
 }
 
 /**

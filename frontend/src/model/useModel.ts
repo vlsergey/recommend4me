@@ -1,5 +1,6 @@
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, unwrap, type Grade } from "@/api/client";
+import { ITEMS } from "@/item/lists";
 
 /** How often a training the user pressed for is asked about till it ends: a wait for what was asked, not a refresh. */
 const PENDING_POLL_MS = 1500;
@@ -20,4 +21,30 @@ export function useModel(type: string, { every = 0, pressed = false }: { every?:
 export function useLadder(type: string): Partial<Record<Grade, number>> {
   const ladder = useModel(type).data?.ladder ?? [];
   return Object.fromEntries(ladder.map((l) => [l.grade, l.score]));
+}
+
+/** The key of the models of [type] as the page of the models reads them. */
+export const modelsKey = (type: string) => ["models", type];
+
+/** Every model of [type], how it was last fitted: read as often as the page chose ([every], docs/ui.md section 5). */
+export function useModels(type: string, every: number) {
+  return useQuery({
+    queryKey: modelsKey(type),
+    queryFn: async () => unwrap(await api.GET("/api/types/{type}/models", { params: { path: { type } } })),
+    refetchInterval: every || false,
+  });
+}
+
+/**
+ * The models of [type] asked for again — and, of [lists], the model of the grades and the lists its scores sort —: after
+ * a model is fitted or its method chosen.
+ */
+export function useModelsChanged(type: string, { lists = false }: { lists?: boolean } = {}) {
+  const queryClient = useQueryClient();
+  return () =>
+    Promise.all([
+      queryClient.invalidateQueries({ queryKey: modelsKey(type) }),
+      lists && queryClient.invalidateQueries({ queryKey: ["model", type] }),
+      lists && queryClient.invalidateQueries({ queryKey: [ITEMS, type] }),
+    ]);
 }

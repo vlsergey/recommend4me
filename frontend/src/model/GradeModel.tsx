@@ -1,18 +1,17 @@
-import type { ReactNode } from "react";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useState, type ReactNode } from "react";
+import { useMutation } from "@tanstack/react-query";
 import { BrainCircuitIcon, Loader2Icon, RefreshCwIcon, StarIcon, TriangleAlertIcon } from "lucide-react";
 import { useTranslation } from "react-i18next";
-import { api, unwrap, type ContentTypeInfo, type Grade, type GradeOnScale, type ModelCandidate, type ModelInfo } from "@/api/client";
-import { Button } from "@/components/ui/button";
+import { api, unwrap, type ContentTypeInfo, type Grade, type GradeOnScale, type ModelCandidate, type ModelInfo, type ModelState } from "@/api/client";
+import { AsyncButton } from "@/components/AsyncButton";
 import { ALL_GRADES, gradeLabel } from "@/contenttype/types";
-import { formatDate, number, percent, score } from "@/i18n/format";
+import { number, percent, score } from "@/i18n/format";
 import { scorerTitle } from "@/i18n/label";
-import { usePluginNamespaces } from "@/i18n/usePluginNamespaces";
-import { ITEMS } from "@/item/lists";
 import { cn } from "@/lib/utils";
 import { FeatureBars } from "./FeatureBars";
+import { MethodChoice, ModelRow } from "./ModelRow";
 import { ScorerComparisonDialog } from "./ScorerComparisonDialog";
-import { useModel } from "./useModel";
+import { useModel, useModelsChanged } from "./useModel";
 
 /** The model's state as an entry of the menu shows it: training or not, how well it orders, whether it is stale. */
 export function ModelLabel({ type }: { type: ContentTypeInfo }) {
@@ -108,7 +107,7 @@ function Ladder({ type, ladder }: { type: ContentTypeInfo; ladder: GradeOnScale[
     <section>
       <h4 className="mb-1 text-sm font-semibold">{t("Ladder.title")}</h4>
       <p className="mb-3 text-xs text-muted-foreground">{t("Ladder.about")}</p>
-      <div className="relative mx-3 mt-2 mb-14 h-1.5 rounded-full bg-muted">
+      <div className="relative mx-3 mt-14 mb-14 h-1.5 rounded-full bg-muted">
         {[...points].map(([point, group], i) => {
           const at = Math.min(100, Math.max(0, group[0].score * 10));
           return (
@@ -168,71 +167,65 @@ function Candidates({ candidates, chosen }: { candidates: ModelCandidate[]; chos
   );
 }
 
-/** The details of the model of the grades, unfolded on its card of the page of the models: the grades, the ladder, the quality, what raises and lowers a work. */
-export function GradeModelDetails({
-  type,
-  m,
-  onPressed,
-}: {
-  type: ContentTypeInfo;
-  m: ModelInfo;
-  /** A training pressed for: the card follows it till it ends. */
-  onPressed: () => void;
-}) {
+/**
+ * THE MODEL OF THE GRADES AS A ROW of the page of the models: learnt of the user's grades, its scorer chosen among those
+ * installed and compared, fitted again on asking — the row following the fitting it pressed for till it ends —; its
+ * details the grades, the scale, the quality by every measure and what raises and lowers a work.
+ */
+export function GradeRow({ type, m, every }: { type: ContentTypeInfo; m: ModelState; /** How often the page reads itself again. */ every: number }) {
   const { t } = useTranslation("model");
-  const queryClient = useQueryClient();
-  const trained = (data: ModelInfo) => {
-    onPressed();
-    queryClient.setQueryData(["model", type.id], data);
-    queryClient.invalidateQueries({ queryKey: [ITEMS, type.id] });
+  const changed = useModelsChanged(type.id, { lists: true });
+  // A training pressed for here: followed till it ends
+  const [pressed, setPressed] = useState(false);
+  const model = useModel(type.id, { every, pressed });
+  const train = async () => {
+    unwrap(await api.POST("/api/types/{type}/model/train", { params: { path: { type: type.id } } }));
+    setPressed(true);
+    await changed();
   };
-  const train = useMutation({
-    mutationFn: async () => unwrap(await api.POST("/api/types/{type}/model/train", { params: { path: { type: type.id } } })),
-    onSuccess: trained,
-  });
   const choose = useMutation({
     mutationFn: async (scorer: string) => unwrap(await api.PUT("/api/types/{type}/model/scorer", { params: { path: { type: type.id } }, body: { scorer } })),
-    onSuccess: trained,
+    onSuccess: () => changed(),
   });
+  const methods = m.methods ?? [];
+  return (
+    <ModelRow
+      m={m}
+      title={t("ModelsScreen.grade")}
+      about={t("ModelDetails.description")}
+      learnt={m.items !== undefined ? t("ModelsScreen.grades", { count: m.items }) : undefined}
+      choice={
+        <MethodChoice
+          bare
+          label={t("ModelsScreen.method")}
+          value={m.method}
+          options={methods.map((id) => ({ id, title: scorerTitle(id) }))}
+          busy={m.running || choose.isPending}
+          onChange={(s) => choose.mutate(s)}
+        />
+      }
+      actions={
+        <>
+          {methods.length > 1 && <ScorerComparisonDialog type={type} current={m.method ?? ""} onChoose={(s) => choose.mutate(s)} busy={m.running || choose.isPending} />}
+          <AsyncButton size="sm" variant="outline" onClick={train} disabled={m.running} icon={<RefreshCwIcon />}>
+            {t("ModelsScreen.retrain")}
+          </AsyncButton>
+        </>
+      }
+      tried={false}
+      details={model.data && <GradeModelDetails type={type} m={model.data} />}
+    />
+  );
+}
 
-  const busy = m.training || train.isPending || choose.isPending;
+/** The details of the model of the grades, unfolded on its row: the grades, the scale, the quality by every measure, what raises and lowers a work. */
+function GradeModelDetails({ type, m }: { type: ContentTypeInfo; m: ModelInfo }) {
+  const { t } = useTranslation("model");
   const rated = m.ratingCounts.reduce((a, b) => a + b, 0);
-  // The scorers' titles are their own words: drawn anew once they are read
-  usePluginNamespaces(m.scorers.map((s) => s.id));
-
   return (
     <>
-      <p className="text-sm text-muted-foreground">{t("ModelDetails.description")}</p>
-
       {!m.textEncoderReady && <Warning>{t("ModelDetails.noTextEncoder")}</Warning>}
       {!m.imageEncoderReady && <Warning>{t("ModelDetails.noImageEncoder")}</Warning>}
-      {m.stale && !m.training && <Warning>{t("ModelDetails.stale")}</Warning>}
-
-      {m.scorers.length > 0 && (
-        <section className="flex flex-col gap-2">
-          <div className="flex flex-wrap items-center gap-2">
-            <h4 className="text-sm font-semibold">{t("ModelDetails.scorer")}</h4>
-            <div className="flex flex-wrap gap-1">
-              {m.scorers.map((s) => (
-                <Button
-                  key={s.id}
-                  size="sm"
-                  variant={s.id === m.scorer ? "default" : "outline"}
-                  disabled={busy}
-                  onClick={() => s.id !== m.scorer && choose.mutate(s.id)}
-                >
-                  {choose.isPending && choose.variables === s.id && <Loader2Icon className="animate-spin" />}
-                  {scorerTitle(s.id)}
-                </Button>
-              ))}
-            </div>
-            {m.scorers.length > 1 && <ScorerComparisonDialog type={type} current={m.scorer} onChoose={(s) => choose.mutate(s)} busy={busy} />}
-          </div>
-          {choose.isError && (
-            <div className="text-sm text-destructive">{t("ModelDetails.scorerFailed", { error: String(choose.error.message) })}</div>
-          )}
-        </section>
-      )}
 
       <div className="grid grid-cols-3 gap-2 sm:grid-cols-6">
         <Stat label={t("ModelDetails.grades")} value={String(rated)} />
@@ -266,11 +259,8 @@ export function GradeModelDetails({
             />
           </div>
           <div className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
-            <span>{scorerTitle(m.scorer)}</span>
-            {m.parameter !== undefined && <span>· {t("ModelDetails.parameter", { value: number(m.parameter) })}</span>}
-            <span>· {t("ModelDetails.features", { count: m.features })}</span>
+            <span>{t("ModelDetails.features", { count: m.features })}</span>
             {m.metrics && <span>· {t("ModelDetails.folds", { count: m.metrics.folds })}</span>}
-            {m.trainedAt && <span>· {t("ModelDetails.trainedAt", { date: formatDate(m.trainedAt) })}</span>}
           </div>
 
           {m.candidates.length > 0 && <Candidates candidates={m.candidates} chosen={m.parameter} />}
@@ -289,14 +279,6 @@ export function GradeModelDetails({
       ) : (
         <div className="rounded-lg border border-dashed p-6 text-center text-sm text-muted-foreground">{t("ModelDetails.untrained")}</div>
       )}
-
-      <div className="flex items-center justify-end gap-2">
-        {train.isError && <span className="text-sm text-destructive">{t("ModelDetails.trainFailed", { error: String(train.error.message) })}</span>}
-        <Button onClick={() => train.mutate()} disabled={busy}>
-          {busy ? <Loader2Icon className="animate-spin" /> : <RefreshCwIcon />}
-          {busy ? t("ModelDetails.training") : t("ModelDetails.retrain")}
-        </Button>
-      </div>
     </>
   );
 }
