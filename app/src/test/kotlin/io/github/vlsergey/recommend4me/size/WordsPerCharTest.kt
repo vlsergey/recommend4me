@@ -54,7 +54,7 @@ class WordsPerCharTest {
     fun `a feature of no work moves nothing, and held out the model beats the mean`() {
         val all = examples()
         val model = WordsPerChar.fit(all, features.names)
-        assertEquals(model.log(ids("languages:ru")), model.log(ids("languages:ru", "tag:unknown")))
+        assertEquals(model.log(ids("languages:ru")), model.log(ids("languages:ru", "author:unknown")))
         val alone = all.map { SizeExample(IntArray(0), it.words, it.chars) }
         val ofModel = WordsPerChar.heldError(all, features.names)
         val ofMean = WordsPerChar.heldError(alone, features.names)

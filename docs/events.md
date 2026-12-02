@@ -186,6 +186,7 @@ flowchart LR
     o_start --> w_makeLanguageTops
     o_start --> w_makeSiteItemSetVectors
     o_start --> w_makeWorkManners
+    o_start --> w_measureWorkSizes
     o_start --> w_searchAuthorDuplicates
     o_start --> w_searchDuplicates
     o_start --> w_writeListIndex
@@ -247,7 +248,6 @@ flowchart LR
     e_SiteTagSynonymChangeEvent --> w_relateTagsBySites
     e_TagChangeEvent --> w_encodeTagNames
     e_TagChangeEvent --> w_fitGradeModels
-    e_TagChangeEvent --> w_measureWorkSizes
     e_TagChangeEvent --> w_writeListIndex
     e_TagTextAnswerEvent --> w_fitTagTextModel
     e_UniverseChangeEvent --> w_fitFieldModels

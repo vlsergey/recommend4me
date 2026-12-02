@@ -1,19 +1,20 @@
 package io.github.vlsergey.recommend4me.size
 
+import io.github.vlsergey.recommend4me.author.AuthorRepository
 import io.github.vlsergey.recommend4me.contenttype.StandardLanguages
 import io.github.vlsergey.recommend4me.contenttype.StandardNumber
 import io.github.vlsergey.recommend4me.contenttype.StandardNumbers
 import io.github.vlsergey.recommend4me.database.WholeReads
-import io.github.vlsergey.recommend4me.duplicate.AUTHOR_FAMILY
-import io.github.vlsergey.recommend4me.duplicate.ComparedValues
-import io.github.vlsergey.recommend4me.duplicate.SiteAuthors
 import io.github.vlsergey.recommend4me.item.ItemKey
 import io.github.vlsergey.recommend4me.model.FeatureNames
 import io.github.vlsergey.recommend4me.part.CharClasses
 import io.github.vlsergey.recommend4me.part.PartCounts
+import io.github.vlsergey.recommend4me.source.FacetRole
 import io.github.vlsergey.recommend4me.source.SourceStore
 import io.github.vlsergey.recommend4me.source.TypeStore
 import io.github.vlsergey.recommend4me.work.WorkClusters
+import io.github.vlsergey.recommend4me.worklist.ItemRows
+import io.github.vlsergey.recommend4me.worklist.ListFacetValues
 import io.github.vlsergey.recommend4me.worklist.ListIndex
 
 /** The number of the source's layer that counts a work's words; null when its site states none. */
@@ -38,10 +39,10 @@ private class SourceNumbers(s: SourceStore) {
     private val classIds = CharClasses.NAMES.indices.map(PartCounts::classId)
     val ids = listOfNotNull(wordsId, charsId, PartCounts.WORDS_ID, PartCounts.CHARS_ID) + classIds
 
-    /** The numbers of the items [compared], by their places; nought of one not known. */
-    fun of(compared: ComparedValues.Compared): ItemSizes {
-        val none = DoubleArray(compared.ids.size)
-        fun number(id: String?) = id?.let { compared.numbers[it] } ?: none
+    /** The numbers of the items [rows], by their places; nought of one not known. */
+    fun of(rows: ItemRows): ItemSizes {
+        val none = DoubleArray(rows.ids.size)
+        fun number(id: String?) = id?.let { rows.numbers[it] } ?: none
         return ItemSizes(
             number(PartCounts.WORDS_ID),
             number(PartCounts.CHARS_ID),
@@ -49,6 +50,42 @@ private class SourceNumbers(s: SourceStore) {
             number(charsId),
             classIds.map(::number),
         )
+    }
+}
+
+/**
+ * The ids the index keeps a source's features by: its languages ([StandardLanguages.KEY]) and its site's authors, read
+ * as the normalized authors they are bound to.
+ */
+private class SourceFeatures(s: SourceStore) {
+    private val site = WordsPerChar.SOURCE + s.id
+    private val languageId =
+        s.schema.facets
+            .firstOrNull { it.standard?.key == StandardLanguages.KEY }
+            ?.let { FeatureNames.facetId(s.source, it) }
+    private val authorId =
+        s.schema.facets.firstOrNull { it.role == FacetRole.AUTHOR }?.let { FeatureNames.facetId(s.source, it) }
+    val ids = listOfNotNull(languageId, authorId)
+
+    /**
+     * Of the items [rows], by their places, their features by their numbers in [features]: the site, the languages, the
+     * normalized authors their site's [authors] are bound to — each once.
+     */
+    fun of(rows: ItemRows, authors: Map<String, Long>, features: SizeFeatures): (Int) -> IntArray {
+        val own = features.id(site)
+        // A value's feature looked up once a value, not once an item
+        val byValue =
+            IntArray(rows.names.size) { v ->
+                val name = rows.names[v]
+                val id = name.substringBefore(':')
+                val key = name.substringAfter(':')
+                when (id) {
+                    languageId -> features.id(WordsPerChar.LANGUAGE + key)
+                    authorId -> authors[key]?.let { features.id(WordsPerChar.AUTHOR + AuthorRepository.key(it)) }
+                    else -> null
+                } ?: -1
+            }
+        return { i -> (intArrayOf(own) + rows.values[i].map { byValue[it] }.filter { it >= 0 }.distinct()) }
     }
 }
 
@@ -97,8 +134,10 @@ private class ItemSizes(
  *   states — a site may hold a part or another version of it, the caller decides whether to trust it.
  *
  * Read of the index of the list alone (owner, 2026-11-20: "read the works' data of our Lucene index; a work of not
- * enough data, pass it over"), a source in one pass: every item's numbers — its site's and its texts' — and its
- * features as the search of duplicates compares them ([ComparedValues]); an item that tells neither is no example.
+ * enough data, pass it over"), a source in one pass, of what the model needs alone (owner, 2026-12-02: "take only the
+ * language and the authors; the tags thrown out of the model; read only what is needed"): every item's numbers — its
+ * site's and its texts' — and its features, its site, its languages and its normalized authors; an item that tells
+ * neither number is no example.
  */
 internal class SizeExamples(
     val own: List<SizeExample>,
@@ -113,7 +152,7 @@ internal class SizeExamples(
             val rules = HashMap<String, CharRule>()
             val clusters = WorkClusters.of(type.links.groups(reads))
             type.sources.forEach { s ->
-                readSource(s, SiteAuthors.read(reads, s), index, features, clusters, own, stated)?.let {
+                readSource(s, s.authors.bindingsOf(reads, s.id), index, features, clusters, own, stated)?.let {
                     rules[s.id] = it
                 }
             }
@@ -134,7 +173,8 @@ internal class SizeExamples(
          */
         private fun readSource(
             s: SourceStore,
-            authors: SiteAuthors,
+            /** The normalized author every author of the site is bound to, read whole. */
+            authors: Map<String, Long>,
             index: ListIndex,
             features: SizeFeatures,
             clusters: WorkClusters,
@@ -142,41 +182,20 @@ internal class SizeExamples(
             stated: MutableMap<ItemKey, Stated>,
         ): CharRule? {
             val numbers = SourceNumbers(s)
-            val compared = ComparedValues(s, index).every(authors, numbers.ids)
-            val featuresOf = featuresOf(s, compared, features)
-            val sizes = numbers.of(compared)
+            val facets = SourceFeatures(s)
+            val rows = ListFacetValues.everyItem(index, s.id, facets.ids, numbers.ids)
+            val featuresOf = facets.of(rows, authors, features)
+            val sizes = numbers.of(rows)
             val rule = sizes.rule()
-            for (i in compared.ids.indices) {
+            for (i in rows.ids.indices) {
                 val known = sizes.own(i, rule)
                 if (known != null) own += SizeExample(featuresOf(i), known.first, known.second)
                 else if (sizes.states(i)) {
-                    val key = ItemKey(s.id, compared.ids[i])
+                    val key = ItemKey(s.id, rows.ids[i])
                     if (clusters.linked(key)) stated[key] = Stated(sizes.words[i], sizes.chars[i], featuresOf(i))
                 }
             }
             return rule
-        }
-
-        /**
-         * Of the items [compared] of the source [s], by their places, their features by their numbers in [features]:
-         * its site, and the values of the families the size is told by — the tags, the languages, the normalized
-         * authors.
-         */
-        private fun featuresOf(
-            s: SourceStore,
-            compared: ComparedValues.Compared,
-            features: SizeFeatures,
-        ): (Int) -> IntArray {
-            val families = s.tagFacets + StandardLanguages.KEY + AUTHOR_FAMILY
-            val site = features.id(WordsPerChar.SOURCE + s.id)
-            // A value's number looked up once a value, not once an item
-            val byValue =
-                IntArray(compared.names.size) { v ->
-                    compared.names[v]?.takeIf { it.substringBefore(':') in families }?.let(features::id) ?: -1
-                }
-            return { i ->
-                (listOf(site) + compared.numbered[i].map { byValue[it] }.filter { it >= 0 }.distinct()).toIntArray()
-            }
         }
     }
 }

@@ -31,7 +31,7 @@ class SizeOnCardTest {
         val kernels = SizeOnCard.kernels(cublas)!!
         val random = Random(5)
         val features = SizeFeatures()
-        // Of 300 authors, 5 sites and 40 tags: each example a site, an author and two tags
+        // Of 300 authors, 5 sites and 40 languages: each example a site, an author and two languages
         val examples =
             List(EXAMPLES) {
                 val chars = Math.pow(10.0, 3 + 2 * random.nextDouble())
@@ -39,8 +39,8 @@ class SizeOnCardTest {
                     intArrayOf(
                         features.id("source:${random.nextInt(5)}"),
                         features.id("author:${random.nextInt(300)}"),
-                        features.id("tag:${random.nextInt(40)}"),
-                        features.id("tag:x${random.nextInt(40)}"),
+                        features.id("languages:${random.nextInt(40)}"),
+                        features.id("languages:x${random.nextInt(40)}"),
                     ),
                     chars * 0.15 * Math.exp(0.05 * random.nextGaussian()),
                     chars,

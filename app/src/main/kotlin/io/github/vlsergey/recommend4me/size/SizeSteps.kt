@@ -4,9 +4,9 @@ import kotlin.math.abs
 
 /**
  * HOW FAR THE FEATURES OF THE WORDS TO A CHARACTER MOVE A WORK, told in the log (owner, 2026-11-20: "are all the
- * authors so different?"): of every kind of feature — the sites, the languages, the authors, the tags — and of the
- * authors by how many works teach their step, how many there are, the median and the 90th percentile of their step by a
- * logarithm (0.01 ≈ 1 %), and the share of them moving a work by more than 1 %.
+ * authors so different?"): of every kind of feature — the sites, the languages, the authors — and of the authors by how
+ * many works teach their step, how many there are, the median and the 90th percentile of their step by a logarithm
+ * (0.01 ≈ 1 %), and the share of them moving a work by more than 1 %.
  */
 internal object SizeSteps {
     /** The steps [weights] of the features [names], of [examples] works each ([counts]). */
@@ -14,20 +14,12 @@ internal object SizeSteps {
         val kinds = LinkedHashMap<String, MutableList<Double>>()
         for (f in 1 until names.size) {
             val step = abs(weights[f])
-            kinds.getOrPut(kindOf(names[f])) { ArrayList() } += step
+            kinds.getOrPut(WordsPerChar.KINDS[WordsPerChar.kindOf(names[f])]) { ArrayList() } += step
             if (names[f].startsWith(WordsPerChar.AUTHOR))
                 kinds.getOrPut("authors of ${bandOf(counts[f])} works") { ArrayList() } += step
         }
         return kinds.entries.joinToString("; ") { (kind, steps) -> "$kind ${spread(steps)}" }
     }
-
-    private fun kindOf(name: String) =
-        when {
-            name.startsWith(WordsPerChar.SOURCE) -> "sites"
-            name.startsWith(WordsPerChar.LANGUAGE) -> "languages"
-            name.startsWith(WordsPerChar.AUTHOR) -> "authors"
-            else -> "tags"
-        }
 
     private fun bandOf(n: Int) =
         when {

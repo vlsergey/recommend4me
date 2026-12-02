@@ -7,9 +7,10 @@ import kotlin.math.exp
 /**
  * THE MODEL OF THE WORDS TO A CHARACTER AS ITS READERS USE IT: its weight of every feature by the feature's name, as it
  * was kept ([WorkSizeRepository]). A site item's features are its site and the values the index of the list holds of
- * it, unified across the sites as the search of duplicates compares them ([ComparedValues]) — its tags, its languages,
- * its normalized authors (owner, 2026-11-20: "let it be unified"; "for the duplicates we need a site item and its size,
- * not a work's"): what a reader of the index has of every item already, no ratio kept of every work.
+ * it, unified across the sites as the search of duplicates compares them ([ComparedValues]) — its languages and its
+ * normalized authors (owner, 2026-11-20: "let it be unified"; "for the duplicates we need a site item and its size, not
+ * a work's"), the model knowing no other value (owner, 2026-12-02: no tags): what a reader of the index has of every
+ * item already, no ratio kept of every work.
  */
 class KeptRatios(private val weights: Map<String, Double>) {
     /** Whether a model was fitted and kept. */

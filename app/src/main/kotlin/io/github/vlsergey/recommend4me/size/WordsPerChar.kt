@@ -24,8 +24,8 @@ class SizeFeatures {
 
 /**
  * What a work tells of how long its words are: its [features] by their numbers ([SizeFeatures]) — the site, the
- * language, the normalized tags and authors, each once —, and the [words] of its [chars] known, of its text or of what
- * the sites state.
+ * languages, the normalized authors, each once (owner, 2026-12-02: no tags) —, and the [words] of its [chars] known, of
+ * its text or of what the sites state.
  */
 class SizeExample(val features: IntArray, val words: Double, val chars: Double) {
     val logRatio: Double
@@ -74,7 +74,7 @@ class WordsPerChar(internal val weights: DoubleArray, val sample: Double) {
         /**
          * The beginnings of the features' names: a site's, and of the values of the index as the search of duplicates
          * compares them ([io.github.vlsergey.recommend4me.duplicate.ComparedValues]) — the languages and the normalized
-         * authors; any other value, a tag.
+         * authors. No other value is a feature (owner, 2026-12-02: "the tags thrown out of the model").
          */
         const val SOURCE = "source:"
         const val LANGUAGE = StandardLanguages.KEY + ":"
@@ -83,20 +83,20 @@ class WordsPerChar(internal val weights: DoubleArray, val sample: Double) {
         /** The feature every work has, the first of [SizeFeatures]. */
         const val MEAN = "mean"
 
-        /** The kinds of features, each of a penalty of its own: the sites, the languages, the authors, the tags. */
-        val KINDS = listOf("sites", "languages", "authors", "tags")
+        /** The kinds of features, each of a penalty of its own: the sites, the languages, the authors. */
+        val KINDS = listOf("sites", "languages", "authors")
 
         /** The kind of every feature of [names], by [KINDS]; of the mean, none (-1): it is held by no penalty. */
-        fun kindsOf(names: List<String>): IntArray =
-            IntArray(names.size) {
-                val name = names[it]
-                when {
-                    name == MEAN -> -1
-                    name.startsWith(SOURCE) -> 0
-                    name.startsWith(LANGUAGE) -> 1
-                    name.startsWith(AUTHOR) -> 2
-                    else -> KINDS.size - 1
-                }
+        fun kindsOf(names: List<String>): IntArray = IntArray(names.size) { kindOf(names[it]) }
+
+        /** The kind of the feature [name], by [KINDS]; of the mean, none (-1). */
+        fun kindOf(name: String): Int =
+            when {
+                name == MEAN -> -1
+                name.startsWith(SOURCE) -> 0
+                name.startsWith(LANGUAGE) -> 1
+                name.startsWith(AUTHOR) -> 2
+                else -> error("the feature $name is of no kind of the model of the words to a character")
             }
 
         /** The model of the [examples], their features named by [names], fitted on the processor ([SizeVariances]). */
