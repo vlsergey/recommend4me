@@ -6,7 +6,6 @@ import io.github.vlsergey.recommend4me.contenttype.StandardNumbers
 import io.github.vlsergey.recommend4me.database.WholeReads
 import io.github.vlsergey.recommend4me.item.ItemKey
 import io.github.vlsergey.recommend4me.laps.Laps
-import io.github.vlsergey.recommend4me.manner.MannerGroup
 import io.github.vlsergey.recommend4me.manner.TextCounts
 import io.github.vlsergey.recommend4me.model.FeatureNames
 import io.github.vlsergey.recommend4me.part.CharClasses
@@ -59,14 +58,16 @@ private class SourceNumbers(s: SourceStore) {
 /** A work's features by their numbers and their [values] — none: every one of 1 ([SizeExample]). */
 private class SizeRow(val features: IntArray, val values: DoubleArray?)
 
-/** Of a source, the ids its numbers and its features are kept by in the index, and its items' [rows] read of it. */
-private class SourceRead(val numbers: SourceNumbers, val facets: SourceFeatures, val rows: ItemRows)
-
 /**
- * What a source's authors tell of a work's size: the normalized author every author of the site is [bound] to, and what
- * every normalized author's texts are made of ([texts]), both read whole.
+ * Of a source, its items' [rows] read of the index, their [sizes] and the normalized authors of every one ([authors]),
+ * by their places, and the ids its features are kept by ([facets]).
  */
-private class Authors(val bound: Map<String, Long>, val texts: Map<Long, TextCounts>)
+private class SourceRead(
+    val facets: SourceFeatures,
+    val rows: ItemRows,
+    val sizes: ItemSizes,
+    val authors: (Int) -> LongArray,
+)
 
 /**
  * The ids the index keeps a source's features by: its languages ([StandardLanguages.KEY]), its tags — those the user
@@ -88,32 +89,37 @@ private class SourceFeatures(s: SourceStore) {
     private val ignored = s.ignoredTags()
     val ids = listOfNotNull(languageId, authorId) + tags.keys
 
+    /** Of the items [rows], by their places, the normalized authors their site's authors are [bound] to, each once. */
+    fun authorsOf(rows: ItemRows, bound: Map<String, Long>): (Int) -> LongArray {
+        // Of a value of the authors the normalized one, looked up once a value, not once an item
+        val authorOf = LongArray(rows.names.size) { -1 }
+        rows.names.forEachIndexed { v, name ->
+            if (name.substringBefore(':') == authorId) bound[name.substringAfter(':')]?.let { authorOf[v] = it }
+        }
+        return { i -> rows.values[i].map { authorOf[it] }.filter { it >= 0 }.distinct().toLongArray() }
+    }
+
     /**
      * Of the items [rows], by their places, their features by their numbers in [features]: the site, the languages, the
-     * tags — each once —, and what the other texts of the normalized authors the site's authors are bound to are made
-     * of ([WordsPerChar.textsOf]), of every text of theirs but the item's [own].
+     * tags — each once —, and what the other texts of their authors are made of, of every text of theirs but the item's
+     * work's ([texts], [AuthorTexts]).
      */
-    fun of(rows: ItemRows, authors: Authors, features: SizeFeatures, own: (Int) -> TextCounts?): (Int) -> SizeRow {
+    fun of(rows: ItemRows, features: SizeFeatures, texts: (Int) -> DoubleArray?): (Int) -> SizeRow {
         val site = features.id(site)
         val textIds = WordsPerChar.TEXT_FEATURES.map(features::id).toIntArray()
-        // A value's feature, and of an author the normalized one, looked up once a value, not once an item
+        // A value's feature looked up once a value, not once an item
         val byValue = IntArray(rows.names.size) { -1 }
-        val authorOf = arrayOfNulls<Long>(rows.names.size)
         rows.names.forEachIndexed { v, name ->
             val id = name.substringBefore(':')
             val key = name.substringAfter(':')
             when (id) {
                 languageId -> byValue[v] = features.id(WordsPerChar.LANGUAGE + key)
-                authorId -> authorOf[v] = authors.bound[key]
                 else -> tags[id]?.takeIf { key !in ignored[it].orEmpty() }?.let { byValue[v] = features.id("$it:$key") }
             }
         }
         return { i ->
-            val values = rows.values[i]
-            val named = intArrayOf(site) + values.map { byValue[it] }.filter { it >= 0 }.distinct()
-            val texts = values.asList().mapNotNull { authorOf[it] }.distinct().mapNotNull(authors.texts::get)
-            WordsPerChar.textsOf(texts, own(i))?.let { SizeRow(named + textIds, DoubleArray(named.size) { 1.0 } + it) }
-                ?: SizeRow(named, null)
+            val named = intArrayOf(site) + rows.values[i].map { byValue[it] }.filter { it >= 0 }.distinct()
+            texts(i)?.let { SizeRow(named + textIds, DoubleArray(named.size) { 1.0 } + it) } ?: SizeRow(named, null)
         }
     }
 }
@@ -198,8 +204,6 @@ internal class SizeExamples(
             val rules = HashMap<String, CharRule>()
             val clusters = WorkClusters.of(type.links.groups(reads))
             laps.lap("works of several items")
-            val texts = type.groupTops.everyText(reads, MannerGroup.AUTHOR)
-            laps.lap("authors' texts", texts.size)
             val bound = type.sources.associate { s -> s.id to s.authors.bindingsOf(reads, s.id) }
             laps.lap("authors bound", bound.values.sumOf { it.size })
             // Every source's items of the index in one pass of each table: a pass a source walked the whole table
@@ -213,11 +217,31 @@ internal class SizeExamples(
                     numbers.values.flatMap { it.ids }.distinct(),
                 )
             laps.lap("index", rows.values.sumOf { it.ids.size })
-            type.sources.forEach { s ->
-                val read = SourceRead(numbers.getValue(s.id), facets.getValue(s.id), rows.getValue(s.id))
-                readSource(s, read, Authors(bound.getValue(s.id), texts), features, clusters, own, stated)?.let {
-                    rules[s.id] = it
+            val read =
+                type.sources.associate { s ->
+                    val own = rows.getValue(s.id)
+                    val sizes = numbers.getValue(s.id).of(own)
+                    s.id to
+                        SourceRead(
+                            facets.getValue(s.id),
+                            own,
+                            sizes,
+                            facets.getValue(s.id).authorsOf(own, bound.getValue(s.id)),
+                        )
                 }
+            // The texts of every author summed of the same items as an item's own work is taken away of
+            val texts =
+                AuthorTexts.of(
+                    read.asSequence().flatMap { (source, r) ->
+                        r.rows.ids.indices.asSequence().map { i ->
+                            AuthoredText(ItemKey(source, r.rows.ids[i]), r.sizes.text(i), r.authors(i))
+                        }
+                    },
+                    clusters,
+                )
+            laps.lap("authors' texts")
+            type.sources.forEach { s ->
+                readSource(s, read.getValue(s.id), texts, features, clusters, own, stated)?.let { rules[s.id] = it }
             }
             laps.lap("examples", own.size)
             val across = ArrayList<SizeExample>()
@@ -258,15 +282,18 @@ internal class SizeExamples(
         private fun readSource(
             s: SourceStore,
             read: SourceRead,
-            authors: Authors,
+            texts: AuthorTexts,
             features: SizeFeatures,
             clusters: WorkClusters,
             own: MutableList<SizeExample>,
             stated: MutableMap<ItemKey, Stated>,
         ): CharRule? {
             val rows = read.rows
-            val sizes = read.numbers.of(rows)
-            val featuresOf = read.facets.of(rows, authors, features, sizes::text)
+            val sizes = read.sizes
+            val featuresOf =
+                read.facets.of(rows, features) { i ->
+                    texts.of(AuthoredText(ItemKey(s.id, rows.ids[i]), sizes.text(i), read.authors(i)))
+                }
             val rule = sizes.rule()
             for (i in rows.ids.indices) {
                 val known = sizes.own(i, rule)

@@ -116,13 +116,17 @@ class WordsPerChar(internal val weights: DoubleArray, val sample: Double) {
          * What the texts of a work's authors are made of, by [TEXT_FEATURES] — of their [authors]' texts together, less
          * the work's [own] text, of every author whose texts hold it —; none of no word or no character left.
          */
-        fun textsOf(authors: List<TextCounts>, own: TextCounts?): DoubleArray? {
-            val sum =
-                if (authors.isEmpty()) TextCounts.NONE
-                else
+        fun textsOf(authors: List<TextCounts>, own: TextCounts?): DoubleArray? =
+            if (authors.isEmpty()) null
+            else
+                featuresOf(
                     authors
                         .fold(TextCounts.NONE) { a, b -> a.plus(b) }
                         .plus(own ?: TextCounts.NONE, -authors.size.toLong())
+                )
+
+        /** The features of the texts of the [sum], by [TEXT_FEATURES]; none of no word or no character. */
+        fun featuresOf(sum: TextCounts): DoubleArray? {
             val words = sum.words.toDouble()
             return if (sum.words <= 0 || sum.chars <= 0) null
             else
