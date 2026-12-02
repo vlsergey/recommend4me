@@ -21,7 +21,7 @@ object PlaceShown {
         val marks =
             place.marked
                 .mapNotNull { spans.getOrNull(it) }
-                .map { wordStart(text, it.first) to wordEnd(text, it.last + 1) }
+                .map { wordStart(text, skipSpaces(text, it.first)) to wordEnd(text, it.last + 1) }
                 .sortedBy { it.first }
         val merged = ArrayList<Pair<Int, Int>>()
         marks.forEach { m ->
@@ -36,6 +36,16 @@ object PlaceShown {
             text.substring(start, end),
             merged.map { (a, b) -> (a.coerceAtLeast(start) - start) to (b.coerceAtMost(end) - start) },
         )
+    }
+
+    /**
+     * The first character from [at] on of the [text] that is no space: a piece begins with the space before its word,
+     * which a mark does not hold.
+     */
+    private fun skipSpaces(text: String, at: Int): Int {
+        var i = at
+        while (i < text.length && text[i].isWhitespace()) i++
+        return i
     }
 
     /** The beginning of the word the character [at] of the [text] is of. */
