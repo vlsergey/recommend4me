@@ -18,6 +18,7 @@ import io.github.vlsergey.recommend4me.work.WorkClusters
 import io.github.vlsergey.recommend4me.worklist.ItemRows
 import io.github.vlsergey.recommend4me.worklist.ListFacetValues
 import io.github.vlsergey.recommend4me.worklist.ListIndex
+import kotlin.math.sqrt
 
 /** The number of the source's layer that counts a work's words; null when its site states none. */
 internal fun SourceStore.wordsKey() = schema.numbers.firstOrNull { it.standard === StandardNumbers.WORDS }?.key
@@ -170,15 +171,15 @@ private class ItemSizes(
  * enough data, pass it over"), a source in one pass, of what the model needs alone (owner, 2026-12-02: "read only what
  * is needed"; "remove the authors, replace the histogram with the counters"): every item's numbers — its site's and its
  * texts' — and its features, its site, its languages, its tags and what its normalized authors' other texts are made
- * of, each less its mean over the examples ([centers]); an item that tells neither number is no example.
+ * of, each less its mean over its spread over the examples ([scales]); an item that tells neither number is no example.
  */
 internal class SizeExamples(
     val own: List<SizeExample>,
     val across: List<SizeExample>,
     /** How every site that states characters counts them, by the source. */
     val rules: Map<String, CharRule>,
-    /** Of every feature of what the authors' other texts are made of, its mean, the feature is less by. */
-    val centers: Map<String, Double>,
+    /** Of every feature of what the authors' other texts are made of, its mean and spread it is put on the scale of. */
+    val scales: Map<String, WordsPerChar.Scale>,
 ) {
     companion object {
         /**
@@ -228,17 +229,25 @@ internal class SizeExamples(
                     of.forEach { across += SizeExample(it.features.features, words, chars, it.features.values) }
             }
             val all = own + across
-            val centers = WordsPerChar.TEXT_FEATURES.associateWith { centered(all, features.id(it)) }
-            return SizeExamples(own, across, rules, centers)
+            val scales = WordsPerChar.TEXT_FEATURES.associateWith { scaled(all, features.id(it)) }
+            return SizeExamples(own, across, rules, scales)
         }
 
-        /** The values of the feature [feature] of the [examples] less their mean, in place; the mean. */
-        private fun centered(examples: List<SizeExample>, feature: Int): Double {
+        /**
+         * The values of the feature [feature] of the [examples] less their mean, over their spread, in place — of the
+         * scale of a feature a work has or has not, what one penalty of a kind holds alike (2026-12-02: of their own
+         * scale, the authors' words to a character of a spread of 0.05, their step of about 1 was held to nought by a
+         * penalty of steps of 0.07) —; the mean and the spread.
+         */
+        private fun scaled(examples: List<SizeExample>, feature: Int): WordsPerChar.Scale {
             val at = examples.map { it.features.indexOf(feature) }
             val had = examples.indices.filter { at[it] >= 0 }
-            val center = if (had.isEmpty()) 0.0 else had.sumOf { examples[it].values!![at[it]] } / had.size
-            had.forEach { examples[it].values!![at[it]] -= center }
-            return center
+            if (had.isEmpty()) return WordsPerChar.Scale(0.0, 1.0)
+            val center = had.sumOf { examples[it].values!![at[it]] } / had.size
+            val spread = sqrt(had.sumOf { (examples[it].values!![at[it]] - center).let { d -> d * d } } / had.size)
+            val scale = WordsPerChar.Scale(center, if (spread > 0) spread else 1.0)
+            had.forEach { examples[it].values!![at[it]] = scale.of(examples[it].values!![at[it]]) }
+            return scale
         }
 
         /**

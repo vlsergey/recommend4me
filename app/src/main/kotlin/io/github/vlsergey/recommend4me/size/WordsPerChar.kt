@@ -69,6 +69,11 @@ class WordsPerChar(internal val weights: DoubleArray, val sample: Double) {
     fun named(names: List<String>): Map<String, Double> =
         weights.indices.filter { weights[it] != 0.0 }.associate { names[it] to weights[it] } + (SAMPLE to sample)
 
+    /** The mean and the spread of a feature of a value: its value [of] them, of the scale of a feature a work has. */
+    class Scale(val center: Double, val spread: Double) {
+        fun of(value: Double) = (value - center) / spread
+    }
+
     companion object {
         /**
          * The logarithm of the ratio of a text of its own [words] and [chars], and of the [model]'s: its own weighing
@@ -94,13 +99,18 @@ class WordsPerChar(internal val weights: DoubleArray, val sample: Double) {
          * in place of their ids — "remove the authors"; "the mean is to be given by the categories, not only of the
          * characters"): the logarithm of their words over their characters, and of every class of their characters —
          * the letters, the punctuation, the spaces, the line breaks, the rest — its count per word; each less its mean
-         * over the examples kept with the model ([centerOf]) — of every text of theirs but the work's own, as of a work
-         * of no text of its own the model is asked of ([textsOf]).
+         * over its spread over the examples, kept with the model ([Scale]) — of every text of theirs but the work's
+         * own, as of a work of no text of its own the model is asked of ([textsOf]).
          */
         val TEXT_FEATURES = listOf("ratio", "letters", "punctuation", "spaces", "breaks", "other").map { TEXTS + it }
 
-        /** The name the mean the feature [name] is less by is kept by among the weights: no feature is named so. */
+        /**
+         * The names the mean and the spread of the feature [name] are kept by among the weights ([Scale]): no feature
+         * is named so.
+         */
         fun centerOf(name: String) = "model.center:$name"
+
+        fun spreadOf(name: String) = "model.spread:$name"
 
         /**
          * What the texts of a work's authors are made of, by [TEXT_FEATURES] — of their [authors]' texts together, less

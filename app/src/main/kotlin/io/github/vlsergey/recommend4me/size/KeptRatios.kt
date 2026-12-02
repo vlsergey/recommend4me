@@ -81,7 +81,13 @@ class KeptRatios(private val weights: Map<String, Double>) {
         textOf: (Collection<Long>) -> Map<Long, TextCounts>,
     ): (Int) -> Double {
         val byTexts = WordsPerChar.TEXT_FEATURES.map(::weightOf)
-        val centers = WordsPerChar.TEXT_FEATURES.map { weightOf(WordsPerChar.centerOf(it)) }
+        val scales =
+            WordsPerChar.TEXT_FEATURES.map {
+                WordsPerChar.Scale(
+                    weightOf(WordsPerChar.centerOf(it)),
+                    weights[WordsPerChar.spreadOf(it)]?.takeIf { s -> s > 0 } ?: 1.0,
+                )
+            }
         val authors = textOf(compared.authors.flatMap { it.asIterable() }.distinct())
         return { i ->
             val id = compared.ids[i]
@@ -90,7 +96,7 @@ class KeptRatios(private val weights: Map<String, Double>) {
                     TextCounts.of(words.toLong(), chars.toLong()) { classes[id]?.get(it)?.toLong() ?: 0 }
                 }
             WordsPerChar.textsOf(compared.authors[i].asList().mapNotNull(authors::get), own)?.let { values ->
-                values.indices.sumOf { k -> byTexts[k] * (values[k] - centers[k]) }
+                values.indices.sumOf { k -> byTexts[k] * scales[k].of(values[k]) }
             } ?: 0.0
         }
     }

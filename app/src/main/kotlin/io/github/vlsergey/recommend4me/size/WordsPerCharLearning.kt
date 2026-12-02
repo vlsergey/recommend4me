@@ -75,7 +75,9 @@ class WordsPerCharLearning(private val indexes: ListIndexes, private val cards: 
             model.named(names) +
                 fitted.variances.named() +
                 examples.rules.flatMap { (source, rule) -> rule.named(source).entries }.associate { it.toPair() } +
-                examples.centers.mapKeys { (name, _) -> WordsPerChar.centerOf(name) }
+                examples.scales.flatMap { (name, s) ->
+                    listOf(WordsPerChar.centerOf(name) to s.center, WordsPerChar.spreadOf(name) to s.spread)
+                }
         type.sizes.keep(weights, Instant.now())
         laps.lap("kept")
         log.info(
