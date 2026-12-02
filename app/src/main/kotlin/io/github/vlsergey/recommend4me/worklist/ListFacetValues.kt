@@ -52,7 +52,21 @@ object ListFacetValues {
         titles: Boolean = false,
         apart: Collection<String> = emptyList(),
         predicted: Boolean = false,
-    ): ItemRows = index.searching { db ->
-        EveryItem(source, facetIds.toList(), numberIds.toList(), titles, apart.toList(), predicted).read(db)
+    ): ItemRows = everyItemOf(index, listOf(source), facetIds, numberIds, titles, apart, predicted).getValue(source)
+
+    /**
+     * Of every item of the [sources], as [everyItem] reads them of one, in one pass of each table for them all — a pass
+     * walks the whole table whatever the source's size: of every source its items' rows.
+     */
+    fun everyItemOf(
+        index: ListIndex,
+        sources: List<String>,
+        facetIds: Collection<String>,
+        numberIds: Collection<String>,
+        titles: Boolean = false,
+        apart: Collection<String> = emptyList(),
+        predicted: Boolean = false,
+    ): Map<String, ItemRows> = index.searching { db ->
+        EveryItem(sources, facetIds.toList(), numberIds.toList(), titles, apart.toList(), predicted).read(db)
     }
 }

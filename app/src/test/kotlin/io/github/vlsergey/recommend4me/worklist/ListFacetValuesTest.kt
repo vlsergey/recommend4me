@@ -6,10 +6,10 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 
 class ListFacetValuesTest {
-    private fun row(id: Long, facets: Map<String, List<String>>, words: Double? = null) =
+    private fun row(id: Long, facets: Map<String, List<String>>, words: Double? = null, source: String = "site") =
         ListRow(
-            key = ItemKey("site", id),
-            work = ItemKey("site", id),
+            key = ItemKey(source, id),
+            work = ItemKey(source, id),
             rank = 0,
             linked = false,
             updatedAt = Instant.EPOCH,
@@ -53,6 +53,48 @@ class ListFacetValuesTest {
             index.replace(listOf(row(2L, mapOf("tags" to listOf("t3"), "kind" to listOf("k")))))
             index.commit()
             assertEquals(setOf("tags:t3", "kind:k"), every(index)[2L])
+        }
+    }
+
+    /**
+     * Every item of several sources read in one pass, each source's as it would be read alone: its own items, the ids
+     * ascending as numbers ("site/10" after "site/9"), their values and numbers by their places.
+     */
+    @Test
+    fun `the items of several sources read at once, each source's as of it alone`() {
+        temporaryIndex { index ->
+            index.replace(
+                listOf(
+                    row(10L, mapOf("tags" to listOf("t1")), words = 100.0),
+                    row(9L, mapOf("tags" to listOf("t2")), words = 90.0),
+                    row(7L, mapOf("kind" to listOf("k")), words = 70.0, source = "other"),
+                )
+            )
+            index.commit()
+            val read =
+                ListFacetValues.everyItemOf(
+                    index,
+                    listOf("site", "other", "none"),
+                    listOf("tags", "kind"),
+                    listOf("words"),
+                )
+            read.forEach { (source, rows) ->
+                val alone = ListFacetValues.everyItem(index, source, listOf("tags", "kind"), listOf("words"))
+                assertEquals(alone.ids, rows.ids, source)
+                assertEquals(alone.numbers.getValue("words").asList(), rows.numbers.getValue("words").asList(), source)
+                assertEquals(
+                    alone.values.map { v -> v.map { alone.names[it] }.toSet() },
+                    rows.values.map { v -> v.map { rows.names[it] }.toSet() },
+                    source,
+                )
+            }
+            assertEquals(listOf(9L, 10L), read.getValue("site").ids)
+            assertEquals(listOf(90.0, 100.0), read.getValue("site").numbers.getValue("words").asList())
+            assertEquals(
+                listOf(setOf("kind:k")),
+                read.getValue("other").values.map { v -> v.map { read.getValue("other").names[it] }.toSet() },
+            )
+            assertEquals(emptyList(), read.getValue("none").ids)
         }
     }
 }

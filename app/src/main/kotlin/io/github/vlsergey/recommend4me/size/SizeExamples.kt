@@ -58,6 +58,9 @@ private class SourceNumbers(s: SourceStore) {
 /** A work's features by their numbers and their [values] — none: every one of 1 ([SizeExample]). */
 private class SizeRow(val features: IntArray, val values: DoubleArray?)
 
+/** Of a source, the ids its numbers and its features are kept by in the index, and its items' [rows] read of it. */
+private class SourceRead(val numbers: SourceNumbers, val facets: SourceFeatures, val rows: ItemRows)
+
 /**
  * What a source's authors tell of a work's size: the normalized author every author of the site is [bound] to, and what
  * every normalized author's texts are made of ([texts]), both read whole.
@@ -196,11 +199,26 @@ internal class SizeExamples(
             laps.lap("works of several items")
             val texts = type.groupTops.everyText(reads, MannerGroup.AUTHOR)
             laps.lap("authors' texts", texts.size)
+            val bound = type.sources.associate { s -> s.id to s.authors.bindingsOf(reads, s.id) }
+            laps.lap("authors bound", bound.values.sumOf { it.size })
+            // Every source's items of the index in one pass of each table: a pass a source walked the whole table
+            val numbers = type.sources.associate { it.id to SourceNumbers(it) }
+            val facets = type.sources.associate { it.id to SourceFeatures(it) }
+            val rows =
+                ListFacetValues.everyItemOf(
+                    index,
+                    type.sources.map { it.id },
+                    facets.values.flatMap { it.ids }.distinct(),
+                    numbers.values.flatMap { it.ids }.distinct(),
+                )
+            laps.lap("index", rows.values.sumOf { it.ids.size })
             type.sources.forEach { s ->
-                val authors = Authors(s.authors.bindingsOf(reads, s.id), texts)
-                laps.lap("${s.id} authors bound", authors.bound.size)
-                readSource(s, authors, index, features, clusters, own, stated, laps)?.let { rules[s.id] = it }
+                val read = SourceRead(numbers.getValue(s.id), facets.getValue(s.id), rows.getValue(s.id))
+                readSource(s, read, Authors(bound.getValue(s.id), texts), features, clusters, own, stated)?.let {
+                    rules[s.id] = it
+                }
             }
+            laps.lap("examples", own.size)
             val across = ArrayList<SizeExample>()
             clusters.linkedWorks().forEach { members ->
                 val of = members.mapNotNull { stated[it] }
@@ -230,20 +248,16 @@ internal class SizeExamples(
          */
         private fun readSource(
             s: SourceStore,
+            read: SourceRead,
             authors: Authors,
-            index: ListIndex,
             features: SizeFeatures,
             clusters: WorkClusters,
             own: MutableList<SizeExample>,
             stated: MutableMap<ItemKey, Stated>,
-            laps: Laps,
         ): CharRule? {
-            val numbers = SourceNumbers(s)
-            val facets = SourceFeatures(s)
-            val rows = ListFacetValues.everyItem(index, s.id, facets.ids, numbers.ids)
-            laps.lap("${s.id} index", rows.ids.size)
-            val sizes = numbers.of(rows)
-            val featuresOf = facets.of(rows, authors, features, sizes::text)
+            val rows = read.rows
+            val sizes = read.numbers.of(rows)
+            val featuresOf = read.facets.of(rows, authors, features, sizes::text)
             val rule = sizes.rule()
             for (i in rows.ids.indices) {
                 val known = sizes.own(i, rule)
@@ -255,7 +269,6 @@ internal class SizeExamples(
                     if (clusters.linked(key)) stated[key] = Stated(sizes.words[i], sizes.chars[i], featuresOf(i))
                 }
             }
-            laps.lap("${s.id} examples")
             return rule
         }
     }
