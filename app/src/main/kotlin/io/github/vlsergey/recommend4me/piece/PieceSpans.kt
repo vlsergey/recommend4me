@@ -68,12 +68,20 @@ object PieceSpans {
 
     /**
      * The first piece of the best span of the [sum]s of every start, spans of [len], of those [allowed] — the best
-     * passed over when it is not, the next best by its sum —; null of none allowed.
+     * passed over when it is not, the next best by its sum —; null of none allowed. Of the spans of the same best sum
+     * in a row — every span holding the same best pieces —, the middle one: what matched stands amid its span, not at
+     * its edge.
      */
     private fun chosen(sum: DoubleArray, len: Int, allowed: (from: Int, to: Int) -> Boolean): Int? {
         var best = 0
         for (s in 1 until sum.size) if (sum[s] > sum[best]) best = s
-        return if (allowed(best, best + len)) best
-        else sum.indices.sortedByDescending { sum[it] }.firstOrNull { allowed(it, it + len) }
+        val first =
+            if (allowed(best, best + len)) best
+            else sum.indices.sortedByDescending { sum[it] }.firstOrNull { allowed(it, it + len) }
+        return first?.let { f ->
+            var last = f
+            while (last + 1 < sum.size && sum[last + 1] == sum[f] && allowed(last + 1, last + 1 + len)) last++
+            (f + last) / 2
+        }
     }
 }

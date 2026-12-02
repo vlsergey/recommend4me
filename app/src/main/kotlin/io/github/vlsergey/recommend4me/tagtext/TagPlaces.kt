@@ -146,6 +146,9 @@ internal class TagPlaces(
         val shown = part?.let {
             PlaceShown.of(SearchPlace(found.partId, span.from, span.to, span.marked), it.text, it.spans)
         }
+        // The quote stripped of the spaces and the line breaks at its edges, its marks moved with it
+        val lead = shown?.text?.let { it.length - it.trimStart().length } ?: 0
+        val quote = shown?.text?.trim().orEmpty()
         return if (site == null || part == null || shown == null) null
         else
             TextTag(
@@ -156,9 +159,11 @@ internal class TagPlaces(
                 part.title,
                 span.from,
                 span.to,
-                shown.text,
-                shown.highlights,
-                placeOf(site, found.partId, shown.text),
+                quote,
+                shown.highlights.map { (a, b) ->
+                    (a - lead).coerceIn(0, quote.length) to (b - lead).coerceIn(0, quote.length)
+                },
+                placeOf(site, found.partId, quote),
             )
     }
 
