@@ -5,6 +5,7 @@ import io.github.vlsergey.recommend4me.contenttype.StandardNumber
 import io.github.vlsergey.recommend4me.contenttype.StandardNumbers
 import io.github.vlsergey.recommend4me.database.WholeReads
 import io.github.vlsergey.recommend4me.item.ItemKey
+import io.github.vlsergey.recommend4me.laps.Laps
 import io.github.vlsergey.recommend4me.manner.MannerGroup
 import io.github.vlsergey.recommend4me.manner.TextCounts
 import io.github.vlsergey.recommend4me.model.FeatureNames
@@ -177,15 +178,28 @@ internal class SizeExamples(
     val centers: Map<String, Double>,
 ) {
     companion object {
-        fun read(reads: WholeReads, type: TypeStore, index: ListIndex, features: SizeFeatures): SizeExamples {
+        /**
+         * The examples of the [type], of its [index]: every step of the reading timed in [laps] (owner, 2026-12-02:
+         * what the authors cost of it, what the tags).
+         */
+        fun read(
+            reads: WholeReads,
+            type: TypeStore,
+            index: ListIndex,
+            features: SizeFeatures,
+            laps: Laps,
+        ): SizeExamples {
             val own = ArrayList<SizeExample>()
             val stated = HashMap<ItemKey, Stated>()
             val rules = HashMap<String, CharRule>()
             val clusters = WorkClusters.of(type.links.groups(reads))
+            laps.lap("works of several items")
             val texts = type.groupTops.everyText(reads, MannerGroup.AUTHOR)
+            laps.lap("authors' texts", texts.size)
             type.sources.forEach { s ->
                 val authors = Authors(s.authors.bindingsOf(reads, s.id), texts)
-                readSource(s, authors, index, features, clusters, own, stated)?.let { rules[s.id] = it }
+                laps.lap("${s.id} authors bound", authors.bound.size)
+                readSource(s, authors, index, features, clusters, own, stated, laps)?.let { rules[s.id] = it }
             }
             val across = ArrayList<SizeExample>()
             clusters.linkedWorks().forEach { members ->
@@ -222,10 +236,12 @@ internal class SizeExamples(
             clusters: WorkClusters,
             own: MutableList<SizeExample>,
             stated: MutableMap<ItemKey, Stated>,
+            laps: Laps,
         ): CharRule? {
             val numbers = SourceNumbers(s)
             val facets = SourceFeatures(s)
             val rows = ListFacetValues.everyItem(index, s.id, facets.ids, numbers.ids)
+            laps.lap("${s.id} index", rows.ids.size)
             val sizes = numbers.of(rows)
             val featuresOf = facets.of(rows, authors, features, sizes::text)
             val rule = sizes.rule()
@@ -239,6 +255,7 @@ internal class SizeExamples(
                     if (clusters.linked(key)) stated[key] = Stated(sizes.words[i], sizes.chars[i], featuresOf(i))
                 }
             }
+            laps.lap("${s.id} examples")
             return rule
         }
     }

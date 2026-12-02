@@ -36,7 +36,7 @@ class WordsPerCharLearning(private val indexes: ListIndexes, private val cards: 
     fun fit(reads: WholeReads, type: TypeStore) {
         val laps = Laps()
         val features = SizeFeatures()
-        val examples = SizeExamples.read(reads, type, indexes.of(type.id), features)
+        val examples = SizeExamples.read(reads, type, indexes.of(type.id), features, laps.within("read"))
         laps.lap("read")
         val sure = examples.own
         if (sure.isEmpty()) return
