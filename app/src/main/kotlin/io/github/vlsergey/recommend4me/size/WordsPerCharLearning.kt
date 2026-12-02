@@ -135,7 +135,7 @@ class WordsPerCharLearning(private val indexes: ListIndexes, private val cards: 
         val first = WordsPerChar(own.x, own.variances.sample)
         val trust =
             SizeTrust.of(
-                DoubleArray(across.size) { across[it].logRatio - first.log(across[it].features) },
+                DoubleArray(across.size) { across[it].logRatio - first.log(across[it].features, across[it].values) },
                 DoubleArray(across.size) { own.variances.variance(across[it].chars) },
             )
         val all = SizeRows(sure + across, features)

@@ -35,6 +35,7 @@ flowchart LR
     o_reparse(("reparse"))
     o_start(("start"))
     o_universes_languages(("universes-languages"))
+    e_AuthorMannerChangeEvent["AuthorMannerChangeEvent"]
     e_FandomRelationChangeEvent["FandomRelationChangeEvent"]
     e_FandomVectorChangeEvent["FandomVectorChangeEvent"]
     e_FieldModelFitEvent["FieldModelFitEvent"]
@@ -191,6 +192,7 @@ flowchart LR
     o_start --> w_searchDuplicates
     o_start --> w_writeListIndex
     o_universes_languages --> e_UniverseChangeEvent
+    e_AuthorMannerChangeEvent --> w_measureWorkSizes
     e_FandomRelationChangeEvent --> w_fitFandomLikeness
     e_FandomVectorChangeEvent --> w_fitFandomLikeness
     e_FieldModelFitEvent --> w_fillWorkFields
@@ -314,10 +316,12 @@ flowchart LR
     w_keepOutWorks --> e_SiteItemRemoveEvent
     w_keepOutWorks --> e_WorkSeriesChangeEvent
     w_letGoUnusedFandoms --> w_bindSiteFandoms
+    w_makeGroupManners --> e_AuthorMannerChangeEvent
     w_makeGroupManners --> e_WorkMannerChangeEvent
     w_makeSiteItemSetVectors --> e_SiteItemSetVectorChangeEvent
     w_makeSiteItemSetVectors --> e_WorkSetVectorFillEvent
     w_makeSiteItemSetVectors --> w_fitSetDirections
+    w_makeWorkManners --> e_AuthorMannerChangeEvent
     w_makeWorkManners --> e_WorkMannerChangeEvent
     w_makeWorkManners --> e_WorkMannerFillEvent
     w_makeWorkManners --> w_makeLanguageTops

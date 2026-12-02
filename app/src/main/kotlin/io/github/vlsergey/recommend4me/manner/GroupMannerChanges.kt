@@ -89,8 +89,10 @@ class GroupMannerChanges(
         val series = type.series.worksChangedAfter(GroupCursor.parse(index.stages.text(SERIES)), PORTION)
         val groups =
             authors.map { GroupRef(MannerGroup.AUTHOR, it.id) } + series.map { GroupRef(MannerGroup.SERIES, it.id) }
-        val dated = MannerGroups.refresh(type, groups.toSet()).dated
+        val made = MannerGroups.refresh(type, groups.toSet())
+        val dated = made.dated
         if (dated.isNotEmpty()) type.works.changed(dated, WorkDatum.GROUPS, Instant.now())
+        if (made.authors > 0) events.publishEvent(AuthorMannerChangeEvent(typeId, made.authors))
         // Of the works the models of the grades learn of alone: the manners of the others train them nothing
         val learnt = markedAmong(index, dated)
         if (learnt.isNotEmpty()) events.publishEvent(WorkMannerChangeEvent(typeId, learnt.size))

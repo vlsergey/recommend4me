@@ -6,6 +6,8 @@ import io.github.vlsergey.recommend4me.contenttype.StandardNumber
 import io.github.vlsergey.recommend4me.contenttype.StandardNumbers
 import io.github.vlsergey.recommend4me.database.WholeReads
 import io.github.vlsergey.recommend4me.item.ItemKey
+import io.github.vlsergey.recommend4me.manner.MannerGroup
+import io.github.vlsergey.recommend4me.manner.WordLengths
 import io.github.vlsergey.recommend4me.model.FeatureNames
 import io.github.vlsergey.recommend4me.part.CharClasses
 import io.github.vlsergey.recommend4me.part.PartCounts
@@ -27,7 +29,7 @@ internal fun SourceStore.charsKey() = schema.numbers.firstOrNull { it.standard =
 internal fun TypeStore.hasSizes() = sources.any { it.wordsKey() != null || it.charsKey() != null }
 
 /** What an item of a work of several states of its size alone, one of the two at least, and its features. */
-private class Stated(val words: Double, val chars: Double, val features: IntArray)
+private class Stated(val words: Double, val chars: Double, val features: SizeRow)
 
 /** The ids the index keeps the numbers of a source's sizes by: its site's words and characters, its texts'. */
 private class SourceNumbers(s: SourceStore) {
@@ -53,9 +55,18 @@ private class SourceNumbers(s: SourceStore) {
     }
 }
 
+/** A work's features by their numbers and their [values] — none: every one of 1 ([SizeExample]). */
+private class SizeRow(val features: IntArray, val values: DoubleArray?)
+
+/**
+ * What a source's authors tell of a work's size: the normalized author every author of the site is [bound] to, and how
+ * long every normalized author's words are ([lengths]), both read whole.
+ */
+private class Authors(val bound: Map<String, Long>, val lengths: Map<Long, WordLengths>)
+
 /**
  * The ids the index keeps a source's features by: its languages ([StandardLanguages.KEY]) and its site's authors, read
- * as the normalized authors they are bound to.
+ * as the normalized authors they are bound to, and how long those authors' words are.
  */
 private class SourceFeatures(s: SourceStore) {
     private val site = WordsPerChar.SOURCE + s.id
@@ -69,23 +80,34 @@ private class SourceFeatures(s: SourceStore) {
 
     /**
      * Of the items [rows], by their places, their features by their numbers in [features]: the site, the languages, the
-     * normalized authors their site's [authors] are bound to — each once.
+     * normalized authors the site's authors are bound to — each once —, and of the authors' lengths of their words the
+     * share of every length ([WordsPerChar.lengthsOf]).
      */
-    fun of(rows: ItemRows, authors: Map<String, Long>, features: SizeFeatures): (Int) -> IntArray {
+    fun of(rows: ItemRows, authors: Authors, features: SizeFeatures): (Int) -> SizeRow {
         val own = features.id(site)
-        // A value's feature looked up once a value, not once an item
-        val byValue =
-            IntArray(rows.names.size) { v ->
-                val name = rows.names[v]
-                val id = name.substringBefore(':')
-                val key = name.substringAfter(':')
-                when (id) {
-                    languageId -> features.id(WordsPerChar.LANGUAGE + key)
-                    authorId -> authors[key]?.let { features.id(WordsPerChar.AUTHOR + AuthorRepository.key(it)) }
-                    else -> null
-                } ?: -1
+        val lengthIds = IntArray(WordLengths.LONGEST) { features.id(WordsPerChar.lengthName(it)) }
+        // A value's feature, and of an author the normalized one, looked up once a value, not once an item
+        val byValue = IntArray(rows.names.size) { -1 }
+        val authorOf = arrayOfNulls<Long>(rows.names.size)
+        rows.names.forEachIndexed { v, name ->
+            val key = name.substringAfter(':')
+            when (name.substringBefore(':')) {
+                languageId -> byValue[v] = features.id(WordsPerChar.LANGUAGE + key)
+                authorId ->
+                    authors.bound[key]?.let {
+                        byValue[v] = features.id(WordsPerChar.AUTHOR + AuthorRepository.key(it))
+                        authorOf[v] = it
+                    }
             }
-        return { i -> (intArrayOf(own) + rows.values[i].map { byValue[it] }.filter { it >= 0 }.distinct()) }
+        }
+        return { i ->
+            val values = rows.values[i]
+            val named = intArrayOf(own) + values.map { byValue[it] }.filter { it >= 0 }.distinct()
+            val ofAuthors = values.asList().mapNotNull { authorOf[it] }.distinct().mapNotNull(authors.lengths::get)
+            WordsPerChar.lengthsOf(ofAuthors)?.let { shares ->
+                SizeRow(named + lengthIds, DoubleArray(named.size) { 1.0 } + shares)
+            } ?: SizeRow(named, null)
+        }
     }
 }
 
@@ -151,17 +173,18 @@ internal class SizeExamples(
             val stated = HashMap<ItemKey, Stated>()
             val rules = HashMap<String, CharRule>()
             val clusters = WorkClusters.of(type.links.groups(reads))
+            val lengths = type.groupTops.everyLengths(reads, MannerGroup.AUTHOR)
             type.sources.forEach { s ->
-                readSource(s, s.authors.bindingsOf(reads, s.id), index, features, clusters, own, stated)?.let {
-                    rules[s.id] = it
-                }
+                val authors = Authors(s.authors.bindingsOf(reads, s.id), lengths)
+                readSource(s, authors, index, features, clusters, own, stated)?.let { rules[s.id] = it }
             }
             val across = ArrayList<SizeExample>()
             clusters.linkedWorks().forEach { members ->
                 val of = members.mapNotNull { stated[it] }
                 val words = of.maxOfOrNull { it.words } ?: 0.0
                 val chars = of.maxOfOrNull { it.chars } ?: 0.0
-                if (words > 0 && chars > 0) of.forEach { across += SizeExample(it.features, words, chars) }
+                if (words > 0 && chars > 0)
+                    of.forEach { across += SizeExample(it.features.features, words, chars, it.features.values) }
             }
             return SizeExamples(own, across, rules)
         }
@@ -173,8 +196,7 @@ internal class SizeExamples(
          */
         private fun readSource(
             s: SourceStore,
-            /** The normalized author every author of the site is bound to, read whole. */
-            authors: Map<String, Long>,
+            authors: Authors,
             index: ListIndex,
             features: SizeFeatures,
             clusters: WorkClusters,
@@ -189,8 +211,10 @@ internal class SizeExamples(
             val rule = sizes.rule()
             for (i in rows.ids.indices) {
                 val known = sizes.own(i, rule)
-                if (known != null) own += SizeExample(featuresOf(i), known.first, known.second)
-                else if (sizes.states(i)) {
+                if (known != null) {
+                    val row = featuresOf(i)
+                    own += SizeExample(row.features, known.first, known.second, row.values)
+                } else if (sizes.states(i)) {
                     val key = ItemKey(s.id, rows.ids[i])
                     if (clusters.linked(key)) stated[key] = Stated(sizes.words[i], sizes.chars[i], featuresOf(i))
                 }

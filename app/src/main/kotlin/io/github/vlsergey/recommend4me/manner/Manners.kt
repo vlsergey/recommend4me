@@ -32,6 +32,12 @@ private val log = LoggerFactory.getLogger(Manners::class.java)
 data class WorkMannerChangeEvent(val type: String, val items: Int)
 
 /**
+ * The tops of this many normalized authors of the content type [type] were made again or taken away: what is read of
+ * them — the lengths of their words ([WordLengths]) — changed with them.
+ */
+data class AuthorMannerChangeEvent(val type: String, val authors: Int)
+
+/**
  * Every change of the manners of the works of the [scope] of the [type] made ([WorkStage.MANNERS]): the stages reading
  * them, or waiting for them, look again.
  */
@@ -150,6 +156,7 @@ class Manners(
         val groups = MannerGroups.refresh(type, MannerGroups.ofItems(type, items))
         val dated = groups.dated - items
         if (dated.isNotEmpty()) type.works.changed(dated, WorkDatum.GROUPS, Instant.now())
+        if (groups.authors > 0) events.publishEvent(AuthorMannerChangeEvent(type.id, groups.authors))
         // Of the works the models of the grades learn of alone: the manners of the others train them nothing
         val learnt = markedAmong(index, items + dated)
         if (learnt.isNotEmpty()) events.publishEvent(WorkMannerChangeEvent(type.id, learnt.size))

@@ -24,6 +24,8 @@ internal class SizeOnCard(
     private val m = rows.features
     private val offsets = memory.bytes((n + 1L) * Int.SIZE_BYTES).also { it.upload(rows.offsets) }
     private val ids = memory.bytes(maxOf(1, rows.ids.size).toLong() * Int.SIZE_BYTES).also { it.upload(rows.ids) }
+    private val values =
+        memory.bytes(maxOf(1, rows.values.size).toLong() * Double.SIZE_BYTES).also { it.upload(bits(rows.values)) }
     private val y = ofExamples().also { it.upload(bits(rows.y)) }
     private val weights = ofExamples()
     private val products = ofExamples()
@@ -50,9 +52,9 @@ internal class SizeOnCard(
     ): SizeSolver.Solved {
         this.weights.upload(bits(weights))
         this.lambda.upload(bits(lambda))
-        // The diagonal: of every feature the weights of its examples summed, and its penalty
+        // The diagonal: of every feature the weights of its examples times its values' squares summed, and its penalty
         diagonal.zero()
-        scatter(this.weights, diagonal)
+        scatter(this.weights, diagonal, squared = true)
         features("size_add", this.lambda, diagonal)
         weigh(0.0)
         b.zero()
@@ -81,13 +83,16 @@ internal class SizeOnCard(
     /** Aᵀ W A [v] into [out]: of every example its weight times its row's product, scattered over its features. */
     private fun times(v: Cublas.DeviceBytes, out: Cublas.DeviceBytes) {
         out.zero()
-        kernels.launch("size_rows", n.toLong(), n, offsets, ids, weights, v, products)
+        kernels.launch("size_rows", n.toLong(), n, offsets, ids, values, weights, v, products)
         scatter(products, out)
     }
 
-    /** Of every example its [values] added to every feature of its row, and to the mean's, in [out]. */
-    private fun scatter(values: Cublas.DeviceBytes, out: Cublas.DeviceBytes) =
-        kernels.launch("size_scatter", n.toLong(), n, offsets, ids, values, out)
+    /**
+     * Of every example its [s] times the value of every feature of its row — its square, of [squared] — added to the
+     * feature's, and [s] to the mean's, in [out].
+     */
+    private fun scatter(s: Cublas.DeviceBytes, out: Cublas.DeviceBytes, squared: Boolean = false) =
+        kernels.launch("size_scatter", n.toLong(), n, offsets, ids, values, if (squared) 1 else 0, s, out)
 
     /** Of every example its weight times its logarithm less [shift], in the products. */
     private fun weigh(shift: Double) = kernels.launch("size_weigh", n.toLong(), n, weights, y, shift, products)
@@ -127,8 +132,10 @@ internal class SizeOnCard(
         /** The bytes the card holds of [rows]: what a block of its memory is asked for. */
         fun bytes(rows: SizeRows): Long =
             (rows.offsets.size + maxOf(1, rows.ids.size)).toLong() * Int.SIZE_BYTES +
-                (EXAMPLE_VECTORS.toLong() * rows.count + FEATURE_VECTORS.toLong() * rows.features + 1) *
-                    Double.SIZE_BYTES
+                (maxOf(1, rows.values.size) +
+                    EXAMPLE_VECTORS.toLong() * rows.count +
+                    FEATURE_VECTORS.toLong() * rows.features +
+                    1) * Double.SIZE_BYTES
 
         /** The kernels of the card [cublas]; none when they would not compile. */
         fun kernels(cublas: Cublas): CudaKernels? =

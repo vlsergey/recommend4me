@@ -3,6 +3,7 @@ package io.github.vlsergey.recommend4me.duplicate
 import io.github.vlsergey.recommend4me.author.AuthorKin
 import io.github.vlsergey.recommend4me.contenttype.StandardNumbers
 import io.github.vlsergey.recommend4me.correction.Corrected
+import io.github.vlsergey.recommend4me.manner.WordLengths
 import io.github.vlsergey.recommend4me.matrix.Rows
 import io.github.vlsergey.recommend4me.model.FeatureNames
 import io.github.vlsergey.recommend4me.part.CharClasses
@@ -146,6 +147,8 @@ internal class SearchSide(
             index: ListIndex,
             /** Every author of the site bound and named, read whole before. */
             authors: SiteAuthors,
+            /** How long the words of every normalized author are, read whole before ([WordLengths]). */
+            lengths: Map<Long, WordLengths>,
         ): ReadSide? {
             val started = System.currentTimeMillis()
             // Every work of a title, ascending, as the user corrected it, its values, authors and sizes: of the index
@@ -164,7 +167,11 @@ internal class SearchSide(
             val texts = TextsCompared.read(s, encoder, ids, index, fandomId?.let { compared.apart.getValue(it) })
             val vectors = System.currentTimeMillis()
             val sizes =
-                sizesOf(ids, model.of(s.id, compared, { countedOf(compared) }) { classesOf(compared) }, numbers) {
+                sizesOf(
+                    ids,
+                    model.of(s.id, compared, { countedOf(compared) }, { classesOf(compared) }) { lengths },
+                    numbers,
+                ) {
                     compared.numbers[it]
                 }
             log.info(
@@ -208,6 +215,8 @@ internal class SearchSide(
             ids: List<Long>,
             model: KeptRatios,
             index: ListIndex,
+            /** How long the words of the normalized authors asked are, read by their keys ([WordLengths]). */
+            lengthsOf: (Collection<Long>) -> Map<Long, WordLengths>,
         ): ReadSide? {
             val heads = s.items.heads(ids)
             val own = ids.filter { it in heads }.distinct().sorted()
@@ -221,7 +230,13 @@ internal class SearchSide(
             val sizes =
                 sizesOf(
                     own,
-                    model.of(s.id, compared, { s.parts.counts.counted(own) }) { s.parts.counts.classes(own) },
+                    model.of(
+                        s.id,
+                        compared,
+                        { s.parts.counts.counted(own) },
+                        { s.parts.counts.classes(own) },
+                        lengthsOf,
+                    ),
                     numbers,
                 ) {
                     compared.numbers[it]

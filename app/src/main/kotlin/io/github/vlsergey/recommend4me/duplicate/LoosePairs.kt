@@ -2,6 +2,7 @@ package io.github.vlsergey.recommend4me.duplicate
 
 import io.github.vlsergey.recommend4me.author.AuthorKin
 import io.github.vlsergey.recommend4me.item.ItemKey
+import io.github.vlsergey.recommend4me.manner.MannerGroup
 import io.github.vlsergey.recommend4me.source.TypeStore
 import io.github.vlsergey.recommend4me.worklist.ListIndex
 import kotlin.math.ln
@@ -41,7 +42,11 @@ internal object LoosePairs {
         val model = type.sizes.model()
         return keys
             .zip(stores)
-            .mapNotNull { (k, s) -> SearchSide.readOf(s, encoder, listOf(k.id), model, index) }
+            .mapNotNull { (k, s) ->
+                SearchSide.readOf(s, encoder, listOf(k.id), model, index) {
+                    type.groupTops.lengthsOf(MannerGroup.AUTHOR, it)
+                }
+            }
             .takeIf { it.size == keys.size }
     }
 

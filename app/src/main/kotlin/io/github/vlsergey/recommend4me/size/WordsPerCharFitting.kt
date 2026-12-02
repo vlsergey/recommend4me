@@ -5,6 +5,7 @@ import io.github.vlsergey.recommend4me.correction.WorkFieldChangeEvent
 import io.github.vlsergey.recommend4me.database.WholeReads
 import io.github.vlsergey.recommend4me.item.ItemKey
 import io.github.vlsergey.recommend4me.item.SiteItemWriteEvent
+import io.github.vlsergey.recommend4me.manner.AuthorMannerChangeEvent
 import io.github.vlsergey.recommend4me.part.SiteItemChapterChangeEvent
 import io.github.vlsergey.recommend4me.source.Stores
 import io.github.vlsergey.recommend4me.source.TypeStore
@@ -21,9 +22,10 @@ private val log = LoggerFactory.getLogger(WordsPerCharFitting::class.java)
 
 /**
  * WHEN THE MODEL OF HOW MANY WORDS A SITE ITEM HAS TO A CHARACTER IS FITTED AGAIN ([WordsPerCharLearning]): in the
- * queue of the computations, only when the items a change names give it something to learn of ([GivenExamples]), or
- * none is kept as the application starts: a change of any other item asks nothing of it (owner, 2026-11-20: "no new
- * information appeared — there must be no model fit").
+ * queue of the computations, only when the items a change names give it something to learn of ([GivenExamples]), the
+ * tops of normalized authors are made again — how long their words are —, or none is kept as the application starts: a
+ * change of any other item asks nothing of it (owner, 2026-11-20: "no new information appeared — there must be no model
+ * fit").
  */
 @Service
 class WordsPerCharFitting(
@@ -69,6 +71,15 @@ class WordsPerCharFitting(
     @EventListener fun itemsChanged(event: SiteItemWriteEvent) = named(event.source, event.ids, "items")
 
     @EventListener fun partsSaved(event: SiteItemChapterChangeEvent) = named(event.source, event.ids, "parts")
+
+    /**
+     * The tops of normalized authors made again: how long their words are, features of their works ([SizeExamples]),
+     * may have changed.
+     */
+    @EventListener
+    fun authorsChanged(event: AuthorMannerChangeEvent) {
+        stores.type(event.type)?.let { plan(it, listOf(EVERY), "manner") }
+    }
 
     /** A language answered on: a feature of the item's ([SizeExamples]); no other field is. */
     @EventListener

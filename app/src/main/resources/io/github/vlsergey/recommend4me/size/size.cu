@@ -1,6 +1,7 @@
 // The weighed ridge of the words to a character solved on the card, its conjugate gradients whole: the examples' rows
-// of features (the mean of every example beside them) as offsets into one array of the features' numbers, a double a
-// weight and a number of the vectors; the vectors of the features — the solution, the residual, the direction — kept
+// of features (the mean of every example beside them) as offsets into one array of the features' numbers and one of
+// their values (1 of a feature a work has, a share of one of its lengths of words), a double a weight and a number of
+// the vectors; the vectors of the features — the solution, the residual, the direction — kept
 // on the card, a sum of a step's alone brought back.
 
 // The value v of every thread of a block summed in the block, the sum added to *result: every thread of the block
@@ -16,25 +17,28 @@ __device__ void block_sum(double v, double* result) {
     if (threadIdx.x == 0) atomicAdd(result, block[0]);
 }
 
-// Of every example i, its weight times its row's product with x: x[0] (the mean) and x of its every feature.
-extern "C" __global__ void size_rows(int n, const int* offsets, const int* features, const double* weight,
-                                     const double* x, double* s) {
+// Of every example i, its weight times its row's product with x: x[0] (the mean) and x of its every feature times
+// its value.
+extern "C" __global__ void size_rows(int n, const int* offsets, const int* features, const double* values,
+                                     const double* weight, const double* x, double* s) {
     int i = blockIdx.x * blockDim.x + threadIdx.x;
     if (i >= n) return;
     double sum = x[0];
-    for (int k = offsets[i]; k < offsets[i + 1]; k++) sum += x[features[k]];
+    for (int k = offsets[i]; k < offsets[i + 1]; k++) sum += x[features[k]] * values[k];
     s[i] = weight[i] * sum;
 }
 
-// Of every example i, its s added to every feature of its row and, summed in the block first, to the mean's.
-extern "C" __global__ void size_scatter(int n, const int* offsets, const int* features, const double* s,
-                                        double* out) {
+// Of every example i, its s times the value of every feature of its row — its square, of squared — added to the
+// feature's, and, summed in the block first, s to the mean's.
+extern "C" __global__ void size_scatter(int n, const int* offsets, const int* features, const double* values,
+                                        int squared, const double* s, double* out) {
     int i = blockIdx.x * blockDim.x + threadIdx.x;
     double v = 0.0;
     if (i < n) {
         v = s[i];
         if (v != 0.0)
-            for (int k = offsets[i]; k < offsets[i + 1]; k++) atomicAdd(&out[features[k]], v);
+            for (int k = offsets[i]; k < offsets[i + 1]; k++)
+                atomicAdd(&out[features[k]], v * (squared ? values[k] * values[k] : values[k]));
     }
     block_sum(v, &out[0]);
 }

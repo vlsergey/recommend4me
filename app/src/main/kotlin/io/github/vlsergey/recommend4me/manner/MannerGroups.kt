@@ -30,11 +30,13 @@ data class GroupRef(val kind: MannerGroup, val id: Long)
  * works by their numbers in their order ([WorkTops]).
  */
 internal object MannerGroups {
-
-    /** Of the groups made, how many tops were written or taken away, and every item whose groups' tops did. */
-    class Made(val groups: Int, val dated: Set<ItemKey>) {
+    /**
+     * Of the groups made, how many tops were written or taken away, how many of them of authors, and every item whose
+     * groups' tops did.
+     */
+    class Made(val groups: Int, val authors: Int, val dated: Set<ItemKey>) {
         companion object {
-            val NONE = Made(0, emptySet())
+            val NONE = Made(0, 0, emptySet())
         }
     }
 
@@ -58,16 +60,7 @@ internal object MannerGroups {
             val tops = type.mannerTops.works.of(works.values.flatten())
             works.forEach { (group, own) ->
                 val kept = own.mapNotNull { work -> tops[work]?.let { work to it } }
-                val madeOf =
-                    kept
-                        .takeIf { it.isNotEmpty() }
-                        ?.let { found ->
-                            Vectors.hash(
-                                found.joinToString(";") { (work, top) ->
-                                    "$work=${top.made.language}:${top.made.textHash}"
-                                }
-                            )
-                        }
+                val madeOf = madeOf(kept)
                 if (madeOf == stored[group]) return@forEach
                 val sum = madeOf?.let {
                     WordSums().also { sums -> kept.forEach { sums.add(it.second.top) } }.top(WordTop.WORDS)
@@ -76,8 +69,25 @@ internal object MannerGroups {
                 changed += group
             }
         }
-        return Made(changed.size, changed.flatMapTo(HashSet()) { members[it].orEmpty() })
+        return Made(
+            changed.size,
+            changed.count { it.kind == MannerGroup.AUTHOR },
+            changed.flatMapTo(HashSet()) { members[it].orEmpty() },
+        )
     }
+
+    /**
+     * What a group's top is made of, of the tops its works keep [kept], in the order of the works: a hash of the works,
+     * their languages and texts — none of no top. A group whose top was made of other is made again.
+     */
+    fun madeOf(kept: List<Pair<Long, KeptTop>>): String? =
+        kept
+            .takeIf { it.isNotEmpty() }
+            ?.let { found ->
+                Vectors.hash(
+                    found.joinToString(";") { (work, top) -> "$work=${top.made.language}:${top.made.textHash}" }
+                )
+            }
 
     /** The groups of the works of the [items] of the [type]: the authors every item of them names, their series. */
     fun ofItems(type: TypeStore, items: Collection<ItemKey>): Set<GroupRef> {

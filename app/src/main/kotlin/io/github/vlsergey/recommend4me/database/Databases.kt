@@ -2,9 +2,13 @@ package io.github.vlsergey.recommend4me.database
 
 import io.github.vlsergey.recommend4me.folder.DataFolder
 import io.github.vlsergey.recommend4me.manner.MannerTops
+import io.github.vlsergey.recommend4me.manner.SourceAuthors
 import io.github.vlsergey.recommend4me.manner.SourceTexts
+import io.github.vlsergey.recommend4me.manner.TypeAuthors
 import io.github.vlsergey.recommend4me.manner.TypeTexts
 import io.github.vlsergey.recommend4me.manner.V51__work_word_tops_made
+import io.github.vlsergey.recommend4me.manner.V53__work_word_lengths_counted
+import io.github.vlsergey.recommend4me.manner.V54__group_word_tops_made_with_lengths
 import io.github.vlsergey.recommend4me.part.PartStore
 import io.github.vlsergey.recommend4me.part.V19__parts_out_of_database
 import io.github.vlsergey.recommend4me.part.V26__item_text_size_filled
@@ -14,6 +18,7 @@ import io.github.vlsergey.recommend4me.preferences.CatalogueRenameRepository
 import io.github.vlsergey.recommend4me.series.SourceFile
 import io.github.vlsergey.recommend4me.series.V34__different_in_series_taken_back
 import io.github.vlsergey.recommend4me.series.V45__normalized_series_made
+import io.github.vlsergey.recommend4me.source.FacetRole
 import io.github.vlsergey.recommend4me.task.Tasks
 import io.github.vlsergey.recommend4me.task.TasksStop
 import org.jooq.DSLContext
@@ -55,6 +60,18 @@ class Databases(folder: DataFolder, plugins: Plugins, private val tasks: Tasks) 
      * The user's dictionaries, common to every content type: the tags of every site as the user merges and names them,
      * the universes, and the normalized works with what the user said of them.
      */
+    /** Every content type's sources and their files of texts, as the migrations counting the tops read them. */
+    private val typeTexts =
+        plugins.types.map { t ->
+            TypeTexts(
+                t.id,
+                folder.type(t.id),
+                plugins.sources
+                    .filter { it.contentType == t.id }
+                    .map { SourceTexts(it.id, folder.source(it.id).resolve("source"), folder.source(it.id)) },
+            )
+        }
+
     val dictionaries =
         Database(
             "dictionaries",
@@ -71,15 +88,21 @@ class Databases(folder: DataFolder, plugins: Plugins, private val tasks: Tasks) 
                         }
                     ),
                     // The tops of the words of every work made of the texts of the sources' stores
-                    V51__work_word_tops_made(
+                    V51__work_word_tops_made(typeTexts),
+                    // The lengths of the words of every work's top counted of the same texts
+                    V53__work_word_lengths_counted(typeTexts),
+                    // The tops of every author and series made again of their works', with the lengths of their words
+                    V54__group_word_tops_made_with_lengths(
                         plugins.types.map { t ->
-                            TypeTexts(
+                            TypeAuthors(
                                 t.id,
                                 folder.type(t.id),
                                 plugins.sources
                                     .filter { it.contentType == t.id }
-                                    .map {
-                                        SourceTexts(it.id, folder.source(it.id).resolve("source"), folder.source(it.id))
+                                    .mapNotNull { s ->
+                                        s.schema.facets
+                                            .firstOrNull { it.role == FacetRole.AUTHOR }
+                                            ?.let { SourceAuthors(s.id, folder.source(s.id).resolve("source"), it.key) }
                                     },
                             )
                         }

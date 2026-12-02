@@ -3,6 +3,7 @@ package io.github.vlsergey.recommend4me.size
 import io.github.vlsergey.recommend4me.api.model.SizeNumber
 import io.github.vlsergey.recommend4me.correction.Corrected
 import io.github.vlsergey.recommend4me.duplicate.ComparedValues
+import io.github.vlsergey.recommend4me.manner.MannerGroup
 import io.github.vlsergey.recommend4me.source.SourceStore
 import io.github.vlsergey.recommend4me.source.TypeStore
 import io.github.vlsergey.recommend4me.worklist.ListIndexes
@@ -36,7 +37,9 @@ class WorkSizes(private val indexes: ListIndexes) {
         if (s.wordsKey() == null && s.charsKey() == null) return emptyMap()
         val compared = ComparedValues(s, indexes.of(type.id)).of(ids, emptyList())
         val ratios =
-            type.sizes.model().of(s.id, compared, { s.parts.counts.counted(ids) }) { s.parts.counts.classes(ids) }
+            type.sizes.model().of(s.id, compared, { s.parts.counts.counted(ids) }, { s.parts.counts.classes(ids) }) {
+                type.groupTops.lengthsOf(MannerGroup.AUTHOR, it)
+            }
         return sized(s, ids, numbers, fields, ratiosOf(compared.ids, ratios))
     }
 

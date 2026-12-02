@@ -1,6 +1,7 @@
 package io.github.vlsergey.recommend4me.size
 
 import io.github.vlsergey.recommend4me.duplicate.ComparedValues
+import io.github.vlsergey.recommend4me.manner.WordLengths
 import io.github.vlsergey.recommend4me.part.CharClasses
 import kotlin.math.exp
 
@@ -10,7 +11,8 @@ import kotlin.math.exp
  * it, unified across the sites as the search of duplicates compares them ([ComparedValues]) — its languages and its
  * normalized authors (owner, 2026-11-20: "let it be unified"; "for the duplicates we need a site item and its size, not
  * a work's"), the model knowing no other value (owner, 2026-12-02: no tags): what a reader of the index has of every
- * item already, no ratio kept of every work.
+ * item already, no ratio kept of every work; and how long the words of its normalized authors are, read by its reader
+ * ([WordLengths], owner, 2026-12-02).
  */
 class KeptRatios(private val weights: Map<String, Double>) {
     /** Whether a model was fitted and kept. */
@@ -42,6 +44,8 @@ class KeptRatios(private val weights: Map<String, Double>) {
         textsOf: () -> Map<Long, Pair<Double, Double>>,
         /** The classes of the characters of their texts, read only of a site of a rule kept. */
         classesOf: () -> Map<Long, IntArray>,
+        /** How long the words of the normalized authors asked are, of those that have them ([WordLengths]). */
+        lengthsOf: (Collection<Long>) -> Map<Long, WordLengths>,
     ): DoubleArray? {
         if (!fitted) return null
         val rule = ruleOf(source)
@@ -56,9 +60,16 @@ class KeptRatios(private val weights: Map<String, Double>) {
         // A value's weight looked up once a value, not once an item
         val byValue = DoubleArray(compared.names.size) { weightOf(compared.names[it]) }
         val base = weightOf(WordsPerChar.MEAN) + weightOf(WordsPerChar.SOURCE + source)
+        val byLength = DoubleArray(WordLengths.LONGEST) { weightOf(WordsPerChar.lengthName(it)) }
+        val lengths =
+            if (byLength.all { it == 0.0 }) emptyMap()
+            else lengthsOf(compared.authors.flatMap { it.asIterable() }.distinct())
         return DoubleArray(compared.ids.size) { i ->
             var log = base
             for (v in compared.numbered[i]) log += byValue[v]
+            WordsPerChar.lengthsOf(compared.authors[i].asList().mapNotNull(lengths::get))?.let { shares ->
+                for (k in shares.indices) log += byLength[k] * shares[k]
+            }
             val own = texts[compared.ids[i]]?.takeIf { it.first > 0 && it.second > 0 }
             exp(if (own == null) log else WordsPerChar.blended(own.first, own.second, log, sample))
         }
