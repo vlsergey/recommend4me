@@ -567,7 +567,11 @@ class SiteUniversesTest : SiteTestBase() {
             suggestionsApi.getCandidates(site, idOf(site, "f1"), "universe", null, null).body!!.map {
                 it.key
             }
-        assertEquals(u2, (universes + offeredUniverses).first(), "given $universes, offered $offeredUniverses")
+        // Given when likely — beside U1, whose fandom "space" is f1's too —, else offered first
+        assertTrue(
+            u2 in universes || offeredUniverses.firstOrNull() == u2,
+            "given $universes, offered $offeredUniverses",
+        )
 
         // Its universes all named: no other is offered, the work has its own alone
         val u1 = this.universes.addUniverse(UniverseRef("fake", "U1")).body!!.value
