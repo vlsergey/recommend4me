@@ -148,5 +148,6 @@ pieces alone were measured to lose half the answers (owner, 2026-11-25: not to b
 
 Of the ficbook dump (4.7 million chapters, 38 billion characters, about 11 billion pieces, about 85 million windows):
 the pieces 32 bytes a piece, about 350 GB; the windows' vectors 2 KB a window of 127 new pieces, about 177 GB; the
-windows' full-text vectors 136 bytes a window with its characters, about 11 GB — what every search reads; the paragraphs' vectors of
-the tags by text (`Paragraphs`) as before. The index of the words: what the texts' words are, no vector.
+windows' full-text vectors 136 bytes a window with its characters, about 11 GB — what every search reads. The tags by a
+work's own text (`TextTags`) are held against the windows' vectors too, no vector of their own: those of its paragraphs,
+a second run of the encoder over every chapter, 39 s of the 72 of a turn of 50 works, went (2026-12-02). The index of the words: what the texts' words are, no vector.

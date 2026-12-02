@@ -7,19 +7,18 @@ import org.jooq.impl.DSL
 /** A part whose text is to be encoded: its text and the hash it will be kept with. */
 class PartToEncode(val itemId: Long, val partId: String, val content: String, val hash: String)
 
-/** A part of a work whose text waits to be encoded: its [windows], its [paragraphs], its [pieces], or several. */
+/** A part of a work whose text waits to be encoded: its [windows], its [pieces], its [fullText] vectors, or several. */
 class PartWaiting(
     val itemId: Long,
     val partId: String,
     val hash: String,
     val windows: Boolean,
-    val paragraphs: Boolean,
     val pieces: Boolean = false,
     val fullText: Boolean = false,
 ) {
     /** Whether anything of the part waits. */
     val waits: Boolean
-        get() = windows || paragraphs || pieces || fullText
+        get() = windows || pieces || fullText
 }
 
 /**
@@ -30,16 +29,15 @@ class PartWaiting(
 class PartVectorRepository(private val db: DSLContext, private val store: PartStore) {
 
     /**
-     * The parts of the works [items] whose text waits to be encoded — its windows by [windows], its paragraphs by
-     * [paragraphs], its pieces by the projection [pieces] and its full-text vectors by the centre [fullText] when there
-     * are any — in the order of the table's key: read work by work, by the key. A list of keys bound as parameters is
-     * no index to H2, nor a bound of (item, part) past the last part given: it walked the parts of 1.4 million works to
-     * the end of the table for every batch of eight (owner, 2026-11-24: a turn of 50 works took 47 s).
+     * The parts of the works [items] whose text waits to be encoded — its windows by [windows], its pieces by the
+     * projection [pieces] and its full-text vectors by the centre [fullText] when there are any — in the order of the
+     * table's key: read work by work, by the key. A list of keys bound as parameters is no index to H2, nor a bound of
+     * (item, part) past the last part given: it walked the parts of 1.4 million works to the end of the table for every
+     * batch of eight (owner, 2026-11-24: a turn of 50 works took 47 s).
      */
     fun waitingOf(
         items: Collection<Long>,
         windows: String,
-        paragraphs: String,
         pieces: String? = null,
         fullText: String? = null,
     ): List<PartWaiting> =
@@ -48,7 +46,6 @@ class PartVectorRepository(private val db: DSLContext, private val store: PartSt
                     PART.PART_ID,
                     PART.CONTENT_HASH,
                     PART.ENCODER,
-                    PART.PARAGRAPHS_ENCODER,
                     PART.PIECES,
                     PART.FULL_TEXT,
                 )
@@ -62,9 +59,8 @@ class PartVectorRepository(private val db: DSLContext, private val store: PartSt
                             r.value1()!!,
                             r.value2()!!,
                             windows = r.value3() != windows,
-                            paragraphs = r.value4() != paragraphs,
-                            pieces = pieces != null && r.value5() != pieces,
-                            fullText = fullText != null && r.value6() != fullText,
+                            pieces = pieces != null && r.value4() != pieces,
+                            fullText = fullText != null && r.value5() != fullText,
                         )
                         .takeIf { it.waits }
                 }
@@ -127,15 +123,6 @@ class PartVectorRepository(private val db: DSLContext, private val store: PartSt
             val windows = store.windows(item.toString(), parts)
             parts.flatMap { windows[it].orEmpty() }.takeIf { it.isNotEmpty() }?.let { out[item] = it }
         }
-        return out
-    }
-
-    /** The window vectors by [encoder] of the item's parts: part to its windows in order. */
-    fun windowsByPart(itemId: Long, encoder: String): Map<String, List<FloatArray>> {
-        val parts = encodedParts(listOf(itemId), encoder)[itemId].orEmpty()
-        val windows = store.windows(itemId.toString(), parts)
-        val out = LinkedHashMap<String, List<FloatArray>>()
-        parts.forEach { p -> windows[p]?.takeIf { it.isNotEmpty() }?.let { out[p] = it } }
         return out
     }
 

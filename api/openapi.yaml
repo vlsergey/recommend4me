@@ -554,19 +554,19 @@ paths:
     get:
       tags: [tagsByText]
       operationId: getTagsByText
-      summary: The tags the paragraphs of the work's own text are closest to, each with its paragraph
+      summary: The tags the passages of the work's own text are closest to, each with its passage
       description: |
-        Every tag held against every paragraph of the work's chapters read (its lines with a letter in
-        them, those in a row shorter than 200 characters joined - a line of a dialogue is no
-        passage of its own): of a tag, its closeness is the mean of its three closest paragraphs, by the
-        closest of its names; the closest paragraph quoted beside it. Made at the asking, of the
-        vectors kept: the paragraphs' (encoded in the background) and the tags'. Not offered: a tag
+        Every tag held against every passage of the work's chapters read - a window of a few hundred
+        words, as the chapters are encoded for the search by meaning, the windows overlapping by half:
+        of a tag, its closeness is the mean of its three closest passages, by the closest of its names;
+        the closest passage quoted beside it, widened to whole words. Made at the asking, of the
+        vectors kept: the windows' (encoded in the background) and the tags'. Not offered: a tag
         the site gives the work, one the user answered on, one ignored, one the hierarchy of the
         tags tells already (above a tag the work has, under one the user said it has not), and a
-        paragraph the user answered on for that tag (getTagsByText answer). Once the user has answered enough, the
+        passage the user answered on for that tag (answerTagByText). Once the user has answered enough, the
         model of the closeness gives every tag its chance, and the tags are ordered by it; till
-        then by the closeness alone. A work without chapters read has none; pending while its
-        paragraphs are still to be encoded.
+        then by the closeness alone. A work without chapters read has none; pending while the
+        windows of some of its chapters are still to be encoded.
       parameters:
         - $ref: '#/components/parameters/Source'
         - $ref: '#/components/parameters/Item'
@@ -584,11 +584,11 @@ paths:
     put:
       tags: [tagsByText]
       operationId: answerTagByText
-      summary: The user's word on a tag offered by a paragraph of the work's text
+      summary: The user's word on a tag offered by a passage of the work's text
       description: |
-        YES - the work has the tag by this paragraph: the tag is answered on the work as added
+        YES - the work has the tag by this passage: the tag is answered on the work as added
         (as correctFacet does), and the pair teaches the model of the closeness that it holds.
-        ENOUGH_NOT - the paragraph is of the tag, but not enough for the work to have it: the pair
+        ENOUGH_NOT - the passage is of the tag, but not enough for the work to have it: the pair
         is offered no more, and nothing is learnt from it. WRONG - the text and the tag are of
         different things: the pair is offered no more and teaches the model that it does not hold.
         The model is fitted anew in the background once the answers pause.
@@ -611,7 +611,7 @@ paths:
                 items:
                   $ref: '#/components/schemas/AnsweredFacet'
         '404':
-          description: No such item, tag or paragraph
+          description: No such item, tag or passage
 
   /api/pairings:
     get:
@@ -6449,7 +6449,7 @@ components:
       properties:
         pending:
           type: boolean
-          description: Some of the work's chapters are still to be encoded paragraph by paragraph
+          description: The windows of some of the work's chapters are still to be encoded
         fitted:
           type: boolean
           description: The model of the closeness is fitted of the user's answers - the tags have chances
@@ -6459,7 +6459,7 @@ components:
             $ref: '#/components/schemas/TagByText'
     TagByText:
       type: object
-      required: [key, name, closeness, part, paragraph, quote, url]
+      required: [key, name, closeness, part, passage, quote, url]
       properties:
         key:
           type: string
@@ -6469,36 +6469,36 @@ components:
         closeness:
           type: number
           format: double
-          description: The mean cosine of the tag's three closest paragraphs, by its closest name
+          description: The mean cosine of the tag's three closest passages, by its closest name
         chance:
           type: number
           format: double
           description: The model's chance that the work has the tag by its text; none till it is fitted
         part:
           type: string
-          description: The part (chapter) of the paragraph quoted
+          description: The part (chapter) of the passage quoted
         partTitle:
           type: string
-        paragraph:
+        passage:
           type: integer
-          description: The paragraph's number in its part, from nought
+          description: The passage's number in its part - its window, from nought
         quote:
           type: string
-          description: The paragraph closest to the tag
+          description: The passage closest to the tag, widened to whole words
         url:
           type: string
           description: |
-            Where the paragraph is read on the site: the page of its part (chapter), with a text fragment
+            Where the passage is read on the site: the page of its part (chapter), with a text fragment
             of its first words (#:~:text=) - the browser scrolls to them and marks them
     TagByTextAnswer:
       type: object
-      required: [key, part, paragraph, verdict]
+      required: [key, part, passage, verdict]
       properties:
         key:
           type: string
         part:
           type: string
-        paragraph:
+        passage:
           type: integer
         verdict:
           type: string

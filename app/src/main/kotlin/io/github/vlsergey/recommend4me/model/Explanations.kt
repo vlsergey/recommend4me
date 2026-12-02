@@ -277,7 +277,7 @@ class Explanations(
         }
         val byPart =
             if (embedding == null) emptyMap()
-            else type.source(key.source)!!.parts.windows.windowsByPart(key.id, encoder.windowsId)
+            else type.source(key.source)!!.parts.workWindows.byPart(key.id, encoder.windowsId)
         if (embedding == null || byPart.isEmpty()) return emptyMap()
         val parts = byPart.keys.toList()
         val windows = parts.flatMap { byPart.getValue(it) }

@@ -117,8 +117,8 @@ preferences.mv.db                  the user's preferences, every content type's:
 sources/<source>/source.mv.db      what the site says: works, facets, numbers, texts, pictures,
                                    reviews, text parts, captured pages — and their vectors, a
                                    compressed form of the same scrape
-sources/<source>/parts/            the texts of the parts, the vectors of their windows and
-                                   paragraphs, the codes of the pieces and the full-text
+sources/<source>/parts/            the texts of the parts, the vectors of their windows,
+                                   the codes of the pieces and the full-text
                                    vectors of the windows of their texts and of the items' texts searched by
                                    meaning (docs/search.md), outside the database
                                    (RocksDB, the texts compressed

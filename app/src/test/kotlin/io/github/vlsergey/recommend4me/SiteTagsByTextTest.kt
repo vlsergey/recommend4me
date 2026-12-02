@@ -5,30 +5,29 @@ import io.github.vlsergey.recommend4me.api.model.TagByText
 import io.github.vlsergey.recommend4me.api.model.TagByTextAnswer
 import io.github.vlsergey.recommend4me.api.model.TagRelation
 import io.github.vlsergey.recommend4me.api.model.TagRelationRequest
-import io.github.vlsergey.recommend4me.part.Paragraphs
 import io.github.vlsergey.recommend4me.source.PartData
 import io.github.vlsergey.recommend4me.source.SourceStore
 import io.github.vlsergey.recommend4me.task.inBackground
-import io.github.vlsergey.recommend4me.vector.Vectors
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 import org.junit.jupiter.api.Test
 
 /**
- * The tags a work's own text is closest to: each with the paragraph that says it, the user's answers on them — yes, not
- * enough, wrong — and the tags above and under the ones answered.
+ * The tags a work's own text is closest to: each with the passage that says it — a window of a chapter, as the search
+ * by meaning reads it —, the user's answers on them — yes, not enough, wrong — and the tags above and under the ones
+ * answered.
  */
 class SiteTagsByTextTest : SiteTestBase() {
 
     @Test
-    fun `the tags a work's own text is closest to, each with its paragraph, and the user's three answers on them`() {
+    fun `the tags a work's own text is closest to, each with its passage, and the user's three answers on them`() {
         val store = stores.source("site")!!
         // Works the site gives tags: the tags' names are what the text is held against
         capture("tt1|Wyverns|wyverns,cosmos||")
         capture("tt2|Galleons|galleons||")
         capture("tt3|A tale|||")
         refresh(store)
-        // Paragraphs long enough to stand alone, and two short lines of a dialogue, joined into one
+        // A chapter a passage: the encoder of the tests makes one window of a text
         val road =
             "The road was long, and the travellers walked it for days through the rain and the wind, " +
                 "past villages and farms and forests and the nests of wyverns, " +
@@ -42,35 +41,25 @@ class SiteTagsByTextTest : SiteTestBase() {
             "Galleons sailed among the stars, galleons of cosmos with silver hulls, carrying their crews from one " +
                 "star to the next, and the galleons of the fleet kept watch at the edge of the system, " +
                 "waiting for the galleons of the enemy."
-        store.parts.save(
-            idOf(site, "tt3"),
-            listOf(PartData("c1", 0, "One", "$road\n***\n$dragonsText\n$shipsText\n— Galleons?\n— Galleons.", null)),
-        )
-        assertEquals(
-            listOf(road, dragonsText, "$shipsText\n— Galleons?\n— Galleons."),
-            Paragraphs.of("$road\n***\n$dragonsText\n$shipsText\n— Galleons?\n— Galleons."),
-        )
-        // Its paragraphs encoded, as the background encodes them: the line of stars is none
-        encodeParagraphs(store)
+        chapters(store, road, dragonsText, shipsText)
         val wyverns = closestTags(dragonsText)
-        paragraphMoved(store, road, dragonsText, shipsText, wyverns)
+        passageChanged(store, road, dragonsText, shipsText, wyverns)
         answeredOn(store, wyverns)
     }
 
-    /** The paragraphs of the work's parts encoded, as the background encodes them. */
-    private fun encodeParagraphs(store: SourceStore) {
+    /** The chapters of the work tt3, one of each text, saved and their windows encoded, as the background does. */
+    private fun chapters(store: SourceStore, vararg texts: String) {
+        val tt3 = idOf(site, "tt3")
+        store.parts.save(tt3, texts.mapIndexed { i, text -> PartData("c${i + 1}", i, "Chapter ${i + 1}", text, null) })
         val encoder = SitePlugins.WordsEncoder()
-        val waiting =
-            store.parts.windows.waitingOf(listOf(idOf(site, "tt3")), encoder.windowsId, Paragraphs.keyOf(encoder.id))
-        store.parts.windows.texts(waiting.filter { it.paragraphs }).forEach { part ->
-            val texts = Paragraphs.of(part.content)
-            store.parts.paragraphs.saveParagraphVectors(
+        val waiting = store.parts.windows.waitingOf(listOf(tt3), encoder.windowsId)
+        store.parts.windows.texts(waiting.filter { it.windows }).forEach { part ->
+            store.parts.windows.saveVectors(
                 part.itemId,
                 part.partId,
-                Paragraphs.keyOf(encoder.id),
+                encoder.windowsId,
                 part.hash,
-                encoder.encode(texts),
-                texts.map(Vectors::hash),
+                encoder.encodeWindows(listOf(part.content)).single(),
             )
         }
     }
@@ -79,62 +68,50 @@ class SiteTagsByTextTest : SiteTestBase() {
     private fun list() = tagsByText.getTagsByText("site", idOf(site, "tt3")).body!!
 
     /**
-     * The tags the text is closest to, each with its paragraph; "not enough" offers the paragraph for the tag no more.
-     * The key of the tag of wyverns.
+     * The tags the text is closest to, each with its passage; "not enough" offers the passage for the tag no more. The
+     * key of the tag of wyverns.
      */
     private fun closestTags(dragonsText: String): String {
         val first = list()
         assertTrue(!first.pending && !first.fitted && first.tags.isNotEmpty(), "list $first")
         val wyverns = first.tags.single { it.name == "Wyverns" }
         assertEquals(dragonsText, wyverns.quote)
-        assertEquals("c1" to 1, wyverns.part to wyverns.paragraph)
-        assertEquals("One", wyverns.partTitle)
-        // Not enough: the paragraph is offered for the tag no more, nothing learnt
+        assertEquals("c2" to 0, wyverns.part to wyverns.passage)
+        assertEquals("Chapter 2", wyverns.partTitle)
+        // Not enough: the passage is offered for the tag no more, nothing learnt
         val enough =
             tagsByText.answerTagByText(
                 "site",
                 idOf(site, "tt3"),
-                TagByTextAnswer(wyverns.key, "c1", 1, TagByTextAnswer.Verdict.ENOUGH_NOT),
+                TagByTextAnswer(wyverns.key, "c2", 0, TagByTextAnswer.Verdict.ENOUGH_NOT),
             )
         // Of no yes, nothing made of the facet
         assertEquals(200 to emptyList(), enough.statusCode.value() to enough.body)
-        assertTrue(list().tags.none { it.key == wyverns.key && it.paragraph == 1 }, "list ${list()}")
+        assertTrue(list().tags.none { it.key == wyverns.key && it.quote == dragonsText }, "list ${list()}")
         return wyverns.key
     }
 
     /**
-     * The answer is on the paragraph itself, by the hash of its text: a paragraph put before it, the same one stays
-     * hidden at its new number.
+     * The answer is on the passage itself, by the hash of its text: the chapter's text changed, its passage is another
+     * one, offered for the tag again.
      */
-    private fun paragraphMoved(
+    private fun passageChanged(
         store: SourceStore,
         road: String,
         dragonsText: String,
         shipsText: String,
         wyverns: String,
     ) {
-        // The answer is on the paragraph itself, by the hash of its text: a paragraph put before it, the same one stays
-        // hidden at its new number
-        store.parts.save(
-            idOf(site, "tt3"),
-            listOf(
-                PartData(
-                    "c1",
-                    0,
-                    "One",
-                    listOf(road, "$road and again", "***", dragonsText, shipsText, "— Galleons?", "— Galleons.")
-                        .joinToString("\n"),
-                    null,
-                )
-            ),
-        )
-        encodeParagraphs(store)
+        val changed = "$dragonsText The wyverns came back at night."
+        chapters(store, road, changed, shipsText)
+        assertTrue(list().tags.any { it.key == wyverns && it.quote == changed }, "list ${list()}")
+        chapters(store, road, dragonsText, shipsText)
         assertTrue(list().tags.none { it.key == wyverns && it.quote == dragonsText }, "list ${list()}")
     }
 
     /**
      * The user's answers: yes, the tag the work's; a tag above one the work has or under one it has not never asked;
-     * wrong, the model fitted on both kinds of answers; a paragraph there is not, nothing kept.
+     * wrong, the model fitted on both kinds of answers; a passage there is not, nothing kept.
      */
     private fun answeredOn(store: SourceStore, wyverns: String) {
         val tt3 = idOf(site, "tt3")
@@ -144,7 +121,7 @@ class SiteTagsByTextTest : SiteTestBase() {
             tagsByText.answerTagByText(
                 "site",
                 tt3,
-                TagByTextAnswer(galleons.key, galleons.part, galleons.paragraph, TagByTextAnswer.Verdict.YES),
+                TagByTextAnswer(galleons.key, galleons.part, galleons.passage, TagByTextAnswer.Verdict.YES),
             )
         // What the yes made of the facet of tags, for the page to show it at once
         assertTrue(yes.body!!.single().answers.any { it.key == galleons.key && it.added }, "answered ${yes.body}")
@@ -163,7 +140,7 @@ class SiteTagsByTextTest : SiteTestBase() {
                 .answerTagByText(
                     "site",
                     tt3,
-                    TagByTextAnswer(cosmos.key, cosmos.part, cosmos.paragraph, TagByTextAnswer.Verdict.WRONG),
+                    TagByTextAnswer(cosmos.key, cosmos.part, cosmos.passage, TagByTextAnswer.Verdict.WRONG),
                 )
                 .statusCode
                 .value(),
@@ -171,7 +148,7 @@ class SiteTagsByTextTest : SiteTestBase() {
         inBackground { textTags.fit() }
         val fitted = list()
         assertTrue(fitted.fitted && fitted.tags.all { it.chance != null }, "list $fitted")
-        // No such paragraph: nothing kept
+        // No such passage: nothing kept
         assertEquals(
             404,
             tagsByText

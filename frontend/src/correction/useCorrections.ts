@@ -204,7 +204,7 @@ export function useCorrections(item: ItemRef, typeId: string) {
     },
 
     /**
-     * The user's word on a tag offered by a paragraph of the work's text ([verdict]): the pair is
+     * The user's word on a tag offered by a passage of the work's text ([verdict]): the pair is
      * offered no more, the list read anew once it is kept; of a yes, the tag is answered on the work
      * as added, shown as any answer is.
      */
@@ -212,7 +212,7 @@ export function useCorrections(item: ItemRef, typeId: string) {
       const answered = unwrap(
         await api.PUT("/api/items/{source}/{item}/tags/by-text/answer", {
           params: { path },
-          body: { key: tag.key, part: tag.part, paragraph: tag.paragraph, verdict },
+          body: { key: tag.key, part: tag.part, passage: tag.passage, verdict },
         }),
       );
       if (answered.length > 0) shownAnswers(answered, { key: tag.key, name: tag.name });

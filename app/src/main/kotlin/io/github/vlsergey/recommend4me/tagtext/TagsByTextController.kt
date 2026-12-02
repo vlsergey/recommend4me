@@ -33,7 +33,7 @@ class TagsByTextController(private val stores: Stores, private val tags: TextTag
                             name = names[it.key] ?: it.key,
                             closeness = it.closeness,
                             part = it.partId,
-                            paragraph = it.paragraph,
+                            passage = it.passage,
                             quote = it.quote,
                             url = it.url,
                             chance = it.chance,
@@ -54,7 +54,7 @@ class TagsByTextController(private val stores: Stores, private val tags: TextTag
         val verdict = TagTextVerdict.valueOf(a.verdict.value)
         val store =
             stores.source(source)?.takeIf {
-                it.items.find(item) != null && tags.answer(it, item, a.key, a.part, a.paragraph, verdict)
+                it.items.find(item) != null && tags.answer(it, item, a.key, a.part, a.passage, verdict)
             } ?: return ResponseEntity.notFound().build()
         val yes = verdict == TagTextVerdict.YES
         return ResponseEntity.ok(if (yes) AnsweredFacets.of(store, item, store.tagFacets.first()) else emptyList())

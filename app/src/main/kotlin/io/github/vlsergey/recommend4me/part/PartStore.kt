@@ -13,10 +13,8 @@ import org.rocksdb.ColumnFamilyOptions
 import org.rocksdb.CompressionOptions
 import org.rocksdb.CompressionType
 import org.rocksdb.DBOptions
+import org.rocksdb.Options
 import org.rocksdb.RocksDB
-
-/** A paragraph's vector and the hash of its text, as kept ([PartStore.paragraphs]). */
-class KeptParagraph(val vector: FloatArray, val hash: String)
 
 /**
  * THE TEXTS OF THE PARTS OF ONE SOURCE'S WORKS AND THEIR VECTORS, KEPT OUTSIDE THE DATABASE (user, 2026-11-17): a
@@ -26,8 +24,8 @@ class KeptParagraph(val vector: FloatArray, val hash: String)
  * id:
  * - its text in [TEXT], compressed by zstd with a dictionary trained on the texts themselves, the same words of every
  *   chapter compressed once;
- * - the vectors of its windows in [WINDOWS] and of its paragraphs with the hashes of their texts in [PARAGRAPHS], half
- *   precision, as they are: numbers do not compress. Kept apart from their keys, in files shared by thousands of parts;
+ * - the vectors of its windows in [WINDOWS], half precision, as they are: numbers do not compress. Kept apart from
+ *   their keys, in files shared by thousands of parts;
  * - the codes of the vectors of its pieces in [PIECES], 32 bytes a piece — and of the texts of the item's fields by the
  *   key `text:<field>` in the place of a part's id;
  * - the full-text vectors of its windows in [FULL_TEXT] ([io.github.vlsergey.recommend4me.fulltext.FullTextVectors]),
@@ -35,7 +33,9 @@ class KeptParagraph(val vector: FloatArray, val hash: String)
  *   from their keys, the store's files of tens of megabytes read one after another.
  *
  * What a part has — whether its text is kept, its windows encoded and by what — the database says ([PartRepository]);
- * this holds the bytes. A value written goes to the store's log first: a stop between keeps it, or loses it whole.
+ * this holds the bytes. A value written goes to the store's log first: a stop between keeps it, or loses it whole. A
+ * column family an older version kept and this one keeps no more ([FORMER]) is dropped as the store opens, with
+ * everything in it — RocksDB opens a store with every family it has, or not at all.
  */
 class PartStore(folder: Path) : AutoCloseable {
     private val handles = ArrayList<ColumnFamilyHandle>()
@@ -73,26 +73,38 @@ class PartStore(folder: Path) : AutoCloseable {
     init {
         RocksDB.loadLibrary()
         val path = Files.createDirectories(folder.resolve(FOLDER))
+        val kept =
+            listOf(
+                ColumnFamilyDescriptor(RocksDB.DEFAULT_COLUMN_FAMILY, vectorOptions),
+                ColumnFamilyDescriptor(TEXT.toByteArray(), textOptions),
+                ColumnFamilyDescriptor(WINDOWS.toByteArray(), vectorOptions),
+                ColumnFamilyDescriptor(PIECES.toByteArray(), vectorOptions),
+                ColumnFamilyDescriptor(FULL_TEXT.toByteArray(), fullTextOptions),
+            )
+        // A store not made yet has no families to list
+        val present =
+            if (!Files.exists(path.resolve(CURRENT))) emptyList()
+            else
+                Options().use { o -> RocksDB.listColumnFamilies(o, path.toString()).map { String(it, Charsets.UTF_8) } }
+        val former = FORMER.filter { it in present }
         db =
             RocksDB.open(
                 options,
                 path.toString(),
-                listOf(
-                    ColumnFamilyDescriptor(RocksDB.DEFAULT_COLUMN_FAMILY, vectorOptions),
-                    ColumnFamilyDescriptor(TEXT.toByteArray(), textOptions),
-                    ColumnFamilyDescriptor(WINDOWS.toByteArray(), vectorOptions),
-                    ColumnFamilyDescriptor(PARAGRAPHS.toByteArray(), vectorOptions),
-                    ColumnFamilyDescriptor(PIECES.toByteArray(), vectorOptions),
-                    ColumnFamilyDescriptor(FULL_TEXT.toByteArray(), fullTextOptions),
-                ),
+                kept + former.map { ColumnFamilyDescriptor(it.toByteArray()) },
                 handles,
             )
+        // What an older version kept, dropped: its files deleted by the store
+        handles.drop(kept.size).toList().forEach { handle ->
+            db.dropColumnFamily(handle)
+            handles.remove(handle)
+            handle.close()
+        }
     }
 
     private val texts = handles[1]
     private val windows = handles[2]
-    private val paragraphs = handles[3]
-    private val piecesFamily = handles[4]
+    private val piecesFamily = handles[3]
 
     /**
      * The codes of the pieces of every text of an item — a part's id, or a text field's ([PieceRepository]) — one after
@@ -100,7 +112,7 @@ class PartStore(folder: Path) : AutoCloseable {
      */
     val pieces = PartValues(db, piecesFamily)
 
-    private val fullTextFamily = handles[5]
+    private val fullTextFamily = handles[4]
 
     /**
      * The full-text vectors of the windows of every text of an item, by its id as [pieces]
@@ -159,35 +171,11 @@ class PartStore(folder: Path) : AutoCloseable {
     fun putWindows(itemId: String, partId: String, vectors: List<FloatArray>) =
         db.put(windows, key(itemId, partId), bytesOf(vectors))
 
-    /**
-     * The paragraphs of the parts [partIds] of the item, by part, each in their order with its vector and its text's
-     * hash, null one not encoded; a part of none left out.
-     */
-    fun paragraphs(itemId: String, partIds: Collection<String>): Map<String, List<KeptParagraph?>> =
-        multiGet(db, paragraphs, itemId, partIds, ::paragraphsOf)
-
-    fun putParagraphs(itemId: String, partId: String, vectors: List<FloatArray?>, hashes: List<String>) {
-        val out = ByteArrayOutputStream()
-        DataOutputStream(out).use { d ->
-            d.writeInt(vectors.size)
-            vectors.forEachIndexed { i, v ->
-                d.writeBoolean(v != null)
-                if (v != null) {
-                    d.writeUTF(hashes[i])
-                    val half = Vectors.half(v)
-                    d.writeInt(half.size)
-                    d.write(half)
-                }
-            }
-        }
-        db.put(paragraphs, key(itemId, partId), out.toByteArray())
-    }
-
     /** Everything of the item gone: its texts and their vectors, as the work is removed. */
     fun forget(itemId: String) {
         val from = (itemId + SEPARATOR).toByteArray(Charsets.UTF_8)
         val to = (itemId + AFTER_SEPARATOR).toByteArray(Charsets.UTF_8)
-        listOf(texts, windows, paragraphs, piecesFamily, fullTextFamily).forEach { db.deleteRange(it, from, to) }
+        listOf(texts, windows, piecesFamily, fullTextFamily).forEach { db.deleteRange(it, from, to) }
     }
 
     override fun close() {
@@ -202,9 +190,17 @@ class PartStore(folder: Path) : AutoCloseable {
 
         const val TEXT = "text"
         const val WINDOWS = "windows"
-        const val PARAGRAPHS = "paragraphs"
         const val PIECES = "pieces"
         const val FULL_TEXT = "fullText"
+
+        /**
+         * The column families an older version kept and this one keeps no more: the vectors of the paragraphs, gone
+         * (2026-12-02) — the tags by a work's text are held against its windows.
+         */
+        val FORMER = listOf("paragraphs")
+
+        /** The file of a RocksDB store naming its manifest: a store made has it. */
+        const val CURRENT = "CURRENT"
 
         /** Between the item and the part in a key: no id has it. */
         const val SEPARATOR = '\u0000'
@@ -243,17 +239,6 @@ class PartStore(folder: Path) : AutoCloseable {
         fun vectorsOf(bytes: ByteArray): List<FloatArray> =
             DataInputStream(ByteArrayInputStream(bytes)).use { d ->
                 List(d.readInt()) { Vectors.fromHalf(ByteArray(d.readInt()).also(d::readFully)) }
-            }
-
-        fun paragraphsOf(bytes: ByteArray): List<KeptParagraph?> =
-            DataInputStream(ByteArrayInputStream(bytes)).use { d ->
-                List(d.readInt()) {
-                    if (!d.readBoolean()) null
-                    else {
-                        val hash = d.readUTF()
-                        KeptParagraph(Vectors.fromHalf(ByteArray(d.readInt()).also(d::readFully)), hash)
-                    }
-                }
             }
     }
 }

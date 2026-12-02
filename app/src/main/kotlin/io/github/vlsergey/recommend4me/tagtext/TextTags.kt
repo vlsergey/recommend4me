@@ -3,8 +3,6 @@ package io.github.vlsergey.recommend4me.tagtext
 import io.github.vlsergey.recommend4me.correction.WorkFieldChangeEvent
 import io.github.vlsergey.recommend4me.database.Databases
 import io.github.vlsergey.recommend4me.encoder.TextEncoder
-import io.github.vlsergey.recommend4me.part.Paragraph
-import io.github.vlsergey.recommend4me.part.Paragraphs
 import io.github.vlsergey.recommend4me.plugin.Plugins
 import io.github.vlsergey.recommend4me.source.SourceStore
 import io.github.vlsergey.recommend4me.source.Stores
@@ -17,7 +15,6 @@ import java.net.URLEncoder
 import java.nio.charset.StandardCharsets
 import java.time.Instant
 import org.slf4j.LoggerFactory
-import org.springframework.boot.context.event.ApplicationReadyEvent
 import org.springframework.context.ApplicationEventPublisher
 import org.springframework.context.event.EventListener
 import org.springframework.stereotype.Service
@@ -25,12 +22,12 @@ import org.springframework.stereotype.Service
 private val log = LoggerFactory.getLogger(TextTags::class.java)
 
 /**
- * A user's answer on a tag offered by a paragraph was kept: the model of the closeness is fitted anew after the quiet.
+ * A user's answer on a tag offered by a passage was kept: the model of the closeness is fitted anew after the quiet.
  */
 data class TagTextAnswerEvent(val source: String)
 
 /**
- * A tag offered by the text: its key, closeness, chance when the model is fitted, the paragraph quoted, and the address
+ * A tag offered by the text: its key, closeness, chance when the model is fitted, the passage quoted, and the address
  * it is read at on the site ([url]).
  */
 class TextTag(
@@ -39,26 +36,19 @@ class TextTag(
     val chance: Double?,
     val partId: String,
     val partTitle: String?,
-    val paragraph: Int,
+    val passage: Int,
     val quote: String,
     val url: String,
 )
 
-/**
- * A tag of the [key] found close to a work's [paragraph]: its [closeness], and its [chance] by the model when fitted.
- */
-private class TextTagFound(
-    val key: String,
-    val closeness: Double,
-    val chance: Double?,
-    val paragraph: Paragraph,
-)
+/** A tag of the [key] found close to a work's [passage]: its [closeness], and its [chance] by the model when fitted. */
+private class TextTagFound(val key: String, val closeness: Double, val chance: Double?, val passage: Passage)
 
-/** The first words of a paragraph its address on the site scrolls to. */
+/** The first words of a passage its address on the site scrolls to. */
 private const val FRAGMENT_WORDS = 8
 
 /**
- * Where the paragraph [quote] is read on the site: the page of its part, with a text fragment of its first words — the
+ * Where the passage [quote] is read on the site: the page of its part, with a text fragment of its first words — the
  * browser scrolls to them and marks them (`#:~:text=`).
  */
 private fun placeOf(store: SourceStore, siteId: String, partId: String, quote: String): String {
@@ -75,23 +65,40 @@ private fun placeOf(store: SourceStore, siteId: String, partId: String, quote: S
     return "${store.source.partUrl(siteId, partId)}#:~:text=$fragment"
 }
 
+/** The characters of the [text] its window [span] covers, as the encoder read them: what a passage's hash is of. */
+private fun passageOf(text: String, span: IntRange): String = text.substring(span.first, span.last + 1)
+
 /**
- * The tags offered by a work's text, and whether its paragraphs are still to be encoded, and whether the model is
- * fitted.
+ * The window [span] of the [text] as it is quoted: widened to the words it begins and ends in — a window is cut by the
+ * pieces the encoder reads, a word's middle as well — and stripped.
+ */
+private fun quoteOf(text: String, span: IntRange): String {
+    var from = span.first
+    while (from > 0 && !text[from - 1].isWhitespace()) from--
+    var to = span.last + 1
+    while (to < text.length && !text[to].isWhitespace()) to++
+    return text.substring(from, to).trim()
+}
+
+/**
+ * The tags offered by a work's text, whether some of its chapters' windows are still to be encoded, and whether the
+ * model is fitted.
  */
 class TextTagList(val pending: Boolean, val fitted: Boolean, val tags: List<TextTag>)
 
 /**
  * THE TAGS A WORK'S OWN TEXT IS CLOSEST TO — a list apart from the model's chances, which come of a matrix of features
- * and ids (the user, 2026-10-21): every tag held against every paragraph of the work's chapters ([Paragraphs]), at the
- * asking, of the vectors kept — the paragraphs' encoded in the background, the tags' names' ([ClosestParagraphs]). A
- * tag's closeness is the mean of its three closest paragraphs, by its closest name; its closest paragraph quoted beside
- * it. Not offered: a tag the site gives the work, one answered on, one ignored, and a paragraph answered on for that
- * tag.
+ * and ids (the user, 2026-10-21): every tag held against every passage of the work's chapters, at the asking, of the
+ * vectors kept — the windows' the chapters are encoded by for the search by meaning
+ * ([io.github.vlsergey.recommend4me.part.PartVectors]), the tags' names' ([ClosestPassages]); no vector made for this
+ * alone (owner, 2026-12-02: "remove the paragraphs' vectors, replace the tags by the text by the search by meaning"). A
+ * tag's closeness is the mean of its three closest passages, by its closest name; its closest passage quoted beside it,
+ * widened to whole words. Not offered: a tag the site gives the work, one answered on, one ignored, and a passage
+ * answered on for that tag.
  *
- * The user's three answers on a tag and its paragraph ([TagTextVerdict]) teach the model of the closeness
+ * The user's three answers on a tag and its passage ([TagTextVerdict]) teach the model of the closeness
  * ([TagTextModel]), fitted in the queue of the computations once they pause; fitted, it gives every tag its chance by
- * its quoted paragraph, and the tags are ordered by it.
+ * its quoted passage, and the tags are ordered by it.
  */
 @Service
 class TextTags(
@@ -112,98 +119,120 @@ class TextTags(
     }
 
     /**
-     * The tags of the [facet] offered by the text of the item, of its paragraphs as the [encoder] encoded them: none
-     * while none is encoded, and none of a tag left out ([leftOut]).
+     * The tags of the [facet] offered by the text of the item, of the windows of its chapters as the [encoder] encoded
+     * them: none while none is encoded, and none of a tag left out ([leftOut]).
      */
     private fun offered(store: SourceStore, facet: String, itemId: Long, encoder: TextEncoder): TextTagList {
         val model = models.read()
-        val paragraphs = store.parts.paragraphs.paragraphVectors(itemId, Paragraphs.keyOf(encoder.id))
-        val waiting = store.parts.paragraphs.paragraphsPending(itemId, Paragraphs.keyOf(encoder.id))
         val started = System.currentTimeMillis()
+        val answers = store.tagTextAnswers.ofItem(itemId)
+        val passages = passagesOf(store, itemId, encoder, answers.map { it.partId }.toSet())
+        val waiting = store.parts.workWindows.pending(itemId, encoder.windowsId)
         val vectors =
-            if (paragraphs.isEmpty()) emptyMap()
+            if (passages.isEmpty()) emptyMap()
             else {
                 val left = leftOut(store, facet, itemId)
                 store.tags.vectors.vectors(plugins.pluginOf(encoder), encoder.id).filterKeys { it !in left }
             }
-        val tags = if (vectors.isEmpty()) emptyList() else closest(store, itemId, paragraphs, vectors, model, started)
+        if (vectors.isEmpty()) return TextTagList(waiting, model != null, emptyList())
+        val answered = answers.mapNotNull { a -> a.hash?.let { a.tag to it } }.toSet()
+        val tags = quoted(store, itemId, encoder, closest(passages, vectors, answered, model))
+        log.info(
+            "{}: {} tags held against {} passages of {} in {} ms",
+            store.id,
+            vectors.size,
+            passages.size,
+            itemId,
+            System.currentTimeMillis() - started,
+        )
         return TextTagList(waiting, model != null, tags)
     }
 
     /**
-     * The tags of [vectors] (a tag's key to its names' vectors) closest to the work's [paragraphs], the likeliest first
-     * by the [model] when it is fitted, else the closest: a tag's closeness the mean of its closest paragraphs not
-     * answered on for it, its closest quoted.
+     * Every window of the item's chapters encoded by the [encoder], a passage each in the parts' order; of the parts
+     * [answered] on, every passage with the hash of its text — the text read and cut again —, to be told apart.
      */
-    private fun closest(
+    private fun passagesOf(
         store: SourceStore,
         itemId: Long,
-        paragraphs: List<Paragraph>,
-        vectors: Map<String, List<FloatArray>>,
-        model: TagTextModel?,
-        started: Long,
-    ): List<TextTag> {
-        // A paragraph answered on for a tag, of any cutting, by the hash of its text
-        val answered = store.tagTextAnswers.ofItem(itemId).mapNotNull { a -> a.hash?.let { a.tag to it } }.toSet()
-        val tags = vectors.keys.toList()
-        val tagIds = LongArray(tags.size) { tags[it].toLong() }
-        val found = ClosestParagraphs.of(paragraphs, tagIds, vectors.values, answered)
-        val scored =
-            tags.indices
-                .filter { found.at[it][0] >= 0 }
-                .map { t ->
-                    val kept = found.best[t].filter { it > Double.NEGATIVE_INFINITY }
-                    val closeness = kept.average()
-                    val chance = model?.chance(tagIds[t], found.best[t][0])
-                    Triple(t, closeness, chance)
-                }
-                .sortedByDescending { (_, closeness, chance) -> chance ?: closeness }
-                .take(SHOWN)
-        val out =
-            quoted(
-                store,
-                itemId,
-                scored.map { (t, closeness, chance) ->
-                    TextTagFound(tags[t], closeness, chance, paragraphs[found.at[t][0]])
-                },
-            )
-        log.info(
-            "{}: {} tags held against {} paragraphs of {} in {} ms",
-            store.id,
-            tags.size,
-            paragraphs.size,
-            itemId,
-            System.currentTimeMillis() - started,
-        )
-        return out
+        encoder: TextEncoder,
+        answered: Set<String>,
+    ): List<Passage> {
+        val windows = store.parts.workWindows.byPart(itemId, encoder.windowsId)
+        val texts = store.parts.textsOf(itemId, answered.filter { it in windows })
+        return windows.flatMap { (part, vectors) ->
+            val spans = texts[part]?.let(encoder::windowSpans)?.takeIf { it.size == vectors.size }
+            vectors.mapIndexed { i, v ->
+                Passage(part, i, v, spans?.let { Vectors.hash(passageOf(texts.getValue(part), it[i])) })
+            }
+        }
     }
 
     /**
-     * The tags [found] with their closest paragraphs quoted, of their parts' texts; one whose text is gone left out.
+     * The tags of [vectors] (a tag's key to its names' vectors) closest to the work's [passages], the likeliest first
+     * by the [model] when it is fitted, else the closest: a tag's closeness the mean of its closest passages not
+     * [answered] on for it, its closest quoted.
      */
-    private fun quoted(store: SourceStore, itemId: Long, found: List<TextTagFound>): List<TextTag> {
-        val texts = HashMap<String, Pair<String?, List<String>>>()
+    private fun closest(
+        passages: List<Passage>,
+        vectors: Map<String, List<FloatArray>>,
+        answered: Set<Pair<Long, String>>,
+        model: TagTextModel?,
+    ): List<TextTagFound> {
+        val tags = vectors.keys.toList()
+        val tagIds = LongArray(tags.size) { tags[it].toLong() }
+        val found = ClosestPassages.of(passages, tagIds, vectors.values, answered)
+        return tags.indices
+            .filter { found.at[it][0] >= 0 }
+            .map { t ->
+                val kept = found.best[t].filter { it > Double.NEGATIVE_INFINITY }
+                val closeness = kept.average()
+                val chance = model?.chance(tagIds[t], found.best[t][0])
+                Triple(t, closeness, chance)
+            }
+            .sortedByDescending { (_, closeness, chance) -> chance ?: closeness }
+            .take(SHOWN)
+            .map { (t, closeness, chance) -> TextTagFound(tags[t], closeness, chance, passages[found.at[t][0]]) }
+    }
+
+    /**
+     * The tags [found] with their closest passages quoted, of their parts' texts cut as the [encoder] cut them; one
+     * whose text is gone, or cut otherwise than its windows were, left out.
+     */
+    private fun quoted(
+        store: SourceStore,
+        itemId: Long,
+        encoder: TextEncoder,
+        found: List<TextTagFound>,
+    ): List<TextTag> {
         // The site names the work by its own id: the addresses of its chapters are of it
         val site = store.items.siteIdOf(itemId) ?: return emptyList()
-        return found.mapNotNull { f ->
-            val paragraph = f.paragraph
-            val (title, own) =
-                texts.getOrPut(paragraph.partId) {
-                    store.parts.text(itemId, paragraph.partId)?.let { (part, text) ->
-                        part.title to Paragraphs.of(text)
-                    } ?: (null to emptyList())
+        val parts =
+            found
+                .map { it.passage.partId }
+                .distinct()
+                .mapNotNull { part ->
+                    store.parts.text(itemId, part)?.let { (stored, text) ->
+                        part to Triple(stored.title, text, encoder.windowSpans(text))
+                    }
                 }
-            own.getOrNull(paragraph.number)?.let { quote ->
-                TextTag(
-                    f.key,
-                    f.closeness,
-                    f.chance,
-                    paragraph.partId,
-                    title,
-                    paragraph.number,
-                    quote,
-                    placeOf(store, site, paragraph.partId, quote),
-                )
+                .toMap()
+        return found.mapNotNull { f ->
+            val passage = f.passage
+            parts[passage.partId]?.let { (title, text, spans) ->
+                spans.getOrNull(passage.number)?.let { span ->
+                    val quote = quoteOf(text, span)
+                    TextTag(
+                        f.key,
+                        f.closeness,
+                        f.chance,
+                        passage.partId,
+                        title,
+                        passage.number,
+                        quote,
+                        placeOf(store, site, passage.partId, quote),
+                    )
+                }
             }
         }
     }
@@ -230,26 +259,26 @@ class TextTags(
     }
 
     /**
-     * The user's [verdict] on the tag [key] by the paragraph [paragraph] of the part [partId]: kept with the closeness
-     * of the two now; of [TagTextVerdict.YES], the tag answered on the work as added beside. False when there is no
-     * such tag or paragraph.
+     * The user's [verdict] on the tag [key] by the passage [passage] of the part [partId]: kept with the closeness of
+     * the two now; of [TagTextVerdict.YES], the tag answered on the work as added beside. False when there is no such
+     * tag or passage.
      */
     fun answer(
         store: SourceStore,
         itemId: Long,
         key: String,
         partId: String,
-        paragraph: Int,
+        passage: Int,
         verdict: TagTextVerdict,
     ): Boolean {
         val facet = store.tagFacets.firstOrNull()
         val tag = key.toLongOrNull()
-        val held = if (facet != null && tag != null) heldAgainst(store, itemId, tag, partId, paragraph) else null
+        val held = if (facet != null && tag != null) heldAgainst(store, itemId, tag, partId, passage) else null
         if (facet != null && tag != null && held != null) {
-            val (found, closeness) = held
+            val (hash, closeness) = held
             val now = Instant.now()
             store.tagTextAnswers.answer(
-                TagTextAnswer(itemId, tag, partId, paragraph, found.hash, verdict, closeness.toFloat()),
+                TagTextAnswer(itemId, tag, partId, passage, hash, verdict, closeness.toFloat()),
                 now,
             )
             if (verdict == TagTextVerdict.YES) {
@@ -262,55 +291,25 @@ class TextTags(
     }
 
     /**
-     * The paragraph [paragraph] of the part [partId] and its closeness to the [tag] now, by the tag's closest name;
-     * null when there is no encoder of texts, no such paragraph encoded, or no name of the tag encoded.
+     * The hash of the text of the passage [passage] of the part [partId] and its closeness to the [tag] now, by the
+     * tag's closest name; null when there is no encoder of texts, no such passage encoded, or no name of the tag
+     * encoded.
      */
     private fun heldAgainst(
         store: SourceStore,
         itemId: Long,
         tag: Long,
         partId: String,
-        paragraph: Int,
-    ): Pair<Paragraph, Double>? {
+        passage: Int,
+    ): Pair<String, Double>? {
         val encoder = plugins.textEncoder() ?: return null
-        val found = store.parts.paragraphs.paragraph(itemId, partId, paragraph, Paragraphs.keyOf(encoder.id))
-        val names = found?.let { store.tags.vectors.vectorsOf(tag, plugins.pluginOf(encoder), encoder.id) }.orEmpty()
-        return if (found == null || names.isEmpty()) null
-        else found to names.maxOf { name -> name.indices.sumOf { (name[it] * found.vector[it]).toDouble() } }
-    }
-
-    /**
-     * At the start the answers given before they were bound to their paragraphs' hashes bound — of the texts and the
-     * cutting they were given on — and, of any bound, the model fitted anew: nothing planned at a start that changed
-     * nothing (user, 2026-11-18).
-     */
-    @EventListener(ApplicationReadyEvent::class)
-    fun started() {
-        var any = 0
-        stores.sources.forEach { s ->
-            val unbound = s.tagTextAnswers.unbound()
-            if (unbound.isEmpty()) return@forEach
-            var bound = 0
-            unbound
-                .groupBy { it.itemId to it.partId }
-                .forEach { (where, answers) ->
-                    val text = s.parts.text(where.first, where.second)?.second ?: return@forEach
-                    answers.forEach { a ->
-                        Paragraphs.ofCutting(text, a.cutting).getOrNull(a.paragraph)?.let {
-                            s.tagTextAnswers.bind(a, Vectors.hash(it))
-                            bound++
-                        }
-                    }
-                }
-            log.info(
-                "{}: {} of {} answers on the tags by the text bound to their paragraphs' hashes",
-                s.id,
-                bound,
-                unbound.size,
-            )
-            any += bound
-        }
-        if (any > 0) answered()
+        val vector = store.parts.workWindows.ofPart(itemId, partId, encoder.windowsId)?.getOrNull(passage)
+        val text = vector?.let { store.parts.text(itemId, partId)?.second }
+        // The hash of the passage's text, as the encoder cuts the text now
+        val said = text?.let { t -> encoder.windowSpans(t).getOrNull(passage)?.let { Vectors.hash(passageOf(t, it)) } }
+        val names = said?.let { store.tags.vectors.vectorsOf(tag, plugins.pluginOf(encoder), encoder.id) }.orEmpty()
+        return if (vector == null || said == null || names.isEmpty()) null
+        else said to names.maxOf { name -> name.indices.sumOf { (name[it] * vector[it]).toDouble() } }
     }
 
     // What the last run of the application left undone of it: planned again by the queue at its start

@@ -10,17 +10,16 @@ import org.slf4j.LoggerFactory
 
 private val log = LoggerFactory.getLogger(V19__parts_out_of_database::class.java)
 
-/**
- * A row of a part's vector as the database kept it: the vector's number among the part's, its bytes, its text's hash.
- */
-private class KeptRow(val number: Int, val vector: ByteArray, val hash: String?)
+/** A row of a part's vector as the database kept it: its bytes. */
+private class KeptRow(val vector: ByteArray)
 
 /**
- * THE TEXTS OF THE PARTS AND THE VECTORS OF THEIR WINDOWS AND PARAGRAPHS MOVED OUT OF THE DATABASE into the source's
- * store of parts ([PartStore], user 2026-11-17), once, before the next migration drops them (V20): every text, its hash
- * written where it had none; the windows of every part with their count ([PartRepository]); the paragraphs of every
- * part in their order, a number of none a gap. A migration of the application's own code, given the store it writes to
- * — not found among the migrations of the source's files ([io.github.vlsergey.recommend4me.database.Database]).
+ * THE TEXTS OF THE PARTS AND THE VECTORS OF THEIR WINDOWS MOVED OUT OF THE DATABASE into the source's store of parts
+ * ([PartStore], user 2026-11-17), once, before the next migration drops them (V20): every text, its hash written where
+ * it had none; the windows of every part with their count ([PartRepository]). The vectors of the paragraphs it moved
+ * too are kept no more (V50): they are left to V20 to drop. A migration of the application's own code, given the store
+ * it writes to — not found among the migrations of the source's files
+ * ([io.github.vlsergey.recommend4me.database.Database]).
  */
 @Suppress("ClassName")
 class V19__parts_out_of_database(private val store: PartStore) : BaseJavaMigration() {
@@ -37,26 +36,11 @@ class V19__parts_out_of_database(private val store: PartStore) : BaseJavaMigrati
         texts.ended()
         byPart(
             c,
-            "SELECT item_id, part_id, vec, window_no, NULL FROM part_vector ORDER BY item_id, part_id, window_no",
+            "SELECT item_id, part_id, vec FROM part_vector ORDER BY item_id, part_id, window_no",
             LoggedProgress(log, "the vectors of the parts' windows moved out", count(c, "part_vector")),
         ) { item, part, rows ->
             store.putWindows(item, part, rows.map { Vectors.fromHalf(it.vector) })
             update(c, WINDOWS, rows.size, item, part)
-        }
-        byPart(
-            c,
-            "SELECT item_id, part_id, vec, paragraph_no, text_hash FROM part_paragraph_vector " +
-                "ORDER BY item_id, part_id, paragraph_no",
-            LoggedProgress(log, "the vectors of the parts' paragraphs moved out", count(c, "part_paragraph_vector")),
-        ) { item, part, rows ->
-            val size = rows.maxOf { it.number } + 1
-            val vectors = arrayOfNulls<FloatArray>(size)
-            val hashes = Array(size) { "" }
-            rows.forEach {
-                vectors[it.number] = Vectors.fromHalf(it.vector)
-                hashes[it.number] = it.hash.orEmpty()
-            }
-            store.putParagraphs(item, part, vectors.toList(), hashes.toList())
         }
     }
 
@@ -77,8 +61,8 @@ class V19__parts_out_of_database(private val store: PartStore) : BaseJavaMigrati
         }
 
     /**
-     * The rows of [sql] — an item, a part, a vector, its number, its text's hash — handed to [each] a part at a time,
-     * streamed in the order of the part, every row told to the [progress].
+     * The rows of [sql] — an item, a part, a vector — handed to [each] a part at a time, streamed in the order of the
+     * part, every row told to the [progress].
      */
     private fun byPart(
         c: Connection,
@@ -96,7 +80,7 @@ class V19__parts_out_of_database(private val store: PartStore) : BaseJavaMigrati
                 rows.clear()
                 at = place
             }
-            rows += KeptRow(r.getInt(NUMBER), r.getBytes(VECTOR), r.getString(TEXT_HASH))
+            rows += KeptRow(r.getBytes(VECTOR))
             progress.advance()
         }
         flush()
@@ -125,8 +109,6 @@ class V19__parts_out_of_database(private val store: PartStore) : BaseJavaMigrati
         const val CONTENT = 3
         const val CONTENT_HASH = 4
         const val VECTOR = 3
-        const val NUMBER = 4
-        const val TEXT_HASH = 5
 
         /** The place of the part among the update's parameters. */
         const val PART_PARAMETER = 3

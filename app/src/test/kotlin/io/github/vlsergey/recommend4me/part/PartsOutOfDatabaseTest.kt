@@ -5,14 +5,13 @@ import io.github.vlsergey.recommend4me.vector.Vectors
 import java.nio.file.Files
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
-import kotlin.test.assertNull
 import org.flywaydb.core.Flyway
 import org.junit.jupiter.api.Test
 
 /**
- * A source's file of the time the texts of the parts and their vectors were in it, migrated: the texts, the windows and
- * the paragraphs moved into the store of parts ([V19__parts_out_of_database]), the hash of a text kept without one
- * written, the windows counted — and the old columns and tables gone (V20).
+ * A source's file of the time the texts of the parts and their vectors were in it, migrated: the texts and the windows
+ * moved into the store of parts ([V19__parts_out_of_database]), the hash of a text kept without one written, the
+ * windows counted — and the old columns and tables gone (V20), the paragraphs' vectors with them, kept no more (V50).
  */
 class PartsOutOfDatabaseTest {
 
@@ -58,9 +57,6 @@ class PartsOutOfDatabaseTest {
             Database("test/source", file, "source", code = listOf(V19__parts_out_of_database(store))).use { db ->
                 assertEquals("Lorem ipsum", store.text("w1", "p1"))
                 assertContentEquals(floatArrayOf(3f, 4f), store.windows("w1", listOf("p1")).getValue("p1")[1])
-                val paragraphs = store.paragraphs("w1", listOf("p1")).getValue("p1")
-                assertNull(paragraphs[0])
-                assertEquals("h1", paragraphs[1]!!.hash)
                 val repository = PartRepository(db.dsl, store)
                 // The works kept by their numbers since (V37-V42); the store of the parts named so by the tool of
                 // that move, not run here
@@ -69,10 +65,8 @@ class PartsOutOfDatabaseTest {
                 // The columns and the tables of the texts and the vectors gone from the file
                 val tables = db.dsl.meta().tables.map { it.name.lowercase() }
                 assertEquals(false, "part_vector" in tables || "part_paragraph_vector" in tables)
-                assertEquals(
-                    false,
-                    db.dsl.meta().getTables("PART").single().fields().any { it.name.equals("content", true) },
-                )
+                val columns = db.dsl.meta().getTables("PART").single().fields().map { it.name.lowercase() }
+                assertEquals(false, "content" in columns || "paragraphs_hash" in columns, "columns $columns")
             }
         }
     }

@@ -27,17 +27,17 @@ internal val onSite: Condition
 
 /**
  * The parts of the works' texts — chapters — of one source, their texts and their words counted; the vectors of their
- * windows are kept by [windows], those of their paragraphs by [paragraphs]. THE TEXTS AND THE VECTORS ARE KEPT OUTSIDE
- * THE DATABASE, in the [store] (user, 2026-11-17): the database says what a part has — a part has a text when the hash
- * of one is written ([PART.CONTENT_HASH]) — the store holds the text.
+ * windows are kept by [windows]. THE TEXTS AND THE VECTORS ARE KEPT OUTSIDE THE DATABASE, in the [store] (user,
+ * 2026-11-17): the database says what a part has — a part has a text when the hash of one is written
+ * ([PART.CONTENT_HASH]) — the store holds the text.
  */
 class PartRepository(private val db: DSLContext, private val store: PartStore) {
 
     /** The vector of every window of every part. */
     val windows = PartVectorRepository(db, store)
 
-    /** The vector of every paragraph of every part. */
-    val paragraphs = ParagraphVectorRepository(db, store)
+    /** The windows of the chapters of one work, as its card and its screen read them. */
+    val workWindows = WorkWindows(db, store)
 
     /** The codes of the pieces of the chapters and of the text fields. */
     val pieces = PieceRepository(db, store)
@@ -87,8 +87,6 @@ class PartRepository(private val db: DSLContext, private val store: PartStore) {
                         .setNull(PART.ENCODER)
                         .setNull(PART.ENCODED_HASH)
                         .setNull(PART.WINDOWS)
-                        .setNull(PART.PARAGRAPHS_ENCODER)
-                        .setNull(PART.PARAGRAPHS_HASH)
                         .setNull(PART.PIECES)
                         .setNull(PART.FULL_TEXT)
                         .set(PART.CHARS, content?.length)

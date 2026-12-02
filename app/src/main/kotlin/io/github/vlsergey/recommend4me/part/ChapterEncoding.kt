@@ -7,7 +7,6 @@ import io.github.vlsergey.recommend4me.fulltext.TextWindow
 import io.github.vlsergey.recommend4me.item.ItemKey
 import io.github.vlsergey.recommend4me.piece.FittedPieces
 import io.github.vlsergey.recommend4me.source.SourceStore
-import io.github.vlsergey.recommend4me.vector.Vectors
 import org.springframework.context.ApplicationEventPublisher
 
 /**
@@ -20,19 +19,18 @@ internal class Encoding(val encoder: TextEncoder, val pieces: FittedPieces?, val
      */
     val key: String
         get() =
-            "${encoder.windowsId}|${Paragraphs.keyOf(encoder.id)}" +
+            encoder.windowsId +
                 (pieces?.let { "|pieces:${it.projection.key}" } ?: "") +
                 (centre?.let { "|fullText:${it.key}" } ?: "")
 }
 
 /**
- * What a batch of parts is encoded for: its windows — with their pieces and full-text vectors —, its full-text vectors
- * alone, its paragraphs.
+ * What a batch of parts is encoded for: its windows — with their pieces and full-text vectors —, or its full-text
+ * vectors alone.
  */
 internal enum class BatchKind {
     WINDOWS,
     FULL_TEXT,
-    PARAGRAPHS,
 }
 
 /** A batch of parts of one source to encode. */
@@ -42,9 +40,8 @@ internal class Batch(val source: SourceStore, val parts: List<PartWaiting>, val 
  * THE PARTS OF THE WORKS ENCODED A BATCH AT A TIME, by [with]: of a part whose windows or pieces wait, the windows by
  * the encoder — of a type with a projection of the pieces, the pieces by the same run, the windows' vectors of it — and
  * the full-text vectors of the windows; of a part whose windows and pieces are made and whose full-text vectors wait,
- * the full-text vectors of the windows' kept vectors, no model run; of a part whose paragraphs wait, the paragraphs. A
- * part whose windows are made, of its pieces or full-text vectors alone, has its windows as they were: nothing the
- * models read is told of as changed.
+ * the full-text vectors of the windows' kept vectors, no model run. A part whose windows are made, of its pieces or
+ * full-text vectors alone, has its windows as they were: nothing the models read is told of as changed.
  */
 internal class ChapterEncoding(private val with: Encoding, private val events: ApplicationEventPublisher) {
     private val encoder = with.encoder
@@ -72,21 +69,19 @@ internal class ChapterEncoding(private val with: Encoding, private val events: A
 
     /**
      * The batches of the parts of the items [ids] of the source [s] waiting to be encoded, [BATCH] parts each: their
-     * windows, their full-text vectors alone, then their paragraphs — the parts read once, by their works.
+     * windows, or their full-text vectors alone — the parts read once, by their works.
      */
     fun batchesOf(s: SourceStore, ids: List<Long>): List<Batch> {
         val waiting =
             s.parts.windows.waitingOf(
                 ids,
                 encoder.windowsId,
-                Paragraphs.keyOf(encoder.id),
                 with.pieces?.projection?.key,
                 with.centre?.key,
             )
         val model = waiting.filter { it.windows || it.pieces }
         return model.chunked(BATCH).map { Batch(s, it, BatchKind.WINDOWS) } +
-            (waiting - model.toSet()).filter { it.fullText }.chunked(BATCH).map { Batch(s, it, BatchKind.FULL_TEXT) } +
-            waiting.filter { it.paragraphs }.chunked(BATCH).map { Batch(s, it, BatchKind.PARAGRAPHS) }
+            (waiting - model.toSet()).filter { it.fullText }.chunked(BATCH).map { Batch(s, it, BatchKind.FULL_TEXT) }
     }
 
     /** The parts of the [batch] encoded, the works of windows changed kept in [encoded]. */
@@ -98,7 +93,6 @@ internal class ChapterEncoding(private val with: Encoding, private val events: A
         when (batch.kind) {
             BatchKind.WINDOWS -> windows(batch, todo, encoded)
             BatchKind.FULL_TEXT -> fullTextOf(batch.source, todo)
-            BatchKind.PARAGRAPHS -> paragraphs(batch.source, todo)
         }
     }
 
@@ -156,37 +150,9 @@ internal class ChapterEncoding(private val with: Encoding, private val events: A
         s.parts.fullText.save(part.itemId, part.partId, centre.key, packed)
     }
 
-    /**
-     * The paragraphs of every part of [todo] encoded together, then given back to their parts: a chapter's few dozen
-     * alone ran the graph's batches half empty.
-     */
-    private fun paragraphs(s: SourceStore, todo: List<PartToEncode>) {
-        val texts = todo.map { Paragraphs.of(it.content) }
-        val vectors = timed("paragraphs encoded") { texts.flatten().chunked(PARAGRAPHS).flatMap { encoder.encode(it) } }
-        var from = 0
-        todo.forEachIndexed { i, part ->
-            val own = texts[i]
-            took.merge("paragraphs (how many)", own.size.toLong(), Long::plus)
-            timed("paragraphs kept") {
-                s.parts.paragraphs.saveParagraphVectors(
-                    part.itemId,
-                    part.partId,
-                    Paragraphs.keyOf(encoder.id),
-                    part.hash,
-                    vectors.subList(from, from + own.size),
-                    own.map(Vectors::hash),
-                )
-            }
-            from += own.size
-        }
-    }
-
     private companion object {
         /** Parts per encoder call: a chapter is tens of windows already. */
         const val BATCH = 8
-
-        /** Paragraphs per encoder call: a chapter is hundreds of them. */
-        const val PARAGRAPHS = 256
 
         private const val NANOS = 1_000_000L
     }

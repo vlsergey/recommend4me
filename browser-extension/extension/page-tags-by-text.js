@@ -1,6 +1,6 @@
 /*
- * THE TAGS BY THE WORK'S OWN TEXT: a window over the page of the tags the paragraphs of the work's
- * chapters are closest to, each with its paragraph and the answers on the pair, read again as often
+ * THE TAGS BY THE WORK'S OWN TEXT: a window over the page of the tags the passages of the work's
+ * chapters are closest to, each with its passage and the answers on the pair, read again as often
  * as the user chose and shown calmly.
  *
  * A part of the site as the application's interface: see page.js for how the parts share one namespace.
@@ -14,10 +14,10 @@
   /**
    * The tags by the work's own text, by the work and the facet ([stateOf]) — another work's never shown for this
    * one — kept while the page is open: whether the block is open, the list read, its failure, and the timer of the
-   * next reading while the chapters' paragraphs are still being encoded.
+   * next reading while some chapters are still being encoded.
    */
   const byText = new Map();
-  /** How often the list is asked for again while the paragraphs are being encoded: a wait for what was asked, not a refresh. */
+  /** How often the list is asked for again while some chapters are being encoded: a wait for what was asked, not a refresh. */
   const BY_TEXT_POLL_MS = 3000;
   /** How often the list may be read again by itself, as the web interface's RefreshSelect offers; nought — only when asked. */
   const BY_TEXT_REFRESH = [0, 1000, 2000, 5000, 10000, 30000, 60000];
@@ -53,7 +53,7 @@
 
   /**
    * The list of the tags by the text read anew, shown calmly ([takeByText]); read again while the
-   * window is open — every few seconds while the paragraphs are still being encoded, else as often
+   * window is open — every few seconds while some chapters are still being encoded, else as often
    * as the user chose ([BY_TEXT_EVERY]).
    */
   async function readByText(item, facet) {
@@ -73,8 +73,8 @@
     if (next) state.timer = setTimeout(() => readByText(item, facet), next);
   }
 
-  /** A row of the list: a tag and its paragraph. */
-  const byTextKey = (tag) => `${tag.key}:${tag.part}:${tag.paragraph}`;
+  /** A row of the list: a tag and its passage. */
+  const byTextKey = (tag) => `${tag.key}:${tag.part}:${tag.passage}`;
 
   /** The same list: the same rows in the same order, their chances and closeness to the shown digits, the same marks of the list. */
   function sameByText(a, b) {
@@ -174,8 +174,8 @@
 
   /**
    * THE TAGS BY THE WORK'S OWN TEXT, as the web interface's TagsByTextDialog: of a facet of tags, a
-   * button that opens a window over the page — read at the asking — of the tags the paragraphs of
-   * the work's chapters are closest to, apart from the model's chances, each with its paragraph and
+   * button that opens a window over the page — read at the asking — of the tags the passages of
+   * the work's chapters are closest to, apart from the model's chances, each with its passage and
    * the answers on the pair. Drawn anew with the page, the window keeps where it was scrolled to.
    */
   function byTextBlock(item, facet) {
@@ -288,7 +288,7 @@
   }
 
   /**
-   * A tag by the text: its name — a link to its page — its chance or closeness, its paragraph six
+   * A tag by the text: its name — a link to its page — its chance or closeness, its passage six
    * lines till pressed, where it stands — a link to the site's page of it — and the answers: the
    * three on the pair, the tag not in the work, the tag ignored. An answer kept, the row leaves ([removeByText]).
    */
@@ -304,7 +304,7 @@
     head.appendChild(name);
     head.appendChild(el("r4m-chance", null, tag.chance !== undefined && tag.chance !== null ? percent(tag.chance) : t("byText.closeness", { value: tag.closeness.toFixed(2) })));
     const s = item.summary;
-    const on = `bytext|${tag.key}|${tag.part}|${tag.paragraph}`;
+    const on = `bytext|${tag.key}|${tag.part}|${tag.passage}`;
     // Kept, the pair is offered no more and its row leaves; of a yes the tag is the work's, shown as any answer is
     const shown = (verdict) => (work, answer) => {
       if (verdict === "YES") answeredShown(facet, { key: tag.key, name: tag.name, offered: true }, true)(work, answer);
@@ -318,7 +318,7 @@
       ["ENOUGH_NOT", "− ", "byText.enoughNot", "byText.enoughNotHint"],
       ["WRONG", "✕ ", "byText.wrong", "byText.wrongHint"],
     ].forEach(([verdict, mark, word, hint]) => {
-      const change = () => api("PUT", `/api/items/${enc(s.source)}/${enc(s.item)}/tags/by-text/answer`, { key: tag.key, part: tag.part, paragraph: tag.paragraph, verdict });
+      const change = () => api("PUT", `/api/items/${enc(s.source)}/${enc(s.item)}/tags/by-text/answer`, { key: tag.key, part: tag.part, passage: tag.passage, verdict });
       answers.appendChild(ownButton(mark + t(word), t(hint), change, "r4m-button", shown(verdict), on));
     });
     // The work has not the tag: the user's word on the facet, as ✕ of a value of it — every row of the tag leaves
@@ -359,8 +359,8 @@
       quote.title = t(quote.classList.toggle("r4m-whole") ? "byText.fold" : "byText.unfold");
     });
     row.appendChild(quote);
-    // Where the paragraph is read on the site: its chapter, scrolled to it
-    const where = el("a", "r4m-link r4m-bytext-where", tag.partTitle ? t("byText.partParagraph", { part: tag.partTitle, n: tag.paragraph + 1 }) : t("byText.paragraph", { n: tag.paragraph + 1 }));
+    // Where the passage is read on the site: its chapter, scrolled to it
+    const where = el("a", "r4m-link r4m-bytext-where", tag.partTitle ? t("byText.partPassage", { part: tag.partTitle, n: tag.passage + 1 }) : t("byText.passage", { n: tag.passage + 1 }));
     where.href = tag.url;
     where.target = "_blank";
     where.rel = "noopener";

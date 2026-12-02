@@ -16,14 +16,14 @@ import { TagNameLink } from "@/tag/TagNameLink";
 
 const tagsByTextKey = (item: ItemRef) => ["tagsByText", item.source, item.item];
 
-/** How often the list is asked for again while the chapters' paragraphs are still being encoded: a wait for what was asked, not a refresh. */
+/** How often the list is asked for again while some chapters are still being encoded: a wait for what was asked, not a refresh. */
 const PENDING_POLL_MS = 3000;
 
 /** How often the list is read again till the user chooses ([RefreshSelect]): the model is fitted anew as the answers pause. */
 const EVERY_MS = 10_000;
 
-/** A row of the list: a tag and its paragraph. */
-const rowOf = (tag: TagByText) => `${tag.key}:${tag.part}:${tag.paragraph}`;
+/** A row of the list: a tag and its passage. */
+const rowOf = (tag: TagByText) => `${tag.key}:${tag.part}:${tag.passage}`;
 
 /** A row read again the same: its chance and closeness to the shown digits. */
 const sameRow = (a: TagByText, b: TagByText) =>
@@ -32,11 +32,11 @@ const sameRow = (a: TagByText, b: TagByText) =>
 /**
  * THE TAGS BY THE WORK'S OWN TEXT: a button under the facet of tags opening a window of its own —
  * read there, in letters to read, not under a magnifier among the work's facets — of the tags the
- * paragraphs of its chapters are closest to, a list apart from the model's chances, each with its
- * paragraph quoted and three answers on the pair: yes (the tag marked on the work), not enough
+ * passages of its chapters are closest to — the windows the search by meaning reads — a list apart
+ * from the model's chances, each with its passage quoted and three answers on the pair: yes (the tag marked on the work), not enough
  * (offered no more, nothing learnt), wrong (learnt from); and the tag ignored altogether — offered
  * nowhere, read by no model — its name a link to its page. Read when opened: made at the asking,
- * of every paragraph against every tag.
+ * of every passage against every tag.
  */
 export function TagsByText({
   item,
@@ -156,7 +156,7 @@ function TagsByTextList({
   );
 }
 
-/** A tag by the text: its name — a link to its page — its chance or closeness, its paragraph folded to six lines till pressed, the three answers and the ignoring. */
+/** A tag by the text: its name — a link to its page — its chance or closeness, its passage folded to six lines till pressed, the three answers and the ignoring. */
 function TagRow({
   tag,
   rowRef,
@@ -175,7 +175,7 @@ function TagRow({
 }) {
   const { t } = useTranslation("tagtext");
   const [whole, setWhole] = useState(false);
-  const where = tag.partTitle ? t("TagsByText.partParagraph", { part: tag.partTitle, n: tag.paragraph + 1 }) : t("TagsByText.paragraph", { n: tag.paragraph + 1 });
+  const where = tag.partTitle ? t("TagsByText.partPassage", { part: tag.partTitle, n: tag.passage + 1 }) : t("TagsByText.passage", { n: tag.passage + 1 });
   return (
     <li ref={rowRef} className="flex flex-col gap-2 rounded-lg border p-3">
       <div className="flex flex-wrap items-center gap-2">
@@ -222,7 +222,7 @@ function TagRow({
       >
         {tag.quote}
       </div>
-      {/* Where the paragraph is read on the site: its chapter, scrolled to it */}
+      {/* Where the passage is read on the site: its chapter, scrolled to it */}
       <a href={tag.url} target="_blank" rel="noopener noreferrer" className="w-fit text-xs text-muted-foreground underline-offset-2 hover:underline">
         {where}
       </a>

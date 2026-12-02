@@ -1,7 +1,6 @@
 package io.github.vlsergey.recommend4me
 
 import io.github.vlsergey.recommend4me.api.model.WorkScope
-import io.github.vlsergey.recommend4me.part.Paragraphs
 import io.github.vlsergey.recommend4me.part.PartVectors
 import io.github.vlsergey.recommend4me.plugin.Plugins
 import io.github.vlsergey.recommend4me.source.PartData
@@ -18,10 +17,9 @@ import org.springframework.beans.factory.annotation.Autowired
 
 /**
  * The vectors of the chapters of the works, a portion of works a turn: every part of the works of a turn encoded, its
- * windows and its paragraphs — the works of several parts, of parts more than a batch of the encoder —, each part once;
- * the portion's parts read by their works, not looked for past the last part given over the table (owner, 2026-11-24: a
- * turn of 50 works of ficbook took 47 s, its every batch walking the parts of 1.4 million works to the end of the
- * table).
+ * windows — the works of several parts, of parts more than a batch of the encoder —, each part once; the portion's
+ * parts read by their works, not looked for past the last part given over the table (owner, 2026-11-24: a turn of 50
+ * works of ficbook took 47 s, its every batch walking the parts of 1.4 million works to the end of the table).
  */
 class PartVectorsTest : SiteTestBase() {
     @Autowired lateinit var partVectors: PartVectors
@@ -38,7 +36,7 @@ class PartVectorsTest : SiteTestBase() {
         "The $n-th chapter of $id: a road walked for days.\nA harbour of ships, and of a lantern lit on a reef."
 
     @Test
-    fun `every part of the works of the turns encoded, windows and paragraphs, a part once`() {
+    fun `every part of the works of the turns encoded, a part once`() {
         val store = stores.source(site)!!
         ids.forEach { capture("$it|The work $it|space|A work of chapters||") }
         // The works by the application's numbers of them
@@ -54,11 +52,11 @@ class PartVectorsTest : SiteTestBase() {
         val windows = store.parts.windows.windowCountsOf(ids, encoder.windowsId)
         assertEquals(ids.toSet(), windows.keys, "every work's windows")
         assertTrue(
-            store.parts.windows.waitingOf(ids, encoder.windowsId, Paragraphs.keyOf(encoder.id)).isEmpty(),
-            "every part's windows and paragraphs",
+            store.parts.windows.waitingOf(ids, encoder.windowsId).isEmpty(),
+            "every part's windows",
         )
         ids.forEachIndexed { k, id ->
-            assertEquals(k * 5 + 2, store.parts.windows.windowsByPart(id, encoder.windowsId).size, "the parts of $id")
+            assertEquals(k * 5 + 2, store.parts.workWindows.byPart(id, encoder.windowsId).size, "the parts of $id")
         }
     }
 
@@ -97,15 +95,10 @@ class PartVectorsTest : SiteTestBase() {
         while (cursor != null) cursor = partVectors.turn("books", WorkScope.OTHER, cursor, 2)
     }
 
-    /** The parts of the work [id] whose windows or paragraphs wait to be encoded. */
+    /** The parts of the work [id] whose windows wait to be encoded. */
     private fun waiting(id: Long): Int {
         val encoder = plugins.textEncoder()!!
-        return stores
-            .source(site)!!
-            .parts
-            .windows
-            .waitingOf(listOf(id), encoder.windowsId, Paragraphs.keyOf(encoder.id))
-            .size
+        return stores.source(site)!!.parts.windows.waitingOf(listOf(id), encoder.windowsId).size
     }
 
     /** The stage of the chapters as having done every change of the [source] up to a date past every one written. */

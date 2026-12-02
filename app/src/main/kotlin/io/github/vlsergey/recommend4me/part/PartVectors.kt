@@ -40,13 +40,12 @@ data class WorkChapterWindowFillEvent(val type: String, val scope: WorkScope)
 /**
  * THE VECTORS OF THE CHAPTERS OF THE WORKS — A TASK OVER THE WORKS (owner, 2026-11-19: "why is this not split into the
  * rated and the rest? let us split"): the text of every part of every work read, encoded window by window: a vector for
- * every few hundred words, so a chapter is a set of vectors and one scene unlike the rest is not averaged away. And
- * paragraph by paragraph ([Paragraphs]): what the tags are held against to be offered by the work's own text, a
- * paragraph quoted beside its tag. A part read again with another text is encoded again. The works are taken as every
- * stage takes them, by the dates of their chapters past its mark ([WorkStage.WINDOWS]), every work of an encoder not
- * told before; their parts read by their keys; a task of the marked and rated works of a type, and one of the others
- * after every other task, a [PORTION_WORKS] of them a turn ([turn]) — the highest expected first, from where the last
- * turn left.
+ * every few hundred words, so a chapter is a set of vectors and one scene unlike the rest is not averaged away — what
+ * the search by meaning finds a passage by, and the tags by the work's own text too. A part read again with another
+ * text is encoded again. The works are taken as every stage takes them, by the dates of their chapters past its mark
+ * ([WorkStage.WINDOWS]), every work of an encoder not told before; their parts read by their keys; a task of the marked
+ * and rated works of a type, and one of the others after every other task, a [PORTION_WORKS] of them a turn ([turn]) —
+ * the highest expected first, from where the last turn left.
  */
 @Service
 class PartVectors(
@@ -223,7 +222,7 @@ private const val WINDOWS_SINCE = "windows"
 
 /**
  * What the index of the list tells of since when the chapters were encoded by the [encoder], when last told: its
- * windows, its paragraphs, the projection of its pieces and the centre of its full-text vectors — a new one of any of
- * them makes every chapter again.
+ * windows, the projection of its pieces and the centre of its full-text vectors — a new one of any of them makes every
+ * chapter again.
  */
 private fun windowsBy(encoder: Encoding) = "windowsBy:${encoder.key}"

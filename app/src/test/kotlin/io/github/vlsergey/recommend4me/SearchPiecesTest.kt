@@ -5,7 +5,6 @@ import io.github.vlsergey.recommend4me.database.WholeReads
 import io.github.vlsergey.recommend4me.fulltext.FullTextCentres
 import io.github.vlsergey.recommend4me.fulltext.FullTextNearest
 import io.github.vlsergey.recommend4me.item.ItemKey
-import io.github.vlsergey.recommend4me.part.Paragraphs
 import io.github.vlsergey.recommend4me.piece.PieceProjections
 import io.github.vlsergey.recommend4me.plugin.Plugins
 import io.github.vlsergey.recommend4me.search.Search
@@ -107,9 +106,7 @@ class SearchPiecesTest : SiteTestBase() {
 
         val encoder = plugins.textEncoder()!!
         assertTrue(
-            store.parts.windows
-                .waitingOf(ids, encoder.windowsId, Paragraphs.keyOf(encoder.id), fitted.projection.key)
-                .isEmpty(),
+            store.parts.windows.waitingOf(ids, encoder.windowsId, fitted.projection.key).isEmpty(),
             "every chapter's pieces made",
         )
         val codes = store.parts.pieces.of(ids[0], listOf("c3"))["c3"]

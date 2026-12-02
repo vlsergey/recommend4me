@@ -1,17 +1,16 @@
 package io.github.vlsergey.recommend4me.tagtext
 
 import io.github.vlsergey.recommend4me.database.corrections.tables.references.TAG_TEXT_ANSWER
-import io.github.vlsergey.recommend4me.part.Paragraphs
 import java.time.Instant
 import org.jooq.DSLContext
 import org.jooq.impl.DSL
 
-/** The user's word on a tag offered by a paragraph of a work's text ([TextTags]). */
+/** The user's word on a tag offered by a passage of a work's text ([TextTags]). */
 enum class TagTextVerdict {
-    /** The work has the tag by this paragraph: answered on the work beside, and learnt from. */
+    /** The work has the tag by this passage: answered on the work beside, and learnt from. */
     YES,
 
-    /** The paragraph is of the tag, not enough for the work to have it: offered so no more, nothing learnt. */
+    /** The passage is of the tag, not enough for the work to have it: offered so no more, nothing learnt. */
     ENOUGH_NOT,
 
     /** The text and the tag are of different things: learnt from. */
@@ -19,30 +18,39 @@ enum class TagTextVerdict {
 }
 
 /**
- * An answer on a tag and a paragraph — known by the [hash] of its text, the part and the number telling where it was
+ * An answer on a tag and a passage — known by the [hash] of its text, the part and the number telling where it was
  * answered — with their closeness as it was then, and the [cutting] it was given on.
  */
 data class TagTextAnswer(
     val itemId: Long,
     val tag: Long,
     val partId: String,
-    val paragraph: Int,
+    val passage: Int,
     val hash: String?,
     val verdict: TagTextVerdict,
     val closeness: Float,
-    val cutting: Int = Paragraphs.CUTTING,
+    val cutting: Int = PASSAGES,
 )
 
 /**
- * The user's answers on the tags offered by the paragraphs of the works of one source: the user's own word, kept with
- * the corrections, bound to the paragraph by the hash of its text. Each of the cutting into paragraphs it was given on:
- * the model learns from those of the cutting in use alone.
+ * The cutting of a work's text the answers are given on now: the windows of its chapters, as the encoder cuts them and
+ * the search by meaning reads them. The lines (1) and the paragraphs (2) of before are of other passages, of another
+ * closeness: kept, neither hiding a passage nor teaching the model.
+ */
+const val PASSAGES = 3
+
+/**
+ * The user's answers on the tags offered by the passages of the works of one source: the user's own word, kept with the
+ * corrections, bound to the passage by the hash of its text. Each of the cutting it was given on: the model learns from
+ * those of the cutting in use alone.
  */
 class TagTextAnswerRepository(private val db: DSLContext) {
 
-    /** Every answer on the item's tags by its text, of any cutting: a paragraph answered on is known by its hash. */
+    /** Every answer on the passages of the item's text, of the cutting in use: one is known by its passage's hash. */
     fun ofItem(itemId: Long): List<TagTextAnswer> =
-        db.selectFrom(TAG_TEXT_ANSWER).where(TAG_TEXT_ANSWER.ITEM_ID.eq(itemId)).fetch { it.toAnswer() }
+        db.selectFrom(TAG_TEXT_ANSWER)
+            .where(TAG_TEXT_ANSWER.ITEM_ID.eq(itemId), TAG_TEXT_ANSWER.CUTTING.eq(PASSAGES))
+            .fetch { it.toAnswer() }
 
     /**
      * Every answer of the source but those that teach nothing ([TagTextVerdict.ENOUGH_NOT]): what the model of the
@@ -52,46 +60,29 @@ class TagTextAnswerRepository(private val db: DSLContext) {
         db.selectFrom(TAG_TEXT_ANSWER)
             .where(
                 TAG_TEXT_ANSWER.VERDICT.ne(TagTextVerdict.ENOUGH_NOT.name),
-                TAG_TEXT_ANSWER.CUTTING.eq(Paragraphs.CUTTING),
+                TAG_TEXT_ANSWER.CUTTING.eq(PASSAGES),
             )
             .fetch { it.toAnswer() }
 
-    /** The answers given before they were bound to their paragraphs' hashes: to bind ([bind]). */
-    fun unbound(): List<TagTextAnswer> =
-        db.selectFrom(TAG_TEXT_ANSWER).where(TAG_TEXT_ANSWER.PARAGRAPH_HASH.isNull).fetch { it.toAnswer() }
-
-    /** The answer [a] bound to the paragraph of the [hash]. */
-    fun bind(a: TagTextAnswer, hash: String) {
-        db.update(TAG_TEXT_ANSWER)
-            .set(TAG_TEXT_ANSWER.PARAGRAPH_HASH, hash)
-            .where(
-                TAG_TEXT_ANSWER.ITEM_ID.eq(a.itemId),
-                TAG_TEXT_ANSWER.TAG.eq(a.tag),
-                TAG_TEXT_ANSWER.PART_ID.eq(a.partId),
-                TAG_TEXT_ANSWER.PARAGRAPH_NO.eq(a.paragraph),
-            )
-            .execute()
-    }
-
-    /** The answer kept, one given before on the same tag and paragraph — by its hash, or where it is now — replaced. */
+    /** The answer kept, one given before on the same tag and passage — by its hash, or where it is now — replaced. */
     fun answer(a: TagTextAnswer, now: Instant) {
         db.transaction { c ->
             val tx = DSL.using(c)
             val t = TAG_TEXT_ANSWER
-            val samePlace = t.PART_ID.eq(a.partId).and(t.PARAGRAPH_NO.eq(a.paragraph))
+            val samePlace = t.PART_ID.eq(a.partId).and(t.PASSAGE.eq(a.passage))
             tx.deleteFrom(t)
                 .where(
                     t.ITEM_ID.eq(a.itemId),
                     t.TAG.eq(a.tag),
-                    a.hash?.let { samePlace.or(t.PARAGRAPH_HASH.eq(it)) } ?: samePlace,
+                    a.hash?.let { samePlace.or(t.PASSAGE_HASH.eq(it)) } ?: samePlace,
                 )
                 .execute()
             tx.insertInto(t)
                 .set(t.ITEM_ID, a.itemId)
                 .set(t.TAG, a.tag)
                 .set(t.PART_ID, a.partId)
-                .set(t.PARAGRAPH_NO, a.paragraph)
-                .set(t.PARAGRAPH_HASH, a.hash)
+                .set(t.PASSAGE, a.passage)
+                .set(t.PASSAGE_HASH, a.hash)
                 .set(t.VERDICT, a.verdict.name)
                 .set(t.CLOSENESS, a.closeness)
                 .set(t.SAID_AT, now)
@@ -105,8 +96,8 @@ class TagTextAnswerRepository(private val db: DSLContext) {
             get(TAG_TEXT_ANSWER.ITEM_ID)!!,
             get(TAG_TEXT_ANSWER.TAG)!!,
             get(TAG_TEXT_ANSWER.PART_ID)!!,
-            get(TAG_TEXT_ANSWER.PARAGRAPH_NO)!!,
-            get(TAG_TEXT_ANSWER.PARAGRAPH_HASH),
+            get(TAG_TEXT_ANSWER.PASSAGE)!!,
+            get(TAG_TEXT_ANSWER.PASSAGE_HASH),
             TagTextVerdict.valueOf(get(TAG_TEXT_ANSWER.VERDICT)!!),
             get(TAG_TEXT_ANSWER.CLOSENESS)!!,
             get(TAG_TEXT_ANSWER.CUTTING)!!,
