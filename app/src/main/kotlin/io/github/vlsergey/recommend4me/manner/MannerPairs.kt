@@ -8,13 +8,7 @@ import kotlin.math.abs
  * A side of a pair as its manner reads it: the language of its top, its shifts from the language's top over its first
  * words ([LanguageShifts]), and the share those words have in the language.
  */
-class SideManner(
-    val language: String,
-    val shifts: FloatArray,
-    val ofLanguage: Double,
-    /** What the side's texts are made of ([TextCounts]); none of a top kept before they were counted. */
-    val text: TextCounts? = null,
-)
+class SideManner(val language: String, val shifts: FloatArray, val ofLanguage: Double)
 
 /**
  * THE MANNERS OF THE TWO OF A PAIR, as features of a model of pairs (owner, 2026-12-01: "will the tops of the words
@@ -38,9 +32,7 @@ object MannerPairs {
      */
     fun side(snapshot: LanguageSnapshot, top: WordTop): SideManner? =
         snapshot.likeliest(top)?.let { language ->
-            snapshot.shifts(language, TypeManners.WORDS)?.let {
-                SideManner(language, it.of(top), it.firstShare(), top.text)
-            }
+            snapshot.shifts(language, TypeManners.WORDS)?.let { SideManner(language, it.of(top), it.firstShare()) }
         }
 
     /**

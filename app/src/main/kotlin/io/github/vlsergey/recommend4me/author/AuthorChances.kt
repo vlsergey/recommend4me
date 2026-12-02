@@ -10,7 +10,6 @@ import io.github.vlsergey.recommend4me.manner.LanguageSnapshot
 import io.github.vlsergey.recommend4me.manner.MannerGroup
 import io.github.vlsergey.recommend4me.manner.MannerPairs
 import io.github.vlsergey.recommend4me.manner.SideManner
-import io.github.vlsergey.recommend4me.manner.TextPairs
 import io.github.vlsergey.recommend4me.progress.LoggedProgress
 import io.github.vlsergey.recommend4me.source.TypeStore
 import org.slf4j.LoggerFactory
@@ -80,7 +79,6 @@ class AuthorChances(private val models: PairModels) {
         val progress = LoggedProgress(log, "${type.id}: the pairs of authors compared", pairs.size.toLong())
         val features = ArrayList<PairFeatures>(pairs.size)
         val manners = ArrayList<Double?>(pairs.size)
-        val texts = ArrayList<FloatArray>(pairs.size)
         pairs.chunked(PORTION).forEach { portion ->
             // The tops of the authors of a portion read at once, by their ids
             sides.topsOf(portion.flatMap { listOf(it.first, it.second) })
@@ -88,14 +86,14 @@ class AuthorChances(private val models: PairModels) {
                 val (a, b) = sides.of(it.first) to sides.of(it.second)
                 features += laid.features(a, b, tallies[it.pair])
                 manners += MannerPairs.divergence(a.manner, b.manner)
-                texts += TextPairs.features(a.manner?.text, b.manner?.text)
                 progress.advance()
             }
         }
         progress.endedIfLong()
-        val mergedPairs = merged.pairs()
-        val sameSides = mergedPairs.map { sides.of(it.brought, it.author) to sides.of(it.rest, it.author) }
-        val same = mergedPairs.zip(sameSides) { m, (a, b) -> laid.features(a, b, m.tally) }
+        val same =
+            merged.pairs().map {
+                laid.features(sides.of(it.brought, it.author), sides.of(it.rest, it.author), it.tally)
+            }
         val learnt = pairs.indices.filter { pairs[it].partly != true }
         return AuthorPairsRead(
             features,
@@ -105,7 +103,6 @@ class AuthorChances(private val models: PairModels) {
                 learnt.map { if (pairs[it].partly == false) false else null } + same.map { true },
             ),
             manners,
-            learnt.map { texts[it] } + sameSides.map { (a, b) -> TextPairs.features(a.manner?.text, b.manner?.text) },
         )
     }
 
@@ -191,11 +188,6 @@ internal class AuthorPairsRead(
     val features: List<PairFeatures>,
     val learning: PairLearning,
     val manners: List<Double?>,
-    /**
-     * Of every pair the model learns of, in the order of [learning], what the texts of its two are made of
-     * ([TextPairs]): what the comparison of the scorers measures them with (owner, 2026-12-02: an experiment).
-     */
-    val texts: List<FloatArray>,
 )
 
 /**
