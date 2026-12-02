@@ -85,17 +85,12 @@ private class SourceFeatures(s: SourceStore) {
 
     /**
      * Of the items [rows], by their places, their features by their numbers in [features]: the site, the languages, the
-     * tags — each once —, and the words to a character of the other texts of the normalized authors the site's authors
-     * are bound to ([WordsPerChar.ratioOf]), of every text of theirs but the item's [own].
+     * tags — each once —, and what the other texts of the normalized authors the site's authors are bound to are made
+     * of ([WordsPerChar.textsOf]), of every text of theirs but the item's [own].
      */
-    fun of(
-        rows: ItemRows,
-        authors: Authors,
-        features: SizeFeatures,
-        own: (Int) -> Pair<Double, Double>?,
-    ): (Int) -> SizeRow {
+    fun of(rows: ItemRows, authors: Authors, features: SizeFeatures, own: (Int) -> TextCounts?): (Int) -> SizeRow {
         val site = features.id(site)
-        val ratio = features.id(WordsPerChar.RATIO)
+        val textIds = WordsPerChar.TEXT_FEATURES.map(features::id).toIntArray()
         // A value's feature, and of an author the normalized one, looked up once a value, not once an item
         val byValue = IntArray(rows.names.size) { -1 }
         val authorOf = arrayOfNulls<Long>(rows.names.size)
@@ -112,7 +107,7 @@ private class SourceFeatures(s: SourceStore) {
             val values = rows.values[i]
             val named = intArrayOf(site) + values.map { byValue[it] }.filter { it >= 0 }.distinct()
             val texts = values.asList().mapNotNull { authorOf[it] }.distinct().mapNotNull(authors.texts::get)
-            WordsPerChar.ratioOf(texts, own(i))?.let { SizeRow(named + ratio, DoubleArray(named.size) { 1.0 } + it) }
+            WordsPerChar.textsOf(texts, own(i))?.let { SizeRow(named + textIds, DoubleArray(named.size) { 1.0 } + it) }
                 ?: SizeRow(named, null)
         }
     }
@@ -152,8 +147,10 @@ private class ItemSizes(
         }
     }
 
-    /** The words and the characters of the item [i]'s own text as counted, none of no text. */
-    fun text(i: Int): Pair<Double, Double>? = (textWords[i] to textChars[i]).takeIf { it.first > 0 && it.second > 0 }
+    /** What the item [i]'s own text is made of, as counted; none of no text. */
+    fun text(i: Int): TextCounts? =
+        if (textWords[i] <= 0 || textChars[i] <= 0) null
+        else TextCounts.of(textWords[i].toLong(), textChars[i].toLong()) { classes[it][i].toLong() }
 
     /** Whether its site states one of the two. */
     fun states(i: Int) = words[i] > 0 || chars[i] > 0
@@ -168,16 +165,16 @@ private class ItemSizes(
  * Read of the index of the list alone (owner, 2026-11-20: "read the works' data of our Lucene index; a work of not
  * enough data, pass it over"), a source in one pass, of what the model needs alone (owner, 2026-12-02: "read only what
  * is needed"; "remove the authors, replace the histogram with the counters"): every item's numbers — its site's and its
- * texts' — and its features, its site, its languages, its tags and the words to a character of its normalized authors'
- * other texts, less their mean over the examples ([center]); an item that tells neither number is no example.
+ * texts' — and its features, its site, its languages, its tags and what its normalized authors' other texts are made
+ * of, each less its mean over the examples ([centers]); an item that tells neither number is no example.
  */
 internal class SizeExamples(
     val own: List<SizeExample>,
     val across: List<SizeExample>,
     /** How every site that states characters counts them, by the source. */
     val rules: Map<String, CharRule>,
-    /** The mean of the words to a character of the authors' other texts, the [WordsPerChar.RATIO] is less by. */
-    val center: Double,
+    /** Of every feature of what the authors' other texts are made of, its mean, the feature is less by. */
+    val centers: Map<String, Double>,
 ) {
     companion object {
         fun read(reads: WholeReads, type: TypeStore, index: ListIndex, features: SizeFeatures): SizeExamples {
@@ -198,16 +195,14 @@ internal class SizeExamples(
                 if (words > 0 && chars > 0)
                     of.forEach { across += SizeExample(it.features.features, words, chars, it.features.values) }
             }
-            val center = centered(own + across, features.id(WordsPerChar.RATIO))
-            return SizeExamples(own, across, rules, center)
+            val all = own + across
+            val centers = WordsPerChar.TEXT_FEATURES.associateWith { centered(all, features.id(it)) }
+            return SizeExamples(own, across, rules, centers)
         }
 
-        /**
-         * The words to a character of the authors' other texts of the [examples] — the feature [ratio] — less their
-         * mean, in place; the mean.
-         */
-        private fun centered(examples: List<SizeExample>, ratio: Int): Double {
-            val at = examples.map { it.features.indexOf(ratio) }
+        /** The values of the feature [feature] of the [examples] less their mean, in place; the mean. */
+        private fun centered(examples: List<SizeExample>, feature: Int): Double {
+            val at = examples.map { it.features.indexOf(feature) }
             val had = examples.indices.filter { at[it] >= 0 }
             val center = if (had.isEmpty()) 0.0 else had.sumOf { examples[it].values!![at[it]] } / had.size
             had.forEach { examples[it].values!![at[it]] -= center }

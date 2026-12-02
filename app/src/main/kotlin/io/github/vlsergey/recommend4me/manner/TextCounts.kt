@@ -60,16 +60,16 @@ class TextCounts(
         /** The counts of the [text]: its words, its characters by their classes. */
         fun of(text: String): TextCounts {
             val classes = CharClasses.of(text)
-            fun sum(names: List<String>) = names.sumOf { classes[CharClasses.NAMES.indexOf(it)].toLong() }
-            return TextCounts(
-                WordCount.of(text).toLong(),
-                text.length.toLong(),
-                sum(LETTERS),
-                sum(PUNCTUATION),
-                sum(SPACES),
-                sum(BREAKS),
-                sum(OTHER),
-            )
+            return of(WordCount.of(text).toLong(), text.length.toLong()) { classes[it].toLong() }
+        }
+
+        /**
+         * The counts of a text of the [words] and the [chars], of the count of every class of its characters by its
+         * place in [CharClasses.NAMES] ([classes]): as an item's text is counted apart.
+         */
+        fun of(words: Long, chars: Long, classes: (Int) -> Long): TextCounts {
+            fun sum(names: List<String>) = names.sumOf { classes(CharClasses.NAMES.indexOf(it)) }
+            return TextCounts(words, chars, sum(LETTERS), sum(PUNCTUATION), sum(SPACES), sum(BREAKS), sum(OTHER))
         }
 
         /** The counts of the [texts] together. */

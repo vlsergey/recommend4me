@@ -24,8 +24,8 @@ class SizeFeatures {
 
 /**
  * What a work tells of how long its words are: its [features] by their numbers ([SizeFeatures]) — the site, the
- * languages, the tags, each once, and the words to a character of its authors' other texts ([WordsPerChar.RATIO], of
- * its value in [values]) —, and the [words] of its [chars] known, of its text or of what the sites state.
+ * languages, the tags, each once, and what its authors' other texts are made of ([WordsPerChar.TEXT_FEATURES], of their
+ * values in [values]) —, and the [words] of its [chars] known, of its text or of what the sites state.
  */
 class SizeExample(
     val features: IntArray,
@@ -90,27 +90,40 @@ class WordsPerChar(internal val weights: DoubleArray, val sample: Double) {
         const val TEXTS = "texts:"
 
         /**
-         * The feature of the words to a character of the other texts of a work's authors (owner, 2026-12-02: their
-         * texts' counts in place of their ids — "remove the authors"): the logarithm of their words over their
-         * characters, less the [CENTER] — of every text of theirs but the work's own, as of a work of no text of its
-         * own the model is asked of ([ratioOf]).
+         * The features of what the other texts of a work's authors are made of (owner, 2026-12-02: their texts' counts
+         * in place of their ids — "remove the authors"; "the mean is to be given by the categories, not only of the
+         * characters"): the logarithm of their words over their characters, and of every class of their characters —
+         * the letters, the punctuation, the spaces, the line breaks, the rest — its count per word; each less its mean
+         * over the examples kept with the model ([centerOf]) — of every text of theirs but the work's own, as of a work
+         * of no text of its own the model is asked of ([textsOf]).
          */
-        const val RATIO = TEXTS + "ratio"
+        val TEXT_FEATURES = listOf("ratio", "letters", "punctuation", "spaces", "breaks", "other").map { TEXTS + it }
 
-        /** The name the mean logarithm [RATIO] is less by is kept by among the weights: no feature is named so. */
-        const val CENTER = "model.center:ratio"
+        /** The name the mean the feature [name] is less by is kept by among the weights: no feature is named so. */
+        fun centerOf(name: String) = "model.center:$name"
 
         /**
-         * The logarithm of the words over the characters of the texts of a work's authors — of their [authors]' texts
-         * together, less the work's [own] text, of [among] of the authors whose texts hold it —; none of no word or no
-         * character left.
+         * What the texts of a work's authors are made of, by [TEXT_FEATURES] — of their [authors]' texts together, less
+         * the work's [own] text, of every author whose texts hold it —; none of no word or no character left.
          */
-        fun ratioOf(authors: List<TextCounts>, own: Pair<Double, Double>?): Double? {
-            if (authors.isEmpty()) return null
-            val times = authors.size.toDouble()
-            val words = authors.sumOf { it.words.toDouble() } - (own?.first ?: 0.0) * times
-            val chars = authors.sumOf { it.chars.toDouble() } - (own?.second ?: 0.0) * times
-            return if (words > 0 && chars > 0) ln(words / chars) else null
+        fun textsOf(authors: List<TextCounts>, own: TextCounts?): DoubleArray? {
+            val sum =
+                if (authors.isEmpty()) TextCounts.NONE
+                else
+                    authors
+                        .fold(TextCounts.NONE) { a, b -> a.plus(b) }
+                        .plus(own ?: TextCounts.NONE, -authors.size.toLong())
+            val words = sum.words.toDouble()
+            return if (sum.words <= 0 || sum.chars <= 0) null
+            else
+                doubleArrayOf(
+                    ln(words / sum.chars),
+                    sum.letters / words,
+                    sum.punctuation / words,
+                    sum.spaces / words,
+                    sum.breaks / words,
+                    sum.other / words,
+                )
         }
 
         /** The feature every work has, the first of [SizeFeatures]. */

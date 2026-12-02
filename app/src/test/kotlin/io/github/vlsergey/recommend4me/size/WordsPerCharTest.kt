@@ -73,10 +73,15 @@ class WordsPerCharTest {
                 val theirs = 0.2 * (random.nextDouble() - 0.5)
                 val chars = Math.pow(10.0, 3 + 2 * random.nextDouble())
                 val ratio = 0.15 * exp(theirs + sqrt(OWN + COUNTING / chars) * random.nextGaussian())
-                SizeExample(ids("source:a", WordsPerChar.RATIO), chars * ratio, chars, doubleArrayOf(1.0, theirs))
+                SizeExample(
+                    ids("source:a", WordsPerChar.TEXT_FEATURES.first()),
+                    chars * ratio,
+                    chars,
+                    doubleArrayOf(1.0, theirs),
+                )
             }
         val model = WordsPerChar.fit(examples, features.names)
-        val at = ids("source:a", WordsPerChar.RATIO)
+        val at = ids("source:a", WordsPerChar.TEXT_FEATURES.first())
         val step = model.log(at, doubleArrayOf(1.0, 0.1)) - model.log(at, doubleArrayOf(1.0, 0.0))
         assertTrue(abs(step - 0.1) < 0.01, "$step for 0.1")
     }
