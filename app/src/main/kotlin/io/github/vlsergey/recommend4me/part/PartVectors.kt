@@ -195,6 +195,7 @@ class PartVectors(
                 gaveWay = tasks.outranked
             }
             progress.endedIfLong()
+            log.info("the chapters of {} works encoded, in ms: {}", works.values.sumOf { it.size }, encoding.told())
         } finally {
             busy = false
         }

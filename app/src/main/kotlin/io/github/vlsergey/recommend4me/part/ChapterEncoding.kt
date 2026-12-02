@@ -50,6 +50,27 @@ internal class ChapterEncoding(private val with: Encoding, private val events: A
     private val encoder = with.encoder
 
     /**
+     * Of every step of the encoding, the milliseconds it took over the batches encoded, and the parts and characters.
+     */
+    private val took = LinkedHashMap<String, Long>()
+    private var parts = 0
+    private var chars = 0L
+
+    /** The [block] of the step [step], its time added to the step's. */
+    private fun <T> timed(step: String, block: () -> T): T {
+        val began = System.nanoTime()
+        try {
+            return block()
+        } finally {
+            took.merge(step, (System.nanoTime() - began) / NANOS, Long::plus)
+        }
+    }
+
+    /** What the batches encoded took, of every step, as the log tells it. */
+    fun told(): String =
+        "$parts parts of $chars characters: " + took.entries.joinToString(", ") { (step, ms) -> "$step $ms" }
+
+    /**
      * The batches of the parts of the items [ids] of the source [s] waiting to be encoded, [BATCH] parts each: their
      * windows, their full-text vectors alone, then their paragraphs — the parts read once, by their works.
      */
@@ -70,8 +91,10 @@ internal class ChapterEncoding(private val with: Encoding, private val events: A
 
     /** The parts of the [batch] encoded, the works of windows changed kept in [encoded]. */
     fun encode(batch: Batch, encoded: MutableSet<ItemKey>) {
-        val todo = batch.source.parts.windows.texts(batch.parts)
+        val todo = timed("texts read") { batch.source.parts.windows.texts(batch.parts) }
         if (todo.isEmpty()) return
+        parts += todo.size
+        chars += todo.sumOf { it.content.length.toLong() }
         when (batch.kind) {
             BatchKind.WINDOWS -> windows(batch, todo, encoded)
             BatchKind.FULL_TEXT -> fullTextOf(batch.source, todo)
@@ -84,21 +107,24 @@ internal class ChapterEncoding(private val with: Encoding, private val events: A
         val s = batch.source
         // The pieces made by the run of the windows: the windows' vectors of it, the pieces' codes kept beside
         val fitted = with.pieces
-        val pieces = fitted?.let { f -> encoder.pieces?.encode(todo.map { it.content }, f.projection) }
-        val windows = pieces?.map { it.windows } ?: encoder.encodeWindows(todo.map { it.content })
+        val pieces =
+            timed("windows and pieces encoded") {
+                fitted?.let { f -> encoder.pieces?.encode(todo.map { it.content }, f.projection) }
+            }
+        val windows =
+            pieces?.map { it.windows } ?: timed("windows encoded") { encoder.encodeWindows(todo.map { it.content }) }
         val ofWindows = batch.parts.filter { it.windows }.map { it.itemId to it.partId }.toSet()
         val changed = todo.filter { (it.itemId to it.partId) in ofWindows }
         todo.forEachIndexed { i, part ->
             if ((part.itemId to part.partId) in ofWindows)
-                s.parts.windows.saveVectors(part.itemId, part.partId, encoder.windowsId, part.hash, windows[i])
-            if (fitted != null && pieces != null)
-                s.parts.pieces.save(
-                    part.itemId,
-                    part.partId,
-                    fitted.projection.key,
-                    fitted.codebook.codes(pieces[i].pieces),
-                )
-            saveFullText(s, part, windows[i], pieces?.get(i)?.spans)
+                timed("windows kept") {
+                    s.parts.windows.saveVectors(part.itemId, part.partId, encoder.windowsId, part.hash, windows[i])
+                }
+            if (fitted != null && pieces != null) {
+                val codes = timed("pieces coded") { fitted.codebook.codes(pieces[i].pieces) }
+                timed("pieces kept") { s.parts.pieces.save(part.itemId, part.partId, fitted.projection.key, codes) }
+            }
+            timed("full text") { saveFullText(s, part, windows[i], pieces?.get(i)?.spans) }
         }
         // What the models learnt of these works read: told, the models fitted of them fitted again
         if (changed.isNotEmpty())
@@ -136,18 +162,21 @@ internal class ChapterEncoding(private val with: Encoding, private val events: A
      */
     private fun paragraphs(s: SourceStore, todo: List<PartToEncode>) {
         val texts = todo.map { Paragraphs.of(it.content) }
-        val vectors = texts.flatten().chunked(PARAGRAPHS).flatMap { encoder.encode(it) }
+        val vectors = timed("paragraphs encoded") { texts.flatten().chunked(PARAGRAPHS).flatMap { encoder.encode(it) } }
         var from = 0
         todo.forEachIndexed { i, part ->
             val own = texts[i]
-            s.parts.paragraphs.saveParagraphVectors(
-                part.itemId,
-                part.partId,
-                Paragraphs.keyOf(encoder.id),
-                part.hash,
-                vectors.subList(from, from + own.size),
-                own.map(Vectors::hash),
-            )
+            took.merge("paragraphs (how many)", own.size.toLong(), Long::plus)
+            timed("paragraphs kept") {
+                s.parts.paragraphs.saveParagraphVectors(
+                    part.itemId,
+                    part.partId,
+                    Paragraphs.keyOf(encoder.id),
+                    part.hash,
+                    vectors.subList(from, from + own.size),
+                    own.map(Vectors::hash),
+                )
+            }
             from += own.size
         }
     }
@@ -158,5 +187,7 @@ internal class ChapterEncoding(private val with: Encoding, private val events: A
 
         /** Paragraphs per encoder call: a chapter is hundreds of them. */
         const val PARAGRAPHS = 256
+
+        private const val NANOS = 1_000_000L
     }
 }
