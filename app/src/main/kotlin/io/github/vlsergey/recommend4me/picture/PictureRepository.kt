@@ -21,6 +21,9 @@ data class Picture(
     val failures: Int,
 )
 
+/** Of an item's pictures listed and kept ([PictureRepository.sync]): the files no one's now; whether they changed. */
+class SyncedPictures(val orphans: List<String>, val changed: Boolean)
+
 /**
  * The pictures of the items of one source: what is known of each, what of it is on disk, and its vector by the picture
  * encoder whose id is kept with it. Vectors of another encoder are of another space: a picture counts as analysed only
@@ -40,59 +43,64 @@ class PictureRepository(private val db: DSLContext) {
 
     /**
      * The pictures of the item as the site lists them now, by position: 0 the cover, 1.. the screenshots; a null leaves
-     * its position empty. A picture whose address changed is a new picture — its files and vector are forgotten.
-     * Returns the files no longer anyone's.
+     * its position empty. A picture whose address changed is a new picture — its files and vector are forgotten. The
+     * files no longer anyone's, and whether the list changed: listed again as it was, nothing is written or told.
      */
-    fun sync(itemId: Long, urls: List<String?>): List<String> {
+    fun sync(itemId: Long, urls: List<String?>): SyncedPictures {
         val wanted = urls.withIndex().filter { it.value != null }.associate { it.index to it.value!! }
-        return db.transactionResult { c ->
-                val tx = DSL.using(c)
-                val known =
-                    tx.selectFrom(PICTURE).where(PICTURE.ITEM_ID.eq(itemId)).fetch().associateBy {
-                        it.position!!
-                    }
-                val orphans = ArrayList<String>()
-                var vectorsChanged = false
-                wanted.forEach { (position, url) ->
-                    val old = known[position]
-                    if (old == null) {
-                        // Another page of the item read at the same moment may have added it already
-                        tx.insertInto(PICTURE)
-                            .set(PICTURE.ITEM_ID, itemId)
-                            .set(PICTURE.POSITION, position)
-                            .set(PICTURE.URL, url.take(URL_LENGTH))
-                            .onDuplicateKeyIgnore()
-                            .execute()
-                    } else if (old.url != url.take(URL_LENGTH)) {
-                        orphans += listOfNotNull(old.previewFile, old.fullFile)
-                        tx.update(PICTURE)
-                            .set(PICTURE.URL, url.take(URL_LENGTH))
-                            .setNull(PICTURE.PREVIEW_FILE)
-                            .setNull(PICTURE.FULL_FILE)
-                            .setNull(PICTURE.VEC)
-                            .setNull(PICTURE.ENCODER)
-                            .setNull(PICTURE.ANALYZED_AT)
-                            .setNull(PICTURE.ERROR)
-                            .set(PICTURE.FAILURES, 0)
-                            .setNull(PICTURE.RETRY_AT)
-                            .where(PICTURE.ITEM_ID.eq(itemId), PICTURE.POSITION.eq(position))
-                            .execute()
-                        if (old.vec != null) vectorsChanged = true
-                    }
+        var changed = false
+        val orphaned = db.transactionResult { c ->
+            val tx = DSL.using(c)
+            val known =
+                tx.selectFrom(PICTURE).where(PICTURE.ITEM_ID.eq(itemId)).fetch().associateBy {
+                    it.position!!
                 }
-                val gone = known.keys - wanted.keys
-                gone.forEach { position ->
-                    known.getValue(position).let { orphans += listOfNotNull(it.previewFile, it.fullFile) }
+            val orphans = ArrayList<String>()
+            var vectorsChanged = false
+            wanted.forEach { (position, url) ->
+                val old = known[position]
+                if (old == null) {
+                    changed = true
+                    // Another page of the item read at the same moment may have added it already
+                    tx.insertInto(PICTURE)
+                        .set(PICTURE.ITEM_ID, itemId)
+                        .set(PICTURE.POSITION, position)
+                        .set(PICTURE.URL, url.take(URL_LENGTH))
+                        .onDuplicateKeyIgnore()
+                        .execute()
+                } else if (old.url != url.take(URL_LENGTH)) {
+                    changed = true
+                    orphans += listOfNotNull(old.previewFile, old.fullFile)
+                    tx.update(PICTURE)
+                        .set(PICTURE.URL, url.take(URL_LENGTH))
+                        .setNull(PICTURE.PREVIEW_FILE)
+                        .setNull(PICTURE.FULL_FILE)
+                        .setNull(PICTURE.VEC)
+                        .setNull(PICTURE.ENCODER)
+                        .setNull(PICTURE.ANALYZED_AT)
+                        .setNull(PICTURE.ERROR)
+                        .set(PICTURE.FAILURES, 0)
+                        .setNull(PICTURE.RETRY_AT)
+                        .where(PICTURE.ITEM_ID.eq(itemId), PICTURE.POSITION.eq(position))
+                        .execute()
+                    if (old.vec != null) vectorsChanged = true
                 }
-                if (gone.isNotEmpty()) {
-                    tx.deleteFrom(PICTURE).where(PICTURE.ITEM_ID.eq(itemId), PICTURE.POSITION.`in`(gone)).execute()
-                    if (gone.any { known.getValue(it).vec != null }) vectorsChanged = true
-                }
-                if (vectorsChanged)
-                    tx.deleteFrom(ITEM_PICTURE_VECTOR).where(ITEM_PICTURE_VECTOR.ITEM_ID.eq(itemId)).execute()
-                orphans
             }
-            .also { refreshItemVectorsIfAny(itemId) }
+            val gone = known.keys - wanted.keys
+            gone.forEach { position ->
+                known.getValue(position).let { orphans += listOfNotNull(it.previewFile, it.fullFile) }
+            }
+            if (gone.isNotEmpty()) {
+                changed = true
+                tx.deleteFrom(PICTURE).where(PICTURE.ITEM_ID.eq(itemId), PICTURE.POSITION.`in`(gone)).execute()
+                if (gone.any { known.getValue(it).vec != null }) vectorsChanged = true
+            }
+            if (vectorsChanged)
+                tx.deleteFrom(ITEM_PICTURE_VECTOR).where(ITEM_PICTURE_VECTOR.ITEM_ID.eq(itemId)).execute()
+            orphans
+        }
+        if (changed) refreshItemVectorsIfAny(itemId)
+        return SyncedPictures(orphaned, changed)
     }
 
     private fun refreshItemVectorsIfAny(itemId: Long) {

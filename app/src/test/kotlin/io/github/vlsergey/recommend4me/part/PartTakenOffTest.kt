@@ -30,7 +30,12 @@ class PartTakenOffTest {
                 // The application's number of the work: what every store names it by
                 val w1 = db.dsl.fetchValue("SELECT internal_id FROM item WHERE site_id = 'w1'") as Long
                 val parts = PartRepository(db.dsl, store)
-                parts.save(w1, listOf(PartData("c1", 0, "One", "раз два"), PartData("c2", 1, "Two", "три")))
+                val both = listOf(PartData("c1", 0, "One", "раз два"), PartData("c2", 1, "Two", "три"))
+                assertTrue(parts.save(w1, both))
+                // The texts sent again as they were change nothing (owner, 2026-12-02); one of them other does
+                assertFalse(parts.save(w1, both))
+                assertTrue(parts.save(w1, listOf(PartData("c1", 0, "One", "раз два три"))))
+                assertTrue(parts.save(w1, listOf(PartData("c1", 0, "One", "раз два"))))
                 parts.windows.saveVectors(w1, "c2", "enc", "h", listOf(floatArrayOf(1f, 2f)))
                 // A page that names one chapter and is no table of contents takes nothing off
                 assertFalse(parts.save(w1, listOf(PartData("c1", -1, null, null))))

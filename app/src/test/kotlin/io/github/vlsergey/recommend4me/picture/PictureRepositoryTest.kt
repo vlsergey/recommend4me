@@ -5,7 +5,9 @@ import java.nio.file.Path
 import java.time.Instant
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 import org.junit.jupiter.api.io.TempDir
 
 /** A picture whose download failed: tried again when it is due, never when it cannot be. */
@@ -25,7 +27,9 @@ class PictureRepositoryTest {
             // The application's number of the work: what every store names it by
             val i1 = db.dsl.fetchValue("SELECT internal_id FROM item WHERE site_id = 'i1'") as Long
             val pictures = PictureRepository(db.dsl)
-            pictures.sync(i1, listOf("https://host/0.png", "https://host/1.png"))
+            assertTrue(pictures.sync(i1, listOf("https://host/0.png", "https://host/1.png")).changed)
+            // Listed again as they were: nothing changed (owner, 2026-12-02)
+            assertFalse(pictures.sync(i1, listOf("https://host/0.png", "https://host/1.png")).changed)
             fun pending() = pictures.queue.pendingOf(listOf(i1), "enc", emptySet(), 10).map { it.position }
             assertEquals(listOf(0, 1), pending())
 
@@ -52,7 +56,7 @@ class PictureRepositoryTest {
             assertNull(pictures.queue.nextRetry())
 
             // A new address is a new picture: the one gone is tried again
-            pictures.sync(i1, listOf("https://host/0.png", "https://host/1-new.png"))
+            assertTrue(pictures.sync(i1, listOf("https://host/0.png", "https://host/1-new.png")).changed)
             assertEquals(0, pictures.find(i1, 1, null)!!.failures)
             assertEquals(listOf(0, 1), pending())
         }

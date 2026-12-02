@@ -132,8 +132,9 @@ class SourceContexts(
         override fun texts(itemId: Long): Map<String, String> = store.items.texts(itemId)
 
         override fun setPictures(itemId: Long, urls: List<String?>) {
-            write { store.files.delete(store.pictures.sync(itemId, urls)) }
-            events.publishEvent(SiteItemPictureListEvent(store.id))
+            val synced = write { store.pictures.sync(itemId, urls).also { store.files.delete(it.orphans) } }
+            // Listed again as they were: nothing new to download
+            if (synced.changed) events.publishEvent(SiteItemPictureListEvent(store.id))
         }
     }
 }

@@ -53,9 +53,12 @@ class PartRepository(private val db: DSLContext, private val store: PartStore) {
      * Stores parts, a known one updated; a part named without its text keeps the text it had, and a part whose text
      * changed is encoded again. The text is kept in the store before its hash says the part has it. A part named is on
      * the site; of the [whole] table of contents, a part kept and not named is taken off it ([StoredPart.takenOffAt]).
-     * Whether some part was taken off or came back: what the work is made of changed.
+     * Whether what the work is made of changed: a part's text new or other than the one kept, or a part taken off or
+     * come back — a text sent again as it was changes nothing (owner, 2026-12-02: "sending an old text again must not
+     * trigger the events, if nothing changed").
      */
     fun save(itemId: Long, parts: List<PartData>, whole: Boolean = false, now: Instant = Instant.now()): Boolean {
+        var written = false
         parts.forEach { p ->
             val id = p.id.take(ID_WIDTH)
             val known =
@@ -65,7 +68,10 @@ class PartRepository(private val db: DSLContext, private val store: PartStore) {
             // A text's characters and words counted as it is written, kept with its part
             val words = content?.let(WordCount::of)
             val changed = hash != null && hash != known?.value1()
-            if (content != null && changed) store.putText(itemId.toString(), id, content)
+            if (content != null && changed) {
+                store.putText(itemId.toString(), id, content)
+                written = true
+            }
             if (known == null) {
                 insert(itemId, id, p, hash, words)
                 return@forEach
@@ -103,8 +109,10 @@ class PartRepository(private val db: DSLContext, private val store: PartStore) {
                     .set(PART.TAKEN_OFF_AT, now)
                     .where(PART.ITEM_ID.eq(itemId), PART.PART_ID.notIn(named), onSite)
                     .execute()
-        counts.totalled(itemId)
-        return back + off > 0
+        val changed = written || back + off > 0
+        // The texts' counts read again of the store only as what they are summed of changes
+        if (changed) counts.totalled(itemId)
+        return changed
     }
 
     /** The part [p] of the item [itemId], new, kept as [id], its text of the [hash] and of [words] words. */
