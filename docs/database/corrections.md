@@ -4,7 +4,7 @@
 
 | Table | What it holds |
 |---|---|
-| `tag_text_answer` | the user's word on a tag offered by a passage of a work's text — a window of a chapter, as the search by meaning reads it —, bound to the passage by the hash of its text: yes, the passage is of it but not enough, or wrong — with their closeness then and the cutting it was given on (1 lines, 2 paragraphs, of before, teaching nothing; 3 the windows) |
+| `tag_text_answer` | the user's word on a tag offered by a place of a work's text — the best span of the pieces of a chapter for its name, by its first piece (`passage`) —, bound to the place by the hash of its text: yes, the place is of it but not enough, or wrong — with their closeness then and the cutting it was given on (1 lines, 2 paragraphs, 3 windows, of before, teaching nothing; 4 the spans of the pieces) |
 
 The diagram is made of the migrations by `SchemaDocsTest`: change it with them.
 

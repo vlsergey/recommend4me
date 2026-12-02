@@ -212,7 +212,7 @@ export function useCorrections(item: ItemRef, typeId: string) {
       const answered = unwrap(
         await api.PUT("/api/items/{source}/{item}/tags/by-text/answer", {
           params: { path },
-          body: { key: tag.key, part: tag.part, passage: tag.passage, verdict },
+          body: { key: tag.key, part: tag.part, from: tag.from, to: tag.to, verdict },
         }),
       );
       if (answered.length > 0) shownAnswers(answered, { key: tag.key, name: tag.name });

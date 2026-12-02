@@ -3,7 +3,10 @@ package io.github.vlsergey.recommend4me.tag
 import io.github.vlsergey.recommend4me.encoder.TextEncoder
 import io.github.vlsergey.recommend4me.item.SiteTagSynonymChangeEvent
 import io.github.vlsergey.recommend4me.item.WorkChangeEvent
+import io.github.vlsergey.recommend4me.piece.PieceProjectionFitEvent
+import io.github.vlsergey.recommend4me.piece.PieceProjections
 import io.github.vlsergey.recommend4me.plugin.Plugins
+import io.github.vlsergey.recommend4me.source.Stores
 import io.github.vlsergey.recommend4me.task.KeyedKind
 import io.github.vlsergey.recommend4me.task.Task
 import io.github.vlsergey.recommend4me.task.Tasks
@@ -23,6 +26,10 @@ private val log = LoggerFactory.getLogger(TagVectors::class.java)
  * and blurs nothing. A tag whose names change loses its vectors there ([TagVectorRepository.forgetVectors]) and is made
  * again here.
  *
+ * And of every name its pieces' vectors, by the projection of the pieces of every type of the tags that has one
+ * ([TagVectorRepository.piecesModel]): what the tags by a work's text find the place of a tag in its chapters by — a
+ * projection learnt anew ([PieceProjectionFitEvent]), every tag's pieces made again by it.
+ *
  * Made after any change of the tags — the user's word on them, the sites' tags bound as works come — once the changes
  * have paused, and five minutes after the start. The screen of the tags reads the vectors kept; a tag without one yet
  * is alike nothing for a while.
@@ -33,6 +40,8 @@ class TagVectors(
     private val plugins: Plugins,
     private val phrases: PhraseVectors,
     private val tasks: Tasks,
+    private val stores: Stores,
+    private val projections: PieceProjections,
 ) {
     // What the last run of the application left undone of it: planned again by the queue at its start
     init {
@@ -50,6 +59,9 @@ class TagVectors(
      */
     @EventListener(SiteTagSynonymChangeEvent::class) fun synonymsSet() = schedule(QUIET_SECONDS, "synonyms")
 
+    /** The projection of the pieces of a type learnt anew: the pieces of the tags' names made again by it. */
+    @EventListener(PieceProjectionFitEvent::class) fun projectionFitted() = schedule(QUIET_SECONDS, "encoder")
+
     /**
      * The vectors made after the quiet, in the queue of the works; the [reason], a key the interface words, told there.
      * A failure is told in the log, and the next change plans it again.
@@ -57,9 +69,58 @@ class TagVectors(
     private fun schedule(delaySeconds: Long, reason: String) =
         tasks.plan(VECTORS, Instant.now().plusSeconds(delaySeconds), reason) { fill() }
 
-    /** Makes the vector of every tag that has none by the encoder in use; how many were made. */
-    fun fill(): Int =
-        plugins.textEncoder()?.let { encoder -> normalization.scope()?.let { scope -> fill(scope, encoder) } } ?: 0
+    /**
+     * Makes the vector of every tag that has none by the encoder in use, and the pieces of its names by every
+     * projection of the pieces; how many tags' vectors were made.
+     */
+    fun fill(): Int {
+        val encoder = plugins.textEncoder()
+        val scope = normalization.scope()
+        if (encoder == null || scope == null) return 0
+        val made = fill(scope, encoder)
+        fillPieces(scope, encoder)
+        return made
+    }
+
+    /**
+     * Of every type of the [scope] with a projection of the pieces, the pieces of the names of every tag that has none
+     * by it: the names read whole, as a line searched for is, a batch at a time.
+     */
+    private fun fillPieces(scope: TagScope, encoder: TextEncoder) {
+        val pieces = projections.encoder() ?: return
+        val plugin = plugins.pluginOf(encoder)
+        scope.types
+            .mapNotNull { stores.type(it)?.let(projections::of) }
+            .distinctBy { it.projection.key }
+            .forEach { fitted ->
+                val model = TagVectorRepository.piecesModel(fitted.projection.key)
+                val missing = scope.tags.vectors.withoutVectors(plugin, model).toSet()
+                if (missing.isEmpty()) return@forEach
+                val started = System.currentTimeMillis()
+                val names = TagNameVectors(scope, encoder, normalization, phrases).names(missing)
+                val all = names.values.flatten().distinct()
+                val read = HashMap<String, List<FloatArray>>()
+                all.chunked(KEEP).forEach { chunk ->
+                    chunk.zip(pieces.encodeWhole(chunk, fitted.projection)) { name, e -> read[name] = e.pieces }
+                }
+                missing.chunked(KEEP).forEach { chunk ->
+                    scope.tags.vectors.keepPieces(
+                        plugin,
+                        model,
+                        chunk.associateWith { tag ->
+                            names[tag].orEmpty().mapNotNull { n -> read[n]?.takeIf { it.isNotEmpty() } }
+                        },
+                    )
+                }
+                log.info(
+                    "The pieces of {} names of {} tags read by {} in {} ms",
+                    all.size,
+                    missing.size,
+                    model,
+                    System.currentTimeMillis() - started,
+                )
+            }
+    }
 
     private fun fill(scope: TagScope, encoder: TextEncoder): Int {
         val plugin = plugins.pluginOf(encoder)

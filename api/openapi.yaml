@@ -554,19 +554,22 @@ paths:
     get:
       tags: [tagsByText]
       operationId: getTagsByText
-      summary: The tags the passages of the work's own text are closest to, each with its passage
+      summary: The tags whose names the work's own text says most closely, each with its place
       description: |
-        Every tag held against every passage of the work's chapters read - a window of a few hundred
-        words, as the chapters are encoded for the search by meaning, the windows overlapping by half:
-        of a tag, its closeness is the mean of its three closest passages, by the closest of its names;
-        the closest passage quoted beside it, widened to whole words. Made at the asking, of the
-        vectors kept: the windows' (encoded in the background) and the tags'. Not offered: a tag
+        Of every tag its place in the work's chapters read, as the search finds the place of a line:
+        its closest windows of the chapters by its names' vectors, the hundred closest tags kept; of
+        those, every piece (token) of every name held against every piece of the parts of its windows -
+        its best span of 8 times its name's pieces, the mean of the best cosine of every piece of the
+        name, its closeness. The span quoted from the beginning of its first word to the end of its last,
+        the words that matched best marked. Made at the asking, of the vectors kept: the windows' and
+        the pieces' (made in the background) and the tags' names' and their pieces'. Not offered: a tag
         the site gives the work, one the user answered on, one ignored, one the hierarchy of the
         tags tells already (above a tag the work has, under one the user said it has not), and a
-        passage the user answered on for that tag (answerTagByText). Once the user has answered enough, the
+        place the user answered on for that tag (answerTagByText). Once the user has answered enough, the
         model of the closeness gives every tag its chance, and the tags are ordered by it; till
-        then by the closeness alone. A work without chapters read has none; pending while the
-        windows of some of its chapters are still to be encoded.
+        then by the closeness alone. A work without chapters read has none, nor a type with no
+        projection of the pieces; pending while the windows or the pieces of some of its chapters are
+        still to be made.
       parameters:
         - $ref: '#/components/parameters/Source'
         - $ref: '#/components/parameters/Item'
@@ -584,7 +587,7 @@ paths:
     put:
       tags: [tagsByText]
       operationId: answerTagByText
-      summary: The user's word on a tag offered by a passage of the work's text
+      summary: The user's word on a tag offered by a place of the work's text
       description: |
         YES - the work has the tag by this passage: the tag is answered on the work as added
         (as correctFacet does), and the pair teaches the model of the closeness that it holds.
@@ -611,7 +614,7 @@ paths:
                 items:
                   $ref: '#/components/schemas/AnsweredFacet'
         '404':
-          description: No such item, tag or passage
+          description: No such item, tag or place
 
   /api/pairings:
     get:
@@ -6449,7 +6452,7 @@ components:
       properties:
         pending:
           type: boolean
-          description: The windows of some of the work's chapters are still to be encoded
+          description: The windows or the pieces of some of the work's chapters are still to be made
         fitted:
           type: boolean
           description: The model of the closeness is fitted of the user's answers - the tags have chances
@@ -6459,7 +6462,7 @@ components:
             $ref: '#/components/schemas/TagByText'
     TagByText:
       type: object
-      required: [key, name, closeness, part, passage, quote, url]
+      required: [key, name, closeness, part, from, to, quote, highlights, url]
       properties:
         key:
           type: string
@@ -6469,36 +6472,46 @@ components:
         closeness:
           type: number
           format: double
-          description: The mean cosine of the tag's three closest passages, by its closest name
+          description: Of the tag's closest name, the mean over its pieces of the best cosine of a piece of the place
         chance:
           type: number
           format: double
           description: The model's chance that the work has the tag by its text; none till it is fitted
         part:
           type: string
-          description: The part (chapter) of the passage quoted
+          description: The part (chapter) of the place quoted
         partTitle:
           type: string
-        passage:
+        from:
           type: integer
-          description: The passage's number in its part - its window, from nought
+          description: The place's first piece (token) in its part, from nought
+        to:
+          type: integer
+          description: The piece past the place's last
         quote:
           type: string
-          description: The passage closest to the tag, widened to whole words
+          description: The place, from the beginning of its first word to the end of its last
+        highlights:
+          type: array
+          description: The words of the quote whose pieces matched the pieces of the tag's name best
+          items:
+            $ref: '#/components/schemas/TextRange'
         url:
           type: string
           description: |
-            Where the passage is read on the site: the page of its part (chapter), with a text fragment
+            Where the place is read on the site: the page of its part (chapter), with a text fragment
             of its first words (#:~:text=) - the browser scrolls to them and marks them
     TagByTextAnswer:
       type: object
-      required: [key, part, passage, verdict]
+      required: [key, part, from, to, verdict]
       properties:
         key:
           type: string
         part:
           type: string
-        passage:
+        from:
+          type: integer
+        to:
           type: integer
         verdict:
           type: string

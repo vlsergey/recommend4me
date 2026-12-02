@@ -1,6 +1,7 @@
 {
   "TagsByText.absent": "Nema u delu",
   "TagsByText.absentHint": "Delo sigurno nema ovu oznaku: označava se na delu kao odsutna, njeni odlomci se više ne nude; model bliskosti iz toga ne uči",
+  "TagsByText.chapter": "poglavlje na sajtu",
   "TagsByText.closeness": "bliskost {{value}}",
   "TagsByText.enoughNot": "Nedovoljno",
   "TagsByText.enoughNotHint": "Odlomak je o ovoj oznaci, ali to nije dovoljno da je delo ima: ovaj par se više ne nudi, a model iz njega ne uči",
@@ -11,8 +12,6 @@
   "TagsByText.loading": "Odlomci se porede sa oznakama…",
   "TagsByText.none":"Nema poglavlja sa tekstom: nema s čim da se poredi",
   "TagsByText.notFitted": "Poređano po bliskosti; verovatnoće se pojavljuju posle vaših odgovora „da” i „pogrešno”",
-  "TagsByText.partPassage": "{{part}}, odlomak {{n}}",
-  "TagsByText.passage": "odlomak {{n}}",
   "TagsByText.pending": "Poglavlja se još kodiraju: spisak dolazi kad budu gotova",
   "TagsByText.title": "Oznake po tekstu dela",
   "TagsByText.toggle": "Po tekstu",

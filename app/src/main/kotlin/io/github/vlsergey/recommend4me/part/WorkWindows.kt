@@ -39,14 +39,15 @@ class WorkWindows(private val db: DSLContext, private val store: PartStore) {
     }
 
     /**
-     * Whether some part of the item has a text whose windows are not encoded by [encoder] yet: a text changed has none.
+     * Whether some part of the item has a text whose windows are not encoded by [encoder] yet, or whose pieces are not
+     * by the projection [pieces]: a text changed has neither.
      */
-    fun pending(itemId: Long, encoder: String): Boolean =
+    fun pending(itemId: Long, encoder: String, pieces: String): Boolean =
         db.fetchExists(
             PART,
             PART.ITEM_ID.eq(itemId),
             PART.CONTENT_HASH.isNotNull,
-            PART.ENCODER.isNull.or(PART.ENCODER.ne(encoder)),
+            PART.ENCODER.isNull.or(PART.ENCODER.ne(encoder)).or(PART.PIECES.isNull).or(PART.PIECES.ne(pieces)),
             onSite,
         )
 }

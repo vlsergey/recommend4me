@@ -33,11 +33,12 @@ data class TagTextAnswer(
 )
 
 /**
- * The cutting of a work's text the answers are given on now: the windows of its chapters, as the encoder cuts them and
- * the search by meaning reads them. The lines (1) and the paragraphs (2) of before are of other passages, of another
- * closeness: kept, neither hiding a passage nor teaching the model.
+ * The cutting of a work's text the answers are given on now: the spans of its chapters' pieces where a tag's name is
+ * said, as the search finds the place of a line — a passage by its first piece and the hash of its text. The lines (1),
+ * the paragraphs (2) and the windows (3, an hour of 2026-12-02) of before are of other passages, of another closeness:
+ * kept, neither hiding a passage nor teaching the model.
  */
-const val PASSAGES = 3
+const val PASSAGES = 4
 
 /**
  * The user's answers on the tags offered by the passages of the works of one source: the user's own word, kept with the

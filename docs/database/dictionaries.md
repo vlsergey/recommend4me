@@ -8,7 +8,7 @@
 | `normalized_tag` | a tag of the user's: its id, the name the user gave it, whether it is ignored, whether it keeps its works out of the library (`keeps_out`: a work any site tags with it, or with a tag under it, is not kept) |
 | `site_tag` | a site's tag bound to a normalized tag, with its name and works as last counted |
 | `tag_stat` | a tag's works, graded and liked among them, as last counted (its sites are those of its bindings, `site_tag`); the name worked out of its entry or its sites' tags (`calculated_name`) and the rule it was worked out by |
-| `tag_vector` | the vectors of every name of a tag by a text encoder's plugin and model |
+| `tag_vector` | the vectors of every name of a tag by a text encoder's plugin and model; of the model `pieces:<projection>`, of every name the vectors of its pieces one after another, by the projection of the pieces of a type — what the tags by a work's text find their places by |
 | `normalized_tag_parent` | a tag under another |
 | `normalized_tag_distinct` | two tags the user told apart |
 | `normalized_tag_merge` | a tag merged into another whose answers are still to be moved |
@@ -18,7 +18,7 @@
 | `tag_entry_above` | the entries an entry is a kind of |
 | `tag_entry_too_general` | an entry the user said is too general to be a tag above others: offered so no more |
 | `tag_offers` | the offers of the tags' graph as last worked out with the names of the tags, in the queue of the computations: a request reads them, never waits for them |
-| `tag_text_model` | the model of how close a tag and a passage of a chapter are when the work has the tag, learnt from the user's answers: the slope and the intercept, and every answered tag's own bias |
+| `tag_text_model` | the model of how close a tag and its place in a chapter are when the work has the tag, learnt from the user's answers: the slope and the intercept, and every answered tag's own bias |
 | `normalized_author` | a writer of the user's, whatever accounts the sites know them by; when the list of their works last changed (`works_at`): what their top is made anew by; the top of the words of their works (`word_top`, the sum of the works' tops) and the hash of what it was summed of (`word_top_made`); what the texts of their works are made of (`text_counts`: their words and characters by their classes, beside the top — what the model of the sizes reads of every author) |
 | `site_author` | a site's author bound to a normalized author: at first of their own, merged by the user on the evidence of their works, never of their names, or by a place another site's author lists as theirs; several of one site may be one. Why it is with the others (`merged_by`): none of the one the normalized author was made of, `USER` — the user merged it, `PLACE` — the page of the author `merged_by_source`/`merged_by_author` lists it among their places on the web, `NAME` — a key of no works whose name another key of the site with works has: given by the name alone by a dump, by its own key by the site's page since |
 | `site_author_place` | the places on the web a site's author's page lists as theirs ("Места в сети" of fanfics.me), as it showed them last: the address, and of one that is an author's page of another source, that author (`place_source`, `place_author`) — the same person, merged with them |

@@ -199,6 +199,7 @@ flowchart LR
     e_FullTextCentreFitEvent --> w_encodeSiteItemTexts
     e_PieceProjectionFitEvent --> w_encodeSiteItemChapters
     e_PieceProjectionFitEvent --> w_encodeSiteItemTexts
+    e_PieceProjectionFitEvent --> w_encodeTagNames
     e_RatedWorkValueFillEvent --> w_fitGradeModels
     e_SearchJudgmentEvent --> w_fitSearchWeights
     e_SiteFandomBindingChangeEvent --> e_FandomRelationChangeEvent

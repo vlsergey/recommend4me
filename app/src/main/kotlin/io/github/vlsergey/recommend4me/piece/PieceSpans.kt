@@ -16,7 +16,6 @@ object PieceSpans {
     /** The best span of the text of [codes] for the line's pieces [line], read by the [codebook]; null of no piece. */
     fun best(line: List<FloatArray>, codes: ByteArray, codebook: PieceCodebook): PieceSpan? {
         val n = codes.size / codebook.bytes
-        if (n == 0 || line.isEmpty()) return null
         val m = line.size
         // The cosine of every piece of the text with every piece of the line
         val sim = Array(n) { FloatArray(m) }
@@ -30,6 +29,21 @@ object PieceSpans {
                 sim[t][i] = s
             }
         }
+        return of(n, m) { t, i -> sim[t][i] }
+    }
+
+    /**
+     * The best span of a text of [n] pieces for a line of [m], of the cosine [sim] of the text's piece `t` and the
+     * line's piece `i` — the best of those [allowed], of a span's first piece and the one past its last; null of no
+     * piece, or of none allowed.
+     */
+    fun of(
+        n: Int,
+        m: Int,
+        allowed: (from: Int, to: Int) -> Boolean = { _, _ -> true },
+        sim: (t: Int, i: Int) -> Float,
+    ): PieceSpan? {
+        if (n == 0 || m == 0) return null
         val len = minOf(SPAN * m, n)
         val starts = n - len + 1
         val sum = DoubleArray(starts)
@@ -39,16 +53,27 @@ object PieceSpans {
             var head = 0
             var tail = 0
             for (t in 0 until n) {
-                while (tail > head && sim[window[tail - 1]][i] <= sim[t][i]) tail--
+                while (tail > head && sim(window[tail - 1], i) <= sim(t, i)) tail--
                 window[tail++] = t
                 if (window[head] <= t - len) head++
                 val start = t - len + 1
-                if (start >= 0) sum[start] += sim[window[head]][i].toDouble()
+                if (start >= 0) sum[start] += sim(window[head], i).toDouble()
             }
         }
+        return chosen(sum, len, allowed)?.let { c ->
+            val marked = (0 until m).map { i -> (c until c + len).maxBy { sim(it, i) } }.distinct().sorted()
+            PieceSpan(sum[c] / m, c, c + len, marked)
+        }
+    }
+
+    /**
+     * The first piece of the best span of the [sum]s of every start, spans of [len], of those [allowed] — the best
+     * passed over when it is not, the next best by its sum —; null of none allowed.
+     */
+    private fun chosen(sum: DoubleArray, len: Int, allowed: (from: Int, to: Int) -> Boolean): Int? {
         var best = 0
-        for (s in 1 until starts) if (sum[s] > sum[best]) best = s
-        val marked = (0 until m).map { i -> (best until best + len).maxBy { sim[it][i] } }.distinct().sorted()
-        return PieceSpan(sum[best] / m, best, best + len, marked)
+        for (s in 1 until sum.size) if (sum[s] > sum[best]) best = s
+        return if (allowed(best, best + len)) best
+        else sum.indices.sortedByDescending { sum[it] }.firstOrNull { allowed(it, it + len) }
     }
 }

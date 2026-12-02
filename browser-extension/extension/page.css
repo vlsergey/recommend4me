@@ -771,6 +771,15 @@ r4m-dialog .r4m-bytext-quote.r4m-whole {
   -webkit-line-clamp: unset;
 }
 
+/* The words of a quote whose pieces matched the tag's name best, as the web interface marks them */
+r4m-dialog .r4m-bytext-mark {
+  padding: 0 2px;
+  border-radius: 2px;
+  background: color-mix(in srgb, var(--r4m-amber) 35%, transparent);
+  color: var(--r4m-fg);
+  font-weight: 500;
+}
+
 r4m-dialog r4m-note {
   display: block;
   color: var(--r4m-muted);

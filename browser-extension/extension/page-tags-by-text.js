@@ -73,8 +73,22 @@
     if (next) state.timer = setTimeout(() => readByText(item, facet), next);
   }
 
-  /** A row of the list: a tag and its passage. */
-  const byTextKey = (tag) => `${tag.key}:${tag.part}:${tag.passage}`;
+  /** Into [box], the quote of the [tag]'s place, the words whose pieces matched its name best marked. */
+  const markedQuote = (box, tag) => {
+    let at = 0;
+    [...tag.highlights]
+      .sort((a, b) => a.start - b.start)
+      .forEach(({ start, end }) => {
+        if (start < at) return;
+        if (start > at) box.appendChild(document.createTextNode(tag.quote.slice(at, start)));
+        box.appendChild(el("mark", "r4m-bytext-mark", tag.quote.slice(start, end)));
+        at = end;
+      });
+    if (at < tag.quote.length) box.appendChild(document.createTextNode(tag.quote.slice(at)));
+  };
+
+  /** A row of the list: a tag and its place. */
+  const byTextKey = (tag) => `${tag.key}:${tag.part}:${tag.from}`;
 
   /** The same list: the same rows in the same order, their chances and closeness to the shown digits, the same marks of the list. */
   function sameByText(a, b) {
@@ -304,7 +318,7 @@
     head.appendChild(name);
     head.appendChild(el("r4m-chance", null, tag.chance !== undefined && tag.chance !== null ? percent(tag.chance) : t("byText.closeness", { value: tag.closeness.toFixed(2) })));
     const s = item.summary;
-    const on = `bytext|${tag.key}|${tag.part}|${tag.passage}`;
+    const on = `bytext|${tag.key}|${tag.part}|${tag.from}`;
     // Kept, the pair is offered no more and its row leaves; of a yes the tag is the work's, shown as any answer is
     const shown = (verdict) => (work, answer) => {
       if (verdict === "YES") answeredShown(facet, { key: tag.key, name: tag.name, offered: true }, true)(work, answer);
@@ -318,7 +332,7 @@
       ["ENOUGH_NOT", "− ", "byText.enoughNot", "byText.enoughNotHint"],
       ["WRONG", "✕ ", "byText.wrong", "byText.wrongHint"],
     ].forEach(([verdict, mark, word, hint]) => {
-      const change = () => api("PUT", `/api/items/${enc(s.source)}/${enc(s.item)}/tags/by-text/answer`, { key: tag.key, part: tag.part, passage: tag.passage, verdict });
+      const change = () => api("PUT", `/api/items/${enc(s.source)}/${enc(s.item)}/tags/by-text/answer`, { key: tag.key, part: tag.part, from: tag.from, to: tag.to, verdict });
       answers.appendChild(ownButton(mark + t(word), t(hint), change, "r4m-button", shown(verdict), on));
     });
     // The work has not the tag: the user's word on the facet, as ✕ of a value of it — every row of the tag leaves
@@ -351,7 +365,8 @@
     head.appendChild(answers);
     row.appendChild(withFailure(head, on));
     // Text to select and copy: unfolded or folded by a press that selects nothing
-    const quote = el("div", "r4m-bytext-quote", tag.quote);
+    const quote = el("div", "r4m-bytext-quote");
+    markedQuote(quote, tag);
     quote.title = t("byText.unfold");
     quote.addEventListener("click", (e) => {
       e.stopPropagation();
@@ -359,8 +374,8 @@
       quote.title = t(quote.classList.toggle("r4m-whole") ? "byText.fold" : "byText.unfold");
     });
     row.appendChild(quote);
-    // Where the passage is read on the site: its chapter, scrolled to it
-    const where = el("a", "r4m-link r4m-bytext-where", tag.partTitle ? t("byText.partPassage", { part: tag.partTitle, n: tag.passage + 1 }) : t("byText.passage", { n: tag.passage + 1 }));
+    // Where the place is read on the site: its chapter, scrolled to it
+    const where = el("a", "r4m-link r4m-bytext-where", tag.partTitle || t("byText.chapter"));
     where.href = tag.url;
     where.target = "_blank";
     where.rel = "noopener";

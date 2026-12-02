@@ -148,6 +148,22 @@ pieces alone were measured to lose half the answers (owner, 2026-11-25: not to b
 
 Of the ficbook dump (4.7 million chapters, 38 billion characters, about 11 billion pieces, about 85 million windows):
 the pieces 32 bytes a piece, about 350 GB; the windows' vectors 2 KB a window of 127 new pieces, about 177 GB; the
-windows' full-text vectors 136 bytes a window with its characters, about 11 GB — what every search reads. The tags by a
-work's own text (`TextTags`) are held against the windows' vectors too, no vector of their own: those of its paragraphs,
-a second run of the encoder over every chapter, 39 s of the 72 of a turn of 50 works, went (2026-12-02). The index of the words: what the texts' words are, no vector.
+windows' full-text vectors 136 bytes a window with its characters, about 11 GB — what every search reads. The index of
+the words: what the texts' words are, no vector.
+
+## The tags by a work's own text
+
+The place of a tag in a work's chapters is found as the place of a line searched for, of the vectors kept — no vector of
+their own: those of the paragraphs, a second run of the encoder over every chapter, 39 s of the 72 of a turn of 50 works,
+went (2026-12-02; `TagPlaces`, `TextTags`):
+
+- **The candidates by the windows**: every name of every tag held against every window of the work's chapters, of a tag
+  its three closest windows; the hundred tags closest kept (`ClosestPassages`).
+- **The place by the pieces**: the pieces of the names of the tags — read as a line is, of every name by the projection
+  of the pieces of every type, made in the background with the names' vectors (`TagVectors`, `tag_vector` of the model
+  `pieces:<projection>`) — against every piece of the parts of a tag's windows, a part's pieces decoded once and held
+  against every piece of every name of the tags read in it by one product of the matrices (`ClosestSpans`): of a name
+  its best span of 8 × its pieces (`PieceSpans`), the mean of the best cosine of every piece of the name, a tag's
+  closeness the best of its names'. A span answered on for the tag — by the hash of its text — passed over for the next.
+- **Shown**: the span from the beginning of its first word to the end of its last, the words of the pieces that
+  matched best marked (`PlaceShown`), the site's chapter scrolled to its first words.

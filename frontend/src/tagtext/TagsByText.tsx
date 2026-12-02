@@ -23,7 +23,7 @@ const PENDING_POLL_MS = 3000;
 const EVERY_MS = 10_000;
 
 /** A row of the list: a tag and its passage. */
-const rowOf = (tag: TagByText) => `${tag.key}:${tag.part}:${tag.passage}`;
+const rowOf = (tag: TagByText) => `${tag.key}:${tag.part}:${tag.from}`;
 
 /** A row read again the same: its chance and closeness to the shown digits. */
 const sameRow = (a: TagByText, b: TagByText) =>
@@ -156,7 +156,32 @@ function TagsByTextList({
   );
 }
 
-/** A tag by the text: its name — a link to its page — its chance or closeness, its passage folded to six lines till pressed, the three answers and the ignoring. */
+/** The quote of a tag's place, the words whose pieces matched its name best marked. */
+function Marked({ tag }: { tag: TagByText }) {
+  // Each part by where it starts in the quote: the parts follow each other, no two start alike
+  const parts: { start: number; text: string; found: boolean }[] = [];
+  let at = 0;
+  [...tag.highlights]
+    .sort((a, b) => a.start - b.start)
+    .forEach(({ start, end }) => {
+      if (start < at) return;
+      if (start > at) parts.push({ start: at, text: tag.quote.slice(at, start), found: false });
+      parts.push({ start, text: tag.quote.slice(start, end), found: true });
+      at = end;
+    });
+  if (at < tag.quote.length) parts.push({ start: at, text: tag.quote.slice(at), found: false });
+  return parts.map((p) =>
+    p.found ? (
+      <mark key={p.start} className="rounded-sm bg-maybe/35 px-0.5 font-medium text-foreground">
+        {p.text}
+      </mark>
+    ) : (
+      <span key={p.start}>{p.text}</span>
+    ),
+  );
+}
+
+/** A tag by the text: its name — a link to its page — its chance or closeness, its place quoted, the words that matched its name marked, folded to six lines till pressed, the three answers and the ignoring. */
 function TagRow({
   tag,
   rowRef,
@@ -175,7 +200,7 @@ function TagRow({
 }) {
   const { t } = useTranslation("tagtext");
   const [whole, setWhole] = useState(false);
-  const where = tag.partTitle ? t("TagsByText.partPassage", { part: tag.partTitle, n: tag.passage + 1 }) : t("TagsByText.passage", { n: tag.passage + 1 });
+  const where = tag.partTitle ?? t("TagsByText.chapter");
   return (
     <li ref={rowRef} className="flex flex-col gap-2 rounded-lg border p-3">
       <div className="flex flex-wrap items-center gap-2">
@@ -220,7 +245,7 @@ function TagRow({
           if (!window.getSelection()?.toString()) setWhole(!whole);
         }}
       >
-        {tag.quote}
+        <Marked tag={tag} />
       </div>
       {/* Where the passage is read on the site: its chapter, scrolled to it */}
       <a href={tag.url} target="_blank" rel="noopener noreferrer" className="w-fit text-xs text-muted-foreground underline-offset-2 hover:underline">

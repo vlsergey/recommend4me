@@ -1,5 +1,6 @@
 package io.github.vlsergey.recommend4me.tag
 
+import io.github.vlsergey.recommend4me.database.AskedKeys
 import io.github.vlsergey.recommend4me.database.dictionaries.tables.references.NORMALIZED_TAG
 import io.github.vlsergey.recommend4me.database.dictionaries.tables.references.TAG_VECTOR
 import io.github.vlsergey.recommend4me.vector.Vectors
@@ -8,7 +9,9 @@ import org.jooq.impl.DSL
 
 /**
  * THE VECTORS OF THE TAGS' NAMES, in the user's dictionaries ([db]): one of every name of a tag by an encoder, made in
- * the background ([TagVectors]) and dropped when its names change.
+ * the background ([TagVectors]) and dropped when its names change. And the vectors of the pieces of every name by the
+ * projection of the pieces of a type ([piecesModel]): of a name, its pieces' vectors one after another — what the tags
+ * by a work's text find the place of a tag in its chapters by, as the search finds a line's.
  */
 class TagVectorRepository(private val db: DSLContext) {
 
@@ -61,6 +64,40 @@ class TagVectorRepository(private val db: DSLContext) {
             .toMap()
     }
 
+    /**
+     * Keeps the pieces of the names of the tags by [plugin]'s projection [model] ([piecesModel]): of every name its
+     * pieces' vectors, one after another; none: a tag of no name to read.
+     */
+    fun keepPieces(plugin: String, model: String, pieces: Map<Long, List<List<FloatArray>>>) =
+        keepVectors(plugin, model, pieces.mapValues { (_, names) -> names.map(::joined) })
+
+    /**
+     * The pieces of every name of the tags [tags] by [plugin]'s projection [model] ([piecesModel]), [width] numbers a
+     * piece, by tag: read by the tags' keys; a tag of none left out.
+     */
+    fun piecesOf(tags: Collection<Long>, plugin: String, model: String, width: Int): Map<Long, List<List<FloatArray>>> {
+        val out = HashMap<Long, List<List<FloatArray>>>()
+        val v = TAG_VECTOR
+        tags.distinct().chunked(BATCH).forEach { chunk ->
+            val asked = AskedKeys.numbers(chunk)
+            db.select(v.TAG, v.VECTORS)
+                .from(asked.table)
+                .join(v)
+                .on(v.TAG.eq(asked.key))
+                .where(v.PLUGIN.eq(plugin), v.MODEL.eq(model))
+                .fetch { r ->
+                    val names =
+                        r.value2()!!.mapNotNull { packed ->
+                            packed?.let(Vectors::fromHalf)?.let { all ->
+                                List(all.size / width) { all.copyOfRange(it * width, (it + 1) * width) }
+                            }
+                        }
+                    if (names.any { it.isNotEmpty() }) out[r.value1()!!] = names
+                }
+        }
+        return out
+    }
+
     /** The vectors of every name of the tag [tag] by the encoder [model] of [plugin]; none when it has none. */
     fun vectorsOf(tag: Long, plugin: String, model: String): List<FloatArray> {
         val v = TAG_VECTOR
@@ -71,5 +108,24 @@ class TagVectorRepository(private val db: DSLContext) {
             ?.value1()
             ?.mapNotNull { it?.let(Vectors::fromHalf) }
             .orEmpty()
+    }
+
+    companion object {
+        /** The tags read by one statement: the length of a query's list, not a meaning. */
+        private const val BATCH = 1000
+
+        /** The vectors [pieces] one after another, as a name's pieces are kept. */
+        private fun joined(pieces: List<FloatArray>): FloatArray {
+            val out = FloatArray(pieces.sumOf { it.size })
+            var at = 0
+            pieces.forEach {
+                it.copyInto(out, at)
+                at += it.size
+            }
+            return out
+        }
+
+        /** The model the pieces of the names are kept by: the projection of the pieces of the [key]. */
+        fun piecesModel(key: String) = "pieces:$key"
     }
 }
