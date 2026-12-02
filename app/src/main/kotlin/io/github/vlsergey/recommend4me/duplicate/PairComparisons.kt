@@ -72,13 +72,16 @@ class PairComparisons(private val plugins: Plugins, private val tasks: Tasks) {
                 "asked",
                 priority = TaskPriority.ASKED,
             ) { reads ->
-                run(type, c) { learning(reads) }
+                run(type, c) { learning(reads)?.let { mapOf("" to it) } }
             }
         }
 
-    /** The comparison of the plugins on the authors' duplicates of the [type], of what the [learning] reads. */
-    fun startOfAuthors(type: TypeStore, learning: (WholeReads) -> PairLearning?): PairComparison =
-        start(key(type, WholeKind.COMPARE_AUTHOR_PAIR_METHODS)) { c ->
+    /**
+     * The comparison of the plugins on the authors' duplicates of the [type], of what the [learning] reads: of every
+     * variant of the features by its suffix ([WITH_TEXTS]).
+     */
+    fun startOfAuthors(type: TypeStore, learning: (WholeReads) -> Map<String, PairLearning>?): PairComparison =
+        start(key(type, WholeKind.COMPARE_AUTHOR_PAIR_METHODS), VARIANTS) { c ->
             tasks.plan(
                 Task(WholeKind.COMPARE_AUTHOR_PAIR_METHODS, type = type.id),
                 null,
@@ -90,10 +93,15 @@ class PairComparisons(private val plugins: Plugins, private val tasks: Tasks) {
         }
 
     /** The comparison under way of the [key], or one begun of every plugin installed, planned by [plan]. */
-    private fun start(key: String, plan: (PairComparison) -> Unit): PairComparison =
+    private fun start(
+        key: String,
+        variants: List<String> = listOf(""),
+        plan: (PairComparison) -> Unit,
+    ): PairComparison =
         comparisons.compute(key) { _, running ->
             if (running != null && running.finishedAt == null) return@compute running
-            PairComparison(Instant.now(), plugins.scorers.map { PairMeasure(it.id) }).also(plan)
+            PairComparison(Instant.now(), variants.flatMap { v -> plugins.scorers.map { PairMeasure(it.id + v) } })
+                .also(plan)
         }!!
 
     private fun key(type: TypeStore, kind: WholeKind) = "${type.id}/$kind"
@@ -103,14 +111,16 @@ class PairComparisons(private val plugins: Plugins, private val tasks: Tasks) {
      * read — is told on every scorer not measured yet, and in the log.
      */
     @Suppress("TooGenericExceptionCaught")
-    private fun run(type: TypeStore, comparison: PairComparison, learning: () -> PairLearning?) {
+    private fun run(type: TypeStore, comparison: PairComparison, learning: () -> Map<String, PairLearning>?) {
         try {
-            val learnt = learning()
-            comparison.answered = learnt?.said?.count { it != null } ?: 0
+            val variants = learning().orEmpty()
+            comparison.answered = variants[""]?.said?.count { it != null } ?: 0
             val progress =
                 LoggedProgress(log, "${type.id}: the scorers of pairs compared", comparison.methods.size.toLong())
             comparison.methods.forEach { m ->
-                val scorer = plugins.scorers.firstOrNull { it.id == m.method }
+                val suffix = VARIANTS.last { m.method.endsWith(it) }
+                val learnt = variants[suffix]
+                val scorer = plugins.scorers.firstOrNull { it.id == m.method.removeSuffix(suffix) }
                 if (scorer == null || learnt == null) {
                     // Measured in the background, outside any request: told in English
                     m.failure = if (scorer == null) "The scorer is gone" else "No pair to learn of"
@@ -151,7 +161,21 @@ class PairComparisons(private val plugins: Plugins, private val tasks: Tasks) {
             measure.state = MeasuringState.FAILED
         }
         measure.millis = System.currentTimeMillis() - started
-        log.info("{}: {} measured on pairs in {} ms: {}", type.id, scorer.id, measure.millis, measure.concordance)
+        log.info("{}: {} measured on pairs in {} ms: {}", type.id, measure.method, measure.millis, measure.concordance)
+    }
+
+    companion object {
+        /**
+         * The suffix of a scorer measured with what the texts of the two of every pair are made of (owner, 2026-12-02:
+         * an experiment, [io.github.vlsergey.recommend4me.manner.TextPairs]).
+         */
+        const val WITH_TEXTS = " +texts"
+
+        /**
+         * The variants of the features every scorer of the authors' pairs is measured on: as the search reads them, and
+         * with the texts.
+         */
+        private val VARIANTS = listOf("", WITH_TEXTS)
     }
 }
 

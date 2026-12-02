@@ -4,8 +4,10 @@ import io.github.vlsergey.recommend4me.api.model.TaskPriority
 import io.github.vlsergey.recommend4me.database.Which
 import io.github.vlsergey.recommend4me.database.WholeReads
 import io.github.vlsergey.recommend4me.duplicate.PairAnswers
+import io.github.vlsergey.recommend4me.duplicate.PairComparisons
 import io.github.vlsergey.recommend4me.duplicate.PairLearning
 import io.github.vlsergey.recommend4me.laps.Laps
+import io.github.vlsergey.recommend4me.manner.TextPairs
 import io.github.vlsergey.recommend4me.source.FacetRole
 import io.github.vlsergey.recommend4me.source.Stores
 import io.github.vlsergey.recommend4me.source.TypeStore
@@ -127,11 +129,13 @@ class AuthorSearch(
      * authors, the pairs of their works, the merges — and nothing written: the plugins of pairs compared on it
      * ([io.github.vlsergey.recommend4me.duplicate.PairComparisons]).
      */
-    fun learning(reads: WholeReads, type: TypeStore): PairLearning {
+    fun learning(reads: WholeReads, type: TypeStore): Map<String, PairLearning> {
         val library = AuthorLibrary.of(reads, type)
         val merged = MergedSides(library, type.authors.merges.mergedByUser(reads))
         val evidence = counted(reads, type, library, merged)
-        return chances.read(type, library, candidates(type, library, evidence), evidence.tallies, merged).learning
+        val read = chances.read(type, library, candidates(type, library, evidence), evidence.tallies, merged)
+        // With what the texts of the two are made of, as an experiment (owner, 2026-12-02)
+        return mapOf("" to read.learning, PairComparisons.WITH_TEXTS to TextPairs.with(read.learning, read.texts))
     }
 
     /**
