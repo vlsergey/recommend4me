@@ -4,9 +4,9 @@ Feature: The manner of a work's text: the top of its words, of its author's, of 
   normalized author; the top of a language is made of the counts of its works' words, changed as a work's top is. The
   model reads of a work the shifts of its top, its author's and its series' from the language's, over the language's
   first hundred words — a word the author has not, which the language uses more than the least of theirs, shifted
-  down. With every top, how long its words are: of every length of 1 to 20 letters the share of the words of it, the most
-  frequent 255 and the others in proportion, and of how many words; an author's of their works' words together, kept on
-  the normalized author beside the top. Of a content type of its own and its site ("worded"): its languages of these
+  down. With every top, what its text is made of: its words, its characters and of them the letters, the punctuation,
+  the spaces, the line breaks and the rest; an author's of their works' texts together, kept on the normalized author
+  beside the top. Of a content type of its own and its site ("worded"): its languages of these
   works alone.
 
   Scenario: A work's top, its author's, its language's, and what the model reads of them
@@ -25,9 +25,9 @@ Feature: The manner of a work's text: the top of its words, of its author's, of 
       Дождь шёл весь день. Город был серым, улицы пустыми, и никто не выходил из домов.
       """
     Then the work "mw1" has the top of the words of its own text in "ru"
-    And the work "mw1" has the lengths of the words of its own text
+    And the work "mw1" has the counts of what its own text is made of
     And the author "mw-ann" has the top of the words of their works "mw1, mw2"
-    And the author "mw-ann" has the lengths of the words of their works "mw1, mw2"
+    And the author "mw-ann" has the counts of what the texts of their works "mw1, mw2" are made of
     And the language "ru" has the top of the words of the works "mw1, mw2, mw3"
     And the model reads of the work "mw1" the shifts of its top and of its author's "mw-ann" from "ru"
     And of the author "mw-bob" in "ru" the words they have not are shifted as the language uses them
@@ -36,7 +36,7 @@ Feature: The manner of a work's text: the top of its words, of its author's, of 
       Она бежала и бежала, и не могла остановиться.
       """
     Then the work "mw2" has the top of the words of its own text in "ru"
-    And the work "mw2" has the lengths of the words of its own text
+    And the work "mw2" has the counts of what its own text is made of
     And the author "mw-ann" has the top of the words of their works "mw1, mw2"
-    And the author "mw-ann" has the lengths of the words of their works "mw1, mw2"
+    And the author "mw-ann" has the counts of what the texts of their works "mw1, mw2" are made of
     And the language "ru" has the top of the words of the works "mw1, mw2, mw3"

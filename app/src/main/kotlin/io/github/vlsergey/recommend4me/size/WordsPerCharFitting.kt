@@ -9,6 +9,7 @@ import io.github.vlsergey.recommend4me.manner.AuthorMannerChangeEvent
 import io.github.vlsergey.recommend4me.part.SiteItemChapterChangeEvent
 import io.github.vlsergey.recommend4me.source.Stores
 import io.github.vlsergey.recommend4me.source.TypeStore
+import io.github.vlsergey.recommend4me.tag.TagChangeEvent
 import io.github.vlsergey.recommend4me.task.Task
 import io.github.vlsergey.recommend4me.task.Tasks
 import io.github.vlsergey.recommend4me.task.WholeKind
@@ -23,9 +24,9 @@ private val log = LoggerFactory.getLogger(WordsPerCharFitting::class.java)
 /**
  * WHEN THE MODEL OF HOW MANY WORDS A SITE ITEM HAS TO A CHARACTER IS FITTED AGAIN ([WordsPerCharLearning]): in the
  * queue of the computations, only when the items a change names give it something to learn of ([GivenExamples]), the
- * tops of normalized authors are made again — how long their words are —, or none is kept as the application starts: a
- * change of any other item asks nothing of it (owner, 2026-11-20: "no new information appeared — there must be no model
- * fit").
+ * tops of normalized authors are made again — what their texts are made of —, the tags are bound anew, or none is kept
+ * as the application starts: a change of any other item asks nothing of it (owner, 2026-11-20: "no new information
+ * appeared — there must be no model fit").
  */
 @Service
 class WordsPerCharFitting(
@@ -73,18 +74,26 @@ class WordsPerCharFitting(
     @EventListener fun partsSaved(event: SiteItemChapterChangeEvent) = named(event.source, event.ids, "parts")
 
     /**
-     * The tops of normalized authors made again: how long their words are, features of their works ([SizeExamples]),
-     * may have changed.
+     * The tops of normalized authors made again: what their texts are made of, a feature of their works
+     * ([SizeExamples]), may have changed.
      */
     @EventListener
     fun authorsChanged(event: AuthorMannerChangeEvent) {
         stores.type(event.type)?.let { plan(it, listOf(EVERY), "manner") }
     }
 
-    /** A language answered on: a feature of the item's ([SizeExamples]); no other field is. */
+    /** A language or a tag answered on: a feature of the item's ([SizeExamples]); no other field is. */
     @EventListener
     fun answered(event: WorkFieldChangeEvent) {
-        if (event.facet == StandardLanguages.KEY) named(event.source, listOf(event.itemId), "answer")
+        val s = stores.source(event.source) ?: return
+        if (event.facet == StandardLanguages.KEY || event.facet in s.tagFacets)
+            named(event.source, listOf(event.itemId), "answer")
+    }
+
+    /** The tags bound anew: the features of any item may have changed. */
+    @EventListener
+    fun tagsChanged(event: TagChangeEvent) {
+        stores.type(event.type)?.let { plan(it, listOf(EVERY), "tags") }
     }
 
     /**

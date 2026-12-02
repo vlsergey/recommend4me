@@ -1,13 +1,12 @@
 package io.github.vlsergey.recommend4me.size
 
-import io.github.vlsergey.recommend4me.author.AuthorRepository
 import io.github.vlsergey.recommend4me.contenttype.StandardLanguages
 import io.github.vlsergey.recommend4me.contenttype.StandardNumber
 import io.github.vlsergey.recommend4me.contenttype.StandardNumbers
 import io.github.vlsergey.recommend4me.database.WholeReads
 import io.github.vlsergey.recommend4me.item.ItemKey
 import io.github.vlsergey.recommend4me.manner.MannerGroup
-import io.github.vlsergey.recommend4me.manner.WordLengths
+import io.github.vlsergey.recommend4me.manner.TextCounts
 import io.github.vlsergey.recommend4me.model.FeatureNames
 import io.github.vlsergey.recommend4me.part.CharClasses
 import io.github.vlsergey.recommend4me.part.PartCounts
@@ -59,14 +58,15 @@ private class SourceNumbers(s: SourceStore) {
 private class SizeRow(val features: IntArray, val values: DoubleArray?)
 
 /**
- * What a source's authors tell of a work's size: the normalized author every author of the site is [bound] to, and how
- * long every normalized author's words are ([lengths]), both read whole.
+ * What a source's authors tell of a work's size: the normalized author every author of the site is [bound] to, and what
+ * every normalized author's texts are made of ([texts]), both read whole.
  */
-private class Authors(val bound: Map<String, Long>, val lengths: Map<Long, WordLengths>)
+private class Authors(val bound: Map<String, Long>, val texts: Map<Long, TextCounts>)
 
 /**
- * The ids the index keeps a source's features by: its languages ([StandardLanguages.KEY]) and its site's authors, read
- * as the normalized authors they are bound to, and how long those authors' words are.
+ * The ids the index keeps a source's features by: its languages ([StandardLanguages.KEY]), its tags — those the user
+ * ignores left out — and its site's authors, read as the normalized authors they are bound to, of what their texts are
+ * made of.
  */
 private class SourceFeatures(s: SourceStore) {
     private val site = WordsPerChar.SOURCE + s.id
@@ -76,37 +76,44 @@ private class SourceFeatures(s: SourceStore) {
             ?.let { FeatureNames.facetId(s.source, it) }
     private val authorId =
         s.schema.facets.firstOrNull { it.role == FacetRole.AUTHOR }?.let { FeatureNames.facetId(s.source, it) }
-    val ids = listOfNotNull(languageId, authorId)
+
+    /** Of every facet of the tags, by its id in the index, its key: a tag's feature named by it. */
+    private val tags =
+        s.schema.facets.filter { it.key in s.tagFacets }.associate { FeatureNames.facetId(s.source, it) to it.key }
+    private val ignored = s.ignoredTags()
+    val ids = listOfNotNull(languageId, authorId) + tags.keys
 
     /**
      * Of the items [rows], by their places, their features by their numbers in [features]: the site, the languages, the
-     * normalized authors the site's authors are bound to — each once —, and of the authors' lengths of their words the
-     * share of every length ([WordsPerChar.lengthsOf]).
+     * tags — each once —, and the words to a character of the other texts of the normalized authors the site's authors
+     * are bound to ([WordsPerChar.ratioOf]), of every text of theirs but the item's [own].
      */
-    fun of(rows: ItemRows, authors: Authors, features: SizeFeatures): (Int) -> SizeRow {
-        val own = features.id(site)
-        val lengthIds = IntArray(WordLengths.LONGEST) { features.id(WordsPerChar.lengthName(it)) }
+    fun of(
+        rows: ItemRows,
+        authors: Authors,
+        features: SizeFeatures,
+        own: (Int) -> Pair<Double, Double>?,
+    ): (Int) -> SizeRow {
+        val site = features.id(site)
+        val ratio = features.id(WordsPerChar.RATIO)
         // A value's feature, and of an author the normalized one, looked up once a value, not once an item
         val byValue = IntArray(rows.names.size) { -1 }
         val authorOf = arrayOfNulls<Long>(rows.names.size)
         rows.names.forEachIndexed { v, name ->
+            val id = name.substringBefore(':')
             val key = name.substringAfter(':')
-            when (name.substringBefore(':')) {
+            when (id) {
                 languageId -> byValue[v] = features.id(WordsPerChar.LANGUAGE + key)
-                authorId ->
-                    authors.bound[key]?.let {
-                        byValue[v] = features.id(WordsPerChar.AUTHOR + AuthorRepository.key(it))
-                        authorOf[v] = it
-                    }
+                authorId -> authorOf[v] = authors.bound[key]
+                else -> tags[id]?.takeIf { key !in ignored[it].orEmpty() }?.let { byValue[v] = features.id("$it:$key") }
             }
         }
         return { i ->
             val values = rows.values[i]
-            val named = intArrayOf(own) + values.map { byValue[it] }.filter { it >= 0 }.distinct()
-            val ofAuthors = values.asList().mapNotNull { authorOf[it] }.distinct().mapNotNull(authors.lengths::get)
-            WordsPerChar.lengthsOf(ofAuthors)?.let { shares ->
-                SizeRow(named + lengthIds, DoubleArray(named.size) { 1.0 } + shares)
-            } ?: SizeRow(named, null)
+            val named = intArrayOf(site) + values.map { byValue[it] }.filter { it >= 0 }.distinct()
+            val texts = values.asList().mapNotNull { authorOf[it] }.distinct().mapNotNull(authors.texts::get)
+            WordsPerChar.ratioOf(texts, own(i))?.let { SizeRow(named + ratio, DoubleArray(named.size) { 1.0 } + it) }
+                ?: SizeRow(named, null)
         }
     }
 }
@@ -145,6 +152,9 @@ private class ItemSizes(
         }
     }
 
+    /** The words and the characters of the item [i]'s own text as counted, none of no text. */
+    fun text(i: Int): Pair<Double, Double>? = (textWords[i] to textChars[i]).takeIf { it.first > 0 && it.second > 0 }
+
     /** Whether its site states one of the two. */
     fun states(i: Int) = words[i] > 0 || chars[i] > 0
 }
@@ -156,16 +166,18 @@ private class ItemSizes(
  *   states — a site may hold a part or another version of it, the caller decides whether to trust it.
  *
  * Read of the index of the list alone (owner, 2026-11-20: "read the works' data of our Lucene index; a work of not
- * enough data, pass it over"), a source in one pass, of what the model needs alone (owner, 2026-12-02: "take only the
- * language and the authors; the tags thrown out of the model; read only what is needed"): every item's numbers — its
- * site's and its texts' — and its features, its site, its languages and its normalized authors; an item that tells
- * neither number is no example.
+ * enough data, pass it over"), a source in one pass, of what the model needs alone (owner, 2026-12-02: "read only what
+ * is needed"; "remove the authors, replace the histogram with the counters"): every item's numbers — its site's and its
+ * texts' — and its features, its site, its languages, its tags and the words to a character of its normalized authors'
+ * other texts, less their mean over the examples ([center]); an item that tells neither number is no example.
  */
 internal class SizeExamples(
     val own: List<SizeExample>,
     val across: List<SizeExample>,
     /** How every site that states characters counts them, by the source. */
     val rules: Map<String, CharRule>,
+    /** The mean of the words to a character of the authors' other texts, the [WordsPerChar.RATIO] is less by. */
+    val center: Double,
 ) {
     companion object {
         fun read(reads: WholeReads, type: TypeStore, index: ListIndex, features: SizeFeatures): SizeExamples {
@@ -173,9 +185,9 @@ internal class SizeExamples(
             val stated = HashMap<ItemKey, Stated>()
             val rules = HashMap<String, CharRule>()
             val clusters = WorkClusters.of(type.links.groups(reads))
-            val lengths = type.groupTops.everyLengths(reads, MannerGroup.AUTHOR)
+            val texts = type.groupTops.everyText(reads, MannerGroup.AUTHOR)
             type.sources.forEach { s ->
-                val authors = Authors(s.authors.bindingsOf(reads, s.id), lengths)
+                val authors = Authors(s.authors.bindingsOf(reads, s.id), texts)
                 readSource(s, authors, index, features, clusters, own, stated)?.let { rules[s.id] = it }
             }
             val across = ArrayList<SizeExample>()
@@ -186,7 +198,20 @@ internal class SizeExamples(
                 if (words > 0 && chars > 0)
                     of.forEach { across += SizeExample(it.features.features, words, chars, it.features.values) }
             }
-            return SizeExamples(own, across, rules)
+            val center = centered(own + across, features.id(WordsPerChar.RATIO))
+            return SizeExamples(own, across, rules, center)
+        }
+
+        /**
+         * The words to a character of the authors' other texts of the [examples] — the feature [ratio] — less their
+         * mean, in place; the mean.
+         */
+        private fun centered(examples: List<SizeExample>, ratio: Int): Double {
+            val at = examples.map { it.features.indexOf(ratio) }
+            val had = examples.indices.filter { at[it] >= 0 }
+            val center = if (had.isEmpty()) 0.0 else had.sumOf { examples[it].values!![at[it]] } / had.size
+            had.forEach { examples[it].values!![at[it]] -= center }
+            return center
         }
 
         /**
@@ -206,8 +231,8 @@ internal class SizeExamples(
             val numbers = SourceNumbers(s)
             val facets = SourceFeatures(s)
             val rows = ListFacetValues.everyItem(index, s.id, facets.ids, numbers.ids)
-            val featuresOf = facets.of(rows, authors, features)
             val sizes = numbers.of(rows)
+            val featuresOf = facets.of(rows, authors, features, sizes::text)
             val rule = sizes.rule()
             for (i in rows.ids.indices) {
                 val known = sizes.own(i, rule)

@@ -244,13 +244,13 @@ private constructor(
             // Every site's authors bound, read on the work's own thread before the sites are read side by side: what
             // reads whole is the work's thread's alone
             val authors = type.sources.associate { s -> s.id to SiteAuthors.read(reads, s) }
-            val lengths = type.groupTops.everyLengths(reads, MannerGroup.AUTHOR)
+            val authorTexts = type.groupTops.everyText(reads, MannerGroup.AUTHOR)
             // The sites read side by side, each its own database: their values placed after, in the sites' order
             val sides =
                 type.sources
                     .parallelStream()
                     .map { s ->
-                        SearchSide.read(s, encoder, model, index, authors.getValue(s.id), lengths).also {
+                        SearchSide.read(s, encoder, model, index, authors.getValue(s.id), authorTexts).also {
                             progress(read.addAndGet(counts.getValue(s.id)) / total)
                             synchronized(logged) { logged.advance(counts.getValue(s.id)) }
                         }

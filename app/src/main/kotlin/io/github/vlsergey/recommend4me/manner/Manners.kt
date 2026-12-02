@@ -33,7 +33,7 @@ data class WorkMannerChangeEvent(val type: String, val items: Int)
 
 /**
  * The tops of this many normalized authors of the content type [type] were made again or taken away: what is read of
- * them — the lengths of their words ([WordLengths]) — changed with them.
+ * them — what their texts are made of ([TextCounts]) — changed with them.
  */
 data class AuthorMannerChangeEvent(val type: String, val authors: Int)
 

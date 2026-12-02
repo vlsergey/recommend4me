@@ -25,7 +25,7 @@ private class TextMade(val hash: String, val takenOff: Set<String>)
 
 /**
  * THE TOPS OF THE WORDS OF THE WORKS COUNTED OF THE TEXTS OF THEIR SOURCES' STORES, what a migration counts
- * ([V51__work_word_tops_made], [V53__work_word_lengths_counted]): of a content type, every work's text — its item the
+ * ([V51__work_word_tops_made], [V56__work_text_counts_counted]): of a content type, every work's text — its item the
  * application shows it with first that has one — counted as the stage of the manners counts it ([WorkManners]) and kept
  * with the language of the work as the index of the list holds it ([MannerTops]), every source's texts read in one pass
  * along the keys of its store, the counts of the languages with them; a work counted when what it keeps is [due] to be

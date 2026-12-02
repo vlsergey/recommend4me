@@ -74,14 +74,14 @@ class WordsPerCharLearning(private val indexes: ListIndexes, private val cards: 
         val weights =
             model.named(names) +
                 fitted.variances.named() +
-                examples.rules.flatMap { (source, rule) -> rule.named(source).entries }.associate { it.toPair() }
+                examples.rules.flatMap { (source, rule) -> rule.named(source).entries }.associate { it.toPair() } +
+                (WordsPerChar.CENTER to examples.center)
         type.sizes.keep(weights, Instant.now())
         laps.lap("kept")
-        val counts = IntArray(names.size).also { c -> sure.forEach { e -> e.features.forEach { c[it]++ } } }
         log.info(
             "{}: the steps of the words to a character — {}",
             type.id,
-            SizeSteps.told(model.weights, names, counts),
+            SizeSteps.told(model.weights, names),
         )
         told(type, sure.size, across.size, trust.sum(), weights.size, crossed, fitted, laps)
     }

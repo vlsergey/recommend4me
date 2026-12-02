@@ -13,12 +13,12 @@ import io.github.vlsergey.recommend4me.correction.CorrectionsController
 import io.github.vlsergey.recommend4me.item.ItemKey
 import io.github.vlsergey.recommend4me.manner.LanguageShifts
 import io.github.vlsergey.recommend4me.manner.LanguageSnapshot
-import io.github.vlsergey.recommend4me.manner.LengthSums
 import io.github.vlsergey.recommend4me.manner.MannerGroup
+import io.github.vlsergey.recommend4me.manner.TextCounts
 import io.github.vlsergey.recommend4me.manner.TypeManners
-import io.github.vlsergey.recommend4me.manner.WordLengths
 import io.github.vlsergey.recommend4me.manner.WordSums
 import io.github.vlsergey.recommend4me.manner.WordTop
+import io.github.vlsergey.recommend4me.part.CharClasses
 import io.github.vlsergey.recommend4me.source.FacetValue
 import io.github.vlsergey.recommend4me.source.PartData
 import io.github.vlsergey.recommend4me.source.SourceContexts
@@ -94,39 +94,34 @@ class MannerSteps(
     }
 
     /**
-     * The lengths of the words of the work [work]'s top: counted of its text apart — every run of letters, a hyphen or
-     * an apostrophe between two of them, by its letters, of 20 or more the last —, the most frequent 255.
+     * What the work [work]'s text is made of, kept with its top: its words and characters as the site item's text is
+     * counted apart ([io.github.vlsergey.recommend4me.part.PartCounts]), the characters by their classes.
      */
-    @Then("the work {string} has the lengths of the words of its own text")
-    fun ownLengths(work: String) {
-        val texts = stores.source(SITE)!!.parts.contentsOf(listOf(key(work).id)).getValue(key(work).id).map { it.third }
-        val counts = IntArray(WordLengths.LONGEST)
-        texts.forEach { text ->
-            WORD.findAll(text).forEach {
-                counts[it.value.count(Char::isLetter).coerceAtMost(WordLengths.LONGEST) - 1]++
-            }
-        }
-        val kept = assertNotNull(topOf(work).lengths, "the lengths of $work")
-        assertEquals(counts.max(), kept.most)
-        val most = counts.max().toDouble()
-        assertContentEquals(
-            counts.map { Math.round(it / most * WordLengths.MOST).toInt() },
-            kept.bytes.map { it.toInt() and 0xFF },
-        )
+    @Then("the work {string} has the counts of what its own text is made of")
+    fun ownCounts(work: String) {
+        val id = key(work).id
+        val parts = stores.source(SITE)!!.parts
+        val (words, chars) = parts.counts.counted(listOf(id)).getValue(id)
+        val classes = parts.counts.classes(listOf(id)).getValue(id)
+        fun of(vararg names: String) = names.sumOf { classes[CharClasses.NAMES.indexOf(it)].toLong() }
+        val kept = assertNotNull(topOf(work).text, "the counts of $work")
+        assertEquals(words.toLong(), kept.words)
+        assertEquals(chars.toLong(), kept.chars)
+        assertEquals(of("letters1", "letters2", "letters3"), kept.letters)
+        assertEquals(of("punctuation1", "punctuation2"), kept.punctuation)
+        assertEquals(of("spaces"), kept.spaces)
+        assertEquals(of("breaks"), kept.breaks)
+        assertEquals(of("other"), kept.other)
     }
 
-    /** The lengths of the words of the author [author]: of their works' together, on their top and beside it. */
-    @Then("the author {string} has the lengths of the words of their works {string}")
-    fun authorLengths(author: String, own: String) {
+    /** What the texts of the author [author] are made of: of their works' together, on their top and beside it. */
+    @Then("the author {string} has the counts of what the texts of their works {string} are made of")
+    fun authorCounts(author: String, own: String) {
         val id = author(author)
-        val sum =
-            assertNotNull(
-                LengthSums().also { sums -> own.split(", ").forEach { sums.add(topOf(it).lengths!!) } }.lengths()
-            )
-        val kept = assertNotNull(type.groupTops.lengthsOf(MannerGroup.AUTHOR, listOf(id))[id], "the lengths of $author")
-        assertEquals(sum.most, kept.most)
-        assertContentEquals(sum.bytes, kept.bytes)
-        assertContentEquals(sum.bytes, type.groupTops.of(MannerGroup.AUTHOR, listOf(id)).getValue(id).lengths!!.bytes)
+        val sum = own.split(", ").fold(TextCounts.NONE) { sum, work -> sum.plus(topOf(work).text!!) }
+        val kept = assertNotNull(type.groupTops.textOf(MannerGroup.AUTHOR, listOf(id))[id], "the counts of $author")
+        assertContentEquals(sum.pack(), kept.pack())
+        assertContentEquals(sum.pack(), type.groupTops.of(MannerGroup.AUTHOR, listOf(id)).getValue(id).text!!.pack())
     }
 
     @Then("the author {string} has the top of the words of their works {string}")
@@ -189,8 +184,5 @@ class MannerSteps(
         /** The content type of the scenarios of the manners and its site, naming the works' authors. */
         const val TYPE = "worded"
         const val SITE = "wordeda"
-
-        /** A word as the manner counts it: a run of letters, a hyphen or an apostrophe between two of them. */
-        val WORD = Regex("\\p{L}+(?:[-'’‐‑]\\p{L}+)*")
     }
 }

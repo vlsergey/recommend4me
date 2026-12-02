@@ -1,15 +1,14 @@
 package io.github.vlsergey.recommend4me.size
 
 import io.github.vlsergey.recommend4me.contenttype.StandardLanguages
-import io.github.vlsergey.recommend4me.duplicate.AUTHOR_FAMILY
-import io.github.vlsergey.recommend4me.manner.WordLengths
+import io.github.vlsergey.recommend4me.manner.TextCounts
 import kotlin.math.exp
 import kotlin.math.ln
 
 /**
  * THE FEATURES OF THE WORKS' SIZES BY THEIR NUMBERS: the mean the first ([WordsPerChar.MEAN]), then every site,
- * language, normalized author and length of the words as it is met — a work's features numbers, not strings: of 1.4
- * million works a string and a set a feature of every work (2026-11-20).
+ * language, tag and what the texts of the authors are made of as it is met — a work's features numbers, not strings: of
+ * 1.4 million works a string and a set a feature of every work (2026-11-20).
  */
 class SizeFeatures {
     private val byName = HashMap<String, Int>()
@@ -25,9 +24,8 @@ class SizeFeatures {
 
 /**
  * What a work tells of how long its words are: its [features] by their numbers ([SizeFeatures]) — the site, the
- * languages, the normalized authors, each once (owner, 2026-12-02: no tags), and how long its authors' words are, the
- * share of every length ([LENGTHS], its [values]) —, and the [words] of its [chars] known, of its text or of what the
- * sites state.
+ * languages, the tags, each once, and the words to a character of its authors' other texts ([WordsPerChar.RATIO], of
+ * its value in [values]) —, and the [words] of its [chars] known, of its text or of what the sites state.
  */
 class SizeExample(
     val features: IntArray,
@@ -83,55 +81,57 @@ class WordsPerChar(internal val weights: DoubleArray, val sample: Double) {
         const val SAMPLE = "model.sample"
 
         /**
-         * The beginnings of the features' names: a site's, and of the values of the index as the search of duplicates
-         * compares them ([io.github.vlsergey.recommend4me.duplicate.ComparedValues]) — the languages and the normalized
-         * authors. No other value is a feature (owner, 2026-12-02: "the tags thrown out of the model").
+         * The beginnings of the features' names: a site's, of the values of the index as the search of duplicates
+         * compares them ([io.github.vlsergey.recommend4me.duplicate.ComparedValues]) — the languages; any other value,
+         * a tag — and of what the texts of a work's authors are made of ([TEXTS]).
          */
         const val SOURCE = "source:"
         const val LANGUAGE = StandardLanguages.KEY + ":"
-        const val AUTHOR = AUTHOR_FAMILY + ":"
+        const val TEXTS = "texts:"
 
         /**
-         * The beginning of the names of the features of how long a work's authors' words are (owner, 2026-12-02):
-         * "lengths:1" to "lengths:20", each of the share of the words of so many letters ([lengthsOf]).
+         * The feature of the words to a character of the other texts of a work's authors (owner, 2026-12-02: their
+         * texts' counts in place of their ids — "remove the authors"): the logarithm of their words over their
+         * characters, less the [CENTER] — of every text of theirs but the work's own, as of a work of no text of its
+         * own the model is asked of ([ratioOf]).
          */
-        const val LENGTHS = "lengths:"
+        const val RATIO = TEXTS + "ratio"
 
-        /** The name of the feature of the length of the words by its [place] from nought ([LENGTHS]). */
-        fun lengthName(place: Int) = LENGTHS + (place + 1)
+        /** The name the mean logarithm [RATIO] is less by is kept by among the weights: no feature is named so. */
+        const val CENTER = "model.center:ratio"
 
         /**
-         * How long the words of a work's authors are, of their [lengths]: of every length the share of their words of
-         * it, their shares averaged; none of no author of them counted.
+         * The logarithm of the words over the characters of the texts of a work's authors — of their [authors]' texts
+         * together, less the work's [own] text, of [among] of the authors whose texts hold it —; none of no word or no
+         * character left.
          */
-        fun lengthsOf(lengths: List<WordLengths>): DoubleArray? {
-            if (lengths.isEmpty()) return null
-            val sum = DoubleArray(WordLengths.LONGEST)
-            lengths.forEach { l -> l.shares().forEachIndexed { k, share -> sum[k] += share / lengths.size } }
-            return sum
+        fun ratioOf(authors: List<TextCounts>, own: Pair<Double, Double>?): Double? {
+            if (authors.isEmpty()) return null
+            val times = authors.size.toDouble()
+            val words = authors.sumOf { it.words.toDouble() } - (own?.first ?: 0.0) * times
+            val chars = authors.sumOf { it.chars.toDouble() } - (own?.second ?: 0.0) * times
+            return if (words > 0 && chars > 0) ln(words / chars) else null
         }
 
         /** The feature every work has, the first of [SizeFeatures]. */
         const val MEAN = "mean"
 
         /**
-         * The kinds of features, each of a penalty of its own: the sites, the languages, the authors, the lengths of
-         * the authors' words.
+         * The kinds of features, each of a penalty of its own: the sites, the languages, what the texts of a work's
+         * authors are made of, the tags.
          */
-        val KINDS = listOf("sites", "languages", "authors", "lengths")
+        val KINDS = listOf("sites", "languages", "texts", "tags")
 
         /** The kind of every feature of [names], by [KINDS]; of the mean, none (-1): it is held by no penalty. */
         fun kindsOf(names: List<String>): IntArray = IntArray(names.size) { kindOf(names[it]) }
 
-        /** The beginnings of the names of the features of every kind, in the order of [KINDS]. */
-        private val PREFIXES = listOf(SOURCE, LANGUAGE, AUTHOR, LENGTHS)
+        /** The beginnings of the names of the features of every kind but the tags, in the order of [KINDS]. */
+        private val PREFIXES = listOf(SOURCE, LANGUAGE, TEXTS)
 
-        /** The kind of the feature [name], by [KINDS]; of the mean, none (-1). */
+        /** The kind of the feature [name], by [KINDS]: of the mean, none (-1); of any other value, a tag. */
         fun kindOf(name: String): Int =
             if (name == MEAN) -1
-            else
-                PREFIXES.indexOfFirst { name.startsWith(it) }.takeIf { it >= 0 }
-                    ?: error("the feature $name is of no kind of the model of the words to a character")
+            else PREFIXES.indexOfFirst { name.startsWith(it) }.takeIf { it >= 0 } ?: KINDS.lastIndex
 
         /** The model of the [examples], their features named by [names], fitted on the processor ([SizeVariances]). */
         fun fit(examples: List<SizeExample>, names: List<String>): WordsPerChar {

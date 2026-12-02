@@ -38,7 +38,7 @@ class WorkSizes(private val indexes: ListIndexes) {
         val compared = ComparedValues(s, indexes.of(type.id)).of(ids, emptyList())
         val ratios =
             type.sizes.model().of(s.id, compared, { s.parts.counts.counted(ids) }, { s.parts.counts.classes(ids) }) {
-                type.groupTops.lengthsOf(MannerGroup.AUTHOR, it)
+                type.groupTops.textOf(MannerGroup.AUTHOR, it)
             }
         return sized(s, ids, numbers, fields, ratiosOf(compared.ids, ratios))
     }

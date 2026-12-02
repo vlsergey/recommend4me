@@ -3,7 +3,7 @@ package io.github.vlsergey.recommend4me.duplicate
 import io.github.vlsergey.recommend4me.author.AuthorKin
 import io.github.vlsergey.recommend4me.contenttype.StandardNumbers
 import io.github.vlsergey.recommend4me.correction.Corrected
-import io.github.vlsergey.recommend4me.manner.WordLengths
+import io.github.vlsergey.recommend4me.manner.TextCounts
 import io.github.vlsergey.recommend4me.matrix.Rows
 import io.github.vlsergey.recommend4me.model.FeatureNames
 import io.github.vlsergey.recommend4me.part.CharClasses
@@ -147,8 +147,8 @@ internal class SearchSide(
             index: ListIndex,
             /** Every author of the site bound and named, read whole before. */
             authors: SiteAuthors,
-            /** How long the words of every normalized author are, read whole before ([WordLengths]). */
-            lengths: Map<Long, WordLengths>,
+            /** What the texts of every normalized author are made of, read whole before ([TextCounts]). */
+            authorTexts: Map<Long, TextCounts>,
         ): ReadSide? {
             val started = System.currentTimeMillis()
             // Every work of a title, ascending, as the user corrected it, its values, authors and sizes: of the index
@@ -169,7 +169,7 @@ internal class SearchSide(
             val sizes =
                 sizesOf(
                     ids,
-                    model.of(s.id, compared, { countedOf(compared) }, { classesOf(compared) }) { lengths },
+                    model.of(s.id, compared, { countedOf(compared) }, { classesOf(compared) }) { authorTexts },
                     numbers,
                 ) {
                     compared.numbers[it]
@@ -215,8 +215,8 @@ internal class SearchSide(
             ids: List<Long>,
             model: KeptRatios,
             index: ListIndex,
-            /** How long the words of the normalized authors asked are, read by their keys ([WordLengths]). */
-            lengthsOf: (Collection<Long>) -> Map<Long, WordLengths>,
+            /** What the texts of the normalized authors asked are made of, read by their keys ([TextCounts]). */
+            textOf: (Collection<Long>) -> Map<Long, TextCounts>,
         ): ReadSide? {
             val heads = s.items.heads(ids)
             val own = ids.filter { it in heads }.distinct().sorted()
@@ -235,7 +235,7 @@ internal class SearchSide(
                         compared,
                         { s.parts.counts.counted(own) },
                         { s.parts.counts.classes(own) },
-                        lengthsOf,
+                        textOf,
                     ),
                     numbers,
                 ) {

@@ -7,12 +7,12 @@ import java.nio.ByteOrder
  * A TOP OF WORDS (owner, 2026-12-01: "take the text, go through it, put word -> count in a hash map, take the 1000 most
  * popular"): of a text, or of the texts of an author, a series, a language summed, every word by its [hashes] — a word
  * is the 64-bit hash of its letters ([WordHash]), no dictionary — ascending, each with its count, and how many words
- * the texts have in all ([total]); of a text counted, or of texts summed, how long its words are ([lengths]: none of a
- * top kept before they were counted, nor of a language's). Kept as it lies in the memory ([pack]): a header, two arrays
- * of numbers of a fixed width and the lengths, read back by copying them ([unpack]); summed by merging the sorted
- * arrays, or many at once in a table of the hashes ([WordSums]).
+ * the texts have in all ([total]); of a text counted, or of texts summed, what the texts are made of ([text]: their
+ * words and characters by their classes — none of a top kept before they were counted, nor of a language's). Kept as it
+ * lies in the memory ([pack]): a header, two arrays of numbers of a fixed width and the text's counts, read back by
+ * copying them ([unpack]); summed by merging the sorted arrays, or many at once in a table of the hashes ([WordSums]).
  */
-class WordTop(val total: Long, val hashes: LongArray, val counts: IntArray, val lengths: WordLengths? = null) {
+class WordTop(val total: Long, val hashes: LongArray, val counts: IntArray, val text: TextCounts? = null) {
     init {
         require(hashes.size == counts.size) { "${hashes.size} hashes, ${counts.size} counts" }
     }
@@ -37,17 +37,17 @@ class WordTop(val total: Long, val hashes: LongArray, val counts: IntArray, val 
             .map { hashes[it] }
             .toLongArray()
 
-    /** The top as kept: the total, the size, the hashes, the counts, of a fixed width, little-endian; the lengths. */
+    /** The top as kept: the total, the size, the hashes, the counts, of a fixed width, little-endian; the text's. */
     fun pack(): ByteArray {
         val out =
-            ByteBuffer.allocate(HEADER + size * ENTRY + (if (lengths == null) 0 else WordLengths.SIZE))
+            ByteBuffer.allocate(HEADER + size * ENTRY + (if (text == null) 0 else TextCounts.SIZE))
                 .order(ByteOrder.LITTLE_ENDIAN)
         out.putLong(total).putInt(size)
         out.asLongBuffer().put(hashes)
         out.position(HEADER + size * Long.SIZE_BYTES)
         out.asIntBuffer().put(counts)
         out.position(HEADER + size * ENTRY)
-        lengths?.write(out)
+        text?.write(out)
         return out.array()
     }
 
@@ -70,26 +70,24 @@ class WordTop(val total: Long, val hashes: LongArray, val counts: IntArray, val 
             buffer.asLongBuffer().get(hashes)
             buffer.position(HEADER + size * Long.SIZE_BYTES)
             buffer.asIntBuffer().get(counts)
-            // The lengths of the words after them; none of a top kept before they were counted
+            // What the text is made of after them; none of a top kept before it was counted
             buffer.position(HEADER + size * ENTRY)
-            val lengths = if (buffer.remaining() >= WordLengths.SIZE) WordLengths.read(buffer) else null
-            return WordTop(total, hashes, counts, lengths)
+            val text = if (buffer.remaining() >= TextCounts.SIZE) TextCounts.read(buffer) else null
+            return WordTop(total, hashes, counts, text)
         }
 
         /**
          * The top of the [texts] of one work, its parts: every word counted ([TextWords]), those written with a capital
          * more than half the times they are met in them left out — a name, of a character or a place, tells what the
          * work is about rather than how it is written —, the [most] of the greatest counts kept, the total of every
-         * word, and how long every word is ([WordLengths]). None of texts of no word.
+         * word, and what the texts are made of ([TextCounts]). None of texts of no word.
          */
         fun of(texts: List<String>, most: Int = WORDS): WordTop? {
             val seen = HashMap<String, IntArray>()
             var total = 0L
-            val lengths = DoubleArray(WordLengths.LONGEST)
             texts.forEach { text ->
                 TextWords.forEach(text) { word, capital ->
                     total++
-                    lengths[WordLengths.place(word)]++
                     val counts = seen.getOrPut(word) { IntArray(2) }
                     counts[0]++
                     if (capital) counts[1]++
@@ -107,7 +105,7 @@ class WordTop(val total: Long, val hashes: LongArray, val counts: IntArray, val 
                 total,
                 LongArray(kept.size) { kept[it].first },
                 IntArray(kept.size) { kept[it].second },
-                WordLengths.of(lengths),
+                TextCounts.of(texts),
             )
         }
     }
@@ -147,12 +145,12 @@ class WordSums {
     private var used = BooleanArray(INITIAL)
     private var size = 0
     private var total = 0L
-    private val lengths = LengthSums()
+    private var text: TextCounts? = null
 
-    /** The [top] added [times] times: once, or taken away by -1; its lengths, of a top that has them. */
+    /** The [top] added [times] times: once, or taken away by -1; what its text is made of, of a top that has it. */
     fun add(top: WordTop, times: Int = 1) {
         total += top.total * times
-        top.lengths?.let { lengths.add(it, times) }
+        top.text?.let { text = (text ?: TextCounts.NONE).plus(it, times.toLong()) }
         for (k in 0 until top.size) put(top.hashes[k], top.counts[k].toLong() * times)
     }
 
@@ -181,7 +179,7 @@ class WordSums {
 
     /**
      * The words summed of a count above nought, ascending by their hashes: the [most] of the greatest counts if told;
-     * the lengths of the tops that had them.
+     * what the texts of the tops that had it are made of.
      */
     fun top(most: Int = Int.MAX_VALUE): WordTop {
         val kept = (keys.indices).filter { used[it] && values[it] > 0 }
@@ -192,7 +190,7 @@ class WordSums {
             total.coerceAtLeast(0),
             LongArray(ordered.size) { keys[ordered[it]] },
             IntArray(ordered.size) { values[ordered[it]].coerceAtMost(Int.MAX_VALUE.toLong()).toInt() },
-            lengths.lengths(),
+            text,
         )
     }
 

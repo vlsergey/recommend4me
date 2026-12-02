@@ -9,6 +9,8 @@ import io.github.vlsergey.recommend4me.manner.TypeTexts
 import io.github.vlsergey.recommend4me.manner.V51__work_word_tops_made
 import io.github.vlsergey.recommend4me.manner.V53__work_word_lengths_counted
 import io.github.vlsergey.recommend4me.manner.V54__group_word_tops_made_with_lengths
+import io.github.vlsergey.recommend4me.manner.V56__work_text_counts_counted
+import io.github.vlsergey.recommend4me.manner.V57__group_word_tops_made_with_text_counts
 import io.github.vlsergey.recommend4me.part.PartStore
 import io.github.vlsergey.recommend4me.part.V19__parts_out_of_database
 import io.github.vlsergey.recommend4me.part.V26__item_text_size_filled
@@ -89,10 +91,13 @@ class Databases(folder: DataFolder, plugins: Plugins, private val tasks: Tasks) 
                     ),
                     // The tops of the words of every work made of the texts of the sources' stores
                     V51__work_word_tops_made(typeTexts),
-                    // The lengths of the words of every work's top counted of the same texts
-                    V53__work_word_lengths_counted(typeTexts),
-                    // The tops of every author and series made again of their works', with the lengths of their words
-                    V54__group_word_tops_made_with_lengths(
+                    // Migrations done once and nothing now, kept by their numbers
+                    V53__work_word_lengths_counted(),
+                    V54__group_word_tops_made_with_lengths(),
+                    // What every work's text is made of counted with its top, of the same texts
+                    V56__work_text_counts_counted(typeTexts),
+                    // The tops of every author and series made again of their works', with what their texts are made of
+                    V57__group_word_tops_made_with_text_counts(
                         plugins.types.map { t ->
                             TypeAuthors(
                                 t.id,

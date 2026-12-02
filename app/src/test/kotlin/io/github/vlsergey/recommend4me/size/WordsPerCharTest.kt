@@ -62,24 +62,23 @@ class WordsPerCharTest {
     }
 
     /**
-     * How long an author's words are tells the ratio of their works in proportion (owner, 2026-12-02): a work of an
-     * author of a share of long words of 0.3 has a ratio less by that share times the step of the long words.
+     * The words to a character of a work's authors' other texts tell its own by their value (owner, 2026-12-02): a work
+     * of authors whose other texts have a ratio higher by a tenth of the logarithm has its own higher by about as much.
      */
     @Test
-    fun `a share of the long words of a work's authors tells the ratio by its value`() {
+    fun `the ratio of the authors' other texts tells a work's by its value`() {
         val random = Random(11)
-        val long = "lengths:12"
         val examples =
             List(COUNT) {
-                val share = 0.3 * random.nextDouble()
+                val theirs = 0.2 * (random.nextDouble() - 0.5)
                 val chars = Math.pow(10.0, 3 + 2 * random.nextDouble())
-                val ratio = 0.15 * exp(LONG_STEP * share + sqrt(OWN + COUNTING / chars) * random.nextGaussian())
-                SizeExample(ids("source:a", long), chars * ratio, chars, doubleArrayOf(1.0, share))
+                val ratio = 0.15 * exp(theirs + sqrt(OWN + COUNTING / chars) * random.nextGaussian())
+                SizeExample(ids("source:a", WordsPerChar.RATIO), chars * ratio, chars, doubleArrayOf(1.0, theirs))
             }
         val model = WordsPerChar.fit(examples, features.names)
-        val at = ids("source:a", long)
-        val step = model.log(at, doubleArrayOf(1.0, 0.3)) - model.log(at, doubleArrayOf(1.0, 0.0))
-        assertTrue(abs(step - LONG_STEP * 0.3) < 0.01, "$step for ${LONG_STEP * 0.3}")
+        val at = ids("source:a", WordsPerChar.RATIO)
+        val step = model.log(at, doubleArrayOf(1.0, 0.1)) - model.log(at, doubleArrayOf(1.0, 0.0))
+        assertTrue(abs(step - 0.1) < 0.01, "$step for 0.1")
     }
 
     @Test
@@ -112,9 +111,6 @@ class WordsPerCharTest {
         const val COUNT = 2000
         const val AUTHORS = 100
         const val AUTHOR_STEP = 0.02
-
-        /** The step of the logarithm of the ratio of a share of 1 of the long words. */
-        const val LONG_STEP = -0.5
 
         /** The variance of a work's own deviation, and of its count by a character. */
         const val OWN = 1e-4

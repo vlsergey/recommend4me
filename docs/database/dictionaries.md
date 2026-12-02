@@ -19,7 +19,7 @@
 | `tag_entry_too_general` | an entry the user said is too general to be a tag above others: offered so no more |
 | `tag_offers` | the offers of the tags' graph as last worked out with the names of the tags, in the queue of the computations: a request reads them, never waits for them |
 | `tag_text_model` | the model of how close a tag and a paragraph are when the work has the tag, learnt from the user's answers: the slope and the intercept, and every answered tag's own bias |
-| `normalized_author` | a writer of the user's, whatever accounts the sites know them by; when the list of their works last changed (`works_at`): what their top is made anew by; the top of the words of their works (`word_top`, the sum of the works' tops) and the hash of what it was summed of (`word_top_made`); how long the words of their works are (`word_lengths`, 24 bytes beside the top: what the model of the sizes reads of every author) |
+| `normalized_author` | a writer of the user's, whatever accounts the sites know them by; when the list of their works last changed (`works_at`): what their top is made anew by; the top of the words of their works (`word_top`, the sum of the works' tops) and the hash of what it was summed of (`word_top_made`); what the texts of their works are made of (`text_counts`: their words and characters by their classes, beside the top — what the model of the sizes reads of every author) |
 | `site_author` | a site's author bound to a normalized author: at first of their own, merged by the user on the evidence of their works, never of their names, or by a place another site's author lists as theirs; several of one site may be one. Why it is with the others (`merged_by`): none of the one the normalized author was made of, `USER` — the user merged it, `PLACE` — the page of the author `merged_by_source`/`merged_by_author` lists it among their places on the web, `NAME` — a key of no works whose name another key of the site with works has: given by the name alone by a dump, by its own key by the site's page since |
 | `site_author_place` | the places on the web a site's author's page lists as theirs ("Места в сети" of fanfics.me), as it showed them last: the address, and of one that is an author's page of another source, that author (`place_source`, `place_author`) — the same person, merged with them |
 | `normalized_author_distinct` | two authors the user told apart, or said are partly one (`partly`: a part of the works of one is the other's): never offered as one again |
@@ -29,7 +29,7 @@
 | `normalized_work_relation` | the user's word on two works that stay two: different, one the translation of the other, one a part of the other |
 | `series_group` | a group of works the user said to be one series ("one series" of two works) |
 | `series_group_work` | a work of a group of the user's, in one at most: with the series of the sites, every one of them sharing a work with another one normalized series |
-| `normalized_series` | a normalized series by its number, of its content type: when the list of its works last changed (`works_at`), and what its list is filtered and ordered by — its title, every title it is known by, its works, its sites, whether the user's word holds it, whether a page of it is to be visited —; the top of the words of its works (`word_top`) and the hash of what it was summed of (`word_top_made`), how long their words are (`word_lengths`); made anew around the works it changes of |
+| `normalized_series` | a normalized series by its number, of its content type: when the list of its works last changed (`works_at`), and what its list is filtered and ordered by — its title, every title it is known by, its works, its sites, whether the user's word holds it, whether a page of it is to be visited —; the top of the words of its works (`word_top`) and the hash of what it was summed of (`word_top_made`), what their texts are made of (`text_counts`); made anew around the works it changes of |
 | `site_series` | a series of a site bound to the normalized series it is of |
 | `normalized_series_work` | the normalized series of every work of one |
 | `work_pair_journal` | every word the user said on two items being one work or not — one work, different, a translation, a part — and every word taken back (`answer` none), with the word the pair had before (`answer_before`), by the two items as pressed, the newest last: what a word is undone by; `restored`: written of what was kept before the journal was, the word before unknown; `of_series`: a word "different" the application took back, the two works being of one series — by the sites or by the user's words "one series" —, not undoable |
@@ -101,7 +101,7 @@ erDiagram
         TIMESTAMPTZ works_at "null"
         VARBINARY word_top "null"
         VARCHAR word_top_made "null"
-        VARBINARY word_lengths "null"
+        VARBINARY text_counts "null"
     }
     normalized_author_distinct {
         BIGINT first_author PK, FK
@@ -127,7 +127,7 @@ erDiagram
         BOOLEAN to_visit
         VARBINARY word_top "null"
         VARCHAR word_top_made "null"
-        VARBINARY word_lengths "null"
+        VARBINARY text_counts "null"
     }
     normalized_series_work {
         BIGINT work PK, FK

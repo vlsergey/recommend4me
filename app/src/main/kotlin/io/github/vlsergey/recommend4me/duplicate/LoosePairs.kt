@@ -44,7 +44,7 @@ internal object LoosePairs {
             .zip(stores)
             .mapNotNull { (k, s) ->
                 SearchSide.readOf(s, encoder, listOf(k.id), model, index) {
-                    type.groupTops.lengthsOf(MannerGroup.AUTHOR, it)
+                    type.groupTops.textOf(MannerGroup.AUTHOR, it)
                 }
             }
             .takeIf { it.size == keys.size }
