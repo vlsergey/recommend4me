@@ -124,7 +124,7 @@ class TagRenaming(
 
     private companion object {
         /** The names of the tags worked out and their works counted, as the queue of the works tells it. */
-        val NAMING = Task(WholeKind.NAME_TAGS)
+        private val NAMING = Task(WholeKind.NAME_TAGS)
 
         /**
          * The quiet after the last change before the names are worked out again: a page is sent several times as it

@@ -84,6 +84,6 @@ class FandomVectors(
         const val QUIET_SECONDS = 10L
 
         /** The making of the vectors, as the queue of the works tells it. */
-        val VECTORS = Task(WholeKind.ENCODE_FANDOM_NAMES)
+        private val VECTORS = Task(WholeKind.ENCODE_FANDOM_NAMES)
     }
 }

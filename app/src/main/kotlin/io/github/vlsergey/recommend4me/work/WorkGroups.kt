@@ -82,7 +82,7 @@ class WorkGroups(private val db: DSLContext) {
          * The order a work is shown by its items, of the rows (work, source, item, shown first, fullness): shown first,
          * then the fullest, those alike by their keys; an item never measured last.
          */
-        val SHOWN_ORDER: Comparator<Record5<Long?, String?, Long?, Boolean?, Long?>> =
+        private val SHOWN_ORDER: Comparator<Record5<Long?, String?, Long?, Boolean?, Long?>> =
             compareBy<Record5<Long?, String?, Long?, Boolean?, Long?>, Boolean?>(nullsLast(reverseOrder())) {
                     it.value4()
                 }

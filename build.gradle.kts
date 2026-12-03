@@ -125,19 +125,23 @@ tasks.register("deadMethods") {
     runs.forEach { dependsOn(it) }
     val libraries = files(runs.map { r -> r.map { it.outputs.files.singleFile } })
     val out = layout.buildDirectory.file("dead-methods.txt")
+    // What nothing outside reads, told apart: a property to make private
+    val inner = layout.buildDirectory.file("read-through-field.txt")
     inputs.files(classes)
     inputs.files(testClasses)
     inputs.files(libraries)
     outputs.file(out)
+    outputs.file(inner)
     doLast {
         val generatedPrefixes = listOf("io/github/vlsergey/recommend4me/database/", "io/github/vlsergey/recommend4me/api/")
-        val dead =
+        val check =
             DeadMethods(classes.files, testClasses.files, libraries.files.flatMap { f -> f.readLines().map(::File) }) {
                 name ->
-                    generatedPrefixes.any(name::startsWith)
-                }
-                .find()
+                generatedPrefixes.any(name::startsWith)
+            }
+        val dead = check.find()
         out.get().asFile.writeText(dead.joinToString("\n", postfix = "\n"))
+        inner.get().asFile.writeText(check.readThroughField.joinToString("\n", postfix = "\n"))
         if (dead.isNotEmpty())
             throw GradleException("${dead.size} methods no code calls (${out.get().asFile}):\n" + dead.joinToString("\n"))
         logger.lifecycle("No method of the application is dead")

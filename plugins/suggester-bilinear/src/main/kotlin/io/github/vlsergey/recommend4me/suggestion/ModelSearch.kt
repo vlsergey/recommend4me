@@ -156,7 +156,7 @@ internal class ModelSearch(private val size: Int, private val maxSteps: Int) {
         const val SUFFICIENT = 1e-4f
 
         /** The least relative difference of two floats: a fall below it of the value is no fall a float can tell. */
-        val RESOLUTION = Math.ulp(1f)
+        private val RESOLUTION = Math.ulp(1f)
 
         /** Backtracking by halves: ρ = ½ of Nocedal and Wright, algorithm 3.1. */
         const val BACKTRACK = 0.5f

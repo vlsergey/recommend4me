@@ -75,7 +75,7 @@ class BlockScale(val name: String, val dim: Int, val scale: Float) {
 class Design(
     val blocks: List<BlockScale>,
     val contextKeys: List<String>,
-    val names: BlockScale?,
+    private val names: BlockScale?,
     val nameDim: Int,
     /** Every grouping by its name, with the keys of its groups: a column each. */
     val groupings: List<Pair<String, List<String>>>,

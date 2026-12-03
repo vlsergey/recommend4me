@@ -68,10 +68,10 @@ internal class FicbookTagMeanings(private val items: ItemStore) {
     }
 
     private companion object {
-        val JSON = JsonMapper.builder().build()
+        private val JSON = JsonMapper.builder().build()
 
         /** The heading of a tag's page: the name between the outer quotes, whatever quotes it holds itself. */
-        val TAG_HEADING = Regex("^Метка «(.*)»\\s*-\\s*фанфики")
+        private val TAG_HEADING = Regex("^Метка «(.*)»\\s*-\\s*фанфики")
 
         /** The name of the tag the search at [url] asked for — its `title` — in lower case; null when it asked none. */
         fun asked(url: String): String? = runCatching {

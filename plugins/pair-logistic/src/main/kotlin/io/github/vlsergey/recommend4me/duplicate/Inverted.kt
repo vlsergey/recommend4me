@@ -13,7 +13,7 @@ internal class Inverted(site: SiteWorks, valueCount: Int) {
 
     /** Every author of a work of the site, by its place. */
     val authors: Map<Long, Int>
-    val authorAt: IntArray
+    private val authorAt: IntArray
     val authorItems: IntArray
 
     init {

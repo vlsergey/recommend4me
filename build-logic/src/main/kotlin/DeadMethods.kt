@@ -83,18 +83,23 @@ class DeadMethods(
         }
         // The tests' own methods read for their calls alone
         declared.subList(own, declared.size).clear()
-        return declared
-            .filter { d ->
-                !generated(d.owner) &&
-                    d.name + d.desc !in called &&
-                    d.name !in inlined &&
-                    !entry(d) &&
-                    !throughField(d) &&
-                    !overrides(d)
+        val uncalled =
+            declared.filter { d ->
+                !generated(d.owner) && d.name + d.desc !in called && d.name !in inlined && !entry(d) && !overrides(d)
             }
-            .map { "${it.owner.replace('/', '.')}.${it.name}${it.desc}" }
-            .sorted()
+        val (inner, dead) = uncalled.partition(::throughField)
+        readThroughField = inner.map(::named).sorted()
+        return dead.map(::named).sorted()
     }
+
+    /**
+     * Of the last [find], the accessors no code calls of a property read through its field alone — within its class,
+     * or a companion's in its outer class: what nothing outside reads, to be private, a public accessor no one calls.
+     */
+    var readThroughField: List<String> = emptyList()
+        private set
+
+    private fun named(d: Declared) = "${d.owner.replace('/', '.')}.${d.name}${d.desc}"
 
     /** Whether the frameworks or the virtual machine call the method [d] of their own. */
     private fun entry(d: Declared): Boolean {

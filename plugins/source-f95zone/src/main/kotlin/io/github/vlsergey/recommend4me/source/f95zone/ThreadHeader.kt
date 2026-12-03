@@ -19,7 +19,7 @@ internal class ThreadHeader(doc: Document) {
 
     // The thread's own rating stands in the header's page action; the sidebar's lists of
     // other threads carry rating rows too, and the first of them is not this thread's
-    val outdated =
+    private val outdated =
         doc.child(0).attributesSize() == 0 && doc.body().attr("data-compact") != ThreadPageParser.COMPACT_VERSION
 
     val pageAction: Element? = if (outdated) null else doc.selectFirst(".p-title-pageAction")
@@ -97,10 +97,10 @@ internal class ThreadHeader(doc: Document) {
 
     private companion object {
         val NUMBER = Regex("[0-9]+(\\.[0-9]+)?")
-        val COUNT = Regex("[0-9][0-9,]*")
-        val REVIEWS_TAB = Regex("/(br-)?reviews/")
-        val VOTES = Regex("([0-9][0-9,]*)\\s*Votes?")
-        val IN_BRACKETS = Regex("\\(([0-9][0-9,]*)\\)")
+        private val COUNT = Regex("[0-9][0-9,]*")
+        private val REVIEWS_TAB = Regex("/(br-)?reviews/")
+        private val VOTES = Regex("([0-9][0-9,]*)\\s*Votes?")
+        private val IN_BRACKETS = Regex("\\(([0-9][0-9,]*)\\)")
 
         fun number(text: String): Double? = NUMBER.find(text)?.value?.toDoubleOrNull()
     }

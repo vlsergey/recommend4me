@@ -60,6 +60,6 @@ internal class AuthorTodayReviews(private val items: ItemStore) {
     }
 
     private companion object {
-        val WORK_ID = Regex("^/work/(\\d+)")
+        private val WORK_ID = Regex("^/work/(\\d+)")
     }
 }

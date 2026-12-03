@@ -92,7 +92,7 @@ class TagHierarchy(private val links: TagLinks) {
     fun signature(): String = links.signature()
 
     companion object {
-        val NONE = TagHierarchy(emptyMap())
+        private val NONE = TagHierarchy(emptyMap())
 
         /**
          * An item's values of every facet, the user's answers applied ([Corrected.facets]) — of the facets of tags,

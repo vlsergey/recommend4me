@@ -195,7 +195,7 @@ class TextTags(
         /** The quiet after an answer before the model is fitted: the user answers in a row. */
         const val QUIET_SECONDS = 10L
 
-        val FITTING = Task(WholeKind.FIT_TAG_TEXT_MODEL)
+        private val FITTING = Task(WholeKind.FIT_TAG_TEXT_MODEL)
 
         /** Why the model is fitted, as the queue of the works tells it. */
         const val REASON = "tagByText"

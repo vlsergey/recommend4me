@@ -9,9 +9,9 @@ import java.time.Instant
  * the one who tries: the number of failures so far.
  */
 data class Backoff(
-    val first: Duration = Duration.ofSeconds(1),
-    val factor: Double = 2.0,
-    val max: Duration? = null,
+    private val first: Duration = Duration.ofSeconds(1),
+    private val factor: Double = 2.0,
+    private val max: Duration? = null,
 ) {
     init {
         require(!first.isNegative && !first.isZero) { "first $first" }

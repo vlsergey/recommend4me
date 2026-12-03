@@ -66,11 +66,11 @@ internal class BayesCounts(
     val zero: DoubleArray,
     val one: DoubleArray,
     /** Of every context: the uniform weight of its works, and how many works it has. */
-    val contextUniform: DoubleArray,
-    val contextWorks: IntArray,
+    private val contextUniform: DoubleArray,
+    private val contextWorks: IntArray,
     /** Of every context, the sparse weights of 0 and 1 of the values that differ. */
-    val contextZero: Map<Int, Map<Int, Double>>,
-    val contextOne: Map<Int, Map<Int, Double>>,
+    private val contextZero: Map<Int, Map<Int, Double>>,
+    private val contextOne: Map<Int, Map<Int, Double>>,
 ) {
     /**
      * THE CHANCE OF EVERY VALUE of a work of the values of other facets [contexts] (indices of these counts,
@@ -148,10 +148,10 @@ internal class BayesCounts(
      * taken out ([lessZero], [lessOne]) — a subset of them.
      */
     private class Sparse(
-        val zero: Map<Int, Double>?,
-        val one: Map<Int, Double>?,
-        val lessZero: Map<Int, Double>?,
-        val lessOne: Map<Int, Double>?,
+        private val zero: Map<Int, Double>?,
+        private val one: Map<Int, Double>?,
+        private val lessZero: Map<Int, Double>?,
+        private val lessOne: Map<Int, Double>?,
     ) {
         fun zeroOf(v: Int) = (zero?.get(v) ?: 0.0) - (lessZero?.get(v) ?: 0.0)
 

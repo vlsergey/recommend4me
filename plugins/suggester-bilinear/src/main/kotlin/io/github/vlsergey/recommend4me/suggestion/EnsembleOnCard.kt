@@ -24,7 +24,7 @@ internal class EnsembleOnCard(
     private val timing: FitTiming,
 ) {
     /** The point and the gradient of every slot on the card. */
-    val slots = pairs.slots(onCard.aT, onCard.gA)
+    private val slots = pairs.slots(onCard.aT, onCard.gA)
 
     /**
      * The loss of the first [k] slots into [losses], of their points in the main memory ([points], every slot's,

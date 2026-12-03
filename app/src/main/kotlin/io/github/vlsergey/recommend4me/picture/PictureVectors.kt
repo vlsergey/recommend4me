@@ -172,7 +172,7 @@ class PictureVectors(
     }
 
     private companion object {
-        val WORK = Task(KeyedKind.ANALYSE_SITE_ITEM_PICTURES)
+        private val WORK = Task(KeyedKind.ANALYSE_SITE_ITEM_PICTURES)
 
         /** Pictures per encoder run. */
         const val BATCH = 64

@@ -8,12 +8,12 @@ import io.github.vlsergey.recommend4me.item.ItemKey
  */
 class Naming(
     val stats: Map<String, TagStats>,
-    val explicit: Map<Long, String>,
+    private val explicit: Map<Long, String>,
     val entries: Map<Long, List<BoundEntry>>,
     val hierarchy: TagHierarchy,
     val ignored: Set<String>,
     /** The tags that keep their works out of the library. */
-    val keepingOut: Set<String>,
+    private val keepingOut: Set<String>,
     private val languages: List<String>,
 ) {
     fun explicitOf(key: String): String? = TagRepository.idOf(key)?.let(explicit::get)

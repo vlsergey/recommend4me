@@ -25,7 +25,7 @@ internal class BayesModel(
     val alpha: Double,
     val scale: Double,
     val contextKeys: List<String>,
-    val counts: BayesCounts,
+    private val counts: BayesCounts,
 ) {
     /** The chances of the works of [task] by the counts kept; null when the task is not of the model's values. */
     fun on(asked: SuggestionTask): SuggestionScores? {

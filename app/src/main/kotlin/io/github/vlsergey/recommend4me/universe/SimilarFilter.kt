@@ -7,7 +7,7 @@ import io.github.vlsergey.recommend4me.api.model.UniverseRelation
  * it, directly or through others — and said [different]; of each, only those that are (true), only those that are not
  * (false), or either (null).
  */
-data class SimilarFilter(val hierarchy: Boolean? = null, val different: Boolean? = null) {
+data class SimilarFilter(private val hierarchy: Boolean? = null, private val different: Boolean? = null) {
     /** Whether a universe the user said is [relation] to this one is shown. */
     fun lets(relation: UniverseRelation): Boolean =
         (hierarchy == null || hierarchy == relation in HIERARCHY) &&
@@ -15,7 +15,7 @@ data class SimilarFilter(val hierarchy: Boolean? = null, val different: Boolean?
 
     private companion object {
         /** The words of a universe in the hierarchy of another. */
-        val HIERARCHY =
+        private val HIERARCHY =
             setOf(
                 UniverseRelation.CHILD,
                 UniverseRelation.PARENT,

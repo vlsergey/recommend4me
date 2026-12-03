@@ -50,7 +50,7 @@ internal class FanficsMeProfiles(private val context: SourceContext) {
 
     private companion object {
         /** A member's own page: their id. */
-        val MEMBER_PAGE = Regex("/user(\\d+)/?")
+        private val MEMBER_PAGE = Regex("/user(\\d+)/?")
 
         /** The heading of the places on the web among the member's information. */
         const val PLACES = "Места в сети"

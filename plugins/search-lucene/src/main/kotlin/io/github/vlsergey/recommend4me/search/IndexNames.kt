@@ -16,7 +16,7 @@ internal class FoundIn(val value: String, val field: String, val paragraph: Int)
 
 /** A matcher of one asking of [NameReading]: the asking's place, the matcher, each of its stems' place in its order. */
 internal class Reader(val asking: Int, val matcher: NameMatcher) {
-    val order: Map<String, Int> = matcher.stems.withIndex().associate { (i, stem) -> stem to i }
+    private val order: Map<String, Int> = matcher.stems.withIndex().associate { (i, stem) -> stem to i }
 }
 
 /**

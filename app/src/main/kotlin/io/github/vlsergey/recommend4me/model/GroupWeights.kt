@@ -34,7 +34,7 @@ class TunedWeights(val weights: DoubleArray, val metrics: RankingMetrics?)
  */
 object GroupWeights {
     /** The weights a group is tried with. */
-    val GRID = doubleArrayOf(0.0, 0.25, 0.5, 1.0, 2.0)
+    private val GRID = doubleArrayOf(0.0, 0.25, 0.5, 1.0, 2.0)
 
     /** How many turns over the groups at most. */
     const val PASSES = 2

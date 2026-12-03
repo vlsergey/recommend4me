@@ -172,12 +172,12 @@ class Manners(
     }
 
     companion object {
-        val MAKING = KeyedKind.MAKE_WORK_MANNERS
+        private val MAKING = KeyedKind.MAKE_WORK_MANNERS
 
-        val LANGUAGES = WholeKind.MAKE_LANGUAGE_TOPS
+        private val LANGUAGES = WholeKind.MAKE_LANGUAGE_TOPS
 
         /** The stage of the tasks over the works it is. */
-        val STAGE = WorkStage.MANNERS
+        private val STAGE = WorkStage.MANNERS
 
         /** The works a turn takes (owner, 2026-11-19: "each of the tasks does at most N operations, say, 1000"). */
         const val PORTION = 1000

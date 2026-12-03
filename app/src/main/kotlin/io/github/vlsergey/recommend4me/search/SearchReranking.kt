@@ -233,7 +233,7 @@ class SearchReranking(
          * Where the portions of the windows read end, the nearest first: every one but the last a version of the order
          * shown to the user as the rest is read.
          */
-        val PORTIONS = listOf(100, 300, WINDOWS)
+        private val PORTIONS = listOf(100, 300, WINDOWS)
 
         /** What the texts of a work's windows are joined by as their hash is made. */
         private const val WINDOW_SEPARATOR = "\u0000"

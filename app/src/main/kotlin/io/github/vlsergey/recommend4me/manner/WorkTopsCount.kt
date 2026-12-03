@@ -62,10 +62,10 @@ internal class WorkTopsCount(private val due: (kept: KeptTop?, made: TopMade) ->
         val source: String,
         val chosen: Map<ItemKey, Long>,
         val texts: Map<ItemKey, TextMade>,
-        val languages: Map<String, String>,
-        val tops: MannerTops,
-        val progress: LoggedProgress,
-        val due: (KeptTop?, TopMade) -> Boolean,
+        private val languages: Map<String, String>,
+        private val tops: MannerTops,
+        private val progress: LoggedProgress,
+        private val due: (KeptTop?, TopMade) -> Boolean,
     ) {
         private var item: ItemKey? = null
         private val parts = ArrayList<String>()

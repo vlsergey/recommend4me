@@ -254,7 +254,7 @@ class Jobs(
 
     private companion object {
         /** How long the stop of the application waits for the jobs to stop at their next look at being cancelled. */
-        val STOP_WAIT: Duration = Duration.ofSeconds(30)
+        private val STOP_WAIT: Duration = Duration.ofSeconds(30)
 
         /**
          * The place of [resume] among the listeners of the application's start: after those that make the catalogue

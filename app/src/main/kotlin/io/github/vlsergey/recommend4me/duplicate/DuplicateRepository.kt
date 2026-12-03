@@ -234,7 +234,7 @@ class DuplicateRepository(private val store: DuckDatabase) {
 
     private companion object {
         /** How the counts of the words the models were fitted on are written. */
-        val JSON: JsonMapper = JsonMapper.builder().build()
+        private val JSON: JsonMapper = JsonMapper.builder().build()
 
         /** A number of none, or the number: what the appender takes a column of nulls by. */
         fun DuckDBAppender.add(v: Float?) = if (v == null) appendNull() else append(v)

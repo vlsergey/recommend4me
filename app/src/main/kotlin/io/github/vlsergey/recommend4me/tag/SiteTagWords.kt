@@ -117,7 +117,7 @@ class SiteTagWords(
     }
 
     private companion object {
-        val WORK = Task(KeyedKind.RELATE_TAGS_BY_SITES)
+        private val WORK = Task(KeyedKind.RELATE_TAGS_BY_SITES)
         const val SYNONYM = "synonym"
         const val UNDER = "under"
         const val SEPARATOR = "\t"

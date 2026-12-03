@@ -118,7 +118,7 @@ class WordsPerCharFitting(
     }
 
     companion object {
-        val FITTING = WholeKind.MEASURE_WORK_SIZES
+        private val FITTING = WholeKind.MEASURE_WORK_SIZES
 
         /** What waits asking the model fitted whatever the items: no item's key. */
         private const val EVERY = "*"

@@ -89,7 +89,7 @@ class SeriesDifferences(private val stores: Stores, private val tasks: Tasks) {
 
     companion object {
         /** The work of the queue taking the words back. */
-        val WORK = KeyedKind.ERASE_DIFFERENT_IN_SERIES
+        private val WORK = KeyedKind.ERASE_DIFFERENT_IN_SERIES
 
         /**
          * Of the [pairs] of items, those whose works are held in one series by the sites alone — whatever the user's

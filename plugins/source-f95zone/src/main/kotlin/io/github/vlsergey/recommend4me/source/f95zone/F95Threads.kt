@@ -9,10 +9,10 @@ import org.jooq.Record
 data class ThreadState(
     val detailsVersion: String?,
     val loggedIn: Boolean?,
-    val outdated: Boolean,
-    val refusedVersion: String?,
+    private val outdated: Boolean,
+    private val refusedVersion: String?,
     val reviewCount: Int?,
-    val reviewsFetchedCount: Int?,
+    private val reviewsFetchedCount: Int?,
 )
 
 /**

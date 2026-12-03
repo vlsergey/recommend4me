@@ -67,7 +67,7 @@ class FandomShownNames(private val stores: Stores, private val tasks: Tasks) {
     }
 
     private companion object {
-        val WORK = Task(KeyedKind.NAME_FANDOMS)
+        private val WORK = Task(KeyedKind.NAME_FANDOMS)
 
         /** The universes named a reading at most. */
         const val PORTION = 1000

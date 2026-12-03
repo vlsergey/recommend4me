@@ -12,14 +12,14 @@ class DataFolder(@Value("\${recommend4me.data-dir}") dir: String) {
     val root: Path = Path.of(dir).toAbsolutePath().also { Files.createDirectories(it) }
 
     /** The application's own database: the settings, the queue of the computations. */
-    val app: Path
+    private val app: Path
         get() = root.resolve("app")
 
     fun source(sourceId: String): Path = root.resolve("sources").resolve(sourceId).also { Files.createDirectories(it) }
 
     fun type(typeId: String): Path = root.resolve("types").resolve(typeId).also { Files.createDirectories(it) }
 
-    val models: Path
+    private val models: Path
         get() = root.resolve("models")
 
     val backups: Path

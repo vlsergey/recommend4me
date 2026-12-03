@@ -67,6 +67,6 @@ internal class SizeRows(examples: List<SizeExample>, val features: Int) {
 
     companion object {
         /** The parts the examples are summed in, side by side. */
-        val PARTS = Runtime.getRuntime().availableProcessors()
+        private val PARTS = Runtime.getRuntime().availableProcessors()
     }
 }

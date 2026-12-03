@@ -232,7 +232,12 @@ internal class Bilinear(private val p: Problem, val rank: Int) {
     private val namesAsTexts = NamesAsTexts(p, rank)
 
     /** The weighted losses of held-out pairs, summed: Σw, Σw·l, Σw·l², Σw². */
-    class Held(var weight: Double = 0.0, var loss: Double = 0.0, var squares: Double = 0.0, var weights: Double = 0.0) {
+    class Held(
+        var weight: Double = 0.0,
+        var loss: Double = 0.0,
+        private var squares: Double = 0.0,
+        private var weights: Double = 0.0,
+    ) {
         val mean: Double
             get() = if (weight > 0) loss / weight else Double.MAX_VALUE
 

@@ -136,7 +136,7 @@ internal class KernelObjective(
 private const val HALF = 0.5
 
 /** A fitted kernel ranking: the rows learnt from and the weight of each. */
-class KernelModel(val learnt: Matrix, val alpha: FloatArray) : FittedScorer {
+class KernelModel(private val learnt: Matrix, private val alpha: FloatArray) : FittedScorer {
     private val av = Floats.of(alpha)
 
     override fun scores(x: Matrix, rows: Int): FloatArray {

@@ -97,11 +97,11 @@ internal class ProductsOnCard(
     val uT: Cublas.DeviceFloats,
     val duT: Cublas.DeviceFloats,
     val gA: Cublas.DeviceFloats,
-    val part: Cublas.DeviceFloats,
+    private val part: Cublas.DeviceFloats,
     /** The weights, a run of a block's rows and the slopes of a block's items in brain floating point. */
-    val halves: HalvesOnCard,
+    private val halves: HalvesOnCard,
     /** The items' ones there ([OnesOnCard]). */
-    val ones: OnesOnCard,
+    private val ones: OnesOnCard,
     /** What was put there for the portion: freed with it — the application's rows are the application's. */
     private val made: List<AutoCloseable>,
     /** The main memory's sides of the products: what is sent to the card and taken back of it. */

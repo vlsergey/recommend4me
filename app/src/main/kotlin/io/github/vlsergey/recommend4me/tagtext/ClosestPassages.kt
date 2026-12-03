@@ -4,7 +4,7 @@ import io.github.vlsergey.recommend4me.matrix.Blas
 import io.github.vlsergey.recommend4me.matrix.Floats
 
 /** A window of a part of a work's text, as the encoder cut it: by its number among the part's, and its vector. */
-internal class Passage(val partId: String, val number: Int, val vector: FloatArray)
+internal class Passage(val partId: String, private val number: Int, val vector: FloatArray)
 
 /**
  * OF EVERY TAG ITS [TOP] WINDOWS OF A WORK CLOSEST TO IT, by its closest name: every name of every tag held against a

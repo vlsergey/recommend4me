@@ -58,7 +58,7 @@ class UnusedFandoms(private val stores: Stores, private val tasks: Tasks, privat
 
     internal companion object {
         /** The work of letting go of the unused sites' fandoms. */
-        val LETTING_GO = Task(WholeKind.LET_GO_UNUSED_FANDOMS)
+        private val LETTING_GO = Task(WholeKind.LET_GO_UNUSED_FANDOMS)
 
         /** The quiet after the last works written: a crawl's pages written at once, the fandoms read once after. */
         private val QUIET: Duration = Duration.ofMinutes(10)

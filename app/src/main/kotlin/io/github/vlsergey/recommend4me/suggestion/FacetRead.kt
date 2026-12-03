@@ -40,7 +40,7 @@ internal class ValueIndex(values: List<String>) {
     }
 
     private companion object {
-        val NONE = IntArray(0)
+        private val NONE = IntArray(0)
     }
 }
 

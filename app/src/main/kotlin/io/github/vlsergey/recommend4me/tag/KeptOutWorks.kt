@@ -112,6 +112,6 @@ class KeptOutWorks(
     }
 
     private companion object {
-        val REMOVING = Task(KeyedKind.KEEP_OUT_WORKS)
+        private val REMOVING = Task(KeyedKind.KEEP_OUT_WORKS)
     }
 }

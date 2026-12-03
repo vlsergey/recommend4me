@@ -172,13 +172,13 @@ class V32__ficbook_authors_by_their_names : BaseJavaMigration() {
         const val NAME = "NAME"
 
         /** The site's own key of an author: a number, or of the newer accounts a UUID. */
-        val SITE_KEY = Regex("\\d+|[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}")
+        private val SITE_KEY = Regex("\\d+|[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}")
 
         /**
          * The names the pages of fanfics.me gave misread, UTF-8 read as Windows-1251: the name misread to the name — of
          * the two found, «Солоха и Эйзенхайм» and «Мятная панда».
          */
-        val MISREAD: Map<String, String> =
+        private val MISREAD: Map<String, String> =
             listOf("Солоха и Эйзенхайм", "Мятная панда").associateBy {
                 String(it.toByteArray(Charsets.UTF_8), charset("windows-1251"))
             }

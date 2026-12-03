@@ -21,6 +21,6 @@ class EveryWay : CastReader {
     private companion object {
         const val ID = "cast-every"
 
-        val vectors = NameVectors()
+        private val vectors = NameVectors()
     }
 }

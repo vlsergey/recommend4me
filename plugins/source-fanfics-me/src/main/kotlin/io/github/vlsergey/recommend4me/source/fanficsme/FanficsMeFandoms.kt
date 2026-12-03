@@ -36,6 +36,6 @@ internal class FanficsMeFandoms(private val items: ItemStore) {
 
     private companion object {
         /** A fandom's own page: "/fandom50". */
-        val FANDOM_LINK = Regex("/fandom(\\d+)/?")
+        private val FANDOM_LINK = Regex("/fandom(\\d+)/?")
     }
 }

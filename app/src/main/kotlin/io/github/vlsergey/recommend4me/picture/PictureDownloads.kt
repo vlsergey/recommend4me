@@ -174,6 +174,6 @@ class PictureDownloads(
         const val SHUTDOWN_SECONDS = 5L
 
         /** A failed download tried again a second after, then twice as late every time (user, 2026-10-21). */
-        val RETRIES = Backoff(first = Duration.ofSeconds(1), factor = 2.0)
+        private val RETRIES = Backoff(first = Duration.ofSeconds(1), factor = 2.0)
     }
 }

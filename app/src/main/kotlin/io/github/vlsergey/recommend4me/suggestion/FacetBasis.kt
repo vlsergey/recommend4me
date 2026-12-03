@@ -108,6 +108,6 @@ internal class WorksPrint(private val facet: String) {
 
     private companion object {
         /** Between two works. */
-        val SEPARATOR = ",".toByteArray()
+        private val SEPARATOR = ",".toByteArray()
     }
 }

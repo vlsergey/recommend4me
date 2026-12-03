@@ -58,7 +58,7 @@ class WordTop(val total: Long, val hashes: LongArray, val counts: IntArray, val 
         private const val HEADER = Long.SIZE_BYTES + Int.SIZE_BYTES
         private const val ENTRY = Long.SIZE_BYTES + Int.SIZE_BYTES
 
-        val NONE = WordTop(0, LongArray(0), IntArray(0))
+        private val NONE = WordTop(0, LongArray(0), IntArray(0))
 
         /** The top kept as [bytes] ([pack]), from [offset]. */
         fun unpack(bytes: ByteArray, offset: Int = 0): WordTop {

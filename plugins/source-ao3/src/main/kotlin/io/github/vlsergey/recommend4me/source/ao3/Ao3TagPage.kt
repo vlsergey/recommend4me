@@ -45,9 +45,9 @@ internal class Ao3TagPage(private val items: ItemStore) {
 
     private companion object {
         /** The line of every tag's page: "This tag belongs to the Fandom Category." */
-        val CATEGORY = Regex("This tag belongs to the (.+?) Category\\.")
+        private val CATEGORY = Regex("This tag belongs to the (.+?) Category\\.")
 
         /** The facet of every category of the site's tags of a work; the characters and relationships none. */
-        val FACETS = mapOf("Fandom" to FANDOM, "Additional Tags" to TAG, "Archive Warning" to TAG)
+        private val FACETS = mapOf("Fandom" to FANDOM, "Additional Tags" to TAG, "Archive Warning" to TAG)
     }
 }

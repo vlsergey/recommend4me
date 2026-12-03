@@ -34,8 +34,8 @@ internal class NamesOfEnsemble(
     private val sumT = if (h > 0) Floats(count * r * hd) else Floats(0)
 
     /** The names' coordinates of every model, transposed: rank rows of every name; and their slopes. */
-    val uhT = if (h > 0) Floats(count * r * h) else Floats(0)
-    val duhT = if (h > 0) Floats(count * r * h) else Floats(0)
+    private val uhT = if (h > 0) Floats(count * r * h) else Floats(0)
+    private val duhT = if (h > 0) Floats(count * r * h) else Floats(0)
     private val dSumT = if (h > 0) Floats(count * r * hd) else Floats(0)
 
     // A group's names and values gathered, their scores and slopes: made once, as large as the largest group

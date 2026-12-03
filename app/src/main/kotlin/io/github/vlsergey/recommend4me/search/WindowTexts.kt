@@ -50,6 +50,6 @@ class WindowTexts(private val stores: Stores) {
 
     private companion object {
         /** The prefix of a text of an item among the keys of the store of the parts. */
-        val TEXT = PieceRepository.textKey("")
+        private val TEXT = PieceRepository.textKey("")
     }
 }

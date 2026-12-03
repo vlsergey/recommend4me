@@ -15,7 +15,7 @@ private val log = LoggerFactory.getLogger(Refusal::class.java)
  * the server words nothing for the user. The values the words are filled with are named in [params]; the interface
  * keeps the words of every one.
  */
-enum class Refusal(val code: String, val params: List<String> = emptyList()) {
+enum class Refusal(val code: String, private val params: List<String> = emptyList()) {
     /** The source has no such field (facet, text, number). */
     NO_FIELD("noField", listOf("field")),
 

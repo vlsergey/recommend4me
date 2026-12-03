@@ -85,7 +85,7 @@ class SetEmbedding(val center: FloatArray, val directions: List<FloatArray>, val
 
         /** Directions of every embedding, and the length of what it gives. */
         const val DIRECTIONS = 32
-        val DIM = DIRECTIONS * QUANTILES.size
+        private val DIM = DIRECTIONS * QUANTILES.size
 
         fun unpack(bytes: ByteArray): SetEmbedding {
             val buffer = java.nio.ByteBuffer.wrap(bytes).order(java.nio.ByteOrder.LITTLE_ENDIAN)

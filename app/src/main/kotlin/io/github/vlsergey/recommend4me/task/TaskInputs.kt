@@ -52,7 +52,7 @@ enum class TaskInput {
  * body takes no argument; a work of a [WholeKind] is given [WholeReads], the one thing every reading of a whole table
  * asks for. A kind's [input] is changed here, in the review of this file, never at the place that plans it.
  */
-sealed class QueueKind(val what: TaskKind, val input: TaskInput) {
+sealed class QueueKind(val what: TaskKind, private val input: TaskInput) {
     override fun toString() = what.value
 
     companion object {

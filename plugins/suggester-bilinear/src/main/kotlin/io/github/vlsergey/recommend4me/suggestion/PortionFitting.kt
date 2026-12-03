@@ -151,7 +151,11 @@ internal class PortionFitting(
      * The models of a fitting of [lambdas] and [starts]: model q of the penalty q / folds and the fold q % folds, every
      * penalty's sums of what its folds held out of every pair ([held]) and of the values unseen ([unseen]).
      */
-    private inner class Models(val lambdas: List<Double>, val starts: List<FloatArray>, val layout: ModelLayout) {
+    private inner class Models(
+        private val lambdas: List<Double>,
+        val starts: List<FloatArray>,
+        private val layout: ModelLayout,
+    ) {
         private val f = this@PortionFitting.folds
         private val count = lambdas.size * f
         val penalties = FloatArray(count) { lambdas[it / f].toFloat() }
@@ -199,7 +203,7 @@ internal class PortionFitting(
     private class Tried(
         val lambda: Double,
         val held: Bilinear.Held,
-        val unseen: Bilinear.Held,
+        private val unseen: Bilinear.Held,
         val folds: List<Weights>,
     ) {
         /** As the log tells it: the penalty and the held-out loss. */
@@ -249,7 +253,7 @@ internal class PortionFitting(
          * held-out loss is not a valley — the characters' was flat from 10 to 0.1, worse at 0.01 and least at 1e-4 —
          * and a search stopped at the first rise never reaches the better side of it.
          */
-        val GRID =
+        private val GRID =
             generateSequence(BilinearSuggester.STRONGEST) { it / 10 }
                 .takeWhile { it >= BilinearSuggester.WEAKEST }
                 .toList()

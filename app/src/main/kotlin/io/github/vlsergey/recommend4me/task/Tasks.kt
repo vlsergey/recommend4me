@@ -366,7 +366,7 @@ class Tasks(background: Background = Threads(), private val records: TaskRecords
         fun <T> whole(body: (WholeReads) -> T): T = WholeReads.given(body)
 
         /** A wait worth telling in the log. */
-        val NOTED: Duration = Duration.ofSeconds(2)
+        private val NOTED: Duration = Duration.ofSeconds(2)
 
         /** How often the stop looks whether the work running has ended. */
         const val CLOSE_LOOK_MS = 50L

@@ -66,6 +66,6 @@ internal class FanficsMeTagMeanings(private val items: ItemStore) {
 
     private companion object {
         /** The paragraphs of the site's help: two line breaks between. */
-        val PARAGRAPHS = Regex("<br\\s*/?>\\s*<br\\s*/?>")
+        private val PARAGRAPHS = Regex("<br\\s*/?>\\s*<br\\s*/?>")
     }
 }

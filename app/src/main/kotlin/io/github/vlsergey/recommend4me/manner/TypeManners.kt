@@ -20,7 +20,7 @@ private constructor(
     /** Of every work read, by the item that names it: its blocks. */
     private val ofWork: Map<ItemKey, Map<String, FloatArray>>,
     /** The tops of the languages the shifts were read of: kept with a model learning of them. */
-    val snapshot: LanguageSnapshot,
+    private val snapshot: LanguageSnapshot,
 ) {
     /** The blocks of the manners of the work of the item [key]: none of a work none of whose is known. */
     fun blocks(key: ItemKey): Map<String, FloatArray> = ofWork[clusters.representative(key)].orEmpty()

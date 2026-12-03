@@ -26,7 +26,7 @@ private val log = LoggerFactory.getLogger(SearchLearning::class.java)
  * found the user's word on the snippet each is shown with now ([SearchSnippet.judgedShown]) — a work shown with another
  * than the one judged is not judged.
  */
-class SearchedLine(val found: SearchResult, val judged: Map<ItemKey, SearchFit>) {
+class SearchedLine(private val found: SearchResult, private val judged: Map<ItemKey, SearchFit>) {
     /** The works judged that were found, with their features: what the order is learnt of. */
     fun judgedLine(): JudgedLine =
         JudgedLine(

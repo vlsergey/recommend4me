@@ -144,6 +144,6 @@ class CastNames(
         const val PORTION = 1000
 
         /** The stage of the tasks over the works it is. */
-        val STAGE = WorkStage.CAST
+        private val STAGE = WorkStage.CAST
     }
 }

@@ -243,7 +243,7 @@ internal class Grower(private val x: Matrix, private val learnt: IntArray) {
         val leftH = DoubleArray(most)
         val leftRows = IntArray(most)
         val lastValue = FloatArray(most)
-        val gain = DoubleArray(most)
+        private val gain = DoubleArray(most)
         val feature = IntArray(most)
         val threshold = FloatArray(most)
 

@@ -257,7 +257,7 @@ class ListIndexing(
 
     companion object {
         /** The work of the queue writing the index of a content type's list. */
-        val WORK = KeyedKind.WRITE_LIST_INDEX
+        private val WORK = KeyedKind.WRITE_LIST_INDEX
 
         /** The documents a writing reads and replaces at a time: the memory of a writing of many, not a meaning. */
         private const val PORTION = 10_000

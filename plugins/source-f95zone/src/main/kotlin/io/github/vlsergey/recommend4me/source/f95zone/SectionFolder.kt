@@ -173,7 +173,7 @@ internal class SectionFolder {
                 }
 
         /** Labels of the template that end the overview even though they carry no text for the model. */
-        val KNOWN_ATTRIBUTE_LABELS =
+        private val KNOWN_ATTRIBUTE_LABELS =
             setOf(
                 "thread updated",
                 "thread update",

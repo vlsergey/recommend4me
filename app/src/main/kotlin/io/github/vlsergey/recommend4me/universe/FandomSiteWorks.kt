@@ -92,8 +92,8 @@ class FandomSiteWorks(private val stores: Stores, private val tasks: Tasks) {
 
     private companion object {
         /** The works of the sites' fandoms waiting counted: of the works written, of those not counted yet. */
-        val CHANGED = KeyedKind.COUNT_FANDOM_WORKS
-        val CHANGING = Task(CHANGED)
+        private val CHANGED = KeyedKind.COUNT_FANDOM_WORKS
+        private val CHANGING = Task(CHANGED)
 
         /** The key of a site's fandom waiting in the queue: its source and its key. */
         const val SEP = '\t'

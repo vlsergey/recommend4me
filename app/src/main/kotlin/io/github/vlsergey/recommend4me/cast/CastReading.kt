@@ -21,7 +21,7 @@ internal class CastAsked(
     val line: String?,
     val characters: (Long) -> Map<String, List<String>>?,
     val paired: Boolean,
-    val vectors: (Collection<String>) -> Map<String, FloatArray>,
+    private val vectors: (Collection<String>) -> Map<String, FloatArray>,
 ) {
     /** What the line of each work of [ids] says, of the works' values on the site ([site]: facet to keys). */
     fun casts(store: SourceStore, ids: List<Long>, site: Map<Long, Map<String, List<String>>>): List<SaidCast> {

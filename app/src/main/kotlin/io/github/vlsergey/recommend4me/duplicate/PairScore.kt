@@ -23,7 +23,7 @@ class PairScore(
 ) {
     companion object {
         /** The sorts of a key of their own besides the chances, in the order of [ranks]. */
-        val RANKED =
+        private val RANKED =
             listOf(
                 DuplicateSort.SIZE,
                 DuplicateSort.SERIES_SIZE,
@@ -162,6 +162,6 @@ internal class PairWorth(private val sides: List<SearchSide>) {
 
     private companion object {
         /** What the sorts say of a work not predicted. */
-        val NONE = Sought(0.0, 0.0, 0.0)
+        private val NONE = Sought(0.0, 0.0, 0.0)
     }
 }

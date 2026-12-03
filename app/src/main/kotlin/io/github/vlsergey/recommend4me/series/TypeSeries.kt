@@ -18,7 +18,7 @@ data class SiteSeriesRef(val source: String, val key: String) {
 class NormalizedSeries(
     val key: String,
     val sites: Map<SiteSeriesRef, List<ItemKey>>,
-    val groups: Set<Long>,
+    private val groups: Set<Long>,
     val works: Set<Long>,
     /**
      * Whether the user's groups hold it together: without them a work of it is in no series of a site, or its series of

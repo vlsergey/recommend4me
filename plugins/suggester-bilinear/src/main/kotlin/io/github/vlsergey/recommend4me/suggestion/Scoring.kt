@@ -50,7 +50,7 @@ internal class Scoring(
      * them ([withShares]) — what it tells of the value over the works as a whole, no work read ([weights]). None of a
      * scoring kept before it was.
      */
-    val shares: FloatArray? = null,
+    private val shares: FloatArray? = null,
 ) {
     init {
         val m = valueKeys.size

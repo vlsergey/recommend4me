@@ -323,6 +323,6 @@ internal class EveryItem(
         const val PLACE = "place"
         const val CODE = "code"
 
-        val EMPTY = IntArray(0)
+        private val EMPTY = IntArray(0)
     }
 }

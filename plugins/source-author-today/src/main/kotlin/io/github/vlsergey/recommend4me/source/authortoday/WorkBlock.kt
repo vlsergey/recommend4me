@@ -51,10 +51,10 @@ internal class WorkBlock(private val e: Element) {
             ?.let(AuthorTodayPages::instant)
 
     private companion object {
-        val AUTHOR_LOGIN = Regex("^/u/([^/?#]+)")
+        private val AUTHOR_LOGIN = Regex("^/u/([^/?#]+)")
 
         /** The statuses of the site by their text, to the standard ones. */
-        val STATUSES =
+        private val STATUSES =
             mapOf(
                 "в процессе" to Books.Status.IN_PROGRESS,
                 "весь текст" to Books.Status.FINISHED,

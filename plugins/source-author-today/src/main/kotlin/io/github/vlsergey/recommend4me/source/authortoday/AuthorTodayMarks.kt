@@ -50,12 +50,12 @@ internal class AuthorTodayMarks(private val context: SourceContext) {
     }
 
     private companion object {
-        val LIBRARY_STATE = Regex("state:\\s*'([A-Za-z]+)'")
-        val MARKS = Regex("\"workMarks\":(\\[[^\\]]*]|null)")
-        val HIDDEN = Regex("\"isDisliked\":(true|false)")
+        private val LIBRARY_STATE = Regex("state:\\s*'([A-Za-z]+)'")
+        private val MARKS = Regex("\"workMarks\":(\\[[^\\]]*]|null)")
+        private val HIDDEN = Regex("\"isDisliked\":(true|false)")
 
         /** The shelves of the user's library as the site names them, to the standard ones. */
-        val SHELVES =
+        private val SHELVES =
             mapOf(
                 "Reading" to Books.Shelf.READING,
                 "Saved" to Books.Shelf.SAVED,

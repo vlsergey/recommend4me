@@ -170,13 +170,14 @@ internal class AllOnCard(private val all: AllWorks, room: CardRoom) {
 
     private val began = System.currentTimeMillis()
     private val n = all.count.toLong()
-    val titles = SparseOnCard.of(all.sites.map { it.titles }, room)
-    val authorNames = SparseOnCard.of(all.sites.map { it.authorNames }, room)
-    val fandoms = SparseOnCard.of(all.sites.map { it.letters[LetteredText.FANDOMS.ordinal] }, room)
-    val characters = SparseOnCard.of(all.sites.map { it.letters[LetteredText.CHARACTERS.ordinal] }, room)
-    val descriptions = BytesOnCard.of(all, { it.descriptions }, all.described, room)
-    val titleVectors = BytesOnCard.of(all, { it.titleVectors }, all.titled, room)
-    val descriptionLetters = BytesOnCard.of(all, { it.letters[LetteredText.DESCRIPTION.ordinal] }, all.width, room)
+    private val titles = SparseOnCard.of(all.sites.map { it.titles }, room)
+    private val authorNames = SparseOnCard.of(all.sites.map { it.authorNames }, room)
+    private val fandoms = SparseOnCard.of(all.sites.map { it.letters[LetteredText.FANDOMS.ordinal] }, room)
+    private val characters = SparseOnCard.of(all.sites.map { it.letters[LetteredText.CHARACTERS.ordinal] }, room)
+    private val descriptions = BytesOnCard.of(all, { it.descriptions }, all.described, room)
+    private val titleVectors = BytesOnCard.of(all, { it.titleVectors }, all.titled, room)
+    private val descriptionLetters =
+        BytesOnCard.of(all, { it.letters[LetteredText.DESCRIPTION.ordinal] }, all.width, room)
 
     val titleLengths = room.floatsOf(all.sites.flatMap { it.titleLengths.asList() }.toFloatArray())
     val authorLengths = room.floatsOf(all.sites.flatMap { it.authorLengths.asList() }.toFloatArray())
@@ -190,20 +191,21 @@ internal class AllOnCard(private val all: AllWorks, room: CardRoom) {
         room.floatsOf(
             (0 until LETTERED).flatMap { k -> all.sites.flatMap { it.letterLengths[k].asList() } }.toFloatArray()
         )
-    val comparedTitles = room.marks(BooleanArray(all.comparedTitles.size) { all.comparedTitles[it] != 0.toByte() })
+    private val comparedTitles =
+        room.marks(BooleanArray(all.comparedTitles.size) { all.comparedTitles[it] != 0.toByte() })
     val facets = room.longs(all.sites.flatMap { it.facets.asList() }.toLongArray())
     val sizes = room.floatsOf(all.sizes)
-    val siteOf = room.ints(all.siteOf)
-    val comparedDescriptions =
+    private val siteOf = room.ints(all.siteOf)
+    private val comparedDescriptions =
         room.marks(BooleanArray(all.comparedDescriptions.size) { all.comparedDescriptions[it] != 0.toByte() })
-    val valueAt = room.ints(all.values.at)
-    val values = room.ints(all.values.entries)
-    val valueWeights = room.floatsOf(all.valueWeights)
-    val familyOf = room.ints(all.search.familyOf)
-    val kinAt = room.ints(all.kin.at)
-    val kin = room.ints(all.kin.entries)
+    private val valueAt = room.ints(all.values.at)
+    private val values = room.ints(all.values.entries)
+    private val valueWeights = room.floatsOf(all.valueWeights)
+    private val familyOf = room.ints(all.search.familyOf)
+    private val kinAt = room.ints(all.kin.at)
+    private val kin = room.ints(all.kin.entries)
     val authorAt = room.ints(all.authors.at)
-    val authors = room.ints(all.authors.entries)
+    private val authors = room.ints(all.authors.entries)
     val passAt = room.ints(all.passed.at)
     val passed = room.ints(all.passed.entries)
 

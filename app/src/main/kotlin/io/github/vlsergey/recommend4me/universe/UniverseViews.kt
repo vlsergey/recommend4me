@@ -34,7 +34,7 @@ class UniverseViews(
      * What one asking reads: the dictionary, and of every source with fandoms its fandoms' names and works — of the
      * universes [only] alone, when given, and those around them: read by their keys.
      */
-    private inner class Reading private constructor(val only: Collection<Long>?, reads: WholeReads?) {
+    private inner class Reading private constructor(private val only: Collection<Long>?, reads: WholeReads?) {
         /** The universes [only] alone, and those around them: read by their keys. */
         constructor(only: Collection<Long>) : this(only, null)
 

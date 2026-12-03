@@ -179,7 +179,7 @@ class V6__fandoms_by_their_names : BaseJavaMigration() {
         const val NAME_KEY = "name:"
 
         /** The Russian letters as the site's addresses spell them. */
-        val LATIN: Map<Char, String> =
+        private val LATIN: Map<Char, String> =
             "абвгдезиклмнопрстуфы".zip("abvgdeziklmnoprstufy").associate { (r, l) -> r to l.toString() } +
                 mapOf(
                     'ё' to "e",

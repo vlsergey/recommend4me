@@ -146,6 +146,7 @@ internal class UniverseVocabularies(private val stores: Stores) {
 
     private companion object {
         /** The facets whose value side is made of the works read ([ofWorks]). */
-        val OF_WORKS = setOf(UniverseFacets.CHARACTERS, UniverseFacets.SECONDARY_CHARACTERS, UniverseFacets.PAIRINGS)
+        private val OF_WORKS =
+            setOf(UniverseFacets.CHARACTERS, UniverseFacets.SECONDARY_CHARACTERS, UniverseFacets.PAIRINGS)
     }
 }

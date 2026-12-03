@@ -103,6 +103,6 @@ class PairFitting(
         const val QUIET_SECONDS = 3L
 
         /** The work of fitting the models of the pairs. */
-        val WHAT = WholeKind.FIT_DUPLICATE_MODEL
+        private val WHAT = WholeKind.FIT_DUPLICATE_MODEL
     }
 }

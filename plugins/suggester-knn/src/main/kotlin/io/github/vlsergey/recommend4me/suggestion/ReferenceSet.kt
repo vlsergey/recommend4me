@@ -121,7 +121,8 @@ internal class ReferenceSet(private val room: Int, private val m: Int) {
 
     private companion object {
         /** The better first: answered on, then the lower hash, then the lower id. */
-        val BETTER: Comparator<Rank> = compareByDescending<Rank> { it.answered }.thenBy { it.hash }.thenBy { it.id }
+        private val BETTER: Comparator<Rank> =
+            compareByDescending<Rank> { it.answered }.thenBy { it.hash }.thenBy { it.id }
 
         /** The constants of the finalizer of MurmurHash3: an id's hash spread over every bit. */
         const val MIX1 = -0xae502812aa7333L

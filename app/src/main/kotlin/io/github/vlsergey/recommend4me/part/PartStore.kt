@@ -197,7 +197,7 @@ class PartStore(folder: Path) : AutoCloseable {
          * The column families an older version kept and this one keeps no more: the vectors of the paragraphs, gone
          * (2026-12-02) — the tags by a work's text are held against its windows.
          */
-        val FORMER = listOf("paragraphs")
+        private val FORMER = listOf("paragraphs")
 
         /** The file of a RocksDB store naming its manifest: a store made has it. */
         const val CURRENT = "CURRENT"

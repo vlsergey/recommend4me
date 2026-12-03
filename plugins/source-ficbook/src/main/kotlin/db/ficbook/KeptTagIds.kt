@@ -82,12 +82,12 @@ internal class KeptTagIds {
     }
 
     private companion object {
-        val JSON = JsonMapper.builder().build()
+        private val JSON = JsonMapper.builder().build()
 
         /** A tag's own page, "/tags/1682". */
-        val TAG_PAGE = Regex("/tags/(\\d+)/?")
+        private val TAG_PAGE = Regex("/tags/(\\d+)/?")
 
         /** The heading of a tag's page: the name between the outer quotes. */
-        val TAG_HEADING = Regex("^Метка «(.*)»\\s*-\\s*фанфики")
+        private val TAG_HEADING = Regex("^Метка «(.*)»\\s*-\\s*фанфики")
     }
 }

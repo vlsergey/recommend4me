@@ -229,7 +229,7 @@ class LuceneIndex(private val dir: Path) : AutoCloseable {
 
         /** What an item's document is: the term of the documents of items, and their query. */
         val ITEM_TERM = Term(KIND, ITEM)
-        val ITEMS = TermQuery(ITEM_TERM)
+        private val ITEMS = TermQuery(ITEM_TERM)
 
         /** The languages the own words of [doc] are stemmed as ([TextLanguages]), in order. */
         fun languagesOf(doc: SearchDocument): List<String> =

@@ -19,7 +19,7 @@ class PairChances(
     val same: FittedPairModel,
     val series: FittedPairModel?,
     val learnt: Boolean,
-    val told: ToldPairs = ToldPairs(null, null),
+    private val told: ToldPairs = ToldPairs(null, null),
 ) {
     /** The chances of the pairs whose features the [laid] layout makes: the models laid out for it once. */
     fun laid(laid: WorkLayout) = LaidChances(laid, same.scorer(laid.layout), series?.scorer(laid.layout), told)

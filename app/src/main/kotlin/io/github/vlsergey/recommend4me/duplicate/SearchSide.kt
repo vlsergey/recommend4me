@@ -50,7 +50,7 @@ internal class SearchSide(
     val values: Array<IntArray>,
     val sizes: Map<String, DoubleArray>,
     val authors: Array<LongArray>,
-    val texts: TextsCompared,
+    private val texts: TextsCompared,
     /** Every work's title as the user corrected it, by its place. */
     val titleTexts: List<String>,
     /**

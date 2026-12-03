@@ -22,7 +22,7 @@ internal class FittedBilinear(
     val rank: Int,
     val lambda: Double,
     val folds: List<Weights>,
-    val nearby: Map<Double, List<Weights>> = emptyMap(),
+    private val nearby: Map<Double, List<Weights>> = emptyMap(),
     /** What the fitting that made it tried and chose; none of a state unpacked. */
     override val report: FitReport? = null,
     /**
@@ -34,7 +34,7 @@ internal class FittedBilinear(
      * Every value's share of the works fitted on, of the values of the [design] in their order ([ScoredPortions]); none
      * of a state kept before they were.
      */
-    val shares: FloatArray? = null,
+    private val shares: FloatArray? = null,
 ) : FittedSuggester {
 
     /** The state as the fitting hands it over: with its [report], the scores held out and the values' shares. */

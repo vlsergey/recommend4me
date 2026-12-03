@@ -62,7 +62,7 @@ internal class NameMatcher private constructor(private val base: Base, private v
         internal class Language(
             val whole: Map<String, List<Pattern>>,
             val owners: Map<String, Set<String>>,
-            val common: Set<String>,
+            private val common: Set<String>,
             val stemsOf: Map<String, Set<String>>,
         ) {
             /**
