@@ -20,3 +20,10 @@ Feature: The pairs of works the search of the duplicates finds
     And the site "pennedb" has the work "dp4" titled "Golden sea of tides" by the author "dp-lee" named "Lee Bo"
     When the user looks for the works' duplicates of "penned"
     Then the window of the pair of "dp3" of "penneda" and "dp4" of "pennedb" of "penned" tells how close their authors are
+
+  Scenario: The fandoms the sites give two works are compared by their letters, read as the works are
+    Given the site "penneda" has the work "dp5" titled "Iron harbour" by the author "dp-ivy" named "Ivy Ash" of the fandom "Harbour Saga"
+    And the site "pennedb" has the work "dp6" titled "Iron harbour" by the author "dp-ivy-a" named "Ivy Ash" of the fandom "Harbour Saga"
+    When the user looks for the works' duplicates of "penned"
+    Then the open pairs of "penned" list the works "dp5" of "penneda" and "dp6" of "pennedb"
+    And the window of the pair of "dp5" of "penneda" and "dp6" of "pennedb" of "penned" shows both of the fandom "Harbour Saga"

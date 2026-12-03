@@ -6,6 +6,7 @@ import io.github.vlsergey.recommend4me.api.model.DuplicateAnswer
 import io.github.vlsergey.recommend4me.api.model.DuplicateSort
 import io.github.vlsergey.recommend4me.api.model.ItemRef
 import io.github.vlsergey.recommend4me.api.model.MethodChoice
+import io.github.vlsergey.recommend4me.api.model.PairMeasure
 import io.github.vlsergey.recommend4me.api.model.WorkPairJournalEntry
 import io.github.vlsergey.recommend4me.background.HeldBackground
 import io.github.vlsergey.recommend4me.duplicate.DuplicatesController
@@ -43,6 +44,27 @@ class DuplicateSteps(
         val y = refOf(bSource, b)
         val pair = duplicates.getDuplicatePair(type, x.source, x.item, y.source, y.item).body!!
         assertTrue(!pair.sameAuthor && pair.rows.any { r -> r.measures.any { it.kin != null } }, "$pair")
+    }
+
+    /** The window of the pair of the two works shows the fandom each site gives its work, compared by its letters. */
+    @Then(
+        "the window of the pair of {string} of {string} and {string} of {string} of {string} shows both of the " +
+            "fandom {string}"
+    )
+    fun fandomsShown(a: String, aSource: String, b: String, bSource: String, type: String, fandom: String) {
+        val x = refOf(aSource, a)
+        val y = refOf(bSource, b)
+        val pair = duplicates.getDuplicatePair(type, x.source, x.item, y.source, y.item).body!!
+        val row = pair.rows.single { it.key == "siteFandoms" }
+        assertEquals(
+            listOf(listOf(fandom), listOf(fandom), true),
+            listOf(
+                row.first?.propertyValues.orEmpty().map { it.name },
+                row.second?.propertyValues.orEmpty().map { it.name },
+                row.measures.any { it.kind == PairMeasure.Kind.LETTERS },
+            ),
+            "$row",
+        )
     }
 
     @Then("the work {string} of {string} is paired with the work {string} of {string}")
