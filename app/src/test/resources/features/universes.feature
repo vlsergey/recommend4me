@@ -1,0 +1,39 @@
+Feature: The universes of the sites' fandoms, alike by their names
+  Every site's fandom is a universe of its own at first; the user merges two universes into one and tells two apart.
+  The names of the sites' fandoms are encoded in the background, and the universes alike one are told by them, through
+  the likeness of the names the user's word on the universes taught — learnt in the background too, and shown on the
+  page of the models, where the ways a site's fandom is read are compared and one chosen. Of the content type of two
+  sites ("penned").
+
+  Scenario: Two fandoms merged teach the likeness of the names, and a universe told apart is alike, said different
+    Given the extension sends the work "fl1" of "penneda" of the fandom "starfleet" named "Starfleet Academy"
+    And the extension sends the work "fl2" of "pennedb" of the fandom "academy" named "Academy of the Starfleet"
+    And the extension sends the work "fl3" of "penneda" of the fandom "cadets" named "Starfleet cadets"
+    # A site's catalogue of its fandoms says what each is of: a description beside a name
+    And the extension sends the page "https://ficbook.net/fanfiction/musicals?p=19" saved as "source-ficbook/pages/fandoms-catalogue.html"
+    When the user tells the universe of the fandom "starfleet" of "penneda" apart from the universe of the fandom "cadets" of "penneda"
+    # Merged, the universe told apart is told apart from the one it was merged into
+    And the user merges the universe of the fandom "starfleet" of "penneda" into the universe of the fandom "academy" of "pennedb"
+    Then the universe of the fandom "academy" of "pennedb" is of the fandom "starfleet" of "penneda" too
+    When the background has run
+    Then the universes alike the universe of the fandom "academy" of "pennedb" list the universe of the fandom "cadets" of "penneda", said different
+    And the page of the models shows the likeness of the fandoms' names learnt
+    When the user compares the ways a site's fandom is read
+    Then every way found the universes the user made
+    When the user chooses the way "NAMES" a site's fandom is read
+    Then the universes alike the universe of the fandom "academy" of "pennedb" list the universe of the fandom "cadets" of "penneda", said different
+    When the user chooses the way "ADDED" a site's fandom is read
+    Then the universes alike the universe of the fandom "academy" of "pennedb" list the universe of the fandom "cadets" of "penneda", said different
+    When the user chooses the way "SYNONYMS" a site's fandom is read
+    Then the universes alike the universe of the fandom "academy" of "pennedb" list the universe of the fandom "cadets" of "penneda", said different
+
+  Scenario: A site's fandom the catalogue states the site's tag of a universe drafts its works that universe
+    Given the user adds the universe "U1" of "fake"
+    When the extension sends the work "fl5" of "penneda" of the fandom "saga" named "Space Opera Saga"
+    Then the work "fl5" of "penneda" has the "universe" "Space opera" among its values
+
+  Scenario: A fandom bound and not counted yet when the application stopped is counted as it starts again
+    Given the extension sends the work "fl4" of "penneda" of the fandom "nautilus" named "Nautilus crew"
+    When the application starts again
+    And the background has run
+    Then the universe of the fandom "nautilus" of "penneda" counts 1 work of it
