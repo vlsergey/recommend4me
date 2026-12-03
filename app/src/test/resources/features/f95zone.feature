@@ -30,6 +30,11 @@ Feature: f95zone's catalogue loaded by its job
     Then the loading of "f95zone" ended with 1 error
     And the work "317174" of "f95zone" has the "engine" "Ren'Py"
 
+  Scenario: A feed the site has not ends the loading failed, telling the site's answer
+    Given the site answers nothing at "https://f95zone.to/sam/latest_alpha/latest_data.php?cmd=list&cat=games&page=1&sort=date&rows=90"
+    When the user loads the updates of "f95zone"
+    Then the loading of "f95zone" failed telling "HTTP 404"
+
   Scenario: A cookie the site does not take leaves the tags their names, and the loading tells so
     Given the setting "cookie" of the site "f95zone" is "xf_user=expired"
     When the user loads the updates of "f95zone"
