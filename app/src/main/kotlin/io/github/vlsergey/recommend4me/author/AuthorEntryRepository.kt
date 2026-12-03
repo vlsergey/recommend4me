@@ -18,15 +18,21 @@ class AuthorEntryRepository(private val db: DSLContext) {
             .groupBy({ it.value1()!! }, { TagEntryRef(it.value2()!!, it.value3()!!) })
     }
 
-    /** The authors [ids] bound to entries of the catalogues: their id to the entries, the one bound first first. */
+    /**
+     * The authors [ids] bound to entries of the catalogues: their id to the entries, the one bound first first —
+     * ordered by the query of their chunk, every author's entries all of one chunk.
+     */
     fun of(ids: Collection<Long>): Map<Long, List<TagEntryRef>> {
         val e = NORMALIZED_AUTHOR_ENTRY
         return ids.distinct()
             .chunked(BATCH)
             .flatMap { chunk ->
-                db.select(e.AUTHOR, e.CATALOGUE, e.ENTRY, e.BOUND_AT).from(e).where(e.AUTHOR.`in`(chunk)).fetch()
+                db.select(e.AUTHOR, e.CATALOGUE, e.ENTRY)
+                    .from(e)
+                    .where(e.AUTHOR.`in`(chunk))
+                    .orderBy(e.BOUND_AT, e.CATALOGUE, e.ENTRY)
+                    .fetch()
             }
-            .sortedWith(compareBy({ it.value4() }, { it.value2() }, { it.value3() }))
             .groupBy({ it.value1()!! }, { TagEntryRef(it.value2()!!, it.value3()!!) })
     }
 

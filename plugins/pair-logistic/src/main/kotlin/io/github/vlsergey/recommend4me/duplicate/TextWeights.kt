@@ -21,11 +21,6 @@ internal class TextWeights(
         for (k in 0 until LETTERED) if (layers.lettered[k]) z += letters[k] * layers.letters[k] + lettered[k]
         return z
     }
-
-    companion object {
-        /** Of no weight: a model knowing none of them. */
-        val NONE = TextWeights(0.0, 0.0, 0.0, DoubleArray(LETTERED), DoubleArray(LETTERED))
-    }
 }
 
 /**

@@ -64,7 +64,7 @@ class PairComparisons(private val plugins: Plugins, private val tasks: Tasks) {
     fun ofAuthors(type: TypeStore): PairComparison? = comparisons[key(type, WholeKind.COMPARE_AUTHOR_PAIR_METHODS)]
 
     /** The comparison of the plugins on the works' duplicates of the [type], of what the [learning] reads. */
-    fun startOfWorks(type: TypeStore, learning: (WholeReads) -> PairLearning?): PairComparison =
+    fun startOfWorks(type: TypeStore, learning: (WholeReads) -> PairLearning): PairComparison =
         start(key(type, WholeKind.COMPARE_PAIR_METHODS)) { c ->
             tasks.plan(
                 Task(WholeKind.COMPARE_PAIR_METHODS, type = type.id),
@@ -77,7 +77,7 @@ class PairComparisons(private val plugins: Plugins, private val tasks: Tasks) {
         }
 
     /** The comparison of the plugins on the authors' duplicates of the [type], of what the [learning] reads. */
-    fun startOfAuthors(type: TypeStore, learning: (WholeReads) -> PairLearning?): PairComparison =
+    fun startOfAuthors(type: TypeStore, learning: (WholeReads) -> PairLearning): PairComparison =
         start(key(type, WholeKind.COMPARE_AUTHOR_PAIR_METHODS)) { c ->
             tasks.plan(
                 Task(WholeKind.COMPARE_AUTHOR_PAIR_METHODS, type = type.id),
@@ -103,19 +103,15 @@ class PairComparisons(private val plugins: Plugins, private val tasks: Tasks) {
      * read — is told on every scorer not measured yet, and in the log.
      */
     @Suppress("TooGenericExceptionCaught")
-    private fun run(type: TypeStore, comparison: PairComparison, learning: () -> PairLearning?) {
+    private fun run(type: TypeStore, comparison: PairComparison, learning: () -> PairLearning) {
         try {
             val learnt = learning()
-            comparison.answered = learnt?.said?.count { it != null } ?: 0
+            comparison.answered = learnt.said.count { it != null }
             val progress =
                 LoggedProgress(log, "${type.id}: the scorers of pairs compared", comparison.methods.size.toLong())
+            // Every measure of a scorer installed: the plugins are those of the application's start
             comparison.methods.forEach { m ->
-                val scorer = plugins.scorers.firstOrNull { it.id == m.method }
-                if (scorer == null || learnt == null) {
-                    // Measured in the background, outside any request: told in English
-                    m.failure = if (scorer == null) "The scorer is gone" else "No pair to learn of"
-                    m.state = MeasuringState.FAILED
-                } else measure(type, scorer, learnt, m)
+                measure(type, plugins.scorers.first { it.id == m.method }, learnt, m)
                 progress.advance()
             }
             progress.endedIfLong()

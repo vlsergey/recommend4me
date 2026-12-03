@@ -93,14 +93,9 @@ class ScorerComparisons(
                     "${keyOf(typeId, interest)}: the scorers compared",
                     comparison.scorers.size.toLong(),
                 )
+            // Every measure of a scorer installed: the plugins are those of the application's start
             comparison.scorers.forEach { measure ->
-                val scorer = plugins.scorers.firstOrNull { it.id == measure.scorer }
-                if (scorer == null) {
-                    // Measured in the background, outside any request: told in English
-                    measure.error = "The scorer is gone"
-                    measure.state = MeasuringState.FAILED
-                    return@forEach
-                }
+                val scorer = plugins.scorers.first { it.id == measure.scorer }
                 measure.state = MeasuringState.MEASURING
                 val started = System.currentTimeMillis()
                 // A scorer is a plugin: whatever its fitting throws fails its own measure, the others are measured
