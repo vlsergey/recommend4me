@@ -100,6 +100,10 @@ class DuplicateSteps(
     fun oneSeries(a: String, aSource: String, b: String, bSource: String, type: String) =
         sayOneWork(DuplicateAnswer(refOf(aSource, a), refOf(bSource, b), DuplicateAnswer.Verdict.SERIES), type)
 
+    @When("the user says the work {string} of {string} and the work {string} of {string} of {string} are different")
+    fun different(a: String, aSource: String, b: String, bSource: String, type: String) =
+        sayOneWork(DuplicateAnswer(refOf(aSource, a), refOf(bSource, b), DuplicateAnswer.Verdict.DIFFERENT), type)
+
     @When("the model {string} says the works {string} of {string} and {string} of {string} of {string} are one work")
     fun oneWorkByModel(model: String, a: String, aSource: String, b: String, bSource: String, type: String) =
         sayOneWork(
@@ -120,10 +124,31 @@ class DuplicateSteps(
     fun saidByUser(type: String, a: String, aSource: String, b: String, bSource: String) =
         assertEquals(null, newestOn(type, refOf(aSource, a), refOf(bSource, b)).saidBy)
 
+    /**
+     * Of the two newest words on the two works, said at one instant — the series they were of taken apart, then the
+     * word "different" —, the last alone can be undone.
+     */
+    @Then(
+        "the journal of {string} lets the word {string} on {string} of {string} and {string} of {string} be undone, " +
+            "not the series taken apart with it"
+    )
+    fun undoneAlone(type: String, answer: String, a: String, aSource: String, b: String, bSource: String) {
+        val (newest, before) = wordsOn(type, refOf(aSource, a), refOf(bSource, b)).take(2)
+        assertEquals(newest.saidAt, before.saidAt, "one instant")
+        assertEquals(
+            listOf<Any?>(WorkPairJournalEntry.Answer.valueOf(answer), true, null, WorkPairJournalEntry.Before.SERIES),
+            listOf(newest.answer, newest.undoable, before.answer, before.before),
+        )
+        assertEquals(false, before.undoable)
+    }
+
     /** The newest word of the journal of the [type] on the two works, either way round. */
-    private fun newestOn(type: String, a: ItemRef, b: ItemRef): WorkPairJournalEntry {
+    private fun newestOn(type: String, a: ItemRef, b: ItemRef): WorkPairJournalEntry = wordsOn(type, a, b).first()
+
+    /** The words of the journal of the [type] on the two works, either way round, the newest first. */
+    private fun wordsOn(type: String, a: ItemRef, b: ItemRef): List<WorkPairJournalEntry> {
         val pair = setOf(a, b)
-        return duplicates.getDuplicateJournal(type, 0, JOURNAL_PAGE).body!!.words.first {
+        return duplicates.getDuplicateJournal(type, 0, JOURNAL_PAGE).body!!.words.filter {
             setOf(ItemRef(it.first.source, it.first.item), ItemRef(it.second.source, it.second.item)) == pair
         }
     }
