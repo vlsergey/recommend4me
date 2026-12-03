@@ -1,20 +1,10 @@
 package io.github.vlsergey.recommend4me.suggestion
 
-import ai.onnxruntime.OnnxTensor
-import ai.onnxruntime.OrtException
-import ai.onnxruntime.OrtSession
 import io.github.vlsergey.recommend4me.matrix.Blas
 import io.github.vlsergey.recommend4me.matrix.Floats
-import io.github.vlsergey.recommend4me.matrix.NoCardRoom
 import io.github.vlsergey.recommend4me.onnx.Onnx
-import io.github.vlsergey.recommend4me.onnx.OnnxGraph
-import java.nio.ByteBuffer
-import java.nio.ByteOrder
 import java.util.Random
 import kotlin.math.sqrt
-import org.slf4j.LoggerFactory
-
-private val log = LoggerFactory.getLogger(Neighbours::class.java)
 
 /**
  * THE NEAREST WORKS OF EVERY WORK ASKED, among the works the model knows, by the cosine of what their texts and
@@ -34,10 +24,7 @@ internal class Neighbours(val rows: Array<IntArray>, val likeness: Array<FloatAr
         private const val SEED = 20261015L
 
         /** Works asked for at once; fewer asked than this are found on the processor. */
-        private const val CHUNK = 512
-
-        /** The standard operators of ONNX 1.12. */
-        private const val OPSET = 17
+        const val CHUNK = 512
 
         /**
          * The nearest of every work of [asked] ([count] of them, [DIMENSIONS] numbers each) among the works [known]
@@ -47,7 +34,9 @@ internal class Neighbours(val rows: Array<IntArray>, val likeness: Array<FloatAr
         fun among(asked: Floats, count: Int, known: Floats, size: Int, self: IntArray, onnx: Onnx?): Neighbours {
             val wanted = minOf(MAX_K + 1, size)
             val found =
-                if (count >= CHUNK && wanted > 0) onnx?.let { onCard(it, asked, count, known, size, wanted) } else null
+                if (count >= CHUNK && wanted > 0)
+                    onnx?.let { NeighboursOnCard.nearest(it, asked, count, known, size, wanted) }
+                else null
             val (rows, likeness) = found ?: onProcessor(asked, count, known, size, wanted)
             // The work itself out: the nearest to itself, or anywhere among its equals
             val own = Array(count) { i -> rows[i].indices.filter { rows[i][it] != self[i] }.take(MAX_K) }
@@ -101,119 +90,6 @@ internal class Neighbours(val rows: Array<IntArray>, val likeness: Array<FloatAr
                 y.put(out, 0, i * DIMENSIONS, DIMENSIONS)
             }
             return y
-        }
-
-        /**
-         * The nearest of every work asked by a graph on the card: a chunk of them against every work known, the
-         * [wanted] likeliest of each; null without a card.
-         */
-        private fun onCard(
-            onnx: Onnx,
-            asked: Floats,
-            count: Int,
-            known: Floats,
-            size: Int,
-            wanted: Int,
-        ): Pair<Array<IntArray>, Array<FloatArray>>? {
-            val f = OnnxGraph.FLOAT
-            val graph =
-                OnnxGraph("knn-nearest")
-                    .input("Q", f, "rows", DIMENSIONS)
-                    .supplied("Y", size.toLong(), DIMENSIONS.toLong())
-                    .constant("K", longArrayOf(wanted.toLong()), 1)
-                    .node("Gemm", listOf("Q", "Y"), listOf("S"), mapOf("transB" to 1))
-                    .node(
-                        "TopK",
-                        listOf("S", "K"),
-                        listOf("likeness", "rows_found"),
-                        mapOf("axis" to 1L, "largest" to 1L, "sorted" to 1L),
-                    )
-                    .output("likeness", f, "rows", wanted)
-                    .output("rows_found", OnnxGraph.INT64, "rows", wanted)
-                    .bytes(OPSET)
-            // The card's memory of the work: the works known, and of every work asked its likeness to each of them
-            // (S), counted twice for what TopK makes of it, its row and what it finds
-            val all = size.toLong() * DIMENSIONS * Float.SIZE_BYTES
-            val row = (2L * size + DIMENSIONS) * Float.SIZE_BYTES + wanted * (Float.SIZE_BYTES + Long.SIZE_BYTES)
-            val free = onnx.freeOnCard() ?: return onCardWithin(onnx, graph, known, size, asked, count, CHUNK)
-            return try {
-                free.withRoom(all + row, all + CHUNK * row) { room ->
-                    val chunk = minOf(CHUNK.toLong(), (room - all) / row).toInt()
-                    onCardWithin(onnx, graph, known, size, asked, count, chunk)
-                }
-            } catch (e: NoCardRoom) {
-                log.info("no room on the card for the nearest works ({}): the processor finds them", e.message)
-                null
-            }
-        }
-
-        /**
-         * The nearest of every work asked by the [graph] on the card, [chunk] works asked for at once, the works known
-         * the [size] rows of [known] made its constant; null when the card cannot run it.
-         */
-        private fun onCardWithin(
-            onnx: Onnx,
-            graph: ByteArray,
-            known: Floats,
-            size: Int,
-            asked: Floats,
-            count: Int,
-            chunk: Int,
-        ): Pair<Array<IntArray>, Array<FloatArray>>? {
-            val all =
-                OnnxTensor.createTensor(
-                    onnx.env,
-                    known.buffer(0, size * DIMENSIONS),
-                    longArrayOf(size.toLong(), DIMENSIONS.toLong()),
-                )
-            val session = onnx.onCard(graph, mapOf("Y" to all)) ?: return null.also { all.close() }
-            return try {
-                byChunksOnCard(onnx, session, asked, count, chunk)
-            } catch (e: OrtException) {
-                log.warn("the nearest works could not be found on the card, the processor finds them: {}", e.message)
-                null
-            } finally {
-                session.close()
-                all.close()
-            }
-        }
-
-        /**
-         * Every asked work's nearest by the graph of [session] on the card, [chunk] works asked for at once: their rows
-         * and likenesses, the nearest first.
-         */
-        private fun byChunksOnCard(
-            onnx: Onnx,
-            session: OrtSession,
-            asked: Floats,
-            count: Int,
-            chunk: Int,
-        ): Pair<Array<IntArray>, Array<FloatArray>> {
-            val rows = Array(count) { IntArray(0) }
-            val likeness = Array(count) { FloatArray(0) }
-            val read = FloatArray(chunk * DIMENSIONS)
-            var from = 0
-            while (from < count) {
-                val n = minOf(chunk, count - from)
-                asked.take(read, 0, from * DIMENSIONS, n * DIMENSIONS)
-                val buffer =
-                    ByteBuffer.allocateDirect(n * DIMENSIONS * Float.SIZE_BYTES)
-                        .order(ByteOrder.nativeOrder())
-                        .asFloatBuffer()
-                buffer.put(read, 0, n * DIMENSIONS).flip()
-                OnnxTensor.createTensor(onnx.env, buffer, longArrayOf(n.toLong(), DIMENSIONS.toLong())).use { q ->
-                    session.run(mapOf("Q" to q)).use { result ->
-                        @Suppress("UNCHECKED_CAST") val values = result.get(0).value as Array<FloatArray>
-                        @Suppress("UNCHECKED_CAST") val indices = result.get(1).value as Array<LongArray>
-                        for (r in 0 until n) {
-                            likeness[from + r] = values[r]
-                            rows[from + r] = IntArray(indices[r].size) { indices[r][it].toInt() }
-                        }
-                    }
-                }
-                from += n
-            }
-            return rows to likeness
         }
 
         /**

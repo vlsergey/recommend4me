@@ -272,7 +272,7 @@ private fun inputs(
     val laid = gathered.blocks.map { (name, g) -> name to g.laidOut() }
     gathered.mark()
     val out = laid.map { (name, l) ->
-        InputBlock(name, l.first, l.second, card?.let { Gathered.onCard(it, name, l.first, l.second) })
+        InputBlock(name, l.first, l.second, card?.let { blockOnCard(it, name, l.first, l.second) })
     }
     logInputs(store, ids, out, gathered, card != null)
     return out

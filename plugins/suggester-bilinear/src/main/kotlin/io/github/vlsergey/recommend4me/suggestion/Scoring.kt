@@ -209,6 +209,10 @@ internal class Scoring(
          * side by side.
          */
         private val coordinates: Floats by lazy {
+            // Of a task of many items, in the log; of a few, a detail of it
+            val told: (String, Array<Any?>) -> Unit = { message, args ->
+                if (task.itemCount >= LOGGED) log.info(message, *args) else log.debug(message, *args)
+            }
             val started = System.nanoTime()
             val out = Floats(task.itemCount * width)
             val c = card
@@ -222,11 +226,11 @@ internal class Scoring(
                 // The library's threads on every physical core ([Blas.wide]): on its one thread the features of the
                 // 75 630 works of fanfics.me took half a second a facet
                 Blas.wide { features.blocksTimes(weights, width, out, features.scratchOf(width)) }
-                if (task.itemCount >= LOGGED)
-                    log.info(
-                        "the coordinates of {} items of {} values, {} features, {} folds of rank {}, in the main " +
-                            "memory: the weights laid out in {} ms; the ones, {} an item, summed in {} ms; " +
-                            "the blocks {} multiplied in {} ms",
+                told(
+                    "the coordinates of {} items of {} values, {} features, {} folds of rank {}, in the main " +
+                        "memory: the weights laid out in {} ms; the ones, {} an item, summed in {} ms; " +
+                        "the blocks {} multiplied in {} ms",
+                    arrayOf(
                         task.itemCount,
                         m,
                         design.itemWidth,
@@ -237,21 +241,24 @@ internal class Scoring(
                         (summed - laid) / NANOS_IN_MILLI,
                         blocksTold(),
                         (System.nanoTime() - summed) / NANOS_IN_MILLI,
-                    )
-            } else if (task.itemCount >= LOGGED)
-                log.info(
+                    ),
+                )
+            } else
+                told(
                     "the coordinates of {} items of {} values, {} features, {} folds of rank {}, on the card: the " +
                         "weights and ones sent in {} ms, the ones, {} an item, summed and the blocks {} multiplied " +
                         "and brought over in {} ms",
-                    task.itemCount,
-                    m,
-                    design.itemWidth,
-                    folds,
-                    rank,
-                    made[0],
-                    onesPerItem(),
-                    blocksTold(),
-                    made[1],
+                    arrayOf(
+                        task.itemCount,
+                        m,
+                        design.itemWidth,
+                        folds,
+                        rank,
+                        made[0],
+                        onesPerItem(),
+                        blocksTold(),
+                        made[1],
+                    ),
                 )
             out
         }
