@@ -37,7 +37,8 @@ interface TagCatalogue {
 
     /**
      * The entries right above each of [ids] — what each is a kind of: "satire" is a kind of "humor"; by id, an entry
-     * with none left out. What the application offers the tags' graph from; none of a catalogue that does not say.
+     * with none left out. What the application offers the tags' graph from; an empty map of a catalogue that does not
+     * say.
      */
-    fun above(ids: Collection<String>): Map<String, List<String>> = emptyMap()
+    fun above(ids: Collection<String>): Map<String, List<String>>
 }

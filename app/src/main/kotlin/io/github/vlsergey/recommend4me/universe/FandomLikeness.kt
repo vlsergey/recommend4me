@@ -2,6 +2,7 @@ package io.github.vlsergey.recommend4me.universe
 
 import io.github.vlsergey.recommend4me.matrix.Cublas
 import io.github.vlsergey.recommend4me.matrix.CudaKernels
+import io.github.vlsergey.recommend4me.matrix.Floats
 import io.github.vlsergey.recommend4me.matrix.HalfMatrix
 import io.github.vlsergey.recommend4me.matrix.OnCard
 import java.nio.ByteBuffer
@@ -42,7 +43,51 @@ class FandomLikeness(val weights: FloatArray) {
     }
 
     /** The card and the kernels of the likeness compiled for it. */
-    @OnCard class CardOfLikeness(val cublas: Cublas, val kernels: CudaKernels)
+    @OnCard
+    class CardOfLikeness(val cublas: Cublas, val kernels: CudaKernels) {
+        /**
+         * The cosine of every row [asked] with every row of [rows] into [out] — asked × rows, row after row —, under
+         * the card's lock, in a block of the card's memory of its own size freed at its end.
+         */
+        fun cosines(rows: HalfMatrix, asked: IntArray, out: Floats) {
+            val n = rows.rows
+            val need =
+                n.toLong() * rows.cols * 2 +
+                    (rows.cols + n + out.count.toLong()) * Float.SIZE_BYTES +
+                    asked.size.toLong() * Int.SIZE_BYTES
+            cublas.lock.withLock {
+                cublas.withMemory(need, need) { memory ->
+                    val y = memory.bytes(n.toLong() * rows.cols * 2)
+                    y.upload(rows, 0, n)
+                    val ones = memory.floats(rows.cols.toLong())
+                    ones.upload(Floats.of(FloatArray(rows.cols) { 1f }), 0, 0, rows.cols)
+                    val c = memory.floats(n.toLong())
+                    val at = memory.bytes(asked.size.toLong() * Int.SIZE_BYTES)
+                    at.upload(asked)
+                    val result = memory.floats(out.count.toLong())
+                    kernels.launch("weigh", n.toLong() * CudaKernels.BLOCK, y, ones, c, n, rows.cols)
+                    val runs = (n + RUN - 1L) / RUN
+                    kernels.launch(
+                        "cosines",
+                        asked.size * runs * CudaKernels.BLOCK,
+                        y,
+                        c,
+                        at,
+                        asked.size,
+                        n,
+                        rows.cols,
+                        result,
+                    )
+                    result.download(out, 0, 0, out.count)
+                }
+            }
+        }
+
+        private companion object {
+            /** The rows a block of the kernel of the cosines takes: the kernel's own. */
+            const val RUN = 256
+        }
+    }
 
     companion object {
         fun unpack(bytes: ByteArray): FandomLikeness {

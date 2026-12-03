@@ -5,7 +5,7 @@ import io.github.vlsergey.recommend4me.encoder.TextEncoder
 import io.github.vlsergey.recommend4me.matrix.Matrix
 import io.github.vlsergey.recommend4me.source.FacetDef
 import io.github.vlsergey.recommend4me.source.SourceStore
-import io.github.vlsergey.recommend4me.tag.TagHierarchy
+import io.github.vlsergey.recommend4me.tag.WholeLinks
 import java.util.IdentityHashMap
 
 /**
@@ -60,7 +60,8 @@ internal class ValueSide(
          * The value side of the [facet] of what the walk over every work [counted], of the dictionary's word on its
          * values — those known with the text of their names, their groups, the names they go by ([vocabulary], of the
          * value side alone) — and of every answer of the source ([answers]): the names the user gave values among them.
-         * The names encoded where missing; [hierarchy]: the facet's tags under others, part of its basis.
+         * The names encoded where missing; [hierarchy]: the links of the facet's tags under others, every one, part of
+         * its basis.
          */
         fun of(
             store: SourceStore,
@@ -69,7 +70,7 @@ internal class ValueSide(
             counted: ValueCount,
             vocabulary: Vocabulary?,
             answers: List<FacetCorrection>,
-            hierarchy: TagHierarchy?,
+            hierarchy: WholeLinks?,
         ): ValueSide {
             val known = vocabulary?.values.orEmpty()
             val values = (counted.values + known.keys).distinct().sorted()

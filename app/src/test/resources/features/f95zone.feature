@@ -61,6 +61,10 @@ Feature: f95zone's catalogue loaded by its job
     And the user asks for the work "317174" of "f95zone" anew
     Then the work "317174" of "f95zone" is titled "Sit Amet"
 
+  Scenario: The list of the games filters by the site's engine, a game of none named by the site's own word
+    Then the list of the "games" filters by the "Engine", the works of none of it named "Not specified" in "en"
+    And the list of the "games" filters by the "Движок", the works of none of it named "Не указан" in "ru"
+
   Scenario: With no session the tags are named by the thread pages, the one name the games of a tag share, again at every loading
     Given the site answers "https://f95zone.to/sam/latest_alpha/latest_data.php?cmd=list&cat=games&page=1&sort=date&rows=90" with the page saved as "source-f95zone/pages/feed-tags.json"
     And the site answers "https://f95zone.to/threads/210009/" with the page saved as "source-f95zone/pages/threads/210009.html"

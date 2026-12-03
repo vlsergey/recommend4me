@@ -38,3 +38,10 @@ Feature: Wikidata, the catalogue of the universes
 
   Scenario: Wikidata not answering of a universe, it is not added and the user is told the catalogue is silent
     Then adding the universe "Q1" of "wikidata" is refused, the catalogue silent
+
+  Scenario: A universe kept before the languages it was asked in were kept is asked of Wikidata anew as the application starts
+    When the user adds the universe "Q141663400" of "wikidata"
+    And the statement "UPDATE universe SET languages = NULL WHERE catalogue = 'wikidata' AND universe_id = 'Q141663400'" is run on "dictionaries"
+    And the application starts again
+    And the background has run
+    Then the query "SELECT languages FROM universe WHERE catalogue = 'wikidata' AND universe_id = 'Q141663400'" of "dictionaries" answers "ru,en"

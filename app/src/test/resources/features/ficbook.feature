@@ -38,6 +38,16 @@ Feature: Ficbook read of the pages the extension sends
     Then the work "9876543" of "ficbook" is by "Кто-то, Amet"
     And the work "019fc2ac-ce89-7afa-aab8-b51d74fc50f7" of "ficbook" is by "makedonskayawrites, Amet"
 
+  Scenario: The user's word on a work's characters and age rating teaches their fields, the site's line of the cast read by the names' meaning
+    When the extension sends the page "https://ficbook.net/readfic/019fc2ac-ce89-7afa-aab8-b51d74fc50f7" saved as "source-ficbook/pages/readfic.html"
+    And the user chooses the way "cast-name-vectors" the field "characters" of "ficbook" of "books" reads the cast
+    And the user adds to the work "019fc2ac-ce89-7afa-aab8-b51d74fc50f7" of "ficbook" the "characters" named "Фрида"
+    And the user adds to the work "019fc2ac-ce89-7afa-aab8-b51d74fc50f7" of "ficbook" the "age-rating" "r"
+    And the background has run
+    Then the page of the models of "books" shows the field "characters" of "ficbook" learnt
+    And the page of the models of "books" shows the field "age-rating" of "ficbook" learnt
+    And the user chooses back the way the field "characters" of "ficbook" of "books" read the cast
+
   Scenario: The way a field reads the line of the cast is chosen, a way of no plugin refused, and chosen back
     When the user chooses the way "cast-line" the field "characters" of "ficbook" of "books" reads the cast
     Then a way "no-such-way" the field "characters" of "ficbook" of "books" reads the cast is refused

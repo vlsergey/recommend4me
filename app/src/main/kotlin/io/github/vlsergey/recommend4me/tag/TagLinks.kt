@@ -14,17 +14,12 @@ interface TagLinks {
 
     /** The children of each of the [tags] that has any: tag to its children. */
     fun childrenOf(tags: Collection<String>): Map<String, Set<String>>
-
-    /** What the links are, for a fingerprint of what is learnt from them: of every link. */
-    fun signature(): String
 }
 
-/** THE LINKS OF SOME TAGS READ AROUND THEM ([KeyedLinks.around]), held: of some tags alone, of no fingerprint. */
-private class LinksAround(private val held: WholeLinks) : TagLinks by held {
-    override fun signature(): String = error("The fingerprint of the links is of every link: of WholeLinks alone")
-}
-
-/** EVERY LINK READ AT ONCE ([parents]: child to its parents): what a model fitted on every work reads. */
+/**
+ * EVERY LINK READ AT ONCE ([parents]: child to its parents): what a model fitted on every work reads, the one kind of
+ * the links a fingerprint of what is learnt from them is made of ([signature]).
+ */
 class WholeLinks(private val parents: Map<String, Set<String>>) : TagLinks {
     private val children: Map<String, Set<String>> =
         parents
@@ -39,7 +34,8 @@ class WholeLinks(private val parents: Map<String, Set<String>>) : TagLinks {
 
     override fun childrenOf(tags: Collection<String>) = tags.mapNotNull { t -> children[t]?.let { t to it } }.toMap()
 
-    override fun signature(): String =
+    /** What the links are, for a fingerprint of what is learnt from them: of every link. */
+    fun signature(): String =
         parents.entries.sortedBy { it.key }.joinToString(";") { (c, ps) -> c + ">" + ps.sorted().joinToString(",") }
 }
 
@@ -59,13 +55,12 @@ class KeyedLinks internal constructor(private val db: DSLContext) : TagLinks {
     override fun childrenOf(tags: Collection<String>) =
         read(tags, children, NORMALIZED_TAG_PARENT.PARENT, NORMALIZED_TAG_PARENT.CHILD)
 
-    override fun signature(): String = error("The fingerprint of the links is of every link: of WholeLinks alone")
-
     /**
      * The links of every tag above the tags [up] and under the tags [down], read now a level at a time by the keys of
      * the links (owner, 2026-11-29: "an iterative reading in batches of the parts of this table asked for: their parent
      * tags, and the parents of the parents, and so on") — those read before not read again — and held after: for a
-     * computation that reads nothing of the database, of a few works' tags. Of some tags alone: no fingerprint of it.
+     * computation that reads nothing of the database, of a few works' tags. Of some tags alone: a [TagLinks], of no
+     * fingerprint.
      */
     fun around(up: Collection<String>, down: Collection<String>): TagLinks {
         val parents = HashMap<String, MutableSet<String>>()
@@ -84,7 +79,7 @@ class KeyedLinks internal constructor(private val db: DSLContext) : TagLinks {
         }
         walk(up, ::parentsOf) { child, parent -> parents.getOrPut(child) { HashSet() } += parent }
         walk(down, ::childrenOf) { parent, child -> parents.getOrPut(child) { HashSet() } += parent }
-        return LinksAround(WholeLinks(parents))
+        return WholeLinks(parents)
     }
 
     /** Of the [tags], the other end of their links by the column [by]: those not read yet read, a batch a query. */

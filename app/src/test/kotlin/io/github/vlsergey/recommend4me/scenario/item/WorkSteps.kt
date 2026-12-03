@@ -37,6 +37,13 @@ class WorkSteps(
             screen(source, siteId).allFacets.single { it.facet == facet }.propertyValues.joinToString(", ") { it.name },
         )
 
+    /** A value among the work's values of a facet, by its name, whatever else it has. */
+    @Then("the work {string} of {string} has the {string} {string} among its values")
+    fun valueAmong(siteId: String, source: String, facet: String, name: String) {
+        val values = screen(source, siteId).allFacets.single { it.facet == facet }.propertyValues.map { it.name }
+        assertTrue(name in values, "$values")
+    }
+
     /** The names of the values of a facet as the site of the work gives them, on the work's tab of its sites. */
     @Then("the site of the work {string} of {string} says its {string} are {string}")
     fun siteSays(siteId: String, source: String, facet: String, names: String) =

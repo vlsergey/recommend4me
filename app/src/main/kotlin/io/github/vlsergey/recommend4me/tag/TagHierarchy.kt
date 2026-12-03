@@ -88,9 +88,6 @@ class TagHierarchy(private val links: TagLinks) {
         return (kept + kept.flatMap { ancestors(it) }.filter { it !in rejected }).distinct()
     }
 
-    /** What the hierarchy is, for a fingerprint of what is learnt from it. */
-    fun signature(): String = links.signature()
-
     companion object {
         private val NONE = TagHierarchy(emptyMap())
 

@@ -5,10 +5,6 @@ import io.github.vlsergey.recommend4me.database.WholeKeys
 import io.github.vlsergey.recommend4me.database.preferences.tables.references.CATALOGUE_ENTITY_RENAME
 import java.time.Instant
 import org.jooq.DSLContext
-import org.jooq.impl.DSL
-import org.slf4j.LoggerFactory
-
-private val log = LoggerFactory.getLogger(CatalogueRenameRepository::class.java)
 
 /** An entity of a catalogue the user renamed: the catalogue, the entity's id in it. */
 data class CatalogueEntity(val catalogue: String, val entity: String)
@@ -52,40 +48,5 @@ class CatalogueRenameRepository(private val db: DSLContext) {
             .set(r.NAME, given)
             .set(r.RENAMED_AT, now)
             .execute()
-    }
-
-    companion object {
-        /**
-         * The names the user gave in a file of before — the dictionaries' or a type's corrections'
-         * `universe_local_name` — copied into the preferences [to], a name given there already kept; nothing of a file
-         * that has no such table.
-         */
-        fun moveFrom(owner: String, from: DSLContext, to: DSLContext) {
-            val present =
-                from.fetchExists(
-                    DSL.selectOne()
-                        .from("INFORMATION_SCHEMA.TABLES")
-                        .where(
-                            DSL.field("TABLE_SCHEMA").eq("PUBLIC"),
-                            DSL.field("TABLE_NAME").eq("UNIVERSE_LOCAL_NAME"),
-                        )
-                )
-            if (!present) return
-            val r = CATALOGUE_ENTITY_RENAME
-            val rows = from.fetch("SELECT CATALOGUE, ENTRY_ID, NAME, NAMED_AT FROM UNIVERSE_LOCAL_NAME")
-            to.transaction { c ->
-                val tx = DSL.using(c)
-                rows.forEach {
-                    tx.insertInto(r)
-                        .set(r.CATALOGUE, it.get("CATALOGUE", String::class.java))
-                        .set(r.ENTITY, it.get("ENTRY_ID", String::class.java))
-                        .set(r.NAME, it.get("NAME", String::class.java))
-                        .set(r.RENAMED_AT, it.get("NAMED_AT", java.time.OffsetDateTime::class.java).toInstant())
-                        .onDuplicateKeyIgnore()
-                        .execute()
-                }
-            }
-            if (rows.isNotEmpty()) log.info("{}: {} names the user gave moved to the preferences", owner, rows.size)
-        }
     }
 }

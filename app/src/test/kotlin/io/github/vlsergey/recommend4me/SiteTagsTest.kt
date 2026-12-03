@@ -29,12 +29,15 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
+import org.springframework.beans.factory.annotation.Autowired
 
 /**
  * The site's tags as the application's own: bound to normalized tags the user merges, names, binds to a catalogue's
  * entries and puts above and under one another; a tag that keeps its works out.
  */
 class SiteTagsTest : SiteTestBase() {
+    /** The catalogue of the tests, silent of what its entries are a kind of when a test says so. */
+    @Autowired lateinit var catalogue: SitePlugins.FakeCatalogue
 
     @Test
     fun `a site's tag bound to a normalized tag, the user merges, names, takes a site's tag out and links them`() {
@@ -122,6 +125,12 @@ class SiteTagsTest : SiteTestBase() {
         assertEquals(listOf("hulls"), similar.filter { it.site != null }.map { it.site!!.tag })
         // Nothing is merged by itself
         assertEquals(listOf("hulls"), tagsApi.getTag(hulls).body!!.variants.map { it.tag })
+        // The tag to be merged under the cargo, and told apart from the dories: its links and pairs go with it
+        val cargo = tag("cargo")
+        capture("t30|Dory one|dories|A dory rowed at sea|")
+        val dories = tag("dories")
+        tagsApi.relateTags(TagRelationRequest(starhulls, cargo, TagRelation.PARENT))
+        tagsApi.relateTags(TagRelationRequest(starhulls, dories, TagRelation.DIFFERENT))
 
         // Merged: the site's tags of the other bound to this one, the other no more. The word answered
         // at once, the names and the counts worked out in the queue after the quiet — here at once
@@ -135,6 +144,11 @@ class SiteTagsTest : SiteTestBase() {
         assertEquals(mapOf("hulls" to 3, "starhulls" to 2), merged.variants.associate { it.tag to it.works })
         assertEquals(hulls, tag("starhulls"))
         assertEquals(404, tagsApi.getTag(starhulls).statusCode.value())
+        // The links and the pairs of the tag merged the tag's now: under the cargo, told apart from the dories
+        assertEquals(listOf(cargo), merged.parents.map { it.key })
+        assertEquals(TagRelation.DIFFERENT, relationOf(hulls, dories))
+        tagsApi.relateTags(TagRelationRequest(hulls, cargo, TagRelation.NONE))
+        tagsApi.relateTags(TagRelationRequest(hulls, dories, TagRelation.NONE))
         // Named by the name of the liked work: t2, graded 5, has "Starhulls"
         assertEquals("Starhulls", merged.name)
         assertEquals(TagNameRule.LIKED, merged.rule)
@@ -289,6 +303,36 @@ class SiteTagsTest : SiteTestBase() {
         assertEquals(emptyList(), tagsApi.getTag(cargo).body!!.catalogueOffers)
         tagsApi.relateTags(TagRelationRequest(keels, cargo, TagRelation.NONE))
         tagsApi.relateTags(TagRelationRequest(hulls, keels, TagRelation.NONE))
+        // A tag of the craft, two kinds up from the hull: offered above the vessel's tag, never over its head above
+        // the hull's
+        capture("t10|Craft one|crafts|A craft of the void|")
+        val crafts = tag("crafts")
+        tagCataloguesApi.bindTagEntry(TagEntryRequest(crafts, "fake", "E3", true))
+        assertEquals(
+            setOf(listOf(hulls, cargo), listOf(cargo, crafts)),
+            offers().filter { it.kind == HierarchyOfferKind.LINK }.map { it.tags.map { t -> t.key } }.toSet(),
+        )
+        tagCataloguesApi.bindTagEntry(TagEntryRequest(crafts, "fake", "E3", false))
+        // Bound while the catalogue is silent of what the entry is a kind of: bound all the same, what it is a kind
+        // of read as the application starts again — the dinghies offered under the cargo then
+        capture("t11|Dinghy one|dinghies|A dinghy towed astern|")
+        val dinghies = tag("dinghies")
+        catalogue.silent = true
+        try {
+            tagCataloguesApi.bindTagEntry(TagEntryRequest(dinghies, "fake", "E7", true))
+        } finally {
+            catalogue.silent = false
+        }
+        offers()
+        assertEquals(emptyList(), tagsApi.getTag(dinghies).body!!.catalogueOffers)
+        tagRenaming.start()
+        background.run()
+        offers()
+        assertEquals(
+            listOf(cargo to TagRelation.PARENT),
+            tagsApi.getTag(dinghies).body!!.catalogueOffers.map { it.tag.key to it.relation },
+        )
+        tagCataloguesApi.bindTagEntry(TagEntryRequest(dinghies, "fake", "E7", false))
     }
 
     /**
@@ -362,6 +406,14 @@ class SiteTagsTest : SiteTestBase() {
             listOf("E2" to setOf(hulls, cargo)),
             newAbove().map { it.entry to it.tags.map { t -> t.key }.toSet() },
         )
+        // The keels' tag of a keel too: the three meet at the vessel, offered above them all, once
+        val keels = tag("keels")
+        tagCataloguesApi.bindTagEntry(TagEntryRequest(keels, "fake", "E6", true))
+        assertEquals(
+            listOf("E2" to setOf(hulls, cargo, keels)),
+            newAbove().map { it.entry to it.tags.map { t -> t.key }.toSet() },
+        )
+        tagCataloguesApi.bindTagEntry(TagEntryRequest(keels, "fake", "E6", false))
         tagCataloguesApi.createTagAbove(TagAboveRequest("fake", "E3", listOf(hulls, cargo), craft))
         assertEquals(emptyList(), newAbove())
         tagsApi.relateTags(TagRelationRequest(craft, hulls, TagRelation.NONE))

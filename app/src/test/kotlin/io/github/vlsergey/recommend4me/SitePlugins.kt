@@ -152,7 +152,8 @@ class SitePlugins {
 
     /**
      * A catalogue of two universes of space opera, each with the same two characters and a station, a place; its texts
-     * in English. And of one concept a tag is bound to: a hull, named in Russian too.
+     * in English; the first stating its tag on the test sites ([SPACE_SAGA]). And of the concepts tags are bound to: a
+     * hull, named in Russian too, and the kinds of ship it and others are.
      */
     class FakeCatalogue : UniverseCatalogue, TagCatalogue {
         override val id = "fake"
@@ -192,20 +193,45 @@ class SitePlugins {
         private val keel =
             TagEntry("E6", mapOf("en" to "Keel", "ru" to "Киль"), emptyMap(), emptyMap(), "https://fake.example/E6")
 
+        private val dinghy =
+            TagEntry("E7", mapOf("en" to "Dinghy", "ru" to "Шлюпка"), emptyMap(), emptyMap(), "https://fake.example/E7")
+
         override fun entries(ids: Collection<String>, languages: List<String>) =
-            listOf(hull, vessel, craft, sail, keel).filter { it.id in ids }
+            listOf(hull, vessel, craft, sail, keel, dinghy).filter { it.id in ids }
 
         /**
-         * A hull is a kind of vessel, a vessel a kind of craft; a sail a kind of craft too; a keel a kind of vessel.
+         * Whether it answers nothing of what its entries are a kind of, as a catalogue whose service is down: what a
+         * test says, and takes back.
          */
-        override fun above(ids: Collection<String>) =
-            mapOf("E1" to listOf("E2"), "E2" to listOf("E3"), "E4" to listOf("E3"), "E6" to listOf("E2")).filterKeys {
-                it in ids
-            }
+        @Volatile var silent = false
 
-        private fun entries(languages: List<String>) =
+        /**
+         * A hull is a kind of vessel, a vessel a kind of craft; a sail a kind of craft too; a keel and a dinghy kinds
+         * of vessel. Nothing while [silent].
+         */
+        override fun above(ids: Collection<String>): Map<String, List<String>> {
+            check(!silent) { "The catalogue is silent" }
+            return mapOf(
+                    "E1" to listOf("E2"),
+                    "E2" to listOf("E3"),
+                    "E4" to listOf("E3"),
+                    "E6" to listOf("E2"),
+                    "E7" to listOf("E2"),
+                )
+                .filterKeys { it in ids }
+        }
+
+        /** The universes; of the first, its tag on the test sites when the statement of it (P1) is asked. */
+        private fun entries(languages: List<String>, properties: Set<String> = emptySet()) =
             listOf(
-                UniverseEntry("U1", en("Space opera"), en("Ships and pilots"), "https://fake.example/U1", languages),
+                UniverseEntry(
+                    "U1",
+                    en("Space opera"),
+                    en("Ships and pilots"),
+                    "https://fake.example/U1",
+                    languages,
+                    if ("P1" in properties) mapOf("P1" to listOf(SPACE_SAGA)) else emptyMap(),
+                ),
                 UniverseEntry("U2", en("Fleet"), en("More ships"), "https://fake.example/U2", languages),
                 UniverseEntry("U3", en("Deep sea"), en("Submarines"), "https://fake.example/U3", languages),
             )
@@ -214,7 +240,7 @@ class SitePlugins {
             if ("space" in name.lowercase()) entries(languages).take(1) else emptyList()
 
         override fun universe(id: String, languages: List<String>, properties: Set<String>) =
-            entries(languages).firstOrNull { it.id == id }
+            entries(languages, properties).firstOrNull { it.id == id }
 
         override fun characters(id: String, languages: List<String>, properties: Set<String>) =
             listOf(
@@ -254,6 +280,11 @@ class SitePlugins {
                     UniverseClass("K2", en("place"), false, languages),
                 )
                 .filter { it.id in ids }
+
+        companion object {
+            /** The tag of the universe U1 on the test sites, as the catalogue states it (P1). */
+            const val SPACE_SAGA = "Space Opera Saga"
+        }
     }
 
     /**
@@ -465,7 +496,7 @@ class SitePlugins {
 
         /**
          * Of a line of friends ("Space Pilot & Captain"), every name the catalogue states as its tag of one character
-         * alone: a main character.
+         * alone: a main character. Of a fandom, the universe the catalogue states its name the tag of, one alone.
          */
         override fun draft(facets: Map<String, List<FacetValue>>, lookup: CatalogueLookup): List<LayerDraft> =
             facets["pairing"]
@@ -477,6 +508,12 @@ class SitePlugins {
                         lookup.characters("fake", "P1", name).singleOrNull()?.let {
                             LayerDraft(UniverseFacets.CHARACTERS, it, name)
                         }
+                    }
+                } +
+                facets["fandom"].orEmpty().mapNotNull { f ->
+                    val name = f.name ?: f.key
+                    lookup.universes("fake", "P1", name).singleOrNull()?.let {
+                        LayerDraft(UniverseFacets.UNIVERSE, it, name)
                     }
                 }
     }

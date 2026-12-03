@@ -58,6 +58,7 @@ import io.github.vlsergey.recommend4me.suggestion.SuggestionRepository
 import io.github.vlsergey.recommend4me.suggestion.ValueNameRepository
 import io.github.vlsergey.recommend4me.tag.TagHierarchy
 import io.github.vlsergey.recommend4me.tag.TagRepository
+import io.github.vlsergey.recommend4me.tag.WholeLinks
 import io.github.vlsergey.recommend4me.tagtext.TagTextAnswerRepository
 import io.github.vlsergey.recommend4me.textvector.TextVectorRepository
 import io.github.vlsergey.recommend4me.universe.FandomLikenessRepository
@@ -310,11 +311,13 @@ class SourceStore(
     fun hierarchies(): Map<String, TagHierarchy> = hierarchiesOf(tagFacets, TagHierarchy(tags.relations.keyed()))
 
     /**
-     * The tags' hierarchy of every facet of tags, every link read at once: of a model fitted on every work, whose
-     * fingerprint is of every link ([TagHierarchy.signature]).
+     * The links of the tags under others of every facet of tags that has any, every link read at once: of a model
+     * fitted on every work, whose fingerprint is of every link ([WholeLinks.signature]).
      */
-    fun wholeHierarchies(reads: WholeReads): Map<String, TagHierarchy> =
-        hierarchiesOf(tagFacets, TagHierarchy(tags.relations.parents(Which.every(reads))))
+    fun wholeLinks(reads: WholeReads): Map<String, WholeLinks> {
+        val links = WholeLinks(tags.relations.parents(Which.every(reads)))
+        return if (tagFacets.isEmpty() || links.empty) emptyMap() else tagFacets.associateWith { links }
+    }
 
     /** The tags the user ignores of every facet of tags that has any, read now: facet to their keys. */
     fun ignoredTags(): Map<String, Set<String>> =
