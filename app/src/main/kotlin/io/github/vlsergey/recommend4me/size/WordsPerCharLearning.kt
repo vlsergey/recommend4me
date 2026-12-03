@@ -155,11 +155,8 @@ class WordsPerCharLearning(private val indexes: ListIndexes, private val cards: 
      */
     private fun <T> solved(rows: SizeRows, body: (SizeRidge) -> T): Pair<T, String> {
         card()?.let { (cublas, kernels) ->
-            val bytes = SizeOnCard.bytes(rows)
             try {
-                return cublas.withMemory(bytes, bytes) { memory ->
-                    body(SizeRidge(rows, SizeOnCard(rows, kernels, memory)))
-                } to "the card"
+                return SizeOnCard.solved(cublas, kernels, rows, body) to "the card"
             } catch (e: NoCardRoom) {
                 log.info("the words to a character fitted on the processor: {}", e.message)
             }

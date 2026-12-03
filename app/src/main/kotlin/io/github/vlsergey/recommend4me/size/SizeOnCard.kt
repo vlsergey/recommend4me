@@ -137,6 +137,15 @@ internal class SizeOnCard(
                     FEATURE_VECTORS.toLong() * rows.features +
                     1) * Double.SIZE_BYTES
 
+        /**
+         * [body] of the ridge of [rows] on the card [cublas], its memory had in a block of work of the [bytes] they
+         * take; refused ([io.github.vlsergey.recommend4me.matrix.NoCardRoom]) when the card has not the room.
+         */
+        fun <T> solved(cublas: Cublas, kernels: CudaKernels, rows: SizeRows, body: (SizeRidge) -> T): T {
+            val need = bytes(rows)
+            return cublas.withMemory(need, need) { memory -> body(SizeRidge(rows, SizeOnCard(rows, kernels, memory))) }
+        }
+
         /** The kernels of the card [cublas]; none when they would not compile. */
         fun kernels(cublas: Cublas): CudaKernels? =
             cublas.kernels(SizeOnCard::class.java.getResource("size.cu")!!.readText(), KERNELS)
