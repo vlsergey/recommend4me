@@ -22,7 +22,7 @@ data class LeftTask(
  * expected timings there too, the last three runs to take their mean"). What runs, its code and its timer, is the
  * process's own: a work of the last run is planned again by its owner ([left]).
  */
-interface TaskRecords {
+interface TaskRecords : TaskRuns {
     /** The first plan's number of this run of the application: those of the runs before are below. */
     val firstPlan: Long
 
@@ -42,15 +42,6 @@ interface TaskRecords {
 
     /** The [work] of the plan [planNo] ended — done, failed or given up: its row gone, not a newer plan's. */
     fun ended(work: Task<*>, planNo: Long)
-
-    /** A run of a work ended, kept among the last of its kind. */
-    fun ran(run: FinishedTask)
-
-    /** The last runs, the oldest first. */
-    fun runs(): List<FinishedTask>
-
-    /** How long a work of the [work]'s kind is expected to take: the mean of its last runs not given up; or none. */
-    fun expected(work: Task<*>): Long?
 
     /** The works of the kind [what] the last run of the application left undone: taken, kept no more. */
     fun left(what: TaskKind): List<LeftTask>
