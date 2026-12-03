@@ -63,4 +63,7 @@ class FfnDecorTest {
         assertEquals("123", source.authorOf("https://m.fanfiction.net/u/123"))
         assertEquals(null, source.authorOf("https://www.fanfiction.net/s/1/1/"))
     }
+
+    @Test
+    fun `a chapter's page names its work`() = assertEquals("14597463", source.siteIdOf(source.partUrl("14597463", "2")))
 }

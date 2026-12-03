@@ -73,4 +73,14 @@ class Ao3DecorTest {
         assertEquals("Lorem", source.authorOf("https://archiveofourown.org/users/Lorem/pseuds/Ipsum"))
         assertEquals(null, source.authorOf("https://archiveofourown.org/works/1"))
     }
+
+    @Test
+    fun `a chapter's page names its work, a work of one chapter is its own page, an author's page its author`() {
+        assertEquals("93948516", source.siteIdOf(source.partUrl("93948516", "250718281")))
+        assertEquals(source.itemUrl("93948516"), source.partUrl("93948516", Ao3.ONLY_PART))
+        assertEquals("ishvalan", source.authorOf(source.valueUrl(Ao3.AUTHOR, "ishvalan", "Ishvalan")!!))
+        assertEquals("https://archiveofourown.org/series/123", source.valueUrl(Ao3.SERIES, "123", "A series"))
+        assertTrue(source.valueUrl(Ao3.FANDOM, "Harry Potter", "Harry Potter")!!.endsWith("/works"))
+        assertNull(source.valueUrl("tag", "Angst", "Angst"))
+    }
 }

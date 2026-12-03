@@ -5,6 +5,7 @@ import io.github.vlsergey.recommend4me.source.MemorySourceContext
 import java.time.Instant
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNull
 import org.jsoup.Jsoup
 
 /** The extension finds on the site's pages what the application knows of them. */
@@ -66,5 +67,11 @@ class MolweDecorTest {
     fun `an author's own page tells the author`() {
         assertEquals("123", source.authorOf("https://molwe.ru/author/123"))
         assertEquals(null, source.authorOf("https://molwe.ru/author/123x"))
+    }
+
+    @Test
+    fun `an author's page names its author, a fandom has no page of its own`() {
+        assertEquals("123", source.authorOf(source.valueUrl(Molwe.AUTHOR, "123", "Author")!!))
+        assertNull(source.valueUrl(Molwe.FANDOM, "Harry Potter", "Harry Potter"))
     }
 }

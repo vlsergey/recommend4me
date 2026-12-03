@@ -93,4 +93,10 @@ class FicbookDecorTest {
         assertEquals("name:Мышилла", source.authorOf("https://ficbook.net/authors/$encoded"))
         assertEquals("name:A+B", source.authorOf("https://ficbook.net/authors/A+B"))
     }
+
+    @Test
+    fun `a chapter's page is of the work's reader, a work of one chapter its own page`() {
+        assertEquals("https://ficbook.net/readfic/12345/678", source.partUrl("12345", "678"))
+        assertEquals(source.itemUrl("12345"), source.partUrl("12345", Ficbook.ONLY_PART))
+    }
 }

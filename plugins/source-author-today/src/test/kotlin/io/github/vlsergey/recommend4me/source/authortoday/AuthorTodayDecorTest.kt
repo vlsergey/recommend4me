@@ -107,4 +107,8 @@ class AuthorTodayDecorTest {
         assertEquals("lorem", source.authorOf("https://author.today/u/lorem/works"))
         assertEquals(null, source.authorOf("https://author.today/work/1"))
     }
+
+    @Test
+    fun `a chapter's page is of the reader of its work`() =
+        assertEquals("https://author.today/reader/216859/1987", source.partUrl("216859", "1987"))
 }

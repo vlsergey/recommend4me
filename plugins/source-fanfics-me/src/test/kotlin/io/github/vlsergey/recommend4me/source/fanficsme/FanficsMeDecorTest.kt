@@ -5,6 +5,7 @@ import io.github.vlsergey.recommend4me.source.MemorySourceContext
 import java.time.Instant
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import org.jsoup.Jsoup
 
@@ -54,5 +55,14 @@ class FanficsMeDecorTest {
                 .mapNotNull { it.selectFirst(cards.link)?.absUrl("href") }
                 .mapNotNull(source::siteIdOf)
         assertEquals(captured, linked)
+    }
+
+    @Test
+    fun `a chapter's page is of the reader of its work, an author's page names its author`() {
+        assertTrue(source.partUrl("252474", "1").startsWith("https://fanfics.me/read.php?id=252474"))
+        assertEquals("123", source.authorOf(source.valueUrl(FanficsMe.AUTHOR, "123", "Author")!!))
+        assertEquals("https://fanfics.me/serie7", source.valueUrl(FanficsMe.SERIES, "7", "A series"))
+        assertEquals("https://fanfics.me/fandom9", source.valueUrl(FanficsMe.FANDOM, "9", "A fandom"))
+        assertNull(source.valueUrl("tag", "1", "A tag"))
     }
 }

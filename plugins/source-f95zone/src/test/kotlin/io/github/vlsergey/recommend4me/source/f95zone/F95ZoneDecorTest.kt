@@ -43,4 +43,13 @@ class F95ZoneDecorTest {
         val ids = Jsoup.parse(html).select(r.selector).map { it.attr(r.idAttribute).removePrefix(r.idPrefix) }
         assertEquals(ReviewPageParser.parse(html).reviews.map { it.reviewId.toString() }, ids)
     }
+
+    @Test
+    fun `a developer's games are found by their name, a tag has no page of its own`() {
+        assertEquals(
+            "https://f95zone.to/sam/latest_alpha/#/cat=games/page=1/creator=Big%20Studio",
+            source.valueUrl(F95Zone.DEVELOPER, "1", "Big Studio"),
+        )
+        assertNull(source.valueUrl(F95Zone.TAG, "130", "sandbox"))
+    }
 }
