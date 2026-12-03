@@ -17,6 +17,8 @@ plugins {
  * class of its own (its components, its copy), and the static initializer of a class that makes its log alone, run the
  * first time it logs: either a scenario no test makes, or dead. Run after every module's
  * tests, every one of them asked for: `gradlew test uncalledMethods -PallTests --continue` (CI sets CI for -PallTests).
+ * Brought to nought (2026-12-03), it fails the build by any method of the list once every test ran — in CI, or of
+ * -PallTests; of some tests alone it lists what they did not call and fails nothing.
  */
 evaluationDependsOnChildren()
 
@@ -63,6 +65,9 @@ val MIGRATIONS = "db/"
 
 /** An accessor of a property: what Jackson calls of a class kept as JSON. */
 val accessor = Regex("(get|set|is)[A-Z].*")
+
+/** Whether every test runs: in CI (GitHub sets CI), or asked for by -PallTests — the list of the uncalled is whole. */
+val everyTest = System.getenv("CI") != null || hasProperty("allTests")
 
 tasks.register("uncalledMethods") {
     description = "Every method of the application's packages no test calls, written to build/uncalled-methods.txt"
@@ -137,6 +142,10 @@ tasks.register("uncalledMethods") {
         }
         out.get().asFile.writeText(uncalled.sorted().joinToString("\n", postfix = "\n"))
         logger.lifecycle("{} methods no test calls: {}", uncalled.size, out.get().asFile)
+        if (everyTest && uncalled.isNotEmpty())
+            throw GradleException(
+                "${uncalled.size} methods no test calls (${out.get().asFile}): a scenario of each, or it goes"
+            )
     }
 }
 

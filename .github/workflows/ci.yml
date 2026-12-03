@@ -29,9 +29,9 @@ jobs:
       - uses: gradle/actions/setup-gradle@v5
 
       - name: Build and test
-        # The methods no test calls listed after the tests of the build (build/uncalled-methods.txt): no card here,
-        # every class of the card's work left out by its annotation (OnCard). The methods no code calls — of the
-        # application or of its tests — fail the build (deadMethods, build/dead-methods.txt)
+        # The methods no test calls fail the build after its tests (uncalledMethods, build/uncalled-methods.txt): no
+        # card here, every class of the card's work left out by its annotation (OnCard). The methods no code calls — of
+        # the application or of its tests — fail it too (deadMethods, build/dead-methods.txt)
         run: ./gradlew build distZip deadMethods uncalledMethods --console=plain
 
       - name: Lint the Firefox extension

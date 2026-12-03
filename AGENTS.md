@@ -364,8 +364,8 @@ the card's work (`OnCard`) and the methods only they call; the package of the mi
 its name alone, run on an older database alone; the launcher and the stop (`NotForTests` — the fewest such: whatever a test can reach otherwise
 is tested, real threads, the backup at a start and the card's restart among it); and the plugins no test application
 had are given one — Wikidata asked through the application's client, its answers saved, a scorer and a reranker
-chosen by a scenario as the user would. Brought to nought, and then the CI fails by any. A method a change leaves
-uncalled gets its scenario in the same change.
+chosen by a scenario as the user would. Brought to nought (2026-12-03), it fails the build by any once every test ran —
+the CI's, or of `-PallTests`. A method a change leaves uncalled gets its scenario in the same change.
 
 **A class or a file too long is split by meaning, never by its length.** Each new one is about one thing
 — an entity, a step, a purpose the reader names ("the dictionaries of the facets", "the choice of what
