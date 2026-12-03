@@ -279,11 +279,13 @@ class SitePlugins {
     }
 
     /**
-     * A site whose pages are "<id>|<title>|<tags>|<annotation>|<pairings>[|<series>[|<fandoms>[|<numbers>]]]": tags to
-     * suggest, pairings the application works out from the line the site writes them in, fandoms "<key>:<name>,…" — of
-     * the fandom "originals" an original work —, and the numbers it states of the work "<key>=<number>;…". What a tag
-     * means it answers at [describe] of the tag. Its host is "<id>.example": the scenarios whose models are of their
-     * own works alone have a site of their own, the one application of the tests ([BaseTest]) holding them all.
+     * A site whose pages are
+     * "<id>|<title>|<tags>|<annotation>|<pairings>[|<series>[|<fandoms>[|<numbers>[|<version>]]]]": tags to suggest,
+     * pairings the application works out from the line the site writes them in, fandoms "<key>:<name>,…" — of the
+     * fandom "originals" an original work —, the numbers it states of the work "<key>=<number>;…", and the release the
+     * work is at. What a tag means it answers at [describe] of the tag. Its host is "<id>.example": the scenarios whose
+     * models are of their own works alone have a site of their own, the one application of the tests ([BaseTest])
+     * holding them all.
      */
     class SiteSource(
         override val id: String = ID,
@@ -446,7 +448,13 @@ class SitePlugins {
             val id =
                 context.items
                     .upsert(
-                        ItemHead(site, itemUrl(site), title, updatedAt = Instant.parse("2026-01-01T00:00:00Z")),
+                        ItemHead(
+                            site,
+                            itemUrl(site),
+                            title,
+                            version = parts.getOrNull(8).orEmpty(),
+                            updatedAt = Instant.parse("2026-01-01T00:00:00Z"),
+                        ),
                         page.capturedAt,
                     )
                     .id
