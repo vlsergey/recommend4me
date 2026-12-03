@@ -1,3 +1,5 @@
+@file:NotForTests
+
 package io.github.vlsergey.recommend4me.launcher
 
 import io.github.vlsergey.recommend4me.Application

@@ -350,8 +350,13 @@ a column of a database — is marked `@StoredAsJson`, and of it and of every cla
 accessors and the constructors are Jackson's to call, in both checks (owner, 2026-12-03: "for the JSON coming in we ignore
 the writing, for the JSON going out the reading"): none of them made private. `gradlew test uncalledMethods -PallTests
 --continue` writes what no test called while every test ran (`build/uncalled-methods.txt`, the CI's artifact) — the
-scenarios and the tests of JUnit alike (#149), the classes of the card's work (`OnCard`) left out: brought to nought, and
-then the CI fails by any. A method a change leaves uncalled gets its scenario in the same change.
+scenarios and the tests of JUnit alike (#149), left out but what no test can reach (owner, 2026-12-03): the classes of
+the card's work (`OnCard`); the migrations of the databases (`V<n>__…`, the package `db`) and what they alone call, run on
+an older database alone; the launcher and the stop (`NotForTests` — the fewest such: whatever a test can reach otherwise
+is tested, real threads, the backup at a start and the card's restart among it); and the plugins no test application
+had are given one — Wikidata asked through the plugins' client of the sites, its answers saved, a scorer and a reranker
+chosen by a scenario as the user would. Brought to nought, and then the CI fails by any. A method a change leaves
+uncalled gets its scenario in the same change.
 
 **A class or a file too long is split by meaning, never by its length.** Each new one is about one thing
 — an entity, a step, a purpose the reader names ("the dictionaries of the facets", "the choice of what

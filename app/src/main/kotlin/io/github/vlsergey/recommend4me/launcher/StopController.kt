@@ -19,6 +19,7 @@ private val log = LoggerFactory.getLogger(StopController::class.java)
  * request is answered first; the stop is begun by the background after, not on the request's thread.
  */
 @RestController
+@NotForTests
 class StopController(private val context: ConfigurableApplicationContext, private val background: Background) :
     LauncherApi {
 

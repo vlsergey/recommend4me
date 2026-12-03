@@ -91,12 +91,14 @@ class DeadMethods(
             dir.walk().filter { it.isFile && it.extension == "class" }.forEach { readClass(it.readBytes()) }
         }
         val own = declared.size
+        applications += read.keys
         tests.filter { it.isDirectory }.forEach { dir ->
             dir.walk().filter { it.isFile && it.extension == "class" }.forEach { readClass(it.readBytes()) }
         }
         // The tests' own methods read for their calls alone
         declared.subList(own, declared.size).clear()
         storedAsJson = keptAsJson()
+        migrations = migrationsOf()
         val uncalled =
             declared.filter { d ->
                 !generated(d.owner) &&
@@ -123,6 +125,51 @@ class DeadMethods(
      */
     var storedAsJson: Set<String> = emptySet()
         private set
+
+    /**
+     * The classes of the migrations of the databases: those Flyway runs (`V<n>__…`, and every class of the `db` package,
+     * where the plugins' are), and every class only they call, transitively — a helper of a migration is a migration too.
+     * They run on a database made by an older version alone, never on one a test makes of the schema.
+     */
+    var migrations: Set<String> = emptySet()
+        private set
+
+    private fun migrationsOf(): Set<String> {
+        // Of a class and the classes nested in it as one: what calls them from outside it. A class called through a
+        // supertype tells not who calls it; one made elsewhere for a migration to read is a migration's still
+        val groups = declared.filter { !generated(it.owner) }.groupBy { outerOf(it.owner) }
+        val out = groups.keys.filter(::isMigration).toHashSet()
+        val called = groups.filterValues { own -> own.none { overridden(it) in applications } }.keys
+        do {
+            val more =
+                called.filter { group ->
+                    group !in out &&
+                        groups.getValue(group).let { own ->
+                            val callers =
+                                own.filter { it.name != "<init>" }
+                                    .flatMap { d -> callers["${d.owner}.${d.name}${d.desc}"].orEmpty() }
+                                    .filter { it in applications }
+                                    .map(::outerOf)
+                                    .filter { it != group }
+                            callers.isNotEmpty() && callers.all { it in out }
+                        }
+                }
+            out += more
+        } while (more.isNotEmpty())
+        return out
+    }
+
+    /** Whether the class [name] is one Flyway runs: of a name `V<n>__…`, its own nested classes, or of the `db` package. */
+    private fun isMigration(name: String) = name.startsWith(MIGRATIONS_PACKAGE) || FLYWAY.containsMatchIn(outerOf(name))
+
+    /** The class [name] is nested in, at its outermost; itself of one not nested. */
+    private fun outerOf(name: String) = name.substringBefore('$')
+
+    /** The classes of the application, not of its tests: a test of a migration makes nothing else one. */
+    private val applications = HashSet<String>()
+
+    /** Of every method called — its class as the call names it, its name and descriptor — the classes calling it. */
+    private val callers = HashMap<String, MutableSet<String>>()
 
     /**
      * The classes whose static initializer makes their log alone (`private val log = LoggerFactory.getLogger(…)` of a
@@ -180,19 +227,21 @@ class DeadMethods(
         } ?: false
 
     /** Whether the method [d] overrides or implements one of a supertype of its class. */
-    private fun overrides(d: Declared): Boolean {
-        if (d.access and (Opcodes.ACC_STATIC or Opcodes.ACC_PRIVATE) != 0) return false
+    private fun overrides(d: Declared): Boolean = overridden(d) != null
+
+    /** The supertype of the class of [d] whose method it overrides or implements; null of none. */
+    private fun overridden(d: Declared): String? {
+        if (d.access and (Opcodes.ACC_STATIC or Opcodes.ACC_PRIVATE) != 0) return null
         val seen = HashSet<String>()
         val todo = ArrayDeque(supertypesOf(d.owner))
-        var found = false
-        while (todo.isNotEmpty() && !found) {
+        while (todo.isNotEmpty()) {
             val type = todo.removeFirst()
             if (!seen.add(type)) continue
             // Of the same name and as many arguments: a method of a generic supertype is erased to Object's
-            found = methodsOf(type).any { it.startsWith(d.name + "(") && arity(it) == arity(d.name + d.desc) }
+            if (methodsOf(type).any { it.startsWith(d.name + "(") && arity(it) == arity(d.name + d.desc) }) return type
             todo += supertypesOf(type)
         }
-        return found
+        return null
     }
 
     /** How many arguments the method of the [signature] — `name + desc` — takes. */
@@ -310,6 +359,7 @@ class DeadMethods(
 
         override fun visitMethodInsn(opcode: Int, owner: String, name: String, descriptor: String, isInterface: Boolean) {
             called += name + descriptor
+            callers.getOrPut("$owner.$name$descriptor") { HashSet() } += this.owner
             if (owner != LOGGER_FACTORY && owner != INTRINSICS) logs = false
         }
 
@@ -356,7 +406,12 @@ class DeadMethods(
             bootstrapMethodHandle: Handle,
             vararg bootstrapMethodArguments: Any?,
         ) {
-            bootstrapMethodArguments.forEach { if (it is Handle) called += it.name + it.desc }
+            bootstrapMethodArguments.forEach {
+                if (it is Handle) {
+                    called += it.name + it.desc
+                    callers.getOrPut("${it.owner}.${it.name}${it.desc}") { HashSet() } += owner
+                }
+            }
             logs = false
         }
 
@@ -382,6 +437,10 @@ class DeadMethods(
 
         /** The last parameter of the constructor Kotlin writes of a constructor's defaults. */
         const val DEFAULT_CONSTRUCTOR = "Lkotlin/jvm/internal/DefaultConstructorMarker;"
+
+        /** The package of the plugins' migrations, `db/<plugin>`; and the name of a class of one Flyway runs. */
+        const val MIGRATIONS_PACKAGE = "db/"
+        val FLYWAY = Regex("(^|/)V[0-9]+__[^/]*$")
 
         /** Who makes a log, and Kotlin's checks of what a call gives. */
         const val LOGGER_FACTORY = "org/slf4j/LoggerFactory"

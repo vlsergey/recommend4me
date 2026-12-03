@@ -329,6 +329,7 @@ tasks.named<JavaExec>("run") {
 }
 
 tasks.withType<Test>().configureEach {
+    System.getProperty("cucumber.features")?.let { systemProperty("cucumber.features", it) } // LOCAL-ONLY
     systemProperty("recommend4me.data-dir", layout.buildDirectory.dir("test-data").get().asFile.absolutePath)
     // The tests read the browser extension's files beside the module: a change of them runs them again — the folder
     // the application is told of, as run.bat tells it, its manifest's version and its scripts the iPad's put together

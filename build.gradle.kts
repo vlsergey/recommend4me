@@ -11,8 +11,10 @@ plugins {
  * is none uncalled"): what JaCoCo's agent wrote of every module's tests, read as one — the classes of the application's
  * packages but the generated ones (jOOQ's of every kind of database, OpenAPI's) — and every method of them no test
  * reached written to build/uncalled-methods.txt — but the classes of the card's work (OnCard), which no test without a
- * card reaches, what Kotlin writes of a data class of its own (its components, its copy), and the static initializer of
- * a class that makes its log alone, run the first time it logs: either a scenario no test
+ * card reaches, the migrations of the databases and what they alone call (owner, 2026-12-03: they run on an older
+ * database alone, never on one a test makes of the schema), what Kotlin writes of a data class of its own (its
+ * components, its copy), and the static initializer of a class that makes its log alone, run the first time it logs:
+ * either a scenario no test
  * makes, or dead. Run after every module's
  * tests, every one of them asked for: `gradlew test uncalledMethods -PallTests --continue` (CI sets CI for -PallTests).
  */
@@ -49,8 +51,12 @@ val testsCalls =
         }
     }
 
-/** The annotation of a class whose work is on the video card (OnCard, libs/matrix): no test without a card reaches it. */
-val onCard = "Lio/github/vlsergey/recommend4me/matrix/OnCard;"
+/**
+ * The annotations of a class no test reaches: of the video card's work (OnCard, libs/matrix), which no test without a
+ * card reaches; of what no test can run (NotForTests: the launcher, the stop).
+ */
+val unreachedMarks =
+    listOf("Lio/github/vlsergey/recommend4me/matrix/OnCard;", "Lio/github/vlsergey/recommend4me/launcher/NotForTests;")
 
 /** An accessor of a property: what Jackson calls of a class kept as JSON. */
 val accessor = Regex("(get|set|is)[A-Z].*")
@@ -62,28 +68,32 @@ tasks.register("uncalledMethods") {
     dependsOn("deadMethods")
     val json = layout.buildDirectory.file("stored-as-json.txt")
     val logs = layout.buildDirectory.file("log-only-initializers.txt")
+    val migrations = layout.buildDirectory.file("migrations.txt")
     val report = callsReport
     val out = layout.buildDirectory.file("uncalled-methods.txt")
     val classes = modules.map { m -> m.the<SourceSetContainer>()["main"].output.classesDirs }
     inputs.file(report)
     inputs.file(json)
     inputs.file(logs)
+    inputs.file(migrations)
     outputs.file(out)
     doLast {
         val keptAsJson = json.get().asFile.readLines().filter { it.isNotBlank() }.toSet()
         val logOnly = logs.get().asFile.readLines().filter { it.isNotBlank() }.toSet()
-        // The classes of the card's work, and every class nested in them: their own file names the annotation
+        val migrating = migrations.get().asFile.readLines().filter { it.isNotBlank() }.toSet()
+        // The classes of the card's work and of what no test can run, and every class nested in them: their own file
+        // names the annotation
         val annotated =
             classes
                 .flatMap { dirs -> dirs.files.filter { it.isDirectory } }
                 .flatMap { dir ->
                     dir.walk()
                         .filter { it.isFile && it.extension == "class" }
-                        .filter { onCard in String(it.readBytes(), Charsets.ISO_8859_1) }
+                        .filter { file -> String(file.readBytes(), Charsets.ISO_8859_1).let { b -> unreachedMarks.any { it in b } } }
                         .map { it.relativeTo(dir).invariantSeparatorsPath.removeSuffix(".class") }
                 }
                 .toSet()
-        fun cardsWork(name: String): Boolean =
+        fun unreached(name: String): Boolean =
             generateSequence(name) { n -> n.substringBeforeLast('$', "").takeIf { it.isNotEmpty() } }.any {
                 it in annotated
             }
@@ -95,7 +105,9 @@ tasks.register("uncalledMethods") {
         val reported = doc.getElementsByTagName("class")
         for (c in 0 until reported.length) {
             val cls = reported.item(c) as org.w3c.dom.Element
-            if (cardsWork(cls.getAttribute("name"))) continue
+            // What no test reaches - the card's work, the launcher -; a migration, which runs on an older database alone
+            val name = cls.getAttribute("name")
+            if (unreached(name) || name.substringBefore('$') in migrating) continue
             val methods = cls.getElementsByTagName("method")
             for (m in 0 until methods.length) {
                 val method = methods.item(m) as org.w3c.dom.Element
@@ -149,6 +161,8 @@ tasks.register("deadMethods") {
     val json = layout.buildDirectory.file("stored-as-json.txt")
     // The classes whose static initializer makes their log alone, what that report leaves out too
     val logs = layout.buildDirectory.file("log-only-initializers.txt")
+    // The classes of the migrations of the databases, and their helpers: that report leaves them out
+    val migrations = layout.buildDirectory.file("migrations.txt")
     inputs.files(classes)
     inputs.files(testClasses)
     inputs.files(libraries)
@@ -156,6 +170,7 @@ tasks.register("deadMethods") {
     outputs.file(inner)
     outputs.file(json)
     outputs.file(logs)
+    outputs.file(migrations)
     doLast {
         // The generated: jOOQ's of every kind of database, in a package of its own under database, and OpenAPI's
         val jooq = "io/github/vlsergey/recommend4me/database/"
@@ -169,6 +184,7 @@ tasks.register("deadMethods") {
         out.get().asFile.writeText(dead.joinToString("\n", postfix = "\n"))
         json.get().asFile.writeText(check.storedAsJson.sorted().joinToString("\n", postfix = "\n"))
         logs.get().asFile.writeText(check.logOnly.sorted().joinToString("\n", postfix = "\n"))
+        migrations.get().asFile.writeText(check.migrations.sorted().joinToString("\n", postfix = "\n"))
         inner.get().asFile.writeText(check.readThroughField.joinToString("\n", postfix = "\n"))
         if (dead.isNotEmpty())
             throw GradleException("${dead.size} methods no code calls (${out.get().asFile}):\n" + dead.joinToString("\n"))
