@@ -207,7 +207,7 @@ class BgeM3Encoder(private val onnx: Onnx) : TextEncoder {
          * GB of one text of 8192 pieces, 1.3 GB of 64 windows of 512 — the attention of its 16 heads in half precision,
          * kept twice, is 64 bytes a pair of pieces, the rest 9 KB a piece.
          */
-        internal val MEMORY = RunMemory(fixed = 64L shl 20, perPiece = 9L shl 10, perPair = 64)
+        private val MEMORY = RunMemory(fixed = 64L shl 20, perPiece = 9L shl 10, perPair = 64)
 
         /**
          * The batches of the windows: of 64 on the card, as the room lets; of 8 on the processor, of no more than so

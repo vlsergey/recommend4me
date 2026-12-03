@@ -279,7 +279,8 @@ class DeadMethods(
             enumOwn ||
             dataOwn ||
             d.name.startsWith("<") ||
-            '$' in d.name ||
+            // Kotlin's own: a lambda, an accessor of its own; an internal member's name keeps its module after a `$`
+            '$' in d.name.substringBefore(INTERNAL) ||
             d.name == "main"
     }
 
@@ -509,6 +510,9 @@ class DeadMethods(
 
         /** The last parameter of the constructor Kotlin writes of a constructor's defaults. */
         const val DEFAULT_CONSTRUCTOR = "Lkotlin/jvm/internal/DefaultConstructorMarker;"
+
+        /** What follows the name of an internal member in the class: its module's, of the application's package. */
+        const val INTERNAL = "${'$'}io_github_vlsergey_recommend4me"
 
         /** The annotation of a class of the card's work. */
         const val ON_CARD = "Lio/github/vlsergey/recommend4me/matrix/OnCard;"

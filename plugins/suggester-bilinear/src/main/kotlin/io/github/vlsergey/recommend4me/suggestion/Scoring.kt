@@ -271,15 +271,8 @@ internal class Scoring(
             return features.blocks.joinToString(", ", "[", "]") { b -> "${names[b.mark]} ${b.dim} of ${b.count}" }
         }
 
-        /** Whether the scores are made on the card. */
-        internal val onTheCard: Boolean
-            get() = card != null
-
-        /**
-         * The likely of a row the one pass on the card keeps in its stripe ([FeatureKernels.STRIPE]): a test makes it
-         * small, for rows of more to be written again.
-         */
-        internal var stripe: Int = FeatureKernels.STRIPE
+        /** The likely of a row the one pass on the card keeps in its stripe ([FeatureKernels.STRIPE]). */
+        private val stripe: Int = FeatureKernels.STRIPE
 
         /** The card given up — no room on it, a kernel that failed — and freed: the main memory's from now on. */
         private fun dropCard() {

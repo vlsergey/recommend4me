@@ -138,7 +138,7 @@ internal class FicbookFields(private val items: ItemStore) {
         internal val AUTHOR_ID = Regex("^/authors/([^/?#]+)")
 
         /** The id of a tag by the address of its page: "/tags/1682". */
-        internal val TAG_ID = Regex("^/tags/(\\d+)/?$")
+        private val TAG_ID = Regex("^/tags/(\\d+)/?$")
 
         /** The fandom of the original works. */
         private const val ORIGINALS = "no_fandom/originals"
