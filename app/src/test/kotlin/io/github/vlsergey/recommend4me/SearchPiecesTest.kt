@@ -5,12 +5,14 @@ import io.github.vlsergey.recommend4me.database.WholeReads
 import io.github.vlsergey.recommend4me.fulltext.FullTextCentres
 import io.github.vlsergey.recommend4me.fulltext.FullTextNearest
 import io.github.vlsergey.recommend4me.item.ItemKey
+import io.github.vlsergey.recommend4me.part.PieceRepository
 import io.github.vlsergey.recommend4me.piece.PieceProjections
 import io.github.vlsergey.recommend4me.plugin.Plugins
 import io.github.vlsergey.recommend4me.search.Search
 import io.github.vlsergey.recommend4me.search.SearchPieces
 import io.github.vlsergey.recommend4me.search.WindowTexts
 import io.github.vlsergey.recommend4me.source.PartData
+import io.github.vlsergey.recommend4me.source.SourceStore
 import io.github.vlsergey.recommend4me.task.Task
 import io.github.vlsergey.recommend4me.task.WholeKind
 import io.github.vlsergey.recommend4me.task.inBackground
@@ -33,6 +35,10 @@ class SearchPiecesTest : SiteTestBase() {
     companion object {
         const val TYPE = "pieces"
         const val SITE = "piecesite"
+
+        /** The work of a text searched by meaning alone, and that text: the site's line of its characters. */
+        const val LINED = "spcline"
+        const val LINE = "pairings"
     }
 
     override val site = SITE
@@ -74,6 +80,8 @@ class SearchPiecesTest : SiteTestBase() {
         val store = stores.source(site)!!
         // No annotation: the works found by meaning by their chapters alone
         ids.forEach { capture("$it|The voyage $it|space|||") }
+        // And a work of no chapter, of a text searched by meaning alone, encoded before the projection is learnt
+        capture("$LINED|The crew|space||Pilot/Captain")
         val ids = ids.map { idOf(site, it) } // the works by the application's numbers of them, in the same order
         ids.forEachIndexed { k, id ->
             store.parts.save(
@@ -111,7 +119,6 @@ class SearchPiecesTest : SiteTestBase() {
         )
         val codes = store.parts.pieces.of(ids[0], listOf("c3"))["c3"]
         assertEquals(210 * fitted.codebook.bytes, codes?.size, "a code of every word")
-
         val found = search.search(TYPE, "маяки рифов бухта", "ru", rerank = false, learnt = false)!!
         val together = ItemKey(site, ids[0])
         val apart = ItemKey(site, ids[1])
@@ -142,5 +149,25 @@ class SearchPiecesTest : SiteTestBase() {
         assertTrue(planned(), "learnt anew")
         background.run()
         assertTrue(centres.of(type)!!.key != centre.key, "a centre of its own")
+        lineMadeThenGone(store, fitted.codebook.bytes)
+    }
+
+    /**
+     * Of the text searched by meaning of the work [LINED], encoded before the projection was learnt: its pieces made by
+     * the projection, of its vector kept — two words, two codes of [bytes] each —, the work found by meaning by it; the
+     * text gone of the work's page, its pieces and its full-text vectors gone with its vector, the work found by
+     * meaning by it no more.
+     */
+    private fun lineMadeThenGone(store: SourceStore, bytes: Int) {
+        val lined = idOf(site, LINED)
+        val line = PieceRepository.textKey(LINE)
+        assertEquals(2 * bytes, store.parts.pieces.of(lined, listOf(line))[line]?.size, "its pieces")
+        val ofLine = ItemKey(site, lined)
+        assertTrue(nearest("Pilot Captain").windows.any { it.key == ofLine }, "found by meaning by its text")
+        capture("$LINED|The crew|space||")
+        refresh(store)
+        background.run()
+        assertTrue(store.parts.pieces.of(lined, listOf(line)).isEmpty(), "its pieces gone")
+        assertTrue(nearest("Pilot Captain").windows.none { it.key == ofLine }, "found by meaning by it no more")
     }
 }

@@ -65,8 +65,25 @@ class AuthorSteps(
 
     /** A work the site's page gives, by the author [key] it names [name]; the author bound in the background. */
     @Given("the site {string} has the work {string} titled {string} by the author {string} named {string}")
-    fun work(source: String, work: String, title: String, key: String, name: String) {
-        captures.capturePage(CaptureRequest("https://$source.example/work/$work", "$work|$title||A tale of $title||"))
+    fun work(source: String, work: String, title: String, key: String, name: String) =
+        workOf(source, work, title, key, name, "")
+
+    /**
+     * A work the site's page gives, by the author [key] it names [name], of the site's fandom [fandom] — named so, its
+     * key of the name in lower case.
+     */
+    @Given(
+        "the site {string} has the work {string} titled {string} by the author {string} named {string} of the fandom " +
+            "{string}"
+    )
+    fun workOfFandom(source: String, work: String, title: String, key: String, name: String, fandom: String) =
+        workOf(source, work, title, key, name, "${fandom.lowercase()}:$fandom")
+
+    /** A work the site's page gives, by the author [key] it names [name], of the site's [fandoms] ("<key>:<name>"). */
+    private fun workOf(source: String, work: String, title: String, key: String, name: String, fandoms: String) {
+        captures.capturePage(
+            CaptureRequest("https://$source.example/work/$work", "$work|$title||A tale of $title|||$fandoms")
+        )
         val store = stores.source(source)!!
         val id = store.items.idOf(work) ?: error("$source has no work $work")
         store.items.setFacet(id, Books.AUTHOR.key, listOf(FacetValue(key, name)))

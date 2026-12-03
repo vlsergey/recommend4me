@@ -40,6 +40,8 @@ class LuceneSearch private constructor(private val indexes: LuceneIndexes) :
         removed: Collection<ItemKey>,
     ): Int = indexes.of(contentType).update(fingerprints, documents, removed)
 
+    override fun remove(contentType: String, removed: Collection<ItemKey>) = indexes.of(contentType).remove(removed)
+
     /**
      * What [matches] needs of a search: the line's words, the language it is read as and the passage of every item
      * nearest by meaning.

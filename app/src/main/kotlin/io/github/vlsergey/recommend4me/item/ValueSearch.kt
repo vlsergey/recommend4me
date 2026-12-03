@@ -2,7 +2,6 @@ package io.github.vlsergey.recommend4me.item
 
 import io.github.vlsergey.recommend4me.contenttype.StandardLanguages
 import io.github.vlsergey.recommend4me.database.source.tables.references.FACET_VALUE
-import io.github.vlsergey.recommend4me.database.source.tables.references.ITEM_FACET
 import io.github.vlsergey.recommend4me.source.SourceStore
 import io.github.vlsergey.recommend4me.tag.TagFilter
 import io.github.vlsergey.recommend4me.tag.TagRepository
@@ -63,24 +62,8 @@ object ValueSearch {
             .fetchSet { it.value1()!! }
 
     /**
-     * The values of the facet the source's items have that are pairings of any of the characters [pieces]: a character
-     * whole, one of the two of the pairing ([pairingOf]) — never a character whose key begins so.
-     */
-    fun siteKeysHolding(store: SourceStore, facet: String, pieces: Collection<String>): Set<String> =
-        if (pieces.isEmpty()) emptySet()
-        else
-            store.sourceDsl
-                .selectDistinct(ITEM_FACET.VALUE_KEY)
-                .from(ITEM_FACET)
-                .where(
-                    ITEM_FACET.FACET.eq(facet),
-                    pairingOf(ITEM_FACET.VALUE_KEY, pieces),
-                )
-                .fetchSet { it.value1()!! }
-
-    /**
      * Whether the value [key] is a pairing of any of the characters [pieces]: "pair:<a>|<b>" of the character first or
-     * second, whole.
+     * second, whole — never a character whose key begins so.
      */
     fun pairingOf(key: Field<String?>, pieces: Collection<String>): Condition =
         pieces.flatMap { listOf(key.startsWith("pair:$it|"), key.endsWith("|$it")) }.reduce(Condition::or)

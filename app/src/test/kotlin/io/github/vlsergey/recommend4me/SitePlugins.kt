@@ -11,6 +11,7 @@ import io.github.vlsergey.recommend4me.encoder.TextEncoder
 import io.github.vlsergey.recommend4me.encoder.TextKind
 import io.github.vlsergey.recommend4me.scenario.author.AuthorSteps
 import io.github.vlsergey.recommend4me.scenario.manner.MannerSteps
+import io.github.vlsergey.recommend4me.scenario.search.SearchSteps
 import io.github.vlsergey.recommend4me.scenario.suggestion.SuggesterSteps
 import io.github.vlsergey.recommend4me.source.CapturedPage
 import io.github.vlsergey.recommend4me.source.CardDecor
@@ -88,6 +89,23 @@ class SitePlugins {
         )
 
     @Bean fun piecesSite(): Source = SiteSource(SearchPiecesTest.SITE, SearchPiecesTest.TYPE)
+
+    /**
+     * The content type of the scenario of a work of more windows than the reranker reads (`search.feature`), a kind of
+     * books of its own, and its site: the centre of its windows learnt anew of that many no other scenario's search
+     * sees.
+     */
+    @Bean
+    fun chapteredType(): ContentType =
+        ContentType(
+            SearchSteps.TYPE,
+            universes = true,
+            facets = Books.TYPE.facets,
+            layer = Books.TYPE.layer,
+            numbers = Books.TYPE.numbers,
+        )
+
+    @Bean fun chapteredSite(): Source = SiteSource(SearchSteps.SITE, SearchSteps.TYPE)
 
     /**
      * The content type of the scenario of the sizes of the works ([WorkSizesTest]) and its two sites: the words to a

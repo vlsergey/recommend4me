@@ -15,9 +15,9 @@ import io.github.vlsergey.recommend4me.tag.TagRepository
 data class WorkValues(
     val site: Map<String, List<String>>,
     val chances: Map<String, Map<String, Chance>>?,
-    val bySite: Map<String, Map<String, List<String>>> = emptyMap(),
-    val lets: Map<String, Set<String>> = emptyMap(),
-    val given: Map<String, List<String>>? = null,
+    val bySite: Map<String, Map<String, List<String>>>,
+    val lets: Map<String, Set<String>>,
+    val given: Map<String, List<String>>?,
 )
 
 /**

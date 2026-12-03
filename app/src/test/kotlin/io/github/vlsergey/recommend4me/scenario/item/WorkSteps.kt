@@ -1,9 +1,15 @@
 package io.github.vlsergey.recommend4me.scenario.item
 
+import io.cucumber.java.en.Given
 import io.cucumber.java.en.Then
 import io.cucumber.java.en.When
+import io.github.vlsergey.recommend4me.api.model.CaptureRequest
+import io.github.vlsergey.recommend4me.background.HeldBackground
+import io.github.vlsergey.recommend4me.capture.CaptureController
 import io.github.vlsergey.recommend4me.item.ItemsController
 import io.github.vlsergey.recommend4me.item.SearchController
+import io.github.vlsergey.recommend4me.source.PartData
+import io.github.vlsergey.recommend4me.source.SourceContexts
 import io.github.vlsergey.recommend4me.source.Stores
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -13,12 +19,29 @@ class WorkSteps(
     private val stores: Stores,
     private val items: ItemsController,
     private val search: SearchController,
+    private val captures: CaptureController,
+    private val contexts: SourceContexts,
+    private val background: HeldBackground,
 ) {
     /** The application's number of the work the site [source] names [siteId]. */
     private fun idOf(source: String, siteId: String): Long =
         stores.source(source)?.items?.idOf(siteId) ?: error("$source has no work $siteId")
 
     private fun screen(source: String, siteId: String) = items.getItem(source, idOf(source, siteId)).body!!
+
+    /** A work the site's page gives, of [count] chapters of one [text], each read in the background. */
+    @Given("the site {string} has the work {string} titled {string} of {int} chapters, each:")
+    fun chaptered(source: String, siteId: String, title: String, count: Int, text: String) {
+        captures.capturePage(CaptureRequest("https://$source.example/work/$siteId", "$siteId|$title||||"))
+        contexts
+            .of(source)
+            .items
+            .saveParts(
+                idOf(source, siteId),
+                (0 until count).map { k -> PartData("p$k", k, "Chapter $k", text) },
+            )
+        background.run()
+    }
 
     @Then("the work {string} of {string} is titled {string}")
     fun titled(siteId: String, source: String, title: String) =

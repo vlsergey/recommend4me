@@ -18,3 +18,55 @@ Feature: The search of the works by their words and their meaning
     Then the reranker's word on the works of "penned" found for "hill" is kept
     When the user searches the works of "penned" for "hill"
     Then the reranker's word on the works of "penned" found for "hill" is kept
+
+  Scenario: A work found by the words of a chapter not read with it is shown with that chapter, its words marked
+    Of the chapters of a work, those of the passage nearest to the line by meaning are read with its document; the
+    words of the line said together in another are found there, read as the index asks for them.
+    Given the site "penneda" has the work "sl1" titled "Night" by the author "sl-ann" named "Ann Sol" in "en":
+      """
+      Lantern.
+
+      The lantern by the harbour glowed all night long.
+      """
+    When the user searches the works of "penned" for "lantern harbour"
+    Then the work "sl1" of "penneda" is shown found by the words "lantern by the harbour" of its "part:p1"
+
+  Scenario: The order of the works found is learnt of the user's word on the snippets they were shown with
+    Given the site "penneda" has the work "sj1" titled "The ferry" by the author "sj-ann" named "Ann Lin" in "en":
+      """
+      The ferry crosses the bay at dawn.
+      """
+    And the site "penneda" has the work "sj2" titled "Gulls" by the author "sj-bo" named "Bo Lin" in "en":
+      """
+      Gulls circle over the bay.
+      """
+    When the user searches the works of "penned" for "ferry bay"
+    And the user judges the work "sj1" of "penneda" as shown for "ferry bay" of "penned": FITS
+    And the user judges the work "sj2" of "penneda" as shown for "ferry bay" of "penned": NOT
+    And the user has the search of "penned" learn anew
+    And the background has run
+    Then the search of "penned" weighs the features the works are found by
+
+  Scenario: What a reranker of another model said of the works found is forgotten as the application starts
+    Given the extension sends a page of the work "sr1" of "penneda"
+    And a reranker of another model said its word on the work "sr1" of "penneda" found for "tide"
+    And the reranker's model is in the folder of the models
+    When the application starts again
+    Then the word of the reranker of another model on the works of "penned" found for "tide" is kept no more
+
+  Scenario: Of more windows near the line than it reads, the reranker reads a work of none of them by its passage nearest
+    The reranker reads the 1 000 windows nearest to the line, a portion at a time, the order so far shown after every
+    portion but the last; a work found whose windows are all farther is read by its document, its passage nearest to
+    the line among it. Of a content type of its own ("chaptered").
+    Given the site "chapteredsite" has the work "cw1" titled "Logbook" of 1050 chapters, each:
+      """
+      lantern harbour
+      """
+    And the site "chapteredsite" has the work "cw2" titled "Harbour" of 1 chapters, each:
+      """
+      The lantern of the old harbour, and the boats.
+      """
+    And the reranker's model is in the folder of the models
+    When the user searches the works of "chaptered" for "lantern harbour"
+    Then the reranker's word on the work "cw1" of "chapteredsite" found for "lantern harbour" is kept
+    And the reranker's word on the work "cw2" of "chapteredsite" found for "lantern harbour" is kept

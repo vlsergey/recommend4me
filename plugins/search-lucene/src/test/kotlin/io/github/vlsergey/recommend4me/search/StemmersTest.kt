@@ -34,6 +34,18 @@ class StemmersTest {
     }
 
     @Test
+    fun `every language tells its function words, Yiddish none`() {
+        Stemmers.languages
+            .filter { it != "yi" }
+            .forEach { language ->
+                assertTrue(!Stemmers.stopWords(language).isEmpty(), language)
+            }
+        assertTrue(Stemmers.stopWords("yi").isEmpty())
+        assertTrue(Stemmers.stopWords("ru").contains("и"))
+        assertTrue(Stemmers.stopWords("zh").contains("the"), "a language of none read as English")
+    }
+
+    @Test
     fun `a word is stemmed by its language, its capital kept beside it`() {
         assertEquals(listOf("дракон" to true, "дракон" to false, "елк" to false), words("ru", "Драконы драконов ёлки"))
         assertEquals(listOf("steal" to true, "steal" to false, "dragon" to false), words("en", "Stolen steals dragons"))

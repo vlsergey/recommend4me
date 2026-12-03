@@ -124,6 +124,11 @@ class LuceneIndex(private val dir: Path) : AutoCloseable {
         return write(if (changed.isEmpty()) emptyList() else documents(changed), removed)
     }
 
+    /** The documents of the items [removed] taken out, of the index being built too. */
+    fun remove(removed: Collection<ItemKey>) {
+        write(emptyList(), removed)
+    }
+
     /**
      * The [documents] written, those [removed] taken out. A document of the fingerprint the index keeps is not written
      * again, save while a rebuild is under way. Each written one made once, for the index and the one being built

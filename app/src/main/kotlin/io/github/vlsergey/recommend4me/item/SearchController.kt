@@ -19,6 +19,7 @@ import io.github.vlsergey.recommend4me.tag.FoundEntry
 import io.github.vlsergey.recommend4me.tag.NamedTag
 import io.github.vlsergey.recommend4me.tag.TagFinding
 import io.github.vlsergey.recommend4me.tag.Tags
+import io.github.vlsergey.recommend4me.worklist.ListIndexes
 import java.time.Instant
 import org.springframework.beans.factory.annotation.Value
 import org.springframework.context.ApplicationEventPublisher
@@ -38,6 +39,7 @@ class SearchController(
     private val tags: Tags,
     private val tagFinding: TagFinding,
     private val events: ApplicationEventPublisher,
+    private val indexes: ListIndexes,
     /** The user's languages: of an entry of a catalogue, its label and description in the first that has them. */
     @Value("\${recommend4me.languages:ru,en}") private val languages: List<String>,
 ) : SearchApi {
@@ -115,11 +117,18 @@ class SearchController(
         )
 
     /** Of any other facet, its values whose name or key holds the [piece] typed. */
-    private fun siteValues(store: SourceStore, facet: String, piece: String, wanted: Int): List<FacetValueUse> =
-        FacetValues.of(store, stores.typeOf(store.id).takeIf { it.type.universes }?.universes, facet, piece, wanted)
-            .map {
-                FacetValueUse(it.key, it.name, it.items, it.nameKey)
-            }
+    private fun siteValues(store: SourceStore, facet: String, piece: String, wanted: Int): List<FacetValueUse> {
+        val type = stores.typeOf(store.id)
+        return FacetValues.of(
+                store,
+                type.takeIf { it.type.universes }?.universes,
+                indexes.of(type.id),
+                facet,
+                piece,
+                wanted,
+            )
+            .map { FacetValueUse(it.key, it.name, it.items, it.nameKey) }
+    }
 
     override fun lookupItems(type: String, address: String): ResponseEntity<List<LinkedItem>> {
         val typeStore = stores.type(type) ?: return ResponseEntity.notFound().build()

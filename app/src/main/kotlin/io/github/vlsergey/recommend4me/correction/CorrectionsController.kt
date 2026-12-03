@@ -19,6 +19,7 @@ import io.github.vlsergey.recommend4me.suggestion.FacetSuggestions
 import io.github.vlsergey.recommend4me.tag.TagEntries
 import io.github.vlsergey.recommend4me.tag.Tags
 import io.github.vlsergey.recommend4me.work.WorkEvents
+import io.github.vlsergey.recommend4me.worklist.ListIndexes
 import java.time.Instant
 import org.springframework.context.ApplicationEventPublisher
 import org.springframework.http.HttpStatus
@@ -116,6 +117,7 @@ class CorrectionsController(
     private val tags: Tags,
     private val tagEntries: TagEntries,
     private val answering: Answering,
+    private val indexes: ListIndexes,
 ) : CorrectionsApi {
 
     private fun corrected(store: SourceStore, item: Long): ResponseEntity<ItemDetails> {
@@ -140,9 +142,11 @@ class CorrectionsController(
             ofEntry
                 ?: c.key?.trim()?.takeIf { it.isNotEmpty() }
                 ?: name?.let { n ->
+                    val type = stores.typeOf(store.id)
                     FacetValues.keyOf(
                         store,
-                        stores.typeOf(store.id).takeIf { it.type.universes }?.universes,
+                        type.takeIf { it.type.universes }?.universes,
+                        indexes.of(type.id),
                         c.facet,
                         n,
                     )
