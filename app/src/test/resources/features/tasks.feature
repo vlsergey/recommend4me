@@ -1,0 +1,11 @@
+Feature: The queue of the background works
+  What runs, what waits and what is planned, and why, as the page of the models shows the queue; and one work as it
+  stands, for a screen waiting on it. What a page sent plans is planned, then done when the background runs it — the
+  last runs told as done. Of the content type of two sites ("penned").
+
+  Scenario: A work a page planned is listed planned with its reason, the works run listed done
+    When the extension sends a page of the work "tq1" of "penneda"
+    Then the queue lists a work planned, with the reason it was planned for
+    And that work is told as planned
+    When the background has run
+    Then the queue lists the works done, the last one told as done
