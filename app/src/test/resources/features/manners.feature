@@ -40,3 +40,10 @@ Feature: The manner of a work's text: the top of its words, of its author's, of 
     And the author "mw-ann" has the top of the words of their works "mw1, mw2"
     And the author "mw-ann" has the counts of what the texts of their works "mw1, mw2" are made of
     And the language "ru" has the top of the words of the works "mw1, mw2, mw3"
+
+  Scenario: Of a work of two authors the model reads their tops summed; an author's top of many words the most frequent
+    Given the work "mw4" by the authors "mw-cid, mw-dee" in "ru", a text of 1200 words of its own
+    And the work "mw5" by the authors "mw-cid" in "ru", a text of 1200 words of its own
+    And the work "mw6" by the authors "mw-cid" in "ru", a text of 1200 words of its own
+    Then the author "mw-cid" has a top as long as a top is of the words of their works "mw4, mw5, mw6"
+    And the model reads of the work "mw4" the shifts of its authors' "mw-cid, mw-dee" tops summed from "ru"
