@@ -198,7 +198,7 @@ internal class FacetChain(
 
     /** The drafts of the layer of the works [ids], of their site's values [known] already when given. */
     private fun draftsOf(store: SourceStore, ids: Collection<Long>, known: EveryItemFacets?) =
-        if (known == null) WorkDrafts.of(store, ids) else WorkDrafts.of(store, ids, known.site)
+        WorkDrafts.of(store, ids, known?.site ?: store.items.facetsOf(ids))
 
     /** The drafts of the layer of some works as their chances: 1, marked so, till the model gives its own. */
     fun seeded(drafts: Map<Long, List<LayerDraft>>): MadeChances {

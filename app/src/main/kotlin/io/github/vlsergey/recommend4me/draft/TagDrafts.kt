@@ -47,7 +47,7 @@ internal object WorkDrafts {
     fun of(
         store: SourceStore,
         ids: Collection<Long>,
-        site: Map<Long, Map<String, List<String>>> = store.items.facetsOf(ids),
+        site: Map<Long, Map<String, List<String>>>,
     ): Map<Long, List<LayerDraft>> {
         val wanted = ids as? Set<Long> ?: ids.toHashSet()
         val own = site.filterKeys { it in wanted }
