@@ -21,3 +21,13 @@ Feature: The models of the grades, fitted by the scorer the user chooses
     And the user grades the work "mg3" of "wordeda" 4
     And the user has the model of the grades of "worded" fitted by every scorer
     Then every scorer fitted the model of the grades of its own setting
+
+  Scenario: Of too few grades a type has no model, and a work graded and marked stands among the graded as marked
+    Every prediction of a type of too few grades to learn of is forgotten; the chance of interest of a work the user
+    marked is left as the mark says it, the work among the graded. Of the content type of two sites ("penned"), whose
+    works are graded 4 alone.
+    Given the extension sends a page of the work "mf1" of "penneda"
+    When the user grades the work "mf1" of "penneda" 4
+    And the user marks the work "mf1" of "penneda" interesting
+    And the background has run
+    Then the graded works of "penned" by interest begin with the work "mf1" of "penneda", of no prediction
