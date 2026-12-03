@@ -1,5 +1,6 @@
 package io.github.vlsergey.recommend4me.database
 
+import db.dictionaries.RenamesBeforeV6
 import db.dictionaries.SeriesSourceFile
 import db.dictionaries.SourceAuthors
 import db.dictionaries.SourceFile
@@ -21,7 +22,6 @@ import io.github.vlsergey.recommend4me.folder.DataFolder
 import io.github.vlsergey.recommend4me.manner.MannerTops
 import io.github.vlsergey.recommend4me.part.PartStore
 import io.github.vlsergey.recommend4me.plugin.Plugins
-import io.github.vlsergey.recommend4me.preferences.CatalogueRenameRepository
 import io.github.vlsergey.recommend4me.source.FacetRole
 import io.github.vlsergey.recommend4me.task.Tasks
 import io.github.vlsergey.recommend4me.task.TasksStop
@@ -124,7 +124,7 @@ class Databases(folder: DataFolder, plugins: Plugins, private val tasks: Tasks) 
                     ),
                 ),
         ) { db ->
-            CatalogueRenameRepository.moveFrom("dictionaries", db, preferences.dsl)
+            RenamesBeforeV6.copy(db, preferences.dsl)
         }
 
     private val sources: Map<String, SourceDatabases> =
