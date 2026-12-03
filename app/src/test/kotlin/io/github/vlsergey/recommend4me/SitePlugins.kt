@@ -10,6 +10,7 @@ import io.github.vlsergey.recommend4me.encoder.PieceProjection
 import io.github.vlsergey.recommend4me.encoder.TextEncoder
 import io.github.vlsergey.recommend4me.encoder.TextKind
 import io.github.vlsergey.recommend4me.scenario.author.AuthorSteps
+import io.github.vlsergey.recommend4me.scenario.item.ListSteps
 import io.github.vlsergey.recommend4me.scenario.manner.MannerSteps
 import io.github.vlsergey.recommend4me.scenario.search.SearchSteps
 import io.github.vlsergey.recommend4me.scenario.suggestion.SuggesterSteps
@@ -161,6 +162,22 @@ class SitePlugins {
         )
 
     @Bean fun wordedSite(): Source = SiteSource(MannerSteps.SITE, MannerSteps.TYPE, authored = true)
+
+    /**
+     * The content type of the scenario of a site of more works than a portion (`volume.feature`) and its site: its ten
+     * thousand works in no other scenario's list or search of the duplicates.
+     */
+    @Bean
+    fun massedType(): ContentType =
+        ContentType(
+            ListSteps.TYPE,
+            universes = true,
+            facets = Books.TYPE.facets,
+            layer = Books.TYPE.layer,
+            numbers = Books.TYPE.numbers,
+        )
+
+    @Bean fun massedSite(): Source = SiteSource(ListSteps.SITE, ListSteps.TYPE)
 
     @Bean fun wordsEncoder(): TextEncoder = WordsEncoder()
 
