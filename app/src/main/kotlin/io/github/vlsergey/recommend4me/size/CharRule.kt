@@ -42,11 +42,13 @@ internal class CharRule(val coefficients: DoubleArray) {
                 val next = nonNegative(classes, stated, weights, x)
                 // The least absolute deviations by least squares weighed again: each by the inverse of its residual
                 val residuals = DoubleArray(classes.size) { abs(stated[it] - CharRule(next).of(classes[it])) }
-                val floor = max(residuals.average() * FLOOR, Double.MIN_VALUE)
-                weights = DoubleArray(classes.size) { 1 / max(residuals[it], floor) }
                 val moved = next.indices.maxOf { abs(next[it] - x[it]) / maxOf(abs(next[it]), abs(x[it]), FLOOR) }
                 x = next
-                if (moved < CHANGE) break
+                // Every item on the line — one item, say —: the fit is exact, no residual to weigh by (an item of
+                // none weighed without end, every coefficient NaN)
+                if (moved < CHANGE || residuals.all { it == 0.0 }) break
+                val floor = max(residuals.average() * FLOOR, Double.MIN_VALUE)
+                weights = DoubleArray(classes.size) { 1 / max(residuals[it], floor) }
             }
             return CharRule(x)
         }

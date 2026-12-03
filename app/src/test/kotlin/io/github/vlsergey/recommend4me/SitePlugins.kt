@@ -11,6 +11,7 @@ import io.github.vlsergey.recommend4me.encoder.TextEncoder
 import io.github.vlsergey.recommend4me.encoder.TextKind
 import io.github.vlsergey.recommend4me.scenario.author.AuthorSteps
 import io.github.vlsergey.recommend4me.scenario.manner.MannerSteps
+import io.github.vlsergey.recommend4me.scenario.size.SizeSteps
 import io.github.vlsergey.recommend4me.scenario.suggestion.SuggesterSteps
 import io.github.vlsergey.recommend4me.source.CapturedPage
 import io.github.vlsergey.recommend4me.source.CardDecor
@@ -107,6 +108,28 @@ class SitePlugins {
 
     @Bean
     fun sizesSiteB(): Source = SiteSource(WorkSizesTest.B, WorkSizesTest.TYPE, listOf(StandardNumbers.CHARS.asNumber()))
+
+    /**
+     * The content type of the scenario of the words to a character (`sizes.feature`) and its two sites, which name the
+     * works' authors — one states the words, the other the characters: the model learns of their works alone.
+     */
+    @Bean
+    fun sizedType(): ContentType =
+        ContentType(
+            SizeSteps.TYPE,
+            universes = true,
+            facets = Books.TYPE.facets,
+            layer = Books.TYPE.layer,
+            numbers = Books.TYPE.numbers,
+        )
+
+    @Bean
+    fun sizedSiteA(): Source =
+        SiteSource(SizeSteps.SITE_A, SizeSteps.TYPE, listOf(StandardNumbers.WORDS.asNumber()), authored = true)
+
+    @Bean
+    fun sizedSiteB(): Source =
+        SiteSource(SizeSteps.SITE_B, SizeSteps.TYPE, listOf(StandardNumbers.CHARS.asNumber()), authored = true)
 
     /**
      * The content type of the scenarios of the authors' pairs (`author-pairs.feature`) and its two sites, which name
@@ -256,11 +279,11 @@ class SitePlugins {
     }
 
     /**
-     * A site whose pages are "<id>|<title>|<tags>|<annotation>|<pairings>[|<series>[|<fandoms>]]": tags to suggest,
-     * pairings the application works out from the line the site writes them in, and fandoms "<key>:<name>,…" — of the
-     * fandom "originals" an original work. What a tag means it answers at [describe] of the tag. Its host is
-     * "<id>.example": the scenarios whose models are of their own works alone have a site of their own, the one
-     * application of the tests ([BaseTest]) holding them all.
+     * A site whose pages are "<id>|<title>|<tags>|<annotation>|<pairings>[|<series>[|<fandoms>[|<numbers>]]]": tags to
+     * suggest, pairings the application works out from the line the site writes them in, fandoms "<key>:<name>,…" — of
+     * the fandom "originals" an original work —, and the numbers it states of the work "<key>=<number>;…". What a tag
+     * means it answers at [describe] of the tag. Its host is "<id>.example": the scenarios whose models are of their
+     * own works alone have a site of their own, the one application of the tests ([BaseTest]) holding them all.
      */
     class SiteSource(
         override val id: String = ID,
@@ -449,6 +472,15 @@ class SitePlugins {
                         id,
                         UniverseFacets.KIND,
                         listOf(FacetValue(if (original) UniverseFacets.ORIGINAL else UniverseFacets.FANFICTION)),
+                    )
+                }
+            parts
+                .getOrNull(7)
+                ?.takeIf { it.isNotBlank() }
+                ?.let { line ->
+                    context.items.setNumbers(
+                        id,
+                        line.split(';').associate { it.substringBefore('=') to it.substringAfter('=').toDouble() },
                     )
                 }
             context.items.setFacet(

@@ -77,10 +77,11 @@ class WordsPerChar(internal val weights: DoubleArray, val sample: Double) {
     companion object {
         /**
          * The logarithm of the ratio of a text of its own [words] and [chars], and of the [model]'s: its own weighing
-         * over the model's as its characters to the [sample]'s.
+         * over the model's as its characters to the [sample]'s — of a [sample] without end, the model's alone (the
+         * examples of a few works all on the model, no deviation of a work's own: 0/0 of every own count else).
          */
         fun blended(words: Double, chars: Double, model: Double, sample: Double): Double =
-            (chars * ln(words / chars) + sample * model) / (chars + sample)
+            if (sample.isInfinite()) model else (chars * ln(words / chars) + sample * model) / (chars + sample)
 
         /** The name [sample] is kept by among the weights: no feature is named so. */
         const val SAMPLE = "model.sample"
