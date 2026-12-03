@@ -43,10 +43,6 @@ private constructor(
         return if (fandoms[id]?.characters == true) entriesOf(id) else emptyList()
     }
 
-    /** Every fandom whose characters are read, as a value, with its entries. */
-    fun withCharacters(): Map<String, List<UniverseKey>> =
-        fandoms.values.filter { it.characters }.associate { FandomRepository.value(it.id) to entriesOf(it.id) }
-
     /**
      * The universes every character is of, of its entries' ([UniverseRepository.characterEntries]: character value to
      * entry values): the fandoms bound to them whose characters are read. A character of no such fandom: none.

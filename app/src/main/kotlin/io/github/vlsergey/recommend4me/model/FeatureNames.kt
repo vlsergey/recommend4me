@@ -52,8 +52,6 @@ object FeatureNames {
         return if (at < 0) null else rest.substring(0, at) to rest.substring(at + 1)
     }
 
-    fun isCategorical(feature: String) = feature.substringBefore(':') in setOf("facet", "prev", "source")
-
     /**
      * What the user is shown of a feature, by keys of the interface's words: the label of a facet with the value's name
      * ("standard:facet.tag" and "стелс"), of a standard value by its key; the label of a number, of a text, of a block

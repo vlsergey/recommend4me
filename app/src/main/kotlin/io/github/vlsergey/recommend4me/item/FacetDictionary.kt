@@ -45,9 +45,6 @@ interface FacetDictionary {
      */
     fun keysNamedAlike(facet: String, names: Collection<String>): Map<String, List<String>>
 
-    /** Every named value of every facet: facet to key to name. */
-    fun allFacetNames(reads: WholeReads): Map<String, Map<String, String>>
-
     /**
      * What the site says the facet's values mean, written where new or changed; one writer at a time, as of the names.
      */
@@ -144,15 +141,6 @@ internal class FacetDictionaryRepository(private val db: DSLContext) : FacetDict
                     .filterNotNull()
             }
             .filterValues { it.isNotEmpty() }
-
-    override fun allFacetNames(reads: WholeReads): Map<String, Map<String, String>> {
-        reads.check("every name of every facet")
-        val out = HashMap<String, HashMap<String, String>>()
-        scan("SELECT facet, value_key, name FROM facet_value") { r ->
-            out.getOrPut(r.getString("facet")) { HashMap() }[r.getString("value_key")] = r.getString("name")
-        }
-        return out
-    }
 
     @Synchronized
     override fun describeFacetValues(facet: String, descriptions: Map<String, String>) {
