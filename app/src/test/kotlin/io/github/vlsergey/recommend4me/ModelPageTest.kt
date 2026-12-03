@@ -1,11 +1,13 @@
 package io.github.vlsergey.recommend4me
 
+import io.github.vlsergey.recommend4me.api.model.FacetChoice as ApiFacetChoice
 import io.github.vlsergey.recommend4me.api.model.InterestRequest
 import io.github.vlsergey.recommend4me.api.model.ItemQuery
 import io.github.vlsergey.recommend4me.api.model.ItemSort
 import io.github.vlsergey.recommend4me.api.model.MethodChoice
 import io.github.vlsergey.recommend4me.api.model.RatingRequest
 import io.github.vlsergey.recommend4me.api.model.ScorerChoice
+import io.github.vlsergey.recommend4me.contenttype.AgeRating
 import io.github.vlsergey.recommend4me.contenttype.Books
 import io.github.vlsergey.recommend4me.item.page
 import io.github.vlsergey.recommend4me.model.ModelsController
@@ -44,6 +46,9 @@ class ModelPageTest : TwoSitesTestBase() {
         assertNotNull(card.interestChance, "the chance of interest of a work marked by nothing")
         // The works by how far each grade is from what the model, not taught it, expected: listed
         assertTrue(items.page("books", ItemQuery(sort = ItemSort.SURPRISE)).items.isNotEmpty(), "the works by surprise")
+        // The works of the age ratings from one step of the scale to another: the steps between them alone
+        val rated = ApiFacetChoice(facet = AgeRating.KEY, from = AgeRating.G.key, to = AgeRating.R.key)
+        assertTrue(items.page("books", ItemQuery(facets = listOf(rated))).items.isNotEmpty(), "the works rated G to R")
 
         // The scorers compared, of the grades and of interest
         listOf(false, true).forEach { interest ->

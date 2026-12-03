@@ -25,7 +25,7 @@ class WikidataCatalogueTest {
 
     @Test
     fun `the characters of a series are found with the names the fans write`() {
-        val characters = catalogue.characters("Q8337", languages)
+        val characters = catalogue.characters("Q8337", languages, emptySet())
         val neville = characters.firstOrNull { it.id == "Q190366" }
         assertTrue(neville != null && "Невилл Лонгботтом" in neville.names, neville?.names.toString())
         // A place the story is about is said to be in it too
@@ -49,7 +49,7 @@ class WikidataCatalogueTest {
 
     @Test
     fun `the classes tell the characters from the places and the spells`() {
-        val characters = catalogue.characters("Q8337", languages)
+        val characters = catalogue.characters("Q8337", languages, emptySet())
         val neville = characters.first { it.id == "Q190366" }
         val hogwarts = characters.first { it.id == "Q174097" }
         val classes = catalogue.classes((neville.classes + hogwarts.classes).toSet(), languages).associateBy { it.id }

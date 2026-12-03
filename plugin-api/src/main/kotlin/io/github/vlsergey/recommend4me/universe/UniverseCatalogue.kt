@@ -117,8 +117,8 @@ interface UniverseCatalogue {
      * the characters and whatever else the catalogue puts there — and its statements of [properties], the ones the
      * plugins asked for.
      */
-    fun characters(id: String, languages: List<String>, properties: Set<String> = emptySet()): List<UniverseCharacter>
+    fun characters(id: String, languages: List<String>, properties: Set<String>): List<UniverseCharacter>
 
     /** The classes [ids], named, each with whether its entries are characters; none of a catalogue without classes. */
-    fun classes(ids: Collection<String>, languages: List<String>): List<UniverseClass> = emptyList()
+    fun classes(ids: Collection<String>, languages: List<String>): List<UniverseClass>
 }

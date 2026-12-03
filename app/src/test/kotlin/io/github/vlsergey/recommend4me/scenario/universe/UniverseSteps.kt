@@ -3,6 +3,8 @@ package io.github.vlsergey.recommend4me.scenario.universe
 import io.cucumber.java.en.Then
 import io.cucumber.java.en.When
 import io.github.vlsergey.recommend4me.api.model.FoundUniverse
+import io.github.vlsergey.recommend4me.api.model.UniverseCharacters
+import io.github.vlsergey.recommend4me.api.model.UniverseKeyRef
 import io.github.vlsergey.recommend4me.api.model.UniverseRef
 import io.github.vlsergey.recommend4me.refusal.Refusal
 import io.github.vlsergey.recommend4me.refusal.Refused
@@ -17,6 +19,9 @@ class UniverseSteps(private val universes: UniversesController, private val entr
     /** What the last search of the universes found. */
     private var found: List<FoundUniverse> = emptyList()
 
+    /** The universe each entry was added as: catalogue and entry to the universe's value. */
+    private val added = HashMap<Pair<String, String>, String>()
+
     @When("the user looks for the universes named {string}")
     fun looksFor(name: String) {
         found = entries.searchUniverses(name).body!!
@@ -27,8 +32,42 @@ class UniverseSteps(private val universes: UniversesController, private val entr
         assertEquals(name, found.single { it.catalogue == catalogue && it.universe == universe }.name, "$found")
 
     @When("the user adds the universe {string} of {string}")
-    fun adds(universe: String, catalogue: String) =
-        assertEquals(200, universes.addUniverse(UniverseRef(catalogue, universe)).statusCode.value())
+    fun adds(universe: String, catalogue: String) {
+        added[catalogue to universe] = universes.addUniverse(UniverseRef(catalogue, universe)).body!!.value
+    }
+
+    /** The characters of the universe added of the entry read no more: its entry alone read of the catalogue anew. */
+    @When("the user reads the characters of the universe {string} of {string} no more")
+    fun charactersOff(universe: String, catalogue: String) {
+        val value = added.getValue(catalogue to universe)
+        assertEquals(false, universes.chooseUniverseCharacters(UniverseCharacters(value, false)).body!!.characters)
+    }
+
+    @When("the user asks for the universe {string} of {string} anew")
+    fun anew(universe: String, catalogue: String) =
+        assertEquals(
+            200,
+            universes.refreshUniverse(UniverseKeyRef(added.getValue(catalogue to universe))).statusCode.value(),
+        )
+
+    /** The list of the universes bound to an entry of a catalogue, of no site's fandom, holds the universe added. */
+    @Then(
+        "the universes bound to a catalogue's entry, of no fandom of {string}, list the universe {string} of {string}"
+    )
+    fun listedBound(site: String, universe: String, catalogue: String) {
+        val value = added.getValue(catalogue to universe)
+        val page = universes.listUniverses(null, null, null, true, null, listOf(site), 0, LIMIT).body!!
+        assertTrue(page.universes.any { it.value == value }, "${page.universes.map { it.value }}")
+        val ofSite = universes.listUniverses(null, null, null, null, listOf(site), null, 0, LIMIT).body!!
+        assertTrue(ofSite.universes.none { it.value == value }, "of $site: ${ofSite.universes.map { it.value }}")
+    }
+
+    /** A universe of no value the dictionary has: none (404). */
+    @Then("the universe {string} is none of the dictionary")
+    fun none(value: String) {
+        val refused = assertFailsWith<Refused> { universes.getUniverse(value) }
+        assertEquals(Refusal.NO_SUCH_UNIVERSE, refused.refusal)
+    }
 
     /** The catalogue does not answer of the universe: not added, the user told the catalogue is silent (502). */
     @Then("adding the universe {string} of {string} is refused, the catalogue silent")
@@ -41,5 +80,10 @@ class UniverseSteps(private val universes: UniversesController, private val entr
     fun hasCharacter(universe: String, catalogue: String, name: String) {
         val characters = entries.listCharacters(catalogue, universe).body!!
         assertTrue(characters.any { name in it.names }, "${characters.map { it.names }}")
+    }
+
+    private companion object {
+        /** The universes of a page of the list, enough of the tests' own. */
+        const val LIMIT = 500
     }
 }

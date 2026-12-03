@@ -26,6 +26,11 @@ Feature: Wikidata, the catalogue of the universes
     Then the universe "Q141663400" of "wikidata" is found, named "вселенная «Омамори Химари»"
     When the user adds the universe "Q141663400" of "wikidata"
     Then the universe "Q141663400" of "wikidata" has the character "Ринко Кудзаки"
+    And the universes bound to a catalogue's entry, of no fandom of "penneda", list the universe "Q141663400" of "wikidata"
+    When the user reads the characters of the universe "Q141663400" of "wikidata" no more
+    And the user asks for the universe "Q141663400" of "wikidata" anew
+    Then the universe "Q141663400" of "wikidata" has the character "Ринко Кудзаки"
+    And the universe "u:999999" is none of the dictionary
 
   Scenario: Wikidata not answering of a universe, it is not added and the user is told the catalogue is silent
     Then adding the universe "Q1" of "wikidata" is refused, the catalogue silent
