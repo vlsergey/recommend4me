@@ -20,6 +20,13 @@ internal class Named(val names: Map<String, List<String>>, val without: Set<Stri
 }
 
 /**
+ * THE TEXTS NAMING THE VALUES OF A FACET, each a [NameHint]: every name each value goes by ([names]), and the values a
+ * text naming a value is judged among ([among]) — the value and its rivals, the characters of its universes; one
+ * collection for every value judged among the same, turned into the task's indices once ([NameHint.among]).
+ */
+internal class Hints(val names: Map<String, List<String>>, val among: (String) -> Collection<String>)
+
+/**
  * The values of a facet of the universes besides the items' own, with the text their names are encoded from, and the
  * values each item may be given; null for any other facet.
  */
@@ -45,16 +52,8 @@ internal class Vocabulary(
      * The values the site gives each item as examples of the facet ([FacetDef.examplesFrom]); null for a facet without.
      */
     val examples: ((Long) -> List<String>)? = null,
-    /**
-     * Every name each value goes by, each a text that names it ([NameHint]); none for a facet whose values are not
-     * named in texts.
-     */
-    val hintNames: Map<String, List<String>> = emptyMap(),
-    /**
-     * The values a text naming a value is judged among: the value and its rivals — the characters of its universes. One
-     * collection for every value judged among the same: it is turned into the task's indices once ([NameHint.among]).
-     */
-    val hintAmong: (String) -> Collection<String> = { emptyList() },
+    /** The texts naming the values a model learns from ([NameHint]); null for a facet whose values are not named. */
+    val hints: Hints? = null,
     /**
      * Of each item, the values of its [allowed] it may not have after all ([SuggestionTask.barred]): [allowed] one set
      * for every work of the same universes, this the work's own; null: none.

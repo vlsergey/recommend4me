@@ -142,7 +142,7 @@ internal class FacetRefits(
      * The model of every facet of the [store] fitted again, down the chain; given up only as the application stops
      * ([Tasks.stopping]), with a [CancellationException]. How long each step took told to the log.
      *
-     * ONE WORK OF THE QUEUE, EVERY WORK READ A PORTION AT A TIME ([WorkPasses.forEachPortion]): no pass holds more than
+     * ONE WORK OF THE QUEUE, THE WORKS READ A PORTION AT A TIME ([WorkPasses.forEachPortion]): no pass holds more than
      * [TaskPortions.MOST] works (user, 2026-11-17). A facet after another, each walking the works as often as its value
      * side, its fitting and its cutoff need ([FacetFitting]), the facets before it in the chain made now by their
      * models just fitted ([FacetChain.before]). Only the models are made: the values they give the works are filled

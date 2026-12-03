@@ -23,7 +23,7 @@ class BilinearBench {
         println(
             "BENCH ${task.itemCount} items × ${task.valueCount} values, a portion of ${portion.itemCount}: " +
                 "${problem.pairs.count.sumOf { it.toLong() }} pairs that weigh anything, " +
-                "${problem.hintPairs} pairs of names in ${problem.hintGroups.size} groups"
+                "${problem.namePairs} pairs of names in ${problem.hintGroups.size} groups"
         )
         ensembleStep(problem)
         if (System.getenv("BENCH_WHOLE") != null)
@@ -93,3 +93,7 @@ class BilinearBench {
         const val STEPS = 5
     }
 }
+
+/** How many pairs of a name and a value the names of the [Problem] are judged on, as a bench tells it. */
+internal val Problem.namePairs: Long
+    get() = hintGroups.sumOf { it.rows.size.toLong() * it.values.size }

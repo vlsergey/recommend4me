@@ -5,23 +5,24 @@ import io.cucumber.java.en.When
 import io.github.vlsergey.recommend4me.api.model.CaptureRequest
 import io.github.vlsergey.recommend4me.api.model.QueuedTask
 import io.github.vlsergey.recommend4me.api.model.TaskKind
+import io.github.vlsergey.recommend4me.api.model.TaskStep
 import io.github.vlsergey.recommend4me.background.HeldBackground
 import io.github.vlsergey.recommend4me.capture.CaptureController
+import io.github.vlsergey.recommend4me.task.Task
+import io.github.vlsergey.recommend4me.task.Tasks
 import io.github.vlsergey.recommend4me.task.TasksController
-import java.time.Duration
+import io.github.vlsergey.recommend4me.task.WholeKind
+import io.github.vlsergey.recommend4me.task.inBackground
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
-import org.springframework.boot.SpringApplication
-import org.springframework.boot.context.event.ApplicationReadyEvent
-import org.springframework.context.ConfigurableApplicationContext
 
 /** The queue of the background works as the page of the models lists it, and one work of it as it stands. */
 class TaskSteps(
     private val captures: CaptureController,
     private val tasks: TasksController,
     private val background: HeldBackground,
-    private val context: ConfigurableApplicationContext,
+    private val queue: Tasks,
 ) {
     /** The work of the queue the scenario follows: one a page planned. */
     private var followed: QueuedTask? = null
@@ -43,13 +44,6 @@ class TaskSteps(
     @Then("that work is told as planned") fun toldPlanned() = assertEquals(QueuedTask.State.PLANNED, told()?.state)
 
     @When("the background has run") fun ran() = background.run()
-
-    /**
-     * The application started again on the data as they are: what its start plans of what the data say planned — held,
-     * as all of the background, till the scenario says it has run.
-     */
-    @When("the application starts again")
-    fun started() = context.publishEvent(ApplicationReadyEvent(SpringApplication(), arrayOf(), context, Duration.ZERO))
 
     @Then("the queue lists the works done, the last one told as done")
     fun listedDone() {
@@ -76,9 +70,40 @@ class TaskSteps(
             tasks.getTask(TaskKind.valueOf(what), type, null, null, null).body?.state,
         )
 
+    /** The queue as the page of the models listed it while a work ran. */
+    private var listedRunning: List<QueuedTask> = emptyList()
+
+    /**
+     * A work of the queue run in the background — the sizes of the works of the [type] measured — that tells, half
+     * done, the step it is at, of the [facet]; the page of the models lists the queue then, as it asks again and again.
+     */
+    @When("the queue is listed as a work of {string} runs, half done fitting {string}")
+    fun listedWhileRunning(type: String, facet: String) {
+        listedRunning = inBackground {
+            queue.run(Task(WholeKind.MEASURE_WORK_SIZES, type = type)) {
+                queue.progress(HALF, TaskStep.FIT_FACET, facet)
+                tasks.listTasks().body!!
+            }
+        }
+    }
+
+    @Then("the queue listed the work running, half done, at fitting {string}")
+    fun listedRunning(facet: String) {
+        val running = listedRunning.single { it.state == QueuedTask.State.RUNNING }
+        assertEquals(TaskKind.MEASURE_WORK_SIZES, running.what)
+        assertEquals(HALF, running.progress)
+        assertEquals(TaskStep.FIT_FACET, running.step)
+        assertEquals(facet, running.stepOf)
+    }
+
     /** The work followed as it stands now; null of one neither to come nor among the last done. */
     private fun told(): QueuedTask? {
         val work = followed!!
         return tasks.getTask(work.what, work.type, work.source, work.facet, work.item).body
+    }
+
+    private companion object {
+        /** Half of a work done, as it tells it. */
+        const val HALF = 0.5
     }
 }

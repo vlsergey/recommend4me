@@ -173,6 +173,37 @@ class KnnSuggesterTest {
         assertEquals(once.ids.toList(), assertNotNull(KnnModel.read(fitted.model(task.valueSide()))).ids.toList())
     }
 
+    /**
+     * The values each work may have given as the application gives them — of every work of a universe its thousands of
+     * characters — an array of each work's own here, every one of the same content: the works kept as neighbours keep
+     * one of each content, as long as a work kept has it, those falling out giving theirs back. The model judges as of
+     * works that may have any value, which of two values is the same.
+     */
+    @Test
+    fun `the values the works may have are kept once of each content, the model judging as of every value`() {
+        val task = task()
+        val may =
+            SuggestionTask(
+                task.itemIds,
+                task.inputs,
+                task.values,
+                task.valueKeys,
+                task.assigned,
+                task.confirmed,
+                task.rejected,
+                task.context,
+                task.contextKeys,
+                List(task.itemCount) { intArrayOf(0, 1) },
+            )
+        val small = KnnSuggester(null, room = 30)
+        val any = scored(assertNotNull(small.fit(portionsOf(task, 7))), task)
+        val some = scored(assertNotNull(small.fit(portionsOf(may, 7))), may)
+        val rows = IntArray(task.itemCount) { it }
+        val a = any.of(rows)
+        val b = some.of(rows)
+        rows.forEach { i -> a[i].indices.forEach { v -> assertEquals(a[i][v], b[i][v], 1e-6f, "$i: $v") } }
+    }
+
     @Test
     fun `never more works kept than a portion holds`() {
         val task = task(TaskPortions.MOST + 300, 4)

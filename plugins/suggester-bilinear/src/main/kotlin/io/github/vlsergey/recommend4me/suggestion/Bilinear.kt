@@ -124,9 +124,6 @@ internal class Problem(
             other is Among && (other.values === values || other.values.contentEquals(values))
     }
 
-    /** How many pairs of a name and a value the names are judged on. */
-    val hintPairs: Long = hintGroups.sumOf { it.rows.size.toLong() * it.values.size }
-
     /**
      * Of every item, the values whose pair with it weighs anything ([SuggestionPairs]) — the only pairs it is learnt
      * by; a work of no universe, or with no answer on the facet, has none. Those of a value it merely lacks not kept

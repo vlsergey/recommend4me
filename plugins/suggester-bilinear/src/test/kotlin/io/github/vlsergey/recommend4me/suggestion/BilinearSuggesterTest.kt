@@ -1,10 +1,13 @@
 package io.github.vlsergey.recommend4me.suggestion
 
 import io.github.vlsergey.recommend4me.matrix.Matrix
+import java.io.ByteArrayOutputStream
+import java.io.DataOutputStream
 import java.lang.ref.WeakReference
 import java.nio.file.Path
 import java.util.Random
 import java.util.concurrent.CancellationException
+import java.util.zip.GZIPOutputStream
 import kotlin.math.abs
 import kotlin.math.sqrt
 import kotlin.test.Test
@@ -378,6 +381,37 @@ class BilinearSuggesterTest {
         rows.forEach { i -> a[i].indices.forEach { v -> assertEquals(a[i][v], b[i][v], 1e-6f) } }
     }
 
+    /**
+     * A state the suggester kept in its format 7, as a user's database holds it: its one λ, every model's weight of the
+     * counts of the values' names in the texts between the pair's own and the common bias, the card's verdict after
+     * them. Read again, the weight of the counts is left out — the core gives none — and the model judges the same.
+     */
+    @Test
+    fun `a state kept by the format 7 is read again, the weight of the names' counts left out`() {
+        val task = task(120)
+        val suggester = BilinearSuggester()
+        val fitted = assertNotNull(suggester.fit(whole(task))) as FittedBilinear
+        val bytes = ByteArrayOutputStream()
+        DataOutputStream(GZIPOutputStream(bytes)).use { out ->
+            out.writeInt(FORMAT_7)
+            fitted.design.write(out)
+            out.writeInt(fitted.rank)
+            out.writeDouble(fitted.penalty.sharedLambda)
+            out.writeInt(fitted.folds.size)
+            fitted.folds.forEach { w ->
+                Weights(w.rank, w.a, w.b, w.e, w.bias, floatArrayOf(w.pair[0], COUNTS, w.pair[1])).write(out)
+            }
+            // No model at a penalty beside the chosen one, then the card's verdict
+            out.writeInt(0)
+            out.writeInt(0)
+        }
+        val again = assertNotNull(suggester.unpack(bytes.toByteArray(), task))
+        val rows = IntArray(task.itemCount) { it }
+        val a = scored(fitted, task).of(rows)
+        val b = scored(again, task).of(rows)
+        rows.forEach { i -> a[i].indices.forEach { v -> assertEquals(a[i][v], b[i][v], 1e-6f) } }
+    }
+
     @Test
     fun `a task kept in a file and read again is fitted to the model of the task itself`(@TempDir dir: Path) {
         val task = task(60)
@@ -626,6 +660,12 @@ class BilinearSuggesterTest {
     }
 
     private companion object {
+        /** The format of a state of the suggester whose models weighed the counts of the values' names in the texts. */
+        const val FORMAT_7 = 7
+
+        /** The weight of the counts of the names a state of [FORMAT_7] kept: anything, read past. */
+        const val COUNTS = 0.25f
+
         /** The items of a portion of the tests cut into several. */
         const val PORTION = 70
 

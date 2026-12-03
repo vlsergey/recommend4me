@@ -58,6 +58,7 @@ class SiteUniverseDraftsTest : SiteTestBase() {
         )
         val pairing = pairingOfTheDictionary()
         pairingAnswered(pairing)
+        pairingScored(pairing)
         everyOrder(pairing)
         draftsFollowThePage()
     }
@@ -159,6 +160,14 @@ class SiteUniverseDraftsTest : SiteTestBase() {
                 it.facet == UniverseFacets.CHARACTERS
             }
         )
+    }
+
+    /** The model of the pairings learnt of the user's words: a card tells its chance of the [pairing] of each work. */
+    private fun pairingScored(pairing: String) {
+        refresh(stores.source("site")!!)
+        background.run()
+        val chances = cards(pairing, idOf(site, "g1"), idOf(site, "g2")).map { it.chance }
+        assertTrue(chances.all { it != null && it in 0.0..1.0 }, "chances $chances")
     }
 
     /**

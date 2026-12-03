@@ -58,6 +58,14 @@ class JobSteps(private val jobs: JobsController, private val background: HeldBac
         assertEquals(errors, job.errors)
     }
 
+    /** The job failed, telling the failure as the code tells it: the [said] among its words. */
+    @Then("the loading of {string} failed telling {string}")
+    fun failed(source: String, said: String) {
+        val job = status(source)
+        assertEquals(JobState.FAILED, job.state)
+        assertTrue(job.failure?.contains(said) == true, "${job.failure}")
+    }
+
     /** The job ended, telling the user its message of the [key] the source declares. */
     @Then("the loading of {string} ended telling {string}")
     fun endedTelling(source: String, key: String) {

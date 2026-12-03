@@ -12,7 +12,7 @@ data class ItemKeys(val id: Long, val version: String, val updatedAt: Instant, p
 
 /**
  * THE KEYS OF THE ITEMS OF A SOURCE — what the list of a content type sorts and filters by: id, version, update, when
- * the application first saw it — of every item, a portion of them in the order of their ids, or of some by their ids.
+ * the application first saw it — of every item, or of some by their ids.
  */
 interface ItemKeyList {
     /** The keys of every item: read whole. */

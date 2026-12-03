@@ -48,7 +48,7 @@ internal class FacetPass(
     )
 
     /**
-     * Every portion of the works [only] in turn, in the order of their ids — the works the model learns of, not every
+     * Every portion of the works [only] in turn, in the order of their ids — the works the model learns of, never every
      * one; [inputs]: their vectors read and put on the card, freed once [action] is done with the portion — false:
      * their values alone, but of a facet after the first in the chain, whose context the facets before it make of the
      * works' inputs ([FacetChain.before]).
@@ -105,7 +105,7 @@ internal class FacetPass(
             counted,
             vocabulary,
             answers,
-            store.wholeLinks(once.type.reads)[facet.key],
+            store.wholeHierarchies(once.type.reads)[facet.key],
         )
     }
 

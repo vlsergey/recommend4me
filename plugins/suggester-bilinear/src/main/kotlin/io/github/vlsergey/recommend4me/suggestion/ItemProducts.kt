@@ -45,14 +45,12 @@ internal interface ItemProducts : AutoCloseable {
         ): ItemProducts =
             card?.let { c ->
                 FeatureKernels.of(c)?.let { kernels ->
-                    c.lock.withLock { ProductsOnCard.opened(p, count, r, c, kernels, HostSides(aT, uT, duT, gA)) }
+                    val host = ProductsOnCard.HostSides(aT, uT, duT, gA)
+                    c.lock.withLock { ProductsOnCard.opened(p, count, r, c, kernels, host) }
                 }
             } ?: ProductsInMemory(p, count, r, aT, uT, duT, gA)
     }
 }
-
-/** The sides of the two products in the main memory: the weights aT, the coordinates uT, their slopes duT, gA. */
-internal class HostSides(val aT: Floats, val uT: Floats, val duT: Floats, val gA: Floats)
 
 /** The two products in the main memory, of every block of the items' features ([ItemFeatures]). */
 internal class ProductsInMemory(
@@ -229,6 +227,9 @@ internal class ProductsOnCard(
             from += many
         }
     }
+
+    /** The sides of the two products in the main memory: the weights aT, the coordinates uT, their slopes duT, gA. */
+    class HostSides(val aT: Floats, val uT: Floats, val duT: Floats, val gA: Floats)
 
     companion object {
         /** The threads of a warp, which `ones_gradient_heavy` gives a feature. */
