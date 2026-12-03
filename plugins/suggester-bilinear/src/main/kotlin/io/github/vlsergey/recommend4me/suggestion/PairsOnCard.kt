@@ -57,11 +57,13 @@ private constructor(
     private val pair = room.floats(count.toLong() * Bilinear.PAIR)
     private val gPair = room.floats(count.toLong() * Bilinear.PAIR)
     private val scales = room.floats(count.toLong())
-    private val lambdas = room.floats(count.toLong())
+    private val shared = room.floats(count.toLong())
+    private val own = room.floats(count.toLong())
     private val penalties = room.bytes(count.toLong() * Double.SIZE_BYTES)
     private val lossesOnCard = room.floats(count.toLong())
     private val scalesHost = Floats(count)
-    private val lambdasHost = Floats(count)
+    private val sharedHost = Floats(count)
+    private val ownHost = Floats(count)
     private val lossesHost = Floats(count)
 
     /** Of every model, its three sums: the loss, the slopes of the common bias and of the example. */
@@ -247,12 +249,17 @@ private constructor(
 
     /**
      * The losses of the first [k] slots finished, the model in each by [slotModel], into [losses]: the pair's own
-     * slopes of the sums, the penalty of every weight of the [slots] but the common bias — its weight of [lambdas] —
-     * with its slope, and the loss over the training's weight with its penalty.
+     * slopes of the sums, the penalties of every weight of the [slots] but the common bias — of the model's of
+     * [models], the shared one or a value's own — with their slopes, and the loss over the training's weight with its
+     * penalties.
      */
-    fun finish(k: Int, slotModel: IntArray, lambdasOf: FloatArray, slots: SlotsOnCard, losses: FloatArray) {
-        for (slot in 0 until k) lambdasHost[slot] = lambdasOf[slotModel[slot]]
-        lambdas.upload(lambdasHost, 0, 0, k)
+    fun finish(k: Int, slotModel: IntArray, models: Penalties, slots: SlotsOnCard, losses: FloatArray) {
+        for (slot in 0 until k) {
+            sharedHost[slot] = models.shared[slotModel[slot]]
+            ownHost[slot] = models.own[slotModel[slot]]
+        }
+        shared.upload(sharedHost, 0, 0, k)
+        own.upload(ownHost, 0, 0, k)
         kernels.launch("pair_slopes", k.toLong(), k, sums, Bilinear.PAIR, gPair)
         penalties.zero()
         // The pieces of the point, then of the gradient, then their sizes, as the kernel reads them
@@ -260,9 +267,9 @@ private constructor(
         kernels.launch(
             "penalty",
             k.toLong() * PER_SLOT * CudaKernels.BLOCK,
-            *(listOf(k, slots.size, lambdas) + pieces + penalties).toTypedArray(),
+            *(listOf(k, slots.size, shared, own) + pieces + penalties).toTypedArray(),
         )
-        kernels.launch("losses_of", k.toLong(), k, sums, scales, lambdas, penalties, lossesOnCard)
+        kernels.launch("losses_of", k.toLong(), k, sums, scales, penalties, lossesOnCard)
         lossesOnCard.download(lossesHost, 0, 0, k)
         for (slot in 0 until k) losses[slot] = lossesHost[slot]
     }

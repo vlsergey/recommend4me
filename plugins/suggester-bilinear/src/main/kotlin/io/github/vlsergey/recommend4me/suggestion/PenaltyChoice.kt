@@ -1,0 +1,79 @@
+package io.github.vlsergey.recommend4me.suggestion
+
+/**
+ * WHICH PENALTIES ([Penalty]) A FITTING OF THE BILINEAR SUGGESTER TRIES, AND WHICH IT KEEPS ([PortionFitting]): every
+ * one by what its folds held out, none set by hand and none bounded.
+ *
+ * KEPT ([kept]): by the one-standard-error rule (Breiman et al.) — of the penalties that hold out no worse than the
+ * best by more than its standard error, the strongest, its two parts summed, of two alike the one of the stronger
+ * shared part: the data cannot tell them apart, and the stronger guesses less where an item is unlike those it learnt
+ * from.
+ *
+ * TRIED ([first], [ownAlong], [beyond]): from scratch both parts alike along the grid, every one in one descent, then
+ * the value's own along it at the shared one kept; gone on from the state fitted last, its penalty and the four a step
+ * of ten beside it — the choice moves with the data, a step at a time —, and the strongest of the grid besides, whose
+ * model is all but the base rate: of a choice gone where every model held out worse than it — the descent over the
+ * portions overshooting at the weak penalties — the next is the strongest, and the refits walk back from there
+ * (2026-11-19: of author.today's tags λ = 1e-7 chosen of 1e-6 and 1e-7 at a held-out loss of 0.42, a hundred times the
+ * base rates', every refit after the same). And past the edge of whatever was tried: a penalty kept at its edge that
+ * holds out better than the one inside it by more than its standard error has the next beyond it tried, and on, till
+ * the held-out loss changes by less — a penalty past it decides nothing the data can tell — or the next is beyond what
+ * single precision, the loss's, holds (owner, 2026-12-03: no strongest penalty set by hand; ficbook's and aff's tags
+ * had chosen 10, the edge of the grid).
+ */
+internal object PenaltyChoice {
+    /**
+     * Where a fitting from scratch begins: the powers of ten from 10 down to 1e-7, both parts alike — every one in one
+     * descent, its models side by side in one product. Not a bound — past either edge the choice goes on ([beyond]) —
+     * but the span the facets chose in till 2026-12-03, so that a fitting rarely needs a descent more. Every one down
+     * to the weakest: the held-out loss is not a valley — the characters' was flat from 10 to 0.1, worse at 0.01 and
+     * least at 1e-4 — and a search stopped at the first rise never reaches the better side of it.
+     */
+    private const val STRONGEST = 1
+    private const val WEAKEST = -7
+    private val GRID = (STRONGEST downTo WEAKEST).toList()
+
+    /** The steps a penalty moves by apart: the shared part, the value's own. */
+    private val APART = listOf(Penalty.Step(1, 0), Penalty.Step(0, 1))
+
+    /**
+     * Every step a penalty moves by past the edge ([pastTheEdge]): apart, and both parts together, as from scratch they
+     * are tried first; none beyond what single precision holds.
+     */
+    private val STEPS =
+        (APART + Penalty.Step(1, 1)).map { step ->
+            GridStep<Penalty>(
+                { (it + step).takeIf(Penalty::representable) },
+                { (it - step).takeIf(Penalty::representable) },
+            )
+        }
+
+    /** The order of the penalties' strength: both parts summed, then the shared. */
+    private val STRENGTH = compareBy<Penalty>({ it.shared + it.own }, { it.shared })
+
+    /** The penalties tried first: from scratch, both alike along the grid; gone on from the [last] one, beside it. */
+    fun first(last: Penalty?): List<Penalty> {
+        val l = last ?: return GRID.map { Penalty(it, it) }
+        return (listOf(l) + beside(l) + Penalty(STRONGEST, STRONGEST)).distinct().filter { it.representable }
+    }
+
+    /** From scratch, the penalties tried after the [first]: the value's own along the grid at the shared one [kept]. */
+    fun ownAlong(kept: Penalty): List<Penalty> = GRID.map { Penalty(kept.shared, it) }.filter { it != kept }
+
+    /** The penalty kept of those [held] out, by the one-standard-error rule. */
+    fun kept(held: Map<Penalty, Bilinear.Held>): Penalty {
+        val least = held.values.minBy { it.mean }
+        return held.filterValues { it.mean <= least.mean + least.error }.keys.maxWith(STRENGTH)
+    }
+
+    /**
+     * The penalties past the edge of those [held] out, to be tried next ([pastTheEdge]): beyond the one kept, of every
+     * step along which it is the last tried and holds out better than the one inside it by more than its standard
+     * error; none when the choice is settled.
+     */
+    fun beyond(held: Map<Penalty, Bilinear.Held>): List<Penalty> =
+        pastTheEdge(kept(held), held.keys, { held.getValue(it).mean }, { held.getValue(it).error }, STEPS)
+
+    /** The penalties a step of ten beside the one [kept], each part apart: the next refit's to try. */
+    fun beside(kept: Penalty): List<Penalty> = APART.flatMap { listOf(kept + it, kept - it) }
+}

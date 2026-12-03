@@ -1,7 +1,29 @@
 package io.github.vlsergey.recommend4me.suggestion
 
-/** A setting of naive Bayes: the smoothing [alpha] and the [scale] of the other values' sum. */
-internal class BayesSetting(val alpha: Double, val scale: Double)
+import kotlin.math.pow
+
+/**
+ * A setting of naive Bayes: the smoothing [alpha] and the [scale] of the other values' sum, each by its step along a
+ * grid of them ([alphaStep], [scaleStep]) — α a fourfold step from a half, s a step of √10 from a tenth.
+ */
+internal data class BayesSetting(val alphaStep: Int, val scaleStep: Int) {
+    val alpha: Double
+        get() = HALF * FOURFOLD.pow(alphaStep)
+
+    val scale: Double
+        get() = TENTH * TENFOLD.pow(scaleStep / 2.0)
+
+    /** Whether both are numbers the counts can be smoothed and scaled by: no setting beyond what a double holds. */
+    val held: Boolean
+        get() = listOf(alpha, scale).all { it > 0 && it.isFinite() }
+
+    private companion object {
+        const val HALF = 0.5
+        const val FOURFOLD = 4.0
+        const val TENTH = 0.1
+        const val TENFOLD = 10.0
+    }
+}
 
 /**
  * EVERY SETTING TRIED, IN ONE WALK OF THE PORTIONS ([walk]), by the counts of that walk ([counted]): of every work with

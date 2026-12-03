@@ -39,29 +39,36 @@ class NaiveBayesSuggester : FacetSuggester {
     }
 
     /**
-     * The settings tried over the second walk of the [portions] by the counts of the first ([counted]), and the one
-     * chosen, fitted.
+     * The settings tried over the second walk of the [portions] by the counts of the first ([counted]) — the grid, then
+     * past its edge a walk more a step ([pastTheEdge]) —, and the one chosen, fitted.
      */
     private fun chosen(portions: TaskPortions, counted: BayesFolds, started: Long, stop: () -> Boolean): Fitted {
         val side = portions.values
-        val trials = BayesTrials(counted, ALPHAS.flatMap { alpha -> SCALES.map { BayesSetting(alpha, it) } })
-        trials.walk(portions, stop)
-        val tried = trials.settings.indices.toList()
-        val chosen =
-            oneStandardError(
-                tried,
-                { trials.held[it] },
-                compareByDescending<Int> { trials.settings[it].alpha }.thenBy { trials.settings[it].scale },
-            )
-        val setting = trials.settings[chosen]
+        val tried = LinkedHashMap<BayesSetting, Trial>()
+        var next = GRID
+        while (next.isNotEmpty()) {
+            val trials = BayesTrials(counted, next)
+            trials.walk(portions, stop)
+            next.forEachIndexed { k, setting -> tried[setting] = Trial(trials, k) }
+            next =
+                pastTheEdge(
+                    kept(tried),
+                    tried.keys,
+                    { tried.getValue(it).held.mean },
+                    { tried.getValue(it).held.error },
+                    STEPS,
+                )
+            if (next.isNotEmpty()) log.info("past the edge of the settings tried: {}", next)
+        }
+        val setting = kept(tried)
+        val chosen = tried.getValue(setting)
         log.info(
             "{} items × {} values, {} values of other facets: {}; chosen α={} s={} in {} ms",
             portions.items,
             side.valueCount,
             side.contextCount,
-            tried.joinToString("; ") {
-                val s = trials.settings[it]
-                "α=${s.alpha} s=${s.scale}: %.4f ± %.4f".format(trials.held[it].mean, trials.held[it].error)
+            tried.entries.joinToString("; ") { (s, t) ->
+                "α=${s.alpha} s=${s.scale}: %.4f ± %.4f".format(t.held.mean, t.held.error)
             },
             setting.alpha,
             setting.scale,
@@ -70,20 +77,30 @@ class NaiveBayesSuggester : FacetSuggester {
         val report =
             FitReport(
                 settings(setting),
-                trials.held[chosen].mean,
-                trials.held[chosen].error,
-                tried.map {
-                    FitTry(
-                        settings(trials.settings[it]),
-                        trials.held[it].mean,
-                        trials.held[it].error,
-                        trials.millis(it),
-                    )
-                },
+                chosen.held.mean,
+                chosen.held.error,
+                tried.map { (s, t) -> FitTry(settings(s), t.held.mean, t.held.error, t.millis) },
                 fromScratch = true,
             )
         val model = BayesModel(setting.alpha, setting.scale, side.contextKeys, counted.total)
-        return Fitted(side.valueKeys, model, report, trials.heldOut(chosen))
+        return Fitted(side.valueKeys, model, report, chosen.heldOut())
+    }
+
+    /**
+     * Of the settings [tried], the one kept: the one-standard-error rule, the stronger smoothing, the smaller scale.
+     */
+    private fun kept(tried: Map<BayesSetting, Trial>): BayesSetting =
+        oneStandardError(tried.keys.toList(), { tried.getValue(it).held }, SIMPLER)
+
+    /** A setting tried: the walk that tried it, and its place among that walk's settings. */
+    private class Trial(private val trials: BayesTrials, private val k: Int) {
+        val held: HeldLoss
+            get() = trials.held[k]
+
+        val millis: Long
+            get() = trials.millis(k)
+
+        fun heldOut() = trials.heldOut(k)
     }
 
     override fun unpack(bytes: ByteArray, task: SuggestionTask): FittedSuggester? =
@@ -137,11 +154,24 @@ class NaiveBayesSuggester : FacetSuggester {
         private const val ALPHA = "α"
         private const val SCALE = "s"
 
-        /** The smoothing tried: a share of a work, one, a few. */
-        private val ALPHAS = listOf(0.5, 2.0, 8.0)
+        /**
+         * The settings tried first, in one walk: the smoothing of a share of a work, two, eight; the scales of the
+         * other values' sum — they say much the same of a work many times over — of a tenth, ~0.3, one. Not a bound:
+         * past its edge the choice goes on ([pastTheEdge]).
+         */
+        private val GRID = (0..2).flatMap { a -> (0..2).map { BayesSetting(a, it) } }
 
-        /** The scales of the other values' sum tried: they say much the same of a work many times over. */
-        private val SCALES = listOf(0.1, 0.3, 1.0)
+        /** The steps along the grid: of the smoothing, of the scale. */
+        private val STEPS =
+            listOf(BayesSetting(1, 0), BayesSetting(0, 1)).map { d ->
+                GridStep<BayesSetting>(
+                    { BayesSetting(it.alphaStep + d.alphaStep, it.scaleStep + d.scaleStep).takeIf(BayesSetting::held) },
+                    { BayesSetting(it.alphaStep - d.alphaStep, it.scaleStep - d.scaleStep).takeIf(BayesSetting::held) },
+                )
+            }
+
+        /** The simpler of two settings: the stronger smoothing, then the smaller scale. */
+        private val SIMPLER = compareByDescending<BayesSetting> { it.alpha }.thenBy { it.scale }
     }
 }
 

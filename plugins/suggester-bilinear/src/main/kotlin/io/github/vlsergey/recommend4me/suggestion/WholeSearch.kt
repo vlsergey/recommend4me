@@ -13,14 +13,14 @@ import java.util.concurrent.CancellationException
  * times as long. Every penalty's folds searched together, a product of them all a step, the penalties one after
  * another.
  *
- * Of [lambdas] and [folds], a model each: its penalty and the fold it is held out of. Every item judged by the model of
- * its fold, which did not learn from it ([held], [unseen]).
+ * Of [penalties] and [folds], a model each: its penalties and the fold it is held out of. Every item judged by the
+ * model of its fold, which did not learn from it ([held], [unseen]).
  */
 internal class WholeSearch(
     private val portions: TaskPortions,
     private val design: Design,
     private val rank: Int,
-    private val lambdas: FloatArray,
+    private val penalties: Penalties,
     private val folds: IntArray,
     private val card: Cublas?,
     /** Whether the [design] is the last state's: a block of the items it does not know ends it ([UnknownBlock]). */
@@ -28,7 +28,7 @@ internal class WholeSearch(
     private val stop: () -> Boolean,
 ) {
     private val m = portions.values.valueCount
-    private val count = lambdas.size
+    private val count = penalties.size
 
     /** The point of every model, as the descent keeps it. */
     val point = EnsemblePoint(count, rank, design.itemWidth, design.valueWidth, m)
@@ -85,18 +85,21 @@ internal class WholeSearch(
         unseen: List<Bilinear.Held>,
         unseenOf: (Int) -> BooleanArray,
     ) {
-        val groups = (0 until count).groupBy { lambdas[it] }.values.toList()
+        val groups = (0 until count).groupBy { penalties.shared[it] to penalties.own[it] }.values.toList()
         val width = groups.maxOf { it.size }
         check(groups.all { g -> g.indices.all { folds[g[it]] == folds[groups[0][it]] } }) {
             "every penalty's models of the same folds in the same order"
         }
-        val penalties = FloatArray(width)
+        val slots = Penalties(FloatArray(width), FloatArray(width))
         val own = EnsemblePoint(width, rank, design.itemWidth, design.valueWidth, m)
         val ofGroup = IntArray(width) { folds[groups[0][it]] }
-        Ensemble(problem, rank, penalties, ofGroup, card, own, timing).use { ensemble ->
+        Ensemble(problem, rank, slots, ofGroup, card, own, timing).use { ensemble ->
             where = Descent.placeOf(ensemble)
             groups.forEach { models ->
-                models.forEachIndexed { k, q -> penalties[k] = lambdas[q] }
+                models.forEachIndexed { k, q ->
+                    slots.shared[k] = penalties.shared[q]
+                    slots.own[k] = penalties.own[q]
+                }
                 search(ensemble, own, models, starts)
                 ensemble.heldOut(models.map { held[it] }, models.map { unseen[it] }, unseenOf)
                 models.forEachIndexed { k, q -> point.put(q, own.take(k)) }

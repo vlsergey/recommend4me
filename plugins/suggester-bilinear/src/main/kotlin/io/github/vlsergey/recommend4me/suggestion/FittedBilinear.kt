@@ -8,21 +8,21 @@ import java.io.DataInputStream
 import java.io.DataOutputStream
 import java.util.zip.GZIPInputStream
 import java.util.zip.GZIPOutputStream
-import kotlin.math.abs
-import kotlin.math.ln
+import kotlin.math.log10
+import kotlin.math.roundToInt
 
 /**
  * THE STATE OF A FITTING OF THE BILINEAR MODEL ([BilinearSuggester]): the model of every fold, fitted with the [rank]
- * and the [lambda] chosen, on the [design] of the facet fitted on; the folds' weights at the penalties beside it
+ * and the [penalty] chosen, on the [design] of the facet fitted on; the folds' weights at the penalties beside it
  * ([nearby]), for a refit to go on from; every value's share of the works fitted on ([shares]). The model the items are
  * scored by made of it and of the value side ([model]); kept and read again ([pack], [read]).
  */
 internal class FittedBilinear(
     val design: Design,
     val rank: Int,
-    val lambda: Double,
+    val penalty: Penalty,
     val folds: List<Weights>,
-    private val nearby: Map<Double, List<Weights>> = emptyMap(),
+    private val nearby: Map<Penalty, List<Weights>> = emptyMap(),
     /** What the fitting that made it tried and chose; none of a state unpacked. */
     override val report: FitReport? = null,
     /**
@@ -39,11 +39,11 @@ internal class FittedBilinear(
 
     /** The state as the fitting hands it over: with its [report], the scores held out and the values' shares. */
     fun handedOver(report: FitReport, heldOut: HeldOutScores, shares: FloatArray) =
-        FittedBilinear(design, rank, lambda, folds, nearby, report, heldOut, shares)
+        FittedBilinear(design, rank, penalty, folds, nearby, report, heldOut, shares)
 
-    /** The folds' weights at the penalty kept nearest to [penalty]. */
-    fun nearest(penalty: Double): List<Weights> =
-        (nearby + (lambda to folds)).minBy { abs(ln(it.key / penalty)) }.value.takeIf { it.size == folds.size } ?: folds
+    /** The folds' weights at the penalty kept nearest to [wanted]. */
+    fun nearest(wanted: Penalty): List<Weights> =
+        (nearby + (penalty to folds)).minBy { it.key.distance(wanted) }.value.takeIf { it.size == folds.size } ?: folds
 
     /**
      * The scoring of the values of the value side [task], kept with every value's share of the works fitted on: what
@@ -98,12 +98,12 @@ internal class FittedBilinear(
             out.writeInt(FORMAT)
             design.write(out)
             out.writeInt(rank)
-            out.writeDouble(lambda)
+            writePenalty(out, penalty)
             out.writeInt(folds.size)
             folds.forEach { it.write(out) }
             out.writeInt(nearby.size)
-            nearby.forEach { (penalty, weights) ->
-                out.writeDouble(penalty)
+            nearby.forEach { (near, weights) ->
+                writePenalty(out, near)
                 out.writeInt(weights.size)
                 weights.forEach { it.write(out) }
             }
@@ -118,9 +118,21 @@ internal class FittedBilinear(
          * the penalties beside the chosen one too; 7: the card's verdict, how many groups of names it was slower at; 8:
          * no weight of the counts of the values' names in the texts ([Bilinear.PAIR]) — a state of 7 read without it
          * ([Weights.withoutCounts]); 9: fitted a portion at a time, the values' shares of the works kept, no card's
-         * verdict — one of 7 or 8 read past it, without shares.
+         * verdict — one of 7 or 8 read past it, without shares; 10: the penalty of two parts, the shared and a value's
+         * own ([Penalty]), each a power of ten — the one λ of before read as both.
          */
-        private const val FORMAT = 9
+        private const val FORMAT = 10
+
+        /** The first version of a penalty of two parts. */
+        private const val APART = 10
+
+        private fun writePenalty(out: DataOutputStream, penalty: Penalty) {
+            out.writeInt(penalty.shared)
+            out.writeInt(penalty.own)
+        }
+
+        /** The first version of the values' shares kept. */
+        private const val SHARES = 9
 
         /** The oldest version read. */
         private const val OLDEST_READ = 7
@@ -140,15 +152,19 @@ internal class FittedBilinear(
                 val format = input.readInt()
                 if (format !in OLDEST_READ..FORMAT) return null
                 fun weights() = Weights.read(input).let { if (format == OLDEST_READ) it.withoutCounts() else it }
+                // Of a state fitted before the penalty was of two parts, its one λ both
+                fun penalty() =
+                    if (format >= APART) Penalty(input.readInt(), input.readInt())
+                    else log10(input.readDouble()).roundToInt().let { Penalty(it, it) }
                 val design = Design.read(input)
                 val rank = input.readInt()
-                val lambda = input.readDouble()
+                val penalty = penalty()
                 val weights = List(input.readInt()) { weights() }
-                val nearby = List(input.readInt()) { input.readDouble() to List(input.readInt()) { weights() } }.toMap()
-                val shares = if (format == FORMAT) Design.readFloats(input).takeIf { it.isNotEmpty() } else null
-                if (format < FORMAT) input.readInt()
+                val nearby = List(input.readInt()) { penalty() to List(input.readInt()) { weights() } }.toMap()
+                val shares = if (format >= SHARES) Design.readFloats(input).takeIf { it.isNotEmpty() } else null
+                if (format < SHARES) input.readInt()
                 if (weights.size != folds || !design.reads(task)) null
-                else FittedBilinear(design, rank, lambda, weights, nearby, shares = shares)
+                else FittedBilinear(design, rank, penalty, weights, nearby, shares = shares)
             }
         }
             .getOrNull()

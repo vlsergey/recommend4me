@@ -22,9 +22,10 @@ import io.github.vlsergey.recommend4me.onnx.Onnx
  * The scores the folds of the chosen setting give the values the user answered on are handed over with the fitting
  * ([FittedSuggester.heldOut]): what the application calibrates the chances by.
  *
- * NO NUMBER OF THE MODEL IS CHOSEN BY HAND: the penalty is chosen among the penalties from [STRONGEST] down by the
- * held-out loss of every fold summed — the strongest penalty within one standard error of the least —, every penalty's
- * every fold descending together, in the same walks.
+ * NO NUMBER OF THE MODEL IS CHOSEN BY HAND: the penalties — on the weights the values share and on every value's own,
+ * apart ([Penalty]) — are chosen by the held-out loss of every fold summed, the strongest within one standard error of
+ * the least, every penalty's every fold descending together, in the same walks; past the edge of those tried while the
+ * held-out loss still falls there ([PenaltyChoice]).
  *
  * ONE VERSION (owner, 2026-11-19: "merge bilinear into one version"): "bilinear-2", the one that searched a portion's
  * works whole beside "bilinear-1", which descended them as any other.
@@ -70,13 +71,5 @@ internal constructor(
 
         /** The rank: how many coordinates the items and the values meet in. */
         const val RANK = 16
-
-        /**
-         * The penalties tried ([PortionFitting]): from [STRONGEST] — at which every weight but the biases is all but
-         * nought, a value judged by its own rate alone — down tenfold at a time to [WEAKEST]. The tags of ficbook and
-         * of aff chose 10, the strongest of before, the edge of what was tried (2026-12-03).
-         */
-        const val STRONGEST = 1000.0
-        const val WEAKEST = 1e-7
     }
 }

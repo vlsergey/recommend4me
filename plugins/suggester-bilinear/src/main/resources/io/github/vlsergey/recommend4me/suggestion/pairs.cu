@@ -665,26 +665,26 @@ __device__ void slot_sum(double x, double* sum) {
     if (t == 0) atomicAdd(sum, s[0]);
 }
 
-// The penalty of every slot of the first k on its point (p…), its slope added to its gradient (g…):
-// θ·θ summed into penalties[s] and 2λθ added — of every weight but the biases: the common one, the pair's
-// own second weight, and every value's own (the piece d), what a value's base rate is learnt by — a value
-// said no to and never yes falls to its own, not held at the common one by the penalty
+// The penalties of every slot of the first k on its point (p…), their slopes added to its gradient (g…):
+// λθ·θ summed into penalties[s] and 2λθ added — of every weight but the common bias, the pair's own second
+// weight; λ the slot's shared one, but on every value's own coordinates and bias (the pieces c and d) its
+// own one
 extern "C" __global__ void penalty(
-    int k, int size, const float* lambda,
+    int k, int size, const float* shared, const float* own,
     float* pa, float* pb, float* pc, float* pd, float* pf,
     float* ga, float* gb, float* gc, float* gd, float* gf, int na, int nb, int nc, int nd, int nf, double* penalties
 ) {
     int s = blockIdx.x / PER_SLOT;
     if (s >= k) return;
-    float l2 = 2.0f * lambda[s];
     int common = size - nf + 1;
-    int biases = na + nb + nc;
+    int ownFrom = na + nb, ownTo = na + nb + nc + nd;
     double sum = 0.0;
     for (int e = (blockIdx.x % PER_SLOT) * BLOCK + threadIdx.x; e < size; e += PER_SLOT * BLOCK) {
-        if (e == common || (e >= biases && e < biases + nd)) continue;
+        if (e == common) continue;
+        float lambda = e >= ownFrom && e < ownTo ? own[s] : shared[s];
         float v = *piece_of(e, s, pa, pb, pc, pd, pf, na, nb, nc, nd, nf);
-        *piece_of(e, s, ga, gb, gc, gd, gf, na, nb, nc, nd, nf) += l2 * v;
-        sum += (double) v * v;
+        *piece_of(e, s, ga, gb, gc, gd, gf, na, nb, nc, nd, nf) += 2.0f * lambda * v;
+        sum += (double) lambda * v * v;
     }
     slot_sum(sum, penalties + s);
 }
@@ -699,13 +699,13 @@ extern "C" __global__ void pair_slopes(int k, const double* sums, int nf, float*
 }
 
 // Of every slot of the first k, its loss: the pairs' and the names' over its training's weight
-// (inverse[s] one over it), with its penalty
+// (inverse[s] one over it), with its penalties
 extern "C" __global__ void losses_of(
-    int k, const double* sums, const float* inverse, const float* lambda, const double* penalties, float* losses
+    int k, const double* sums, const float* inverse, const double* penalties, float* losses
 ) {
     int s = blockIdx.x * blockDim.x + threadIdx.x;
     if (s >= k) return;
-    losses[s] = (float) (sums[3 * s] * inverse[s] + lambda[s] * penalties[s]);
+    losses[s] = (float) (sums[3 * s] * inverse[s] + penalties[s]);
 }
 
 // THE PAIRS THAT WEIGH ANYTHING, LISTED, of a task where they are few of the items × the values — the

@@ -85,7 +85,10 @@ internal class EnsemblePoint(val count: Int, val r: Int, val dx: Int, val dz: In
     }
 
     companion object {
-        /** The piece of the values' own biases among [point]'s and [gradient]'s: no penalty weighs on it. */
-        const val BIASES = 3
+        /**
+         * The pieces of every value's own weights among [point]'s and [gradient]'s — its coordinates E, its bias —: the
+         * penalty on a value's own weighs on them ([Penalty.own]).
+         */
+        val OWN = 2..3
     }
 }

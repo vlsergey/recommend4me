@@ -187,6 +187,7 @@ class BilinearTest {
     private fun heldOutTogether(task: SuggestionTask, card: Cublas? = null, rank: Int = 3) {
         val problem = Problem(task, Design.of(task), BilinearSuggester.FOLDS)
         val lambdas = floatArrayOf(0.1f, 0.01f, 0.001f, 0.01f, 0.1f)
+        val penalties = Penalties(lambdas, floatArrayOf(0.001f, 0.1f, 0f, 1f, 0.01f))
         val folds = intArrayOf(0, 1, 2, 3, 4)
         val alone = Bilinear(problem, rank)
         val random = Random(23)
@@ -198,7 +199,7 @@ class BilinearTest {
         val unseenMeasure = helds()
         val point = EnsemblePoint(lambdas.size, rank, problem.design.itemWidth, problem.design.valueWidth, problem.m)
         thetas.forEachIndexed { k, theta -> point.put(k, theta) }
-        Ensemble(problem, rank, lambdas, folds, card, point).use { ensemble ->
+        Ensemble(problem, rank, penalties, folds, card, point).use { ensemble ->
             ensemble.heldOut(together, unseenTogether, problem::unseenOutside)
             if (card != null) {
                 assertTrue(ensemble.pairsOnCardUsed, "the pairs not on the card")
@@ -231,9 +232,11 @@ class BilinearTest {
         sixteenBits: Boolean = false,
     ) {
         val problem = Problem(task, Design.of(task), BilinearSuggester.FOLDS)
+        // The value's own penalty other than the shared one: each weighs where it is to
         val lambdas = floatArrayOf(0.1f, 0.01f, 0.001f, 0.01f)
+        val owns = floatArrayOf(0.001f, 0.1f, 0f, 1f)
         val folds = intArrayOf(0, 1, 2, 4)
-        val ensemble = Ensemble(problem, rank, lambdas, folds, card)
+        val ensemble = Ensemble(problem, rank, Penalties(lambdas, owns), folds, card)
         if (card != null)
             assertTrue(ensemble.featuresOnCard && ensemble.pairsOnCardUsed, "the features or the pairs not on the card")
         val alone = Bilinear(problem, rank)
@@ -242,7 +245,7 @@ class BilinearTest {
         val (losses, gradients) = ensemble.use { it.lossesAndGradients(thetas) }
         thetas.forEachIndexed { k, theta ->
             val grad = FloatArray(alone.size)
-            val loss = alone.lossAndGradient(theta, grad, lambdas[k]) { problem.foldOf[it] != folds[k] }
+            val loss = alone.lossAndGradient(theta, grad, lambdas[k], owns[k]) { problem.foldOf[it] != folds[k] }
             if (sixteenBits) {
                 assertTrue(
                     abs(loss - losses[k]) < LOSS_16 * abs(loss),
@@ -330,6 +333,7 @@ class BilinearTest {
         val design = Design.of(task)
         val rank = 3
         val lambdas = floatArrayOf(0.1f, 0.01f)
+        val owns = floatArrayOf(0.001f, 0.1f)
         val folds = intArrayOf(1, 3)
         val problem = Problem(task, design, BilinearSuggester.FOLDS)
         val layout = ModelLayout(design, rank)
@@ -337,10 +341,10 @@ class BilinearTest {
         val alone = Bilinear(problem, rank)
         fun slope(theta: FloatArray, k: Int): Double {
             val grad = FloatArray(alone.size)
-            alone.lossAndGradient(theta, grad, lambdas[k]) { problem.foldOf[it] != folds[k] }
+            alone.lossAndGradient(theta, grad, lambdas[k], owns[k]) { problem.foldOf[it] != folds[k] }
             return sqrt(grad.sumOf { it.toDouble() * it })
         }
-        val descent = Descent(portions, design, rank, lambdas, folds, null, plan) { false }
+        val descent = Descent(portions, design, rank, Penalties(lambdas, owns), folds, null, plan) { false }
         val held = List(lambdas.size) { Bilinear.Held() }
         descent.run(starts, held, List(lambdas.size) { Bilinear.Held() })
         lambdas.indices.forEach { k ->
@@ -439,7 +443,7 @@ class BilinearTest {
         val theta = FloatArray(model.size) { (random.nextGaussian() * 0.3).toFloat() }
         val grad = FloatArray(model.size)
         val trains: (Int) -> Boolean = { problem.foldOf[it] != 0 }
-        model.lossAndGradient(theta, grad, 0.01f, trains)
+        model.lossAndGradient(theta, grad, SHARED, OWN, trains)
         val scratch = FloatArray(model.size)
         var worst = 0.0
         for (k in theta.indices step max(1, theta.size / 200)) {
@@ -448,8 +452,8 @@ class BilinearTest {
             val plus = theta.copyOf().also { it[k] += eps }
             val minus = theta.copyOf().also { it[k] -= eps }
             val numeric =
-                (model.lossAndGradient(plus, scratch, 0.01f, trains) -
-                        model.lossAndGradient(minus, scratch, 0.01f, trains))
+                (model.lossAndGradient(plus, scratch, SHARED, OWN, trains) -
+                        model.lossAndGradient(minus, scratch, SHARED, OWN, trains))
                     .toDouble() / (2 * eps)
             worst = max(worst, abs(numeric - grad[k]) / max(1e-3, abs(numeric) + abs(grad[k])))
         }
@@ -457,6 +461,10 @@ class BilinearTest {
     }
 
     private companion object {
+        /** The penalties of the gradient checked: the value's own other than the shared, each part's slope its own. */
+        const val SHARED = 0.01f
+        const val OWN = 0.1f
+
         /**
          * The digits of brain floating point (a fraction of 8 bits, rounded: half of 2⁻⁸ an input), a product of two
          * inputs rounded twice: of a loss summed of the pairs, its relative part; of a piece of the gradient, the

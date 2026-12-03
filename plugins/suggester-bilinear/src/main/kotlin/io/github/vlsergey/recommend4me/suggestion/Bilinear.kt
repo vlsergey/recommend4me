@@ -202,10 +202,10 @@ internal class Problem(
  * B, learnt together: a value never given to any item is judged by its name and its groups, a frequent one by its
  * examples too.
  *
- * Learnt by the weighted logistic loss over every pair ([Problem]) with an L2 penalty [lambda] on every weight but the
- * biases — the common one and every value's own, what a value's base rate is learnt by —, by a descent over the
- * portions of the items ([Descent]) — every model of a fitting at once ([Ensemble]): this one, a model alone on the
- * processor, is the measure that one is checked against.
+ * Learnt by the weighted logistic loss over every pair ([Problem]) with an L2 penalty on every weight but the common
+ * bias — of the weights the values share one, of every value's own coordinates and bias another ([Penalty]) —, by a
+ * descent over the portions of the items ([Descent]) — every model of a fitting at once ([Ensemble]): this one, a model
+ * alone on the processor, is the measure that one is checked against.
  *
  * EVERYTHING IN SINGLE PRECISION — the weights, the gradient, every sum: what the model gives is a chance to show, not
  * a number to compute further with, and floats go twice as many at once through the wide registers and OpenBLAS.
@@ -328,7 +328,13 @@ internal class Bilinear(private val p: Problem, val rank: Int) {
         val bias: FloatArray,
     )
 
-    internal fun lossAndGradient(theta: FloatArray, grad: FloatArray, lambda: Float, trains: (Int) -> Boolean): Float {
+    internal fun lossAndGradient(
+        theta: FloatArray,
+        grad: FloatArray,
+        shared: Float,
+        own: Float,
+        trains: (Int) -> Boolean,
+    ): Float {
         val pair = theta.copyOfRange(size - PAIR, size)
         val bias = size - PAIR - m
         // The total weight first: the loss is a mean, so the penalty means the same at any size of the task
@@ -351,21 +357,18 @@ internal class Bilinear(private val p: Problem, val rank: Int) {
         pairs.bias.copyInto(grad, bias)
         grad[size - PAIR] = pairs.example
         grad[size - PAIR + 1] = pairs.common + names.common
-        // The penalty on every weight: the pair's own too — a few answers on the site's examples
-        // all of one kind would make the example's weight endless; but the biases: the common one,
-        // the base rate of every value, and every value's own counted from it — a value said no to
-        // and never yes falls to its own rate, not held at the common one (owner, 2026-12-03: a tag
-        // no work was said to have offered at the chance of every tag the user said yes to)
+        // The penalties ([Penalty]): [shared] on every weight the values share — the pair's own too, a few answers
+        // on the site's examples all of one kind would make the example's weight endless — and [own] on every value's
+        // own coordinates and bias; none on the common bias, the base rate of every value
         val common = theta[size - 1]
-        Simd.axpy(2 * lambda, theta, grad)
-        grad[size - 1] -= 2 * lambda * common
-        var biases = 0f
-        for (v in bias until bias + m) {
-            grad[v] -= 2 * lambda * theta[v]
-            biases += theta[v] * theta[v]
+        Simd.axpy(2 * shared, theta, grad)
+        grad[size - 1] -= 2 * shared * common
+        var owns = 0f
+        for (k in eAt until size - PAIR) {
+            grad[k] += 2 * (own - shared) * theta[k]
+            owns += theta[k] * theta[k]
         }
-        val penalty = Simd.dot(theta, theta) - common * common - biases
-        return loss + lambda * penalty
+        return loss + shared * (Simd.dot(theta, theta) - common * common - owns) + own * owns
     }
 
     /**

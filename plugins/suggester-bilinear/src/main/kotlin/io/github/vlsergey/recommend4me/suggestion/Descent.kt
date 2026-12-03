@@ -17,9 +17,9 @@ private val log = LoggerFactory.getLogger(Descent::class.java)
  * a portion, as many walks over them all as the [plan] says. Nothing of a portion outlives its turn: what the descent
  * keeps is the points of the models ([point]), their running means, and a few numbers of every value.
  *
- * Of [lambdas] and [folds], a model each: its penalty and the fold it is held out of. EVERY ITEM IS JUDGED BY A MODEL
- * THAT DID NOT LEARN FROM IT: on the last walk, every portion's items of a fold are scored by that fold's model before
- * its steps on the portion ([held], [unseen]) — the model never stepped on them, in this walk or before.
+ * Of [penalties] and [folds], a model each: its penalties and the fold it is held out of. EVERY ITEM IS JUDGED BY A
+ * MODEL THAT DID NOT LEARN FROM IT: on the last walk, every portion's items of a fold are scored by that fold's model
+ * before its steps on the portion ([held], [unseen]) — the model never stepped on them, in this walk or before.
  *
  * THE NAMES OF THE VALUES AS TEXTS ([SuggestionTask.hints]) learnt from with the items, a share of them a portion — as
  * many as the portion's share of the items: a step's loss is a mean over the pairs it reads, and the names weigh in it
@@ -29,7 +29,7 @@ internal class Descent(
     private val portions: TaskPortions,
     private val design: Design,
     private val rank: Int,
-    private val lambdas: FloatArray,
+    private val penalties: Penalties,
     private val folds: IntArray,
     private val card: Cublas?,
     private val plan: Plan,
@@ -42,7 +42,7 @@ internal class Descent(
 ) {
     private val values = portions.values
     private val m = values.valueCount
-    private val count = lambdas.size
+    private val count = penalties.size
 
     /** The features of every value, made once for every portion. */
     private val z: Matrix = design.values(values)
@@ -92,7 +92,7 @@ internal class Descent(
                 assigned = assigned || portion.assigned.any { it.isNotEmpty() }
                 val problem = Problem(withHints(portions, portion, offset), design, BilinearSuggester.FOLDS, z)
                 problem.markSeen(seen)
-                Ensemble(problem, rank, lambdas, folds, card, point, timing).use { ensemble ->
+                Ensemble(problem, rank, penalties, folds, card, point, timing).use { ensemble ->
                     if (last) ensemble.heldOut(held, unseen, ::unseenOutside)
                     repeat(steps) {
                         if (stop()) throw CancellationException("the fitting is given up")

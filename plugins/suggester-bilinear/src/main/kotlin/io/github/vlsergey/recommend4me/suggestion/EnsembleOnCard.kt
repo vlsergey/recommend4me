@@ -16,11 +16,11 @@ internal class EnsembleOnCard(
     private val products: ItemProducts,
     private val onCard: ProductsOnCard,
     private val pairs: PairsOnCard,
-    /** The model each slot holds, the held-out fold, the training's weight and the penalty of every model. */
+    /** The model each slot holds, the held-out fold, the training's weight and the penalties of every model. */
     private val slotModel: IntArray,
     private val heldOut: IntArray,
     private val totals: FloatArray,
-    private val lambdas: FloatArray,
+    private val penalties: Penalties,
     private val timing: FitTiming,
 ) {
     /** The point and the gradient of every slot on the card. */
@@ -45,7 +45,7 @@ internal class EnsembleOnCard(
         products.gradient(kr, duOnCard = true, bringBack = false)
         pairs.gradient(k, onCard.gA)
         at = timed(at) { timing.features += it }
-        pairs.finish(k, slotModel, lambdas, slots, losses)
+        pairs.finish(k, slotModel, penalties, slots, losses)
         timed(at) { timing.rest += it }
         slots.bring(k, grads)
         onCard.gA.download(gA, 0, 0, k * slots.sizes[0])

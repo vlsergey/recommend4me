@@ -41,6 +41,8 @@ dependencies {
     // fitted by up to 1800 steps a facet, 4-5 s on thirty works, by the scenarios of what it works out alone
     testImplementation(project(":plugins:suggester-bayes"))
     testImplementation(project(":plugins:suggester-bilinear"))
+    // Every suggester of this build, each held to what a scenario asks of them all (facet-suggesters.feature)
+    testImplementation(project(":plugins:suggester-knn"))
     // A model to explain: the pairwise scorer of this build
     testImplementation(project(":plugins:scorer-pairwise"))
     // The search of the works by their words, of this build

@@ -202,14 +202,3 @@ class HeldLoss {
             return sqrt(variance / (weight * weight / weights))
         }
 }
-
-/**
- * The one-standard-error rule (Breiman et al.): of the settings that hold out no worse than the best by more than its
- * standard error, the one [simpler] puts first — the data cannot tell them apart, and the simpler guesses less where an
- * item is unlike those it learnt from.
- */
-fun <T> oneStandardError(tried: List<T>, held: (T) -> HeldLoss, simpler: Comparator<T>): T {
-    val least = tried.minBy { held(it).mean }
-    val bound = held(least).mean + held(least).error
-    return tried.filter { held(it).mean <= bound }.sortedWith(simpler).first()
-}

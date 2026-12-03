@@ -38,7 +38,8 @@ class BilinearBench {
             Ensemble(
                 problem,
                 BilinearSuggester.RANK,
-                FloatArray(count) { if (it < BilinearSuggester.FOLDS) 1e-6f else 1e-7f },
+                FloatArray(count) { if (it < BilinearSuggester.FOLDS) 1e-6f else 1e-7f }
+                    .let { Penalties(it, it.copyOf()) },
                 IntArray(count) { it % BilinearSuggester.FOLDS },
             )
         val thetas = List(count) { layout.start(it + 1L, BooleanArray(problem.m) { true }, 0f) }

@@ -612,34 +612,6 @@ class BilinearSuggesterTest {
     }
 
     private companion object {
-        /**
-         * The value side of the task, of no item: what a model is made of beside what was fitted. As the application
-         * hands it over: of no input block — the blocks are the portions' items'.
-         */
-        fun SuggestionTask.valueSide(): SuggestionTask =
-            ofItems(IntArray(0)).let { side ->
-                SuggestionTask(
-                    side.itemIds,
-                    emptyList(),
-                    side.values,
-                    side.valueKeys,
-                    side.assigned,
-                    side.confirmed,
-                    side.rejected,
-                    side.context,
-                    side.contextKeys,
-                    side.allowed,
-                    side.groupings,
-                    side.lackWeight,
-                    side.examples,
-                    side.hints,
-                    side.hintTexts,
-                    side.drafts,
-                    side.draftWeight,
-                    side.barred,
-                )
-            }
-
         /** The items of a portion of the tests cut into several. */
         const val PORTION = 70
 
@@ -650,9 +622,11 @@ class BilinearSuggesterTest {
         const val APART = 0.05
 
         /**
-         * The walks of a fitting from scratch at most: seeing the items, descending, scoring them by the model kept.
+         * The walks of a fitting from scratch at most, of a task whose choice of the penalties settles within them:
+         * seeing the items, descending, descending again of every value's own penalty at the shared one kept
+         * ([PenaltyChoice.ownAlong]) — two, gone on from the weights of the first —, scoring them by the model kept.
          */
-        const val WALKS_FROM_SCRATCH = 8
+        const val WALKS_FROM_SCRATCH = 10
 
         /**
          * The walks of a fitting gone on from the last state: the search of the items whole tried — of no more items

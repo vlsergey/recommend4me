@@ -54,7 +54,9 @@ class NaiveBayesSuggesterTest {
         val task = task()
         val fitted = fit(task)
         val report = assertNotNull(fitted.report)
-        assertTrue(report.tried.size == 9 && report.fromScratch)
+        // The grid, and past its edge while the held-out loss falls there: of a fandom telling the value alone, the
+        // scale of its word larger than the grid's
+        assertTrue(report.tried.size > 9 && report.fromScratch, "${report.tried.map { it.settings }}")
         // Held out, it is far better than a coin: the loss of a chance of one half is ln 2
         assertTrue(report.loss < 0.3, "loss ${report.loss}")
         // Scored by every other work's counts, its own taken out
@@ -166,12 +168,15 @@ class NaiveBayesSuggesterTest {
     }
 
     @Test
-    fun `the works in several portions fit what they fit as one, in two walks`() {
+    fun `the works in several portions fit what they fit as one, walked as often`() {
         val task = answeredTask()
-        val whole = fit(task)
+        val once = IntArray(1)
+        val whole = assertNotNull(NaiveBayesSuggester().fit(portionsOf(task, task.itemCount, once)))
         val walks = IntArray(1)
         val split = assertNotNull(NaiveBayesSuggester().fit(portionsOf(task, 7, walks)))
-        assertEquals(2, walks[0])
+        // A walk to count, one to judge the grid, one a step past its edge
+        assertEquals(once[0], walks[0])
+        assertTrue(walks[0] >= 2)
         val a = assertNotNull(whole.report)
         val b = assertNotNull(split.report)
         assertEquals(a.chosen, b.chosen)

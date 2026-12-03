@@ -24,12 +24,12 @@ import kotlin.concurrent.withLock
 internal class Ensemble(
     private val p: Problem,
     val rank: Int,
-    private val lambdas: FloatArray,
+    private val penalties: Penalties,
     private val heldOut: IntArray,
     /** The card, when the launch asks for it: the items' features kept there and both their products made there. */
     card: Cublas? = null,
     /** The point and the gradient of every model: kept beyond the portion when given, else made for it alone. */
-    private val at: EnsemblePoint = EnsemblePoint(lambdas.size, rank, p.design.itemWidth, p.design.valueWidth, p.m),
+    private val at: EnsemblePoint = EnsemblePoint(penalties.size, rank, p.design.itemWidth, p.design.valueWidth, p.m),
     /** Where the time of the steps went, summed over the portions. */
     private val spent: FitTiming = FitTiming(),
 ) : AutoCloseable {
@@ -39,7 +39,7 @@ internal class Ensemble(
     private val r = rank
 
     /** How many models. */
-    val count = lambdas.size
+    val count = penalties.size
 
     init {
         require(at.count == count && at.r == r && at.dx == p.design.itemWidth && at.dz == dz && at.m == m) {
@@ -121,7 +121,7 @@ internal class Ensemble(
 
     /** A step of every model on the card, when the items' features and the pairs are there. */
     private val stepOnCard: EnsembleOnCard? = pairsOnCard?.let {
-        EnsembleOnCard(r, products, onCard!!, it, slotModel, heldOut, totals, lambdas, spent)
+        EnsembleOnCard(r, products, onCard!!, it, slotModel, heldOut, totals, penalties, spent)
     }
 
     /**
@@ -175,25 +175,26 @@ internal class Ensemble(
     }
 
     /**
-     * The penalty on every weight of every model, once the products have written the gradient: added to [losses], its
-     * slope to the gradient — the pair's own weights too, but the biases: the common one, the base rate of every value,
-     * and every value's own ([EnsemblePoint.bias], the piece [EnsemblePoint.BIASES]), as [Bilinear.lossAndGradient]
-     * leaves them.
+     * The penalties of every model, once the products have written the gradient: added to [losses], their slopes to the
+     * gradient — the shared one on the weights the values share, the pair's own too but the common bias, the base rate
+     * of every value; the own one on every value's own coordinates and bias ([EnsemblePoint.OWN]) — as
+     * [Bilinear.lossAndGradient] takes them.
      */
     private fun addPenalty(losses: FloatArray) {
         for (model in 0 until count) {
-            val lambda = lambdas[model]
             val common = pair[model * Bilinear.PAIR + 1]
             val theta = points[model]
             val gradient = grads[model]
             var penalty = 0f
             for (q in theta.floats.indices) {
-                if (q == EnsemblePoint.BIASES) continue
-                penalty += Simd.dot(theta.floats[q], theta.at[q], theta.floats[q], theta.at[q], theta.count[q])
+                val lambda = if (q in EnsemblePoint.OWN) penalties.own[model] else penalties.shared[model]
+                val dot = Simd.dot(theta.floats[q], theta.at[q], theta.floats[q], theta.at[q], theta.count[q])
+                penalty += lambda * dot
                 Simd.axpy(2 * lambda, theta.floats[q], theta.at[q], gradient.floats[q], gradient.at[q], theta.count[q])
             }
-            gPair[model * Bilinear.PAIR + 1] = gPair[model * Bilinear.PAIR + 1] - 2 * lambda * common
-            losses[model] += lambda * (penalty - common * common)
+            val shared = penalties.shared[model]
+            gPair[model * Bilinear.PAIR + 1] = gPair[model * Bilinear.PAIR + 1] - 2 * shared * common
+            losses[model] += penalty - shared * common * common
         }
     }
 
