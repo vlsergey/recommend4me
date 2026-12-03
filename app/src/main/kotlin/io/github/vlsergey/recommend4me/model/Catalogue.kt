@@ -492,7 +492,10 @@ private fun numericOf(
 /** The [site]'s values of an item with those the models gave it beyond them, [kept]. */
 private fun withKept(site: Map<String, List<String>>, kept: Map<String, List<String>>): Map<String, List<String>> =
     if (kept.isEmpty()) site
-    else HashMap(site).apply { kept.forEach { (facet, values) -> merge(facet, values) { a, b -> (a + b).distinct() } } }
+    else
+        HashMap(site).apply {
+            kept.forEach { (facet, values) -> put(facet, (site[facet].orEmpty() + values).distinct()) }
+        }
 
 /** Of the [values] of an item, those beyond its [site]'s own, by facet: what the models gave it. */
 private fun beyond(values: Map<String, List<String>>, site: Map<String, List<String>>): Map<String, List<String>> =
