@@ -141,13 +141,13 @@ class TwoSitesSourcesTest : TwoSitesTestBase() {
     @Test
     fun `a picture is downloaded once and served from the file after, one the host has not is sent to the host`() {
         alpha("a9|Cover|cover|A work with a cover|cover.png|")
-        pictureHits.clear()
+        val before = sites.asked.size
         val first = items.getPicture("alpha", idOf("alpha", "a9"), 0, false)
         assertEquals(200, first.statusCode.value())
         assertEquals("image/png", first.headers.contentType.toString())
         assertTrue((first.body as FileSystemResource).file.readBytes().contentEquals(PNG))
         assertEquals(200, items.getPicture("alpha", idOf("alpha", "a9"), 0, false).statusCode.value())
-        assertEquals(listOf("/cover.png"), pictureHits.toList())
+        assertEquals(listOf("/cover.png"), pictureHits(before))
         // The original not kept: the browser is sent to the site for it
         assertEquals(302, items.getPicture("alpha", idOf("alpha", "a9"), 0, true).statusCode.value())
 

@@ -1,6 +1,10 @@
-package io.github.vlsergey.recommend4me.manner
+package db.dictionaries
 
 import io.github.vlsergey.recommend4me.item.ItemKey
+import io.github.vlsergey.recommend4me.manner.MannerGroups
+import io.github.vlsergey.recommend4me.manner.MannerTops
+import io.github.vlsergey.recommend4me.manner.WordSums
+import io.github.vlsergey.recommend4me.manner.WordTop
 import io.github.vlsergey.recommend4me.progress.LoggedProgress
 import java.nio.file.Files
 import java.nio.file.Path

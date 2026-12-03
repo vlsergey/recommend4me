@@ -7,11 +7,12 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
 import org.jsoup.Jsoup
+import org.springframework.web.client.RestClient
 
 /** The extension finds on the site's pages what the application knows of them. */
 class MolweDecorTest {
 
-    private val source = Molwe()
+    private val source = Molwe(RestClient.create())
     private val decor = source.pageDecor
 
     private fun page(name: String) = javaClass.getResource("/source-molwe/pages/$name")!!.readText()

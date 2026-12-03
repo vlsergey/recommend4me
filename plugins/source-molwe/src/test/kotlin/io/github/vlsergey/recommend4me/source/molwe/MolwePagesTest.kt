@@ -11,6 +11,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import org.springframework.web.client.RestClient
 
 /**
  * The pages of the site read. Their prose — descriptions, notes, chapters, reviews — is Lorem ipsum in the pages kept
@@ -18,7 +19,7 @@ import kotlin.test.assertTrue
  */
 class MolwePagesTest {
 
-    private val source = Molwe()
+    private val source = Molwe(RestClient.create())
     private val now = Instant.parse("2026-11-13T10:00:00Z")
 
     private fun page(name: String) = javaClass.getResource("/source-molwe/pages/$name")!!.readText()

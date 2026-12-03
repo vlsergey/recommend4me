@@ -8,11 +8,12 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import org.jsoup.Jsoup
+import org.springframework.web.client.RestClient
 
 /** The extension finds on the site's pages what the application knows of them. */
 class FanficsMeDecorTest {
 
-    private val source = FanficsMe()
+    private val source = FanficsMe(RestClient.create())
     private val decor = source.pageDecor
     private val now = Instant.parse("2026-10-28T15:00:00Z")
 

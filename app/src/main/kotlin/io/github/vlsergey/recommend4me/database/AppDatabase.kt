@@ -1,8 +1,8 @@
 package io.github.vlsergey.recommend4me.database
 
+import db.app.NamedFacetFile
+import db.app.V12__named_values_left
 import io.github.vlsergey.recommend4me.folder.DataFolder
-import io.github.vlsergey.recommend4me.item.NamedFacetFile
-import io.github.vlsergey.recommend4me.item.V12__named_values_left
 import io.github.vlsergey.recommend4me.source.FacetRole
 import io.github.vlsergey.recommend4me.source.Source
 import org.jooq.DSLContext

@@ -1,7 +1,10 @@
-package io.github.vlsergey.recommend4me.series
+package db.dictionaries
 
 import io.github.vlsergey.recommend4me.item.ItemKey
 import io.github.vlsergey.recommend4me.progress.LoggedProgress
+import io.github.vlsergey.recommend4me.series.NormalizedSeries
+import io.github.vlsergey.recommend4me.series.SeriesJoin
+import io.github.vlsergey.recommend4me.series.SiteSeriesRef
 import java.nio.file.Files
 import java.nio.file.Path
 import java.sql.Connection

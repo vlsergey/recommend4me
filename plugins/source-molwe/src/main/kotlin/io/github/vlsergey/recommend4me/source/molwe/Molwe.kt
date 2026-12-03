@@ -11,7 +11,6 @@ import io.github.vlsergey.recommend4me.source.NumberScale
 import io.github.vlsergey.recommend4me.source.PacedSite
 import io.github.vlsergey.recommend4me.source.PageDecor
 import io.github.vlsergey.recommend4me.source.ReviewDecor
-import io.github.vlsergey.recommend4me.source.SiteHttp
 import io.github.vlsergey.recommend4me.source.Source
 import io.github.vlsergey.recommend4me.source.SourceContext
 import io.github.vlsergey.recommend4me.source.SourceMode
@@ -34,8 +33,8 @@ import org.springframework.web.client.RestClient
  * A work is known by its page whole; a card tells some of it, the two views of a list each another part ([MolweCards]).
  * Fan fiction and original writing share one numbering: a work's number is its id whichever it is.
  */
-class Molwe(http: RestClient = SiteHttp.builder().build()) : Source {
-    /** The site asked by the client of the sites ([SiteHttp]), a request at a time, the pause of the settings apart. */
+class Molwe(http: RestClient) : Source {
+    /** The site asked by the client of the sites (SiteClient), a request at a time, the pause of the settings apart. */
     private val pacedSite = PacedSite(http, USER_AGENT, PAUSE)
 
     override val id = ID

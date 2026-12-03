@@ -11,10 +11,11 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import org.jsoup.Jsoup
+import org.springframework.web.client.RestClient
 
 class Ao3PagesTest {
 
-    private val source = Ao3()
+    private val source = Ao3(RestClient.create())
     private val now = Instant.parse("2026-10-13T10:00:00Z")
 
     /** The work of four chapters of seven the pages of a work show. */

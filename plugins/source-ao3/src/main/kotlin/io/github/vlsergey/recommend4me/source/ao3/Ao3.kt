@@ -18,7 +18,6 @@ import io.github.vlsergey.recommend4me.source.PacedSite
 import io.github.vlsergey.recommend4me.source.PageDecor
 import io.github.vlsergey.recommend4me.source.ReviewDecor
 import io.github.vlsergey.recommend4me.source.SignalDef
-import io.github.vlsergey.recommend4me.source.SiteHttp
 import io.github.vlsergey.recommend4me.source.Source
 import io.github.vlsergey.recommend4me.source.SourceContext
 import io.github.vlsergey.recommend4me.source.SourceMode
@@ -41,8 +40,8 @@ import org.springframework.web.client.RestClient
  * The site's tags are its word: the fandoms, the relationships and the characters wrangled by its volunteers, which the
  * application works the universes, characters and pairings out from.
  */
-class Ao3(http: RestClient = SiteHttp.builder().build()) : Source {
-    /** The site asked by the client of the sites ([SiteHttp]), a request at a time, the pause of the settings apart. */
+class Ao3(http: RestClient) : Source {
+    /** The site asked by the client of the sites (SiteClient), a request at a time, the pause of the settings apart. */
     private val pacedSite = PacedSite(http, USER_AGENT, PAUSE)
 
     override val id = ID

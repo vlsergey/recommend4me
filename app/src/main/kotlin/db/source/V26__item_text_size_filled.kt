@@ -1,5 +1,7 @@
-package io.github.vlsergey.recommend4me.part
+package db.source
 
+import io.github.vlsergey.recommend4me.part.PartStore
+import io.github.vlsergey.recommend4me.part.WordCount
 import io.github.vlsergey.recommend4me.progress.LoggedProgress
 import java.sql.Connection
 import java.sql.ResultSet

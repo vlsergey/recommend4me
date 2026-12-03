@@ -45,6 +45,7 @@ class PictureService(
     private val contexts: SourceContexts,
     private val downloads: PictureDownloads,
     private val vectors: PictureVectors,
+    private val downloader: PictureDownloader,
 ) {
     private val serving = ReentrantLock()
 
@@ -107,7 +108,7 @@ class PictureService(
             else ->
                 try {
                     val (bytes, type) =
-                        PictureDownloader.fetch(
+                        downloader.fetch(
                             again.url,
                             store.source.pictureHeaders(again.url, contexts.of(store.id)),
                         )

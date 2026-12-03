@@ -11,7 +11,8 @@ dependencies {
     api(libs.jooq)
     // The pages the sources read, and the helpers of PageText
     api(libs.jsoup)
-    // How a plugin asks a site itself (SiteHttp): the application carries Spring's web, the plugins compile against it
+    // How a plugin asks a site by the application's RestClient (SiteHttp.kt): the application carries Spring's web, the
+    // plugins compile against it
     compileOnly(platform(libs.spring.boot.bom))
     compileOnly(libs.spring.web)
     // The log a long work tells its progress in (LoggedProgress): the application carries the logger

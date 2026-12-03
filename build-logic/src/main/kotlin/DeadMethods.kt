@@ -101,7 +101,6 @@ class DeadMethods(
         // The tests' own methods read for their calls alone
         declared.subList(own, declared.size).clear()
         storedAsJson = keptAsJson()
-        migrations = migrationsOf()
         cardOnly = cardOnlyOf()
         val uncalled =
             declared.filter { d ->
@@ -130,40 +129,6 @@ class DeadMethods(
     var storedAsJson: Set<String> = emptySet()
         private set
 
-    /**
-     * The classes of the migrations of the databases: those Flyway runs (`V<n>__…`, and every class of the `db` package,
-     * where the plugins' are), and every class only they call, transitively — a helper of a migration is a migration too.
-     * They run on a database made by an older version alone, never on one a test makes of the schema.
-     */
-    var migrations: Set<String> = emptySet()
-        private set
-
-    private fun migrationsOf(): Set<String> {
-        // Of a class and the classes nested in it as one: what calls them from outside it. A class called through a
-        // supertype tells not who calls it; one made elsewhere for a migration to read is a migration's still
-        val groups = declared.filter { !generated(it.owner) }.groupBy { outerOf(it.owner) }
-        val out = groups.keys.filter(::isMigration).toHashSet()
-        val called = groups.filterValues { own -> own.none { overridden(it) in applications } }.keys
-        do {
-            val more =
-                called.filter { group ->
-                    group !in out &&
-                        groups.getValue(group).let { own ->
-                            val callers =
-                                own.filter { it.name != "<init>" }
-                                    .flatMap { d -> callers["${d.owner}.${d.name}${d.desc}"].orEmpty() }
-                                    .map(::classOf)
-                                    .filter { it in applications }
-                                    .map(::outerOf)
-                                    .filter { it != group }
-                            callers.isNotEmpty() && callers.all { it in out }
-                        }
-                }
-            out += more
-        } while (more.isNotEmpty())
-        return out
-    }
-
     /** The class of a method named `<class>.<name><descriptor>`. */
     private fun classOf(method: String) = method.substringBefore('(').substringBeforeLast('.')
 
@@ -172,17 +137,15 @@ class DeadMethods(
 
     /**
      * The methods of the card's work besides its classes: those only the card's work calls, transitively — what a
-     * class of it reads of another, which runs where it runs alone —, and those only a migration calls, which runs on
-     * an older database alone. Of `<class>.<name><descriptor>`.
+     * class of it reads of another, which runs where it runs alone. Of `<class>.<name><descriptor>`.
      */
     var cardOnly: Set<String> = emptySet()
         private set
 
     private fun cardOnlyOf(): Set<String> {
-        // The card's work, and the migrations, which run on an older database alone
+        // The card's work
         val card = { owner: String ->
-            outerOf(owner) in migrations ||
-                generateSequence(owner) { o -> o.substringBeforeLast('$', "").ifEmpty { null } }.any { it in onCard }
+            generateSequence(owner) { o -> o.substringBeforeLast('$', "").ifEmpty { null } }.any { it in onCard }
         }
         val out = HashSet<String>()
         val methods = declared.filter { !generated(it.owner) && !card(it.owner) }.map { "${it.owner}.${it.name}${it.desc}" }
@@ -198,12 +161,6 @@ class DeadMethods(
         } while (more.isNotEmpty())
         return out
     }
-
-    /** Whether the class [name] is one Flyway runs: of a name `V<n>__…`, its own nested classes, or of the `db` package. */
-    private fun isMigration(name: String) = name.startsWith(MIGRATIONS_PACKAGE) || FLYWAY.containsMatchIn(outerOf(name))
-
-    /** The class [name] is nested in, at its outermost; itself of one not nested. */
-    private fun outerOf(name: String) = name.substringBefore('$')
 
     /** The classes of the application, not of its tests: a test of a migration makes nothing else one. */
     private val applications = HashSet<String>()
@@ -516,10 +473,6 @@ class DeadMethods(
 
         /** The annotation of a class of the card's work. */
         const val ON_CARD = "Lio/github/vlsergey/recommend4me/matrix/OnCard;"
-
-        /** The package of the plugins' migrations, `db/<plugin>`; and the name of a class of one Flyway runs. */
-        const val MIGRATIONS_PACKAGE = "db/"
-        val FLYWAY = Regex("(^|/)V[0-9]+__[^/]*$")
 
         /** Who makes a log, and Kotlin's checks of what a call gives. */
         const val LOGGER_FACTORY = "org/slf4j/LoggerFactory"

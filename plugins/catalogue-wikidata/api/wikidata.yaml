@@ -1,0 +1,150 @@
+openapi: 3.0.3
+info:
+  title: Wikidata, as the catalogue of the universes and of the tags asks it
+  version: "1"
+  description: >-
+    The part of Wikidata the plugin asks (owner, 2026-12-03: "access to Wikidata is to be described by OpenAPI"): its
+    API — the items searched by their names and aliases, by the whole text of their pages, and read with their labels,
+    aliases, descriptions and statements — and its query service, a query of SPARQL answered with its rows. The client
+    is generated of this description and asks by the client of the sites the application gives (SiteClient).
+servers:
+  - url: https://www.wikidata.org
+paths:
+  /w/api.php:
+    get:
+      tags: [items]
+      operationId: api
+      summary: An action of the API, its answer in JSON
+      parameters:
+        - { name: action, in: query, required: true, schema: { type: string, enum: [wbsearchentities, wbgetentities, query] } }
+        - { name: format, in: query, required: true, schema: { type: string, enum: [json] } }
+        - { name: type, in: query, description: "wbsearchentities: of what kind", schema: { type: string } }
+        - { name: limit, in: query, description: "wbsearchentities: how many", schema: { type: integer } }
+        - { name: language, in: query, description: "wbsearchentities: the language of the names", schema: { type: string } }
+        - { name: uselang, in: query, description: "wbsearchentities: the language of the answer", schema: { type: string } }
+        - { name: search, in: query, description: "wbsearchentities: the text searched for", schema: { type: string } }
+        - { name: props, in: query, description: "wbgetentities: what of the items, by `|`", schema: { type: string } }
+        - { name: ids, in: query, description: "wbgetentities: the items, by `|`, fifty at most", schema: { type: string } }
+        - { name: languages, in: query, description: "wbgetentities: the languages, by `|`", schema: { type: string } }
+        - { name: list, in: query, description: "query: the list asked", schema: { type: string } }
+        - { name: srnamespace, in: query, description: "query, search: the namespace", schema: { type: integer } }
+        - { name: srlimit, in: query, description: "query, search: how many", schema: { type: integer } }
+        - { name: srsearch, in: query, description: "query, search: the text searched for", schema: { type: string } }
+      responses:
+        "200":
+          description: The answer of the action
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ApiAnswer" }
+  /sparql:
+    servers:
+      - url: https://query.wikidata.org
+    post:
+      tags: [query]
+      operationId: sparql
+      summary: A query of SPARQL, sent in the body — a list of hundreds of items does not fit an address
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              required: [query]
+              properties:
+                query: { type: string }
+      responses:
+        "200":
+          description: The rows the query selects
+          content:
+            application/sparql-results+json:
+              schema: { $ref: "#/components/schemas/SparqlAnswer" }
+components:
+  schemas:
+    ApiAnswer:
+      type: object
+      description: What an action answers; of each action its own part
+      properties:
+        search:
+          type: array
+          description: "wbsearchentities: the items found"
+          items: { $ref: "#/components/schemas/Found" }
+        entities:
+          type: object
+          description: "wbgetentities: the items asked, by their ids"
+          additionalProperties: { $ref: "#/components/schemas/Entity" }
+        query: { $ref: "#/components/schemas/QueryAnswer" }
+    Found:
+      type: object
+      properties:
+        id: { type: string }
+    QueryAnswer:
+      type: object
+      properties:
+        search:
+          type: array
+          description: "list=search: the pages found, an item's page by its id"
+          items: { $ref: "#/components/schemas/Page" }
+    Page:
+      type: object
+      properties:
+        title: { type: string }
+    Entity:
+      type: object
+      properties:
+        id: { type: string }
+        missing: { type: string, description: Present of an item Wikidata has not }
+        labels:
+          type: object
+          additionalProperties: { $ref: "#/components/schemas/Text" }
+        descriptions:
+          type: object
+          additionalProperties: { $ref: "#/components/schemas/Text" }
+        aliases:
+          type: object
+          additionalProperties:
+            type: array
+            items: { $ref: "#/components/schemas/Text" }
+        claims:
+          type: object
+          description: The statements, by their properties
+          additionalProperties:
+            type: array
+            items: { $ref: "#/components/schemas/Claim" }
+    Text:
+      type: object
+      properties:
+        language: { type: string }
+        value: { type: string }
+    Claim:
+      type: object
+      properties:
+        rank: { type: string }
+        mainsnak: { $ref: "#/components/schemas/Snak" }
+    Snak:
+      type: object
+      properties:
+        property: { type: string }
+        datavalue: { $ref: "#/components/schemas/DataValue" }
+    DataValue:
+      type: object
+      properties:
+        value:
+          description: An item's id in an object of its own, or a value of another kind as it is
+    SparqlAnswer:
+      type: object
+      properties:
+        results:
+          type: object
+          properties:
+            bindings:
+              type: array
+              description: The rows, a value of every variable bound
+              items:
+                type: object
+                additionalProperties: { $ref: "#/components/schemas/Term" }
+    Term:
+      type: object
+      properties:
+        type: { type: string, description: "uri, literal, bnode" }
+        value: { type: string }
+        "xml:lang": { type: string, description: The language of a literal }

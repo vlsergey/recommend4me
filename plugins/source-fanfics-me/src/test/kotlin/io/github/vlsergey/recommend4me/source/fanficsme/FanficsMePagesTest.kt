@@ -10,10 +10,11 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import org.springframework.web.client.RestClient
 
 class FanficsMePagesTest {
 
-    private val source = FanficsMe()
+    private val source = FanficsMe(RestClient.create())
     private val now = Instant.parse("2026-10-28T15:00:00Z")
 
     private fun page(name: String) = javaClass.getResource("/source-fanfics-me/pages/$name")!!.readText()

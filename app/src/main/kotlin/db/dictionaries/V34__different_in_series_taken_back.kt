@@ -1,4 +1,4 @@
-package io.github.vlsergey.recommend4me.series
+package db.dictionaries
 
 import org.flywaydb.core.api.migration.BaseJavaMigration
 import org.flywaydb.core.api.migration.Context

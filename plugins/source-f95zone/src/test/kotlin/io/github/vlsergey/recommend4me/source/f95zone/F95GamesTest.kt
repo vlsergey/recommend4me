@@ -16,6 +16,7 @@ import org.h2.tools.RunScript
 import org.jooq.DSLContext
 import org.jooq.SQLDialect
 import org.jooq.impl.DSL
+import org.springframework.web.client.RestClient
 
 /**
  * What a thread page writes of a game — and what a page that is not the game's writes: nothing. The plugin's own tables
@@ -90,7 +91,7 @@ class F95GamesTest {
 
     @Test
     fun `a captured page that is not the thread, or a later page of it, writes nothing`() {
-        val source = F95Zone()
+        val source = F95Zone(RestClient.create())
         val id = game()
         source.capture(CapturedPage("https://f95zone.to/threads/sit-amet.317174/", page("317174"), now), context)
         val texts = memory.texts.getValue("317174").toMap()
@@ -126,7 +127,7 @@ class F95GamesTest {
 
     @Test
     fun `a page of a game's reviews the browser sends writes them, of the site's address of now and of before`() {
-        val source = F95Zone()
+        val source = F95Zone(RestClient.create())
         val id = memory.items.upsert(ItemHead("159108", F95Client.threadUrl(159108), "Lorem Ipsum", "v0.97"), now).id
         val reviews = javaClass.getResource("/source-f95zone/pages/reviews/159108-page1.html")!!.readText()
         assertEquals(

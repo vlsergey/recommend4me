@@ -28,7 +28,7 @@ internal class Fetched(
  * The download of one picture of the queue, on a thread of the downloads: the original from the first of its addresses
  * that gives it, and the preview.
  */
-internal class PictureFetching(private val contexts: SourceContexts) {
+internal class PictureFetching(private val contexts: SourceContexts, private val downloader: PictureDownloader) {
 
     /** The original of a picture from one of its addresses, and the address; or the last failure, of none. */
     private class Original(val bytes: Pair<ByteArray, String>?, val address: String?, val error: Exception?)
@@ -53,7 +53,7 @@ internal class PictureFetching(private val contexts: SourceContexts) {
         var lastError: Exception? = null
         for (address in job.store.source.pictureAddresses(job.picture.url)) {
             try {
-                return Original(PictureDownloader.fetch(address, headers(job, address)), address, null)
+                return Original(downloader.fetch(address, headers(job, address)), address, null)
             } catch (e: Exception) {
                 // A boundary: the addresses are tried in turn, and whatever fails at one — the source's plugin making
                 // its headers, the request, the host — leaves it to the next
@@ -74,7 +74,7 @@ internal class PictureFetching(private val contexts: SourceContexts) {
             when {
                 picture.previewFile != null -> null
                 used == picture.url -> original
-                else -> PictureDownloader.fetch(picture.url, headers(job, picture.url))
+                else -> downloader.fetch(picture.url, headers(job, picture.url))
             }
         } catch (e: Exception) {
             // A boundary: whatever fails — the source's plugin making the headers, the request, the host — the

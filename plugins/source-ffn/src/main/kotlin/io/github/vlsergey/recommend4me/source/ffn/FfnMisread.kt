@@ -25,7 +25,7 @@ import org.jsoup.select.NodeVisitor
 internal object FfnMisread {
 
     /** The languages written in windows-1251, by their codes: no text of a work of another is read back. */
-    val LANGUAGES = setOf("ru", "uk", "be", "bg", "sr", "mk")
+    private val LANGUAGES = setOf("ru", "uk", "be", "bg", "sr", "mk")
 
     private val WINDOWS_1251 = Charset.forName("windows-1251")
     private val WINDOWS_1252 = Charset.forName("windows-1252")
@@ -52,9 +52,6 @@ internal object FfnMisread {
         val ours = letters.count { isMisread(it) || isCyrillic(it) }
         return ours > letters.size - ours
     }
-
-    /** A text of a work in a Cyrillic alphabet ([cyrillic]) read back; null of a text not misread. */
-    fun repaired(text: String): String? = if (misread(text)) readBack(text) else null
 
     /**
      * The texts of one work under the [elements] read back, but those the elements [except] selects: of a work in a

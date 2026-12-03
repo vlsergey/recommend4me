@@ -6,6 +6,7 @@ import io.github.vlsergey.recommend4me.universe.LayerDraft
 import io.github.vlsergey.recommend4me.universe.UniverseFacets
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import org.springframework.web.client.RestClient
 
 class Ao3DraftTest {
 
@@ -36,7 +37,7 @@ class Ao3DraftTest {
                 else emptySet()
         }
 
-    private val ao3 = Ao3()
+    private val ao3 = Ao3(RestClient.create())
 
     @Test
     fun `the tags of a work draft its universe, its main characters and the pairing of a romantic relationship`() {

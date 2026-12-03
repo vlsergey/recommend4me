@@ -5,11 +5,12 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
 import org.jsoup.Jsoup
+import org.springframework.web.client.RestClient
 
 /** The extension finds on the site's pages what the application knows of them. */
 class F95ZoneDecorTest {
 
-    private val source = F95Zone()
+    private val source = F95Zone(RestClient.create())
     private val decor = source.pageDecor
 
     private fun page(name: String) = javaClass.getResource(name)!!.readText()

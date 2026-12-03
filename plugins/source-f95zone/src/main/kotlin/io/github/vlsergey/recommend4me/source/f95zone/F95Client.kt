@@ -1,6 +1,5 @@
 package io.github.vlsergey.recommend4me.source.f95zone
 
-import io.github.vlsergey.recommend4me.source.SiteHttp
 import io.github.vlsergey.recommend4me.source.SourceSettings
 import io.github.vlsergey.recommend4me.source.page
 import java.io.IOException
@@ -46,7 +45,7 @@ class F95Exception(message: String, cause: Throwable? = null, val status: Int? =
  */
 class F95Client(
     private val settings: SourceSettings,
-    /** The client the site is asked by ([SiteHttp]): the fake sites in the tests. */
+    /** The client the site is asked by (SiteClient): the fake sites in the tests. */
     private val http: RestClient,
     private val json: JsonMapper,
 ) {

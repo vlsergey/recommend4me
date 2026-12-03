@@ -5,7 +5,7 @@ plugins {
 }
 
 dependencies {
-    // The site asked by RestClient (SiteHttp): the application carries Spring's web
+    // The site asked by the application's RestClient (SiteClient): the application carries Spring's web
     compileOnly(libs.spring.web)
     testImplementation(libs.spring.web)
     testImplementation(testFixtures(project(":plugin-api")))

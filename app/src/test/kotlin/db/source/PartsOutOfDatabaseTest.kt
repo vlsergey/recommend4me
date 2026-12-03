@@ -1,6 +1,8 @@
-package io.github.vlsergey.recommend4me.part
+package db.source
 
 import io.github.vlsergey.recommend4me.database.Database
+import io.github.vlsergey.recommend4me.part.PartRepository
+import io.github.vlsergey.recommend4me.part.PartStore
 import io.github.vlsergey.recommend4me.vector.Vectors
 import java.nio.file.Files
 import kotlin.test.assertContentEquals

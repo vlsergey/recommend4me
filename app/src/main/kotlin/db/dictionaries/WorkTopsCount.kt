@@ -1,6 +1,10 @@
-package io.github.vlsergey.recommend4me.manner
+package db.dictionaries
 
 import io.github.vlsergey.recommend4me.item.ItemKey
+import io.github.vlsergey.recommend4me.manner.KeptTop
+import io.github.vlsergey.recommend4me.manner.MannerTops
+import io.github.vlsergey.recommend4me.manner.TopMade
+import io.github.vlsergey.recommend4me.manner.WordTop
 import io.github.vlsergey.recommend4me.part.PartStore
 import io.github.vlsergey.recommend4me.progress.LoggedProgress
 import io.github.vlsergey.recommend4me.vector.Vectors
@@ -20,17 +24,18 @@ class SourceTexts(val id: String, val file: Path, val folder: Path)
 /** A content type a migration makes the tops of: its id, its folder, its sources. */
 class TypeTexts(val id: String, val folder: Path, val sources: List<SourceTexts>)
 
-/** What a work's text is made of: the hash of its parts on the site, and the parts taken off it. */
-private class TextMade(val hash: String, val takenOff: Set<String>)
+/** What a work's text is made of: the hash of its parts on the site, and its parts not taken off, in their order. */
+private class TextMade(val hash: String, val parts: List<String>)
 
 /**
  * THE TOPS OF THE WORDS OF THE WORKS COUNTED OF THE TEXTS OF THEIR SOURCES' STORES, what a migration counts
  * ([V51__work_word_tops_made], [V56__work_text_counts_counted]): of a content type, every work's text — its item the
  * application shows it with first that has one — counted as the stage of the manners counts it ([WorkManners]) and kept
- * with the language of the work as the index of the list holds it ([MannerTops]), every source's texts read in one pass
- * along the keys of its store, the counts of the languages with them; a work counted when what it keeps is [due] to be
- * counted again, of what its top would be made of — broken off, it goes on where it was. Every file opened by it and
- * closed before the application opens it; its progress told in the log once a minute ([LoggedProgress]).
+ * with the language of the work as the index of the list holds it ([MannerTops]), the texts of every source's chosen
+ * items read of its store in the order of its keys, the counts of the languages with them; a work counted when what it
+ * keeps is [due] to be counted again, of what its top would be made of — broken off, it goes on where it was. Every
+ * file opened by it and closed before the application opens it; its progress told in the log once a minute
+ * ([LoggedProgress]).
  */
 internal class WorkTopsCount(private val due: (kept: KeptTop?, made: TopMade) -> Boolean) {
 
@@ -49,7 +54,13 @@ internal class WorkTopsCount(private val due: (kept: KeptTop?, made: TopMade) ->
             val progress = LoggedProgress(log, "${type.id}: the tops of the words of the works", chosen.size.toLong())
             sources.forEach { s ->
                 PartStore(s.folder).use { store ->
-                    Pass(s.id, chosen, texts, languages, tops, progress, due).run(store)
+                    chosen.keys
+                        .filter { it.source == s.id }
+                        .sortedBy { it.id.toString() }
+                        .forEach { key ->
+                            counted(store, key, chosen.getValue(key), texts.getValue(key), languages, tops)
+                            progress.advance()
+                        }
                 }
             }
             progress.ended()
@@ -57,46 +68,24 @@ internal class WorkTopsCount(private val due: (kept: KeptTop?, made: TopMade) ->
         }
     }
 
-    /** One pass over the texts of a source's store: every item chosen counted once all its parts are read. */
-    private class Pass(
-        private val source: String,
-        private val chosen: Map<ItemKey, Long>,
-        private val texts: Map<ItemKey, TextMade>,
-        private val languages: Map<String, String>,
-        private val tops: MannerTops,
-        private val progress: LoggedProgress,
-        private val due: (KeptTop?, TopMade) -> Boolean,
+    /**
+     * The top of the work [work] counted of the texts of its item [key] in the [store], when what it keeps is [due] to
+     * be counted again; of a work of no language, none.
+     */
+    private fun counted(
+        store: PartStore,
+        key: ItemKey,
+        work: Long,
+        text: TextMade,
+        languages: Map<String, String>,
+        tops: MannerTops,
     ) {
-        private var item: ItemKey? = null
-        private val parts = ArrayList<String>()
-
-        fun run(store: PartStore) {
-            store.forEachText { id, part, bytes ->
-                val key = ItemKey(source, id.toLong())
-                if (key != item) {
-                    flush()
-                    item = key
-                }
-                if (key in chosen && part !in texts[key]?.takenOff.orEmpty()) parts += bytes.toString(Charsets.UTF_8)
-            }
-            flush()
-        }
-
-        private fun flush() {
-            val key = item ?: return
-            val work = chosen[key]
-            val language = languages[key.toString()]
-            val text = texts[key]
-            if (work != null && language != null && text != null) {
-                val made = TopMade(language, text.hash)
-                if (due(tops.works.of(listOf(work))[work], made)) {
-                    val top = WordTop.of(parts)
-                    tops.works.write(work, top?.let { made }, top)
-                }
-            }
-            if (work != null) progress.advance()
-            parts.clear()
-        }
+        val language = languages[key.toString()] ?: return
+        val made = TopMade(language, text.hash)
+        if (!due(tops.works.of(listOf(work))[work], made)) return
+        val read = store.texts(key.id.toString(), text.parts)
+        val top = WordTop.of(text.parts.mapNotNull { read[it] })
+        tops.works.write(work, top?.let { made }, top)
     }
 
     private companion object {
@@ -121,19 +110,19 @@ internal class WorkTopsCount(private val due: (kept: KeptTop?, made: TopMade) ->
 
         /**
          * Of every item of the [source] that has a text on its site, the hash of its parts as the stage of the manners
-         * makes it ([WorkManners.hashOf]) and the parts taken off it, into [out].
+         * makes it ([WorkManners.hashOf]) and its parts not taken off, into [out].
          */
         fun texts(c: Connection, source: String, out: MutableMap<ItemKey, TextMade>) {
             var item: Long? = null
             val own = ArrayList<String>()
-            val off = HashSet<String>()
+            val parts = ArrayList<String>()
             fun flush() {
                 item?.let {
                     if (own.isNotEmpty())
-                        out[ItemKey(source, it)] = TextMade(Vectors.hash(own.joinToString("\n")), off.toSet())
+                        out[ItemKey(source, it)] = TextMade(Vectors.hash(own.joinToString("\n")), parts.toList())
                 }
                 own.clear()
-                off.clear()
+                parts.clear()
             }
             streamed(
                 c,
@@ -146,8 +135,10 @@ internal class WorkTopsCount(private val due: (kept: KeptTop?, made: TopMade) ->
                     item = id
                 }
                 val part = rs.getString("part_id")
-                if (rs.getTimestamp("taken_off_at") == null) own += "$part:${rs.getString("content_hash")}"
-                else off += part
+                if (rs.getTimestamp("taken_off_at") == null) {
+                    own += "$part:${rs.getString("content_hash")}"
+                    parts += part
+                }
             }
             flush()
         }

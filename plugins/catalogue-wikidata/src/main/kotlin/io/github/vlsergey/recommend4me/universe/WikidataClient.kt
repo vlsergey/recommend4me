@@ -1,51 +1,73 @@
 package io.github.vlsergey.recommend4me.universe
 
-import java.net.HttpURLConnection
-import java.net.URI
-import java.net.URLEncoder
+import io.github.vlsergey.recommend4me.api.wikidata.ItemsApi
+import io.github.vlsergey.recommend4me.api.wikidata.QueryApi
+import io.github.vlsergey.recommend4me.api.wikidata.model.Entity
+import io.github.vlsergey.recommend4me.api.wikidata.model.Term
+import io.github.vlsergey.recommend4me.api.wikidata.model.Text
 import java.time.Duration
 import java.time.Instant
 import java.time.ZonedDateTime
 import java.time.format.DateTimeFormatter
-import org.springframework.http.MediaType
+import org.springframework.web.client.HttpClientErrorException
 import org.springframework.web.client.RestClient
-import tools.jackson.databind.JsonNode
-import tools.jackson.databind.json.JsonMapper
+import org.springframework.web.client.support.RestClientAdapter
+import org.springframework.web.service.invoker.HttpServiceProxyFactory
 
 /**
- * The requests of the catalogue to Wikidata — to its API and to its query service — sent again when Wikidata asks to
- * wait; and the statements of entries, as the query service answers them. Asked by the client of the sites the
- * application gives its plugins ([io.github.vlsergey.recommend4me.source.SiteHttp]): in the tests, the answers a
- * scenario saved.
+ * The requests of the catalogue to Wikidata — to its API and to its query service — by the client generated of their
+ * description (`api/wikidata.yaml`), sent again when Wikidata asks to wait; and the statements of entries, as the query
+ * service answers them. Asked by the client of the sites the application gives its plugins (SiteClient): in the tests,
+ * the answers a scenario saved.
  */
-internal class WikidataClient(
-    private val json: JsonMapper,
-    /** The query service's address. */
-    private val sparqlUrl: String,
-    private val http: RestClient,
-) {
-    /** The answer of the API at [url]. */
-    fun get(url: String): JsonNode =
-        json.readTree(
-            send { http.get().uri(URI.create(url)).header("User-Agent", USER_AGENT).accept(MediaType.APPLICATION_JSON) }
+internal class WikidataClient(http: RestClient) {
+    private val items: ItemsApi = proxy(http, API)
+    private val query: QueryApi = proxy(http, QUERY)
+
+    /** The items the API's search by names and aliases finds of [text] in the language [lang], [limit] at most. */
+    fun searched(text: String, lang: String, limit: Int): List<String> = asked {
+        items.api(ACTION_SEARCH, JSON, ITEM, limit, lang, lang, text, null, null, null, null, null, null, null)
+    }
+        .search
+        .orEmpty()
+        .mapNotNull { it.id }
+
+    /** The titles of the pages the search by their whole text finds of [text] — an item's page by its id. */
+    fun searchedInText(text: String, limit: Int): List<String> = asked {
+        items.api(ACTION_QUERY, JSON, null, null, null, null, null, null, null, null, SEARCH, 0, limit, text)
+    }
+        .query
+        ?.search
+        .orEmpty()
+        .mapNotNull { it.title }
+
+    /** The items [ids], fifty at most, with what [props] asks of them, in [languages] when given; by their ids. */
+    fun entities(ids: List<String>, props: List<String>, languages: List<String>?): Map<String, Entity> = asked {
+        items.api(
+            ACTION_ENTITIES,
+            JSON,
+            null,
+            null,
+            null,
+            null,
+            null,
+            props.joinToString("|"),
+            ids.joinToString("|"),
+            languages?.joinToString("|"),
+            null,
+            null,
+            null,
+            null,
         )
+    }
+        .entities
+        .orEmpty()
 
     /**
      * The rows a query of the query service answers; sent in the body, as a list of hundreds of items does not fit an
      * address.
      */
-    fun sparql(query: String): List<JsonNode> {
-        val body = send {
-            http
-                .post()
-                .uri(URI.create(sparqlUrl))
-                .header("User-Agent", USER_AGENT)
-                .accept(SPARQL_RESULTS)
-                .contentType(MediaType.APPLICATION_FORM_URLENCODED)
-                .body("query=${enc(query)}")
-        }
-        return json.readTree(body).path("results").path("bindings").toList()
-    }
+    fun sparql(query: String): List<Map<String, Term>> = asked { this.query.sparql(query) }.results?.bindings.orEmpty()
 
     /**
      * The statements of [properties] of every entry [entries] binds to `?c` — a list of them, or a subquery selecting
@@ -59,39 +81,32 @@ internal class WikidataClient(
         val values = asked.joinToString(" ") { "wdt:$it" }
         val out = HashMap<String, MutableMap<String, MutableList<String>>>()
         sparql("SELECT ?c ?p ?v WHERE { $entries VALUES ?p { $values } ?c ?p ?v . }").forEach { row ->
-            val character = row.path("c").path("value").asString().substringAfterLast('/')
-            val property = row.path("p").path("value").asString().substringAfterLast('/')
-            val v = row.path("v")
-            val value = v.path("value").asString()
-            val shown =
-                if (v.path("type").asString("") == "uri" && value.startsWith(ENTITY)) value.removePrefix(ENTITY)
-                else value
+            val character = idOf(row["c"])
+            val property = idOf(row["p"])
+            val v = row["v"]
+            val value = v?.value.orEmpty()
+            val shown = if (v?.type == "uri" && value.startsWith(ENTITY)) value.removePrefix(ENTITY) else value
             out.getOrPut(character) { HashMap() }.getOrPut(property) { ArrayList() } += shown
         }
         return out
     }
 
     /**
-     * The body of the answer to [request]. Asked too often, Wikidata answers 429 with how long to wait (Retry-After):
-     * the request is sent again after that, for as long as the waits add up to no more than [TIMEOUT]; an answer of 429
-     * without the header, or past it, fails as any other.
+     * What [ask] answers. Asked too often, Wikidata answers 429 with how long to wait (Retry-After): it is asked again
+     * after that, for as long as the waits add up to no more than [TIMEOUT]; an answer of 429 without the header, or
+     * past it, fails as any other.
      */
-    private fun send(request: () -> RestClient.RequestHeadersSpec<*>): String {
+    private fun <T> asked(ask: () -> T): T {
         var waited = Duration.ZERO
         while (true) {
-            val (status, after, body) =
-                request().exchange { _, response ->
-                    Triple(
-                        response.statusCode.value(),
-                        response.headers.getFirst("Retry-After"),
-                        response.body.readAllBytes().toString(Charsets.UTF_8),
-                    )
-                }!!
-            if (status == HttpURLConnection.HTTP_OK) return body
-            val wait = after?.takeIf { status == TOO_MANY_REQUESTS }?.let(::retryAfter)
-            check(wait != null && waited + wait <= TIMEOUT) { "Wikidata answered $status" }
-            Thread.sleep(wait.toMillis())
-            waited += wait
+            try {
+                return ask()
+            } catch (e: HttpClientErrorException.TooManyRequests) {
+                val wait = e.responseHeaders?.getFirst("Retry-After")?.let(::retryAfter)
+                if (wait == null || waited + wait > TIMEOUT) throw e
+                Thread.sleep(wait.toMillis())
+                waited += wait
+            }
         }
     }
 
@@ -111,13 +126,17 @@ internal class WikidataClient(
         /** The Wikimedia user-agent policy: who asks, and where to find them. */
         private const val USER_AGENT = "recommend4me (https://github.com/vlsergey/recommend4me)"
 
+        private const val API = "https://www.wikidata.org"
+        private const val QUERY = "https://query.wikidata.org"
+
+        private const val ACTION_SEARCH = "wbsearchentities"
+        private const val ACTION_ENTITIES = "wbgetentities"
+        private const val ACTION_QUERY = "query"
+        private const val JSON = "json"
+        private const val ITEM = "item"
+        private const val SEARCH = "search"
+
         private val TIMEOUT: Duration = Duration.ofSeconds(60)
-
-        /** What the query service answers with: its rows as JSON. */
-        private val SPARQL_RESULTS = MediaType("application", "sparql-results+json")
-
-        /** HTTP's "Too Many Requests": Wikidata asks to wait. */
-        private const val TOO_MANY_REQUESTS = 429
 
         /** A property of Wikidata: "P8419". */
         private val PROPERTY = Regex("P\\d+")
@@ -125,7 +144,21 @@ internal class WikidataClient(
         /** The address an item of Wikidata is given by in the answers of the query service. */
         private const val ENTITY = "http://www.wikidata.org/entity/"
 
-        /** [s] encoded for an address or a form's body. */
-        fun enc(s: String): String = URLEncoder.encode(s, Charsets.UTF_8)
+        /** The id a value of the query service names: the last step of its address. */
+        fun idOf(term: Term?): String = term?.value.orEmpty().substringAfterLast('/')
+
+        /** The generated interface [T] asking [base] by the application's client [http], saying who asks. */
+        private inline fun <reified T : Any> proxy(http: RestClient, base: String): T =
+            HttpServiceProxyFactory.builderFor(
+                    RestClientAdapter.create(
+                        http.mutate().baseUrl(base).defaultHeader("User-Agent", USER_AGENT).build()
+                    )
+                )
+                .build()
+                .createClient(T::class.java)
     }
 }
+
+/** The texts of [languages] of these, of an item's labels or descriptions, by language. */
+internal fun Map<String, Text>?.inLanguages(languages: List<String>): Map<String, String> =
+    languages.mapNotNull { lang -> this?.get(lang)?.value?.let { lang to it } }.toMap()

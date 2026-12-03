@@ -1,5 +1,6 @@
-package io.github.vlsergey.recommend4me.manner
+package db.dictionaries
 
+import io.github.vlsergey.recommend4me.manner.MannerTops
 import org.flywaydb.core.api.migration.BaseJavaMigration
 import org.flywaydb.core.api.migration.Context
 

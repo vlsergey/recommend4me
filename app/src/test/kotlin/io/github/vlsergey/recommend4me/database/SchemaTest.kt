@@ -1,7 +1,7 @@
 package io.github.vlsergey.recommend4me.database
 
+import db.source.V19__parts_out_of_database
 import io.github.vlsergey.recommend4me.part.PartStore
-import io.github.vlsergey.recommend4me.part.V19__parts_out_of_database
 import java.nio.file.Files
 import java.nio.file.Path
 import kotlin.test.Test

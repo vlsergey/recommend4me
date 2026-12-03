@@ -49,7 +49,7 @@ class AffPages(private val context: SourceContext) {
         fields.legend(doc)
         AffCategories(context.database).learn(doc)
         // A work's own pages of a work known by its card alone
-        val site = Aff().siteIdOf(page.url)
+        val site = Aff.workOf(page.url)
         val id = site?.let(items::idOf)
         if (site != null && id != null) {
             val path = runCatching { URI(page.url).path }.getOrDefault("")
@@ -66,7 +66,7 @@ class AffPages(private val context: SourceContext) {
     /** The work of a card, written whole; its number. None of a card that names no work. */
     private fun card(card: Element, now: Instant): Long? {
         val link = card.selectFirst("a.story-title")
-        val site = link?.let { Aff().siteIdOf(it.absUrl("href")) }
+        val site = link?.let { Aff.workOf(it.absUrl("href")) }
         val title = link?.text()?.trim()?.ifEmpty { null }
         val codes = card.select("span.story-tag").map { it.text().trim() }.filter { it.isNotEmpty() }
         return if (site == null || title == null) null else write(card, site, title, codes, now)
@@ -79,7 +79,7 @@ class AffPages(private val context: SourceContext) {
     private fun write(card: Element, site: String, title: String, codes: List<String>, now: Instant): Long {
         val meta = metaOf(card.select("div.story-meta-item"))
         val updated = (meta["Updated"] ?: meta["Published"])?.let(::cardDate)
-        val id = items.upsert(ItemHead(site, Aff().itemUrl(site), title, updatedAt = updated), now).id
+        val id = items.upsert(ItemHead(site, Aff.workUrl(site), title, updatedAt = updated), now).id
         fields.archive(id, site.substringBeforeLast('-'))
         author(id, card.selectFirst("a.story-author"))
         card.selectFirst("div.story-location")?.let { location ->
@@ -126,7 +126,7 @@ class AffPages(private val context: SourceContext) {
         val header = doc.selectFirst("div.story-header-two-column")
         val title = header?.selectFirst("div.story-header-left h1")?.text()?.trim()?.ifEmpty { null }
         if (header == null || title == null) return false
-        val id = items.upsert(ItemHead(site, Aff().itemUrl(site), title), now).id
+        val id = items.upsert(ItemHead(site, Aff.workUrl(site), title), now).id
         author(id, header.selectFirst("div.story-header-author a[href]"))
         val stats =
             header.select("div.story-header-stats > div").associate { d ->

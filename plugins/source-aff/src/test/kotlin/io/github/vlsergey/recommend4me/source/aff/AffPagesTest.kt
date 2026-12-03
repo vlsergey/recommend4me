@@ -12,6 +12,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import org.springframework.web.client.RestClient
 
 /**
  * The pages of the site read. Their prose — descriptions, chapters, disclaimers, reviews — is Lorem ipsum in the pages
@@ -19,7 +20,7 @@ import kotlin.test.assertTrue
  */
 class AffPagesTest {
 
-    private val source = Aff()
+    private val source = Aff(RestClient.create())
     private val now = Instant.parse("2026-11-13T10:00:00Z")
     private val database = AffDatabase()
 

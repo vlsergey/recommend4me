@@ -35,7 +35,7 @@ internal class AffProfiles(private val items: ItemStore, private val fields: Aff
     /** The work of a card, written; its number. None of a card that names no work. */
     private fun card(card: Element, author: FacetValue, now: Instant): Long? {
         val link = card.selectFirst(LINK)
-        val site = link?.let { Aff().siteIdOf(it.absUrl("href")) }
+        val site = link?.let { Aff.workOf(it.absUrl("href")) }
         val title = link?.text()?.trim()?.ifEmpty { null }
         return if (site == null || title == null) null else write(card, site, title, author, now)
     }
@@ -46,7 +46,7 @@ internal class AffProfiles(private val items: ItemStore, private val fields: Aff
         fun dated(label: String) =
             meta.firstNotNullOfOrNull { m -> m.substringAfter("$label:", "").trim().ifEmpty { null } }?.let(::date)
         val updated = dated("Updated") ?: dated("Created")
-        val id = items.upsert(ItemHead(site, Aff().itemUrl(site), title, updatedAt = updated), now).id
+        val id = items.upsert(ItemHead(site, Aff.workUrl(site), title, updatedAt = updated), now).id
         fields.archive(id, site.substringBeforeLast('-'))
         items.setFacet(id, AUTHOR, listOf(author))
         fun counted(word: String) =

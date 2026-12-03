@@ -5,11 +5,11 @@ Feature: Wikidata, the catalogue of the universes
   universe of "Omamori Himari", its answers saved.
 
   Background:
-    Given the site answers "https://www.wikidata.org/w/api.php?action=wbsearchentities&type=item&limit=10&format=json&language=ru&uselang=ru&search=Omamori+Himari" with the page saved as "catalogue-wikidata/answers/search-ru.json"
-    And the site answers "https://www.wikidata.org/w/api.php?action=wbsearchentities&type=item&limit=10&format=json&language=en&uselang=en&search=Omamori+Himari" with the page saved as "catalogue-wikidata/answers/search-en.json"
-    And the site answers "https://www.wikidata.org/w/api.php?action=query&list=search&srnamespace=0&srlimit=10&format=json&srsearch=Omamori+Himari" with the page saved as "catalogue-wikidata/answers/text-search.json"
-    And the site answers "https://www.wikidata.org/w/api.php?action=wbgetentities&props=labels%7Cdescriptions&format=json&ids=Q1203079%7CQ104531215%7CQ141663400%7CQ21002391%7CQ142364247%7CQ141660259%7CQ141660263%7CQ142364273%7CQ141660257%7CQ141660264&languages=ru%7Cen" with the page saved as "catalogue-wikidata/answers/found.json"
-    And the site answers "https://www.wikidata.org/w/api.php?action=wbgetentities&props=labels%7Cdescriptions&format=json&ids=Q141663400&languages=ru%7Cen" with the page saved as "catalogue-wikidata/answers/universe.json"
+    Given the site answers "https://www.wikidata.org/w/api.php?action=wbsearchentities&format=json&type=item&limit=10&language=ru&uselang=ru&search=Omamori%20Himari" with the page saved as "catalogue-wikidata/answers/search-ru.json"
+    And the site answers "https://www.wikidata.org/w/api.php?action=wbsearchentities&format=json&type=item&limit=10&language=en&uselang=en&search=Omamori%20Himari" with the page saved as "catalogue-wikidata/answers/search-en.json"
+    And the site answers "https://www.wikidata.org/w/api.php?action=query&format=json&list=search&srnamespace=0&srlimit=10&srsearch=Omamori%20Himari" with the page saved as "catalogue-wikidata/answers/text-search.json"
+    And the site answers "https://www.wikidata.org/w/api.php?action=wbgetentities&format=json&props=labels%7Cdescriptions&ids=Q1203079%7CQ104531215%7CQ141663400%7CQ21002391%7CQ142364247%7CQ141660259%7CQ141660263%7CQ142364273%7CQ141660257%7CQ141660264&languages=ru%7Cen" with the page saved as "catalogue-wikidata/answers/found.json"
+    And the site answers "https://www.wikidata.org/w/api.php?action=wbgetentities&format=json&props=labels%7Cdescriptions&ids=Q141663400&languages=ru%7Cen" with the page saved as "catalogue-wikidata/answers/universe.json"
     And the site answers the query to "https://query.wikidata.org/sparql" holding "SELECT ?c ?p ?v WHERE { { SELECT DISTINCT ?c" with the answer saved as "catalogue-wikidata/answers/universe-statements.json"
     And the site answers the query to "https://query.wikidata.org/sparql" holding "SELECT DISTINCT ?part WHERE" with the answer saved as "catalogue-wikidata/answers/parts.json"
     And the site answers the query to "https://query.wikidata.org/sparql" holding "VALUES ?part {" with the answer saved as "catalogue-wikidata/answers/entries.json"

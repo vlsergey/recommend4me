@@ -7,11 +7,12 @@ import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import org.jsoup.Jsoup
+import org.springframework.web.client.RestClient
 
 /** The extension finds on the site's pages what the application knows of them. */
 class AffDecorTest {
 
-    private val source = Aff()
+    private val source = Aff(RestClient.create())
     private val decor = source.pageDecor
     private val database = AffDatabase()
 

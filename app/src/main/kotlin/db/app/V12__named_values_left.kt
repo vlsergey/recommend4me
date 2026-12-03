@@ -1,4 +1,4 @@
-package io.github.vlsergey.recommend4me.item
+package db.app
 
 import io.github.vlsergey.recommend4me.api.model.TaskPriority
 import io.github.vlsergey.recommend4me.task.KeyedKind

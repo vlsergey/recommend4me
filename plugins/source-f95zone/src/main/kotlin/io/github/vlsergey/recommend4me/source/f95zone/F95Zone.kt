@@ -19,7 +19,6 @@ import io.github.vlsergey.recommend4me.source.ReviewDecor
 import io.github.vlsergey.recommend4me.source.ScrapeProgress
 import io.github.vlsergey.recommend4me.source.SettingDef
 import io.github.vlsergey.recommend4me.source.SettingKind
-import io.github.vlsergey.recommend4me.source.SiteHttp
 import io.github.vlsergey.recommend4me.source.SitePictures
 import io.github.vlsergey.recommend4me.source.Source
 import io.github.vlsergey.recommend4me.source.SourceContext
@@ -40,10 +39,8 @@ import tools.jackson.databind.json.JsonMapper
 class F95Zone private constructor(private val client: SourceClient, private val reading: ReviewReading) :
     Source, BrowserTracking by F95Pages(client, reading), SitePictures by F95Pictures(client) {
 
-    /** The site asked by [http] ([SiteHttp]): the fake sites in the tests. */
-    constructor(
-        http: RestClient = SiteHttp.builder().build()
-    ) : this(SourceClient(JsonMapper.builder().build(), http), ReviewReading())
+    /** The site asked by [http] (SiteClient): the fake sites in the tests. */
+    constructor(http: RestClient) : this(SourceClient(JsonMapper.builder().build(), http), ReviewReading())
 
     override val id = ID
     override val contentType = "games"

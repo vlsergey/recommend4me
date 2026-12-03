@@ -16,7 +16,6 @@ import io.github.vlsergey.recommend4me.source.PageDecor
 import io.github.vlsergey.recommend4me.source.PictureDecor
 import io.github.vlsergey.recommend4me.source.ReviewDecor
 import io.github.vlsergey.recommend4me.source.ScrapeProgress
-import io.github.vlsergey.recommend4me.source.SiteHttp
 import io.github.vlsergey.recommend4me.source.SitePictures
 import io.github.vlsergey.recommend4me.source.Source
 import io.github.vlsergey.recommend4me.source.SourceContext
@@ -41,9 +40,9 @@ import org.springframework.web.client.RestClient
  * described by the site's own help and the encyclopedia of a fandom. The author of a translation is its translator, who
  * put it on the site; the writer of the original is a facet of its own, named on the work's page alone. A fandom is
  * described by the line under its name, on its every page and in the rating of the fandoms. The site is asked by the
- * client of the sites [http] ([SiteHttp]), a request at a time, the pause of the source's settings apart.
+ * client of the sites [http] (SiteClient), a request at a time, the pause of the source's settings apart.
  */
-class FanficsMe(http: RestClient = SiteHttp.builder().build()) : Source, SitePictures by FanficsMePictures {
+class FanficsMe(http: RestClient) : Source, SitePictures by FanficsMePictures {
     private val pacedSite = PacedSite(http, FanficsMeClient.USER_AGENT, FanficsMeClient.PAUSE)
 
     override val id = ID

@@ -13,7 +13,6 @@ import io.github.vlsergey.recommend4me.source.NumberDef
 import io.github.vlsergey.recommend4me.source.NumberScale
 import io.github.vlsergey.recommend4me.source.PacedSite
 import io.github.vlsergey.recommend4me.source.PageDecor
-import io.github.vlsergey.recommend4me.source.SiteHttp
 import io.github.vlsergey.recommend4me.source.Source
 import io.github.vlsergey.recommend4me.source.SourceContext
 import io.github.vlsergey.recommend4me.source.SourceMode
@@ -35,8 +34,8 @@ import org.springframework.web.client.RestClient
  * A work is known by its card: what it is about, its tags, its days are on the card alone, the work's own page shows
  * its chapters.
  */
-class Aff(http: RestClient = SiteHttp.builder().build()) : Source {
-    /** The site asked by the client of the sites ([SiteHttp]), a request at a time, the pause of the settings apart. */
+class Aff(http: RestClient) : Source {
+    /** The site asked by the client of the sites (SiteClient), a request at a time, the pause of the settings apart. */
     private val pacedSite = PacedSite(http, USER_AGENT, PAUSE)
 
     override val id = ID
@@ -96,10 +95,7 @@ class Aff(http: RestClient = SiteHttp.builder().build()) : Source {
             Regex("https://members\\.adult-fanfiction\\.org/profile\\.php\\?.*"),
         )
 
-    override fun itemUrl(itemId: String): String {
-        val (archive, number) = parts(itemId)
-        return "https://$archive.$DOMAIN/story.php?no=$number"
-    }
+    override fun itemUrl(itemId: String): String = workUrl(itemId)
 
     /** A chapter's page, by its number in the work. */
     override fun partUrl(itemId: String, partId: String) = "${itemUrl(itemId)}&chapter=$partId"
@@ -133,8 +129,7 @@ class Aff(http: RestClient = SiteHttp.builder().build()) : Source {
     /** An author of the site by their own page, "https://members.adult-fanfiction.org/profile.php?id=123". */
     override fun authorOf(url: String): String? = AUTHOR_PAGE.find(url)?.groupValues?.get(1)
 
-    override fun siteIdOf(url: String): String? =
-        ITEM_ADDRESS.find(url)?.groupValues?.let { (_, archive, number) -> idOf(archive, number) }
+    override fun siteIdOf(url: String): String? = workOf(url)
 
     override val pageDecor =
         PageDecor(
@@ -191,6 +186,16 @@ class Aff(http: RestClient = SiteHttp.builder().build()) : Source {
     private fun fetch(url: String, context: SourceContext): String? = pacedSite.page(url, context.settings).found()
 
     companion object {
+        /** A work's page, by the site's id of it: its archive and its number there. */
+        fun workUrl(itemId: String): String {
+            val (archive, number) = parts(itemId)
+            return "https://$archive.$DOMAIN/story.php?no=$number"
+        }
+
+        /** The site's id of the work a page of it is ([workUrl], a chapter of it); null of another page. */
+        fun workOf(url: String): String? =
+            ITEM_ADDRESS.find(url)?.groupValues?.let { (_, archive, number) -> idOf(archive, number) }
+
         /** An author's own page: their key. */
         private val AUTHOR_PAGE =
             Regex("^https?://members\\.adult-fanfiction\\.org/profile\\.php\\?(?:[^#]*&)?id=(\\d+)")

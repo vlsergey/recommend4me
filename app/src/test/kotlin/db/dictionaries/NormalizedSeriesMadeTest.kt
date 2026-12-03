@@ -1,7 +1,11 @@
-package io.github.vlsergey.recommend4me.series
+package db.dictionaries
 
 import io.github.vlsergey.recommend4me.database.Database
 import io.github.vlsergey.recommend4me.item.ItemKey
+import io.github.vlsergey.recommend4me.series.NormalizedSeriesRepository
+import io.github.vlsergey.recommend4me.series.SeriesFilter
+import io.github.vlsergey.recommend4me.series.SeriesGroups
+import io.github.vlsergey.recommend4me.series.SiteSeriesRef
 import io.github.vlsergey.recommend4me.work.WorkRepository
 import java.nio.file.Path
 import java.sql.Connection

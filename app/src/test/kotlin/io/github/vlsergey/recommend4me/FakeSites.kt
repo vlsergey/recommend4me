@@ -14,12 +14,12 @@ import org.springframework.mock.http.client.MockClientHttpRequest
 import org.springframework.mock.http.client.MockClientHttpResponse
 
 /**
- * THE SITES OF THE TESTS, as a plugin asks them itself ([io.github.vlsergey.recommend4me.source.SiteHttp]): the client
- * of the sites the application gives its plugins is of this factory of requests, no request leaving the machine. A
- * scenario says what a site answers at an address — a page its plugin keeps saved ([answers]), or that it sends the
- * request on to another ([redirects]) —, and what it answers a query sent in the body of a request to an address by
- * what the query holds ([answersQuery]); every other address is a page the site has not (404), as a site answers it.
- * What was asked is kept, in order ([asked]), the queries too ([queried]).
+ * THE SITES OF THE TESTS, as the application asks them (its client of the sites, SiteClient): the client of the sites
+ * is of this factory of requests, no request leaving the machine. A scenario says what a site answers at an address — a
+ * page its plugin keeps saved ([answers]), or that it sends the request on to another ([redirects]) —, and what it
+ * answers a query sent in the body of a request to an address by what the query holds ([answersQuery]); every other
+ * address is a page the site has not (404), as a site answers it. What was asked is kept, in order ([asked]), the
+ * queries too ([queried]).
  */
 class FakeSites : ClientHttpRequestFactory {
     private val pages = ConcurrentHashMap<String, Pair<ByteArray, MediaType>>()

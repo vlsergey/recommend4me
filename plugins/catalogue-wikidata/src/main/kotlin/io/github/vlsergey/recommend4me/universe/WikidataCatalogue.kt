@@ -2,9 +2,8 @@ package io.github.vlsergey.recommend4me.universe
 
 import io.github.vlsergey.recommend4me.tag.TagCatalogue
 import io.github.vlsergey.recommend4me.tag.TagEntry
-import io.github.vlsergey.recommend4me.universe.WikidataClient.Companion.enc
+import io.github.vlsergey.recommend4me.universe.WikidataClient.Companion.idOf
 import org.springframework.web.client.RestClient
-import tools.jackson.databind.json.JsonMapper
 
 /**
  * WIKIDATA as the catalogue of fictional universes: a universe is any item fan fiction is written about — a franchise,
@@ -22,15 +21,12 @@ import tools.jackson.databind.json.JsonMapper
  * of them that has them.
  */
 class WikidataCatalogue(
-    json: JsonMapper,
-    /** The client of the sites the application gives ([io.github.vlsergey.recommend4me.source.SiteHttp]). */
-    http: RestClient,
+    /** The client of the sites the application gives (SiteClient). */
+    http: RestClient
 ) : UniverseCatalogue, TagCatalogue {
     override val id = "wikidata"
 
-    private val api = API
-
-    private val client = WikidataClient(json, SPARQL, http)
+    private val client = WikidataClient(http)
     private val characters = WikidataCharacters(client)
 
     /**
@@ -45,13 +41,7 @@ class WikidataCatalogue(
 
     /** The items the API's search by names and aliases finds of [text], in every one of [languages]. */
     private fun searched(text: String, languages: List<String>): List<String> = languages.flatMap { lang ->
-        client
-            .get(
-                "$api?action=wbsearchentities&type=item&limit=$SEARCHED&format=json" +
-                    "&language=$lang&uselang=$lang&search=${enc(text)}"
-            )
-            .path("search")
-            .mapNotNull { it.path("id").asString(null) }
+        client.searched(text, lang, SEARCHED)
     }
 
     /**
@@ -61,29 +51,20 @@ class WikidataCatalogue(
     override fun entries(ids: Collection<String>, languages: List<String>): List<TagEntry> {
         val items = ids.filter { ITEM.matches(it) }.distinct()
         return items.chunked(ENTITIES_ASKED).flatMap { chunk ->
-            val entities =
-                client
-                    .get(
-                        "$api?action=wbgetentities&props=labels%7Caliases%7Cdescriptions&format=json" +
-                            "&ids=${chunk.joinToString("%7C")}&languages=${languages.joinToString("%7C")}"
-                    )
-                    .path("entities")
+            val entities = client.entities(chunk, listOf("labels", "aliases", "descriptions"), languages)
             chunk.mapNotNull { id ->
-                val e = entities.path(id)
-                if (e.isMissingNode || e.has("missing")) return@mapNotNull null
-                fun byLanguage(field: String) =
-                    languages
-                        .mapNotNull { lang ->
-                            e.path(field).path(lang).path("value").asString(null)?.let { lang to it }
-                        }
-                        .toMap()
+                val e = entities[id]?.takeIf { it.missing == null } ?: return@mapNotNull null
                 val aliases =
                     languages
-                        .associateWith { lang ->
-                            e.path("aliases").path(lang).mapNotNull { it.path("value").asString(null) }
-                        }
+                        .associateWith { lang -> e.aliases?.get(lang).orEmpty().mapNotNull { it.value } }
                         .filterValues { it.isNotEmpty() }
-                TagEntry(id, byLanguage("labels"), aliases, byLanguage("descriptions"), "$PAGE$id")
+                TagEntry(
+                    id,
+                    e.labels.inLanguages(languages),
+                    aliases,
+                    e.descriptions.inLanguages(languages),
+                    "$PAGE$id",
+                )
             }
         }
     }
@@ -99,20 +80,15 @@ class WikidataCatalogue(
         return items
             .chunked(ENTITIES_ASKED)
             .flatMap { chunk ->
-                val entities =
-                    client
-                        .get("$api?action=wbgetentities&props=claims&format=json&ids=${chunk.joinToString("%7C")}")
-                        .path("entities")
+                val entities = client.entities(chunk, listOf("claims"), null)
                 chunk.mapNotNull { id ->
-                    val claims = entities.path(id).path("claims")
+                    val claims = entities[id]?.claims.orEmpty()
                     val parents =
                         ABOVE.flatMap { p ->
-                                claims
-                                    .path(p)
-                                    .filter { it.path("rank").asString("normal") != "deprecated" }
-                                    .mapNotNull {
-                                        it.path("mainsnak").path("datavalue").path("value").path("id").asString(null)
-                                    }
+                                claims[p]
+                                    .orEmpty()
+                                    .filter { it.rank != "deprecated" }
+                                    .mapNotNull { (it.mainsnak?.datavalue?.value as? Map<*, *>)?.get("id") as? String }
                             }
                             .distinct()
                             .filter { it != id }
@@ -128,12 +104,7 @@ class WikidataCatalogue(
      */
     override fun findUniverses(name: String, languages: List<String>): List<UniverseEntry> {
         val byName = searched(name, languages)
-        val byText =
-            client
-                .get("$api?action=query&list=search&srnamespace=0&srlimit=$SEARCHED&format=json&srsearch=${enc(name)}")
-                .path("query")
-                .path("search")
-                .mapNotNull { it.path("title").asString(null) }
+        val byText = client.searchedInText(name, SEARCHED)
         return universeEntries((byName + byText).distinct(), languages)
     }
 
@@ -182,9 +153,7 @@ class WikidataCatalogue(
             client
                 .sparql("SELECT ?class ?super WHERE { VALUES ?class { $values } ?class wdt:P279* ?super . }")
                 .forEach { row ->
-                    if (row.path("super").path("value").asString().substringAfterLast('/') == CHARACTER) {
-                        characters += row.path("class").path("value").asString().substringAfterLast('/')
-                    }
+                    if (idOf(row["super"]) == CHARACTER) characters += idOf(row["class"])
                 }
             client
                 .sparql(
@@ -192,10 +161,8 @@ class WikidataCatalogue(
                         "FILTER(LANG(?name) IN ($langs)) }"
                 )
                 .forEach { row ->
-                    val name = row.path("name")
-                    names
-                        .getOrPut(row.path("class").path("value").asString().substringAfterLast('/')) { HashMap() }[
-                            name.path("xml:lang").asString("")] = name.path("value").asString()
+                    val name = row["name"]
+                    names.getOrPut(idOf(row["class"])) { HashMap() }[name?.xmlLang.orEmpty()] = name?.value.orEmpty()
                 }
         }
         return items.map { id -> UniverseClass(id, names[id].orEmpty(), id in characters, languages) }
@@ -207,27 +174,20 @@ class WikidataCatalogue(
     private fun universeEntries(ids: List<String>, languages: List<String>): List<UniverseEntry> {
         val items = ids.filter { ITEM.matches(it) }
         if (items.isEmpty()) return emptyList()
-        val entities =
-            client
-                .get(
-                    "$api?action=wbgetentities&props=labels%7Cdescriptions&format=json" +
-                        "&ids=${items.joinToString("%7C")}&languages=${languages.joinToString("%7C")}"
-                )
-                .path("entities")
+        val entities = client.entities(items, listOf("labels", "descriptions"), languages)
         return items.mapNotNull { id ->
-            val e = entities.path(id)
-            if (e.isMissingNode || e.has("missing")) return@mapNotNull null
-            fun byLanguage(field: String) =
-                languages
-                    .mapNotNull { lang -> e.path(field).path(lang).path("value").asString(null)?.let { lang to it } }
-                    .toMap()
-            UniverseEntry(id, byLanguage("labels"), byLanguage("descriptions"), "$PAGE$id", languages)
+            val e = entities[id]?.takeIf { it.missing == null } ?: return@mapNotNull null
+            UniverseEntry(
+                id,
+                e.labels.inLanguages(languages),
+                e.descriptions.inLanguages(languages),
+                "$PAGE$id",
+                languages,
+            )
         }
     }
 
     companion object {
-        private const val API = "https://www.wikidata.org/w/api.php"
-        private const val SPARQL = "https://query.wikidata.org/sparql"
         private const val PAGE = "https://www.wikidata.org/wiki/"
 
         /** "character": the class every class of characters is a subclass of. */

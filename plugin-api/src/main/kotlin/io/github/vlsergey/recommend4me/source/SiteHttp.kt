@@ -1,42 +1,19 @@
 package io.github.vlsergey.recommend4me.source
 
 import java.net.URI
-import java.net.http.HttpClient
 import java.time.Duration
 import java.time.Instant
-import org.springframework.beans.factory.ObjectProvider
 import org.springframework.http.HttpHeaders
-import org.springframework.http.client.JdkClientHttpRequestFactory
+import org.springframework.http.client.ClientHttpResponse
 import org.springframework.web.client.ResourceAccessException
 import org.springframework.web.client.RestClient
 
-/**
- * HOW A PLUGIN ASKS A SITE ITSELF (owner, 2026-11-30: the plugins' clients on RestClient, mocked in the tests): a
- * [RestClient] made of the builder the application gives where it gives one — in the tests the fake sites, answering
- * the pages a scenario saved —, else of [builder]: 20 s to connect, 60 s for an answer. A plugin's auto-configuration
- * takes `ObjectProvider<RestClient.Builder>` and makes its client of it ([client]). The client follows no redirect:
- * [page] does, and tells where it came to.
+/*
+ * HOW THE APPLICATION ASKS THE OUTSIDE WORLD (owner, 2026-12-03: "for HTTP access, Spring's client everywhere in the
+ * application, not the plugins'"): the one [RestClient] the application gives every plugin and its own downloads
+ * (source/SiteClient.kt) — in the tests of the fake sites, answering what a scenario saved. It follows no redirect:
+ * [asked] does, and tells where it came to.
  */
-object SiteHttp {
-    private val CONNECT: Duration = Duration.ofSeconds(20)
-    private val READ: Duration = Duration.ofSeconds(60)
-
-    /** The client of the sites of the builder the application gives [sites], else of [builder]. */
-    fun client(sites: ObjectProvider<RestClient.Builder>): RestClient = sites.getIfAvailable(::builder).build()
-
-    /** The builder of a client of the sites, as the application's own is made. */
-    fun builder(): RestClient.Builder =
-        RestClient.builder()
-            .requestFactory(
-                JdkClientHttpRequestFactory(
-                        HttpClient.newBuilder()
-                            .followRedirects(HttpClient.Redirect.NEVER)
-                            .connectTimeout(CONNECT)
-                            .build()
-                    )
-                    .apply { setReadTimeout(READ) }
-            )
-}
 
 /**
  * What a site answered a request with: its [status] and its [body], read as the answer's charset says or as UTF-8, at
@@ -68,36 +45,42 @@ class SiteAnswer(val url: String, val status: Int?, val body: String?, val failu
 }
 
 /**
- * The page at [url] asked of its site with the [headers], the site's redirects followed: whatever the site answers, its
- * status and body — never thrown for a status, as RestClient does by itself —; a request that got no answer its
- * failure.
+ * The answer at [url] asked of its site with the [headers], the site's redirects followed, as [read] reads it of the
+ * address it came to — of any status: never thrown for a status, as RestClient does by itself. A request that got no
+ * answer throws [ResourceAccessException], as more redirects than [MAX_REDIRECTS] do.
  */
-fun RestClient.page(url: String, headers: Map<String, String>): SiteAnswer {
+fun <T : Any> RestClient.asked(url: String, headers: Map<String, String>, read: (String, ClientHttpResponse) -> T): T {
     var address = url
     repeat(MAX_REDIRECTS) {
         val answer =
-            try {
-                get()
-                    .uri(URI.create(address))
-                    .headers { h -> headers.forEach { (k, v) -> h.set(k, v) } }
-                    .exchange { _, response ->
-                        val next = response.headers.getFirst(HttpHeaders.LOCATION)
-                        if (response.statusCode.is3xxRedirection && next != null) {
-                            address = URI.create(address).resolve(next).toString()
-                            null
-                        } else {
-                            val charset = response.headers.contentType?.charset ?: Charsets.UTF_8
-                            val body = String(response.body.readAllBytes(), charset)
-                            SiteAnswer(address, response.statusCode.value(), body, null)
-                        }
-                    }
-            } catch (e: ResourceAccessException) {
-                SiteAnswer(address, null, null, e.message ?: e.javaClass.simpleName)
-            }
+            get()
+                .uri(URI.create(address))
+                .headers { h -> headers.forEach { (k, v) -> h.set(k, v) } }
+                .exchange { _, response ->
+                    val next = response.headers.getFirst(HttpHeaders.LOCATION)
+                    if (response.statusCode.is3xxRedirection && next != null) {
+                        address = URI.create(address).resolve(next).toString()
+                        null
+                    } else read(address, response)
+                }
         if (answer != null) return answer
     }
-    return SiteAnswer(address, null, null, "more than $MAX_REDIRECTS redirects from $url")
+    throw ResourceAccessException("more than $MAX_REDIRECTS redirects from $url")
 }
+
+/**
+ * The page at [url] asked of its site with the [headers], the site's redirects followed: whatever the site answers, its
+ * status and body; a request that got no answer its failure.
+ */
+fun RestClient.page(url: String, headers: Map<String, String>): SiteAnswer =
+    try {
+        asked(url, headers) { address, response ->
+            val charset = response.headers.contentType?.charset ?: Charsets.UTF_8
+            SiteAnswer(address, response.statusCode.value(), String(response.body.readAllBytes(), charset), null)
+        }
+    } catch (e: ResourceAccessException) {
+        SiteAnswer(url, null, null, e.message ?: e.javaClass.simpleName)
+    }
 
 /** How many times a site may send a request on before it is taken for a loop. */
 private const val MAX_REDIRECTS = 10

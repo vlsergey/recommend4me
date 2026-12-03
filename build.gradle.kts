@@ -11,11 +11,11 @@ plugins {
  * is none uncalled"): what JaCoCo's agent wrote of every module's tests, read as one — the classes of the application's
  * packages but the generated ones (jOOQ's of every kind of database, OpenAPI's) — and every method of them no test
  * reached written to build/uncalled-methods.txt — but the classes of the card's work (OnCard), which no test without a
- * card reaches and the methods only they call, the migrations of the databases and what they alone call (owner, 2026-12-03: they run on an older
- * database alone, never on one a test makes of the schema), what Kotlin writes of a data class of its own (its
- * components, its copy), and the static initializer of a class that makes its log alone, run the first time it logs:
- * either a scenario no test
- * makes, or dead. Run after every module's
+ * card reaches and the methods only they call, the classes of the package of the migrations of the databases (`db`,
+ * owner, 2026-12-03: they run on an older database alone, never on one a test makes of the schema; told by the package
+ * alone, what a migration needs of the application's kept there as a copy of its own), what Kotlin writes of a data
+ * class of its own (its components, its copy), and the static initializer of a class that makes its log alone, run the
+ * first time it logs: either a scenario no test makes, or dead. Run after every module's
  * tests, every one of them asked for: `gradlew test uncalledMethods -PallTests --continue` (CI sets CI for -PallTests).
  */
 evaluationDependsOnChildren()
@@ -58,6 +58,9 @@ val testsCalls =
 val unreachedMarks =
     listOf("Lio/github/vlsergey/recommend4me/matrix/OnCard;", "Lio/github/vlsergey/recommend4me/launcher/NotForTests;")
 
+/** The package of the migrations of the databases, the application's (`db/<kind>`) and the plugins' (`db/<plugin>`). */
+val MIGRATIONS = "db/"
+
 /** An accessor of a property: what Jackson calls of a class kept as JSON. */
 val accessor = Regex("(get|set|is)[A-Z].*")
 
@@ -68,7 +71,6 @@ tasks.register("uncalledMethods") {
     dependsOn("deadMethods")
     val json = layout.buildDirectory.file("stored-as-json.txt")
     val logs = layout.buildDirectory.file("log-only-initializers.txt")
-    val migrations = layout.buildDirectory.file("migrations.txt")
     val card = layout.buildDirectory.file("card-only-methods.txt")
     val report = callsReport
     val out = layout.buildDirectory.file("uncalled-methods.txt")
@@ -76,13 +78,11 @@ tasks.register("uncalledMethods") {
     inputs.file(report)
     inputs.file(json)
     inputs.file(logs)
-    inputs.file(migrations)
     inputs.file(card)
     outputs.file(out)
     doLast {
         val keptAsJson = json.get().asFile.readLines().filter { it.isNotBlank() }.toSet()
         val logOnly = logs.get().asFile.readLines().filter { it.isNotBlank() }.toSet()
-        val migrating = migrations.get().asFile.readLines().filter { it.isNotBlank() }.toSet()
         val cardOnly = card.get().asFile.readLines().filter { it.isNotBlank() }.toSet()
         // The classes of the card's work and of what no test can run, and every class nested in them: their own file
         // names the annotation
@@ -110,7 +110,7 @@ tasks.register("uncalledMethods") {
             val cls = reported.item(c) as org.w3c.dom.Element
             // What no test reaches - the card's work, the launcher -; a migration, which runs on an older database alone
             val name = cls.getAttribute("name")
-            if (unreached(name) || name.substringBefore('$') in migrating) continue
+            if (unreached(name) || name.startsWith(MIGRATIONS)) continue
             val methods = cls.getElementsByTagName("method")
             for (m in 0 until methods.length) {
                 val method = methods.item(m) as org.w3c.dom.Element
@@ -166,8 +166,6 @@ tasks.register("deadMethods") {
     val json = layout.buildDirectory.file("stored-as-json.txt")
     // The classes whose static initializer makes their log alone, what that report leaves out too
     val logs = layout.buildDirectory.file("log-only-initializers.txt")
-    // The classes of the migrations of the databases, and their helpers: that report leaves them out
-    val migrations = layout.buildDirectory.file("migrations.txt")
     // The methods only the card's work calls: that report leaves them out as it leaves the card's work
     val card = layout.buildDirectory.file("card-only-methods.txt")
     inputs.files(classes)
@@ -177,7 +175,6 @@ tasks.register("deadMethods") {
     outputs.file(inner)
     outputs.file(json)
     outputs.file(logs)
-    outputs.file(migrations)
     outputs.file(card)
     doLast {
         // The generated: jOOQ's of every kind of database, in a package of its own under database, and OpenAPI's
@@ -192,7 +189,6 @@ tasks.register("deadMethods") {
         out.get().asFile.writeText(dead.joinToString("\n", postfix = "\n"))
         json.get().asFile.writeText(check.storedAsJson.sorted().joinToString("\n", postfix = "\n"))
         logs.get().asFile.writeText(check.logOnly.sorted().joinToString("\n", postfix = "\n"))
-        migrations.get().asFile.writeText(check.migrations.sorted().joinToString("\n", postfix = "\n"))
         card.get().asFile.writeText(check.cardOnly.sorted().joinToString("\n", postfix = "\n"))
         inner.get().asFile.writeText(check.readThroughField.joinToString("\n", postfix = "\n"))
         if (dead.isNotEmpty())

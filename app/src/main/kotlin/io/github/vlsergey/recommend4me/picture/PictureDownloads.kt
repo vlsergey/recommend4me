@@ -39,9 +39,10 @@ class PictureDownloads(
     private val background: Background,
     private val events: ApplicationEventPublisher,
     indexes: ListIndexes,
+    downloader: PictureDownloader,
 ) {
     private val next = NextPictures(stores, indexes)
-    private val fetching = PictureFetching(contexts)
+    private val fetching = PictureFetching(contexts, downloader)
     private val guard = Any()
 
     @Volatile private var batch: Started? = null

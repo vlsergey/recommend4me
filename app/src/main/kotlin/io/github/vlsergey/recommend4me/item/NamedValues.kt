@@ -29,7 +29,7 @@ private val log = LoggerFactory.getLogger(NamedValues::class.java)
  * listens to the items written — a third of a second a work of ficbook, minutes of an author of hundreds of works,
  * which no page sent waits for (2026-11-20: 12 s a page of a fandom of 20 works, when fandoms were keyed so). The keys
  * whose names wait are kept with the work of the queue, of the source and the facet. The names left of the items
- * written before it keyed them were asked of the queue by a migration ([V12__named_values_left]).
+ * written before it keyed them were asked of the queue by a migration ([db.app.V12__named_values_left]).
  */
 @Component
 class NamedValues(private val stores: Stores, private val tasks: Tasks) {

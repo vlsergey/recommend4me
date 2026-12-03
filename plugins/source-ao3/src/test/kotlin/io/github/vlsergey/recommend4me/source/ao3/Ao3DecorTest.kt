@@ -8,11 +8,12 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import org.jsoup.Jsoup
+import org.springframework.web.client.RestClient
 
 /** The extension finds on the site's pages what the application knows of them. */
 class Ao3DecorTest {
 
-    private val source = Ao3()
+    private val source = Ao3(RestClient.create())
     private val decor = source.pageDecor
     private val now = Instant.parse("2026-10-13T10:00:00Z")
 

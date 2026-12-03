@@ -141,6 +141,15 @@ tool run once outside the application is for what touches no other user's data**
 import of a dump. Either one's code goes when it is done; a migration stays by its number. What the
 application keeps of the data it wrote is described where that data is read.
 
+**The code of a migration is in the package of the migrations, and nothing else is** (owner, 2026-12-03: "everything
+used for the migrations must be in the package of the migrations; nothing decided by the graph of the calls — filtered
+by the name of the package"): the application's in `db.<kind>` (`db.source`, `db.dictionaries`, `db.app`), a plugin's in
+`db.<plugin>`, its helpers and the classes that give it its files beside it. What a migration alone needs of the
+application's code is copied there (owner: "copy the implementation") — a migration does what it did as it was written,
+whatever the application's code becomes (`db.ffn.CyrillicMisread`) — or the migration reads by what the application
+itself reads by (`PartStore.texts`, as `V28__item_text_classes_filled`): no method outside `db` is called by migrations
+alone. A test of a migration is in its package too.
+
 ## A request never waits for a computation
 
 A request of the browser never waits for the queue of the computations, nor runs a computation:
@@ -351,10 +360,10 @@ accessors and the constructors are Jackson's to call, in both checks (owner, 202
 the writing, for the JSON going out the reading"): none of them made private. `gradlew test uncalledMethods -PallTests
 --continue` writes what no test called while every test ran (`build/uncalled-methods.txt`, the CI's artifact) — the
 scenarios and the tests of JUnit alike (#149), left out but what no test can reach (owner, 2026-12-03): the classes of
-the card's work (`OnCard`) and the methods only they call; the migrations of the databases (`V<n>__…`, the package `db`) and what they alone call, run on
-an older database alone; the launcher and the stop (`NotForTests` — the fewest such: whatever a test can reach otherwise
+the card's work (`OnCard`) and the methods only they call; the package of the migrations of the databases (`db`), told by
+its name alone, run on an older database alone; the launcher and the stop (`NotForTests` — the fewest such: whatever a test can reach otherwise
 is tested, real threads, the backup at a start and the card's restart among it); and the plugins no test application
-had are given one — Wikidata asked through the plugins' client of the sites, its answers saved, a scorer and a reranker
+had are given one — Wikidata asked through the application's client, its answers saved, a scorer and a reranker
 chosen by a scenario as the user would. Brought to nought, and then the CI fails by any. A method a change leaves
 uncalled gets its scenario in the same change.
 
@@ -368,6 +377,15 @@ thing it is about, the cut is wrong.
 other inputs — one work or many, a text or its bytes —, never different things: `of(site)` beside
 `of(author)`, a `set(key, value)` of settings beside a `set(itemId, signal)` of signals, `strings(out, list)`
 writing beside `strings(input)` reading are named apart (`ofSite`, `setSignal`, `writeStrings`).
+
+**The application asks the outside world by one client: Spring's `RestClient`, given by the application** (owner,
+2026-12-03: "for HTTP access, RestClient everywhere in the application, not the plugins'"): `source/SiteClient.kt`
+makes it — the JDK's HTTP client, its timeouts, no redirect followed but by `SiteHttp.asked`, which tells where it came
+to — and every plugin is given it by its autoconfiguration, every download of the application's (the pictures) uses it;
+in the tests it asks the fake sites (`FakeSites`). No plugin and no class makes a client of its own. **An outside API is
+described by OpenAPI and its client generated** (owner, 2026-12-03, of Wikidata): `plugins/catalogue-wikidata/api/
+wikidata.yaml`, Spring's interfaces of HTTP (`@HttpExchange`) generated of it, made of the application's client with the
+API's address.
 
 **A type changes in every interface it crosses** (owner, 2026-11-26). When what a value is changes — a
 work named by the site's id becoming the application's number of it — the plugins' API, the OpenAPI

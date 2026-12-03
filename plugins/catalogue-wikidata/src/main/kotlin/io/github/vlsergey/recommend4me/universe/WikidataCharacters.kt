@@ -1,5 +1,7 @@
 package io.github.vlsergey.recommend4me.universe
 
+import io.github.vlsergey.recommend4me.universe.WikidataClient.Companion.idOf
+
 /**
  * The characters of a universe as Wikidata says them — whatever is said to be in it or in any part of it — each with
  * its names and descriptions in the user's languages, its classes, its sex, the statements asked and what it is based
@@ -55,7 +57,7 @@ internal class WikidataCharacters(private val client: WikidataClient) {
         val parts =
             client
                 .sparql("SELECT DISTINCT ?part WHERE { ?part (wdt:P179|wdt:P361|wdt:P8345|wdt:P1434)* wd:$id . }")
-                .map { it.path("part").path("value").asString().substringAfterLast('/') }
+                .map { idOf(it["part"]) }
                 .filter { ITEM.matches(it) }
         val partList = parts.joinToString(" ") { "wd:$it" }
         // Two subqueries, each evaluated by itself: within one, the union of the two ways makes
@@ -71,7 +73,7 @@ internal class WikidataCharacters(private val client: WikidataClient) {
             """
                     .trimIndent()
             )
-            .map { it.path("c").path("value").asString().substringAfterLast('/') }
+            .map { idOf(it["c"]) }
             .filter { ITEM.matches(it) }
             .distinct()
     }
@@ -83,9 +85,8 @@ internal class WikidataCharacters(private val client: WikidataClient) {
     private fun <C : MutableCollection<String>> itemsOf(query: String, column: String, empty: () -> C): Map<String, C> {
         val out = HashMap<String, C>()
         client.sparql(query).forEach { row ->
-            val item = row.path(column).path("value").asString("").substringAfterLast('/')
-            if (ITEM.matches(item))
-                out.getOrPut(row.path("c").path("value").asString().substringAfterLast('/'), empty) += item
+            val item = idOf(row[column])
+            if (ITEM.matches(item)) out.getOrPut(idOf(row["c"]), empty) += item
         }
         return out
     }
@@ -106,12 +107,12 @@ internal class WikidataCharacters(private val client: WikidataClient) {
                 .trimIndent()
         val byCharacter = LinkedHashMap<String, Names>()
         client.sparql(query).forEach { row ->
-            val character = row.path("c").path("value").asString().substringAfterLast('/')
-            val text = row.path("text")
-            val lang = text.path("xml:lang").asString("")
-            val value = text.path("value").asString()
+            val character = idOf(row["c"])
+            val text = row["text"]
+            val lang = text?.xmlLang.orEmpty()
+            val value = text?.value.orEmpty()
             val names = byCharacter.getOrPut(character) { Names() }
-            when (row.path("kind").path("value").asString()) {
+            when (row["kind"]?.value) {
                 "label" -> names.labels[lang] = value
                 "alias" -> names.aliases += lang to value
                 "description" -> names.descriptions[lang] = value

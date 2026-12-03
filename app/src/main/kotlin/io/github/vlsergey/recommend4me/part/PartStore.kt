@@ -122,13 +122,6 @@ class PartStore(folder: Path) : AutoCloseable {
 
     fun text(itemId: String, partId: String): String? = db.get(texts, key(itemId, partId))?.toString(Charsets.UTF_8)
 
-    /**
-     * How many texts are kept, as the store estimates it of its files (`rocksdb.estimate-num-keys`) without reading
-     * them: the total a pass over every text tells its progress by.
-     */
-    val textsEstimated: Long
-        get() = db.getLongProperty(texts, ESTIMATED_KEYS)
-
     /** The texts of the parts [partIds] of the item, by part; a part of none left out. */
     fun texts(itemId: String, partIds: Collection<String>): Map<String, String> =
         multiGet(db, texts, itemId, partIds) { it.toString(Charsets.UTF_8) }
@@ -142,21 +135,6 @@ class PartStore(folder: Path) : AutoCloseable {
         if (asked.isEmpty()) return emptyMap()
         val values = db.multiGetAsList(List(asked.size) { texts }, asked.map { (item, part) -> key(item, part) })
         return asked.indices.mapNotNull { i -> values[i]?.let { asked[i] to it.toString(Charsets.UTF_8) } }.toMap()
-    }
-
-    /**
-     * Every text kept, in the order of the keys — the parts of an item one after another —, read as one pass of the
-     * store: its item, its part and its UTF-8 bytes.
-     */
-    fun forEachText(action: (itemId: String, partId: String, bytes: ByteArray) -> Unit) {
-        db.newIterator(texts).use { cursor ->
-            cursor.seekToFirst()
-            while (cursor.isValid) {
-                val key = cursor.key().toString(Charsets.UTF_8)
-                action(key.substringBefore(SEPARATOR), key.substringAfter(SEPARATOR), cursor.value())
-                cursor.next()
-            }
-        }
     }
 
     fun putText(itemId: String, partId: String, text: String) =
@@ -207,9 +185,6 @@ class PartStore(folder: Path) : AutoCloseable {
 
         /** Past every key of an item: the separator's next. */
         const val AFTER_SEPARATOR = '\u0001'
-
-        /** The property of a column family RocksDB estimates its keys by, of its files' tables. */
-        const val ESTIMATED_KEYS = "rocksdb.estimate-num-keys"
 
         /**
          * The least value kept apart from its key — a part's vectors, not a gap's —, and the size of a file of them.

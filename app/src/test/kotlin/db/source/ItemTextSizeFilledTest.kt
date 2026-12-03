@@ -1,6 +1,8 @@
-package io.github.vlsergey.recommend4me.part
+package db.source
 
 import io.github.vlsergey.recommend4me.database.Database
+import io.github.vlsergey.recommend4me.part.PartCounts
+import io.github.vlsergey.recommend4me.part.PartStore
 import java.nio.file.Files
 import java.sql.DriverManager
 import kotlin.test.Test

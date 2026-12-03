@@ -12,8 +12,8 @@ import org.springframework.boot.test.context.SpringBootTest
 import org.springframework.boot.test.context.TestConfiguration
 import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Import
+import org.springframework.context.annotation.Primary
 import org.springframework.test.context.TestPropertySource
-import org.springframework.web.client.RestClient
 
 /**
  * EVERY TEST OF THE WHOLE APPLICATION INHERITS THIS, and sets nothing of the application's context of its own (user,
@@ -77,9 +77,9 @@ class TestPlugins {
     /** The source of [ScenarioTest]. */
     @Bean fun testSource(): Source = ScenarioTest.TestSource()
 
-    /** The sites of the tests, answering what a scenario says ([FakeSites]). */
-    @Bean fun fakeSites(): FakeSites = FakeSites()
-
-    /** The client of the sites the plugins ask them by: of the sites of the tests alone. */
-    @Bean fun siteClients(sites: FakeSites): RestClient.Builder = RestClient.builder().requestFactory(sites)
+    /**
+     * The sites of the tests, answering what a scenario says ([FakeSites]): the requests the application's client of
+     * the sites (SiteClient) makes, in place of the JDK's.
+     */
+    @Bean @Primary fun fakeSites(): FakeSites = FakeSites()
 }
