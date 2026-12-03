@@ -104,10 +104,9 @@ interface Source : BrowserTracking, SitePictures {
 
     /**
      * Flyway locations of the source's own tables in its source database, e.g. `classpath:db/f95zone`. They are
-     * migrated with a history table of their own.
+     * migrated with a history table of their own. Every source says its own, none of none.
      */
     val migrations: List<String>
-        get() = emptyList()
 
     val settings: List<SettingDef>
         get() = emptyList()
@@ -176,9 +175,8 @@ interface Source : BrowserTracking, SitePictures {
     val castHabit: CastHabit
         get() = CastHabit.SLASH
 
-    /** How the extension marks the site's pages up; null — it does not. */
+    /** How the extension marks the site's pages up; null — it does not: every source says its own. */
     val pageDecor: PageDecor?
-        get() = null
 
     // --- Scraping ---
 

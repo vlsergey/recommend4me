@@ -21,7 +21,7 @@ interface FacetValueRelations {
     fun setFacetValueSynonyms(
         facet: String,
         synonyms: Map<String, Map<String, String>>,
-        whole: Boolean = true,
+        whole: Boolean,
     ): Map<String, String>
 
     /** Every synonym of the facet's values: the synonym's key to the value's key. */
@@ -43,7 +43,7 @@ interface FacetValueRelations {
     fun setFacetValueParents(
         facet: String,
         parents: Map<String, Collection<String>>,
-        whole: Boolean = true,
+        whole: Boolean,
     ): Set<Pair<String, String>>
 
     /** The values of the facet above each of [keys]: key to the keys above it, of those under any. */

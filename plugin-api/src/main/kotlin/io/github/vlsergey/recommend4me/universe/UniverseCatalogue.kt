@@ -110,7 +110,7 @@ interface UniverseCatalogue {
     fun findUniverses(name: String, languages: List<String>): List<UniverseEntry>
 
     /** The entry [id], with its statements of [properties] and of the works within it ([UniverseEntry.properties]). */
-    fun universe(id: String, languages: List<String>, properties: Set<String> = emptySet()): UniverseEntry?
+    fun universe(id: String, languages: List<String>, properties: Set<String>): UniverseEntry?
 
     /**
      * Every entry said to be in the universe [id] and in the works, series and franchises within it, with its classes —

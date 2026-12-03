@@ -482,7 +482,7 @@ fun interface SuggestionScores : AutoCloseable {
         columns: List<IntArray?>,
         closed: List<IntArray>,
         least: Int,
-        likely: FloatArray? = null,
+        likely: FloatArray?,
     ): List<Shown> {
         require(columns.size == rows.size && closed.size == rows.size) {
             "${columns.size} sets of values, ${closed.size} closed of ${rows.size} rows"

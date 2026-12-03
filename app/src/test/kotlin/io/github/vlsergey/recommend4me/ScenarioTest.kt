@@ -32,6 +32,7 @@ import io.github.vlsergey.recommend4me.source.FacetDef
 import io.github.vlsergey.recommend4me.source.FacetValue
 import io.github.vlsergey.recommend4me.source.ItemHead
 import io.github.vlsergey.recommend4me.source.NumberDef
+import io.github.vlsergey.recommend4me.source.PageDecor
 import io.github.vlsergey.recommend4me.source.Source
 import io.github.vlsergey.recommend4me.source.SourceContext
 import io.github.vlsergey.recommend4me.source.SourceMode
@@ -60,6 +61,8 @@ class ScenarioTest : BaseTest() {
         override val homepage = "https://test.example"
         /** The columns of its texts in the item's row. */
         override val migrations = listOf("classpath:db/test-sites")
+
+        override val pageDecor: PageDecor? = null
         override val schema =
             SourceSchema(
                 facets = listOf(FacetDef("tag", filter = true, searchWeight = 0.9f, onCard = true)),

@@ -8,6 +8,7 @@ import io.github.vlsergey.recommend4me.source.FacetValue
 import io.github.vlsergey.recommend4me.source.ItemHead
 import io.github.vlsergey.recommend4me.source.Job
 import io.github.vlsergey.recommend4me.source.JobCancelled
+import io.github.vlsergey.recommend4me.source.PageDecor
 import io.github.vlsergey.recommend4me.source.PageParser
 import io.github.vlsergey.recommend4me.source.ReviewData
 import io.github.vlsergey.recommend4me.source.SettingDef
@@ -41,6 +42,8 @@ class TwoSitesPlugins {
         override val homepage = "https://alpha.example"
         /** The columns of its texts in the item's row. */
         override val migrations = listOf("classpath:db/test-sites")
+
+        override val pageDecor: PageDecor? = null
         override val schema =
             SourceSchema(
                 facets =
@@ -115,6 +118,8 @@ class TwoSitesPlugins {
         override val homepage = "https://beta.example"
         /** The columns of its texts in the item's row. */
         override val migrations = listOf("classpath:db/test-sites")
+
+        override val pageDecor: PageDecor? = null
         override val schema =
             SourceSchema(
                 facets = listOf(Books.TAG.asFacet(), Books.AUTHOR.asFacet(byName = "name:")),

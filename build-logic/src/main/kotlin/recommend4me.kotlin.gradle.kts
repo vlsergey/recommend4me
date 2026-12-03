@@ -1,3 +1,4 @@
+import org.jetbrains.kotlin.gradle.dsl.JvmDefaultMode
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 /*
@@ -22,6 +23,9 @@ java {
 kotlin {
     compilerOptions {
         jvmTarget = JvmTarget.JVM_25
+        // An interface's bodies its own methods of the JVM, no class of them besides (DefaultImpls) for a caller in Java:
+        // every module is Kotlin, compiled together (owner, 2026-12-03: "every method called by the tests")
+        jvmDefault = JvmDefaultMode.NO_COMPATIBILITY
         freeCompilerArgs.addAll(
             "-Xjsr305=strict",
             "-Xannotation-default-target=param-property",
