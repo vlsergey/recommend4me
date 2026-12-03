@@ -10,6 +10,7 @@ import org.junit.jupiter.api.TestInfo
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.boot.test.context.SpringBootTest
 import org.springframework.boot.test.context.TestConfiguration
+import org.springframework.context.ConfigurableApplicationContext
 import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Import
 import org.springframework.context.annotation.Primary
@@ -56,6 +57,12 @@ abstract class BaseTest {
      * would have done it by now — the works planned, the jobs started — and it is done at once, whole.
      */
     @Autowired lateinit var background: HeldBackground
+
+    /** The application started, told to be stopped once every test has run ([ApplicationStop]). */
+    @Autowired
+    fun started(context: ConfigurableApplicationContext) {
+        ApplicationStop.started = context
+    }
 
     companion object {
         /** A number no work of the tests has: a work asked for that is not there. */

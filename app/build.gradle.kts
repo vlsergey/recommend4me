@@ -83,6 +83,8 @@ dependencies {
     testImplementation(libs.cucumber.spring)
     testImplementation(libs.cucumber.junit.platform.engine)
     testImplementation(libs.junit.platform.suite)
+    // The application of the tests stopped once every test has run (ApplicationStop, a listener of the session)
+    testImplementation(libs.junit.launcher)
 }
 
 // --- jOOQ: the classes of the tables of every kind of database file, generated from its migrations ---
