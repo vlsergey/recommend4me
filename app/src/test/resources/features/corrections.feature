@@ -10,3 +10,9 @@ Feature: The user's word on a work's fields
     When the user takes back the correction of the field "title" of the work "fc1" of "penneda"
     Then the work "fc1" of "penneda" is titled "A tale of fc1", the site's word
     And the user's correction of the field "number:nothing" of the work "fc1" of "penneda" is refused
+
+  Scenario: A text the user corrects is shown as the user's word, the site's text kept beside it
+    Given the extension sends a page of the work "fc2" of "penneda"
+    When the user corrects the field "text:annotation" of the work "fc2" of "penneda" to "A tale told right"
+    Then the work's text "annotation" is "A tale told right", the user's word, the site's "A tale" kept
+    And the user's correction of the field "text:nothing" of the work "fc2" of "penneda" is refused
