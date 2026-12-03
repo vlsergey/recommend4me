@@ -1,0 +1,17 @@
+{
+  "head" : {
+    "vars" : [ "c", "original" ]
+  },
+  "results" : {
+    "bindings" : [ {
+      "c" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q142364273"
+      },
+      "original" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q1327792"
+      }
+    } ]
+  }
+}

@@ -1,8 +1,10 @@
 Feature: Wikidata, the catalogue of the universes
   A universe is found in Wikidata by its name — by its names and aliases in every language of the user, then by the
   whole text of its items —, and added with its characters as Wikidata says them: whatever is in it or in any part of
-  it, each with its names in the user's languages, its classes and its sex. Wikidata answers as it answered of the
-  universe of "Omamori Himari", its answers saved.
+  it, each with its names in the user's languages, its classes and its sex; a version of another character, based on
+  it and going by its name, is no character of its own. Wikidata answers as it answered of the universe of "Omamori
+  Himari", its answers saved — but one: what its characters are based on, of which it says nothing, made to say that
+  Tamamo-no-Mae of the manga is based on the heroine of the legend (Q1327792), an item outside the universe.
 
   Background:
     Given the site answers "https://www.wikidata.org/w/api.php?action=wbsearchentities&format=json&type=item&limit=10&language=ru&uselang=ru&search=Omamori%20Himari" with the page saved as "catalogue-wikidata/answers/search-ru.json"
@@ -15,7 +17,7 @@ Feature: Wikidata, the catalogue of the universes
     And the site answers the query to "https://query.wikidata.org/sparql" holding "VALUES ?part {" with the answer saved as "catalogue-wikidata/answers/entries.json"
     And the site answers the query to "https://query.wikidata.org/sparql" holding "SELECT ?c ?class WHERE" with the answer saved as "catalogue-wikidata/answers/classes-of-entries.json"
     And the site answers the query to "https://query.wikidata.org/sparql" holding "SELECT ?c ?sex WHERE" with the answer saved as "catalogue-wikidata/answers/sexes.json"
-    And the site answers the query to "https://query.wikidata.org/sparql" holding "SELECT ?c ?original WHERE" with the answer saved as "catalogue-wikidata/answers/based-on.json"
+    And the site answers the query to "https://query.wikidata.org/sparql" holding "SELECT ?c ?original WHERE" with the answer saved as "catalogue-wikidata/answers/based-on-legend.json"
     And the site answers the query to "https://query.wikidata.org/sparql" holding "SELECT ?c ?kind ?text WHERE" with the answer saved as "catalogue-wikidata/answers/names.json"
     And the site answers the query to "https://query.wikidata.org/sparql" holding "?p ?v WHERE { VALUES ?c" with the answer saved as "catalogue-wikidata/answers/statements.json"
     And the site answers the query to "https://query.wikidata.org/sparql" holding "SELECT ?class ?super WHERE" with the answer saved as "catalogue-wikidata/answers/classes-above.json"
@@ -26,6 +28,8 @@ Feature: Wikidata, the catalogue of the universes
     Then the universe "Q141663400" of "wikidata" is found, named "вселенная «Омамори Химари»"
     When the user adds the universe "Q141663400" of "wikidata"
     Then the universe "Q141663400" of "wikidata" has the character "Ринко Кудзаки"
+    # Based on an item outside the universe, she is no version of another character of it
+    And the universe "Q141663400" of "wikidata" has the character "Тамамо но Маэ"
     And the universes bound to a catalogue's entry, of no fandom of "penneda", list the universe "Q141663400" of "wikidata"
     When the user reads the characters of the universe "Q141663400" of "wikidata" no more
     And the user asks for the universe "Q141663400" of "wikidata" anew
