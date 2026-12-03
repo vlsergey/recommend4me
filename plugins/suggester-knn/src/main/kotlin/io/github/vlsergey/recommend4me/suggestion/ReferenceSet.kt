@@ -110,7 +110,7 @@ internal class ReferenceSet(private val room: Int, private val m: Int) {
             if (--uses[0] == 0) held.remove(key)
         }
 
-        private class Content(val a: IntArray) {
+        private class Content(private val a: IntArray) {
             private val hash = a.contentHashCode()
 
             override fun hashCode() = hash

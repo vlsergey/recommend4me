@@ -23,10 +23,10 @@ internal const val MAX_PAGE = 200
  */
 class PairChoice(
     val open: Boolean,
-    val answers: Set<DuplicateAnswer> = emptySet(),
-    val sort: DuplicateSort = DuplicateSort.FORMULA,
-    val sameAuthors: Boolean = false,
-    val sameTitle: Boolean = false,
+    val answers: Set<DuplicateAnswer>,
+    val sort: DuplicateSort,
+    val sameAuthors: Boolean,
+    val sameTitle: Boolean,
 )
 
 /**

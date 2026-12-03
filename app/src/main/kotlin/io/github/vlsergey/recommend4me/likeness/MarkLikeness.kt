@@ -96,7 +96,7 @@ private constructor(
      * items has a vector. A work read with its axes alone has only its own marks left out: the others are excluded in
      * cross-validation, which reads the rated works whole.
      */
-    fun vector(item: ItemKey, excluded: Set<ItemKey> = emptySet()): FloatArray? =
+    fun vector(item: ItemKey, excluded: Set<ItemKey>): FloatArray? =
         rows[item]?.let { row -> vector(row) { it.owner == item || it.owner in excluded } } ?: axes[item]
 
     /** The axes of a work's [row], the marks [excluded] not counted. */

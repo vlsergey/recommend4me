@@ -71,7 +71,7 @@ private constructor(
         model: PairModel,
         chances: PairChances,
         card: Cublas?,
-        progress: (Double) -> Unit = {},
+        progress: (Double) -> Unit,
     ): HashMap<Pair<ItemKey, ItemKey>, FoundCandidate> {
         // Of every pair in the order kept, the first find of it, and for which of its works it was found: the one it is
         // the likeliest of
@@ -232,7 +232,7 @@ private constructor(
             encoder: String,
             said: Map<Pair<ItemKey, ItemKey>, DuplicateAnswer>,
             index: ListIndex,
-            progress: (Double) -> Unit = {},
+            progress: (Double) -> Unit,
         ): TypeSearch {
             val places = HashMap<String, Int>()
             val model = type.sizes.model()

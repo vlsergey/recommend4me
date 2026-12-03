@@ -1,8 +1,6 @@
 package io.github.vlsergey.recommend4me.duplicate
 
-import io.github.vlsergey.recommend4me.matrix.ByteMatrix
 import io.github.vlsergey.recommend4me.matrix.Rows
-import io.github.vlsergey.recommend4me.matrix.SparseRows
 
 /**
  * THE WORKS OF ONE SITE AS A SEARCH OF PAIRS READS THEM: every work of a title ([ids], ascending) — the unit row of its
@@ -34,10 +32,10 @@ class SiteWorks(
     val sizes: Array<DoubleArray>,
     val authors: Array<LongArray>,
     val kin: Array<LongArray>,
-    val titleVectors: Rows = ByteMatrix(ids.size, 0),
-    val titled: BooleanArray = BooleanArray(ids.size),
-    val letters: List<Rows> = LetteredText.entries.map { SparseRows.of(ids.size, titles.cols) { null } },
-    val letterLengths: List<FloatArray> = LetteredText.entries.map { FloatArray(ids.size) },
+    val titleVectors: Rows,
+    val titled: BooleanArray,
+    val letters: List<Rows>,
+    val letterLengths: List<FloatArray>,
 ) {
     val count: Int
         get() = ids.size

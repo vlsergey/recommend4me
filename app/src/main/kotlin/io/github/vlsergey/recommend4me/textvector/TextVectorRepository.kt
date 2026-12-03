@@ -40,8 +40,8 @@ class TextVectorRepository(private val db: DSLContext) {
     fun kept(
         encoder: String,
         ids: Collection<Long>,
-        pieces: String? = null,
-        fullText: String? = null,
+        pieces: String?,
+        fullText: String?,
     ): Map<Pair<Long, String>, KeptText> {
         val out = HashMap<Pair<Long, String>, KeptText>()
         ids.distinct().chunked(BATCH).forEach { only ->

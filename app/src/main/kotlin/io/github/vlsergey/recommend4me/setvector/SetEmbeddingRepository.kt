@@ -8,7 +8,7 @@ import org.jooq.DSLContext
  * The directions of a kind of sets of a content type, the id the set vectors made by them carry, and how many members
  * of the catalogue they were fitted on (none when not kept).
  */
-class StoredEmbedding(val id: Long, val encoder: String, val embedding: SetEmbedding, val members: Int? = null)
+class StoredEmbedding(val id: Long, val encoder: String, val embedding: SetEmbedding, val members: Int?)
 
 /** The directions of the set embeddings of a content type, in its model database. */
 class SetEmbeddingRepository(private val db: DSLContext) {

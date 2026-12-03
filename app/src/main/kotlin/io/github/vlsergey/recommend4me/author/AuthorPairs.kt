@@ -23,7 +23,7 @@ internal class AuthorSideFeatures(
     val site: String,
     val coauthors: Set<Long>,
     /** The manner of the author's works: their top's shifts from their language's; none of no top. */
-    val manner: SideManner? = null,
+    val manner: SideManner?,
 )
 
 /**

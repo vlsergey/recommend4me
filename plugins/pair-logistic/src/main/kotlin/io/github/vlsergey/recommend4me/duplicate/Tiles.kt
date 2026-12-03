@@ -21,7 +21,7 @@ internal object Tiles {
     const val SLICE = 65_536
 
     /** The runs of the [site]'s works, of [size] works at most. */
-    fun slices(site: SiteWorks, size: Int = SLICE): List<SiteSlice> =
+    fun slices(site: SiteWorks, size: Int): List<SiteSlice> =
         (0 until site.count step size).map { from ->
             SiteSlice(from, slice(site, from, minOf(site.count, from + size)))
         }

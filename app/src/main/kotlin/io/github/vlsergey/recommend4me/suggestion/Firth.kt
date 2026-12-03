@@ -60,7 +60,7 @@ internal object Firth {
     }
 
     /** The information of the slope and the shift at a point: the sums of the weights of the answers. */
-    private class Information(val aa: Double, val ab: Double, val bb: Double) {
+    private class Information(private val aa: Double, private val ab: Double, private val bb: Double) {
         private val det = aa * bb - ab * ab
 
         /** Whether the answers tell a slope apart from the shift: their log-odds not all alike. */

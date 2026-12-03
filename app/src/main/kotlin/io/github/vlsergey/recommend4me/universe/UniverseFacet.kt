@@ -97,7 +97,7 @@ object UniverseFacet {
     fun sexes(
         reads: WholeReads,
         universes: UniverseRepository,
-        read: CharactersRead = CharactersRead(universes),
+        read: CharactersRead,
     ): Map<String, CharacterSex> {
         val out = HashMap<String, CharacterSex>(ORIGINAL_SEXES)
         read.every(reads)

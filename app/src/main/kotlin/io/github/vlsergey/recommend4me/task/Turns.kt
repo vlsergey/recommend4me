@@ -54,7 +54,7 @@ internal class Turns {
         reasons: Map<String, Int>,
         joinAlike: Boolean,
         priority: TaskPriority,
-        cursor: TaskCursor? = null,
+        cursor: TaskCursor?,
     ): Pair<Waiter, Boolean> = lock.withLock {
         val alike = if (joinAlike) joinedTo(work, reasons, priority, cursor) else null
         val entered =

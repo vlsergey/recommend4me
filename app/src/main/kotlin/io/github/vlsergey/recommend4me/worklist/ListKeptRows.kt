@@ -31,9 +31,9 @@ class KeptRow(
     /** The stages of the tasks over its work, as written: not compared, kept of a document made anew. */
     val stages: WorkStages,
     /** Its texts held whole, by their keys ([ListTexts]). */
-    val texts: Map<String, String> = emptyMap(),
+    val texts: Map<String, String>,
     /** The vectors of its texts, of every encoder, by their fields ([ListTexts.vectorField]). */
-    val vectors: Map<String, ByteArray> = emptyMap(),
+    val vectors: Map<String, ByteArray>,
 )
 
 /** Whether the document [kept] is this row's as the databases make it now: of the same row, nothing to write. */

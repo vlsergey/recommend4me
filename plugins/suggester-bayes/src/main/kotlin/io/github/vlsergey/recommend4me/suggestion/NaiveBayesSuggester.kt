@@ -127,8 +127,8 @@ class NaiveBayesSuggester : FacetSuggester {
      * packed whole, the model made of it alone. [heldOut]: of the fitting alone, not packed.
      */
     private class Fitted(
-        val valueKeys: List<String>,
-        val model: BayesModel,
+        private val valueKeys: List<String>,
+        private val model: BayesModel,
         override val report: FitReport? = null,
         override val heldOut: HeldOutScores? = null,
     ) : FittedSuggester {

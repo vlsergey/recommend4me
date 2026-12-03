@@ -214,8 +214,8 @@ class KnnSuggester internal constructor(private val onnx: Onnx?, private val roo
      * packed whole, the model made of it alone. [heldOut]: of the fitting alone, not packed.
      */
     private class Fitted(
-        val valueKeys: List<String>,
-        val model: KnnModel,
+        private val valueKeys: List<String>,
+        private val model: KnnModel,
         override val report: FitReport? = null,
         override val heldOut: HeldOutScores? = null,
     ) : FittedSuggester {

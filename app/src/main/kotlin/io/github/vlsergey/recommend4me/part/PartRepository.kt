@@ -15,7 +15,7 @@ data class StoredPart(
     val hasText: Boolean,
     val publishedAt: Instant?,
     /** When a whole table of contents of its site no longer named it; null — it is on the site. */
-    val takenOffAt: Instant? = null,
+    val takenOffAt: Instant?,
 )
 
 /**
@@ -161,15 +161,6 @@ class PartRepository(private val db: DSLContext, private val store: PartStore) {
         store.texts(parts.map { (item, part) -> item.toString() to part }).mapKeys { (key, _) ->
             key.first.toLong() to key.second
         }
-
-    /**
-     * The texts of every part of the item that has one, in their order, each with its title: one text read at a time.
-     */
-    fun forEachContent(itemId: Long, action: (title: String?, content: String) -> Unit) {
-        titlesOf(listOf(itemId))[itemId].orEmpty().forEach { (part, title) ->
-            store.text(itemId.toString(), part)?.let { action(title, it) }
-        }
-    }
 
     /** The texts of every part of the items [ids] that has one, in their order: item to (part, title, text). */
     fun contentsOf(ids: Collection<Long>): Map<Long, List<Triple<String, String?, String>>> =

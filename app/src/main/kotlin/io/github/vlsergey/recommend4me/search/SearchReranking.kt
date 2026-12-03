@@ -46,7 +46,7 @@ class SearchReranking(
         type: TypeStore,
         found: SearchResult,
         windows: List<NearWindow>,
-        shown: (SearchResult) -> Unit = {},
+        shown: (SearchResult) -> Unit,
     ): SearchResult {
         val reranker = plugins.reranker()
         val first = windows.take(WINDOWS)

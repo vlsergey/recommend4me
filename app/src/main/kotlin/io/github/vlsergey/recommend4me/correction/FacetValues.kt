@@ -14,7 +14,7 @@ import org.springframework.http.HttpStatus
  * A value of a facet with its name and how many items have it, the user's corrections counted; [nameKey] — of a value
  * of the application's own, the key of the words it is shown by ([SourceStore.nameKey]).
  */
-data class FacetValueUse(val key: String, val name: String, val items: Int, val nameKey: String? = null)
+data class FacetValueUse(val key: String, val name: String, val items: Int, val nameKey: String?)
 
 /**
  * The values of a facet of a source, as the user picks one to add: the site's and the ones the user made up, with how

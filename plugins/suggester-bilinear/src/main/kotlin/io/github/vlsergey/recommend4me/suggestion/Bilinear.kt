@@ -233,12 +233,14 @@ internal class Bilinear(private val p: Problem, val rank: Int) {
     private val namesAsTexts = NamesAsTexts(p, rank)
 
     /** The weighted losses of held-out pairs, summed: Σw, Σw·l, Σw·l², Σw². */
-    class Held(
-        var weight: Double = 0.0,
-        var loss: Double = 0.0,
-        private var squares: Double = 0.0,
-        private var weights: Double = 0.0,
-    ) {
+    class Held {
+        var weight = 0.0
+            private set
+
+        private var loss = 0.0
+        private var squares = 0.0
+        private var weights = 0.0
+
         val mean: Double
             get() = if (weight > 0) loss / weight else Double.MAX_VALUE
 
@@ -250,20 +252,14 @@ internal class Bilinear(private val p: Problem, val rank: Int) {
             weights = 0.0
         }
 
-        fun add(w: Double, l: Double) {
-            weight += w
-            loss += w * l
-            squares += w * l * l
-            weights += w * w
-        }
+        fun add(w: Double, l: Double) = addSums(w, w * l, w * l * l, w * w)
 
-        /** The sums of many pairs added at once: Σ w, Σ w l, Σ w l², Σ w², four of [sums] from [at]. */
-        fun add(sums: DoubleArray, at: Int) {
-            var q = at
-            weight += sums[q++]
-            loss += sums[q++]
-            squares += sums[q++]
-            weights += sums[q]
+        /** The sums of many pairs added at once: Σ w, Σ w l, Σ w l², Σ w². */
+        fun addSums(w: Double, wl: Double, wll: Double, ww: Double) {
+            weight += w
+            loss += wl
+            squares += wll
+            weights += ww
         }
 
         /** The standard error of [mean]: the weighted spread over the effective number of pairs. */
@@ -280,7 +276,7 @@ internal class Bilinear(private val p: Problem, val rank: Int) {
      * of the other folds has ([Problem.unseenOutside]) to [unseen] besides — how the model judges a value it learnt
      * nothing of but its name and groups.
      */
-    fun heldOutLoss(theta: FloatArray, fold: Int, into: Held, unseen: Held? = null) {
+    fun heldOutLoss(theta: FloatArray, fold: Int, into: Held, unseen: Held?) {
         val fresh = if (unseen == null) null else p.unseenOutside(fold)
         // The pairs that weigh anything alone, as the fitting scores them: the rest count nothing
         coordinates(theta, names = false)

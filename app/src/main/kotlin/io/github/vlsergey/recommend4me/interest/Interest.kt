@@ -30,5 +30,5 @@ data class WorkInterestChangeEvent(
     val type: String,
     val source: String,
     val itemId: Long,
-    val merged: Boolean = false,
+    val merged: Boolean,
 )

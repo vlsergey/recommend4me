@@ -24,7 +24,7 @@ class NormalizedSeries(
      * Whether the user's groups hold it together: without them a work of it is in no series of a site, or its series of
      * the sites are not one. Of groups whose every word the sites' series say too, not.
      */
-    val byHand: Boolean = false,
+    val byHand: Boolean,
 )
 
 /** The source's facet of the series; none of a source without series. */

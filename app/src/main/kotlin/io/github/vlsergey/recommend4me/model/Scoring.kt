@@ -73,7 +73,7 @@ class Scoring(
      * the list is the stage's of the works ([io.github.vlsergey.recommend4me.worklist.WorkStage.PREDICTED]), which
      * scores a work again as any datum of it changes. None of no model.
      */
-    fun scoreItem(key: ItemKey, read: ReadWork? = null): Map<ItemKey, Predicted> {
+    fun scoreItem(key: ItemKey, read: ReadWork?): Map<ItemKey, Predicted> {
         val type = stores.typeOf(key.source)
         val model = kept.load(type)
         val input =

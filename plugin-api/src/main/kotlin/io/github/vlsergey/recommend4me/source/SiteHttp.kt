@@ -68,7 +68,7 @@ class SiteAnswer(val url: String, val status: Int?, val body: String?, val failu
  * status and body — never thrown for a status, as RestClient does by itself —; a request that got no answer its
  * failure.
  */
-fun RestClient.page(url: String, headers: Map<String, String> = emptyMap()): SiteAnswer {
+fun RestClient.page(url: String, headers: Map<String, String>): SiteAnswer {
     var address = url
     repeat(MAX_REDIRECTS) {
         val answer =

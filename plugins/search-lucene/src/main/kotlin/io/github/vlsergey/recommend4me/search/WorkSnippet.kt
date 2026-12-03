@@ -31,9 +31,9 @@ internal class WorkSnippet(
     terms: List<String>,
     language: String,
     private val doc: SearchDocument,
-    private val stemmed: List<String>? = null,
-    private val unread: Unread? = null,
-    private val apartInUnread: Boolean = true,
+    private val stemmed: List<String>?,
+    private val unread: Unread?,
+    private val apartInUnread: Boolean,
 ) {
     private val parts = terms.flatMap { WordSearch.words(it, language) }.distinct()
     private val all = terms.flatMap { LuceneIndex.tokens(it, language) }.distinct()

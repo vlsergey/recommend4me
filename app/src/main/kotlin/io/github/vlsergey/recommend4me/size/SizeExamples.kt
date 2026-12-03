@@ -315,7 +315,7 @@ internal class SizeExamples(
  * site states both of ([both]), one stating one of the two, of a work of several items ([linked]) — the works of the
  * items alone read ([io.github.vlsergey.recommend4me.correction.TypeLinkRepository.groupsOf]).
  */
-internal class GivenExamples(val text: Int, val both: Int, val linked: Int) {
+internal class GivenExamples(private val text: Int, private val both: Int, private val linked: Int) {
     val any: Boolean
         get() = text + both + linked > 0
 

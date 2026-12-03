@@ -13,8 +13,8 @@ class PartWaiting(
     val partId: String,
     val hash: String,
     val windows: Boolean,
-    val pieces: Boolean = false,
-    val fullText: Boolean = false,
+    val pieces: Boolean,
+    val fullText: Boolean,
 ) {
     /** Whether anything of the part waits. */
     val waits: Boolean

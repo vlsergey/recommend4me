@@ -53,8 +53,13 @@ data class Calibration(val slope: Double, val intercept: Double) {
     }
 
     /** Newton's method on the loss of the scores [z] against the targets [t], from the slope nought and [b]. */
-    private class Newton(private val z: DoubleArray, private val t: DoubleArray, var b: Double) {
+    private class Newton(private val z: DoubleArray, private val t: DoubleArray, b: Double) {
         var a = 0.0
+            private set
+
+        var b = b
+            private set
+
         private var current = loss(a, b)
 
         private fun loss(a: Double, b: Double): Double =

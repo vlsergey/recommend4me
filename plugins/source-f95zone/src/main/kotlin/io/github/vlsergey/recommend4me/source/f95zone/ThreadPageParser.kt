@@ -37,12 +37,12 @@ data class ThreadPage(
     /** Compact HTML (title, tags, first post) kept to re-parse later without downloading again. */
     val compactHtml: String,
     /** The title of the thread, its prefixes left out; null without one. */
-    val title: ThreadTitle? = null,
+    val title: ThreadTitle?,
     /**
      * The page has the thread's first post. Without it — an error or a login page answered with 200, the site's markup
      * changed — the page says nothing of the game, and nothing of it is to be written: not that its texts are empty.
      */
-    val hasFirstPost: Boolean = true,
+    val hasFirstPost: Boolean,
 )
 
 /**

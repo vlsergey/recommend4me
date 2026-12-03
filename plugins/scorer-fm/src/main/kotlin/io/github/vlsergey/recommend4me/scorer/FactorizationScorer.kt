@@ -76,7 +76,12 @@ class FactorizationScorer : Scorer {
  * The loss of the machine over the pairs and its gradient: θ is w (d numbers), then V (d × rank, a row a feature); the
  * solver's one number more, an intercept, is not used.
  */
-internal class FactorizationObjective(val x: Matrix, val pairs: RankingPairs, val c: Double, val rank: Int) {
+internal class FactorizationObjective(
+    val x: Matrix,
+    private val pairs: RankingPairs,
+    private val c: Double,
+    val rank: Int,
+) {
     private val n = x.rows
     private val d = x.cols
     val size = d + d * rank
@@ -138,7 +143,7 @@ private const val HALF = 0.5
 private const val HALF_OF_PAIRS = 0.5f
 
 /** A fitted machine: w, and the vector of every feature ([v], d × [rank], a row a feature). */
-class FactorizationModel(val w: FloatArray, val v: FloatArray, val rank: Int) : FittedScorer {
+class FactorizationModel(val w: FloatArray, private val v: FloatArray, val rank: Int) : FittedScorer {
     private val wv = Floats.of(w)
     private val vv = Floats.of(v)
     private val vv2 = Floats.of(FloatArray(v.size) { v[it] * v[it] })

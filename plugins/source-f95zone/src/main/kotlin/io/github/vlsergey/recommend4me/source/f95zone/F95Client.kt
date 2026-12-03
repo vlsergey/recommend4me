@@ -47,8 +47,8 @@ class F95Exception(message: String, cause: Throwable? = null, val status: Int? =
 class F95Client(
     private val settings: SourceSettings,
     /** The client the site is asked by ([SiteHttp]): the fake sites in the tests. */
-    private val http: RestClient = SiteHttp.builder().build(),
-    private val json: JsonMapper = JsonMapper.builder().build(),
+    private val http: RestClient,
+    private val json: JsonMapper,
 ) {
 
     private var lastRequestAt = 0L

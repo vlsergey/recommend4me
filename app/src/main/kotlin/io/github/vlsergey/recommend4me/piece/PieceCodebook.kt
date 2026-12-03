@@ -10,7 +10,7 @@ import kotlin.math.sqrt
  * [means] read back, the vector made of unit length again. Nothing of a centroid: a code is read alone (owner,
  * 2026-11-25: of 85 retellings the MaxSim of the codes as good as of the numbers projected, 0.843 against 0.856).
  */
-class PieceCodebook(val cuts: Array<FloatArray>, val means: Array<FloatArray>) {
+class PieceCodebook(private val cuts: Array<FloatArray>, private val means: Array<FloatArray>) {
     val width: Int
         get() = cuts.size
 

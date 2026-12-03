@@ -63,16 +63,16 @@ class NamedTag(
     val stats: TagStats,
     val name: ShownName,
     val explicit: String?,
-    val parents: List<Pair<String, String>> = emptyList(),
-    val children: List<Pair<String, String>> = emptyList(),
-    val entries: List<BoundEntry> = emptyList(),
-    val descriptions: List<SiteDescription> = emptyList(),
-    val awaitedDescriptions: List<String> = emptyList(),
-    val offers: List<CatalogueOffer> = emptyList(),
+    val parents: List<Pair<String, String>>,
+    val children: List<Pair<String, String>>,
+    val entries: List<BoundEntry>,
+    val descriptions: List<SiteDescription>,
+    val awaitedDescriptions: List<String>,
+    val offers: List<CatalogueOffer>,
     /** The user ignores it: kept with its works, not read by the model of the grades. */
-    val ignored: Boolean = false,
+    val ignored: Boolean,
     /** It keeps its works out of the library ([KeptOutWorks]). */
-    val keepsOut: Boolean = false,
+    val keepsOut: Boolean,
 )
 
 /** The entry of a catalogue a tag is bound to, as the catalogue gave it when last asked. */

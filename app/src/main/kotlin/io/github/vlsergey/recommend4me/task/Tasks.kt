@@ -47,7 +47,7 @@ class RunningTask(
     val since: Instant,
     val reasons: Map<String, Int>,
     val priority: TaskPriority,
-    val cursor: TaskCursor? = null,
+    val cursor: TaskCursor?,
 ) {
     /** Of a work that tells it ([Tasks.progress]), how much of it is done: a share; none of one that does not. */
     @Volatile var progress: Double? = null
@@ -72,7 +72,7 @@ class PlannedTask(
     val since: Instant,
     val reasons: Map<String, Int>,
     val priority: TaskPriority,
-    val cursor: TaskCursor? = null,
+    val cursor: TaskCursor?,
 )
 
 /**
@@ -85,7 +85,7 @@ class FinishedTask(
     val ended: Instant,
     val reasons: Map<String, Int>,
     val failed: Boolean,
-    val givenUp: Boolean = false,
+    val givenUp: Boolean,
 )
 
 /**

@@ -30,10 +30,14 @@ private class Read(val superName: String?, val interfaces: List<String>, val acc
  *   step);
  * - one that overrides or implements a method of a supertype — the application's, a library's or the JDK's: what the
  *   supertype's callers call (a controller of the API's interface, a listener of Spring, `close`, `toString`);
- * - a constructor, a static initializer, a synthetic method or a bridge, one of a name of Kotlin's own (a lambda, the
- *   defaults of a call: `$` in its name), an enum's own (`values`, `valueOf`, `getEntries`), a `main`;
+ * - a constructor, a static initializer, a synthetic method or a bridge, one of a name of Kotlin's own (a lambda: `$` in
+ *   its name), an enum's own (`values`, `valueOf`, `getEntries`), a `main`;
  * - an accessor of a class the application keeps as JSON (`StoredAsJson`), or of one of the types of its properties,
  *   [storedAsJson]: what Jackson reads as it writes the JSON (owner, 2026-12-03: "for the JSON going out the reading").
+ *
+ * The defaults of a function's parameters are a method of their own Kotlin writes (`f$default`, a constructor taking a
+ * `DefaultConstructorMarker`), called where a call leaves a parameter out: none calling it, every call names every
+ * parameter, and the defaults are dead — but a constructor's of a class kept as JSON, Jackson's to call.
  *
  * What it reports is a method of the application's classes but the generated ones ([generated]), as
  * `<class>.<name><descriptor>`.
@@ -95,7 +99,11 @@ class DeadMethods(
         storedAsJson = keptAsJson()
         val uncalled =
             declared.filter { d ->
-                !generated(d.owner) && d.name + d.desc !in called && d.name !in inlined && !entry(d) && !overrides(d)
+                !generated(d.owner) &&
+                    d.name + d.desc !in called &&
+                    d.name.removeSuffix(DEFAULTS) !in inlined &&
+                    !entry(d) &&
+                    !overrides(d)
             }
         val (inner, dead) = uncalled.partition(::throughField)
         readThroughField = inner.map(::named).sorted()
@@ -132,15 +140,20 @@ class DeadMethods(
 
     private fun named(d: Declared) = "${d.owner.replace('/', '.')}.${d.name}${d.desc}"
 
+    /** Whether [d] is what Kotlin writes of the defaults of a function's parameters or of a constructor's. */
+    private fun defaults(d: Declared) =
+        d.name.endsWith(DEFAULTS) || (d.name == "<init>" && d.desc.contains(DEFAULT_CONSTRUCTOR))
+
     /** Whether the frameworks or the virtual machine call the method [d] of their own. */
     private fun entry(d: Declared): Boolean {
         val own = read.getValue(d.owner)
         val enumOwn = own.access and Opcodes.ACC_ENUM != 0 && d.name in ENUM_METHODS
         val synthetic = d.access and (Opcodes.ACC_SYNTHETIC or Opcodes.ACC_BRIDGE) != 0
         // A data class's own: what a destructuring calls, and its copy
-        val dataOwn = COMPONENT.matches(d.name) || d.name == "copy"
+        val dataOwn = COMPONENT.matches(d.name) || d.name == "copy" || d.name == "copy$DEFAULTS"
         // What Jackson reads of a class kept as JSON
         val json = d.owner in storedAsJson && ACCESSOR.matches(d.name)
+        if (defaults(d) && !dataOwn) return d.owner in storedAsJson
         return d.annotated ||
             json ||
             synthetic ||
@@ -330,6 +343,12 @@ class DeadMethods(
 
         /** The prefix of the variable Kotlin leaves where it inlined a function, its name after it. */
         const val INLINED = "${'$'}i${'$'}f${'$'}"
+
+        /** The name's end of the function Kotlin writes of a function's defaults. */
+        const val DEFAULTS = "${'$'}default"
+
+        /** The last parameter of the constructor Kotlin writes of a constructor's defaults. */
+        const val DEFAULT_CONSTRUCTOR = "Lkotlin/jvm/internal/DefaultConstructorMarker;"
 
         /** A data class's methods of its properties, in their order. */
         val COMPONENT = Regex("component[0-9]+")

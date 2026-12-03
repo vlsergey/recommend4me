@@ -53,7 +53,7 @@ internal class FacetPass(
      * chain, whose context the facets before it make of the works' inputs ([FacetChain.before]). Of the works [only],
      * when given: the works the model learns of, not every one.
      */
-    fun forEach(inputs: Boolean, only: Collection<Long>? = null, action: (Portion) -> Unit) {
+    fun forEach(inputs: Boolean, only: Collection<Long>?, action: (Portion) -> Unit) {
         val portion = { ids: List<Long> -> read(ids, inputs, action) }
         val passes = reading.passes
         if (only == null) passes.forEachPortion(store, portion) else passes.forEachPortion(only, portion)
@@ -84,7 +84,7 @@ internal class FacetPass(
      * THE WALK OF THE WORKS' VALUES ALONE: what the works [only] — every work when null — tell of the value side of the
      * facet ([ValueCount]).
      */
-    fun counted(only: Collection<Long>? = null): ValueCount {
+    fun counted(only: Collection<Long>?): ValueCount {
         val count = ValueCount(facet.key)
         forEach(inputs = false, only = only) { p ->
             val told =

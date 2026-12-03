@@ -116,9 +116,9 @@ class ItemCards(
         type: TypeStore,
         keys: List<ItemKey>,
         clusters: WorkClusters,
-        matches: Map<ItemKey, io.github.vlsergey.recommend4me.search.SearchMatch> = emptyMap(),
-        places: Map<ItemKey, TextPlace> = emptyMap(),
-        judged: Map<ItemKey, SearchFit> = emptyMap(),
+        matches: Map<ItemKey, io.github.vlsergey.recommend4me.search.SearchMatch>,
+        places: Map<ItemKey, TextPlace>,
+        judged: Map<ItemKey, SearchFit>,
     ): List<ItemSummary> {
         val held = ListGlances.of(indexes.of(type.id), keys)
         return keys.mapNotNull { key ->
@@ -169,7 +169,7 @@ class ItemCards(
         type: TypeStore,
         cards: List<ItemSummary>,
         clusters: WorkClusters,
-        members: MembersRead? = null,
+        members: MembersRead?,
     ): List<ItemSummary> {
         val facets = facetsOf(type, cards.map { ItemKey(it.source, it.item) }, clusters, members)
         return cards.map { it.copy(facets = facets[ItemKey(it.source, it.item)].orEmpty(), partial = null) }

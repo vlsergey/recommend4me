@@ -40,12 +40,12 @@ internal class WorksRead(
      * The card the inputs are put on as they are read, for every facet of the works to multiply there
      * ([InputBlock.onCard]) — once, not a facet at a time; freed by [close]. Null: in the main memory alone.
      */
-    private val card: Cublas? = null,
-    withInputs: Boolean = true,
+    private val card: Cublas?,
+    withInputs: Boolean,
     /** The site's values and the user's answers of the works, read already by the reading this serves; null: read. */
-    known: EveryItemFacets? = null,
+    known: EveryItemFacets?,
     /** Of the works [ids], when what their chances are made of last changed, milliseconds; read as asked. */
-    private val changedOf: (List<Long>) -> Map<Long, Long> = { emptyMap() },
+    private val changedOf: (List<Long>) -> Map<Long, Long>,
 ) : AutoCloseable {
     val ids: List<Long> = ids.distinct()
     val site: Map<Long, Map<String, List<String>>> = known?.site ?: store.items.facetsOf(this.ids)

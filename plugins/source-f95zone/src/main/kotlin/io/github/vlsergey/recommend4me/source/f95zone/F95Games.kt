@@ -21,7 +21,7 @@ class F95Games(
     private val knownPrefixes = F95Prefixes(context.database)
 
     /** Writes a feed entry; true when the game is new or its version changed. */
-    fun fromFeed(item: FeedItem, now: Instant, groups: Map<Int, String?> = knownPrefixes.groups()): Boolean {
+    fun fromFeed(item: FeedItem, now: Instant, groups: Map<Int, String?>): Boolean {
         val site = item.threadId.toString()
         val (id, changed) =
             items.upsert(

@@ -192,7 +192,9 @@ internal class AverageCount(
     }
 
     /** The sum and the sum of the squares of a number over the works that have it. */
-    private class NumberSum(var count: Int = 0, private var sum: Double = 0.0, private var squares: Double = 0.0) {
+    private class NumberSum(count: Int = 0, private var sum: Double = 0.0, private var squares: Double = 0.0) {
+        var count = count
+            private set
 
         fun add(value: Float) {
             count++

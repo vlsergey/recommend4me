@@ -22,7 +22,7 @@ class TypeLikeness(val pictures: MarkLikeness, val reviews: MarkLikeness) {
         get() = pictures.marks.isEmpty() && reviews.marks.isEmpty()
 
     /** The axes of every kind of an item, its own marks and those of the works [excluded] not counted. */
-    fun vectors(key: ItemKey, excluded: Set<ItemKey> = emptySet()): Map<String, FloatArray> = buildMap {
+    fun vectors(key: ItemKey, excluded: Set<ItemKey>): Map<String, FloatArray> = buildMap {
         pictures.vector(key, excluded)?.let { put(MarkLikeness.PICTURES, it) }
         reviews.vector(key, excluded)?.let { put(MarkLikeness.REVIEWS, it) }
     }

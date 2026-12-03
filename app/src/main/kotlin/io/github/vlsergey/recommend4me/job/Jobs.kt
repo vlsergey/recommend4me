@@ -78,9 +78,12 @@ class Jobs(
 
     /** A job's state as the interface sees it, and the plugin's handle on it. */
     private inner class Run(val sourceId: String, val mode: SourceMode) : Job {
-        @Volatile var progress = JobProgress(state = JobState.RUNNING, mode = mode, startedAt = Instant.now())
+        @Volatile
+        var progress = JobProgress(state = JobState.RUNNING, mode = mode, startedAt = Instant.now())
+            private set
 
-        @Volatile var cancelRequested = false
+        /** The job asked to stop: its plugin sees it at its next checkpoint. */
+        @Volatile override var cancelled = false
 
         /** The phase under way told in the log too, once a minute, with when it is expected to end. */
         private var logged: LoggedProgress? = null
@@ -133,9 +136,6 @@ class Jobs(
 
         override fun session(loggedIn: Boolean?) = update { it.copy(loggedIn = loggedIn) }
 
-        override val cancelled: Boolean
-            get() = cancelRequested
-
         // A BOUNDARY: a checkpoint is a courtesy along a job's way — whatever it throws is logged, the job goes on
         @Suppress("TooGenericExceptionCaught")
         override fun checkpoint() {
@@ -185,7 +185,7 @@ class Jobs(
         run.update {
             if (it.state != JobState.RUNNING) it
             else {
-                run.cancelRequested = true
+                run.cancelled = true
                 it.copy(state = JobState.CANCELLING)
             }
         }
@@ -244,7 +244,7 @@ class Jobs(
     @PreDestroy
     fun shutdown() {
         shuttingDown = true
-        runs.values.forEach { it.cancelRequested = true }
+        runs.values.forEach { it.cancelled = true }
         val until = System.nanoTime() + STOP_WAIT.toNanos()
         begun.values.forEach { job ->
             val left = until - System.nanoTime()

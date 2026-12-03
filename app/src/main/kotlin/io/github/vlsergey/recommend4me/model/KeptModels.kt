@@ -12,7 +12,7 @@ import tools.jackson.module.kotlin.readValue
 private val log = LoggerFactory.getLogger(KeptModels::class.java)
 
 /** A trained model as kept: its description and its scorer, read for one operation. */
-class TrainedModel(val meta: ModelMeta, val scorer: FittedScorer) {
+class TrainedModel(val meta: ModelMeta, private val scorer: FittedScorer) {
     val layout = meta.layout()
     val scale = meta.scale()
 
@@ -22,7 +22,7 @@ class TrainedModel(val meta: ModelMeta, val scorer: FittedScorer) {
 }
 
 /** A trained model of interest as kept, read for one operation. */
-class TrainedInterest(val meta: InterestMeta, val scorer: FittedScorer) {
+class TrainedInterest(val meta: InterestMeta, private val scorer: FittedScorer) {
     val layout = meta.layout()
 
     /** The chance of interest of every one of [inputs], 0..1. */

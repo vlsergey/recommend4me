@@ -39,12 +39,12 @@ internal class Scoring(
     val design: Design,
     val rank: Int,
     val valueKeys: List<String>,
-    val a: List<FloatArray>,
+    private val a: List<FloatArray>,
     val pair: List<FloatArray>,
     val vt: List<FloatArray>,
     val bias: List<FloatArray>,
     /** Of every fold, B: none of a scoring kept before it was — a value it was not made of then scored the least. */
-    val b: List<FloatArray>? = null,
+    private val b: List<FloatArray>? = null,
     /**
      * Every value's share of the works the model was fitted on: the mean of their chances of it, as the model scores
      * them ([withShares]) — what it tells of the value over the works as a whole, no work read ([weights]). None of a

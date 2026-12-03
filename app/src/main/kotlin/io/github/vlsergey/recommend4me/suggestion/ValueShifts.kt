@@ -68,7 +68,13 @@ internal object ValueShifts {
      * The first and second derivatives of the less likelihood of a value's points at a slope and a shift, the pull to
      * the facet's curve among them.
      */
-    private class Sums(val ga: Double, val gb: Double, val haa: Double, val hbb: Double, val hab: Double) {
+    private class Sums(
+        private val ga: Double,
+        private val gb: Double,
+        private val haa: Double,
+        private val hbb: Double,
+        private val hab: Double,
+    ) {
         private val det = haa * hbb - hab * hab
 
         val slopeVariance: Double

@@ -45,7 +45,7 @@ class PairwiseScorer : Scorer {
      * The loss over pairs without a matrix of pairs: the scores of the rows are one product (z = X·w), and the gradient
      * one more (Xᵀ·q) once every pair's residual is added to its better row and taken from its worse one.
      */
-    private class PairObjective(val x: Matrix, private val pairs: RankingPairs, val c: Double) {
+    private class PairObjective(val x: Matrix, private val pairs: RankingPairs, private val c: Double) {
         private val n = x.rows
         private val d = x.cols
         private val count = max(pairs.weight, 1.0)
@@ -76,7 +76,7 @@ class PairwiseScorer : Scorer {
 private const val HALF = 0.5
 
 /** A linear model: `score = w · x + b`. */
-class LinearModel(val w: FloatArray, val b: Float) : FittedScorer {
+class LinearModel(val w: FloatArray, private val b: Float) : FittedScorer {
 
     private val wv = Floats.of(w)
 

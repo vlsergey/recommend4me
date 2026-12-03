@@ -34,7 +34,7 @@ class StoredUniverse(
      */
     val properties: Set<String>,
     /** The name the user gave it over the catalogue's; null when none. */
-    val localName: String? = null,
+    val localName: String?,
 ) {
     val value: String
         get() = UniverseFacet.valueOf(catalogue, id)
@@ -57,7 +57,7 @@ class KeptEntry(
     val character: UniverseCharacter,
     val included: Boolean,
     val choice: Boolean?,
-    val localName: String? = null,
+    val localName: String?,
 )
 
 /**

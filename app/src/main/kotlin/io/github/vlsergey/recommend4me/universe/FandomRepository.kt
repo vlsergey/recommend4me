@@ -20,7 +20,7 @@ class FandomRow(
     val calculatedName: String?,
     val characters: Boolean,
     /** The name it is shown by, worked out ahead and kept ([FandomShownNames]); null till it is. */
-    val shownName: String? = null,
+    val shownName: String?,
 )
 
 /**

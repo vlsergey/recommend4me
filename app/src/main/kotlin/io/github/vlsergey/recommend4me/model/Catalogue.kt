@@ -78,12 +78,12 @@ class Catalogue(
     val likeness: TypeLikeness,
     val works: WorkClusters,
     /** The user's marks of interest. */
-    val interest: Map<ItemKey, InterestMark> = emptyMap(),
-    val averages: Averages = Averages(emptyMap(), emptyMap()),
+    val interest: Map<ItemKey, InterestMark>,
+    val averages: Averages,
     /** The tops of the languages the manners of the works were read by: kept with a model learning of them. */
-    val languages: LanguageSnapshot = LanguageSnapshot.NONE,
+    val languages: LanguageSnapshot,
     /** The vectors of [keys] read now, as [vectors] holds them: of the works whose vectors are not kept. */
-    private val read: (keys: List<ItemKey>) -> Map<ItemKey, Map<String, FloatArray>> = { emptyMap() },
+    private val read: (keys: List<ItemKey>) -> Map<ItemKey, Map<String, FloatArray>>,
 ) {
     val byKey: Map<ItemKey, CatalogueItem> = items.associateBy { it.key }
 
@@ -122,7 +122,7 @@ class CatalogueReader(
      * second stage of four, [docs/computations.md]) —, their vectors by their keys. The [averages] are the caller's, of
      * the model it goes by; the likeness to the marks as made for the model kept.
      */
-    fun gradedWorks(type: TypeStore, averages: Averages, also: Collection<ItemKey> = emptyList()): Catalogue =
+    fun gradedWorks(type: TypeStore, averages: Averages, also: Collection<ItemKey>): Catalogue =
         gradedWorks(type, averages, also, ratingsOf(type), interestOf(type)) { likenesses.asMade(type, it) }
 
     /**
@@ -333,7 +333,7 @@ class CatalogueReader(
      * The work of the item as the model reads it, without its vectors, named by the first of its items; null when there
      * is no such item.
      */
-    fun work(type: TypeStore, key: ItemKey, read: ReadWork? = null): CatalogueItem? {
+    fun work(type: TypeStore, key: ItemKey, read: ReadWork?): CatalogueItem? {
         val members = (read?.members ?: works.ofKeys(type, listOf(key)).members(key)).sortedBy { it.toString() }
         if (members.size == 1) return item(type, key, read?.chances?.get(key))
         val own = members.mapNotNull { item(type, it, read?.chances?.get(it)) }
@@ -350,7 +350,7 @@ class CatalogueReader(
         type: TypeStore,
         key: ItemKey,
         languages: LanguageSnapshot,
-        members: List<ItemKey> = works.ofKeys(type, listOf(key)).members(key),
+        members: List<ItemKey>,
     ): Map<String, FloatArray> {
         val read = vectorsOfMany(type, members)
         return WorkFeatures.vectors(members.mapNotNull { read[it] }) +

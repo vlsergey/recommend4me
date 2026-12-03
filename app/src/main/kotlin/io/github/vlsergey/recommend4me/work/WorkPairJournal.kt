@@ -48,7 +48,7 @@ class PairWord(
     val before: String?,
     val restored: Boolean,
     /** Who said it. */
-    val by: SaidBy = SaidBy.User,
+    val by: SaidBy,
 ) {
     /** A word "different" taken back by the application, the two works being of one series. */
     val ofSeries: Boolean

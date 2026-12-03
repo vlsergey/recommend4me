@@ -30,7 +30,7 @@ class KeptScoring(
     val values: List<String>,
     val bytes: ByteArray,
     /** How its chances are made true to the user's answers, and its cutoff; null of a facet learnt of no answer. */
-    val calibration: Calibration? = null,
+    val calibration: Calibration?,
 )
 
 /**

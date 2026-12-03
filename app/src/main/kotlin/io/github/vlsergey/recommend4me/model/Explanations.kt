@@ -55,7 +55,7 @@ class Explanations(
         return if (model == null || input == null) emptyList() else explain(model, input, type)
     }
 
-    fun details(key: ItemKey, read: ReadWork? = null): Details {
+    fun details(key: ItemKey, read: ReadWork?): Details {
         val type = stores.typeOf(key.source)
         val store = type.source(key.source)!!
         val stored = likenesses.stored(type)

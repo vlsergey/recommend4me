@@ -23,7 +23,7 @@ internal class FacetPortions(
      * What the user said of each work answered on of the facet: the values it has ([yes]) and has not ([no]); of a work
      * said all named, the values it has ([own]) — every other a no.
      */
-    private class Said(val yes: IntArray, val no: IntArray, val own: IntArray?) {
+    private class Said(private val yes: IntArray, private val no: IntArray, val own: IntArray?) {
         /** Whether the user said the work has the value [v]: null of a value the user said nothing of. */
         fun of(v: Int): Boolean? =
             when {

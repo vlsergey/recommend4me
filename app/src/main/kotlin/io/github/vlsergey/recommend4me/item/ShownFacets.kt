@@ -31,7 +31,7 @@ internal class ShownFacets(
     /** Whether a facet of tags is among those asked for. */
     ofTags: Boolean,
     /** Of values read already, what the catalogue says of them, null of one it says nothing of: facet to key to it. */
-    private val described: Map<String, Map<String, String?>> = emptyMap(),
+    private val described: Map<String, Map<String, String?>>,
 ) {
     private val base = withGiven(ModelValues.of(store.schema, work.site, work.chances))
     // A tag under another gives the work the other too, shown as such; a tag the user said it has

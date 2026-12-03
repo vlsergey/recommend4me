@@ -11,7 +11,7 @@ import org.springframework.stereotype.Service
  * A row of a tag's table of the alike: another normalized tag alike it — or [site], a site's tag bound to it — with how
  * alike, 0..1, and what the user said it is to the tag.
  */
-class SimilarTag(val tag: NamedTag, val similarity: Double, val relation: TagRelation, val site: TagVariant? = null)
+class SimilarTag(val tag: NamedTag, val similarity: Double, val relation: TagRelation, val site: TagVariant?)
 
 /** A page of a tag's table of the alike, and how many rows the whole table has. */
 class SimilarPage(val total: Int, val rows: List<SimilarTag>)
@@ -48,7 +48,7 @@ class SimilarTags(private val tags: Tags, private val phrases: PhraseVectors, pr
         hidden: Set<TagRelation>,
         offset: Int,
         limit: Int,
-        ignored: Boolean? = null,
+        ignored: Boolean?,
     ): SimilarPage? =
         // Every tag's vector read and compared on the fly, by the owner's word ([WholeGrant])
         WholeReads.granted(WholeGrant.SIMILAR_BY_MEANING) { reads ->

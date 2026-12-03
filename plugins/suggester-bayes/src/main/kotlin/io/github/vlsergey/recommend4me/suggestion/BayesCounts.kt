@@ -168,7 +168,12 @@ internal class BayesCounts(
      * One context of a work: the [sparse] weights of the values its works touch, its share of the works [q] and their
      * uniform weight [cu], and whether the work was counted under it ([mine]).
      */
-    private class Context(val sparse: Sparse, val q: Double, val cu: Double, val mine: Boolean) {
+    private class Context(
+        private val sparse: Sparse,
+        private val q: Double,
+        private val cu: Double,
+        private val mine: Boolean,
+    ) {
         /** The context's term of every value its works touch, put in place of the term of a value none touches. */
         fun correct(logit: DoubleArray, self: Witness, alpha: Double, scale: Double) {
             val touched = HashSet<Int>()

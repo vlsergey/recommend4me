@@ -24,9 +24,9 @@ class ItemRows(
     val titles: List<String?>,
     val numbers: Map<String, DoubleArray>,
     val names: List<String>,
-    val apart: Map<String, List<List<String>>> = emptyMap(),
-    val predictions: DoubleArray? = null,
-    val interests: DoubleArray? = null,
+    val apart: Map<String, List<List<String>>>,
+    val predictions: DoubleArray?,
+    val interests: DoubleArray?,
 )
 
 /**
@@ -47,8 +47,8 @@ internal class EveryItem(
     private val facetIds: List<String>,
     private val numberIds: List<String>,
     private val titled: Boolean,
-    private val apart: List<String> = emptyList(),
-    private val predicted: Boolean = false,
+    private val apart: List<String>,
+    private val predicted: Boolean,
 ) {
     /** Of every source, its items' rows, by their places in it, the ids ascending. */
     fun read(db: DSLContext): Map<String, ItemRows> {

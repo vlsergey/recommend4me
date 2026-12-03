@@ -44,7 +44,7 @@ class Plugins(
      * The suggester a facet learns with when none is named for it ([suggester]): the bilinear one, unless the launch
      * names another — the tests of the application the cheapest (user, 2026-11-18).
      */
-    @Value("\${recommend4me.suggester:$DEFAULT_SUGGESTER}") private val defaultSuggester: String = DEFAULT_SUGGESTER,
+    @Value("\${recommend4me.suggester:$DEFAULT_SUGGESTER}") private val defaultSuggester: String,
 ) {
     val sources: List<Source> = sources.orderedStream().toList()
     val textEncoders: List<TextEncoder> = textEncoders.orderedStream().toList()

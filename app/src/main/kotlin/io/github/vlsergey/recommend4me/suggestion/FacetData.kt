@@ -34,8 +34,8 @@ internal class FacetData(
      * them — not spread over the values' hierarchy —, of a work said all named every value it has not: what the chances
      * are calibrated by ([Calibration]).
      */
-    val saidYes: List<IntArray> = emptyList(),
-    val saidNo: List<IntArray> = emptyList(),
+    val saidYes: List<IntArray>,
+    val saidNo: List<IntArray>,
 ) {
     companion object {
         /**

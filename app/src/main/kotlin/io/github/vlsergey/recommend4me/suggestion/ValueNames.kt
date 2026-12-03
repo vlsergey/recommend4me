@@ -51,7 +51,7 @@ internal object ValueNames {
         corrections: List<FacetCorrection>,
         known: Map<String, String>,
         encoder: TextEncoder,
-        asKept: Boolean = false,
+        asKept: Boolean,
     ): Map<String, FloatArray> {
         // The names [known] gives are the dictionary's: the source asked of the others alone
         val names =

@@ -55,7 +55,7 @@ class QueryShift(val a: FloatArray, val b: FloatArray) {
          */
         private class Descent(val lines: List<SnippetLine>, val dim: Int) {
             val a = DoubleArray(dim)
-            val b = DoubleArray(dim)
+            private val b = DoubleArray(dim)
 
             fun run(): QueryShift {
                 start()

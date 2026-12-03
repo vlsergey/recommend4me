@@ -76,7 +76,7 @@ internal class ComparedValues(private val s: SourceStore, private val index: Lis
         /** Every author of the site bound and named, read whole before. */
         authors: SiteAuthors,
         sizes: Collection<String>,
-        apart: Collection<String> = emptyList(),
+        apart: Collection<String>,
     ): Compared {
         val started = System.currentTimeMillis()
         val rows =

@@ -35,7 +35,7 @@ class InputMeasures(
      * [interest] — read under the type's lock; the measuring itself needs no lock — it reads nothing more. Null when
      * there are too few.
      */
-    fun measuringInput(typeId: String, interest: Boolean = false): MeasuringInput? =
+    fun measuringInput(typeId: String, interest: Boolean): MeasuringInput? =
         tasks.run(
             Task(WholeKind.READ_SCORER_INPUT, type = typeId),
             mapOf("asked" to 1),
@@ -112,7 +112,7 @@ class InputMeasures(
      * grade. The rows are read under the type's lock, the trainings — hundreds of them — run without it. Nothing is
      * kept. [cautious]: [GroupWeights.tune].
      */
-    fun weighing(typeId: String, cautious: Boolean = true): Weighing? =
+    fun weighing(typeId: String, cautious: Boolean): Weighing? =
         tasks.run(
             Task(WholeKind.WEIGH_PARTS, type = typeId),
             mapOf("asked" to 1),

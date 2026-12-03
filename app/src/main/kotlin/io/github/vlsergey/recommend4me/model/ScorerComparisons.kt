@@ -54,7 +54,7 @@ class ScorerComparisons(
     private val comparisons = ConcurrentHashMap<String, ScorerComparison>()
 
     /** The comparison last started of the type's model of grades — of its model of [interest]. */
-    fun of(typeId: String, interest: Boolean = false): ScorerComparison? = comparisons[keyOf(typeId, interest)]
+    fun of(typeId: String, interest: Boolean): ScorerComparison? = comparisons[keyOf(typeId, interest)]
 
     fun start(typeId: String, interest: Boolean = false): ScorerComparison =
         comparisons.compute(keyOf(typeId, interest)) { _, running ->

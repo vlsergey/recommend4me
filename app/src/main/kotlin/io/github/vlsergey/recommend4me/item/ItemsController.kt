@@ -96,7 +96,7 @@ class ItemsController(
     private fun pageOf(
         type: String,
         q: ItemQuery,
-        versions: ((ItemPage, PageRefinement) -> Unit)? = null,
+        versions: ((ItemPage, PageRefinement) -> Unit)?,
     ): ItemPage {
         // A field sent as null is the field left out: the defaults of the API's own schema
         val d = ItemQuery()

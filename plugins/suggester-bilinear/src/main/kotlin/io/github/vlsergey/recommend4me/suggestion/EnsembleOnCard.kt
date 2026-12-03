@@ -77,8 +77,8 @@ internal class EnsembleOnCard(
         val sums = pairs.heldOut(k, slotModel, heldOut, marks, onCard.uT)
         for (slot in 0 until k) {
             val at = slot * PairsOnCard.HELD_SUMS
-            into[slotModel[slot]].add(sums, at)
-            unseen[slotModel[slot]].add(sums, at + PairsOnCard.HELD_SUMS / 2)
+            into[slotModel[slot]].addAt(sums, at)
+            unseen[slotModel[slot]].addAt(sums, at + PairsOnCard.HELD_SUMS / 2)
         }
     }
 
@@ -88,5 +88,11 @@ internal class EnsembleOnCard(
         val now = System.nanoTime()
         into(now - at)
         return now
+    }
+
+    /** The sums of a slot's held-out pairs, four of [sums] from [at]: Σ w, Σ w l, Σ w l², Σ w². */
+    private fun Bilinear.Held.addAt(sums: DoubleArray, at: Int) {
+        var q = at
+        addSums(sums[q++], sums[q++], sums[q++], sums[q])
     }
 }

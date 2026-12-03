@@ -12,7 +12,7 @@ data class LeftTask(
     val work: Task<*>,
     val reasons: Map<String, Int>,
     val priority: TaskPriority,
-    val cursor: TaskCursor? = null,
+    val cursor: TaskCursor?,
 )
 
 /**

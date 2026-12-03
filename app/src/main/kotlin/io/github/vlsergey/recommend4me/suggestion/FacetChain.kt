@@ -74,11 +74,11 @@ internal class FacetChain(
         store: SourceStore,
         ids: Collection<Long>,
         wanted: Collection<String>,
-        laps: Laps = Laps(),
-        known: EveryItemFacets? = null,
+        laps: Laps,
+        known: EveryItemFacets?,
     ): WorkChances =
         facetsOf(store).lastOrNull { it.key in wanted }?.let { chances(store, ids, it.key, laps, known) }
-            ?: seeded(store, ids, draftsOf(store, ids, known))
+            ?: seeded(draftsOf(store, ids, known))
 
     /**
      * The chances of the works [ids] of the first [upTo] facets of the chain: a portion of [TaskPortions.MOST] works at
@@ -92,7 +92,7 @@ internal class FacetChain(
         known: EveryItemFacets? = null,
     ): MadeChances {
         val encoder = plugins.textEncoder()
-        if (encoder == null || ids.isEmpty()) return seeded(store, ids, draftsOf(store, ids, known))
+        if (encoder == null || ids.isEmpty()) return seeded(draftsOf(store, ids, known))
         val made = MadeChances()
         ids.distinct().chunked(TaskPortions.MOST).forEach { portion ->
             passes.worksRead(store, encoder, portion, card = true, known = known).use {
@@ -109,7 +109,7 @@ internal class FacetChain(
     fun chain(store: SourceStore, encoder: TextEncoder, read: WorksRead, upTo: Int, laps: Laps = Laps()): MadeChances {
         val drafts = read.drafts
         laps.lap("drafts", drafts.size)
-        val made = seeded(store, read.ids, drafts)
+        val made = seeded(drafts)
         facetsOf(store).take(upTo).forEach { facet ->
             val suggester = plugins.suggester(store.id, facet.key) ?: return@forEach
             val own = laps.within(facet.key)
@@ -137,7 +137,7 @@ internal class FacetChain(
         val scores: SuggestionScores,
         val vocabulary: Vocabulary?,
         /** How the facet's chances are made true to the user's answers ([Calibration]); null: the suggester's own. */
-        val calibration: Calibration? = null,
+        val calibration: Calibration?,
     )
 
     /**
@@ -200,12 +200,8 @@ internal class FacetChain(
     private fun draftsOf(store: SourceStore, ids: Collection<Long>, known: EveryItemFacets?) =
         if (known == null) WorkDrafts.of(store, ids) else WorkDrafts.of(store, ids, known.site)
 
-    /** The drafts of the layer of the works [ids] as their chances: 1, marked so, till the model gives its own. */
-    fun seeded(
-        store: SourceStore,
-        ids: Collection<Long>,
-        drafts: Map<Long, List<LayerDraft>> = WorkDrafts.of(store, ids),
-    ): MadeChances {
+    /** The drafts of the layer of some works as their chances: 1, marked so, till the model gives its own. */
+    fun seeded(drafts: Map<Long, List<LayerDraft>>): MadeChances {
         val made = MadeChances()
         drafts.forEach { (id, list) ->
             list
@@ -231,7 +227,7 @@ internal class FacetChain(
      * (user, 2026-11-18). Of the first facet the seeded alone.
      */
     fun before(store: SourceStore, encoder: TextEncoder, read: WorksRead, k: Int): MadeChances =
-        if (k == 0) seeded(store, read.ids, read.drafts) else chain(store, encoder, read, k)
+        if (k == 0) seeded(read.drafts) else chain(store, encoder, read, k)
 
     /** The works' lines of characters and pairings read for the [facet]; null of a facet that reads none. */
     fun linesOf(store: SourceStore, facet: FacetDef, vocabulary: Vocabulary?, read: WorksRead): SaidLines? =

@@ -52,7 +52,7 @@ class FacetChoice(
     val hidden: Set<String>,
     val shown: Set<String>?,
     val withoutHidden: Boolean,
-    val range: Set<String>? = null,
+    val range: Set<String>?,
 )
 
 /** The works whose number [numberId] lies within [from]..[to], both ends included; a null end is open. */
@@ -111,7 +111,7 @@ class ItemList(
          * Every version of the page of a search before the last, told as it is made, with the step of the search that
          * follows ([SearchProgress]).
          */
-        versions: ((ItemPage, PageRefinement) -> Unit)? = null,
+        versions: ((ItemPage, PageRefinement) -> Unit)?,
     ): ItemPage {
         val type = stores.type(typeId) ?: return ItemPage(0, emptyList())
         val surprise =

@@ -26,9 +26,6 @@ class LanguageSnapshot(private val tops: Map<String, WordTop>) {
     fun packed(): Map<String, ByteArray> = tops.mapValues { it.value.pack() }
 
     companion object {
-        /** No top of any language: no manner read. */
-        val NONE = LanguageSnapshot(emptyMap())
-
         /** The tops of the languages of the [type] as they are now: what a model learning now reads. */
         fun current(type: TypeStore) = LanguageSnapshot(type.mannerTops.languages.all())
 

@@ -28,10 +28,15 @@ private constructor(
         val lengths = HashMap<String, Double>()
         val used = BooleanArray(m)
         var every = false
+            private set
+
         var weight = 0.0
         var positive = 0.0
         var portions = 0
+            private set
+
         var assigned = 0
+            private set
 
         /** The [portion]'s blocks' lengths, its values used, its pairs' weights and labels added. */
         fun add(portion: SuggestionTask) {

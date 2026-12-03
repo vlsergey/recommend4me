@@ -21,7 +21,7 @@ import kotlin.math.sqrt
 class BlockScale(val name: String, val dim: Int, val scale: Float) {
     companion object {
         /** Of the rows [rows] of [vectors] — every row when null; null of none, or of vectors of no length. */
-        fun of(name: String, vectors: Matrix, rows: IntArray? = null): BlockScale? =
+        fun of(name: String, vectors: Matrix, rows: IntArray?): BlockScale? =
             of(name, rows?.size ?: vectors.rows, vectors.cols) { k, into ->
                 vectors.held.take(into, 0, vectors.row(rows?.get(k) ?: k), vectors.cols)
             }

@@ -119,7 +119,7 @@ class UniverseViews(
             )
         }
 
-        fun sitesOf(id: Long, described: Map<SiteFandomRef, String> = emptyMap()): List<UniverseSite> =
+        fun sitesOf(id: Long, described: Map<SiteFandomRef, String>): List<UniverseSite> =
             dictionary
                 .sitesOf(id)
                 .mapNotNull { site(it, described) }

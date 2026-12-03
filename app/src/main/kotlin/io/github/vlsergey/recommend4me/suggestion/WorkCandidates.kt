@@ -58,7 +58,7 @@ internal constructor(
     fun ofItem(
         store: SourceStore,
         itemId: Long,
-        chances: Map<String, Map<String, Chance>>? = null,
+        chances: Map<String, Map<String, Chance>>?,
     ): List<ItemFacetSuggestions> {
         val facets = chain.facetsOf(store)
         if (facets.isEmpty() || store.items.find(itemId) == null) return emptyList()
@@ -143,8 +143,8 @@ internal constructor(
         store: SourceStore,
         itemId: Long,
         facet: String,
-        limit: Int? = null,
-        named: Int? = null,
+        limit: Int?,
+        named: Int?,
     ): ItemFacetCandidates? {
         val facets = chain.facetsOf(store)
         val k = facets.indexOfFirst { it.key == facet }
