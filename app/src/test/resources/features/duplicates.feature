@@ -14,3 +14,9 @@ Feature: The pairs of works the search of the duplicates finds
     Then a plugin "no-such-plugin" for the works' pairs of "penned" is refused
     When the user has the models of the works' pairs of "penned" fitted again
     And the user chooses back the plugin the works' pairs of "penned" had
+
+  Scenario: Of a pair of works by two authors, how close the authors are by their works is told
+    Given the site "penneda" has the work "dp3" titled "Golden sea of tides" by the author "dp-kim" named "Kim Sol"
+    And the site "pennedb" has the work "dp4" titled "Golden sea of tides" by the author "dp-lee" named "Lee Bo"
+    When the user looks for the works' duplicates of "penned"
+    Then the window of the pair of "dp3" of "penneda" and "dp4" of "pennedb" of "penned" tells how close their authors are

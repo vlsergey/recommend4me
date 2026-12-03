@@ -33,6 +33,18 @@ class DuplicateSteps(
         assertTrue(wanted in pairs, "$wanted among ${page.pairs.size} of ${page.total}")
     }
 
+    /** The window of the pair of the two works, of authors not told one, tells how close the authors are. */
+    @Then(
+        "the window of the pair of {string} of {string} and {string} of {string} of {string} tells how close their " +
+            "authors are"
+    )
+    fun authorsKin(a: String, aSource: String, b: String, bSource: String, type: String) {
+        val x = refOf(aSource, a)
+        val y = refOf(bSource, b)
+        val pair = duplicates.getDuplicatePair(type, x.source, x.item, y.source, y.item).body!!
+        assertTrue(!pair.sameAuthor && pair.rows.any { r -> r.measures.any { it.kin != null } }, "$pair")
+    }
+
     @Then("the work {string} of {string} is paired with the work {string} of {string}")
     fun pairedWith(a: String, aSource: String, b: String, bSource: String) {
         val own = refOf(aSource, a)
