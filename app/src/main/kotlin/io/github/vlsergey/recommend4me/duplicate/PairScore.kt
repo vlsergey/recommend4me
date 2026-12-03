@@ -116,8 +116,8 @@ internal class PairDoubt(private val same: Double, private val series: Double) {
                 )
             val ofSeries =
                 between(
-                    answered.filter { it.word == DuplicateAnswer.SERIES }.mapNotNull { it.series?.let(::logit) },
-                    answered.filter { it.word != DuplicateAnswer.SERIES }.mapNotNull { it.series?.let(::logit) },
+                    answered.filter { it.word?.oneSeries == true }.mapNotNull { it.series?.let(::logit) },
+                    answered.filter { it.word?.oneSeries == false }.mapNotNull { it.series?.let(::logit) },
                 )
             return PairDoubt(ofSame, ofSeries)
         }

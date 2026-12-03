@@ -47,12 +47,17 @@ internal class WorkPairWords(
     override fun word(a: ItemKey, b: ItemKey, now: Instant): String? {
         val x = works.of(a, now)
         val y = works.of(b, now)
-        return when {
-            x == y -> TypeLinkRepository.SAME
-            series.oneGroup(x, y) -> TypeLinkRepository.SERIES
-            else -> works.relations.word(x, y)
-        }
+        if (x == y) return TypeLinkRepository.SAME
+        val said = works.relations.word(x, y)
+        return ofGroup(said, series.oneGroup(x, y))
     }
+
+    /**
+     * The word on two works: of one group of a series, [TypeLinkRepository.SERIES] — but a part's word, which put them
+     * there and stands over it —; else the word [said] on them.
+     */
+    private fun ofGroup(said: String?, oneGroup: Boolean): String? =
+        if (oneGroup && said != TypeLinkRepository.PARTIAL) TypeLinkRepository.SERIES else said
 
     override fun words(pairs: Collection<Pair<ItemKey, ItemKey>>): Map<Pair<ItemKey, ItemKey>, String?> {
         val bound =
@@ -75,11 +80,8 @@ internal class WorkPairWords(
         return pairs.associateWith { (a, b) ->
             val x = bound[a] ?: return@associateWith null
             val y = bound[b] ?: return@associateWith null
-            when {
-                x == y -> TypeLinkRepository.SAME
-                groups[x] != null && groups[x] == groups[y] -> TypeLinkRepository.SERIES
-                else -> words[WorkRelations.pair(x, y)]
-            }
+            if (x == y) TypeLinkRepository.SAME
+            else ofGroup(words[WorkRelations.pair(x, y)], groups[x] != null && groups[x] == groups[y])
         }
     }
 
@@ -93,13 +95,17 @@ internal class WorkPairWords(
 
     /**
      * Every word on two works as said of every pair of their items: of the works the user said to be one series, of
-     * every two of them.
+     * every two of them — but of a part, whose word stands.
      */
     private fun said(): Map<Pair<ItemKey, ItemKey>, String> {
         val words = HashMap(works.relations.words())
         series.all().values.forEach { group ->
             val all = group.sorted()
-            all.forEachIndexed { k, x -> all.drop(k + 1).forEach { y -> words[x to y] = TypeLinkRepository.SERIES } }
+            all.forEachIndexed { k, x ->
+                all.drop(k + 1).forEach { y ->
+                    if (words[x to y] != TypeLinkRepository.PARTIAL) words[x to y] = TypeLinkRepository.SERIES
+                }
+            }
         }
         val items = works.itemsOf(words.keys.flatMap { it.toList() }, sources)
         val out = HashMap<Pair<ItemKey, ItemKey>, String>()

@@ -188,7 +188,7 @@ class PairModels(private val plugins: Plugins, private val settings: Settings, p
                 PairLearning(
                     laid.layout,
                     ofSeries.map { laid.features(it.layers) },
-                    ofSeries.map { said.getValue(it.pair) == DuplicateAnswer.SERIES },
+                    ofSeries.map { said.getValue(it.pair).oneSeries },
                 )
         }
     }

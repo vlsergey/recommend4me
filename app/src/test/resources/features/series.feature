@@ -23,3 +23,15 @@ Feature: The series of the sites and their works of a site alone
     Then the series of the work "us1" of "penneda" of "penned" has the works "us1,us2"
     When the user takes the work "us2" of "penneda" of "penned" out of its series
     Then the work "us1" of "penneda" of "penned" is of no series
+
+  Scenario: A work said to be a part of another is of one series with it, and the word taken back parts them
+    A part — both works finished, one holding a part of the other's text — is of one cycle with the whole (owner,
+    2026-12-03: "a part is to be counted one cycle"): the two are put in one series, the word "part" kept.
+    Given the extension sends a page of the work "pt1" of "penneda"
+    And the extension sends a page of the work "pt2" of "penneda"
+    When the user says the work "pt1" of "penneda" is a part of the work "pt2" of "penneda" of "penned"
+    Then the series of the work "pt1" of "penneda" of "penned" has the works "pt1,pt2"
+    And the word on the works "pt1" of "penneda" and "pt2" of "penneda" of "penned" is "PARTIAL"
+    When the user takes back the word on the works "pt1" of "penneda" and "pt2" of "penneda" of "penned"
+    Then the work "pt1" of "penneda" of "penned" is of no series
+    And the works "pt1" of "penneda" and "pt2" of "penneda" of "penned" have no word

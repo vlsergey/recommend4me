@@ -68,15 +68,13 @@ class TypeLinkRepository(
      * The two items said to be different works; [b] taken out of a work holding both. Of two works the user said to be
      * of one series, both taken out of it first ([apart]). Said [by] the user or a model.
      */
-    fun distinct(a: ItemKey, b: ItemKey, now: Instant, by: SaidBy = SaidBy.User) {
-        apart(a, b, now)
-        say(a, b, DIFFERENT, now, by)
-    }
+    fun distinct(a: ItemKey, b: ItemKey, now: Instant, by: SaidBy = SaidBy.User) = say(a, b, DIFFERENT, now, by)
 
     /**
      * The two items said to be related works of the [kind] — one the translation of the other, one a part of the other
      * —, not one: [b] taken out of a work holding both. Of one series ([SERIES]): their two works put in one series
-     * ([SeriesGroups.together]), a word on them taken back. Said [by] the user or a model.
+     * ([SeriesGroups.together]), a word on them taken back. A part ([PARTIAL]) is of one cycle with the whole (owner,
+     * 2026-12-03): the word kept, the two works put in one series too. Said [by] the user or a model.
      */
     fun relate(a: ItemKey, b: ItemKey, kind: String, now: Instant, by: SaidBy = SaidBy.User) {
         if (kind != SERIES) return say(a, b, kind, now, by)
@@ -89,10 +87,18 @@ class TypeLinkRepository(
         journal.write(a, b, SERIES, before, now, by)
     }
 
+    /**
+     * The word [kind] on the works of the two, [b] taken out of a work holding both: of a part, the two put in one
+     * series; of any other word, of two works the user said to be of one series, both taken out of it first ([apart]).
+     */
     private fun say(a: ItemKey, b: ItemKey, kind: String, now: Instant, by: SaidBy) {
+        if (kind != PARTIAL) apart(a, b, now)
         val before = word(a, b, now)
         takeOut(a, b, now)
-        works.relations.say(works.of(a, now), works.of(b, now), kind, now)
+        val x = works.of(a, now)
+        val y = works.of(b, now)
+        works.relations.say(x, y, kind, now)
+        if (kind == PARTIAL) series.together(x, y, now)
         journal.write(a, b, kind, before, now, by)
     }
 
@@ -120,22 +126,27 @@ class TypeLinkRepository(
     }
 
     /**
-     * Of two works the user said to be of one series, both taken out of it ([SeriesGroups.leave]), in the journal;
-     * false of two works not so said, nothing taken back. Of a series of the sites the user's word takes nothing: the
-     * sites say it.
+     * Of two works the user said to be of one series — or one a part of the other —, both taken out of it
+     * ([SeriesGroups.leave]) and the word of a part taken back, in the journal; false of two works not so said, nothing
+     * taken back. Of a series of the sites the user's word takes nothing: the sites say it.
      */
     private fun apart(a: ItemKey, b: ItemKey, now: Instant): Boolean {
         val x = works.of(a, now)
         val y = works.of(b, now)
         if (x == y || !series.oneGroup(x, y)) return false
+        val before = word(a, b, now)
         series.leave(listOf(x, y))
-        journal.write(a, b, null, SERIES, now)
+        if (before == PARTIAL) works.relations.takeBack(x, y)
+        journal.write(a, b, null, before, now)
         return true
     }
 
     companion object {
         const val SAME = "SAME"
         const val DIFFERENT = "DIFFERENT"
+
+        /** One work a part of the other: of one series with it ([SeriesGroups]), the word kept. */
+        const val PARTIAL = "PARTIAL"
 
         /** Two works of one series: the user's word puts them in one ([SeriesGroups]). */
         const val SERIES = "SERIES"

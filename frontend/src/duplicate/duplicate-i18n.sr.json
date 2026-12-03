@@ -108,7 +108,7 @@
   "PairRow.differentHint": "To su različita dela: veza, ako je bila, uklanja se, par se više ne nudi",
   "PairRow.differentHeldHint": "Oba rada su u istom ciklusu sajta: „Različiti” se ovde ne čuva — ciklus sajta je jači od odgovora",
   "PairRow.partial": "Delimično",
-  "PairRow.partialHint": "Jedno sadrži deo teksta drugog — na jednom sajtu nisu sva poglavlja, ili je jedno zbirka u kojoj je drugo (tomovi jedne serije su „Isti ciklus”): svako sa svojom ocenom i interesovanjem; par se više ne nudi, model ne uči na njemu",
+  "PairRow.partialHint": "Oba su završena, i jedno je deo drugog: tom, ili zbirka u kojoj je drugo. Pripadaju istom ciklusu, svako sa svojom ocenom i interesovanjem; par se više ne nudi. Ako na jednom sajtu nisu sva poglavlja dela koje se još piše, to je isto delo",
   "PairRow.priority": "prioritet {{value}}",
   "PairRow.priorityHint": "Ocena po formuli dela za koje je par tražen (kad su dela našla jedno drugo — veća od dve) pomnožena verovatnoćom jednog dela: po njemu su parovi poređani",
   "PairRow.prioritySizeHint": "Verovatnoća jednog rada pomnožena prosečnom veličinom dva rada para u rečima (koju navodi sajt ili izračunatom iz znakova): po njoj su parovi poređani",

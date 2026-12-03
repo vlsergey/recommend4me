@@ -102,7 +102,7 @@
   "PairRow.differentHint": "These are different works: a link, if any, is taken away, the pair is offered no more",
   "PairRow.differentHeldHint": "Both works are in one series of a site: \"Different\" is not kept here — the site's series is stronger than the answer",
   "PairRow.partial": "Partly",
-  "PairRow.partialHint": "One holds a part of the other's text — a site has not all its chapters, say, or one is a collection the other is in (the volumes of a series are «One series»): each its own grade and interest; the pair is not offered again, the model does not learn from it",
+  "PairRow.partialHint": "Both finished, and one is a part of the other: a volume, or a collection the other is in. They are of one series, each with its own grade and interest; the pair is not offered again. A site that has not all the chapters of a work still being written is one work",
   "PairRow.priority": "priority {{value}}",
   "PairRow.priorityHint": "The score by the formula of the work the pair was looked for (of both, when each is the other's likeliest, the larger) times the chance of one work: what the pairs are ordered by",
   "PairRow.prioritySizeHint": "The chance of one work times the mean size of the pair's two works in words (stated by their sites or worked out of their characters): the pairs are ordered by it",

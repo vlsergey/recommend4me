@@ -9,10 +9,13 @@ import org.springframework.stereotype.Component
 
 /**
  * The user's word on a pair: one work; different works; or related works ([related]) — one the TRANSLATION of the
- * other, one holding a PARTIAL of the other's text (a site's fewer chapters, a collection), two works of one SERIES
- * (the volumes of a cycle) — not linked, each its own grade and interest. A translation and a part are left out of the
- * model of one work ([PairModels.fit]): a translation's authors differ while its tags and description are the other's —
- * neither one work nor two; two works of one series are two works, and what the model of a series learns from.
+ * other, one a PARTIAL of the other (both finished, one holding a part of the other's text: a volume, a collection the
+ * other is in), two works of one SERIES (the volumes of a cycle) — not linked, each its own grade and interest. A copy
+ * a site has not all the chapters of, one of the two still being written, is one work (owner, 2026-12-03). A part is of
+ * one cycle with the whole ([oneSeries]; owner, 2026-12-03: "a part is to be counted one cycle"). A translation and a
+ * part are left out of the model of one work ([PairModels.fit]): a translation's authors differ while its tags and
+ * description are the other's — neither one work nor two; two works of one series are two works, and what the model of
+ * a series learns from.
  */
 enum class DuplicateAnswer {
     SAME,
@@ -27,6 +30,10 @@ enum class DuplicateAnswer {
      */
     val related: Boolean
         get() = this == TRANSLATION || this == PARTIAL || this == SERIES
+
+    /** Two works of one cycle: of one series, or one a part of the other. */
+    val oneSeries: Boolean
+        get() = this == SERIES || this == PARTIAL
 }
 
 /**

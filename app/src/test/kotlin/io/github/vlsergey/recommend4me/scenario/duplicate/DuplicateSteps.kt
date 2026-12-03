@@ -100,6 +100,30 @@ class DuplicateSteps(
     fun oneSeries(a: String, aSource: String, b: String, bSource: String, type: String) =
         sayOneWork(DuplicateAnswer(refOf(aSource, a), refOf(bSource, b), DuplicateAnswer.Verdict.SERIES), type)
 
+    @When("the user says the work {string} of {string} is a part of the work {string} of {string} of {string}")
+    fun part(a: String, aSource: String, b: String, bSource: String, type: String) =
+        sayOneWork(DuplicateAnswer(refOf(aSource, a), refOf(bSource, b), DuplicateAnswer.Verdict.PARTIAL), type)
+
+    @When("the user takes back the word on the works {string} of {string} and {string} of {string} of {string}")
+    fun takeBack(a: String, aSource: String, b: String, bSource: String, type: String) {
+        val x = refOf(aSource, a)
+        val y = refOf(bSource, b)
+        assertEquals(204, duplicates.unanswerDuplicate(type, x.source, x.item, y.source, y.item).statusCode.value())
+        background.run()
+    }
+
+    @Then("the word on the works {string} of {string} and {string} of {string} of {string} is {string}")
+    fun word(a: String, aSource: String, b: String, bSource: String, type: String, word: String) =
+        assertEquals(word, wordOn(type, refOf(aSource, a), refOf(bSource, b)))
+
+    @Then("the works {string} of {string} and {string} of {string} of {string} have no word")
+    fun noWord(a: String, aSource: String, b: String, bSource: String, type: String) =
+        assertEquals(null, wordOn(type, refOf(aSource, a), refOf(bSource, b)))
+
+    /** The word said on the two works, as the screen of the duplicates shows the pair. */
+    private fun wordOn(type: String, x: ItemRef, y: ItemRef): String? =
+        duplicates.getDuplicatePair(type, x.source, x.item, y.source, y.item).body!!.answer?.name
+
     @When("the model {string} says the works {string} of {string} and {string} of {string} of {string} are one work")
     fun oneWorkByModel(model: String, a: String, aSource: String, b: String, bSource: String, type: String) =
         sayOneWork(
