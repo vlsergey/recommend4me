@@ -1,0 +1,294 @@
+import java.io.File
+import java.util.jar.JarFile
+import org.objectweb.asm.AnnotationVisitor
+import org.objectweb.asm.ClassReader
+import org.objectweb.asm.ClassVisitor
+import org.objectweb.asm.Handle
+import org.objectweb.asm.MethodVisitor
+import org.objectweb.asm.Opcodes
+
+/** A method of the application's classes: its class, name and descriptor, and what it is. */
+private class Declared(val owner: String, val name: String, val desc: String, val access: Int, val annotated: Boolean)
+
+/** A class read: its supertypes, and its access (whether it is an enum). */
+private class Read(val superName: String?, val interfaces: List<String>, val access: Int)
+
+/**
+ * THE METHODS NO CODE CALLS (owner, 2026-12-03: "a check of the dead code in the chain of the CI"), of the compiled
+ * classes of the application and of its tests: every class of the application's packages read by ASM, every method it calls, every handle
+ * it hands (a lambda, a method reference) and every handle a constant names gathered — by name and descriptor, whatever
+ * class names it, so a method called through a subclass or an interface is called. A method none of them names is dead,
+ * but one the frameworks call of their own:
+ * - one with an annotation the virtual machine keeps (a bean, a listener of events, a handler of requests, a test's
+ *   step);
+ * - one that overrides or implements a method of a supertype — the application's, a library's or the JDK's: what the
+ *   supertype's callers call (a controller of the API's interface, a listener of Spring, `close`, `toString`);
+ * - a constructor, a static initializer, a synthetic method or a bridge, one of a name of Kotlin's own (a lambda, the
+ *   defaults of a call: `$` in its name), an enum's own (`values`, `valueOf`, `getEntries`), a `main`.
+ *
+ * What it reports is a method of the application's classes but the generated ones ([generated]), as
+ * `<class>.<name><descriptor>`.
+ */
+class DeadMethods(
+    /** The folders of the application's compiled classes. */
+    private val classes: Collection<File>,
+    /**
+     * The folders of the compiled classes of the tests: their calls count as calls (owner, 2026-12-03: "the calls of the
+     * tests are counted as ok"), their methods are never reported.
+     */
+    private val tests: Collection<File>,
+    /** The jars and folders the application runs with: where the libraries' supertypes are read. */
+    private val libraries: Collection<File>,
+    /** Whether a class — by its internal name — is generated (jOOQ's, OpenAPI's): read, never reported. */
+    private val generated: (String) -> Boolean,
+) {
+    private val declared = ArrayList<Declared>()
+    private val read = HashMap<String, Read>()
+
+    /** Every name and descriptor a class of the application calls or hands: `name + desc`. */
+    private val called = HashSet<String>()
+
+    /** Every field a class of the application reads or writes, by name: a property used through its field. */
+    private val fields = HashSet<String>()
+
+    /** The names of the functions Kotlin inlined somewhere: called, though no call is left. */
+    private val inlined = HashSet<String>()
+
+    /** The classes of the libraries, by internal name, as their jars hold them. */
+    private val inJars by lazy {
+        val out = HashMap<String, File>()
+        libraries
+            .filter { it.isFile && it.extension == "jar" }
+            .forEach { jar ->
+                JarFile(jar).use { j ->
+                    j.entries().asSequence().filter { it.name.endsWith(".class") }.forEach {
+                        out.putIfAbsent(it.name.removeSuffix(".class"), jar)
+                    }
+                }
+            }
+        out
+    }
+
+    /** The supertypes of the classes of the libraries, read once: name to supertypes and methods. */
+    private val libraryTypes = HashMap<String, Pair<List<String>, Set<String>>?>()
+
+    /** The dead methods, sorted. */
+    fun find(): List<String> {
+        classes.filter { it.isDirectory }.forEach { dir ->
+            dir.walk().filter { it.isFile && it.extension == "class" }.forEach { readClass(it.readBytes()) }
+        }
+        val own = declared.size
+        tests.filter { it.isDirectory }.forEach { dir ->
+            dir.walk().filter { it.isFile && it.extension == "class" }.forEach { readClass(it.readBytes()) }
+        }
+        // The tests' own methods read for their calls alone
+        declared.subList(own, declared.size).clear()
+        return declared
+            .filter { d ->
+                !generated(d.owner) &&
+                    d.name + d.desc !in called &&
+                    d.name !in inlined &&
+                    !entry(d) &&
+                    !throughField(d) &&
+                    !overrides(d)
+            }
+            .map { "${it.owner.replace('/', '.')}.${it.name}${it.desc}" }
+            .sorted()
+    }
+
+    /** Whether the frameworks or the virtual machine call the method [d] of their own. */
+    private fun entry(d: Declared): Boolean {
+        val own = read.getValue(d.owner)
+        val enumOwn = own.access and Opcodes.ACC_ENUM != 0 && d.name in ENUM_METHODS
+        val synthetic = d.access and (Opcodes.ACC_SYNTHETIC or Opcodes.ACC_BRIDGE) != 0
+        // A data class's own: what a destructuring calls, and its copy
+        val dataOwn = COMPONENT.matches(d.name) || d.name == "copy"
+        return d.annotated ||
+            synthetic ||
+            enumOwn ||
+            dataOwn ||
+            d.name.startsWith("<") ||
+            '$' in d.name ||
+            d.name == "main"
+    }
+
+    /**
+     * Whether the method [d] is the accessor of a property used through its field: within its class, and of a companion's
+     * property in its outer class, Kotlin reads the field itself.
+     */
+    private fun throughField(d: Declared): Boolean =
+        ACCESSOR.matchEntire(d.name)?.groupValues?.get(2)?.let { p ->
+            p in fields || p.replaceFirstChar(Char::lowercaseChar) in fields
+        } ?: false
+
+    /** Whether the method [d] overrides or implements one of a supertype of its class. */
+    private fun overrides(d: Declared): Boolean {
+        if (d.access and (Opcodes.ACC_STATIC or Opcodes.ACC_PRIVATE) != 0) return false
+        val seen = HashSet<String>()
+        val todo = ArrayDeque(supertypesOf(d.owner))
+        var found = false
+        while (todo.isNotEmpty() && !found) {
+            val type = todo.removeFirst()
+            if (!seen.add(type)) continue
+            // Of the same name and as many arguments: a method of a generic supertype is erased to Object's
+            found = methodsOf(type).any { it.startsWith(d.name + "(") && arity(it) == arity(d.name + d.desc) }
+            todo += supertypesOf(type)
+        }
+        return found
+    }
+
+    /** How many arguments the method of the [signature] — `name + desc` — takes. */
+    private fun arity(signature: String): Int = org.objectweb.asm.Type.getArgumentTypes(signature.substring(signature.indexOf('('))).size
+
+    private fun supertypesOf(type: String): List<String> =
+        read[type]?.let { listOfNotNull(it.superName) + it.interfaces } ?: libraryType(type)?.first.orEmpty()
+
+    private fun methodsOf(type: String): Set<String> =
+        if (type in read) declared.filter { it.owner == type }.map { it.name + it.desc }.toSet()
+        else libraryType(type)?.second.orEmpty()
+
+    /** A class of a library or of the JDK: its supertypes and methods; null of one not found. */
+    private fun libraryType(type: String): Pair<List<String>, Set<String>>? =
+        libraryTypes.getOrPut(type) {
+            val bytes =
+                inJars[type]?.let { jar ->
+                    JarFile(jar).use { j -> j.getInputStream(j.getJarEntry("$type.class")).readBytes() }
+                } ?: ClassLoader.getSystemResourceAsStream("$type.class")?.use { it.readBytes() }
+            bytes?.let { b ->
+                val supers = ArrayList<String>()
+                val methods = HashSet<String>()
+                ClassReader(b)
+                    .accept(
+                        object : ClassVisitor(Opcodes.ASM9) {
+                            override fun visit(
+                                version: Int,
+                                access: Int,
+                                name: String,
+                                signature: String?,
+                                superName: String?,
+                                interfaces: Array<out String>?,
+                            ) {
+                                superName?.let(supers::add)
+                                interfaces?.let { supers += it }
+                            }
+
+                            override fun visitMethod(
+                                access: Int,
+                                name: String,
+                                descriptor: String,
+                                signature: String?,
+                                exceptions: Array<out String>?,
+                            ): MethodVisitor? {
+                                methods += name + descriptor
+                                return null
+                            }
+                        },
+                        ClassReader.SKIP_CODE,
+                    )
+                supers to methods
+            }
+        }
+
+    /** The class of the [bytes]: its methods declared, and every method its code calls or hands. */
+    private fun readClass(bytes: ByteArray) {
+        ClassReader(bytes).accept(ClassRead(), 0)
+    }
+
+    private inner class ClassRead : ClassVisitor(Opcodes.ASM9) {
+        private lateinit var name: String
+        private var superName: String? = null
+        private var interfaces = emptyList<String>()
+        private var access = 0
+
+        override fun visit(
+            version: Int,
+            access: Int,
+            name: String,
+            signature: String?,
+            superName: String?,
+            interfaces: Array<out String>?,
+        ) {
+            this.name = name
+            this.superName = superName
+            this.interfaces = interfaces?.toList().orEmpty()
+            this.access = access
+        }
+
+        override fun visitMethod(
+            access: Int,
+            name: String,
+            descriptor: String,
+            signature: String?,
+            exceptions: Array<out String>?,
+        ): MethodVisitor = MethodRead(this.name, access, name, descriptor)
+
+        override fun visitEnd() {
+            read[name] = Read(superName, interfaces, access)
+        }
+    }
+
+    private inner class MethodRead(
+        private val owner: String,
+        private val access: Int,
+        private val name: String,
+        private val desc: String,
+    ) : MethodVisitor(Opcodes.ASM9) {
+        private var annotated = false
+
+        override fun visitAnnotation(descriptor: String, visible: Boolean): AnnotationVisitor? {
+            if (visible) annotated = true
+            return null
+        }
+
+        override fun visitMethodInsn(opcode: Int, owner: String, name: String, descriptor: String, isInterface: Boolean) {
+            called += name + descriptor
+        }
+
+        override fun visitFieldInsn(opcode: Int, owner: String, name: String, descriptor: String) {
+            fields += name
+        }
+
+        // A function Kotlin inlines leaves no call, but a variable of its name where its body was put
+        override fun visitLocalVariable(
+            name: String,
+            descriptor: String,
+            signature: String?,
+            start: org.objectweb.asm.Label,
+            end: org.objectweb.asm.Label,
+            index: Int,
+        ) {
+            if (name.startsWith(INLINED)) inlined += name.removePrefix(INLINED)
+        }
+
+        override fun visitInvokeDynamicInsn(
+            name: String,
+            descriptor: String,
+            bootstrapMethodHandle: Handle,
+            vararg bootstrapMethodArguments: Any?,
+        ) {
+            bootstrapMethodArguments.forEach { if (it is Handle) called += it.name + it.desc }
+        }
+
+        override fun visitLdcInsn(value: Any?) {
+            if (value is Handle) called += value.name + value.desc
+        }
+
+        override fun visitEnd() {
+            declared += Declared(owner, name, desc, access, annotated)
+        }
+    }
+
+    private companion object {
+        /** The methods an enum is given of its own. */
+        val ENUM_METHODS = setOf("values", "valueOf", "getEntries")
+
+        /** The prefix of the variable Kotlin leaves where it inlined a function, its name after it. */
+        const val INLINED = "${'$'}i${'$'}f${'$'}"
+
+        /** A data class's methods of its properties, in their order. */
+        val COMPONENT = Regex("component[0-9]+")
+
+        /** An accessor of a property: its prefix and the property's name. */
+        val ACCESSOR = Regex("(get|set|is)([A-Z].*)")
+    }
+}

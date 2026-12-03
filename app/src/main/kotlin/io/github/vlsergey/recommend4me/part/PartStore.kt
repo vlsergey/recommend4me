@@ -251,9 +251,6 @@ class PartValues(private val db: RocksDB, private val family: ColumnFamilyHandle
 
     fun delete(itemId: String, partId: String) = db.delete(family, PartStore.key(itemId, partId))
 
-    /** How many values are kept, as the store estimates it of its files without reading them. */
-    fun estimated(): Long = db.getLongProperty(family, PartStore.ESTIMATED_KEYS)
-
     /** The values of the texts [partIds] of the item, by text; a text of none left out. */
     fun of(itemId: String, partIds: Collection<String>): Map<String, ByteArray> =
         multiGet(db, family, itemId, partIds) { it }

@@ -24,14 +24,6 @@ enum class SetKind(val key: String) {
  */
 class SetVectorRepository(private val db: DSLContext) {
 
-    /** What every item's stored vector of [kind] by the directions [embeddingId] was made of: how many members. */
-    fun sources(kind: SetKind, embeddingId: Long): Map<Long, Int> =
-        db.select(SET_VECTOR.ITEM_ID, SET_VECTOR.SOURCE)
-            .from(SET_VECTOR)
-            .where(SET_VECTOR.KIND.eq(kind.name), SET_VECTOR.EMBEDDING_ID.eq(embeddingId))
-            .fetch()
-            .associate { it.value1()!! to it.value2()!! }
-
     fun save(itemId: Long, kind: SetKind, embeddingId: Long, source: Int, vector: FloatArray) {
         val packed = Vectors.pack(vector)
         db.insertInto(SET_VECTOR)

@@ -91,8 +91,6 @@ private constructor(
 
     private val m = marks.size
 
-    fun row(item: ItemKey): Row? = rows[item]
-
     /**
      * The axes of a work, its own marks and those of the works [excluded] not counted; null for a work none of whose
      * items has a vector. A work read with its axes alone has only its own marks left out: the others are excluded in

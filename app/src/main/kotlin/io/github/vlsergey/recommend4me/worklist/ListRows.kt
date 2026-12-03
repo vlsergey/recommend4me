@@ -95,9 +95,6 @@ class ListRow(
     /** The row with the [datum] dated [at]. */
     fun dated(datum: WorkDatum, at: Long) = of(stages, dates + (datum to at))
 
-    /** The row with the [vectors] of its texts. */
-    fun withVectors(vectors: RowVectors?) = of(stages, dates, vectors)
-
     private fun of(stages: WorkStages, dates: Map<WorkDatum, Long>, vectors: RowVectors? = this.vectors) =
         ListRow(
             key,

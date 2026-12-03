@@ -98,18 +98,6 @@ class TagVectorRepository(private val db: DSLContext) {
         return out
     }
 
-    /** The vectors of every name of the tag [tag] by the encoder [model] of [plugin]; none when it has none. */
-    fun vectorsOf(tag: Long, plugin: String, model: String): List<FloatArray> {
-        val v = TAG_VECTOR
-        return db.select(v.VECTORS)
-            .from(v)
-            .where(v.TAG.eq(tag), v.PLUGIN.eq(plugin), v.MODEL.eq(model))
-            .fetchOne()
-            ?.value1()
-            ?.mapNotNull { it?.let(Vectors::fromHalf) }
-            .orEmpty()
-    }
-
     companion object {
         /** The tags read by one statement: the length of a query's list, not a meaning. */
         private const val BATCH = 1000

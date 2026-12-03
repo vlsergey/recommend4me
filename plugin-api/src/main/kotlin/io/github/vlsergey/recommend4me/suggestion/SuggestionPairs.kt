@@ -156,24 +156,6 @@ class SuggestionPairs(task: SuggestionTask) {
         return at
     }
 
-    /**
-     * The held-out loss of a method: of every fold, the chances [chances] gives the items of the fold by what it learnt
-     * of the others — of each item its chance of every value of its pairs — their logistic losses weighed and summed.
-     */
-    fun heldOut(chances: (fold: Int, items: IntArray) -> List<FloatArray>): HeldLoss {
-        val held = HeldLoss()
-        for (fold in 0 until FOLDS) {
-            val items = (0 until n).filter { foldOf[it] == fold && count[it] > 0 }.toIntArray()
-            if (items.isEmpty()) continue
-            val chancesOf = chances(fold, items)
-            items.forEachIndexed { k, i ->
-                val c = chancesOf[k]
-                forEach(i) { v, w, y -> held.add(w.toDouble(), logLoss(c[v].toDouble(), y)) }
-            }
-        }
-        return held
-    }
-
     companion object {
         /** How many folds the items are dealt into. */
         const val FOLDS = 5

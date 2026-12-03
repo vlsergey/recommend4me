@@ -53,20 +53,10 @@ class FacetChoice(
     val shown: Set<String>?,
     val withoutHidden: Boolean,
     val range: Set<String>? = null,
-) {
-    fun passes(keys: Collection<String>): Boolean =
-        when {
-            keys.isEmpty() -> !withoutHidden
-            range != null -> keys.any { it in range }
-            shown != null -> keys.any { it in shown }
-            else -> keys.any { it !in hidden }
-        }
-}
+)
 
 /** The works whose number [numberId] lies within [from]..[to], both ends included; a null end is open. */
 class NumberRange(val numberId: String, val from: Double?, val to: Double?) {
-    operator fun contains(value: Double) = (from == null || value >= from) && (to == null || value <= to)
-
     companion object {
         /** "<number id>=<from>..<to>", an end left out open; null when it is not one. */
         fun parse(text: String): NumberRange? {

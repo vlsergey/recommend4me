@@ -106,19 +106,6 @@ class GroupTopRepository(private val db: DSLContext) {
             .execute()
     }
 
-    /** The tops of the groups [ids] of the [kind] taken away: of no work with a top now. */
-    fun remove(kind: MannerGroup, ids: Collection<Long>) {
-        val c = columnsOf(kind)
-        ids.distinct().chunked(BATCH).forEach { chunk ->
-            db.update(c.table)
-                .set(c.top, null as ByteArray?)
-                .set(c.made, null as String?)
-                .set(c.text, null as ByteArray?)
-                .where(c.id.`in`(chunk))
-                .execute()
-        }
-    }
-
     private companion object {
         /** The groups of one statement: the length of a query's list, not a meaning. */
         const val BATCH = 500

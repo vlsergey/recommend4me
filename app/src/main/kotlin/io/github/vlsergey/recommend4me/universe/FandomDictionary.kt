@@ -25,9 +25,6 @@ private constructor(
 
     private val sitesOf: Map<Long, List<SiteFandomRef>> by lazy { bindings.entries.groupBy({ it.value }, { it.key }) }
 
-    /** The normalized fandom the site's fandom [key] of [source] is bound to; null of one not bound yet. */
-    fun ofSite(source: String, key: String): Long? = bindings[SiteFandomRef(source, key)]
-
     /** The sites' fandoms bound to the fandom [id]. */
     fun sitesOf(id: Long): List<SiteFandomRef> = sitesOf[id].orEmpty()
 

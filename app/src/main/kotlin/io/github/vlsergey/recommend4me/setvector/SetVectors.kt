@@ -12,12 +12,6 @@ import org.springframework.stereotype.Service
  */
 @Service
 class SetVectors(private val sets: SetMembers) {
-    /**
-     * The sets of a normalized work of several [items], each made of the members of all of them by the directions in
-     * use: the reviews of one work on two sites are one set. A review not encoded yet is encoded now: for a
-     * computation, not a request.
-     */
-    fun ofWork(type: TypeStore, items: List<ItemKey>): Map<String, FloatArray> = ofWorks(type, listOf(items)).single()
 
     /**
      * [ofWork] of every work of [works] (each its items), the members of all of them read at once: a source's and a

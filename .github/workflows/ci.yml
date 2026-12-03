@@ -30,8 +30,9 @@ jobs:
 
       - name: Build and test
         # The methods no test calls listed after the tests of the build (build/uncalled-methods.txt): no card here,
-        # every class of the card's work left out by its annotation (OnCard)
-        run: ./gradlew build distZip uncalledMethods --console=plain
+        # every class of the card's work left out by its annotation (OnCard). The methods no code calls — of the
+        # application or of its tests — fail the build (deadMethods, build/dead-methods.txt)
+        run: ./gradlew build distZip deadMethods uncalledMethods --console=plain
 
       - name: Lint the Firefox extension
         working-directory: browser-extension
@@ -47,10 +48,13 @@ jobs:
           path: "**/build/reports/tests/"
 
       - name: The methods no test calls
+        if: always()
         uses: actions/upload-artifact@v7
         with:
           name: uncalled-methods
-          path: build/uncalled-methods.txt
+          path: |
+            build/uncalled-methods.txt
+            build/dead-methods.txt
 
       - uses: actions/upload-artifact@v7
         with:

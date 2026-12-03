@@ -24,8 +24,8 @@ val callsReport = layout.buildDirectory.file("reports/jacoco/testsCalls.xml")
 /** The classes of the generated code: none of it is the application's to call. */
 val generated = listOf("io/github/vlsergey/recommend4me/database/*/**", "io/github/vlsergey/recommend4me/api/**")
 
-val testsCalls by
-    tasks.registering(JacocoReport::class) {
+val testsCalls =
+    tasks.register<JacocoReport>("testsCalls") {
         description = "What every module's tests called, as one report"
         // After every module's tests, whether they passed or not (`gradlew test uncalledMethods --continue`): what
         // they called is what they called
@@ -99,5 +99,44 @@ tasks.register("uncalledMethods") {
         }
         out.get().asFile.writeText(uncalled.sorted().joinToString("\n", postfix = "\n"))
         logger.lifecycle("{} methods no test calls: {}", uncalled.size, out.get().asFile)
+    }
+}
+
+/*
+ * THE METHODS NO CODE CALLS (owner, 2026-12-03: "a check of the dead code in the chain of the CI"): of every module's
+ * compiled classes, those of no call, no handle and no override, read by DeadMethods — written to
+ * build/dead-methods.txt, and the build failed by any: dead code is removed, never kept.
+ */
+tasks.register("deadMethods") {
+    description = "Every method of the application's packages no code calls, written to build/dead-methods.txt; fails by any"
+    group = "verification"
+    val main = modules.map { m -> m.the<SourceSetContainer>()["main"] }
+    main.forEach { dependsOn(it.output) }
+    val classes = files(main.map { it.output.classesDirs })
+    // The tests' calls count as calls: their classes read too, as the tests' fixtures'
+    val tested = modules.flatMap { m -> m.the<SourceSetContainer>().filter { it.name != "main" } }
+    tested.forEach { dependsOn(it.output) }
+    val testClasses = files(tested.map { it.output.classesDirs })
+    // The libraries' supertypes read of what the modules run with, as each module writes it
+    val runs = modules.map { m -> m.tasks.named("runClasspath") }
+    runs.forEach { dependsOn(it) }
+    val libraries = files(runs.map { r -> r.map { it.outputs.files.singleFile } })
+    val out = layout.buildDirectory.file("dead-methods.txt")
+    inputs.files(classes)
+    inputs.files(testClasses)
+    inputs.files(libraries)
+    outputs.file(out)
+    doLast {
+        val generatedPrefixes = listOf("io/github/vlsergey/recommend4me/database/", "io/github/vlsergey/recommend4me/api/")
+        val dead =
+            DeadMethods(classes.files, testClasses.files, libraries.files.flatMap { f -> f.readLines().map(::File) }) {
+                name ->
+                    generatedPrefixes.any(name::startsWith)
+                }
+                .find()
+        out.get().asFile.writeText(dead.joinToString("\n", postfix = "\n"))
+        if (dead.isNotEmpty())
+            throw GradleException("${dead.size} methods no code calls (${out.get().asFile}):\n" + dead.joinToString("\n"))
+        logger.lifecycle("No method of the application is dead")
     }
 }

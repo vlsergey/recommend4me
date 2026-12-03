@@ -48,9 +48,6 @@ object ListTexts {
     /** The key of the text of the field [name]; null of a field of no text. */
     fun textKeyOf(name: String): String? = name.takeIf { it.startsWith(TEXT) }?.substring(TEXT.length)
 
-    /** Whether the field [name] holds a vector of a text, by any encoder. */
-    fun isVectorField(name: String): Boolean = name.startsWith(VECTOR)
-
     /**
      * The field of the doc values of the vector of the text [key] by the [encoder] ([vectorKeys]): of unit length, a
      * byte a number with its scale ([packed]).

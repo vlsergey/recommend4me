@@ -78,3 +78,16 @@ tasks.withType<Test>().configureEach {
         exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL
     }
 }
+
+// What the module runs with, its every jar and folder written one a line: where the root's deadMethods reads the
+// supertypes of the libraries — resolved here, by the module's own task, as the root may not resolve another's
+val runtimeClasspath = the<SourceSetContainer>()["main"].runtimeClasspath
+
+tasks.register("runClasspath") {
+    description = "The module's runtime classpath, one file a line, for the root's deadMethods"
+    val classpath = runtimeClasspath
+    val out = layout.buildDirectory.file("run-classpath.txt")
+    inputs.files(classpath)
+    outputs.file(out)
+    doLast { out.get().asFile.writeText(classpath.files.joinToString("\n")) }
+}

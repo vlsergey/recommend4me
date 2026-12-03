@@ -19,6 +19,7 @@ javacpp = "1.5.14"
 openblas = "0.3.34-1.5.14"
 openapi-generator = "7.25.0"
 rocksdb = "9.11.2"
+asm = "9.10.1"
 
 [libraries]
 spring-boot-bom = { module = "org.springframework.boot:spring-boot-dependencies", version.ref = "spring-boot" }

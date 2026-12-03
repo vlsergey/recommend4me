@@ -11,7 +11,6 @@ import io.github.vlsergey.recommend4me.likeness.TypeLikeness
 import io.github.vlsergey.recommend4me.manner.LanguageSnapshot
 import io.github.vlsergey.recommend4me.manner.TypeManners
 import io.github.vlsergey.recommend4me.plugin.Plugins
-import io.github.vlsergey.recommend4me.rating.Rating
 import io.github.vlsergey.recommend4me.series.ItemSeries
 import io.github.vlsergey.recommend4me.setvector.SetKind
 import io.github.vlsergey.recommend4me.setvector.SetVectors
@@ -450,8 +449,6 @@ class CatalogueReader(
                 if (previousGrade == null) item.categorical else item.categorical + "prev:$previousGrade",
                 item.numeric,
             )
-
-        fun rating(s: SourceStore, r: Rating) = TypedRating(ItemKey(s.id, r.itemId), r.version, r.grade, r.ratedAt)
     }
 }
 
