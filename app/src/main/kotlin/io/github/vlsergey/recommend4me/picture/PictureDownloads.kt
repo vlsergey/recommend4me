@@ -29,7 +29,8 @@ private val log = LoggerFactory.getLogger(PictureDownloads::class.java)
  * downloaded is kept on disk, its preview and its original, and told ([SiteItemPictureDownloadEvent]): the analysis is
  * a work of the queue ([PictureVectors]). A download that failed is tried again a second after, then twice as late
  * every time, without end (user, 2026-10-21): the batch begun again at the first such time, once — no thread waiting
- * meanwhile.
+ * meanwhile —, of the pictures due by the time it was begun for: the wait is the background's, the batch reads no clock
+ * of it. A batch takes the pictures due by its beginning, a failure of its own not again.
  */
 @Component
 class PictureDownloads(
@@ -65,33 +66,41 @@ class PictureDownloads(
     @EventListener(ApplicationReadyEvent::class)
     fun start() {
         val encoder = plugins.imageEncoder() ?: return
-        if (stores.sources.any { it.pictures.queue.itemsWithPending(encoder.id).isNotEmpty() }) begin()
+        val now = Instant.now()
+        if (stores.sources.any { it.pictures.queue.itemsWithPending(encoder.id, now).isNotEmpty() }) begin(now)
     }
 
-    /** The batch begun, unless it runs: then it looks for pictures again before it ends. */
-    fun begin() =
+    /** The batch begun of the pictures due now, unless it runs: then it looks for pictures again before it ends. */
+    fun begin() = begin(Instant.now())
+
+    /** The batch begun of the pictures due by [dueBy], unless it runs: then it looks for them again before it ends. */
+    private fun begin(dueBy: Instant) =
         synchronized(guard) {
             when {
                 stopping -> Unit
                 batch != null -> askedAgain = true
-                else -> batch = background.start("pictures") { downloadAll() }
+                else -> batch = background.start("pictures") { downloadAll(dueBy) }
             }
         }
 
     // A BOUNDARY: the batch runs on a thread of its own, and whatever stops it is told, not lost on it
     @Suppress("TooGenericExceptionCaught")
-    private fun downloadAll() {
+    private fun downloadAll(dueBy: Instant) {
+        var due = dueBy
         try {
             do {
                 askedAgain = false
                 val encoder = plugins.imageEncoder()
-                val total = encoder?.let { e -> stores.sources.sumOf { it.pictures.queue.pendingCount(e.id) } } ?: 0
+                val total =
+                    encoder?.let { e -> stores.sources.sumOf { it.pictures.queue.pendingCount(e.id, due) } } ?: 0
                 val progress = LoggedProgress(log, "the pictures downloaded", total)
                 do {
-                    val fetched = if (stopping) 0 else round()
+                    val fetched = if (stopping) 0 else round(due)
                     progress.advance(fetched.toLong())
                 } while (fetched > 0)
                 progress.endedIfLong()
+                // Asked again while it ran: the pictures due by now too
+                due = maxOf(due, Instant.now())
             } while (askedAgain && !stopping)
         } catch (e: Exception) {
             log.error("the pictures' downloads stopped", e)
@@ -102,11 +111,11 @@ class PictureDownloads(
     }
 
     /**
-     * Up to [WINDOW] pictures downloaded side by side and kept, those of each source told; how many were tried, none
-     * when none was left.
+     * Up to [WINDOW] pictures due by [dueBy] downloaded side by side and kept, those of each source told; how many were
+     * tried, none when none was left.
      */
-    private fun round(): Int {
-        val jobs = plugins.imageEncoder()?.let { next.of(it, WINDOW, emptySet()) }.orEmpty()
+    private fun round(dueBy: Instant): Int {
+        val jobs = plugins.imageEncoder()?.let { next.of(it, WINDOW, emptySet(), dueBy) }.orEmpty()
         if (jobs.isEmpty()) return 0
         val fetched = background.sideBySide("picture-download", PARALLEL, jobs.map { job -> { fetching.fetch(job) } })
         val now = Instant.now()
@@ -151,7 +160,7 @@ class PictureDownloads(
         if (wait.isNegative || stopping) return
         synchronized(guard) {
             retry?.cancel()
-            retry = background.later("pictures-retry", wait) { begin() }
+            retry = background.later("pictures-retry", wait) { begin(at) }
         }
     }
 

@@ -156,7 +156,9 @@ class WorkFields(
     /**
      * Of the items [ids] of the source [s], the documents of those whose values [fresh] are not those the [index] keeps
      * made anew, with their stages and dates as written, what the models gave them dated by the stage's horizon
-     * ([StageSweeps.dateOf]): the expectation and whatever reads the fields see them. How many.
+     * ([StageSweeps.dateOf]): the expectation and whatever reads the fields see them — but of a document whose data the
+     * databases date otherwise than it was written: the writing of the index makes it anew, telling the stages reading
+     * that data, and this stage does it again after it (as [ListVectors] leaves it). How many.
      */
     private fun write(
         s: SourceStore,
@@ -172,8 +174,11 @@ class WorkFields(
             val (predicted, written) =
                 index.written { ListPredictions.of(it, s.id, other) to ListKeptRows.of(it, s.id, other) }
             index.replace(
-                ListRows.read(s, other, clusters, fresh, predicted, plugins.textEncoder()?.id).map { r ->
-                    r.over(written[r.key.id]).dated(WorkDatum.FIELDS, sweeps.dateOf(STAGE, s.type, scope, r.key))
+                ListRows.read(s, other, clusters, fresh, predicted, plugins.textEncoder()?.id).mapNotNull { r ->
+                    // A document whose data changed since it was written is the writing's of the index, which tells
+                    // the stages reading that data: written here, its change was in it and told to none
+                    val kept = written[r.key.id]?.takeIf { !r.datedOtherThan(it) } ?: return@mapNotNull null
+                    r.over(kept).dated(WorkDatum.FIELDS, sweeps.dateOf(STAGE, s.type, scope, r.key))
                 }
             )
         }

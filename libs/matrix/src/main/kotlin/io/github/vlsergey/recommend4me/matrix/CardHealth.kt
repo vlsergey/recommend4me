@@ -17,6 +17,15 @@ class CardLost(loss: CardLoss) :
     NoCardRoom("the card is lost to the process: CUDA error ${loss.status} of ${loss.what}")
 
 /**
+ * What tells the card lost to the process, every time it is: of the application, the process's health of its card
+ * ([CardHealth.PROCESS]); of the tests of the application, a card of theirs, lost when a scenario says so.
+ */
+interface CardLosses {
+    /** [listener] told when the card is lost — at once of one lost already. */
+    fun whenLost(listener: (CardLoss) -> Unit)
+}
+
+/**
  * WHETHER THE CARD IS STILL THE PROCESS'S: an error the card's context cannot get over — an illegal access of memory
  * (CUDA error 700) and the like, sticky — leaves every call after it failing, ONNX Runtime's too, till the process
  * ends: the context reset in the process (`cudaDeviceReset`), cuDNN inside ONNX Runtime opens no session again
@@ -24,15 +33,14 @@ class CardLost(loss: CardLoss) :
  * every piece of work on it ([FreeCardMemory]) —, every piece of work after it on the processor ([CardLost]); whoever
  * listens ([whenLost]) told, the application starting itself again.
  */
-class CardHealth {
+class CardHealth : CardLosses {
     @Volatile
     var lost: CardLoss? = null
         private set
 
     private val listeners = CopyOnWriteArrayList<(CardLoss) -> Unit>()
 
-    /** [listener] told when the card is lost — at once of one lost already. */
-    fun whenLost(listener: (CardLoss) -> Unit) {
+    override fun whenLost(listener: (CardLoss) -> Unit) {
         listeners += listener
         lost?.let(listener)
     }

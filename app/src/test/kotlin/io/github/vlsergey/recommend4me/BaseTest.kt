@@ -1,6 +1,8 @@
 package io.github.vlsergey.recommend4me
 
 import io.github.vlsergey.recommend4me.background.HeldBackground
+import io.github.vlsergey.recommend4me.card.EndsAsked
+import io.github.vlsergey.recommend4me.card.TestCard
 import io.github.vlsergey.recommend4me.source.Source
 import io.github.vlsergey.recommend4me.source.Stores
 import io.github.vlsergey.recommend4me.suggestion.CountingSuggester
@@ -74,8 +76,8 @@ abstract class BaseTest {
 
 /**
  * Every plugin of the tests of the whole application, in one application: the background held, the sites, the encoder,
- * the catalogue, the suggester of counts. Never nested in a class of tests: Spring takes a configuration nested there
- * for that class's own context.
+ * the catalogue, the suggester of counts, the card and the end of the application. Never nested in a class of tests:
+ * Spring takes a configuration nested there for that class's own context.
  */
 @TestConfiguration
 @Import(SitePlugins::class, TwoSitesPlugins::class, CountingSuggester.Plugin::class)
@@ -91,4 +93,10 @@ class TestPlugins {
      * the sites (SiteClient) makes, in place of the JDK's.
      */
     @Bean @Primary fun fakeSites(): FakeSites = FakeSites()
+
+    /** The card of the tests, lost when a scenario says so ([TestCard]), in place of the process's. */
+    @Bean @Primary fun testCard(): TestCard = TestCard()
+
+    /** The end of the application of the tests: the code kept, the application going on ([EndsAsked]). */
+    @Bean @Primary fun endsAsked(): EndsAsked = EndsAsked()
 }
