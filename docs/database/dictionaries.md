@@ -29,7 +29,7 @@
 | `normalized_work_relation` | the user's word on two works that stay two: different, one the translation of the other, one a part of the other |
 | `series_group` | a group of works the user said to be one series ("one series" of two works) |
 | `series_group_work` | a work of a group of the user's, in one at most: with the series of the sites, every one of them sharing a work with another one normalized series |
-| `normalized_series` | a normalized series by its number, of its content type: when the list of its works last changed (`works_at`), and what its list is filtered and ordered by — its title, every title it is known by, its works, its sites, whether the user's word holds it, whether a page of it is to be visited —; the top of the words of its works (`word_top`) and the hash of what it was summed of (`word_top_made`), what their texts are made of (`text_counts`); made anew around the works it changes of |
+| `normalized_series` | a normalized series by its number, of its content type: when the list of its works last changed (`works_at`), and what its list is filtered and ordered by — its title, every title it is known by, its works, its sites, whether the user's word holds it, whether a page of it is to be visited, on how many sites it has works no other site has an item of (`alone_sites`) —; the top of the words of its works (`word_top`) and the hash of what it was summed of (`word_top_made`), what their texts are made of (`text_counts`); made anew around the works it changes of |
 | `site_series` | a series of a site bound to the normalized series it is of |
 | `normalized_series_work` | the normalized series of every work of one |
 | `work_pair_journal` | every word the user said on two items being one work or not — one work, different, a translation, a part — and every word taken back (`answer` none), with the word the pair had before (`answer_before`), by the two items as pressed, the newest last: what a word is undone by; `restored`: written of what was kept before the journal was, the word before unknown; `of_series`: a word "different" the application took back, the two works being of one series — by the sites or by the user's words "one series" —, not undoable |
@@ -128,6 +128,7 @@ erDiagram
         VARBINARY word_top "null"
         VARCHAR word_top_made "null"
         VARBINARY text_counts "null"
+        INTEGER alone_sites
     }
     normalized_series_work {
         BIGINT work PK, FK
