@@ -328,8 +328,12 @@ tasks.named<JavaExec>("run") {
 
 tasks.withType<Test>().configureEach {
     systemProperty("recommend4me.data-dir", layout.buildDirectory.dir("test-data").get().asFile.absolutePath)
-    // The tests read the browser extension's files beside the module: a change of them runs them again
-    inputs.dir(rootProject.layout.projectDirectory.dir("browser-extension/extension")).withPropertyName("extension")
+    // The tests read the browser extension's files beside the module: a change of them runs them again — the folder
+    // the application is told of, as run.bat tells it, its manifest's version and its scripts the iPad's put together
+    // of
+    val extensionFolder = rootProject.layout.projectDirectory.dir("browser-extension/extension")
+    inputs.dir(extensionFolder).withPropertyName("extension")
+    systemProperty("recommend4me.extension-dir", extensionFolder.asFile.absolutePath)
     // And the documents of the databases' schemas
     inputs.dir(rootProject.layout.projectDirectory.dir("docs")).withPropertyName("docs")
     // H2's own assertions off, as on the user's machine: a hole of the file across the bound the moving
