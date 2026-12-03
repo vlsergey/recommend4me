@@ -9,7 +9,7 @@ import org.jooq.SelectJoinStep
 import org.jooq.impl.DSL
 
 /** What the list sorts and filters by. */
-data class ItemKeys(val id: Long, val version: String, val updatedAt: Instant, val firstSeenAt: Instant)
+data class ItemKeys(val id: Long, val version: String, val updatedAt: Instant, private val firstSeenAt: Instant)
 
 /**
  * THE KEYS OF THE ITEMS OF A SOURCE — what the list of a content type sorts and filters by: id, version, update, when

@@ -16,7 +16,7 @@ data class SiteSeriesRef(val source: String, val key: String) {
  * its normalized works.
  */
 class NormalizedSeries(
-    val key: String,
+    private val key: String,
     val sites: Map<SiteSeriesRef, List<ItemKey>>,
     private val groups: Set<Long>,
     val works: Set<Long>,

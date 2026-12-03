@@ -23,7 +23,7 @@ class TrainedModel(val meta: ModelMeta, private val scorer: FittedScorer) {
 
 /** A trained model of interest as kept, read for one operation. */
 class TrainedInterest(val meta: InterestMeta, private val scorer: FittedScorer) {
-    val layout = meta.layout()
+    private val layout = meta.layout()
 
     /** The chance of interest of every one of [inputs], 0..1. */
     fun chances(inputs: List<ItemInput>): List<Double> =

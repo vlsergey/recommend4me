@@ -61,7 +61,7 @@ internal class BayesWork(
  */
 internal class BayesCounts(
     val m: Int,
-    val works: Int,
+    private val works: Int,
     /** Of every value: the weights of 0 and 1 over every work counted. */
     val zero: DoubleArray,
     val one: DoubleArray,

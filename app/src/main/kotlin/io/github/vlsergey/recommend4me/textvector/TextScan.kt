@@ -17,7 +17,7 @@ class TextToEncode(
     val meaningful: Boolean,
     val vector: Boolean = true,
     val pieces: Boolean = meaningful,
-    val fullText: Boolean = meaningful,
+    private val fullText: Boolean = meaningful,
 )
 
 /**

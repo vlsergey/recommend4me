@@ -132,7 +132,7 @@ class WorkTexts(
 
     companion object {
         /** The task of the queue writing the works' documents of the search. */
-        val KIND = KeyedKind.INDEX_WORK_TEXTS
+        private val KIND = KeyedKind.INDEX_WORK_TEXTS
 
         /** The works a turn takes (owner, 2026-11-19: "each of the tasks does at most N operations, say, 1000"). */
         const val PORTION = 1000

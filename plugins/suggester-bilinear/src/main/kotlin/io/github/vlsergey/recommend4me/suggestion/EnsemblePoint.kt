@@ -7,7 +7,7 @@ import io.github.vlsergey.recommend4me.matrix.Floats
  * each [count] numbers at [at] of [floats], read one after another as one vector.
  */
 internal class Pieces(val floats: Array<Floats>, val at: IntArray, val count: IntArray) {
-    val size = count.sum()
+    private val size = count.sum()
 
     /** The numbers of [x] written there, its pieces one after another. */
     fun write(x: Floats) {

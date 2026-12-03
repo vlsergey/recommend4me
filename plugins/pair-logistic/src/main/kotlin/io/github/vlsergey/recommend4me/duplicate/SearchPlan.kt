@@ -20,7 +20,7 @@ internal class Bound(private val m: Logistic.Laid) {
     val title: Double = (0..STEPS).maxOf { title(it.toDouble() / STEPS) }
 
     /** The most the authors' names add: none when either has none. */
-    val authors: Double =
+    private val authors: Double =
         maxOf(
             0.0,
             m.authored +
@@ -30,10 +30,10 @@ internal class Bound(private val m: Logistic.Laid) {
         )
 
     /** The most the description adds: none when either has none; its cosine anywhere from -1 to 1. */
-    val description: Double = maxOf(0.0, m.described + abs(m.description))
+    private val description: Double = maxOf(0.0, m.described + abs(m.description))
 
     /** The most the size adds: none when they share no number; its likeness from nought to one. */
-    val size: Double = maxOf(0.0, m.sized + maxOf(0.0, m.size))
+    private val size: Double = maxOf(0.0, m.sized + maxOf(0.0, m.size))
 
     /** The most one author adds. */
     val author: Double = maxOf(0.0, m.author)

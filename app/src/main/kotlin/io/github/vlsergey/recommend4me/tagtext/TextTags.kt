@@ -22,7 +22,7 @@ private val log = LoggerFactory.getLogger(TextTags::class.java)
 /**
  * A user's answer on a tag offered by a passage was kept: the model of the closeness is fitted anew after the quiet.
  */
-data class TagTextAnswerEvent(val source: String)
+data class TagTextAnswerEvent(private val source: String)
 
 /** A place of a tag in a work's text: the pieces [from] until [to] of the part [partId]. */
 class TagPlace(val partId: String, val from: Int, val to: Int)

@@ -21,11 +21,11 @@ import java.nio.ByteOrder
  * nearest among the works kept ([on]): no other work of the source read.
  */
 internal class KnnModel(
-    val k: Int,
+    private val k: Int,
     val layout: List<Pair<String, Int>>,
     val ids: LongArray,
-    val vectors: Floats,
-    val labels: Labels,
+    private val vectors: Floats,
+    private val labels: Labels,
     val share: DoubleArray,
 ) {
     /**

@@ -77,10 +77,10 @@ class FactorizationScorer : Scorer {
  * solver's one number more, an intercept, is not used.
  */
 internal class FactorizationObjective(
-    val x: Matrix,
+    private val x: Matrix,
     private val pairs: RankingPairs,
     private val c: Double,
-    val rank: Int,
+    private val rank: Int,
 ) {
     private val n = x.rows
     private val d = x.cols
@@ -143,7 +143,7 @@ private const val HALF = 0.5
 private const val HALF_OF_PAIRS = 0.5f
 
 /** A fitted machine: w, and the vector of every feature ([v], d × [rank], a row a feature). */
-class FactorizationModel(val w: FloatArray, private val v: FloatArray, val rank: Int) : FittedScorer {
+class FactorizationModel(private val w: FloatArray, private val v: FloatArray, private val rank: Int) : FittedScorer {
     private val wv = Floats.of(w)
     private val vv = Floats.of(v)
     private val vv2 = Floats.of(FloatArray(v.size) { v[it] * v[it] })

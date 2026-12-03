@@ -1,7 +1,6 @@
 package io.github.vlsergey.recommend4me.setvector
 
 import io.github.vlsergey.recommend4me.item.ItemKey
-import io.github.vlsergey.recommend4me.review.ReviewRepository
 import io.github.vlsergey.recommend4me.source.TypeStore
 import org.springframework.stereotype.Service
 
@@ -32,10 +31,5 @@ class SetVectors(private val sets: SetMembers) {
             }
         }
         return out
-    }
-
-    companion object {
-        /** A review as its set reads it. */
-        fun textOf(review: String) = ReviewRepository.textOf(review)
     }
 }

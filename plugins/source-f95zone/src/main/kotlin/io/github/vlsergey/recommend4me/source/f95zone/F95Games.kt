@@ -23,11 +23,13 @@ class F95Games(
     /** Writes a feed entry; true when the game is new or its version changed. */
     fun fromFeed(item: FeedItem, now: Instant, groups: Map<Int, String?>): Boolean {
         val site = item.threadId.toString()
-        val (id, changed) =
+        val upserted =
             items.upsert(
                 ItemHead(site, F95Client.threadUrl(item.threadId), item.title, item.version, item.updatedAt),
                 now,
             )
+        val id = upserted.id
+        val changed = upserted.changed
         prefixes(id, item.prefixIds, groups)
         items.setFacet(id, F95Zone.TAG, item.tagIds.map { FacetValue(it.toString()) })
         // A game of the site is for adults: R to NC-21, which one the model works out of its tags (user, 2026-10-26)

@@ -101,7 +101,7 @@ internal object CardSearch {
  * search fits itself to the card, a block made of the room it has ([left]), the graph given up for the tiles.
  */
 @OnCard
-internal class CardRoom private constructor(val card: Cublas, private val memory: CardMemory) : AutoCloseable {
+internal class CardRoom private constructor(private val card: Cublas, private val memory: CardMemory) : AutoCloseable {
     /** The bytes of the block not taken yet. */
     val left: Long
         get() = memory.left
@@ -109,9 +109,6 @@ internal class CardRoom private constructor(val card: Cublas, private val memory
     fun floats(count: Long): Cublas.DeviceFloats = memory.floats(count)
 
     fun bytes(count: Long): Cublas.DeviceBytes = memory.bytes(count)
-
-    /** [what], made here, freed now. */
-    fun free(what: AutoCloseable) = memory.free(what)
 
     fun ints(a: IntArray): Cublas.DeviceBytes = bytes(a.size.toLong() * Int.SIZE_BYTES).also { it.upload(a) }
 
@@ -228,7 +225,12 @@ internal class Valued(val lists: Lists, val weights: FloatArray) {
  * kernel's thread an entry of those lists, whatever the lists' lengths.
  */
 @OnCard
-internal class RowLists(val at: IntArray, val entries: IntArray, val cum: IntArray, val total: IntArray) {
+internal class RowLists(
+    private val at: IntArray,
+    private val entries: IntArray,
+    val cum: IntArray,
+    val total: IntArray,
+) {
     companion object {
         /** The [rows]' lists, of every entry's list as long as [length] says. */
         fun of(rows: Lists, length: (Int) -> Int): RowLists {

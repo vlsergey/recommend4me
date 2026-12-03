@@ -23,12 +23,12 @@ class StoredUniverse(
     val catalogueName: String,
     val description: String?,
     val url: String,
-    val addedAt: Instant,
+    private val addedAt: Instant,
     val refreshedAt: Instant,
     val characters: Int,
     val entries: Int,
     /** The languages the catalogue was asked in for it; none of a universe saved before they were kept. */
-    val languages: List<String>,
+    private val languages: List<String>,
     /**
      * The statements its characters were asked for with ([UniverseCharacter.properties]); none before they were kept.
      */
@@ -42,10 +42,6 @@ class StoredUniverse(
     /** What it is shown by: the user's name, else the catalogue's. */
     val name: String
         get() = localName ?: catalogueName
-
-    /** Every name it goes by, the shown one first: what its works' texts are read for. */
-    val names: List<String>
-        get() = listOfNotNull(localName, catalogueName).distinct()
 }
 
 /**

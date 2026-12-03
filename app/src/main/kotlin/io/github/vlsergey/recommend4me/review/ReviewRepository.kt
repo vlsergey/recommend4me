@@ -9,7 +9,7 @@ import org.jooq.DSLContext
 import org.jooq.impl.DSL
 
 data class StoredReview(
-    val itemId: Long,
+    private val itemId: Long,
     val reviewId: String,
     val author: String?,
     val stars: Double?,

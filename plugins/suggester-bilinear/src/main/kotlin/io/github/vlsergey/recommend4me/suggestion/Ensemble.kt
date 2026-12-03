@@ -23,7 +23,7 @@ import kotlin.concurrent.withLock
  */
 internal class Ensemble(
     private val p: Problem,
-    val rank: Int,
+    private val rank: Int,
     private val penalties: Penalties,
     private val heldOut: IntArray,
     /** The card, when the launch asks for it: the items' features kept there and both their products made there. */
@@ -48,7 +48,7 @@ internal class Ensemble(
     }
 
     /** The numbers of one model, in the order of [TransposedLayout]: Aᵀ, Bᵀ, Eᵀ, the biases, the pair's own weights. */
-    val size = at.layout.size
+    private val size = at.layout.size
 
     private val aT = at.aT
     private val bT = at.bT

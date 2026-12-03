@@ -14,9 +14,6 @@ private constructor(
     private val entries: Map<Long, List<UniverseKey>>,
     private val parents: Map<Long, Set<Long>>,
 ) {
-    /** Every fandom as a value of the works' universes. */
-    val values: Set<String> by lazy { fandoms.keys.map(FandomRepository::value).toSet() }
-
     private val ofEntry: Map<String, Set<Long>> by lazy {
         val out = HashMap<String, MutableSet<Long>>()
         entries.forEach { (id, keys) -> keys.forEach { out.getOrPut(it.value) { HashSet() } += id } }

@@ -179,7 +179,7 @@ class LuceneIndex(private val dir: Path) : AutoCloseable {
      */
     data class IndexedField(
         val name: String,
-        val key: String,
+        private val key: String,
         val weight: Float,
         val naming: Boolean,
         val counted: Boolean,

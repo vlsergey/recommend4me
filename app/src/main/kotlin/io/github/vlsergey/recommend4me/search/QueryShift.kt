@@ -53,8 +53,8 @@ class QueryShift(val a: FloatArray, val b: FloatArray) {
          * The descent of the loss of the [lines] from a small start — at none the product moves neither vector — along
          * the mean direction of the lines and of the snippets that answer them less those that do not.
          */
-        private class Descent(val lines: List<SnippetLine>, val dim: Int) {
-            val a = DoubleArray(dim)
+        private class Descent(private val lines: List<SnippetLine>, private val dim: Int) {
+            private val a = DoubleArray(dim)
             private val b = DoubleArray(dim)
 
             fun run(): QueryShift {

@@ -450,7 +450,7 @@ internal class Scoring(
         @OnCard
         private inner class ScoresOnCard(
             val cublas: Cublas,
-            val kernels: CudaKernels,
+            private val kernels: CudaKernels,
             /** A block of the card's memory, held while the scores are: freed as they are. */
             private val memory: CardMemory,
         ) : AutoCloseable {

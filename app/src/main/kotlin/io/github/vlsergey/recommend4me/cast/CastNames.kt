@@ -138,7 +138,7 @@ class CastNames(
     }
 
     private companion object {
-        val KIND = KeyedKind.ENCODE_SITE_ITEM_CASTS
+        private val KIND = KeyedKind.ENCODE_SITE_ITEM_CASTS
 
         /** The works a turn takes (owner, 2026-11-19: "each of the tasks does at most N operations, say, 1000"). */
         const val PORTION = 1000

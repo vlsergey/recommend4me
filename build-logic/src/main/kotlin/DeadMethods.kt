@@ -61,6 +61,9 @@ class DeadMethods(
     /** Every name and descriptor a class of the application calls or hands: `name + desc`. */
     private val called = HashSet<String>()
 
+    /** Of every name and descriptor called or handed, the classes the calls name it of. */
+    private val namedOf = HashMap<String, MutableSet<String>>()
+
     /** Every field a class of the application reads or writes, by name: a property used through its field. */
     private val fields = HashSet<String>()
 
@@ -103,7 +106,7 @@ class DeadMethods(
         val uncalled =
             declared.filter { d ->
                 !generated(d.owner) &&
-                    d.name + d.desc !in called &&
+                    namedOfItsOwn(d) &&
                     d.name.removeSuffix(DEFAULTS) !in inlined &&
                     !entry(d) &&
                     !overrides(d)
@@ -227,6 +230,29 @@ class DeadMethods(
     }
 
     private fun named(d: Declared) = "${d.owner.replace('/', '.')}.${d.name}${d.desc}"
+
+    /**
+     * Whether no call names the method [d] of its class or of a class under it — a call of a class above it is the
+     * override's ([overrides]): a method of the same name and descriptor of another class, called, leaves it dead.
+     */
+    private fun namedOfItsOwn(d: Declared): Boolean {
+        val owners = namedOf[d.name + d.desc] ?: return true
+        return owners.none { it == d.owner || d.owner in ancestorsOf(it) }
+    }
+
+    /** The classes and interfaces above the class [name], of the application and its tests, transitively. */
+    private fun ancestorsOf(name: String): Set<String> =
+        ancestors.getOrPut(name) {
+            val out = HashSet<String>()
+            val todo = ArrayDeque(listOf(name))
+            while (todo.isNotEmpty()) {
+                val r = read[todo.removeFirst()] ?: continue
+                (listOfNotNull(r.superName) + r.interfaces).filter { out.add(it) }.forEach(todo::add)
+            }
+            out
+        }
+
+    private val ancestors = HashMap<String, Set<String>>()
 
     /** Whether [d] is what Kotlin writes of the defaults of a function's parameters or of a constructor's. */
     private fun defaults(d: Declared) =
@@ -395,6 +421,7 @@ class DeadMethods(
 
         override fun visitMethodInsn(opcode: Int, owner: String, name: String, descriptor: String, isInterface: Boolean) {
             called += name + descriptor
+            namedOf.getOrPut(name + descriptor) { HashSet() } += owner
             callers.getOrPut("$owner.$name$descriptor") { HashSet() } += "${this.owner}.${this.name}${this.desc}"
             if (owner != LOGGER_FACTORY && owner != INTRINSICS) logs = false
         }
@@ -445,6 +472,7 @@ class DeadMethods(
             bootstrapMethodArguments.forEach {
                 if (it is Handle) {
                     called += it.name + it.desc
+                    namedOf.getOrPut(it.name + it.desc) { HashSet() } += it.owner
                     callers.getOrPut("${it.owner}.${it.name}${it.desc}") { HashSet() } += "$owner.$name$desc"
                 }
             }
@@ -452,7 +480,10 @@ class DeadMethods(
         }
 
         override fun visitLdcInsn(value: Any?) {
-            if (value is Handle) called += value.name + value.desc
+            if (value is Handle) {
+                called += value.name + value.desc
+                namedOf.getOrPut(value.name + value.desc) { HashSet() } += value.owner
+            }
         }
 
         override fun visitEnd() {

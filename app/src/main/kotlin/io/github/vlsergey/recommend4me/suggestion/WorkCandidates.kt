@@ -21,7 +21,11 @@ class ItemFacetSuggestions(val facet: FacetDef, val suggested: List<Chance>, val
 class FacetCandidate(val key: String, val chance: Double?, val mentions: Int?, val named: Boolean = false)
 
 /** The values the user may yet give a work of one facet, the likeliest first, with their names. */
-class ItemFacetCandidates(val facet: FacetDef, val candidates: List<FacetCandidate>, val names: Map<String, String>)
+class ItemFacetCandidates(
+    private val facet: FacetDef,
+    val candidates: List<FacetCandidate>,
+    val names: Map<String, String>,
+)
 
 /** What the passages naming a value are found by ([WorkCandidates.quoting]). */
 sealed interface Quoting {

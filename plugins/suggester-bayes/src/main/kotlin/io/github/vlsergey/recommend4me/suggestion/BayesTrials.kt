@@ -31,7 +31,7 @@ internal data class BayesSetting(val alphaStep: Int, val scaleStep: Int) {
  * of every work the user answered on, the chance of every value answered by the counts of every other work under every
  * setting ([heldOut]): what the setting chosen hands over.
  */
-internal class BayesTrials(private val counted: BayesFolds, val settings: List<BayesSetting>) {
+internal class BayesTrials(private val counted: BayesFolds, private val settings: List<BayesSetting>) {
     val held = List(settings.size) { HeldLoss() }
 
     private val nanos = LongArray(settings.size)

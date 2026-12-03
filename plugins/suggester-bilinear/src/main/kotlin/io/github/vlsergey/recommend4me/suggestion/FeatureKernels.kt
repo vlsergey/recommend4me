@@ -11,7 +11,7 @@ import io.github.vlsergey.recommend4me.matrix.OnCard
  */
 @OnCard
 internal object FeatureKernels {
-    val NAMES =
+    private val NAMES =
         listOf(
             "halves_to_floats",
             "halves_to_bf16",

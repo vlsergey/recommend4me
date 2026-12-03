@@ -15,7 +15,7 @@ import tools.jackson.databind.json.JsonMapper
  */
 class StoredSuggester(
     val suggester: String,
-    val fittedAt: Instant,
+    private val fittedAt: Instant,
     val basis: Long,
     val content: ByteArray,
     val values: List<String>,
@@ -43,7 +43,7 @@ class SuggesterFit(val report: FitReport?, val millis: Long, val items: Int, val
  * A facet's suggester as the page of the models shows it: which, when fitted, how; [fit] none of one fitted before it
  * was kept.
  */
-class SuggesterStatus(val facet: String, val suggester: String, val fittedAt: Instant, val fit: SuggesterFit?)
+class SuggesterStatus(val facet: String, private val suggester: String, val fittedAt: Instant, val fit: SuggesterFit?)
 
 /**
  * The chance of a value of an item's facet: one the item had when worked out ([had]), or one it lacked. [draftedFrom]:
@@ -52,8 +52,8 @@ class SuggesterStatus(val facet: String, val suggester: String, val fittedAt: In
  * is read, never kept ([FacetSuggestions.chances]).
  */
 data class Chance(
-    val itemId: Long,
-    val facet: String,
+    private val itemId: Long,
+    private val facet: String,
     val key: String,
     val had: Boolean,
     val chance: Double,

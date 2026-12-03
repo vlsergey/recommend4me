@@ -11,7 +11,7 @@ data class PartMark(
     val partId: String,
     val title: String?,
     val hash: String,
-    val encoder: String?,
+    private val encoder: String?,
 )
 
 /**

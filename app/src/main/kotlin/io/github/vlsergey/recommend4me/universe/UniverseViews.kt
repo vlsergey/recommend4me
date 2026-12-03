@@ -58,7 +58,7 @@ class UniverseViews(
                     }
                 }
         private val bySource = sites.associateBy { it.store.id }
-        val names: Map<String, String> =
+        private val names: Map<String, String> =
             if (only == null) universes.shown.computed(dictionary)
             else universes.shown.of(only.map(FandomRepository::value))
 

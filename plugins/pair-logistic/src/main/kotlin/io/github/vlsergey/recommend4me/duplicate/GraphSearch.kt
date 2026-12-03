@@ -179,22 +179,22 @@ internal class AllOnCard(private val all: AllWorks, room: CardRoom) {
     private val descriptionLetters =
         BytesOnCard.of(all, { it.letters[LetteredText.DESCRIPTION.ordinal] }, all.width, room)
 
-    val titleLengths = room.floatsOf(all.sites.flatMap { it.titleLengths.asList() }.toFloatArray())
-    val authorLengths = room.floatsOf(all.sites.flatMap { it.authorLengths.asList() }.toFloatArray())
-    val described =
+    private val titleLengths = room.floatsOf(all.sites.flatMap { it.titleLengths.asList() }.toFloatArray())
+    private val authorLengths = room.floatsOf(all.sites.flatMap { it.authorLengths.asList() }.toFloatArray())
+    private val described =
         room.marks(
             all.sites.flatMap { s -> s.described.map { it && s.descriptions.cols == all.described } }.toBooleanArray()
         )
-    val titled =
+    private val titled =
         room.marks(all.sites.flatMap { s -> s.titled.map { it && s.titleVectors.cols == all.titled } }.toBooleanArray())
-    val letterLengths =
+    private val letterLengths =
         room.floatsOf(
             (0 until LETTERED).flatMap { k -> all.sites.flatMap { it.letterLengths[k].asList() } }.toFloatArray()
         )
     private val comparedTitles =
         room.marks(BooleanArray(all.comparedTitles.size) { all.comparedTitles[it] != 0.toByte() })
-    val facets = room.longs(all.sites.flatMap { it.facets.asList() }.toLongArray())
-    val sizes = room.floatsOf(all.sizes)
+    private val facets = room.longs(all.sites.flatMap { it.facets.asList() }.toLongArray())
+    private val sizes = room.floatsOf(all.sizes)
     private val siteOf = room.ints(all.siteOf)
     private val comparedDescriptions =
         room.marks(BooleanArray(all.comparedDescriptions.size) { all.comparedDescriptions[it] != 0.toByte() })
@@ -204,7 +204,7 @@ internal class AllOnCard(private val all: AllWorks, room: CardRoom) {
     private val familyOf = room.ints(all.search.familyOf)
     private val kinAt = room.ints(all.kin.at)
     private val kin = room.ints(all.kin.entries)
-    val authorAt = room.ints(all.authors.at)
+    private val authorAt = room.ints(all.authors.at)
     private val authors = room.ints(all.authors.entries)
     val passAt = room.ints(all.passed.at)
     val passed = room.ints(all.passed.entries)

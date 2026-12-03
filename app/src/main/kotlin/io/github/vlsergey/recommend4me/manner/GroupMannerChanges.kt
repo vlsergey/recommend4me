@@ -113,7 +113,7 @@ class GroupMannerChanges(
     }
 
     companion object {
-        val KIND = KeyedKind.MAKE_GROUP_MANNERS
+        private val KIND = KeyedKind.MAKE_GROUP_MANNERS
 
         /** The authors and the series a turn takes of each. */
         const val PORTION = 1000

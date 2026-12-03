@@ -8,10 +8,10 @@ import org.jooq.Record
 /** What is known of a game's thread page: see the f95_thread table. */
 data class ThreadState(
     val detailsVersion: String?,
-    val loggedIn: Boolean?,
+    private val loggedIn: Boolean?,
     private val outdated: Boolean,
     private val refusedVersion: String?,
-    val reviewCount: Int?,
+    private val reviewCount: Int?,
     private val reviewsFetchedCount: Int?,
 )
 

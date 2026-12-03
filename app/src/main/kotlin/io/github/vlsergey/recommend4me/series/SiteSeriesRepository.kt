@@ -12,15 +12,15 @@ import org.jooq.DSLContext
  * work was last made a work of it otherwise ([workSeenAt]): a page read before is to be visited again ([stale]).
  */
 data class SiteSeries(
-    val key: String,
+    private val key: String,
     val url: String,
     val title: String?,
     val description: String?,
     val status: String?,
     val begunAt: Instant?,
     val updatedAt: Instant?,
-    val seenAt: Instant,
-    val workSeenAt: Instant?,
+    private val seenAt: Instant,
+    private val workSeenAt: Instant?,
 ) {
     /** Whether a work was made a work of the series after its page was read last: the page did not list it. */
     val stale: Boolean

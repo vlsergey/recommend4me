@@ -207,5 +207,5 @@ class WorkPortion(
     val catalogue: Catalogue,
     val own: Map<ItemKey, CatalogueItem>,
     val manners: TypeManners,
-    val given: Map<ItemKey, Map<String, List<String>>>,
+    private val given: Map<ItemKey, Map<String, List<String>>>,
 )

@@ -278,7 +278,7 @@ data class Upserted(val id: Long, val changed: Boolean)
 
 /** An item kept: its number [id] and the site's id of it [siteId]. */
 data class StoredItem(
-    val id: Long,
+    private val id: Long,
     val siteId: String,
     val url: String,
     val title: String,

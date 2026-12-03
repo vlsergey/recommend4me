@@ -119,6 +119,6 @@ class DuckDatabase(
 
     private companion object {
         /** No schema named: the file has its own. */
-        val SETTINGS: Settings = Settings().withRenderSchema(false)
+        private val SETTINGS: Settings = Settings().withRenderSchema(false)
     }
 }

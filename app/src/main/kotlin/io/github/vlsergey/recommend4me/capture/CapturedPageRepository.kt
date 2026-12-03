@@ -11,7 +11,7 @@ import org.jooq.DSLContext
 import org.jooq.impl.DSL
 
 /** A kept page: its address, the item it is of, when it came and which parser read it. */
-data class KeptPage(val url: String, val itemId: Long?, val capturedAt: Instant, val parserVersion: Int)
+data class KeptPage(val url: String, val itemId: Long?, val capturedAt: Instant, private val parserVersion: Int)
 
 /** The pages one source keeps to read again when its parser changes, gzipped. */
 class CapturedPageRepository(private val db: DSLContext) {

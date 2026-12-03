@@ -25,7 +25,7 @@ internal class Prepared(
     val layout: FeatureLayout,
     val x: Matrix,
     /** The input of every row, as [x] holds it. */
-    val rows: List<ItemInput>,
+    private val rows: List<ItemInput>,
     /** The items of every work among the rows. */
     val keysOfWork: Map<Long, List<ItemKey>>,
     val spreads: Map<String, VectorSpread>,

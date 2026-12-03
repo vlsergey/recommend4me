@@ -50,7 +50,7 @@ class KnnScorer : Scorer {
         private val n: Int,
         private val columns: FloatArray,
         private val grades: FloatArray,
-        val k: Int,
+        private val k: Int,
     ) : FittedScorer {
 
         private val held = Floats.of(columns)

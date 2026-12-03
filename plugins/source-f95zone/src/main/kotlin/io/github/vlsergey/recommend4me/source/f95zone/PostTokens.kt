@@ -17,7 +17,7 @@ internal sealed interface PostToken {
     /** Bold text that is not a label; the changelog uses it to mark versions. */
     data class Emphasis(val text: String) : PostToken
 
-    data class Spoiler(val title: String, val tokens: List<PostToken>, val hidden: Boolean) : PostToken
+    data class Spoiler(private val title: String, val tokens: List<PostToken>, val hidden: Boolean) : PostToken
 }
 
 /**

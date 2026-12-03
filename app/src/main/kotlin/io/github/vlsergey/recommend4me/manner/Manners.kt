@@ -35,7 +35,7 @@ data class WorkMannerChangeEvent(val type: String, val items: Int)
  * The tops of this many normalized authors of the content type [type] were made again or taken away: what is read of
  * them — what their texts are made of ([TextCounts]) — changed with them.
  */
-data class AuthorMannerChangeEvent(val type: String, val authors: Int)
+data class AuthorMannerChangeEvent(val type: String, private val authors: Int)
 
 /**
  * Every change of the manners of the works of the [scope] of the [type] made ([WorkStage.MANNERS]): the stages reading

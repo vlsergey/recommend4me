@@ -24,24 +24,24 @@ class StandardFacet(
     /** The only values the facet may have, in their order; null — any. */
     val values: List<StandardValue>? = null,
     val role: FacetRole? = null,
-    val filter: Boolean = false,
-    val onCard: Boolean = false,
-    val names: Boolean = false,
-    val searchWeight: Float = 0f,
-    val suggest: Boolean = false,
+    private val filter: Boolean = false,
+    private val onCard: Boolean = false,
+    private val names: Boolean = false,
+    private val searchWeight: Float = 0f,
+    private val suggest: Boolean = false,
     /**
      * Of the layer ([ContentType.layer]): the values are worked out for every work and given to it ([FacetDef.infer]).
      */
-    val infer: Boolean = false,
+    private val infer: Boolean = false,
     /**
      * Of the layer: the standard facet of the sites whose values are this one's examples, by their names
      * ([FacetDef.examplesFrom]).
      */
     val examples: StandardFacet? = null,
     /** A work has one value of it at most ([FacetDef.single]). */
-    val single: Boolean = false,
+    private val single: Boolean = false,
     /** The user may say the work's values of it are all named ([FacetDef.completable]). */
-    val completable: Boolean = false,
+    private val completable: Boolean = false,
     /**
      * Of the layer: the standard facet of the sites that is their own word on it, shown right above it and not learnt
      * as examples ([FacetDef.originalFacet]).
@@ -53,11 +53,11 @@ class StandardFacet(
      */
     val ordered: Boolean = false,
     /** A work always has one value of it ([FacetDef.required]). */
-    val required: Boolean = false,
+    private val required: Boolean = false,
     /** How the values the items of one work have are the work's, as the model reads it. */
     val join: ValueJoin = ValueJoin.ALL,
     /** Of the layer: the most values the model gives one work ([FacetDef.most]). */
-    val most: Int? = null,
+    private val most: Int? = null,
 ) {
     /**
      * The keys of the values of the scale from [from] to [to], both in; every one of a missing end. Of an [ordered]
@@ -141,11 +141,11 @@ class StandardValue(
  */
 class StandardNumber(
     val key: String,
-    val scale: NumberScale = NumberScale.LOG,
-    val sortable: Boolean = false,
-    val filterable: Boolean = false,
+    private val scale: NumberScale = NumberScale.LOG,
+    private val sortable: Boolean = false,
+    private val filterable: Boolean = false,
     val role: NumberRole? = null,
-    val join: NumberJoin = NumberJoin.MEAN,
+    private val join: NumberJoin = NumberJoin.MEAN,
 ) {
     /** The source's number [key] as this one: its scale and use are the standard's. */
     fun asNumber(key: String = this.key) =
@@ -166,6 +166,6 @@ class StandardNumber(
  * the model and the card, whichever site it was done on. A source sets it under [key] to one of [values], mapping its
  * own marks onto it (a shelf "finished" — read), besides any signal of its own.
  */
-class StandardSignal(val key: String, val values: List<StandardValue>) {
+class StandardSignal(val key: String, private val values: List<StandardValue>) {
     fun asSignal() = SignalDef(key, values.map { it.key }.toSet(), standard = this)
 }

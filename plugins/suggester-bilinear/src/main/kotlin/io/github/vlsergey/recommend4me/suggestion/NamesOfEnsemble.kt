@@ -29,7 +29,7 @@ internal class NamesOfEnsemble(
     private val m = p.m
 
     /** How many names there are. */
-    val h = p.hints.size
+    private val h = p.hints.size
     private val hd = p.hintDim
     private val sumT = if (h > 0) Floats(count * r * hd) else Floats(0)
 

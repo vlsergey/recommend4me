@@ -74,19 +74,9 @@ class TagRepository(private val db: DSLContext) {
             .fetch()
             .associate { SiteTagRef(it.value1()!!, it.value2()!!) to it.value3()!! }
 
-    /** The site's tags of one [source] and the normalized tags they are bound to: site's key to id. */
-    fun bindingsOf(reads: WholeReads, source: String): Map<String, Long> =
-        reads
-            .check("every binding of the tags of $source")
-            .let { _ -> db }
-            .select(SITE_TAG.TAG, SITE_TAG.NORMALIZED)
-            .from(SITE_TAG)
-            .where(SITE_TAG.SOURCE.eq(source))
-            .fetchMap({ it.value1()!! }, { it.value2()!! })
-
     /**
      * The normalized tags the site's tags [tags] of the [source] are bound to: those of a few works, by the index of
-     * the bindings — not every binding of the source ([bindingsOf]).
+     * the bindings — not every binding of the source.
      */
     fun bindingsOf(source: String, tags: Collection<String>): Map<String, Long> =
         tags

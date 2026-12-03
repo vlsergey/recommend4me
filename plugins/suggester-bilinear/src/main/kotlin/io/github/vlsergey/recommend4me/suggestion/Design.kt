@@ -78,7 +78,7 @@ class Design(
     private val names: BlockScale?,
     val nameDim: Int,
     /** Every grouping by its name, with the keys of its groups: a column each. */
-    val groupings: List<Pair<String, List<String>>>,
+    private val groupings: List<Pair<String, List<String>>>,
     val valueKeys: List<String>,
 ) {
     private val contextIndex = contextKeys.withIndex().associate { (i, k) -> k to i }

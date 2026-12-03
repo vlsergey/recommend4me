@@ -182,7 +182,7 @@ class WorkFields(
 
     companion object {
         /** The task of the queue computing the works' fields. */
-        val KIND = KeyedKind.FILL_WORK_FIELDS
+        private val KIND = KeyedKind.FILL_WORK_FIELDS
 
         /** The works a turn takes (owner, 2026-11-19: "each of the tasks does at most N operations, say, 1000"). */
         const val PORTION = 1000

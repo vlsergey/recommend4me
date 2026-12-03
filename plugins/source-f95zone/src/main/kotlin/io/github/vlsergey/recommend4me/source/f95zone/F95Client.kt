@@ -27,7 +27,7 @@ data class FeedItem(
     val updatedAt: Instant,
 )
 
-data class FeedPage(val items: List<FeedItem>, val page: Int, val totalPages: Int)
+data class FeedPage(val items: List<FeedItem>, private val page: Int, val totalPages: Int)
 
 data class SitePrefix(val id: Int, val name: String, val group: String?)
 

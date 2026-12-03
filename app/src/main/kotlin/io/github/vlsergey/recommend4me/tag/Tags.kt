@@ -44,10 +44,6 @@ class TagStats(val key: String) {
      */
     var counts = Counts(0, 0, 0)
 
-    /** The sources whose site's tags are bound to it, of works or of none: of its [variants]. */
-    val sources: List<String>
-        get() = variants.keys.map { it.source }.distinct()
-
     val id: Long
         get() = TagRepository.idOf(key)!!
 

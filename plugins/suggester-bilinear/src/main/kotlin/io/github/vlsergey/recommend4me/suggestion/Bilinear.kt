@@ -70,9 +70,9 @@ class Weights(
  * portion is given to learn from with them ([SuggestionTask.hints]); [z] made once of the value side for every portion.
  */
 internal class Problem(
-    val task: SuggestionTask,
+    private val task: SuggestionTask,
     val design: Design,
-    val folds: Int,
+    private val folds: Int,
     /** The features of every value, in the order of the task's. */
     val z: Matrix = design.values(task),
 ) {
@@ -210,7 +210,7 @@ internal class Problem(
  * EVERYTHING IN SINGLE PRECISION — the weights, the gradient, every sum: what the model gives is a chance to show, not
  * a number to compute further with, and floats go twice as many at once through the wide registers and OpenBLAS.
  */
-internal class Bilinear(private val p: Problem, val rank: Int) {
+internal class Bilinear(private val p: Problem, private val rank: Int) {
     private val n = p.n
     private val m = p.m
     private val dx = p.design.itemWidth

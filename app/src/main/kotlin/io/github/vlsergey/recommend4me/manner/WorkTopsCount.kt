@@ -59,9 +59,9 @@ internal class WorkTopsCount(private val due: (kept: KeptTop?, made: TopMade) ->
 
     /** One pass over the texts of a source's store: every item chosen counted once all its parts are read. */
     private class Pass(
-        val source: String,
-        val chosen: Map<ItemKey, Long>,
-        val texts: Map<ItemKey, TextMade>,
+        private val source: String,
+        private val chosen: Map<ItemKey, Long>,
+        private val texts: Map<ItemKey, TextMade>,
         private val languages: Map<String, String>,
         private val tops: MannerTops,
         private val progress: LoggedProgress,

@@ -10,7 +10,7 @@ import org.jooq.DSLContext
 import org.jooq.impl.DSL
 
 /** An item a task over the works takes, and its expected grade: none of no expectation. */
-class TakenWork(val key: ItemKey, val grade: Double) {
+class TakenWork(val key: ItemKey, private val grade: Double) {
     /** Where a task goes on from at this item, it among the next. */
     fun cursor() = TaskCursor(grade, key.toString())
 }

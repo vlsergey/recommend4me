@@ -9,7 +9,7 @@ import org.jooq.Condition
 import org.jooq.DSLContext
 
 /** The user's word that whether the work [itemId] has the value [key] of the [facet] is not clear of it. */
-data class Unknown(val itemId: Long, val facet: String, val key: String, val saidAt: Instant)
+data class Unknown(val itemId: Long, private val facet: String, val key: String, private val saidAt: Instant)
 
 /**
  * The user's word, of the normalized works (in the dictionaries) as the items of one source see them, that whether a

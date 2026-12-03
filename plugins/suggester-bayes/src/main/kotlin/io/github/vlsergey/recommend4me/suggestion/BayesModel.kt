@@ -22,9 +22,9 @@ import java.util.zip.GZIPOutputStream
  * by its own word.
  */
 internal class BayesModel(
-    val alpha: Double,
-    val scale: Double,
-    val contextKeys: List<String>,
+    private val alpha: Double,
+    private val scale: Double,
+    private val contextKeys: List<String>,
     private val counts: BayesCounts,
 ) {
     /** The chances of the works of [task] by the counts kept; null when the task is not of the model's values. */

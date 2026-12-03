@@ -19,7 +19,7 @@ import kotlin.random.Random
  * they are its principal components ([fit] on a sample of all instances), and a projection is counted in standard
  * deviations of the catalogue along it. The ranking line then weighs the quantiles like any other feature.
  */
-class SetEmbedding(val center: FloatArray, val directions: List<FloatArray>, val scales: FloatArray) {
+class SetEmbedding(private val center: FloatArray, val directions: List<FloatArray>, val scales: FloatArray) {
 
     val dim: Int
         get() = directions.size * QUANTILES.size

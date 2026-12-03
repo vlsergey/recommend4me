@@ -74,7 +74,7 @@ class Catalogue(
     val items: List<CatalogueItem>,
     val ratings: List<TypedRating>,
     /** Every block but the likeness to the marks, of the works the training reads, by item. */
-    val vectors: Map<ItemKey, Map<String, FloatArray>>,
+    private val vectors: Map<ItemKey, Map<String, FloatArray>>,
     val likeness: TypeLikeness,
     val works: WorkClusters,
     /** The user's marks of interest. */

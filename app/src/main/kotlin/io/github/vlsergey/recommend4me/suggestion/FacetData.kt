@@ -103,7 +103,7 @@ internal class FacetData(
  */
 internal class FacetAsked(
     val modelled: WorkChances,
-    val vocabulary: Vocabulary?,
+    private val vocabulary: Vocabulary?,
     val side: ValueSide?,
     val kept: KeptValues?,
     /** The site's lines of characters and pairings read for the facet; null of a facet that reads none. */

@@ -45,7 +45,7 @@ data class ScoredPairsMeta(
  * there is than it saw (a scorer of a kernel holds a matrix of the rows by the rows; every scorer, the pairs of rows of
  * different words: of the 43 000 pairs of works answered, gigabytes).
  */
-class ScoredPairs(val scorer: String, val meta: ScoredPairsMeta, private val fitted: FittedScorer) {
+class ScoredPairs(private val scorer: String, val meta: ScoredPairsMeta, private val fitted: FittedScorer) {
     /**
      * The chances of the [pairs] of the [layout]: their features laid out as the model learnt them, by their names — a
      * feature the model never saw left out, one the layout has not nought —, scored [CHUNK] at a time.

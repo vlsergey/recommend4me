@@ -31,7 +31,7 @@ internal const val MEGABYTE_SHIFT = 20
 class Database(
     val name: String,
     /** The file without its `.mv.db`. */
-    val file: Path,
+    private val file: Path,
     kind: String,
     pluginMigrations: List<String> = emptyList(),
     classLoader: ClassLoader = Thread.currentThread().contextClassLoader,

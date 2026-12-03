@@ -181,7 +181,7 @@ class PictureVectors(
         const val PORTION = 1_024
 
         /** The quiet after pictures downloaded before they are analysed: a round's of every source at once. */
-        val QUIET: Duration = Duration.ofSeconds(5)
+        private val QUIET: Duration = Duration.ofSeconds(5)
 
         /** The key of a work waiting in the queue: its source and its id. */
         const val SEP = '\t'

@@ -83,7 +83,7 @@ class UniverseClass(
     val id: String,
     val labels: Map<String, String>,
     val character: Boolean,
-    val languages: List<String>,
+    private val languages: List<String>,
 ) {
     val name: String
         get() = labels.first(languages) ?: id

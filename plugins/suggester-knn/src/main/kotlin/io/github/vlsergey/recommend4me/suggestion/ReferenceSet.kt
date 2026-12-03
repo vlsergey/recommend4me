@@ -21,7 +21,7 @@ internal class ReferenceSet(private val room: Int, private val m: Int) {
     private val mays = Mays()
 
     /** How many works answered on were offered: those left out are held out of a walk of their own. */
-    var answered = 0
+    private var answered = 0
         private set
 
     /** The works of a [portion] whose [pairs] say anything, kept as long as they are among the best [room]. */

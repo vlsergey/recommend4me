@@ -260,7 +260,7 @@ internal class Facing(
          * The planes of a row's every pair: the titles, the authors' names, the descriptions, the titles' vectors, the
          * trigrams of every other text.
          */
-        val PLANES = 4 + LETTERED
+        private val PLANES = 4 + LETTERED
 
         /**
          * The share of the room left a block's planes take: the rest the rows of the scores and the pinned memory's.

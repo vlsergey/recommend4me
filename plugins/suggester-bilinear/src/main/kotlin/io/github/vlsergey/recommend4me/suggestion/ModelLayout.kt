@@ -8,12 +8,12 @@ import kotlin.math.sqrt
  * (valueWidth × rank), E (m × rank), the values' own biases and the pair's own weights — [size] numbers. How a fitting
  * starts them, how weights fitted on another layout are carried to this one, and how they are kept ([Weights]).
  */
-internal class ModelLayout(val design: Design, val rank: Int) {
+internal class ModelLayout(private val design: Design, private val rank: Int) {
     private val dx = design.itemWidth
     private val dz = design.valueWidth
     private val m = design.valueKeys.size
 
-    val size = dx * rank + dz * rank + m * rank + m + Bilinear.PAIR
+    private val size = dx * rank + dz * rank + m * rank + m + Bilinear.PAIR
 
     /**
      * The start: A and B nought, so a weight grows only where the data lead it — along a direction no item varies in

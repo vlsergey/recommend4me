@@ -132,7 +132,7 @@ class HistoryRows(private val db: DSLContext) {
     }
 
     private companion object {
-        val ORDER: Comparator<HistoryRow> =
+        private val ORDER: Comparator<HistoryRow> =
             compareByDescending<HistoryRow> { it.at }
                 .thenByDescending { it.cursor.kind }
                 .thenByDescending { it.work }

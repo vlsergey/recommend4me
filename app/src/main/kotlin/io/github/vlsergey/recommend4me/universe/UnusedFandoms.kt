@@ -97,7 +97,7 @@ class UnusedFandoms(private val stores: Stores, private val tasks: Tasks, privat
      */
     private class Seen(
         val unused: Set<SiteFandomRef>,
-        val names: Map<SiteFandomRef, String>,
+        private val names: Map<SiteFandomRef, String>,
         val unbound: Map<String, Set<String>>,
     ) {
         /** Whether [refs] are one fandom seen: of one site, of one name. */

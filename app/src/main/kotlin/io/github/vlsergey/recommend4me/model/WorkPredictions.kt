@@ -191,7 +191,7 @@ class WorkPredictions(
 
     companion object {
         /** The task of the queue making the works' expectations. */
-        val KIND = KeyedKind.PREDICT_WORKS
+        private val KIND = KeyedKind.PREDICT_WORKS
 
         /** The works a turn takes (owner, 2026-11-19: "each of the tasks does at most N operations, say, 1000"). */
         const val PORTION = 1000

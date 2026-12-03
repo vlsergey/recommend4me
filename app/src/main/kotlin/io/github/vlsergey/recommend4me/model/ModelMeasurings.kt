@@ -13,7 +13,7 @@ import org.springframework.stereotype.Component
  * A measuring of a model asked for: under way until [finishedAt]; its [result], none when there were too few grades or
  * it failed.
  */
-class Measuring<T : Any>(val startedAt: Instant) {
+class Measuring<T : Any>(private val startedAt: Instant) {
     @Volatile var result: T? = null
     @Volatile var finishedAt: Instant? = null
 }

@@ -14,8 +14,8 @@ import io.github.vlsergey.recommend4me.work.WorkClusters
  * [oneEntry] of a catalogue, and the user's word on them ([told]: true partly one, false told apart).
  */
 class AuthorsKin(
-    val first: Long,
-    val second: Long,
+    private val first: Long,
+    private val second: Long,
     val matching: Int,
     val expected: Double,
     val oneEntry: Boolean,

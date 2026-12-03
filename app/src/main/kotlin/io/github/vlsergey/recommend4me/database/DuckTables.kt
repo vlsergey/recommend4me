@@ -30,7 +30,7 @@ internal object DuckTables {
         connection.createStatement().use { s -> statements(sql).forEach(s::execute) }
 
     /** A column of a table: its name, type and whether it may be null. */
-    data class Column(val name: String, val type: String, val nullable: Boolean)
+    data class Column(val name: String, private val type: String, val nullable: Boolean)
 
     /** Of every table of the [connection]'s database, its columns in their order. */
     fun columnsOf(connection: Connection): Map<String, List<Column>> =

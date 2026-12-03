@@ -61,7 +61,7 @@ enum class WorkStage(
     val after: List<WorkStage>,
     val output: WorkDatum?,
     /** The reason the stages after it are planned for as it filled its works. */
-    val reason: String,
+    private val reason: String,
 ) {
     VECTORS(
         listOf(WorkDatum.DATA, WorkDatum.ANSWERS),
