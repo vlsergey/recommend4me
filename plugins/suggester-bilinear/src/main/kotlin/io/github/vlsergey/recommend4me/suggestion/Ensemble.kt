@@ -176,7 +176,9 @@ internal class Ensemble(
 
     /**
      * The penalty on every weight of every model, once the products have written the gradient: added to [losses], its
-     * slope to the gradient — the pair's own weights too, but the common bias, the base rate of every value.
+     * slope to the gradient — the pair's own weights too, but the biases: the common one, the base rate of every value,
+     * and every value's own ([EnsemblePoint.bias], the piece [EnsemblePoint.BIASES]), as [Bilinear.lossAndGradient]
+     * leaves them.
      */
     private fun addPenalty(losses: FloatArray) {
         for (model in 0 until count) {
@@ -186,6 +188,7 @@ internal class Ensemble(
             val gradient = grads[model]
             var penalty = 0f
             for (q in theta.floats.indices) {
+                if (q == EnsemblePoint.BIASES) continue
                 penalty += Simd.dot(theta.floats[q], theta.at[q], theta.floats[q], theta.at[q], theta.count[q])
                 Simd.axpy(2 * lambda, theta.floats[q], theta.at[q], gradient.floats[q], gradient.at[q], theta.count[q])
             }

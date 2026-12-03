@@ -83,4 +83,9 @@ internal class EnsemblePoint(val count: Int, val r: Int, val dx: Int, val dz: In
         pieces(model, gradient).read(own)
         return layout.standard(own.toArray())
     }
+
+    companion object {
+        /** The piece of the values' own biases among [point]'s and [gradient]'s: no penalty weighs on it. */
+        const val BIASES = 3
+    }
 }

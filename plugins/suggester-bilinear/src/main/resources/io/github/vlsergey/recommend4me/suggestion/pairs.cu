@@ -666,8 +666,9 @@ __device__ void slot_sum(double x, double* sum) {
 }
 
 // The penalty of every slot of the first k on its point (p…), its slope added to its gradient (g…):
-// θ·θ summed into penalties[s] and 2λθ added — of every weight but the common bias, the pair's own
-// second weight, the base rate of every value
+// θ·θ summed into penalties[s] and 2λθ added — of every weight but the biases: the common one, the pair's
+// own second weight, and every value's own (the piece d), what a value's base rate is learnt by — a value
+// said no to and never yes falls to its own, not held at the common one by the penalty
 extern "C" __global__ void penalty(
     int k, int size, const float* lambda,
     float* pa, float* pb, float* pc, float* pd, float* pf,
@@ -677,9 +678,10 @@ extern "C" __global__ void penalty(
     if (s >= k) return;
     float l2 = 2.0f * lambda[s];
     int common = size - nf + 1;
+    int biases = na + nb + nc;
     double sum = 0.0;
     for (int e = (blockIdx.x % PER_SLOT) * BLOCK + threadIdx.x; e < size; e += PER_SLOT * BLOCK) {
-        if (e == common) continue;
+        if (e == common || (e >= biases && e < biases + nd)) continue;
         float v = *piece_of(e, s, pa, pb, pc, pd, pf, na, nb, nc, nd, nf);
         *piece_of(e, s, ga, gb, gc, gd, gf, na, nb, nc, nd, nf) += l2 * v;
         sum += (double) v * v;

@@ -72,10 +72,11 @@ internal constructor(
         const val RANK = 16
 
         /**
-         * The penalties tried ([PortionFitting]): from [STRONGEST] — at which every weight is all but nought — down
-         * tenfold at a time to [WEAKEST].
+         * The penalties tried ([PortionFitting]): from [STRONGEST] — at which every weight but the biases is all but
+         * nought, a value judged by its own rate alone — down tenfold at a time to [WEAKEST]. The tags of ficbook and
+         * of aff chose 10, the strongest of before, the edge of what was tried (2026-12-03).
          */
-        const val STRONGEST = 10.0
+        const val STRONGEST = 1000.0
         const val WEAKEST = 1e-7
     }
 }
