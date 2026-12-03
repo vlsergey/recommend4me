@@ -1,7 +1,5 @@
 package io.github.vlsergey.recommend4me.source
 
-import java.nio.file.Files
-import java.nio.file.Path
 import java.time.Instant
 import org.jooq.DSLContext
 
@@ -11,7 +9,7 @@ import org.jooq.DSLContext
  * numbers it is given ([ItemStore.upsert]): 1, 2, 3 in the order the works are first written. No database; [database]
  * is not to be used.
  */
-class MemorySourceContext(override val sourceId: String = "test") : SourceContext {
+class MemorySourceContext : SourceContext {
 
     /** The number of every work written, by the site's id of it. */
     val ids = LinkedHashMap<String, Long>()
@@ -160,8 +158,6 @@ class MemorySourceContext(override val sourceId: String = "test") : SourceContex
                 texts.forEach { (k, v) -> if (v.isNullOrBlank()) own.remove(k) else own[k] = v.trim() }
             }
 
-            override fun texts(itemId: Long): Map<String, String> = texts[siteOf(itemId)].orEmpty()
-
             override fun setPictures(itemId: Long, urls: List<String?>) {
                 pictures[siteOf(itemId)] = urls
             }
@@ -228,8 +224,6 @@ class MemorySourceContext(override val sourceId: String = "test") : SourceContex
     /** The items whose [signal] the source set, by the site's id: what a test reads of what it wrote. */
     fun withSignal(signal: String): Map<String, String> =
         signalValues.filterKeys { it.second == signal }.mapKeys { it.key.first }
-
-    override val folder: Path by lazy { Files.createTempDirectory("source-$sourceId") }
 
     override fun keepPage(url: String, html: String, itemId: Long?) {
         pages[url] = html

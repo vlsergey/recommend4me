@@ -118,7 +118,7 @@ internal class FacetVocabularies(private val stores: Stores, private val univers
         stores.typeOf(store.id).sources.forEach { s ->
             val theirs =
                 s.schema.facets.firstOrNull { it.standard != null && it.standard === from.standard } ?: return@forEach
-            val names = s.names(reads, theirs.key)
+            val names = s.items.facetNames(reads, theirs.key)
             s.items.valueUses(reads, theirs.key).keys.forEach { key ->
                 bindings[SiteTagRef(s.id, key)]?.let {
                     values.putIfAbsent(TagRepository.key(it), (names[key] ?: key).trim())

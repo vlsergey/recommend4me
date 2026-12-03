@@ -43,7 +43,7 @@ class TagCounting(
 
     /** The works of the source [s] counted, of its site's facet of tags [siteFacet]. */
     private inner class OfSource(private val s: SourceStore, private val siteFacet: String) {
-        private val names = s.names(reads, siteFacet)
+        private val names = s.items.facetNames(reads, siteFacet)
 
         /** The latest grade of every item, of any version: the work as the user graded it last. */
         private val grades = s.ratings.all().groupBy { it.itemId }.mapValues { (_, r) -> r.maxBy { it.ratedAt }.grade }
