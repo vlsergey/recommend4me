@@ -32,14 +32,15 @@ class TagEntryRepository(private val db: DSLContext) {
     fun entriesOfTags(which: Which<Long>): Map<Long, List<TagEntryRef>> {
         val e = NORMALIZED_TAG_ENTRY
         val chunks = which.keysOr("every tag's entries")?.distinct()?.chunked(BATCH) ?: listOf(null)
+        // Ordered in the database: every tag's entries are of one chunk, each in its order
         return chunks
             .flatMap { chunk ->
-                db.select(e.TAG, e.CATALOGUE, e.ENTRY, e.BOUND_AT)
+                db.select(e.TAG, e.CATALOGUE, e.ENTRY)
                     .from(e)
                     .where(chunk?.let { e.TAG.`in`(it) } ?: DSL.noCondition())
+                    .orderBy(e.BOUND_AT, e.CATALOGUE, e.ENTRY)
                     .fetch()
             }
-            .sortedWith(compareBy({ it.value4() }, { it.value2() }, { it.value3() }))
             .groupBy({ it.value1()!! }, { TagEntryRef(it.value2()!!, it.value3()!!) })
     }
 
