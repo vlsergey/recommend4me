@@ -59,7 +59,7 @@ internal class FfnPages(private val items: ItemStore, db: DSLContext) {
         val line = meta?.let { FfnLine.of(it.text()) }
         // The title and the summary of a work in a Cyrillic alphabet the site keeps misread, read back; the line under
         // the summary is the site's own
-        if (misread(line)) listOfNotNull(link, card.selectFirst("div.z-indent")).forEach { FfnMisread.repair(it, LINE) }
+        if (misread(line)) FfnMisread.repair(listOfNotNull(link, card.selectFirst("div.z-indent")), LINE)
         val site = link?.let { Ffn.workIdOf(it.absUrl("href")) }
         val title = link?.text()?.trim()?.ifEmpty { null }
         if (site == null || title == null) return null
@@ -91,10 +91,11 @@ internal class FfnPages(private val items: ItemStore, db: DSLContext) {
         // The title, the summary, the chapters' names and the text of a work in a Cyrillic alphabet the site keeps
         // misread, read back
         if (misread(line)) {
-            (listOfNotNull(top?.selectFirst("b.xcontrast_txt"), top?.selectFirst("> div.xcontrast_txt")) +
+            FfnMisread.repair(
+                listOfNotNull(top?.selectFirst("b.xcontrast_txt"), top?.selectFirst("> div.xcontrast_txt")) +
                     doc.select("#chap_select option") +
-                    listOfNotNull(doc.selectFirst("#storytext")))
-                .forEach { FfnMisread.repair(it) }
+                    listOfNotNull(doc.selectFirst("#storytext"))
+            )
         }
         val title = top?.selectFirst("b.xcontrast_txt")?.text()?.trim()?.ifEmpty { null }
         if (top == null || title == null) return null
@@ -156,7 +157,7 @@ internal class FfnPages(private val items: ItemStore, db: DSLContext) {
         if (id == null || rows.isEmpty()) return null
         // The reviews of a work in a Cyrillic alphabet the site keeps misread, read back: by its language kept
         if (FfnMisread.of(items.facets(id)[LANGUAGE].orEmpty()))
-            rows.forEach { td -> td.selectFirst("> div")?.let { FfnMisread.repair(it) } }
+            rows.forEach { td -> td.selectFirst("> div")?.let { FfnMisread.repair(listOf(it)) } }
         items.saveReviews(
             id,
             rows.mapNotNull { td ->

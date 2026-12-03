@@ -25,7 +25,8 @@ class V3__cyrillic_read_back : BaseJavaMigration() {
     override fun migrate(context: Context) {
         val db = DSL.using(context.connection, SQLDialect.H2)
         val now = OffsetDateTime.now()
-        val works = works(db)
+        // Of the works in a Cyrillic alphabet alone, as the rule of the parser of version 7 reads them
+        val works = works(db).filter { FfnMisread.cyrillic(listOfNotNull(it.title, it.annotation)) }
         works.forEach { w ->
             val title = FfnMisread.repaired(w.title)
             val annotation = w.annotation?.let(FfnMisread::repaired)

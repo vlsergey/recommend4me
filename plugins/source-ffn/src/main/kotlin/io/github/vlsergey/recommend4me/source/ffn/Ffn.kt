@@ -78,9 +78,10 @@ class Ffn : Source {
      * archive's path, "anime/Naruto", as the pages link it ([FfnFandoms]). 4: a crossover's line split where the
      * fandoms kept allow ([FfnFandoms.crossover]). 5: a page naming a fandom of two sections keeps the one the work's
      * archive told before ([FfnFandoms.keysOf]). 6: the texts in a Cyrillic alphabet the site keeps misread as
-     * windows-1252 read back ([FfnMisread]).
+     * windows-1252 read back ([FfnMisread]). 7: a work's texts read back in two steps, whether the work is in a
+     * Cyrillic alphabet by all its texts, then each text with more misread letters than Cyrillic ones.
      */
-    override val parserVersion = 6
+    override val parserVersion = 7
 
     /** A work's pages and reviews, an author's page, the lists of the sections, the crossovers and the search. */
     override val capturePatterns =
