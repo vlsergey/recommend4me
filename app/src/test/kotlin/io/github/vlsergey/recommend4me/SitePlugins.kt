@@ -12,6 +12,7 @@ import io.github.vlsergey.recommend4me.encoder.TextKind
 import io.github.vlsergey.recommend4me.scenario.author.AuthorSteps
 import io.github.vlsergey.recommend4me.scenario.manner.MannerSteps
 import io.github.vlsergey.recommend4me.scenario.search.SearchSteps
+import io.github.vlsergey.recommend4me.scenario.suggestion.LayerSteps
 import io.github.vlsergey.recommend4me.scenario.suggestion.SuggesterSteps
 import io.github.vlsergey.recommend4me.source.CapturedPage
 import io.github.vlsergey.recommend4me.source.CardDecor
@@ -72,6 +73,12 @@ class SitePlugins {
      * The site of the scenario of every suggester (SuggesterSteps): the works a facet is fitted on are its own alone.
      */
     @Bean fun suggestersSite(): Source = SiteSource(SuggesterSteps.SITE)
+
+    /**
+     * The site of the scenarios of the fields the model works out of a work its site is silent of (LayerSteps): the
+     * works the kind and the age rating are learnt of are its own alone.
+     */
+    @Bean fun layerSite(): Source = SiteSource(LayerSteps.SITE)
 
     /**
      * The content type of the scenario whose computations are over every work of a type — the projection of the pieces
