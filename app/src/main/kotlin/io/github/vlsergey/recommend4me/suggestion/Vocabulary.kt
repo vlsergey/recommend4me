@@ -35,12 +35,11 @@ internal class Vocabulary(
     /** The values each item may have; null of an item that may have any — of the vocabulary's, of the model's. */
     val allowed: ((Long) -> Set<String>?)?,
     /**
-     * The names a work's own words are looked for by in the index ([SearchProvider.mentions]) ([Named]): null for a
-     * work not counted. [valuesOf]: the values a name found is of. Of the candidates of one work and of the passages
-     * naming a value alone: no model reads them.
+     * The names a work's own words are looked for by in the index ([SearchProvider.mentions]) ([Named]), by the values
+     * they name: null for a work not counted. Of the candidates of one work and of the passages naming a value alone:
+     * no model reads them.
      */
     val names: ((Long) -> Named?)? = null,
-    val valuesOf: (String) -> Collection<String> = { listOf(it) },
     /**
      * Of the pairings: the [names] are of characters, a value two of them named in one paragraph
      * ([SearchProvider.together]).
@@ -119,9 +118,7 @@ internal class Vocabulary(
         return counted
     }
 
-    /**
-     * How often each work of the [store] names each value: the counts of its names found, by the values they are of.
-     */
+    /** How often each work of the [store] names each value: the counts of its names found, by value. */
     private fun byName(
         store: SourceStore,
         typeId: String,
@@ -130,12 +127,7 @@ internal class Vocabulary(
     ): Map<Long, Map<String, Int>> {
         val counted = HashMap<Long, Map<String, Int>>()
         search.mentions(typeId, asked).forEach { byItem ->
-            byItem.forEach { (key, found) ->
-                if (key.source != store.id) return@forEach
-                val byValue = HashMap<String, Int>()
-                found.forEach { (name, n) -> valuesOf(name).forEach { byValue.merge(it, n, Int::plus) } }
-                counted[key.id] = byValue
-            }
+            byItem.forEach { (key, found) -> if (key.source == store.id) counted[key.id] = found }
         }
         return counted
     }
