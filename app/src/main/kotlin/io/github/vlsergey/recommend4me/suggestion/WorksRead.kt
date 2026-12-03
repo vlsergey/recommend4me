@@ -274,7 +274,7 @@ private fun inputs(
     val out = laid.map { (name, l) ->
         InputBlock(name, l.first, l.second, card?.let { Gathered.onCard(it, name, l.first, l.second) })
     }
-    if (ids.size >= LOGGED_INPUTS) logInputs(store, ids, out, gathered, card != null)
+    logInputs(store, ids, out, gathered, card != null)
     return out
 }
 
@@ -342,7 +342,8 @@ private fun readOf(
 
 /**
  * The time of reading the inputs of a pass in the log: of every kind of vector, how many were read and in how long; the
- * blocks laid out; put on the card, when [onCard].
+ * blocks laid out; put on the card, when [onCard]. Of a portion of a pass it is told ([LOGGED_INPUTS] works at least),
+ * of a page it is a detail of the log.
  */
 private fun logInputs(
     store: SourceStore,
@@ -355,22 +356,25 @@ private fun logInputs(
     fun count(k: Int) = marks[k].first - marks[k - 1].first
     fun millis(k: Int) = (marks[k].second - marks[k - 1].second) / NANOS_IN_MILLI
     val laidOut = marks.last().second
-    log.info(
+    val message =
         "{}: the inputs of {} works, {} MB: the texts' {} vectors read in {} ms, the pictures' {} in {} ms, " +
-            "the sets' {} in {} ms; the {} blocks laid out in {} ms{}",
-        store.id,
-        ids.size,
-        out.sumOf { it.vectors.rows.toLong() * it.dim * HALF_BYTES } / BYTES_IN_MB,
-        count(TEXTS),
-        millis(TEXTS),
-        count(PICTURES),
-        millis(PICTURES),
-        count(SETS),
-        millis(SETS),
-        out.size,
-        millis(LAID_OUT),
-        if (onCard) ", put on the card in ${(System.nanoTime() - laidOut) / NANOS_IN_MILLI} ms" else "",
-    )
+            "the sets' {} in {} ms; the {} blocks laid out in {} ms{}"
+    val told =
+        arrayOf<Any?>(
+            store.id,
+            ids.size,
+            out.sumOf { it.vectors.rows.toLong() * it.dim * HALF_BYTES } / BYTES_IN_MB,
+            count(TEXTS),
+            millis(TEXTS),
+            count(PICTURES),
+            millis(PICTURES),
+            count(SETS),
+            millis(SETS),
+            out.size,
+            millis(LAID_OUT),
+            if (onCard) ", put on the card in ${(System.nanoTime() - laidOut) / NANOS_IN_MILLI} ms" else "",
+        )
+    if (ids.size >= LOGGED_INPUTS) log.info(message, *told) else log.debug(message, *told)
 }
 
 /**

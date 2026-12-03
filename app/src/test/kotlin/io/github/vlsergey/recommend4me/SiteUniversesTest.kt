@@ -441,6 +441,9 @@ class SiteUniversesTest : SiteTestBase() {
                 quotes.all { it.labelKey == "$site:text.annotation" && it.title == null && it.part == null },
             "quotes $quotes",
         )
+        // The passages naming a pairing: those naming both its characters together, the annotation's among them
+        val together = suggestionsApi.getMentions(site, idOf(site, "nc1"), "pairings", "pair:fake:C1|fake:C2").body!!
+        assertTrue(together.all { it.labelKey == "$site:text.annotation" }, "quotes of the pairing $together")
         assertEquals(404, suggestionsApi.getCandidates(site, idOf(site, "nc1"), "nope", null, null).statusCode.value())
     }
 
