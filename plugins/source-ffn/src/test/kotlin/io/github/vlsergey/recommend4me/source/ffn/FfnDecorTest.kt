@@ -66,4 +66,6 @@ class FfnDecorTest {
 
     @Test
     fun `a chapter's page names its work`() = assertEquals("14597463", source.siteIdOf(source.partUrl("14597463", "2")))
+
+    @Test fun `a story's page names the story`() = assertEquals("14597463", source.siteIdOf(source.itemUrl("14597463")))
 }

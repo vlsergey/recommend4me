@@ -172,13 +172,18 @@ class DeadMethods(
 
     /**
      * The methods of the card's work besides its classes: those only the card's work calls, transitively — what a
-     * class of it reads of another, which runs where it runs alone. Of `<class>.<name><descriptor>`.
+     * class of it reads of another, which runs where it runs alone —, and those only a migration calls, which runs on
+     * an older database alone. Of `<class>.<name><descriptor>`.
      */
     var cardOnly: Set<String> = emptySet()
         private set
 
     private fun cardOnlyOf(): Set<String> {
-        val card = { owner: String -> generateSequence(owner) { o -> o.substringBeforeLast('$', "").ifEmpty { null } }.any { it in onCard } }
+        // The card's work, and the migrations, which run on an older database alone
+        val card = { owner: String ->
+            outerOf(owner) in migrations ||
+                generateSequence(owner) { o -> o.substringBeforeLast('$', "").ifEmpty { null } }.any { it in onCard }
+        }
         val out = HashSet<String>()
         val methods = declared.filter { !generated(it.owner) && !card(it.owner) }.map { "${it.owner}.${it.name}${it.desc}" }
         do {

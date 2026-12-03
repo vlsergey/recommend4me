@@ -52,4 +52,6 @@ class F95ZoneDecorTest {
         )
         assertNull(source.valueUrl(F95Zone.TAG, "130", "sandbox"))
     }
+
+    @Test fun `a game's thread names the game`() = assertEquals("317174", source.siteIdOf(source.itemUrl("317174")))
 }

@@ -21,3 +21,9 @@ Feature: fanfics.me read by its job and a work read anew
     When the user asks for the work "252474" of "fanfics.me" anew
     Then the work "252474" of "fanfics.me" has the text of its chapter "1"
     And the work "252474" of "fanfics.me" is titled "Гарри Поттер и Миррина из Слизерина"
+
+  Scenario: The whole catalogue gives every work of its pages, the fandoms of the works and their events read after it
+    Given the site answers "https://fanfics.me/find?reit1=0&page=1" with the page saved as "source-fanfics-me/pages/find.html"
+    And the site answers "https://fanfics.me/fandoms_rating?page=1" with the page saved as "source-fanfics-me/pages/fandoms-rating.html"
+    When the user loads the whole catalogue of "fanfics.me"
+    Then the catalogue of "fanfics.me" is loaded whole
