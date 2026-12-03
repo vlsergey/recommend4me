@@ -1,0 +1,88 @@
+package io.github.vlsergey.recommend4me.scenario.model
+
+import io.cucumber.java.en.Then
+import io.cucumber.java.en.When
+import io.github.vlsergey.recommend4me.api.model.MethodQuality
+import io.github.vlsergey.recommend4me.api.model.ScorerQuality
+import io.github.vlsergey.recommend4me.background.HeldBackground
+import io.github.vlsergey.recommend4me.duplicate.PairComparisonsController
+import io.github.vlsergey.recommend4me.model.ModelController
+import io.github.vlsergey.recommend4me.model.ModelsController
+import io.github.vlsergey.recommend4me.source.Stores
+import io.github.vlsergey.recommend4me.universe.FandomLikenessController
+import io.github.vlsergey.recommend4me.universe.withUniverses
+import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
+import kotlin.test.assertTrue
+
+/**
+ * The comparisons of the plugins on the page of the models — of a field's methods, of the scorers of the grades — begun
+ * by the user and measured in the queue; and how each ended as the page shows it: every plugin of a comparison — of
+ * these, of the pairs of works — failed, or the comparison of the ways a site's fandom is read, telling the database's
+ * word.
+ */
+class ComparisonSteps(
+    private val stores: Stores,
+    private val models: ModelsController,
+    private val model: ModelController,
+    private val pairs: PairComparisonsController,
+    private val fandoms: FandomLikenessController,
+    private val background: HeldBackground,
+) {
+    /** The content type of a site. */
+    private fun typeOf(source: String): String = stores.source(source)!!.type
+
+    @When("the user compares the methods of the field {string} of {string}")
+    fun comparesField(facet: String, source: String) {
+        assertEquals(200, models.startFacetComparison(typeOf(source), source, facet).statusCode.value())
+        background.run()
+    }
+
+    @When("the user compares the scorers of the grades of {string}")
+    fun comparesScorers(type: String) {
+        assertEquals(200, model.startScorerComparison(type, false).statusCode.value())
+        background.run()
+    }
+
+    @Then("every method of the field {string} of {string} failed, telling of the table {string}")
+    fun fieldFailed(facet: String, source: String, table: String) {
+        val comparison = models.getFacetComparison(typeOf(source), source, facet).body!!
+        assertNotNull(comparison.finishedAt, "ended")
+        failed(comparison.methods, table)
+    }
+
+    @Then("every scorer of the grades of {string} failed, telling of the table {string}")
+    fun scorersFailed(type: String, table: String) {
+        val comparison = model.getScorerComparison(type, false).body!!
+        assertNotNull(comparison.finishedAt, "ended")
+        assertTrue(comparison.scorers.isNotEmpty())
+        comparison.scorers.forEach {
+            assertEquals(ScorerQuality.State.FAILED, it.state, it.scorer)
+            assertTrue(it.error.orEmpty().contains(table, ignoreCase = true), "${it.scorer}: ${it.error}")
+        }
+    }
+
+    @Then("every plugin of the pairs of {string} failed, telling of the table {string}")
+    fun pairsFailed(type: String, table: String) {
+        val comparison = pairs.getPairComparison(type).body!!
+        assertNotNull(comparison.finishedAt, "ended")
+        failed(comparison.methods, table)
+    }
+
+    @Then("the comparison of the ways a site's fandom is read failed, telling of the table {string}")
+    fun waysFailed(table: String) {
+        val comparison = fandoms.getFandomWayComparison(stores.withUniverses().first().type.id).body!!
+        assertNotNull(comparison.finishedAt, "ended")
+        assertTrue(comparison.ways.isEmpty(), "${comparison.ways}")
+        assertTrue(comparison.error.orEmpty().contains(table, ignoreCase = true), "${comparison.error}")
+    }
+
+    /** Every method of a comparison failed, its failure telling of the [table]. */
+    private fun failed(methods: List<MethodQuality>, table: String) {
+        assertTrue(methods.isNotEmpty())
+        methods.forEach {
+            assertEquals(MethodQuality.State.FAILED, it.state, it.method)
+            assertTrue(it.error.orEmpty().contains(table, ignoreCase = true), "${it.method}: ${it.error}")
+        }
+    }
+}
