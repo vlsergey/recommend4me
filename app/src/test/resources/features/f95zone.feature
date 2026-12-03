@@ -51,3 +51,7 @@ Feature: f95zone's catalogue loaded by its job
     When the user loads the whole catalogue of "f95zone"
     And the user asks for the work "317174" of "f95zone" anew
     Then the work "317174" of "f95zone" is titled "Sit Amet"
+
+  Scenario: The list of the games filters by the site's engine, a game of none named by the site's own word
+    Then the list of the "games" filters by the "Engine", the works of none of it named "Not specified" in "en"
+    And the list of the "games" filters by the "Движок", the works of none of it named "Не указан" in "ru"
