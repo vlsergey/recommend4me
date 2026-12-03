@@ -35,6 +35,13 @@ class ModelSteps(
         background.run()
     }
 
+    /** A field's model as the page of the models shows it: fitted, of the works the user answered on. */
+    @Then("the page of the models of {string} shows the field {string} of {string} learnt")
+    fun fieldLearnt(type: String, facet: String, source: String) {
+        val field = models.listModels(type).body!!.single { it.source == source && it.facet == facet }
+        assertTrue(field.fittedAt != null && (field.items ?: 0) > 0, "$field")
+    }
+
     @Then("every scorer fitted the model of the grades of its own setting")
     fun everyFitted() {
         assertEquals(plugins.scorers.map { it.id }, fitted.keys.toList())
