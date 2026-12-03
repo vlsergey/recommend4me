@@ -22,13 +22,7 @@ class FewChances(private val chances: Array<Chance>) : AbstractMap<String, Chanc
     override val values: Collection<Chance>
         get() = chances.asList()
 
+    /** The values by their keys, in their order, made as they are asked for: a dozen or so. */
     override val entries: Set<Map.Entry<String, Chance>>
-        get() =
-            object : AbstractSet<Map.Entry<String, Chance>>() {
-                override val size: Int
-                    get() = chances.size
-
-                override fun iterator(): Iterator<Map.Entry<String, Chance>> =
-                    chances.asSequence().map { SimpleImmutableEntry(it.key, it) }.iterator()
-            }
+        get() = chances.mapTo(LinkedHashSet(chances.size)) { SimpleImmutableEntry(it.key, it) }
 }
