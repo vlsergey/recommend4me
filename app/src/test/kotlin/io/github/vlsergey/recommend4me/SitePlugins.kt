@@ -91,6 +91,23 @@ class SitePlugins {
     @Bean fun piecesSite(): Source = SiteSource(SearchPiecesTest.SITE, SearchPiecesTest.TYPE)
 
     /**
+     * The content type of the scenario of the vectors of the chapters ([PartVectorsTest]), whose stage of the chapters'
+     * windows it sets at nought and turns by hand, a kind of books of its own, and its site: the stages of every other
+     * class's works, which wait for that one, go on as the background turns them.
+     */
+    @Bean
+    fun partsType(): ContentType =
+        ContentType(
+            PartVectorsTest.TYPE,
+            universes = true,
+            facets = Books.TYPE.facets,
+            layer = Books.TYPE.layer,
+            numbers = Books.TYPE.numbers,
+        )
+
+    @Bean fun partsSite(): Source = SiteSource(PartVectorsTest.SITE, PartVectorsTest.TYPE)
+
+    /**
      * The content type of the scenario of a work of more windows than the reranker reads (`search.feature`), a kind of
      * books of its own, and its site: the centre of its windows learnt anew of that many no other scenario's search
      * sees.
