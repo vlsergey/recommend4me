@@ -48,16 +48,13 @@ internal class FacetPass(
     )
 
     /**
-     * Every portion of the works in turn, in the order of their ids; [inputs]: their vectors read and put on the card,
-     * freed once [action] is done with the portion — false: their values alone, but of a facet after the first in the
-     * chain, whose context the facets before it make of the works' inputs ([FacetChain.before]). Of the works [only],
-     * when given: the works the model learns of, not every one.
+     * Every portion of the works [only] in turn, in the order of their ids — the works the model learns of, never every
+     * one; [inputs]: their vectors read and put on the card, freed once [action] is done with the portion — false:
+     * their values alone, but of a facet after the first in the chain, whose context the facets before it make of the
+     * works' inputs ([FacetChain.before]).
      */
-    fun forEach(inputs: Boolean, only: Collection<Long>?, action: (Portion) -> Unit) {
-        val portion = { ids: List<Long> -> read(ids, inputs, action) }
-        val passes = reading.passes
-        if (only == null) passes.forEachPortion(store, portion) else passes.forEachPortion(only, portion)
-    }
+    fun forEach(inputs: Boolean, only: Collection<Long>, action: (Portion) -> Unit) =
+        reading.passes.forEachPortion(only) { ids -> read(ids, inputs, action) }
 
     /** The portion of the works [ids], read and handed to [action]. */
     private fun read(ids: List<Long>, inputs: Boolean, action: (Portion) -> Unit) {
@@ -81,10 +78,9 @@ internal class FacetPass(
     }
 
     /**
-     * THE WALK OF THE WORKS' VALUES ALONE: what the works [only] — every work when null — tell of the value side of the
-     * facet ([ValueCount]).
+     * THE WALK OF THE WORKS' VALUES ALONE: what the works [only] tell of the value side of the facet ([ValueCount]).
      */
-    fun counted(only: Collection<Long>?): ValueCount {
+    fun counted(only: Collection<Long>): ValueCount {
         val count = ValueCount(facet.key)
         forEach(inputs = false, only = only) { p ->
             val told =

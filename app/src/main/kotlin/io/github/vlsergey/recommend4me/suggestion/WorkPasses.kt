@@ -17,8 +17,8 @@ import org.springframework.stereotype.Component
 /**
  * A PASS OVER THE WORKS OF A SOURCE, A PORTION AT A TIME: what every facet of a portion reads alike ([WorksRead]) — the
  * dictionary's characters among it — and the card its inputs are put on. NO PASS HOLDS MORE THAN [most] WORKS (user,
- * 2026-11-17): of ficbook's 1.39 million works a pass holding every work filled the memory of 12 GB; every work of a
- * source is read [forEachPortion], [most] of them at a time, in the order of their ids.
+ * 2026-11-17): of ficbook's 1.39 million works a pass holding every work filled the memory of 12 GB; the works a pass
+ * reads are read [forEachPortion], [most] of them at a time, in the order of their ids.
  */
 @Component
 internal class WorkPasses(
@@ -38,10 +38,10 @@ internal class WorkPasses(
     }
 
     /**
-     * What the facets of the works [ids] read alike — [TaskPortions.MOST] of them at most, else [TooManyWorks]. [card]:
-     * their inputs put on the card for their facets, freed as it is closed; never of a task handed out. [inputs]: false
-     * — their vectors not read, of a reading of their values alone. [known]: their site's values and the user's answers
-     * read already by the reading this serves.
+     * What the facets of the works [ids] read alike — [TaskPortions.MOST] of them at most: a reading of more refused,
+     * the memory holds a portion. [card]: their inputs put on the card for their facets, freed as it is closed; never
+     * of a task handed out. [inputs]: false — their vectors not read, of a reading of their values alone. [known]:
+     * their site's values and the user's answers read already by the reading this serves.
      */
     fun worksRead(
         store: SourceStore,
@@ -52,7 +52,9 @@ internal class WorkPasses(
         inputs: Boolean = true,
         known: EveryItemFacets? = null,
     ): WorksRead {
-        if (ids.size > TaskPortions.MOST) throw TooManyWorks(store.id, ids.size, TaskPortions.MOST)
+        check(ids.size <= TaskPortions.MOST) {
+            "${store.id}: a reading of ${ids.size} works at once refused, a portion holds ${TaskPortions.MOST}"
+        }
         return WorksRead(
             store,
             encoder,
@@ -98,28 +100,12 @@ internal class WorkPasses(
     }
 
     /**
-     * EVERY WORK OF THE [store], [most] of them at a time in the order of their ids
-     * ([ItemKeyList.keysAfter][io.github.vlsergey.recommend4me.item.ItemKeyList.keysAfter]): the same works in the same
-     * portions at every walk while the source does not change, each a query by the table's key, nothing held between
-     * them.
+     * The works [ids], [most] of them at a time in the order of their ids: the same works in the same portions at every
+     * walk, a few works of a pass — those it learns of —, never every one.
      */
-    fun forEachPortion(store: SourceStore, action: (List<Long>) -> Unit) {
-        var after: Long? = null
-        do {
-            val keys = store.items.keysAfter(after, most)
-            after = keys.lastOrNull()?.id
-            if (keys.isNotEmpty()) action(keys.map { it.id })
-        } while (keys.size == most)
-    }
-
-    /** The works [ids], [most] of them at a time in the order of their ids: a few works of a pass, not every one. */
     fun forEachPortion(ids: Collection<Long>, action: (List<Long>) -> Unit) =
         ids.distinct().sorted().chunked(most).forEach(action)
 
     /** The characters of the dictionary of the [store]'s type, for one operation to read once ([CharactersRead]). */
     fun charactersRead(store: SourceStore) = CharactersRead(stores.typeOf(store.id).universes)
 }
-
-/** A reading of more works at once than a portion holds refused ([WorkPasses]): the memory holds a portion. */
-class TooManyWorks(source: String, works: Int, most: Int) :
-    IllegalStateException("$source: a reading of $works works at once refused, a portion holds $most")
