@@ -8,7 +8,6 @@ import io.github.vlsergey.recommend4me.source.PageParser
 import io.github.vlsergey.recommend4me.source.PartData
 import io.github.vlsergey.recommend4me.source.SourceContext
 import io.github.vlsergey.recommend4me.source.SourceContexts
-import io.github.vlsergey.recommend4me.source.SourceMode
 import io.github.vlsergey.recommend4me.source.SourceStore
 import io.github.vlsergey.recommend4me.source.Stores
 import io.github.vlsergey.recommend4me.source.WantedPage
@@ -48,7 +47,7 @@ class Captures(
     private val background: Background,
 ) {
 
-    private fun tracking(): List<SourceStore> = stores.sources.filter { SourceMode.BROWSER in it.source.modes }
+    private fun tracking(): List<SourceStore> = stores.sources
 
     /**
      * The addresses every source wants, and the blocks of its pages filled late

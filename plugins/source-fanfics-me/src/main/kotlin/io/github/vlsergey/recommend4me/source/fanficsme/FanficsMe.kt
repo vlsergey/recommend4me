@@ -5,6 +5,7 @@ import io.github.vlsergey.recommend4me.contenttype.Books
 import io.github.vlsergey.recommend4me.contenttype.StandardNumbers
 import io.github.vlsergey.recommend4me.source.CapturedPage
 import io.github.vlsergey.recommend4me.source.CardDecor
+import io.github.vlsergey.recommend4me.source.CatalogueJobs
 import io.github.vlsergey.recommend4me.source.FacetDecor
 import io.github.vlsergey.recommend4me.source.FacetDef
 import io.github.vlsergey.recommend4me.source.FacetRole
@@ -13,6 +14,7 @@ import io.github.vlsergey.recommend4me.source.NumberDef
 import io.github.vlsergey.recommend4me.source.NumberScale
 import io.github.vlsergey.recommend4me.source.PacedSite
 import io.github.vlsergey.recommend4me.source.PageDecor
+import io.github.vlsergey.recommend4me.source.PageDownload
 import io.github.vlsergey.recommend4me.source.PictureDecor
 import io.github.vlsergey.recommend4me.source.ReviewDecor
 import io.github.vlsergey.recommend4me.source.ScrapeProgress
@@ -48,7 +50,17 @@ class FanficsMe(http: RestClient) : Source, SitePictures by FanficsMePictures {
     override val id = ID
     override val contentType = "books"
     override val homepage = BASE
-    override val modes = setOf(SourceMode.BROWSER, SourceMode.PAGE, SourceMode.UPDATES, SourceMode.SCRAPE_ALL)
+    override val pageDownload = PageDownload(::refresh)
+
+    override val catalogueJobs =
+        object : CatalogueJobs {
+            override val modes = setOf(SourceMode.UPDATES, SourceMode.SCRAPE_ALL)
+
+            override fun scrape(mode: SourceMode, context: SourceContext, job: Job) =
+                FanficsMeSync(context, FanficsMeClient(pacedSite, context.settings)).run(mode, job)
+
+            override fun scrapeProgress(context: SourceContext): ScrapeProgress = FanficsMeSync.progress(context)
+        }
 
     override val schema =
         SourceSchema(
@@ -163,16 +175,11 @@ class FanficsMe(http: RestClient) : Source, SitePictures by FanficsMePictures {
 
     override fun capture(page: CapturedPage, context: SourceContext): List<Long> = FanficsMePages(context).read(page)
 
-    override fun scrape(mode: SourceMode, context: SourceContext, job: Job) =
-        FanficsMeSync(context, FanficsMeClient(pacedSite, context.settings)).run(mode, job)
-
-    override fun scrapeProgress(context: SourceContext): ScrapeProgress = FanficsMeSync.progress(context)
-
     /**
      * The work's own page and its whole text in the reader, read as if the browser had sent them. The text of a work
      * rated NC-17 the site shows only to a reader logged in: of it, the header alone.
      */
-    override fun refresh(itemId: Long, context: SourceContext): Boolean {
+    private fun refresh(itemId: Long, context: SourceContext): Boolean {
         val site = context.items.find(itemId)?.siteId
         val url = site?.let(::itemUrl)
         val pages = FanficsMePages(context)

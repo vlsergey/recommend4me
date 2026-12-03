@@ -7,15 +7,16 @@ import io.github.vlsergey.recommend4me.contenttype.Books
 import io.github.vlsergey.recommend4me.contenttype.StandardNumbers
 import io.github.vlsergey.recommend4me.source.CapturedPage
 import io.github.vlsergey.recommend4me.source.CardDecor
+import io.github.vlsergey.recommend4me.source.CatalogueJobs
 import io.github.vlsergey.recommend4me.source.FacetDecor
 import io.github.vlsergey.recommend4me.source.FacetDef
 import io.github.vlsergey.recommend4me.source.NumberDef
 import io.github.vlsergey.recommend4me.source.NumberScale
 import io.github.vlsergey.recommend4me.source.PacedSite
 import io.github.vlsergey.recommend4me.source.PageDecor
+import io.github.vlsergey.recommend4me.source.PageDownload
 import io.github.vlsergey.recommend4me.source.Source
 import io.github.vlsergey.recommend4me.source.SourceContext
-import io.github.vlsergey.recommend4me.source.SourceMode
 import io.github.vlsergey.recommend4me.source.SourceSchema
 import io.github.vlsergey.recommend4me.source.TextDef
 import io.github.vlsergey.recommend4me.source.TextRole
@@ -41,7 +42,9 @@ class Aff(http: RestClient) : Source {
     override val id = ID
     override val contentType = "books"
     override val homepage = HOME
-    override val modes = setOf(SourceMode.BROWSER, SourceMode.PAGE)
+    override val pageDownload = PageDownload(::refresh)
+
+    override val catalogueJobs: CatalogueJobs? = null
 
     override val schema =
         SourceSchema(
@@ -158,7 +161,7 @@ class Aff(http: RestClient) : Source {
      * The work's chapters, every one, read as if the browser had asked for them: the first chapter's page names the
      * others. Of a work known by its card alone: one never known is not read — its card tells whether it is kept.
      */
-    override fun refresh(itemId: Long, context: SourceContext): Boolean {
+    private fun refresh(itemId: Long, context: SourceContext): Boolean {
         val site = context.items.find(itemId)?.siteId
         val first = site?.let(::itemUrl)
         val read = first?.let { fetch(it, context) }

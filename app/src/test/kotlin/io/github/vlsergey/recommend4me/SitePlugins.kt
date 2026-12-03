@@ -14,6 +14,7 @@ import io.github.vlsergey.recommend4me.scenario.manner.MannerSteps
 import io.github.vlsergey.recommend4me.scenario.suggestion.SuggesterSteps
 import io.github.vlsergey.recommend4me.source.CapturedPage
 import io.github.vlsergey.recommend4me.source.CardDecor
+import io.github.vlsergey.recommend4me.source.CatalogueJobs
 import io.github.vlsergey.recommend4me.source.FacetDecor
 import io.github.vlsergey.recommend4me.source.FacetDef
 import io.github.vlsergey.recommend4me.source.FacetRole
@@ -21,11 +22,11 @@ import io.github.vlsergey.recommend4me.source.FacetValue
 import io.github.vlsergey.recommend4me.source.ItemHead
 import io.github.vlsergey.recommend4me.source.NumberDef
 import io.github.vlsergey.recommend4me.source.PageDecor
+import io.github.vlsergey.recommend4me.source.PageDownload
 import io.github.vlsergey.recommend4me.source.SeriesData
 import io.github.vlsergey.recommend4me.source.SeriesWork
 import io.github.vlsergey.recommend4me.source.Source
 import io.github.vlsergey.recommend4me.source.SourceContext
-import io.github.vlsergey.recommend4me.source.SourceMode
 import io.github.vlsergey.recommend4me.source.SourceSchema
 import io.github.vlsergey.recommend4me.source.TextDef
 import io.github.vlsergey.recommend4me.source.WantedPage
@@ -323,7 +324,9 @@ class SitePlugins {
                 numbers = numbers,
                 universeLine = "pairings",
             )
-        override val modes = setOf(SourceMode.BROWSER)
+        override val pageDownload: PageDownload? = null
+
+        override val catalogueJobs: CatalogueJobs? = null
         override val capturePatterns = listOf(Regex("${Regex.escape(homepage)}/(work|tags|synonyms|series|words)/.*"))
 
         override fun itemUrl(siteId: String) = "$homepage/work/$siteId"

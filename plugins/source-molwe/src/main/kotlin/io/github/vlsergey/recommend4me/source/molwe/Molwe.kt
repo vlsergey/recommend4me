@@ -5,15 +5,16 @@ import io.github.vlsergey.recommend4me.contenttype.Books
 import io.github.vlsergey.recommend4me.contenttype.StandardNumbers
 import io.github.vlsergey.recommend4me.source.CapturedPage
 import io.github.vlsergey.recommend4me.source.CardDecor
+import io.github.vlsergey.recommend4me.source.CatalogueJobs
 import io.github.vlsergey.recommend4me.source.FacetDecor
 import io.github.vlsergey.recommend4me.source.NumberDef
 import io.github.vlsergey.recommend4me.source.NumberScale
 import io.github.vlsergey.recommend4me.source.PacedSite
 import io.github.vlsergey.recommend4me.source.PageDecor
+import io.github.vlsergey.recommend4me.source.PageDownload
 import io.github.vlsergey.recommend4me.source.ReviewDecor
 import io.github.vlsergey.recommend4me.source.Source
 import io.github.vlsergey.recommend4me.source.SourceContext
-import io.github.vlsergey.recommend4me.source.SourceMode
 import io.github.vlsergey.recommend4me.source.SourceSchema
 import io.github.vlsergey.recommend4me.source.TextDef
 import io.github.vlsergey.recommend4me.source.TextRole
@@ -40,7 +41,9 @@ class Molwe(http: RestClient) : Source {
     override val id = ID
     override val contentType = "books"
     override val homepage = HOME
-    override val modes = setOf(SourceMode.BROWSER, SourceMode.PAGE)
+    override val pageDownload = PageDownload(::refresh)
+
+    override val catalogueJobs: CatalogueJobs? = null
 
     /** The columns of its texts in the item's row. */
     override val migrations = listOf("classpath:db/molwe")
@@ -140,7 +143,7 @@ class Molwe(http: RestClient) : Source {
      * The work's page and every chapter it names, read as if the browser had asked for them. False of a work the site
      * has not.
      */
-    override fun refresh(itemId: Long, context: SourceContext): Boolean {
+    private fun refresh(itemId: Long, context: SourceContext): Boolean {
         val (site, read) =
             context.items.find(itemId)?.siteId?.let { s -> fetch(itemUrl(s), context)?.let { s to it } } ?: return false
         val captured = itemId in capture(CapturedPage(read.first, read.second, Instant.now()), context)

@@ -18,6 +18,7 @@ import io.github.vlsergey.recommend4me.source.NumberDef
 import io.github.vlsergey.recommend4me.source.Source
 import io.github.vlsergey.recommend4me.source.SourceStore
 import io.github.vlsergey.recommend4me.source.Stores
+import io.github.vlsergey.recommend4me.source.modes
 import org.springframework.http.ResponseEntity
 import org.springframework.web.bind.annotation.RestController
 

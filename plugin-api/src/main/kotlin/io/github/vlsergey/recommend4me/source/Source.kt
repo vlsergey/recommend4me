@@ -20,22 +20,59 @@ enum class SourceMode {
     BROWSER,
 
     /**
-     * One work's page downloaded by the application when the user asks for it ([Source.refresh]): no catalogue, no job.
+     * One work's page downloaded by the application when the user asks for it ([Source.pageDownload]): no catalogue, no
+     * job.
      */
     PAGE,
 }
-
-/** The modes that are jobs over the catalogue, run in the background. */
-val SourceMode.job: Boolean
-    get() = this == SourceMode.SCRAPE_ALL || this == SourceMode.UPDATES
 
 /** The jobs that go on after a restart till they end: a pass over the whole of a catalogue. */
 val SourceMode.resumable: Boolean
     get() = this == SourceMode.SCRAPE_ALL
 
-/** Whether the application downloads a work's page itself: by [SourceMode.PAGE], or by a job's own requests. */
+/** Whether the application downloads a work's page itself, on the user's press ([Source.pageDownload]). */
 val Source.downloadsPages: Boolean
-    get() = modes.any { it == SourceMode.PAGE || it == SourceMode.SCRAPE_ALL || it == SourceMode.UPDATES }
+    get() = pageDownload != null
+
+/**
+ * The ways the source gets its items, told by what it has (owner, 2026-12-03: the core checks no flag of a capability):
+ * the pages the browser sends, every source's; [SourceMode.PAGE] of a source with a [Source.pageDownload]; the jobs its
+ * [Source.catalogueJobs] run.
+ */
+val Source.modes: Set<SourceMode>
+    get() = buildSet {
+        add(SourceMode.BROWSER)
+        if (pageDownload != null) add(SourceMode.PAGE)
+        catalogueJobs?.let { addAll(it.modes) }
+    }
+
+/**
+ * A work's page downloaded again by the application ([SourceMode.PAGE]) — on the user's press of the button of a single
+ * item alone: never on its own, a grade given or a page seen asks the site for nothing (user, 2026-11-13). The site is
+ * asked politely, one request at a time with a pause between, under a user agent that says what asks; a site asking to
+ * wait (429) an error.
+ */
+fun interface PageDownload {
+    /** The page of the item [itemId] downloaded and read now; false of a page the site has no more (404). */
+    fun refresh(itemId: Long, context: SourceContext): Boolean
+}
+
+/** The jobs a source runs over the site's catalogue in the background. */
+interface CatalogueJobs {
+    /** The jobs it runs: [SourceMode.SCRAPE_ALL], [SourceMode.UPDATES] or both. */
+    val modes: Set<SourceMode>
+
+    /** Runs a job of [mode], one of [modes], to its end, cancelled or failed. */
+    fun scrape(mode: SourceMode, context: SourceContext, job: Job)
+
+    /**
+     * How far the whole catalogue is loaded ([SourceMode.SCRAPE_ALL]): what it is doing and how much of it is done,
+     * across restarts; null — it is not loaded so. Read of what the job wrote as it went ([Job.setState]), never
+     * counted of the items: it is asked at every reading of the jobs (owner, 2026-11-30: "the requests of the status
+     * cannot do operations that count the works in the database").
+     */
+    fun scrapeProgress(context: SourceContext): ScrapeProgress?
+}
 
 /**
  * A site the works come from. Implemented by a plugin and declared as a Spring bean.
@@ -65,14 +102,13 @@ val Source.downloadsPages: Boolean
  *   of a work's universe (fan fiction or original) is `UniverseFacets.KIND`, told by the facet [SourceSchema.kindFrom]
  *   names; the site's line of characters and pairings a text [SourceSchema.universeLine] names, read by its
  *   [castHabit].
- * - **Its [modes]**: [SourceMode.BROWSER] — [capturePatterns], [capture], [siteIdOf] and a [pageDecor], every selector
- *   of it matching the pages; [SourceMode.PAGE] — [refresh], on the user's press alone: the site asked politely, one
- *   request at a time with a pause between, under a user agent that says what asks, a page gone (404) false, a site
- *   asking to wait (429) an error; [SourceMode.SCRAPE_ALL] and [SourceMode.UPDATES] — [scrape].
+ * - **Its ways of getting items** ([modes], told by what it has): the pages the browser sends, every source's —
+ *   [capturePatterns], [capture], [siteIdOf] and a [pageDecor], every selector of it matching the pages; a
+ *   [pageDownload], on the user's press alone; [catalogueJobs] over the whole catalogue or its updates.
  * - **Its items**: an id stable, of the site's own number, fit to stand in an address's path (no "/"); written as
  *   [ItemStore] tells — a page says only what it shows. WHAT THE SCREEN DOES NOT SHOW IS NOT WRITTEN, NOR DOWNLOADED
- *   (user, 2026-11-13): no page fetched on its own, the one download [refresh] the user presses for; what the site's
- *   own words mean that the code knows — a legend of its codes — may name what a page shows. What a page reads
+ *   (user, 2026-11-13): no page fetched on its own, the one download [pageDownload] the user presses for; what the
+ *   site's own words mean that the code knows — a legend of its codes — may name what a page shows. What a page reads
  *   differently raises [parserVersion]: the pages kept are read again.
  * - **No value picked out of a free text** (user, 2026-11-13): what the authors and the readers write as they please —
  *   a description, a note, a chapter, a review — is kept whole as a text, never parsed for values by captions, words or
@@ -99,8 +135,6 @@ interface Source : BrowserTracking, SitePictures {
     val homepage: String
 
     val schema: SourceSchema
-
-    val modes: Set<SourceMode>
 
     /**
      * Flyway locations of the source's own tables in its source database, e.g. `classpath:db/f95zone`. They are
@@ -178,25 +212,13 @@ interface Source : BrowserTracking, SitePictures {
     /** How the extension marks the site's pages up; null — it does not: every source says its own. */
     val pageDecor: PageDecor?
 
-    // --- Scraping ---
-
-    /** Runs a job of [mode] (not [SourceMode.BROWSER]) to its end, cancelled or failed. */
-    fun scrape(mode: SourceMode, context: SourceContext, job: Job): Unit =
-        throw UnsupportedOperationException("$id does not scrape")
-
     /**
-     * Downloads the item's page again now — on the user's press of the button of a single item alone: never on its own,
-     * a grade given or a page seen asks the site for nothing (user, 2026-11-13). Returns false when the source cannot.
+     * How the application downloads a work's page on the user's press; null — it does not: every source says its own.
      */
-    fun refresh(itemId: Long, context: SourceContext): Boolean = false
+    val pageDownload: PageDownload?
 
-    /**
-     * How far the whole catalogue is loaded ([SourceMode.SCRAPE_ALL]): what it is doing and how much of it is done,
-     * across restarts; null — the source does not tell. Read of what the job wrote as it went ([Job.setState]), never
-     * counted of the items: it is asked at every reading of the jobs (owner, 2026-11-30: "the requests of the status
-     * cannot do operations that count the works in the database").
-     */
-    fun scrapeProgress(context: SourceContext): ScrapeProgress? = null
+    /** The jobs over the site's catalogue; null — none: every source says its own. */
+    val catalogueJobs: CatalogueJobs?
 
     // --- Background work of its own ---
 

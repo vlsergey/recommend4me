@@ -11,7 +11,6 @@ import io.github.vlsergey.recommend4me.source.JobCancelled
 import io.github.vlsergey.recommend4me.source.SourceContexts
 import io.github.vlsergey.recommend4me.source.SourceMode
 import io.github.vlsergey.recommend4me.source.Stores
-import io.github.vlsergey.recommend4me.source.job
 import io.github.vlsergey.recommend4me.source.resumable
 import jakarta.annotation.PreDestroy
 import java.time.Duration
@@ -172,9 +171,9 @@ class Jobs(
 
     /** Whether a job of [mode] may start for the source: the source has such a job, and none of its runs already. */
     private fun startable(sourceId: String, mode: SourceMode): Boolean {
-        val modes = stores.source(sourceId)?.source?.modes.orEmpty()
+        val modes = stores.source(sourceId)?.source?.catalogueJobs?.modes.orEmpty()
         val current = runs[sourceId]?.progress?.state
-        return mode.job && mode in modes && current != JobState.RUNNING && current != JobState.CANCELLING
+        return mode in modes && current != JobState.RUNNING && current != JobState.CANCELLING
     }
 
     @Synchronized
@@ -196,9 +195,10 @@ class Jobs(
     @Suppress("TooGenericExceptionCaught")
     private fun run(run: Run) {
         val store = stores.source(run.sourceId) ?: return
+        val jobs = store.source.catalogueJobs ?: return
         val whole = run.mode.resumable
         try {
-            store.source.scrape(run.mode, contexts.of(store.id), run)
+            jobs.scrape(run.mode, contexts.of(store.id), run)
             run.checkCancelled()
             if (whole) settings.set("job.${run.sourceId}.running", null)
             run.phase("scoring")
