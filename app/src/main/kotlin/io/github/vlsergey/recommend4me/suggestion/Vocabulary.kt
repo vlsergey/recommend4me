@@ -27,6 +27,14 @@ internal class Named(val names: Map<String, List<String>>, val without: Set<Stri
 internal class Hints(val names: Map<String, List<String>>, val among: (String) -> Collection<String>)
 
 /**
+ * THE VALUES OF EACH ITEM BEYOND THOSE A MODEL WAS MADE OF ([KeptValues]): of each item those it is scored among
+ * ([of]), and the value side of some of them ([side]) — their names and groups, of what the operation read already, no
+ * dictionary read whole (owner, 2026-11-19: "an attempt to load ALL the values of any dictionary while loading the card
+ * of one work must fail").
+ */
+internal class BeyondModel(val of: (Long) -> Set<String>?, val side: (Set<String>) -> Vocabulary)
+
+/**
  * The values of a facet of the universes besides the items' own, with the text their names are encoded from, and the
  * values each item may be given; null for any other facet.
  */
@@ -35,12 +43,11 @@ internal class Vocabulary(
     /** The values each item may have; null of an item that may have any — of the vocabulary's, of the model's. */
     val allowed: ((Long) -> Set<String>?)?,
     /**
-     * The names a work's own words are looked for by in the index ([SearchProvider.mentions]) ([Named]): null for a
-     * work not counted. [valuesOf]: the values a name found is of. Of the candidates of one work and of the passages
-     * naming a value alone: no model reads them.
+     * The names a work's own words are looked for by in the index ([SearchProvider.mentions]) ([Named]), by the values
+     * they name: null for a work not counted. Of the candidates of one work and of the passages naming a value alone:
+     * no model reads them.
      */
     val names: ((Long) -> Named?)? = null,
-    val valuesOf: (String) -> Collection<String> = { listOf(it) },
     /**
      * Of the pairings: the [names] are of characters, a value two of them named in one paragraph
      * ([SearchProvider.together]).
@@ -64,7 +71,7 @@ internal class Vocabulary(
      * the pairs of its own characters, which no dictionary lists; null: none — a value no work was named with is not
      * guessed (owner, 2026-12-01).
      */
-    val beyondModel: ((Long) -> Set<String>?)? = null,
+    val beyondModel: BeyondModel? = null,
 ) {
     /**
      * How often each item's own words name each value, by [names], of the index of the [search] — a call for every map
@@ -119,9 +126,7 @@ internal class Vocabulary(
         return counted
     }
 
-    /**
-     * How often each work of the [store] names each value: the counts of its names found, by the values they are of.
-     */
+    /** How often each work of the [store] names each value: the counts of its names found, by value. */
     private fun byName(
         store: SourceStore,
         typeId: String,
@@ -130,12 +135,7 @@ internal class Vocabulary(
     ): Map<Long, Map<String, Int>> {
         val counted = HashMap<Long, Map<String, Int>>()
         search.mentions(typeId, asked).forEach { byItem ->
-            byItem.forEach { (key, found) ->
-                if (key.source != store.id) return@forEach
-                val byValue = HashMap<String, Int>()
-                found.forEach { (name, n) -> valuesOf(name).forEach { byValue.merge(it, n, Int::plus) } }
-                counted[key.id] = byValue
-            }
+            byItem.forEach { (key, found) -> if (key.source == store.id) counted[key.id] = found }
         }
         return counted
     }

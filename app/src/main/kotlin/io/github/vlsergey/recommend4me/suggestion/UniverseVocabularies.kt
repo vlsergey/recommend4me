@@ -84,22 +84,6 @@ internal class UniverseVocabularies(private val stores: Stores) {
         }
     }
 
-    /**
-     * The value side of the [values] alone of a facet of the universes, of what the operation read already: what the
-     * values a model was not made of are scored by ([KeptValues]) — no dictionary read whole. Null of a facet of none.
-     */
-    fun sideOf(store: SourceStore, facet: FacetDef, characters: CharactersRead, values: Set<String>): Vocabulary? {
-        if (!stores.typeOf(store.id).type.universes) return null
-        return when (facet.key) {
-            UniverseFacets.KIND -> Vocabulary(UniverseFacet.KINDS, null)
-            UniverseFacets.UNIVERSE -> Vocabulary(store.names(facet.key, values), null)
-            UniverseFacets.CHARACTERS,
-            UniverseFacets.SECONDARY_CHARACTERS -> CharacterVocabulary.sideOf(characters, values)
-            UniverseFacets.PAIRINGS -> PairingVocabulary.sideOf(store, characters, values)
-            else -> null
-        }
-    }
-
     /** The vocabulary of the universes: every universe of the dictionary, but none of a work of no universe. */
     private fun universes(
         store: SourceStore,

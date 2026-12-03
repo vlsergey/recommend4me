@@ -32,6 +32,13 @@ Feature: The universes of the sites' fandoms, alike by their names
     When the extension sends the work "fl5" of "penneda" of the fandom "saga" named "Space Opera Saga"
     Then the work "fl5" of "penneda" has the "universe" "Space opera" among its values
 
+  Scenario: Before the model of the texts is in its folder, a site's fandom drafts its works' universe all the same
+    Given the user adds the universe "U1" of "fake"
+    And the model of the texts is not in the folder of the models
+    When the extension sends the work "fl6" of "penneda" of the fandom "saga" named "Space Opera Saga"
+    Then the work "fl6" of "penneda" has the "universe" "Space opera" among its values
+    And the page of the model of "penned" tells the model of the texts is not found
+
   Scenario: A fandom bound and not counted yet when the application stopped is counted as it starts again
     Given the extension sends the work "fl4" of "penneda" of the fandom "nautilus" named "Nautilus crew"
     When the application starts again

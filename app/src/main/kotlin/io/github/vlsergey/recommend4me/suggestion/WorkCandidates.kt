@@ -126,7 +126,7 @@ internal constructor(
             names == null -> Quoting.None
             pair != null -> Quoting.Together(names, pair.first, pair.second)
             vocabulary.paired -> Quoting.None
-            else -> Quoting.InIndex(names, names.keys.filter { value in vocabulary.valuesOf(it) })
+            else -> Quoting.InIndex(names, names.keys.filter { it == value })
         }
     }
 

@@ -26,31 +26,29 @@ internal class KeptValues(val keys: List<String>, val names: Matrix?, val groupi
             own: List<String>,
             read: WorksRead,
             vocabulary: Vocabulary?,
-            vocabularies: FacetVocabularies,
             encoder: TextEncoder,
         ): KeptValues {
             val known = own.toHashSet()
-            val beyond =
-                vocabulary?.beyondModel?.let { of ->
-                    read.ids.flatMapTo(LinkedHashSet()) { of(it).orEmpty() }.filter { it !in known }
-                }
-            return if (beyond.isNullOrEmpty()) KeptValues(own, null, emptyList())
-            else withNew(store, facet, own, beyond, read, vocabularies, encoder)
+            val outside = vocabulary?.beyondModel ?: return KeptValues(own, null, emptyList())
+            val beyond = read.ids.flatMapTo(LinkedHashSet()) { outside.of(it).orEmpty() }.filter { it !in known }
+            return if (beyond.isEmpty()) KeptValues(own, null, emptyList())
+            else withNew(store, facet, own, beyond, outside.side(beyond.toSet()), read, encoder)
         }
 
-        /** The model's values [own] and the [beyond] after them, the names and groups of these read now. */
+        /**
+         * The model's values [own] and the [beyond] after them, of the dictionary's word on these read now — the texts
+         * of their names and their groups ([side]).
+         */
         private fun withNew(
             store: SourceStore,
             facet: FacetDef,
             own: List<String>,
             beyond: List<String>,
+            side: Vocabulary,
             read: WorksRead,
-            vocabularies: FacetVocabularies,
             encoder: TextEncoder,
         ): KeptValues {
             val keys = own + beyond
-            // The dictionary's word on the new values: the texts of their names and their groups
-            val side = vocabularies.sideOf(store, facet, read.characters, beyond.toSet())
             val corrections = read.corrections.values.flatten()
             val made =
                 ValueNames.matrix(
@@ -59,13 +57,13 @@ internal class KeptValues(val keys: List<String>, val names: Matrix?, val groupi
                     beyond,
                     ValueIndex(beyond),
                     corrections,
-                    side?.values.orEmpty(),
+                    side.values,
                     encoder,
                     asKept = true,
                 )
             val names = Matrix(keys.size, encoder.dim)
             beyond.indices.forEach { names.held.copy(made.held, made.row(it), names.row(own.size + it), encoder.dim) }
-            return KeptValues(keys, names, side?.groupings?.invoke(keys).orEmpty())
+            return KeptValues(keys, names, side.groupings(keys))
         }
     }
 }
