@@ -6,10 +6,14 @@ Feature: fanfics.me read by its job and a work read anew
   Background:
     Given the setting "requestDelayMs" of the site "fanfics.me" is "0"
 
-  Scenario: The updates give every work of the catalogue's first page, each by its card
+  Scenario: The updates give every work of the catalogue's first page, each by its card, and what their fandoms are of
     Given the site answers "https://fanfics.me/find?reit1=0&page=1" with the page saved as "source-fanfics-me/pages/find.html"
+    And the site answers "https://fanfics.me/fandoms_rating?page=1" with the page saved as "source-fanfics-me/pages/fandoms-rating.html"
     When the user loads the updates of "fanfics.me"
     Then the loading of "fanfics.me" ended with 5 new works and no error
+    # The rating's first page tells it has 181: more than the fandoms of the works left to read, each read by its own
+    And the site was asked for "https://fanfics.me/fandoms_rating?page=1" 1 times
+    And the site was asked for "https://fanfics.me/fandoms_rating?page=2" 0 times
     And the work "247092" of "fanfics.me" is titled "Когда моя бабушка умрёт?"
     And the work "247092" of "fanfics.me" links to its page "https://fanfics.me/fic247092"
 

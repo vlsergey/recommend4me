@@ -6,6 +6,7 @@ import io.github.vlsergey.recommend4me.contenttype.StandardNumbers
 import io.github.vlsergey.recommend4me.contenttype.StandardTags
 import io.github.vlsergey.recommend4me.source.BrowserTracking
 import io.github.vlsergey.recommend4me.source.CardDecor
+import io.github.vlsergey.recommend4me.source.CatalogueJobs
 import io.github.vlsergey.recommend4me.source.FacetDecor
 import io.github.vlsergey.recommend4me.source.FacetDef
 import io.github.vlsergey.recommend4me.source.FacetRole
@@ -14,6 +15,7 @@ import io.github.vlsergey.recommend4me.source.NumberDef
 import io.github.vlsergey.recommend4me.source.NumberRole
 import io.github.vlsergey.recommend4me.source.NumberScale
 import io.github.vlsergey.recommend4me.source.PageDecor
+import io.github.vlsergey.recommend4me.source.PageDownload
 import io.github.vlsergey.recommend4me.source.PictureDecor
 import io.github.vlsergey.recommend4me.source.ReviewDecor
 import io.github.vlsergey.recommend4me.source.ScrapeProgress
@@ -45,7 +47,16 @@ class F95Zone private constructor(private val client: SourceClient, private val 
     override val id = ID
     override val contentType = "games"
     override val homepage = F95Client.BASE
-    override val modes = setOf(SourceMode.SCRAPE_ALL, SourceMode.UPDATES, SourceMode.BROWSER)
+    override val pageDownload = PageDownload { itemId, context -> sync(context).fetchThread(itemId) != null }
+
+    override val catalogueJobs =
+        object : CatalogueJobs {
+            override val modes = setOf(SourceMode.SCRAPE_ALL, SourceMode.UPDATES)
+
+            override fun scrape(mode: SourceMode, context: SourceContext, job: Job) = sync(context).run(mode, job)
+
+            override fun scrapeProgress(context: SourceContext): ScrapeProgress = F95Sync.progress(context)
+        }
     override val migrations = listOf("classpath:db/f95zone")
 
     override val schema =
@@ -160,12 +171,6 @@ class F95Zone private constructor(private val client: SourceClient, private val 
             TagNames(context),
         )
     }
-
-    override fun scrape(mode: SourceMode, context: SourceContext, job: Job) = sync(context).run(mode, job)
-
-    override fun refresh(itemId: Long, context: SourceContext): Boolean = sync(context).fetchThread(itemId) != null
-
-    override fun scrapeProgress(context: SourceContext): ScrapeProgress = F95Sync.progress(context)
 
     override fun start(context: SourceContext) =
         reading.start(F95Reviews(context, client.of(context), ReviewQueue(context.database)))

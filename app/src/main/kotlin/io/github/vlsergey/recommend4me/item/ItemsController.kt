@@ -9,11 +9,11 @@ import io.github.vlsergey.recommend4me.api.model.PartText
 import io.github.vlsergey.recommend4me.picture.PictureService
 import io.github.vlsergey.recommend4me.picture.Served
 import io.github.vlsergey.recommend4me.refusal.Refusal
+import io.github.vlsergey.recommend4me.source.PageDownload
 import io.github.vlsergey.recommend4me.source.SourceContexts
 import io.github.vlsergey.recommend4me.source.SourceStore
 import io.github.vlsergey.recommend4me.source.StoredItem
 import io.github.vlsergey.recommend4me.source.Stores
-import io.github.vlsergey.recommend4me.source.downloadsPages
 import jakarta.servlet.http.HttpServletResponse
 import java.net.URI
 import java.time.Duration
@@ -148,23 +148,27 @@ class ItemsController(
      * could not download this one.
      */
     private fun refresh(store: SourceStore, item: Long) {
-        if (!store.source.downloadsPages)
-            throw Refusal.NO_DOWNLOADS.refuse(
-                HttpStatus.CONFLICT,
-                "The source ${store.id} does not download pages by itself",
-            )
-        if (!download(store, item))
+        val pages =
+            store.source.pageDownload
+                ?: throw Refusal.NO_DOWNLOADS.refuse(
+                    HttpStatus.CONFLICT,
+                    "The source ${store.id} does not download pages by itself",
+                )
+        if (!download(store, pages, item))
             throw Refusal.REFRESH_FAILED.refuse(
                 HttpStatus.CONFLICT,
                 "The source ${store.id} could not download the page of $item",
             )
     }
 
-    /** Whether the source of the [store] downloaded the page of the [item]; refused when the site did not answer. */
+    /**
+     * Whether the [pages] of the source of the [store] downloaded the page of the [item]; refused when the site did not
+     * answer.
+     */
     @Suppress("TooGenericExceptionCaught")
-    private fun download(store: SourceStore, item: Long): Boolean =
+    private fun download(store: SourceStore, pages: PageDownload, item: Long): Boolean =
         try {
-            store.source.refresh(item, contexts.of(store.id))
+            pages.refresh(item, contexts.of(store.id))
         } catch (e: Exception) {
             // A boundary: the plugin of a source reads a site, and whatever breaks there — the network, the site's
             // page, the plugin itself — is the site's silence to the user, never the request's failure

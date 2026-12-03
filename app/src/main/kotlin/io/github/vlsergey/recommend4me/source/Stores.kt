@@ -79,7 +79,8 @@ import org.springframework.stereotype.Component
 class SourceStore(
     val source: Source,
     contentType: ContentType,
-    val folder: Path,
+    /** The source's folder in the data folder: the files of its pictures. */
+    folder: Path,
     databases: Databases,
     events: ApplicationEventPublisher,
     /** The user's languages, their first first. */
@@ -260,18 +261,6 @@ class SourceStore(
      */
     fun allNames(facet: String, keys: Collection<String>): Map<String, List<String>> =
         if (keys.isEmpty()) emptyMap() else dictionaryNames?.allNames(facet, keys).orEmpty()
-
-    /** The name of every value of a facet the source or the dictionary names: read whole by what [reads]. */
-    fun names(reads: WholeReads, facet: String): Map<String, String> =
-        when {
-            // The normalized tags alone: the source's names of the facet are of the sites' keys it had before them
-            facet in tagFacets -> tags.stats.shown(Which.every(reads))
-            // Every language, a work in it or not yet: a value to answer by
-            StandardLanguages.ofLanguages(facet) -> StandardLanguages.NAMES
-            else ->
-                dictionaryNames?.every(reads, facet) { items.facetNames(reads, facet) }
-                    ?: items.facetNames(reads, facet)
-        }
 
     /**
      * The key of the words the value [key] of a facet is SHOWN by, when it is a value of the application's own — a

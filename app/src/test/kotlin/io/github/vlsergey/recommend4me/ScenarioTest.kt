@@ -28,14 +28,15 @@ import io.github.vlsergey.recommend4me.model.ModelsController
 import io.github.vlsergey.recommend4me.refusal.Refusal
 import io.github.vlsergey.recommend4me.refusal.Refused
 import io.github.vlsergey.recommend4me.source.CapturedPage
+import io.github.vlsergey.recommend4me.source.CatalogueJobs
 import io.github.vlsergey.recommend4me.source.FacetDef
 import io.github.vlsergey.recommend4me.source.FacetValue
 import io.github.vlsergey.recommend4me.source.ItemHead
 import io.github.vlsergey.recommend4me.source.NumberDef
 import io.github.vlsergey.recommend4me.source.PageDecor
+import io.github.vlsergey.recommend4me.source.PageDownload
 import io.github.vlsergey.recommend4me.source.Source
 import io.github.vlsergey.recommend4me.source.SourceContext
-import io.github.vlsergey.recommend4me.source.SourceMode
 import io.github.vlsergey.recommend4me.source.SourceSchema
 import io.github.vlsergey.recommend4me.source.TextDef
 import io.github.vlsergey.recommend4me.task.inBackground
@@ -69,7 +70,9 @@ class ScenarioTest : BaseTest() {
                 numbers = listOf(NumberDef("likes", sortable = true, filterable = true)),
                 texts = listOf(TextDef("annotation", block = "text:annotation")),
             )
-        override val modes = setOf(SourceMode.BROWSER)
+        override val pageDownload: PageDownload? = null
+
+        override val catalogueJobs: CatalogueJobs? = null
         override val capturePatterns = listOf(Regex("https://test\\.example/work/.*"))
 
         override fun itemUrl(siteId: String) = "https://test.example/work/$siteId"

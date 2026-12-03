@@ -8,6 +8,12 @@ Feature: Ficbook read of the pages the extension sends
     And the work "019fc2ac-ce89-7afa-aab8-b51d74fc50f7" of "ficbook" has 2 chapters, the first titled "1. Печенье и лекарства"
     And the address "https://ficbook.net/readfic/019fc2ac-ce89-7afa-aab8-b51d74fc50f7" finds the work "019fc2ac-ce89-7afa-aab8-b51d74fc50f7" of "ficbook" among the "books"
 
+  Scenario: A work's page the user sees logged in gives the user's marks of it, a page shown to anyone kept them
+    When the extension sends the page "https://ficbook.net/readfic/019fc2ac-ce89-7afa-aab8-b51d74fc50f7" saved as "source-ficbook/pages/readfic-logged-in.html"
+    Then the user's marks of the work "019fc2ac-ce89-7afa-aab8-b51d74fc50f7" of "ficbook" on its site are "liked yes, read yes"
+    When the extension sends the page "https://ficbook.net/readfic/019fc2ac-ce89-7afa-aab8-b51d74fc50f7" saved as "source-ficbook/pages/readfic.html"
+    Then the user's marks of the work "019fc2ac-ce89-7afa-aab8-b51d74fc50f7" of "ficbook" on its site are "liked yes, read yes"
+
   Scenario: A fandom's list of works gives every work of it, a card each
     When the extension sends the page "https://ficbook.net/fanfiction/no_fandom/originals" saved as "source-ficbook/pages/fandom-originals.html"
     Then the work "019fc2ac-ce89-7afa-aab8-b51d74fc50f7" of "ficbook" is titled "Нас связали шрамами. Тихий дом (Том 1)"

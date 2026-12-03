@@ -168,7 +168,7 @@ to begin marking"), on its screen and on the site's page alike.
 works running cannot do operations that need counting the works in the database"): the code doing a work tells its
 numbers as it goes — done, failed, left — kept in the memory or in its state (`Job.setState`), or handed to the one
 keeping the status once; a request of a status, asked again and again, reads them and counts nothing: no `count()` of
-a table, no rows read to tell how many (`PictureVectors.progress`, `Source.scrapeProgress`). A number nothing tells as
+a table, no rows read to tell how many (`PictureVectors.progress`, `CatalogueJobs.scrapeProgress`). A number nothing tells as
 it goes is not shown.
 
 **`Tasks.plan` is the one way the background is scheduled**: a work, when it is due, why, and what

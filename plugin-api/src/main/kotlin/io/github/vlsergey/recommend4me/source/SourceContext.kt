@@ -1,6 +1,5 @@
 package io.github.vlsergey.recommend4me.source
 
-import java.nio.file.Path
 import java.time.Instant
 import org.jooq.DSLContext
 
@@ -11,8 +10,6 @@ fun interface Begun {
 
 /** What the application hands a source to work with. */
 interface SourceContext {
-    val sourceId: String
-
     /** The generic data of the source's items. */
     val items: ItemStore
 
@@ -23,9 +20,6 @@ interface SourceContext {
 
     /** The user's own actions seen on the site's pages. */
     val signals: SiteSignals
-
-    /** The source's folder in the data folder, for whatever files it keeps. */
-    val folder: Path
 
     /**
      * Keeps a page — a captured one, or one the source downloaded — so it can be read again when the parser changes
@@ -117,8 +111,6 @@ interface ItemStore : ItemNumbers, ItemFacetStore, ItemReviewStore, ItemPartStor
 
     /** Sets texts of the item; a null or blank takes one away. Texts not named stay. */
     fun setTexts(itemId: Long, texts: Map<String, String?>)
-
-    fun texts(itemId: Long): Map<String, String>
 
     /**
      * The item's pictures as the site lists them now, position 0 the cover. A picture whose address changed is a new

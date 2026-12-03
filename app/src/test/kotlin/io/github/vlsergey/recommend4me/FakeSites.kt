@@ -1,5 +1,6 @@
 package io.github.vlsergey.recommend4me
 
+import java.net.ConnectException
 import java.net.URI
 import java.net.URLDecoder
 import java.util.concurrent.ConcurrentHashMap
@@ -16,10 +17,10 @@ import org.springframework.mock.http.client.MockClientHttpResponse
 /**
  * THE SITES OF THE TESTS, as the application asks them (its client of the sites, SiteClient): the client of the sites
  * is of this factory of requests, no request leaving the machine. A scenario says what a site answers at an address — a
- * page its plugin keeps saved ([answers]), or that it sends the request on to another ([redirects]) —, and what it
- * answers a query sent in the body of a request to an address by what the query holds ([answersQuery]); every other
- * address is a page the site has not (404), as a site answers it. What was asked is kept, in order ([asked]), the
- * queries too ([queried]).
+ * page its plugin keeps saved ([answers]), that it sends the request on to another ([redirects]), or that it does not
+ * answer the first requests at all ([silentAt]) —, and what it answers a query sent in the body of a request to an
+ * address by what the query holds ([answersQuery]); every other address is a page the site has not (404), as a site
+ * answers it. What was asked is kept, in order ([asked]), the queries too ([queried]).
  */
 class FakeSites : ClientHttpRequestFactory {
     private val pages = ConcurrentHashMap<String, Pair<ByteArray, MediaType>>()
@@ -46,6 +47,17 @@ class FakeSites : ClientHttpRequestFactory {
         pages[address] = body to type
     }
 
+    /** How many requests of an address are left the site does not answer — the connection refused —, by address. */
+    private val silent = ConcurrentHashMap<String, Int>()
+
+    /**
+     * The first [times] requests of the [address] get no answer, the connection refused as of a site down; the next
+     * ones are answered as the site answers.
+     */
+    fun silentAt(address: String, times: Int) {
+        silent[address] = times
+    }
+
     /** The site sends a request of the [address] on to the address [to] (302). */
     fun redirects(address: String, to: String) {
         onward[address] = to
@@ -55,12 +67,14 @@ class FakeSites : ClientHttpRequestFactory {
     fun forget(address: String) {
         pages.remove(address)
         onward.remove(address)
+        silent.remove(address)
     }
 
     /** Every answer forgotten, every address asked too: a scenario of its own sites. */
     fun forget() {
         pages.clear()
         onward.clear()
+        silent.clear()
         queries.clear()
         asked.clear()
         queried.clear()
@@ -68,17 +82,34 @@ class FakeSites : ClientHttpRequestFactory {
 
     override fun createRequest(uri: URI, httpMethod: HttpMethod): ClientHttpRequest {
         asked += uri.toString()
-        if (httpMethod == HttpMethod.POST) return QueryRequest(uri)
+        return when {
+            httpMethod == HttpMethod.POST -> QueryRequest(uri)
+            unanswered(uri.toString()) -> UnansweredRequest(uri)
+            else -> MockClientHttpRequest(httpMethod, uri).apply { setResponse(responseTo(uri)) }
+        }
+    }
+
+    /** Whether the request of the [address] is one of those the site does not answer: taken off their count if so. */
+    private fun unanswered(address: String): Boolean {
+        val left = silent.computeIfPresent(address) { _, n -> n - 1 } ?: return false
+        if (left == 0) silent.remove(address, 0)
+        return true
+    }
+
+    /** What the site answers a GET of the [uri]: a page it has, a request sent on, or none (404). */
+    private fun responseTo(uri: URI): ClientHttpResponse {
         val page = pages[uri.toString()]
         val to = onward[uri.toString()]
-        val response =
-            when {
-                to != null ->
-                    MockClientHttpResponse(ByteArray(0), HttpStatus.FOUND).apply { headers.location = URI(to) }
-                page == null -> MockClientHttpResponse(ByteArray(0), HttpStatus.NOT_FOUND)
-                else -> MockClientHttpResponse(page.first, HttpStatus.OK).apply { headers.contentType = page.second }
-            }
-        return MockClientHttpRequest(httpMethod, uri).apply { setResponse(response) }
+        return when {
+            to != null -> MockClientHttpResponse(ByteArray(0), HttpStatus.FOUND).apply { headers.location = URI(to) }
+            page == null -> MockClientHttpResponse(ByteArray(0), HttpStatus.NOT_FOUND)
+            else -> MockClientHttpResponse(page.first, HttpStatus.OK).apply { headers.contentType = page.second }
+        }
+    }
+
+    /** A request the site does not answer: its connection refused as it is sent. */
+    private class UnansweredRequest(uri: URI) : MockClientHttpRequest(HttpMethod.GET, uri) {
+        override fun executeInternal(): ClientHttpResponse = throw ConnectException("Connection refused: $uri")
     }
 
     /** A request whose answer is chosen by the query its body holds, once it is sent. */

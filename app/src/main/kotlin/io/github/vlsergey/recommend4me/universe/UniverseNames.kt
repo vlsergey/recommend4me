@@ -1,7 +1,6 @@
 package io.github.vlsergey.recommend4me.universe
 
 import io.github.vlsergey.recommend4me.database.Which
-import io.github.vlsergey.recommend4me.database.WholeReads
 
 /**
  * THE NAMES OF THE LAYER OF UNIVERSES ARE THE DICTIONARY'S, whatever source shows them: a universe and a character as
@@ -19,24 +18,6 @@ class UniverseNames(private val dictionary: UniverseRepository) {
     ): Map<String, String>? {
         val named = layerNames(facet, keys) ?: return null
         return namedOrOwn(keys, named, own)
-    }
-
-    /**
-     * The name of every value of [facet], read whole by what [reads] — the source's own names of them given by [own];
-     * null for a facet not of the layer.
-     */
-    fun every(reads: WholeReads, facet: String, own: () -> Map<String, String>): Map<String, String>? {
-        val named =
-            when (facet) {
-                UniverseFacets.KIND -> UniverseFacet.KINDS
-                UniverseFacet.KEY -> dictionary.shown.computed(dictionary.dictionary(reads))
-                in UniverseFacet.CHARACTER_FACETS ->
-                    UniverseFacet.ORIGINAL_CHARACTERS +
-                        dictionary.names.characterNames(Which.every(reads)).mapValues { it.value.first }
-                UniverseFacets.PAIRINGS -> emptyMap()
-                else -> return null
-            }
-        return own() + named
     }
 
     /** The names the layer gives [keys] of [facet]; null for a facet not of the layer. */

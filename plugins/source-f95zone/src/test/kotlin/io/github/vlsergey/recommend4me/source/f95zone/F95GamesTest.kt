@@ -33,7 +33,7 @@ class F95GamesTest {
             }
         }
     private val dsl: DSLContext = DSL.using(connection, SQLDialect.H2)
-    private val memory = MemorySourceContext("f95zone")
+    private val memory = MemorySourceContext()
     private val context: SourceContext =
         object : SourceContext by memory {
             override val database: DSLContext

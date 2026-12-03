@@ -3,14 +3,17 @@ package io.github.vlsergey.recommend4me
 import io.github.vlsergey.recommend4me.contenttype.Books
 import io.github.vlsergey.recommend4me.contenttype.StandardNumbers
 import io.github.vlsergey.recommend4me.source.CapturedPage
+import io.github.vlsergey.recommend4me.source.CatalogueJobs
 import io.github.vlsergey.recommend4me.source.FacetDef
 import io.github.vlsergey.recommend4me.source.FacetValue
 import io.github.vlsergey.recommend4me.source.ItemHead
 import io.github.vlsergey.recommend4me.source.Job
 import io.github.vlsergey.recommend4me.source.JobCancelled
 import io.github.vlsergey.recommend4me.source.PageDecor
+import io.github.vlsergey.recommend4me.source.PageDownload
 import io.github.vlsergey.recommend4me.source.PageParser
 import io.github.vlsergey.recommend4me.source.ReviewData
+import io.github.vlsergey.recommend4me.source.ScrapeProgress
 import io.github.vlsergey.recommend4me.source.SettingDef
 import io.github.vlsergey.recommend4me.source.Source
 import io.github.vlsergey.recommend4me.source.SourceContext
@@ -56,7 +59,9 @@ class TwoSitesPlugins {
                 texts = listOf(TextDef("annotation", block = "text:annotation")),
                 reviews = true,
             )
-        override val modes = setOf(SourceMode.BROWSER)
+        override val pageDownload: PageDownload? = null
+
+        override val catalogueJobs: CatalogueJobs? = null
         override val capturePatterns = listOf(Regex("https://alpha\\.example/work/.*"))
 
         override fun itemUrl(siteId: String) = "https://alpha.example/work/$siteId"
@@ -126,7 +131,18 @@ class TwoSitesPlugins {
                 numbers = listOf(StandardNumbers.CHARS.asNumber()),
                 texts = listOf(TextDef("annotation", block = "text:annotation")),
             )
-        override val modes = setOf(SourceMode.SCRAPE_ALL, SourceMode.UPDATES, SourceMode.BROWSER)
+        override val pageDownload = PageDownload(::refresh)
+
+        override val catalogueJobs =
+            object : CatalogueJobs {
+                override val modes = setOf(SourceMode.SCRAPE_ALL, SourceMode.UPDATES)
+
+                override fun scrape(mode: SourceMode, context: SourceContext, job: Job) =
+                    this@Beta.scrape(mode, context, job)
+
+                // The catalogue of the tests tells nothing of how far it is loaded
+                override fun scrapeProgress(context: SourceContext): ScrapeProgress? = null
+            }
         override val capturePatterns = listOf(Regex("https://beta\\.example/work/.*"))
 
         override fun itemUrl(siteId: String) = "https://beta.example/work/$siteId"
@@ -170,7 +186,7 @@ class TwoSitesPlugins {
             return id
         }
 
-        override fun scrape(mode: SourceMode, context: SourceContext, job: Job) {
+        private fun scrape(mode: SourceMode, context: SourceContext, job: Job) {
             if (mode == SourceMode.UPDATES) {
                 write(context, "u1", "An update", "ocean", "News from the sea", Instant.now())
                 job.found(1)
@@ -187,7 +203,7 @@ class TwoSitesPlugins {
             throw JobCancelled()
         }
 
-        override fun refresh(itemId: Long, context: SourceContext): Boolean {
+        private fun refresh(itemId: Long, context: SourceContext): Boolean {
             refreshed += itemId
             val site = context.items.find(itemId)?.siteId
             context.items.setTexts(itemId, mapOf("annotation" to "The whole page of $site, loaded on the user's press"))

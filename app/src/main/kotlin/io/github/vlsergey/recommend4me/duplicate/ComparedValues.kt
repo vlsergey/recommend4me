@@ -40,7 +40,7 @@ internal class SiteAuthors(val bindings: Map<String, Long>, val names: Map<Strin
             val facet =
                 s.schema.facets.firstOrNull { it.role == FacetRole.AUTHOR }?.key
                     ?: return SiteAuthors(emptyMap(), emptyMap())
-            return SiteAuthors(s.authors.bindingsOf(reads, s.id), s.names(reads, facet))
+            return SiteAuthors(s.authors.bindingsOf(reads, s.id), s.items.facetNames(reads, facet))
         }
     }
 }

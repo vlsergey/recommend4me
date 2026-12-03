@@ -9,7 +9,6 @@ import io.github.vlsergey.recommend4me.settings.Settings
 import io.github.vlsergey.recommend4me.tag.KeptOutWorks
 import io.github.vlsergey.recommend4me.worklist.ListIndexes
 import io.github.vlsergey.recommend4me.worklist.ListPredictions
-import java.nio.file.Path
 import java.time.Instant
 import kotlin.concurrent.withLock
 import org.jooq.DSLContext
@@ -43,9 +42,6 @@ class SourceContexts(
     }
 
     private inner class Context(private val store: SourceStore) : SourceContext {
-        override val sourceId: String
-            get() = store.id
-
         override val items: ItemStore =
             keptOut.getObject().guard(store, Items(store, events) { removal.getObject().remove(ItemKey(store.id, it)) })
         override val database: DSLContext
@@ -57,8 +53,6 @@ class SourceContexts(
                 override fun setSignal(itemId: Long, signal: String, value: String?) =
                     store.writing.withLock { store.signals.set(itemId, signal, value) }
             }
-        override val folder: Path
-            get() = store.folder
 
         override fun keepPage(url: String, html: String, itemId: Long?) =
             store.writing.withLock {
@@ -89,10 +83,7 @@ class SourceContexts(
 
         override fun jobState(key: String): String? = this@SourceContexts.settings.get("job.${store.id}.$key")
 
-        override fun inBackground(name: String, task: () -> Unit): Begun {
-            val started = background.start(name, task)
-            return Begun { started.interrupt() }
-        }
+        override fun inBackground(name: String, task: () -> Unit): Begun = background.start(name, task)
     }
 
     /**
@@ -128,8 +119,6 @@ class SourceContexts(
         }
 
         override fun setTexts(itemId: Long, texts: Map<String, String?>) = write { store.items.setTexts(itemId, texts) }
-
-        override fun texts(itemId: Long): Map<String, String> = store.items.texts(itemId)
 
         override fun setPictures(itemId: Long, urls: List<String?>) {
             val synced = write { store.pictures.sync(itemId, urls).also { store.files.delete(it.orphans) } }

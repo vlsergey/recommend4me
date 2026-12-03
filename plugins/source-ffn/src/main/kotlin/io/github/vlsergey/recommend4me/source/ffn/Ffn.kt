@@ -6,14 +6,15 @@ import io.github.vlsergey.recommend4me.contenttype.StandardLanguages
 import io.github.vlsergey.recommend4me.contenttype.StandardNumbers
 import io.github.vlsergey.recommend4me.source.CapturedPage
 import io.github.vlsergey.recommend4me.source.CardDecor
+import io.github.vlsergey.recommend4me.source.CatalogueJobs
 import io.github.vlsergey.recommend4me.source.FacetDecor
 import io.github.vlsergey.recommend4me.source.FacetDef
 import io.github.vlsergey.recommend4me.source.NumberDef
 import io.github.vlsergey.recommend4me.source.NumberScale
 import io.github.vlsergey.recommend4me.source.PageDecor
+import io.github.vlsergey.recommend4me.source.PageDownload
 import io.github.vlsergey.recommend4me.source.Source
 import io.github.vlsergey.recommend4me.source.SourceContext
-import io.github.vlsergey.recommend4me.source.SourceMode
 import io.github.vlsergey.recommend4me.source.SourceSchema
 import io.github.vlsergey.recommend4me.source.TextDef
 import io.github.vlsergey.recommend4me.source.TextRole
@@ -31,7 +32,9 @@ class Ffn : Source {
     override val id = ID
     override val contentType = "books"
     override val homepage = HOME
-    override val modes = setOf(SourceMode.BROWSER)
+    override val pageDownload: PageDownload? = null
+
+    override val catalogueJobs: CatalogueJobs? = null
 
     /** The plugin's own table: the fandoms of the site with their sections ([FfnFandoms]). */
     override val migrations = listOf("classpath:db/ffn")

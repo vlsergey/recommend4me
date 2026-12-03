@@ -1,5 +1,6 @@
 package io.github.vlsergey.recommend4me.background
 
+import io.github.vlsergey.recommend4me.source.Begun
 import java.time.Duration
 
 /**
@@ -30,13 +31,13 @@ interface Background {
     fun <T> sideBySide(name: String, most: Int, tasks: List<() -> T>): List<T>
 }
 
-/** A task begun: waited for, or interrupted. */
-interface Started {
+/** A task begun: waited for, or interrupted ([Begun], as a source's own work is given back). */
+interface Started : Begun {
     /** Waits up to [timeout] for the task to end; whether it did. */
     fun await(timeout: Duration): Boolean
 
     /** The task's thread interrupted. */
-    fun interrupt()
+    override fun interrupt()
 }
 
 /** A task to begin later: not begun if [cancel]led before. */

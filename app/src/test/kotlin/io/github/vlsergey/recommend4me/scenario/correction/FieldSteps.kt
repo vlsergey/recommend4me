@@ -40,6 +40,13 @@ class FieldSteps(private val stores: Stores, private val corrections: Correction
         assertEquals(title to corrected, details.summary.title to details.titleCorrected)
     }
 
+    /** The text [key] of the work as the last answer showed it: the user's word, the site's kept beside it. */
+    @Then("the work's text {string} is {string}, the user's word, the site's {string} kept")
+    fun userText(key: String, content: String, site: String) {
+        val text = shown!!.texts.single { it.key == key }
+        assertEquals(Triple(content, true, site), Triple(text.content, text.corrected, text.siteContent))
+    }
+
     @Then("the user's correction of the field {string} of the work {string} of {string} is refused")
     fun refused(field: String, work: String, source: String) {
         assertFailsWith<Refused> { corrections.correctField(source, idOf(source, work), field, FieldCorrection("x")) }

@@ -8,6 +8,7 @@ import io.github.vlsergey.recommend4me.contenttype.StandardLanguages
 import io.github.vlsergey.recommend4me.contenttype.StandardNumbers
 import io.github.vlsergey.recommend4me.source.CapturedPage
 import io.github.vlsergey.recommend4me.source.CardDecor
+import io.github.vlsergey.recommend4me.source.CatalogueJobs
 import io.github.vlsergey.recommend4me.source.FacetDecor
 import io.github.vlsergey.recommend4me.source.FacetDef
 import io.github.vlsergey.recommend4me.source.FacetRole
@@ -16,11 +17,11 @@ import io.github.vlsergey.recommend4me.source.NumberDef
 import io.github.vlsergey.recommend4me.source.NumberScale
 import io.github.vlsergey.recommend4me.source.PacedSite
 import io.github.vlsergey.recommend4me.source.PageDecor
+import io.github.vlsergey.recommend4me.source.PageDownload
 import io.github.vlsergey.recommend4me.source.ReviewDecor
 import io.github.vlsergey.recommend4me.source.SignalDef
 import io.github.vlsergey.recommend4me.source.Source
 import io.github.vlsergey.recommend4me.source.SourceContext
-import io.github.vlsergey.recommend4me.source.SourceMode
 import io.github.vlsergey.recommend4me.source.SourceSchema
 import io.github.vlsergey.recommend4me.source.TextDef
 import io.github.vlsergey.recommend4me.source.TextRole
@@ -47,7 +48,9 @@ class Ao3(http: RestClient) : Source {
     override val id = ID
     override val contentType = "books"
     override val homepage = BASE
-    override val modes = setOf(SourceMode.BROWSER, SourceMode.PAGE)
+    override val pageDownload = PageDownload(::refresh)
+
+    override val catalogueJobs: CatalogueJobs? = null
 
     override val schema =
         SourceSchema(
@@ -207,7 +210,7 @@ class Ao3(http: RestClient) : Source {
     }
 
     /** The work's whole page — every chapter, the adult works' warning passed — read as if the browser had sent it. */
-    override fun refresh(itemId: Long, context: SourceContext): Boolean {
+    private fun refresh(itemId: Long, context: SourceContext): Boolean {
         val url = context.items.find(itemId)?.siteId?.let { "$BASE/works/$it?view_adult=true&view_full_work=true" }
         val page = url?.let { fullPage(it, context) }
         return url != null && page != null && itemId in capture(CapturedPage(url, page, Instant.now()), context)
