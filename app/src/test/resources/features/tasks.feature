@@ -15,3 +15,7 @@ Feature: The queue of the background works
     Then the work "FIT_SEARCH_WEIGHTS" of "penned" is told as planned
     When the background has run
     Then the work "FIT_SEARCH_WEIGHTS" of "penned" is told as done
+
+  Scenario: A work running is listed running, at the step and the share of it it told
+    When the queue is listed as a work of "penned" runs, half done fitting "tags"
+    Then the queue listed the work running, half done, at fitting "tags"
