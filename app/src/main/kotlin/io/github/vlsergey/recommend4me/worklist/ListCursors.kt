@@ -30,7 +30,7 @@ internal class ListCursors(private val index: ListIndex) {
 
     /** The writing of the source's items stands at [cursor] — none: from the first —, kept with the next commit. */
     fun set(source: String, cursor: ItemCursor?) =
-        if (cursor == null) index.stages.forget { it == itemKey(source) }
+        if (cursor == null) index.stages.forget(itemKey(source))
         else index.stages.changed(itemKey(source), "${cursor.at ?: ""}$SEPARATOR${cursor.id}")
 
     /** Where the writing of the normalized works stands; none — from the first. */

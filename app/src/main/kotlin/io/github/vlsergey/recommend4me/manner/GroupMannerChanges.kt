@@ -50,7 +50,7 @@ class GroupMannerChanges(
             val index = lists.of(type.id)
             // Of tops of the groups not made as this version makes them, every group's list read from the first
             if (!type.mannerTops.made(MannerTops.GROUPS)) {
-                index.stages.forget { it == AUTHORS || it == SERIES }
+                index.stages.forget(AUTHORS, SERIES)
                 index.commit()
                 type.mannerTops.markMade(MannerTops.GROUPS)
             }

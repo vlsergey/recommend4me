@@ -42,7 +42,7 @@ internal object ListDictionary {
         val keys = if (values.isEmpty()) emptyList() else index.written { reached(it, values, stages.text(AT), limit) }
         if (keys.size < limit) {
             stages.changed(TAKEN, upTo)
-            stages.forget { it == UP_TO || it == AT }
+            stages.forget(UP_TO, AT)
         } else stages.changed(AT, keys.last().toString())
         return Portion(
             keys.groupBy({ it.source }, { it.id }).mapValues { it.value.toSet() },
