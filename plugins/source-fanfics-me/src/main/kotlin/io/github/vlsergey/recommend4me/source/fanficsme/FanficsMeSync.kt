@@ -120,15 +120,16 @@ class FanficsMeSync(private val context: SourceContext, private val client: Fanf
     }
 
     /**
-     * What the fandoms of the works are of, of those not read of yet: when many, by the rating of the fandoms, which
-     * lists every fandom of the site; the rest each by its own page. A fandom whose page says nothing — or that the
-     * site has no more — is told so, blank, and not asked again.
+     * What the fandoms of the works are of, of those not read of yet: by the rating of the fandoms, which lists every
+     * fandom of the site, as long as its pages left are fewer than the fandoms left ([readRating]); the rest each by
+     * its own page. A fandom whose page says nothing — or that the site has no more — is told so, blank, and not asked
+     * again.
      */
     @Suppress("TooGenericExceptionCaught")
     private fun describeFandoms(job: Job) {
         val fandoms = fandomsByWorks().toSet()
         val unread = { fandoms - context.items.facetDescriptions(FANDOM, fandoms).keys }
-        if (unread().size > BY_RATING) readRating(job)
+        if (unread().isNotEmpty()) readRating(job) { unread().size }
         val left = unread().sorted()
         job.phase("dictionary", total = left.size)
         left.forEachIndexed { i, key ->
@@ -160,12 +161,16 @@ class FanficsMeSync(private val context: SourceContext, private val client: Fanf
         return out
     }
 
-    /** Every page of the rating of the fandoms, as many as its paginator tells. */
-    private fun readRating(job: Job) {
+    /**
+     * The pages of the rating of the fandoms, as many as its paginator tells, while they are fewer than the fandoms
+     * [left] to read: its first page tells how many there are, and a page fewer of the rating is a request fewer than
+     * one of every fandom's own.
+     */
+    private fun readRating(job: Job, left: () -> Int) {
         var page = 1
         var total = 1
         job.phase("dictionary", total = total)
-        while (page <= total) {
+        while (page <= total && (page == 1 || total - page + 1 < left())) {
             job.checkCancelled()
             val url = "$BASE/fandoms_rating?page=$page"
             val html = client.get(url) ?: break
@@ -217,9 +222,6 @@ class FanficsMeSync(private val context: SourceContext, private val client: Fanf
 
         /** A page of the rating of the fandoms in its paginator. */
         private val RATING_PAGE = Regex("fandoms_rating\\?page=(\\d+)")
-
-        /** How many fandoms not described make the whole rating of the fandoms worth reading, not their own pages. */
-        private const val BY_RATING = 50
 
         /** The fandoms read of the database at a time. */
         private const val FANDOMS_AT_ONCE = 10_000
