@@ -134,7 +134,7 @@ interface TextReranker {
      * line is short, and a text is read as far as what the line leaves of the reranker's reach, not cut to an equal
      * share of it as a pair of two texts is.
      */
-    fun rank(query: String, texts: List<String>): FloatArray = score(texts.map { query to it })
+    fun rank(query: String, texts: List<String>): FloatArray
 
     /** The score of every pair (first, second) of texts. */
     fun score(pairs: List<Pair<String, String>>): FloatArray {

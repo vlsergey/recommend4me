@@ -139,7 +139,7 @@ interface SearchContext {
 
 /**
  * The names of values — characters, universes — the works' own words say, counted of a search's index: how often, which
- * two together, and where in a document. A provider that keeps no such index counts none.
+ * two together, and where in a document.
  */
 interface NameCounting {
     /**
@@ -155,14 +155,13 @@ interface NameCounting {
         contentType: String,
         items: Collection<ItemKey>,
         names: Map<String, List<String>>,
-    ): Map<ItemKey, Map<String, Int>> = emptyMap()
+    ): Map<ItemKey, Map<String, Int>>
 
     /**
      * Where the [document]'s own words name any of the values [of] among [names], as [mentions] counts them: of every
      * value of a field that names one, its text and the characters of the names in it.
      */
-    fun places(document: SearchDocument, names: Map<String, List<String>>, of: Collection<String>): List<NamePlace> =
-        emptyList()
+    fun places(document: SearchDocument, names: Map<String, List<String>>, of: Collection<String>): List<NamePlace>
 
     /**
      * IN HOW MANY PARAGRAPHS OF THE WORKS' OWN WORDS EVERY TWO VALUES of [names] ARE NAMED TOGETHER, the names found as
@@ -172,21 +171,16 @@ interface NameCounting {
         contentType: String,
         items: Collection<ItemKey>,
         names: Map<String, List<String>>,
-    ): Map<ItemKey, Map<Pair<String, String>, Int>> = emptyMap()
+    ): Map<ItemKey, Map<Pair<String, String>, Int>>
 
     /**
      * [mentions] of several askings at once, each its works with names of their own — the works of one universe, of a
      * work and its characters — answered in their order: what one reading of the index serves, every name stemmed once.
      */
-    fun mentions(contentType: String, asked: List<NamesAsked>): List<Map<ItemKey, Map<String, Int>>> = asked.map {
-        mentions(contentType, it.items, it.names - it.without)
-    }
+    fun mentions(contentType: String, asked: List<NamesAsked>): List<Map<ItemKey, Map<String, Int>>>
 
     /** [together] of several askings at once, as [mentions] of them. */
-    fun together(contentType: String, asked: List<NamesAsked>): List<Map<ItemKey, Map<Pair<String, String>, Int>>> =
-        asked.map {
-            together(contentType, it.items, it.names - it.without)
-        }
+    fun together(contentType: String, asked: List<NamesAsked>): List<Map<ItemKey, Map<Pair<String, String>, Int>>>
 
     /**
      * Where the [document]'s own words name the values [a] and [b] in one paragraph, as [together] counts them: the
@@ -197,7 +191,7 @@ interface NameCounting {
         names: Map<String, List<String>>,
         a: String,
         b: String,
-    ): List<NamePlace> = emptyList()
+    ): List<NamePlace>
 }
 
 /**
@@ -215,7 +209,7 @@ interface SearchProvider : NameCounting {
      * ended, documents written since: then the application keeps it in step by [update] alone, nothing made anew at a
      * start. False of a provider that keeps nothing between the runs.
      */
-    fun current(contentType: String): Boolean = false
+    fun current(contentType: String): Boolean
 
     /**
      * The items written since brought into the index: [fingerprints] tells what each one's document is made of now
@@ -229,6 +223,9 @@ interface SearchProvider : NameCounting {
         documents: (Collection<ItemKey>) -> List<SearchDocument>,
         removed: Collection<ItemKey>,
     ): Int
+
+    /** The documents of the items [removed] taken out of the index: nothing is written. */
+    fun remove(contentType: String, removed: Collection<ItemKey>)
 
     /**
      * The items matching [line], read as a text of the [language] (ISO 639-1) — the interface's, the one it is typed
