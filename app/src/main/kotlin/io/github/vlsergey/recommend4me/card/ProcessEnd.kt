@@ -6,6 +6,32 @@ import java.lang.foreign.FunctionDescriptor
 import java.lang.foreign.Linker
 import java.lang.foreign.SymbolLookup
 import java.lang.foreign.ValueLayout
+import org.springframework.boot.ExitCodeGenerator
+import org.springframework.boot.SpringApplication
+import org.springframework.context.ConfigurableApplicationContext
+import org.springframework.stereotype.Component
+
+/**
+ * The application ended with a code, as the user's stop ends it: of the application, its context closed and its process
+ * ended ([ApplicationEnded]); of the tests, whose one application ends never, the code asked kept.
+ */
+fun interface ApplicationEnd {
+    /** The application ended with the [code] the process ends with. */
+    fun endWith(code: Int)
+}
+
+/**
+ * The application stopped as the user's stop stops it — the work running waited for, every database closed whole — and
+ * its process then ended at once with the code ([ProcessEnd]), the card's drivers told nothing. The stop of the
+ * process: no test runs it ([NotForTests]).
+ */
+@Component
+@NotForTests
+class ApplicationEnded(private val context: ConfigurableApplicationContext) : ApplicationEnd {
+    override fun endWith(code: Int) {
+        ProcessEnd.now(SpringApplication.exit(context, ExitCodeGenerator { code }))
+    }
+}
 
 /**
  * THE PROCESS ENDED AT ONCE, its code set before anything of it is torn down: of a card lost to it, the driver's
