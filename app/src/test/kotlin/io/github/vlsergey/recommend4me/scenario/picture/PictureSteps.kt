@@ -9,7 +9,6 @@ import io.github.vlsergey.recommend4me.api.model.CaptureRequest
 import io.github.vlsergey.recommend4me.api.model.PictureInfo
 import io.github.vlsergey.recommend4me.capture.CaptureController
 import io.github.vlsergey.recommend4me.item.ItemsController
-import io.github.vlsergey.recommend4me.setvector.SetKind
 import io.github.vlsergey.recommend4me.source.Stores
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
@@ -19,7 +18,7 @@ import org.springframework.http.MediaType
 /**
  * The pictures of a work as a site's page lists them — its cover, then its screenshots —, the host of the pictures
  * giving each ([TwoSitesTestBase.pictureBase]), and what the application made of them: downloaded, analysed by the
- * picture encoder of the tests, the sets of a work's screenshots.
+ * picture encoder of the tests.
  */
 class PictureSteps(
     private val stores: Stores,
@@ -72,15 +71,6 @@ class PictureSteps(
         val picture = picture(work, source, position)
         assertTrue(!picture.analyzed, "analysed")
         assertEquals(error, picture.error)
-    }
-
-    /** The work has a vector of the set of its screenshots, by the directions of the sets of its content type now. */
-    @Then("the work {string} of {string} has the set of its screenshots")
-    fun screenshots(work: String, source: String) {
-        val store = stores.source(source)!!
-        val id = idOf(source, work)
-        val current = stores.typeOf(source).embeddings.ids()
-        assertNotNull(store.setVectors.ofMany(listOf(id), current)[id]?.get(SetKind.SCREENS.key))
     }
 
     private companion object {
