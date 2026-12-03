@@ -83,10 +83,7 @@ class SourceContexts(
 
         override fun jobState(key: String): String? = this@SourceContexts.settings.get("job.${store.id}.$key")
 
-        override fun inBackground(name: String, task: () -> Unit): Begun {
-            val started = background.start(name, task)
-            return Begun { started.interrupt() }
-        }
+        override fun inBackground(name: String, task: () -> Unit): Begun = background.start(name, task)
     }
 
     /**
