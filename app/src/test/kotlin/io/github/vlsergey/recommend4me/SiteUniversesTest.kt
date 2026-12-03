@@ -298,6 +298,7 @@ class SiteUniversesTest : SiteTestBase() {
         charactersOfAWork(facets)
         noUniverseNoCharacters(facets)
         newWorkOffered(store)
+        pairingQuoted(store)
         mainOrSecondary()
         originalCharactersAndPairs()
         universeOfFanFiction(store)
@@ -441,10 +442,24 @@ class SiteUniversesTest : SiteTestBase() {
                 quotes.all { it.labelKey == "$site:text.annotation" && it.title == null && it.part == null },
             "quotes $quotes",
         )
-        // The passages naming a pairing: those naming both its characters together, the annotation's among them
-        val together = suggestionsApi.getMentions(site, idOf(site, "nc1"), "pairings", "pair:fake:C1|fake:C2").body!!
-        assertTrue(together.all { it.labelKey == "$site:text.annotation" }, "quotes of the pairing $together")
         assertEquals(404, suggestionsApi.getCandidates(site, idOf(site, "nc1"), "nope", null, null).statusCode.value())
+    }
+
+    /** The passages naming a pairing: those naming both its characters together, of a work the user said has both. */
+    private fun pairingQuoted(store: SourceStore) {
+        capture("nc2|Wingmen|space|The Pilot and the Captain fly together. The Captain lands alone.|")
+        val nc2 = idOf(site, "nc2")
+        corrections.correctFacet(site, nc2, FacetCorrection(facet = "universe", added = true, key = u2))
+        listOf("fake:C1", "fake:C2").forEach {
+            corrections.correctFacet(site, nc2, FacetCorrection(facet = "characters", added = true, key = it))
+        }
+        refresh(store)
+        background.run()
+        val together = suggestionsApi.getMentions(site, nc2, "pairings", "pair:fake:C1|fake:C2").body!!
+        assertTrue(
+            together.isNotEmpty() && together.all { it.labelKey == "$site:text.annotation" },
+            "quotes of the pairing $together",
+        )
     }
 
     /** The keys of the values of the work n1 of a [facet]. */
