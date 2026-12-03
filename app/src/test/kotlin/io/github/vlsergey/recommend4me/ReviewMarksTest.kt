@@ -3,6 +3,7 @@ package io.github.vlsergey.recommend4me
 import io.github.vlsergey.recommend4me.api.model.Mark
 import io.github.vlsergey.recommend4me.api.model.MatchFeedbackRequest
 import io.github.vlsergey.recommend4me.api.model.RatingRequest
+import io.github.vlsergey.recommend4me.model.FeatureNames
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 import org.junit.jupiter.api.Test
@@ -43,8 +44,17 @@ class ReviewMarksTest : TwoSitesTestBase() {
             "the barn's review is not alike the storm",
         )
 
-        // "Not that": the word kept, shown with the match
-        val feedback =
+        // The worth of every part of the input measured, and the parts weighed, of the likeness of the reviews made
+        // anew fold by fold: the reviews' part among them
+        assertEquals(202, model.measurePartWorth("books").statusCode.value())
+        assertEquals(202, model.measureWeighing("books", true).statusCode.value())
+        background.run()
+        val worth = model.getPartWorth("books").body!!
+        assertTrue(worth.parts.any { it.part == FeatureNames.REVIEWS }, "the reviews' part: ${worth.parts}")
+        assertEquals(200, model.getWeighing("books").statusCode.value())
+
+        // "That one": the word kept, shown with the match
+        fun feedback(verdict: Int) =
             MatchFeedbackRequest(
                 kind = MatchFeedbackRequest.Kind.REVIEW,
                 markSource = "alpha",
@@ -53,9 +63,17 @@ class ReviewMarksTest : TwoSitesTestBase() {
                 matchSource = "alpha",
                 matchItem = idOf("alpha", "rmx"),
                 matchRef = match.reviewId,
-                verdict = -1,
+                verdict = verdict,
             )
-        assertEquals(204, marksController.giveMatchFeedback(feedback).statusCode.value())
+        assertEquals(204, marksController.giveMatchFeedback(feedback(1)).statusCode.value())
+        background.run()
+        assertEquals(
+            1,
+            items.getItem("alpha", idOf("alpha", "rmx")).body!!.reviewMatches.single { it.markItem == marked }.verdict,
+            "the match said alike shown with the word",
+        )
+        // "Not that": the word kept, the match no longer offered as one
+        assertEquals(204, marksController.giveMatchFeedback(feedback(-1)).statusCode.value())
         background.run()
         assertTrue(
             items.getItem("alpha", idOf("alpha", "rmx")).body!!.reviewMatches.none {

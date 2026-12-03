@@ -5,8 +5,4 @@ package io.github.vlsergey.recommend4me.author
  * at least has an account with works on every site of [onSite]; those of whom neither has one on any site of [offSite]
  * ([AuthorCandidateRepository.page]).
  */
-data class OfferFilter(
-    val author: Long? = null,
-    val onSite: Set<String> = emptySet(),
-    val offSite: Set<String> = emptySet(),
-)
+data class OfferFilter(val author: Long?, val onSite: Set<String>, val offSite: Set<String>)

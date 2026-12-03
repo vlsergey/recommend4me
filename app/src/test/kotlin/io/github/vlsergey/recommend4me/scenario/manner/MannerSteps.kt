@@ -65,11 +65,28 @@ class MannerSteps(
 
     /** The work [work] of the site by the [author], in the [language] as the user says, of the chapters [text]. */
     @Given("the work {string} by the author {string} in {string}, its text:")
-    fun work(work: String, author: String, language: String, text: String) {
+    fun work(work: String, author: String, language: String, text: String) =
+        written(work, listOf(author), language, text)
+
+    /**
+     * The work [work] of the site by the [authors] ("<author>, <author>"), in the [language], of a text of [count]
+     * words each once, none of them another work's.
+     */
+    @Given("the work {string} by the authors {string} in {string}, a text of {int} words of its own")
+    fun wordy(work: String, authors: String, language: String, count: Int) {
+        val own = letters(work.filter(Char::isDigit).toInt())
+        written(work, authors.split(", "), language, (0 until count).joinToString(" ") { "сл${letters(it)}ю$own" })
+    }
+
+    /** The number [n] as a word's letters: a letter a digit. */
+    private fun letters(n: Int): String = n.toString().map { 'а' + (it - '0') }.joinToString("")
+
+    /** The work [work] of the site by the [authors], in the [language] as the user says, of the chapters [text]. */
+    private fun written(work: String, authors: List<String>, language: String, text: String) {
         captures.capturePage(CaptureRequest("https://$SITE.example/work/$work", "$work|$work||A tale||"))
         val id = key(work).id
         val context = contexts.of(SITE)
-        context.items.setFacet(id, Books.AUTHOR.key, listOf(FacetValue(author, author)))
+        context.items.setFacet(id, Books.AUTHOR.key, authors.map { FacetValue(it, it) })
         context.items.saveParts(id, text.split("\n\n").mapIndexed { k, t -> PartData("p$k", k, "Chapter $k", t) })
         corrections.correctFacet(SITE, id, FacetCorrection(facet = StandardLanguages.KEY, added = true, key = language))
         background.run()
@@ -133,6 +150,21 @@ class MannerSteps(
         assertContentEquals(sum.counts, kept.counts)
     }
 
+    /**
+     * The top of an author of more words than a top keeps: as many as a top keeps, every one a word of their works', of
+     * every word of them counted.
+     */
+    @Then("the author {string} has a top as long as a top is of the words of their works {string}")
+    fun authorTopCut(author: String, own: String) {
+        val kept = assertNotNull(type.groupTops.of(MannerGroup.AUTHOR, listOf(author(author)))[author(author)])
+        val tops = own.split(", ").map(::topOf)
+        val words = tops.flatMap { it.hashes.asList() }.toSet()
+        assertTrue(words.size > WordTop.WORDS, "more words than a top keeps: ${words.size}")
+        assertEquals(WordTop.WORDS, kept.size)
+        assertTrue(kept.hashes.all { it in words }, "every word of the author's top one of their works'")
+        assertEquals(tops.sumOf { it.total }, kept.total)
+    }
+
     @Then("the language {string} has the top of the words of the works {string}")
     fun languageTop(language: String, own: String) {
         val kept = assertNotNull(type.mannerTops.languages.top(language), "the top of $language")
@@ -153,6 +185,21 @@ class MannerSteps(
         assertContentEquals(shifts.of(topOf(work)), blocks[TypeManners.WORK])
         val authorTop = type.groupTops.of(MannerGroup.AUTHOR, listOf(author(author))).getValue(author(author))
         assertContentEquals(shifts.of(authorTop), blocks[TypeManners.AUTHOR])
+    }
+
+    /** What the model reads of the work [work] of several [authors]: the shifts of their tops summed. */
+    @Then("the model reads of the work {string} the shifts of its authors' {string} tops summed from {string}")
+    fun readOfAuthors(work: String, authors: String, language: String) {
+        val clusters = works.ofKeys(type, listOf(key(work)))
+        val blocks =
+            TypeManners.of(type, clusters, listOf(key(work)), lists.of(TYPE), LanguageSnapshot.current(type))
+                .blocks(key(work))
+        val ids = authors.split(", ").map(::author)
+        val tops = type.groupTops.of(MannerGroup.AUTHOR, ids)
+        assertEquals(ids.size, tops.size, "the tops of $authors")
+        val sum = WordSums().also { sums -> tops.values.forEach { sums.add(it) } }.top(Int.MAX_VALUE)
+        val shifts = LanguageShifts(assertNotNull(type.mannerTops.languages.top(language)), TypeManners.WORDS)
+        assertContentEquals(shifts.of(sum), blocks[TypeManners.AUTHOR])
     }
 
     /**

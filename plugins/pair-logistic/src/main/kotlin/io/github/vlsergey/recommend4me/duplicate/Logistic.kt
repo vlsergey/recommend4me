@@ -103,7 +103,7 @@ internal class Logistic(
         val faceted: DoubleArray,
         private val ofSites: Map<String, Double> = emptyMap(),
         /** The weights of the texts compared the other way and of an author in part one ([TextWeights]). */
-        private val texts: TextWeights = TextWeights.NONE,
+        private val texts: TextWeights,
     ) {
         /**
          * The model as the works of the [site] against those of the [other] are scored: their weight in the constant.

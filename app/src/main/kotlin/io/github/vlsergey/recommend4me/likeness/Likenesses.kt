@@ -41,7 +41,7 @@ class Likenesses(private val plugins: Plugins, private val phrases: PhraseVector
         val imageEncoder = plugins.imageEncoder()
         val textEncoder = plugins.textEncoder()
         val pictures =
-            if (imageEncoder == null || pictureCenter == null) MarkLikeness.none(0)
+            if (imageEncoder == null || pictureCenter == null) MarkLikeness.none()
             else
                 likenessOf(
                     type,
@@ -54,7 +54,7 @@ class Likenesses(private val plugins: Plugins, private val phrases: PhraseVector
                     makePictures(type, imageEncoder.id, pictureCenter, progress)
                 }
         val reviews =
-            if (textEncoder == null) MarkLikeness.none(0)
+            if (textEncoder == null) MarkLikeness.none()
             else
                 likenessOf(
                     type,
@@ -75,15 +75,15 @@ class Likenesses(private val plugins: Plugins, private val phrases: PhraseVector
      */
     fun asMade(type: TypeStore, graded: Collection<ItemKey>): TypeLikeness =
         TypeLikeness(
-            type.likeness.load(MarkKind.PICTURE, graded) ?: MarkLikeness.none(0),
-            type.likeness.load(MarkKind.REVIEW, graded) ?: MarkLikeness.none(0),
+            type.likeness.load(MarkKind.PICTURE, graded) ?: MarkLikeness.none(),
+            type.likeness.load(MarkKind.REVIEW, graded) ?: MarkLikeness.none(),
         )
 
     /** The stored likeness without the items' rows — what one item is measured with. */
     fun stored(type: TypeStore): TypeLikeness =
         TypeLikeness(
-            type.likeness.loadCalibration(MarkKind.PICTURE) ?: MarkLikeness.none(0),
-            type.likeness.loadCalibration(MarkKind.REVIEW) ?: MarkLikeness.none(0),
+            type.likeness.loadCalibration(MarkKind.PICTURE) ?: MarkLikeness.none(),
+            type.likeness.loadCalibration(MarkKind.REVIEW) ?: MarkLikeness.none(),
         )
 
     /**
@@ -245,7 +245,7 @@ class Likenesses(private val plugins: Plugins, private val phrases: PhraseVector
                     withFeedback(Marked(ItemKey(s.id, m.itemId), m.reviewId, m.mark, v), feedback) { named[it] }
                 }
             }
-        if (marks.isEmpty()) return MarkLikeness.none(0)
+        if (marks.isEmpty()) return MarkLikeness.none()
         val dim = marks.first().vector.size
         val sum = DoubleArray(dim)
         var n = 0

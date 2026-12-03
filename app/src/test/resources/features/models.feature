@@ -31,3 +31,20 @@ Feature: The models of the grades, fitted by the scorer the user chooses
     And the user marks the work "mf1" of "penneda" interesting
     And the background has run
     Then the graded works of "penned" by interest begin with the work "mf1" of "penneda", of no prediction
+
+  Scenario: A work graded again at a new release is learnt with the grade of the release before
+    Given the work "mg4" by the author "mg-dan" in "en", its text:
+      """
+      The lighthouse keeper watched the ships pass in the night.
+      """
+    And the work "mg5" by the author "mg-eve" in "en", its text:
+      """
+      The orchard was full of apples and bees in the autumn.
+      """
+    And the site "wordeda" gives the work "mg4" at the version "1"
+    When the user grades the work "mg4" of "wordeda" 5
+    And the site "wordeda" gives the work "mg4" at the version "2"
+    And the user grades the work "mg4" of "wordeda" 2
+    And the user grades the work "mg5" of "wordeda" 3
+    And the user has the model of the grades of "worded" fitted
+    Then the work "mg4" of "wordeda" is graded 2, of the version "1" 5

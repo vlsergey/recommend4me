@@ -27,3 +27,26 @@ Feature: The pairs of works the search of the duplicates finds
     When the user looks for the works' duplicates of "penned"
     Then the open pairs of "penned" list the works "dp5" of "penneda" and "dp6" of "pennedb"
     And the window of the pair of "dp5" of "penneda" and "dp6" of "pennedb" of "penned" shows both of the fandom "Harbour Saga"
+
+  Scenario: The chances of the pairs told by the scorer chosen, learnt of the pairs said one work and those said not
+    Given the site "penneda" has the work "dps1" titled "Amber coast" by the author "dps1-au" named "Author dps1"
+    And the site "pennedb" has the work "dps2" titled "Amber coast" by the author "dps2-au" named "Author dps2"
+    And the site "penneda" has the work "dps3" titled "Copper hills" by the author "dps3-au" named "Author dps3"
+    And the site "pennedb" has the work "dps4" titled "Copper hills" by the author "dps4-au" named "Author dps4"
+    And the site "penneda" has the work "dps5" titled "Ivory gate" by the author "dps5-au" named "Author dps5"
+    And the site "pennedb" has the work "dps6" titled "Ivory gate" by the author "dps6-au" named "Author dps6"
+    And the site "penneda" has the work "dps7" titled "Glass river" by the author "dps7-au" named "Author dps7"
+    And the site "pennedb" has the work "dps8" titled "Stone garden" by the author "dps8-au" named "Author dps8"
+    And the site "penneda" has the work "dps9" titled "Paper moon" by the author "dps9-au" named "Author dps9"
+    And the site "pennedb" has the work "dps10" titled "Iron bell" by the author "dps10-au" named "Author dps10"
+    And the site "penneda" has the work "dps11" titled "Velvet night" by the author "dps11-au" named "Author dps11"
+    And the site "pennedb" has the work "dps12" titled "Salt wind" by the author "dps12-au" named "Author dps12"
+    And the user says the work "dps1" of "penneda" and the work "dps2" of "pennedb" of "penned" are one work
+    And the user says the work "dps3" of "penneda" and the work "dps4" of "pennedb" of "penned" are one work
+    And the user says the work "dps5" of "penneda" and the work "dps6" of "pennedb" of "penned" are one work
+    And the user says the work "dps7" of "penneda" and the work "dps8" of "pennedb" of "penned" are different
+    And the user says the work "dps9" of "penneda" and the work "dps10" of "pennedb" of "penned" are different
+    And the user says the work "dps11" of "penneda" and the work "dps12" of "pennedb" of "penned" are different
+    When the user looks for the works' duplicates of "penned"
+    And the user has the models of the works' pairs of "penned" fitted again
+    Then the chances of the works' pairs of "penned" are told by the scorer chosen, of a concordance measured

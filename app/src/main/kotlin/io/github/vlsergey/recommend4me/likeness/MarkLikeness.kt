@@ -390,6 +390,6 @@ private constructor(
             }
 
         /** No marks, no likeness: the axes of every work are missing (the average). */
-        fun none(d: Int): MarkLikeness = of(emptyList(), FloatArray(d)) {}
+        fun none(): MarkLikeness = MarkLikeness(emptyList(), FloatArray(0), Floats(0), emptyArray(), 0, emptyMap())
     }
 }

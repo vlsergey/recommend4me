@@ -11,6 +11,7 @@ import io.github.vlsergey.recommend4me.api.model.WorkPairJournalEntry
 import io.github.vlsergey.recommend4me.background.HeldBackground
 import io.github.vlsergey.recommend4me.duplicate.DuplicatesController
 import io.github.vlsergey.recommend4me.duplicate.PairModels
+import io.github.vlsergey.recommend4me.model.ModelsController
 import io.github.vlsergey.recommend4me.source.Stores
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -20,7 +21,8 @@ class DuplicateSteps(
     private val stores: Stores,
     private val duplicates: DuplicatesController,
     private val background: HeldBackground,
-    private val models: PairModels,
+    private val pairModels: PairModels,
+    private val models: ModelsController,
 ) {
     /** The plugin of the works' pairs before the scenario chose one: what it chooses back. */
     private var before: String? = null
@@ -82,9 +84,9 @@ class DuplicateSteps(
 
     @When("the user chooses the plugin {string} for the works' pairs of {string}")
     fun chosen(plugin: String, type: String) {
-        before = models.workScorer(type)?.id
+        before = pairModels.workScorer(type)?.id
         assertEquals(204, duplicates.choosePairMethod(type, MethodChoice(plugin)).statusCode.value())
-        assertEquals(plugin, models.workScorer(type)?.id)
+        assertEquals(plugin, pairModels.workScorer(type)?.id)
         background.run()
     }
 
@@ -149,6 +151,18 @@ class DuplicateSteps(
     @When("the user says the work {string} of {string} and the work {string} of {string} of {string} are different")
     fun different(a: String, aSource: String, b: String, bSource: String, type: String) =
         sayOneWork(DuplicateAnswer(refOf(aSource, a), refOf(bSource, b), DuplicateAnswer.Verdict.DIFFERENT), type)
+
+    /**
+     * The model of the works' pairs as the page of the models shows it: the chances told by the scorer chosen, learnt
+     * of the pairs answered, its concordance of those held out measured.
+     */
+    @Then("the chances of the works' pairs of {string} are told by the scorer chosen, of a concordance measured")
+    fun toldByScorer(type: String) {
+        val pairs = models.listModels(type).body!!.single { it.id == "pairs" }
+        assertEquals(pairModels.workScorer(type)?.id, pairs.method)
+        assertTrue(pairs.quality?.value?.let { it in 0.0..1.0 } == true, "$pairs")
+        assertEquals(false, pairs.stale, "$pairs")
+    }
 
     @When("the model {string} says the works {string} of {string} and {string} of {string} of {string} are one work")
     fun oneWorkByModel(model: String, a: String, aSource: String, b: String, bSource: String, type: String) =

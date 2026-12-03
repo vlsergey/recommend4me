@@ -4,6 +4,7 @@ import io.cucumber.java.en.Then
 import io.cucumber.java.en.When
 import io.github.vlsergey.recommend4me.api.model.ScorerChoice
 import io.github.vlsergey.recommend4me.background.HeldBackground
+import io.github.vlsergey.recommend4me.model.FeatureNames
 import io.github.vlsergey.recommend4me.model.ModelController
 import io.github.vlsergey.recommend4me.model.ModelsController
 import io.github.vlsergey.recommend4me.plugin.Plugins
@@ -19,6 +20,27 @@ class ModelSteps(
 ) {
     /** Of every scorer, the model of the grades it fitted: the scorer to the setting it was fitted with. */
     private val fitted = LinkedHashMap<String, String?>()
+
+    /** The model of the grades fitted by the scorer chosen, as the user presses for it. */
+    @When("the user has the model of the grades of {string} fitted")
+    fun fitted(type: String) {
+        model.trainModel(type)
+        background.run()
+    }
+
+    /** What every part of the input of the model of the grades is worth measured, as the user presses for it. */
+    @When("the user has the worth of every part of the input of {string} measured")
+    fun worthMeasured(type: String) {
+        assertEquals(202, model.measurePartWorth(type).statusCode.value())
+        background.run()
+    }
+
+    /** Among the parts measured, the number [number] of the works ([FeatureNames.number]), its worth told. */
+    @Then("the worth of the parts of {string} tells what the {word} of the works are worth")
+    fun numberWorth(type: String, number: String) {
+        val parts = model.getPartWorth(type).body!!.parts
+        assertTrue(parts.any { it.part == FeatureNames.number(number) }, "${parts.map { it.part }}")
+    }
 
     /** Every scorer of the build chosen in turn and the model of the grades fitted by it; the first chosen back. */
     @When("the user has the model of the grades of {string} fitted by every scorer")

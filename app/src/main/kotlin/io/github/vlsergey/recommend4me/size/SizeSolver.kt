@@ -10,14 +10,12 @@ import kotlin.math.sqrt
  * it: their level, the mean's, would drown the authors' steps (2026-11-20: the steps of the authors solved to nought
  * so, their variance with them).
  */
-internal interface SizeSolver : AutoCloseable {
+internal interface SizeSolver {
     /**
      * The solution of the examples weighed by [weights], each feature held by its [lambda], begun at [from], done at
      * the [tolerance] or after [most] steps.
      */
     fun solve(weights: DoubleArray, lambda: DoubleArray, from: DoubleArray?, tolerance: Double, most: Int): Solved
-
-    override fun close() {}
 
     /** The solution [x] and the steps it took. */
     class Solved(val x: DoubleArray, val steps: Int)

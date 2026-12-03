@@ -44,13 +44,34 @@ class SearchPlanTest {
 
     @Test
     fun `every pair a model keeps has a feature taken or titles as alike as the plan asks`() {
+        assertTrue(plansAsked(RandomSearches.AUTHORS).first > 0, "no plan asked anything of the titles")
+    }
+
+    /**
+     * Of authors of a work or two each, the pairs of one author few: the author taken as it is — its pairs read of the
+     * works that have one —, and still no pair a model keeps lost.
+     */
+    @Test
+    fun `an author of few pairs is taken as it is, and no pair a model keeps is lost`() {
+        val (asked, taken) = plansAsked(RARE_AUTHORS)
+        assertTrue(asked > 0, "no plan asked anything of the titles")
+        assertTrue(taken > 0, "no plan took one author as it is")
+    }
+
+    /**
+     * Of twenty searches of works of [authors] at random, every plan checked to lose no pair kept: how many plans asked
+     * something of the titles, and how many took one author as it is.
+     */
+    private fun plansAsked(authors: Int): Pair<Int, Int> {
         var asked = 0
+        var taken = 0
         for (seed in 1..20) {
             val random = Random(seed.toLong())
-            val raw = RandomSearches.search(random)
+            val raw = RandomSearches.search(random, authors)
             val search = PairSearch(raw.sites, raw.families, raw.familyOf, raw.sizes, raw.answered, least = 0.2)
             val models = List(2) { model(random, search) }
             val plans = assertNotNull(SearchPlan.of(search, models))
+            taken += plans.count { plan -> plan.taken.any { it.family < 0 } }
             plans
                 .filter { it.title != null }
                 .forEach { plan ->
@@ -58,7 +79,7 @@ class SearchPlanTest {
                     assertKept(search, models, plan, seed)
                 }
         }
-        assertTrue(asked > 0, "no plan asked anything of the titles")
+        return asked to taken
     }
 
     /** Every pair of the [plan]'s two sites any of the [models] keeps has a feature taken or titles alike enough. */
@@ -89,5 +110,8 @@ class SearchPlanTest {
     private companion object {
         /** The titles' cosine of the halves the works hold: within its last digits. */
         const val TITLE_DIGITS = 2e-3f
+
+        /** The authors of works of a site at random of a search whose pairs of one author are few. */
+        const val RARE_AUTHORS = 10_000
     }
 }
