@@ -51,15 +51,23 @@ val testsCalls =
 /** The annotation of a class whose work is on the video card (OnCard, libs/matrix): no test without a card reaches it. */
 val onCard = "Lio/github/vlsergey/recommend4me/matrix/OnCard;"
 
+/** An accessor of a property: what Jackson calls of a class kept as JSON. */
+val accessor = Regex("(get|set|is)[A-Z].*")
+
 tasks.register("uncalledMethods") {
     description = "Every method of the application's packages no test calls, written to build/uncalled-methods.txt"
     dependsOn(testsCalls)
+    // The classes kept as JSON, as deadMethods finds them: their accessors are Jackson's to call
+    dependsOn("deadMethods")
+    val json = layout.buildDirectory.file("stored-as-json.txt")
     val report = callsReport
     val out = layout.buildDirectory.file("uncalled-methods.txt")
     val classes = modules.map { m -> m.the<SourceSetContainer>()["main"].output.classesDirs }
     inputs.file(report)
+    inputs.file(json)
     outputs.file(out)
     doLast {
+        val keptAsJson = json.get().asFile.readLines().filter { it.isNotBlank() }.toSet()
         // The classes of the card's work, and every class nested in them: their own file names the annotation
         val annotated =
             classes
@@ -95,7 +103,11 @@ tasks.register("uncalledMethods") {
                         .getAttribute("covered") != "0"
                 // What Kotlin writes of a data class of its own — its components and its copy — is no method of ours
                 val dataOwn = method.getAttribute("name").let { it.startsWith("component") || it.startsWith("copy") }
-                if (!called && !dataOwn)
+                // What Jackson reads and calls of a class kept as JSON (StoredAsJson): its accessors, its constructor
+                val jsonOwn =
+                    cls.getAttribute("name") in keptAsJson &&
+                        method.getAttribute("name").let { it == "<init>" || accessor.matches(it) }
+                if (!called && !dataOwn && !jsonOwn)
                     uncalled +=
                         "${cls.getAttribute("name").replace('/', '.')}.${method.getAttribute("name")}${method.getAttribute("desc")}"
             }
@@ -127,20 +139,26 @@ tasks.register("deadMethods") {
     val out = layout.buildDirectory.file("dead-methods.txt")
     // What nothing outside reads, told apart: a property to make private
     val inner = layout.buildDirectory.file("read-through-field.txt")
+    // The classes kept as JSON, what the report of the methods no test calls leaves the accessors of
+    val json = layout.buildDirectory.file("stored-as-json.txt")
     inputs.files(classes)
     inputs.files(testClasses)
     inputs.files(libraries)
     outputs.file(out)
     outputs.file(inner)
+    outputs.file(json)
     doLast {
-        val generatedPrefixes = listOf("io/github/vlsergey/recommend4me/database/", "io/github/vlsergey/recommend4me/api/")
+        // The generated: jOOQ's of every kind of database, in a package of its own under database, and OpenAPI's
+        val jooq = "io/github/vlsergey/recommend4me/database/"
+        val api = "io/github/vlsergey/recommend4me/api/"
         val check =
             DeadMethods(classes.files, testClasses.files, libraries.files.flatMap { f -> f.readLines().map(::File) }) {
                 name ->
-                generatedPrefixes.any(name::startsWith)
+                name.startsWith(api) || (name.startsWith(jooq) && '/' in name.removePrefix(jooq))
             }
         val dead = check.find()
         out.get().asFile.writeText(dead.joinToString("\n", postfix = "\n"))
+        json.get().asFile.writeText(check.storedAsJson.sorted().joinToString("\n", postfix = "\n"))
         inner.get().asFile.writeText(check.readThroughField.joinToString("\n", postfix = "\n"))
         if (dead.isNotEmpty())
             throw GradleException("${dead.size} methods no code calls (${out.get().asFile}):\n" + dead.joinToString("\n"))

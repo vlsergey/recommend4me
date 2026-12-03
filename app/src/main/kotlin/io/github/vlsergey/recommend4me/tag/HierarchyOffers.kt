@@ -1,5 +1,6 @@
 package io.github.vlsergey.recommend4me.tag
 
+import io.github.vlsergey.recommend4me.database.StoredAsJson
 import io.github.vlsergey.recommend4me.database.Which
 import org.springframework.stereotype.Service
 import tools.jackson.databind.json.JsonMapper
@@ -28,6 +29,7 @@ enum class HierarchyKind {
  * graph alone ([HierarchyKind.UNLINK]) — the way up from the first tag's entry, how many graded works it changes, and
  * how many levels up the catalogue the tags meet — of a new tag, the farther of the two of its nearest pair.
  */
+@StoredAsJson
 class HierarchyOffer(
     val kind: HierarchyKind,
     val catalogue: String?,

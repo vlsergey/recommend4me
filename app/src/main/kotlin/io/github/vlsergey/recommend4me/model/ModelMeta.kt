@@ -1,6 +1,7 @@
 package io.github.vlsergey.recommend4me.model
 
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties
+import io.github.vlsergey.recommend4me.database.StoredAsJson
 import io.github.vlsergey.recommend4me.manner.LanguageSnapshot
 import io.github.vlsergey.recommend4me.matrix.Matrix
 import io.github.vlsergey.recommend4me.scorer.RankingTask
@@ -50,6 +51,7 @@ class Weighing(
  * What a part of a work's input moves its score by as a whole — a facet, the pictures, a text — and every feature in
  * it.
  */
+@StoredAsJson
 data class ContributionGroup(
     val part: String,
     val labelKey: String,
@@ -58,6 +60,7 @@ data class ContributionGroup(
 )
 
 /** Everything about a trained model but its scorer's state; kept as JSON beside it. */
+@StoredAsJson
 data class ModelMeta(
     val scorer: String,
     /** The scorer's parameter, chosen by cross-validation. */
@@ -122,6 +125,7 @@ data class ModelMeta(
  * The model of interest — whether the user finds a work interesting at all — but its scorer's state; kept as JSON
  * beside it. Its scores are standardised as on its training rows and made a chance by the [calibration].
  */
+@StoredAsJson
 data class InterestMeta(
     val scorer: String,
     val parameter: Double,

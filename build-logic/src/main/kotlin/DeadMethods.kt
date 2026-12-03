@@ -7,11 +7,18 @@ import org.objectweb.asm.Handle
 import org.objectweb.asm.MethodVisitor
 import org.objectweb.asm.Opcodes
 
-/** A method of the application's classes: its class, name and descriptor, and what it is. */
-private class Declared(val owner: String, val name: String, val desc: String, val access: Int, val annotated: Boolean)
+/** A method of the application's classes: its class, name, descriptor and generic signature, and what it is. */
+private class Declared(
+    val owner: String,
+    val name: String,
+    val desc: String,
+    val signature: String?,
+    val access: Int,
+    val annotated: Boolean,
+)
 
-/** A class read: its supertypes, and its access (whether it is an enum). */
-private class Read(val superName: String?, val interfaces: List<String>, val access: Int)
+/** A class read: its supertypes, its access (whether it is an enum), and whether it is kept as JSON (StoredAsJson). */
+private class Read(val superName: String?, val interfaces: List<String>, val access: Int, val json: Boolean)
 
 /**
  * THE METHODS NO CODE CALLS (owner, 2026-12-03: "a check of the dead code in the chain of the CI"), of the compiled
@@ -24,7 +31,9 @@ private class Read(val superName: String?, val interfaces: List<String>, val acc
  * - one that overrides or implements a method of a supertype — the application's, a library's or the JDK's: what the
  *   supertype's callers call (a controller of the API's interface, a listener of Spring, `close`, `toString`);
  * - a constructor, a static initializer, a synthetic method or a bridge, one of a name of Kotlin's own (a lambda, the
- *   defaults of a call: `$` in its name), an enum's own (`values`, `valueOf`, `getEntries`), a `main`.
+ *   defaults of a call: `$` in its name), an enum's own (`values`, `valueOf`, `getEntries`), a `main`;
+ * - an accessor of a class the application keeps as JSON (`StoredAsJson`), or of one of the types of its properties,
+ *   [storedAsJson]: what Jackson reads as it writes the JSON (owner, 2026-12-03: "for the JSON going out the reading").
  *
  * What it reports is a method of the application's classes but the generated ones ([generated]), as
  * `<class>.<name><descriptor>`.
@@ -83,6 +92,7 @@ class DeadMethods(
         }
         // The tests' own methods read for their calls alone
         declared.subList(own, declared.size).clear()
+        storedAsJson = keptAsJson()
         val uncalled =
             declared.filter { d ->
                 !generated(d.owner) && d.name + d.desc !in called && d.name !in inlined && !entry(d) && !overrides(d)
@@ -99,6 +109,27 @@ class DeadMethods(
     var readThroughField: List<String> = emptyList()
         private set
 
+    /**
+     * The classes the application keeps as JSON: those marked so, and every class of the application among the types
+     * of their properties and of their constructors' parameters, theirs too — what Jackson writes and reads of them.
+     */
+    var storedAsJson: Set<String> = emptySet()
+        private set
+
+    private fun keptAsJson(): Set<String> {
+        val out = read.filterValues { it.json }.keys.toHashSet()
+        val todo = ArrayDeque(out)
+        while (todo.isNotEmpty()) {
+            val type = todo.removeFirst()
+            declared
+                .filter { it.owner == type && (it.name == "<init>" || ACCESSOR.matches(it.name)) }
+                .flatMap { d -> TYPE.findAll(d.desc + d.signature.orEmpty()).map { it.groupValues[1] }.toList() }
+                .filter { it in read && !generated(it) && out.add(it) }
+                .forEach(todo::add)
+        }
+        return out
+    }
+
     private fun named(d: Declared) = "${d.owner.replace('/', '.')}.${d.name}${d.desc}"
 
     /** Whether the frameworks or the virtual machine call the method [d] of their own. */
@@ -108,7 +139,10 @@ class DeadMethods(
         val synthetic = d.access and (Opcodes.ACC_SYNTHETIC or Opcodes.ACC_BRIDGE) != 0
         // A data class's own: what a destructuring calls, and its copy
         val dataOwn = COMPONENT.matches(d.name) || d.name == "copy"
+        // What Jackson reads of a class kept as JSON
+        val json = d.owner in storedAsJson && ACCESSOR.matches(d.name)
         return d.annotated ||
+            json ||
             synthetic ||
             enumOwn ||
             dataOwn ||
@@ -204,6 +238,12 @@ class DeadMethods(
         private var superName: String? = null
         private var interfaces = emptyList<String>()
         private var access = 0
+        private var json = false
+
+        override fun visitAnnotation(descriptor: String, visible: Boolean): AnnotationVisitor? {
+            if (descriptor == STORED_AS_JSON) json = true
+            return null
+        }
 
         override fun visit(
             version: Int,
@@ -225,10 +265,10 @@ class DeadMethods(
             descriptor: String,
             signature: String?,
             exceptions: Array<out String>?,
-        ): MethodVisitor = MethodRead(this.name, access, name, descriptor)
+        ): MethodVisitor = MethodRead(this.name, access, name, descriptor, signature)
 
         override fun visitEnd() {
-            read[name] = Read(superName, interfaces, access)
+            read[name] = Read(superName, interfaces, access, json)
         }
     }
 
@@ -237,6 +277,7 @@ class DeadMethods(
         private val access: Int,
         private val name: String,
         private val desc: String,
+        private val signature: String?,
     ) : MethodVisitor(Opcodes.ASM9) {
         private var annotated = false
 
@@ -279,7 +320,7 @@ class DeadMethods(
         }
 
         override fun visitEnd() {
-            declared += Declared(owner, name, desc, access, annotated)
+            declared += Declared(owner, name, desc, signature, access, annotated)
         }
     }
 
@@ -292,6 +333,12 @@ class DeadMethods(
 
         /** A data class's methods of its properties, in their order. */
         val COMPONENT = Regex("component[0-9]+")
+
+        /** The annotation of a class the application keeps as JSON. */
+        const val STORED_AS_JSON = "Lio/github/vlsergey/recommend4me/database/StoredAsJson;"
+
+        /** A class named in a descriptor or a generic signature. */
+        val TYPE = Regex("L([A-Za-z0-9_/${'$'}]+)[;<]")
 
         /** An accessor of a property: its prefix and the property's name. */
         val ACCESSOR = Regex("(get|set|is)([A-Z].*)")

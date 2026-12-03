@@ -192,10 +192,6 @@ class Databases(folder: DataFolder, plugins: Plugins, private val tasks: Tasks) 
 
     fun of(sourceId: String): SourceDatabases = sources[sourceId] ?: error("No such source: $sourceId")
 
-    fun source(sourceId: String): DSLContext = of(sourceId).source.dsl
-
-    fun ratings(sourceId: String): DSLContext = of(sourceId).ratings.dsl
-
     fun type(typeId: String): TypeDatabases = types[typeId] ?: error("No such content type: $typeId")
 
     /** The DuckDB files of every content type: the stores of its works' duplicates and of its authors'. */

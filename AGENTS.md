@@ -344,7 +344,11 @@ application as it is installed. The tests of JUnit stay till they are rewritten 
 **No method is dead, and every one is called by the tests** (owner, 2026-12-03). `gradlew deadMethods` reads the
 compiled classes of every module and of their tests (`build-logic/src/main/kotlin/DeadMethods.kt`, ASM) and fails the
 build — the CI's too — by a method nothing calls, hands or overrides; a call of a test counts. A method only its
-framework calls (an annotation, an override of a supertype's) is no finding. `gradlew test uncalledMethods -PallTests
+framework calls (an annotation, an override of a supertype's) is no finding. The JSON of the web interface and the
+application is the API's, described by `api/openapi.yaml` and generated; a class the application keeps as JSON itself —
+a column of a database — is marked `@StoredAsJson`, and of it and of every class of the types of its properties the
+accessors and the constructors are Jackson's to call, in both checks (owner, 2026-12-03: "for the JSON coming in we ignore
+the writing, for the JSON going out the reading"): none of them made private. `gradlew test uncalledMethods -PallTests
 --continue` writes what no test called while every test ran (`build/uncalled-methods.txt`, the CI's artifact) — the
 scenarios and the tests of JUnit alike (#149), the classes of the card's work (`OnCard`) left out: brought to nought, and
 then the CI fails by any. A method a change leaves uncalled gets its scenario in the same change.

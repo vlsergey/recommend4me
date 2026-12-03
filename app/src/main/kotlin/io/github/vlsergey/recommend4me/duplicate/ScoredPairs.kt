@@ -1,5 +1,6 @@
 package io.github.vlsergey.recommend4me.duplicate
 
+import io.github.vlsergey.recommend4me.database.StoredAsJson
 import io.github.vlsergey.recommend4me.matrix.Matrix
 import io.github.vlsergey.recommend4me.model.Calibration
 import io.github.vlsergey.recommend4me.model.CrossValidation
@@ -19,6 +20,7 @@ import tools.jackson.module.kotlin.readValue
  * of, a score standardised by them; the [calibration] of the standardised score into a chance; the concordance of the
  * pairs held out and its standard error; how many pairs answered are of the kind ([yes]) and not ([no]).
  */
+@StoredAsJson
 data class ScoredPairsMeta(
     val names: List<String>,
     val parameter: Double,
