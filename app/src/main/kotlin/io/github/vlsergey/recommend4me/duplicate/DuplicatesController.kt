@@ -13,6 +13,7 @@ import io.github.vlsergey.recommend4me.item.ItemKey
 import io.github.vlsergey.recommend4me.refusal.Refusal
 import io.github.vlsergey.recommend4me.series.SeriesDifferences
 import io.github.vlsergey.recommend4me.source.Stores
+import io.github.vlsergey.recommend4me.work.SaidBy
 import org.springframework.http.HttpStatus
 import org.springframework.http.ResponseEntity
 import org.springframework.web.bind.annotation.RestController
@@ -76,7 +77,9 @@ class DuplicatesController(
                 SeriesDifferences.heldBySites(store, listOf(a to b)).isNotEmpty()
         )
             throw Refusal.SERIES_HOLDS.refuse(HttpStatus.CONFLICT, "The sites hold $a and $b in one series")
-        if (!duplicates.answer(type, a, b, DuplicateAnswer.valueOf(duplicateAnswer.verdict.name))) {
+        // A word said by a model the user had mark the pairs is in the journal so; of none, the user's own
+        val by = duplicateAnswer.saidBy?.let { SaidBy.Model(it) } ?: SaidBy.User
+        if (!duplicates.answer(type, a, b, DuplicateAnswer.valueOf(duplicateAnswer.verdict.name), by)) {
             throw Refusal.NO_SUCH_WORK.refuse(HttpStatus.BAD_REQUEST, "No such pair of works of $type: $a, $b")
         }
         return ResponseEntity.noContent().build()

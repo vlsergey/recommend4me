@@ -9,6 +9,32 @@ import org.jooq.Condition
 import org.jooq.DSLContext
 
 /**
+ * Who said a word on a pair: the user by hand, the application — a word "different" taken back, the two works being of
+ * one series —, or a model the user had mark the pairs, by its name (owner, 2026-12-03: "in the journal it is to be
+ * marked that it was marked not by hand but by the model").
+ */
+sealed interface SaidBy {
+    /** The user, by hand. */
+    data object User : SaidBy
+
+    /** The application: a word "different" taken back, the two works being of one series. */
+    data object OfSeries : SaidBy
+
+    /** A model the user had mark the pairs, by its [name]. */
+    data class Model(val name: String) : SaidBy
+
+    companion object {
+        /** Who said a word, as the journal keeps it: taken back of a series, or the name of a model, or the user. */
+        fun of(ofSeries: Boolean, model: String?): SaidBy =
+            when {
+                ofSeries -> OfSeries
+                model != null -> Model(model)
+                else -> User
+            }
+    }
+}
+
+/**
  * A word of the journal: on the two items as they were pressed, the word said ([answer]; none — the word taken back)
  * and the word the pair had before ([before]; none — no word). [restored]: written of what was kept before the journal
  * was, the word before unknown.
@@ -21,9 +47,13 @@ class PairWord(
     val answer: String?,
     val before: String?,
     val restored: Boolean,
+    /** Who said it. */
+    val by: SaidBy = SaidBy.User,
+) {
     /** A word "different" taken back by the application, the two works being of one series. */
-    val ofSeries: Boolean = false,
-)
+    val ofSeries: Boolean
+        get() = by == SaidBy.OfSeries
+}
 
 /**
  * The journal of the user's words on two items being one work or not, in the dictionaries: every word said and taken
@@ -31,10 +61,8 @@ class PairWord(
  */
 class WorkPairJournal(private val db: DSLContext) {
 
-    /**
-     * The word [answer] on the two items, in place of [before]; [ofSeries]: taken back as the two are of one series.
-     */
-    fun write(a: ItemKey, b: ItemKey, answer: String?, before: String?, now: Instant, ofSeries: Boolean = false) {
+    /** The word [answer] on the two items, in place of [before], said [by] the user, the application or a model. */
+    fun write(a: ItemKey, b: ItemKey, answer: String?, before: String?, now: Instant, by: SaidBy = SaidBy.User) {
         val j = WORK_PAIR_JOURNAL
         db.insertInto(j)
             .set(j.SAID_AT, now)
@@ -44,7 +72,8 @@ class WorkPairJournal(private val db: DSLContext) {
             .set(j.OTHER_ITEM, b.id)
             .set(j.ANSWER, answer)
             .set(j.ANSWER_BEFORE, before)
-            .set(j.OF_SERIES, ofSeries)
+            .set(j.OF_SERIES, by == SaidBy.OfSeries)
+            .set(j.SAID_BY, (by as? SaidBy.Model)?.name)
             .execute()
     }
 
@@ -113,7 +142,7 @@ class WorkPairJournal(private val db: DSLContext) {
             r.answer,
             r.answerBefore,
             r.restored!!,
-            r.ofSeries!!,
+            SaidBy.of(r.ofSeries!!, r.saidBy),
         )
 
     private companion object {

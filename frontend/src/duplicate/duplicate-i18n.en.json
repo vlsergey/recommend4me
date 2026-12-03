@@ -85,6 +85,8 @@
   "PairJournal.none": "The journal is empty",
   "PairJournal.restored": "restored",
   "PairJournal.restoredHint": "Answered before the journal existed and restored from what was kept: the time is the kept one, the pair one page of each work, what the pair had before is unknown. Undoing takes the answer back",
+  "PairJournal.saidBy": "marked by the model {{model}}",
+  "PairJournal.saidByHint": "Not answered by hand: a model asked to mark the pairs said it",
   "PairJournal.taken": "Answer taken back",
   "PairJournal.takenOfSeries": "Answer taken back: one series",
   "PairJournal.takenOfSeriesHint": "The works turned out to be of one series — by a site's series or a chain of \"One series\" answers — and the application took the answer \"Different\" back: the series is stronger than the answer. Cannot be undone",

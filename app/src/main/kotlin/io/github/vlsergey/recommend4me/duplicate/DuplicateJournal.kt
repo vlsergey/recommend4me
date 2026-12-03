@@ -7,6 +7,7 @@ import io.github.vlsergey.recommend4me.item.ItemKey
 import io.github.vlsergey.recommend4me.source.Stores
 import io.github.vlsergey.recommend4me.source.TypeStore
 import io.github.vlsergey.recommend4me.work.PairWord
+import io.github.vlsergey.recommend4me.work.SaidBy
 import java.time.Instant
 import java.time.ZoneOffset
 import org.springframework.stereotype.Component
@@ -51,6 +52,7 @@ class DuplicateJournal(
                         before = w.before?.let { WorkPairJournalEntry.Before.valueOf(it) },
                         restored = w.restored,
                         ofSeries = w.ofSeries,
+                        saidBy = (w.by as? SaidBy.Model)?.name,
                         // A word the application took back of a series is no word of the user's to undo
                         undoable =
                             !w.ofSeries &&

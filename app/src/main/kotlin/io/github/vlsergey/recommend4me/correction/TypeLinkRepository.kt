@@ -3,6 +3,7 @@ package io.github.vlsergey.recommend4me.correction
 import io.github.vlsergey.recommend4me.database.WholeReads
 import io.github.vlsergey.recommend4me.item.ItemKey
 import io.github.vlsergey.recommend4me.series.SeriesGroups
+import io.github.vlsergey.recommend4me.work.SaidBy
 import io.github.vlsergey.recommend4me.work.WorkPairJournal
 import io.github.vlsergey.recommend4me.work.WorkRepository
 import java.time.Instant
@@ -35,8 +36,11 @@ class TypeLinkRepository(
     /** The works of several items of the items [keys] alone: their items. */
     fun groupsOf(keys: Collection<ItemKey>): List<List<ItemKey>> = works.several.of(sources, keys).values.toList()
 
-    /** The two items one work: their works merged, the smaller id kept, a word between them gone. */
-    fun link(a: ItemKey, b: ItemKey, now: Instant) {
+    /**
+     * The two items one work, said [by] the user or a model: their works merged, the smaller id kept, a word between
+     * them gone.
+     */
+    fun link(a: ItemKey, b: ItemKey, now: Instant, by: SaidBy = SaidBy.User) {
         val before = word(a, b, now)
         val x = works.of(a, now)
         val y = works.of(b, now)
@@ -44,7 +48,7 @@ class TypeLinkRepository(
             works.membership.merge(maxOf(x, y), minOf(x, y), now, single)
             regrouped(listOf(minOf(x, y)))
         }
-        journal.write(a, b, SAME, before, now)
+        journal.write(a, b, SAME, before, now, by)
     }
 
     /** The two items one work no more: of a work holding both, [b] taken out. */
@@ -62,34 +66,34 @@ class TypeLinkRepository(
 
     /**
      * The two items said to be different works; [b] taken out of a work holding both. Of two works the user said to be
-     * of one series, both taken out of it first ([apart]).
+     * of one series, both taken out of it first ([apart]). Said [by] the user or a model.
      */
-    fun distinct(a: ItemKey, b: ItemKey, now: Instant) {
+    fun distinct(a: ItemKey, b: ItemKey, now: Instant, by: SaidBy = SaidBy.User) {
         apart(a, b, now)
-        say(a, b, DIFFERENT, now)
+        say(a, b, DIFFERENT, now, by)
     }
 
     /**
      * The two items said to be related works of the [kind] — one the translation of the other, one a part of the other
      * —, not one: [b] taken out of a work holding both. Of one series ([SERIES]): their two works put in one series
-     * ([SeriesGroups.together]), a word on them taken back.
+     * ([SeriesGroups.together]), a word on them taken back. Said [by] the user or a model.
      */
-    fun relate(a: ItemKey, b: ItemKey, kind: String, now: Instant) {
-        if (kind != SERIES) return say(a, b, kind, now)
+    fun relate(a: ItemKey, b: ItemKey, kind: String, now: Instant, by: SaidBy = SaidBy.User) {
+        if (kind != SERIES) return say(a, b, kind, now, by)
         val before = word(a, b, now)
         takeOut(a, b, now)
         val x = works.of(a, now)
         val y = works.of(b, now)
         works.relations.takeBack(x, y)
         series.together(x, y, now)
-        journal.write(a, b, SERIES, before, now)
+        journal.write(a, b, SERIES, before, now, by)
     }
 
-    private fun say(a: ItemKey, b: ItemKey, kind: String, now: Instant) {
+    private fun say(a: ItemKey, b: ItemKey, kind: String, now: Instant, by: SaidBy) {
         val before = word(a, b, now)
         takeOut(a, b, now)
         works.relations.say(works.of(a, now), works.of(b, now), kind, now)
-        journal.write(a, b, kind, before, now)
+        journal.write(a, b, kind, before, now, by)
     }
 
     /**
@@ -112,7 +116,7 @@ class TypeLinkRepository(
         val y = works.of(b, now)
         val before = works.relations.word(x, y) ?: return
         works.relations.takeBack(x, y)
-        journal.write(a, b, null, before, now, ofSeries = true)
+        journal.write(a, b, null, before, now, SaidBy.OfSeries)
     }
 
     /**

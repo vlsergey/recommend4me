@@ -135,6 +135,11 @@ function JournalRow({
             t("PairJournal.before", { word: named(w.before) })
           )}
         </span>
+        {w.saidBy && (
+          <span className="text-xs text-muted-foreground" title={t("PairJournal.saidByHint")}>
+            {t("PairJournal.saidBy", { model: w.saidBy })}
+          </span>
+        )}
       </span>
       <span className="flex min-w-0 flex-1 basis-full flex-col gap-0.5 sm:basis-0">
         <JournalWork work={w.first} />

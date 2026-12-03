@@ -7176,6 +7176,9 @@ components:
         ofSeries:
           type: boolean
           description: A word "different" the application took back, the two works being of one series - by the sites, or by the user's words "one series"; not undoable
+        saidBy:
+          type: string
+          description: The model that said the word, the user having it mark the pairs; none - the user, by hand (or the application, of ofSeries)
         undoable:
           type: boolean
           description: The newest word on its pair and what the pair has now - undone, the pair has the word before
@@ -7317,6 +7320,12 @@ components:
             one series (its volumes, each a work of its own) - not linked, each its own grade. A translation and a part are
             left out of the model of one work; a pair of one series is two works to it, and what the model of a series
             learns from
+        saidBy:
+          type: string
+          maxLength: 100
+          description: >
+            The model that said the word, the user having it mark the pairs (as "Claude Opus 5.5") - in the journal so;
+            none - the user's own word, by hand
 
     MarkedWork:
       type: object

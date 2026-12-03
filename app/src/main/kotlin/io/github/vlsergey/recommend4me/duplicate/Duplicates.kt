@@ -12,6 +12,7 @@ import io.github.vlsergey.recommend4me.source.TypeStore
 import io.github.vlsergey.recommend4me.task.Task
 import io.github.vlsergey.recommend4me.task.Tasks
 import io.github.vlsergey.recommend4me.task.WholeKind
+import io.github.vlsergey.recommend4me.work.SaidBy
 import io.github.vlsergey.recommend4me.work.WorkEvents
 import io.github.vlsergey.recommend4me.worklist.ListIndexes
 import java.time.Instant
@@ -199,9 +200,9 @@ class Duplicates(
      * interest), [b] taken out of a work holding both. A word is a word on the two normalized works: of every item of
      * them alike. False when either is no work of the type, or they are one item — or of the word "different" on two
      * works the sites hold in one series: no different works, the word refused, as it would be taken back
-     * ([SeriesDifferences]).
+     * ([SeriesDifferences]). Said [by] the user, or a model the user had mark the pairs: in the journal so.
      */
-    fun answer(typeId: String, a: ItemKey, b: ItemKey, verdict: DuplicateAnswer): Boolean {
+    fun answer(typeId: String, a: ItemKey, b: ItemKey, verdict: DuplicateAnswer, by: SaidBy = SaidBy.User): Boolean {
         val type =
             stores.type(typeId)?.takeIf {
                 isPair(it, a, b) &&
@@ -211,14 +212,14 @@ class Duplicates(
         val now = Instant.now()
         when (verdict) {
             DuplicateAnswer.SAME -> {
-                type.links.link(a, b, now)
+                type.links.link(a, b, now, by)
                 workEvents.merged(a)
             }
             DuplicateAnswer.DIFFERENT -> {
-                type.links.distinct(a, b, now)
+                type.links.distinct(a, b, now, by)
                 workEvents.saidDifferent(a, b)
             }
-            else -> type.links.relate(a, b, verdict.name, now)
+            else -> type.links.relate(a, b, verdict.name, now, by)
         }
         // Struck out of the open pairs at once, till the next search tells every word anew
         type.duplicates.said(type.links.ordered(a, b), verdict)

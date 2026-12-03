@@ -90,6 +90,8 @@
   "PairJournal.none": "Dnevnik je prazan",
   "PairJournal.restored": "obnovljeno",
   "PairJournal.restoredHint": "Odgovoreno pre nego što je dnevnik postojao i obnovljeno iz sačuvanog: vreme je sačuvano, par je po jedna stranica svakog dela, šta je par imao pre nije poznato. Poništavanje povlači odgovor",
+  "PairJournal.saidBy": "označio model {{model}}",
+  "PairJournal.saidByHint": "Odgovor nije dat ručno: par je označio model kome je to povereno",
   "PairJournal.taken": "Odgovor povučen",
   "PairJournal.takenOfSeries": "Odgovor uklonjen: isti ciklus",
   "PairJournal.takenOfSeriesHint": "Radovi su se našli u istom ciklusu — po ciklusu sajta ili lancu odgovora „Isti ciklus” — i aplikacija je uklonila odgovor „Različiti”: ciklus je jači od odgovora. Ne može se poništiti",

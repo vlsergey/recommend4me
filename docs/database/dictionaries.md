@@ -32,7 +32,7 @@
 | `normalized_series` | a normalized series by its number, of its content type: when the list of its works last changed (`works_at`), and what its list is filtered and ordered by — its title, every title it is known by, its works, its sites, whether the user's word holds it, whether a page of it is to be visited, on how many sites it has works no other site has an item of (`alone_sites`) —; the top of the words of its works (`word_top`) and the hash of what it was summed of (`word_top_made`), what their texts are made of (`text_counts`); made anew around the works it changes of |
 | `site_series` | a series of a site bound to the normalized series it is of |
 | `normalized_series_work` | the normalized series of every work of one |
-| `work_pair_journal` | every word the user said on two items being one work or not — one work, different, a translation, a part — and every word taken back (`answer` none), with the word the pair had before (`answer_before`), by the two items as pressed, the newest last: what a word is undone by; `restored`: written of what was kept before the journal was, the word before unknown; `of_series`: a word "different" the application took back, the two works being of one series — by the sites or by the user's words "one series" —, not undoable |
+| `work_pair_journal` | every word the user said on two items being one work or not — one work, different, a translation, a part — and every word taken back (`answer` none), with the word the pair had before (`answer_before`), by the two items as pressed, the newest last: what a word is undone by; `restored`: written of what was kept before the journal was, the word before unknown; `of_series`: a word "different" the application took back, the two works being of one series — by the sites or by the user's words "one series" —, not undoable; `said_by`: the model that said the word, the user having it mark the pairs (none — the user, by hand) |
 | `work_rating` | the grade of a work, and the item and version it was given through: one current of a work, the rest grades of releases before |
 | `work_interest` | the user's word on whether a work is interesting at all |
 | `work_facet_correction` | the user's word on a value of a facet of a work: added (true) or taken away (false) |
@@ -383,6 +383,7 @@ erDiagram
         VARCHAR answer_before "null"
         BOOLEAN restored
         BOOLEAN of_series
+        VARCHAR said_by "null"
     }
     work_rating {
         BIGINT work PK, FK
