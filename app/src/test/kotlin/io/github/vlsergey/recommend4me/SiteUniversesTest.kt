@@ -8,6 +8,7 @@ import io.github.vlsergey.recommend4me.api.model.LocalName
 import io.github.vlsergey.recommend4me.api.model.SiteFandomBinding
 import io.github.vlsergey.recommend4me.api.model.UniverseCharacters
 import io.github.vlsergey.recommend4me.api.model.UniverseEntryBinding
+import io.github.vlsergey.recommend4me.api.model.UniverseKeyRef
 import io.github.vlsergey.recommend4me.api.model.UniverseName
 import io.github.vlsergey.recommend4me.api.model.UniverseRef
 import io.github.vlsergey.recommend4me.api.model.UniverseRelation
@@ -53,6 +54,9 @@ class SiteUniversesTest : SiteTestBase() {
     companion object {
         /** The site of this class alone: its models of its own works. */
         const val SITE = "universesite"
+
+        /** The universes like one asked at most. */
+        const val SIMILAR = 10
     }
 
     override val site = SITE
@@ -108,6 +112,13 @@ class SiteUniversesTest : SiteTestBase() {
         universes.addUniverse(UniverseRef("fake", "U1"))
         assertEquals(true, universeEntries.listCharacters("fake", "U1").body!!.single { it.character == "S1" }.included)
         universeEntries.resetUniverseEntry("fake", "U1", "S1")
+        // Read again of its catalogue as the user presses for it, the universe as it is now; the universes like it by
+        // their names' meaning, other than itself
+        assertEquals(
+            u1 to 2,
+            universes.refreshUniverse(UniverseKeyRef(u1)).body!!.let { it.value to it.characterCount },
+        )
+        assertTrue(universes.listSimilarUniverses(u1, null, null, null, SIMILAR).body!!.none { it.value == u1 })
 
         // The universe is a value to pick for any work, linked to none yet; linked, it names itself by its entry
         assertTrue(searchController.listFacetValues(site, "universe", "space", 10).body!!.any { it.key == u1 })
