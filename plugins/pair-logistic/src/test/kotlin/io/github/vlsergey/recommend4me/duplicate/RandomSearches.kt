@@ -18,7 +18,7 @@ internal object RandomSearches {
 
     /**
      * A site of [count] works; of every work one of [titleKinds] titles at random, when not nought, else a title of its
-     * own.
+     * own; of half of them an author of [authors] at random.
      */
     fun site(
         random: Random,
@@ -27,6 +27,7 @@ internal object RandomSearches {
         width: Int,
         vectored: Int = TITLE_VECTORS,
         titleKinds: Int = 0,
+        authors: Int = AUTHORS,
     ): SiteWorks {
         val titles = titles(random, count, width, titleKinds)
         val titleLengths = FloatArray(count) { 2f + random.nextInt(6) }
@@ -56,9 +57,9 @@ internal object RandomSearches {
         val facets = LongArray(count) { i -> values[i].fold(0L) { bits, v -> bits or (1L shl familyOf[v]) } }
         val sizes =
             Array(2) { DoubleArray(count) { if (random.nextInt(3) == 0) 0.0 else 1000.0 + random.nextInt(100_000) } }
-        val authors = Array(count) { LongArray(random.nextInt(2)) { random.nextInt(40).toLong() } }
+        val written = Array(count) { LongArray(random.nextInt(2)) { random.nextInt(authors).toLong() } }
         // An author one with the next, in part
-        val kin = Array(count) { i -> authors[i].flatMap { listOf(it, it + 1) }.distinct().toLongArray() }
+        val kin = Array(count) { i -> written[i].flatMap { listOf(it, it + 1) }.distinct().toLongArray() }
         // The titles' vectors of most, of an encoder of the site's; the descriptions' trigrams of some
         val titled = BooleanArray(count) { random.nextInt(5) != 0 }
         val letterLengths =
@@ -80,7 +81,7 @@ internal object RandomSearches {
             weights,
             facets,
             sizes,
-            authors,
+            written,
             kin,
             bytes(rows(random, titled, vectored, counts = false)),
             titled,
@@ -123,9 +124,17 @@ internal object RandomSearches {
     /** The numbers of a title's vector of the most sites. */
     const val TITLE_VECTORS = 8
 
-    fun search(random: Random): PairSearch {
+    /** The authors the works of a site are of at random: many works of each, the pairs of one author many. */
+    const val AUTHORS = 40
+
+    /** A search of three sites, their works' authors of [authors] at random. */
+    fun search(random: Random, authors: Int = AUTHORS): PairSearch {
         val sites =
-            listOf(site(random, "a", 300, 24), site(random, "b", 500, 24), site(random, "c", 40, 16, vectored = 12))
+            listOf(
+                site(random, "a", 300, 24, authors = authors),
+                site(random, "b", 500, 24, authors = authors),
+                site(random, "c", 40, 16, vectored = 12, authors = authors),
+            )
         // A few pairs answered on, passed over both ways: of two sites, and of one
         val answered = HashMap<Pair<Int, Int>, HashMap<Int, IntArray>>()
         fun answer(a: Int, i: Int, b: Int, j: Int) {
