@@ -15,3 +15,11 @@ Feature: The series of the sites and their works of a site alone
     Then the series "Starlanes" of "penned" has on "penneda" 1 work alone of 3
     And the series "Starlanes" of "penned" has on "pennedb" 0 works alone of 2
     And the series "Starlanes" of "penned" is listed of 1 site with works alone, not of 2
+
+  Scenario: Two works the user says are of one series are a series, and a work taken out leaves it
+    Given the extension sends a page of the work "us1" of "penneda"
+    And the extension sends a page of the work "us2" of "penneda"
+    When the user says the work "us1" of "penneda" and the work "us2" of "penneda" of "penned" are of one series
+    Then the series of the work "us1" of "penneda" of "penned" has the works "us1,us2"
+    When the user takes the work "us2" of "penneda" of "penned" out of its series
+    Then the work "us1" of "penneda" of "penned" is of no series

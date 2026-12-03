@@ -29,6 +29,10 @@ class DuplicateSteps(
     fun oneWork(a: String, aSource: String, b: String, bSource: String, type: String) =
         sayOneWork(DuplicateAnswer(refOf(aSource, a), refOf(bSource, b), DuplicateAnswer.Verdict.SAME), type)
 
+    @When("the user says the work {string} of {string} and the work {string} of {string} of {string} are of one series")
+    fun oneSeries(a: String, aSource: String, b: String, bSource: String, type: String) =
+        sayOneWork(DuplicateAnswer(refOf(aSource, a), refOf(bSource, b), DuplicateAnswer.Verdict.SERIES), type)
+
     @When("the model {string} says the works {string} of {string} and {string} of {string} of {string} are one work")
     fun oneWorkByModel(model: String, a: String, aSource: String, b: String, bSource: String, type: String) =
         sayOneWork(
