@@ -48,15 +48,17 @@ class PairsOnCardBench {
             val layout = ModelLayout(problem.design, 16)
             val thetas = List(count) { layout.start(it + 1L, BooleanArray(problem.m) { true }, 0f) }
             val penalties = Penalties(FloatArray(count) { 1e-4f }, FloatArray(count) { 1e-4f })
-            Ensemble(problem, 16, penalties, IntArray(count) { it % BilinearSuggester.FOLDS }, cublas).use { ensemble ->
+            val timing = FitTiming()
+            val folds = IntArray(count) { it % BilinearSuggester.FOLDS }
+            Ensemble(problem, 16, penalties, folds, cublas, spent = timing).use { ensemble ->
                 repeat(2) { ensemble.lossesAndGradients(thetas) }
                 val started = System.nanoTime()
                 repeat(5) { ensemble.lossesAndGradients(thetas) }
                 println(
-                    "BENCH $what: ${problem.n} items × ${problem.m} values, ${problem.hintPairs} pairs of names " +
+                    "BENCH $what: ${problem.n} items × ${problem.m} values, ${problem.namePairs} pairs of names " +
                         "in ${problem.hintGroups.size} groups; pairs on the card ${ensemble.pairsOnCardUsed}; " +
                         "a step of $count models ${(System.nanoTime() - started) / 5 / 1_000_000} ms; " +
-                        ensemble.timing
+                        timing.told()
                 )
             }
         }

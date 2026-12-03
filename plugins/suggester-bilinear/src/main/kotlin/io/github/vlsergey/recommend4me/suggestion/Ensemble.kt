@@ -253,8 +253,4 @@ internal class Ensemble(
         step(losses)
         return losses to List(count) { at.slope(it) }
     }
-
-    /** Where the time of the steps went ([FitTiming]). */
-    val timing: String
-        get() = spent.told()
 }
