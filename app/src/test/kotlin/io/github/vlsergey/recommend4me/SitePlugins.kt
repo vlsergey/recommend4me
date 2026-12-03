@@ -162,7 +162,7 @@ class SitePlugins {
 
     @Bean fun wordedSite(): Source = SiteSource(MannerSteps.SITE, MannerSteps.TYPE, authored = true)
 
-    @Bean fun wordsEncoder(): TextEncoder = WordsEncoder()
+    @Bean fun wordsEncoder(): WordsEncoder = WordsEncoder()
 
     @Bean fun pixelsEncoder(): ImageEncoder = PixelsEncoder()
 
@@ -541,7 +541,13 @@ class SitePlugins {
         override val id = "words"
         override val dim = 512
 
-        override fun ready() = true
+        /**
+         * Whether its model is in the folder of the models, as a real encoder's is once the user put it there — not on
+         * the first start before: what a test says, and takes back.
+         */
+        @Volatile var inFolder = true
+
+        override fun ready() = inFolder
 
         override fun encode(texts: List<String>, kind: TextKind): List<FloatArray?> = texts.map { text ->
             val v = FloatArray(dim)
