@@ -10,7 +10,5 @@ import org.springframework.web.client.RestClient
 /** f95zone.to as a source, asking the site by the client of the sites the application gives, if any ([SiteHttp]). */
 @AutoConfiguration
 class F95ZoneAutoConfiguration {
-    @Bean
-    fun f95zone(sites: ObjectProvider<RestClient.Builder>): Source =
-        F95Zone(sites.getIfAvailable(SiteHttp::builder).build())
+    @Bean fun f95zone(sites: ObjectProvider<RestClient.Builder>): Source = F95Zone(SiteHttp.client(sites))
 }

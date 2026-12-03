@@ -10,7 +10,5 @@ import org.springframework.web.client.RestClient
 /** molwe.ru as a source, asking the site by the client of the sites the application gives, if any ([SiteHttp]). */
 @AutoConfiguration
 class MolweAutoConfiguration {
-    @Bean
-    fun molwe(sites: ObjectProvider<RestClient.Builder>): Source =
-        Molwe(sites.getIfAvailable(SiteHttp::builder).build())
+    @Bean fun molwe(sites: ObjectProvider<RestClient.Builder>): Source = Molwe(SiteHttp.client(sites))
 }

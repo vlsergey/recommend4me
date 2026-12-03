@@ -11,6 +11,7 @@ import io.github.vlsergey.recommend4me.refusal.Refusal
 import io.github.vlsergey.recommend4me.source.Stores
 import io.github.vlsergey.recommend4me.source.TypeStore
 import io.github.vlsergey.recommend4me.tag.TagEntryRef
+import io.github.vlsergey.recommend4me.tag.found
 import java.time.Instant
 import org.slf4j.LoggerFactory
 import org.springframework.beans.factory.annotation.Value
@@ -133,7 +134,7 @@ class Authors(
         val type = stores.type(typeId) ?: return null
         return if (text.isBlank()) emptyList()
         else {
-            val found = plugins.tagCatalogues.flatMap { c -> c.find(text, languages).map { c.id to it } }
+            val found = plugins.tagCatalogues.found(text, languages)
             val ofEntry = type.authors.entries.boundTo(found.map { (c, e) -> TagEntryRef(c, e.id) })
             val sites = sides.sites(type, found.flatMap { (c, e) -> ofEntry[TagEntryRef(c, e.id)].orEmpty() })
             found.map { (c, e) ->

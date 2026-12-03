@@ -1,5 +1,6 @@
 package io.github.vlsergey.recommend4me.universe
 
+import io.github.vlsergey.recommend4me.source.SiteHttp
 import kotlin.test.Test
 import kotlin.test.assertTrue
 import org.junit.jupiter.api.Assumptions.assumeTrue
@@ -9,7 +10,7 @@ import tools.jackson.databind.json.JsonMapper
 /** Against Wikidata itself: run with WIKIDATA_LIVE=1, the build does not depend on the service. */
 class WikidataCatalogueTest {
 
-    private val catalogue = WikidataCatalogue(JsonMapper.builder().build())
+    private val catalogue = WikidataCatalogue(JsonMapper.builder().build(), SiteHttp.builder().build())
     private val languages = listOf("ru", "en")
 
     @BeforeEach fun live() = assumeTrue(System.getenv("WIKIDATA_LIVE") != null, "WIKIDATA_LIVE is not set")

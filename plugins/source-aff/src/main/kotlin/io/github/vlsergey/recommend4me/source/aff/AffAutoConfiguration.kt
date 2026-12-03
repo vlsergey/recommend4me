@@ -13,6 +13,5 @@ import org.springframework.web.client.RestClient
  */
 @AutoConfiguration
 class AffAutoConfiguration {
-    @Bean
-    fun aff(sites: ObjectProvider<RestClient.Builder>): Source = Aff(sites.getIfAvailable(SiteHttp::builder).build())
+    @Bean fun aff(sites: ObjectProvider<RestClient.Builder>): Source = Aff(SiteHttp.client(sites))
 }

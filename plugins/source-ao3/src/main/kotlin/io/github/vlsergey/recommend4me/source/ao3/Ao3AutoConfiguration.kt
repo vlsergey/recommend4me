@@ -13,6 +13,5 @@ import org.springframework.web.client.RestClient
  */
 @AutoConfiguration
 class Ao3AutoConfiguration {
-    @Bean
-    fun ao3(sites: ObjectProvider<RestClient.Builder>): Source = Ao3(sites.getIfAvailable(SiteHttp::builder).build())
+    @Bean fun ao3(sites: ObjectProvider<RestClient.Builder>): Source = Ao3(SiteHttp.client(sites))
 }

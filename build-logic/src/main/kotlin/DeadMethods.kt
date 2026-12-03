@@ -99,6 +99,7 @@ class DeadMethods(
         declared.subList(own, declared.size).clear()
         storedAsJson = keptAsJson()
         migrations = migrationsOf()
+        cardOnly = cardOnlyOf()
         val uncalled =
             declared.filter { d ->
                 !generated(d.owner) &&
@@ -148,10 +149,41 @@ class DeadMethods(
                             val callers =
                                 own.filter { it.name != "<init>" }
                                     .flatMap { d -> callers["${d.owner}.${d.name}${d.desc}"].orEmpty() }
+                                    .map(::classOf)
                                     .filter { it in applications }
                                     .map(::outerOf)
                                     .filter { it != group }
                             callers.isNotEmpty() && callers.all { it in out }
+                        }
+                }
+            out += more
+        } while (more.isNotEmpty())
+        return out
+    }
+
+    /** The class of a method named `<class>.<name><descriptor>`. */
+    private fun classOf(method: String) = method.substringBefore('(').substringBeforeLast('.')
+
+    /** The classes of the card's work (`@OnCard`, of a class or of a file), and the classes nested in them. */
+    private val onCard = HashSet<String>()
+
+    /**
+     * The methods of the card's work besides its classes: those only the card's work calls, transitively — what a
+     * class of it reads of another, which runs where it runs alone. Of `<class>.<name><descriptor>`.
+     */
+    var cardOnly: Set<String> = emptySet()
+        private set
+
+    private fun cardOnlyOf(): Set<String> {
+        val card = { owner: String -> generateSequence(owner) { o -> o.substringBeforeLast('$', "").ifEmpty { null } }.any { it in onCard } }
+        val out = HashSet<String>()
+        val methods = declared.filter { !generated(it.owner) && !card(it.owner) }.map { "${it.owner}.${it.name}${it.desc}" }
+        do {
+            val more =
+                methods.filter { m ->
+                    m !in out &&
+                        callers[m].orEmpty().filter { classOf(it) in applications && it != m }.let { called ->
+                            called.isNotEmpty() && called.all { card(classOf(it)) || it in out }
                         }
                 }
             out += more
@@ -168,7 +200,10 @@ class DeadMethods(
     /** The classes of the application, not of its tests: a test of a migration makes nothing else one. */
     private val applications = HashSet<String>()
 
-    /** Of every method called — its class as the call names it, its name and descriptor — the classes calling it. */
+    /**
+     * Of every method called — its class as the call names it, its name and descriptor — the methods calling it, named
+     * so too.
+     */
     private val callers = HashMap<String, MutableSet<String>>()
 
     /**
@@ -310,6 +345,7 @@ class DeadMethods(
 
         override fun visitAnnotation(descriptor: String, visible: Boolean): AnnotationVisitor? {
             if (descriptor == STORED_AS_JSON) json = true
+            if (descriptor == ON_CARD) onCard += name
             return null
         }
 
@@ -359,7 +395,7 @@ class DeadMethods(
 
         override fun visitMethodInsn(opcode: Int, owner: String, name: String, descriptor: String, isInterface: Boolean) {
             called += name + descriptor
-            callers.getOrPut("$owner.$name$descriptor") { HashSet() } += this.owner
+            callers.getOrPut("$owner.$name$descriptor") { HashSet() } += "${this.owner}.${this.name}${this.desc}"
             if (owner != LOGGER_FACTORY && owner != INTRINSICS) logs = false
         }
 
@@ -409,7 +445,7 @@ class DeadMethods(
             bootstrapMethodArguments.forEach {
                 if (it is Handle) {
                     called += it.name + it.desc
-                    callers.getOrPut("${it.owner}.${it.name}${it.desc}") { HashSet() } += owner
+                    callers.getOrPut("${it.owner}.${it.name}${it.desc}") { HashSet() } += "$owner.$name$desc"
                 }
             }
             logs = false
@@ -437,6 +473,9 @@ class DeadMethods(
 
         /** The last parameter of the constructor Kotlin writes of a constructor's defaults. */
         const val DEFAULT_CONSTRUCTOR = "Lkotlin/jvm/internal/DefaultConstructorMarker;"
+
+        /** The annotation of a class of the card's work. */
+        const val ON_CARD = "Lio/github/vlsergey/recommend4me/matrix/OnCard;"
 
         /** The package of the plugins' migrations, `db/<plugin>`; and the name of a class of one Flyway runs. */
         const val MIGRATIONS_PACKAGE = "db/"

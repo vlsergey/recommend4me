@@ -10,7 +10,5 @@ import org.springframework.web.client.RestClient
 /** fanfics.me as a source, asking the site by the client of the sites the application gives, if any ([SiteHttp]). */
 @AutoConfiguration
 class FanficsMeAutoConfiguration {
-    @Bean
-    fun fanficsMe(sites: ObjectProvider<RestClient.Builder>): Source =
-        FanficsMe(sites.getIfAvailable(SiteHttp::builder).build())
+    @Bean fun fanficsMe(sites: ObjectProvider<RestClient.Builder>): Source = FanficsMe(SiteHttp.client(sites))
 }

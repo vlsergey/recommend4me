@@ -38,12 +38,17 @@ class EntryReading(
     private fun catalogue(id: String): UniverseCatalogue =
         plugins.catalogues.firstOrNull { it.id == id } ?: throw NoSuchElementException("No catalogue $id")
 
-    /** What every catalogue finds by [query]: the user picks among them. */
+    /**
+     * What every catalogue finds by [query]: the user picks among them. A catalogue that does not answer is left out
+     * while another answers; none answering, the failure of the first is thrown.
+     */
     fun search(query: String): List<FoundUniverse> {
         val entries = universes().fandoms.entries
+        val answered = plugins.catalogues.associateWith { c -> foundIn(c, query) }
+        if (answered.values.none { it.isSuccess }) answered.values.firstOrNull()?.getOrThrow()
         // The universe each one found is bound to, by the key of its entry: not the whole dictionary
-        return plugins.catalogues.flatMap { c ->
-            c.findUniverses(query, languages).map {
+        return answered.entries.flatMap { (c, found) ->
+            found.getOrDefault(emptyList()).map {
                 FoundUniverse(
                     c.id,
                     it,
@@ -52,6 +57,19 @@ class EntryReading(
             }
         }
     }
+
+    /**
+     * What the catalogue [c] finds by [query], or why it found nothing. A BOUNDARY: a catalogue is a plugin asking its
+     * service, which may fail in any way — logged, the other catalogues answer still.
+     */
+    @Suppress("TooGenericExceptionCaught")
+    private fun foundIn(c: UniverseCatalogue, query: String): Result<List<UniverseEntry>> =
+        try {
+            Result.success(c.findUniverses(query, languages))
+        } catch (e: Exception) {
+            log.warn("The catalogue {} did not answer the search of '{}': {}", c.id, query, e.message)
+            Result.failure(e)
+        }
 
     /**
      * The entry [key] read of its catalogue and kept — with its characters as the catalogue gives them now when

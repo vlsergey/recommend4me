@@ -3,54 +3,48 @@ package io.github.vlsergey.recommend4me.universe
 import java.net.HttpURLConnection
 import java.net.URI
 import java.net.URLEncoder
-import java.net.http.HttpClient
-import java.net.http.HttpRequest
-import java.net.http.HttpResponse
 import java.time.Duration
 import java.time.Instant
 import java.time.ZonedDateTime
 import java.time.format.DateTimeFormatter
+import org.springframework.http.MediaType
+import org.springframework.web.client.RestClient
 import tools.jackson.databind.JsonNode
 import tools.jackson.databind.json.JsonMapper
 
 /**
  * The requests of the catalogue to Wikidata — to its API and to its query service — sent again when Wikidata asks to
- * wait; and the statements of entries, as the query service answers them.
+ * wait; and the statements of entries, as the query service answers them. Asked by the client of the sites the
+ * application gives its plugins ([io.github.vlsergey.recommend4me.source.SiteHttp]): in the tests, the answers a
+ * scenario saved.
  */
 internal class WikidataClient(
     private val json: JsonMapper,
     /** The query service's address. */
     private val sparqlUrl: String,
+    private val http: RestClient,
 ) {
-    private val http =
-        HttpClient.newBuilder().connectTimeout(TIMEOUT).followRedirects(HttpClient.Redirect.NORMAL).build()
-
     /** The answer of the API at [url]. */
-    fun get(url: String): JsonNode {
-        val request =
-            HttpRequest.newBuilder(URI.create(url))
-                .timeout(TIMEOUT)
-                .header("User-Agent", USER_AGENT)
-                .header("Accept", "application/json")
-                .GET()
-                .build()
-        return json.readTree(send(request))
-    }
+    fun get(url: String): JsonNode =
+        json.readTree(
+            send { http.get().uri(URI.create(url)).header("User-Agent", USER_AGENT).accept(MediaType.APPLICATION_JSON) }
+        )
 
     /**
      * The rows a query of the query service answers; sent in the body, as a list of hundreds of items does not fit an
      * address.
      */
     fun sparql(query: String): List<JsonNode> {
-        val request =
-            HttpRequest.newBuilder(URI.create(sparqlUrl))
-                .timeout(TIMEOUT)
+        val body = send {
+            http
+                .post()
+                .uri(URI.create(sparqlUrl))
                 .header("User-Agent", USER_AGENT)
-                .header("Accept", "application/sparql-results+json")
-                .header("Content-Type", "application/x-www-form-urlencoded")
-                .POST(HttpRequest.BodyPublishers.ofString("query=${enc(query)}"))
-                .build()
-        return json.readTree(send(request)).path("results").path("bindings").toList()
+                .accept(SPARQL_RESULTS)
+                .contentType(MediaType.APPLICATION_FORM_URLENCODED)
+                .body("query=${enc(query)}")
+        }
+        return json.readTree(body).path("results").path("bindings").toList()
     }
 
     /**
@@ -82,19 +76,20 @@ internal class WikidataClient(
      * the request is sent again after that, for as long as the waits add up to no more than [TIMEOUT]; an answer of 429
      * without the header, or past it, fails as any other.
      */
-    private fun send(request: HttpRequest): String {
+    private fun send(request: () -> RestClient.RequestHeadersSpec<*>): String {
         var waited = Duration.ZERO
         while (true) {
-            val response = http.send(request, HttpResponse.BodyHandlers.ofString())
-            if (response.statusCode() == HttpURLConnection.HTTP_OK) return response.body()
-            val wait =
-                response
-                    .takeIf { it.statusCode() == TOO_MANY_REQUESTS }
-                    ?.headers()
-                    ?.firstValue("Retry-After")
-                    ?.orElse(null)
-                    ?.let(::retryAfter)
-            check(wait != null && waited + wait <= TIMEOUT) { "Wikidata answered ${response.statusCode()}" }
+            val (status, after, body) =
+                request().exchange { _, response ->
+                    Triple(
+                        response.statusCode.value(),
+                        response.headers.getFirst("Retry-After"),
+                        response.body.readAllBytes().toString(Charsets.UTF_8),
+                    )
+                }!!
+            if (status == HttpURLConnection.HTTP_OK) return body
+            val wait = after?.takeIf { status == TOO_MANY_REQUESTS }?.let(::retryAfter)
+            check(wait != null && waited + wait <= TIMEOUT) { "Wikidata answered $status" }
             Thread.sleep(wait.toMillis())
             waited += wait
         }
@@ -117,6 +112,9 @@ internal class WikidataClient(
         private const val USER_AGENT = "recommend4me (https://github.com/vlsergey/recommend4me)"
 
         private val TIMEOUT: Duration = Duration.ofSeconds(60)
+
+        /** What the query service answers with: its rows as JSON. */
+        private val SPARQL_RESULTS = MediaType("application", "sparql-results+json")
 
         /** HTTP's "Too Many Requests": Wikidata asks to wait. */
         private const val TOO_MANY_REQUESTS = 429

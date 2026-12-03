@@ -1,5 +1,6 @@
 package io.github.vlsergey.recommend4me.card
 
+import io.github.vlsergey.recommend4me.launcher.NotForTests
 import java.lang.foreign.Arena
 import java.lang.foreign.FunctionDescriptor
 import java.lang.foreign.Linker
@@ -12,8 +13,10 @@ import java.lang.foreign.ValueLayout
  * (2026-11-30, 01:05 to 01:18), and its code was no longer the one asked for — run.bat, starting the application again
  * of that code alone, started nothing. On Windows the process is terminated (`TerminateProcess` of kernel32): its code
  * fixed as it is called, no library told of the process's end; elsewhere the JVM halts. Called once every database is
- * closed: nothing of the application is left to end.
+ * closed: nothing of the application is left to end. The stop of the process, as the stop of the user's: no test runs
+ * it ([NotForTests]).
  */
+@NotForTests
 internal object ProcessEnd {
     fun now(code: Int): Nothing {
         if (System.getProperty("os.name").startsWith("Windows")) terminated(code)

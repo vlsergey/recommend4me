@@ -6,7 +6,6 @@ import io.github.vlsergey.recommend4me.api.model.TaskReasonKey
 import io.github.vlsergey.recommend4me.api.model.TaskStep
 import io.github.vlsergey.recommend4me.api.model.WorkScope
 import io.github.vlsergey.recommend4me.background.Background
-import io.github.vlsergey.recommend4me.background.Threads
 import io.github.vlsergey.recommend4me.database.WholeReads
 import java.time.Duration
 import java.time.Instant
@@ -116,7 +115,7 @@ class FinishedTask(
  * [TaskRecords.expected]).
  */
 @Component
-class Tasks(background: Background = Threads(), private val records: TaskRecords = TaskRecords.NONE) {
+class Tasks(background: Background, private val records: TaskRecords) {
     /** Whose turn it is: the works waiting their turn and the thread holding it. */
     internal val turns = Turns()
     private val plans = Plans(turns, background, records)
@@ -180,7 +179,7 @@ class Tasks(background: Background = Threads(), private val records: TaskRecords
         val ranked = InheritedPriority.of(priority ?: plan?.priority)
         val (entry, own) = turns.enter(work, reasons ?: plan?.reasons.orEmpty(), joinAlike, ranked, plan?.cursor)
         return try {
-            if (own) InheritedPriority.under(entry.priority) { runOwn(entry, body) } else entry.answer()
+            if (own) InheritedPriority.under(entry.priority) { runOwn(entry, body, null) } else entry.answer()
         } finally {
             plan?.let(plans::ended)
         }
@@ -191,7 +190,7 @@ class Tasks(background: Background = Threads(), private val records: TaskRecords
      * to the callers joined to it as well; the run kept among the works done, and the turn given back after it.
      */
     @Suppress("TooGenericExceptionCaught")
-    private fun <T> runOwn(entry: Waiter, body: () -> T, goesOn: (Again) -> Unit = {}): T {
+    private fun <T> runOwn(entry: Waiter, body: () -> T, goesOn: ((Again) -> Unit)?): T {
         turns.take(entry)
         try {
             val waited = Duration.between(entry.since, Instant.now())
@@ -204,7 +203,7 @@ class Tasks(background: Background = Threads(), private val records: TaskRecords
                 return body().also {
                     failed = false
                     entry.result.complete(it)
-                    running.again?.let(goesOn)
+                    running.again?.let { goesOn?.invoke(it) }
                 }
             } catch (e: CancellationException) {
                 failed = false

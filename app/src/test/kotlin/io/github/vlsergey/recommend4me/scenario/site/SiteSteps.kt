@@ -24,6 +24,16 @@ class SiteSteps(private val sites: FakeSites, private val settings: SettingsCont
         sites.answers(address, bytes, type)
     }
 
+    /**
+     * The site answers a query sent to the [address] in a request's body — of a query service, every query to one
+     * address — holding [holding] with the answer its plugin keeps saved as [saved].
+     */
+    @Given("the site answers the query to {string} holding {string} with the answer saved as {string}")
+    fun answersQuery(address: String, holding: String, saved: String) {
+        val bytes = javaClass.getResource("/$saved")?.readBytes() ?: error("No answer saved as $saved")
+        sites.answersQuery(address, holding, bytes, MediaType.APPLICATION_JSON)
+    }
+
     /** The site has no page at the [address] (404): what it answers of every address no scenario gave it. */
     @Given("the site answers nothing at {string}") fun nothingAt(address: String) = sites.forget(address)
 

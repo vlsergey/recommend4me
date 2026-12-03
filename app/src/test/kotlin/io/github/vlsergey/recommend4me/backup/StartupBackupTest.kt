@@ -15,6 +15,11 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import org.junit.jupiter.api.io.TempDir
+import org.springframework.boot.SpringApplication
+import org.springframework.boot.bootstrap.DefaultBootstrapContext
+import org.springframework.boot.context.event.ApplicationEnvironmentPreparedEvent
+import org.springframework.core.env.MapPropertySource
+import org.springframework.core.env.StandardEnvironment
 
 /** The copies of the user's own data on start: which files, where, zipped later, the newest kept. */
 class StartupBackupTest {
@@ -46,6 +51,25 @@ class StartupBackupTest {
         assertTrue(!copy.resolve("types/books/model.mv.db").exists())
         // No copy left half made
         assertTrue(copy.parent.listDirectoryEntries().none { it.name.endsWith(".tmp") })
+    }
+
+    @Test
+    fun `the start copies the user's files of the data folder its environment names, before any database opens`() {
+        file("app.mv.db")
+        val environment =
+            StandardEnvironment().apply {
+                propertySources.addFirst(MapPropertySource("start", mapOf("recommend4me.data-dir" to data.toString())))
+            }
+        StartupBackup()
+            .onApplicationEvent(
+                ApplicationEnvironmentPreparedEvent(
+                    DefaultBootstrapContext(),
+                    SpringApplication(),
+                    arrayOf(),
+                    environment,
+                )
+            )
+        assertTrue(data.resolve("backups").listDirectoryEntries().any { it.name.startsWith("backup-") })
     }
 
     @Test

@@ -3,20 +3,26 @@ package io.github.vlsergey.recommend4me.task
 import io.github.vlsergey.recommend4me.Application
 import io.github.vlsergey.recommend4me.api.model.TaskKind
 import io.github.vlsergey.recommend4me.background.HeldBackground
+import io.github.vlsergey.recommend4me.database.AppDatabase
 import io.github.vlsergey.recommend4me.database.WholeReads
 import io.github.vlsergey.recommend4me.flow.CodeRead
 import io.github.vlsergey.recommend4me.flow.Step
+import io.github.vlsergey.recommend4me.folder.DataFolder
 import io.github.vlsergey.recommend4me.source.Source
 import java.nio.file.Path
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import org.junit.jupiter.api.io.TempDir
 
 /**
  * Every kind of work of the queue is of one input, in its type ([QueueKind]); what reads a whole table ([WholeReads])
  * is given by the queue alone, to the body of a work reading everything, for the body's time.
  */
 class TaskInputsTest {
+    /** The folder of the queue's own database. */
+    @TempDir lateinit var folder: Path
+
     @Test
     fun `every kind of work is of one input`() =
         assertEquals(
@@ -26,7 +32,7 @@ class TaskInputsTest {
 
     @Test
     fun `what reads whole is a whole work's alone, for its time`() {
-        val tasks = Tasks(HeldBackground())
+        val tasks = Tasks(HeldBackground(), QueuedTasks(AppDatabase(DataFolder(folder.toString()))))
         var kept: WholeReads? = null
         tasks.run(Task(WholeKind.FIT_SET_DIRECTIONS)) { whole ->
             whole.check("every item")

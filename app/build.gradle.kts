@@ -55,6 +55,10 @@ dependencies {
     testImplementation(testFixtures(project(":libs:onnx")))
     // The pairs of works across the sites, by the model of this build
     testImplementation(project(":plugins:pair-logistic"))
+    // Wikidata, the catalogue of the universes, asked by the client of the sites: its answers saved (owner, 2026-12-03:
+    // the plugins no test application had are given one)
+    testImplementation(project(":plugins:catalogue-wikidata"))
+    testImplementation(testFixtures(project(":plugins:catalogue-wikidata")))
     // The ways of reading the sites' lines of characters and pairings, as the application is installed with them
     testImplementation(project(":plugins:cast-reading"))
     // The sites read of the pages the extension sends, as the application is installed with them: their scenarios read

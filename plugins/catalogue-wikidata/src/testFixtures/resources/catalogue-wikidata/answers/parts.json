@@ -1,0 +1,23 @@
+{
+  "head" : {
+    "vars" : [ "part" ]
+  },
+  "results" : {
+    "bindings" : [ {
+      "part" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q1203079"
+      }
+    }, {
+      "part" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q104531215"
+      }
+    }, {
+      "part" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q141663400"
+      }
+    } ]
+  }
+}

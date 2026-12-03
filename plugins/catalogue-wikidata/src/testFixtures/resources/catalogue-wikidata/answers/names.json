@@ -1,0 +1,960 @@
+{
+  "head" : {
+    "vars" : [ "c", "kind", "text" ]
+  },
+  "results" : {
+    "bindings" : [ {
+      "c" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q21002391"
+      },
+      "text" : {
+        "xml:lang" : "en",
+        "type" : "literal",
+        "value" : "fictional character from Omamori Himari"
+      },
+      "kind" : {
+        "type" : "literal",
+        "value" : "description"
+      }
+    }, {
+      "c" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q141660257"
+      },
+      "text" : {
+        "xml:lang" : "en",
+        "type" : "literal",
+        "value" : "fictional character from Omamori Himari"
+      },
+      "kind" : {
+        "type" : "literal",
+        "value" : "description"
+      }
+    }, {
+      "c" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q141660257"
+      },
+      "text" : {
+        "xml:lang" : "ru",
+        "type" : "literal",
+        "value" : "персонаж манги и аниме «Омамори Химари»"
+      },
+      "kind" : {
+        "type" : "literal",
+        "value" : "description"
+      }
+    }, {
+      "c" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q141660259"
+      },
+      "text" : {
+        "xml:lang" : "en",
+        "type" : "literal",
+        "value" : "fictional character from Omamori Himari"
+      },
+      "kind" : {
+        "type" : "literal",
+        "value" : "description"
+      }
+    }, {
+      "c" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q141660259"
+      },
+      "text" : {
+        "xml:lang" : "ru",
+        "type" : "literal",
+        "value" : "персонаж манги и аниме «Омамори Химари»"
+      },
+      "kind" : {
+        "type" : "literal",
+        "value" : "description"
+      }
+    }, {
+      "c" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q141660260"
+      },
+      "text" : {
+        "xml:lang" : "en",
+        "type" : "literal",
+        "value" : "fictional character from Omamori Himari"
+      },
+      "kind" : {
+        "type" : "literal",
+        "value" : "description"
+      }
+    }, {
+      "c" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q141660260"
+      },
+      "text" : {
+        "xml:lang" : "ru",
+        "type" : "literal",
+        "value" : "персонаж манги и аниме «Омамори Химари»"
+      },
+      "kind" : {
+        "type" : "literal",
+        "value" : "description"
+      }
+    }, {
+      "c" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q141660262"
+      },
+      "text" : {
+        "xml:lang" : "en",
+        "type" : "literal",
+        "value" : "fictional character from Omamori Himari"
+      },
+      "kind" : {
+        "type" : "literal",
+        "value" : "description"
+      }
+    }, {
+      "c" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q141660262"
+      },
+      "text" : {
+        "xml:lang" : "ru",
+        "type" : "literal",
+        "value" : "персонаж манги и аниме «Омамори Химари»"
+      },
+      "kind" : {
+        "type" : "literal",
+        "value" : "description"
+      }
+    }, {
+      "c" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q141660263"
+      },
+      "text" : {
+        "xml:lang" : "en",
+        "type" : "literal",
+        "value" : "fictional character from Omamori Himari"
+      },
+      "kind" : {
+        "type" : "literal",
+        "value" : "description"
+      }
+    }, {
+      "c" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q141660263"
+      },
+      "text" : {
+        "xml:lang" : "ru",
+        "type" : "literal",
+        "value" : "персонаж манги и аниме «Омамори Химари»"
+      },
+      "kind" : {
+        "type" : "literal",
+        "value" : "description"
+      }
+    }, {
+      "c" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q141660264"
+      },
+      "text" : {
+        "xml:lang" : "en",
+        "type" : "literal",
+        "value" : "fictional character from Omamori Himari"
+      },
+      "kind" : {
+        "type" : "literal",
+        "value" : "description"
+      }
+    }, {
+      "c" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q141660264"
+      },
+      "text" : {
+        "xml:lang" : "ru",
+        "type" : "literal",
+        "value" : "персонаж манги и аниме «Омамори Химари»"
+      },
+      "kind" : {
+        "type" : "literal",
+        "value" : "description"
+      }
+    }, {
+      "c" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q141660265"
+      },
+      "text" : {
+        "xml:lang" : "en",
+        "type" : "literal",
+        "value" : "fictional character from Omamori Himari"
+      },
+      "kind" : {
+        "type" : "literal",
+        "value" : "description"
+      }
+    }, {
+      "c" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q141660265"
+      },
+      "text" : {
+        "xml:lang" : "ru",
+        "type" : "literal",
+        "value" : "персонаж манги и аниме «Омамори Химари»"
+      },
+      "kind" : {
+        "type" : "literal",
+        "value" : "description"
+      }
+    }, {
+      "c" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q142364247"
+      },
+      "text" : {
+        "xml:lang" : "en",
+        "type" : "literal",
+        "value" : "fictional character from Omamori Himari"
+      },
+      "kind" : {
+        "type" : "literal",
+        "value" : "description"
+      }
+    }, {
+      "c" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q142364247"
+      },
+      "text" : {
+        "xml:lang" : "ru",
+        "type" : "literal",
+        "value" : "персонаж манги и аниме «Омамори Химари»"
+      },
+      "kind" : {
+        "type" : "literal",
+        "value" : "description"
+      }
+    }, {
+      "c" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q142364273"
+      },
+      "text" : {
+        "xml:lang" : "en",
+        "type" : "literal",
+        "value" : "fictional character from Omamori Himari"
+      },
+      "kind" : {
+        "type" : "literal",
+        "value" : "description"
+      }
+    }, {
+      "c" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q142364273"
+      },
+      "text" : {
+        "xml:lang" : "ru",
+        "type" : "literal",
+        "value" : "персонаж манги и аниме «Омамори Химари»"
+      },
+      "kind" : {
+        "type" : "literal",
+        "value" : "description"
+      }
+    }, {
+      "c" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q21002391"
+      },
+      "text" : {
+        "xml:lang" : "en",
+        "type" : "literal",
+        "value" : "Himari Noihara"
+      },
+      "kind" : {
+        "type" : "literal",
+        "value" : "label"
+      }
+    }, {
+      "c" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q141660257"
+      },
+      "text" : {
+        "xml:lang" : "en",
+        "type" : "literal",
+        "value" : "Yuto Amakawa"
+      },
+      "kind" : {
+        "type" : "literal",
+        "value" : "label"
+      }
+    }, {
+      "c" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q141660257"
+      },
+      "text" : {
+        "xml:lang" : "ru",
+        "type" : "literal",
+        "value" : "Юто Амакава"
+      },
+      "kind" : {
+        "type" : "literal",
+        "value" : "label"
+      }
+    }, {
+      "c" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q141660259"
+      },
+      "text" : {
+        "xml:lang" : "en",
+        "type" : "literal",
+        "value" : "Rinko Kuzaki"
+      },
+      "kind" : {
+        "type" : "literal",
+        "value" : "label"
+      }
+    }, {
+      "c" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q141660259"
+      },
+      "text" : {
+        "xml:lang" : "ru",
+        "type" : "literal",
+        "value" : "Ринко Кудзаки"
+      },
+      "kind" : {
+        "type" : "literal",
+        "value" : "label"
+      }
+    }, {
+      "c" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q141660260"
+      },
+      "text" : {
+        "xml:lang" : "en",
+        "type" : "literal",
+        "value" : "Shizuku"
+      },
+      "kind" : {
+        "type" : "literal",
+        "value" : "label"
+      }
+    }, {
+      "c" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q141660260"
+      },
+      "text" : {
+        "xml:lang" : "ru",
+        "type" : "literal",
+        "value" : "Сидзуку"
+      },
+      "kind" : {
+        "type" : "literal",
+        "value" : "label"
+      }
+    }, {
+      "c" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q141660262"
+      },
+      "text" : {
+        "xml:lang" : "en",
+        "type" : "literal",
+        "value" : "Kuesu Jinguji"
+      },
+      "kind" : {
+        "type" : "literal",
+        "value" : "label"
+      }
+    }, {
+      "c" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q141660262"
+      },
+      "text" : {
+        "xml:lang" : "ru",
+        "type" : "literal",
+        "value" : "Куэсу Дзингудзи"
+      },
+      "kind" : {
+        "type" : "literal",
+        "value" : "label"
+      }
+    }, {
+      "c" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q141660263"
+      },
+      "text" : {
+        "xml:lang" : "en",
+        "type" : "literal",
+        "value" : "Lizlet L. Chelsie"
+      },
+      "kind" : {
+        "type" : "literal",
+        "value" : "label"
+      }
+    }, {
+      "c" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q141660263"
+      },
+      "text" : {
+        "xml:lang" : "ru",
+        "type" : "literal",
+        "value" : "Лизлет Л. Челси"
+      },
+      "kind" : {
+        "type" : "literal",
+        "value" : "label"
+      }
+    }, {
+      "c" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q141660264"
+      },
+      "text" : {
+        "xml:lang" : "en",
+        "type" : "literal",
+        "value" : "Ageha"
+      },
+      "kind" : {
+        "type" : "literal",
+        "value" : "label"
+      }
+    }, {
+      "c" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q141660264"
+      },
+      "text" : {
+        "xml:lang" : "ru",
+        "type" : "literal",
+        "value" : "Агэха"
+      },
+      "kind" : {
+        "type" : "literal",
+        "value" : "label"
+      }
+    }, {
+      "c" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q141660265"
+      },
+      "text" : {
+        "xml:lang" : "en",
+        "type" : "literal",
+        "value" : "Yū Shimamura"
+      },
+      "kind" : {
+        "type" : "literal",
+        "value" : "label"
+      }
+    }, {
+      "c" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q141660265"
+      },
+      "text" : {
+        "xml:lang" : "ru",
+        "type" : "literal",
+        "value" : "Ю Симамура"
+      },
+      "kind" : {
+        "type" : "literal",
+        "value" : "label"
+      }
+    }, {
+      "c" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q142364247"
+      },
+      "text" : {
+        "xml:lang" : "en",
+        "type" : "literal",
+        "value" : "Taizo Masaki"
+      },
+      "kind" : {
+        "type" : "literal",
+        "value" : "label"
+      }
+    }, {
+      "c" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q142364247"
+      },
+      "text" : {
+        "xml:lang" : "ru",
+        "type" : "literal",
+        "value" : "Тайдзо Масаки"
+      },
+      "kind" : {
+        "type" : "literal",
+        "value" : "label"
+      }
+    }, {
+      "c" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q142364273"
+      },
+      "text" : {
+        "xml:lang" : "en",
+        "type" : "literal",
+        "value" : "Tamamo-no-Mae"
+      },
+      "kind" : {
+        "type" : "literal",
+        "value" : "label"
+      }
+    }, {
+      "c" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q142364273"
+      },
+      "text" : {
+        "xml:lang" : "ru",
+        "type" : "literal",
+        "value" : "Тамамо но Маэ"
+      },
+      "kind" : {
+        "type" : "literal",
+        "value" : "label"
+      }
+    }, {
+      "c" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q21002391"
+      },
+      "text" : {
+        "xml:lang" : "en",
+        "type" : "literal",
+        "value" : "Noihara Himari"
+      },
+      "kind" : {
+        "type" : "literal",
+        "value" : "alias"
+      }
+    }, {
+      "c" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q141660257"
+      },
+      "text" : {
+        "xml:lang" : "en",
+        "type" : "literal",
+        "value" : "Amakawa Yuto"
+      },
+      "kind" : {
+        "type" : "literal",
+        "value" : "alias"
+      }
+    }, {
+      "c" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q141660257"
+      },
+      "text" : {
+        "xml:lang" : "en",
+        "type" : "literal",
+        "value" : "Amakawa Yuuto"
+      },
+      "kind" : {
+        "type" : "literal",
+        "value" : "alias"
+      }
+    }, {
+      "c" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q141660257"
+      },
+      "text" : {
+        "xml:lang" : "en",
+        "type" : "literal",
+        "value" : "Yuuto Amakawa"
+      },
+      "kind" : {
+        "type" : "literal",
+        "value" : "alias"
+      }
+    }, {
+      "c" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q141660259"
+      },
+      "text" : {
+        "xml:lang" : "en",
+        "type" : "literal",
+        "value" : "Kuzaki Rinko"
+      },
+      "kind" : {
+        "type" : "literal",
+        "value" : "alias"
+      }
+    }, {
+      "c" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q141660260"
+      },
+      "text" : {
+        "xml:lang" : "ru",
+        "type" : "literal",
+        "value" : "Сидзука"
+      },
+      "kind" : {
+        "type" : "literal",
+        "value" : "alias"
+      }
+    }, {
+      "c" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q141660260"
+      },
+      "text" : {
+        "xml:lang" : "ru",
+        "type" : "literal",
+        "value" : "Шизуку"
+      },
+      "kind" : {
+        "type" : "literal",
+        "value" : "alias"
+      }
+    }, {
+      "c" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q141660262"
+      },
+      "text" : {
+        "xml:lang" : "en",
+        "type" : "literal",
+        "value" : "Jinguji Kuesu"
+      },
+      "kind" : {
+        "type" : "literal",
+        "value" : "alias"
+      }
+    }, {
+      "c" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q141660262"
+      },
+      "text" : {
+        "xml:lang" : "en",
+        "type" : "literal",
+        "value" : "Jinguuji Kuesu"
+      },
+      "kind" : {
+        "type" : "literal",
+        "value" : "alias"
+      }
+    }, {
+      "c" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q141660262"
+      },
+      "text" : {
+        "xml:lang" : "en",
+        "type" : "literal",
+        "value" : "Kuesu Jinguuji"
+      },
+      "kind" : {
+        "type" : "literal",
+        "value" : "alias"
+      }
+    }, {
+      "c" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q141660263"
+      },
+      "text" : {
+        "xml:lang" : "en",
+        "type" : "literal",
+        "value" : "Liz"
+      },
+      "kind" : {
+        "type" : "literal",
+        "value" : "alias"
+      }
+    }, {
+      "c" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q141660263"
+      },
+      "text" : {
+        "xml:lang" : "ru",
+        "type" : "literal",
+        "value" : "Лиз"
+      },
+      "kind" : {
+        "type" : "literal",
+        "value" : "alias"
+      }
+    }, {
+      "c" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q141660263"
+      },
+      "text" : {
+        "xml:lang" : "en",
+        "type" : "literal",
+        "value" : "Lizlet L Chelsie"
+      },
+      "kind" : {
+        "type" : "literal",
+        "value" : "alias"
+      }
+    }, {
+      "c" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q141660263"
+      },
+      "text" : {
+        "xml:lang" : "ru",
+        "type" : "literal",
+        "value" : "Лизлет"
+      },
+      "kind" : {
+        "type" : "literal",
+        "value" : "alias"
+      }
+    }, {
+      "c" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q141660264"
+      },
+      "text" : {
+        "xml:lang" : "en",
+        "type" : "literal",
+        "value" : "Ageha Shama"
+      },
+      "kind" : {
+        "type" : "literal",
+        "value" : "alias"
+      }
+    }, {
+      "c" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q141660264"
+      },
+      "text" : {
+        "xml:lang" : "ru",
+        "type" : "literal",
+        "value" : "Агеха"
+      },
+      "kind" : {
+        "type" : "literal",
+        "value" : "alias"
+      }
+    }, {
+      "c" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q141660265"
+      },
+      "text" : {
+        "xml:lang" : "en",
+        "type" : "literal",
+        "value" : "Shimamura Yuu"
+      },
+      "kind" : {
+        "type" : "literal",
+        "value" : "alias"
+      }
+    }, {
+      "c" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q141660265"
+      },
+      "text" : {
+        "xml:lang" : "en",
+        "type" : "literal",
+        "value" : "Yu Shimamura"
+      },
+      "kind" : {
+        "type" : "literal",
+        "value" : "alias"
+      }
+    }, {
+      "c" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q141660265"
+      },
+      "text" : {
+        "xml:lang" : "en",
+        "type" : "literal",
+        "value" : "Iinchou"
+      },
+      "kind" : {
+        "type" : "literal",
+        "value" : "alias"
+      }
+    }, {
+      "c" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q142364247"
+      },
+      "text" : {
+        "xml:lang" : "ru",
+        "type" : "literal",
+        "value" : "Тайзо"
+      },
+      "kind" : {
+        "type" : "literal",
+        "value" : "alias"
+      }
+    }, {
+      "c" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q142364247"
+      },
+      "text" : {
+        "xml:lang" : "en",
+        "type" : "literal",
+        "value" : "Masaki Taizo"
+      },
+      "kind" : {
+        "type" : "literal",
+        "value" : "alias"
+      }
+    }, {
+      "c" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q142364247"
+      },
+      "text" : {
+        "xml:lang" : "en",
+        "type" : "literal",
+        "value" : "Masaki Taizou"
+      },
+      "kind" : {
+        "type" : "literal",
+        "value" : "alias"
+      }
+    }, {
+      "c" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q142364247"
+      },
+      "text" : {
+        "xml:lang" : "en",
+        "type" : "literal",
+        "value" : "Taizō Masaki"
+      },
+      "kind" : {
+        "type" : "literal",
+        "value" : "alias"
+      }
+    }, {
+      "c" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q142364247"
+      },
+      "text" : {
+        "xml:lang" : "en",
+        "type" : "literal",
+        "value" : "Taizou Masaki"
+      },
+      "kind" : {
+        "type" : "literal",
+        "value" : "alias"
+      }
+    }, {
+      "c" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q142364247"
+      },
+      "text" : {
+        "xml:lang" : "ru",
+        "type" : "literal",
+        "value" : "Тайзо Масаки"
+      },
+      "kind" : {
+        "type" : "literal",
+        "value" : "alias"
+      }
+    }, {
+      "c" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q142364273"
+      },
+      "text" : {
+        "xml:lang" : "ru",
+        "type" : "literal",
+        "value" : "Тама"
+      },
+      "kind" : {
+        "type" : "literal",
+        "value" : "alias"
+      }
+    }, {
+      "c" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q142364273"
+      },
+      "text" : {
+        "xml:lang" : "en",
+        "type" : "literal",
+        "value" : "Tama"
+      },
+      "kind" : {
+        "type" : "literal",
+        "value" : "alias"
+      }
+    }, {
+      "c" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q142364273"
+      },
+      "text" : {
+        "xml:lang" : "ru",
+        "type" : "literal",
+        "value" : "Тамамо-но маэ"
+      },
+      "kind" : {
+        "type" : "literal",
+        "value" : "alias"
+      }
+    }, {
+      "c" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q142364273"
+      },
+      "text" : {
+        "xml:lang" : "en",
+        "type" : "literal",
+        "value" : "Hakumen Kinmō Kyūbi"
+      },
+      "kind" : {
+        "type" : "literal",
+        "value" : "alias"
+      }
+    }, {
+      "c" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q142364273"
+      },
+      "text" : {
+        "xml:lang" : "en",
+        "type" : "literal",
+        "value" : "Tamamo no Mae"
+      },
+      "kind" : {
+        "type" : "literal",
+        "value" : "alias"
+      }
+    } ]
+  }
+}

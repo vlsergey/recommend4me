@@ -4,6 +4,7 @@ import java.net.URI
 import java.net.http.HttpClient
 import java.time.Duration
 import java.time.Instant
+import org.springframework.beans.factory.ObjectProvider
 import org.springframework.http.HttpHeaders
 import org.springframework.http.client.JdkClientHttpRequestFactory
 import org.springframework.web.client.ResourceAccessException
@@ -13,12 +14,15 @@ import org.springframework.web.client.RestClient
  * HOW A PLUGIN ASKS A SITE ITSELF (owner, 2026-11-30: the plugins' clients on RestClient, mocked in the tests): a
  * [RestClient] made of the builder the application gives where it gives one — in the tests the fake sites, answering
  * the pages a scenario saved —, else of [builder]: 20 s to connect, 60 s for an answer. A plugin's auto-configuration
- * takes `ObjectProvider<RestClient.Builder>` and builds `getIfAvailable(SiteHttp::builder)`. The client follows no
- * redirect: [page] does, and tells where it came to.
+ * takes `ObjectProvider<RestClient.Builder>` and makes its client of it ([client]). The client follows no redirect:
+ * [page] does, and tells where it came to.
  */
 object SiteHttp {
     private val CONNECT: Duration = Duration.ofSeconds(20)
     private val READ: Duration = Duration.ofSeconds(60)
+
+    /** The client of the sites of the builder the application gives [sites], else of [builder]. */
+    fun client(sites: ObjectProvider<RestClient.Builder>): RestClient = sites.getIfAvailable(::builder).build()
 
     /** The builder of a client of the sites, as the application's own is made. */
     fun builder(): RestClient.Builder =

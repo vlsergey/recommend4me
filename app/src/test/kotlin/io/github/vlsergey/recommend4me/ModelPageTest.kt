@@ -1,10 +1,13 @@
 package io.github.vlsergey.recommend4me
 
 import io.github.vlsergey.recommend4me.api.model.InterestRequest
+import io.github.vlsergey.recommend4me.api.model.ItemQuery
+import io.github.vlsergey.recommend4me.api.model.ItemSort
 import io.github.vlsergey.recommend4me.api.model.MethodChoice
 import io.github.vlsergey.recommend4me.api.model.RatingRequest
 import io.github.vlsergey.recommend4me.api.model.ScorerChoice
 import io.github.vlsergey.recommend4me.contenttype.Books
+import io.github.vlsergey.recommend4me.item.page
 import io.github.vlsergey.recommend4me.model.ModelsController
 import io.github.vlsergey.recommend4me.refusal.Refused
 import kotlin.test.assertEquals
@@ -39,6 +42,8 @@ class ModelPageTest : TwoSitesTestBase() {
         val card = items.getItem("alpha", idOf("alpha", "mpx")).body!!.summary
         assertNotNull(card.prediction, "the grade expected")
         assertNotNull(card.interestChance, "the chance of interest of a work marked by nothing")
+        // The works by how far each grade is from what the model, not taught it, expected: listed
+        assertTrue(items.page("books", ItemQuery(sort = ItemSort.SURPRISE)).items.isNotEmpty(), "the works by surprise")
 
         // The scorers compared, of the grades and of interest
         listOf(false, true).forEach { interest ->

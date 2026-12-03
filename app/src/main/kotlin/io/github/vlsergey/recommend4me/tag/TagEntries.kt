@@ -30,7 +30,7 @@ class TagEntries(
      */
     fun findEntries(scope: TagScope, text: String): List<FoundEntry> {
         if (text.isBlank()) return emptyList()
-        val found = plugins.tagCatalogues.flatMap { c -> c.find(text, languages).map { c.id to it } }
+        val found = plugins.tagCatalogues.found(text, languages)
         // The tags bound to the entries found alone, by the index of the entries
         val bound = found.associate { (c, e) ->
             TagEntryRef(c, e.id) to scope.tags.entries.tagsOfEntry(TagEntryRef(c, e.id)).map(TagRepository::key)

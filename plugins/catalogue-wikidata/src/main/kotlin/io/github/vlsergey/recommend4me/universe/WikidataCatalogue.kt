@@ -3,6 +3,7 @@ package io.github.vlsergey.recommend4me.universe
 import io.github.vlsergey.recommend4me.tag.TagCatalogue
 import io.github.vlsergey.recommend4me.tag.TagEntry
 import io.github.vlsergey.recommend4me.universe.WikidataClient.Companion.enc
+import org.springframework.web.client.RestClient
 import tools.jackson.databind.json.JsonMapper
 
 /**
@@ -22,14 +23,14 @@ import tools.jackson.databind.json.JsonMapper
  */
 class WikidataCatalogue(
     json: JsonMapper,
-    /** The API's address: Wikidata's own, another only in the tests. */
-    private val api: String = API,
-    /** The query service's address. */
-    sparqlUrl: String = SPARQL,
+    /** The client of the sites the application gives ([io.github.vlsergey.recommend4me.source.SiteHttp]). */
+    http: RestClient,
 ) : UniverseCatalogue, TagCatalogue {
     override val id = "wikidata"
 
-    private val client = WikidataClient(json, sparqlUrl)
+    private val api = API
+
+    private val client = WikidataClient(json, SPARQL, http)
     private val characters = WikidataCharacters(client)
 
     /**

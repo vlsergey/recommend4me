@@ -11,7 +11,7 @@ plugins {
  * is none uncalled"): what JaCoCo's agent wrote of every module's tests, read as one — the classes of the application's
  * packages but the generated ones (jOOQ's of every kind of database, OpenAPI's) — and every method of them no test
  * reached written to build/uncalled-methods.txt — but the classes of the card's work (OnCard), which no test without a
- * card reaches, the migrations of the databases and what they alone call (owner, 2026-12-03: they run on an older
+ * card reaches and the methods only they call, the migrations of the databases and what they alone call (owner, 2026-12-03: they run on an older
  * database alone, never on one a test makes of the schema), what Kotlin writes of a data class of its own (its
  * components, its copy), and the static initializer of a class that makes its log alone, run the first time it logs:
  * either a scenario no test
@@ -69,6 +69,7 @@ tasks.register("uncalledMethods") {
     val json = layout.buildDirectory.file("stored-as-json.txt")
     val logs = layout.buildDirectory.file("log-only-initializers.txt")
     val migrations = layout.buildDirectory.file("migrations.txt")
+    val card = layout.buildDirectory.file("card-only-methods.txt")
     val report = callsReport
     val out = layout.buildDirectory.file("uncalled-methods.txt")
     val classes = modules.map { m -> m.the<SourceSetContainer>()["main"].output.classesDirs }
@@ -76,11 +77,13 @@ tasks.register("uncalledMethods") {
     inputs.file(json)
     inputs.file(logs)
     inputs.file(migrations)
+    inputs.file(card)
     outputs.file(out)
     doLast {
         val keptAsJson = json.get().asFile.readLines().filter { it.isNotBlank() }.toSet()
         val logOnly = logs.get().asFile.readLines().filter { it.isNotBlank() }.toSet()
         val migrating = migrations.get().asFile.readLines().filter { it.isNotBlank() }.toSet()
+        val cardOnly = card.get().asFile.readLines().filter { it.isNotBlank() }.toSet()
         // The classes of the card's work and of what no test can run, and every class nested in them: their own file
         // names the annotation
         val annotated =
@@ -125,7 +128,9 @@ tasks.register("uncalledMethods") {
                         method.getAttribute("name").let { it == "<init>" || accessor.matches(it) }
                 // A static initializer making the class's log alone: run the first time it logs, no method of ours
                 val logOwn = method.getAttribute("name") == "<clinit>" && cls.getAttribute("name") in logOnly
-                if (!called && !dataOwn && !jsonOwn && !logOwn)
+                // A method only the card's work calls, which runs where it runs alone
+                val cardOwn = "$name.${method.getAttribute("name")}${method.getAttribute("desc")}" in cardOnly
+                if (!called && !dataOwn && !jsonOwn && !logOwn && !cardOwn)
                     uncalled +=
                         "${cls.getAttribute("name").replace('/', '.')}.${method.getAttribute("name")}${method.getAttribute("desc")}"
             }
@@ -163,6 +168,8 @@ tasks.register("deadMethods") {
     val logs = layout.buildDirectory.file("log-only-initializers.txt")
     // The classes of the migrations of the databases, and their helpers: that report leaves them out
     val migrations = layout.buildDirectory.file("migrations.txt")
+    // The methods only the card's work calls: that report leaves them out as it leaves the card's work
+    val card = layout.buildDirectory.file("card-only-methods.txt")
     inputs.files(classes)
     inputs.files(testClasses)
     inputs.files(libraries)
@@ -171,6 +178,7 @@ tasks.register("deadMethods") {
     outputs.file(json)
     outputs.file(logs)
     outputs.file(migrations)
+    outputs.file(card)
     doLast {
         // The generated: jOOQ's of every kind of database, in a package of its own under database, and OpenAPI's
         val jooq = "io/github/vlsergey/recommend4me/database/"
@@ -185,6 +193,7 @@ tasks.register("deadMethods") {
         json.get().asFile.writeText(check.storedAsJson.sorted().joinToString("\n", postfix = "\n"))
         logs.get().asFile.writeText(check.logOnly.sorted().joinToString("\n", postfix = "\n"))
         migrations.get().asFile.writeText(check.migrations.sorted().joinToString("\n", postfix = "\n"))
+        card.get().asFile.writeText(check.cardOnly.sorted().joinToString("\n", postfix = "\n"))
         inner.get().asFile.writeText(check.readThroughField.joinToString("\n", postfix = "\n"))
         if (dead.isNotEmpty())
             throw GradleException("${dead.size} methods no code calls (${out.get().asFile}):\n" + dead.joinToString("\n"))

@@ -1,0 +1,108 @@
+{
+  "head" : {
+    "vars" : [ "class", "name" ]
+  },
+  "results" : {
+    "bindings" : [ {
+      "class" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q15632617"
+      },
+      "name" : {
+        "xml:lang" : "en",
+        "type" : "literal",
+        "value" : "fictional human"
+      }
+    }, {
+      "class" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q15632617"
+      },
+      "name" : {
+        "xml:lang" : "ru",
+        "type" : "literal",
+        "value" : "вымышленный человек"
+      }
+    }, {
+      "class" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q32851726"
+      },
+      "name" : {
+        "xml:lang" : "en",
+        "type" : "literal",
+        "value" : "yōkai in a work of fiction"
+      }
+    }, {
+      "class" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q32851726"
+      },
+      "name" : {
+        "xml:lang" : "ru",
+        "type" : "literal",
+        "value" : "ёкай из художественного произведения"
+      }
+    }, {
+      "class" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q80447738"
+      },
+      "name" : {
+        "xml:lang" : "ru",
+        "type" : "literal",
+        "value" : "персонаж аниме"
+      }
+    }, {
+      "class" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q80447738"
+      },
+      "name" : {
+        "xml:lang" : "en",
+        "type" : "literal",
+        "value" : "anime character"
+      }
+    }, {
+      "class" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q87576284"
+      },
+      "name" : {
+        "xml:lang" : "en",
+        "type" : "literal",
+        "value" : "manga character"
+      }
+    }, {
+      "class" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q87576284"
+      },
+      "name" : {
+        "xml:lang" : "ru",
+        "type" : "literal",
+        "value" : "персонаж манги"
+      }
+    }, {
+      "class" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q111610278"
+      },
+      "name" : {
+        "xml:lang" : "en",
+        "type" : "literal",
+        "value" : "kitsune in a work of fiction"
+      }
+    }, {
+      "class" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q111610278"
+      },
+      "name" : {
+        "xml:lang" : "ru",
+        "type" : "literal",
+        "value" : "кицунэ из художественного произведения"
+      }
+    } ]
+  }
+}

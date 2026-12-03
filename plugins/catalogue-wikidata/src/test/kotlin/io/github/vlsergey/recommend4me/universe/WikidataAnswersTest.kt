@@ -2,7 +2,9 @@ package io.github.vlsergey.recommend4me.universe
 
 import com.sun.net.httpserver.HttpExchange
 import com.sun.net.httpserver.HttpServer
+import io.github.vlsergey.recommend4me.source.SiteHttp
 import java.net.InetSocketAddress
+import java.net.URI
 import java.net.URLDecoder
 import java.util.Collections
 import kotlin.test.AfterTest
@@ -11,6 +13,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
+import org.springframework.http.client.support.HttpRequestWrapper
 import tools.jackson.databind.json.JsonMapper
 
 /**
@@ -31,8 +34,21 @@ class WikidataAnswersTest {
     fun start() {
         server.createContext("/w/api.php") { exchange -> answer(exchange) }
         server.start()
-        catalogue =
-            WikidataCatalogue(JsonMapper.builder().build(), api = "http://127.0.0.1:${server.address.port}/w/api.php")
+        // Wikidata's API asked of the local server: the client of the sites sends its requests there
+        val local = "http://127.0.0.1:${server.address.port}"
+        val http =
+            SiteHttp.builder()
+                .requestInterceptor { request, body, execution ->
+                    val to = URI.create(request.uri.toString().replace(WIKIDATA, local))
+                    execution.execute(
+                        object : HttpRequestWrapper(request) {
+                            override fun getURI() = to
+                        },
+                        body,
+                    )
+                }
+                .build()
+        catalogue = WikidataCatalogue(JsonMapper.builder().build(), http)
     }
 
     @AfterTest fun stop() = server.stop(0)
@@ -194,5 +210,9 @@ class WikidataAnswersTest {
         // A 429 without a wait to keep fails too
         failures += 429 to emptyMap()
         assertFailsWith<IllegalStateException> { catalogue.entries(listOf("Q2"), languages) }
+    }
+
+    private companion object {
+        const val WIKIDATA = "https://www.wikidata.org"
     }
 }

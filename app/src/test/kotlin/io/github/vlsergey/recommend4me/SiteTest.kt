@@ -325,9 +325,12 @@ class SiteTest : SiteTestBase() {
         background.run()
         assertNotNull(comparison.finishedAt)
         assertTrue(comparison.grades > 0, "measured on ${comparison.grades} grades")
-        val measured = comparison.scorers.single()
-        assertEquals(MeasuringState.DONE, measured.state, measured.error)
-        assertTrue(measured.chosen != null && measured.millis != null, "the line measured: ${measured.chosen}")
+        // Every scorer of the build measured
+        assertTrue(comparison.scorers.size > 1, "${comparison.scorers.map { it.scorer }}")
+        comparison.scorers.forEach { measured ->
+            assertEquals(MeasuringState.DONE, measured.state, "${measured.scorer}: ${measured.error}")
+            assertTrue(measured.chosen != null && measured.millis != null, "${measured.scorer}: ${measured.chosen}")
+        }
     }
 
     /** Graded works answered on before the model is trained again: a work told of as it is now. */

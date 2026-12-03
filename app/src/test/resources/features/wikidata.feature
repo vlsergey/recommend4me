@@ -1,0 +1,31 @@
+Feature: Wikidata, the catalogue of the universes
+  A universe is found in Wikidata by its name — by its names and aliases in every language of the user, then by the
+  whole text of its items —, and added with its characters as Wikidata says them: whatever is in it or in any part of
+  it, each with its names in the user's languages, its classes and its sex. Wikidata answers as it answered of the
+  universe of "Omamori Himari", its answers saved.
+
+  Background:
+    Given the site answers "https://www.wikidata.org/w/api.php?action=wbsearchentities&type=item&limit=10&format=json&language=ru&uselang=ru&search=Omamori+Himari" with the page saved as "catalogue-wikidata/answers/search-ru.json"
+    And the site answers "https://www.wikidata.org/w/api.php?action=wbsearchentities&type=item&limit=10&format=json&language=en&uselang=en&search=Omamori+Himari" with the page saved as "catalogue-wikidata/answers/search-en.json"
+    And the site answers "https://www.wikidata.org/w/api.php?action=query&list=search&srnamespace=0&srlimit=10&format=json&srsearch=Omamori+Himari" with the page saved as "catalogue-wikidata/answers/text-search.json"
+    And the site answers "https://www.wikidata.org/w/api.php?action=wbgetentities&props=labels%7Cdescriptions&format=json&ids=Q1203079%7CQ104531215%7CQ141663400%7CQ21002391%7CQ142364247%7CQ141660259%7CQ141660263%7CQ142364273%7CQ141660257%7CQ141660264&languages=ru%7Cen" with the page saved as "catalogue-wikidata/answers/found.json"
+    And the site answers "https://www.wikidata.org/w/api.php?action=wbgetentities&props=labels%7Cdescriptions&format=json&ids=Q141663400&languages=ru%7Cen" with the page saved as "catalogue-wikidata/answers/universe.json"
+    And the site answers the query to "https://query.wikidata.org/sparql" holding "SELECT ?c ?p ?v WHERE { { SELECT DISTINCT ?c" with the answer saved as "catalogue-wikidata/answers/universe-statements.json"
+    And the site answers the query to "https://query.wikidata.org/sparql" holding "SELECT DISTINCT ?part WHERE" with the answer saved as "catalogue-wikidata/answers/parts.json"
+    And the site answers the query to "https://query.wikidata.org/sparql" holding "VALUES ?part {" with the answer saved as "catalogue-wikidata/answers/entries.json"
+    And the site answers the query to "https://query.wikidata.org/sparql" holding "SELECT ?c ?class WHERE" with the answer saved as "catalogue-wikidata/answers/classes-of-entries.json"
+    And the site answers the query to "https://query.wikidata.org/sparql" holding "SELECT ?c ?sex WHERE" with the answer saved as "catalogue-wikidata/answers/sexes.json"
+    And the site answers the query to "https://query.wikidata.org/sparql" holding "SELECT ?c ?original WHERE" with the answer saved as "catalogue-wikidata/answers/based-on.json"
+    And the site answers the query to "https://query.wikidata.org/sparql" holding "SELECT ?c ?kind ?text WHERE" with the answer saved as "catalogue-wikidata/answers/names.json"
+    And the site answers the query to "https://query.wikidata.org/sparql" holding "?p ?v WHERE { VALUES ?c" with the answer saved as "catalogue-wikidata/answers/statements.json"
+    And the site answers the query to "https://query.wikidata.org/sparql" holding "SELECT ?class ?super WHERE" with the answer saved as "catalogue-wikidata/answers/classes-above.json"
+    And the site answers the query to "https://query.wikidata.org/sparql" holding "SELECT ?class ?name WHERE" with the answer saved as "catalogue-wikidata/answers/class-names.json"
+
+  Scenario: A universe found in Wikidata is added with its characters
+    When the user looks for the universes named "Omamori Himari"
+    Then the universe "Q141663400" of "wikidata" is found, named "вселенная «Омамори Химари»"
+    When the user adds the universe "Q141663400" of "wikidata"
+    Then the universe "Q141663400" of "wikidata" has the character "Ринко Кудзаки"
+
+  Scenario: Wikidata not answering of a universe, it is not added and the user is told the catalogue is silent
+    Then adding the universe "Q1" of "wikidata" is refused, the catalogue silent
