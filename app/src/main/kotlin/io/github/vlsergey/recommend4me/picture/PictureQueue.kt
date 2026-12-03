@@ -15,10 +15,10 @@ class PictureQueue(private val db: DSLContext, private val itemVectors: ItemPict
 
     /**
      * The pictures of the items [itemIds] to be downloaded: their original not on disk, and without a vector of
-     * [encoder] or of an item in [keep]; not failed, or failed and due to be tried again. In the order of [itemIds],
-     * every picture of an item together.
+     * [encoder] or of an item in [keep]; not failed, or failed and due to be tried again by [dueBy]. In the order of
+     * [itemIds], every picture of an item together.
      */
-    fun pendingOf(itemIds: List<Long>, encoder: String, keep: Set<Long>, limit: Int): List<Picture> {
+    fun pendingOf(itemIds: List<Long>, encoder: String, keep: Set<Long>, limit: Int, dueBy: Instant): List<Picture> {
         if (itemIds.isEmpty()) return emptyList()
         val out = ArrayList<Picture>()
         itemIds.chunked(PICTURES_BATCH).forEach { chunk ->
@@ -29,7 +29,7 @@ class PictureQueue(private val db: DSLContext, private val itemVectors: ItemPict
                 db.selectFrom(PICTURE)
                     .where(
                         PICTURE.ITEM_ID.`in`(chunk),
-                        due(),
+                        due(dueBy),
                         PICTURE.FULL_FILE.isNull,
                     )
                     .and(
@@ -44,20 +44,21 @@ class PictureQueue(private val db: DSLContext, private val itemVectors: ItemPict
     }
 
     /**
-     * The items with a picture not analysed by [encoder] yet and not downloaded (not failed, or due to be tried again).
+     * The items with a picture not analysed by [encoder] yet and not downloaded (not failed, or due to be tried again
+     * by [dueBy]).
      */
-    fun itemsWithPending(encoder: String): Set<Long> =
+    fun itemsWithPending(encoder: String, dueBy: Instant): Set<Long> =
         db.selectDistinct(PICTURE.ITEM_ID)
             .from(PICTURE)
-            .where(due(), analyzedBy(encoder).not(), PICTURE.FULL_FILE.isNull)
+            .where(due(dueBy), analyzedBy(encoder).not(), PICTURE.FULL_FILE.isNull)
             .fetchSet { it.value1()!! }
 
     /**
-     * How many pictures wait to be downloaded for the [encoder], as [itemsWithPending] takes them: counted once as the
-     * downloads begin, the total their progress is told by — never for a request.
+     * How many pictures wait to be downloaded for the [encoder] by [dueBy], as [itemsWithPending] takes them: counted
+     * once as the downloads begin, the total their progress is told by — never for a request.
      */
-    fun pendingCount(encoder: String): Long =
-        db.fetchCount(PICTURE, due(), analyzedBy(encoder).not(), PICTURE.FULL_FILE.isNull).toLong()
+    fun pendingCount(encoder: String, dueBy: Instant): Long =
+        db.fetchCount(PICTURE, due(dueBy), analyzedBy(encoder).not(), PICTURE.FULL_FILE.isNull).toLong()
 
     /** The pictures of the items [itemIds] downloaded — their original on disk — and not analysed by [encoder] yet. */
     fun downloadedOf(itemIds: Collection<Long>, encoder: String): List<Picture> =
@@ -143,7 +144,7 @@ class PictureQueue(private val db: DSLContext, private val itemVectors: ItemPict
         /** The longest error its column holds. */
         const val ERROR_LENGTH = 500
 
-        /** Not failed, or failed and due to be tried again now. */
-        fun due(): Condition = PICTURE.ERROR.isNull.or(PICTURE.RETRY_AT.le(Instant.now()))
+        /** Not failed, or failed and due to be tried again [by]. */
+        fun due(by: Instant): Condition = PICTURE.ERROR.isNull.or(PICTURE.RETRY_AT.le(by))
     }
 }

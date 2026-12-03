@@ -1,7 +1,8 @@
 Feature: The pictures of the works, downloaded and analysed
   A site's page lists the pictures of a work — its cover, then its screenshots —; the background downloads them from
-  the site, the picture encoder analyses every one it can decode, and of a work's screenshots it makes the set of them
-  the model reads. Of the site of the tests "alpha", its pictures given by a host of their own.
+  the site — one not given tried again later —, the picture encoder analyses every one it can decode — one downloaded
+  when the application stopped, after it starts again —, and of a work's screenshots it makes the set of them the model
+  reads. Of the site of the tests "alpha", its pictures given by a host of their own.
 
   Scenario: A picture in AVIF, which ImageIO reads not, is decoded and analysed
     Given the host of the pictures gives "shore.avif" saved as "pictures/shore.avif"
@@ -25,3 +26,24 @@ Feature: The pictures of the works, downloaded and analysed
     And the background has run
     Then the picture 2 of the work "pv3" of "alpha" is analysed
     And the work "pv3" of "alpha" has the set of its screenshots
+
+  Scenario: A picture in AVIF of ten bits a channel is decoded and analysed
+    Given the host of the pictures gives "pv4-tide.avif" saved as "pictures/tide.avif"
+    When the extension sends the page of the work "pv4" of "alpha" with the pictures "pv4-tide.avif"
+    And the background has run
+    Then the picture 0 of the work "pv4" of "alpha" is analysed
+
+  Scenario: A picture the host did not give the first time is downloaded again and analysed
+    Given the host of the pictures gives "pv5-cover.png" of the colour "c0d0f0"
+    And the host of the pictures does not answer "pv5-cover.png" the first time
+    When the extension sends the page of the work "pv5" of "alpha" with the pictures "pv5-cover.png"
+    And the background has run
+    Then the picture 0 of the work "pv5" of "alpha" is analysed
+
+  Scenario: A picture downloaded when the application stopped is analysed after it starts again
+    Given the host of the pictures gives "pv6-cover.png" of the colour "e0c0a0"
+    When the extension sends the page of the work "pv6" of "alpha" with the pictures "pv6-cover.png"
+    And the pictures listed are downloaded and the application stops before it analyses them
+    Then the picture 0 of the work "pv6" of "alpha" is not analysed yet
+    When the application starts again
+    Then the picture 0 of the work "pv6" of "alpha" is analysed
