@@ -50,3 +50,11 @@ Feature: The sizes of the works, in words and in characters
     When the user looks for the works' duplicates of "sized"
     Then the window of the pair of "sz1" of "sizeda" and "sz3" of "sizedb" of "sized" shows the words of the first and the characters of the second as their sites state them, the others worked out
     And the window of the pair of "sz1" of "sizeda" and "sz8" of "sizedb" of "sized" shows the words of the first and the characters of the second as their sites state them, the others worked out
+
+  Scenario: A size a site tells anew of a work whose page is otherwise the same is the one the list filters by
+    Given the site "sizeda" has the work "sz9" titled "Mist" by the author "sz-fay" named "Fay Mist", its page stating "200 words"
+    And the background has run
+    Then the works of "sized" of 100 to 300 words of "sizeda" list the work "sz9"
+    When the site "sizeda" tells the work "sz9" titled "Mist" anew, its page stating "400 words"
+    Then the works of "sized" of 300 to 500 words of "sizeda" list the work "sz9"
+    And the works of "sized" of 100 to 300 words of "sizeda" list no work "sz9"

@@ -15,10 +15,15 @@ interface ItemNumbers {
     fun numbersOf(ids: Collection<Long>): Map<Long, Map<String, Double>>
 }
 
-/** The [ItemNumbers] of the source database [db]. */
-internal class ItemNumberRepository(private val db: DSLContext) : ItemNumbers {
+/**
+ * The [ItemNumbers] of the source database [db]; [changed] told of an item whose numbers the site tells anew, as its
+ * facets and texts are: the index of the list writes it anew by its date ([ItemChanges]).
+ */
+internal class ItemNumberRepository(private val db: DSLContext, private val changed: (Collection<Long>) -> Unit) :
+    ItemNumbers {
 
     override fun setNumbers(itemId: Long, numbers: Map<String, Double?>) {
+        val before = numbers(itemId)
         numbers.forEach { (key, value) ->
             if (value == null || value.isNaN()) {
                 db.deleteFrom(ITEM_NUMBER)
@@ -34,6 +39,7 @@ internal class ItemNumberRepository(private val db: DSLContext) : ItemNumbers {
                     .execute()
             }
         }
+        if (numbers.any { (key, value) -> before[key] != value?.takeUnless { it.isNaN() } }) changed(listOf(itemId))
     }
 
     override fun numbers(itemId: Long): Map<String, Double> =

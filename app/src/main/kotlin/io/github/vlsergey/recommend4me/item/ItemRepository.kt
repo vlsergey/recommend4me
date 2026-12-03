@@ -41,7 +41,7 @@ private constructor(
     FacetValueRelations by FacetValueRelationRepository(db, dictionary),
     ItemFacets by ItemFacetRepository(db, changed, dictionary),
     ItemValueKeys by ItemValueKeyRepository(db, changed),
-    ItemNumbers by ItemNumberRepository(db),
+    ItemNumbers by ItemNumberRepository(db, changed),
     ItemKeyList by ItemKeyRepository(db),
     ItemTexts by ItemTextRepository(db, changed, texts),
     ItemSiteIds by ItemSiteIdRepository(db),

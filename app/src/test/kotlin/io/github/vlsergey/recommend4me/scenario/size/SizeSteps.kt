@@ -2,11 +2,15 @@ package io.github.vlsergey.recommend4me.scenario.size
 
 import io.cucumber.java.en.Given
 import io.cucumber.java.en.Then
+import io.cucumber.java.en.When
 import io.github.vlsergey.recommend4me.api.model.CaptureRequest
+import io.github.vlsergey.recommend4me.api.model.ItemQuery
+import io.github.vlsergey.recommend4me.background.HeldBackground
 import io.github.vlsergey.recommend4me.capture.CaptureController
 import io.github.vlsergey.recommend4me.contenttype.StandardNumbers
 import io.github.vlsergey.recommend4me.duplicate.DuplicatesController
 import io.github.vlsergey.recommend4me.item.ItemsController
+import io.github.vlsergey.recommend4me.item.page
 import io.github.vlsergey.recommend4me.model.FeatureNames
 import io.github.vlsergey.recommend4me.part.CharClasses
 import io.github.vlsergey.recommend4me.scenario.author.AuthorSteps
@@ -27,6 +31,7 @@ class SizeSteps(
     private val authors: AuthorSteps,
     private val duplicates: DuplicatesController,
     private val items: ItemsController,
+    private val background: HeldBackground,
 ) {
     private fun idOf(source: String, work: String): Long =
         stores.source(source)?.items?.idOf(work) ?: error("$source has no work $work")
@@ -86,6 +91,32 @@ class SizeSteps(
         authors.workWithText(source, work, title, key, name, language, text)
     }
 
+    /**
+     * The site's page of the work sent again, its head as it was, stating another size: the index of the list written.
+     */
+    @When("the site {string} tells the work {string} titled {string} anew, its page stating {string}")
+    fun toldAnew(source: String, work: String, title: String, stated: String) {
+        firstCaptured(source, work, title, stated)
+        background.run()
+    }
+
+    @Then("the works of {string} of {int} to {int} {word} of {string} list the work {string}")
+    fun listed(type: String, from: Int, to: Int, what: String, source: String, work: String) =
+        assertTrue(idOf(source, work) in within(type, from, to, what, source), "$work of $from..$to $what")
+
+    @Then("the works of {string} of {int} to {int} {word} of {string} list no work {string}")
+    fun notListed(type: String, from: Int, to: Int, what: String, source: String, work: String) =
+        assertTrue(idOf(source, work) !in within(type, from, to, what, source), "$work not of $from..$to $what")
+
+    /** The works of the [source] the list of the [type] shows of [from] to [to] of its number [what]. */
+    private fun within(type: String, from: Int, to: Int, what: String, source: String): List<Long> {
+        val s = stores.source(source)!!
+        val id = FeatureNames.numberId(s.source, s.schema.numbers.single { it.key == what })
+        val page =
+            items.page(type, ItemQuery(ranges = listOf("$id=$from..$to"), sources = listOf(source), limit = LISTED))
+        return page.items.map { it.item }
+    }
+
     @Then(
         "the model of the words to a character of {string} learnt how {string} counts the characters and what the " +
             "authors' other texts tell"
@@ -132,6 +163,9 @@ class SizeSteps(
         const val TYPE = "sized"
         const val SITE_A = "sizeda"
         const val SITE_B = "sizedb"
+
+        /** The works of a page of the list read: every work of the scenario's sites. */
+        private const val LISTED = 200
 
         /** What a page states of a work's fandom. */
         private const val FANDOM = "the fandom "
