@@ -27,6 +27,22 @@ class JobSteps(private val jobs: JobsController, private val background: HeldBac
         background.run()
     }
 
+    @When("the user starts loading the updates of {string}")
+    fun startsUpdates(source: String) {
+        assertEquals(202, jobs.startJob(source, JobRequest(SourceMode.UPDATES)).statusCode.value())
+    }
+
+    @When("the user cancels the loading of {string}")
+    fun cancels(source: String) {
+        assertEquals(JobState.CANCELLING, jobs.cancelJob(source).body!!.state)
+    }
+
+    @Then("the loading of {string} is being cancelled")
+    fun cancelling(source: String) = assertEquals(JobState.CANCELLING, status(source).state)
+
+    @Then("the loading of {string} ended cancelled")
+    fun cancelled(source: String) = assertEquals(JobState.CANCELLED, status(source).state, status(source).failure)
+
     @Then("the loading of {string} ended with {int} new works and no error")
     fun ended(source: String, works: Int) {
         val job = status(source)

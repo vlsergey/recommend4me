@@ -14,3 +14,10 @@ Feature: f95zone's catalogue loaded by its job
     And the catalogue of "f95zone" is loaded whole
     And the work "317174" of "f95zone" is titled "Sit Amet"
     And the work "29654" of "f95zone" links to its page "https://f95zone.to/threads/29654/"
+
+  Scenario: A loading the user cancels before it reads ends cancelled
+    When the user starts loading the updates of "f95zone"
+    And the user cancels the loading of "f95zone"
+    Then the loading of "f95zone" is being cancelled
+    When the background has run
+    Then the loading of "f95zone" ended cancelled
