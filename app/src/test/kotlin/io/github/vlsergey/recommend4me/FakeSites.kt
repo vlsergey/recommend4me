@@ -35,6 +35,12 @@ class FakeSites : ClientHttpRequestFactory {
         onward[address] = to
     }
 
+    /** The answer of the [address] forgotten: the site has no page there. */
+    fun forget(address: String) {
+        pages.remove(address)
+        onward.remove(address)
+    }
+
     /** Every answer forgotten, every address asked too: a scenario of its own sites. */
     fun forget() {
         pages.clear()

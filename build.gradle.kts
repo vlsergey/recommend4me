@@ -11,7 +11,8 @@ plugins {
  * is none uncalled"): what JaCoCo's agent wrote of every module's tests, read as one — the classes of the application's
  * packages but the generated ones (jOOQ's of every kind of database, OpenAPI's) — and every method of them no test
  * reached written to build/uncalled-methods.txt — but the classes of the card's work (OnCard), which no test without a
- * card reaches, and what Kotlin writes of a data class of its own (its components, its copy): either a scenario no test
+ * card reaches, what Kotlin writes of a data class of its own (its components, its copy), and the static initializer of
+ * a class that makes its log alone, run the first time it logs: either a scenario no test
  * makes, or dead. Run after every module's
  * tests, every one of them asked for: `gradlew test uncalledMethods -PallTests --continue` (CI sets CI for -PallTests).
  */
@@ -60,14 +61,17 @@ tasks.register("uncalledMethods") {
     // The classes kept as JSON, as deadMethods finds them: their accessors are Jackson's to call
     dependsOn("deadMethods")
     val json = layout.buildDirectory.file("stored-as-json.txt")
+    val logs = layout.buildDirectory.file("log-only-initializers.txt")
     val report = callsReport
     val out = layout.buildDirectory.file("uncalled-methods.txt")
     val classes = modules.map { m -> m.the<SourceSetContainer>()["main"].output.classesDirs }
     inputs.file(report)
     inputs.file(json)
+    inputs.file(logs)
     outputs.file(out)
     doLast {
         val keptAsJson = json.get().asFile.readLines().filter { it.isNotBlank() }.toSet()
+        val logOnly = logs.get().asFile.readLines().filter { it.isNotBlank() }.toSet()
         // The classes of the card's work, and every class nested in them: their own file names the annotation
         val annotated =
             classes
@@ -107,7 +111,9 @@ tasks.register("uncalledMethods") {
                 val jsonOwn =
                     cls.getAttribute("name") in keptAsJson &&
                         method.getAttribute("name").let { it == "<init>" || accessor.matches(it) }
-                if (!called && !dataOwn && !jsonOwn)
+                // A static initializer making the class's log alone: run the first time it logs, no method of ours
+                val logOwn = method.getAttribute("name") == "<clinit>" && cls.getAttribute("name") in logOnly
+                if (!called && !dataOwn && !jsonOwn && !logOwn)
                     uncalled +=
                         "${cls.getAttribute("name").replace('/', '.')}.${method.getAttribute("name")}${method.getAttribute("desc")}"
             }
@@ -141,12 +147,15 @@ tasks.register("deadMethods") {
     val inner = layout.buildDirectory.file("read-through-field.txt")
     // The classes kept as JSON, what the report of the methods no test calls leaves the accessors of
     val json = layout.buildDirectory.file("stored-as-json.txt")
+    // The classes whose static initializer makes their log alone, what that report leaves out too
+    val logs = layout.buildDirectory.file("log-only-initializers.txt")
     inputs.files(classes)
     inputs.files(testClasses)
     inputs.files(libraries)
     outputs.file(out)
     outputs.file(inner)
     outputs.file(json)
+    outputs.file(logs)
     doLast {
         // The generated: jOOQ's of every kind of database, in a package of its own under database, and OpenAPI's
         val jooq = "io/github/vlsergey/recommend4me/database/"
@@ -159,6 +168,7 @@ tasks.register("deadMethods") {
         val dead = check.find()
         out.get().asFile.writeText(dead.joinToString("\n", postfix = "\n"))
         json.get().asFile.writeText(check.storedAsJson.sorted().joinToString("\n", postfix = "\n"))
+        logs.get().asFile.writeText(check.logOnly.sorted().joinToString("\n", postfix = "\n"))
         inner.get().asFile.writeText(check.readThroughField.joinToString("\n", postfix = "\n"))
         if (dead.isNotEmpty())
             throw GradleException("${dead.size} methods no code calls (${out.get().asFile}):\n" + dead.joinToString("\n"))

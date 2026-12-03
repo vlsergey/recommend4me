@@ -24,6 +24,9 @@ class SiteSteps(private val sites: FakeSites, private val settings: SettingsCont
         sites.answers(address, bytes, type)
     }
 
+    /** The site has no page at the [address] (404): what it answers of every address no scenario gave it. */
+    @Given("the site answers nothing at {string}") fun nothingAt(address: String) = sites.forget(address)
+
     /** A request of the [address] sent on by the site to the address [to]. */
     @Given("the site sends {string} on to {string}")
     fun sendsOn(address: String, to: String) = sites.redirects(address, to)

@@ -124,6 +124,12 @@ class DeadMethods(
     var storedAsJson: Set<String> = emptySet()
         private set
 
+    /**
+     * The classes whose static initializer makes their log alone (`private val log = LoggerFactory.getLogger(…)` of a
+     * file): no method of the application's, run the first time the file logs.
+     */
+    val logOnly = HashSet<String>()
+
     private fun keptAsJson(): Set<String> {
         val out = read.filterValues { it.json }.keys.toHashSet()
         val todo = ArrayDeque(out)
@@ -294,6 +300,9 @@ class DeadMethods(
     ) : MethodVisitor(Opcodes.ASM9) {
         private var annotated = false
 
+        /** Of a static initializer, whether all it does is make a log: a logger asked of slf4j, a field set to it. */
+        private var logs = name == "<clinit>"
+
         override fun visitAnnotation(descriptor: String, visible: Boolean): AnnotationVisitor? {
             if (visible) annotated = true
             return null
@@ -301,10 +310,32 @@ class DeadMethods(
 
         override fun visitMethodInsn(opcode: Int, owner: String, name: String, descriptor: String, isInterface: Boolean) {
             called += name + descriptor
+            if (owner != LOGGER_FACTORY && owner != INTRINSICS) logs = false
         }
 
         override fun visitFieldInsn(opcode: Int, owner: String, name: String, descriptor: String) {
             fields += name
+            if (opcode != Opcodes.PUTSTATIC) logs = false
+        }
+
+        override fun visitInsn(opcode: Int) {
+            if (opcode != Opcodes.RETURN && opcode != Opcodes.DUP) logs = false
+        }
+
+        override fun visitIntInsn(opcode: Int, operand: Int) {
+            logs = false
+        }
+
+        override fun visitVarInsn(opcode: Int, varIndex: Int) {
+            logs = false
+        }
+
+        override fun visitTypeInsn(opcode: Int, type: String) {
+            logs = false
+        }
+
+        override fun visitJumpInsn(opcode: Int, label: org.objectweb.asm.Label) {
+            logs = false
         }
 
         // A function Kotlin inlines leaves no call, but a variable of its name where its body was put
@@ -326,6 +357,7 @@ class DeadMethods(
             vararg bootstrapMethodArguments: Any?,
         ) {
             bootstrapMethodArguments.forEach { if (it is Handle) called += it.name + it.desc }
+            logs = false
         }
 
         override fun visitLdcInsn(value: Any?) {
@@ -334,6 +366,7 @@ class DeadMethods(
 
         override fun visitEnd() {
             declared += Declared(owner, name, desc, signature, access, annotated)
+            if (logs) logOnly += owner
         }
     }
 
@@ -349,6 +382,10 @@ class DeadMethods(
 
         /** The last parameter of the constructor Kotlin writes of a constructor's defaults. */
         const val DEFAULT_CONSTRUCTOR = "Lkotlin/jvm/internal/DefaultConstructorMarker;"
+
+        /** Who makes a log, and Kotlin's checks of what a call gives. */
+        const val LOGGER_FACTORY = "org/slf4j/LoggerFactory"
+        const val INTRINSICS = "kotlin/jvm/internal/Intrinsics"
 
         /** A data class's methods of its properties, in their order. */
         val COMPONENT = Regex("component[0-9]+")

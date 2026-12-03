@@ -2,6 +2,7 @@ package io.github.vlsergey.recommend4me.suggestion
 
 import io.github.vlsergey.recommend4me.matrix.Matrix
 import java.lang.ref.WeakReference
+import java.nio.file.Path
 import java.util.Random
 import java.util.concurrent.CancellationException
 import kotlin.math.abs
@@ -13,6 +14,7 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import org.junit.jupiter.api.Tag
+import org.junit.jupiter.api.io.TempDir
 
 // More than a few seconds: in CI alone — the local build's tests take a minute at most together (user, 2026-11-18)
 @Tag("ci")
@@ -374,6 +376,18 @@ class BilinearSuggesterTest {
         val a = scored(fitted, task).of(rows)
         val b = scored(again, task).of(rows)
         rows.forEach { i -> a[i].indices.forEach { v -> assertEquals(a[i][v], b[i][v], 1e-6f) } }
+    }
+
+    @Test
+    fun `a task kept in a file and read again is fitted to the model of the task itself`(@TempDir dir: Path) {
+        val task = task(60)
+        val file = dir.resolve("books-tags-0.task.gz")
+        SuggestionTaskFile.write(task, file)
+        val again = SuggestionTaskFile.read(file)
+        val suggester = BilinearSuggester()
+        val a = scored(assertNotNull(suggester.fit(whole(task))), task)
+        val b = scored(assertNotNull(suggester.fit(whole(again))), again)
+        assertAlike(a, b, task, "the task read again")
     }
 
     @Test

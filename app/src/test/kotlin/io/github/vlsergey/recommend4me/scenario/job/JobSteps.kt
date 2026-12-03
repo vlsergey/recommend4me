@@ -51,6 +51,21 @@ class JobSteps(private val jobs: JobsController, private val background: HeldBac
         assertEquals(0, job.errors)
     }
 
+    @Then("the loading of {string} ended with {int} error(s)")
+    fun endedWithErrors(source: String, errors: Int) {
+        val job = status(source)
+        assertEquals(JobState.DONE, job.state, job.failure)
+        assertEquals(errors, job.errors)
+    }
+
+    /** The job ended, telling the user its message of the [key] the source declares. */
+    @Then("the loading of {string} ended telling {string}")
+    fun endedTelling(source: String, key: String) {
+        val job = status(source)
+        assertEquals(JobState.DONE, job.state, job.failure)
+        assertTrue(job.messageKey?.endsWith(key) == true, "${job.messageKey}")
+    }
+
     @Then("the catalogue of {string} is loaded whole")
     fun whole(source: String) = assertTrue(status(source).catalogue?.complete == true, "${status(source).catalogue}")
 }

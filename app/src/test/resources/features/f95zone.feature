@@ -21,3 +21,33 @@ Feature: f95zone's catalogue loaded by its job
     Then the loading of "f95zone" is being cancelled
     When the background has run
     Then the loading of "f95zone" ended cancelled
+
+  Scenario: The updates read with a session name the tags by the site's dictionary, a thread the site refuses an error
+    Given the setting "cookie" of the site "f95zone" is "xf_user=1"
+    And the site answers "https://f95zone.to/sam/latest_alpha/" with the page saved as "source-f95zone/pages/latest-alpha.html"
+    And the site answers nothing at "https://f95zone.to/threads/29654/"
+    When the user loads the updates of "f95zone"
+    Then the loading of "f95zone" ended with 1 error
+    And the work "317174" of "f95zone" has the "engine" "Ren'Py"
+
+  Scenario: A cookie the site does not take leaves the tags their names, and the loading tells so
+    Given the setting "cookie" of the site "f95zone" is "xf_user=expired"
+    When the user loads the updates of "f95zone"
+    Then the loading of "f95zone" ended telling "cookieRejected"
+
+  Scenario: The latest updates page the extension sends names the tags and the prefixes
+    When the user loads the whole catalogue of "f95zone"
+    And the extension sends the page "https://f95zone.to/sam/latest_alpha/" saved as "source-f95zone/pages/latest-alpha.html"
+    Then the work "317174" of "f95zone" has the "engine" "Ren'Py"
+
+  Scenario: A game's reviews are read in the background, as its thread page counts them
+    Given the site answers "https://f95zone.to/threads/210009/reviews/?sort=newest" with the page saved as "source-f95zone/pages/reviews/159108-page1.html"
+    And the site answers "https://f95zone.to/threads/210009/reviews/page-2?sort=newest" with the page saved as "source-f95zone/pages/reviews/159108-before.html"
+    When the extension sends the page "https://f95zone.to/threads/210009/" saved as "source-f95zone/pages/threads/210009.html"
+    And the background has run
+    Then the work "210009" of "f95zone" has 2 reviews, the review "371318" by "ReviewerOne"
+
+  Scenario: A game asked for anew is read of its thread page again
+    When the user loads the whole catalogue of "f95zone"
+    And the user asks for the work "317174" of "f95zone" anew
+    Then the work "317174" of "f95zone" is titled "Sit Amet"
