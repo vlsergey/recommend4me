@@ -48,8 +48,11 @@ dependencies {
     listOf("scorer-pairwise", "scorer-boosting", "scorer-fm", "scorer-kernel", "scorer-knn").forEach {
         testImplementation(project(":plugins:$it"))
     }
-    // The search of the works by their words, of this build
+    // The search of the works by their words, of this build; its reranker, ready once a scenario puts a model of a few
+    // words in the folder of the models (TinyModels)
     testImplementation(project(":plugins:search-lucene"))
+    testImplementation(project(":plugins:reranker-bge"))
+    testImplementation(testFixtures(project(":libs:onnx")))
     // The pairs of works across the sites, by the model of this build
     testImplementation(project(":plugins:pair-logistic"))
     // The ways of reading the sites' lines of characters and pairings, as the application is installed with them
