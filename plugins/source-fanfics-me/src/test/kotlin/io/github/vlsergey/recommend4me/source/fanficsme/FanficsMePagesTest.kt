@@ -236,6 +236,8 @@ class FanficsMePagesTest {
         assertEquals("Элли Драйвер", first.author)
         // "сегодня в 17:19", of the day the page was seen, in Moscow time
         assertEquals(Instant.parse("2026-10-28T14:19:00Z"), first.postedAt)
+        // "27 октября в 20:10", of the year of the day the page was seen
+        assertEquals(Instant.parse("2026-10-27T17:10:00Z"), reviews.getValue("2691985").postedAt)
     }
 
     @Test
