@@ -52,5 +52,9 @@
   "SeriesScreen.toVisitHint": "A site whose page of the series was never opened, or opened before a new work of it was met",
   "SeriesScreen.onSite": "open the series' page on the site",
   "SeriesScreen.minSites": "sites",
-  "SeriesScreen.minSitesHint": "On how many sites the series is, at least"
+  "SeriesScreen.minSitesHint": "On how many sites the series is, at least",
+  "SeriesScreen.minAloneSites": "with works of their own",
+  "SeriesScreen.minAloneSitesHint": "On how many sites, at least, the series has works of their own — linked to no work of another site",
+  "SeriesScreen.aloneHint": "Works of the series of this site alone, linked to no work of another site: {{alone}}; every work of the series on the site: {{works}}",
+  "Series.alone": "{{count}} here alone"
 }

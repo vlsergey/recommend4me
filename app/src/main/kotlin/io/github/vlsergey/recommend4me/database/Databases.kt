@@ -17,9 +17,11 @@ import io.github.vlsergey.recommend4me.part.V26__item_text_size_filled
 import io.github.vlsergey.recommend4me.part.V28__item_text_classes_filled
 import io.github.vlsergey.recommend4me.plugin.Plugins
 import io.github.vlsergey.recommend4me.preferences.CatalogueRenameRepository
+import io.github.vlsergey.recommend4me.series.SeriesSourceFile
 import io.github.vlsergey.recommend4me.series.SourceFile
 import io.github.vlsergey.recommend4me.series.V34__different_in_series_taken_back
 import io.github.vlsergey.recommend4me.series.V45__normalized_series_made
+import io.github.vlsergey.recommend4me.series.V61__series_alone_sites_counted
 import io.github.vlsergey.recommend4me.source.FacetRole
 import io.github.vlsergey.recommend4me.task.Tasks
 import io.github.vlsergey.recommend4me.task.TasksStop
@@ -110,6 +112,14 @@ class Databases(folder: DataFolder, plugins: Plugins, private val tasks: Tasks) 
                                             ?.let { SourceAuthors(s.id, folder.source(s.id).resolve("source"), it.key) }
                                     },
                             )
+                        }
+                    ),
+                    // How many sites of every series have works of their own, of the items of the series of every site
+                    V61__series_alone_sites_counted(
+                        plugins.sources.mapNotNull { s ->
+                            s.schema.facets
+                                .firstOrNull { it.role == FacetRole.SERIES }
+                                ?.let { SeriesSourceFile(s.id, folder.source(s.id).resolve("source"), it.key) }
                         }
                     ),
                 ),

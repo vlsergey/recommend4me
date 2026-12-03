@@ -197,7 +197,7 @@ private class SeriesKept {
 }
 
 /** A connection of its own to the H2 file [file] — without its `.mv.db` —, the caller's to close. */
-private fun fileOf(file: Path): Connection =
+internal fun fileOf(file: Path): Connection =
     DriverManager.getConnection(
         "jdbc:h2:file:${file.toAbsolutePath().toString().replace('\\', '/')};DB_CLOSE_ON_EXIT=FALSE;COMPRESS=TRUE",
         "sa",
@@ -205,7 +205,7 @@ private fun fileOf(file: Path): Connection =
     )
 
 /** Every row of the [sql] of the connection [c], one at a time. */
-private fun streamed(c: Connection, sql: String, row: (java.sql.ResultSet) -> Unit) =
+internal fun streamed(c: Connection, sql: String, row: (java.sql.ResultSet) -> Unit) =
     c.createStatement().use { s -> s.executeQuery(sql).use { rs -> while (rs.next()) row(rs) } }
 
 /** The statement given the [values] of its parameters, in their order. */

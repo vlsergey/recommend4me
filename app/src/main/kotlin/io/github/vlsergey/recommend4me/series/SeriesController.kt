@@ -18,11 +18,17 @@ class SeriesController(private val views: SeriesViews) : SeriesApi {
         said: Boolean?,
         toVisit: Boolean?,
         minSites: Int,
+        minAloneSites: Int,
         offset: Int,
         limit: Int,
     ): ResponseEntity<SeriesPage> =
         views
-            .page(type, SeriesFilter(search, with.orEmpty(), without.orEmpty(), said, toVisit, minSites), offset, limit)
+            .page(
+                type,
+                SeriesFilter(search, with.orEmpty(), without.orEmpty(), said, toVisit, minSites, minAloneSites),
+                offset,
+                limit,
+            )
             ?.let { ResponseEntity.ok(it) } ?: ResponseEntity.notFound().build()
 
     override fun getSeries(type: String, id: Long): ResponseEntity<SeriesDetails> =

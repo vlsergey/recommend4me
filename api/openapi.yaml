@@ -963,6 +963,14 @@ paths:
           schema:
             type: integer
             default: 0
+        - name: minAloneSites
+          in: query
+          description: |
+            Only those of this many sites at least whose series has a work of its own there - one no other site has an
+            item of; 0, every one
+          schema:
+            type: integer
+            default: 0
         - name: offset
           in: query
           schema:
@@ -6761,7 +6769,7 @@ components:
 
     SeriesSite:
       type: object
-      required: [source, key, title, seen, stale, works]
+      required: [source, key, title, seen, stale, works, alone]
       description: |
         A series of a site, as its page said it last; of a series whose page was never seen, the
         title its works name it by alone.
@@ -6798,7 +6806,10 @@ components:
             list: the page did not list it, and is to be visited again. False of a page never read
         works:
           type: integer
-          description: Its works the site names
+          description: The works its items are of, the site naming them of the series
+        alone:
+          type: integer
+          description: Of its works, those of the site alone - no other site has an item of them, linked to them
 
     SeriesDetails:
       type: object

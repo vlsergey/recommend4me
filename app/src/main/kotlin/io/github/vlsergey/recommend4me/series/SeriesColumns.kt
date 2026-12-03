@@ -7,7 +7,9 @@ import io.github.vlsergey.recommend4me.source.TypeStore
  * ([SeriesBinding]): its title — of its first series of a site, as its page or its works name it, or of its first work
  * —, every title it is known by, whether the user's word holds it together ([NormalizedSeries.byHand]), whether a page
  * of a series of a site of it is to be visited — never read, or read before a work of it was met elsewhere
- * ([SiteSeries.stale]). The pages and the names read of the series of the sites asked, by their keys.
+ * ([SiteSeries.stale]) —, how many sites of it have a work of their own, no other site having an item of it
+ * ([SiteSeriesWorks]). The pages and the names read of the series of the sites asked, by their keys; their items as the
+ * join read them, their works and the works' items by their keys.
  */
 internal class SeriesColumns(private val type: TypeStore) {
 
@@ -39,6 +41,7 @@ internal class SeriesColumns(private val type: TypeStore) {
             titles = (listOf(title) + titles.values).distinct().joinToString("\n"),
             byHand = s.byHand,
             toVisit = toVisit,
+            aloneSites = SiteSeriesWorks.aloneSites(SiteSeriesWorks.ofItems(type, s.sites)),
             worksChanged = worksChanged,
         )
     }

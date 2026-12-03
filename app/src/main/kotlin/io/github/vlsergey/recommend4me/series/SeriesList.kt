@@ -56,6 +56,7 @@ class SeriesList(private val db: DSLContext, private val type: String) {
                 filter.said?.let(n.BY_HAND::eq),
                 filter.toVisit?.let(n.TO_VISIT::eq),
                 n.SITES.ge(filter.minSites).takeIf { filter.minSites > 0 },
+                n.ALONE_SITES.ge(filter.minAloneSites).takeIf { filter.minAloneSites > 0 },
             ) + filter.with.map(::hasSite) + filter.without.map { DSL.not(hasSite(it)) }
         )
     }

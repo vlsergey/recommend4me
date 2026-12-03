@@ -11,8 +11,9 @@ import kotlin.test.assertEquals
 import org.junit.jupiter.api.io.TempDir
 
 /**
- * Which series the list shows by their titles, their sites, the user's word and the pages to be visited — chosen in the
- * database, the most works first — and the series kept: of every work, of every series its works and sites.
+ * Which series the list shows by their titles, their sites, the user's word, the pages to be visited and the sites of
+ * works of their own — chosen in the database, the most works first — and the series kept: of every work, of every
+ * series its works and sites.
  */
 class SeriesFilterTest {
     @TempDir lateinit var folder: Path
@@ -23,6 +24,7 @@ class SeriesFilterTest {
         vararg sources: String,
         said: Boolean = false,
         toVisit: Boolean = false,
+        aloneSites: Int = 0,
     ) =
         MadeSeries(
             id = null,
@@ -32,6 +34,7 @@ class SeriesFilterTest {
             titles = "$title\n$title of the site",
             byHand = said,
             toVisit = toVisit,
+            aloneSites = aloneSites,
             worksChanged = true,
         )
 
@@ -46,8 +49,8 @@ class SeriesFilterTest {
                 series.write(
                     listOf(
                         made("a", setOf(w[0]), "ficbook"),
-                        made("b", setOf(w[1], w[2], w[3]), "ficbook", "author.today", toVisit = true),
-                        made("c", setOf(w[4], w[5]), "author.today", said = true),
+                        made("b", setOf(w[1], w[2], w[3]), "ficbook", "author.today", toVisit = true, aloneSites = 2),
+                        made("c", setOf(w[4], w[5]), "author.today", said = true, aloneSites = 1),
                         made("d", setOf(w[6]), said = true),
                     ),
                     emptyList(),
@@ -80,6 +83,9 @@ class SeriesFilterTest {
             assertEquals(listOf(b), let(SeriesFilter(toVisit = true)))
             assertEquals(listOf(c), let(SeriesFilter(search = "C OF THE")))
             assertEquals(emptyList(), let(SeriesFilter(minSites = 3)))
+            // By how many sites have works of their own, no other site having them
+            assertEquals(listOf(b, c), let(SeriesFilter(minAloneSites = 1)))
+            assertEquals(listOf(b), let(SeriesFilter(minAloneSites = 2)))
             // Of no other type
             assertEquals(
                 emptyList(),
@@ -107,7 +113,17 @@ class SeriesFilterTest {
             series.write(
                 listOf(
                     made("a", setOf(w[0], w[1]), "ficbook").let {
-                        MadeSeries(a, it.works, it.sites + SiteSeriesRef("ficbook", "b"), "a", "a", false, false, true)
+                        MadeSeries(
+                            a,
+                            it.works,
+                            it.sites + SiteSeriesRef("ficbook", "b"),
+                            "a",
+                            "a",
+                            false,
+                            false,
+                            0,
+                            true,
+                        )
                     }
                 ),
                 listOf(d),

@@ -5,8 +5,9 @@ package io.github.vlsergey.recommend4me.series
  * series of every source of [with] and of none of [without], and — of [said] given — held together by the user's word
  * that works are one series ([NormalizedSeries.byHand]), or not; of [toVisit] given, with a series of a site whose page
  * is to be visited — never read, or read before a work of it was met elsewhere ([SiteSeries.stale]) — or with none;
- * with series of [minSites] sites at least. Nothing given, every series. Chosen in the database, by the columns kept of
- * every series ([NormalizedSeriesRepository.page]).
+ * with series of [minSites] sites at least; with works of their own — no other site having an item of them — on
+ * [minAloneSites] sites at least ([SiteSeriesWorks.alone]). Nothing given, every series. Chosen in the database, by the
+ * columns kept of every series ([NormalizedSeriesRepository.page]).
  */
 class SeriesFilter(
     val search: String? = null,
@@ -15,4 +16,5 @@ class SeriesFilter(
     val said: Boolean? = null,
     val toVisit: Boolean? = null,
     val minSites: Int = 0,
+    val minAloneSites: Int = 0,
 )

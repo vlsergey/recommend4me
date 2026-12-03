@@ -58,5 +58,9 @@
   "SeriesScreen.toVisitHint": "Есть сайт, где страницу цикла не открывали или открывали до того, как в цикле встретилась новая работа",
   "SeriesScreen.onSite": "открыть страницу цикла на сайте",
   "SeriesScreen.minSites": "сайтов",
-  "SeriesScreen.minSitesHint": "На скольких сайтах есть цикл, не меньше"
+  "SeriesScreen.minSitesHint": "На скольких сайтах есть цикл, не меньше",
+  "SeriesScreen.minAloneSites": "со своими работами",
+  "SeriesScreen.minAloneSitesHint": "На скольких сайтах у цикла есть свои работы — не связанные ни с одной работой другого сайта, — не меньше",
+  "SeriesScreen.aloneHint": "Своих работ цикла на этом сайте, не связанных ни с одной работой другого сайта: {{alone}}, всего работ цикла на сайте: {{works}}",
+  "Series.alone": "{{count}} только здесь"
 }

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { Fragment, useState } from "react";
 import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-query";
 import { EyeOffIcon, HistoryIcon, LibraryIcon, Loader2Icon } from "lucide-react";
 import { useTranslation } from "react-i18next";
@@ -32,8 +32,14 @@ const SAID = "said";
 /** The filter of a page of a site to be visited — never read, or read before a work of it was met elsewhere. */
 const TO_VISIT = "toVisit";
 
-/** The choices of how many sites a series is of at least: 0, every one. */
+/** The choices of how many sites a series is of at least, or has works of their own on: 0, every one. */
 const MIN_SITES = [0, 1, 2, 3, 4];
+
+/** The filters of how many sites at least, each with its key in the browser and the words of its name and its hint. */
+const MIN_OF = [
+  { key: "minSites", name: "SeriesScreen.minSites", hint: "SeriesScreen.minSitesHint" },
+  { key: "minAloneSites", name: "SeriesScreen.minAloneSites", hint: "SeriesScreen.minAloneSitesHint" },
+] as const;
 
 /** The filters after those of the sites, each with the words of its name and its hint. */
 const OWN: Record<string, readonly ["SeriesScreen.said" | "SeriesScreen.toVisit", "SeriesScreen.saidHint" | "SeriesScreen.toVisitHint"]> = {
@@ -63,14 +69,18 @@ export function SeriesScreen({ type }: { type: ContentTypeInfo }) {
   const [has, setHas] = usePref<Record<string, Has>>(`series.has.${type.id}`, {});
   const sites = type.sources.filter((s) => s.facets.some((f) => f.role === "SERIES")).map((s) => s.id);
   const of = (key: string): Has => has[key] ?? "any";
-  // How many sites a series is of at least, kept in the browser by the type
+  // How many sites a series is of at least, and has works of their own on — no other site having them —, kept in the
+  // browser by the type
   const [minSites, setMinSites] = usePref<number>(`series.minSites.${type.id}`, 0);
+  const [minAloneSites, setMinAloneSites] = usePref<number>(`series.minAloneSites.${type.id}`, 0);
+  const mins = { minSites: [minSites, setMinSites], minAloneSites: [minAloneSites, setMinAloneSites] } as const;
   const filter = {
     with: sites.filter((s) => of(s) === "yes"),
     without: sites.filter((s) => of(s) === "no"),
     said: of(SAID) === "any" ? undefined : of(SAID) === "yes",
     toVisit: of(TO_VISIT) === "any" ? undefined : of(TO_VISIT) === "yes",
     minSites: minSites || undefined,
+    minAloneSites: minAloneSites || undefined,
   };
   const queryClient = useQueryClient();
   const listOf = (count: number) => ({
@@ -124,26 +134,31 @@ export function SeriesScreen({ type }: { type: ContentTypeInfo }) {
             </Tabs>
           </div>
         ))}
-        <div className="flex items-center gap-1.5 text-sm">
-          <span className="text-muted-foreground" title={t("SeriesScreen.minSitesHint")}>
-            {t("SeriesScreen.minSites")}
-          </span>
-          <Tabs
-            value={String(minSites)}
-            onValueChange={(v) => {
-              setMinSites(Number(v));
-              setLimit(PAGE);
-            }}
-          >
-            <TabsList>
-              {MIN_SITES.map((n) => (
-                <TabsTrigger key={n} value={String(n)}>
-                  {n}+
-                </TabsTrigger>
-              ))}
-            </TabsList>
-          </Tabs>
-        </div>
+        {MIN_OF.map(({ key, name, hint }) => {
+          const [value, set] = mins[key];
+          return (
+            <div key={key} className="flex items-center gap-1.5 text-sm">
+              <span className="text-muted-foreground" title={t(hint)}>
+                {t(name)}
+              </span>
+              <Tabs
+                value={String(value)}
+                onValueChange={(v) => {
+                  set(Number(v));
+                  setLimit(PAGE);
+                }}
+              >
+                <TabsList>
+                  {MIN_SITES.map((n) => (
+                    <TabsTrigger key={n} value={String(n)}>
+                      {n}+
+                    </TabsTrigger>
+                  ))}
+                </TabsList>
+              </Tabs>
+            </div>
+          );
+        })}
       </div>
       {list.isLoading && <p className="text-sm text-muted-foreground">{t("SeriesScreen.loading")}</p>}
       {list.isError && <p className="text-sm text-destructive">{t("SeriesScreen.failed", { error: list.error.message })}</p>}
@@ -169,15 +184,23 @@ export function SeriesScreen({ type }: { type: ContentTypeInfo }) {
                 );
                 const title = `${sourceTitle(site.source)}${state ? ` — ${state}` : ""}${site.url ? ` — ${t("SeriesScreen.onSite")}` : ""}`;
                 const look = "inline-flex items-baseline gap-1 text-xs text-muted-foreground";
-                // The series' page on the site, to be visited from here
-                return site.url ? (
-                  <a key={`${site.source}/${site.key}`} href={site.url} target="_blank" rel="noreferrer" className={`${look} underline-offset-2 hover:text-foreground hover:underline`} title={title}>
-                    {inner}
-                  </a>
-                ) : (
-                  <span key={`${site.source}/${site.key}`} className={look} title={title}>
-                    {inner}
-                  </span>
+                return (
+                  <Fragment key={`${site.source}/${site.key}`}>
+                    {/* The series' page on the site, to be visited from here */}
+                    {site.url ? (
+                      <a href={site.url} target="_blank" rel="noreferrer" className={`${look} underline-offset-2 hover:text-foreground hover:underline`} title={title}>
+                        {inner}
+                      </a>
+                    ) : (
+                      <span className={look} title={title}>
+                        {inner}
+                      </span>
+                    )}
+                    {/* Its works the other sites have not, of its works: where a work of the series waits to be found */}
+                    <span className="-ml-2 text-xs text-muted-foreground tabular-nums" title={t("SeriesScreen.aloneHint", { alone: site.alone, works: site.works })}>
+                      ({site.alone}/{site.works})
+                    </span>
+                  </Fragment>
                 );
               })}
               {s.said && (

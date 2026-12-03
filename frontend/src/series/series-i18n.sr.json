@@ -55,5 +55,9 @@
   "SeriesScreen.toVisitHint": "Postoji sajt gde stranica ciklusa nije otvarana ili je otvarana pre nego što se u ciklusu pojavilo novo delo",
   "SeriesScreen.onSite": "otvori stranicu ciklusa na sajtu",
   "SeriesScreen.minSites": "sajtova",
-  "SeriesScreen.minSitesHint": "Na koliko sajtova ciklus postoji, najmanje"
+  "SeriesScreen.minSitesHint": "Na koliko sajtova ciklus postoji, najmanje",
+  "SeriesScreen.minAloneSites": "sa svojim delima",
+  "SeriesScreen.minAloneSitesHint": "Na koliko sajtova, najmanje, ciklus ima svoja dela — nepovezana ni sa jednim delom drugog sajta",
+  "SeriesScreen.aloneHint": "Dela ciklusa samo na ovom sajtu, nepovezana ni sa jednim delom drugog sajta: {{alone}}; svih dela ciklusa na sajtu: {{works}}",
+  "Series.alone": "{{count}} samo ovde"
 }

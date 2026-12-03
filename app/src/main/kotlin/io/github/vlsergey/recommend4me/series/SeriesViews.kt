@@ -31,7 +31,7 @@ class SeriesViews(private val stores: Stores, private val lines: WorkLines, priv
         val type = stores.type(typeId) ?: return null
         val (total, entries) = type.series.list.page(filter, offset, limit)
         val ofSeries = type.series.sitesOf(entries.map { it.id })
-        val sites = sitesOf(type, worksOfSites(type, ofSeries.values.flatten()))
+        val sites = sitesOf(type, SiteSeriesWorks.of(type, ofSeries.values.flatten()))
         val rows = entries.map { e ->
             SeriesRow(
                 id = e.id,
@@ -77,18 +77,6 @@ class SeriesViews(private val stores: Stores, private val lines: WorkLines, priv
         )
     }
 
-    /** How many works every series of a site of [refs] has, as its works name it. */
-    private fun worksOfSites(type: TypeStore, refs: Collection<SiteSeriesRef>): Map<SiteSeriesRef, Int> =
-        refs
-            .groupBy { it.source }
-            .flatMap { (source, of) ->
-                val s = type.source(source) ?: return@flatMap emptyList()
-                val facet = seriesFacetOf(s) ?: return@flatMap emptyList()
-                val uses = s.items.valueUsesOf(facet, of.map { it.key })
-                of.map { it to (uses[it.key] ?: 0) }
-            }
-            .toMap()
-
     /** The work of the item out of the series the user put it in; false of no such type or item. */
     fun takeOut(typeId: String, key: ItemKey): Boolean =
         stores.type(typeId)?.let { type ->
@@ -101,7 +89,7 @@ class SeriesViews(private val stores: Stores, private val lines: WorkLines, priv
     /** What the screens show of the [series]: its sites, its works in order, each with its places. */
     private fun details(type: TypeStore, series: StoredSeries): SeriesDetails {
         val items = type.works.itemsOf(series.works)
-        val sites = sitesOf(type, series.sites.mapValues { it.value.size })
+        val sites = sitesOf(type, SiteSeriesWorks.ofItems(type, series.sites))
         val placed = placesOf(type, series)
         val workOf = items.flatMap { (work, keys) -> keys.map { it to work } }.toMap()
         // A work is shown by an item of a series of a site of the series, or by its first
@@ -183,10 +171,10 @@ class SeriesViews(private val stores: Stores, private val lines: WorkLines, priv
     }
 
     /**
-     * What every site says of the series [refs], with the number of works it names of each: what their pages said, the
-     * title the works name them by of a series whose page was never seen.
+     * What every site says of the series [refs], with the works of each and those of its site alone: what their pages
+     * said, the title the works name them by of a series whose page was never seen.
      */
-    private fun sitesOf(type: TypeStore, refs: Map<SiteSeriesRef, Int>): Map<SiteSeriesRef, SeriesSite> {
+    private fun sitesOf(type: TypeStore, refs: Map<SiteSeriesRef, SiteSeriesWorks>): Map<SiteSeriesRef, SeriesSite> {
         val out = HashMap<SiteSeriesRef, SeriesSite>()
         val status = type.type.facets.firstOrNull { it.role == FacetRole.STATUS }
         refs.keys
@@ -206,7 +194,8 @@ class SeriesViews(private val stores: Stores, private val lines: WorkLines, priv
                             title = page?.title ?: names[ref.key] ?: ref.key,
                             seen = page != null,
                             stale = page?.stale == true,
-                            works = refs.getValue(ref),
+                            works = refs.getValue(ref).works,
+                            alone = refs.getValue(ref).alone,
                             // Of a series whose page was never seen, its page as the source makes it of the key
                             url = page?.url ?: s.source.valueUrl(facet, ref.key, names[ref.key] ?: ref.key),
                             description = page?.description,

@@ -30,6 +30,8 @@ class MadeSeries(
     val titles: String,
     val byHand: Boolean,
     val toVisit: Boolean,
+    /** How many sites of it have a work no other site has an item of ([SiteSeriesWorks.alone]). */
+    val aloneSites: Int,
     val worksChanged: Boolean,
 )
 
@@ -161,6 +163,7 @@ class NormalizedSeriesRepository(private val db: DSLContext, private val type: S
                     .set(n.SITES, m.sites.map { it.source }.distinct().size)
                     .set(n.BY_HAND, m.byHand)
                     .set(n.TO_VISIT, m.toVisit)
+                    .set(n.ALONE_SITES, m.aloneSites)
                     .apply { if (m.worksChanged) set(n.WORKS_AT, now) }
                     .where(n.ID.eq(id))
                     .execute()
@@ -174,6 +177,7 @@ class NormalizedSeriesRepository(private val db: DSLContext, private val type: S
                     .set(n.SITES, m.sites.map { it.source }.distinct().size)
                     .set(n.BY_HAND, m.byHand)
                     .set(n.TO_VISIT, m.toVisit)
+                    .set(n.ALONE_SITES, m.aloneSites)
                     .returningResult(n.ID)
                     .fetchOne()!!
                     .value1()!!

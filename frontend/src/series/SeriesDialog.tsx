@@ -125,7 +125,9 @@ function SiteOfSeries({ site }: { site: SeriesSite }) {
         ) : (
           <span className="font-medium">{site.title}</span>
         )}
-        <span className="text-xs text-muted-foreground tabular-nums">{t("Series.works", { count: site.works })}</span>
+        <span className="text-xs text-muted-foreground tabular-nums" title={t("SeriesScreen.aloneHint", { alone: site.alone, works: site.works })}>
+          {t("Series.works", { count: site.works })}, {t("Series.alone", { count: site.alone })}
+        </span>
         {site.statusKey && <span className="text-xs">{label(site.statusKey)}</span>}
         {site.begunAt && <span className="text-xs text-muted-foreground">{t("Series.begun", { date: formatDay(site.begunAt) })}</span>}
         {site.updatedAt && <span className="text-xs text-muted-foreground">{t("Series.updated", { date: formatDay(site.updatedAt) })}</span>}
