@@ -76,6 +76,20 @@ class WorkSteps(
     @Then("the work {string} of {string} links to its page {string}")
     fun at(siteId: String, source: String, url: String) = assertEquals(url, screen(source, siteId).summary.url)
 
+    /** The user's own marks of the work on its site as its card shows them — "liked yes, read yes" —, by their keys. */
+    @Then("the user's marks of the work {string} of {string} on its site are {string}")
+    fun marks(siteId: String, source: String, marks: String) =
+        assertEquals(
+            marks,
+            screen(source, siteId)
+                .summary
+                .signals
+                .orEmpty()
+                .entries
+                .sortedBy { it.key }
+                .joinToString(", ") { "${it.key} ${it.value}" },
+        )
+
     @Then("the work {string} of {string} has {int} chapters, the first titled {string}")
     fun chapters(siteId: String, source: String, count: Int, first: String) {
         val parts = screen(source, siteId).parts
