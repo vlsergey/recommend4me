@@ -98,6 +98,14 @@ class SiteTest : SiteTestBase() {
             more.none { c -> given.any { it.key == c.key && it.offered != true } },
             "none the work is given: $more",
         )
+        // The values suggested for the work, of the facets of its source, each named and of a chance
+        val suggested = suggestionsApi.getSuggestions(site, idOf(site, "x1")).body!!
+        val facets = stores.source(site)!!.schema.facets.map { it.key }.toSet()
+        assertTrue(suggested.all { it.facet in facets }, "suggested $suggested")
+        assertTrue(
+            suggested.flatMap { it.suggested }.all { it.name.isNotEmpty() && it.chance in 0.0..1.0 },
+            "$suggested",
+        )
         assertTrue(more.zipWithNext().all { (a, b) -> a.chance!! >= b.chance!! }, "the likeliest first: $more")
     }
 
