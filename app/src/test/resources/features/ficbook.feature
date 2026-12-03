@@ -31,3 +31,8 @@ Feature: Ficbook read of the pages the extension sends
     When the extension sends the page "https://ficbook.net/authors/4242/profile/coauthor" saved as "source-ficbook/pages/profile-coauthor.html"
     Then the work "9876543" of "ficbook" is by "Кто-то, Amet"
     And the work "019fc2ac-ce89-7afa-aab8-b51d74fc50f7" of "ficbook" is by "makedonskayawrites, Amet"
+
+  Scenario: The way a field reads the line of the cast is chosen, a way of no plugin refused, and chosen back
+    When the user chooses the way "cast-line" the field "characters" of "ficbook" of "books" reads the cast
+    Then a way "no-such-way" the field "characters" of "ficbook" of "books" reads the cast is refused
+    And the user chooses back the way the field "characters" of "ficbook" of "books" read the cast
