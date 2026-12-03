@@ -1,10 +1,8 @@
 package io.github.vlsergey.recommend4me.universe
 
-import io.github.vlsergey.recommend4me.matrix.CudaKernels
 import io.github.vlsergey.recommend4me.matrix.Floats
 import io.github.vlsergey.recommend4me.matrix.HalfMatrix
 import java.util.stream.IntStream
-import kotlin.concurrent.withLock
 import kotlin.math.sqrt
 
 /**
@@ -18,7 +16,8 @@ class FandomFound(val first: Double, val reciprocal: Double)
  * likeness to it, and where the first of its own universe stands. The ways ([FandomWay]): the name alone; the
  * description a synonym of the name — the best cosine of a vector of each —; the description added to the name — the
  * cosine of the sums of their unit vectors. Every likeness made of the cosines of the rows of the fandoms asked for and
- * of every row ([cosines]): on the card when there is one, a kernel of the likeness's, else on the processor.
+ * of every row ([cosines]): on the card when there is one, a kernel of the likeness's
+ * ([FandomLikeness.CardOfLikeness.cosines]), else on the processor.
  */
 internal object FandomRetrieval {
 
@@ -120,37 +119,7 @@ internal object FandomRetrieval {
         val n = rows.rows
         val out = Floats(asked.size * n)
         if (card != null) {
-            // A block of the card's memory of its own size, freed at its end
-            val need =
-                n.toLong() * rows.cols * 2 +
-                    (rows.cols + n + out.count.toLong()) * Float.SIZE_BYTES +
-                    asked.size.toLong() * Int.SIZE_BYTES
-            card.cublas.lock.withLock {
-                card.cublas.withMemory(need, need) { memory ->
-                    val y = memory.bytes(n.toLong() * rows.cols * 2)
-                    y.upload(rows, 0, n)
-                    val ones = memory.floats(rows.cols.toLong())
-                    ones.upload(Floats.of(FloatArray(rows.cols) { 1f }), 0, 0, rows.cols)
-                    val c = memory.floats(n.toLong())
-                    val at = memory.bytes(asked.size.toLong() * Int.SIZE_BYTES)
-                    at.upload(asked)
-                    val result = memory.floats(out.count.toLong())
-                    card.kernels.launch("weigh", n.toLong() * CudaKernels.BLOCK, y, ones, c, n, rows.cols)
-                    val runs = (n + RUN - 1L) / RUN
-                    card.kernels.launch(
-                        "cosines",
-                        asked.size * runs * CudaKernels.BLOCK,
-                        y,
-                        c,
-                        at,
-                        asked.size,
-                        n,
-                        rows.cols,
-                        result,
-                    )
-                    result.download(out, 0, 0, out.count)
-                }
-            }
+            card.cosines(rows, asked, out)
             return out
         }
         val all = List(n) { i -> FloatArray(rows.cols).also { rows.take(i, it) } }
@@ -166,9 +135,6 @@ internal object FandomRetrieval {
         }
         return out
     }
-
-    /** The rows a block of the kernel of the cosines takes: the kernel's own. */
-    private const val RUN = 256
 
     private const val LEAST = 1e-24
 }
