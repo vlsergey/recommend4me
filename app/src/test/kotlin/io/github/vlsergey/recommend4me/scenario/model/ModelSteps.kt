@@ -1,0 +1,43 @@
+package io.github.vlsergey.recommend4me.scenario.model
+
+import io.cucumber.java.en.Then
+import io.cucumber.java.en.When
+import io.github.vlsergey.recommend4me.api.model.ScorerChoice
+import io.github.vlsergey.recommend4me.background.HeldBackground
+import io.github.vlsergey.recommend4me.model.ModelController
+import io.github.vlsergey.recommend4me.model.ModelsController
+import io.github.vlsergey.recommend4me.plugin.Plugins
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
+
+/** The models of a content type as the user has them fitted on the page of the models, by the scorer chosen. */
+class ModelSteps(
+    private val model: ModelController,
+    private val models: ModelsController,
+    private val plugins: Plugins,
+    private val background: HeldBackground,
+) {
+    /** Of every scorer, the model of the grades it fitted: the scorer to the setting it was fitted with. */
+    private val fitted = LinkedHashMap<String, String?>()
+
+    /** Every scorer of the build chosen in turn and the model of the grades fitted by it; the first chosen back. */
+    @When("the user has the model of the grades of {string} fitted by every scorer")
+    fun fittedByEvery(type: String) {
+        val before = plugins.scorer(type)!!.id
+        plugins.scorers.forEach { scorer ->
+            assertEquals(200, model.chooseScorer(type, ScorerChoice(scorer.id)).statusCode.value())
+            model.trainModel(type)
+            background.run()
+            val grades = models.listModels(type).body!!.single { it.id == "grade" }
+            fitted[scorer.id] = grades.method?.takeIf { it == scorer.id }?.let { grades.settings.values.firstOrNull() }
+        }
+        model.chooseScorer(type, ScorerChoice(before))
+        background.run()
+    }
+
+    @Then("every scorer fitted the model of the grades of its own setting")
+    fun everyFitted() {
+        assertEquals(plugins.scorers.map { it.id }, fitted.keys.toList())
+        assertTrue(fitted.values.all { it != null }, "$fitted")
+    }
+}
