@@ -3,7 +3,6 @@ package io.github.vlsergey.recommend4me.scenario.start
 import io.cucumber.java.After
 import io.cucumber.java.en.Given
 import io.cucumber.java.en.Then
-import io.cucumber.java.en.When
 import io.github.vlsergey.recommend4me.TwoSitesPlugins
 import io.github.vlsergey.recommend4me.capture.Captures
 import io.github.vlsergey.recommend4me.folder.DataFolder

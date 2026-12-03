@@ -105,7 +105,7 @@ internal class FacetPass(
             counted,
             vocabulary,
             answers,
-            store.wholeHierarchies(once.type.reads)[facet.key],
+            store.wholeLinks(once.type.reads)[facet.key],
         )
     }
 
