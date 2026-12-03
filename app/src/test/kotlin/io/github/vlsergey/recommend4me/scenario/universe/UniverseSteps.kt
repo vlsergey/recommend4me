@@ -8,14 +8,20 @@ import io.github.vlsergey.recommend4me.api.model.UniverseKeyRef
 import io.github.vlsergey.recommend4me.api.model.UniverseRef
 import io.github.vlsergey.recommend4me.refusal.Refusal
 import io.github.vlsergey.recommend4me.refusal.Refused
+import io.github.vlsergey.recommend4me.scenario.correction.ValueSteps
 import io.github.vlsergey.recommend4me.universe.UniverseEntriesController
+import io.github.vlsergey.recommend4me.universe.UniverseFacets
 import io.github.vlsergey.recommend4me.universe.UniversesController
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
 
 /** The universes as the user finds them in a catalogue, adds them and reads their characters. */
-class UniverseSteps(private val universes: UniversesController, private val entries: UniverseEntriesController) {
+class UniverseSteps(
+    private val universes: UniversesController,
+    private val entries: UniverseEntriesController,
+    private val values: ValueSteps,
+) {
     /** What the last search of the universes found. */
     private var found: List<FoundUniverse> = emptyList()
 
@@ -35,6 +41,11 @@ class UniverseSteps(private val universes: UniversesController, private val entr
     fun adds(universe: String, catalogue: String) {
         added[catalogue to universe] = universes.addUniverse(UniverseRef(catalogue, universe)).body!!.value
     }
+
+    /** The user says the work is of the universe the entry [universe] of the [catalogue] was added as. */
+    @When("the user says the work {string} of {string} is of the universe {string} of {string}")
+    fun workOf(work: String, source: String, universe: String, catalogue: String) =
+        values.says(work, source, UniverseFacets.UNIVERSE, added.getValue(catalogue to universe))
 
     /** The characters of the universe added of the entry read no more: its entry alone read of the catalogue anew. */
     @When("the user reads the characters of the universe {string} of {string} no more")
