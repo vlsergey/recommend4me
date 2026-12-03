@@ -83,7 +83,7 @@ attempt to load ALL the values of any dictionary while loading the card of one w
 `WholeReads`: a reading of a whole dictionary or of every binding there — of the fandoms, the universes' characters, the
 tags' bindings, a facet's every value or name, every work of several items — takes one, and does not compile there. A
 new step of a card reads by keys (`bindingsOf(source, keys)`, `dictionaryOf(values)`, `CharactersRead.ofValues`); a value the model
-does not know is told by what the work's own universes read already (`FacetVocabularies.sideOf`).
+does not know is told by what the work's own universes read already (`BeyondModel.side`).
 
 ## No repository gives a whole table
 

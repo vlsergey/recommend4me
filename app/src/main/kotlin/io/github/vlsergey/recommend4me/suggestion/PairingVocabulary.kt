@@ -31,7 +31,9 @@ internal object PairingVocabulary {
         // characters
         val named = pairedNames(store, type, answers, made, characters, linkedCharacters)
         val own = { id: Long -> pairs[id].orEmpty() }
-        return Vocabulary(emptyMap(), allowed = own, names = named, paired = true, beyondModel = own)
+        // The pairs the model was not made of scored by their names and groups, their characters of those read
+        val beyond = BeyondModel(own) { pairings -> sideOf(store, characters, pairings) }
+        return Vocabulary(emptyMap(), allowed = own, names = named, paired = true, beyondModel = beyond)
     }
 
     /**
@@ -50,9 +52,9 @@ internal object PairingVocabulary {
 
     /**
      * The value side of the [pairings] alone, their characters of the universes the operation read already
-     * ([CharactersRead]): what the values a model was not made of are scored by ([KeptValues]).
+     * ([CharactersRead]): what the values a model was not made of are scored by ([BeyondModel]).
      */
-    fun sideOf(store: SourceStore, characters: CharactersRead, pairings: Set<String>): Vocabulary {
+    private fun sideOf(store: SourceStore, characters: CharactersRead, pairings: Set<String>): Vocabulary {
         val members = pairings.flatMap { p -> UniverseFacet.members(p)?.toList().orEmpty() }.toSet()
         val sexes = HashMap<String, CharacterSex>(UniverseFacet.ORIGINAL_SEXES)
         characters.ofValues(members).forEach { (v, c) -> c.sex?.let { sexes[v] = it } }

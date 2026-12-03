@@ -27,6 +27,14 @@ internal class Named(val names: Map<String, List<String>>, val without: Set<Stri
 internal class Hints(val names: Map<String, List<String>>, val among: (String) -> Collection<String>)
 
 /**
+ * THE VALUES OF EACH ITEM BEYOND THOSE A MODEL WAS MADE OF ([KeptValues]): of each item those it is scored among
+ * ([of]), and the value side of some of them ([side]) — their names and groups, of what the operation read already, no
+ * dictionary read whole (owner, 2026-11-19: "an attempt to load ALL the values of any dictionary while loading the card
+ * of one work must fail").
+ */
+internal class BeyondModel(val of: (Long) -> Set<String>?, val side: (Set<String>) -> Vocabulary)
+
+/**
  * The values of a facet of the universes besides the items' own, with the text their names are encoded from, and the
  * values each item may be given; null for any other facet.
  */
@@ -63,7 +71,7 @@ internal class Vocabulary(
      * the pairs of its own characters, which no dictionary lists; null: none — a value no work was named with is not
      * guessed (owner, 2026-12-01).
      */
-    val beyondModel: ((Long) -> Set<String>?)? = null,
+    val beyondModel: BeyondModel? = null,
 ) {
     /**
      * How often each item's own words name each value, by [names], of the index of the [search] — a call for every map
