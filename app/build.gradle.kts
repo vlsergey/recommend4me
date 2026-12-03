@@ -43,8 +43,11 @@ dependencies {
     testImplementation(project(":plugins:suggester-bilinear"))
     // Every suggester of this build, each held to what a scenario asks of them all (facet-suggesters.feature)
     testImplementation(project(":plugins:suggester-knn"))
-    // A model to explain: the pairwise scorer of this build
-    testImplementation(project(":plugins:scorer-pairwise"))
+    // A model to explain: the pairwise scorer of this build; every other scorer, compared with it as the user compares
+    // them (owner, 2026-12-03: the plugins no test application had are given one)
+    listOf("scorer-pairwise", "scorer-boosting", "scorer-fm", "scorer-kernel", "scorer-knn").forEach {
+        testImplementation(project(":plugins:$it"))
+    }
     // The search of the works by their words, of this build
     testImplementation(project(":plugins:search-lucene"))
     // The pairs of works across the sites, by the model of this build

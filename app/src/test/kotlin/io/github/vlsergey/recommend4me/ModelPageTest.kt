@@ -9,6 +9,7 @@ import io.github.vlsergey.recommend4me.model.ModelsController
 import io.github.vlsergey.recommend4me.refusal.Refused
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
+import kotlin.test.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
 import org.springframework.beans.factory.annotation.Autowired
@@ -47,7 +48,12 @@ class ModelPageTest : TwoSitesTestBase() {
         listOf(false, true).forEach { interest ->
             val compared = model.getScorerComparison("books", interest).body!!
             assertNotNull(compared.finishedAt, "the comparison of interest $interest ended")
+            // Every scorer of the build measured
+            assertEquals(SCORERS, compared.scorers.map { it.scorer }.toSet(), "the scorers of interest $interest")
         }
+        // The model of the grades listed as trained, with the settings it tried and how long it took
+        val grades = models.listModels("books").body!!.single { it.id == "grade" }
+        assertTrue(grades.tried.isNotEmpty() && grades.fittedAt != null, "$grades")
 
         // The groups weighed and the parts' worth measured, in the queue
         assertEquals(202, model.measureWeighing("books", false).statusCode.value())
@@ -79,5 +85,9 @@ class ModelPageTest : TwoSitesTestBase() {
 
     private companion object {
         const val COUNT = 12
+
+        /** The scorers of this build, every one a plugin of its own. */
+        val SCORERS =
+            setOf("pairwise-logistic", "boosted-trees", "factorization-machine", "kernel-arccos", "knn-cosine")
     }
 }
