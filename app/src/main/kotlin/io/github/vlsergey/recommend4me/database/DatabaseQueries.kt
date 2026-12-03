@@ -3,6 +3,8 @@ package io.github.vlsergey.recommend4me.database
 import io.github.vlsergey.recommend4me.api.DatabaseApi
 import io.github.vlsergey.recommend4me.api.model.DatabaseQuery
 import io.github.vlsergey.recommend4me.api.model.DatabaseRows
+import io.github.vlsergey.recommend4me.api.model.DatabaseStatement
+import io.github.vlsergey.recommend4me.api.model.DatabaseWritten
 import io.github.vlsergey.recommend4me.worklist.ListIndexes
 import java.sql.Connection
 import java.sql.ResultSet
@@ -16,12 +18,14 @@ import org.springframework.web.bind.annotation.RestController
  * A QUERY OF ANY DATABASE FILE WHILE THE APPLICATION RUNS (user, 2026-11-18: "a way to run queries against the
  * databases without stopping the application"): for whoever looks into the data, the owner or an agent, through the
  * pools the application holds — an H2 file and a DuckDB file are open in one process alone: the DuckDB files too, the
- * index of the list and the stores of the duplicates.
+ * index of the list and the stores of the duplicates. And A STATEMENT THAT WRITES, apart ([executeDatabase]; owner,
+ * 2026-12-03: "a utility handle for running arbitrary SQL without stopping the application"): for whoever fixes the
+ * data by hand, committed once it ran.
  *
- * Nothing is written by it: the statement runs in a transaction rolled back after, and one that is no query is refused
- * before it runs — by H2 itself (`executeQuery`), of DuckDB by what its statement prepared returns: a copy to a file,
- * an attachment, a setting are of no transaction. A query reads what was committed and holds no row another transaction
- * writes.
+ * Nothing is written by a query: the statement runs in a transaction rolled back after, and one that is no query is
+ * refused before it runs — by H2 itself (`executeQuery`), of DuckDB by what its statement prepared returns: a copy to a
+ * file, an attachment, a setting are of no transaction. A query reads what was committed and holds no row another
+ * transaction writes.
  */
 @RestController
 class DatabaseQueries(
@@ -55,6 +59,45 @@ class DatabaseQueries(
         // A file of DuckDB read by a connection of its own, made of the one it holds: what was committed
         val rows = h2?.dsl?.connectionResult(query) ?: duck!!.connection().use(query)
         return ResponseEntity.ok(rows.copy(millis = System.currentTimeMillis() - started))
+    }
+
+    override fun executeDatabase(databaseStatement: DatabaseStatement): ResponseEntity<DatabaseWritten> {
+        val h2 = files()[databaseStatement.database]
+        val duck = if (h2 == null) duckFiles()[databaseStatement.database] else null
+        if (h2 == null && duck == null) return ResponseEntity.notFound().build()
+        val started = System.currentTimeMillis()
+        val run = { c: Connection ->
+            try {
+                write(c, databaseStatement.sql)
+            } catch (e: SQLException) {
+                DatabaseWritten(error = e.message)
+            }
+        }
+        val written = h2?.dsl?.connectionResult(run) ?: duck!!.connection().use(run)
+        return ResponseEntity.ok(written.copy(millis = System.currentTimeMillis() - started))
+    }
+
+    /** The statement [sql] run in a transaction of its own, committed once it ran, rolled back of an error. */
+    private fun write(c: Connection, sql: String): DatabaseWritten {
+        val autoCommit = c.autoCommit
+        c.autoCommit = false
+        try {
+            val rows =
+                c.createStatement().use { statement ->
+                    statement.queryTimeout = TIMEOUT_SECONDS
+                    statement.execute(sql)
+                    statement.largeUpdateCount.takeIf { it >= 0 }
+                }
+            c.commit()
+            return DatabaseWritten(rows = rows)
+        } catch (e: SQLException) {
+            c.rollback()
+            throw e
+        } finally {
+            c.autoCommit = autoCommit
+            // The session given back to the pool with no time of a statement, as of a query
+            c.createStatement().use { it.queryTimeout = 0 }
+        }
     }
 
     /** The rows of [sql], at most [limit], in a transaction rolled back whatever it did. */

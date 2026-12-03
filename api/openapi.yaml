@@ -3528,6 +3528,33 @@ paths:
         '404':
           description: No such database
 
+  /api/database/execute:
+    post:
+      tags: [database]
+      operationId: executeDatabase
+      summary: A statement that writes, run on one database file while the application runs, and committed
+      description: |
+        For whoever fixes the data by hand — the owner, an agent the owner asked (owner, 2026-12-03: "a utility handle
+        for running arbitrary SQL without stopping the application"): one statement — an UPDATE, an INSERT, a DELETE,
+        a change of the schema — on the file named, H2 or DuckDB, in a transaction of its own, committed once it ran,
+        rolled back of an error. The application is not told: what it holds of the data before is not read anew. At
+        most a minute of time.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DatabaseStatement'
+      responses:
+        '200':
+          description: The rows written, or the error of the statement
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DatabaseWritten'
+        '404':
+          description: No such database
+
 components:
   parameters:
     Type:
@@ -6115,6 +6142,31 @@ components:
           type: string
           description: Why the query failed, as the database said it
           nullable: true
+
+    DatabaseStatement:
+      type: object
+      required: [database, sql]
+      properties:
+        database:
+          type: string
+          description: The file's name, as GET /api/database lists them
+        sql:
+          type: string
+          description: One statement
+
+    DatabaseWritten:
+      type: object
+      properties:
+        rows:
+          type: integer
+          format: int64
+          description: The rows the statement wrote, as the database counts them; none of a statement that counts none
+        millis:
+          type: integer
+          format: int64
+        error:
+          type: string
+          description: Why the statement failed, as the database said it - nothing written then
 
     ExtensionInfo:
       type: object
