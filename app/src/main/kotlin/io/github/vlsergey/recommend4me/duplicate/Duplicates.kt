@@ -74,7 +74,7 @@ class Duplicates(
     fun chooseScorer(type: TypeStore, id: String): Boolean {
         if (!models.chooseWorkScorer(type.id, id)) return false
         fitting.now(type)
-        plan(type, "model chosen", TaskPriority.ASKED)
+        plan(type, "asked", TaskPriority.ASKED)
         return true
     }
 

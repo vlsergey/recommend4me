@@ -3,19 +3,74 @@ package io.github.vlsergey.recommend4me.scenario.duplicate
 import io.cucumber.java.en.Then
 import io.cucumber.java.en.When
 import io.github.vlsergey.recommend4me.api.model.DuplicateAnswer
+import io.github.vlsergey.recommend4me.api.model.DuplicateSort
 import io.github.vlsergey.recommend4me.api.model.ItemRef
+import io.github.vlsergey.recommend4me.api.model.MethodChoice
 import io.github.vlsergey.recommend4me.api.model.WorkPairJournalEntry
 import io.github.vlsergey.recommend4me.background.HeldBackground
 import io.github.vlsergey.recommend4me.duplicate.DuplicatesController
+import io.github.vlsergey.recommend4me.duplicate.PairModels
 import io.github.vlsergey.recommend4me.source.Stores
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 
 /** The user's word on two works of the sites, as the page of the duplicates takes it, and the journal of the words. */
 class DuplicateSteps(
     private val stores: Stores,
     private val duplicates: DuplicatesController,
     private val background: HeldBackground,
+    private val models: PairModels,
 ) {
+    /** The plugin of the works' pairs before the scenario chose one: what it chooses back. */
+    private var before: String? = null
+
+    @Then("the open pairs of {string} list the works {string} of {string} and {string} of {string}")
+    fun openPair(type: String, a: String, aSource: String, b: String, bSource: String) {
+        val wanted = setOf(refOf(aSource, a), refOf(bSource, b))
+        val page = duplicates.getDuplicates(type, true, 0, PAGE, DuplicateSort.FORMULA, null, false, false).body!!
+        val pairs =
+            page.pairs.map { setOf(ItemRef(it.first.source, it.first.item), ItemRef(it.second.source, it.second.item)) }
+        assertTrue(wanted in pairs, "$wanted among ${page.pairs.size} of ${page.total}")
+    }
+
+    @Then("the work {string} of {string} is paired with the work {string} of {string}")
+    fun pairedWith(a: String, aSource: String, b: String, bSource: String) {
+        val own = refOf(aSource, a)
+        val pairs = duplicates.getItemDuplicates(own.source, own.item).body!!
+        val other = refOf(bSource, b)
+        assertTrue(
+            pairs.any {
+                ItemRef(it.second.source, it.second.item) == other || ItemRef(it.first.source, it.first.item) == other
+            },
+            "$pairs",
+        )
+    }
+
+    @When("the user chooses the plugin {string} for the works' pairs of {string}")
+    fun chosen(plugin: String, type: String) {
+        before = models.workScorer(type)?.id
+        assertEquals(204, duplicates.choosePairMethod(type, MethodChoice(plugin)).statusCode.value())
+        assertEquals(plugin, models.workScorer(type)?.id)
+        background.run()
+    }
+
+    @Then("a plugin {string} for the works' pairs of {string} is refused")
+    fun refused(plugin: String, type: String) =
+        assertEquals(404, duplicates.choosePairMethod(type, MethodChoice(plugin)).statusCode.value())
+
+    @When("the user has the models of the works' pairs of {string} fitted again")
+    fun fitted(type: String) {
+        assertEquals(204, duplicates.fitPairModels(type).statusCode.value())
+        background.run()
+    }
+
+    @When("the user chooses back the plugin the works' pairs of {string} had")
+    fun chosenBack(type: String) {
+        val plugin = before ?: return
+        assertEquals(204, duplicates.choosePairMethod(type, MethodChoice(plugin)).statusCode.value())
+        background.run()
+    }
+
     private fun refOf(source: String, work: String) =
         ItemRef(source, stores.source(source)?.items?.idOf(work) ?: error("$source has no work $work"))
 
@@ -64,5 +119,8 @@ class DuplicateSteps(
     private companion object {
         /** The words of the journal read: the scenario's own are among the newest. */
         const val JOURNAL_PAGE = 200
+
+        /** The pairs of one page read: every pair of the scenarios' few works. */
+        const val PAGE = 500
     }
 }
