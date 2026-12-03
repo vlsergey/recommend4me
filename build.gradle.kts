@@ -11,7 +11,8 @@ plugins {
  * is none uncalled"): what JaCoCo's agent wrote of every module's tests, read as one — the classes of the application's
  * packages but the generated ones (jOOQ's of every kind of database, OpenAPI's) — and every method of them no test
  * reached written to build/uncalled-methods.txt — but the classes of the card's work (OnCard), which no test without a
- * card reaches: either a scenario no test makes, or dead. Run after every module's
+ * card reaches, and what Kotlin writes of a data class of its own (its components, its copy): either a scenario no test
+ * makes, or dead. Run after every module's
  * tests, every one of them asked for: `gradlew test uncalledMethods -PallTests --continue` (CI sets CI for -PallTests).
  */
 evaluationDependsOnChildren()
@@ -92,7 +93,9 @@ tasks.register("uncalledMethods") {
                         .map { counters.item(it) as org.w3c.dom.Element }
                         .first { it.getAttribute("type") == "METHOD" }
                         .getAttribute("covered") != "0"
-                if (!called)
+                // What Kotlin writes of a data class of its own — its components and its copy — is no method of ours
+                val dataOwn = method.getAttribute("name").let { it.startsWith("component") || it.startsWith("copy") }
+                if (!called && !dataOwn)
                     uncalled +=
                         "${cls.getAttribute("name").replace('/', '.')}.${method.getAttribute("name")}${method.getAttribute("desc")}"
             }
