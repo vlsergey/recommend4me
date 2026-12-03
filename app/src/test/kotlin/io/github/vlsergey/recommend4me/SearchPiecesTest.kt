@@ -132,9 +132,10 @@ class SearchPiecesTest : SiteTestBase() {
 
         // A search reading twice the windows the centre was learnt with: one learnt anew of what the type has now
         val type = stores.type(TYPE)!!
-        val centre = centres.of(type)!!
         fun planned() = tasks.planned.any { it.work == Task(WholeKind.FIT_FULL_TEXT_CENTRE, type = TYPE) }
+        // The centre as the background leaves it: what another class's works of the type made learnt anew too
         background.run()
+        val centre = centres.of(type)!!
         centres.read(type, 2 * centre.corpus - 1)
         assertTrue(!planned(), "not before")
         centres.read(type, 2 * centre.corpus)
