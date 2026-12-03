@@ -33,8 +33,9 @@ class TwoSitesPlugins {
     @Bean fun beta(): Source = Beta()
 
     /**
-     * A site read in the browser: pages "<id>|<title>|<tags>|<annotation>|<picture>|<review>". Its parser's version can
-     * be raised: from version 2 it reads the title in capitals.
+     * A site read in the browser: pages "<id>|<title>|<tags>|<annotation>|<pictures>|<review>", the pictures the cover
+     * and the screenshots after it, by commas. Its parser's version can be raised: from version 2 it reads the title in
+     * capitals.
      */
     class Alpha : Source {
         override val id = "alpha"
@@ -72,7 +73,7 @@ class TwoSitesPlugins {
             val parts = page.html.split('|')
             val (site, title, tags) = parts
             val annotation = parts[3]
-            val picture = parts[4]
+            val pictures = parts[4].split(',').filter { it.isNotBlank() }
             val review = parts[5]
             val id =
                 context.items
@@ -92,7 +93,8 @@ class TwoSitesPlugins {
                 tags.split(',').filter { it.isNotBlank() }.map { FacetValue(it, it) },
             )
             context.items.setTexts(id, mapOf("annotation" to annotation))
-            if (picture.isNotBlank()) context.items.setPictures(id, listOf("${TwoSitesTestBase.pictureBase}/$picture"))
+            if (pictures.isNotEmpty())
+                context.items.setPictures(id, pictures.map { "${TwoSitesTestBase.pictureBase}/$it" })
             if (review.isNotBlank())
                 context.items.saveReviews(id, listOf(ReviewData("r1", "reader", null, review, null)))
             return listOf(id)
