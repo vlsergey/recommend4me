@@ -12,3 +12,9 @@ Feature: An AO3 work read anew
     When the user asks for the work "93948516" of "ao3" anew
     Then the work "93948516" of "ao3" has the text of its chapter "251408676"
     And the work "93948516" of "ao3" is titled "We're Not Saints"
+
+  Scenario: A work's page showing none of its other tags - the user may hide them on the site - keeps those read before
+    Given the extension sends the page "https://archiveofourown.org/works/93948516/chapters/250718281" saved as "source-ao3/pages/work.html"
+    When the extension sends the page "https://archiveofourown.org/works/93948516/chapters/250718281" saved as "source-ao3/pages/work-no-other-tags.html"
+    Then the site of the work "93948516" of "ao3" says its "tag" include "Partners in Crime"
+    And the site of the work "93948516" of "ao3" says its "tag" include "Creator Chose Not To Use Archive Warnings"
