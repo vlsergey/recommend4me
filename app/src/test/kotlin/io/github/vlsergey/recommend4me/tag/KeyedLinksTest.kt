@@ -5,7 +5,6 @@ import java.nio.file.Path
 import java.time.Instant
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertFailsWith
 import org.junit.jupiter.api.io.TempDir
 
 /** The links of some tags read around them by their keys: every tag above some, every tag under others. */
@@ -14,7 +13,7 @@ class KeyedLinksTest {
     @TempDir lateinit var folder: Path
 
     @Test
-    fun `every tag above the tags asked up and every tag under those asked down, of no fingerprint`() {
+    fun `every tag above the tags asked up and every tag under those asked down`() {
         Database("dictionaries", folder.resolve("dictionaries"), "dictionaries").use { db ->
             val tags = TagRepository(db.dsl)
             // creature > animal > cat > kitten; plant, of no link to them
@@ -37,8 +36,6 @@ class KeyedLinksTest {
             assertEquals(setOf(key(cat), key(kitten)), hierarchy.descendants(key(animal)))
             // A tag asked neither way, none
             assertEquals(emptySet(), hierarchy.ancestors(key(plant)))
-            // Of some tags alone: no fingerprint of every link made of it
-            assertFailsWith<IllegalStateException> { links.signature() }
         }
     }
 }

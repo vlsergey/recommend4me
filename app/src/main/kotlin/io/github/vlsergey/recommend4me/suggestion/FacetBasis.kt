@@ -1,6 +1,6 @@
 package io.github.vlsergey.recommend4me.suggestion
 
-import io.github.vlsergey.recommend4me.tag.TagHierarchy
+import io.github.vlsergey.recommend4me.tag.WholeLinks
 import io.github.vlsergey.recommend4me.vector.Vectors
 
 /**
@@ -29,8 +29,8 @@ internal object FacetBasis {
      * ([values]) and their groups ([grouped]) are part of what is learnt: a universe added or removed, a sex learnt of
      * a character, fits again. What is kept of the chances is part of it too: a new rule of what to keep makes them
      * again. And the names the values go by ([hintNames]): an alias added to the dictionary is a new text to learn
-     * from. [hierarchy]: the tags under others of the facet — a tag put under another is learnt again. [cast]: how the
-     * site's line of characters and pairings was read
+     * from. [hierarchy]: every link of the tags under others of the facet — a tag put under another is learnt again.
+     * [cast]: how the site's line of characters and pairings was read
      * ([TaskCast.signature][io.github.vlsergey.recommend4me.cast.TaskCast.signature]), null of a facet that reads none.
      */
     fun of(
@@ -38,7 +38,7 @@ internal object FacetBasis {
         values: List<String>,
         grouped: List<ValueGrouping>,
         hintNames: Map<String, List<String>>,
-        hierarchy: TagHierarchy?,
+        hierarchy: WholeLinks?,
         cast: String?,
     ): Long =
         Vectors.keyOf(
