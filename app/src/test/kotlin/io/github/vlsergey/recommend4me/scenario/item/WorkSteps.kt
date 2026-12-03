@@ -89,12 +89,19 @@ class WorkSteps(
         assertEquals(200, items.refreshItem(source, idOf(source, siteId)).statusCode.value())
 
     @Then("the work {string} of {string} has the text of its chapter {string}")
-    fun chapterText(siteId: String, source: String, part: String) =
+    fun chapterText(siteId: String, source: String, part: String) {
         assertEquals(true, screen(source, siteId).parts.single { it.partId == part }.hasText, "the text of $part")
+        // Read as the screen reads a chapter opened
+        val text = items.getPart(source, idOf(source, siteId), part).body!!
+        assertEquals(part, text.partId)
+        assertTrue(text.content.isNotBlank(), "the text of $part")
+    }
 
     @Then("the work {string} of {string} has no text of its chapter {string}")
-    fun noChapterText(siteId: String, source: String, part: String) =
+    fun noChapterText(siteId: String, source: String, part: String) {
         assertEquals(false, screen(source, siteId).parts.single { it.partId == part }.hasText, "the text of $part")
+        assertEquals(404, items.getPart(source, idOf(source, siteId), part).statusCode.value())
+    }
 
     @Then("the work {string} of {string} has {int} reviews, the review {string} by {string}")
     fun reviews(siteId: String, source: String, count: Int, reviewId: String, author: String) {

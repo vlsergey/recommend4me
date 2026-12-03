@@ -4,6 +4,7 @@ import io.cucumber.java.en.Then
 import io.cucumber.java.en.When
 import io.github.vlsergey.recommend4me.api.model.CaptureRequest
 import io.github.vlsergey.recommend4me.api.model.QueuedTask
+import io.github.vlsergey.recommend4me.api.model.TaskKind
 import io.github.vlsergey.recommend4me.background.HeldBackground
 import io.github.vlsergey.recommend4me.capture.CaptureController
 import io.github.vlsergey.recommend4me.task.TasksController
@@ -48,6 +49,20 @@ class TaskSteps(
         assertEquals(QueuedTask.State.FINISHED, told?.state)
         assertNotNull(told?.ended)
     }
+
+    @Then("the work {string} of {string} is told as planned")
+    fun kindPlanned(what: String, type: String) =
+        assertEquals(
+            QueuedTask.State.PLANNED,
+            tasks.getTask(TaskKind.valueOf(what), type, null, null, null).body?.state,
+        )
+
+    @Then("the work {string} of {string} is told as done")
+    fun kindDone(what: String, type: String) =
+        assertEquals(
+            QueuedTask.State.FINISHED,
+            tasks.getTask(TaskKind.valueOf(what), type, null, null, null).body?.state,
+        )
 
     /** The work followed as it stands now; null of one neither to come nor among the last done. */
     private fun told(): QueuedTask? {

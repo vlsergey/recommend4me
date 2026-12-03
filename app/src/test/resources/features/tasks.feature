@@ -9,3 +9,9 @@ Feature: The queue of the background works
     And that work is told as planned
     When the background has run
     Then the queue lists the works done, the last one told as done
+
+  Scenario: The search learnt anew at the user's asking is planned at once, then done
+    When the user has the search of "penned" learn anew
+    Then the work "FIT_SEARCH_WEIGHTS" of "penned" is told as planned
+    When the background has run
+    Then the work "FIT_SEARCH_WEIGHTS" of "penned" is told as done
