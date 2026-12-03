@@ -31,7 +31,7 @@ class ModelValuesTest {
         chances: FloatArray,
         allowed: IntArray?,
         closed: Set<Int>,
-        half: Float = ModelValues.CHANCES.half,
+        half: Float = ModelValues.LIKELY.toFloat(),
         scores: FloatArray = chances,
     ): Set<Int> {
         val asked = allowed?.let { a -> FloatArray(a.size) { scores[a[it]] } } ?: scores

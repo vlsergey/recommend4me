@@ -42,9 +42,6 @@ object ModelValues {
             .toList()
     }
 
-    /** Scores that are the chances themselves ([SuggestionScores]'s own). */
-    val CHANCES = SuggestionScores { error("Of chances alone") }
-
     fun of(
         schema: SourceSchema,
         site: Map<String, List<String>>,

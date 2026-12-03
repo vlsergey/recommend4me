@@ -82,13 +82,9 @@ class FacetComparisons(
             comparison.items = task.items
             val progress =
                 LoggedProgress(log, "${store.id}: the methods of $facet compared", comparison.methods.size.toLong())
+            // The suggesters of the application's start: every method measured is one of them
             comparison.methods.forEach { measure ->
-                val suggester = plugins.suggesters.firstOrNull { it.id == measure.method }
-                if (suggester == null) {
-                    // Measured in the background, outside any request: told in English
-                    measure.error = "The method is gone"
-                    measure.state = MeasuringState.FAILED
-                } else measure(store, facet, task, suggester, measure)
+                measure(store, facet, task, plugins.suggesters.first { it.id == measure.method }, measure)
                 progress.advance()
             }
             progress.endedIfLong()

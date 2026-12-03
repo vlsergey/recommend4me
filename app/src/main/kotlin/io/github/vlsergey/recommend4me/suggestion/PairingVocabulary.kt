@@ -68,8 +68,7 @@ internal object PairingVocabulary {
         return Vocabulary(
             values,
             allowed = null,
-            hintNames = ofTwoKnown.mapValues { listOf(it.value) },
-            hintAmong = rivals(values.keys),
+            hints = Hints(ofTwoKnown.mapValues { listOf(it.value) }, rivals(values.keys)),
             paired = true,
             // Their names alone are what the model reads; shown with the sign of their characters' sexes
             // ([UniverseNames])

@@ -76,7 +76,7 @@ internal class ValueSide(
             val index = ValueIndex(values)
             val names = ValueNames.matrix(store, facet.key, values, index, answers, known, encoder, asKept = false)
             val groupings = vocabulary?.groupings?.invoke(values).orEmpty()
-            val hintNames = vocabulary?.hintNames.orEmpty()
+            val hintNames = vocabulary?.hints?.names.orEmpty()
             val (hints, hintTexts) = hints(store, facet, encoder, index, vocabulary)
             return ValueSide(
                 values,
@@ -100,21 +100,21 @@ internal class ValueSide(
             index: ValueIndex,
             vocabulary: Vocabulary?,
         ): Pair<List<NameHint>, Matrix> {
-            if (vocabulary == null) return emptyList<NameHint>() to Matrix(0, 0)
-            val (hintValues, hintTexts) = ValueNames.texts(store, facet.key, vocabulary.hintNames, encoder)
-            val named = hintValues.indices.filter { index[hintValues[it]] != null }
+            val named = vocabulary?.hints ?: return emptyList<NameHint>() to Matrix(0, 0)
+            val (hintValues, hintTexts) = ValueNames.texts(store, facet.key, named.names, encoder)
+            val ofTask = hintValues.indices.filter { index[hintValues[it]] != null }
             // Every collection of values the names are judged among made indices once, one array
             // shared by all its names: of a universe's characters thousands of names, each of
             // thousands of rivals
             val made = IdentityHashMap<Collection<String>, IntArray>()
-            val hints = named.map { k ->
+            val hints = ofTask.map { k ->
                 val key = hintValues[k]
                 val v = index[key]!!
-                val of = vocabulary.hintAmong(key)
+                val of = named.among(key)
                 val among = made.getOrPut(of) { index.of(of).also { it.sort() } }
                 NameHint(v, if (among.binarySearch(v) >= 0) among else (among + v).also { it.sort() })
             }
-            return hints to if (named.size == hintValues.size) hintTexts else hintTexts.gather(named.toIntArray())
+            return hints to if (ofTask.size == hintValues.size) hintTexts else hintTexts.gather(ofTask.toIntArray())
         }
     }
 }

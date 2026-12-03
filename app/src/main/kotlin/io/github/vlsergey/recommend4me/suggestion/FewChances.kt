@@ -1,5 +1,7 @@
 package io.github.vlsergey.recommend4me.suggestion
 
+import java.util.AbstractMap.SimpleImmutableEntry
+
 /**
  * THE CHANCES OF ONE WORK'S VALUES OF ONE FACET, by value: the few it is shown with — its own, the site's examples, the
  * rejected, the likely and the likeliest others, a dozen or so — in an array, a value looked for by going through them.
@@ -27,18 +29,6 @@ class FewChances(private val chances: Array<Chance>) : AbstractMap<String, Chanc
                     get() = chances.size
 
                 override fun iterator(): Iterator<Map.Entry<String, Chance>> =
-                    chances.asSequence().map { Entry(it) }.iterator()
+                    chances.asSequence().map { SimpleImmutableEntry(it.key, it) }.iterator()
             }
-
-    private class Entry(private val chance: Chance) : Map.Entry<String, Chance> {
-        override val key: String
-            get() = chance.key
-
-        override val value: Chance
-            get() = chance
-
-        override fun equals(other: Any?): Boolean = other is Map.Entry<*, *> && other.key == key && other.value == value
-
-        override fun hashCode(): Int = key.hashCode() xor value.hashCode()
-    }
 }
