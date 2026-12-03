@@ -13,9 +13,6 @@ interface ItemNumbers {
 
     /** The numbers of the items [ids]: item to key to value. */
     fun numbersOf(ids: Collection<Long>): Map<Long, Map<String, Double>>
-
-    /** One number of every item that has it. */
-    fun number(key: String): Map<Long, Double>
 }
 
 /** The [ItemNumbers] of the source database [db]. */
@@ -56,11 +53,4 @@ internal class ItemNumberRepository(private val db: DSLContext) : ItemNumbers {
         }
         return out
     }
-
-    override fun number(key: String): Map<Long, Double> =
-        db.select(ITEM_NUMBER.ITEM_ID, ITEM_NUMBER.CONTENT)
-            .from(ITEM_NUMBER)
-            .where(ITEM_NUMBER.NUMBER_KEY.eq(key))
-            .fetch()
-            .associate { it.value1()!! to it.value2()!! }
 }

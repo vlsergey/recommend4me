@@ -74,7 +74,7 @@ class WorkValueReader(private val suggestions: FacetSuggestions) {
         read: MembersRead? = null,
     ): WorkValues {
         val members = clusters.members(key)
-        val store = type.source(key.source) ?: return WorkValues(site, chances)
+        val store = type.source(key.source)!!
         val layer = store.schema.facets.filter { it.editable && (wanted == null || it.key in wanted) }
         val sites = SitesGive()
         // What each item gives is told by its own source: its tags are bound there

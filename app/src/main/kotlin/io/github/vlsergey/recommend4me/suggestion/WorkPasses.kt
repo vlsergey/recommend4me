@@ -17,8 +17,8 @@ import org.springframework.stereotype.Component
 /**
  * A PASS OVER THE WORKS OF A SOURCE, A PORTION AT A TIME: what every facet of a portion reads alike ([WorksRead]) — the
  * dictionary's characters among it — and the card its inputs are put on. NO PASS HOLDS MORE THAN [most] WORKS (user,
- * 2026-11-17): of ficbook's 1.39 million works a pass holding every work filled the memory of 12 GB; every work of a
- * source is read [forEachPortion], [most] of them at a time, in the order of their ids.
+ * 2026-11-17): of ficbook's 1.39 million works a pass holding every work filled the memory of 12 GB; the works of a
+ * pass are read [forEachPortion], [most] of them at a time, in the order of their ids.
  */
 @Component
 internal class WorkPasses(
@@ -95,21 +95,6 @@ internal class WorkPasses(
 
         /** What the stages make of a work: the vectors of its texts, the windows of its chapters. */
         private val MADE = listOf(WorkDatum.VECTORS, WorkDatum.WINDOWS)
-    }
-
-    /**
-     * EVERY WORK OF THE [store], [most] of them at a time in the order of their ids
-     * ([ItemKeyList.keysAfter][io.github.vlsergey.recommend4me.item.ItemKeyList.keysAfter]): the same works in the same
-     * portions at every walk while the source does not change, each a query by the table's key, nothing held between
-     * them.
-     */
-    fun forEachPortion(store: SourceStore, action: (List<Long>) -> Unit) {
-        var after: Long? = null
-        do {
-            val keys = store.items.keysAfter(after, most)
-            after = keys.lastOrNull()?.id
-            if (keys.isNotEmpty()) action(keys.map { it.id })
-        } while (keys.size == most)
     }
 
     /** The works [ids], [most] of them at a time in the order of their ids: a few works of a pass, not every one. */

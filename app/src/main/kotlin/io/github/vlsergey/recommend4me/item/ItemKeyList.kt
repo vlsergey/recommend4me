@@ -6,7 +6,6 @@ import java.time.Instant
 import org.jooq.DSLContext
 import org.jooq.Record4
 import org.jooq.SelectJoinStep
-import org.jooq.impl.DSL
 
 /** What the list sorts and filters by. */
 data class ItemKeys(val id: Long, val version: String, val updatedAt: Instant, private val firstSeenAt: Instant)
@@ -19,12 +18,6 @@ interface ItemKeyList {
     /** The keys of every item: read whole. */
     fun keys(reads: WholeReads): List<ItemKeys>
 
-    /**
-     * The keys of the items after the item [after] — from the first when null — in the order of their ids, [count] at
-     * most: every item read a portion at a time, each a query by the table's key, no cursor held between them.
-     */
-    fun keysAfter(after: Long?, count: Int): List<ItemKeys>
-
     /** The keys of the items [ids], a batch of them a query. */
     fun keysOf(ids: Collection<Long>): List<ItemKeys>
 }
@@ -34,13 +27,6 @@ internal class ItemKeyRepository(private val db: DSLContext) : ItemKeyList {
 
     override fun keys(reads: WholeReads): List<ItemKeys> =
         reads.reading("every item") { select().fetchSize(STREAMED_ROWS).fetch(::keysOf) }
-
-    override fun keysAfter(after: Long?, count: Int): List<ItemKeys> =
-        select()
-            .where(after?.let { ITEM.INTERNAL_ID.gt(it) } ?: DSL.noCondition())
-            .orderBy(ITEM.INTERNAL_ID)
-            .limit(count)
-            .fetch(::keysOf)
 
     override fun keysOf(ids: Collection<Long>): List<ItemKeys> =
         ids.distinct().chunked(ITEM_BATCH).flatMap { chunk ->
