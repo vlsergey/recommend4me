@@ -16,9 +16,11 @@ import io.github.vlsergey.recommend4me.task.Task
 import io.github.vlsergey.recommend4me.task.TaskKeys
 import io.github.vlsergey.recommend4me.task.Tasks
 import io.github.vlsergey.recommend4me.task.WholeKind
+import java.nio.file.Path
 import java.time.Instant
 import java.util.concurrent.CancellationException
 import org.slf4j.LoggerFactory
+import org.springframework.beans.factory.annotation.Value
 import org.springframework.boot.context.event.ApplicationReadyEvent
 import org.springframework.context.ApplicationEventPublisher
 import org.springframework.context.event.EventListener
@@ -45,8 +47,15 @@ internal class FacetRefits(
     private val vocabularies: FacetVocabularies,
     private val passes: WorkPasses,
     private val settings: Settings,
+    /** The folder the tasks of the facets are kept in as they are fitted, for a suggester's bench; blank, none. */
+    @Value("\${recommend4me.suggestion.tasks-folder:}") tasksFolder: String,
 ) {
-    private val fitting = FacetFitting(FacetReading(passes, chain, vocabularies), FacetScoring())
+    private val fitting =
+        FacetFitting(
+            FacetReading(passes, chain, vocabularies),
+            FacetScoring(),
+            tasksFolder.ifBlank { null }?.let(Path::of),
+        )
 
     /**
      * Something the source's models learn from changed — the [reason], a key the interface words, told in the queue of

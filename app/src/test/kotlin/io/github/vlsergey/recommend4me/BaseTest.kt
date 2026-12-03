@@ -35,6 +35,8 @@ import org.springframework.test.context.TestPropertySource
             "recommend4me.data-dir=build/test-data/application-\${org.gradle.test.worker:0}",
             "recommend4me.suggester=naive-bayes-1",
             "recommend4me.background=held",
+            // Every fitting of a facet keeps its task, as a bench would have it
+            "recommend4me.suggestion.tasks-folder=build/test-data/tasks-\${org.gradle.test.worker:0}",
         ]
 )
 abstract class BaseTest {

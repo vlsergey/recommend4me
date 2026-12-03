@@ -48,7 +48,7 @@ class FacetPortionsTest : SiteTestBase() {
         val store = stores.source("site")!!
         val facets = chain.facetsOf(store)
         val portioned = WorkPasses(stores, plugins, cards, most, lists)
-        val fitting = FacetFitting(FacetReading(portioned, chain, vocabularies), FacetScoring())
+        val fitting = FacetFitting(FacetReading(portioned, chain, vocabularies), FacetScoring(), null)
         val encoder = plugins.textEncoder()!!
         inBackground {
             tasks.run(

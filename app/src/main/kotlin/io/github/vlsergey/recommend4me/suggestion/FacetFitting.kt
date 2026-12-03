@@ -20,7 +20,15 @@ private val log = LoggerFactory.getLogger(FacetFitting::class.java)
  * needs ([FacetPortions]); the chances made ([FacetScoring]). One fitting of a facet at a time; a fitting of one facet
  * does not wait for a long fitting of another.
  */
-internal class FacetFitting(private val reading: FacetReading, private val scoring: FacetScoring) {
+internal class FacetFitting(
+    private val reading: FacetReading,
+    private val scoring: FacetScoring,
+    /**
+     * The folder every task of a whole facet is kept in as it is fitted, a portion a file ([SuggestionTaskFile]) — what
+     * the benches of a suggester fit again by hand (`recommend4me.suggestion.tasks-folder`); null, none is.
+     */
+    private val tasksFolder: Path?,
+) {
     /** One lock a facet, by "source/facet". */
     private val locks = ConcurrentHashMap<String, ReentrantLock>()
 
@@ -81,7 +89,7 @@ internal class FacetFitting(private val reading: FacetReading, private val scori
         checkpoint()
         val portions = FacetPortions(pass, side, works)
         // The task kept in files when asked for, a portion a file: its fitting made again and measured apart
-        System.getenv(TASKS_FOLDER)?.let { dir -> keepTasks(store, facet, portions, dir) }
+        tasksFolder?.let { dir -> keepTasks(store, facet, portions, dir) }
         // Of no work answered on, nothing to learn of: the works' values are the site's and the drafts' alone
         val model =
             if (side.values.isEmpty() || works.isEmpty()) null
@@ -103,9 +111,9 @@ internal class FacetFitting(private val reading: FacetReading, private val scori
     }
 
     /** Every portion of the facet's task kept in a file of the folder [dir] ([SuggestionTaskFile]). */
-    private fun keepTasks(store: SourceStore, facet: FacetDef, portions: FacetPortions, dir: String) {
+    private fun keepTasks(store: SourceStore, facet: FacetDef, portions: FacetPortions, dir: Path) {
         var n = 0
-        portions.forEach { SuggestionTaskFile.write(it, Path.of(dir, "${store.id}-${facet.key}-${n++}.task.gz")) }
+        portions.forEach { SuggestionTaskFile.write(it, dir.resolve("${store.id}-${facet.key}-${n++}.task.gz")) }
     }
 
     /**
@@ -198,13 +206,5 @@ internal class FacetFitting(private val reading: FacetReading, private val scori
             calibration?.threshold?.let { "%.3f".format(it) },
         )
         return model
-    }
-
-    companion object {
-        /**
-         * The environment variable naming the folder every task of a whole facet is kept in, a portion a file
-         * ([SuggestionTaskFile]); unset, none is.
-         */
-        private const val TASKS_FOLDER = "RECOMMEND4ME_TASKS"
     }
 }

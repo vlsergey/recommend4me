@@ -7,10 +7,10 @@ import kotlin.test.Test
 import org.junit.jupiter.api.Assumptions.assumeTrue
 
 /**
- * The fitting of a real task kept by the application ([SuggestionTaskFile]), measured: BENCH_TASK names the file. Not a
- * test of anything — a measure, run by hand: a step of the models of a refit over a portion of the task, then — of
- * BENCH_WHOLE — the fitting from scratch in portions and the refit after one answer more, gone on from it, as the
- * application makes them.
+ * The fitting of a real task kept by the application ([SuggestionTaskFile], in the folder its
+ * `recommend4me.suggestion.tasks-folder` names), measured: BENCH_TASK names the file. Not a test of anything — a
+ * measure, run by hand: a step of the models of a refit over a portion of the task, then — of BENCH_WHOLE — the fitting
+ * from scratch in portions and the refit after one answer more, gone on from it, as the application makes them.
  */
 class BilinearBench {
     @Test

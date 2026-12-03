@@ -39,6 +39,11 @@ class Onnx(
     private val dir: Path,
     private val gpu: Boolean = false,
     private val cuda: Path = dir.resolveSibling("cuda"),
+    /**
+     * The prefix of the files ONNX Runtime writes its profile of every session to (`recommend4me.onnx.profile`): where
+     * a graph's time goes; null, none is written.
+     */
+    private val profile: String? = null,
 ) {
 
     val env: OrtEnvironment = OrtEnvironment.getEnvironment()
@@ -167,7 +172,7 @@ class Onnx(
         val (file, make) = synchronized(this) { made[name] }?.let { it.first to it.second } ?: (name to null)
         val p = path(file)
         check(Files.isRegularFile(p)) { "No such model file: ${p.toAbsolutePath()}" }
-        val options = sessionOptions(threads, cuda)
+        val options = sessionOptions(threads, cuda, profile = profile)
         if (make == null) return env.createSession(p.toString(), options)
         val graph = FileChannel.open(p, StandardOpenOption.READ).use { make(it.map(MapMode.READ_ONLY, 0, it.size())) }
         return env.createSession(graph, options)
@@ -195,7 +200,7 @@ class Onnx(
         return try {
             env.createSession(
                 graph,
-                sessionOptions(0, cuda = true, tf32 = false).apply {
+                sessionOptions(0, cuda = true, tf32 = false, profile = profile).apply {
                     if (supplied.isNotEmpty()) addExternalInitializers(supplied)
                 },
             )
@@ -223,25 +228,22 @@ class Onnx(
     private val shrinking: OrtSession.RunOptions by lazy {
         OrtSession.RunOptions().apply { addRunConfigEntry("memory.enable_memory_arena_shrinkage", "gpu:0") }
     }
-
-    companion object {
-        /**
-         * The environment variable naming the file prefix ONNX Runtime writes its profile of every session to; unset,
-         * none is written.
-         */
-        const val PROFILE = "RECOMMEND4ME_ORT_PROFILE"
-    }
 }
 
 /**
  * The options of a session: on the card when [cuda], else on [threads] threads of the CPU (0 — every core). [tf32]: the
  * card's matrix products may round to ten bits of mantissa — as a neural net's do, at twice the speed.
  */
-private fun sessionOptions(threads: Int, cuda: Boolean, tf32: Boolean = true): OrtSession.SessionOptions {
+private fun sessionOptions(
+    threads: Int,
+    cuda: Boolean,
+    tf32: Boolean = true,
+    profile: String? = null,
+): OrtSession.SessionOptions {
     val options = OrtSession.SessionOptions()
     options.setOptimizationLevel(OrtSession.SessionOptions.OptLevel.ALL_OPT)
     // The time of every node of every run written out, when asked for: where a graph's time goes
-    System.getenv(Onnx.PROFILE)?.let { options.enableProfiling(it) }
+    profile?.let { options.enableProfiling(it) }
     if (cuda) {
         options.addCUDA(
             OrtCUDAProviderOptions(0).apply {

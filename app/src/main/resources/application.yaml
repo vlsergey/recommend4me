@@ -23,6 +23,14 @@ recommend4me:
   # as DuckDB names it: its own cache of the file's blocks; a larger one on a machine of much memory
   # keeps the columns a page of the list reads (a personal application.yaml may set it)
   list-index-memory: 1GB
+  suggestion:
+    # A folder every fitting of a facet's model keeps its task in, a portion a file (suggestion/SuggestionTaskFile):
+    # what the benches of a suggester fit again by hand. Empty: none kept
+    tasks-folder: ""
+  onnx:
+    # The prefix of the files ONNX Runtime writes its profile of every session to, where a graph's time goes. Empty:
+    # none written
+    profile: ""
 
 spring:
   application:

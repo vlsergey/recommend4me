@@ -21,7 +21,8 @@ class OnnxAutoConfiguration {
         @Value("\${recommend4me.models-dir:\${recommend4me.data-dir}/models}") modelsDir: String,
         @Value("\${recommend4me.gpu:false}") gpu: Boolean,
         @Value("\${recommend4me.cuda-dir:\${recommend4me.data-dir}/cuda}") cudaDir: String,
-    ): Onnx = Onnx(Path.of(modelsDir), gpu, Path.of(cudaDir))
+        @Value("\${recommend4me.onnx.profile:}") profile: String,
+    ): Onnx = Onnx(Path.of(modelsDir), gpu, Path.of(cudaDir), profile.ifBlank { null })
 
     /** The products' library on the card, of the runtime's own CUDA libraries: none on the CPU. */
     @Bean
