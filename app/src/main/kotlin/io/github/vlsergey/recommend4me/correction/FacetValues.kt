@@ -1,6 +1,7 @@
 package io.github.vlsergey.recommend4me.correction
 
 import io.github.vlsergey.recommend4me.item.ValueSearch
+import io.github.vlsergey.recommend4me.item.filterId
 import io.github.vlsergey.recommend4me.refusal.Refusal
 import io.github.vlsergey.recommend4me.source.SourceStore
 import io.github.vlsergey.recommend4me.tag.TagFilter
@@ -8,6 +9,8 @@ import io.github.vlsergey.recommend4me.tag.TagRepository
 import io.github.vlsergey.recommend4me.universe.FandomRepository
 import io.github.vlsergey.recommend4me.universe.UniverseFacets
 import io.github.vlsergey.recommend4me.universe.UniverseRepository
+import io.github.vlsergey.recommend4me.worklist.ListCounts
+import io.github.vlsergey.recommend4me.worklist.ListIndex
 import org.springframework.http.HttpStatus
 
 /**
@@ -24,20 +27,30 @@ data class FacetValueUse(val key: String, val name: String, val items: Int, val 
 object FacetValues {
 
     /**
+     * The values of the [facet] of the source's works that are pairings of any of the characters [pieces], as the
+     * [index] of the list of its type holds them: a pairing is a value of the works' layer — drafted, answered, the
+     * model's kept —, none of a site's own page.
+     */
+    private fun pairingsOf(store: SourceStore, index: ListIndex, facet: String, pieces: Collection<String>) =
+        ListCounts.keysHolding(index, filterId(store, store.schema.facet(facet)!!), pieces)
+
+    /**
      * At most [wanted] values of the [facet] of the source — of the dictionary of [universes], of a type that has them
-     * —: of a [piece] typed, those whose name or key — or another of their names — holds it ([ValueSearch]), one whose
-     * name begins with it first; of none, the most used. Each with how many items have it, the user's answers counted.
+     * —: of a [piece] typed, those whose name or key — or another of their names — holds it ([ValueSearch]), of a
+     * pairing those the works of the [index] of the list have, one whose name begins with it first; of none, the most
+     * used. Each with how many items have it, the user's answers counted.
      */
     fun of(
         store: SourceStore,
         universes: UniverseRepository?,
+        index: ListIndex,
         facet: String,
         piece: String,
         wanted: Int,
     ): List<FacetValueUse> {
         val keys =
             if (piece.isEmpty()) store.items.valuesByUses(facet, 0, wanted).map { it.first }
-            else ValueSearch.keysOf(store, universes, facet, piece) { ValueSearch.siteKeysHolding(store, facet, it) }
+            else ValueSearch.keysOf(store, universes, facet, piece) { pairingsOf(store, index, facet, it) }
         // Every value found kept: one found by another of its names — a synonym, an alias, a pairing by a character's
         // name — shown by its own, which need not hold what was typed
         val typed = piece.lowercase()
@@ -73,17 +86,23 @@ object FacetValues {
      * The key of a value the user names: a value of the facet with that name or key, any case — or a new one, its name
      * in lower case. Of a facet of tags, a tag of that name, any case — or a new normalized tag of that name. Of a
      * facet of the dictionary's entries alone ([ENTRIES_ONLY]), an entry of that name, or a refusal: a name made up is
-     * a value no dictionary knows. The values of the name found by it ([ValueSearch]), not every value read.
+     * a value no dictionary knows. The values of the name found by it ([ValueSearch]) — of a pairing, among those the
+     * works of the [index] of the list have —, not every value read.
      */
-    fun keyOf(store: SourceStore, universes: UniverseRepository?, facet: String, name: String): String {
+    fun keyOf(
+        store: SourceStore,
+        universes: UniverseRepository?,
+        index: ListIndex,
+        facet: String,
+        name: String,
+    ): String {
         val wanted = name.trim().lowercase()
         if (facet in store.tagFacets) {
             val found = store.tags.list.ids(TagFilter(name.trim())).map(TagRepository::key)
             return store.names(facet, found).entries.firstOrNull { it.value.trim().lowercase() == wanted }?.key
                 ?: TagRepository.key(store.tags.create(name.trim()))
         }
-        val found =
-            ValueSearch.keysOf(store, universes, facet, name.trim()) { ValueSearch.siteKeysHolding(store, facet, it) }
+        val found = ValueSearch.keysOf(store, universes, facet, name.trim()) { pairingsOf(store, index, facet, it) }
         val known =
             used(store, facet, found + wanted)
                 .filter { facet !in ENTRIES_ONLY || ofDictionary(facet, it.key) }
