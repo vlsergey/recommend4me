@@ -187,19 +187,24 @@ class MentionsTest {
 
     @Test
     fun `two named in one paragraph are together, counted of the index as quoted of the texts`() {
-        val text = "Гарри поцеловал Гермиону.\n\nРон ел.\nГермиона и Рон спорили. И снова Гермиона и Рон."
+        val text =
+            "Гарри поцеловал Гермиону.\n\nРон ел.\nГермиона и Рон спорили. И снова Гермиона и Рон.\nРон и Гермиона ушли."
         val docs = listOf(doc(21, "ru", text), doc(22, "ru", "Гермиона.", "Рон."))
         LuceneSearch(Files.createTempDirectory("search")).use { search ->
             search.rebuild("books", docs.asSequence())
             val together = search.together("books", docs.map { it.key }, potter)
+            // Once a paragraph naming both, however often it names them
             assertEquals(
-                mapOf(("harry" to "hermione") to 1, ("hermione" to "ron") to 1),
+                mapOf(("harry" to "hermione") to 1, ("hermione" to "ron") to 2),
                 together[ItemKey("test", 21)],
             )
             // Two texts are never one paragraph
             assertEquals(null, together[ItemKey("test", 22)])
             val quoted = search.placesTogether(docs[0], potter, "hermione", "ron").single()
-            assertEquals(listOf("Гермиона", "Рон", "Гермиона", "Рон"), quoted.ranges.map { quoted.text.substring(it) })
+            assertEquals(
+                listOf("Гермиона", "Рон", "Гермиона", "Рон", "Рон", "Гермиона"),
+                quoted.ranges.map { quoted.text.substring(it) },
+            )
         }
     }
 }
