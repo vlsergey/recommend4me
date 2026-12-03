@@ -134,6 +134,11 @@ class SiteUniverseDraftsTest : SiteTestBase() {
                 .associate { it.item to it.answer },
         )
         assertEquals(Triple(before.first + 1, before.second, before.third + 1), counted())
+        // A pairing the user answered on is listed among every pairing known, as one pairing is told
+        assertEquals(
+            pairingsApi.getPairing(pairing).body,
+            pairingsApi.listPairings().body!!.single { it.key == pairing },
+        )
         assertEquals(
             listOf(MarkVerdict.YES, MarkVerdict.UNKNOWN),
             cards(pairing, idOf(site, "g1"), idOf(site, "g2")).map { it.answer },
