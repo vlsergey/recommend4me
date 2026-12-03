@@ -1,0 +1,81 @@
+package io.github.vlsergey.recommend4me.scenario.correction
+
+import io.cucumber.java.en.Then
+import io.cucumber.java.en.When
+import io.github.vlsergey.recommend4me.api.model.FacetCorrection
+import io.github.vlsergey.recommend4me.api.model.MarkAnswer
+import io.github.vlsergey.recommend4me.api.model.MarkVerdict
+import io.github.vlsergey.recommend4me.correction.CorrectionsController
+import io.github.vlsergey.recommend4me.item.SearchController
+import io.github.vlsergey.recommend4me.marking.MarkingController
+import io.github.vlsergey.recommend4me.pairing.PairingsController
+import io.github.vlsergey.recommend4me.refusal.Refusal
+import io.github.vlsergey.recommend4me.refusal.Refused
+import io.github.vlsergey.recommend4me.source.Stores
+import io.github.vlsergey.recommend4me.universe.UniverseFacets
+import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
+import kotlin.test.assertTrue
+
+/**
+ * The user's word on a work's values, as the field of a value to add takes it: a value found by a piece of its name,
+ * one added by its name — a name the dictionary has not made up, of a facet of the dictionary's entries alone refused —
+ * or picked by its key; a pairing as its screen tells it.
+ */
+class ValueSteps(
+    private val stores: Stores,
+    private val corrections: CorrectionsController,
+    private val search: SearchController,
+    private val marking: MarkingController,
+    private val pairings: PairingsController,
+) {
+    private fun idOf(source: String, work: String): Long =
+        stores.source(source)?.items?.idOf(work) ?: error("$source has no work $work")
+
+    @When("the user adds to the work {string} of {string} the {string} named {string}")
+    fun addedByName(work: String, source: String, facet: String, name: String) {
+        corrections.correctFacet(source, idOf(source, work), FacetCorrection(facet = facet, added = true, name = name))
+    }
+
+    @When("the user adds to the work {string} of {string} the {string} {string}")
+    fun addedByKey(work: String, source: String, facet: String, key: String) {
+        corrections.correctFacet(source, idOf(source, work), FacetCorrection(facet = facet, added = true, key = key))
+    }
+
+    @Then("adding to the work {string} of {string} the {string} named {string} is refused, no value of the dictionary")
+    fun refused(work: String, source: String, facet: String, name: String) {
+        val named = FacetCorrection(facet = facet, added = true, name = name)
+        val refused = assertFailsWith<Refused> { corrections.correctFacet(source, idOf(source, work), named) }
+        assertEquals(Refusal.NOT_IN_DICTIONARY, refused.refusal)
+    }
+
+    /** The values of the facet found by a piece of their names, as the field of a value to add lists them. */
+    @Then("the {string} of {string} found by {string} are {string} of {int} work(s)")
+    fun found(facet: String, source: String, piece: String, name: String, works: Int) {
+        val found = search.listFacetValues(source, facet, piece, LIMIT).body!!
+        assertEquals(listOf(name to works), found.map { it.name to it.items }, "$found")
+    }
+
+    @When("the user says it is not clear whether the work {string} of {string} has the pairing {string}")
+    fun unclear(work: String, source: String, pairing: String) {
+        val unclear = MarkAnswer(source, idOf(source, work), UniverseFacets.PAIRINGS, pairing, MarkVerdict.UNKNOWN)
+        marking.answerMarking(unclear)
+    }
+
+    @Then("the pairing {string} is named {string}, said of {int} works and not clear of {int}")
+    fun pairing(key: String, name: String, yes: Int, unknown: Int) {
+        val pairing = pairings.getPairing(key).body!!
+        assertEquals(listOf<Any>(name, yes, unknown), listOf(pairing.name, pairing.yes, pairing.unknown), "$pairing")
+    }
+
+    @Then("the pairing {string} is weighed by the models of the sites")
+    fun weighed(key: String) {
+        val pairing = pairings.getPairing(key).body!!
+        assertTrue((pairing.weight ?: 0.0) > 0.0, "$pairing")
+    }
+
+    private companion object {
+        /** The values the field of a value to add lists at most. */
+        const val LIMIT = 10
+    }
+}
