@@ -1,6 +1,7 @@
 Feature: f95zone's catalogue loaded by its job
   f95zone is read by a job of its own besides the pages the extension sends: its feed of the latest updates page by
-  page, then the thread page of every game it found; the site asked with the pause the source's settings say.
+  page, then the thread page of every game it found; the site asked with the pause the source's settings say, a request
+  it does not answer asked again after ten such pauses.
 
   Background:
     Given the setting "requestDelayMs" of the site "f95zone" is "0"
@@ -14,6 +15,14 @@ Feature: f95zone's catalogue loaded by its job
     And the catalogue of "f95zone" is loaded whole
     And the work "317174" of "f95zone" is titled "Sit Amet"
     And the work "29654" of "f95zone" links to its page "https://f95zone.to/threads/29654/"
+
+  Scenario: A thread the site does not answer at first is asked again, after the wait the pause of the settings makes
+    Given the setting "cookie" of the site "f95zone" is "xf_user=1"
+    And the site answers "https://f95zone.to/sam/latest_alpha/" with the page saved as "source-f95zone/pages/latest-alpha.html"
+    And the site does not answer the first request of "https://f95zone.to/threads/29654/"
+    When the user loads the updates of "f95zone"
+    Then the loading of "f95zone" ended with 0 errors
+    And the site was asked for "https://f95zone.to/threads/29654/" 2 times
 
   Scenario: A loading the user cancels before it reads ends cancelled
     When the user starts loading the updates of "f95zone"
@@ -51,3 +60,11 @@ Feature: f95zone's catalogue loaded by its job
     When the user loads the whole catalogue of "f95zone"
     And the user asks for the work "317174" of "f95zone" anew
     Then the work "317174" of "f95zone" is titled "Sit Amet"
+
+  Scenario: With no session the tags are named by the thread pages, the one name the games of a tag share, again at every loading
+    Given the site answers "https://f95zone.to/sam/latest_alpha/latest_data.php?cmd=list&cat=games&page=1&sort=date&rows=90" with the page saved as "source-f95zone/pages/feed-tags.json"
+    And the site answers "https://f95zone.to/threads/210009/" with the page saved as "source-f95zone/pages/threads/210009.html"
+    When the user loads the whole catalogue of "f95zone"
+    Then the site of the work "29654" of "f95zone" says its "tag" are "3dcg, fantasy"
+    When the user loads the updates of "f95zone"
+    Then the site of the work "29654" of "f95zone" says its "tag" are "3dcg, fantasy"

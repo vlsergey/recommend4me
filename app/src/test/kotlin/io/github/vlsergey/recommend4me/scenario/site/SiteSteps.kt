@@ -2,8 +2,10 @@ package io.github.vlsergey.recommend4me.scenario.site
 
 import io.cucumber.java.After
 import io.cucumber.java.en.Given
+import io.cucumber.java.en.Then
 import io.github.vlsergey.recommend4me.FakeSites
 import io.github.vlsergey.recommend4me.settings.SettingsController
+import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 import org.springframework.http.MediaType
 
@@ -36,6 +38,14 @@ class SiteSteps(private val sites: FakeSites, private val settings: SettingsCont
 
     /** The site has no page at the [address] (404): what it answers of every address no scenario gave it. */
     @Given("the site answers nothing at {string}") fun nothingAt(address: String) = sites.forget(address)
+
+    /** The site down for the first request of the [address]: the connection refused, then answered as it answers. */
+    @Given("the site does not answer the first request of {string}")
+    fun silentOnce(address: String) = sites.silentAt(address, 1)
+
+    /** How many times the scenario's requests asked the site for the [address]. */
+    @Then("the site was asked for {string} {int} times")
+    fun askedTimes(address: String, times: Int) = assertEquals(times, sites.asked.count { it == address })
 
     /** A request of the [address] sent on by the site to the address [to]. */
     @Given("the site sends {string} on to {string}")

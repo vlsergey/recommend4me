@@ -139,10 +139,15 @@ class F95Client(
         lastRequestAt = System.currentTimeMillis()
     }
 
+    /**
+     * The wait before the [attempt]th request again of a failure that passes: [BACKOFF_PAUSES] pauses of the site's
+     * ([delayMs]), doubled at every attempt — of the default pause 15 s, 30 s, 60 s; none of a pause the user set to
+     * none.
+     */
     private fun backoff(attempt: Int, url: String, reason: String) {
-        val seconds = 15L shl (attempt - 1)
-        log.warn("{} on {}, retrying in {} s", reason, url, seconds)
-        Thread.sleep(Duration.ofSeconds(seconds))
+        val wait = Duration.ofMillis(delayMs * BACKOFF_PAUSES shl (attempt - 1))
+        log.warn("{} on {}, retrying in {} s", reason, url, wait.toSeconds())
+        Thread.sleep(wait)
     }
 
     companion object {
@@ -151,6 +156,9 @@ class F95Client(
         const val BASE = "https://f95zone.to"
         const val FEED_ROWS = 90
         private const val MAX_RETRIES = 3
+
+        /** How many of the site's pauses the first wait after a failure that passes is. */
+        private const val BACKOFF_PAUSES = 10
 
         /** The status of a page answered. */
         private const val HTTP_OK = 200
