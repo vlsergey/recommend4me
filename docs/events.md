@@ -249,6 +249,7 @@ flowchart LR
     e_SiteTagSynonymChangeEvent --> w_nameTags
     e_SiteTagSynonymChangeEvent --> w_relateTagsBySites
     e_TagChangeEvent --> w_encodeTagNames
+    e_TagChangeEvent --> w_fitFieldModels
     e_TagChangeEvent --> w_fitGradeModels
     e_TagChangeEvent --> w_measureWorkSizes
     e_TagChangeEvent --> w_writeListIndex

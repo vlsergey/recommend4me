@@ -19,3 +19,8 @@ Feature: The queue of the background works
   Scenario: A work running is listed running, at the step and the share of it it told
     When the queue is listed as a work of "penned" runs, half done fitting "tags"
     Then the queue listed the work running, half done, at fitting "tags"
+
+  Scenario: A tag the user ignores has the models of the fields of its type fitted anew, no work of it answered on
+    Given the site "penneda" gives one work the tag "lighthouse keepers"
+    When the user ignores the tag "lighthouse keepers"
+    Then the work "FIT_FIELD_MODELS" of "penned" is told as planned, for "tags"

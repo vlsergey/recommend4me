@@ -6,6 +6,7 @@ import io.github.vlsergey.recommend4me.item.WorkChangeEvent
 import io.github.vlsergey.recommend4me.part.SiteItemChapterChangeEvent
 import io.github.vlsergey.recommend4me.part.SiteItemChapterVectorChangeEvent
 import io.github.vlsergey.recommend4me.source.Stores
+import io.github.vlsergey.recommend4me.tag.TagChangeEvent
 import io.github.vlsergey.recommend4me.textvector.SiteItemTextVectorChangeEvent
 import io.github.vlsergey.recommend4me.universe.UniverseChangeEvent
 import org.springframework.context.event.EventListener
@@ -49,6 +50,14 @@ internal class FacetRefitEvents(private val refits: FacetRefits, private val sto
     @EventListener(UniverseChangeEvent::class)
     fun universesChanged() =
         stores.types.filter { it.type.universes }.flatMap { it.sources }.forEach { refits.changed(it.id, "universes") }
+
+    /**
+     * The tags of the type changed — their hierarchy, a binding, one ignored —: what a pass of the facets reads of them
+     * (the links of a facet of tags, the tags above a model's own in its context) is other, whether a work of them was
+     * answered on or not (#50): every source of the type refitted after the quiet.
+     */
+    @EventListener
+    fun tagsChanged(event: TagChangeEvent) = stores.type(event.type)?.sources?.forEach { refits.changed(it.id, "tags") }
 
     /** The user's answer on a work's value: what the models of the facets learn from. */
     @EventListener fun answered(event: WorkFieldChangeEvent) = refits.changed(event.source, "answer")

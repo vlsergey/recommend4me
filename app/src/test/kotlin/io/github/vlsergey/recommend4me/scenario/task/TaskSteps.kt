@@ -63,6 +63,13 @@ class TaskSteps(
             tasks.getTask(TaskKind.valueOf(what), type, null, null, null).body?.state,
         )
 
+    @Then("the work {string} of {string} is told as planned, for {string}")
+    fun kindPlannedFor(what: String, type: String, reason: String) {
+        val told = tasks.getTask(TaskKind.valueOf(what), type, null, null, null).body
+        assertEquals(QueuedTask.State.PLANNED, told?.state)
+        assertTrue(told!!.reasons.any { it.key.value == reason }, "${told.reasons}")
+    }
+
     @Then("the work {string} of {string} is told as done")
     fun kindDone(what: String, type: String) =
         assertEquals(
