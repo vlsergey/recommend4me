@@ -33,7 +33,7 @@ data class Task<out K : QueueKind>(
         get() = kind.what
 
     override fun toString() =
-        listOfNotNull(type, source, facet, item, works?.value).joinToString("/").ifEmpty { "all" } + ": " + what.value
+        listOfNotNull(type, source, facet, item, works?.value).joinToString("/").ifEmpty { "all" } + ": " + kind
 }
 
 /**

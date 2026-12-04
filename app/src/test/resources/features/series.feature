@@ -15,6 +15,9 @@ Feature: The series of the sites and their works of a site alone
     Then the series "Starlanes" of "penned" has on "penneda" 1 work alone of 3
     And the series "Starlanes" of "penned" has on "pennedb" 0 works alone of 2
     And the series "Starlanes" of "penned" is listed of 1 site with works alone, not of 2
+    # The works of a series are of one series to the search of the duplicates, by the series of the sites alone
+    When the user looks for the works' duplicates of "penned"
+    Then the word on the works "sl1" of "penneda" and "sl3" of "penneda" of "penned" is "SERIES"
 
   Scenario: Two works the user says are of one series are a series, and a work taken out leaves it
     Given the extension sends a page of the work "us1" of "penneda"
