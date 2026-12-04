@@ -50,3 +50,10 @@ Feature: The pairs of works the search of the duplicates finds
     When the user looks for the works' duplicates of "penned"
     And the user has the models of the works' pairs of "penned" fitted again
     Then the chances of the works' pairs of "penned" are told by the scorer chosen, of a concordance measured
+
+  Scenario: The lines of the characters the sites give two works are compared by their letters, read of the index
+    Given the site "penneda" has the work "dp7" titled "Lantern shore" by the author "dp-oak" named "Oak Fen" of the pairings "Mira/Tolan"
+    And the site "pennedb" has the work "dp8" titled "Lantern shore" by the author "dp-oak-a" named "Oak Fen" of the pairings "Mira/Tolan"
+    When the user looks for the works' duplicates of "penned"
+    Then the open pairs of "penned" list the works "dp7" of "penneda" and "dp8" of "pennedb"
+    And the window of the pair of "dp7" of "penneda" and "dp8" of "pennedb" of "penned" shows both of the pairings "Mira/Tolan" alike by their letters

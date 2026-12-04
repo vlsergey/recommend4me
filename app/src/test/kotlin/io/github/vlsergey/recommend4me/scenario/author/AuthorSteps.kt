@@ -66,7 +66,7 @@ class AuthorSteps(
     /** A work the site's page gives, by the author [key] it names [name]; the author bound in the background. */
     @Given("the site {string} has the work {string} titled {string} by the author {string} named {string}")
     fun work(source: String, work: String, title: String, key: String, name: String) =
-        workOf(source, work, title, key, name, "")
+        workOf(source, work, title, key, name, "", "")
 
     /**
      * A work the site's page gives, by the author [key] it names [name], of the site's fandom [fandom] — named so, its
@@ -77,12 +77,31 @@ class AuthorSteps(
             "{string}"
     )
     fun workOfFandom(source: String, work: String, title: String, key: String, name: String, fandom: String) =
-        workOf(source, work, title, key, name, "${fandom.lowercase()}:$fandom")
+        workOf(source, work, title, key, name, "${fandom.lowercase()}:$fandom", "")
 
-    /** A work the site's page gives, by the author [key] it names [name], of the site's [fandoms] ("<key>:<name>"). */
-    private fun workOf(source: String, work: String, title: String, key: String, name: String, fandoms: String) {
+    /** A work the site's page gives, by the author [key] it names [name], its line of the characters [pairings]. */
+    @Given(
+        "the site {string} has the work {string} titled {string} by the author {string} named {string} of the " +
+            "pairings {string}"
+    )
+    fun workOfPairings(source: String, work: String, title: String, key: String, name: String, pairings: String) =
+        workOf(source, work, title, key, name, "", pairings)
+
+    /**
+     * A work the site's page gives, by the author [key] it names [name], of the site's [fandoms] ("<key>:<name>"), its
+     * line of the characters [pairings].
+     */
+    private fun workOf(
+        source: String,
+        work: String,
+        title: String,
+        key: String,
+        name: String,
+        fandoms: String,
+        pairings: String,
+    ) {
         captures.capturePage(
-            CaptureRequest("https://$source.example/work/$work", "$work|$title||A tale of $title|||$fandoms")
+            CaptureRequest("https://$source.example/work/$work", "$work|$title||A tale of $title|$pairings||$fandoms")
         )
         val store = stores.source(source)!!
         val id = store.items.idOf(work) ?: error("$source has no work $work")

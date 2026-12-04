@@ -69,6 +69,28 @@ class DuplicateSteps(
         )
     }
 
+    /**
+     * The window of the pair of the two works shows the line of the characters each site gives its work, compared by
+     * its letters as the search read them of the index of the list.
+     */
+    @Then(
+        "the window of the pair of {string} of {string} and {string} of {string} of {string} shows both of the " +
+            "pairings {string} alike by their letters"
+    )
+    fun pairingsShown(a: String, aSource: String, b: String, bSource: String, type: String, pairings: String) {
+        val x = refOf(aSource, a)
+        val y = refOf(bSource, b)
+        val pair = duplicates.getDuplicatePair(type, x.source, x.item, y.source, y.item).body!!
+        val row = pair.rows.single { it.key == "universeLine" }
+        val measure = row.measures.single()
+        assertEquals(
+            listOf(pairings, pairings, PairMeasure.Kind.LETTERS),
+            listOf(row.first?.text, row.second?.text, measure.kind),
+            "$row",
+        )
+        assertTrue(measure.value!!.toDouble() > ALIKE, "$row")
+    }
+
     @Then("the work {string} of {string} is paired with the work {string} of {string}")
     fun pairedWith(a: String, aSource: String, b: String, bSource: String) {
         val own = refOf(aSource, a)
@@ -219,5 +241,8 @@ class DuplicateSteps(
 
         /** The pairs of one page read: every pair of the scenarios' few works. */
         const val PAGE = 500
+
+        /** The cosine of the letters of two lines the same: one, but for the last digits. */
+        const val ALIKE = 0.99
     }
 }
