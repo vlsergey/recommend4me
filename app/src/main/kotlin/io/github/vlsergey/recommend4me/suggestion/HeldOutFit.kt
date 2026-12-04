@@ -96,19 +96,21 @@ internal object HeldOutFit {
             // No step longer than [MOST_STEP] on the scale of the log-odds: far from the most likely Firth's step
             // overshoots, and a fit came to a shift of -5400
             val longest = delta.maxOf { abs(it) }
+            // Of a step not finite the information is all but singular, the answers telling no step: where it stands
+            if (!longest.isFinite()) break
             var scale = if (longest > MOST_STEP) MOST_STEP / longest else 1.0
-            var tried = problem.state(DoubleArray(beta.size) { beta[it] + delta[it] })
-            while (!(tried.objective >= at.objective) && scale > LEAST_SCALE) {
+            var tried = problem.state(DoubleArray(beta.size) { beta[it] + scale * delta[it] })
+            while (!tried.above(at) && scale > LEAST_SCALE) {
                 scale /= 2
                 tried = problem.state(DoubleArray(beta.size) { beta[it] + scale * delta[it] })
             }
             // Of no step that raises it, the most likely is where it stands
-            val raised = tried.objective >= at.objective
+            val raised = tried.above(at)
             if (raised) {
                 beta = tried.beta
                 at = tried
             }
-            settled = !raised || delta.maxOf { abs(it) } * scale < SETTLED
+            settled = !raised || longest * scale < SETTLED
         }
         told.forEachIndexed { k, j -> out[j] = beta[k] }
         return out
@@ -162,6 +164,14 @@ internal object HeldOutFit {
     /** The parameters [beta], their [objective] and the step from them. */
     private class State(val beta: DoubleArray, val objective: Double, private val delta: DoubleArray) {
         fun step(): DoubleArray = delta
+
+        /**
+         * Whether it raises the objective of [other]: of a finite objective alone — of columns that tell one another,
+         * as a value's log-odds by the curves and the site's naming it, with no penalty, the information is singular
+         * everywhere, its objective -∞, and a step of -∞ to -∞ taken for one that raised it walked the parameters to
+         * 1e300 (2026-12-04, ficbook's characters, every work's card failing).
+         */
+        fun above(other: State): Boolean = objective.isFinite() && objective >= other.objective
     }
 
     /**
