@@ -111,6 +111,7 @@
   "ScoreBadge.heldOut": "Без вашей оценки модель: {{score}}",
   "ScoreBadge.noPrediction": "Прогноза ещё нет: модели нужны ваши оценки",
   "ScoreBadge.place": "Место на вашей шкале: {{score}}",
+  "ScoreBadge.unmeasured": "Оценок слишком мало, чтобы проверить модель на работах, которых она не видела: её число — догадка",
   "ScoreWhy.loading": "почему — считаю…",
   "SearchMatchLine.byMeaning": "по смыслу · {{field}}",
   "SignalBadges.title": "Ваше действие на сайте",

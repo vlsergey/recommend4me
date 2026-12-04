@@ -32,6 +32,7 @@ var R4M_WORDS = {
     "panel.outOf": "out of 10",
     "panel.withoutGrade": "without your grade:",
     "panel.noPrediction": "No prediction yet: the model is not trained yet or the work is not parsed yet",
+    "panel.unmeasured": "Too few grades to check the model on works it has not seen: its number is a guess",
     "panel.why": "Why:",
 
     "grade.title": "Grade:",
@@ -204,6 +205,7 @@ var R4M_WORDS = {
     "panel.outOf": "из 10",
     "panel.withoutGrade": "без вашей оценки:",
     "panel.noPrediction": "Прогноза пока нет: модель ещё не обучена или работа ещё не разобрана",
+    "panel.unmeasured": "Оценок слишком мало, чтобы проверить модель на работах, которых она не видела: её число — догадка",
     "panel.why": "Почему:",
 
     "grade.title": "Оценка:",
@@ -376,6 +378,7 @@ var R4M_WORDS = {
     "panel.outOf": "od 10",
     "panel.withoutGrade": "bez vaše ocene:",
     "panel.noPrediction": "Predviđanja još nema: model još nije obučen ili delo još nije raščlanjeno",
+    "panel.unmeasured": "Premalo ocena da se model proveri na delima koja nije video: njegov broj je nagađanje",
     "panel.why": "Zašto:",
 
     "grade.title": "Ocena:",

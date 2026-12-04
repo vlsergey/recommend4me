@@ -17,6 +17,15 @@ export function useModel(type: string, { every = 0, pressed = false }: { every?:
   });
 }
 
+/**
+ * Whether the model of the grades of [type] is trained but not measured on works it had not seen — of too few grades
+ * for its folds (#61): its numbers a guess, shown so.
+ */
+export function useUnmeasured(type: string): boolean {
+  const model = useModel(type).data;
+  return !!model?.trained && !model.metrics;
+}
+
 /** Where every grade fell on the user's 0..10, as the trained model has it; empty before training. */
 export function useLadder(type: string): Partial<Record<Grade, number>> {
   const ladder = useModel(type).data?.ladder ?? [];

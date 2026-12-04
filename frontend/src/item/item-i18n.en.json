@@ -109,6 +109,7 @@
   "ScoreBadge.heldOut": "The model without your grade: {{score}}",
   "ScoreBadge.noPrediction": "No prediction yet: the model needs your grades",
   "ScoreBadge.place": "Place on your scale: {{score}}",
+  "ScoreBadge.unmeasured": "Too few grades to check the model on works it has not seen: its number is a guess",
   "ScoreWhy.loading": "why — calculating…",
   "SearchMatchLine.byMeaning": "by meaning · {{field}}",
   "SignalBadges.title": "Your action on the site",

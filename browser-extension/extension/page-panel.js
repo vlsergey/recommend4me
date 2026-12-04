@@ -73,12 +73,23 @@
     return score > 10 ? "10+" : Math.max(0, score).toFixed(1);
   }
 
+  /**
+   * A prediction as a badge; of a model of too few grades to be measured on works it had not seen,
+   * a guess (#61): shown pale, "≈" before it, and why — as the application shows it.
+   */
+  function scoreBadge(score) {
+    if (!r4m.unmeasured) return el("r4m-score", scoreClass(score), shownScore(score));
+    const badge = el("r4m-score", "r4m-unmeasured", `≈${shownScore(score)}`);
+    badge.title = t("panel.unmeasured");
+    return badge;
+  }
+
   function panel(item, placed) {
     const root = el("r4m-panel");
     const head = el("r4m-head");
     head.appendChild(el("strong", null, "recommend4me"));
     if (item?.summary.prediction) {
-      head.appendChild(el("r4m-score", scoreClass(item.summary.prediction.score), shownScore(item.summary.prediction.score)));
+      head.appendChild(scoreBadge(item.summary.prediction.score));
     }
     if (item?.summary.grade) head.appendChild(el("r4m-grade-mark", null, `★${item.summary.grade}`));
     head.appendChild(el("span", "r4m-spacer"));
@@ -118,7 +129,7 @@
     const score = el("r4m-line");
     if (s.prediction) {
       score.appendChild(el("span", null, `${t("panel.prediction")} `));
-      score.appendChild(el("r4m-score", scoreClass(s.prediction.score), shownScore(s.prediction.score)));
+      score.appendChild(scoreBadge(s.prediction.score));
       score.appendChild(el("span", "r4m-muted", ` ${t("panel.outOf")}`));
     } else {
       score.appendChild(el("span", "r4m-muted", t("panel.noPrediction")));
@@ -239,5 +250,5 @@
     return withFailures(line, ["interest|true", "interest|false"]);
   }
 
-  Object.assign(r4m, { readExplanation, explainNew, scoreClass, shownScore, panel });
+  Object.assign(r4m, { readExplanation, explainNew, scoreClass, shownScore, scoreBadge, panel });
 })();

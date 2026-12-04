@@ -8,7 +8,7 @@
   window.__recommend4mePage = window.__recommend4mePage || {};
   const r4m = window.__recommend4mePage;
   if (r4m.started) return;
-  const { api, enc, el, saving, failed, act, scoreClass, shownScore } = r4m;
+  const { api, enc, el, saving, failed, act, scoreBadge } = r4m;
 
   let cardsTimer = null;
 
@@ -90,9 +90,9 @@
   function fillBadge(badge, k) {
     badge.textContent = "";
     const scored = k.prediction !== undefined && k.prediction !== null;
-    const score = scored ? el("r4m-score", scoreClass(k.prediction), shownScore(k.prediction)) : el("r4m-score", "r4m-pending-score", "…");
+    const score = scored ? scoreBadge(k.prediction) : el("r4m-score", "r4m-pending-score", "…");
     const waiting = !scored && !k.grade;
-    score.title = t(waiting ? "card.pending" : "card.prediction");
+    if (!score.title) score.title = t(waiting ? "card.pending" : "card.prediction");
     badge.appendChild(score);
     if (k.grade) {
       const grade = el("r4m-grade-mark", null, `★${k.grade}`);

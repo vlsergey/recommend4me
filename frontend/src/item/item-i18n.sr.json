@@ -110,6 +110,7 @@
   "ScoreBadge.heldOut": "Model bez vaše ocene: {{score}}",
   "ScoreBadge.noPrediction": "Još nema predviđanja: modelu su potrebne vaše ocene",
   "ScoreBadge.place": "Mesto na vašoj skali: {{score}}",
+  "ScoreBadge.unmeasured": "Premalo ocena da se model proveri na delima koja nije video: njegov broj je nagađanje",
   "ScoreWhy.loading": "zašto — računam…",
   "SearchMatchLine.byMeaning": "po smislu · {{field}}",
   "SignalBadges.title": "Vaša radnja na sajtu",

@@ -18,6 +18,11 @@
   r4m.server = "";
   /** Why the work could not be read as the application knows it; gone once it is read. */
   r4m.unread = null;
+  /**
+   * Whether the model of the grades of the page's type is trained but not measured — of too few
+   * grades for its folds (#61): its numbers shown as a guess. Asked once a page; undefined till then.
+   */
+  r4m.unmeasured = undefined;
   /** The facets the page has a place for, as of the last drawing; the others stand in the panel. */
   r4m.onPage = new Set();
   let loadedAt = 0;
@@ -55,6 +60,7 @@
       }
       r4m.view = view;
       r4m.unread = null;
+      if (r4m.unmeasured === undefined) readModel(view.type);
       // The work read anew: the candidates the fields offer may be others now
       r4m.staleFields();
       // What moves the prediction is read apart, not waited for: a work seen first gets it at once
@@ -73,6 +79,19 @@
         r4m.unread = e.message;
       }
       render();
+    }
+  }
+
+  /** Whether the model of the grades of the [type] is not measured, read apart: drawn again once known so. */
+  async function readModel(type) {
+    r4m.unmeasured = false;
+    try {
+      const model = await api("GET", `/api/types/${enc(type)}/model`);
+      r4m.unmeasured = !!model.trained && !model.metrics;
+      if (r4m.unmeasured) render();
+    } catch {
+      // How the scores are drawn is no reason to fail the page: they are drawn as measured
+      r4m.unmeasured = false;
     }
   }
 

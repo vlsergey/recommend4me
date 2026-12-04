@@ -24,7 +24,7 @@ import { shownChance, unlikely } from "@/facet/FacetValueMarks";
 import { compact, number, percent, score } from "@/i18n/format";
 import { label, sourceShort, sourceTitle, valueName } from "@/i18n/label";
 import { placeName } from "@/part/place";
-import { useLadder } from "@/model/useModel";
+import { useLadder, useUnmeasured } from "@/model/useModel";
 import { cn } from "@/lib/utils";
 import { TagNameLink } from "@/tag/TagNameLink";
 import { useMarkInterest } from "./useMarkInterest";
@@ -240,6 +240,8 @@ export function ScoreBadge({ type, summary, className }: { type: ContentTypeInfo
   const { t } = useTranslation("item");
   const p = summary.prediction;
   const ladder = useLadder(type.id);
+  // A model of too few grades to be measured: its number a guess, shown so (#61)
+  const unmeasured = useUnmeasured(type.id);
   return (
     <Tooltip>
       <TooltipTrigger
@@ -247,14 +249,14 @@ export function ScoreBadge({ type, summary, className }: { type: ContentTypeInfo
           <span
             className={cn(
               "inline-flex h-7 min-w-14 items-center justify-center gap-1 rounded-full px-2 text-sm font-semibold tabular-nums shadow-sm",
-              p ? scoreTone(p.score, ladder) : "bg-background/80 text-muted-foreground",
+              p && !unmeasured ? scoreTone(p.score, ladder) : "bg-background/80 text-muted-foreground",
               className,
             )}
           />
         }
       >
         <StarIcon className="size-3.5 fill-current" />
-        {p ? shownScore(p.score) : "—"}
+        {p ? `${unmeasured ? "≈" : ""}${shownScore(p.score)}` : "—"}
       </TooltipTrigger>
       <TooltipContent>
         {summary.heldOut ? (
@@ -266,6 +268,7 @@ export function ScoreBadge({ type, summary, className }: { type: ContentTypeInfo
         ) : p ? (
           <div className="flex w-56 flex-col">
             <div className="font-semibold">{t("ScoreBadge.place", { score: shownScore(p.score) })}</div>
+            {unmeasured && <div className="text-xs">{t("ScoreBadge.unmeasured")}</div>}
             <ScoreWhy summary={summary} />
           </div>
         ) : (
