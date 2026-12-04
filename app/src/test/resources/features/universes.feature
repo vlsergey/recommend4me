@@ -44,3 +44,9 @@ Feature: The universes of the sites' fandoms, alike by their names
     When the application starts again
     And the background has run
     Then the universe of the fandom "nautilus" of "penneda" counts 1 work of it
+
+  Scenario: A character of the universe a work is said of is offered by "…" with its page in the catalogue
+    Given the user adds the universe "U3" of "fake"
+    And the extension sends a page of the work "dv1" of "pennedb"
+    When the user adds to the work "dv1" of "pennedb" the "universe" named "Deep sea"
+    Then the more "characters" of the work "dv1" of "pennedb" offer "Diver", with its page "https://fake.example/C3"

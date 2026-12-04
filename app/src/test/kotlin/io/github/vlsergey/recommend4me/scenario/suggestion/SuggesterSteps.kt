@@ -82,6 +82,17 @@ class SuggesterSteps(
         background.run()
     }
 
+    /**
+     * The more candidates "…" of the [facet] of the work offer one named [name], of no chance, with its page in its
+     * catalogue to read of it.
+     */
+    @Then("the more {string} of the work {string} of {string} offer {string}, with its page {string}")
+    fun moreWithPage(facet: String, work: String, source: String, name: String, page: String) {
+        val more = suggestions.getCandidates(source, idOf(source, work), facet, null, null).body!!
+        val one = more.singleOrNull { it.name == name }
+        assertTrue(one != null && one.url == page, "$name of $page among $more")
+    }
+
     @Given("the user says the works {int} to {int} of {string} have not the tag {string}")
     fun saidNo(from: Int, to: Int, source: String, name: String) {
         val key = tags(source, listOf(name)).getValue(name)

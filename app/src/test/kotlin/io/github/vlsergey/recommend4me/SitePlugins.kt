@@ -354,7 +354,21 @@ class SitePlugins {
                     languages,
                     listOf("K2"),
                 ),
-            )
+            ) +
+                // The deep sea has a character of its own, no model of the tests has learnt of
+                if (id == "U3")
+                    listOf(
+                        UniverseCharacter(
+                            "C3",
+                            en("Diver"),
+                            emptyMap(),
+                            en("Of the deep"),
+                            "https://fake.example/C3",
+                            languages,
+                            listOf("K1"),
+                        )
+                    )
+                else emptyList()
 
         override fun classes(ids: Collection<String>, languages: List<String>) =
             listOf(
