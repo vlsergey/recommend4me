@@ -323,10 +323,12 @@ the work has weighs 1, one the user said it has not 1, of a work said all named 
 facet or as its examples, and the drafts of the dictionary are inputs of its pairs, never labels:
 the model learns of the user's answers how far the site is right. Every work is judged by a model
 that did not learn from it (five folds by the work's id), so an answer on a work does not move
-its own chances. The penalty is chosen by the held-out loss — the strongest
-penalty within one standard error of the least; gone on from the state fitted last, the penalty
-chosen then, the two beside it and the strongest, whose model is all but the values' base rates —
-a choice gone where every model holds out worse than that walks back from it. No fitting holds
+its own chances. The penalty is chosen by the held-out loss — the penalty of the least; gone on
+from the state fitted last, the penalty chosen then stays unless another holds out better by more
+than its standard error (not the strongest within it: refit after refit that climbed a step of ten,
+ficbook's universes to λ = 1e38, every work scored alike, #152), the two beside it and the
+strongest, whose model is all but the values' base rates, tried — a choice gone where every model
+holds out worse than that walks back from it, one out of the grid has the grid tried again. No fitting holds
 more than a portion of ten thousand works. A facet of no more works than a portion holds is
 fitted over them whole (`bilinear-2`, the one version of the model since 2026-11-19): every
 model's minimum searched by L-BFGS (`WholeSearch`, every penalty's folds in one product a step);
@@ -364,10 +366,16 @@ values by the models kept, through the chain. Nothing waits for a refit.
 THE CHANCES ARE CALIBRATED BY THE USER'S ANSWERS, AND THE CUTOFF OF THE LIKELY IS LEARNT (user,
 2026-11-17), whatever suggester scored them (`Calibration`): every fitting's folds hand over the score
 each gave the values the user answered on of the items it held out (`FittedSuggester.heldOut`).
-Of them the facet's curve — the score against yes or no made monotone (`FacetCurve`) — and every
-value's own slope and shift over it on the scale of the log-odds, drawn to the facet's curve by a
-spread learnt of all the values (`ValueShifts`, DerSimonian and Laird): a value of no answer is the
-facet's curve, of a few between, of many its own. The cutoff is the highest chance at which the
+Of them the facet's curves — the score against yes or no made monotone (`FacetCurve`: stretches
+pooled while their share of yes or their chance breaks the order, so answers all no are one
+stretch, not a stair a value's chance falls on by the place of its score), of the answers on
+values the site gives the work or its line names (`Answered.named`) and of the rest apart: the
+site's word is the first thing a chance is of — and, of every value of its own answers alone, on
+the scale of the log-odds, its slope and shift over its curve and its weight of the site's naming
+it, drawn to the facet's curves by a penalty of its own — the strongest whose loss its answers
+hold out is within a standard error of the least —, with Jeffreys' prior (`ValueCalibrations`, `HeldOutFit`; owner, 2026-12-04,
+#152: every value its own parameters, nothing of one value's answers moving another): a value of
+no answer is the facet's curves, of answers its own. The cutoff is the highest chance at which the
 answers wrongly shown are not fewer than those wrongly hidden — rather shown wrongly than hidden.
 A chance made is the calibrated one, and whether it is likely is told with it (`Chance.likely`): the
 suggester's choosing takes every value's cutoff of its score (`SuggestionScores.shown`), the values

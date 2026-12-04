@@ -301,9 +301,12 @@ internal constructor(
                 ShownChances.keep(made, facet, data, scores, calibration = scored.calibration)
                 val row = scores.scores(intArrayOf(i), listOf(null)).single()
                 val has = data.held[i].toHashSet()
+                val named = data.task.examples[i].toHashSet()
                 val toChance = ShownChances.Made(scores, scored.calibration)
                 val every =
-                    row.indices.map { v -> toChance.chance(itemId, facet.key, data.values[v], v in has, row[v]) }
+                    row.indices.map { v ->
+                        toChance.chance(itemId, facet.key, data.values[v], v in has, v in named, row[v])
+                    }
                 ShownChances.capped(facet, FewChances(every.toTypedArray())).values.toList()
             }
         }

@@ -21,9 +21,18 @@ internal class FacetPortions(
 
     /**
      * What the user said of each work answered on of the facet: the values it has ([yes]) and has not ([no]); of a work
-     * said all named, the values it has ([own]) — every other a no.
+     * said all named, the values it has ([own]) — every other a no; the values the site gives it or its line names
+     * ([examples], ascending).
      */
-    private class Said(private val yes: IntArray, private val no: IntArray, private val own: IntArray?) {
+    private class Said(
+        private val yes: IntArray,
+        private val no: IntArray,
+        private val own: IntArray?,
+        private val examples: IntArray,
+    ) {
+        /** Whether the site gives the work the value [v] or its line names it. */
+        fun named(v: Int): Boolean = examples.binarySearch(v) >= 0
+
         /** Whether the user said the work has the value [v]: null of a value the user said nothing of. */
         fun of(v: Int): Boolean? =
             when {
@@ -50,7 +59,8 @@ internal class FacetPortions(
             val complete = data.complete[i]
             val no = if (complete) IntArray(0) else data.saidNo[i]
             if (yes.isNotEmpty() || no.isNotEmpty() || complete)
-                said[id] = Said(yes, no, if (complete) data.task.assigned[i] else null)
+                said[id] =
+                    Said(yes, no, if (complete) data.task.assigned[i] else null, data.task.examples[i].sortedArray())
             else said.remove(id)
         }
     }
@@ -63,6 +73,8 @@ internal class FacetPortions(
     fun answered(held: HeldOutScores): List<Answered> =
         held.items.indices.mapNotNull { k ->
             val v = held.values[k]
-            said[held.items[k]]?.of(v)?.let { yes -> Answered(side.values[v], held.scores[k], yes) }
+            said[held.items[k]]?.let { s ->
+                s.of(v)?.let { yes -> Answered(side.values[v], held.scores[k], yes, s.named(v)) }
+            }
         }
 }

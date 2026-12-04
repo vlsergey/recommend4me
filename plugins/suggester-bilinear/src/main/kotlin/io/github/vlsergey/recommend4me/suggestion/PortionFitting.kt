@@ -65,12 +65,12 @@ internal class PortionFitting(
         fun more(tried: List<Tried>, penalties: List<Penalty>) =
             descended(design, survey, penalties, onward, tried)?.let { tried + it }
         var tried = descended(design, survey, PenaltyChoice.first(last?.penalty), plan, emptyList())
-        if (last == null) tried = tried?.let { more(it, PenaltyChoice.ownAlong(PenaltyChoice.kept(heldOf(it)))) }
-        var beyond = tried?.let { PenaltyChoice.beyond(heldOf(it)) }.orEmpty()
+        if (last == null) tried = tried?.let { more(it, PenaltyChoice.ownAlong(PenaltyChoice.kept(heldOf(it), null))) }
+        var beyond = tried?.let { PenaltyChoice.beyond(heldOf(it), last?.penalty) }.orEmpty()
         while (tried != null && beyond.isNotEmpty()) {
             log.info("past the edge of the penalties tried: {}", beyond)
             tried = more(tried, beyond)
-            beyond = tried?.let { PenaltyChoice.beyond(heldOf(it)) }.orEmpty()
+            beyond = tried?.let { PenaltyChoice.beyond(heldOf(it), last?.penalty) }.orEmpty()
         }
         return tried
     }
@@ -83,7 +83,7 @@ internal class PortionFitting(
      * walk.
      */
     private fun kept(design: Design, tried: List<Tried>): FittedBilinear {
-        val kept = PenaltyChoice.kept(heldOf(tried))
+        val kept = PenaltyChoice.kept(heldOf(tried), last?.penalty)
         val chosen = tried.first { it.penalty == kept }
         val fitted = FittedBilinear(design, rank, chosen.penalty, chosen.folds, beside(chosen, tried))
         val millis = System.currentTimeMillis() - started

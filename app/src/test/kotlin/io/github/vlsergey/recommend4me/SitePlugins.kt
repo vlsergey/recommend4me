@@ -16,6 +16,7 @@ import io.github.vlsergey.recommend4me.scenario.search.SearchSteps
 import io.github.vlsergey.recommend4me.scenario.size.SizeSteps
 import io.github.vlsergey.recommend4me.scenario.suggestion.LayerSteps
 import io.github.vlsergey.recommend4me.scenario.suggestion.SuggesterSteps
+import io.github.vlsergey.recommend4me.scenario.suggestion.ValueModelSteps
 import io.github.vlsergey.recommend4me.source.CapturedPage
 import io.github.vlsergey.recommend4me.source.CardDecor
 import io.github.vlsergey.recommend4me.source.CatalogueJobs
@@ -75,6 +76,12 @@ class SitePlugins {
      * The site of the scenario of every suggester (SuggesterSteps): the works a facet is fitted on are its own alone.
      */
     @Bean fun suggestersSite(): Source = SiteSource(SuggesterSteps.SITE)
+
+    /**
+     * The site of the scenarios of every value learnt of its own answers (ValueModelSteps): its characters and
+     * universes are learnt of its own works alone.
+     */
+    @Bean fun valueModelsSite(): Source = SiteSource(ValueModelSteps.SITE, castLine = true)
 
     /**
      * The site of the scenarios of the fields the model works out of a work its site is silent of (LayerSteps): the
@@ -316,6 +323,7 @@ class SitePlugins {
                 ),
                 UniverseEntry("U2", en("Fleet"), en("More ships"), "https://fake.example/U2", languages),
                 UniverseEntry("U3", en("Deep sea"), en("Submarines"), "https://fake.example/U3", languages),
+                UniverseEntry("U4", en("Saga of figures"), en("Many people"), "https://fake.example/U4", languages),
             )
 
         override fun findUniverses(name: String, languages: List<String>) =
@@ -325,6 +333,20 @@ class SitePlugins {
             entries(languages, properties).firstOrNull { it.id == id }
 
         override fun characters(id: String, languages: List<String>, properties: Set<String>) =
+            if (id == FIGURES) figures(languages) else spaceCharacters(id, languages, properties)
+
+        /**
+         * The people of the saga of figures (U4), of the scenarios of every value learnt of its own answers: two named,
+         * ten more numbered.
+         */
+        private fun figures(languages: List<String>) =
+            (listOf("Aria Vell", "Bram Holt") + (1..FIGURES_NUMBERED).map { "Figure $it" }).mapIndexed { k, name ->
+                val page = "https://fake.example/F$k"
+                UniverseCharacter("F$k", en(name), emptyMap(), emptyMap(), page, languages, listOf("K1"))
+            }
+
+        /** The characters of the universes of space opera, the deep sea one of its own besides. */
+        private fun spaceCharacters(id: String, languages: List<String>, properties: Set<String>) =
             listOf(
                 UniverseCharacter(
                     "C1",
@@ -380,6 +402,12 @@ class SitePlugins {
         companion object {
             /** The tag of the universe U1 on the test sites, as the catalogue states it (P1). */
             const val SPACE_SAGA = "Space Opera Saga"
+
+            /** The universe of many people: the saga of figures. */
+            const val FIGURES = "U4"
+
+            /** The people of the saga of figures numbered, besides the two named. */
+            private const val FIGURES_NUMBERED = 10
         }
     }
 
@@ -398,6 +426,11 @@ class SitePlugins {
         private val numbers: List<NumberDef> = emptyList(),
         /** Whether the site names the works' authors, their keys and names set by the scenario ([Books.AUTHOR]). */
         private val authored: Boolean = false,
+        /**
+         * Whether its line of characters and pairings is the standard field of them ([Books.PAIRINGS]), as ficbook's:
+         * read by the ways of reading the cast, the values it names the site's word on the work.
+         */
+        private val castLine: Boolean = false,
     ) : Source {
         companion object {
             /** The site of every class of the tests but those of a site of their own. */
@@ -444,7 +477,8 @@ class SitePlugins {
                     listOf(
                         // The site's tags: its word, the examples of the work's tags
                         Books.TAG.asFacet(),
-                        FacetDef("pairing", infer = true, original = "pairings"),
+                        if (castLine) Books.PAIRINGS.asFacet("pairing")
+                        else FacetDef("pairing", infer = true, original = "pairings"),
                         FacetDef("series", role = FacetRole.SERIES),
                         // A fandom of a dump given by its name alone: "named-<name>"
                         Books.FANDOM.asFacet("fandom", byName = "named-"),

@@ -140,7 +140,8 @@ internal object ShownChances {
         i: Int,
     ): FewChances {
         val has = data.held[i]
-        fun chance(v: Int, score: Float) = made.chance(id, facet, data.values[v], v in has, score)
+        val named = data.task.examples[i]
+        fun chance(v: Int, score: Float) = made.chance(id, facet, data.values[v], v in has, v in named, score)
         // All named by the user's word: the item has its own values and is offered no other.
         // The site's own are shown to answer on, unlikely as they may be; a value the user rejected keeps its
         // chance: it is shown crossed out, in its place by it
@@ -164,15 +165,15 @@ internal object ShownChances {
 
     /**
      * How a score is made a chance: by the facet's [calibration] when there is one — its chance and whether it is
-     * likely by the facet's cutoff ([Calibration]) — else by the suggester's [scores] alone, likely when more likely
-     * than not.
+     * likely by the facet's cutoff ([Calibration]), of a value the site gives the work or its line names ([named]) or
+     * not — else by the suggester's [scores] alone, likely when more likely than not.
      */
     class Made(private val scores: SuggestionScores, private val calibration: Calibration?) {
-        fun chance(id: Long, facet: String, value: String, had: Boolean, score: Float): Chance =
+        fun chance(id: Long, facet: String, value: String, had: Boolean, named: Boolean, score: Float): Chance =
             if (calibration == null) Chance(id, facet, value, had, scores.chance(score).toDouble())
             else
-                calibration.chance(value, score, scores.chance(score).toDouble()).let {
-                    Chance(id, facet, value, had, it, likely = calibration.likely(value, score))
+                calibration.chance(value, score, named, scores.chance(score).toDouble()).let {
+                    Chance(id, facet, value, had, it, likely = calibration.likely(value, score, named))
                 }
     }
 
