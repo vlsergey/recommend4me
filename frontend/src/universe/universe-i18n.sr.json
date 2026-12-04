@@ -192,6 +192,8 @@
   "UniverseCard.noSites": "Nijedan fandom sajta nije vezan za ovaj univerzum.",
   "UniverseCard.ownNameBack": "Vrati naziv Vikipodataka ili sajtova",
   "UniverseCard.parents": "Iznad njega:",
+  "UniverseCard.letGo": "Ukloni",
+  "UniverseCard.letGoHint": "Nijedno delo sajta nema ovaj fandom: ukloni ga iz rečnika; univerzum ostaje sa ostalim fandomima. Ako ga stranica sajta ponovo navede, vraća se kao sopstveni univerzum",
   "UniverseCard.putDown": "Spusti",
   "UniverseCard.putDownHint": "Izdvoj fandom sajta u sopstveni univerzum ispod ovog — kao deo franšize: njegova dela dobijaju i ovaj univerzum; vaši odgovori na delima ostaju ovde",
   "UniverseCard.refresh": "Ponovo pitaj Vikipodatke",

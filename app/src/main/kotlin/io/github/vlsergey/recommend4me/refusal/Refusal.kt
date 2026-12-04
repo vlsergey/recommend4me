@@ -48,6 +48,12 @@ enum class Refusal(val code: String, private val params: List<String> = emptyLis
 
     /** No source of a type with universes by the id, or one without the site's fandoms. */
     NO_FANDOMS("noFandoms"),
+
+    /** A site's fandom works have, the user asking to let go of it; [params] "works" — how many. */
+    FANDOM_HAS_WORKS("fandomHasWorks", listOf("works")),
+
+    /** The last site's fandom of a universe, the user asking to let go of it: the universe would be of none. */
+    FANDOM_LAST("fandomLast"),
     UNIVERSE_SELF("universeSelf"),
     UNIVERSE_ABOVE("universeAbove"),
     UNIVERSE_BELOW("universeBelow"),

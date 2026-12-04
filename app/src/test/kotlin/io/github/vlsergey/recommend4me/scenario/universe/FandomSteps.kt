@@ -12,6 +12,7 @@ import io.github.vlsergey.recommend4me.api.model.UniverseRelationRequest
 import io.github.vlsergey.recommend4me.background.HeldBackground
 import io.github.vlsergey.recommend4me.capture.CaptureController
 import io.github.vlsergey.recommend4me.model.ModelsController
+import io.github.vlsergey.recommend4me.refusal.Refused
 import io.github.vlsergey.recommend4me.source.Stores
 import io.github.vlsergey.recommend4me.universe.FandomLikenessController
 import io.github.vlsergey.recommend4me.universe.FandomRepository
@@ -19,6 +20,7 @@ import io.github.vlsergey.recommend4me.universe.SiteFandomRef
 import io.github.vlsergey.recommend4me.universe.UniversesController
 import io.github.vlsergey.recommend4me.universe.withUniverses
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -89,6 +91,21 @@ class FandomSteps(
     fun ofFandomAlone(key: String, source: String) {
         val sites = universes.getUniverse(universeOf(key, source)).body!!.sites.map { it.source to it.key }.toSet()
         assertEquals(setOf(source to key), sites)
+    }
+
+    /** The user lets go of a site's fandom no work has, on the screen of its universe: the universe stays. */
+    @When("the user lets go of the fandom {string} of {string}")
+    fun letGo(key: String, source: String) {
+        val was = universeOf(key, source)
+        assertEquals(was, universes.letGoSiteFandom(source, key).body!!.value)
+        assertNull(stores.withUniverses().first().universes.fandoms.sites.fandomOf(SiteFandomRef(source, key)))
+    }
+
+    @Then("letting go of the fandom {string} of {string} is refused: {string}")
+    fun letGoRefused(key: String, source: String, code: String) {
+        val refused = assertFailsWith<Refused> { universes.letGoSiteFandom(source, key) }
+        assertEquals(code, refused.refusal.code, "${refused.message}")
+        universeOf(key, source)
     }
 
     /** The works of a site's fandom, as the screen of its universe tells them: counted in the background, and kept. */

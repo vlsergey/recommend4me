@@ -183,6 +183,8 @@
   "UniverseCard.noSites": "No site's fandom is bound to this universe.",
   "UniverseCard.ownNameBack": "Give back the name of Wikidata or the sites",
   "UniverseCard.parents": "Above it:",
+  "UniverseCard.letGo": "Remove",
+  "UniverseCard.letGoHint": "No work of the site has this fandom: remove it from the dictionary; the universe stays with its other fandoms. A page of the site naming it again brings it back as a universe of its own",
   "UniverseCard.putDown": "Put down",
   "UniverseCard.putDownHint": "Take the site's fandom out to a universe of its own under this one — a part of the franchise: its works get this universe too; your answers on the works stay here",
   "UniverseCard.refresh": "Read Wikidata again",

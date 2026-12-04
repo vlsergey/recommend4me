@@ -13,6 +13,8 @@
   "error.noDownloads": "Этот источник не скачивает страницы сам: откройте работу в браузере",
   "error.noExtensionFolder": "Нет папки расширения",
   "error.noFandoms": "Нет такого сайта с фандомами",
+  "error.fandomHasWorks": "У этого фандома есть работы сайта ({{works}}): он не убран",
+  "error.fandomLast": "Это последний фандом вселенной: он не убран",
   "error.noField": "У источника нет поля «{{field}}»",
   "error.noScorer": "Нет способа оценки «{{scorer}}»",
   "error.noSetting": "У источника нет настройки «{{setting}}»",

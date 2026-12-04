@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowDownToLineIcon, ArrowLeftIcon, ChevronRightIcon, ExternalLinkIcon, LibraryIcon, Loader2Icon, PencilIcon, RefreshCwIcon, Undo2Icon, UnlinkIcon, UsersIcon, XIcon } from "lucide-react";
+import { ArrowDownToLineIcon, ArrowLeftIcon, ChevronRightIcon, ExternalLinkIcon, LibraryIcon, Loader2Icon, PencilIcon, RefreshCwIcon, Trash2Icon, Undo2Icon, UnlinkIcon, UsersIcon, XIcon } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { api, ensureOk, unwrap, type ContentTypeInfo, type UniverseEntryInfo, type UniverseEntryRemoval, type UniverseInfo } from "@/api/client";
 import { AsyncButton } from "@/components/AsyncButton";
@@ -166,13 +166,18 @@ function Header({ type, universe: u }: { type: ContentTypeInfo; universe: Univer
 
 /**
  * The sites' fandoms bound to the universe, of the most works first; of several, one taken out to a universe of its
- * own — or put down: taken out to a universe of its own under this one, a part of it (a film of a franchise).
+ * own — or put down: taken out to a universe of its own under this one, a part of it (a film of a franchise); one no
+ * work has let go of, the universe staying of the others (a name a site's dump left beside the one its pages give).
  */
 function Sites({ type, universe: u }: { type: ContentTypeInfo; universe: UniverseInfo }) {
   const { t } = useTranslation("universe");
   const changed = useChanged(type.id, u.value);
   const takeOut = async (source: string, key: string, under: boolean) => {
     ensureOk(await api.PUT("/api/universes/binding", { body: { source, key, under } }));
+    await changed();
+  };
+  const letGo = async (source: string, key: string) => {
+    ensureOk(await api.DELETE("/api/universes/binding", { params: { query: { source, key } } }));
     await changed();
   };
   return (
@@ -195,6 +200,11 @@ function Sites({ type, universe: u }: { type: ContentTypeInfo; universe: Univers
                 <AsyncButton size="xs" variant="ghost" onClick={() => takeOut(s.source, s.key, false)} title={t("UniverseCard.takeOutHint")} icon={<UnlinkIcon />}>
                   {t("UniverseCard.takeOut")}
                 </AsyncButton>
+                {s.works === 0 && (
+                  <AsyncButton size="xs" variant="ghost" onClick={() => letGo(s.source, s.key)} title={t("UniverseCard.letGoHint")} icon={<Trash2Icon />}>
+                    {t("UniverseCard.letGo")}
+                  </AsyncButton>
+                )}
               </span>
             )}
           </li>

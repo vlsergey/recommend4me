@@ -13,6 +13,8 @@
   "error.noDownloads": "This source does not download pages by itself: open the work in the browser",
   "error.noExtensionFolder": "There is no extension folder",
   "error.noFandoms": "There is no such site with fandoms",
+  "error.fandomHasWorks": "{{works}} works of the site have this fandom: it is not removed",
+  "error.fandomLast": "This is the last fandom of the universe: it is not removed",
   "error.noField": "The source has no field “{{field}}”",
   "error.noScorer": "There is no scorer “{{scorer}}”",
   "error.noSetting": "The source has no setting “{{setting}}”",

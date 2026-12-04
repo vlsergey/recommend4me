@@ -5,7 +5,9 @@ Feature: The universes of the sites' fandoms, alike by their names
   page of the models, where the ways a site's fandom is read are compared and one chosen. An entry of a catalogue a
   universe is taken off, bound to no other, goes from the dictionary with its characters and the user's answers on them
   only as the user confirms it, told first what goes. A site's fandom no work has any more goes as the twin of the
-  fandom of its name the works have, one the site gave by its name alone too. Of the content type of two sites ("penned").
+  fandom of its name the works have, one the site gave by its name alone too; one of a name of its own the user lets go
+  of, the universe staying of the others — never one works have, nor the last of its universe. Of the content type of
+  two sites ("penned").
 
   Scenario: A fandom the site gave by its name alone, no work's now, goes as the twin of the fandom of its name works have
     Given the extension sends the work "vh1" of "penneda" of the fandom "named-Vampire Holmes" named "Vampire Holmes"
@@ -13,6 +15,15 @@ Feature: The universes of the sites' fandoms, alike by their names
     Then the universe of the fandom "anime/vampire-holmes" of "penneda" is of the fandom "named-Vampire Holmes" of "penneda" too
     When the background has run
     Then the universe of the fandom "anime/vampire-holmes" of "penneda" is of that fandom alone
+
+  Scenario: The user lets go of a fandom no work has, of a name of its own; one works have, or the last, is kept
+    Given the extension sends the work "lg1" of "penneda" of the fandom "lg-old" named "Working!!!"
+    And the extension sends the work "lg1" of "penneda" of the fandom "lg-new" named "Wagnaria!!"
+    Then letting go of the fandom "lg-old" of "penneda" is refused: "fandomLast"
+    When the user merges the universe of the fandom "lg-old" of "penneda" into the universe of the fandom "lg-new" of "penneda"
+    Then letting go of the fandom "lg-new" of "penneda" is refused: "fandomHasWorks"
+    When the user lets go of the fandom "lg-old" of "penneda"
+    Then the universe of the fandom "lg-new" of "penneda" is of that fandom alone
 
   Scenario: The user's answers on a universe merged go with it into the one it is merged into, "not clear" too
     Given the extension sends the work "mg1" of "penneda" of the fandom "mgaway" named "Merged away"

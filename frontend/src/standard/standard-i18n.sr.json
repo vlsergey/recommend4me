@@ -13,6 +13,8 @@
   "error.noDownloads": "Ovaj izvor sam ne preuzima stranice: otvorite delo u pregledaču",
   "error.noExtensionFolder": "Nema fascikle proširenja",
   "error.noFandoms": "Nema takvog sajta sa fandomima",
+  "error.fandomHasWorks": "Ovaj fandom ima dela sajta ({{works}}): nije uklonjen",
+  "error.fandomLast": "Ovo je poslednji fandom univerzuma: nije uklonjen",
   "error.noField": "Izvor nema polje „{{field}}”",
   "error.noScorer": "Ne postoji način ocenjivanja „{{scorer}}”",
   "error.noSetting": "Izvor nema podešavanje „{{setting}}”",

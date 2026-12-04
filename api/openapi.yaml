@@ -2214,6 +2214,35 @@ paths:
                 $ref: '#/components/schemas/UniverseInfo'
         '404':
           description: No such site's fandom, or no such universe
+    delete:
+      tags: [universes]
+      operationId: letGoSiteFandom
+      summary: |
+        A site's fandom no work of its site has, let go of by the user: it leaves the dictionary, its universe staying
+        with the other sites' fandoms bound to it. A fandom works have, or the last of its universe, is kept
+      parameters:
+        - name: source
+          in: query
+          required: true
+          schema:
+            type: string
+        - name: key
+          in: query
+          required: true
+          schema:
+            type: string
+          description: The site's own key of the fandom
+      responses:
+        '200':
+          description: The universe the site's fandom was bound to, as it is now
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UniverseInfo'
+        '404':
+          description: No such site's fandom bound
+        '409':
+          description: Works have the fandom, or it is the last of its universe
 
   /api/universes/search:
     get:

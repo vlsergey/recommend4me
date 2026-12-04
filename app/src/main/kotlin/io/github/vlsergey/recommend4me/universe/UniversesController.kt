@@ -46,6 +46,7 @@ class UniversesController(
     private val stores: Stores,
     private val universes: Universes,
     private val editing: FandomEditing,
+    private val lettingGo: FandomLettingGo,
     private val views: UniverseViews,
 ) : UniversesApi {
 
@@ -166,6 +167,13 @@ class UniversesController(
                     "No fandom ${b.key} of ${b.source} bound, or no such universe",
                 )
         return now(FandomRepository.value(to))
+    }
+
+    override fun letGoSiteFandom(source: String, key: String): ResponseEntity<UniverseInfo> {
+        val was =
+            lettingGo.letGo(SiteFandomRef(source, key))
+                ?: throw Refusal.NO_FANDOMS.refuse(HttpStatus.NOT_FOUND, "No fandom $key of $source bound")
+        return now(FandomRepository.value(was))
     }
 }
 
