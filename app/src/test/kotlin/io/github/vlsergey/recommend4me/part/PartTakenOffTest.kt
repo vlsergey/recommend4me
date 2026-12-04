@@ -61,4 +61,26 @@ class PartTakenOffTest {
             }
         }
     }
+
+    @Test
+    fun `a work of a chapter whose text is not kept has no size of its texts, of every one kept it has`() {
+        val folder = Files.createTempDirectory("part-whole")
+        PartStore(folder).use { store ->
+            Database("test/source", folder.resolve("source"), "source").use { db ->
+                db.dsl.execute(
+                    "INSERT INTO item (site_id, url, title, version, updated_at, first_seen_at) " +
+                        "VALUES ('w2', 'u', 't', '', NOW(), NOW())"
+                )
+                val w2 = db.dsl.fetchValue("SELECT internal_id FROM item WHERE site_id = 'w2'") as Long
+                val parts = PartRepository(db.dsl, store)
+                // The first chapter read, the second on the site and not read: a paid one, say
+                parts.save(w2, listOf(PartData("c1", 0, "One", "раз два"), PartData("c2", 1, "Two", null)))
+                assertNull(parts.counts.counted(listOf(w2))[w2])
+                assertNull(parts.counts.classes(listOf(w2))[w2])
+                parts.save(w2, listOf(PartData("c2", 1, "Two", "три")))
+                assertEquals(3.0, parts.counts.counted(listOf(w2)).getValue(w2).first)
+                assertNotNull(parts.counts.classes(listOf(w2))[w2])
+            }
+        }
+    }
 }

@@ -10,26 +10,36 @@ import org.jooq.impl.DSL
  * THE CHARACTERS AND THE WORDS OF THE KEPT TEXTS OF ONE SOURCE'S ITEMS, as they lie (owner, 2026-11-20: "such things
  * must just lie with the chapters, with no counting"): a part's counted as its text is written ([PartRepository.save]),
  * an item's every part's summed as its parts are written ([totalled]) — what a work's size is known by when its site
- * tells none ([io.github.vlsergey.recommend4me.size.SizeExamples]). Read, never counted.
+ * tells none ([io.github.vlsergey.recommend4me.size.SizeExamples]), and how the site counts its characters. Of an item
+ * whole alone: a chapter on the site whose text is not kept leaves it of no counts — of author.today, whose chapters
+ * are paid for after the first ones, the counts of the chapters read made a site counting as we do count 2.2 of ours of
+ * every letter, and a work stating 1.44 million characters 110 thousand words, not its 216 thousand. Read, never
+ * counted.
  */
 class PartCounts(private val db: DSLContext, private val store: PartStore) {
 
     /**
-     * The words and the characters of every part on the site of the item [itemId] that has a text counted, summed,
-     * kept.
+     * The words and the characters of every part on the site of the item [itemId], summed, kept — none when a part on
+     * the site has no text kept: the sum of some chapters is no size of the work.
      */
     fun totalled(itemId: Long) {
+        val whole =
+            !db.fetchExists(db.selectOne().from(PART).where(PART.ITEM_ID.eq(itemId), PART.CONTENT_HASH.isNull, onSite))
         val sum =
-            db.select(DSL.sum(PART.WORDS), DSL.sum(PART.CHARS))
-                .from(PART)
-                .where(PART.ITEM_ID.eq(itemId), PART.CHARS.isNotNull, onSite)
-                .fetchOne()
+            if (!whole) null
+            else
+                db.select(DSL.sum(PART.WORDS), DSL.sum(PART.CHARS))
+                    .from(PART)
+                    .where(PART.ITEM_ID.eq(itemId), PART.CHARS.isNotNull, onSite)
+                    .fetchOne()
         // The classes of the characters of every text of the item's, read of the store: an item's few
         val parts =
-            db.select(PART.PART_ID)
-                .from(PART)
-                .where(PART.ITEM_ID.eq(itemId), PART.CONTENT_HASH.isNotNull, onSite)
-                .fetch(PART.PART_ID)
+            if (!whole) emptyList()
+            else
+                db.select(PART.PART_ID)
+                    .from(PART)
+                    .where(PART.ITEM_ID.eq(itemId), PART.CONTENT_HASH.isNotNull, onSite)
+                    .fetch(PART.PART_ID)
         val classes = IntArray(CharClasses.NAMES.size)
         store.texts(itemId.toString(), parts.filterNotNull()).values.forEach { text ->
             CharClasses.of(text).forEachIndexed { k, v -> classes[k] += v }
