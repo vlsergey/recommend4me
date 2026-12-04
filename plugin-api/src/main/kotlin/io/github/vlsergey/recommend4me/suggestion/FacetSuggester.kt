@@ -433,8 +433,8 @@ class FitTry(val settings: Map<String, String>, val loss: Double, val lossError:
 fun interface SuggestionScores : AutoCloseable {
     /**
      * For each of [rows] (items of the task), the chance of every value — an array as long as the task has values. A
-     * value the item has is judged as if the item did not say so: a low chance marks a value the site gives it that
-     * does not fit.
+     * value the site gives the item is one of its inputs, weighed as far as the user's answers showed the site right of
+     * such values: a low chance of it marks a value the site gives that does not fit.
      */
     fun of(rows: IntArray): List<FloatArray>
 
