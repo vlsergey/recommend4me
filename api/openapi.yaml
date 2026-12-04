@@ -3975,7 +3975,15 @@ components:
             type: string
         implied:
           type: boolean
-          description: The work's only as a tag above a tag of it (TagInfo.parents); not answered on by itself
+          description: |
+            The work's only as a tag above a tag of it (TagInfo.parents), shown with ↑. Answered on by
+            itself - a yes or a no of its own - unless impliedByAnswer
+        impliedByAnswer:
+          type: boolean
+          description: |
+            Of an implied tag: a tag under it the user said the work has gives it - no answer of its own,
+            the work's while that answer is. A tag implied only by a tag under it the site or the model
+            gives takes the user's yes and no
         description:
           type: string
           description: What the catalogue says of a universe or a character, in the first of the user's languages that has it - shown beside its name

@@ -81,6 +81,15 @@ internal class ShownFacets(
         private val bySite = work.bySite[def.key].orEmpty()
         private val fromSite = bySite.keys
         private val answered = corrections.filter { it.facet == def.key }.map { it.key }.toSet()
+        // Of the tags shown by a tag under them, those above one the user said the work has: the work's while that
+        // answer is, no answer of their own; one above only the site's or the model's tag takes the user's yes and no
+        private val impliedByAnswer =
+            hierarchy
+                ?.expand(def.key, corrections.filter { it.facet == def.key })
+                ?.filter { it.added && it.key !in answered }
+                ?.map { it.key }
+                ?.toSet()
+                .orEmpty()
         private val ignored = ignoredTags[def.key].orEmpty()
         private val keys = (corrected[def.key].orEmpty() - out).filter(::offerable)
         private val had = base[def.key].orEmpty().toSet()
@@ -204,6 +213,7 @@ internal class ShownFacets(
                 fromSite = (def.infer && key in fromSite).takeIf { it },
                 sites = bySite[key]?.takeIf { def.infer },
                 implied = (key in implied).takeIf { it },
+                impliedByAnswer = (key in implied && key in impliedByAnswer).takeIf { it },
                 description = description,
             )
         }

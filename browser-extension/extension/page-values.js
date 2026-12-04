@@ -59,13 +59,15 @@
       f.values = (f.values || []).flatMap((v) => {
         const word = answers.get(v.key);
         if (word) {
-          if (!word.added) return [{ ...v, corrected: "REMOVED", offered: null, implied: null }];
+          if (!word.added) return [{ ...v, corrected: "REMOVED", offered: null, implied: null, impliedByAnswer: null }];
           const corrected = v.corrected === "CONFIRMED" || v.corrected === "ADDED" ? v.corrected : given(v) ? "CONFIRMED" : "ADDED";
-          return [{ ...v, corrected, offered: null, implied: null }];
+          return [{ ...v, corrected, offered: null, implied: null, impliedByAnswer: null }];
         }
         if (hidden.has(v.key) || replaced) return [];
         if (v.corrected) return v.corrected === "ADDED" && !given(v) ? [] : [{ ...v, corrected: null }];
-        if (implied.has(v.key) && (v.offered || v.implied)) return [{ ...v, implied: true, offered: null }];
+        if (implied.has(v.key) && (v.offered || v.implied)) return [{ ...v, implied: true, impliedByAnswer: true, offered: null }];
+        // Held by the user's answer on a tag under it no more: its own yes and no, till the work is read anew
+        if (v.impliedByAnswer) return [{ ...v, impliedByAnswer: null }];
         return [v];
       });
       const known = new Set(f.values.map((v) => v.key));
@@ -74,7 +76,7 @@
         f.values.push({ key: x.key, name: name?.name || x.name || x.key, nameKey: name?.nameKey, corrected: x.added ? "ADDED" : "REMOVED" });
       });
       a.implied.filter((x) => !known.has(x.key) && !answers.has(x.key)).forEach((x) => {
-        f.values.push({ key: x.key, name: x.name, nameKey: x.nameKey, implied: true });
+        f.values.push({ key: x.key, name: x.name, nameKey: x.nameKey, implied: true, impliedByAnswer: true });
       });
       const s = (item.suggestions || []).find((x) => x.facet === a.facet);
       if (s) s.suggested = (s.suggested || []).filter((x) => !answers.has(x.key));
@@ -153,10 +155,19 @@
       return out;
     }
     if (v.implied) {
-      // The work has it by a tag under it: no answer of its own, it is the work's while that one is
+      // The work has it by a tag under it: marked so, not by a chance of its own; held by the user's yes on that one, no
+      // answer of its own — it is the work's while that answer is; one by the site's or the model's tag takes a yes and a no
       out.push(Object.assign(el("r4m-chance", null, "↑"), { title: t("value.implied") }));
-      return out;
-    }
+      if (v.impliedByAnswer) return out;
+    } else out.push(...marksOf(v, facet));
+    out.push(ownButton("✓", t("value.yes"), () => correct(item, facet, { key: v.key }, true), "r4m-yes", answeredShown(facet, v, true), on));
+    out.push(ownButton("✕", t("value.no"), () => correct(item, facet, { key: v.key }, false), "r4m-no", answeredShown(facet, v, false), on));
+    return out;
+  }
+
+  /** The marks beside a value the user has not answered on: "site" by one the site gives, a draft's word, the model's chance. */
+  function marksOf(v, facet) {
+    const out = [];
     // The site gives it: told apart from the model's offers, the chance beside it the model's word
     if (v.fromSite && !v.draftedFrom) {
       // Which sites give it, before the note, as the web interface's SiteMark
@@ -179,8 +190,6 @@
         title: t(unlikely ? "value.unlikely" : "value.confidence"),
       }));
     }
-    out.push(ownButton("✓", t("value.yes"), () => correct(item, facet, { key: v.key }, true), "r4m-yes", answeredShown(facet, v, true), on));
-    out.push(ownButton("✕", t("value.no"), () => correct(item, facet, { key: v.key }, false), "r4m-no", answeredShown(facet, v, false), on));
     return out;
   }
 

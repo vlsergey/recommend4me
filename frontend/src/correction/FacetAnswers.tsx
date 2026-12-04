@@ -16,7 +16,8 @@ export const CHIP_TOUCH = "h-auto min-h-5 max-w-full whitespace-normal pointer-c
  * a value the user has not answered on, and a suggested one ([corrected] undefined). A value the
  * user confirmed or added says so by its look; the one button it keeps takes the word back, shown
  * when the chip is pointed at — always on a touch screen. One the user took away is crossed out and ↺ brings it back. A tag
- * the work has only by a tag under it ([implied]) takes no answer: it is the work's while that one is.
+ * the work has only by a tag under it the user said it has ([impliedByAnswer]) takes no answer: it is the work's while
+ * that answer is. One shown only by a tag under it the site or the model gives takes a yes and a no of its own.
  */
 export function FacetAnswers({
   facet,
@@ -24,7 +25,7 @@ export function FacetAnswers({
   corrections,
 }: {
   facet: string;
-  value: { key: string; corrected?: FacetValueInfo["corrected"]; implied?: boolean };
+  value: { key: string; corrected?: FacetValueInfo["corrected"]; impliedByAnswer?: boolean };
   corrections: Corrections;
 }) {
   const { t } = useTranslation("correction");
@@ -44,7 +45,7 @@ export function FacetAnswers({
         icon={<XIcon className="size-3 pointer-coarse:size-4" />}
       />
     );
-  if (value.implied) return null;
+  if (value.impliedByAnswer) return null;
 
   return (
     <>

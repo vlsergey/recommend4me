@@ -6,6 +6,7 @@ import io.cucumber.java.en.Then
 import io.cucumber.java.en.When
 import io.github.vlsergey.recommend4me.api.model.CaptureRequest
 import io.github.vlsergey.recommend4me.api.model.FacetCorrection
+import io.github.vlsergey.recommend4me.api.model.FacetValueInfo
 import io.github.vlsergey.recommend4me.api.model.MarkAnswer
 import io.github.vlsergey.recommend4me.api.model.MarkVerdict
 import io.github.vlsergey.recommend4me.api.model.TagIgnoredRequest
@@ -14,6 +15,7 @@ import io.github.vlsergey.recommend4me.api.model.TagRelationRequest
 import io.github.vlsergey.recommend4me.background.HeldBackground
 import io.github.vlsergey.recommend4me.capture.CaptureController
 import io.github.vlsergey.recommend4me.correction.CorrectionsController
+import io.github.vlsergey.recommend4me.item.ItemsController
 import io.github.vlsergey.recommend4me.marking.MarkingController
 import io.github.vlsergey.recommend4me.refusal.Refusal
 import io.github.vlsergey.recommend4me.refusal.Refused
@@ -34,6 +36,7 @@ class TagSteps(
     private val captures: CaptureController,
     private val corrections: CorrectionsController,
     private val marking: MarkingController,
+    private val items: ItemsController,
     private val background: HeldBackground,
 ) {
     /** The keys of the tags the scenario ignored: no longer ignored after it. */
@@ -73,6 +76,38 @@ class TagSteps(
     fun saysNot(work: String, source: String, name: String) {
         val answer = FacetCorrection(TAGS, added = false, key = tagOf(source, name))
         corrections.correctFacet(source, idOf(source, work), answer)
+    }
+
+    @When("the user says the work {string} of {string} has its tag {string}")
+    fun says(work: String, source: String, name: String) {
+        val answer = FacetCorrection(TAGS, added = true, key = tagOf(source, name))
+        corrections.correctFacet(source, idOf(source, work), answer)
+    }
+
+    /** The work's tag [name] as its card shows it: by a tag under it, its yes and no its own. */
+    @Then("the work {string} of {string} has its tag {string} by a tag under it, answered on by itself")
+    fun impliedAnswered(work: String, source: String, name: String) {
+        val tag = shownTag(work, source, name)
+        assertEquals(listOf(true, null, null), listOf(tag?.implied, tag?.impliedByAnswer, tag?.corrected), "$tag")
+    }
+
+    /** The work's tag [name] as its card shows it: by a tag under it the user said the work has, no answer its own. */
+    @Then("the work {string} of {string} has its tag {string} by a tag under it, not answered on by itself")
+    fun impliedHeld(work: String, source: String, name: String) {
+        val tag = shownTag(work, source, name)
+        assertEquals(listOf(true, true, null), listOf(tag?.implied, tag?.impliedByAnswer, tag?.corrected), "$tag")
+    }
+
+    @Then("the work {string} of {string} is shown without its tag {string}")
+    fun shownWithout(work: String, source: String, name: String) {
+        assertEquals(null, shownTag(work, source, name))
+    }
+
+    /** The work's tag [name] as its card shows it; null of one not shown. */
+    private fun shownTag(work: String, source: String, name: String): FacetValueInfo? {
+        val key = tagOf(source, name)
+        val tags = items.getItem(source, idOf(source, work)).body!!.allFacets.singleOrNull { it.facet == TAGS }
+        return tags?.propertyValues?.singleOrNull { it.key == key }
     }
 
     /**

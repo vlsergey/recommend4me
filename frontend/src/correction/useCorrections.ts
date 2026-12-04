@@ -95,13 +95,15 @@ function withAnswers(f: ItemDetails["allFacets"][number], answered: AnsweredFace
   const values = f.values.flatMap((v): FacetValueInfo[] => {
     const a = answers.get(v.key);
     if (a) {
-      if (!a.added) return [{ ...v, corrected: "REMOVED", offered: undefined, implied: undefined }];
+      if (!a.added) return [{ ...v, corrected: "REMOVED", offered: undefined, implied: undefined, impliedByAnswer: undefined }];
       const corrected = v.corrected === "CONFIRMED" || v.corrected === "ADDED" ? v.corrected : given(v) ? "CONFIRMED" : "ADDED";
-      return [{ ...v, corrected, offered: undefined, implied: undefined }];
+      return [{ ...v, corrected, offered: undefined, implied: undefined, impliedByAnswer: undefined }];
     }
     if (hidden.has(v.key) || replaced) return [];
     if (v.corrected) return v.corrected === "ADDED" && !given(v) ? [] : [{ ...v, corrected: undefined }];
-    if (implied.has(v.key) && (v.offered || v.implied)) return [{ ...v, implied: true, offered: undefined }];
+    if (implied.has(v.key) && (v.offered || v.implied)) return [{ ...v, implied: true, impliedByAnswer: true, offered: undefined }];
+    // Held by the user's answer on a tag under it no more: its own yes and no, till the work is read anew
+    if (v.impliedByAnswer) return [{ ...v, impliedByAnswer: undefined }];
     return [v];
   });
   const known = new Set(values.map((v) => v.key));
@@ -112,7 +114,7 @@ function withAnswers(f: ItemDetails["allFacets"][number], answered: AnsweredFace
         const shown = named(a.key);
         return { key: a.key, name: shown?.name ?? a.name ?? a.key, nameKey: shown?.nameKey, corrected: a.added ? "ADDED" : "REMOVED" };
       }),
-    ...answered.implied.filter((v) => !known.has(v.key) && !answers.has(v.key)).map((v): FacetValueInfo => ({ key: v.key, name: v.name, nameKey: v.nameKey, implied: true })),
+    ...answered.implied.filter((v) => !known.has(v.key) && !answers.has(v.key)).map((v): FacetValueInfo => ({ key: v.key, name: v.name, nameKey: v.nameKey, implied: true, impliedByAnswer: true })),
   ];
   return { ...f, values: [...values, ...more] };
 }
