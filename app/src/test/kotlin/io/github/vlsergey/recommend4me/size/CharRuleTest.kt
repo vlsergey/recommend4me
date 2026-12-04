@@ -1,8 +1,8 @@
 package io.github.vlsergey.recommend4me.size
 
 import java.util.Random
-import kotlin.math.abs
 import kotlin.test.Test
+import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
@@ -26,8 +26,16 @@ class CharRuleTest {
             if (i % 10 == 0) whole * 2 else whole
         }
         val rule = assertNotNull(CharRule.of(classes, stated))
-        listOf(0, 1, 3, 4, 5, 6).forEach { k ->
-            assertTrue(abs(rule.coefficients[k] - truth[k]) < 0.05, "$k: $rule")
-        }
+        // Had to the nearest half: the way the site counts, exactly
+        listOf(0, 1, 3, 4, 5, 6).forEach { k -> assertEquals(truth[k], rule.coefficients[k], "$k: $rule") }
+    }
+
+    @Test
+    fun `a rule of a few whole works is the way of counting, not the noise of their fit`() {
+        // Of author.today's two whole works, a letter 0.969 of a character the site counts: as we do, one
+        val texts = listOf(doubleArrayOf(0.0, 800.0, 0.0, 30.0, 0.0, 150.0, 20.0, 0.0))
+        val rule = assertNotNull(CharRule.of(texts, listOf(0.969 * 800 + 30 + 150 + 20)))
+        assertTrue(rule.coefficients.all { it * 2 == Math.rint(it * 2) }, "in halves: $rule")
+        assertEquals(1.0, rule.coefficients[1], "$rule")
     }
 }

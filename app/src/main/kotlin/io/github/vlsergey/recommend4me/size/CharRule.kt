@@ -9,8 +9,10 @@ import kotlin.math.max
  * the site's own (owner, 2026-11-20: "write it into the model as a part of the formula"): one of a class it counts as
  * we do, two of a class it counts by its bytes, nought of one it leaves out. Worked out of the items both tell of — the
  * site's number and our text — as the least absolute deviations, every coefficient nought or more: a text we keep of
- * fewer chapters than the site counts stands off the line and weighs nothing for that. The sum by the coefficients is
- * the item's characters as the site counts them ([of]).
+ * fewer chapters than the site counts stands off the line and weighs nothing for that. A coefficient is a way of
+ * counting, never a fit's noise: it is had to the nearest half (owner, 2026-12-04: "round such results to 0.5") — of
+ * author.today's two whole works 0.969 of a letter, which made a work of 216 thousand words 221 thousand. The sum by
+ * the coefficients is the item's characters as the site counts them ([of]).
  */
 internal class CharRule(val coefficients: DoubleArray) {
 
@@ -50,7 +52,7 @@ internal class CharRule(val coefficients: DoubleArray) {
                 val floor = max(residuals.average() * FLOOR, Double.MIN_VALUE)
                 weights = DoubleArray(classes.size) { 1 / max(residuals[it], floor) }
             }
-            return CharRule(x)
+            return CharRule(DoubleArray(n) { Math.round(x[it] * HALVES) / HALVES })
         }
 
         /**
@@ -91,6 +93,9 @@ internal class CharRule(val coefficients: DoubleArray) {
             }
             return x
         }
+
+        /** The coefficients are had in halves: a way of counting, not a fit's last digits. */
+        private const val HALVES = 2.0
 
         /** How little the coefficients move when they stand: half a percent (owner, 2026-11-20). */
         private const val CHANGE = 0.005
