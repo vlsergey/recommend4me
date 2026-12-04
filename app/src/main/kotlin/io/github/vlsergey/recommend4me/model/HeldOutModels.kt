@@ -175,7 +175,7 @@ class HeldOutModels(
         val fold = folds[own]
         val underTest = p.grades.indices.filter { folds[it] == fold }.map { p.works[it] }.toSet()
         val train = p.grades.indices.filter { folds[it] != fold }.toIntArray()
-        val x = p.xFor?.invoke(underTest) ?: p.x
+        val x = p.xFor(underTest)
         val fitted = scorer.fit(RankingTask(x, p.grades, p.works, p.items), train, model.meta.parameter)
         val all = fitted.scores(x).map { it.toDouble() }
         val (mean, sd) = CrossValidation.standardisation(train.map { all[it] })

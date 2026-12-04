@@ -31,9 +31,10 @@ internal class Prepared(
     val spreads: Map<String, VectorSpread>,
     val numbers: Map<String, NumberSpread>,
     /**
-     * The rows as a fold sees them: the marks of the works under test not counted; null when nothing depends on them.
+     * The rows as a fold sees them, by the works under test: no feature its vocabulary would not have had of the works
+     * it learns from (#60), the marks of the works under test not counted.
      */
-    val xFor: ((Set<Long>) -> Matrix)?,
+    val xFor: (Set<Long>) -> Matrix,
 ) {
     val everyRow = IntArray(used.size) { it }
     val task = RankingTask(x, grades, works, items)
@@ -135,31 +136,46 @@ internal class Prepared(
             val works = LongArray(rows.size) { clusters.work(rows[it].key) }
             val items = LongArray(rows.size) { Vectors.keyOf(rows[it].key.toString()) }
             val keysOfWork = rows.indices.groupBy({ works[it] }, { rows[it].key })
-            val xFor = if (likeness.empty) null else foldRows(catalogue, layout, rows, keysOfWork)
+            val ofItems = perItem.map { clusters.work(it.key) }
+            val xFor =
+                foldRows(catalogue, likeness.empty, layout, rows, keysOfWork) { underTest ->
+                    perItem.filterIndexed { i, _ -> ofItems[i] !in underTest }
+                }
             return Prepared(used, grades, works, items, perItem, layout, x, rows, keysOfWork, spreads, numbers, xFor)
         }
 
         /**
          * The [rows] as a fold sees them, laid out by [layout]: the likeness of a graded item to the marks of the works
-         * under test would tell the fold what it is tested on. Made once a fold for every measuring of the training,
-         * the folds' made side by side.
+         * under test would tell the fold what it is tested on — none of it of no marks ([noMarks]) —, and a categorical
+         * feature too few of the works it learns from ([learnt]) have, which its vocabulary would not have had (#60),
+         * is none of any row. Made once a fold for every measuring of the training, the folds' made side by side.
          */
         private fun foldRows(
             catalogue: Catalogue,
+            noMarks: Boolean,
             layout: FeatureLayout,
             rows: List<ItemInput>,
             keysOfWork: Map<Long, List<ItemKey>>,
+            learnt: (Set<Long>) -> List<ItemInput>,
         ): (Set<Long>) -> Matrix {
             val ofFold = ConcurrentHashMap<Set<Long>, Matrix>()
             return { underTest: Set<Long> ->
                 ofFold.computeIfAbsent(underTest) {
                     val excluded =
                         underTest.flatMap { keysOfWork[it].orEmpty() }.flatMap(catalogue.works::members).toSet()
-                    layout.matrix(
-                        rows.map { input ->
-                            input.withVectors(input.vectors - MARK_KEYS + catalogue.likenessOf(input.key, excluded))
-                        }
-                    )
+                    val m =
+                        layout.matrix(
+                            if (noMarks) rows
+                            else
+                                rows.map { input ->
+                                    input.withVectors(
+                                        input.vectors - MARK_KEYS + catalogue.likenessOf(input.key, excluded)
+                                    )
+                                }
+                        )
+                    val unsupported = layout.unsupported(learnt(underTest))
+                    for (r in 0 until m.rows) unsupported.forEach { m.held[m.row(r) + it] = 0f }
+                    m
                 }
             }
         }

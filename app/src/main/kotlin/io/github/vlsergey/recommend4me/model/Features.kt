@@ -208,6 +208,19 @@ class FeatureLayout(
         return m
     }
 
+    /**
+     * The columns of the categorical features fewer than [MIN_SUPPORT] of the works [rated] have — of the works a fold
+     * learns from, the features a vocabulary chosen of them alone would not have had (#60): a feature seen once in them
+     * and once in the works tested is no feature to the fold. The grades of the earlier versions always had.
+     */
+    fun unsupported(rated: Collection<ItemInput>): IntArray {
+        val support = supportOf(rated)
+        return categorical.indices
+            .filter { categorical[it] !in ItemInput.PREVIOUS_GRADES && (support[categorical[it]] ?: 0) < MIN_SUPPORT }
+            .map { categoricalOffset + it }
+            .toIntArray()
+    }
+
     /** The groups present in the input that the model knows about. */
     fun groups(input: ItemInput): List<FeatureGroup> =
         blocks.filter { input.vectors.containsKey(it) }.map { FeatureGroup.Vector(it) } +
@@ -223,10 +236,16 @@ class FeatureLayout(
             spreads: Map<String, VectorSpread>,
             numbers: Map<String, NumberSpread>,
         ): FeatureLayout {
+            val names =
+                (supportOf(rated).filter { it.value >= MIN_SUPPORT }.keys + ItemInput.PREVIOUS_GRADES).toSortedSet()
+            return FeatureLayout(names.toList(), spreads, numbers)
+        }
+
+        /** Of every categorical feature, how many of the works [rated] have it. */
+        private fun supportOf(rated: Collection<ItemInput>): Map<String, Int> {
             val support = HashMap<String, Int>()
             rated.forEach { input -> input.categorical.forEach { support.merge(it, 1, Int::plus) } }
-            val names = (support.filter { it.value >= MIN_SUPPORT }.keys + ItemInput.PREVIOUS_GRADES).toSortedSet()
-            return FeatureLayout(names.toList(), spreads, numbers)
+            return support
         }
     }
 }

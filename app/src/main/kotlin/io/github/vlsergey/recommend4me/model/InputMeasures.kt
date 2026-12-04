@@ -77,7 +77,7 @@ class InputMeasures(
             val progress = LoggedProgress(log, "$typeId: the parts of the input measured", columns.size.toLong())
             val parts = columns.map { (part, cols) ->
                 val task = RankingTask(without(p.x, cols), p.grades, p.works, p.items)
-                val xFor = p.xFor?.let { f -> { underTest: Set<Long> -> without(f(underTest), cols) } }
+                val xFor = { underTest: Set<Long> -> without(p.xFor(underTest), cols) }
                 PartWorth(
                         part,
                         labels.getValue(part),

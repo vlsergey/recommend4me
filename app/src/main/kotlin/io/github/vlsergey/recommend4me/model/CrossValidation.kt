@@ -27,14 +27,21 @@ data class RankingResult(val parameter: Double, val metrics: RankingMetrics)
 /**
  * One value of the parameter with its out-of-fold quality and the out-of-fold standardised scores of the rated rows.
  */
-class RankingCandidate(val parameter: Double, val metrics: RankingMetrics, val scores: DoubleArray) {
+class RankingCandidate(
+    val parameter: Double,
+    val metrics: RankingMetrics,
+    val scores: DoubleArray,
+    /** The concordance of every fold, by its number; NaN of a fold of none counted. */
+    val foldConcordances: DoubleArray,
+) {
     fun result() = RankingResult(parameter, metrics)
 }
 
 /**
  * THE SCORER'S PARAMETER IS CHOSEN BY THE CONCORDANCE ON CROSS-VALIDATION over works (two ratings of one work never
- * fall into different folds), under the one-standard-error rule: of the values no further from the best than its
- * standard error, the most cautious — the first of the scorer's list.
+ * fall into different folds), under the one-standard-error rule: of the values no further from the best than the
+ * standard error of the difference between the two, measured on the same folds, the most cautious — the first of the
+ * scorer's list.
  *
  * THE SCALE COMES AFTERWARDS, FROM THE DATA ([ladder], [Scale]): on the scorer's line every grade is a cloud of its
  * works; the centre of the lowest grade becomes 0, that of the highest 10, and every other grade lands where its centre
@@ -118,12 +125,13 @@ object CrossValidation {
         val decided = grades.indices.filter { grades[it] != Grades.MIDDLE }
         return parameters.indices.mapNotNull { p ->
             val scores = DoubleArray(grades.size)
-            val concordances =
-                (0 until k).mapNotNull { fold ->
+            val ofFolds =
+                DoubleArray(k) { fold ->
                     val test = tests[fold]
                     test.forEachIndexed { i, row -> scores[row] = perFold[fold][p][i] }
-                    concordance(grades, works, test, scores)
+                    concordance(grades, works, test, scores) ?: Double.NaN
                 }
+            val concordances = ofFolds.filter { !it.isNaN() }
             if (concordances.isEmpty()) return@mapNotNull null
             val mean = concordances.average()
             val se =
@@ -140,15 +148,31 @@ object CrossValidation {
                     auc = auc(decided.map { grades[it] > Grades.MIDDLE }, decided.map { scores[it] }),
                 ),
                 scores,
+                ofFolds,
             )
         }
     }
 
-    /** The first — most cautious — candidate within one standard error of the best concordance. */
+    /**
+     * The first — most cautious — candidate within one standard error of the best concordance: the error of the
+     * difference between the two over the folds both were measured on (#55). The candidates are measured on the same
+     * works, and a fold hard for one is hard for the other: the best's own error, of how the folds differ, counted that
+     * as noise and took a candidate worse on every fold.
+     */
     fun choose(candidates: List<RankingCandidate>): RankingCandidate? {
         val best = candidates.maxByOrNull { it.metrics.concordance } ?: return null
-        val limit = best.metrics.concordance - best.metrics.concordanceSe
-        return candidates.first { it.metrics.concordance >= limit }
+        return candidates.first { it.metrics.concordance >= best.metrics.concordance - differenceError(best, it) }
+    }
+
+    /** The standard error of the difference of the concordances of [a] and [b], fold by fold; none of a fold or one. */
+    private fun differenceError(a: RankingCandidate, b: RankingCandidate): Double {
+        val d =
+            a.foldConcordances.indices
+                .filter { !a.foldConcordances[it].isNaN() && !b.foldConcordances[it].isNaN() }
+                .map { a.foldConcordances[it] - b.foldConcordances[it] }
+        if (d.size < 2) return 0.0
+        val mean = d.average()
+        return sqrt(d.sumOf { (it - mean).pow(2) } / (d.size - 1) / d.size)
     }
 
     fun standardisation(values: List<Double>): Pair<Double, Double> {

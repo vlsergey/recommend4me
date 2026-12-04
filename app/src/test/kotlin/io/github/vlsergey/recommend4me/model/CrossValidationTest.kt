@@ -1,5 +1,6 @@
 package io.github.vlsergey.recommend4me.model
 
+import io.github.vlsergey.recommend4me.item.ItemKey
 import io.github.vlsergey.recommend4me.matrix.Matrix
 import io.github.vlsergey.recommend4me.rating.Grades
 import io.github.vlsergey.recommend4me.scorer.FittedScorer
@@ -24,6 +25,22 @@ class CrossValidationTest {
         assertEquals(grades.size, folds.size)
         assertEquals(folds[10], folds[11])
         assertTrue(folds.distinct().size > 1)
+    }
+
+    @Test
+    fun `a feature seen once in the works a fold learns from is no feature of the fold`() {
+        fun work(n: Long, vararg features: String) =
+            ItemInput(ItemKey("s", n), emptyMap(), features.toSet(), emptyMap())
+        val graded = listOf(work(1, "a", "b"), work(2, "a", "b"), work(3, "b"))
+        val layout = FeatureLayout.of(graded, emptyMap(), emptyMap())
+        // Of every graded work, both are features: "a" of two, "b" of three
+        assertTrue(layout.categorical.containsAll(listOf("a", "b")))
+        // A fold testing the work 2 learns from the works 1 and 3: "a" of one of them alone (#60), the grades of the
+        // earlier versions always features
+        assertContentEquals(
+            intArrayOf(layout.categoricalOffset + layout.categorical.indexOf("a")),
+            layout.unsupported(listOf(graded[0], graded[2])),
+        )
     }
 
     /**
@@ -70,8 +87,8 @@ class CrossValidationTest {
         val k = (folds.maxOrNull() ?: 0) + 1
         val scores = DoubleArray(grades.size)
         // Of fewer than two folds, none measured
-        val perFold =
-            (if (k >= 2) 0 until k else IntRange.EMPTY).mapNotNull { fold ->
+        val ofFolds =
+            (if (k >= 2) 0 until k else IntRange.EMPTY).map { fold ->
                 val train = grades.indices.filter { folds[it] != fold }.toIntArray()
                 val test = grades.indices.filter { folds[it] == fold }.toIntArray()
                 val rows = xFor?.invoke(test.map { works[it] }.toSet()) ?: task.x
@@ -80,6 +97,7 @@ class CrossValidationTest {
                 test.forEach { scores[it] = (all[it] - mean) / sd }
                 CrossValidation.concordance(grades, works, test, scores)
             }
+        val perFold = ofFolds.filterNotNull()
         if (perFold.isEmpty()) return null
         val mean = perFold.average()
         val se =
@@ -96,7 +114,28 @@ class CrossValidationTest {
                 CrossValidation.auc(decided.map { grades[it] > Grades.MIDDLE }, decided.map { scores[it] }),
             ),
             scores,
+            DoubleArray(ofFolds.size) { ofFolds[it] ?: Double.NaN },
         )
+    }
+
+    @Test
+    fun `a candidate worse on every fold is no choice, however the folds differ`() {
+        fun candidate(parameter: Double, folds: DoubleArray) =
+            RankingCandidate(
+                parameter,
+                RankingMetrics(folds.size, folds.average(), 0.0, null, null),
+                DoubleArray(0),
+                folds,
+            )
+        // The folds differ much, the more cautious candidate worse by 0.02 on every one of them
+        val best = doubleArrayOf(0.9, 0.7, 0.8, 0.6, 0.75)
+        val cautious = candidate(0.1, DoubleArray(best.size) { best[it] - 0.02 })
+        val chosen = candidate(1.0, best)
+        // The error of the best alone (0.05) would take the cautious; of the difference (none) it is worse (#55)
+        assertEquals(chosen, CrossValidation.choose(listOf(cautious, chosen)))
+        // A cautious candidate better on some folds, worse on others, by little: within the error of the difference
+        val even = candidate(0.1, doubleArrayOf(0.92, 0.66, 0.82, 0.57, 0.76))
+        assertEquals(even, CrossValidation.choose(listOf(even, chosen)))
     }
 
     @Test
@@ -124,6 +163,7 @@ class CrossValidationTest {
                 val alone = measuredAlone(task, Leaning(), m.parameter, rows)!!
                 assertEquals(alone.metrics, m.metrics)
                 assertContentEquals(alone.scores, m.scores)
+                assertContentEquals(alone.foldConcordances, m.foldConcordances)
             }
         }
     }
