@@ -6,6 +6,9 @@ import io.github.vlsergey.recommend4me.rating.Grades
 import java.io.DataInputStream
 import java.io.DataOutputStream
 import kotlin.math.sqrt
+import org.slf4j.LoggerFactory
+
+private val log = LoggerFactory.getLogger(VectorSpreads::class.java)
 
 /**
  * What the model reads about an item: dense vectors by block key (its texts, its pictures, its sets, its likeness to
@@ -69,10 +72,17 @@ class VectorSpreads {
     private val squares = HashMap<String, Double>()
     private val counts = HashMap<String, Int>()
 
+    /** Of every block, how many of its vectors were of another length than its first: told as the spreads are made. */
+    private val otherLength = HashMap<String, Int>()
+
     fun add(key: String, v: FloatArray) {
         val sum = sums.getOrPut(key) { DoubleArray(v.size) }
-        // A block of another length — an encoder changed, the old vectors still kept — counts nothing
-        if (sum.size != v.size) return
+        // A block of another length — an encoder changed, the old vectors still kept — counts nothing, and is told: the
+        // model reads such a work's block as the average one
+        if (sum.size != v.size) {
+            otherLength[key] = (otherLength[key] ?: 0) + 1
+            return
+        }
         var square = 0.0
         for (k in v.indices) {
             val x = v[k].toDouble()
@@ -108,11 +118,22 @@ class VectorSpreads {
         }
     }
 
-    fun spreads(): Map<String, VectorSpread> = sums.mapValues { (key, sum) ->
+    fun spreads(): Map<String, VectorSpread> {
+        for ((key, n) in otherLength) log.warn(
+            "{}: {} vectors of another length than {} read as the average one",
+            key,
+            n,
+            sums.getValue(key).size,
+        )
+        return sums.mapValues { (key, sum) -> spreadOf(key, sum) }
+    }
+
+    /** The spread of the block [key] of the [sum] of its vectors. */
+    private fun spreadOf(key: String, sum: DoubleArray): VectorSpread {
         val n = counts.getValue(key)
         val center = FloatArray(sum.size) { (sum[it] / n).toFloat() }
         val centerSquare = sum.sumOf { (it / n) * (it / n) }
-        VectorSpread(
+        return VectorSpread(
             center,
             sqrt((squares.getValue(key) / n - centerSquare).coerceAtLeast(0.0)).toFloat().coerceAtLeast(LEAST_SPREAD),
         )
