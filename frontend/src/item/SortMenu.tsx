@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { ArrowDownWideNarrowIcon, CalendarPlusIcon, ChevronDownIcon, HashIcon, LightbulbIcon, SearchIcon, SparklesIcon, StarIcon, ZapIcon } from "lucide-react";
-import type { ContentTypeInfo } from "@/api/client";
+import type { ContentTypeInfo, ItemView } from "@/api/client";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -14,7 +14,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { label } from "@/i18n/label";
-import { ORDERS, sortNumbers, type SortChoice } from "./sort";
+import { ORDERS, sortNumbers, surpriseIn, type SortChoice } from "./sort";
 
 /** The order searched works come in: theirs alone while a line is searched. */
 const RELEVANCE = "RELEVANCE";
@@ -44,15 +44,18 @@ const ORDER_WORDS = {
  * by the date the application first saw the work, by surprise, then by every number the list can
  * be sorted by — the standard ones first. One button showing the order chosen — on a phone its short
  * name — opens the list. While a line is searched, the works come by relevance alone: the button
- * says so, and the other orders wait for the search to be cleared.
+ * says so, and the other orders wait for the search to be cleared. Surprise is of the graded works: in the view of the
+ * ungraded it waits, saying why.
  */
 export function SortMenu({
   type,
+  view,
   value,
   searching,
   onChange,
 }: {
   type: ContentTypeInfo;
+  view: ItemView;
   value: SortChoice;
   searching: boolean;
   onChange: (choice: SortChoice) => void;
@@ -104,8 +107,9 @@ export function SortMenu({
           {ORDERS.map((order) => {
             const words = ORDER_WORDS[order];
             const Icon = words.icon;
+            const waits = order === "SURPRISE" && !surpriseIn(view);
             return (
-              <DropdownMenuRadioItem key={order} value={order} disabled={searching} title={t(words.hint)}>
+              <DropdownMenuRadioItem key={order} value={order} disabled={searching || waits} title={t(waits ? "SortMenu.surprise.ungraded" : words.hint)}>
                 <Icon /> {t(words.label)}
               </DropdownMenuRadioItem>
             );

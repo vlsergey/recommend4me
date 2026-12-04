@@ -2,8 +2,9 @@ Feature: The universes of the sites' fandoms, alike by their names
   Every site's fandom is a universe of its own at first; the user merges two universes into one and tells two apart.
   The names of the sites' fandoms are encoded in the background, and the universes alike one are told by them, through
   the likeness of the names the user's word on the universes taught — learnt in the background too, and shown on the
-  page of the models, where the ways a site's fandom is read are compared and one chosen. Of the content type of two
-  sites ("penned").
+  page of the models, where the ways a site's fandom is read are compared and one chosen. An entry of a catalogue a
+  universe is taken off, bound to no other, goes from the dictionary with its characters and the user's answers on them
+  only as the user confirms it, told first what goes. Of the content type of two sites ("penned").
 
   Scenario: Two fandoms merged teach the likeness of the names, and a universe told apart is alike, said different
     Given the extension sends the work "fl1" of "penneda" of the fandom "starfleet" named "Starfleet Academy"
@@ -50,3 +51,14 @@ Feature: The universes of the sites' fandoms, alike by their names
     And the extension sends a page of the work "dv1" of "pennedb"
     When the user adds to the work "dv1" of "pennedb" the "universe" named "Deep sea"
     Then the more "characters" of the work "dv1" of "pennedb" offer "Diver", with its page "https://fake.example/C3"
+
+  Scenario: An entry taken off its last universe goes only as the user confirmed it, told first what goes with it
+    # The deep sea's diver is its own; its pilot, captain and station are the space opera's too
+    Given the user adds the universe "U1" of "fake"
+    And the user adds the universe "U3" of "fake"
+    And the extension sends a page of the work "rm1" of "pennedb"
+    And the user says the work "rm1" of "pennedb" has the "characters" "fake:C3"
+    And the user says it is not clear whether the work "rm1" of "pennedb" has the pairing "pair:fake:C1|fake:C3"
+    Then taking the universe "U3" of "fake" off its entry is refused unconfirmed, told to take 1 character, 2 answers of 1 work, 3 characters staying
+    When the user takes the universe "U3" of "fake" off its entry, confirmed
+    Then the entry "U3" of "fake" is gone with its characters, the work "rm1" of "pennedb" answered on "C3" no more

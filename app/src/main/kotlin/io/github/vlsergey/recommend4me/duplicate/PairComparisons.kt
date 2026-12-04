@@ -4,19 +4,20 @@ import io.github.vlsergey.recommend4me.api.model.MethodQuality
 import io.github.vlsergey.recommend4me.api.model.ModelQuality
 import io.github.vlsergey.recommend4me.api.model.PairComparison as ApiPairComparison
 import io.github.vlsergey.recommend4me.api.model.TaskPriority
+import io.github.vlsergey.recommend4me.comparison.KeptComparisons
 import io.github.vlsergey.recommend4me.database.WholeReads
 import io.github.vlsergey.recommend4me.model.CrossValidation
 import io.github.vlsergey.recommend4me.model.MeasuringState
 import io.github.vlsergey.recommend4me.plugin.Plugins
 import io.github.vlsergey.recommend4me.progress.LoggedProgress
 import io.github.vlsergey.recommend4me.scorer.Scorer
+import io.github.vlsergey.recommend4me.source.Stores
 import io.github.vlsergey.recommend4me.source.TypeStore
 import io.github.vlsergey.recommend4me.task.Task
 import io.github.vlsergey.recommend4me.task.Tasks
 import io.github.vlsergey.recommend4me.task.WholeKind
 import java.time.Instant
 import java.time.ZoneOffset
-import java.util.concurrent.ConcurrentHashMap
 import org.slf4j.LoggerFactory
 import org.springframework.stereotype.Component
 
@@ -50,60 +51,86 @@ class PairComparison(val startedAt: Instant, val methods: List<PairMeasure>) {
  * grades and interest): each measured on the folds of the pairs answered as its model of the pairs is fitted
  * ([ScoredPairs.measure]) — the same folds for every scorer, so their measures compare —, the concordance of its
  * parameter the folds choose told: of the pairs said of the kind and those said not, the share it puts the first above.
- * Nothing is kept but the comparison of every kind last started, while the application runs: it is a measuring, not
- * data — the kind goes on with its scorer till the user chooses another. A comparison under way is not started again.
+ * The comparison of every kind last started is kept as the page shows it ([KeptComparisons]) — the kind goes on with
+ * its scorer till the user chooses another. A comparison under way is not started again.
  */
 @Component
-class PairComparisons(private val plugins: Plugins, private val tasks: Tasks) {
-    private val comparisons = ConcurrentHashMap<String, PairComparison>()
+class PairComparisons(
+    private val plugins: Plugins,
+    private val tasks: Tasks,
+    private val stores: Stores,
+    private val kept: KeptComparisons,
+) {
+    // A comparison of the works' duplicates the last run of the application left under way: begun anew by the queue
+    // at its start (the authors' is begun anew by their search, which reads what it learns of)
+    init {
+        tasks.resumption.resumes(WholeKind.COMPARE_PAIR_METHODS) { left, _ ->
+            left.work.type?.let(stores::type)?.let(::startOfWorks)
+        }
+    }
 
-    /** The comparison of the plugins on the works' duplicates of the [type] last started; none before any. */
-    fun ofWorks(type: TypeStore): PairComparison? = comparisons[key(type, WholeKind.COMPARE_PAIR_METHODS)]
+    /**
+     * The comparison of the plugins on the pairs of the [type] — of the [authors], else of the works — last started;
+     * none before any.
+     */
+    fun of(type: TypeStore, authors: Boolean): ApiPairComparison? =
+        kept.shown(workOf(type, authors), ApiPairComparison::class.java)
 
-    /** The comparison of the plugins on the authors' duplicates of the [type] last started; none before any. */
-    fun ofAuthors(type: TypeStore): PairComparison? = comparisons[key(type, WholeKind.COMPARE_AUTHOR_PAIR_METHODS)]
-
-    /** The comparison of the plugins on the works' duplicates of the [type], of what the [learning] reads. */
-    fun startOfWorks(type: TypeStore, learning: (WholeReads) -> PairLearning): PairComparison =
-        start(key(type, WholeKind.COMPARE_PAIR_METHODS)) { c ->
-            tasks.plan(
-                Task(WholeKind.COMPARE_PAIR_METHODS, type = type.id),
-                null,
-                "asked",
-                priority = TaskPriority.ASKED,
-            ) { reads ->
-                run(type, c) { learning(reads) }
+    /**
+     * The comparison of the plugins on the works' duplicates of the [type], of what the model of one work learns of:
+     * the pairs answered, as they are kept; the one under way, if there is one.
+     */
+    @Synchronized
+    fun startOfWorks(type: TypeStore): ApiPairComparison {
+        val work = Task(WholeKind.COMPARE_PAIR_METHODS, type = type.id)
+        under(work)?.let {
+            return it
+        }
+        val comparison = begun(work)
+        tasks.plan(work, null, "asked", priority = TaskPriority.ASKED) {
+            run(work, type, comparison) {
+                val answered = type.duplicates.reads.answered()
+                PairModels.learning(answered.map { it.first }, answered.associate { (c, word) -> c.pair to word }).first
             }
         }
+        return comparison.toApi()
+    }
 
-    /** The comparison of the plugins on the authors' duplicates of the [type], of what the [learning] reads. */
-    fun startOfAuthors(type: TypeStore, learning: (WholeReads) -> PairLearning): PairComparison =
-        start(key(type, WholeKind.COMPARE_AUTHOR_PAIR_METHODS)) { c ->
-            tasks.plan(
-                Task(WholeKind.COMPARE_AUTHOR_PAIR_METHODS, type = type.id),
-                null,
-                "asked",
-                priority = TaskPriority.ASKED,
-            ) { reads ->
-                run(type, c) { learning(reads) }
-            }
+    /**
+     * The comparison of the plugins on the authors' duplicates of the [type], of what the [learning] reads; the one
+     * under way, if there is one.
+     */
+    @Synchronized
+    fun startOfAuthors(type: TypeStore, learning: (WholeReads) -> PairLearning): ApiPairComparison {
+        val work = Task(WholeKind.COMPARE_AUTHOR_PAIR_METHODS, type = type.id)
+        under(work)?.let {
+            return it
         }
+        val comparison = begun(work)
+        tasks.plan(work, null, "asked", priority = TaskPriority.ASKED) { reads ->
+            run(work, type, comparison) { learning(reads) }
+        }
+        return comparison.toApi()
+    }
 
-    /** The comparison under way of the [key], or one begun of every plugin installed, planned by [plan]. */
-    private fun start(key: String, plan: (PairComparison) -> Unit): PairComparison =
-        comparisons.compute(key) { _, running ->
-            if (running != null && running.finishedAt == null) return@compute running
-            PairComparison(Instant.now(), plugins.scorers.map { PairMeasure(it.id) }).also(plan)
-        }!!
+    /** The comparison of the [work] under way, as last kept; null of none. */
+    private fun under(work: Task<WholeKind>): ApiPairComparison? =
+        if (kept.underWay(work)) kept.shown(work, ApiPairComparison::class.java) else null
 
-    private fun key(type: TypeStore, kind: WholeKind) = "${type.id}/$kind"
+    /** A comparison of the [work] begun of every plugin installed, kept as it stands. */
+    private fun begun(work: Task<WholeKind>): PairComparison =
+        PairComparison(Instant.now(), plugins.scorers.map { PairMeasure(it.id) }).also { kept.keep(work, it.toApi()) }
+
+    /** The work comparing the plugins on the pairs of the [type]: of the [authors], else of the works. */
+    private fun workOf(type: TypeStore, authors: Boolean) =
+        Task(if (authors) WholeKind.COMPARE_AUTHOR_PAIR_METHODS else WholeKind.COMPARE_PAIR_METHODS, type = type.id)
 
     /**
      * Every scorer measured, one after another. A boundary of the background: whatever fails — what it learns of not
      * read — is told on every scorer not measured yet, and in the log.
      */
     @Suppress("TooGenericExceptionCaught")
-    private fun run(type: TypeStore, comparison: PairComparison, learning: () -> PairLearning) {
+    private fun run(work: Task<WholeKind>, type: TypeStore, comparison: PairComparison, learning: () -> PairLearning) {
         try {
             val learnt = learning()
             comparison.answered = learnt.said.count { it != null }
@@ -112,6 +139,7 @@ class PairComparisons(private val plugins: Plugins, private val tasks: Tasks) {
             // Every measure of a scorer installed: the plugins are those of the application's start
             comparison.methods.forEach { m ->
                 measure(type, plugins.scorers.first { it.id == m.method }, learnt, m)
+                kept.keep(work, comparison.toApi())
                 progress.advance()
             }
             progress.endedIfLong()
@@ -125,6 +153,7 @@ class PairComparisons(private val plugins: Plugins, private val tasks: Tasks) {
                 }
         } finally {
             comparison.finishedAt = Instant.now()
+            kept.keep(work, comparison.toApi())
         }
     }
 
@@ -152,7 +181,7 @@ class PairComparisons(private val plugins: Plugins, private val tasks: Tasks) {
 }
 
 /** The comparison as the page of the models shows it: every scorer's concordance of the pairs held out. */
-fun PairComparison.toApi() =
+private fun PairComparison.toApi() =
     ApiPairComparison(
         startedAt = startedAt.atOffset(ZoneOffset.UTC),
         finishedAt = finishedAt?.atOffset(ZoneOffset.UTC),

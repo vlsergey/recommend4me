@@ -36,7 +36,7 @@ type Props = {
  * The sources of the type that scrape by themselves: the others (the book sites) are filled by
  * the browser extension only, and have nothing to start or stop here.
  */
-function scraping(type: ContentTypeInfo): SourceInfo[] {
+export function scraping(type: ContentTypeInfo): SourceInfo[] {
   return type.sources.filter((s) => s.modes.includes("SCRAPE_ALL") || s.modes.includes("UPDATES"));
 }
 

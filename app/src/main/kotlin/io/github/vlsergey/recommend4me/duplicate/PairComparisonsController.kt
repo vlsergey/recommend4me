@@ -15,17 +15,9 @@ class PairComparisonsController(private val stores: Stores, private val comparis
     PairComparisonsApi {
 
     override fun getPairComparison(type: String): ResponseEntity<ApiPairComparison> =
-        stores.type(type)?.let { comparisons.ofWorks(it) }?.let { ResponseEntity.ok(it.toApi()) }
+        stores.type(type)?.let { comparisons.of(it, authors = false) }?.let { ResponseEntity.ok(it) }
             ?: ResponseEntity.notFound().build()
 
-    /** The plugins of pairs compared on what the model of one work learns of: the pairs answered, as they are kept. */
-    override fun startPairComparison(type: String): ResponseEntity<ApiPairComparison> {
-        val store = stores.type(type) ?: return ResponseEntity.notFound().build()
-        val started =
-            comparisons.startOfWorks(store) {
-                val answered = store.duplicates.reads.answered()
-                PairModels.learning(answered.map { it.first }, answered.associate { (c, word) -> c.pair to word }).first
-            }
-        return ResponseEntity.ok(started.toApi())
-    }
+    override fun startPairComparison(type: String): ResponseEntity<ApiPairComparison> =
+        stores.type(type)?.let { ResponseEntity.ok(comparisons.startOfWorks(it)) } ?: ResponseEntity.notFound().build()
 }

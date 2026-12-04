@@ -57,22 +57,6 @@ class Universes(
     }
 
     /**
-     * The universe [fandom] bound to the entry [key] — read of the catalogue now, its characters too when a universe
-     * bound to it reads them — or the binding taken back: an entry bound to no universe then is gone with its
-     * characters.
-     */
-    fun bindEntry(fandom: Long, key: UniverseKey, bound: Boolean) {
-        val scope = scope()
-        val row = scope.fandoms.rowsOf(listOf(fandom))[fandom] ?: throw NoSuchElementException("No universe $fandom")
-        if (bound) {
-            reading.read(key, row.characters || scope.fandoms.entries.charactersRead(key))
-            scope.fandoms.entries.bind(fandom, key, Instant.now())
-        } else scope.fandoms.entries.unbind(fandom, key)
-        log.info("The universe {} {} the entry {}", fandom, if (bound) "bound to" else "no more bound to", key.value)
-        dictionaryChanged()
-    }
-
-    /**
      * Whether the characters of the entries of the universe [fandom] are read and given to its works; turned on, its
      * entries and their characters read of the catalogue now. Turned off, the characters kept stay, given to none.
      */

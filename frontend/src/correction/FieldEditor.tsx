@@ -1,4 +1,4 @@
-import { useState, type KeyboardEvent } from "react";
+import { useRef, useState, type KeyboardEvent } from "react";
 import { CheckIcon, PencilIcon, Undo2Icon } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { AsyncButton } from "@/components/AsyncButton";
@@ -62,6 +62,8 @@ export function FieldEditor({
 }) {
   const { t } = useTranslation("correction");
   const [draft, setDraft] = useState(value);
+  // Enter presses the button of saving: busy, and its failure shown, as when pressed
+  const saveButton = useRef<HTMLButtonElement>(null);
   const invalid = numeric ? draft.trim() === "" || !Number.isFinite(Number(draft.replace(",", "."))) : false;
   const save = async () => {
     await onSave(numeric ? String(Number(draft.replace(",", "."))) : draft);
@@ -100,13 +102,16 @@ export function FieldEditor({
           onChange={(e) => setDraft(e.target.value)}
           onKeyDown={(e) => {
             keys(e);
-            if (e.key === "Enter" && !invalid) save().catch(() => {});
+            if (e.key !== "Enter" || invalid) return;
+            // Nothing changed: nothing to save, the editor done with
+            if (draft === value) onClose();
+            else saveButton.current?.click();
           }}
           className="bg-background text-foreground"
         />
       )}
       <div className="flex flex-wrap items-center gap-1">
-        <AsyncButton size="sm" onClick={save} disabled={invalid || draft === value} icon={<CheckIcon />}>
+        <AsyncButton ref={saveButton} size="sm" onClick={save} disabled={invalid || draft === value} icon={<CheckIcon />}>
           {t("FieldEditor.save")}
         </AsyncButton>
         <Button size="sm" variant="ghost" onClick={onClose}>

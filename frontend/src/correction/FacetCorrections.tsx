@@ -1,4 +1,4 @@
-import { Fragment, useContext, useEffect, useId, useState, type ReactNode } from "react";
+import { Fragment, useContext, useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-query";
 import { CheckIcon, PlusIcon, SearchIcon, XIcon } from "lucide-react";
 import { useTranslation } from "react-i18next";
@@ -440,6 +440,8 @@ function AddFacetValue({ source, corrections, word = "", onClose }: { source: So
     // The offers do not blink away at every letter
     placeholderData: keepPreviousData,
   });
+  // Enter presses the button of adding: busy, and its failure shown, as when pressed
+  const addButton = useRef<HTMLButtonElement>(null);
   if (!facet) return null;
   const values = known.data ?? [];
   const typed = name.trim();
@@ -486,7 +488,7 @@ function AddFacetValue({ source, corrections, word = "", onClose }: { source: So
           value={name}
           onChange={(e) => setName(e.target.value)}
           onKeyDown={(e) => {
-            if (e.key === "Enter" && typed && (existing || asTyped)) add().catch(() => {});
+            if (e.key === "Enter") addButton.current?.click();
             if (e.key === "Escape") onClose?.();
           }}
           list={listId}
@@ -499,7 +501,7 @@ function AddFacetValue({ source, corrections, word = "", onClose }: { source: So
             <option key={v.key} value={valueName(v)} label={v.entry ? [t("AddFacetValue.newTag"), v.entry.description].filter(Boolean).join(" · ") : undefined} />
           ))}
         </datalist>
-        <AsyncButton size="icon" variant="outline" onClick={add} disabled={!typed || (!existing && !asTyped)} title={existing ? t("AddFacetValue.add") : t("AddFacetValue.addNew")} icon={<PlusIcon />} />
+        <AsyncButton ref={addButton} size="icon" variant="outline" onClick={add} disabled={!typed || (!existing && !asTyped)} title={existing ? t("AddFacetValue.add") : t("AddFacetValue.addNew")} icon={<PlusIcon />} />
       </div>
       {/* The values of the facet the word finds, to pick by a press: a datalist opens only as one types */}
       {word !== "" && !asTyped && values.length > 0 && (

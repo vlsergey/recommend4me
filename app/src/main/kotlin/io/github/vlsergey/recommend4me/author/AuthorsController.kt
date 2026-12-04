@@ -10,9 +10,7 @@ import io.github.vlsergey.recommend4me.api.model.FoundAuthorEntry
 import io.github.vlsergey.recommend4me.api.model.MethodChoice
 import io.github.vlsergey.recommend4me.api.model.PairComparison as ApiPairComparison
 import io.github.vlsergey.recommend4me.api.model.TaskPriority
-import io.github.vlsergey.recommend4me.duplicate.PairComparisons
 import io.github.vlsergey.recommend4me.duplicate.PairModels
-import io.github.vlsergey.recommend4me.duplicate.toApi
 import io.github.vlsergey.recommend4me.source.Stores
 import org.springframework.http.ResponseEntity
 import org.springframework.web.bind.annotation.RestController
@@ -23,7 +21,7 @@ class AuthorsController(
     private val duplicates: AuthorSearch,
     private val stores: Stores,
     private val models: PairModels,
-    private val comparisons: PairComparisons,
+    private val comparisons: AuthorPairComparisons,
 ) : AuthorsApi {
 
     override fun listAuthors(
@@ -52,18 +50,10 @@ class AuthorsController(
     }
 
     override fun getAuthorPairComparison(type: String): ResponseEntity<ApiPairComparison> =
-        stores.type(type)?.let { comparisons.ofAuthors(it) }?.let { ResponseEntity.ok(it.toApi()) }
-            ?: ResponseEntity.notFound().build()
+        stores.type(type)?.let(comparisons::of)?.let { ResponseEntity.ok(it) } ?: ResponseEntity.notFound().build()
 
-    /** The plugins of pairs compared on what the model of the authors' pairs learns of, read as a search reads it. */
-    override fun startAuthorPairComparison(type: String): ResponseEntity<ApiPairComparison> {
-        val store = stores.type(type) ?: return ResponseEntity.notFound().build()
-        val started =
-            comparisons.startOfAuthors(store) { reads ->
-                duplicates.learning(reads, store)
-            }
-        return ResponseEntity.ok(started.toApi())
-    }
+    override fun startAuthorPairComparison(type: String): ResponseEntity<ApiPairComparison> =
+        stores.type(type)?.let { ResponseEntity.ok(comparisons.start(it)) } ?: ResponseEntity.notFound().build()
 
     override fun answerAuthors(authorAnswer: AuthorAnswer): ResponseEntity<Unit> {
         val first = SiteAuthorRef(authorAnswer.first.source, authorAnswer.first.author)

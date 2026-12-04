@@ -3,7 +3,6 @@ package io.github.vlsergey.recommend4me.model
 import io.github.vlsergey.recommend4me.api.ModelsApi
 import io.github.vlsergey.recommend4me.api.model.FacetComparison as ApiFacetComparison
 import io.github.vlsergey.recommend4me.api.model.MethodChoice
-import io.github.vlsergey.recommend4me.api.model.MethodQuality
 import io.github.vlsergey.recommend4me.api.model.ModelQuality
 import io.github.vlsergey.recommend4me.api.model.ModelState
 import io.github.vlsergey.recommend4me.api.model.ModelTrial
@@ -15,7 +14,6 @@ import io.github.vlsergey.recommend4me.plugin.Plugins
 import io.github.vlsergey.recommend4me.search.SearchModelStates
 import io.github.vlsergey.recommend4me.source.Stores
 import io.github.vlsergey.recommend4me.source.TypeStore
-import io.github.vlsergey.recommend4me.suggestion.FacetComparison
 import io.github.vlsergey.recommend4me.suggestion.FacetComparisons
 import io.github.vlsergey.recommend4me.suggestion.FacetSuggestions
 import io.github.vlsergey.recommend4me.suggestion.SuggesterStatus
@@ -140,7 +138,7 @@ class ModelsController(
 
     override fun getFacetComparison(type: String, source: String, facet: String): ResponseEntity<ApiFacetComparison> {
         val comparison = stores.type(type)?.sources?.firstOrNull { it.id == source }?.let { comparisons.of(it, facet) }
-        return comparison?.let { ResponseEntity.ok(it.toApi()) } ?: ResponseEntity.notFound().build()
+        return comparison?.let { ResponseEntity.ok(it) } ?: ResponseEntity.notFound().build()
     }
 
     override fun startFacetComparison(type: String, source: String, facet: String): ResponseEntity<ApiFacetComparison> {
@@ -154,7 +152,7 @@ class ModelsController(
                     suggestions.facetsOf(s).any { it.key == facet }
                 }
         return if (store == null) ResponseEntity.notFound().build()
-        else ResponseEntity.ok(comparisons.start(store, facet).toApi())
+        else ResponseEntity.ok(comparisons.start(store, facet))
     }
 
     override fun chooseFacetMethod(
@@ -168,24 +166,6 @@ class ModelsController(
         return if (suggestions.chooseMethod(store, facet, methodChoice.method)) ResponseEntity.noContent().build()
         else ResponseEntity.notFound().build()
     }
-
-    private fun FacetComparison.toApi() =
-        ApiFacetComparison(
-            startedAt = startedAt.atOffset(ZoneOffset.UTC),
-            finishedAt = finishedAt?.atOffset(ZoneOffset.UTC),
-            items = items,
-            methods =
-                methods.map { m ->
-                    MethodQuality(
-                        method = m.method,
-                        state = MethodQuality.State.valueOf(m.state.name),
-                        error = m.error,
-                        millis = m.millis,
-                        quality = m.report?.let { ModelQuality(ModelQuality.Measure.LOSS, it.loss, it.lossError) },
-                        settings = m.report?.chosen.orEmpty(),
-                    )
-                },
-        )
 
     override fun searchFacetModel(type: String, source: String, facet: String): ResponseEntity<Unit> {
         val store =

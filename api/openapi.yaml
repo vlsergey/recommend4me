@@ -2088,12 +2088,13 @@ paths:
 
   /api/universes/entry:
     put:
-      tags: [universes]
+      tags: [universeEntryBindings]
       operationId: bindUniverseEntry
       summary: |
         The universe bound to an entry of a catalogue - read of the catalogue now, its characters too when the
         universe's are read - or the binding taken back; an entry bound to no universe then is gone from the
-        dictionary with its characters
+        dictionary with its characters and the user's answers on them, only when the user confirmed it (409
+        entryRemovalUnconfirmed else), having seen what it takes (getUniverseEntryRemoval)
       requestBody:
         required: true
         content:
@@ -2109,6 +2110,40 @@ paths:
                 $ref: '#/components/schemas/UniverseInfo'
         '404':
           description: No such universe, catalogue or entry
+
+  /api/universes/entry/removal:
+    get:
+      tags: [universeEntryBindings]
+      operationId: getUniverseEntryRemoval
+      summary: |
+        What taking the universe off an entry of a catalogue takes with it: of an entry bound to it alone - gone from
+        the dictionary then - its characters, the user's answers on them and the rest; of an entry another universe is
+        bound to as well, nothing
+      parameters:
+        - name: universe
+          in: query
+          required: true
+          schema:
+            type: string
+        - name: catalogue
+          in: query
+          required: true
+          schema:
+            type: string
+        - name: entry
+          in: query
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: What the removal takes
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UniverseEntryRemoval'
+        '404':
+          description: No such universe
 
   /api/universes/refresh:
     post:
@@ -7726,7 +7761,7 @@ components:
 
     UniverseEntryBinding:
       type: object
-      required: [universe, catalogue, entry, bound]
+      required: [universe, catalogue, entry, bound, confirmed]
       properties:
         universe:
           type: string
@@ -7737,6 +7772,37 @@ components:
         bound:
           type: boolean
           description: Bound to it, or the binding taken back
+        confirmed:
+          type: boolean
+          description: |
+            The entry's removal from the dictionary confirmed by the user, when the binding taken back is its last
+
+    UniverseEntryRemoval:
+      type: object
+      required: [removed, characters, elsewhere, answers, works, names, choices]
+      description: What taking a universe off an entry of a catalogue takes with it
+      properties:
+        removed:
+          type: boolean
+          description: Whether the entry goes from the dictionary - bound to no other universe; nothing goes else
+        characters:
+          type: integer
+          description: Its characters no other entry has, going with it
+        elsewhere:
+          type: integer
+          description: Its characters another entry has, staying
+        answers:
+          type: integer
+          description: The user's answers (yes, no, unknown) on the characters going and on the pairings of them
+        works:
+          type: integer
+          description: The works those answers are of
+        names:
+          type: integer
+          description: The names the user gave the entry and its characters going
+        choices:
+          type: integer
+          description: The user's words on which of its classes and characters are kept
 
     UniverseRelation:
       type: string

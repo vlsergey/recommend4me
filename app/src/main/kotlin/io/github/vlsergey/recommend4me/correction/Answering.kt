@@ -60,6 +60,26 @@ class Answering(private val events: ApplicationEventPublisher) {
     }
 
     /**
+     * A tag is not confirmed of a work under a tag above it the user said is not the work's (#48): it would have that
+     * tag by this one and not have it at once, and the confirmation would be shown nowhere. The answer on that one is
+     * taken back first.
+     */
+    fun refuseUnderRejected(store: SourceStore, item: Long, facet: String, key: String) {
+        val hierarchy = store.hierarchies()[facet] ?: return
+        val above = hierarchy.ancestors(key)
+        store.corrections
+            .facetsOf(item)
+            .firstOrNull { it.facet == facet && !it.added && it.key in above }
+            ?.let { rejected ->
+                throw Refusal.TAG_UNDER_REJECTED.refuse(
+                    HttpStatus.CONFLICT,
+                    "$key is under ${rejected.key}, which the user said is not of $item",
+                    "tag" to (store.tags.stats.shown(Which.of(listOf(rejected.key)))[rejected.key] ?: rejected.key),
+                )
+            }
+    }
+
+    /**
      * An answer on the work's [facets]: [change] written, and nothing else — nothing of the work read back. The models
      * of the facets, the search and the model of the grades read the user's answers: fitted, indexed and learnt anew in
      * the background ([WorkFieldChangeEvent]).

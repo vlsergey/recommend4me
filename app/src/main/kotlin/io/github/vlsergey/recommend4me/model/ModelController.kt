@@ -53,12 +53,12 @@ class ModelController(
 
     override fun getScorerComparison(type: String, interest: Boolean): ResponseEntity<ApiScorerComparison> {
         val comparison = if (stores.type(type) == null) null else comparisons.of(type, interest)
-        return comparison?.let { ResponseEntity.ok(it.toApi()) } ?: ResponseEntity.notFound().build()
+        return comparison?.let { ResponseEntity.ok(it) } ?: ResponseEntity.notFound().build()
     }
 
     override fun startScorerComparison(type: String, interest: Boolean): ResponseEntity<ApiScorerComparison> {
         if (stores.type(type) == null) return ResponseEntity.notFound().build()
-        return ResponseEntity.ok(comparisons.start(type, interest).toApi())
+        return ResponseEntity.ok(comparisons.start(type, interest))
     }
 
     override fun chooseInterestScorer(type: String, scorerChoice: ScorerChoice): ResponseEntity<Unit> {

@@ -5,6 +5,7 @@ import io.github.vlsergey.recommend4me.author.AuthorListingRepository
 import io.github.vlsergey.recommend4me.author.AuthorRepository
 import io.github.vlsergey.recommend4me.capture.CapturedPageRepository
 import io.github.vlsergey.recommend4me.capture.WantedPageRepository
+import io.github.vlsergey.recommend4me.comparison.ComparisonRepository
 import io.github.vlsergey.recommend4me.contenttype.ContentType
 import io.github.vlsergey.recommend4me.contenttype.StandardFacet
 import io.github.vlsergey.recommend4me.contenttype.StandardLanguages
@@ -413,6 +414,9 @@ class TypeStore(
     /** How the search last learnt of the user's judgments, its quality measured so. */
     val searchFit = SearchFitRepository(databases.model(type.id))
     val searchShift = QueryShiftRepository(databases.model(type.id))
+
+    /** The comparisons of the page of the models last started, as it shows them. */
+    val comparisons = ComparisonRepository(databases.model(type.id))
     val duplicates = DuplicateRepository(databases.type(type.id).workDuplicates)
 
     /** The pairs of authors the last search of the authors' duplicates found. */

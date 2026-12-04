@@ -262,6 +262,7 @@ class Marking(
         val had = store.corrections.facetsOf(item).any { it.facet == facet && it.key == value }
         when (verdict) {
             MarkVerdict.YES -> {
+                answering.refuseUnderRejected(store, item, facet, value)
                 val characters =
                     if (facet == UniverseFacets.PAIRINGS) charactersOf(facet, value).orEmpty() else emptyList()
                 answering.answered(

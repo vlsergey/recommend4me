@@ -9,9 +9,9 @@ import io.github.vlsergey.recommend4me.api.model.FacetValueInfo
 import io.github.vlsergey.recommend4me.api.model.ItemFacet
 import io.github.vlsergey.recommend4me.api.model.PageItem
 import io.github.vlsergey.recommend4me.api.model.RatingRequest
+import io.github.vlsergey.recommend4me.api.model.ScorerQuality
 import io.github.vlsergey.recommend4me.api.model.TagEntryRequest
 import io.github.vlsergey.recommend4me.contenttype.Books
-import io.github.vlsergey.recommend4me.model.MeasuringState
 import io.github.vlsergey.recommend4me.refusal.Refusal
 import io.github.vlsergey.recommend4me.refusal.Refused
 import io.github.vlsergey.recommend4me.task.inBackground
@@ -318,17 +318,19 @@ class SiteTest : SiteTestBase() {
     private fun scorersCompared() {
         // The scorers are compared in the background, each one's result there once it is measured;
         // a comparison under way is answered as it stands, not started again
-        val comparison = comparisons.start("books")
-        val again = comparisons.start("books")
-        if (again !== comparison)
-            assertNotNull(comparison.finishedAt, "a second comparison started while the first was under way")
+        val begun = comparisons.start("books", false)
+        val again = comparisons.start("books", false)
+        assertEquals(begun.startedAt, again.startedAt, "a second comparison started while the first was under way")
         background.run()
+        // Kept as the page shows it, finished
+        val comparison = comparisons.of("books", false)!!
+        assertEquals(begun.startedAt, comparison.startedAt)
         assertNotNull(comparison.finishedAt)
         assertTrue(comparison.grades > 0, "measured on ${comparison.grades} grades")
         // Every scorer of the build measured
         assertTrue(comparison.scorers.size > 1, "${comparison.scorers.map { it.scorer }}")
         comparison.scorers.forEach { measured ->
-            assertEquals(MeasuringState.DONE, measured.state, "${measured.scorer}: ${measured.error}")
+            assertEquals(ScorerQuality.State.DONE, measured.state, "${measured.scorer}: ${measured.error}")
             assertTrue(measured.chosen != null && measured.millis != null, "${measured.scorer}: ${measured.chosen}")
         }
     }

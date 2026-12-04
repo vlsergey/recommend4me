@@ -9,6 +9,7 @@
 | `score_sweep` | where the pass of the expectations by a new model stands while one goes on: the model it scores by, since when it goes, how many items it scored and changed, the sums of the average work counted so far |
 | `held_out` | the prediction of every graded work by a model that had not seen it |
 | `held_out_explained` | what a model that had not seen a graded work says of it — score, where the grade stands, what moves it — worked out in the queue once the work is opened, gone with every training and every word on the work |
+| `comparison` | the comparison of the plugins of a kind last started on the page of the models — the scorers of the grades or of interest, the plugins of the pairs of works or of authors, the methods of a site's field, the ways a site's fandom is read — of what it compares (the site and the field, or nothing), as the page shows it (its JSON of the API), written after every plugin measured: the last measuring outlives a restart (#75) |
 | `set_embedding` | the directions the sets of the works are embedded by |
 | `fandom_likeness` | the likeness of the names of the sites' fandoms learnt of the user's word on the universes: a weight of every dimension of their vectors, of how many universes it was learnt, how many of the pairs of the universes held out it put in the user's order beside the encoder's own, and the changes of no word of the user's counted since (learnt again at a hundredth of the universes); kept in the model database of the first content type of universes |
 | `model_auto_changes` | the changes of no word of the user's counted beside a model since it was fitted — the models of the grades (`grades`), of the fields of a source (`fields:<source>`): a chapter of a rated work, its texts' or sets' vectors, its pictures — with of how many works it learnt; fitted again at a hundredth of them, the count let go by the fitting that read it |
@@ -42,6 +43,11 @@ erDiagram
         VARCHAR basis
         TIMESTAMPTZ counted_at
         BLOB average
+    }
+    comparison {
+        VARCHAR kind PK
+        VARCHAR of_what PK
+        CLOB shown
     }
     facet_suggester {
         VARCHAR source PK

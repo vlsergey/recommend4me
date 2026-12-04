@@ -73,6 +73,7 @@
   "SortMenu.surprise": "Unexpected",
   "SortMenu.surprise.short": "Surprises",
   "SortMenu.surprise.title": "Graded works first, those the model that has not seen them puts farthest from your grade",
+  "SortMenu.surprise.ungraded": "Graded works only: open “Graded” or “All”",
   "SortMenu.updated": "By update date",
   "SortMenu.updated.short": "Updated",
   "SortMenu.updated.title": "Works most recently updated on their sites first",

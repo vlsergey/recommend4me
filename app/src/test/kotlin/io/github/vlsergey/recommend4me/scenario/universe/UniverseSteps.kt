@@ -4,23 +4,32 @@ import io.cucumber.java.en.Then
 import io.cucumber.java.en.When
 import io.github.vlsergey.recommend4me.api.model.FoundUniverse
 import io.github.vlsergey.recommend4me.api.model.UniverseCharacters
+import io.github.vlsergey.recommend4me.api.model.UniverseEntryBinding
 import io.github.vlsergey.recommend4me.api.model.UniverseKeyRef
 import io.github.vlsergey.recommend4me.api.model.UniverseRef
 import io.github.vlsergey.recommend4me.refusal.Refusal
 import io.github.vlsergey.recommend4me.refusal.Refused
 import io.github.vlsergey.recommend4me.scenario.correction.ValueSteps
+import io.github.vlsergey.recommend4me.source.Stores
+import io.github.vlsergey.recommend4me.universe.EntryBindingsController
 import io.github.vlsergey.recommend4me.universe.UniverseEntriesController
+import io.github.vlsergey.recommend4me.universe.UniverseFacet
 import io.github.vlsergey.recommend4me.universe.UniverseFacets
 import io.github.vlsergey.recommend4me.universe.UniversesController
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
 
-/** The universes as the user finds them in a catalogue, adds them and reads their characters. */
+/**
+ * The universes as the user finds them in a catalogue, adds them, reads their characters and takes one off its entry,
+ * the entry going as the user confirmed it.
+ */
 class UniverseSteps(
     private val universes: UniversesController,
     private val entries: UniverseEntriesController,
     private val values: ValueSteps,
+    private val stores: Stores,
+    private val bindings: EntryBindingsController,
 ) {
     /** What the last search of the universes found. */
     private var found: List<FoundUniverse> = emptyList()
@@ -91,6 +100,53 @@ class UniverseSteps(
     fun hasCharacter(universe: String, catalogue: String, name: String) {
         val characters = entries.listCharacters(catalogue, universe).body!!
         assertTrue(characters.any { name in it.names }, "${characters.map { it.names }}")
+    }
+
+    /**
+     * Taking the universe added of the entry off it — its last — refused unconfirmed; the user is told first what it
+     * takes: the characters no other entry has, the answers on them and their pairings, and their works.
+     */
+    @Then(
+        "taking the universe {string} of {string} off its entry is refused unconfirmed, told to take {int} " +
+            "character(s), {int} answer(s) of {int} work(s), {int} character(s) staying"
+    )
+    fun removalTold(universe: String, catalogue: String, characters: Int, answers: Int, works: Int, staying: Int) {
+        val value = added.getValue(catalogue to universe)
+        val told = bindings.getUniverseEntryRemoval(value, catalogue, universe).body!!
+        assertEquals(
+            listOf(true, characters, answers, works, staying),
+            listOf(told.removed, told.characters, told.answers, told.works, told.elsewhere),
+            "$told",
+        )
+        val refused =
+            assertFailsWith<Refused> {
+                bindings.bindUniverseEntry(UniverseEntryBinding(value, catalogue, universe, false, false))
+            }
+        assertEquals(Refusal.ENTRY_REMOVAL_UNCONFIRMED, refused.refusal)
+    }
+
+    @When("the user takes the universe {string} of {string} off its entry, confirmed")
+    fun takenOff(universe: String, catalogue: String) {
+        bindings.bindUniverseEntry(
+            UniverseEntryBinding(added.getValue(catalogue to universe), catalogue, universe, false, true)
+        )
+    }
+
+    /** The entry gone from the dictionary with its characters, and the work's answers on the character [character]. */
+    @Then(
+        "the entry {string} of {string} is gone with its characters, the work {string} of {string} answered on " +
+            "{string} no more"
+    )
+    fun gone(universe: String, catalogue: String, work: String, source: String, character: String) {
+        assertEquals(emptyList(), entries.listCharacters(catalogue, universe).body!!.map { it.character })
+        val store = stores.source(source)!!
+        val id = store.items.idOf(work)!!
+        val value = UniverseFacet.valueOf(catalogue, character)
+        assertEquals(emptyList(), store.corrections.facetsOf(id).filter { value in it.key }.map { it.key })
+        assertEquals(
+            emptyList(),
+            store.unknowns.ofFacet(UniverseFacets.PAIRINGS).filter { it.itemId == id && value in it.key },
+        )
     }
 
     private companion object {

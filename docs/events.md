@@ -347,7 +347,7 @@ flowchart LR
 | `bindSiteFandom` | FandomRelationChangeEvent, SiteFandomBindingChangeEvent, UniverseChangeEvent | renameFandoms |
 | `bindSiteTag` | TagChangeEvent, WorkChangeEvent | nameTags |
 | `bindTagEntry` | TagChangeEvent, WorkChangeEvent | nameTags |
-| `bindUniverseEntry` | UniverseChangeEvent | — |
+| `bindUniverseEntry` | UniverseChangeEvent, WorkChangeEvent | — |
 | `cancelJob` | SiteFandomParentChangeEvent, SiteFandomSynonymChangeEvent, SiteItemChapterChangeEvent, SiteItemPictureListEvent, SiteItemRemoveEvent, SiteItemWriteEvent, SiteSeriesPageChangeEvent, SiteTagParentChangeEvent, SiteTagSynonymChangeEvent, WorkGroupChangeEvent, WorkSeriesChangeEvent | — |
 | `capturePage` | SiteFandomParentChangeEvent, SiteFandomSynonymChangeEvent, SiteItemChapterChangeEvent, SiteItemPictureListEvent, SiteItemRemoveEvent, SiteItemWriteEvent, SiteSeriesPageChangeEvent, SiteTagParentChangeEvent, SiteTagSynonymChangeEvent, WorkGroupChangeEvent, WorkSeriesChangeEvent | — |
 | `chooseAuthorPairMethod` | — | searchAuthorDuplicates |

@@ -97,7 +97,7 @@ function TypeScreen({ type, types, screen }: { type: ContentTypeInfo; types: Con
   const queryClient = useQueryClient();
   const [view, setView] = usePref<ItemView>("view", "UNRATED");
   const [storedSort, setSort] = usePref<SortChoice>(`sort:${type.id}`, BY_SCORE);
-  const sort = validSort(storedSort, type);
+  const sort = validSort(storedSort, type, view);
   const [layout, setLayout] = usePref<Layout>("layout", "grid");
   const [storedFacets, setFacets] = usePref<FacetSelection>(`hidden:${type.id}`, NOTHING_HIDDEN);
   const facets = useMemo(() => validSelection(storedFacets), [storedFacets]);
@@ -133,6 +133,8 @@ function TypeScreen({ type, types, screen }: { type: ContentTypeInfo; types: Con
   // The dictionary of universes, of the type that has one
   const universes = types.find((tp) => tp.universes);
   const [captureOpen, setCaptureOpen] = useState(false);
+  // One function while the screen lives: the board is drawn anew only when what it is given changes
+  const openCapture = useCallback(() => setCaptureOpen(true), []);
   // The application stopped from the menu: asked first, unless the user said not to ask again
   const [stopOpen, setStopOpen] = useState(false);
   const [stopped, setStopped] = useState(false);
@@ -279,7 +281,7 @@ function TypeScreen({ type, types, screen }: { type: ContentTypeInfo; types: Con
           <SearchLine searching={listed.searching} onSearch={setSearch} />
           <SearchQualityDialog type={type.id} />
 
-          <SortMenu type={type} value={sort} searching={search !== ""} onChange={setSort} />
+          <SortMenu type={type} view={view} value={sort} searching={search !== ""} onChange={setSort} />
 
           {fresh && (
             <Button variant="secondary" size="sm" onClick={resort}>
@@ -335,7 +337,7 @@ function TypeScreen({ type, types, screen }: { type: ContentTypeInfo; types: Con
         <main className="pb-10">
           {/* Drawn anew when what it lists changes: another type, view, sorting, search or filter */}
           <ErrorBoundary resetKey={JSON.stringify([type.id, view, sort, search, facets, sources, ranges, layout])} title={t("App.failed.list")}>
-            <ItemBoard type={type} view={view} sort={sort} search={search} facets={facets} sources={sources} ranges={ranges} layout={layout} onState={onListState} />
+            <ItemBoard type={type} view={view} sort={sort} search={search} facets={facets} sources={sources} ranges={ranges} layout={layout} onState={onListState} onExtension={openCapture} />
           </ErrorBoundary>
         </main>
       </div>

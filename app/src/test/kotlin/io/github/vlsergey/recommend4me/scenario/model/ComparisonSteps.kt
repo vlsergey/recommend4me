@@ -1,25 +1,31 @@
 package io.github.vlsergey.recommend4me.scenario.model
 
+import io.cucumber.java.en.Given
 import io.cucumber.java.en.Then
 import io.cucumber.java.en.When
 import io.github.vlsergey.recommend4me.api.model.MethodQuality
 import io.github.vlsergey.recommend4me.api.model.ScorerQuality
+import io.github.vlsergey.recommend4me.api.model.TaskPriority
 import io.github.vlsergey.recommend4me.background.HeldBackground
 import io.github.vlsergey.recommend4me.duplicate.PairComparisonsController
 import io.github.vlsergey.recommend4me.model.ModelController
 import io.github.vlsergey.recommend4me.model.ModelsController
 import io.github.vlsergey.recommend4me.source.Stores
+import io.github.vlsergey.recommend4me.task.QueuedTasks
+import io.github.vlsergey.recommend4me.task.Task
+import io.github.vlsergey.recommend4me.task.WholeKind
 import io.github.vlsergey.recommend4me.universe.FandomLikenessController
 import io.github.vlsergey.recommend4me.universe.withUniverses
+import java.time.Instant
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
 /**
  * The comparisons of the plugins on the page of the models — of a field's methods, of the scorers of the grades — begun
- * by the user and measured in the queue; and how each ended as the page shows it: every plugin of a comparison — of
- * these, of the pairs of works — failed, or the comparison of the ways a site's fandom is read, telling the database's
- * word.
+ * by the user and measured in the queue, or begun anew at a start after a stop left one under way; and how each ended
+ * as the page shows it: every plugin of a comparison — of these, of the pairs of works — failed, or the comparison of
+ * the ways a site's fandom is read, telling the database's word.
  */
 class ComparisonSteps(
     private val stores: Stores,
@@ -28,7 +34,11 @@ class ComparisonSteps(
     private val pairs: PairComparisonsController,
     private val fandoms: FandomLikenessController,
     private val background: HeldBackground,
+    private val records: QueuedTasks,
 ) {
+    /** When the scenario's stop left a comparison under way: the one begun at the start is of after it. */
+    private var stopped: Instant? = null
+
     /** The content type of a site. */
     private fun typeOf(source: String): String = stores.source(source)!!.type
 
@@ -42,6 +52,32 @@ class ComparisonSteps(
     fun comparesScorers(type: String) {
         assertEquals(200, model.startScorerComparison(type, false).statusCode.value())
         background.run()
+    }
+
+    /** A comparison of the run before this one, under way as it stopped: kept in the queue, as a stop leaves it. */
+    @Given("the comparison of the scorers of the grades of {string} a stop left under way")
+    fun leftUnderWay(type: String) {
+        val now = Instant.now()
+        // Of a run before this one: of a number of plan below this run's first
+        records.planned(
+            Task(WholeKind.COMPARE_GRADE_SCORERS, type = type),
+            0,
+            now,
+            now,
+            mapOf("asked" to 1),
+            TaskPriority.ASKED,
+            null,
+        )
+        stopped = now
+    }
+
+    @Then("the scorers of the grades of {string} were compared anew, every one measured, the comparison kept")
+    fun comparedAnew(type: String) {
+        val comparison = model.getScorerComparison(type, false).body!!
+        assertTrue(comparison.startedAt.toInstant() >= stopped!!, "begun at ${comparison.startedAt}, after the stop")
+        assertNotNull(comparison.finishedAt, "ended")
+        assertTrue(comparison.scorers.isNotEmpty())
+        comparison.scorers.forEach { assertEquals(ScorerQuality.State.DONE, it.state, "${it.scorer}: ${it.error}") }
     }
 
     @Then("every method of the field {string} of {string} failed, telling of the table {string}")

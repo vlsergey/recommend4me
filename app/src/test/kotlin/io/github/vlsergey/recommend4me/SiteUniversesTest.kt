@@ -154,7 +154,7 @@ class SiteUniversesTest : SiteTestBase() {
         assertEquals(2, kept())
 
         // Unbound from its entry, the entry goes with its characters; the universe and its works' links stay
-        universes.bindUniverseEntry(UniverseEntryBinding(u1, "fake", "U1", false))
+        entryBindings.bindUniverseEntry(UniverseEntryBinding(u1, "fake", "U1", false, true))
         assertTrue(universes.getUniverse(u1).body!!.propertyEntries.isEmpty())
         assertTrue(universeEntries.listCharacters("fake", "U1").body!!.isEmpty())
         assertNotNull(universeOfWork())
@@ -678,7 +678,7 @@ class SiteUniversesTest : SiteTestBase() {
         val reopened = settled(idOf(site, "f1"))
         assertNull(reopened.allFacets.single { it.facet == "universe" }.complete)
         assertTrue(other(reopened))
-        this.universes.bindUniverseEntry(UniverseEntryBinding(u1, "fake", "U1", false))
+        entryBindings.bindUniverseEntry(UniverseEntryBinding(u1, "fake", "U1", false, true))
     }
 
     /** An original work, an alternative history and a realistic one have no universe of another's. */

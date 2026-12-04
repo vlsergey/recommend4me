@@ -3,7 +3,6 @@ package io.github.vlsergey.recommend4me.universe
 import io.github.vlsergey.recommend4me.database.WholeReads
 import io.github.vlsergey.recommend4me.database.dictionaries.tables.references.FANDOM
 import io.github.vlsergey.recommend4me.database.dictionaries.tables.references.FANDOM_ENTRY
-import io.github.vlsergey.recommend4me.database.dictionaries.tables.references.UNIVERSE
 import io.github.vlsergey.recommend4me.draft.DictionaryChanges
 import io.github.vlsergey.recommend4me.draft.DictionaryKind
 import java.time.Instant
@@ -99,8 +98,8 @@ class FandomEntries(private val db: DSLContext) {
     }
 
     /**
-     * The fandom [id] no more bound to the entry [key]; the entry, bound to no fandom then, gone from the dictionary
-     * with its characters.
+     * The fandom [id] no more bound to the entry [key]; the entry, bound to no fandom then, is taken out of the
+     * dictionary by its removal alone ([EntryRemoval]), as the user confirmed it.
      */
     fun unbind(id: Long, key: UniverseKey) {
         db.deleteFrom(FANDOM_ENTRY)
@@ -108,11 +107,6 @@ class FandomEntries(private val db: DSLContext) {
             .execute()
         renamed(id)
         DictionaryChanges(db).values(DictionaryKind.UNIVERSE, listOf(FandomRepository.value(id)), Instant.now())
-        if (fandomsOf(key).isEmpty()) {
-            db.deleteFrom(UNIVERSE)
-                .where(UNIVERSE.CATALOGUE.eq(key.catalogue), UNIVERSE.UNIVERSE_ID.eq(key.id))
-                .execute()
-        }
     }
 
     /**

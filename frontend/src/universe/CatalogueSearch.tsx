@@ -117,7 +117,7 @@ function FoundRow({
       if (forUniverse) {
         return unwrap(
           await api.PUT("/api/universes/entry", {
-            body: { universe: forUniverse.value, catalogue: f.catalogue, entry: f.universe, bound: true },
+            body: { universe: forUniverse.value, catalogue: f.catalogue, entry: f.universe, bound: true, confirmed: false },
           }),
         );
       }

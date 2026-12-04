@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowDownToLineIcon, ArrowLeftIcon, ChevronRightIcon, ExternalLinkIcon, LibraryIcon, Loader2Icon, PencilIcon, RefreshCwIcon, Undo2Icon, UnlinkIcon, UsersIcon, XIcon } from "lucide-react";
 import { useTranslation } from "react-i18next";
-import { api, ensureOk, unwrap, type ContentTypeInfo, type UniverseEntryInfo, type UniverseInfo } from "@/api/client";
+import { api, ensureOk, unwrap, type ContentTypeInfo, type UniverseEntryInfo, type UniverseEntryRemoval, type UniverseInfo } from "@/api/client";
 import { AsyncButton } from "@/components/AsyncButton";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -12,6 +12,7 @@ import { cn } from "@/lib/utils";
 import { followLink, screenHref } from "@/screen/screens";
 import { CatalogueSearch } from "./CatalogueSearch";
 import { EntryCharacters } from "./EntryCharacters";
+import { EntryRemoval } from "./EntryRemoval";
 import { LocalNameEdit } from "./LocalName";
 import { SimilarUniverses } from "./SimilarUniverses";
 import { SiteFandomName } from "./SiteFandomName";
@@ -226,9 +227,17 @@ function EntryRow({ type, universe: u, entry: e }: { type: ContentTypeInfo; univ
   const { t } = useTranslation("universe");
   const changed = useChanged(type.id, u.value);
   const [open, setOpen] = useState(false);
-  const unbind = async () => {
-    ensureOk(await api.PUT("/api/universes/entry", { body: { universe: u.value, catalogue: e.catalogue, entry: e.entry, bound: false } }));
+  // What unbinding the entry's last universe takes, asked to be confirmed (#38)
+  const [removal, setRemoval] = useState<UniverseEntryRemoval | null>(null);
+  const unbind = async (confirmed: boolean) => {
+    ensureOk(await api.PUT("/api/universes/entry", { body: { universe: u.value, catalogue: e.catalogue, entry: e.entry, bound: false, confirmed } }));
+    setRemoval(null);
     await changed();
+  };
+  const unbindAsked = async () => {
+    const told = unwrap(await api.GET("/api/universes/entry/removal", { params: { query: { universe: u.value, catalogue: e.catalogue, entry: e.entry } } }));
+    if (told.removed) setRemoval(told);
+    else await unbind(false);
   };
   return (
     <li className={cn("flex flex-col gap-2 px-3 py-2", open && "bg-muted/30")}>
@@ -258,9 +267,10 @@ function EntryRow({ type, universe: u, entry: e }: { type: ContentTypeInfo; univ
             <span title={formatDate(e.refreshedAt)}>{t("UniverseCard.refreshed", { ago: ago(e.refreshedAt) })}</span>
           </div>
         </div>
-        <AsyncButton size="sm" variant="ghost" onClick={unbind} title={t("UniverseCard.unbindHint")} icon={<XIcon />}>
+        <AsyncButton size="sm" variant="ghost" onClick={unbindAsked} title={t("UniverseCard.unbindHint")} icon={<XIcon />}>
           {t("UniverseCard.unbind")}
         </AsyncButton>
+        <EntryRemoval name={e.name} removal={removal} onCancel={() => setRemoval(null)} onRemove={() => unbind(true)} />
       </div>
       {open && <EntryCharacters type={type} entry={entryRef(e)} />}
     </li>

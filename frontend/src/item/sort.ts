@@ -1,4 +1,4 @@
-import type { ContentTypeInfo, ItemSort, NumberInfo } from "@/api/client";
+import type { ContentTypeInfo, ItemSort, ItemView, NumberInfo } from "@/api/client";
 
 /**
  * The order of the list: by the formula — the prediction times the chance of interest — by
@@ -12,9 +12,17 @@ export const BY_SCORE: SortChoice = { sort: "SCORE" };
 /** The orders of their own, in the order they are offered; the numbers come after them. */
 export const ORDERS = ["SCORE", "INTEREST", "GRADE", "UPDATED", "ADDED", "SURPRISE"] as const satisfies readonly ItemSort[];
 
-/** A remembered order the content type no longer has — a number gone, an order unknown — falls back to the prediction. */
-export function validSort(choice: SortChoice, type: ContentTypeInfo): SortChoice {
+/** Whether the works of the [view] can come by surprise: it is of the graded works alone, and the view of the ungraded has none. */
+export const surpriseIn = (view: ItemView) => view !== "UNRATED";
+
+/**
+ * The order the list comes in, as the button shows it: a remembered order the content type no longer has — a number
+ * gone, an order unknown — falls back to the prediction, and so does surprise in the view of no graded work; the
+ * order remembered stays, the view of the graded coming by surprise again.
+ */
+export function validSort(choice: SortChoice, type: ContentTypeInfo, view: ItemView): SortChoice {
   if (choice.sort === "NUMBER") return type.numbers.some((n) => n.id === choice.number) ? choice : BY_SCORE;
+  if (choice.sort === "SURPRISE" && !surpriseIn(view)) return BY_SCORE;
   return (ORDERS as readonly ItemSort[]).includes(choice.sort) ? choice : BY_SCORE;
 }
 

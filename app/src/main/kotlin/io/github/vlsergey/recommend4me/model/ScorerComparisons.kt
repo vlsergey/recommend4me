@@ -1,13 +1,14 @@
 package io.github.vlsergey.recommend4me.model
 
+import io.github.vlsergey.recommend4me.api.model.ScorerComparison as ApiScorerComparison
 import io.github.vlsergey.recommend4me.api.model.TaskPriority
+import io.github.vlsergey.recommend4me.comparison.KeptComparisons
 import io.github.vlsergey.recommend4me.plugin.Plugins
 import io.github.vlsergey.recommend4me.progress.LoggedProgress
 import io.github.vlsergey.recommend4me.task.Task
 import io.github.vlsergey.recommend4me.task.Tasks
 import io.github.vlsergey.recommend4me.task.WholeKind
 import java.time.Instant
-import java.util.concurrent.ConcurrentHashMap
 import org.slf4j.LoggerFactory
 import org.springframework.stereotype.Component
 
@@ -42,41 +43,50 @@ class ScorerComparison(val startedAt: Instant, val scorers: List<ScorerMeasure>)
 /**
  * EVERY SCORER CROSS-VALIDATED ON THE CURRENT GRADES, IN THE BACKGROUND: the scorers one after another, each one's
  * result there as soon as it is measured — a comparison of five scorers takes a minute, and the user sees the first
- * ones while the rest are measured. Nothing is kept but the comparison of every type last started, while the
- * application runs: it is a measuring, not data. A comparison under way is not started again.
+ * ones while the rest are measured. The comparison of every type last started is kept as the page shows it
+ * ([KeptComparisons]). A comparison under way is not started again.
  */
 @Component
 class ScorerComparisons(
     private val measures: InputMeasures,
     private val plugins: Plugins,
     private val tasks: Tasks,
+    private val kept: KeptComparisons,
 ) {
-    private val comparisons = ConcurrentHashMap<String, ScorerComparison>()
+    // A comparison the last run of the application left under way: begun anew by the queue at its start
+    init {
+        listOf(false, true).forEach { interest ->
+            tasks.resumption.resumes(kindOf(interest)) { left, _ -> left.work.type?.let { start(it, interest) } }
+        }
+    }
 
     /** The comparison last started of the type's model of grades — of its model of [interest]. */
-    fun of(typeId: String, interest: Boolean): ScorerComparison? = comparisons[keyOf(typeId, interest)]
+    fun of(typeId: String, interest: Boolean): ApiScorerComparison? =
+        kept.shown(workOf(typeId, interest), ApiScorerComparison::class.java)
 
-    fun start(typeId: String, interest: Boolean = false): ScorerComparison =
-        comparisons.compute(keyOf(typeId, interest)) { _, running ->
-            if (running != null && running.finishedAt == null) return@compute running
-            ScorerComparison(Instant.now(), plugins.scorers.map { ScorerMeasure(it.id) }).also { c ->
-                tasks.plan(
-                    Task(
-                        if (interest) WholeKind.COMPARE_INTEREST_SCORERS else WholeKind.COMPARE_GRADE_SCORERS,
-                        type = typeId,
-                    ),
-                    null,
-                    "asked",
-                    priority = TaskPriority.ASKED,
-                ) {
-                    run(typeId, interest, c)
-                }
+    /** The comparison of the type's model of grades — of [interest] — begun, unless one is under way. */
+    @Synchronized
+    fun start(typeId: String, interest: Boolean): ApiScorerComparison {
+        val work = workOf(typeId, interest)
+        if (kept.underWay(work))
+            of(typeId, interest)?.let {
+                return it
             }
-        }!!
+        val comparison = ScorerComparison(Instant.now(), plugins.scorers.map { ScorerMeasure(it.id) })
+        kept.keep(work, comparison.toApi())
+        tasks.plan(work, null, "asked", priority = TaskPriority.ASKED) { run(work, interest, comparison) }
+        return comparison.toApi()
+    }
+
+    private fun kindOf(interest: Boolean) =
+        if (interest) WholeKind.COMPARE_INTEREST_SCORERS else WholeKind.COMPARE_GRADE_SCORERS
+
+    private fun workOf(typeId: String, interest: Boolean) = Task(kindOf(interest), type = typeId)
 
     private fun keyOf(typeId: String, interest: Boolean) = if (interest) "$typeId/interest" else typeId
 
-    private fun run(typeId: String, interest: Boolean, comparison: ScorerComparison) {
+    private fun run(work: Task<WholeKind>, interest: Boolean, comparison: ScorerComparison) {
+        val typeId = work.type!!
         // The boundary of the comparison's thread: whatever stops it fails the scorers not measured yet, and the
         // comparison is finished all the same
         @Suppress("TooGenericExceptionCaught")
@@ -119,6 +129,7 @@ class ScorerComparisons(
                     measure.millis,
                     measure.chosen?.metrics?.concordance,
                 )
+                kept.keep(work, comparison.toApi())
                 progress.advance()
             }
             progress.endedIfLong()
@@ -132,6 +143,7 @@ class ScorerComparisons(
                 }
         } finally {
             comparison.finishedAt = Instant.now()
+            kept.keep(work, comparison.toApi())
         }
     }
 }

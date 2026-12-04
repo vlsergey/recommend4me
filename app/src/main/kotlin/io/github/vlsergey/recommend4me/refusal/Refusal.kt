@@ -40,6 +40,12 @@ enum class Refusal(val code: String, private val params: List<String> = emptyLis
     CATALOGUE_SILENT("catalogueSilent", listOf("error")),
     NO_SUCH_UNIVERSE("noSuchUniverse"),
 
+    /**
+     * An entry of a catalogue taken off the last universe bound to it, its removal from the dictionary not confirmed by
+     * the user, who is shown first what it takes; [params] "entry" — the entry's value.
+     */
+    ENTRY_REMOVAL_UNCONFIRMED("entryRemovalUnconfirmed", listOf("entry")),
+
     /** No source of a type with universes by the id, or one without the site's fandoms. */
     NO_FANDOMS("noFandoms"),
     UNIVERSE_SELF("universeSelf"),
@@ -67,6 +73,12 @@ enum class Refusal(val code: String, private val params: List<String> = emptyLis
      * name.
      */
     TAG_IMPLIED("tagImplied", listOf("tag")),
+
+    /**
+     * A tag confirmed of a work under a tag the user said is not the work's: the work would have it and not; [params]
+     * "tag" — the name of the tag above said not to be the work's.
+     */
+    TAG_UNDER_REJECTED("tagUnderRejected", listOf("tag")),
 
     /** Two authors said to be different or partly one who are one normalized author by now. */
     AUTHORS_ONE("authorsOne"),

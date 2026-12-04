@@ -73,6 +73,7 @@
   "SortMenu.surprise": "Неожиданные",
   "SortMenu.surprise.short": "Сюрпризы",
   "SortMenu.surprise.title": "Сначала оценённые работы, которые модель, не видевшая их, ставит дальше всего от вашей оценки",
+  "SortMenu.surprise.ungraded": "Только для оценённых работ: откройте «Оценённые» или «Все»",
   "SortMenu.updated": "По дате обновления",
   "SortMenu.updated.short": "Обновлены",
   "SortMenu.updated.title": "Сначала работы, позже всех обновлённые на своих сайтах",

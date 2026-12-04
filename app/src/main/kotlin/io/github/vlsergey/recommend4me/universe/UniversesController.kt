@@ -4,7 +4,6 @@ import io.github.vlsergey.recommend4me.api.UniversesApi
 import io.github.vlsergey.recommend4me.api.model.SimilarUniverse
 import io.github.vlsergey.recommend4me.api.model.SiteFandomBinding
 import io.github.vlsergey.recommend4me.api.model.UniverseCharacters
-import io.github.vlsergey.recommend4me.api.model.UniverseEntryBinding
 import io.github.vlsergey.recommend4me.api.model.UniverseInfo
 import io.github.vlsergey.recommend4me.api.model.UniverseKeyRef
 import io.github.vlsergey.recommend4me.api.model.UniverseName
@@ -32,11 +31,11 @@ internal fun Stores.withUniverses(): List<TypeStore> =
         ?: throw Refusal.NO_UNIVERSES.refuse(HttpStatus.NOT_FOUND, "No type has universes")
 
 /** No such universe: 404. */
-private fun noSuchUniverse(value: String) =
+internal fun noSuchUniverse(value: String) =
     Refusal.NO_SUCH_UNIVERSE.refuse(HttpStatus.NOT_FOUND, "No such universe in the dictionary: $value")
 
 /** The id of the universe [value]; 404 of a value that is no universe. */
-private fun idOf(value: String): Long = FandomRepository.idOf(value) ?: throw noSuchUniverse(value)
+internal fun idOf(value: String): Long = FandomRepository.idOf(value) ?: throw noSuchUniverse(value)
 
 /**
  * The universes — the normalized fandoms — their sites' fandoms, the entries of the catalogue they are bound to, the
@@ -134,23 +133,6 @@ class UniversesController(
             throw catalogueSilent(e)
         }
         return now(universeCharacters.universe)
-    }
-
-    // A BOUNDARY: bound, the entry is read of the catalogue — a plugin calling its service, which may fail in any way
-    @Suppress("TooGenericExceptionCaught")
-    override fun bindUniverseEntry(universeEntryBinding: UniverseEntryBinding): ResponseEntity<UniverseInfo> {
-        stores.withUniverses()
-        val b = universeEntryBinding
-        try {
-            universes.bindEntry(idOf(b.universe), UniverseKey(b.catalogue, b.entry), b.bound)
-        } catch (e: NoSuchElementException) {
-            throw Refusal.NOT_IN_CATALOGUE.refuse(HttpStatus.NOT_FOUND, "${e.message}", "universe" to b.entry).apply {
-                initCause(e)
-            }
-        } catch (e: Exception) {
-            throw catalogueSilent(e)
-        }
-        return now(b.universe)
     }
 
     // A BOUNDARY: the catalogue is asked — a plugin calling its service, which may fail in any way

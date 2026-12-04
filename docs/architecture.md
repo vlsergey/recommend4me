@@ -592,7 +592,10 @@ the fandoms were normalized, off for every universe made since of a site's fando
 universe by the search of the catalogue has its characters read. The catalogue is asked only when
 the user asks — a search by the button with the variants shown, an entry bound, a universe's
 characters turned on or read again from the universes screen or a site's page — and what it
-answered is kept. An entry bound to no universe any more is gone with its characters.
+answered is kept. An entry bound to no universe any more leaves the dictionary with its characters, the user's
+answers on those of them no other entry has and on their pairings, its choices and the names given them — only as the
+user confirms it, told first how much goes (`EntryRemoval`, #38): the database deletes nothing of the universes by
+itself, the code deletes each table by its keys.
 
 A work of a site with fandoms has the universe of every fandom its site gives it, and every universe
 above it, as a draft (`LayerDrafting`): a value the work has, nothing to confirm; the user's answer on

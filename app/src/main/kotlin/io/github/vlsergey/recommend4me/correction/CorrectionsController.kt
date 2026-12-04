@@ -155,7 +155,8 @@ class CorrectionsController(
                     HttpStatus.BAD_REQUEST,
                     "Neither a key nor a name of a value of '${c.facet}' given",
                 )
-        if (!c.added) answering.refuseImplied(store, item, c.facet, key)
+        if (c.added) answering.refuseUnderRejected(store, item, c.facet, key)
+        else answering.refuseImplied(store, item, c.facet, key)
         answering.answered(store, item, listOf(c.facet)) {
             // A name is kept for a value the site does not name: one the user made up
             val known = store.names(c.facet, listOf(key)).isNotEmpty()

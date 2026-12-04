@@ -99,7 +99,10 @@ class FandomRelations(private val db: DSLContext) {
         db.deleteFrom(FANDOM_DISTINCT).where(pairRow(first, other)).execute()
     }
 
-    /** The links and the pairs told apart of the fandom [from] made of [into]: what a merge keeps of it. */
+    /**
+     * The links and the pairs told apart of the fandom [from] made of [into] — what a merge keeps of it —, and its own
+     * gone.
+     */
     fun move(from: Long, into: Long, now: Instant) {
         // Of the fandom alone, by its keys: its parents, its children, the pairs it is of
         parentsOf(listOf(from))[from].orEmpty().filter { it != into }.forEach { link(into, it, now) }
@@ -112,6 +115,11 @@ class FandomRelations(private val db: DSLContext) {
                 if (a == from && b != into) tellApart(into, b, now)
                 if (b == from && a != into) tellApart(a, into, now)
             }
+        // Moved, they are taken from [from]: the database deletes nothing by itself (#38)
+        db.deleteFrom(FANDOM_PARENT).where(FANDOM_PARENT.CHILD.eq(from).or(FANDOM_PARENT.PARENT.eq(from))).execute()
+        db.deleteFrom(FANDOM_DISTINCT)
+            .where(FANDOM_DISTINCT.FIRST_FANDOM.eq(from).or(FANDOM_DISTINCT.OTHER_FANDOM.eq(from)))
+            .execute()
     }
 
     private companion object {

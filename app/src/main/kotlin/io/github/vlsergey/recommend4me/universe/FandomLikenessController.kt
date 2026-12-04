@@ -2,9 +2,7 @@ package io.github.vlsergey.recommend4me.universe
 
 import io.github.vlsergey.recommend4me.api.FandomLikenessApi
 import io.github.vlsergey.recommend4me.api.model.FandomWayComparison as ApiFandomWayComparison
-import io.github.vlsergey.recommend4me.api.model.FandomWayFound
 import io.github.vlsergey.recommend4me.api.model.MethodChoice
-import java.time.ZoneOffset
 import org.springframework.http.ResponseEntity
 import org.springframework.web.bind.annotation.RestController
 
@@ -28,12 +26,12 @@ class FandomLikenessController(
 
     override fun getFandomWayComparison(type: String): ResponseEntity<ApiFandomWayComparison> {
         states.keeper(type) ?: return ResponseEntity.notFound().build()
-        return comparisons.last()?.let { ResponseEntity.ok(it.toApi()) } ?: ResponseEntity.notFound().build()
+        return comparisons.last()?.let { ResponseEntity.ok(it) } ?: ResponseEntity.notFound().build()
     }
 
     override fun startFandomWayComparison(type: String): ResponseEntity<ApiFandomWayComparison> {
         states.keeper(type) ?: return ResponseEntity.notFound().build()
-        return ResponseEntity.ok(comparisons.start().toApi())
+        return comparisons.start()?.let { ResponseEntity.ok(it) } ?: ResponseEntity.notFound().build()
     }
 
     override fun chooseFandomWay(type: String, methodChoice: MethodChoice): ResponseEntity<Unit> {
@@ -47,16 +45,4 @@ class FandomLikenessController(
             }
         }
     }
-
-    private fun FandomWayComparison.toApi() =
-        ApiFandomWayComparison(
-            startedAt = startedAt.atOffset(ZoneOffset.UTC),
-            finishedAt = finishedAt?.atOffset(ZoneOffset.UTC),
-            millis = millis,
-            error = error,
-            ways =
-                found.map { (way, f) ->
-                    FandomWayFound(FandomWayFound.Way.valueOf(way.name), first = f?.first, reciprocal = f?.reciprocal)
-                },
-        )
 }

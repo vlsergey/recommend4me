@@ -324,6 +324,13 @@ tagged `@Tag("ci")` and runs in CI alone (GitHub sets `CI`); locally it is run b
 scenario it tests is worked on (`gradlew :app:test --tests "*Name*" -PallTests`). Every push is followed by watching
 the CI run of the full tests on GitHub till it ends, its failure fixed.
 
+**The database deletes nothing by itself** (owner, 2026-12-04, #38: "I fear permission to delete blindly may lead to
+some global problem — at the level of the DBMS DELETE CASCADE is forbidden"): a new foreign key refuses the delete of
+the row it refers to, never `ON DELETE CASCADE` (the universes' and the fandoms' made so,
+`V63__universe_deletes_restricted`); the code deletes what it means to, each table by its keys, and a removal of an
+entity the user's data hangs on is asked first — a request counting what goes, shown and confirmed (`EntryRemoval`,
+docs/ui.md section 12).
+
 **A new database is made by its schema, an existing one by its migrations**: `schema/<kind>.sql` holds what the
 migrations of `db/<kind>` leave, and an empty file is made by it at once, its history begun at the last migration
 (`database/Schema.kt`). A migration is written as before and its schema with it: `SchemaTest` compares the two and

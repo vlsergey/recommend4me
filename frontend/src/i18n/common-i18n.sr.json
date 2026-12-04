@@ -73,6 +73,7 @@
   "SortMenu.surprise": "Neočekivana",
   "SortMenu.surprise.short": "Iznenađenja",
   "SortMenu.surprise.title": "Prvo ocenjena dela koja model, koji ih nije video, stavlja najdalje od vaše ocene",
+  "SortMenu.surprise.ungraded": "Samo za ocenjena dela: otvorite „Ocenjena“ ili „Sva“",
   "SortMenu.updated": "Po datumu ažuriranja",
   "SortMenu.updated.short": "Ažurirana",
   "SortMenu.updated.title": "Prvo dela koja su na svojim sajtovima najskorije ažurirana",

@@ -92,6 +92,9 @@ class UniverseRepository(
     /** The universes: the normalized fandoms, the sites' fandoms and the entries bound to them. */
     val fandoms = FandomRepository(db)
 
+    /** An entry of a catalogue taken out of the dictionary: what it takes counted, then deleted. */
+    val removal = EntryRemoval(db, names)
+
     /** The universes as one operation reads them. */
     fun dictionary(reads: WholeReads): FandomDictionary = FandomDictionary.load(reads, fandoms)
 

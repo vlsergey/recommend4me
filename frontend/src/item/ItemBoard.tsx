@@ -3,11 +3,13 @@ import { keepPreviousData, useInfiniteQuery, useQueryClient, type InfiniteData }
 import { InboxIcon, Loader2Icon } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { api, ensureOk, refKey, type ContentTypeInfo, type Grade, type ItemPage, type ItemSummary, type ItemView, type PageRefinement, type SearchFit } from "@/api/client";
+import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useCalmUpdates } from "@/lib/useCalmUpdates";
 import { useShownLate } from "@/lib/useShownLate";
 import { cn } from "@/lib/utils";
 import { facetQuery, isFiltered, type FacetSelection } from "@/facet/FacetFilters";
+import { scraping } from "@/job/JobControl";
 import { rangeParams, type NumberRanges } from "@/number/NumberFilters";
 import { ItemCard } from "./ItemCard";
 import { workDialogOpen } from "./dialogStack";
@@ -44,6 +46,8 @@ type Props = {
   ranges: NumberRanges;
   layout: Layout;
   onState: (state: ListState) => void;
+  /** The window of the browser extension opened: where the works of the sites the application loads nothing of come from. */
+  onExtension: () => void;
 };
 
 /**
@@ -64,7 +68,7 @@ type Props = {
  * facets ([useCardFill]), of the cards it does not show already: a card on the screen is taken as it is shown
  * ([asShown]), with what the page tells anew of it.
  */
-export const ItemBoard = memo(function ItemBoard({ type, view, sort, search, facets, sources, ranges, layout, onState }: Props) {
+export const ItemBoard = memo(function ItemBoard({ type, view, sort, search, facets, sources, ranges, layout, onState, onExtension }: Props) {
   const { t } = useTranslation("item");
   const [selected, setSelected] = useState(0);
   const [opened, setOpened] = useState<number | null>(null);
@@ -302,7 +306,15 @@ export const ItemBoard = memo(function ItemBoard({ type, view, sort, search, fac
         <div className={cn("flex flex-col items-center gap-3 py-24 text-muted-foreground", dimmed)} aria-busy={waiting}>
           <InboxIcon className="size-12 opacity-50" />
           <div className="text-lg">{allRated ? t("ItemBoard.allRated") : t("ItemBoard.nothingFound")}</div>
-          {allRated && <div className="text-sm">{t("ItemBoard.allRatedHint")}</div>}
+          {/* Where new works come from: the loads of the menu where the type's sites have any, the extension always */}
+          {allRated && (
+            <div className="flex flex-col items-center gap-1 text-center text-sm">
+              {t(scraping(type).length > 0 ? "ItemBoard.allRatedHint" : "ItemBoard.allRatedHint.browser")}
+              <Button variant="link" size="sm" onClick={onExtension}>
+                {t("ItemBoard.extension")}
+              </Button>
+            </div>
+          )}
         </div>
       </>
     );

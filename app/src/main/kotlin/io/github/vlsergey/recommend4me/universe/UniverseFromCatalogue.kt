@@ -158,8 +158,8 @@ internal class UniverseFromCatalogue(private val db: DSLContext) {
     }
 
     /**
-     * Every entry of the universe [universe] replaced by the [characters]; with them go their statements and classes,
-     * written after.
+     * Every entry of the universe [universe] replaced by the [characters]; their statements and classes go before them
+     * — the database deletes nothing by itself (#38) —, written after.
      */
     private fun writeCharacters(
         t: DSLContext,
@@ -167,6 +167,15 @@ internal class UniverseFromCatalogue(private val db: DSLContext) {
         universe: String,
         characters: List<UniverseCharacter>,
     ) {
+        t.deleteFrom(UNIVERSE_CHARACTER_PROPERTY)
+            .where(
+                UNIVERSE_CHARACTER_PROPERTY.CATALOGUE.eq(catalogue),
+                UNIVERSE_CHARACTER_PROPERTY.UNIVERSE_ID.eq(universe),
+            )
+            .execute()
+        t.deleteFrom(UNIVERSE_CHARACTER_CLASS)
+            .where(UNIVERSE_CHARACTER_CLASS.CATALOGUE.eq(catalogue), UNIVERSE_CHARACTER_CLASS.UNIVERSE_ID.eq(universe))
+            .execute()
         t.deleteFrom(UNIVERSE_CHARACTER)
             .where(UNIVERSE_CHARACTER.CATALOGUE.eq(catalogue), UNIVERSE_CHARACTER.UNIVERSE_ID.eq(universe))
             .execute()

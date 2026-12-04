@@ -125,7 +125,7 @@ class AuthorSearch(
     /**
      * What the model of the authors' pairs of the [type] learns of, read as a search reads it — of every work its
      * authors, the pairs of their works, the merges — and nothing written: the plugins of pairs compared on it
-     * ([io.github.vlsergey.recommend4me.duplicate.PairComparisons]).
+     * ([AuthorPairComparisons]).
      */
     fun learning(reads: WholeReads, type: TypeStore): PairLearning {
         val library = AuthorLibrary.of(reads, type)

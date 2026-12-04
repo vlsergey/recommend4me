@@ -32,7 +32,7 @@ class SiteUniverseDraftsTest : SiteTestBase() {
         // The dictionary without the entry: nothing to draft from
         universes.listUniverses(null, null, null, null, null, null, 0, 500).body!!.universes.forEach { u ->
             u.propertyEntries.forEach {
-                universes.bindUniverseEntry(UniverseEntryBinding(u.value, it.catalogue, it.entry, false))
+                entryBindings.bindUniverseEntry(UniverseEntryBinding(u.value, it.catalogue, it.entry, false, true))
             }
         }
         capture("g1|Wingmen|space|Two friends fly a starship|Space Pilot & Captain")
@@ -238,7 +238,7 @@ class SiteUniverseDraftsTest : SiteTestBase() {
         assertNull(confirmed.draftedFrom)
 
         // The entry gone, the drafts of it go too — what the model learnt of it is the model's to work out again
-        universes.bindUniverseEntry(UniverseEntryBinding(u2, "fake", "U2", false))
+        entryBindings.bindUniverseEntry(UniverseEntryBinding(u2, "fake", "U2", false, true))
         assertNull(valueOf(idOf(site, "g2"), "universe", u2)?.draftedFrom)
         assertTrue(drafted(idOf(site, "g1"), idOf(site, "g2")).values.all { it.isEmpty() })
     }

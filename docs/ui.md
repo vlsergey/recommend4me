@@ -156,3 +156,11 @@ interface reads the cards of the rows it shows itself, a page of them a request 
 `useMarkingCards`, `readMarkingCards`): the title, the description, the lines of the sites, the tags and the model's
 chance, made of these works alone. A row's answers are disabled till its card is read; a card is kept by its work in
 the cache of the queries; a row whose card comes of none leaves as a row answered on does.
+
+## 12. A removal taking the user's data is confirmed, told first how much
+
+What takes the user's data with it — an entry of a catalogue taken off its last universe, leaving the dictionary with
+its characters and the answers on them (`universe/EntryRemoval.tsx`) — is never done at one press (owner, 2026-12-04:
+"I fear permission to delete blindly may lead to some global problem"): the interface asks the server what it would
+take, and a window tells it — every count as the server counted it, what stays — till the user confirms or cancels.
+The server refuses such a removal unconfirmed (`entryRemovalUnconfirmed`).

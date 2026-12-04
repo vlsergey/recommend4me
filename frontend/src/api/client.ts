@@ -109,6 +109,7 @@ export type MentionQuote = Schemas["MentionQuote"];
 export type CatalogueEntryRef = Schemas["CatalogueEntryRef"];
 export type UniverseInfo = Schemas["UniverseInfo"];
 export type UniverseEntryInfo = Schemas["UniverseEntryInfo"];
+export type UniverseEntryRemoval = Schemas["UniverseEntryRemoval"];
 export type UniverseSite = Schemas["UniverseSite"];
 export type UniverseRelation = Schemas["UniverseRelation"];
 export type SimilarUniverse = Schemas["SimilarUniverse"];

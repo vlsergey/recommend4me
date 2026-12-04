@@ -1,16 +1,21 @@
 package io.github.vlsergey.recommend4me.suggestion
 
+import io.github.vlsergey.recommend4me.api.model.FacetComparison as ApiFacetComparison
+import io.github.vlsergey.recommend4me.api.model.MethodQuality
+import io.github.vlsergey.recommend4me.api.model.ModelQuality
 import io.github.vlsergey.recommend4me.api.model.TaskPriority
+import io.github.vlsergey.recommend4me.comparison.KeptComparisons
 import io.github.vlsergey.recommend4me.database.WholeReads
 import io.github.vlsergey.recommend4me.model.MeasuringState
 import io.github.vlsergey.recommend4me.plugin.Plugins
 import io.github.vlsergey.recommend4me.progress.LoggedProgress
 import io.github.vlsergey.recommend4me.source.SourceStore
+import io.github.vlsergey.recommend4me.source.Stores
 import io.github.vlsergey.recommend4me.task.Task
 import io.github.vlsergey.recommend4me.task.Tasks
 import io.github.vlsergey.recommend4me.task.WholeKind
 import java.time.Instant
-import java.util.concurrent.ConcurrentHashMap
+import java.time.ZoneOffset
 import org.slf4j.LoggerFactory
 import org.springframework.stereotype.Component
 
@@ -36,43 +41,60 @@ class FacetComparison(val startedAt: Instant, val methods: List<MethodMeasure>) 
 /**
  * EVERY SUGGESTER FITTED ON ONE FACET FROM SCRATCH, IN THE BACKGROUND, one after another: each judged on the same works
  * held out by the same folds ([SuggestionPairs]), so their losses compare; each one's result there as soon as it is
- * fitted. Nothing is kept but the comparison of every facet last started, while the application runs: it is a
- * measuring, not data — the facet goes on with its method till the user chooses another. A comparison under way is not
- * started again.
+ * fitted. The comparison of every facet last started is kept as the page shows it ([KeptComparisons]) — the facet goes
+ * on with its method till the user chooses another. A comparison under way is not started again.
  */
 @Component
 class FacetComparisons(
     private val suggestions: FacetSuggestions,
     private val plugins: Plugins,
     private val tasks: Tasks,
+    private val stores: Stores,
+    private val kept: KeptComparisons,
 ) {
-    private val comparisons = ConcurrentHashMap<String, FacetComparison>()
+    // A comparison the last run of the application left under way: begun anew by the queue at its start
+    init {
+        tasks.resumption.resumes(WholeKind.COMPARE_FIELD_METHODS) { left, _ ->
+            val store = left.work.source?.let(stores::source)
+            val facet = left.work.facet
+            if (store != null && facet != null) start(store, facet)
+        }
+    }
 
-    fun of(store: SourceStore, facet: String): FacetComparison? = comparisons[keyOf(store, facet)]
+    fun of(store: SourceStore, facet: String): ApiFacetComparison? =
+        kept.shown(workOf(store, facet), ApiFacetComparison::class.java)
 
-    fun start(store: SourceStore, facet: String): FacetComparison =
-        comparisons.compute(keyOf(store, facet)) { _, running ->
-            if (running != null && running.finishedAt == null) return@compute running
-            FacetComparison(Instant.now(), plugins.suggesters.map { MethodMeasure(it.id) }).also { c ->
-                tasks.plan(
-                    Task(WholeKind.COMPARE_FIELD_METHODS, source = store.id, facet = facet),
-                    null,
-                    "asked",
-                    priority = TaskPriority.ASKED,
-                ) { reads ->
-                    run(reads, store, facet, c)
-                }
+    /** The comparison of the methods of the [facet] of the [store] begun, unless one is under way. */
+    @Synchronized
+    fun start(store: SourceStore, facet: String): ApiFacetComparison {
+        val work = workOf(store, facet)
+        if (kept.underWay(work))
+            of(store, facet)?.let {
+                return it
             }
-        }!!
+        val comparison = FacetComparison(Instant.now(), plugins.suggesters.map { MethodMeasure(it.id) })
+        kept.keep(work, comparison.toApi())
+        tasks.plan(work, null, "asked", priority = TaskPriority.ASKED) { reads ->
+            run(work, reads, store, facet, comparison)
+        }
+        return comparison.toApi()
+    }
 
-    private fun keyOf(store: SourceStore, facet: String) = "${store.id}/$facet"
+    private fun workOf(store: SourceStore, facet: String) =
+        Task(WholeKind.COMPARE_FIELD_METHODS, source = store.id, facet = facet)
 
     /**
      * Every suggester fitted on the facet's task, one after another. A boundary of the background: whatever fails — the
      * task not read — is told on every method not measured yet, and in the log.
      */
     @Suppress("TooGenericExceptionCaught")
-    private fun run(reads: WholeReads, store: SourceStore, facet: String, comparison: FacetComparison) {
+    private fun run(
+        work: Task<WholeKind>,
+        reads: WholeReads,
+        store: SourceStore,
+        facet: String,
+        comparison: FacetComparison,
+    ) {
         try {
             val task = suggestions.task(reads, store, facet)
             if (task == null) {
@@ -85,6 +107,7 @@ class FacetComparisons(
             // The suggesters of the application's start: every method measured is one of them
             comparison.methods.forEach { measure ->
                 measure(store, facet, task, plugins.suggesters.first { it.id == measure.method }, measure)
+                kept.keep(work, comparison.toApi())
                 progress.advance()
             }
             progress.endedIfLong()
@@ -98,6 +121,7 @@ class FacetComparisons(
                 }
         } finally {
             comparison.finishedAt = Instant.now()
+            kept.keep(work, comparison.toApi())
         }
     }
 
@@ -136,3 +160,22 @@ class FacetComparisons(
         )
     }
 }
+
+/** The comparison as the page of the models shows it: every method's loss on the works held out, and what it chose. */
+private fun FacetComparison.toApi() =
+    ApiFacetComparison(
+        startedAt = startedAt.atOffset(ZoneOffset.UTC),
+        finishedAt = finishedAt?.atOffset(ZoneOffset.UTC),
+        items = items,
+        methods =
+            methods.map { m ->
+                MethodQuality(
+                    method = m.method,
+                    state = MethodQuality.State.valueOf(m.state.name),
+                    error = m.error,
+                    millis = m.millis,
+                    quality = m.report?.let { ModelQuality(ModelQuality.Measure.LOSS, it.loss, it.lossError) },
+                    settings = m.report?.chosen.orEmpty(),
+                )
+            },
+    )
