@@ -43,7 +43,7 @@ import { ItemNumbers } from "./ItemNumbers";
 import { ItemTexts } from "./ItemTexts";
 import { ITEMS, itemKey } from "./lists";
 import { workQuery } from "./workRead";
-import { Cover, InterestButtons, RatingButtons, ScoreBadge, SearchMatchLine, SignalBadges } from "./pieces";
+import { Cover, InterestButtons, RatingButtons, ScoreBadge, SearchMatchLine, SignalBadges, shownScore } from "./pieces";
 import { WorkSeries } from "@/series/WorkSeries";
 import { RelatedWorks } from "./RelatedWorks";
 import { RemoveItem } from "./RemoveItem";
@@ -339,7 +339,7 @@ function PredictionNumber({ type, summary }: { type: ContentTypeInfo; summary: I
   return (
     <span className="inline-flex items-center gap-1 text-xs text-muted-foreground" title={t("ItemDialog.withoutGrade")}>
       <StarIcon className="size-3" />
-      {summary.heldOut ? t("WorkScreen.heldOut", { score: score(Math.max(0, summary.heldOut.score)) }) : t("WorkScreen.noEstimate")}
+      {summary.heldOut ? t("WorkScreen.heldOut", { score: shownScore(summary.heldOut.score) }) : t("WorkScreen.noEstimate")}
     </span>
   );
 }
@@ -568,7 +568,7 @@ function WhyView({ type, details: d, leadTo }: { type: ContentTypeInfo; details:
               <Trans
                 t={t}
                 i18nKey="ItemDialog.heldOutScore"
-                values={{ score: score(Math.max(0, heldOut.data.score)) }}
+                values={{ score: shownScore(heldOut.data.score) }}
                 components={{ score: <span className="font-semibold tabular-nums" /> }}
               />
               {heldOut.data.gradePlace != null && (

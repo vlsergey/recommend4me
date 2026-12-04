@@ -260,12 +260,12 @@ export function ScoreBadge({ type, summary, className }: { type: ContentTypeInfo
         {summary.heldOut ? (
           // A graded work: what the model that had not seen it says, and why — the model of every grade learnt it
           <div className="flex w-56 flex-col">
-            <div className="font-semibold">{t("ScoreBadge.heldOut", { score: score(Math.max(0, summary.heldOut.score)) })}</div>
+            <div className="font-semibold">{t("ScoreBadge.heldOut", { score: shownScore(summary.heldOut.score) })}</div>
             <ScoreWhy summary={summary} />
           </div>
         ) : p ? (
           <div className="flex w-56 flex-col">
-            <div className="font-semibold">{t("ScoreBadge.place", { score: score(Math.max(0, p.score)) })}</div>
+            <div className="font-semibold">{t("ScoreBadge.place", { score: shownScore(p.score) })}</div>
             <ScoreWhy summary={summary} />
           </div>
         ) : (
