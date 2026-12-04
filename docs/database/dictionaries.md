@@ -44,7 +44,7 @@
 | `fandom_entry` | an entry of a catalogue a universe is bound to, kept in `universe` |
 | `fandom_parent` | a universe under another: a work of the child is of the parent too |
 | `fandom_distinct` | two universes the user told apart: never offered as one again |
-| `universe` | an entry of a catalogue a universe is bound to, as the catalogue gave it — with its characters when a universe bound to it reads them |
+| `universe` | an entry of a catalogue a universe is bound to, as the catalogue gave it — with its characters when a universe bound to it reads them; when and why the catalogue last did not answer of it, asked again after a start (`failed_at`, `failure`): asked again a day later, cleared as it is read |
 | `universe_property` | what else the catalogue says of an entry |
 | `universe_character` | a character of an entry |
 | `universe_character_property` | what else the catalogue says of a character |
@@ -289,6 +289,8 @@ erDiagram
         CLOB descriptions "null"
         VARCHAR languages "null"
         VARCHAR properties "null"
+        TIMESTAMPTZ failed_at "null"
+        VARCHAR failure "null"
     }
     universe_character {
         VARCHAR catalogue PK, FK

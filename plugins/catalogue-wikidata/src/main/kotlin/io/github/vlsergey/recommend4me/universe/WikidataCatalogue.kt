@@ -1,5 +1,6 @@
 package io.github.vlsergey.recommend4me.universe
 
+import io.github.vlsergey.recommend4me.api.wikidata.model.Entity
 import io.github.vlsergey.recommend4me.tag.TagCatalogue
 import io.github.vlsergey.recommend4me.tag.TagEntry
 import io.github.vlsergey.recommend4me.universe.WikidataClient.Companion.idOf
@@ -112,11 +113,13 @@ class WikidataCatalogue(
         val entry = universeEntries(listOf(id), languages).firstOrNull() ?: return null
         // The statements of the universe and of every work, series and franchise within it or set in it
         // (P1434 "takes place in fictional universe": the series of a universe of its own) — but its
-        // characters', which are said to be in it the same way
+        // characters', which are said to be in it the same way. Its parts walked once, then given as a list
+        // (#32): the characters told apart among them alone, not on every step of the walk
+        val parts = client.partsOf(id)
         val stated =
             client.statements(
-                "{ SELECT DISTINCT ?c WHERE { ?c (wdt:P179|wdt:P361|wdt:P8345|wdt:P1434)* wd:$id . " +
-                    "FILTER NOT EXISTS { ?c wdt:P31/wdt:P279* wd:$CHARACTER } } }",
+                "VALUES ?c { ${parts.joinToString(" ") { "wd:$it" }} } " +
+                    "FILTER NOT EXISTS { ?c wdt:P31/wdt:P279* wd:$CHARACTER }",
                 properties,
             )
         val merged = HashMap<String, MutableList<String>>()
@@ -174,7 +177,11 @@ class WikidataCatalogue(
     private fun universeEntries(ids: List<String>, languages: List<String>): List<UniverseEntry> {
         val items = ids.filter { ITEM.matches(it) }
         if (items.isEmpty()) return emptyList()
-        val entities = client.entities(items, listOf("labels", "descriptions"), languages)
+        // Fifty at a time, the API's limit (#32): a search in five languages finds more
+        val entities =
+            items.chunked(ENTITIES_ASKED).fold(emptyMap<String, Entity>()) { all, chunk ->
+                all + client.entities(chunk, listOf("labels", "descriptions"), languages)
+            }
         return items.mapNotNull { id ->
             val e = entities[id]?.takeIf { it.missing == null } ?: return@mapNotNull null
             UniverseEntry(

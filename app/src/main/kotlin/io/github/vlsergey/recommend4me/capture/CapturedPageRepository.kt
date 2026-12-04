@@ -11,7 +11,11 @@ import org.jooq.DSLContext
 import org.jooq.impl.DSL
 
 /** A kept page: its address, the item it is of, when it came and which parser read it. */
-data class KeptPage(val url: String, val itemId: Long?, val capturedAt: Instant, private val parserVersion: Int)
+data class KeptPage(val url: String, val itemId: Long?, val capturedAt: Instant, private val parserVersion: Int) {
+    /** Whether its source read it: false of one it failed on ([CapturedPageRepository.UNREAD]). */
+    val read: Boolean
+        get() = parserVersion != CapturedPageRepository.UNREAD
+}
 
 /** The pages one source keeps to read again when its parser changes, gzipped. */
 class CapturedPageRepository(private val db: DSLContext) {
@@ -69,8 +73,13 @@ class CapturedPageRepository(private val db: DSLContext) {
             KeptPage(it.url!!, it.itemId, it.capturedAt!!, it.parserVersion!!) to gunzip(it.html!!)
         }
 
-    fun markRead(url: String, version: Int) {
-        db.update(CAPTURED_PAGE).set(CAPTURED_PAGE.PARSER_VERSION, version).where(CAPTURED_PAGE.URL.eq(url)).execute()
+    fun markRead(url: String, version: Int, itemId: Long?) {
+        db.update(CAPTURED_PAGE)
+            .set(CAPTURED_PAGE.PARSER_VERSION, version)
+            // The item it gave, read; of one it failed on, the one it gave before
+            .set(CAPTURED_PAGE.ITEM_ID, DSL.coalesce(DSL.`val`(itemId), CAPTURED_PAGE.ITEM_ID))
+            .where(CAPTURED_PAGE.URL.eq(url))
+            .execute()
     }
 
     /** The pages kept last, newest first. */
@@ -82,6 +91,12 @@ class CapturedPageRepository(private val db: DSLContext) {
             .fetch { KeptPage(it.value1()!!, it.value2(), it.value3()!!, it.value4()!!) }
 
     companion object {
+        /**
+         * The version a page the source failed to read is kept with (#28): no way of reading has it ([PageParser]), so
+         * the page is read again at the next start, and again till it is read.
+         */
+        const val UNREAD = 0
+
         /** The longest address of a page kept: the width of its column. */
         private const val URL_WIDTH = 2000
 

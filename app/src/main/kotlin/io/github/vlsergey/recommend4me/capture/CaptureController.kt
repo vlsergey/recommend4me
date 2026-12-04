@@ -70,6 +70,7 @@ class CaptureController(
                     source = source,
                     url = page.url,
                     capturedAt = page.capturedAt.atOffset(ZoneOffset.UTC),
+                    read = page.read,
                     item = page.itemId,
                     title = page.itemId?.let { stores.source(source)?.items?.find(it)?.title },
                 )

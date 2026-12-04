@@ -265,6 +265,7 @@ function EntryRow({ type, universe: u, entry: e }: { type: ContentTypeInfo; univ
               </span>
             )}
             <span title={formatDate(e.refreshedAt)}>{t("UniverseCard.refreshed", { ago: ago(e.refreshedAt) })}</span>
+            {e.failedAt && <span className="text-destructive">{t("UniverseCard.askFailed", { ago: ago(e.failedAt) })}</span>}
           </div>
         </div>
         <AsyncButton size="sm" variant="ghost" onClick={unbindAsked} title={t("UniverseCard.unbindHint")} icon={<XIcon />}>

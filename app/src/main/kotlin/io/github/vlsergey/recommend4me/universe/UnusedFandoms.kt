@@ -117,9 +117,15 @@ class UnusedFandoms(private val stores: Stores, private val tasks: Tasks, privat
                     val uses = s.items.valueUses(reads, facet)
                     val named = s.items.facetNames(reads, facet)
                     val own = refs.filter { it.source == s.id }
+                    // The prefix of the keys of the fandoms the site gave by their names alone
+                    val byName = s.schema.facets.firstOrNull { it.key == facet }?.byName
                     own.forEach { ref ->
                         if ((uses[ref.key] ?: 0) == 0) unused += ref
-                        names[ref] = (named[ref.key] ?: ref.key).trim().lowercase()
+                        // A key no work names any more: of a value the site gave by its name alone ("name:Vampire
+                        // Holmes" of a dump of ficbook), the name after its prefix — the twin of the key the site's
+                        // pages give the works now
+                        val name = named[ref.key] ?: byName?.let(ref.key::removePrefix) ?: ref.key
+                        names[ref] = name.trim().lowercase()
                     }
                     val bound = own.mapTo(HashSet()) { it.key }
                     val none = uses.filter { (key, works) -> works > 0 && key !in bound }.keys

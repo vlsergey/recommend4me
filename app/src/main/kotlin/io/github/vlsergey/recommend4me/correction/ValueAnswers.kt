@@ -29,13 +29,6 @@ class ValueAnswers(private val db: DSLContext, private val source: String) {
      */
     fun ofFacet(facet: String): List<FacetCorrection> = answersWhere(WORK_FACET_CORRECTION.FACET.eq(facet))
 
-    /**
-     * The answers of every item of the source on the facets other than [answered] — those the user answers on no more —
-     * chosen in the database.
-     */
-    fun facetsOutside(answered: Collection<String>): List<FacetCorrection> =
-        answersWhere(WORK_FACET_CORRECTION.FACET.notIn(answered))
-
     /** The values of the [facet] the user made up — named by an answer — named holding [query], any case. */
     fun keysNamedHolding(facet: String, query: String): Set<String> =
         db.selectDistinct(WORK_FACET_CORRECTION.VALUE_KEY)

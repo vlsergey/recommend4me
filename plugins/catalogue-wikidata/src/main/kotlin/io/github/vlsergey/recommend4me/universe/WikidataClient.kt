@@ -10,6 +10,7 @@ import java.time.Instant
 import java.time.ZonedDateTime
 import java.time.format.DateTimeFormatter
 import org.springframework.web.client.HttpClientErrorException
+import org.springframework.web.client.HttpServerErrorException
 import org.springframework.web.client.RestClient
 import org.springframework.web.client.support.RestClientAdapter
 import org.springframework.web.service.invoker.HttpServiceProxyFactory
@@ -97,21 +98,36 @@ internal class WikidataClient(http: RestClient) {
     }
 
     /**
+     * The parts of the item [id] — itself, and whatever is a part of it, in a series of it, a work of it or set in it
+     * (P179, P361, P8345, P1434), any steps down —, walked once.
+     */
+    fun partsOf(id: String): List<String> =
+        sparql("SELECT DISTINCT ?part WHERE { ?part (wdt:P179|wdt:P361|wdt:P8345|wdt:P1434)* wd:$id . }")
+            .map { idOf(it["part"]) }
+            .filter { ITEM_ID.matches(it) }
+
+    /**
      * What [ask] answers. Asked too often, Wikidata answers 429 with how long to wait (Retry-After): it is asked again
      * after that, for as long as the waits add up to no more than [TIMEOUT]; an answer of 429 without the header, or
-     * past it, fails as any other.
+     * past it, fails as any other. A gateway's failure or the service busy (502, 503, 504) — frequent of its query
+     * service — is asked again once (#32), after the wait it tells, else after [PAUSE].
      */
     private fun <T> asked(ask: () -> T): T {
         var waited = Duration.ZERO
+        var again = SERVER_AGAIN
         while (true) {
-            try {
-                return ask()
-            } catch (e: HttpClientErrorException.TooManyRequests) {
-                val wait = e.responseHeaders?.getFirst("Retry-After")?.let(::retryAfter)
-                if (wait == null || waited + wait > TIMEOUT) throw e
-                Thread.sleep(wait.toMillis())
-                waited += wait
-            }
+            val wait =
+                try {
+                    return ask()
+                } catch (e: HttpClientErrorException.TooManyRequests) {
+                    e.responseHeaders?.getFirst("Retry-After")?.let(::retryAfter)?.takeIf { waited + it <= TIMEOUT }
+                        ?: throw e
+                } catch (e: HttpServerErrorException) {
+                    if (e.statusCode.value() !in PASSING || again-- == 0) throw e
+                    e.responseHeaders?.getFirst("Retry-After")?.let(::retryAfter) ?: PAUSE
+                }
+            Thread.sleep(wait.toMillis())
+            waited += wait
         }
     }
 
@@ -142,6 +158,18 @@ internal class WikidataClient(http: RestClient) {
         private const val SEARCH = "search"
 
         private val TIMEOUT: Duration = Duration.ofSeconds(60)
+
+        /** A gateway's failure and the service busy, a timeout of a gateway: asked again. */
+        private val PASSING = setOf(502, 503, 504)
+
+        /** How many times a gateway's failure is asked again. */
+        private const val SERVER_AGAIN = 1
+
+        /** The wait before a gateway's failure is asked again, when it tells none. */
+        private val PAUSE: Duration = Duration.ofSeconds(5)
+
+        /** An item of Wikidata: "Q42". */
+        private val ITEM_ID = Regex("Q\\d+")
 
         /** A property of Wikidata: "P8419". */
         private val PROPERTY = Regex("P\\d+")

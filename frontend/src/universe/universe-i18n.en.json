@@ -187,6 +187,7 @@
   "UniverseCard.putDownHint": "Take the site's fandom out to a universe of its own under this one — a part of the franchise: its works get this universe too; your answers on the works stay here",
   "UniverseCard.refresh": "Read Wikidata again",
   "UniverseCard.refreshHint": "Ask Wikidata again for the universe's entries — and their characters, when they are read",
+  "UniverseCard.askFailed": "did not answer {{ago}}: asked again a day later",
   "UniverseCard.refreshed": "asked {{ago}}",
   "UniverseCard.rename": "Give it a name of your own",
   "UniverseCard.save": "Save",

@@ -13,7 +13,6 @@ import io.github.vlsergey.recommend4me.universe.TextsByLanguage.encodeAll
 import java.time.Instant
 import org.jooq.DSLContext
 import org.jooq.Query
-import org.jooq.impl.DSL
 
 /**
  * A UNIVERSE AS ITS CATALOGUE GIVES IT NOW, WRITTEN INTO THE DICTIONARY: its name and every entry replaced by what the
@@ -21,22 +20,6 @@ import org.jooq.impl.DSL
  * its classes and entries are kept apart and stay.
  */
 internal class UniverseFromCatalogue(private val db: DSLContext) {
-
-    /**
-     * The entries of the [catalogue] asked of it in other languages than [languages] — or before they were kept — or
-     * for other statements of their characters than [properties]: chosen in the database, by what is kept of how each
-     * was asked.
-     */
-    fun askedOtherwise(catalogue: String, languages: List<String>, properties: Set<String>): List<UniverseKey> =
-        db.select(UNIVERSE.CATALOGUE, UNIVERSE.UNIVERSE_ID)
-            .from(UNIVERSE)
-            .where(
-                UNIVERSE.CATALOGUE.eq(catalogue),
-                DSL.coalesce(UNIVERSE.LANGUAGES, "")
-                    .ne(languages.joinToString(","))
-                    .or(DSL.coalesce(UNIVERSE.PROPERTIES, "").ne(properties.sorted().joinToString(","))),
-            )
-            .fetch { UniverseKey(it.value1()!!, it.value2()!!) }
 
     /**
      * Adds the universe, or refreshes it: its name and every entry replaced by what the catalogue says now, with the
@@ -113,6 +96,9 @@ internal class UniverseFromCatalogue(private val db: DSLContext) {
             .set(UNIVERSE.ADDED_AT, now)
             .set(UNIVERSE.REFRESHED_AT, now)
             .onDuplicateKeyUpdate()
+            // Read: a failure of before is no more
+            .setNull(UNIVERSE.FAILED_AT)
+            .setNull(UNIVERSE.FAILURE)
             .set(UNIVERSE.NAME, entry.name.take(NAME_WIDTH))
             .set(UNIVERSE.DESCRIPTION, entry.description?.take(TEXT_WIDTH))
             .set(UNIVERSE.LABELS, encode(entry.labels))

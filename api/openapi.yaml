@@ -5598,6 +5598,7 @@ components:
           - predictWorks
           - readScorerInput
           - relateTagsBySites
+          - removeSiteItems
           - removeSiteItemTexts
           - renameFandoms
           - searchAuthorDuplicates
@@ -6279,12 +6280,17 @@ components:
 
     CapturedPageInfo:
       type: object
-      required: [source, url, capturedAt]
+      required: [source, url, capturedAt, read]
       properties:
         source:
           type: string
         url:
           type: string
+        read:
+          type: boolean
+          description: >
+            False of a page the site's reader failed on: kept, and read again at every start of the application till it
+            is read
         item:
           type: integer
           format: int64
@@ -7730,6 +7736,12 @@ components:
           type: string
           format: date-time
           description: When it was last asked of the catalogue
+        failedAt:
+          type: string
+          format: date-time
+          description: >
+            When the catalogue last did not answer of it, asked again in the background after a start - asked again a
+            day after; none once read
 
     UniverseKeyRef:
       type: object

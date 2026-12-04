@@ -214,6 +214,7 @@ class UniverseViews(
             characters = u.characters,
             total = u.entries,
             refreshedAt = u.refreshedAt.atOffset(ZoneOffset.UTC),
+            failedAt = u.failedAt?.atOffset(ZoneOffset.UTC),
             localName = u.localName,
             description = u.description,
         )

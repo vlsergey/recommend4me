@@ -4,7 +4,15 @@ Feature: The universes of the sites' fandoms, alike by their names
   the likeness of the names the user's word on the universes taught — learnt in the background too, and shown on the
   page of the models, where the ways a site's fandom is read are compared and one chosen. An entry of a catalogue a
   universe is taken off, bound to no other, goes from the dictionary with its characters and the user's answers on them
-  only as the user confirms it, told first what goes. Of the content type of two sites ("penned").
+  only as the user confirms it, told first what goes. A site's fandom no work has any more goes as the twin of the
+  fandom of its name the works have, one the site gave by its name alone too. Of the content type of two sites ("penned").
+
+  Scenario: A fandom the site gave by its name alone, no work's now, goes as the twin of the fandom of its name works have
+    Given the extension sends the work "vh1" of "penneda" of the fandom "named-Vampire Holmes" named "Vampire Holmes"
+    When the extension sends the work "vh1" of "penneda" of the fandom "anime/vampire-holmes" named "Vampire Holmes"
+    Then the universe of the fandom "anime/vampire-holmes" of "penneda" is of the fandom "named-Vampire Holmes" of "penneda" too
+    When the background has run
+    Then the universe of the fandom "anime/vampire-holmes" of "penneda" is of that fandom alone
 
   Scenario: The user's answers on a universe merged go with it into the one it is merged into, "not clear" too
     Given the extension sends the work "mg1" of "penneda" of the fandom "mgaway" named "Merged away"

@@ -54,11 +54,7 @@ internal class WikidataCharacters(private val client: WikidataClient) {
      * hundreds of works set in it then runs out of time.
      */
     private fun entriesOf(id: String): List<String> {
-        val parts =
-            client
-                .sparql("SELECT DISTINCT ?part WHERE { ?part (wdt:P179|wdt:P361|wdt:P8345|wdt:P1434)* wd:$id . }")
-                .map { idOf(it["part"]) }
-                .filter { ITEM.matches(it) }
+        val parts = client.partsOf(id)
         val partList = parts.joinToString(" ") { "wd:$it" }
         // Two subqueries, each evaluated by itself: within one, the union of the two ways makes
         // the service join them for every character there is

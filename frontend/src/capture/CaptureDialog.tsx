@@ -150,6 +150,7 @@ function CaptureDetails({ onOpenItem }: { onOpenItem: (ref: ItemRef) => void }) 
                   {p.url}
                 </span>
               )}
+              {!p.read && <span className="shrink-0 text-xs text-destructive">{t("CaptureDetails.unread")}</span>}
               <a href={p.url} target="_blank" rel="noreferrer" className="shrink-0 text-muted-foreground hover:text-foreground" title={t("CaptureDetails.sitePage")}>
                 <ExternalLinkIcon className="size-3.5" />
               </a>

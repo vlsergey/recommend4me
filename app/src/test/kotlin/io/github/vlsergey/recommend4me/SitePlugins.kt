@@ -427,6 +427,9 @@ class SitePlugins {
         /** The columns of its texts in the item's row. */
         override val migrations = listOf("classpath:db/test-sites")
 
+        /** Whether its reader fails on every page, as on a form of the site's pages it does not know: a scenario's. */
+        @Volatile var failing = false
+
         /** The site's pages of what a tag means, of a tag's other names and of a series, by their address. */
         private val describes = "$homepage/tags/"
         private val synonymsOf = "$homepage/synonyms/"
@@ -443,7 +446,8 @@ class SitePlugins {
                         Books.TAG.asFacet(),
                         FacetDef("pairing", infer = true, original = "pairings"),
                         FacetDef("series", role = FacetRole.SERIES),
-                        Books.FANDOM.asFacet("fandom"),
+                        // A fandom of a dump given by its name alone: "named-<name>"
+                        Books.FANDOM.asFacet("fandom", byName = "named-"),
                     ) + listOfNotNull(Books.AUTHOR.asFacet(byName = "name:").takeIf { authored }),
                 texts =
                     listOf(
@@ -476,6 +480,7 @@ class SitePlugins {
 
         override fun capture(page: CapturedPage, context: SourceContext): List<Long> =
             when {
+                failing -> error("a form of the page the reader does not know")
                 page.url.startsWith(synonymsOf) -> {
                     synonyms(page, context)
                     emptyList()

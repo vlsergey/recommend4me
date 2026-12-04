@@ -26,5 +26,6 @@
   "SafariSteps.notSecure": "Ovaj prozor nije otvoren preko https-a: skripta preuzeta odavde obraćaće se na {{origin}}, a iPad tamo najverovatnije neće stići. Otvorite aplikaciju na iPadu na adresi iz koraka 1.",
   "SafariSteps.step1": "Na ovom računaru jednom poslužite aplikaciju preko https-a kroz Tailscale: u podešavanjima Tailscale mreže (DNS) uključite „HTTPS Certificates“, zatim pokrenite <code>tailscale serve --bg 8095</code>. Aplikacija će se otvoriti na adresi oblika <code>https://ime-racunara.vasa-mreza.ts.net</code> — bez porta.",
   "SafariSteps.step2": "Na iPadu instalirajte <link>Userscripts</link> iz App Store-a, otvorite je jednom i izaberite fasciklu za skripte. Zatim u „Podešavanja → Aplikacije → Safari → Proširenja → Userscripts“ („Settings → Apps → Safari → Extensions → Userscripts“) uključite je i dozvolite je na svim sajtovima.",
-  "SafariSteps.step3": "U Safariju na iPadu otvorite ovaj prozor na https adresi iz koraka 1 i dodirnite link do skripte ispod, zatim ikonu Userscripts u adresnoj traci → „Install“. Skripta će zapamtiti adresu sa koje je preuzeta i ažuriraće se odatle."
+  "SafariSteps.step3": "U Safariju na iPadu otvorite ovaj prozor na https adresi iz koraka 1 i dodirnite link do skripte ispod, zatim ikonu Userscripts u adresnoj traci → „Install“. Skripta će zapamtiti adresu sa koje je preuzeta i ažuriraće se odatle.",
+  "CaptureDetails.unread": "nije pročitana — biće pročitana ponovo pri sledećem pokretanju"
 }

@@ -196,6 +196,7 @@
   "UniverseCard.putDownHint": "Izdvoj fandom sajta u sopstveni univerzum ispod ovog — kao deo franšize: njegova dela dobijaju i ovaj univerzum; vaši odgovori na delima ostaju ovde",
   "UniverseCard.refresh": "Ponovo pitaj Vikipodatke",
   "UniverseCard.refreshHint": "Ponovo pitaj Vikipodatke za unose univerzuma — i likove, kad se učitavaju",
+  "UniverseCard.askFailed": "nije odgovorio {{ago}}: pitaćemo ponovo za dan",
   "UniverseCard.refreshed": "pitano {{ago}}",
   "UniverseCard.rename": "Dajte mu sopstveni naziv",
   "UniverseCard.save": "Sačuvaj",

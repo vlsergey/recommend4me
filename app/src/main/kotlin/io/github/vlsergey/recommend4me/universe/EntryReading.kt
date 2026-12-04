@@ -3,6 +3,7 @@ package io.github.vlsergey.recommend4me.universe
 import io.github.vlsergey.recommend4me.background.Background
 import io.github.vlsergey.recommend4me.plugin.Plugins
 import io.github.vlsergey.recommend4me.source.Stores
+import java.time.Duration
 import java.time.Instant
 import org.slf4j.LoggerFactory
 import org.springframework.beans.factory.annotation.Value
@@ -12,6 +13,9 @@ import org.springframework.context.event.EventListener
 import org.springframework.stereotype.Component
 
 private val log = LoggerFactory.getLogger(EntryReading::class.java)
+
+/** How long after the catalogue did not answer of an entry it is asked again after a start. */
+private val ASKED_AGAIN: Duration = Duration.ofDays(1)
 
 /** An entry a catalogue found, and the universe it is bound to when the dictionary has it ([bound]). */
 class FoundUniverse(val catalogue: String, val entry: UniverseEntry, val bound: String?)
@@ -119,9 +123,12 @@ class EntryReading(
     fun askInNewLanguages() {
         if (stores.types.none { it.type.universes }) return
         val universes = universes()
+        // Of the entries the catalogue did not answer of, those it failed on a day ago and more (#16): an entry too
+        // large for it fails every time, and was asked again at every start
+        val failedBefore = Instant.now().minus(ASKED_AGAIN)
         val stale =
             plugins.catalogues.flatMap { c ->
-                universes.fromCatalogue.askedOtherwise(c.id, languages, wantedProperties(c.id))
+                universes.askedAgain.askedOtherwise(c.id, languages, wantedProperties(c.id), failedBefore)
             }
         if (stale.isEmpty()) return
         background.start("universes-languages") {
@@ -133,6 +140,7 @@ class EntryReading(
                     // A BOUNDARY: an entry asked again of its catalogue's plugin and service in the
                     // background may fail in any way; the failure is logged and the next entry asked
                     log.warn("The entry {} was not asked again in {}: {}", key.value, languages, e.message)
+                    universes.askedAgain.failed(key, Instant.now(), e.message ?: e.javaClass.name)
                 }
             }
         }

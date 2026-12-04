@@ -85,6 +85,12 @@ class FandomSteps(
         assertEquals(setOf(source to key, otherSource to otherKey), sites)
     }
 
+    @Then("the universe of the fandom {string} of {string} is of that fandom alone")
+    fun ofFandomAlone(key: String, source: String) {
+        val sites = universes.getUniverse(universeOf(key, source)).body!!.sites.map { it.source to it.key }.toSet()
+        assertEquals(setOf(source to key), sites)
+    }
+
     /** The works of a site's fandom, as the screen of its universe tells them: counted in the background, and kept. */
     @Then("the universe of the fandom {string} of {string} counts {int} work(s) of it")
     fun counted(key: String, source: String, works: Int) {

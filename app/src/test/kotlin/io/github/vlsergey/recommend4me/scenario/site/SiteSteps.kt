@@ -44,6 +44,8 @@ class SiteSteps(private val sites: FakeSites, private val settings: SettingsCont
     fun silentOnce(address: String) = sites.silentAt(address, 1)
 
     /** How many times the scenario's requests asked the site for the [address]. */
+    @Given("the site is busy at the first request of {string}") fun busyOnce(address: String) = sites.busyAt(address, 1)
+
     @Then("the site was asked for {string} {int} times")
     fun askedTimes(address: String, times: Int) = assertEquals(times, sites.asked.count { it == address })
 

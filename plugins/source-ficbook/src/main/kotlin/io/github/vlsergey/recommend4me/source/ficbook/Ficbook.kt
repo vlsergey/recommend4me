@@ -56,7 +56,7 @@ class Ficbook : Source {
                     FacetDef(COAUTHOR, partOf = AUTHOR),
                     FacetDef(BETA, people = true),
                     FacetDef(GAMMA, people = true),
-                    Books.FANDOM.asFacet(FANDOM),
+                    Books.FANDOM.asFacet(FANDOM, byName = NAME_KEY),
                     Books.DIRECTION.asFacet(DIRECTION),
                     AgeRating.SITE.asFacet(),
                     Books.STATUS.asFacet(STATUS),

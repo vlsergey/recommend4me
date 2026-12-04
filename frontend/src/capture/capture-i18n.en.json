@@ -25,5 +25,6 @@
   "SafariSteps.notSecure": "This window isn't open over https: a script taken from here will call {{origin}}, which the iPad most likely can't reach. Open the application on the iPad at the address from step 1.",
   "SafariSteps.step1": "On this computer, serve the application over https through Tailscale once: in the Tailscale network settings (DNS) turn on “HTTPS Certificates”, then run <code>tailscale serve --bg 8095</code>. The application will open at an address like <code>https://computer-name.your-network.ts.net</code> — with no port.",
   "SafariSteps.step2": "On the iPad install <link>Userscripts</link> from the App Store, open it once and choose a folder for scripts. Then in “Settings → Apps → Safari → Extensions → Userscripts” turn it on and allow it on all websites.",
-  "SafariSteps.step3": "In Safari on the iPad open this window at the https address from step 1 and tap the script link below, then the Userscripts icon in the address bar → “Install”. The script remembers the address it was taken from and will update from there."
+  "SafariSteps.step3": "In Safari on the iPad open this window at the https address from step 1 and tap the script link below, then the Userscripts icon in the address bar → “Install”. The script remembers the address it was taken from and will update from there.",
+  "CaptureDetails.unread": "not read — read again at the next start"
 }

@@ -5,6 +5,7 @@ import java.net.URI
 import java.net.URLDecoder
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.CopyOnWriteArrayList
+import org.springframework.http.HttpHeaders
 import org.springframework.http.HttpMethod
 import org.springframework.http.HttpStatus
 import org.springframework.http.MediaType
@@ -58,6 +59,17 @@ class FakeSites : ClientHttpRequestFactory {
         silent[address] = times
     }
 
+    /** How many requests of an address are left the site answers busy (503), by address. */
+    private val busy = ConcurrentHashMap<String, Int>()
+
+    /**
+     * The first [times] requests of the [address] answered busy (503), to be asked again at once (Retry-After: 0); the
+     * next ones are answered as the site answers.
+     */
+    fun busyAt(address: String, times: Int) {
+        busy[address] = times
+    }
+
     /** The site sends a request of the [address] on to the address [to] (302). */
     fun redirects(address: String, to: String) {
         onward[address] = to
@@ -68,6 +80,7 @@ class FakeSites : ClientHttpRequestFactory {
         pages.remove(address)
         onward.remove(address)
         silent.remove(address)
+        busy.remove(address)
     }
 
     /** Every answer forgotten, every address asked too: a scenario of its own sites. */
@@ -75,6 +88,7 @@ class FakeSites : ClientHttpRequestFactory {
         pages.clear()
         onward.clear()
         silent.clear()
+        busy.clear()
         queries.clear()
         asked.clear()
         queried.clear()
@@ -85,14 +99,25 @@ class FakeSites : ClientHttpRequestFactory {
         return when {
             httpMethod == HttpMethod.POST -> QueryRequest(uri)
             unanswered(uri.toString()) -> UnansweredRequest(uri)
+            taken(busy, uri.toString()) ->
+                MockClientHttpRequest(httpMethod, uri).apply {
+                    setResponse(
+                        MockClientHttpResponse(ByteArray(0), HttpStatus.SERVICE_UNAVAILABLE).apply {
+                            headers.set(HttpHeaders.RETRY_AFTER, "0")
+                        }
+                    )
+                }
             else -> MockClientHttpRequest(httpMethod, uri).apply { setResponse(responseTo(uri)) }
         }
     }
 
     /** Whether the request of the [address] is one of those the site does not answer: taken off their count if so. */
-    private fun unanswered(address: String): Boolean {
-        val left = silent.computeIfPresent(address) { _, n -> n - 1 } ?: return false
-        if (left == 0) silent.remove(address, 0)
+    private fun unanswered(address: String): Boolean = taken(silent, address)
+
+    /** Whether the [address] is among the [counted] for a request more: taken off its count if so. */
+    private fun taken(counted: ConcurrentHashMap<String, Int>, address: String): Boolean {
+        val left = counted.computeIfPresent(address) { _, n -> n - 1 } ?: return false
+        if (left == 0) counted.remove(address, 0)
         return true
     }
 

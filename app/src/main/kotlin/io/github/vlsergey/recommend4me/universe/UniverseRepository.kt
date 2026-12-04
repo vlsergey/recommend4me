@@ -25,6 +25,8 @@ class StoredUniverse(
     val url: String,
     private val addedAt: Instant,
     val refreshedAt: Instant,
+    /** When the catalogue last did not answer of it, asked again in the background; null once read. */
+    val failedAt: Instant?,
     val characters: Int,
     val entries: Int,
     /** The languages the catalogue was asked in for it; none of a universe saved before they were kept. */
@@ -115,7 +117,10 @@ class UniverseRepository(
     val characterPages = CharacterPages(db)
 
     /** What a catalogue answers of a universe, written into the dictionary, and how each was asked of it. */
-    internal val fromCatalogue = UniverseFromCatalogue(db)
+    private val fromCatalogue = UniverseFromCatalogue(db)
+
+    /** The entries asked of their catalogue again after a start. */
+    internal val askedAgain = EntriesAskedAgain(db)
 
     /** Every entry of the catalogue the dictionary keeps, by its key alone, its characters not read: read whole. */
     fun entryKeys(reads: WholeReads): List<UniverseKey> =
@@ -154,6 +159,7 @@ class UniverseRepository(
                     u.url!!,
                     u.addedAt!!,
                     u.refreshedAt!!,
+                    u.failedAt,
                     entries.count { it.included },
                     entries.size,
                     u.languages?.split(',')?.filter { it.isNotEmpty() }.orEmpty(),

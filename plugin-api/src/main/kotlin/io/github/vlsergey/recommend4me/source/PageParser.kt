@@ -7,7 +7,8 @@ import java.time.Instant
  * changes the form of its pages, and the pages kept of before are read by the way of their day (owner, 2026-11-19: "the
  * parser's implementations have the date they apply from — the pages downloaded since which date they can read — and a
  * version"). Its [version] is written with every page it read; a kept page read by another version than the way of its
- * day has now is read again. A version no other way of the source has.
+ * day has now is read again. A version no other way of the source has, above 0 — the version of a page the source
+ * failed to read, read again at every start.
  */
 data class PageParser(val since: Instant?, val version: Int) {
     companion object {
