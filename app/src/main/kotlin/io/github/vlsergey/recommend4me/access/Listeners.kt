@@ -2,7 +2,9 @@ package io.github.vlsergey.recommend4me.access
 
 import java.net.InetAddress
 import org.apache.catalina.connector.Connector
+import org.apache.tomcat.util.threads.VirtualThreadExecutor
 import org.slf4j.LoggerFactory
+import org.springframework.beans.factory.annotation.Value
 import org.springframework.boot.tomcat.servlet.TomcatServletWebServerFactory
 import org.springframework.boot.web.server.WebServerFactoryCustomizer
 import org.springframework.stereotype.Component
@@ -12,10 +14,15 @@ private val log = LoggerFactory.getLogger(Listeners::class.java)
 /**
  * THE SERVER LISTENS ON EXACTLY THESE ADDRESSES: the loopback of both families and this machine's own addresses inside
  * the networks the personal configuration opens it to — not on 0.0.0.0, which would hand the application to every
- * network the machine is on. The addresses are those of the moment of the start.
+ * network the machine is on. The addresses are those of the moment of the start. Every address's connector serves its
+ * requests as the first one does: on virtual threads when the application runs on them (`spring.threads.virtual
+ * .enabled`) — Spring Boot gives them to the first connector alone.
  */
 @Component
-class Listeners(settings: AccessSettings) : WebServerFactoryCustomizer<TomcatServletWebServerFactory> {
+class Listeners(
+    settings: AccessSettings,
+    @Value("\${spring.threads.virtual.enabled:false}") private val virtualThreads: Boolean,
+) : WebServerFactoryCustomizer<TomcatServletWebServerFactory> {
 
     private val addresses = Addresses(settings.networks.map(::Network))
     private val opened = settings.networks.isNotEmpty()
@@ -31,6 +38,7 @@ class Listeners(settings: AccessSettings) : WebServerFactoryCustomizer<TomcatSer
                 Connector("HTTP/1.1").apply {
                     port = factory.port
                     setProperty("address", address.hostAddress.substringBefore('%'))
+                    if (virtualThreads) protocolHandler.executor = VirtualThreadExecutor("tomcat-handler-")
                 }
             )
         }
