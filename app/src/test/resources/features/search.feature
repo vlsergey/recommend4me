@@ -32,13 +32,16 @@ Feature: The search of the works by their words and their meaning
     Then the work "sl1" of "penneda" is shown found by the words "lantern by the harbour" of its "part:p1"
 
   Scenario: The order of the works found is learnt of the user's word on the snippets they were shown with
+    Both works hold every word of the line, found by them whatever the closeness by meaning learnt of the words on
+    them: of a work found by its meaning alone, a snippet judged not to answer is pushed below the floor of the meaning
+    as the search learns of it, and is found no more when the line is searched again.
     Given the site "penneda" has the work "sj1" titled "The ferry" by the author "sj-ann" named "Ann Lin" in "en":
       """
       The ferry crosses the bay at dawn.
       """
     And the site "penneda" has the work "sj2" titled "Gulls" by the author "sj-bo" named "Bo Lin" in "en":
       """
-      Gulls circle over the bay.
+      Gulls circle over the bay, and the ferry waits.
       """
     When the user searches the works of "penned" for "ferry bay"
     And the user judges the work "sj1" of "penneda" as shown for "ferry bay" of "penned": FITS
