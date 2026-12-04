@@ -64,15 +64,16 @@ internal object EntryRows {
         val k = UNIVERSE_CHARACTER_CLASS
         val kc = UNIVERSE_CLASS_CHOICE
         val used =
-            t.selectDistinct(k.CLASS_ID).from(k).where(k.CATALOGUE.eq(catalogue), k.CLASS_ID.`in`(classes)).fetchSet {
-                it.value1()!!
-            } +
+            t.selectDistinct(k.CLASS_ID)
+                .from(k)
+                .where(k.CATALOGUE.eq(catalogue), k.CLASS_ID.`in`(classes))
+                .fetchSet(k.CLASS_ID) +
                 t.selectDistinct(kc.CLASS_ID)
                     .from(kc)
                     .where(kc.CATALOGUE.eq(catalogue), kc.CLASS_ID.`in`(classes))
-                    .fetchSet { it.value1()!! }
+                    .fetchSet(kc.CLASS_ID)
         t.deleteFrom(UNIVERSE_CLASS)
-            .where(UNIVERSE_CLASS.CATALOGUE.eq(catalogue), UNIVERSE_CLASS.CLASS_ID.`in`(classes - used))
+            .where(UNIVERSE_CLASS.CATALOGUE.eq(catalogue), UNIVERSE_CLASS.CLASS_ID.`in`(classes.filter { it !in used }))
             .execute()
     }
 }

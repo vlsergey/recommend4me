@@ -135,11 +135,14 @@ class TasksTest {
             ServletRequestAttributes(MockHttpServletRequest("GET", "/api/items/s/1/held-out"))
         )
         try {
-            assertFailsWith<IllegalStateException> {
-                tasks.run(Task(WholeKind.FIT_HELD_OUT_MODEL, source = "s", item = 1), emptyMap()) {
-                    ran.incrementAndGet()
+            val refused =
+                assertFailsWith<IllegalStateException> {
+                    tasks.run(Task(WholeKind.FIT_HELD_OUT_MODEL, source = "s", item = 1), emptyMap()) {
+                        ran.incrementAndGet()
+                    }
                 }
-            }
+            // The refusal names the work by its kind as the API words it
+            assertTrue(TaskKind.FIT_HELD_OUT_MODEL.value in refused.message.orEmpty(), refused.message)
             assertEquals(0, ran.get())
             assertTrue(tasks.waiting.isEmpty())
             // The request's attributes are not passed to a thread it starts: the background runs it
