@@ -33,3 +33,12 @@ Feature: Every value of a facet learnt of its own answers
     When the user says and takes back 3 times that the work "bram1" of "ownsite" has the character "Figure 9", the background running after each
     Then the work "kept" of "ownsite" is offered its characters with the chances noted
     And the user chooses back the way the field "characters" of "ownsite" of "books" read the cast
+
+  @ci
+  Scenario: A calibration kept in the format of another version is learnt anew as the application starts
+    Given the site "ownsite" has 20 works of the fandom "Gate", the user saying each is of its universe alone
+    And the calibration of the field "universe" of "ownsite" is read
+    When the statement "UPDATE facet_suggester SET calibration = X'00000000' WHERE source = 'ownsite' AND facet = 'universe'" is run on "books/model"
+    Then the calibration of the field "universe" of "ownsite" is not read
+    When the application starts again
+    Then the calibration of the field "universe" of "ownsite" is read

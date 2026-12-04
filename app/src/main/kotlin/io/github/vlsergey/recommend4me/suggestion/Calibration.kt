@@ -16,14 +16,16 @@ class Answered(val value: String, val score: Float, val yes: Boolean, val named:
 /**
  * THE CHANCES OF A FACET'S VALUES MADE TRUE TO THE USER'S ANSWERS (user, 2026-11-17), whatever suggester scored them:
  * of a score, the share of the values so scored the user says the work has.
- * - THE FACET'S CURVES ([ChanceCurve]): of the answers on values the site gives the work or its line names ([named]),
- *   and of those on the rest ([plain]), apart, the score against yes or no made monotone — the site's word on a value
- *   is the first thing its chance is of (#152): of a work of a fandom no answer was of, whose score of a universe fell
- *   between the answered ones, a curve of every answer gave a universe the site does not name 0.64, though every answer
- *   on a universe not named was no. A part of no answer is the curve of every answer.
- * - EVERY VALUE'S OWN ([own]): of its answers alone, on the scale of the log-odds, its slope and shift over its curve
- *   and its weight of the site's naming it, drawn to the facet's curves by a penalty of its own ([ValueCalibrations]):
- *   a value of no answer is the facet's curves, of answers its own. Nothing of another value's answers moves it.
+ * - THE FACET'S CURVE ([ChanceCurve]): of every answer, the score against yes or no made monotone.
+ * - THE FACET'S START ([start]): over the curve, on the scale of the log-odds, the facet's shift and its weight of the
+ *   site's giving the work the value or its line naming it ([Answered.named]) — the site's word is the first thing a
+ *   chance is of, the score ordering the values alike named or not (#152): of a work of a fandom no answer was of,
+ *   whose score of a universe fell between the answered ones, the curve gave a universe the site does not name 0.64,
+ *   though every answer on a universe not named was no; and a curve of the values named alone, of answers all yes, gave
+ *   a tag the site names on a work where the model scores it low as much as the likeliest.
+ * - EVERY VALUE'S OWN ([own]): of its answers alone, on the scale of the log-odds, its slope and shift over the start
+ *   and its weight of the site's naming it, drawn to the start by a penalty of its own ([ValueCalibrations]): a value
+ *   of no answer is the start, of answers its own. Nothing of another value's answers moves it.
  * - THE CUTOFF ([threshold]): a value is likely of a chance at or above it — rather shown wrongly than hidden (user,
  *   2026-11-17): of every work's values not given by the site nor the user, the highest at which the values expected
  *   wrongly shown — the sum of one less the chance of those at or above it — are not fewer than those expected wrongly
@@ -32,8 +34,8 @@ class Answered(val value: String, val score: Float, val yes: Boolean, val named:
  *   doubtful, mostly no — a cutoff of them hides nearly all.
  */
 class Calibration(
-    private val plain: ChanceCurve,
-    private val named: ChanceCurve,
+    private val curve: ChanceCurve,
+    private val start: Shift,
     private val own: Map<String, Shift>,
     val threshold: Double,
     /** How many answers it was learnt of. */
@@ -45,16 +47,24 @@ class Calibration(
     val lowest: Float,
 ) {
     /**
-     * A value's own on the scale of the log-odds: its slope and shift over its curve, and its weight of the site's
-     * naming it ([named]) beyond the facet's.
+     * Over log-odds `x`, on the scale of the log-odds: `slope·x + shift`, and [named] more of a value the site gives
+     * the work or its line names.
      */
-    class Shift(val slope: Double, val shift: Double, val named: Double)
+    class Shift(val slope: Double, val shift: Double, val named: Double) {
+        /** Of the log-odds [x], [named] or not. */
+        fun of(x: Double, named: Boolean): Double = slope * x + shift + if (named) this.named else 0.0
+
+        /** The log-odds `x` of which a value not named comes to [z]. */
+        fun inverse(z: Double): Double = (z - shift) / slope
+    }
+
+    /** The log-odds of the start of the score [score], [named] or not. */
+    private fun started(score: Float, named: Boolean): Double = start.of(logit(curve.at(score)), named)
 
     /** The chance of the value [value] scored [score], [named] by the site or not. */
     fun chance(value: String, score: Float, named: Boolean): Double {
-        val base = (if (named) this.named else plain).at(score)
-        val s = own[value] ?: return base
-        return sigmoid(s.slope * logit(base) + s.shift + if (named) s.named else 0.0)
+        val z = started(score, named)
+        return sigmoid(own[value]?.of(z, named) ?: z)
     }
 
     /** Whether the value [value] scored [score], [named] or not, is likely: its chance at the [threshold] or above. */
@@ -75,13 +85,12 @@ class Calibration(
      * is.
      */
     fun cutoff(value: String): Float {
-        val s = own[value]
-        val needed = if (s == null) threshold else sigmoid((logit(threshold) - s.shift) / s.slope)
-        return maxOf(plain.scoreOf(needed), Math.nextDown(lowest))
+        val z = own[value]?.inverse(logit(threshold)) ?: logit(threshold)
+        return maxOf(curve.scoreOf(sigmoid(start.inverse(z))), Math.nextDown(lowest))
     }
 
     /** The same with the cutoff [threshold]. */
-    fun withThreshold(threshold: Double) = Calibration(plain, named, own, threshold, answers, lowest)
+    fun withThreshold(threshold: Double) = Calibration(curve, start, own, threshold, answers, lowest)
 
     fun pack(): ByteArray {
         val bytes = ByteArrayOutputStream()
@@ -90,17 +99,21 @@ class Calibration(
             out.writeInt(answers)
             out.writeFloat(lowest)
             out.writeDouble(threshold)
-            plain.write(out)
-            named.write(out)
+            curve.write(out)
+            write(out, start)
             out.writeInt(own.size)
             own.forEach { (value, s) ->
                 out.writeUTF(value)
-                out.writeDouble(s.slope)
-                out.writeDouble(s.shift)
-                out.writeDouble(s.named)
+                write(out, s)
             }
         }
         return bytes.toByteArray()
+    }
+
+    private fun write(out: DataOutputStream, s: Shift) {
+        out.writeDouble(s.slope)
+        out.writeDouble(s.shift)
+        out.writeDouble(s.named)
     }
 
     companion object {
@@ -112,9 +125,11 @@ class Calibration(
          * none: a value's shift of answers all of one word was unbounded, and so the spread of the values (a value's
          * own estimate by Firth's since), a curve of one stretch kept; 8 — the curves of the values named and of the
          * rest apart, every value's own of its answers alone, its weight of the site's naming it with it
-         * ([ValueCalibrations]).
+         * ([ValueCalibrations]); 9 — one curve again, the facet's start over it with its weight of the site's naming a
+         * value: of answers on the values named all yes their curve was flat, the score telling nothing of them; of
+         * version 8 some values' own came to 1e300 or NaN.
          */
-        private const val VERSION = 8
+        private const val VERSION = 9
 
         /** The chance of a facet learnt of no answer: one half, as a suggester's own. */
         private const val NONE_LEARNT = 0.5
@@ -126,14 +141,14 @@ class Calibration(
                 val answers = input.readInt()
                 val lowest = input.readFloat()
                 val threshold = input.readDouble()
-                val plain = ChanceCurve.read(input)
-                val named = ChanceCurve.read(input)
+                val curve = ChanceCurve.read(input)
+                val start = read(input)
                 val own = HashMap<String, Shift>()
-                repeat(input.readInt()) {
-                    own[input.readUTF()] = Shift(input.readDouble(), input.readDouble(), input.readDouble())
-                }
-                Calibration(plain, named, own, threshold, answers, lowest)
+                repeat(input.readInt()) { own[input.readUTF()] = read(input) }
+                Calibration(curve, start, own, threshold, answers, lowest)
             }
+
+        private fun read(input: DataInputStream) = Shift(input.readDouble(), input.readDouble(), input.readDouble())
 
         /**
          * Learnt of the [answered]: null of none, or of answers all of one word, or of a curve of one stretch — every
@@ -141,16 +156,14 @@ class Calibration(
          * one is learnt of both, and of a higher score than a lower.
          */
         fun fit(answered: List<Answered>, threshold: Double = NONE_LEARNT): Calibration? {
-            val whole = ChanceCurve.of(answered)
+            val curve = ChanceCurve.of(answered)
             // Of a curve of one stretch every score as likely, as of answers all of one word: its cutoff its one
             // chance, every value likely (2026-11-19: ao3's tags, 187 answers, every work given the most)
-            if (whole.stretches < 2 || answered.none { it.yes } || answered.all { it.yes }) return null
-            val (named, plain) = answered.partition { it.named }
-            val namedCurve = if (named.isEmpty()) whole else ChanceCurve.of(named)
-            val plainCurve = if (plain.isEmpty()) whole else ChanceCurve.of(plain)
-            val x = { a: Answered -> logit((if (a.named) namedCurve else plainCurve).at(a.score)) }
-            val own = ValueCalibrations.of(answered, x)
-            return Calibration(plainCurve, namedCurve, own, threshold, answered.size, answered.minOf { it.score })
+            if (curve.stretches < 2 || answered.none { it.yes } || answered.all { it.yes }) return null
+            val x = { a: Answered -> logit(curve.at(a.score)) }
+            val start = ValueCalibrations.start(answered, x)
+            val own = ValueCalibrations.of(answered) { a -> start.of(x(a), a.named) }
+            return Calibration(curve, start, own, threshold, answered.size, answered.minOf { it.score })
         }
 
         fun logit(p: Double): Double = ln(p / (1 - p))

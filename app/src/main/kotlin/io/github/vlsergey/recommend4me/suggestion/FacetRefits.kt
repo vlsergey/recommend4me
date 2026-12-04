@@ -112,7 +112,10 @@ internal class FacetRefits(
     /**
      * On the start: what was worked out of facets a source no longer has the model work on forgotten — only when its
      * facets are others than the last start kept ([FACETS]): a pass over every value of every work, never "just in
-     * case" (user, 2026-11-18).
+     * case" (user, 2026-11-18). And the models of a source fitted again of a facet whose calibration is kept in a
+     * format this version does not read ([SuggestionRepository.unreadCalibrations]): till then its chances are the
+     * suggester's own, uncalibrated, and nothing else would fit it again before an answer on the facet (2026-12-04,
+     * ficbook's universes and characters after a calibration of a new format went live).
      */
     @EventListener(ApplicationReadyEvent::class)
     fun start() {
@@ -125,6 +128,7 @@ internal class FacetRefits(
                 s.suggestions.keepOnly(suggested)
                 settings.set(name, facets)
             }
+            if (s.suggestions.unreadCalibrations().isNotEmpty()) changed(s.id, "calibrationFormat")
         }
     }
 

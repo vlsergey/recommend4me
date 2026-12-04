@@ -11,6 +11,7 @@
   "Priority.user.hint": "Po vašoj izmeni čiji ishod ne čekate: posle onoga što čekate, pre pozadinskih",
   "Reason.answer": "odgovor o vrednostima dela",
   "Reason.asked": "na vaš zahtev",
+  "Reason.calibrationFormat": "kalibracija polja je sačuvana u formatu druge verzije",
   "Reason.castNames": "kodirana imena iz redova likova",
   "Reason.catalogueGrew": "katalog je porastao",
   "Reason.chances": "promenile su se verovatnoće vrednosti",

@@ -366,16 +366,17 @@ values by the models kept, through the chain. Nothing waits for a refit.
 THE CHANCES ARE CALIBRATED BY THE USER'S ANSWERS, AND THE CUTOFF OF THE LIKELY IS LEARNT (user,
 2026-11-17), whatever suggester scored them (`Calibration`): every fitting's folds hand over the score
 each gave the values the user answered on of the items it held out (`FittedSuggester.heldOut`).
-Of them the facet's curves — the score against yes or no made monotone (`FacetCurve`: stretches
+Of them the facet's curve — the score against yes or no made monotone (`FacetCurve`: stretches
 pooled while their share of yes or their chance breaks the order, so answers all no are one
-stretch, not a stair a value's chance falls on by the place of its score), of the answers on
-values the site gives the work or its line names (`Answered.named`) and of the rest apart: the
-site's word is the first thing a chance is of — and, of every value of its own answers alone, on
-the scale of the log-odds, its slope and shift over its curve and its weight of the site's naming
-it, drawn to the facet's curves by a penalty of its own — the strongest whose loss its answers
-hold out is within a standard error of the least —, with Jeffreys' prior (`ValueCalibrations`, `HeldOutFit`; owner, 2026-12-04,
-#152: every value its own parameters, nothing of one value's answers moving another): a value of
-no answer is the facet's curves, of answers its own. The cutoff is the highest chance at which the
+stretch, not a stair a value's chance falls on by the place of its score) —, over it the facet's
+start: on the scale of the log-odds its shift and weight of the site's giving the work the
+value or its line naming it, the curve's slope kept (`Answered.named`): the site's word is the first thing a chance is of,
+the score ordering the values alike named or not — and, of every value of its own answers alone,
+its slope and shift over the start and its weight of the site's naming it, drawn to the start by a
+penalty of its own — the strongest whose loss its answers hold out is within a standard error of
+the least —, with Jeffreys' prior (`ValueCalibrations`, `HeldOutFit`; owner, 2026-12-04, #152:
+every value its own parameters, nothing of one value's answers moving another): a value of no
+answer is the start, of answers its own. The cutoff is the highest chance at which the
 answers wrongly shown are not fewer than those wrongly hidden — rather shown wrongly than hidden.
 A chance made is the calibrated one, and whether it is likely is told with it (`Chance.likely`): the
 suggester's choosing takes every value's cutoff of its score (`SuggestionScores.shown`), the values

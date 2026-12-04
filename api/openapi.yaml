@@ -5689,6 +5689,7 @@ components:
       enum:
           - answer
           - asked
+          - calibrationFormat
           - castNames
           - catalogueGrew
           - chances

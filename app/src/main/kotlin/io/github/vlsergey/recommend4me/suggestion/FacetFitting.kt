@@ -117,8 +117,9 @@ internal class FacetFitting(
     }
 
     /**
-     * The facet's model of the value [side]: the one kept when it was fitted on the same, else fitted again on the
-     * [portions] — from the state fitted last unless [anew]. Null when the suggester fits none.
+     * The facet's model of the value [side]: the one kept when it was fitted on the same and its calibration is read,
+     * else fitted again on the [portions] — from the state fitted last unless [anew]. Null when the suggester fits
+     * none.
      */
     private fun modelOf(
         store: SourceStore,
@@ -132,7 +133,8 @@ internal class FacetFitting(
         val stored = store.suggestions.suggester(facet.key)?.takeIf { it.suggester == suggester.id }
         val before = store.suggestions.scoring(facet.key)?.takeIf { it.suggester == suggester.id }
         val kept = stored?.let { suggester.unpack(it.content, portions.values) }
-        val current = !anew && kept != null && stored.basis == side.basis
+        // A calibration kept of another format is learnt anew of the fitting's folds: the model fitted again
+        val current = !anew && kept != null && stored.basis == side.basis && before?.unread != true
         return if (current) keepValues(store, facet, suggester, side, stored, before, kept)
         else refit(store, facet, suggester, portions, side, if (anew) null else kept, stop)
     }

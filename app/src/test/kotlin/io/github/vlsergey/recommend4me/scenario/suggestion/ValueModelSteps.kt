@@ -178,6 +178,20 @@ class ValueModelSteps(
         assertTrue(chance == null || chance < EVEN, "the universe of $fandom at $chance of $offered")
     }
 
+    /** The calibration of the [facet] of the [source] kept and read: its chances are made true to the answers. */
+    @Given("the calibration of the field {string} of {string} is read")
+    fun calibrationRead(facet: String, source: String) {
+        val kept = assertNotNull(stores.source(source)!!.suggestions.scoring(facet), "the model of $facet")
+        assertNotNull(kept.calibration, "the calibration of $facet")
+    }
+
+    /** A calibration of the [facet] of the [source] kept in a format this version does not read. */
+    @Then("the calibration of the field {string} of {string} is not read")
+    fun calibrationNotRead(facet: String, source: String) {
+        val kept = assertNotNull(stores.source(source)!!.suggestions.scoring(facet), "the model of $facet")
+        assertTrue(kept.unread && kept.calibration == null, "the calibration of $facet read")
+    }
+
     @Given("the chances the work {string} of {string} is offered its characters with are noted")
     fun note(work: String, source: String) {
         noted = work to source
@@ -230,7 +244,11 @@ class ValueModelSteps(
         /** Even odds. */
         private const val EVEN = 0.5
 
-        /** A chance the same as another within what a refit of the same answers moves: the last digits alone. */
-        private const val SAME = 1e-3
+        /**
+         * A chance the same as another within what a refit of the same answers moves: the suggester goes on from the
+         * state fitted last a few walks a fit, its scores moving in the third digit (a character the site names 0.989
+         * and 0.992 by turns); the penalty climbing a step of ten a refit (#152) moved them by tenths.
+         */
+        private const val SAME = 1e-2
     }
 }
