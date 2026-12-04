@@ -17,6 +17,7 @@ import io.github.vlsergey.recommend4me.item.ItemKey
 import io.github.vlsergey.recommend4me.refusal.Refusal
 import io.github.vlsergey.recommend4me.refusal.Refused
 import io.github.vlsergey.recommend4me.source.SourceStore
+import io.github.vlsergey.recommend4me.suggestion.SuggestionTaskFile
 import io.github.vlsergey.recommend4me.task.inBackground
 import io.github.vlsergey.recommend4me.universe.SiteFandomRef
 import io.github.vlsergey.recommend4me.universe.UniverseFacet
@@ -35,6 +36,7 @@ import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Tag
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
+import org.springframework.beans.factory.annotation.Value
 
 /**
  * The universes of the site's works: the site's fandoms universes of their own, bound by name, merged and taken out by
@@ -68,6 +70,9 @@ class SiteUniversesTest : SiteTestBase() {
 
     /** The universe of the entry U2 of the catalogue, as the test running made it: what its steps read. */
     @Autowired private lateinit var listIndexes: ListIndexes
+
+    /** The folder every fitting of a facet keeps its task in, as a bench reads it. */
+    @Value("\${recommend4me.suggestion.tasks-folder}") private lateinit var tasksFolder: String
 
     private lateinit var u2: String
 
@@ -286,8 +291,11 @@ class SiteUniversesTest : SiteTestBase() {
                 FacetCorrection(facet = "pairings", added = true, key = "pair:fake:C1|fake:C2"),
             )
         }
-        // And of some works of no universe: none — what the model learns of the knights' texts
-        repeat(6) { k -> corrections.completeFacet(site, idOf(site, "q$k"), "characters") }
+        // And of some works of no universe, said of none: no character — what the model learns of the knights' texts
+        repeat(6) { k ->
+            corrections.completeFacet(site, idOf(site, "q$k"), "universe")
+            corrections.completeFacet(site, idOf(site, "q$k"), "characters")
+        }
         val store = stores.source(site)!!
         refresh(store)
         inBackground { suggestions.refresh(store) }
@@ -296,6 +304,7 @@ class SiteUniversesTest : SiteTestBase() {
 
         val facets = items.getItem(site, idOf(site, "p9")).body!!.allFacets
         charactersOfAWork(facets)
+        noOtherOfItsOwnAlone(store)
         noUniverseNoCharacters(facets)
         newWorkOffered(store)
         pairingQuoted(store)
@@ -304,6 +313,26 @@ class SiteUniversesTest : SiteTestBase() {
         universeOfFanFiction(store)
         noUniverseOfAnother(store)
         ownNames()
+    }
+
+    /**
+     * "No other" of a work's characters says no of those it may have alone (#46): of its universe's and the original
+     * ones — never of a character of another universe of the dictionary, which the model then learnt as a no of every
+     * work said all named.
+     */
+    private fun noOtherOfItsOwnAlone(store: SourceStore) {
+        val task = SuggestionTaskFile.read(java.nio.file.Path.of(tasksFolder, "${store.id}-characters-0.task.gz"))
+        val ids = task.itemIds.toList()
+        // The works of the universe and those of none, each said all named: a knight said of no universe may have no
+        // character of the dictionary, so says no of none of them — of the pilots' it said no before
+        (0 until 6)
+            .flatMap { listOf("p$it", "q$it") }
+            .forEach { work ->
+                val row = ids.indexOf(idOf(site, work))
+                val may = assertNotNull(task.allowed[row], "what $work may have").toSet()
+                val rejected = task.rejected[row].toList()
+                assertTrue(rejected.all { it in may }, "$work rejects $rejected, of $may")
+            }
     }
 
     /** The characters and the pairing of a work of the universe ([facets] its facets), worked out by the model. */

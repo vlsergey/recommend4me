@@ -206,16 +206,19 @@ internal class FacetRead(
         val assigned = ofEvery(ids.size) { i -> index.of(owned.corrected[ids[i]]?.get(facet.key).orEmpty()) }
         laps.lap("task: assigned")
         val confirmed = ofEvery(ids.size) { i -> answered(index, owned, i, added = true) }
-        // Of a facet of one value a work, the one the user said the work has says it has none other
+        val (allowedOf, barredOf) = limits(index)
+        // Of a facet of one value a work, the one the user said the work has says it has none other. "No other" says no
+        // of the values the work may have alone (#46): of the characters, those of its universes and the original ones
+        // — never every character of the dictionary, which the work could not have whatever its texts say
         val single = facet.key in store.singleFacets
         val rejected =
             ofEvery(ids.size) { i ->
-                if (owned.allNamed[i] || (single && assigned[i].isNotEmpty()))
-                    assigned[i].toHashSet().let { own -> values.indices.filter { it !in own }.toIntArray() }
-                else answered(index, owned, i, added = false)
+                if (owned.allNamed[i] || (single && assigned[i].isNotEmpty())) {
+                    val own = assigned[i].toHashSet()
+                    (allowedOf[i]?.asIterable() ?: values.indices).filter { it !in own }.toIntArray()
+                } else answered(index, owned, i, added = false)
             }
         laps.lap("task: answered")
-        val (allowedOf, barredOf) = limits(index)
         // What the site and the dictionary say of the work, inputs of its pairs: the site's values of the facet, its
         // examples of another facet, the values its line names, the drafts
         val examplesOf =
