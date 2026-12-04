@@ -61,6 +61,9 @@ class SiteUniversesTest : SiteTestBase() {
 
         /** The universes like one asked at most. */
         const val SIMILAR = 10
+
+        /** The pilots the user answered on: p9, of no answer, is the one the model's word is checked of. */
+        const val ANSWERED = 9
     }
 
     override val site = SITE
@@ -278,8 +281,9 @@ class SiteUniversesTest : SiteTestBase() {
                 FacetCorrection(facet = "universe", added = true, key = u2),
             )
         }
-        // The user's word on half of them
-        repeat(6) { k ->
+        // The user's word on most of them: of a few, how sure the model is of the rest hung on how the works fell into
+        // its folds
+        repeat(ANSWERED) { k ->
             listOf("fake:C1", "fake:C2").forEach {
                 corrections.correctFacet(
                     site,
@@ -351,7 +355,12 @@ class SiteUniversesTest : SiteTestBase() {
                 .toSet(),
         )
         assertEquals("Pilot", characters.single { it.key == "fake:C1" }.name)
-        val pairing = facets.single { it.facet == "pairings" }.propertyValues.single { it.offered != true }
+        val pairings = facets.single { it.facet == "pairings" }.propertyValues
+        val pairing =
+            assertNotNull(
+                pairings.singleOrNull { it.offered != true },
+                "the pairing given, of ${pairings.map { "${it.key} ${it.chance} offered ${it.offered}" }}",
+            )
         assertEquals("pair:fake:C1|fake:C2", pairing.key)
         assertEquals("Pilot / Captain", pairing.name)
         // Beside the two it gives, no other character is guessed: no work was named with another (owner, 2026-12-01).
