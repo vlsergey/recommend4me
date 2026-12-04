@@ -24,10 +24,9 @@ import { shownChance, unlikely } from "@/facet/FacetValueMarks";
 import { compact, number, percent, score } from "@/i18n/format";
 import { label, sourceShort, sourceTitle, valueName } from "@/i18n/label";
 import { placeName } from "@/part/place";
-import { useLadder, useUnmeasured } from "@/model/useModel";
+import type { ModelScale } from "@/model/useModel";
 import { cn } from "@/lib/utils";
 import { TagNameLink } from "@/tag/TagNameLink";
-import { useMarkInterest } from "./useMarkInterest";
 import { FITTING, FITTING_POLL_MS } from "./useHeldOut";
 
 /** Keys 1..5 give that grade. */
@@ -69,6 +68,7 @@ export const GRADE_TEXT: Record<Grade, string> = {
  */
 export function RatingButtons({
   type,
+  scale,
   value,
   onRate,
   size = "default",
@@ -78,6 +78,8 @@ export function RatingButtons({
   className,
 }: {
   type: ContentTypeInfo;
+  /** The scale of the model, read once by what shows the work ([useModelScale]). */
+  scale: ModelScale;
   value?: Grade;
   onRate: (grade: Grade | null) => unknown;
   size?: "sm" | "default" | "lg";
@@ -89,7 +91,7 @@ export function RatingButtons({
   className?: string;
 }) {
   const { t } = useTranslation("item");
-  const ladder = useLadder(type.id);
+  const ladder = scale.ladder;
   return (
     <div className={cn("grid grid-cols-5 gap-1", className)}>
       {ALL_GRADES.map((g) => (
@@ -136,24 +138,28 @@ export function RatingButtons({
  */
 export function InterestButtons({
   summary,
+  onMark,
   size = "sm",
   labels = false,
   className,
 }: {
   summary: ItemSummary;
+  /**
+   * The user's mark given — null taken back —, by what shows the work ([useMarkInterest], one for every card of a
+   * list); settled as it is kept, a failure told by it.
+   */
+  onMark: (interesting: boolean | null) => Promise<unknown>;
   size?: "sm" | "default" | "lg";
   /** The words beside the faces, where there is room. */
   labels?: boolean;
   className?: string;
 }) {
   const { t } = useTranslation("item");
-  const mark = useMarkInterest();
   const chance = summary.interest == null ? summary.interestChance : undefined;
   // The user's mark not read yet: nothing to show, nothing to take back
   const unread = summary.partial === "SITES";
-  // At work while its own press is: the face gives way to a spinner. A failure is told by the mutation
-  const press = (value: boolean) => () =>
-    mark.mutateAsync({ summary, interesting: summary.interest === value ? null : value }).catch(() => undefined);
+  // At work while its own press is: the face gives way to a spinner
+  const press = (value: boolean) => () => onMark(summary.interest === value ? null : value);
   return (
     <div className={cn("flex items-center gap-1", className)}>
       <Tooltip>
@@ -236,12 +242,11 @@ export function shownScore(value: number): string {
   return score(Math.max(0, value));
 }
 
-export function ScoreBadge({ type, summary, className }: { type: ContentTypeInfo; summary: ItemSummary; className?: string }) {
+export function ScoreBadge({ scale, summary, className }: { scale: ModelScale; summary: ItemSummary; className?: string }) {
   const { t } = useTranslation("item");
   const p = summary.prediction;
-  const ladder = useLadder(type.id);
+  const { ladder, unmeasured } = scale;
   // A model of too few grades to be measured: its number a guess, shown so (#61)
-  const unmeasured = useUnmeasured(type.id);
   return (
     <Tooltip>
       <TooltipTrigger

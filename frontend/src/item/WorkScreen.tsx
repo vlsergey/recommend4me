@@ -32,6 +32,7 @@ import { score } from "@/i18n/format";
 import { label, sourceShort, sourceTitle } from "@/i18n/label";
 import { cn } from "@/lib/utils";
 import { Explanation } from "@/model/Explanation";
+import { type ModelScale, useModelScale } from "@/model/useModel";
 import { Parts } from "@/part/Parts";
 import { PictureMatches, Pictures } from "@/picture/Pictures";
 import { ReviewMatches, Reviews } from "@/review/Reviews";
@@ -48,13 +49,11 @@ import { WorkSeries } from "@/series/WorkSeries";
 import { RelatedWorks } from "./RelatedWorks";
 import { RemoveItem } from "./RemoveItem";
 import { FITTING, useHeldOut } from "./useHeldOut";
+import { useMarkInterest } from "./useMarkInterest";
 import { Byline, FactLine } from "./WorkFacts";
 import { WorkForm } from "./WorkForm";
 import { NotFetched, Part, Ratings, RefreshButton } from "./WorkParts";
 import { SitesTable } from "./WorkSites";
-
-/** The dialog as the whole screen: there is no outside to press. */
-export const WORK_SCREEN_CLASS = "flex h-dvh w-screen max-w-none flex-col gap-0 overflow-hidden rounded-none p-0 ring-0 sm:w-screen";
 
 /** The facets whose values the texts are searched for. */
 const MENTIONED: readonly string[] = ["universe", "characters", "secondary-characters", "pairings"];
@@ -92,6 +91,8 @@ export function WorkScreen({
 }) {
   const { t } = useTranslation("item");
   const queryClient = useQueryClient();
+  const scale = useModelScale(type.id);
+  const interest = useMarkInterest();
   // The item the form reads the work through, and the one read on the left: another only when chosen
   const [ref, setRef] = useState<ItemRef>({ source: summary.source, item: summary.item });
   const [read, setRead] = useState<ItemRef>(ref);
@@ -222,10 +223,18 @@ export function WorkScreen({
         </Button>
         <div className={cn("mt-1 flex-wrap items-center gap-x-3 gap-y-1 [&_button]:pointer-coarse:h-11", verdictOpen ? "flex" : "hidden min-[56rem]:flex")}>
           {/* Keyed by the work: a press at work on one is not shown on the next the screen moves to */}
-          <InterestButtons key={`interest:${summary.source}/${summary.item}`} summary={{ ...shown, grade: graded.grade, previousGrade: graded.previousGrade }} labels />
+          <InterestButtons
+            key={`interest:${summary.source}/${summary.item}`}
+            summary={{ ...shown, grade: graded.grade, previousGrade: graded.previousGrade }}
+            onMark={(interesting) =>
+              interest.mutateAsync({ summary: { ...shown, grade: graded.grade, previousGrade: graded.previousGrade }, interesting }).catch(() => undefined)
+            }
+            labels
+          />
           <RatingButtons
             key={`grade:${summary.source}/${summary.item}`}
             type={type}
+            scale={scale}
             value={grade}
             onRate={onRate}
             size="sm"
@@ -234,7 +243,7 @@ export function WorkScreen({
             className="min-w-0 flex-1 basis-full min-[56rem]:basis-[36rem]"
           />
           {grade && <span className="w-full text-xs text-muted-foreground sm:hidden">{gradeLabel(type.id, grade)}</span>}
-          <PredictionNumber type={type} summary={graded} />
+          <PredictionNumber scale={scale} summary={graded} />
           {earlier && <span className="text-xs text-muted-foreground">{t("RatingButtons.newVersion")}</span>}
         </div>
       </header>
@@ -333,9 +342,9 @@ function SiteMarks({ sites, shown, onShow }: { sites: { source: string; item: nu
  * model learns from would anchor the grade. Of a graded work the number of the model that had not
  * seen it, drawn as such; till there is one, says so.
  */
-function PredictionNumber({ type, summary }: { type: ContentTypeInfo; summary: ItemSummary }) {
+function PredictionNumber({ scale, summary }: { scale: ModelScale; summary: ItemSummary }) {
   const { t } = useTranslation("item");
-  if (summary.grade == null) return <ScoreBadge type={type} summary={summary} />;
+  if (summary.grade == null) return <ScoreBadge scale={scale} summary={summary} />;
   return (
     <span className="inline-flex items-center gap-1 text-xs text-muted-foreground" title={t("ItemDialog.withoutGrade")}>
       <StarIcon className="size-3" />

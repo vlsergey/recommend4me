@@ -1,4 +1,4 @@
-import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { keepPreviousData, useInfiniteQuery, useQueryClient, type InfiniteData } from "@tanstack/react-query";
 import { InboxIcon, Loader2Icon } from "lucide-react";
 import { useTranslation } from "react-i18next";
@@ -10,6 +10,7 @@ import { useShownLate } from "@/lib/useShownLate";
 import { cn } from "@/lib/utils";
 import { facetQuery, isFiltered, type FacetSelection } from "@/facet/FacetFilters";
 import { scraping } from "@/job/JobControl";
+import { useModelScale } from "@/model/useModel";
 import { rangeParams, type NumberRanges } from "@/number/NumberFilters";
 import { ItemCard } from "./ItemCard";
 import { workDialogOpen } from "./dialogStack";
@@ -19,6 +20,7 @@ import { ITEMS } from "./lists";
 import { readVersions } from "./pageVersions";
 import { KEY_GRADES } from "./pieces";
 import { asShown, type CardsChange, useCardFill } from "./useCardFill";
+import { useMarkInterest } from "./useMarkInterest";
 import { useRateItem } from "./useRateItem";
 import type { SortChoice } from "./sort";
 
@@ -70,12 +72,18 @@ type Props = {
  */
 export const ItemBoard = memo(function ItemBoard({ type, view, sort, search, facets, sources, ranges, layout, onState, onExtension }: Props) {
   const { t } = useTranslation("item");
-  const [selected, setSelected] = useState(0);
+  // The work selected — by a hover, the arrows, the dialog —, kept out of the board's state: a hover draws nothing, the
+  // card marked on the page itself ([mark], `data-selected`), hundreds of cards not drawn again for it (#80)
+  const selected = useRef(0);
+  const marked = useRef<HTMLElement | null>(null);
   const [opened, setOpened] = useState<number | null>(null);
   const cards = useRef(new Map<string, HTMLElement>());
   const grid = useRef<HTMLDivElement>(null);
   const sentinel = useRef<HTMLDivElement>(null);
   const rate = useRateItem();
+  const interest = useMarkInterest();
+  // Read once for every card, the same object while the model is the same (#80)
+  const scale = useModelScale(type.id);
   const queryClient = useQueryClient();
 
   // Every facet's choice as kept — the shorter list at the choice: two fandoms checked are sent as two
@@ -96,6 +104,8 @@ export const ItemBoard = memo(function ItemBoard({ type, view, sort, search, fac
   const list = useInfiniteQuery({
     queryKey,
     initialPageParam: 0,
+    // A line searched for is stemmed as the language of the interface: read again in another (#84)
+    meta: { worded: search !== "" },
     // A list given up — another search, filter or order asked for — is cancelled, its request aborted: a
     // search is seconds of the reranker, and those left to run piled up behind the one waited for
     queryFn: async ({ pageParam, signal, queryKey }): Promise<ItemPage> => {
@@ -191,6 +201,64 @@ export const ItemBoard = memo(function ItemBoard({ type, view, sort, search, fac
     if (hasNextPage && !isFetchingNextPage) fetchNextPage();
   }, [hasNextPage, isFetchingNextPage, fetchNextPage]);
 
+  // What the handlers handed to the cards read as they are called: the cards are given the same handlers every drawing
+  const rowsNow = useRef(rows);
+  rowsNow.current = rows;
+  const moreNow = useRef(more);
+  moreNow.current = more;
+  const calmNow = useRef(calm);
+  calmNow.current = calm;
+
+  /** The selected work's card marked as such on the page, the one marked before no more. */
+  const mark = useCallback(() => {
+    const summary = rowsNow.current[selected.current];
+    const card = (summary && cards.current.get(refKey(summary))) ?? null;
+    if (card === marked.current) return;
+    marked.current?.removeAttribute("data-selected");
+    card?.setAttribute("data-selected", "true");
+    marked.current = card;
+  }, []);
+  /** The work at [index] selected; the dialog walks the list too: a page ahead of it kept. */
+  const select = useCallback(
+    (index: number) => {
+      selected.current = index;
+      mark();
+      if (index >= rowsNow.current.length - 6) moreNow.current();
+    },
+    [mark],
+  );
+  // Of every list drawn, the selection within it and its card marked: the cards drawn anew are not marked yet
+  useLayoutEffect(() => {
+    if (selected.current >= rows.length && rows.length > 0) selected.current = rows.length - 1;
+    mark();
+  });
+  const open = useCallback(
+    (index: number) => {
+      select(index);
+      setOpened(index);
+    },
+    [select],
+  );
+
+  // Every card's element, by one function of its key for as long as it is shown: a card is given the same one every
+  // drawing, as every other prop
+  const refs = useRef(new Map<string, (element: HTMLElement | null) => void>());
+  const refOf = (key: string) => {
+    let ref = refs.current.get(key);
+    if (!ref) {
+      ref = (element: HTMLElement | null) => {
+        if (element) cards.current.set(key, element);
+        else {
+          cards.current.delete(key);
+          refs.current.delete(key);
+        }
+        calmNow.current.rowRef(key)(element);
+      };
+      refs.current.set(key, ref);
+    }
+    return ref;
+  };
+
   // Endless scrolling: the next page is asked for when the end of the list comes into view
   useEffect(() => {
     const el = sentinel.current;
@@ -202,22 +270,26 @@ export const ItemBoard = memo(function ItemBoard({ type, view, sort, search, fac
 
   // The dialog walks the list too: keep a page ahead of it
   useEffect(() => {
-    const at = opened ?? selected;
+    const at = opened ?? selected.current;
     if (at >= rows.length - 6) more();
-  }, [opened, selected, rows.length, more]);
-
-  useEffect(() => {
-    if (selected >= rows.length && rows.length > 0) setSelected(rows.length - 1);
-  }, [rows.length, selected]);
+  }, [opened, rows.length, more]);
 
   // Another list asked for: the selection back to its first work, no work opened
   // biome-ignore lint/correctness/useExhaustiveDependencies: a reset run on a change of the list's conditions alone, which it does not read
   useEffect(() => {
-    setSelected(0);
+    selected.current = 0;
+    mark();
     setOpened(null);
   }, [view, sort, search, facets, sources, ranges]);
 
-  const onRate = useCallback((summary: ItemSummary, grade: Grade | null) => rate.mutateAsync({ summary, grade }).catch(() => undefined), [rate]);
+  // The handlers of the cards, the same every drawing (#80): the mutations' functions are
+  const rateAsync = rate.mutateAsync;
+  const onRate = useCallback((summary: ItemSummary, grade: Grade | null) => rateAsync({ summary, grade }).catch(() => undefined), [rateAsync]);
+  const markAsync = interest.mutateAsync;
+  const onInterest = useCallback(
+    (summary: ItemSummary, interesting: boolean | null) => markAsync({ summary, interesting }).catch(() => undefined),
+    [markAsync],
+  );
 
   /** How many cards stand in a row of the grid, for the up and down arrows. */
   const columns = () => {
@@ -235,32 +307,33 @@ export const ItemBoard = memo(function ItemBoard({ type, view, sort, search, fac
       const move = (to: number) => {
         e.preventDefault();
         const next = Math.max(0, Math.min(rows.length - 1, to));
-        setSelected(next);
+        select(next);
         const summary = rows[next];
         if (summary) cards.current.get(refKey(summary))?.scrollIntoView({ block: "nearest", behavior: "smooth" });
       };
+      const at = selected.current;
       switch (e.key) {
         case "ArrowRight":
         case "l":
-          return move(selected + 1);
+          return move(at + 1);
         case "ArrowLeft":
         case "h":
-          return move(selected - 1);
+          return move(at - 1);
         case "ArrowDown":
         case "j":
-          return move(selected + columns());
+          return move(at + columns());
         case "ArrowUp":
         case "k":
-          return move(selected - columns());
+          return move(at - columns());
         case "Enter":
         case " ":
           e.preventDefault();
-          if (rows[selected]) setOpened(selected);
+          if (rows[at]) setOpened(at);
           return;
         default:
-          if (KEY_GRADES[e.key] && rows[selected]) {
+          if (KEY_GRADES[e.key] && rows[at]) {
             e.preventDefault();
-            onRate(rows[selected], KEY_GRADES[e.key]);
+            onRate(rows[at], KEY_GRADES[e.key]);
           }
       }
     };
@@ -270,20 +343,22 @@ export const ItemBoard = memo(function ItemBoard({ type, view, sort, search, fac
 
   /**
    * The user's word on how far the snippet a work found by the search is shown with answers the line: of
-   * that snippet, never of the work whole — another snippet of it is judged apart.
+   * that snippet, never of the work whole — another snippet of it is judged apart. The same while the search is.
    */
-  const judge = search
-    ? async (summary: ItemSummary, fit: SearchFit | null) => {
-        const match = summary.searchMatch;
-        if (!match) return;
-        ensureOk(
-          await api.PUT("/api/types/{type}/search/judgments", {
-            params: { path: { type: type.id } },
-            body: { query: search, source: summary.source, item: summary.item, field: match.field, text: match.text, fit: fit ?? undefined },
-          }),
-        );
-      }
-    : undefined;
+  const judgeFound = useCallback(
+    async (summary: ItemSummary, fit: SearchFit | null) => {
+      const match = summary.searchMatch;
+      if (!match) return;
+      ensureOk(
+        await api.PUT("/api/types/{type}/search/judgments", {
+          params: { path: { type: type.id } },
+          body: { query: search, source: summary.source, item: summary.item, field: match.field, text: match.text, fit: fit ?? undefined },
+        }),
+      );
+    },
+    [type.id, search],
+  );
+  const judge = search ? judgeFound : undefined;
 
   if (list.isLoading) {
     return (
@@ -340,21 +415,16 @@ export const ItemBoard = memo(function ItemBoard({ type, view, sort, search, fac
           return (
             <View
               key={key}
-              ref={(el: HTMLElement | null) => {
-                if (el) cards.current.set(key, el);
-                else cards.current.delete(key);
-                calm.rowRef(key)(el);
-              }}
+              ref={refOf(key)}
               type={type}
               summary={summary}
-              selected={i === selected}
-              onSelect={() => setSelected(i)}
-              onOpen={() => {
-                setSelected(i);
-                setOpened(i);
-              }}
-              onRate={(grade) => onRate(summary, grade)}
-              onJudge={judge && ((fit) => judge(summary, fit))}
+              index={i}
+              scale={scale}
+              onSelect={select}
+              onOpen={open}
+              onRate={onRate}
+              onInterest={onInterest}
+              onJudge={judge}
             />
           );
         })}
@@ -368,7 +438,7 @@ export const ItemBoard = memo(function ItemBoard({ type, view, sort, search, fac
         total={total ?? rows.length}
         onIndex={(i) => {
           setOpened(i);
-          if (i !== null) setSelected(i);
+          if (i !== null) select(i);
         }}
         onRate={onRate}
         ratedLeaves={view === "UNRATED"}

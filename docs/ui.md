@@ -164,3 +164,25 @@ its characters and the answers on them (`universe/EntryRemoval.tsx`) — is neve
 "I fear permission to delete blindly may lead to some global problem"): the interface asks the server what it would
 take, and a window tells it — every count as the server counted it, what stays — till the user confirms or cancels.
 The server refuses such a removal unconfirmed (`entryRemovalUnconfirmed`).
+
+## 13. What the user did not ask for is offered folded
+
+A search made by itself as a screen opens — the catalogue's entries of a tag bound to none, searched for by its name
+(`tag/TagEntry.tsx`) — is told by the line it was asked by and folded to one line of what it found, a press unfolding
+it (#108): the name of an abbreviation ("AU") finds a country, a metal and a unit, and that does not stand open above
+the tag's own data. A press that would change more than it says says it on its button: an entry that would give a tag
+its name is "Bind and rename to …".
+
+## 14. A pointer over a list re-renders nothing
+
+The card under the pointer or the keys (`item/ItemBoard.tsx`) is marked by an attribute of its element
+(`data-selected`, styled by CSS), never by the state of the list: a card is a `memo` of stable props — its index, the
+callbacks of the board made once, the scale of the model read once for every card — and re-renders only when its own
+work changed (#80).
+
+## 15. A change of language reads again only what is worded by the server
+
+What the server words in the user's language — the list found by a search of words — marks its query `worded`
+(`api/worded.ts`), and a change of language reads again those alone (#84); everything else is words of keys the
+interface translates itself. The interface's own words come in a chunk of each language (`i18n/words.<lng>.ts`), the
+screens and the dialogs in chunks of their own as they are first opened (#83).

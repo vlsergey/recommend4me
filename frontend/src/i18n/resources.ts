@@ -1,85 +1,7 @@
 import type { Locale, PluralForm, PluralForms } from "./locales";
-import captureEn from "../capture/capture-i18n.en.json";
-import captureRu from "../capture/capture-i18n.ru.json";
-import captureSr from "../capture/capture-i18n.sr.json";
-import correctionEn from "../correction/correction-i18n.en.json";
-import correctionRu from "../correction/correction-i18n.ru.json";
-import correctionSr from "../correction/correction-i18n.sr.json";
-import facetEn from "../facet/facet-i18n.en.json";
-import facetRu from "../facet/facet-i18n.ru.json";
-import facetSr from "../facet/facet-i18n.sr.json";
-import itemEn from "../item/item-i18n.en.json";
-import itemRu from "../item/item-i18n.ru.json";
-import itemSr from "../item/item-i18n.sr.json";
-import jobEn from "../job/job-i18n.en.json";
-import jobRu from "../job/job-i18n.ru.json";
-import jobSr from "../job/job-i18n.sr.json";
-import authorEn from "../author/author-i18n.en.json";
-import authorRu from "../author/author-i18n.ru.json";
-import authorSr from "../author/author-i18n.sr.json";
-import seriesEn from "../series/series-i18n.en.json";
-import seriesRu from "../series/series-i18n.ru.json";
-import seriesSr from "../series/series-i18n.sr.json";
-import duplicateEn from "../duplicate/duplicate-i18n.en.json";
-import duplicateRu from "../duplicate/duplicate-i18n.ru.json";
-import duplicateSr from "../duplicate/duplicate-i18n.sr.json";
-import markingEn from "../marking/marking-i18n.en.json";
-import markingRu from "../marking/marking-i18n.ru.json";
-import markingSr from "../marking/marking-i18n.sr.json";
-import pairingEn from "../pairing/pairing-i18n.en.json";
-import pairingRu from "../pairing/pairing-i18n.ru.json";
-import pairingSr from "../pairing/pairing-i18n.sr.json";
-import markEn from "../mark/mark-i18n.en.json";
-import markRu from "../mark/mark-i18n.ru.json";
-import markSr from "../mark/mark-i18n.sr.json";
-import modelEn from "../model/model-i18n.en.json";
-import modelRu from "../model/model-i18n.ru.json";
-import modelSr from "../model/model-i18n.sr.json";
-import numberEn from "../number/number-i18n.en.json";
-import numberRu from "../number/number-i18n.ru.json";
-import numberSr from "../number/number-i18n.sr.json";
-import partEn from "../part/part-i18n.en.json";
-import partRu from "../part/part-i18n.ru.json";
-import partSr from "../part/part-i18n.sr.json";
-import pictureEn from "../picture/picture-i18n.en.json";
-import pictureRu from "../picture/picture-i18n.ru.json";
-import pictureSr from "../picture/picture-i18n.sr.json";
-import reviewEn from "../review/review-i18n.en.json";
-import reviewRu from "../review/review-i18n.ru.json";
-import reviewSr from "../review/review-i18n.sr.json";
-import screenEn from "../screen/screen-i18n.en.json";
-import screenRu from "../screen/screen-i18n.ru.json";
-import screenSr from "../screen/screen-i18n.sr.json";
-import searchEn from "../search/search-i18n.en.json";
-import searchRu from "../search/search-i18n.ru.json";
-import searchSr from "../search/search-i18n.sr.json";
-import settingsEn from "../settings/settings-i18n.en.json";
-import settingsRu from "../settings/settings-i18n.ru.json";
-import settingsSr from "../settings/settings-i18n.sr.json";
-import standardEn from "../standard/standard-i18n.en.json";
-import standardRu from "../standard/standard-i18n.ru.json";
-import standardSr from "../standard/standard-i18n.sr.json";
-import statusEn from "../status/status-i18n.en.json";
-import statusRu from "../status/status-i18n.ru.json";
-import statusSr from "../status/status-i18n.sr.json";
-import suggestionEn from "../suggestion/suggestion-i18n.en.json";
-import suggestionRu from "../suggestion/suggestion-i18n.ru.json";
-import suggestionSr from "../suggestion/suggestion-i18n.sr.json";
-import tagEn from "../tag/tag-i18n.en.json";
-import tagRu from "../tag/tag-i18n.ru.json";
-import tagSr from "../tag/tag-i18n.sr.json";
-import tagtextEn from "../tagtext/tagtext-i18n.en.json";
-import tagtextRu from "../tagtext/tagtext-i18n.ru.json";
-import tagtextSr from "../tagtext/tagtext-i18n.sr.json";
-import universeEn from "../universe/universe-i18n.en.json";
-import universeRu from "../universe/universe-i18n.ru.json";
-import universeSr from "../universe/universe-i18n.sr.json";
-import taskEn from "../task/task-i18n.en.json";
-import taskRu from "../task/task-i18n.ru.json";
-import taskSr from "../task/task-i18n.sr.json";
-import commonEn from "./common-i18n.en.json";
-import commonRu from "./common-i18n.ru.json";
-import commonSr from "./common-i18n.sr.json";
+import type en from "./words.en";
+import type ru from "./words.ru";
+import type sr from "./words.sr";
 
 /*
  * THE TRANSLATIONS, ONE NAMESPACE A SECTION OF THE APPLICATION: the files of a section's words lie
@@ -88,9 +10,10 @@ import commonSr from "./common-i18n.sr.json";
  * — are the namespace "standard". Keys are flat — "Component.purpose" — and a word of a count has a key of every
  * plural form of its language: "works_one", "works_few", "works_many", "works_other" in Russian.
  *
- * The English files are the shape of the keys (`i18next.d.ts`); every other language is checked
- * against them here, by the compiler: the same keys, no more and no fewer, and every word of a count
- * in each plural form of that language.
+ * The words of a language are a part of the code of their own (`words.<language>.ts`), read as the interface comes to
+ * speak it (#83): no language the user does not read is loaded. The English are the shape of the keys
+ * (`i18next.d.ts`); every other language is checked against them here, by the compiler, of the types alone: the same
+ * namespaces, the same keys, no more and no fewer, and every word of a count in each plural form of that language.
  */
 
 type Keys<T> = Extract<keyof T, string>;
@@ -101,86 +24,70 @@ type Counted<En> = Keys<En> extends infer K ? (K extends `${infer Base}_other` ?
 /** The keys a language must have: every key of the English, a word of a count in each of the language's plural forms. */
 type Expected<En, Forms extends PluralForm> = Exclude<Keys<En>, `${Counted<En>}_${PluralForm}`> | `${Counted<En>}_${Forms}`;
 
-/** Nothing when [T] has exactly the [Wanted] keys; else a type no file satisfies, naming the keys missing and extra. */
+/** True when [T] has exactly the [Wanted] keys; else the keys missing and extra, named in the compiler's error. */
 type Exactly<Wanted extends string, T> = [Exclude<Wanted, Keys<T>>, Exclude<Keys<T>, Wanted>] extends [never, never]
-  ? unknown
+  ? true
   : { missingKeys: Exclude<Wanted, Keys<T>>; extraKeys: Exclude<Keys<T>, Wanted> };
 
-/** A namespace in every language, its translations checked against the English. */
-function namespace<En extends Record<string, string>, Ru, Sr>(
-  en: En & Exactly<Expected<En, PluralForms["en"]>, En>,
-  ru: Ru & Exactly<Expected<En, PluralForms["ru"]>, Ru>,
-  sr: Sr & Exactly<Expected<En, PluralForms["sr"]>, Sr>,
-): Record<Locale, Record<string, string>> {
-  return { en, ru: ru as Record<string, string>, sr: sr as Record<string, string> };
+/** Of every namespace of the English, whether the language [L] has it exactly, in the plural forms [Forms]. */
+type Translated<L, Forms extends PluralForm> = {
+  [N in keyof typeof en]: N extends keyof L ? Exactly<Expected<(typeof en)[N], Forms>, L[N]> : { missingNamespace: N };
+};
+
+/** Compiles only when every one of [T] is true. */
+type Checked<T extends Record<string, true>> = T;
+
+/** Every language checked against the English; and the names of the namespaces below, against its namespaces. */
+export type Translations = [
+  Checked<Translated<typeof ru, PluralForms["ru"]>>,
+  Checked<Translated<typeof sr, PluralForms["sr"]>>,
+  Checked<{ [N in Namespace]: Exactly<Namespace, typeof en> }>,
+];
+
+/** The namespaces of the application's own words: asked of i18next at its start, the language's words read for them. */
+export const NAMESPACE_NAMES = [
+  "author",
+  "capture",
+  "common",
+  "correction",
+  "duplicate",
+  "facet",
+  "item",
+  "job",
+  "mark",
+  "marking",
+  "model",
+  "number",
+  "pairing",
+  "part",
+  "picture",
+  "review",
+  "screen",
+  "search",
+  "series",
+  "settings",
+  "standard",
+  "status",
+  "suggestion",
+  "tag",
+  "tagtext",
+  "task",
+  "universe",
+] as const;
+
+export type Namespace = (typeof NAMESPACE_NAMES)[number];
+
+/** Whether [namespace] is one of the application's own, not a plugin's. */
+export function isOwnNamespace(namespace: string): namespace is Namespace {
+  return (NAMESPACE_NAMES as readonly string[]).includes(namespace);
 }
 
-const NAMESPACES = {
-  capture: namespace(captureEn, captureRu, captureSr),
-  common: namespace(commonEn, commonRu, commonSr),
-  correction: namespace(correctionEn, correctionRu, correctionSr),
-  facet: namespace(facetEn, facetRu, facetSr),
-  item: namespace(itemEn, itemRu, itemSr),
-  job: namespace(jobEn, jobRu, jobSr),
-  mark: namespace(markEn, markRu, markSr),
-  author: namespace(authorEn, authorRu, authorSr),
-  series: namespace(seriesEn, seriesRu, seriesSr),
-  duplicate: namespace(duplicateEn, duplicateRu, duplicateSr),
-  marking: namespace(markingEn, markingRu, markingSr),
-  model: namespace(modelEn, modelRu, modelSr),
-  number: namespace(numberEn, numberRu, numberSr),
-  pairing: namespace(pairingEn, pairingRu, pairingSr),
-  part: namespace(partEn, partRu, partSr),
-  picture: namespace(pictureEn, pictureRu, pictureSr),
-  review: namespace(reviewEn, reviewRu, reviewSr),
-  screen: namespace(screenEn, screenRu, screenSr),
-  search: namespace(searchEn, searchRu, searchSr),
-  settings: namespace(settingsEn, settingsRu, settingsSr),
-  standard: namespace(standardEn, standardRu, standardSr),
-  status: namespace(statusEn, statusRu, statusSr),
-  suggestion: namespace(suggestionEn, suggestionRu, suggestionSr),
-  tag: namespace(tagEn, tagRu, tagSr),
-  tagtext: namespace(tagtextEn, tagtextRu, tagtextSr),
-  universe: namespace(universeEn, universeRu, universeSr),
-  task: namespace(taskEn, taskRu, taskSr),
+/** The words of a language, every namespace: a part of the code read as the interface speaks it. */
+export const WORDS: Record<Locale, () => Promise<{ default: Record<Namespace, Record<string, string>> }>> = {
+  en: () => import("./words.en"),
+  ru: () => import("./words.ru"),
+  sr: () => import("./words.sr"),
 };
-
-export type Namespace = keyof typeof NAMESPACES;
-
-export const NAMESPACE_NAMES = Object.keys(NAMESPACES) as Namespace[];
-
-/** The resources as i18next takes them: language, then namespace. */
-export const RESOURCES = Object.fromEntries(
-  (["en", "ru", "sr"] as const).map((lng) => [lng, Object.fromEntries(NAMESPACE_NAMES.map((ns) => [ns, NAMESPACES[ns][lng]]))]),
-) as Record<Locale, Record<Namespace, Record<string, string>>>;
 
 /** The shape of the keys, the English: what `t` is checked against. */
-export type Resources = {
-  capture: typeof captureEn;
-  common: typeof commonEn;
-  correction: typeof correctionEn;
-  facet: typeof facetEn;
-  item: typeof itemEn;
-  job: typeof jobEn;
-  mark: typeof markEn;
-  author: typeof authorEn;
-  series: typeof seriesEn;
-  duplicate: typeof duplicateEn;
-  marking: typeof markingEn;
-  model: typeof modelEn;
-  number: typeof numberEn;
-  pairing: typeof pairingEn;
-  part: typeof partEn;
-  picture: typeof pictureEn;
-  review: typeof reviewEn;
-  screen: typeof screenEn;
-  search: typeof searchEn;
-  settings: typeof settingsEn;
-  standard: typeof standardEn;
-  status: typeof statusEn;
-  suggestion: typeof suggestionEn;
-  tag: typeof tagEn;
-  tagtext: typeof tagtextEn;
-  universe: typeof universeEn;
-  task: typeof taskEn;
-};
+export type Resources = typeof en;

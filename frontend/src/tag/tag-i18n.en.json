@@ -1,5 +1,6 @@
 {
   "Entry.bind": "Bind",
+  "Entry.bindRenaming": "Bind and rename to “{{name}}”",
   "Entry.bindTitle": "The entry's names become the tag's synonyms for search; if it is the first entry bound, the tag takes its name",
   "Entry.boundAlso": "also bound to the tag “{{name}}”",
   "Entry.boundHere": "bound",
@@ -7,6 +8,7 @@
   "Entry.byNameTitle": "Search the catalogue for “{{name}}”",
   "Entry.find": "Find",
   "Entry.findError": "Nothing found: {{error}}",
+  "Entry.foundBy": "Found by “{{query}}”:",
   "Entry.hint": "A tag bound to a catalogue entry takes its name in your language, and the entry's other names become synonyms for search",
   "Entry.names": "Other names: {{names}}",
   "Entry.nothing": "Nothing found",
@@ -16,6 +18,8 @@
   "Entry.title": "Catalogue entries",
   "Entry.unbind": "Unbind",
   "Entry.unbindTitle": "The name comes from the next entry bound, or, with none, from the sites again, unless you set your own",
+  "Entry.unfold_one": "Show {{count, number}} entry",
+  "Entry.unfold_other": "Show all {{count, number}}",
   "Hierarchy.BIND_PARENT.label": "Bind",
   "Hierarchy.BIND_PARENT.title": "Bind this tag to the catalogue entry of the same name and make it the supertag of the ones listed",
   "Hierarchy.LINK.label": "Link",

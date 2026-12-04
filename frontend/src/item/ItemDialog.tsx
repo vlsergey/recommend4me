@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { sameItem, type Grade, type ItemSummary, type SearchFit } from "@/api/client";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
@@ -7,7 +7,13 @@ import { useSource } from "@/contenttype/types";
 import { useStackedDialog } from "./dialogStack";
 import { KEY_GRADES } from "./pieces";
 import { WorkOpening } from "./WorkOpening";
-import { WorkScreen, WORK_SCREEN_CLASS } from "./WorkScreen";
+
+// The screen of a work, a part of the code of its own read as the first work is opened (#83): the list is drawn
+// without it, the screen's outline standing in its place while it is read
+const WorkScreen = lazy(() => import("./WorkScreen").then((m) => ({ default: m.WorkScreen })));
+
+/** The dialog as the whole screen: there is no outside to press. */
+const WORK_SCREEN_CLASS = "flex h-dvh w-screen max-w-none flex-col gap-0 overflow-hidden rounded-none p-0 ring-0 sm:w-screen";
 
 type Props = {
   items: ItemSummary[];
@@ -111,6 +117,7 @@ export function ItemDialog({ items, index, total, onIndex, onRate, ratedLeaves, 
         {summary && index !== null && of && (
           // A work that fails to draw says so in the dialog, and the next one is drawn anew
           <ErrorBoundary resetKey={`${summary.source}/${summary.item}`} title={t("ItemDialog.failed")}>
+            <Suspense fallback={<WorkOpening />}>
             <WorkScreen
               // A new work is a new screen: the editors of the last one do not stay open
               key={`${summary.source}/${summary.item}`}
@@ -124,6 +131,7 @@ export function ItemDialog({ items, index, total, onIndex, onRate, ratedLeaves, 
               onRate={grade}
               onJudge={onJudge && ((fit) => onJudge(summary, fit))}
             />
+            </Suspense>
           </ErrorBoundary>
         )}
       </DialogContent>

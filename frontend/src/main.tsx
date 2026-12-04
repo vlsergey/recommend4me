@@ -5,7 +5,8 @@ import { useTranslation } from "react-i18next";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { Toaster } from "@/components/ui/toast";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
-import i18n from "./i18n/i18n";
+import { readWordedAgain } from "@/api/worded";
+import i18n, { wordsRead } from "./i18n/i18n";
 import { App } from "./App";
 import "./index.css";
 
@@ -13,9 +14,8 @@ const queryClient = new QueryClient({
   defaultOptions: { queries: { refetchOnWindowFocus: false, retry: 1 } },
 });
 
-// The server sends keys, not words, but what it asks of others — a catalogue's names — comes in the
-// language asked: everything read in another is read again
-i18n.on("languageChanged", () => void queryClient.invalidateQueries());
+// The server sends keys, not words: only what it read by the language asked is read again in another
+i18n.on("languageChanged", () => readWordedAgain(queryClient));
 
 /**
  * The application in the language of the interface: drawn anew, whole, when the user chooses
@@ -40,8 +40,12 @@ function Root() {
 const root = document.getElementById("root");
 if (!root) throw new Error("index.html has no element #root to draw the application in");
 
-createRoot(root).render(
-  <StrictMode>
-    <Root />
-  </StrictMode>,
+// Drawn once the words of its language are read (#83): never a key shown in a word's place. Words that could not be
+// read are no reason to draw nothing — their keys are shown
+void wordsRead.finally(() =>
+  createRoot(root).render(
+    <StrictMode>
+      <Root />
+    </StrictMode>,
+  ),
 );

@@ -3,6 +3,7 @@ import { ExternalLinkIcon, Link2Icon, RefreshCwIcon, SearchIcon, XIcon } from "l
 import { useTranslation } from "react-i18next";
 import { api, type FoundTagEntry, type TagInfo, unwrap } from "@/api/client";
 import { AsyncButton } from "@/components/AsyncButton";
+import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { sourceTitle } from "@/i18n/label";
 import { followLink, screenHref } from "@/screen/screens";
@@ -15,32 +16,43 @@ function searchNames(tag: TagInfo): string[] {
 }
 
 /**
+ * What a search of the catalogues found, by the line it was asked by; [folded] — the search made as the tag opened,
+ * not asked: its entries one line of their labels till the user unfolds them (#108).
+ */
+type Found = { query: string; entries: FoundTagEntry[]; folded: boolean };
+
+/**
  * The entries of the catalogues (Wikidata) the tag is bound to — the label of the one bound first
  * names the tag in the user's language, every name of them finds it — and the search of more: by
  * any of the tag's names offered at once, or by a name, a Q-id or an entry's address typed. A tag
- * bound to none is searched for by its name as it opens: what is found is only offered.
+ * bound to none is searched for by its name as it opens: what is found is only offered, folded to a line of its labels
+ * under the line it was found by — the name of an abbreviation ("AU") finds a country, a metal and a unit, and that
+ * is not to stand open above the tag's hierarchy (#108). An entry that would name the tag says so by its button.
  */
 export function TagEntry({ tag }: { tag: TagInfo }) {
   const { t } = useTranslation("tag");
   const changed = useTagsChanged();
   const [text, setText] = useState("");
-  const [found, setFound] = useState<FoundTagEntry[] | null>(null);
-  const search = async (query: string) =>
-    unwrap(await api.GET("/api/tags/entries", { params: { query: { query } } }));
+  const [found, setFound] = useState<Found | null>(null);
+  const search = async (query: string, folded = false): Promise<Found> => ({
+    query,
+    entries: unwrap(await api.GET("/api/tags/entries", { params: { query: { query } } })),
+    folded,
+  });
   // The search is the press of its button: busy while it is ([AsyncButton])
   const find = async (query: string) => {
     if (!query.trim()) return;
     setText(query);
     setFound(await search(query.trim()));
   };
-  // A tag bound to none: its name searched for once, as the tag opens
+  // A tag bound to none: a name of it searched for once, as the tag opens
   const unbound = tag.catalogueEntries.length === 0;
   const [autoFailed, setAutoFailed] = useState<string | null>(null);
   // biome-ignore lint/correctness/useExhaustiveDependencies: once a tag, as it opens — not again when it is bound or renamed while open
   useEffect(() => {
     if (!unbound) return;
     let alive = true;
-    search(tag.name).then(
+    search(tag.name, true).then(
       (list) => alive && setFound((was) => was ?? list),
       (e: unknown) => alive && setAutoFailed(e instanceof Error ? e.message : String(e)),
     );
@@ -52,6 +64,11 @@ export function TagEntry({ tag }: { tag: TagInfo }) {
     changed(unwrap(await api.PUT("/api/tags/entry", { body: { tag: tag.key, catalogue, entry, bound } })));
   };
   const isBound = (f: FoundTagEntry) => tag.catalogueEntries.some((b) => b.catalogue === f.catalogue && b.entry === f.entry);
+  /**
+   * The name the tag takes of [f] bound, of a tag bound to none and named by no word of the user's (rule CATALOGUE):
+   * the entry's label, said by its button before it is pressed (#108); none when it keeps its name.
+   */
+  const renamedTo = (f: FoundTagEntry) => (unbound && tag.rule !== "EXPLICIT" && f.label && f.label !== tag.name ? f.label : undefined);
   // Read of the catalogues again: what was kept is shown till the new comes
   const refresh = async () => {
     changed(unwrap(await api.POST("/api/tags/entries/refresh", { params: { query: { tag: tag.key } } })));
@@ -105,10 +122,21 @@ export function TagEntry({ tag }: { tag: TagInfo }) {
         </AsyncButton>
       </form>
       {autoFailed && !found && <p className="text-xs text-destructive">{t("Entry.findError", { error: autoFailed })}</p>}
-      {found && found.length === 0 && <p className="text-muted-foreground">{t("Entry.nothing")}</p>}
-      {found && found.length > 0 && (
+      {found && <h3 className="text-xs font-medium text-muted-foreground">{t("Entry.foundBy", { query: found.query })}</h3>}
+      {found && found.entries.length === 0 && <p className="text-muted-foreground">{t("Entry.nothing")}</p>}
+      {found?.folded && found.entries.length > 0 && (
+        <div className="flex min-w-0 items-baseline gap-2">
+          <span className="min-w-0 truncate text-muted-foreground" title={found.entries.map((f) => f.label ?? f.entry).join(", ")}>
+            {found.entries.map((f) => f.label ?? f.entry).join(", ")}
+          </span>
+          <Button variant="link" size="xs" className="shrink-0" onClick={() => setFound({ ...found, folded: false })}>
+            {t("Entry.unfold", { count: found.entries.length })}
+          </Button>
+        </div>
+      )}
+      {found && !found.folded && found.entries.length > 0 && (
         <ul className="flex flex-col divide-y rounded-lg border">
-          {found.map((f) => (
+          {found.entries.map((f) => (
             <li key={`${f.catalogue}/${f.entry}`} className="flex flex-wrap items-center gap-x-3 gap-y-1 px-3 py-1.5">
               <div className="flex min-w-0 flex-1 flex-col">
                 <a href={f.url} target="_blank" rel="noreferrer" className="underline-offset-2 hover:underline">
@@ -132,7 +160,7 @@ export function TagEntry({ tag }: { tag: TagInfo }) {
                 <span className="text-xs text-muted-foreground">{t("Entry.boundHere")}</span>
               ) : (
                 <AsyncButton variant="outline" size="sm" onClick={() => bind(f.catalogue, f.entry, true)} title={t("Entry.bindTitle")} icon={<Link2Icon />}>
-                  {t("Entry.bind")}
+                  {renamedTo(f) ? t("Entry.bindRenaming", { name: renamedTo(f) }) : t("Entry.bind")}
                 </AsyncButton>
               )}
             </li>

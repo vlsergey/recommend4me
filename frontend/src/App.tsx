@@ -1,9 +1,8 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { FilterXIcon, KeyboardIcon, LayoutGridIcon, ListIcon, Loader2Icon, RefreshCcwIcon, SettingsIcon, TelescopeIcon } from "lucide-react";
 import type { ContentTypeInfo, ItemView } from "@/api/client";
-import { CaptureDialog } from "@/capture/CaptureDialog";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -15,18 +14,14 @@ import { NumberFilters, validRanges, type NumberRanges } from "@/number/NumberFi
 import { ItemBoard, type Layout, type ListState } from "@/item/ItemBoard";
 import { HashItemDialog } from "@/item/ItemRefDialog";
 import { HashSeriesDialog } from "@/series/SeriesDialog";
-import { SeriesScreen } from "@/series/SeriesScreen";
 import { ITEMS } from "@/item/lists";
 import { BY_SCORE, validSort, type SortChoice } from "@/item/sort";
 import { SortMenu } from "@/item/SortMenu";
 import { JobControl } from "@/job/JobControl";
 import { useJobs } from "@/job/useJobs";
+import { useOpenedOnce } from "@/lib/useOpenedOnce";
 import { usePref } from "@/lib/usePref";
-import { AuthorsScreen } from "@/author/AuthorsScreen";
-import { DuplicatesScreen } from "@/duplicate/DuplicatesScreen";
-import { ModelsScreen } from "@/model/ModelsScreen";
 import { useModel } from "@/model/useModel";
-import { SettingsDialog } from "@/settings/SettingsDialog";
 import { SearchLine } from "@/search/SearchLine";
 import { SearchQualityDialog } from "@/search/SearchQualityDialog";
 import { SourceFilter } from "@/source/SourceFilter";
@@ -36,12 +31,30 @@ import { useTheme } from "@/theme/ThemeToggle";
 import { ScreenBar } from "@/screen/ScreenNav";
 import { StopDialog, Stopped, stopApplication, stopsWithoutAsking } from "@/screen/StopDialog";
 import { replaceScreen, useScreen, type Screen } from "@/screen/screens";
-import { HistoryScreen } from "@/history/HistoryScreen";
-import { TasksScreen } from "@/task/TasksScreen";
-import { TagsScreen } from "@/tag/TagsScreen";
 import { UNIVERSE } from "@/universe/fanficFields";
-import { UniversesScreen } from "@/universe/UniversesScreen";
-import { PairingsScreen } from "@/pairing/PairingsScreen";
+
+// THE SCREENS AND THE DIALOGS BUT THE LIST, parts of the code of their own read as they are first opened (#83): the
+// list of the works is drawn without them. A part that cannot be read fails in its place, caught by its ErrorBoundary
+const UniversesScreen = lazy(() => import("@/universe/UniversesScreen").then((m) => ({ default: m.UniversesScreen })));
+const PairingsScreen = lazy(() => import("@/pairing/PairingsScreen").then((m) => ({ default: m.PairingsScreen })));
+const ModelsScreen = lazy(() => import("@/model/ModelsScreen").then((m) => ({ default: m.ModelsScreen })));
+const AuthorsScreen = lazy(() => import("@/author/AuthorsScreen").then((m) => ({ default: m.AuthorsScreen })));
+const SeriesScreen = lazy(() => import("@/series/SeriesScreen").then((m) => ({ default: m.SeriesScreen })));
+const DuplicatesScreen = lazy(() => import("@/duplicate/DuplicatesScreen").then((m) => ({ default: m.DuplicatesScreen })));
+const TasksScreen = lazy(() => import("@/task/TasksScreen").then((m) => ({ default: m.TasksScreen })));
+const HistoryScreen = lazy(() => import("@/history/HistoryScreen").then((m) => ({ default: m.HistoryScreen })));
+const TagsScreen = lazy(() => import("@/tag/TagsScreen").then((m) => ({ default: m.TagsScreen })));
+const SettingsDialog = lazy(() => import("@/settings/SettingsDialog").then((m) => ({ default: m.SettingsDialog })));
+const CaptureDialog = lazy(() => import("@/capture/CaptureDialog").then((m) => ({ default: m.CaptureDialog })));
+
+/** What stands in a screen's place while its part of the code is read. */
+function ScreenReading() {
+  return (
+    <div className="flex justify-center py-10 text-muted-foreground">
+      <Loader2Icon className="size-6 animate-spin" aria-hidden />
+    </div>
+  );
+}
 
 const VIEWS: ItemView[] = ["UNRATED", "RATED", "ALL"];
 
@@ -133,6 +146,8 @@ function TypeScreen({ type, types, screen }: { type: ContentTypeInfo; types: Con
   // The dictionary of universes, of the type that has one
   const universes = types.find((tp) => tp.universes);
   const [captureOpen, setCaptureOpen] = useState(false);
+  const settingsSeen = useOpenedOnce(settingsOpen);
+  const captureSeen = useOpenedOnce(captureOpen);
   // One function while the screen lives: the board is drawn anew only when what it is given changes
   const openCapture = useCallback(() => setCaptureOpen(true), []);
   // The application stopped from the menu: asked first, unless the user said not to ask again
@@ -209,6 +224,7 @@ function TypeScreen({ type, types, screen }: { type: ContentTypeInfo; types: Con
         </div>
       </header>
 
+      <Suspense fallback={<ScreenReading />}>
       {screen.kind === "universes" && universes && (
         <ErrorBoundary title={t("App.failed.universes")}>
           <UniversesScreen type={universes} selected={screen.universe} />
@@ -254,6 +270,7 @@ function TypeScreen({ type, types, screen }: { type: ContentTypeInfo; types: Con
           <TagsScreen selected={screen.tag} />
         </ErrorBoundary>
       )}
+      </Suspense>
       {screen.kind === "works" && (
       <div className="mx-auto max-w-[1800px] px-4">
         <div className="flex flex-wrap items-center gap-2 py-4">
@@ -343,8 +360,11 @@ function TypeScreen({ type, types, screen }: { type: ContentTypeInfo; types: Con
       </div>
       )}
 
-      <SettingsDialog open={settingsOpen} onOpenChange={setSettingsOpen} />
-      <CaptureDialog open={captureOpen} onOpenChange={setCaptureOpen} />
+      {/* Read at their first opening, kept after: their closing is drawn as any dialog's */}
+      <Suspense>
+        {settingsSeen && <SettingsDialog open={settingsOpen} onOpenChange={setSettingsOpen} />}
+        {captureSeen && <CaptureDialog open={captureOpen} onOpenChange={setCaptureOpen} />}
+      </Suspense>
       <StopDialog open={stopOpen} onOpenChange={setStopOpen} onStopped={() => setStopped(true)} />
       <HashItemDialog />
       <HashSeriesDialog />
