@@ -136,12 +136,13 @@ class UnusedFandoms(private val stores: Stores, private val tasks: Tasks, privat
             fandoms.relations.parents(reads).flatMap { (child, parents) -> parents + child } +
             fandoms.relations.distinct(reads).flatMap { listOf(it.first, it.second) }
 
-    /** The universes a work was answered with, of every source. */
+    /** The universes a work was answered with — ✓, ✕ or "not clear" —, of every source. */
     private fun answered(reads: WholeReads, sources: List<SourceStore>): Set<Long> =
         sources.flatMapTo(HashSet()) { s ->
             s.corrections
                 .allFacets(reads)
                 .filter { it.facet == UniverseFacet.KEY }
-                .mapNotNull { FandomRepository.idOf(it.key) }
+                .mapNotNull { FandomRepository.idOf(it.key) } +
+                s.unknowns.ofFacet(UniverseFacet.KEY).mapNotNull { FandomRepository.idOf(it.key) }
         }
 }

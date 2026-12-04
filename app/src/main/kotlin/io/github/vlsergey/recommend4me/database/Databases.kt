@@ -1,5 +1,6 @@
 package io.github.vlsergey.recommend4me.database
 
+import db.dictionaries.FandomSourceFile
 import db.dictionaries.RenamesBeforeV6
 import db.dictionaries.SeriesSourceFile
 import db.dictionaries.SourceAuthors
@@ -15,6 +16,7 @@ import db.dictionaries.V54__group_word_tops_made_with_lengths
 import db.dictionaries.V56__work_text_counts_counted
 import db.dictionaries.V57__group_word_tops_made_with_text_counts
 import db.dictionaries.V61__series_alone_sites_counted
+import db.dictionaries.V64__answers_on_merged_universes_moved
 import db.source.V19__parts_out_of_database
 import db.source.V26__item_text_size_filled
 import db.source.V28__item_text_classes_filled
@@ -25,6 +27,7 @@ import io.github.vlsergey.recommend4me.plugin.Plugins
 import io.github.vlsergey.recommend4me.source.FacetRole
 import io.github.vlsergey.recommend4me.task.Tasks
 import io.github.vlsergey.recommend4me.task.TasksStop
+import io.github.vlsergey.recommend4me.universe.UniverseFacets
 import org.jooq.DSLContext
 import org.springframework.beans.factory.DisposableBean
 import org.springframework.stereotype.Component
@@ -120,6 +123,15 @@ class Databases(folder: DataFolder, plugins: Plugins, private val tasks: Tasks) 
                             s.schema.facets
                                 .firstOrNull { it.role == FacetRole.SERIES }
                                 ?.let { SeriesSourceFile(s.id, folder.source(s.id).resolve("source"), it.key) }
+                        }
+                    ),
+                    // The user's answers on the universes merged away before a merge moved them, moved to the universes
+                    // the sites' fandoms of their works are bound to now
+                    V64__answers_on_merged_universes_moved(
+                        plugins.sources.mapNotNull { s ->
+                            s.schema.facets
+                                .firstOrNull { it.standard === UniverseFacets.FANDOM_FACET }
+                                ?.let { FandomSourceFile(s.id, folder.source(s.id).resolve("source"), it.key) }
                         }
                     ),
                 ),

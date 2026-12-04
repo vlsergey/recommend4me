@@ -6,6 +6,14 @@ Feature: The universes of the sites' fandoms, alike by their names
   universe is taken off, bound to no other, goes from the dictionary with its characters and the user's answers on them
   only as the user confirms it, told first what goes. Of the content type of two sites ("penned").
 
+  Scenario: The user's answers on a universe merged go with it into the one it is merged into, "not clear" too
+    Given the extension sends the work "mg1" of "penneda" of the fandom "mgaway" named "Merged away"
+    And the extension sends the work "mg2" of "pennedb" of the fandom "mginto" named "Merged into"
+    And the user says the work "mg1" of "penneda" is of the universe of the fandom "mgaway" of "penneda"
+    And the user says it is not clear whether the work "mg2" of "pennedb" is of the universe of the fandom "mgaway" of "penneda"
+    When the user merges the universe of the fandom "mgaway" of "penneda" into the universe of the fandom "mginto" of "pennedb"
+    Then the work "mg1" of "penneda" is said of the universe of the fandom "mginto" of "pennedb", the work "mg2" of "pennedb" not clear of it
+
   Scenario: Two fandoms merged teach the likeness of the names, and a universe told apart is alike, said different
     Given the extension sends the work "fl1" of "penneda" of the fandom "starfleet" named "Starfleet Academy"
     And the extension sends the work "fl2" of "pennedb" of the fandom "academy" named "Academy of the Starfleet"

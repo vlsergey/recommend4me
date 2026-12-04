@@ -67,14 +67,19 @@ class FandomEditing(
     }
 
     /**
-     * The merged universe [from] gone: the user's answers on it moved to [into] in every source — of a work answered on
-     * both the newest standing — and it removed; the works whose answers moved told. Their drafts are made as they are
-     * read, of the dictionary as it is: none names a universe that is no more.
+     * The merged universe [from] gone: the user's answers on it — ✓, ✕ and "not clear" — moved to [into] in every
+     * source — of a work answered on both the newest standing — and it removed; the works whose answers moved told.
+     * Their drafts are made as they are read, of the dictionary as it is: none names a universe that is no more. An
+     * answer left on it would be a universe of its own to the model of the universes, offered with no name (owner,
+     * 2026-12-04, of 4131).
      */
     private fun merged(from: Long, into: Long) {
-        val gone = FandomRepository.value(from)
+        val gone = listOf(FandomRepository.value(from))
+        val kept = FandomRepository.value(into)
         sources().forEach { s ->
-            val moved = s.corrections.moveFacetValues(UniverseFacet.KEY, listOf(gone), FandomRepository.value(into))
+            val moved =
+                s.corrections.moveFacetValues(UniverseFacet.KEY, gone, kept) +
+                    s.unknowns.moveFacetValues(UniverseFacet.KEY, gone, kept)
             if (moved.isNotEmpty()) events.publishEvent(WorkChangeEvent(s.id, moved.toList()))
         }
     }
