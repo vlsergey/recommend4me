@@ -118,8 +118,18 @@ class FakeSites : ClientHttpRequestFactory {
             val sent = URLDecoder.decode(bodyAsString, Charsets.UTF_8)
             queried += sent
             val query = queries.firstOrNull { it.address == uri.toString() && it.holding in sent }
+            // A query service answers in the format the query asks, in XML of none asked: as Wikidata's does
+            val type = if (ASKED_JSON in sent) query?.type else ANSWERED_XML
             return if (query == null) MockClientHttpResponse(ByteArray(0), HttpStatus.NOT_FOUND)
-            else MockClientHttpResponse(query.body, HttpStatus.OK).apply { headers.contentType = query.type }
+            else MockClientHttpResponse(query.body, HttpStatus.OK).apply { headers.contentType = type }
         }
+    }
+
+    private companion object {
+        /** What a query's body holds asking for its rows in JSON. */
+        const val ASKED_JSON = "format=json"
+
+        /** The rows of a query asked of no format, as Wikidata's query service answers them. */
+        val ANSWERED_XML = MediaType("application", "sparql-results+xml")
     }
 }

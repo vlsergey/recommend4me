@@ -67,7 +67,12 @@ internal class WikidataClient(http: RestClient) {
      * The rows a query of the query service answers; sent in the body, as a list of hundreds of items does not fit an
      * address.
      */
-    fun sparql(query: String): List<Map<String, Term>> = asked { this.query.sparql(query) }.results?.bindings.orEmpty()
+    fun sparql(query: String): List<Map<String, Term>> = asked {
+        this.query.sparql(query, JSON)
+    }
+        .results
+        ?.bindings
+        .orEmpty()
 
     /**
      * The statements of [properties] of every entry [entries] binds to `?c` — a list of them, or a subquery selecting

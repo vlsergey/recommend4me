@@ -49,9 +49,13 @@ paths:
           application/x-www-form-urlencoded:
             schema:
               type: object
-              required: [query]
+              required: [query, format]
               properties:
                 query: { type: string }
+                format:
+                  type: string
+                  enum: [json]
+                  description: The rows in JSON - asked of no format, the service answers in XML
       responses:
         "200":
           description: The rows the query selects
