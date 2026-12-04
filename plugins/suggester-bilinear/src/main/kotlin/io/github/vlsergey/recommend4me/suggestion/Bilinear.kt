@@ -84,7 +84,7 @@ internal class Problem(
     val exampleValues: Array<IntArray> =
         Array(n) { i -> task.examples[i].filter { it in 0 until m }.distinct().sorted().toIntArray() }
 
-    val foldOf = IntArray(n) { SuggestionPairs.foldOf(task.itemIds[it], folds) }
+    val foldOf = IntArray(n) { SuggestionPairs.foldOf(task.foldKeys[it], folds) }
 
     /**
      * The names of the values as texts of a work ([SuggestionTask.hints]), learnt from in every fold and judged in

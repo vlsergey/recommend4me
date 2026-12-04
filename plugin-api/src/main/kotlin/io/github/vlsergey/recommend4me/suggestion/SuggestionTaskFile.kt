@@ -27,10 +27,11 @@ import java.util.zip.GZIPOutputStream
 object SuggestionTaskFile {
     /**
      * The format written and read: the items by the application's numbers, an input block of the items that have it
-     * alone with the item of every row, the arrays of the allowed and of the names' rivals once each. A file of an
-     * older format is written again of the data (owner, 2026-12-03: what no test reads is no code of ours).
+     * alone with the item of every row, the arrays of the allowed and of the names' rivals once each, the keys of the
+     * folds of the items (9: their works'). A file of an older format is written again of the data (owner, 2026-12-03:
+     * what no test reads is no code of ours).
      */
-    private const val FORMAT = 8
+    private const val FORMAT = 9
 
     fun write(task: SuggestionTask, file: Path) {
         Files.createDirectories(file.parent)
@@ -78,6 +79,7 @@ object SuggestionTaskFile {
             writeLists(out, task.drafts)
             out.writeDouble(task.draftWeight)
             writeLists(out, task.barred)
+            writeLongs(out, task.foldKeys)
         }
     }
 
@@ -106,6 +108,7 @@ object SuggestionTaskFile {
             val drafts = lists(input)
             val draftWeight = input.readDouble()
             val barred = lists(input)
+            val foldKeys = longs(input)
             SuggestionTask(
                 itemIds,
                 inputs,
@@ -125,6 +128,7 @@ object SuggestionTaskFile {
                 drafts,
                 draftWeight,
                 barred,
+                foldKeys,
             )
         }
 }

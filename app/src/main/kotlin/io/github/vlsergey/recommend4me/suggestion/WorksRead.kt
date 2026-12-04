@@ -52,6 +52,9 @@ internal class WorksRead(
     val corrections: Map<Long, List<FacetCorrection>> = known?.corrections ?: store.corrections.facetsOf(this.ids)
     val complete: Map<Long, Set<String>> = store.corrections.completeOf(this.ids)
 
+    /** The normalized work of every item read: the items of one work are held out of what is learnt together. */
+    val workOf: Map<Long, Long> = store.works.ofItems(store.id, this.ids)
+
     /**
      * The user's answers and the facets said whole, as the facets' dictionaries read them ([Answers]): of what the
      * reading read.

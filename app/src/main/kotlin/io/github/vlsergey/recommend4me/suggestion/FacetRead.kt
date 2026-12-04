@@ -234,6 +234,8 @@ internal class FacetRead(
         laps.lap("task: examples")
         return SuggestionTask(
             itemIds = ids.toLongArray(),
+            // The items of one work held out together: the user's answers on the work label them alike (#51)
+            foldKeys = LongArray(ids.size) { read.workOf[ids[it]] ?: ids[it] },
             inputs = inputs,
             values = side?.names ?: asked.kept?.names ?: Matrix(values.size, 0),
             valueKeys = values,

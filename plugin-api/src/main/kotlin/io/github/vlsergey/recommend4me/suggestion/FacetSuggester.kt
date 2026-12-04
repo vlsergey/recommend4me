@@ -232,6 +232,12 @@ class SuggestionTask(
      * ones: as outside them.
      */
     val barred: List<IntArray> = List(assigned.size) { IntArray(0) },
+    /**
+     * Of every item, the key it is held out of what is learnt by ([SuggestionPairs.foldOf]): of the application, the
+     * number of its work — the items of one work, which the user's answers on the work label alike, held out together,
+     * never one teaching another (#51); of none told, the item's own number.
+     */
+    val foldKeys: LongArray = itemIds,
 ) {
     val itemCount: Int
         get() = assigned.size
@@ -261,6 +267,7 @@ class SuggestionTask(
             drafts = pick(drafts),
             draftWeight = draftWeight,
             barred = pick(barred),
+            foldKeys = LongArray(rows.size) { foldKeys[rows[it]] },
         )
     }
 
@@ -272,6 +279,7 @@ class SuggestionTask(
 
     init {
         require(itemIds.size == itemCount) { "${itemIds.size} ids of $itemCount items" }
+        require(foldKeys.size == itemCount) { "${foldKeys.size} keys of the folds of $itemCount items" }
         require(inputs.all { b -> b.rows.all { it in 0 until itemCount } }) { "Inputs of items not of the $itemCount" }
         require(inputs.map { it.name }.toSet().size == inputs.size) { "Inputs named twice: ${inputs.map { it.name }}" }
         require(valueKeys.size == valueCount) { "${valueKeys.size} keys of $valueCount values" }

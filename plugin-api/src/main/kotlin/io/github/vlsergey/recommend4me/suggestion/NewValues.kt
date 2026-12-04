@@ -24,6 +24,7 @@ object NewValues {
         val among = IdentityHashMap<IntArray, IntArray>()
         return SuggestionTask(
             itemIds = task.itemIds,
+            foldKeys = task.foldKeys,
             inputs = task.inputs,
             values = task.values.gather(IntArray(m) { it }),
             valueKeys = task.valueKeys.take(m),

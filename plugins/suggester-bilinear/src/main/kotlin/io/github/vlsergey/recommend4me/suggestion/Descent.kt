@@ -150,6 +150,7 @@ internal class Descent(
                 portion.drafts,
                 portion.draftWeight,
                 portion.barred,
+                portion.foldKeys,
             )
         }
 

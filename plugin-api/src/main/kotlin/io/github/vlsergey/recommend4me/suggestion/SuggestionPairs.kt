@@ -23,7 +23,7 @@ class SuggestionPairs(task: SuggestionTask) {
     val m = task.valueCount
 
     /** The fold of every item. */
-    val foldOf = IntArray(n) { foldOf(task.itemIds[it]) }
+    val foldOf = IntArray(n) { foldOf(task.foldKeys[it]) }
 
     /**
      * Of every item, the weight of a value it may have and merely lacks: [SuggestionTask.lackWeight] when it has any
