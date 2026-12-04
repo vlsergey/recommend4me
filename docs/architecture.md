@@ -662,8 +662,8 @@ index itself — those whose drafts made otherwise dated so for the stages after
 A draft is a value the work has (`Chance.draftedFrom`): shown with
 the site's value it came from instead of a chance, found by the search, read by the model as a
 value of the work. The user's answers come first — a draft taken away stays taken away, whatever
-it is made of again. The model learns from a draft the user has not confirmed with less weight
-(`FacetData.DRAFT_WEIGHT`, `SuggestionTask.draftWeight`): it is likely, but no one's word.
+it is made of again. The model does not learn from a draft the user has not confirmed: it is likely,
+but no one's word — an input of the work, never a label (`SuggestionTask.draftWeight` nought).
 
 ## Languages of the interface
 
@@ -729,8 +729,10 @@ The keys of the standard namespace the server sends:
   `siteField` (field — the key of its label), `noValue`, `noSuchWork`, `joinTypes`, `joinSelf`,
   `badRange` (range), `noDownloads`, `siteSilent` (error), `refreshFailed`, `badGrade` (min, max),
   `badMark`, `badAnswer`, `noUniverses` (type), `notInCatalogue` (universe), `catalogueSilent`
-  (error), `noSuchUniverse`, `noSiteTags`, `tagSelf`, `tagAbove`, `tagBelow`,
-  `noSetting` (setting), `noScorer` (scorer), `accessRefused`, `noExtensionFolder`.
+  (error), `noSuchUniverse`, `noFandoms`, `universeSelf`, `universeAbove`, `universeBelow`,
+  `universeThrough`, `noSiteTags`, `tagSelf`, `tagAbove`, `tagBelow`, `tagThrough`, `tagImplied` (tag),
+  `notInDictionary` (value), `seriesHolds`, `authorsOne`, `notUndoable`, `noSetting` (setting),
+  `noScorer` (scorer), `accessRefused`, `noExtensionFolder`.
 
 What the model and the search read keeps one language, Russian, whatever the user reads — the
 names of the standard values kept with the works (`StandardValue.modelName`), the original
