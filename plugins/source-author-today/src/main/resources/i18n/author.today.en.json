@@ -1,5 +1,7 @@
 {
+  "facet.bought.none": "Not paid",
   "facet.form": "Form",
+  "facet.paid.none": "Free",
   "facet.series": "Series",
   "number.awards": "Awards",
   "number.comments": "Comments",

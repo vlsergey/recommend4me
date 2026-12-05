@@ -58,6 +58,13 @@ class StandardFacet(
     val join: ValueJoin = ValueJoin.ALL,
     /** Of the layer: the most values the model gives one work ([FacetDef.most]). */
     private val most: Int? = null,
+    /**
+     * The model reads it ([FacetDef.feature]); not of what the user did rather than of what the work is — the access
+     * the user paid for.
+     */
+    private val feature: Boolean = true,
+    /** The works without a value of it are a line of the filter ([FacetDef.none]), named by the source's word. */
+    private val none: Boolean = false,
 ) {
     /**
      * The keys of the values of the scale from [from] to [to], both in; every one of a missing end. Of an [ordered]
@@ -81,10 +88,12 @@ class StandardFacet(
         FacetDef(
             key,
             filter = filter,
+            feature = feature,
             shared = this.key,
             searchWeight = searchWeight,
             onCard = onCard,
             names = names,
+            none = none,
             suggest = suggest,
             role = role,
             standard = this,

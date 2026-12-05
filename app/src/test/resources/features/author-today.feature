@@ -14,3 +14,22 @@ Feature: Author.Today read of the pages the extension sends
     And the review "913603" of the work "216859" of "author.today" ends with "..."
     When the extension sends the page "https://author.today/review/913603" saved as "source-author-today/pages/review-913603.html"
     Then the review "913603" of the work "216859" of "author.today" no longer ends with "..."
+
+  Scenario: A list's cards tell whether the full text of a work is paid for
+    When the extension sends the page "https://author.today/work/genre/fantasy" saved as "source-author-today/pages/genre-fantasy.html"
+    Then the site of the work "661269" of "author.today" says its "paid" are "да"
+    And the site of the work "659887" of "author.today" gives it no "paid"
+    When the extension sends the page "https://author.today/work/series/61877" saved as "source-author-today/pages/series-61877.html"
+    Then the site of the work "673521" of "author.today" says its "paid" are "да"
+    And the site of the work "682276" of "author.today" gives it no "paid"
+
+  Scenario: The page of a work the user bought tells it to the user logged in, a guest's page of it leaves it bought
+    When the extension sends the page "https://author.today/work/961269" saved as "source-author-today/pages/work-661269-bought.html"
+    Then the site of the work "961269" of "author.today" says its "paid" are "да"
+    And the site of the work "961269" of "author.today" says its "bought" are "да"
+    When the extension sends the page "https://author.today/work/961269" saved as "source-author-today/pages/work-661269.html"
+    Then the site of the work "961269" of "author.today" says its "bought" are "да"
+
+  Scenario: The list of the books is filtered by the paid access and by the access paid, of a site that has them
+    Then the list of the "books" filters by the standard "paid", none of it named "Бесплатно" in "ru"
+    And the list of the "books" filters by the standard "bought", none of it named "Не оплачен" in "ru"

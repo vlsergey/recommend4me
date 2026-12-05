@@ -68,6 +68,15 @@ Every source has up to four modes:
 - **page** — one work's page downloaded by the application when the user asks for it (the
   "refresh" button of a work, or a work graded that is known by its card alone); no job, no crawl.
 
+TWO FLAGS OF THE ACCESS TO A BOOK'S TEXT ARE EVERY SITE'S (owner, 2026-12-05), standard facets of
+`books`: `paid` — the full text is given only to those who paid, a work sold or by subscription —
+and `bought` — the user paid for it. A site of paid works declares them and fills them, of a free
+work none; today author.today alone (`AuthorTodayAccess`: a card's line of access, the button of
+buying on a work's page, and to the user logged in its "isPurchased" or the shelf of the bought).
+Both are filters of the list, shown of a type one of whose sites declares them, the works of none of
+them a line of the filter; `paid` is a fact of the work, read by the models of the grades and of
+interest, `bought` is what the user did, read by no model (`FacetDef.feature`).
+
 author.today and ficbook are never scraped whole. ficbook's catalogue was filled once, on
 2026-11-17, from the dataset IlyaGusev/ficbook of Hugging Face (1.39 million works with the text of
 every part, collected up to 2024) by a one-time import, not a part of the application (user,
@@ -740,8 +749,9 @@ The keys of the standard namespace the server sends:
 - `type.<type>.title`, `type.<type>.verb`, `type.<type>.grade.<1..5>` — of `books`, `games`;
 - `facet.<key>` of every standard facet and of the application's layer — `author`, `status`,
   `tag`, `fandom`, `pairing`, `tags`, `kind`, `universe`, `characters`, `secondary-characters`,
-  `pairings` — and `facet.<key>.value.<value>` of a standard value: `status` — `finished`,
-  `in-progress`, `frozen`; `kind` — `fanfiction`, `realism`, `alternative-history`, `original`;
+  `pairings`, `paid`, `bought` — and `facet.<key>.value.<value>` of a standard value: `status` —
+  `finished`, `in-progress`, `frozen`; `kind` — `fanfiction`, `realism`, `alternative-history`,
+  `original`; `paid` and `bought` — `yes`;
 - `number.<key>` of every standard number — `parts`, `words`, `likes`, `views`;
 - `signal.<key>` and `signal.<key>.value.<value>` of every standard signal — `read` and `liked`
   of the value `yes`; `shelf` of `reading`, `saved`, `finished`, `disliked`, `purchased`;

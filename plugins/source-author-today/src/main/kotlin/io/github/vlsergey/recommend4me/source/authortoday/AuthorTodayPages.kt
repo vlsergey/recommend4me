@@ -39,13 +39,17 @@ class AuthorTodayPages(context: SourceContext) {
     private val reviews = AuthorTodayReviews(items)
     private val reader = AuthorTodayReader(items)
     private val series = AuthorTodaySeries(items)
+    private val access = AuthorTodayAccess(items)
 
     /** The works the page wrote, by their numbers. */
     fun read(page: CapturedPage): List<Long> {
         val doc = Jsoup.parse(page.html, page.url)
         val path = runCatching { URI(page.url).path }.getOrDefault("")
-        // The user's own marks are shown only to a user who is logged in: a guest's page says nothing of them
-        val loggedIn = LOGGED_IN.find(page.html)?.groupValues?.get(1) == "true"
+        // The user's own marks are shown only to a user who is logged in: a guest's page says nothing of them. A page
+        // comes with no scripts (PageSecrets), so the user is told by the header's link to their own page, of the
+        // desktop's markup and the mobile's alike (2026-12-05: the scripts' "isAuthenticated" came no more since
+        // 2026-10-22, and no mark of the user was read)
+        val loggedIn = doc.selectFirst(LOGGED_IN) != null
         val touched = LinkedHashSet<Long>()
         touched += cards(doc, page.capturedAt, loggedIn)
         // A series' own page, and an author's list of series: after the cards, whose works they list
@@ -125,6 +129,7 @@ class AuthorTodayPages(context: SourceContext) {
         )
         card.selectFirst(".annotation")?.let { items.setTexts(id, mapOf(ANNOTATION to PageText.of(it))) }
         cover(card.selectFirst("img"))?.let { items.setPictures(id, listOf(it)) }
+        access.card(id, card, loggedIn)
         if (loggedIn) marks.library(id, card.selectFirst("library-button"))
     }
 
@@ -172,6 +177,7 @@ class AuthorTodayPages(context: SourceContext) {
         (cover(doc.selectFirst(".book-cover img.cover-image"))
                 ?: doc.selectFirst("meta[property=og:image]")?.attr("content")?.takeIf { "/content/" in it })
             ?.let { items.setPictures(id, listOf(it)) }
+        access.page(id, doc.selectFirst("buy-button, mobile-buy-button"), loggedIn)
         if (loggedIn) marks.ofWork(id, doc, html, like)
         return id
     }
@@ -252,7 +258,8 @@ class AuthorTodayPages(context: SourceContext) {
         private val READER = Regex("/reader/(\\d+)(?:/(\\d+))?/?")
         private val WORK_ID = Regex("^/work/(\\d+)")
 
-        private val LOGGED_IN = Regex("isAuthenticated:\\s*(true|false)")
+        /** The link to the user's own page, which the site's header has for the user logged in alone. */
+        private const val LOGGED_IN = "a[href=/account/my-page]"
         private val LIKE_BUTTON =
             Regex(
                 "name: 'like-button', params: \\{targetId: \\d+, likeCount: (\\d+), type: 'Work', " +

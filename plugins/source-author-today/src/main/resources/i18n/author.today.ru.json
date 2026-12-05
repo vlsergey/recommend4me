@@ -1,5 +1,7 @@
 {
+  "facet.bought.none": "Не оплачен",
   "facet.form": "Форма",
+  "facet.paid.none": "Бесплатно",
   "facet.series": "Цикл",
   "number.awards": "Награды",
   "number.comments": "Комментарии",

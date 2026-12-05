@@ -83,6 +83,13 @@ class WorkSteps(
                 ?.joinToString(", "),
         )
 
+    /** No value of a facet the site of the work gives it, on the work's tab of its sites. */
+    @Then("the site of the work {string} of {string} gives it no {string}")
+    fun siteSaysNone(siteId: String, source: String, facet: String) {
+        val said = screen(source, siteId).sites.single { it.source == source }.facets.singleOrNull { it.key == facet }
+        assertTrue(said == null || said.names.isEmpty(), "${said?.names}")
+    }
+
     /** A value among those of a facet as the site of the work gives them, on the work's tab of its sites. */
     @Then("the site of the work {string} of {string} says its {string} include {string}")
     fun siteSaysAmong(siteId: String, source: String, facet: String, name: String) {

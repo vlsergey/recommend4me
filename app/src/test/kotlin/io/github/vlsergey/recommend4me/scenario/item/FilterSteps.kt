@@ -1,6 +1,7 @@
 package io.github.vlsergey.recommend4me.scenario.item
 
 import io.cucumber.java.en.Then
+import io.github.vlsergey.recommend4me.i18n.I18nKeys
 import io.github.vlsergey.recommend4me.i18n.TranslationsController
 import io.github.vlsergey.recommend4me.item.FiltersController
 import kotlin.test.assertEquals
@@ -18,6 +19,14 @@ class FilterSteps(private val filters: FiltersController, private val translatio
     @Then("the list of the {string} filters by the {string}, the works of none of it named {string} in {string}")
     fun noneNamed(type: String, label: String, none: String, language: String) {
         val filter = filters.listFacets(type).body!!.single { word(it.labelKey, language) == label }
+        assertEquals(none, filter.noneLabelKey?.let { word(it, language) }, "$filter")
+    }
+
+    /** A standard filter of the list by its key, labelled in the standard namespace, its works of none by a site's. */
+    @Then("the list of the {string} filters by the standard {string}, none of it named {string} in {string}")
+    fun standardNoneNamed(type: String, facet: String, none: String, language: String) {
+        val filter = filters.listFacets(type).body!!.single { it.id == facet }
+        assertEquals("${I18nKeys.STANDARD}:facet.$facet", filter.labelKey)
         assertEquals(none, filter.noneLabelKey?.let { word(it, language) }, "$filter")
     }
 }

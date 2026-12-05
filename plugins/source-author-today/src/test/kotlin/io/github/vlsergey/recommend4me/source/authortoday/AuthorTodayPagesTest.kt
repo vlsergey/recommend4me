@@ -154,7 +154,7 @@ class AuthorTodayPagesTest {
         val context = MemorySourceContext()
         val html =
             page("work-661269.html")
-                .replace("isAuthenticated: false", "isAuthenticated: true")
+                .replace("""<a href="#" onclick="app.showLoginModal();">""", """<a href="/account/my-page">""")
                 .replace("state: 'None'", "state: 'Reading'")
                 .replace("voteId: null", "voteId: 123")
         capture(context, "https://author.today/work/661269", html)

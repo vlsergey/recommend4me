@@ -1,5 +1,7 @@
 {
+  "facet.bought.none": "Nije plaćen",
   "facet.form": "Forma",
+  "facet.paid.none": "Besplatno",
   "facet.series": "Serijal",
   "number.awards": "Nagrade",
   "number.comments": "Komentari",

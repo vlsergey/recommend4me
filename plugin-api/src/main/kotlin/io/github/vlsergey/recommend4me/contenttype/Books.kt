@@ -94,6 +94,21 @@ object Books {
     /** The user liked the work on the site. */
     val LIKED = StandardSignal("liked", listOf(YES))
 
+    /**
+     * THE FULL TEXT OF THE WORK IS PAID FOR (owner, 2026-12-05): [YES] of a work whose whole text the site gives only
+     * to those who paid — a work sold or by subscription; none of a work the site gives free. A fact of the work: the
+     * model of the grades and of interest read it, the list is filtered by it.
+     */
+    val PAID = StandardFacet("paid", values = listOf(YES), filter = true, single = true, none = true)
+
+    /**
+     * THE USER PAID FOR THE WORK'S TEXT (owner, 2026-12-05): [YES] of a work [PAID] the user bought on the site, none
+     * of one the site says the user has not. What the user did, not what the work is: the list is filtered by it, no
+     * model reads it.
+     */
+    val BOUGHT =
+        StandardFacet("bought", values = listOf(YES), filter = true, single = true, feature = false, none = true)
+
     /** The shelves of a user's library on a site. */
     object Shelf {
         val READING = StandardValue("reading", "читаю")
@@ -122,6 +137,8 @@ object Books {
                     PAIRINGS,
                     StandardLanguages.LANGUAGE,
                     AgeRating.SITE,
+                    PAID,
+                    BOUGHT,
                 ),
             layer = listOf(TAGS, StandardLanguages.languages(single = true), AgeRating.RATING),
             signals = listOf(READ, LIKED, SHELF),
