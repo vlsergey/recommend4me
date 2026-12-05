@@ -18,11 +18,10 @@ class ReviewVectorRepository(private val store: ReviewStore) : VectorsByEncoder 
 
     /**
      * The vectors by [encoder] of the [reviews] made of their texts as they are now, by review; a review of none left
-     * out.
+     * out. One MultiGet: the store sorts the keys itself.
      */
     fun of(encoder: String, reviews: Collection<StoredReview>): Map<StoredReview, FloatArray> {
-        val asked =
-            reviews.filter { it.textKey != null }.distinct().sortedWith(compareBy({ it.itemId }, { it.reviewId }))
+        val asked = reviews.filter { it.textKey != null }.distinct()
         if (asked.isEmpty()) return emptyMap()
         val values =
             store.db.multiGetAsList(

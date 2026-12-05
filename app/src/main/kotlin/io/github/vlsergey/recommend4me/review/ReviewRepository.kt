@@ -72,9 +72,12 @@ class ReviewRepository(private val store: ReviewStore) {
     fun ofItems(itemIds: Collection<Long>): Map<Long, List<StoredReview>> =
         itemIds.distinct().sorted().associateWith(::ofItem).filterValues { it.isNotEmpty() }
 
-    /** The reviews [refs] (item, review) read together, by their refs; a ref of none left out. */
+    /**
+     * The reviews [refs] (item, review) read together, by their refs; a ref of none left out. One MultiGet: the store
+     * sorts the keys itself, reading its files one way along the disk.
+     */
     fun of(refs: Collection<Pair<Long, String>>): Map<Pair<Long, String>, StoredReview> {
-        val asked = refs.distinct().sortedWith(compareBy({ it.first }, { it.second }))
+        val asked = refs.distinct()
         if (asked.isEmpty()) return emptyMap()
         val values =
             store.db.multiGetAsList(

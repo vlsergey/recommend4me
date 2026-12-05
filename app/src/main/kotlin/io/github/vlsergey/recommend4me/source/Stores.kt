@@ -154,10 +154,10 @@ class SourceStore(
     val changes = ItemChanges(dbs.source.dsl)
     val pictures = PictureRepository(dbs.source.dsl)
     val files = PictureFiles(folder)
-    val reviews = ReviewRepository(dbs.reviews)
+    val reviews = ReviewRepository(dbs.parts.reviews)
 
     /** The vectors of the reviews, every review's own, in the store of the reviews. */
-    val reviewVectors = ReviewVectorRepository(dbs.reviews)
+    val reviewVectors = ReviewVectorRepository(dbs.parts.reviews)
     val parts = PartRepository(dbs.source.dsl, dbs.parts)
 
     /** What the pages of the site's series say of them, and the places of the works in them. */

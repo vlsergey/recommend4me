@@ -1,73 +1,36 @@
 package io.github.vlsergey.recommend4me.review
 
 import java.nio.ByteBuffer
-import java.nio.file.Files
-import java.nio.file.Path
 import java.util.Arrays
 import java.util.concurrent.locks.ReentrantLock
-import org.rocksdb.ColumnFamilyDescriptor
 import org.rocksdb.ColumnFamilyHandle
-import org.rocksdb.ColumnFamilyOptions
-import org.rocksdb.CompressionOptions
-import org.rocksdb.CompressionType
-import org.rocksdb.DBOptions
 import org.rocksdb.RocksDB
 import org.rocksdb.WriteBatch
 import org.rocksdb.WriteOptions
 
 /**
- * THE STORE OF A SOURCE'S REVIEWS AND OF THEIR VECTORS, OUTSIDE ITS DATABASE (owner, 2026-12-05: "the reviews and the
- * vectors of the reviews go to RocksDB"): a RocksDB of its own in the source's folder, of three column families —
- * - [REVIEW]: a review by its item and its id ([reviewKey]) — its author, stars, date and text ([ReviewRecord]),
+ * A SOURCE'S REVIEWS AND THEIR VECTORS, OUTSIDE ITS DATABASE (owner, 2026-12-05: "the reviews and the vectors of the
+ * reviews go to RocksDB"), in the store of the texts of its parts ([io.github.vlsergey.recommend4me.part.PartStore]),
+ * beside the texts and their vectors (owner, 2026-12-05: "put it into the same base where the texts and the texts'
+ * vectors are"): one store of a source, one log, a batch written to several families at once. Three families of it:
+ * - [reviews]: a review by its item and its id ([reviewKey]) — its author, stars, date and text ([ReviewRecord]),
  *   compressed by zstd with a dictionary trained on the reviews themselves;
- * - [VECTOR]: a review's vector by the encoder, its item and its id ([vectorKey]) — the key of the text it was made of
+ * - [vectors]: a review's vector by the encoder, its item and its id ([vectorKey]) — the key of the text it was made of
  *   and the vector a byte a number ([io.github.vlsergey.recommend4me.vector.ByteVectors]): the review's own, never
  *   shared with another of the same words;
- * - the default one: how many reviews there are ([REVIEWS]) and how many vectors of every encoder ([encodedCount]),
- *   told by the writes that change them, under one lock ([writing]) — never counted at a reading.
+ * - the counts: how many reviews there are ([REVIEWS]) and how many vectors of every encoder ([encodedCount]), told by
+ *   the writes that change them, under one lock ([writing]) — never counted at a reading.
  *
  * A value written goes to the store's log first: a stop between keeps it, or loses it whole.
  */
-class ReviewStore(folder: Path) : AutoCloseable {
-    private val handles = ArrayList<ColumnFamilyHandle>()
-    private val options = DBOptions().setCreateIfMissing(true).setCreateMissingColumnFamilies(true)
-    private val reviewOptions =
-        ColumnFamilyOptions()
-            .setCompressionType(CompressionType.ZSTD_COMPRESSION)
-            .setCompressionOptions(
-                CompressionOptions().setMaxDictBytes(DICTIONARY_BYTES).setZStdMaxTrainBytes(DICTIONARY_TRAINING_BYTES)
-            )
-            .setBottommostCompressionType(CompressionType.ZSTD_COMPRESSION)
-            .setBottommostCompressionOptions(
-                CompressionOptions()
-                    .setEnabled(true)
-                    .setMaxDictBytes(DICTIONARY_BYTES)
-                    .setZStdMaxTrainBytes(DICTIONARY_TRAINING_BYTES)
-            )
-    // The vectors: numbers that do not compress, beside their keys — read in their order, an item after another
-    private val vectorOptions = ColumnFamilyOptions().setCompressionType(CompressionType.NO_COMPRESSION)
+class ReviewStore
+internal constructor(
+    internal val db: RocksDB,
+    internal val reviews: ColumnFamilyHandle,
+    internal val vectors: ColumnFamilyHandle,
+    private val counts: ColumnFamilyHandle,
+) : AutoCloseable {
     private val writeOptions = WriteOptions()
-
-    internal val db: RocksDB
-
-    init {
-        RocksDB.loadLibrary()
-        db =
-            RocksDB.open(
-                options,
-                Files.createDirectories(folder.resolve(FOLDER)).toString(),
-                listOf(
-                    ColumnFamilyDescriptor(RocksDB.DEFAULT_COLUMN_FAMILY, vectorOptions),
-                    ColumnFamilyDescriptor(REVIEW.toByteArray(), reviewOptions),
-                    ColumnFamilyDescriptor(VECTOR.toByteArray(), vectorOptions),
-                ),
-                handles,
-            )
-    }
-
-    private val counts: ColumnFamilyHandle = handles[0]
-    internal val reviews: ColumnFamilyHandle = handles[1]
-    internal val vectors: ColumnFamilyHandle = handles[2]
 
     /** Every write of the store: the counts read, changed and written with what they count, by one writer at a time. */
     internal val writing = ReentrantLock()
@@ -111,19 +74,10 @@ class ReviewStore(folder: Path) : AutoCloseable {
             if (cursor.isValid) cursor.key() else null
         }
 
-    override fun close() {
-        handles.forEach(ColumnFamilyHandle::close)
-        db.close()
-        listOf(options, reviewOptions, vectorOptions, writeOptions).forEach { it.close() }
-    }
+    /** What the store's view holds of its own: closed by the store it is of, before the store. */
+    override fun close() = writeOptions.close()
 
     internal companion object {
-        /** The store's folder in the source's own. */
-        const val FOLDER = "reviews"
-
-        const val REVIEW = "review"
-        const val VECTOR = "vector"
-
         /** The count of the reviews kept. */
         const val REVIEWS = "reviews"
 
@@ -132,12 +86,6 @@ class ReviewStore(folder: Path) : AutoCloseable {
 
         /** Between an encoder and an item in a key of a vector: no encoder's id has it. */
         const val SEPARATOR = 0.toByte()
-
-        /**
-         * The dictionary zstd compresses the reviews of a file of the store with, trained on a hundred times as much.
-         */
-        const val DICTIONARY_BYTES = 64 * 1024
-        const val DICTIONARY_TRAINING_BYTES = 100 * DICTIONARY_BYTES
 
         /** The key of the item [itemId]: the first of its reviews', in the order of the items. */
         fun itemKey(itemId: Long): ByteArray = ByteBuffer.allocate(Long.SIZE_BYTES).putLong(itemId).array()
@@ -148,7 +96,7 @@ class ReviewStore(folder: Path) : AutoCloseable {
         fun reviewKey(itemId: Long, reviewId: String): ByteArray =
             itemKey(itemId) + reviewId.toByteArray(Charsets.UTF_8)
 
-        /** The item and the review of a key of [REVIEW]. */
+        /** The item and the review of a key of [reviews]. */
         fun ofReviewKey(key: ByteArray): Pair<Long, String> =
             ByteBuffer.wrap(key).getLong() to String(key, Long.SIZE_BYTES, key.size - Long.SIZE_BYTES, Charsets.UTF_8)
 
@@ -161,7 +109,7 @@ class ReviewStore(folder: Path) : AutoCloseable {
         fun vectorKey(encoder: String, itemId: Long, reviewId: String): ByteArray =
             encoderKey(encoder) + reviewKey(itemId, reviewId)
 
-        /** The encoder, the item and the review of a key of [VECTOR]. */
+        /** The encoder, the item and the review of a key of [vectors]. */
         fun ofVectorKey(key: ByteArray): Triple<String, Long, String> {
             val at = key.indexOf(SEPARATOR)
             val (item, review) = ofReviewKey(key.copyOfRange(at + 1, key.size))

@@ -3,7 +3,6 @@ package db.source
 import io.github.vlsergey.recommend4me.database.Database
 import io.github.vlsergey.recommend4me.part.PartStore
 import io.github.vlsergey.recommend4me.review.ReviewRepository
-import io.github.vlsergey.recommend4me.review.ReviewStore
 import io.github.vlsergey.recommend4me.review.ReviewVectorRepository
 import io.github.vlsergey.recommend4me.vector.Vectors
 import java.nio.file.Files
@@ -46,33 +45,31 @@ class ReviewsOutOfDatabaseTest {
                 first to second
             }
         PartStore(folder).use { parts ->
-            ReviewStore(folder).use { store ->
-                val code =
-                    listOf(V53__texts_not_encoded_dropped(parts, emptySet()), V58__reviews_out_of_database(store))
-                Database("test/source", file, "source", code = code).use { db ->
-                    val reviews = ReviewRepository(store)
-                    assertEquals(3, reviews.total())
-                    val ofFirst = reviews.ofItem(first)
-                    assertEquals(listOf("a", "b"), ofFirst.map { it.reviewId })
-                    with(ofFirst.first()) {
-                        assertEquals("Alice", author)
-                        assertEquals(4.5, stars)
-                        assertEquals(posted, postedAt)
-                        assertEquals("  Great   game \n fun ", content)
-                    }
-                    val vectors = ReviewVectorRepository(store)
-                    val all = ofFirst + reviews.ofItem(second)
-                    val read = vectors.of(BIG, all)
-                    assertEquals(setOf("a", "c"), read.keys.map { it.reviewId }.toSet())
-                    read.values.forEach { v -> assertTrue(v.indices.all { abs(v[it] - shared[it]) <= STEP }) }
-                    assertEquals(2, vectors.countEncoded(BIG))
-                    assertEquals(
-                        listOf(Vectors.keyOf("a character's name")),
-                        db.dsl.fetch("SELECT text_key FROM phrase_vector").map { it.get(0, Long::class.java) },
-                    )
-                    val tables = "SELECT COUNT(*) FROM information_schema.tables WHERE table_name = 'REVIEW'"
-                    assertEquals(0, (db.dsl.fetchValue(tables) as Number).toInt(), "the table of the reviews gone")
+            val store = parts.reviews
+            val code = listOf(V53__texts_not_encoded_dropped(parts, emptySet()), V58__reviews_out_of_database(store))
+            Database("test/source", file, "source", code = code).use { db ->
+                val reviews = ReviewRepository(store)
+                assertEquals(3, reviews.total())
+                val ofFirst = reviews.ofItem(first)
+                assertEquals(listOf("a", "b"), ofFirst.map { it.reviewId })
+                with(ofFirst.first()) {
+                    assertEquals("Alice", author)
+                    assertEquals(4.5, stars)
+                    assertEquals(posted, postedAt)
+                    assertEquals("  Great   game \n fun ", content)
                 }
+                val vectors = ReviewVectorRepository(store)
+                val all = ofFirst + reviews.ofItem(second)
+                val read = vectors.of(BIG, all)
+                assertEquals(setOf("a", "c"), read.keys.map { it.reviewId }.toSet())
+                read.values.forEach { v -> assertTrue(v.indices.all { abs(v[it] - shared[it]) <= STEP }) }
+                assertEquals(2, vectors.countEncoded(BIG))
+                assertEquals(
+                    listOf(Vectors.keyOf("a character's name")),
+                    db.dsl.fetch("SELECT text_key FROM phrase_vector").map { it.get(0, Long::class.java) },
+                )
+                val tables = "SELECT COUNT(*) FROM information_schema.tables WHERE table_name = 'REVIEW'"
+                assertEquals(0, (db.dsl.fetchValue(tables) as Number).toInt(), "the table of the reviews gone")
             }
         }
     }

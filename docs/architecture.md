@@ -124,12 +124,12 @@ dictionaries.mv.db                 the user's dictionaries, every content type's
 preferences.mv.db                  the user's preferences, every content type's: the names given
                                    to universes and characters, the judgments of the search
 sources/<source>/source.mv.db      what the site says: works, facets, numbers, texts, pictures,
-                                   reviews, text parts, captured pages — and their vectors, a
+                                   text parts, captured pages — and their vectors, a
                                    compressed form of the same scrape
 sources/<source>/parts/            the texts of the parts, the vectors of their windows,
                                    the codes of the pieces and the full-text
                                    vectors of the windows of their texts and of the items' texts searched by
-                                   meaning (docs/search.md), outside the database
+                                   meaning (docs/search.md); the reviews and their vectors; outside the database
                                    (RocksDB, the texts compressed
                                    by zstd with a dictionary of their own, the vectors in blob
                                    files shared by thousands of parts, apart from their keys):
@@ -419,9 +419,9 @@ dropped by V53, of every text a source encodes no more). The vectors of the shor
 encoder no longer in use made are dropped by the background (`OtherEncoderVectors`, `dropOtherEncoderVectors`): a source
 keeping some, found by the index of their encoders, at the start and as its texts are encoded (owner, 2026-12-05:
 f95zone's million of multilingual-e5-small, 777 MB, nothing read since bge-m3 took its place).
-The reviews and their vectors are kept outside the source's database, in its store of reviews (`ReviewStore`, RocksDB,
-V58; owner, 2026-12-05): the reviews in a family of their own by the work and the review, the texts compressed by the
-store, the vectors in another by the encoder, the work and the review — every review's vector its own, told by the key of
+The reviews and their vectors are kept outside the source's database, in the store of its parts beside the texts and
+their vectors (`ReviewStore` of `PartStore`, RocksDB, V58 and V60; owner, 2026-12-05): the reviews in a family of their
+own by the work and the review, the texts compressed by the store, the vectors in another by the encoder, the work and the review — every review's vector its own, told by the key of
 the text it was made of, never shared with another review of the same words (`ReviewVectors`); how many reviews and how
 many vectors of every encoder there are kept by the writes that change them.
 THE INDEX OF THE SEARCH KNOWS NOTHING OF THE MODELS (user, 2026-11-18: "the refitting of the models and

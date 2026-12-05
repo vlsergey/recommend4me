@@ -24,7 +24,7 @@
 | `captured_page` | a page kept, gzipped, to be read again when the parser changes |
 | `wanted_page` | a request of the site the source wants the browser to make for it — what a tag means — asked once, done when the answer came |
 
-The reviews — the opinions of other readers — and their vectors are kept outside the database, in the source's store of reviews (`sources/<source>/reviews/`, `ReviewStore`, RocksDB, since V58): a family of the reviews by the work and the review, their texts compressed by the store, and one of their vectors by the encoder, the work and the review, every review's its own.
+The reviews — the opinions of other readers — and their vectors are kept outside the database, in the store of its parts beside the texts and their vectors (`sources/<source>/parts/`, `ReviewStore` of `PartStore`, RocksDB, since V58, the store of the reviews of its own V58 first wrote moved there by V60): a family of the reviews by the work and the review, their texts compressed by the store, and one of their vectors by the encoder, the work and the review, every review's its own.
 
 The diagram is made of the migrations by `SchemaDocsTest`: change it with them.
 

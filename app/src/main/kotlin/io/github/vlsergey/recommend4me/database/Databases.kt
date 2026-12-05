@@ -22,11 +22,11 @@ import db.source.V26__item_text_size_filled
 import db.source.V28__item_text_classes_filled
 import db.source.V53__texts_not_encoded_dropped
 import db.source.V58__reviews_out_of_database
+import db.source.V60__reviews_into_parts
 import io.github.vlsergey.recommend4me.folder.DataFolder
 import io.github.vlsergey.recommend4me.manner.MannerTops
 import io.github.vlsergey.recommend4me.part.PartStore
 import io.github.vlsergey.recommend4me.plugin.Plugins
-import io.github.vlsergey.recommend4me.review.ReviewStore
 import io.github.vlsergey.recommend4me.source.FacetRole
 import io.github.vlsergey.recommend4me.task.Tasks
 import io.github.vlsergey.recommend4me.task.TasksStop
@@ -38,16 +38,10 @@ import org.springframework.stereotype.Component
 
 /**
  * The three files of a source: what the site says, the user's answers on the paragraphs of its texts, the user's marks
- * of its pictures and reviews; and, outside the database, the store of the texts of its parts and their vectors
- * ([PartStore]) and the store of its reviews and their vectors ([ReviewStore]).
+ * of its pictures and reviews; and, outside the database, the store of the texts of its parts and their vectors, and of
+ * its reviews and theirs ([PartStore]).
  */
-class SourceDatabases(
-    val source: Database,
-    val corrections: Database,
-    val ratings: Database,
-    val parts: PartStore,
-    val reviews: ReviewStore,
-)
+class SourceDatabases(val source: Database, val corrections: Database, val ratings: Database, val parts: PartStore)
 
 /**
  * The files of a content type: what is learnt, the stores of the searches of its works' duplicates and of its authors',
@@ -152,10 +146,8 @@ class Databases(folder: DataFolder, plugins: Plugins, private val tasks: Tasks) 
     private val sources: Map<String, SourceDatabases> =
         plugins.sources.associate { s ->
             val dir = folder.source(s.id)
-            // Opened before the source's file: one of its migrations moves the texts into it, another counts them
+            // Opened before the source's file: its migrations move the texts and the reviews into it, count the texts
             val parts = PartStore(dir)
-            // Opened before the source's file too: a migration moves the reviews into it
-            val reviews = ReviewStore(dir)
             s.id to
                 SourceDatabases(
                     // The pages of a source's file H2 keeps: every pass reads its vectors whole
@@ -172,7 +164,8 @@ class Databases(folder: DataFolder, plugins: Plugins, private val tasks: Tasks) 
                                     V26__item_text_size_filled(parts),
                                     V28__item_text_classes_filled(parts),
                                     V53__texts_not_encoded_dropped(parts, TextVectors.blocks(s.id, s.schema).keys),
-                                    V58__reviews_out_of_database(reviews),
+                                    V58__reviews_out_of_database(parts.reviews),
+                                    V60__reviews_into_parts(parts.reviews, dir),
                                 ),
                         ),
                     corrections =
@@ -184,7 +177,6 @@ class Databases(folder: DataFolder, plugins: Plugins, private val tasks: Tasks) 
                         ),
                     ratings = Database("${s.id}/ratings", dir.resolve("ratings"), "ratings"),
                     parts = parts,
-                    reviews = reviews,
                 )
         }
 
@@ -243,7 +235,6 @@ class Databases(folder: DataFolder, plugins: Plugins, private val tasks: Tasks) 
         sources.values.forEach {
             listOf(it.source, it.corrections, it.ratings).forEach(Database::close)
             it.parts.close()
-            it.reviews.close()
         }
         types.values.forEach {
             it.model.close()
