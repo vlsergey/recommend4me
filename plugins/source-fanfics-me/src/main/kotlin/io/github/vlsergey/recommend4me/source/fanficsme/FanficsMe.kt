@@ -96,7 +96,7 @@ class FanficsMe(http: RestClient) : Source, SitePictures by FanficsMePictures {
                 listOf(
                     TextDef(ANNOTATION, block = "text:annotation", searchWeight = 0.6f, role = TextRole.DESCRIPTION),
                     TextDef(NOTES, block = "text:notes", searchWeight = 0.5f, role = TextRole.NOTES),
-                    TextDef(PAIRINGS_LINE, searchWeight = 0.7f, searchByMeaning = true),
+                    TextDef(PAIRINGS_LINE, searchWeight = 0.7f),
                     TextDef(ORIGINAL_TITLE, searchWeight = 0.7f),
                     TextDef(ORIGINAL_LINK, searchWeight = 0f),
                 ),

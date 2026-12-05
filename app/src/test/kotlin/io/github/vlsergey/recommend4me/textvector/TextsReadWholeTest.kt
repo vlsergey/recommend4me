@@ -1,6 +1,8 @@
 package io.github.vlsergey.recommend4me.textvector
 
 import io.github.vlsergey.recommend4me.database.Database
+import io.github.vlsergey.recommend4me.vector.ByteVectors
+import io.github.vlsergey.recommend4me.vector.Vectors
 import java.nio.file.Files
 import java.nio.file.Path
 import java.sql.DriverManager
@@ -78,9 +80,11 @@ class TextsReadWholeTest {
                             r.get(4, String::class.java),
                         )
                 }
-        assertEquals(listOf("h-title", "[1, 2]", "p1", "f1"), rows["title"], "of one window, as it was")
-        assertEquals(listOf("", "[3, 4]", null, null), rows["annotation"], "of three windows, to be made again")
-        assertEquals(listOf("", "[5, 6]", null, null), rows["notes"], "of windows never counted, to be made again")
+        // Every vector kept a byte a number since (V54)
+        fun kept(vararg half: Byte) = ByteVectors.pack(Vectors.fromHalf(half)).toList().toString()
+        assertEquals(listOf("h-title", kept(1, 2), "p1", "f1"), rows["title"], "of one window, as it was")
+        assertEquals(listOf("", kept(3, 4), null, null), rows["annotation"], "of three windows, to be made again")
+        assertEquals(listOf("", kept(5, 6), null, null), rows["notes"], "of windows never counted, to be made again")
         val tables = db.dsl.meta().tables.map { it.name.lowercase() }
         assertFalse("text_window" in tables, "$tables")
         assertFalse("text_vector_whole" in tables || "text_vector_copied" in tables, "$tables")

@@ -296,8 +296,8 @@ class TextVectors(
 
         /**
          * Every text of the source's items the models read, by its key, with the block of the models' input it is and
-         * the key of its label: every text that has vectors — those of the source's own blocks, the lines searched by
-         * meaning (the site's line of characters) — and the title.
+         * the key of its label: every text that has vectors — those of the source's own blocks, those searched by
+         * meaning — and the title.
          */
         fun blocks(source: String, schema: SourceSchema): Map<String, Pair<String, String>> =
             schema.texts

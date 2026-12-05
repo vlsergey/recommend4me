@@ -1,6 +1,7 @@
 package io.github.vlsergey.recommend4me.textvector
 
 import io.github.vlsergey.recommend4me.database.source.tables.references.TEXT_VECTOR
+import io.github.vlsergey.recommend4me.vector.ByteVectors
 import io.github.vlsergey.recommend4me.vector.Vectors
 import java.util.concurrent.locks.ReentrantLock
 import kotlin.concurrent.withLock
@@ -80,7 +81,7 @@ class TextVectorRepository(private val db: DSLContext) {
      * are told not made ([io.github.vlsergey.recommend4me.textvector.SearchedTexts] makes them anew).
      */
     fun save(itemId: Long, textKey: String, encoder: String, hash: String, vector: FloatArray) {
-        val packed = Vectors.half(vector)
+        val packed = ByteVectors.pack(vector)
         writing.withLock {
             db.insertInto(TEXT_VECTOR)
                 .set(TEXT_VECTOR.ITEM_ID, itemId)
@@ -108,16 +109,24 @@ class TextVectorRepository(private val db: DSLContext) {
         encoder: String,
         keys: Collection<String>? = null,
     ): Map<Long, Map<String, FloatArray>> =
-        halvesOf(ids, encoder, keys).mapValues { (_, own) -> own.mapValues { Vectors.fromHalf(it.value) } }
+        keptOf(ids, encoder, keys).mapValues { (_, own) -> own.mapValues { ByteVectors.unpack(it.value) } }
 
     /**
-     * [ofMany] as stored: every vector its half-precision numbers, little-endian ([Vectors.fromHalf]). [keys]: of those
-     * texts alone, of every text when null.
+     * [ofMany] in half precision, little-endian ([Vectors.fromHalf]), as the passes over the works lay their inputs out
+     * — kept a byte a number ([ByteVectors]) since V54. [keys]: of those texts alone, of every text when null.
      */
     fun halvesOf(
         ids: Collection<Long>,
         encoder: String,
         keys: Collection<String>? = null,
+    ): Map<Long, Map<String, ByteArray>> =
+        keptOf(ids, encoder, keys).mapValues { (_, own) -> own.mapValues { ByteVectors.halves(it.value) } }
+
+    /** The vectors as kept, a byte a number ([ByteVectors]). */
+    private fun keptOf(
+        ids: Collection<Long>,
+        encoder: String,
+        keys: Collection<String>?,
     ): Map<Long, Map<String, ByteArray>> {
         val out = HashMap<Long, MutableMap<String, ByteArray>>()
         ids.distinct().chunked(BATCH).forEach { chunk ->

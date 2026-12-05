@@ -83,7 +83,7 @@ class Ao3(http: RestClient) : Source {
                 listOf(
                     TextDef(ANNOTATION, block = "text:annotation", searchWeight = 0.6f, role = TextRole.DESCRIPTION),
                     TextDef(NOTES, block = "text:notes", searchWeight = 0.5f, role = TextRole.NOTES),
-                    TextDef(PAIRINGS_LINE, searchWeight = 0.7f, searchByMeaning = true),
+                    TextDef(PAIRINGS_LINE, searchWeight = 0.7f),
                 ),
             reviews = true,
             parts = true,

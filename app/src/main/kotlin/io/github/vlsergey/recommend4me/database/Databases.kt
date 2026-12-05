@@ -20,6 +20,7 @@ import db.dictionaries.V64__answers_on_merged_universes_moved
 import db.source.V19__parts_out_of_database
 import db.source.V26__item_text_size_filled
 import db.source.V28__item_text_classes_filled
+import db.source.V53__texts_not_encoded_dropped
 import io.github.vlsergey.recommend4me.folder.DataFolder
 import io.github.vlsergey.recommend4me.manner.MannerTops
 import io.github.vlsergey.recommend4me.part.PartStore
@@ -27,6 +28,7 @@ import io.github.vlsergey.recommend4me.plugin.Plugins
 import io.github.vlsergey.recommend4me.source.FacetRole
 import io.github.vlsergey.recommend4me.task.Tasks
 import io.github.vlsergey.recommend4me.task.TasksStop
+import io.github.vlsergey.recommend4me.textvector.TextVectors
 import io.github.vlsergey.recommend4me.universe.UniverseFacets
 import org.jooq.DSLContext
 import org.springframework.beans.factory.DisposableBean
@@ -159,6 +161,7 @@ class Databases(folder: DataFolder, plugins: Plugins, private val tasks: Tasks) 
                                     V19__parts_out_of_database(parts),
                                     V26__item_text_size_filled(parts),
                                     V28__item_text_classes_filled(parts),
+                                    V53__texts_not_encoded_dropped(parts, TextVectors.blocks(s.id, s.schema).keys),
                                 ),
                         ),
                     corrections =
