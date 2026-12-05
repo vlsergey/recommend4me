@@ -1,6 +1,6 @@
 # A source: `source`
 
-`sources/<source>/source.mv.db` — What a site says of its works, one of every source: the works, their facets, numbers, texts, pictures, reviews and parts, the pages kept, and their vectors — a compressed form of the same. Recomputable from the site; the source's plugin may add tables of its own (not shown here).
+`sources/<source>/source.mv.db` — What a site says of its works, one of every source: the works, their facets, numbers, texts, pictures and parts, the pages kept, and their vectors — a compressed form of the same. Recomputable from the site; the source's plugin may add tables of its own (not shown here).
 
 | Table | What it holds |
 |---|---|
@@ -14,16 +14,17 @@
 | `facet_value_vector` | the vector of a value's name, held against texts to tell whether the value fits them |
 | `item_number` | a work's number: words, chapters, likes… |
 | `text_vector` | the vector of a text read whole, one pass, no windows, with the hash of the text and the encoder; the key of the projection its pieces' codes were made by (`pieces`) and of the centre its full-text vector was made by (`full_text`), the codes and the full-text vector in the store of the parts under `text:<key>`; what is held of it to know it made read of an index of those columns alone (`text_vector_kept`), not of the rows of the vectors |
-| `phrase_vector` | the vector of a short text — a review, a tag's name, a phrase of the search — by the key of the text |
+| `phrase_vector` | the vector of a short text — a name of a cast, of a tag or of a fandom, a phrase of the search — by the key of the text |
 | `picture` | a work's picture: the cover first, then the screenshots |
 | `item_picture_vector` | the cover's vector and the mean direction of the screenshots |
-| `review` | an opinion of another reader, its text kept by the key it is encoded under |
 | `series` | a series of the site — a cycle of works — as its own page, or a list of an author's series, said it last: its page, title, description, status and dates |
 | `series_place` | the number of a work in a series of the site, as the site tells it; that the work is of the series is its facet of the series |
 | `part` | a part of a work's text — a chapter: what it has, its text and its vectors kept outside the database, in the source's store of parts (`sources/<source>/parts/`, `PartStore`, RocksDB): the hash of its text (a part has a text when it is written), its characters and words counted as its text is written; of its windows' vectors — overlapping by half, what the models read of it, what the tags by the work's text are held against and what the full-text vectors the search finds a scene of a chapter by are made of — the encoder, the text's hash and how many (`windows`); of its pieces' codes — what the search finds the place of a line in it by — the key of the projection they were made by (`pieces`); of the full-text vectors of its windows — what the search finds it by meaning by — the key of the centre they were made by (`full_text`); when a whole table of contents of its site no longer named it (`taken_off_at`), its text kept but nothing of the work made of it |
 | `set_vector` | a work's set — screenshots, reviews, windows of its text — as one vector of fixed length |
 | `captured_page` | a page kept, gzipped, to be read again when the parser changes |
 | `wanted_page` | a request of the site the source wants the browser to make for it — what a tag means — asked once, done when the answer came |
+
+The reviews — the opinions of other readers — and their vectors are kept outside the database, in the source's store of reviews (`sources/<source>/reviews/`, `ReviewStore`, RocksDB, since V58): a family of the reviews by the work and the review, their texts compressed by the store, and one of their vectors by the encoder, the work and the review, every review's its own.
 
 The diagram is made of the migrations by `SchemaDocsTest`: change it with them.
 
@@ -146,15 +147,6 @@ erDiagram
         INTEGER failures
         TIMESTAMPTZ retry_at "null"
     }
-    review {
-        BIGINT item_id PK, FK
-        VARCHAR review_id PK
-        VARCHAR author "null"
-        DOUBLE stars "null"
-        CLOB content
-        TIMESTAMPTZ posted_at "null"
-        BIGINT text_key "null"
-    }
     series {
         VARCHAR series_key PK
         VARCHAR url
@@ -199,7 +191,6 @@ erDiagram
     item ||--o{ item_version : "item_id"
     item ||--o{ part : "item_id"
     item ||--o{ picture : "item_id"
-    item ||--o{ review : "item_id"
     item ||--o{ series_place : "item_id"
     item ||--o{ set_vector : "item_id"
     item ||--o{ text_vector : "item_id"

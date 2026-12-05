@@ -6,9 +6,8 @@ import io.github.vlsergey.recommend4me.mark.MatchFeedback
 import io.github.vlsergey.recommend4me.mark.ThingRef
 import io.github.vlsergey.recommend4me.plugin.Plugins
 import io.github.vlsergey.recommend4me.progress.LoggedProgress
-import io.github.vlsergey.recommend4me.review.ReviewRepository
+import io.github.vlsergey.recommend4me.review.ReviewVectors
 import io.github.vlsergey.recommend4me.source.TypeStore
-import io.github.vlsergey.recommend4me.textvector.PhraseVectors
 import io.github.vlsergey.recommend4me.vector.Vectors
 import java.time.Instant
 import org.slf4j.LoggerFactory
@@ -34,7 +33,7 @@ class TypeLikeness(val pictures: MarkLikeness, val reviews: MarkLikeness) {
  * on their matches change, or the catalogue has grown by [REMAKE_GROWTH]; a grade changes nothing in it.
  */
 @Component
-class Likenesses(private val plugins: Plugins, private val phrases: PhraseVectors) {
+class Likenesses(private val plugins: Plugins, private val reviewVectors: ReviewVectors) {
 
     /** The likeness for a training, made again if it must be; [pictureCenter] the catalogue's mean picture. */
     fun forTraining(type: TypeStore, pictureCenter: FloatArray?, graded: Collection<ItemKey>): TypeLikeness {
@@ -59,7 +58,7 @@ class Likenesses(private val plugins: Plugins, private val phrases: PhraseVector
                 likenessOf(
                     type,
                     MarkKind.REVIEW,
-                    type.sources.sumOf { it.reviews.countEncoded(textEncoder.id) }.toLong(),
+                    type.sources.sumOf { it.reviewVectors.countEncoded(textEncoder.id) }.toLong(),
                     fingerprint(type, MarkKind.REVIEW, textEncoder.id),
                     graded,
                     passes = 2,
@@ -97,13 +96,9 @@ class Likenesses(private val plugins: Plugins, private val phrases: PhraseVector
                 ?.let { row -> put(MarkLikeness.PICTURES, stored.pictures.vector(row) { it.owner == key }) }
         }
         if (stored.reviews.marks.isNotEmpty()) {
-            val texts =
-                store.reviews
-                    .ofItem(key.id)
-                    .map { it.reviewId to ReviewRepository.textOf(it.content) }
-                    .filter { it.second.isNotEmpty() }
-            val vectors = phrases.cached(store, texts.map { it.second })
-            stored.reviews.rowOf(key, texts.mapNotNull { (id, text) -> vectors[text]?.let { id to it } })?.let { row ->
+            val reviews = store.reviews.ofItem(key.id)
+            val vectors = reviewVectors.cached(store, reviews)
+            stored.reviews.rowOf(key, reviews.mapNotNull { r -> vectors[r]?.let { r.reviewId to it } })?.let { row ->
                 put(MarkLikeness.REVIEWS, stored.reviews.vector(row) { it.owner == key })
             }
         }
@@ -222,26 +217,20 @@ class Likenesses(private val plugins: Plugins, private val phrases: PhraseVector
             .groupBy { it.item.source }
             .forEach { (sourceId, refs) ->
                 val s = type.source(sourceId) ?: return@forEach
-                val texts =
-                    s.reviews.contents(refs.map { it.item.id to it.ref }).mapValues {
-                        ReviewRepository.textOf(it.value)
-                    }
-                val vectors = phrases.of(s, texts.values.filter { it.isNotEmpty() })
-                texts.forEach { (ref, text) ->
-                    vectors[text]?.let { named[ThingRef(ItemKey(sourceId, ref.first), ref.second)] = it }
+                val found = s.reviews.of(refs.map { it.item.id to it.ref })
+                val vectors = reviewVectors.of(s, found.values)
+                found.forEach { (ref, review) ->
+                    vectors[review]?.let { named[ThingRef(ItemKey(sourceId, ref.first), ref.second)] = it }
                 }
             }
         val marks =
             type.sources.flatMap { s ->
                 val marks = s.marks.reviewMarks()
                 if (marks.isEmpty()) return@flatMap emptyList()
-                val contents =
-                    s.reviews.contents(marks.map { it.itemId to it.reviewId }).mapValues {
-                        ReviewRepository.textOf(it.value)
-                    }
-                val vectors = phrases.of(s, contents.values.filter { it.isNotEmpty() })
+                val found = s.reviews.of(marks.map { it.itemId to it.reviewId })
+                val vectors = reviewVectors.of(s, found.values)
                 marks.mapNotNull { m ->
-                    val v = contents[m.itemId to m.reviewId]?.let(vectors::get) ?: return@mapNotNull null
+                    val v = found[m.itemId to m.reviewId]?.let(vectors::get) ?: return@mapNotNull null
                     withFeedback(Marked(ItemKey(s.id, m.itemId), m.reviewId, m.mark, v), feedback) { named[it] }
                 }
             }
@@ -250,7 +239,7 @@ class Likenesses(private val plugins: Plugins, private val phrases: PhraseVector
         val sum = DoubleArray(dim)
         var n = 0
         type.sources.forEach { s ->
-            s.reviews.forEachItemVectors(encoder) { _, list ->
+            s.reviewVectors.forEachItemVectors(encoder) { _, list ->
                 list.forEach { (_, v) ->
                     for (k in v.indices) sum[k] += v[k].toDouble()
                     n++
@@ -261,7 +250,7 @@ class Likenesses(private val plugins: Plugins, private val phrases: PhraseVector
         val center = FloatArray(dim) { if (n > 0) (sum[it] / n).toFloat() else 0f }
         return MarkLikeness.of(marks, center) { action ->
             type.sources.forEach { s ->
-                s.reviews.forEachItemVectors(encoder) { id, list ->
+                s.reviewVectors.forEachItemVectors(encoder) { id, list ->
                     action(ItemKey(s.id, id), list)
                     progress.advance(list.size.toLong())
                 }

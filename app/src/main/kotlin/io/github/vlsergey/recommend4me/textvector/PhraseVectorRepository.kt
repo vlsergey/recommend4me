@@ -8,7 +8,7 @@ import kotlin.concurrent.withLock
 import org.jooq.DSLContext
 
 /**
- * The vectors of short texts of one source — reviews, phrases — by the key of the text, so a text is encoded once.
+ * The vectors of short texts of one source — names, phrases — by the key of the text, so a text is encoded once.
  * Written under the lock of the texts' vectors ([writing]): the same phrase met by two encodings at once races as a
  * text's vector does.
  */

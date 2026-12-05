@@ -142,8 +142,8 @@ private constructor(
 
     /**
      * The item removed from the library: everything the source database holds of it — its versions, values, texts,
-     * pictures, reviews, parts and every vector of them go with it — and the pages kept of it alone. Nothing tells it
-     * was there: seen on the site again, it is a work never seen.
+     * pictures, parts and every vector of them go with it — and the pages kept of it alone. Nothing tells it was there:
+     * seen on the site again, it is a work never seen.
      */
     fun remove(itemId: Long) = db.transaction { c ->
         val tx = c.dsl()

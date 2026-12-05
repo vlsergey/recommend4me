@@ -115,6 +115,8 @@ class ItemRemoval(
     /** Everything of the work [key] outside the source's database, and the texts of its parts kept outside any. */
     private fun forgetElsewhere(store: SourceStore, type: TypeStore, key: ItemKey) {
         store.parts.forget(key.id)
+        store.reviews.forget(key.id)
+        store.reviewVectors.forget(key.id)
         store.signals.forget(key.id)
         // A word on a match of a mark of any source may name it
         type.sources.forEach { it.marks.forget(key) }

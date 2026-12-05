@@ -410,6 +410,11 @@ dropped by V53, of every text a source encodes no more). The vectors of the shor
 encoder no longer in use made are dropped by the background (`OtherEncoderVectors`, `dropOtherEncoderVectors`): a source
 keeping some, found by the index of their encoders, at the start and as its texts are encoded (owner, 2026-12-05:
 f95zone's million of multilingual-e5-small, 777 MB, nothing read since bge-m3 took its place).
+The reviews and their vectors are kept outside the source's database, in its store of reviews (`ReviewStore`, RocksDB,
+V58; owner, 2026-12-05): the reviews in a family of their own by the work and the review, the texts compressed by the
+store, the vectors in another by the encoder, the work and the review — every review's vector its own, told by the key of
+the text it was made of, never shared with another review of the same words (`ReviewVectors`); how many reviews and how
+many vectors of every encoder there are kept by the writes that change them.
 THE INDEX OF THE SEARCH KNOWS NOTHING OF THE MODELS (user, 2026-11-18: "the refitting of the models and
 the updating of the computed values must not lead to an update of the full-text search"): its
 documents hold the texts and the values the site and the user give alone (`SearchDocuments`, of no

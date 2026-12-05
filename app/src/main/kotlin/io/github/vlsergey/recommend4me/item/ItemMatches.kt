@@ -43,8 +43,8 @@ internal class ItemMatches(private val stores: Stores, type: TypeStore, private 
                     stores
                         .source(source)
                         ?.reviews
-                        ?.contents(refs.map { it.first.id to it.second })
-                        ?.map { (k, v) -> (ItemKey(source, k.first) to k.second) to v }
+                        ?.of(refs.map { it.first.id to it.second })
+                        ?.map { (k, v) -> (ItemKey(source, k.first) to k.second) to v.content }
                         .orEmpty()
                 }
                 .toMap()

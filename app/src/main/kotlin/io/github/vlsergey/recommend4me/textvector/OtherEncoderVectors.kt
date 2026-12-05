@@ -15,14 +15,15 @@ import org.springframework.stereotype.Component
 private val log = LoggerFactory.getLogger(OtherEncoderVectors::class.java)
 
 /**
- * THE VECTORS OF THE ENCODERS NO LONGER IN USE DROPPED, IN THE BACKGROUND: of a source, every vector of a short text
- * and of a value's name ([PhraseVectorRepository], [io.github.vlsergey.recommend4me.suggestion.ValueNameRepository]) of
- * an encoder other than the one in use ([Plugins.textEncoder]). Nothing reads them, and a text encoded anew replaces
- * its vector whatever encoder it was of (owner, 2026-12-05: f95zone kept a million vectors of reviews by
- * multilingual-e5-small, 777 MB, after bge-m3 took its place). Planned of every source keeping some — what the data
- * say, found by the index of the encoders ([VectorsByEncoder]) — at the start and as its texts are encoded, dropped a
- * portion at a time, how far told in the log, giving way between its portions to a work the user asked for
- * ([Tasks.outranked]).
+ * THE VECTORS OF THE ENCODERS NO LONGER IN USE DROPPED, IN THE BACKGROUND: of a source, every vector of a short text,
+ * of a value's name and of a review ([PhraseVectorRepository],
+ * [io.github.vlsergey.recommend4me.suggestion.ValueNameRepository],
+ * [io.github.vlsergey.recommend4me.review.ReviewVectorRepository]) of an encoder other than the one in use
+ * ([Plugins.textEncoder]). Nothing reads them, and a text encoded anew replaces its vector whatever encoder it was of
+ * (owner, 2026-12-05: f95zone kept a million vectors of reviews by multilingual-e5-small, 777 MB, after bge-m3 took its
+ * place). Planned of every source keeping some — what the data say, found by the index of the encoders
+ * ([VectorsByEncoder]) — at the start and as its texts are encoded, dropped a portion at a time, how far told in the
+ * log, giving way between its portions to a work the user asked for ([Tasks.outranked]).
  */
 @Component
 class OtherEncoderVectors(private val plugins: Plugins, private val stores: Stores, private val tasks: Tasks) {
@@ -93,7 +94,8 @@ class OtherEncoderVectors(private val plugins: Plugins, private val stores: Stor
         return true
     }
 
-    private fun tables(store: SourceStore): List<VectorsByEncoder> = listOf(store.textVectors.phrases, store.valueNames)
+    private fun tables(store: SourceStore): List<VectorsByEncoder> =
+        listOf(store.textVectors.phrases, store.valueNames, store.reviewVectors)
 
     private companion object {
         /** The vectors dropped at a time. */

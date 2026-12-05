@@ -12,8 +12,9 @@ import org.springframework.stereotype.Component
 private val log = LoggerFactory.getLogger(PhraseVectors::class.java)
 
 /**
- * Vectors of short texts — whole reviews, phrases of the search's snippets — kept in a source's database by the key of
- * the text, so a text is encoded once.
+ * Vectors of short texts — the names of the casts, of the tags and of the fandoms, the phrases of the search's snippets
+ * — kept in a source's database by the key of the text, so a text is encoded once. A review's vector is its own
+ * ([io.github.vlsergey.recommend4me.review.ReviewVectors]).
  */
 @Component
 class PhraseVectors(private val plugins: Plugins) {

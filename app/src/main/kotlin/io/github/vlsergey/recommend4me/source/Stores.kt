@@ -43,6 +43,7 @@ import io.github.vlsergey.recommend4me.plugin.Plugins
 import io.github.vlsergey.recommend4me.preferences.CatalogueRenameRepository
 import io.github.vlsergey.recommend4me.rating.RatingRepository
 import io.github.vlsergey.recommend4me.review.ReviewRepository
+import io.github.vlsergey.recommend4me.review.ReviewVectorRepository
 import io.github.vlsergey.recommend4me.search.QueryShiftRepository
 import io.github.vlsergey.recommend4me.search.SearchFitRepository
 import io.github.vlsergey.recommend4me.search.SearchJudgmentRepository
@@ -153,7 +154,10 @@ class SourceStore(
     val changes = ItemChanges(dbs.source.dsl)
     val pictures = PictureRepository(dbs.source.dsl)
     val files = PictureFiles(folder)
-    val reviews = ReviewRepository(dbs.source.dsl)
+    val reviews = ReviewRepository(dbs.reviews)
+
+    /** The vectors of the reviews, every review's own, in the store of the reviews. */
+    val reviewVectors = ReviewVectorRepository(dbs.reviews)
     val parts = PartRepository(dbs.source.dsl, dbs.parts)
 
     /** What the pages of the site's series say of them, and the places of the works in them. */

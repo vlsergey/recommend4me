@@ -7,13 +7,12 @@ import io.github.vlsergey.recommend4me.likeness.TypeLikeness
 import io.github.vlsergey.recommend4me.matrix.Matrix
 import io.github.vlsergey.recommend4me.picture.PictureRepository
 import io.github.vlsergey.recommend4me.plugin.Plugins
-import io.github.vlsergey.recommend4me.review.ReviewRepository
+import io.github.vlsergey.recommend4me.review.ReviewVectors
 import io.github.vlsergey.recommend4me.review.StoredReview
 import io.github.vlsergey.recommend4me.setvector.SetEmbedding
 import io.github.vlsergey.recommend4me.setvector.SetKind
 import io.github.vlsergey.recommend4me.source.Stores
 import io.github.vlsergey.recommend4me.source.TypeStore
-import io.github.vlsergey.recommend4me.textvector.PhraseVectors
 import kotlin.math.abs
 import org.springframework.stereotype.Component
 
@@ -40,7 +39,7 @@ class Explanations(
     private val kept: KeptModels,
     private val scoring: Scoring,
     private val likenesses: Likenesses,
-    private val phrases: PhraseVectors,
+    private val reviewVectors: ReviewVectors,
 ) {
 
     /**
@@ -225,13 +224,14 @@ class Explanations(
         embedding: SetEmbedding,
     ): List<Pair<StoredReview, Double?>> {
         val store = type.source(key.source)!!
-        val texts = list.map { ReviewRepository.textOf(it.content) }
-        val unique = texts.filter { it.isNotEmpty() }.distinct()
+        val texts = list.map { it.text }
+        // A text's vector, of any review of it: those word for word the same are one in the set
+        val encoded = reviewVectors.of(store, list).entries.associate { (r, v) -> r.text to v }
+        val unique = texts.filter { it in encoded }.distinct()
         if (unique.isEmpty()) return list.take(REVIEWS_SHOWN).map { it to null }
         val index = unique.withIndex().associate { (i, t) -> t to i }
         val owners = IntArray(unique.size)
         texts.forEach { t -> index[t]?.let { owners[it]++ } }
-        val encoded = phrases.of(store, unique)
         val projections = embedding.project(unique.map { encoded.getValue(it) })
         val others = input.vectors - SetKind.REVIEWS.key - MarkLikeness.REVIEWS
         val items = list.indices.mapNotNull { i -> encoded[texts[i]]?.let { list[i].reviewId to it } }
@@ -319,9 +319,8 @@ class Explanations(
     ): List<MarkLikeness.Match> {
         if (stored.reviews.marks.isEmpty()) return emptyList()
         val store = type.source(key.source)!!
-        val texts = reviews.map { it.reviewId to ReviewRepository.textOf(it.content) }.filter { it.second.isNotEmpty() }
-        val vectors = phrases.of(store, texts.map { it.second })
-        val row = stored.reviews.rowOf(key, texts.mapNotNull { (id, text) -> vectors[text]?.let { id to it } })
+        val vectors = reviewVectors.of(store, reviews)
+        val row = stored.reviews.rowOf(key, reviews.mapNotNull { r -> vectors[r]?.let { r.reviewId to it } })
         return if (row == null) emptyList() else stored.reviews.matches(key, row, MATCHES_SHOWN)
     }
 
