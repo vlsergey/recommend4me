@@ -65,6 +65,10 @@ what is on the screen changes. The list is not read again because of it — with
 A word kept on a work shown — a mark of a picture or a review, a verdict on a match — is put into the
 work as it is shown (`item/lists.ts` `keptOnWork`), the work not read again for it.
 
+A grade and a mark of interest are taken back by pressing them again, in the web interface as in the
+extension; no toast offers to undo them (owner, 2026-12-05: "let a press again undo everywhere"). So a card answered on
+stays where it stood, in a list it no longer fits too (the ungraded, the graded), till the list is read again.
+
 No polling is started by an answer. A `pending` mark is asked again only for work the user pressed
 for on that screen, or on a screen with nothing on it yet.
 

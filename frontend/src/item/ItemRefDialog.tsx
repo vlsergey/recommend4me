@@ -44,7 +44,6 @@ export function ItemRefDialog({ item, onClose }: { item: ItemRef | null; onClose
       total={1}
       onIndex={(i) => i === null && onClose()}
       onRate={onRate}
-      ratedLeaves={false}
       // Opened at the press, the work read meanwhile: never a press that shows nothing
       opening={item !== null && !details.data && !details.isError}
     />

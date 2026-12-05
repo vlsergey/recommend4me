@@ -333,7 +333,8 @@ export const ItemBoard = memo(function ItemBoard({ type, view, sort, search, fac
         default:
           if (KEY_GRADES[e.key] && rows[at]) {
             e.preventDefault();
-            onRate(rows[at], KEY_GRADES[e.key]);
+            // The card's own grade pressed again is taken back, as its button's
+            onRate(rows[at], rows[at].grade === KEY_GRADES[e.key] ? null : KEY_GRADES[e.key]);
           }
       }
     };
@@ -441,7 +442,6 @@ export const ItemBoard = memo(function ItemBoard({ type, view, sort, search, fac
           if (i !== null) select(i);
         }}
         onRate={onRate}
-        ratedLeaves={view === "UNRATED"}
         onJudge={judge}
       />
     </>

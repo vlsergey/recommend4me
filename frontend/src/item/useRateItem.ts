@@ -1,9 +1,9 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { api, unwrap, type ContentTypeInfo, type Grade, type ItemRef, type ItemSummary, type RatingRecord } from "@/api/client";
 import { toast } from "@/components/ui/toast";
-import { findSource, gradeLabel } from "@/contenttype/types";
+import { findSource } from "@/contenttype/types";
 import i18n from "@/i18n/i18n";
-import { applyGrade, itemKey, ITEMS } from "./lists";
+import { applyGrade, itemKey } from "./lists";
 import { heldOutLater } from "./useHeldOut";
 import { readWork } from "./workRead";
 
@@ -17,8 +17,8 @@ async function send(ref: ItemRef, grade: Grade | null): Promise<ItemSummary> {
 }
 
 /**
- * Grading an item. Every cached list is updated in place: an item graded in the "unrated" view
- * leaves it at once, so the next one moves up under the cursor. A toast offers to undo.
+ * Grading an item. Every cached list has the card updated in place, where it stands — in the "unrated" view too,
+ * till the list is read again: a grade is taken back by pressing it again, as in the extension (owner, 2026-12-05).
  */
 export function useRateItem() {
   const queryClient = useQueryClient();
@@ -34,30 +34,7 @@ export function useRateItem() {
 
   return useMutation({
     mutationFn: ({ summary, grade }: Rate) => send(summary, grade),
-    onSuccess: (updated, { summary }) => {
-      apply(updated);
-      const type = findSource(queryClient.getQueryData<ContentTypeInfo[]>(["types"]), updated.source)?.type;
-      const previous = (summary.grade as Grade | undefined) ?? null;
-      toast.add({
-        title: updated.grade ? (type ? gradeLabel(type.id, updated.grade as Grade) : String(updated.grade)) : i18n.t("RateItem.cleared", { ns: "item" }),
-        description: `${summary.title} ${summary.version}`.trim(),
-        timeout: 5000,
-        actionProps: {
-          children: i18n.t("RateItem.undo", { ns: "item" }),
-          // A failure of the undoing told as of any grade, never lost
-          onClick: () =>
-            send(summary, previous)
-              .then((back) => {
-                apply(back);
-                // An item put back into a list it had left needs the list from the server
-                queryClient.invalidateQueries({ queryKey: [ITEMS] });
-              })
-              .catch((error: Error) =>
-                toast.add({ title: i18n.t("RateItem.failed", { ns: "item" }), description: error.message, type: "error" }),
-              ),
-        },
-      });
-    },
+    onSuccess: apply,
     onError: (error) => toast.add({ title: i18n.t("RateItem.failed", { ns: "item" }), description: error.message, type: "error" }),
   });
 }
