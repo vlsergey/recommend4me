@@ -38,6 +38,10 @@ Feature: Ficbook read of the pages the extension sends
     Then the work "9876543" of "ficbook" is by "Кто-то, Amet"
     And the work "019fc2ac-ce89-7afa-aab8-b51d74fc50f7" of "ficbook" is by "makedonskayawrites, Amet"
 
+  Scenario: The menu of an author's profile counts the author's works of every role, each told against the works kept
+    When the extension sends the page "https://ficbook.net/authors/4242/profile/coauthor" saved as "source-ficbook/pages/profile-coauthor.html"
+    Then the page "https://ficbook.net/authors/4242" counts the author's works "author 3 kept 0, coauthor 2 kept 2, beta 1 kept 0, gamma 0 kept 0"
+
   Scenario: The user's word on a work's characters and age rating teaches their fields, the site's line of the cast read by the names' meaning
     When the extension sends the page "https://ficbook.net/readfic/019fc2ac-ce89-7afa-aab8-b51d74fc50f7" saved as "source-ficbook/pages/readfic.html"
     And the user chooses the way "cast-name-vectors" the field "characters" of "ficbook" of "books" reads the cast

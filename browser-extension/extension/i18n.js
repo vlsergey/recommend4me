@@ -161,6 +161,9 @@ var R4M_WORDS = {
     "paging.cards_many": "waiting for {{count}} works",
     "paging.cards_other": "waiting for {{count}} works",
 
+    "counts.kept": "kept {{count}}",
+    "counts.keptTitle": "recommend4me: the site counts {{seen}}, the application keeps {{count}} — open the list to send it anew",
+
     "popup.tracking": "tracking",
     "popup.checking": "Checking the application…",
     "popup.send": "Send this page now",
@@ -334,6 +337,9 @@ var R4M_WORDS = {
     "paging.cards_many": "ждём {{count}} работ",
     "paging.cards_other": "ждём {{count}} работы",
 
+    "counts.kept": "в базе {{count}}",
+    "counts.keptTitle": "recommend4me: на сайте {{seen}}, в приложении {{count}} — откройте список, чтобы отправить его заново",
+
     "popup.tracking": "слежение",
     "popup.checking": "Проверяю приложение…",
     "popup.send": "Отправить эту страницу сейчас",
@@ -506,6 +512,9 @@ var R4M_WORDS = {
     "paging.cards_few": "čekaju se {{count}} dela",
     "paging.cards_many": "čeka se {{count}} dela",
     "paging.cards_other": "čeka se {{count}} dela",
+
+    "counts.kept": "u bazi {{count}}",
+    "counts.keptTitle": "recommend4me: na sajtu {{seen}}, u aplikaciji {{count}} — otvorite spisak da biste ga ponovo poslali",
 
     "popup.tracking": "praćenje",
     "popup.checking": "Proveravam aplikaciju…",

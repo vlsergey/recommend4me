@@ -1,6 +1,7 @@
 package io.github.vlsergey.recommend4me.source.ficbook
 
 import io.github.vlsergey.recommend4me.contenttype.Books
+import io.github.vlsergey.recommend4me.source.AuthorRole
 import io.github.vlsergey.recommend4me.source.CapturedPage
 import io.github.vlsergey.recommend4me.source.MemorySourceContext
 import java.time.Instant
@@ -83,6 +84,23 @@ class FicbookDecorTest {
         val uuid = "0189dad5-3b41-7037-905e-a4d06d778b07"
         assertEquals(uuid, source.authorOf("https://ficbook.net/authors/$uuid"))
         assertEquals(null, source.authorOf("https://ficbook.net/readfic/1"))
+    }
+
+    /**
+     * The menu of a profile counts the author's works of every role, kept with the site's author, a role the menu
+     * leaves out nought; the extension finds every count shown by its place.
+     */
+    @Test
+    fun `the menu of a profile counts the author's works of every role`() {
+        val url = "https://ficbook.net/authors/4242/profile/coauthor"
+        val html = page("profile-coauthor.html")
+        val context = MemorySourceContext()
+        source.capture(CapturedPage(url, html, now), context)
+        val roles = mapOf(AuthorRole.AUTHOR to 3, AuthorRole.COAUTHOR to 2, AuthorRole.BETA to 1, AuthorRole.GAMMA to 0)
+        assertEquals(roles, context.authorWorks.getValue("4242"))
+        val doc = Jsoup.parse(html, url)
+        val shown = decor.authorCounts.associate { it.role to doc.select(it.selector).map { e -> e.text().toInt() } }
+        assertEquals(roles.mapValues { (_, count) -> if (count > 0) listOf(count) else emptyList() }, shown)
     }
 
     @Test

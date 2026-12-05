@@ -140,6 +140,7 @@
     if (!view) return;
     r4m.cardsAnew();
     r4m.drawPaging();
+    r4m.authorCounts(view);
     const item = view.item;
     if (!item && !view.itemId) return;
     const placed = new Set();

@@ -52,6 +52,9 @@ class AuthorRepository(
     /** The places on the web the authors' pages list as theirs. */
     val places = AuthorPlaceRepository(db)
 
+    /** How many works of every role the authors' pages on the sites showed last. */
+    val worksSeen = AuthorWorksSeen(db)
+
     /** The pairs told apart or said to be partly one. */
     val distinct = AuthorDistinctions(db)
 

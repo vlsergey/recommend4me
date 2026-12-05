@@ -23,7 +23,20 @@ class PageDecor(
      * shows its prediction.
      */
     val nextPage: String? = null,
+    /**
+     * On an author's own page ([Source.authorOf]): the site's counts of the author's works by their roles. The
+     * extension marks one that differs from the works the source keeps of the author, so the user knows the site's list
+     * of them is worth opening.
+     */
+    val authorCounts: List<CountDecor> = emptyList(),
 )
+
+/**
+ * The element of an author's page showing how many works of the [role] the site gives the author — the count itself the
+ * source reads of the page it is sent ([SourceContext.authorWorks]) —, the works of the role those that have the author
+ * in the [facet]. The mark of a difference goes after it.
+ */
+class CountDecor(val role: AuthorRole, val facet: String, val selector: String)
 
 /**
  * A facet on a work's page, one of two ways:

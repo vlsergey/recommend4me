@@ -1,6 +1,7 @@
 package io.github.vlsergey.recommend4me.source.authortoday
 
 import io.github.vlsergey.recommend4me.contenttype.AgeRating
+import io.github.vlsergey.recommend4me.source.AuthorRole
 import io.github.vlsergey.recommend4me.source.CapturedPage
 import io.github.vlsergey.recommend4me.source.ItemHead
 import io.github.vlsergey.recommend4me.source.MemorySourceContext
@@ -278,5 +279,10 @@ class AuthorTodayPagesTest {
         assertEquals(listOf("639991", "650808"), first.works.map { context.siteOf(it.itemId) })
         assertEquals("finished", context.series.getValue("32216").status)
         assertEquals(emptyList(), context.series.getValue("30377").works)
+        // The menu of the author's page counts the author's works, the extension finds the count by its place
+        assertEquals(mapOf("denratmanov" to mapOf(AuthorRole.AUTHOR to 49)), context.authorWorks)
+        val shown = AuthorToday().pageDecor.authorCounts.single()
+        assertEquals(AuthorToday.AUTHOR, shown.facet)
+        assertEquals(listOf("49"), Jsoup.parse(page("user-series.html")).select(shown.selector).map { it.text() })
     }
 }

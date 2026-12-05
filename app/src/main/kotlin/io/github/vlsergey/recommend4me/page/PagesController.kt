@@ -1,6 +1,7 @@
 package io.github.vlsergey.recommend4me.page
 
 import io.github.vlsergey.recommend4me.api.PagesApi
+import io.github.vlsergey.recommend4me.api.model.AuthorCount
 import io.github.vlsergey.recommend4me.api.model.CardDecorInfo
 import io.github.vlsergey.recommend4me.api.model.CardView
 import io.github.vlsergey.recommend4me.api.model.CardsRequest
@@ -10,6 +11,7 @@ import io.github.vlsergey.recommend4me.api.model.PageItem
 import io.github.vlsergey.recommend4me.api.model.PagePicture
 import io.github.vlsergey.recommend4me.api.model.PageView
 import io.github.vlsergey.recommend4me.api.model.ReviewDecorInfo
+import io.github.vlsergey.recommend4me.author.SiteAuthorRef
 import io.github.vlsergey.recommend4me.item.ItemCards
 import io.github.vlsergey.recommend4me.item.ItemDetailsReader
 import io.github.vlsergey.recommend4me.item.ItemKey
@@ -72,8 +74,41 @@ class PagesController(
                 decor = decor?.toApi() ?: PageDecorInfo(emptyList()),
                 itemId = itemId,
                 item = item,
+                authorCounts = authorCounts(store, url, decor),
             )
         )
+    }
+
+    /**
+     * Of an author's own page ([io.github.vlsergey.recommend4me.source.Source.authorOf]): every count of the author's
+     * works the [decor] places, what the site said of it last and the works the source keeps of the author in the facet
+     * of its role — each by its key.
+     */
+    private fun authorCounts(store: SourceStore, url: String, decor: PageDecor?): List<AuthorCount>? {
+        val places = decor?.authorCounts.orEmpty()
+        val author = places.takeIf { it.isNotEmpty() }?.let { runCatching { store.source.authorOf(url) }.getOrNull() }
+        return author?.let { key ->
+            val seen = store.authors.worksSeen.of(SiteAuthorRef(store.id, key))
+            places.map { place ->
+                AuthorCount(
+                    role = AuthorCount.Role.forValue(place.role.name.lowercase()),
+                    selector = place.selector,
+                    kept = kept(store, place.facet, key),
+                    seen = seen[place.role],
+                )
+            }
+        }
+    }
+
+    /**
+     * How many works of the source have the [author] in the [facet] as its own value, by the index of the values: one
+     * that has them in a part of it ([SourceStore.facetParts] — the co-authors, joined to the authors) counted of the
+     * part.
+     */
+    private fun kept(store: SourceStore, facet: String, author: String): Int {
+        fun of(f: String) = store.items.itemsWith(f, listOf(author))[author].orEmpty()
+        val parts = store.facetParts.filterValues { it == facet }.keys
+        return (of(facet).toSet() - parts.flatMap(::of).toSet()).size
     }
 
     /**

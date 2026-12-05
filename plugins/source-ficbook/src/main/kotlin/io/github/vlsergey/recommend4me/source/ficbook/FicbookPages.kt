@@ -40,6 +40,7 @@ class FicbookPages(private val context: SourceContext) {
     private val meanings = FicbookTagMeanings(items)
     private val series = FicbookSeries(items)
     private val fandoms = FicbookFandoms(items)
+    private val menu = FicbookProfileMenu(context)
 
     /** The works the page wrote, by their numbers. */
     fun read(page: CapturedPage): List<Long> {
@@ -52,6 +53,7 @@ class FicbookPages(private val context: SourceContext) {
         val touched = LinkedHashSet<Long>()
         touched += cards(doc, page.capturedAt)
         PROFILE_LIST.matchEntire(path)?.let { m -> profileList(doc, m, touched) }
+        if (path.startsWith(PROFILE)) menu.read(doc)
         TAG_PAGE.matchEntire(path)?.groupValues?.get(1)?.let { meanings.tagPage(doc, it) }
         FANDOM_PAGE.matchEntire(path)?.groupValues?.get(1)?.let { fandoms.page(doc, it) }
         CATALOGUE.matchEntire(path)?.groupValues?.get(1)?.let { fandoms.catalogue(doc, it) }
@@ -347,6 +349,9 @@ class FicbookPages(private val context: SourceContext) {
          * "/authors/2583506/profile/beta" — the facet the author is of each work's.
          */
         private val PROFILE_LIST = Regex("/authors/([^/]+)/profile/(coauthor|beta)/?")
+
+        /** The pages of an author's profile, each with the menu of the profile at its side ([FicbookProfileMenu]). */
+        private const val PROFILE = "/authors/"
         private val PROFILE_FACETS = mapOf("coauthor" to COAUTHOR, "beta" to BETA)
 
         /** The marks of a work's header of the people who read it before its readers, not its authors: their facets. */

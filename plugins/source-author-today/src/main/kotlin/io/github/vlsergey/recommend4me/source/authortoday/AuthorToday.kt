@@ -90,9 +90,10 @@ class AuthorToday : Source {
      * site's tags. 10: the series' own pages and an author's list of them, the number of a work in its series. 11:
      * whether a work's comments are closed to the public, by its block of comments. 12: whether the work's full text is
      * paid for, by its card and its page, and whether the user bought it, by the page of the user logged in; the user
-     * logged in told by the header's link to their own page, the scripts never coming: the user's marks read again.
+     * logged in told by the header's link to their own page, the scripts never coming: the user's marks read again. 13:
+     * the count of an author's works of the menu of their page.
      */
-    override val parserVersion = 12
+    override val parserVersion = 13
 
     /** The genres kept before as a facet of their own moved among the site's tags. */
     override val migrations = listOf("classpath:db/author.today")
@@ -152,6 +153,8 @@ class AuthorToday : Source {
             cards = CardDecor(".book-row", ".book-title a[href^='/work/']"),
             // "вперед →" of the pages of a list, over it and under it; on its last page a link of no address
             nextPage = "ul.pagination li.next a[rel=next][href]",
+            // The count of the works of the menu of an author's page: the source keeps fewer or more
+            authorCounts = AuthorTodayProfileMenu.DECOR,
         )
 
     override fun capture(page: CapturedPage, context: SourceContext): List<Long> = AuthorTodayPages(context).read(page)

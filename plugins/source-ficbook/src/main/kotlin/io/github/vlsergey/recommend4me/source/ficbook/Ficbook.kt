@@ -115,9 +115,10 @@ class Ficbook : Source {
      * synonym of a tag by its name, its id counting the synonyms, not the tags (V5). 19: the translators of a
      * translation its authors, as the site marks them. 20: the co-authors a facet of their own, a part of the authors:
      * a list's card writes the author alone, the work's header the co-authors; a profile's list of the works an author
-     * co-wrote or beta-read adds them.
+     * co-wrote or beta-read adds them. 21: the menu of an author's profile, how many works the site gives the author of
+     * every role.
      */
-    override val parserVersion = 20
+    override val parserVersion = 21
 
     override val signals =
         listOf(
@@ -184,6 +185,8 @@ class Ficbook : Source {
             cards = CardDecor("article.fanfic-inline", ".fanfic-inline-title a[href^='/readfic/']"),
             // The arrow to the right of the pages of a list; on its last page a span, not a link
             nextPage = "nav.pagination a.arrow:has(svg.arrow-right)",
+            // The counts of the menu of an author's profile: the works of a role the source keeps fewer or more
+            authorCounts = FicbookProfileMenu.DECOR,
         )
 
     override fun capture(page: CapturedPage, context: SourceContext): List<Long> = FicbookPages(context).read(page)

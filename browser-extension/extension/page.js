@@ -28,7 +28,8 @@
  *   page-panel.js        — the panel: the prediction and what moves it, the grade, the interest;
  *   page-marks.js        — the marks of reviews and pictures;
  *   page-cards.js        — the cards of a list;
- *   page-paging.js       — paging through a list by itself.
+ *   page-paging.js       — paging through a list by itself;
+ *   page-counts.js       — the counts of an author's works, told against those kept.
  *
  * HOW THE PARTS SHARE: every part is a function run at once, its own names kept inside it, and
  * all of them share one object, window.__recommend4mePage — the one name the script adds to the
@@ -64,6 +65,11 @@
       return;
     }
     const view = r4m.view;
+    // An author's page: its counts read anew, now kept as it shows them
+    if (view?.authorCounts?.length) {
+      load();
+      return;
+    }
     if (view && !view.item && !view.itemId) {
       cardsAnew();
       return;

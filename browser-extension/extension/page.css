@@ -832,3 +832,17 @@ r4m-origin {
   color: var(--r4m-muted);
   font: 11px/16px system-ui, sans-serif;
 }
+
+/* A count of an author's works the application keeps another number of (page-counts.js) */
+.r4m-count-differs {
+  display: inline-block;
+  margin-left: 4px;
+  padding: 0 5px;
+  border: 1px solid var(--r4m-amber);
+  border-radius: 8px;
+  color: var(--r4m-amber);
+  background: var(--r4m-bg);
+  font-size: 11px;
+  line-height: 16px;
+  white-space: nowrap;
+}

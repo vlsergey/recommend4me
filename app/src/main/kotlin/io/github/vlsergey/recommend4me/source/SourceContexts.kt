@@ -1,6 +1,8 @@
 package io.github.vlsergey.recommend4me.source
 
+import io.github.vlsergey.recommend4me.author.AuthorBinding
 import io.github.vlsergey.recommend4me.author.AuthorPlaces
+import io.github.vlsergey.recommend4me.author.SiteAuthorRef
 import io.github.vlsergey.recommend4me.background.Background
 import io.github.vlsergey.recommend4me.item.ItemKey
 import io.github.vlsergey.recommend4me.item.ItemRemoval
@@ -30,6 +32,8 @@ class SourceContexts(
     private val keptOut: ObjectProvider<KeptOutWorks>,
     /** The places on the web the authors' pages list: got when asked for, it reads the sources too. */
     private val authorPlaces: ObjectProvider<AuthorPlaces>,
+    /** The authors of the sites bound to the normalized ones: got when asked for, it reads the sources too. */
+    private val authorBinding: ObjectProvider<AuthorBinding>,
     /** The index of the list: the predictions the items are put in the order of. */
     private val indexes: ListIndexes,
     /** Where a source's own work is begun: never a thread of the source's own. */
@@ -63,6 +67,12 @@ class SourceContexts(
 
         override fun authorPlaces(author: String, urls: List<String>) =
             authorPlaces.getObject().said(store.id, author, urls)
+
+        override fun authorWorks(author: String, counts: Map<AuthorRole, Int>) {
+            // Kept with the site's author: one of no work kept yet bound first
+            authorBinding.getObject().bind(store, listOf(author))
+            store.authors.worksSeen.said(SiteAuthorRef(store.id, author), counts)
+        }
 
         override fun gradedItems(): Set<Long> = store.ratings.gradedItems()
 

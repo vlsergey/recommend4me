@@ -7292,6 +7292,32 @@ components:
           description: The work the page is of, when it is a work's page - known to the application or not yet
         item:
           $ref: '#/components/schemas/PageItem'
+        authorCounts:
+          type: array
+          description: |
+            Of an author's own page: the site's counts of the author's works the page shows, each told against the
+            works the source keeps of the author (the plugin API's PageDecor.authorCounts, the site's author's columns
+            of works seen)
+          items:
+            $ref: '#/components/schemas/AuthorCount'
+
+    AuthorCount:
+      type: object
+      required: [role, selector, kept]
+      properties:
+        role:
+          type: string
+          enum: [author, coauthor, beta, gamma]
+          description: The author's part in the works counted - wrote, co-wrote, beta-read, gamma-read
+        selector:
+          type: string
+          description: The element of the page showing the site's count; the mark of a difference goes after it
+        seen:
+          type: integer
+          description: How many works of the role the site gave the author, as its page showed last; none never said
+        kept:
+          type: integer
+          description: How many works of the role the source keeps of the author
 
     CardsRequest:
       type: object

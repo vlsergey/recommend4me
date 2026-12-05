@@ -96,6 +96,7 @@ class UserScriptController(
                 "page-marks.js",
                 "page-cards.js",
                 "page-paging.js",
+                "page-counts.js",
                 "page.js",
             )
 

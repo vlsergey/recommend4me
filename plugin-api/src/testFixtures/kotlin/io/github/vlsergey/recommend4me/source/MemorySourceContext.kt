@@ -48,6 +48,8 @@ class MemorySourceContext : SourceContext {
     val settingValues = HashMap<String, String>()
     /** The places on the web every author's page listed last: the author's key to the addresses. */
     val authorPlaces = HashMap<String, List<String>>()
+    /** How many works of every role the site gave every author last: the author's key to the counts. */
+    val authorWorks = HashMap<String, Map<AuthorRole, Int>>()
     val pages = LinkedHashMap<String, String>()
 
     override val items: ItemStore =
@@ -231,6 +233,10 @@ class MemorySourceContext : SourceContext {
 
     override fun authorPlaces(author: String, urls: List<String>) {
         authorPlaces[author] = urls
+    }
+
+    override fun authorWorks(author: String, counts: Map<AuthorRole, Int>) {
+        authorWorks[author] = counts
     }
 
     override fun gradedItems(): Set<Long> = emptySet()

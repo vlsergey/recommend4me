@@ -810,7 +810,13 @@ prediction, the grade buttons, what the prediction rests on and the tags; on the
 elements the model's chance and the user's ✓ and ✕, the user's and the suggested tags after
 them; the worked out pairings and characters in lines of their own under the site's; "+ / −" on
 every review and picture of the work; the prediction and the grade on every card of a list
-(`POST /api/pages/cards`). A source says where these go by `PageDecor` — CSS selectors of its
+(`POST /api/pages/cards`); on an author's own page, by every count of the author's works the site
+shows (ficbook's menu of a profile: works, co-authored, beta, gamma; author.today's works over an
+author's page), a mark when the source keeps
+another number of them — the count the page said kept with the site's author (`site_author`'s
+`works_seen`, `coauthored_seen`, `beta_seen`, `gamma_seen`), told against the items having the
+author in the facet of the role (`PageView.authorCounts`), so the
+user knows the site's list is worth opening. A source says where these go by `PageDecor` — CSS selectors of its
 pages — and which work a page or a card's link is of by `Source.itemIdOf`. Everything is changed
 through the same calls as the application's own interface.
 

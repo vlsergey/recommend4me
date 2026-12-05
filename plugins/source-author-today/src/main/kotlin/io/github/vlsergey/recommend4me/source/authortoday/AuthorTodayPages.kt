@@ -40,6 +40,7 @@ class AuthorTodayPages(context: SourceContext) {
     private val reader = AuthorTodayReader(items)
     private val series = AuthorTodaySeries(items)
     private val access = AuthorTodayAccess(items)
+    private val menu = AuthorTodayProfileMenu(context)
 
     /** The works the page wrote, by their numbers. */
     fun read(page: CapturedPage): List<Long> {
@@ -55,6 +56,7 @@ class AuthorTodayPages(context: SourceContext) {
         // A series' own page, and an author's list of series: after the cards, whose works they list
         AuthorTodaySeries.SERIES.matchEntire(path)?.groupValues?.get(1)?.let { series.page(doc, it) }
         if (AUTHOR_SERIES.matches(path)) series.list(doc)
+        if (path.startsWith(PROFILE)) menu.read(doc)
         WORK.matchEntire(path)?.let { m -> workPage(doc, page, m, loggedIn)?.let { touched += it } }
         REVIEW.matchEntire(path)?.let { m -> reviews.review(doc, m.groupValues[1])?.let { touched += it } }
         READER.matchEntire(path)?.let { m ->
@@ -254,6 +256,9 @@ class AuthorTodayPages(context: SourceContext) {
 
         /** An author's list of series: "/u/denratmanov/series". */
         private val AUTHOR_SERIES = Regex("/u/[^/]+/series/?")
+
+        /** The pages of an author, each with the menu of the author's page over it ([AuthorTodayProfileMenu]). */
+        private const val PROFILE = "/u/"
         private val REVIEW = Regex("/review/(\\d+)/?")
         private val READER = Regex("/reader/(\\d+)(?:/(\\d+))?/?")
         private val WORK_ID = Regex("^/work/(\\d+)")

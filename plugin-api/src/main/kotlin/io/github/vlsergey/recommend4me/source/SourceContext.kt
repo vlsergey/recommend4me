@@ -35,6 +35,13 @@ interface SourceContext {
      */
     fun authorPlaces(author: String, urls: List<String>)
 
+    /**
+     * How many works the site gives its author [author] — the key of the value of the source's facet of the authors —
+     * of every role, as the author's page showed last: kept with the site's author, told against the works the source
+     * keeps of them ([PageDecor.authorCounts]).
+     */
+    fun authorWorks(author: String, counts: Map<AuthorRole, Int>)
+
     /** The items the user has graded, any version, by their numbers: a scrape reads their pages first. */
     fun gradedItems(): Set<Long>
 

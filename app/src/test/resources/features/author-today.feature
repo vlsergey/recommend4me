@@ -33,3 +33,7 @@ Feature: Author.Today read of the pages the extension sends
   Scenario: The list of the books is filtered by the paid access and by the access paid, of a site that has them
     Then the list of the "books" filters by the standard "paid", none of it named "Бесплатно" in "ru"
     And the list of the "books" filters by the standard "bought", none of it named "Не оплачен" in "ru"
+
+  Scenario: The menu of an author's page counts the author's works
+    When the extension sends the page "https://author.today/u/denratmanov/series" saved as "source-author-today/pages/user-series.html"
+    Then the page "https://author.today/u/denratmanov" counts the author's works "author 49" as the site said
