@@ -17,7 +17,9 @@ import io.github.vlsergey.recommend4me.contenttype.Books
 import io.github.vlsergey.recommend4me.duplicate.LoosePairs
 import io.github.vlsergey.recommend4me.item.ItemKey
 import io.github.vlsergey.recommend4me.item.page
+import io.github.vlsergey.recommend4me.refusal.Refusal
 import io.github.vlsergey.recommend4me.refusal.Refused
+import io.github.vlsergey.recommend4me.refusal.assertNotFound
 import io.github.vlsergey.recommend4me.source.FacetValue
 import io.github.vlsergey.recommend4me.source.ItemHead
 import io.github.vlsergey.recommend4me.task.inBackground
@@ -228,7 +230,7 @@ class TwoSitesTest : TwoSitesTestBase() {
             listOf("alpha/${idOf("alpha", "m4")}"),
             items.getItem("alpha", idOf("alpha", "m4")).body!!.sites.map { "${it.source}/${it.item}" },
         )
-        assertEquals(404, duplicates.getItemDuplicates("alpha", ABSENT_WORK).statusCode.value())
+        assertNotFound(Refusal.NO_SUCH_ITEM) { duplicates.getItemDuplicates("alpha", ABSENT_WORK) }
         // Taken back of one pair: of every pair of the two works' groups
         duplicates.unanswerDuplicate("books", "beta", idOf("beta", "m2"), "beta", idOf("beta", "m3"))
         assertEquals(null, relation(m1, m3))
@@ -324,10 +326,9 @@ class TwoSitesTest : TwoSitesTestBase() {
         assertEquals(alike.map(::named).toSet(), chosen(authors = false, title = true).map(::named).toSet())
         assertTrue(alike.size < every.size)
         assertTrue(chosen(authors = true, title = false).all { it.sameAuthor })
-        assertEquals(
-            404,
-            duplicates.getDuplicatePair("books", "beta", ABSENT_WORK, "alpha", idOf("alpha", "m1")).statusCode.value(),
-        )
+        assertNotFound(Refusal.NO_SUCH_ITEM) {
+            duplicates.getDuplicatePair("books", "beta", ABSENT_WORK, "alpha", idOf("alpha", "m1"))
+        }
     }
 
     /** A search keeps how rare every value is, and the pair as the search keeps it is the pair worked out loose. */

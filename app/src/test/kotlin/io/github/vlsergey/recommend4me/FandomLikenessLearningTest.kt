@@ -3,6 +3,8 @@ package io.github.vlsergey.recommend4me
 import io.github.vlsergey.recommend4me.api.model.MethodChoice
 import io.github.vlsergey.recommend4me.api.model.ModelState
 import io.github.vlsergey.recommend4me.model.ModelsController
+import io.github.vlsergey.recommend4me.refusal.Refusal
+import io.github.vlsergey.recommend4me.refusal.Refused
 import io.github.vlsergey.recommend4me.task.Task
 import io.github.vlsergey.recommend4me.universe.FandomLikeness
 import io.github.vlsergey.recommend4me.universe.FandomLikenessController
@@ -14,6 +16,7 @@ import io.github.vlsergey.recommend4me.universe.FandomWay
 import io.github.vlsergey.recommend4me.universe.withUniverses
 import java.time.Instant
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
@@ -88,7 +91,8 @@ class FandomLikenessLearningTest : BaseTest() {
         assertNull(compared.error)
         assertEquals(FandomWay.entries.map { it.name }, compared.ways.map { it.way.name })
 
-        assertEquals(HttpStatus.BAD_REQUEST, page.chooseFandomWay(type, MethodChoice("NONE")).statusCode)
+        val refused = assertFailsWith<Refused> { page.chooseFandomWay(type, MethodChoice("NONE")) }
+        assertEquals(HttpStatus.BAD_REQUEST to Refusal.NO_SCORER, refused.status to refused.refusal)
         assertEquals(HttpStatus.NO_CONTENT, page.chooseFandomWay(type, MethodChoice(FandomWay.NAMES.name)).statusCode)
         assertEquals(FandomWay.NAMES.name, shown().method)
         page.chooseFandomWay(type, MethodChoice(FandomWay.SYNONYMS.name))

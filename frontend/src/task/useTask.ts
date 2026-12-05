@@ -23,7 +23,7 @@ export function useTask(work: TaskName, onEnd: () => void) {
     queryKey: ["work", work.what, work.type, work.source, work.facet, work.item],
     queryFn: async () => {
       const result = await api.GET("/api/tasks/task", { params: { query: work } });
-      if (result.response.status === 404) return null;
+      if (result.response.status === 204) return null;
       if (!result.data) throw failure(result);
       return result.data;
     },

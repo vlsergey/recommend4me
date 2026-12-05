@@ -26,33 +26,31 @@ class MarksController(private val stores: Stores, private val events: Applicatio
 
     override fun markPicture(source: String, item: Long, position: Int, mark: Mark): ResponseEntity<Unit> {
         if (mark.mark != 1 && mark.mark != -1) throw badMark(mark.mark)
-        val store = stores.source(source)
-        val picture = store?.pictures?.find(item, position, null)
-        return if (store == null || picture == null) ResponseEntity.notFound().build()
-        else {
-            store.marks.markPicture(item, position, picture.url, mark.mark, Instant.now())
-            marked(store)
-        }
+        val store = stores.source(source) ?: Refusal.NO_SUCH_SOURCE.notFound("No source $source")
+        val picture =
+            store.pictures.find(item, position, null)
+                ?: Refusal.NO_SUCH_PICTURE.notFound("No picture $position of $item of $source")
+        store.marks.markPicture(item, position, picture.url, mark.mark, Instant.now())
+        return marked(store)
     }
 
     override fun unmarkPicture(source: String, item: Long, position: Int): ResponseEntity<Unit> {
-        val store = stores.source(source) ?: return ResponseEntity.notFound().build()
+        val store = stores.source(source) ?: Refusal.NO_SUCH_SOURCE.notFound("No source $source")
         store.marks.markPicture(item, position, "", null, Instant.now())
         return marked(store)
     }
 
     override fun markReview(source: String, item: Long, reviewId: String, mark: Mark): ResponseEntity<Unit> {
         if (mark.mark != 1 && mark.mark != -1) throw badMark(mark.mark)
-        val store = stores.source(source)
-        return if (store == null || reviewId !in store.reviews.ids(item)) ResponseEntity.notFound().build()
-        else {
-            store.marks.markReview(item, reviewId, mark.mark, Instant.now())
-            marked(store)
-        }
+        val store = stores.source(source) ?: Refusal.NO_SUCH_SOURCE.notFound("No source $source")
+        if (reviewId !in store.reviews.ids(item))
+            Refusal.NO_SUCH_REVIEW.notFound("No review $reviewId of $item of $source")
+        store.marks.markReview(item, reviewId, mark.mark, Instant.now())
+        return marked(store)
     }
 
     override fun unmarkReview(source: String, item: Long, reviewId: String): ResponseEntity<Unit> {
-        val store = stores.source(source) ?: return ResponseEntity.notFound().build()
+        val store = stores.source(source) ?: Refusal.NO_SUCH_SOURCE.notFound("No source $source")
         store.marks.markReview(item, reviewId, null, Instant.now())
         return marked(store)
     }
@@ -61,7 +59,7 @@ class MarksController(private val stores: Stores, private val events: Applicatio
         val r = matchFeedbackRequest
         if (r.verdict !in -1..1)
             throw Refusal.BAD_ANSWER.refuse(HttpStatus.BAD_REQUEST, "An answer is +1, 0 or -1, not ${r.verdict}")
-        val store = stores.source(r.markSource) ?: return ResponseEntity.notFound().build()
+        val store = stores.source(r.markSource) ?: Refusal.NO_SUCH_SOURCE.notFound("No source ${r.markSource}")
         store.marks.setFeedback(
             MarkKind.valueOf(r.kind.value),
             ThingRef(ItemKey(r.markSource, r.markItem), r.markRef),

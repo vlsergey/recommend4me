@@ -2,13 +2,14 @@ package io.github.vlsergey.recommend4me.database
 
 import io.github.vlsergey.recommend4me.BaseTest
 import io.github.vlsergey.recommend4me.api.model.DatabaseQuery
+import io.github.vlsergey.recommend4me.refusal.Refusal
+import io.github.vlsergey.recommend4me.refusal.assertNotFound
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import org.springframework.beans.factory.annotation.Autowired
-import org.springframework.http.HttpStatus
 
 class DatabaseQueriesTest : BaseTest() {
 
@@ -76,6 +77,6 @@ class DatabaseQueriesTest : BaseTest() {
 
     @Test
     fun `a file of no such name is not found`() {
-        assertEquals(HttpStatus.NOT_FOUND, query("SELECT 1", database = "nowhere").statusCode)
+        assertNotFound(Refusal.NO_SUCH_DATABASE) { query("SELECT 1", database = "nowhere") }
     }
 }

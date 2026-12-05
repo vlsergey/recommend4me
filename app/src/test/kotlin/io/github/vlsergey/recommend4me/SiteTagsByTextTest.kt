@@ -6,6 +6,8 @@ import io.github.vlsergey.recommend4me.api.model.TagByTextAnswer
 import io.github.vlsergey.recommend4me.api.model.TagRelation
 import io.github.vlsergey.recommend4me.api.model.TagRelationRequest
 import io.github.vlsergey.recommend4me.piece.PieceProjections
+import io.github.vlsergey.recommend4me.refusal.Refusal
+import io.github.vlsergey.recommend4me.refusal.assertNotFound
 import io.github.vlsergey.recommend4me.source.PartData
 import io.github.vlsergey.recommend4me.source.SourceStore
 import io.github.vlsergey.recommend4me.task.inBackground
@@ -166,13 +168,13 @@ class SiteTagsByTextTest : SiteTestBase() {
         val fitted = list()
         assertTrue(fitted.fitted && fitted.tags.all { it.chance != null }, "list $fitted")
         // No such place: nothing kept
-        assertEquals(
-            404,
-            tagsByText
-                .answerTagByText(site, tt3, TagByTextAnswer(wyverns, "c1", 9000, 9008, TagByTextAnswer.Verdict.YES))
-                .statusCode
-                .value(),
-        )
+        assertNotFound(Refusal.NO_SUCH_TAG) {
+            tagsByText.answerTagByText(
+                site,
+                tt3,
+                TagByTextAnswer(wyverns, "c1", 9000, 9008, TagByTextAnswer.Verdict.YES),
+            )
+        }
     }
 
     /**

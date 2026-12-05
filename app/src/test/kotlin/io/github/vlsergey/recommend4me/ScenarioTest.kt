@@ -27,6 +27,7 @@ import io.github.vlsergey.recommend4me.item.page
 import io.github.vlsergey.recommend4me.model.ModelsController
 import io.github.vlsergey.recommend4me.refusal.Refusal
 import io.github.vlsergey.recommend4me.refusal.Refused
+import io.github.vlsergey.recommend4me.refusal.assertNotFound
 import io.github.vlsergey.recommend4me.source.CapturedPage
 import io.github.vlsergey.recommend4me.source.CatalogueJobs
 import io.github.vlsergey.recommend4me.source.FacetDef
@@ -171,12 +172,12 @@ class ScenarioTest : BaseTest() {
         assertEquals(200, words.statusCode.value())
         assertEquals("application/json;charset=UTF-8", words.headers.contentType.toString())
         assertTrue("\"facet.tag\": \"Tag\"" in String(words.body!!, Charsets.UTF_8))
-        assertEquals(404, translations.translations("test", "ru").statusCode.value())
-        assertEquals(404, translations.translations("nobody", "en").statusCode.value())
-        assertEquals(404, translations.translations("test", "xx").statusCode.value())
+        assertNotFound(Refusal.NO_SUCH_LANGUAGE) { translations.translations("test", "ru") }
+        assertNotFound(Refusal.NO_SUCH_LANGUAGE) { translations.translations("nobody", "en") }
+        assertNotFound(Refusal.NO_SUCH_LANGUAGE) { translations.translations("test", "xx") }
         // An id of dotted words ("author.today") is a namespace; a path is not
-        assertEquals(404, translations.translations("no.such.plugin", "en").statusCode.value())
-        assertEquals(404, translations.translations("..", "en").statusCode.value())
+        assertNotFound(Refusal.NO_SUCH_LANGUAGE) { translations.translations("no.such.plugin", "en") }
+        assertNotFound(Refusal.NO_SUCH_LANGUAGE) { translations.translations("..", "en") }
     }
 
     /** The newest updated first; a grade kept and the list's views by it. */
@@ -371,10 +372,10 @@ class ScenarioTest : BaseTest() {
         gradesController.markInterest("test", w1, InterestRequest(true))
         corrections.correctFacet("test", w1, FacetCorrection(facet = "tags", added = true, key = "magic"))
         assertEquals(204, items.removeItem("test", w1).statusCode.value())
-        assertEquals(404, items.getItem("test", w1).statusCode.value())
+        assertNotFound(Refusal.NO_SUCH_ITEM) { items.getItem("test", w1) }
         assertEquals(0, list(view = ItemView.RATED).total)
         assertEquals(setOf(idOf("test", "w2"), idOf("test", "w3")), list().items.map { it.item }.toSet())
-        assertEquals(404, items.removeItem("test", w1).statusCode.value())
+        assertNotFound(Refusal.NO_SUCH_ITEM) { items.removeItem("test", w1) }
         // Seen on the site again — removed by mistake — it is made anew, as a work never seen
         capture("w1|Dragons|fantasy,dragons|A boy finds a dragon egg")
         val again = items.getItem("test", idOf("test", "w1")).body!!

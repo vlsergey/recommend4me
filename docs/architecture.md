@@ -744,7 +744,14 @@ The keys of the standard namespace the server sends:
   (error), `noSuchUniverse`, `noFandoms`, `universeSelf`, `universeAbove`, `universeBelow`,
   `universeThrough`, `noSiteTags`, `tagSelf`, `tagAbove`, `tagBelow`, `tagThrough`, `tagImplied` (tag),
   `notInDictionary` (value), `seriesHolds`, `authorsOne`, `notUndoable`, `noSetting` (setting),
-  `noScorer` (scorer), `accessRefused`, `noExtensionFolder`.
+  `noScorer` (scorer), `accessRefused`, `noExtensionFolder`; what a request names and is not
+  there, 404 (#65): `noSuchType`, `noSuchSource`, `noSuchItem`, `noSuchAuthor`, `noSuchSeries`,
+  `noSuchTag`, `noSuchCatalogue`, `noSuchEntry`, `noSuchPicture`, `noSuchPart`, `noSuchReview`,
+  `noSuchLanguage`, `noSuchDatabase`, `noSourceOfPage`. Every error is answered so, an RFC 9457
+  problem with its `code` (`RefusalAnswers`): what Spring refuses itself and what the code did not
+  find without naming it has the words of its status — `notFound`, `badRequest` —, whatever else
+  failed `failed`, its stack in the log. What is not there yet — a comparison never made, a work
+  of the queue neither to come nor done — is no error: 204, nothing.
 
 What the model and the search read keeps one language, Russian, whatever the user reads — the
 names of the standard values kept with the works (`StandardValue.modelName`), the original

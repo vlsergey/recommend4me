@@ -5,6 +5,8 @@ import io.github.vlsergey.recommend4me.api.model.CaptureRequest
 import io.github.vlsergey.recommend4me.api.model.TagBindingRequest
 import io.github.vlsergey.recommend4me.api.model.TagRelation
 import io.github.vlsergey.recommend4me.api.model.TagRelationRequest
+import io.github.vlsergey.recommend4me.refusal.Refusal
+import io.github.vlsergey.recommend4me.refusal.assertNotFound
 import kotlin.test.assertEquals
 import kotlin.test.assertNotEquals
 import kotlin.test.assertTrue
@@ -43,7 +45,7 @@ class SiteTagWordsTest : SiteTestBase() {
         tagPage("stw-angst", listOf("stw-angsty", "stw-late"), listOf("stw-emotions"), listOf("stw-hc"))
         background.run()
         assertEquals(angst, tag("stw-angsty"))
-        assertEquals(404, tagsApi.getTag(angsty).statusCode.value())
+        assertNotFound(Refusal.NO_SUCH_TAG) { tagsApi.getTag(angsty) }
         assertEquals(setOf(tag("stw-emotions")), parentsOf(angst))
         assertEquals(setOf(angst), parentsOf(tag("stw-hc")))
         // A synonym of no work yet: bound with its tag

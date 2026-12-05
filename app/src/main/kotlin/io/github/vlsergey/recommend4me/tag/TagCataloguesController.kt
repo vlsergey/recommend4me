@@ -10,10 +10,14 @@ import io.github.vlsergey.recommend4me.api.model.TagEntryRequest
 import io.github.vlsergey.recommend4me.api.model.TagInfo
 import io.github.vlsergey.recommend4me.api.model.TagRef
 import io.github.vlsergey.recommend4me.api.model.TooGeneralRequest
+import io.github.vlsergey.recommend4me.refusal.Refusal
+import io.github.vlsergey.recommend4me.refusal.Refused
+import io.github.vlsergey.recommend4me.universe.catalogueSilent
 import java.time.Instant
 import org.jooq.exception.IntegrityConstraintViolationException
 import org.slf4j.LoggerFactory
 import org.springframework.beans.factory.annotation.Value
+import org.springframework.http.HttpStatus
 import org.springframework.http.ResponseEntity
 import org.springframework.web.bind.annotation.RestController
 
@@ -32,16 +36,17 @@ class TagCataloguesController(
     override fun findTagEntries(query: String): ResponseEntity<List<FoundTagEntry>> {
         val t = tags.requiredScope()
         return ResponseEntity.ok(
-            entries.findEntries(t, query).map { f ->
-                FoundTagEntry(
-                    f.catalogue,
-                    f.entry.id,
-                    f.entry.url,
-                    f.tags.map { (key, name) -> TagRef(key, name) },
-                    f.entry.labels.inFirstOf(languages),
-                    f.entry.descriptions.inFirstOf(languages),
-                )
-            }
+            asking { entries.findEntries(t, query) }
+                .map { f ->
+                    FoundTagEntry(
+                        f.catalogue,
+                        f.entry.id,
+                        f.entry.url,
+                        f.tags.map { (key, name) -> TagRef(key, name) },
+                        f.entry.labels.inFirstOf(languages),
+                        f.entry.descriptions.inFirstOf(languages),
+                    )
+                }
         )
     }
 
@@ -86,8 +91,8 @@ class TagCataloguesController(
             ResponseEntity.noContent().build()
         } catch (e: IntegrityConstraintViolationException) {
             // An entry never read is none the offers are of
-            log.debug("{}:{} is no entry read", r.catalogue, r.entry, e)
-            ResponseEntity.notFound().build()
+            throw Refusal.NO_SUCH_ENTRY.refuse(HttpStatus.NOT_FOUND, "${r.catalogue}:${r.entry} is no entry read")
+                .apply { initCause(e) }
         }
     }
 
@@ -102,12 +107,24 @@ class TagCataloguesController(
         return orNotFound { entries.refreshEntries(t, t.facet, tag) }
     }
 
-    /** The tag [act] gives back; not found when it gives none, or when a catalogue or its entry is not there. */
+    /** The tag [act] gives back; refused when it gives none — no such tag —, or as [asking] refuses. */
     private fun orNotFound(act: () -> NamedTag?): ResponseEntity<TagInfo> =
+        asking(act)?.let { ResponseEntity.ok(it.toApi(languages)) } ?: Refusal.NO_SUCH_TAG.notFound("No such tag")
+
+    /**
+     * What [act] gives, asking the catalogues of tags: refused as it refuses — no such catalogue or entry —, and as the
+     * catalogue silent of whatever else fails there.
+     */
+    // A boundary: a catalogue is a plugin asking a site, and whatever breaks there — the network, the site's answer,
+    // the plugin — is the catalogue's silence to the user (502), as the universes' (#65)
+    @Suppress("TooGenericExceptionCaught")
+    private fun <T> asking(act: () -> T): T =
         try {
-            act()?.let { ResponseEntity.ok(it.toApi(languages)) } ?: ResponseEntity.notFound().build()
-        } catch (e: NoSuchElementException) {
-            log.debug("Not found: {}", e.message, e)
-            ResponseEntity.notFound().build()
+            act()
+        } catch (e: Refused) {
+            throw e
+        } catch (e: Exception) {
+            log.warn("A catalogue of tags did not answer: {}", e.message)
+            throw catalogueSilent(e)
         }
 }

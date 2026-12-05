@@ -14,6 +14,7 @@ import io.github.vlsergey.recommend4me.api.model.TagEntryRequest
 import io.github.vlsergey.recommend4me.contenttype.Books
 import io.github.vlsergey.recommend4me.refusal.Refusal
 import io.github.vlsergey.recommend4me.refusal.Refused
+import io.github.vlsergey.recommend4me.refusal.assertNotFound
 import io.github.vlsergey.recommend4me.task.inBackground
 import kotlin.math.abs
 import kotlin.test.assertEquals
@@ -423,7 +424,7 @@ class SiteTest : SiteTestBase() {
 
         // A page of no work, and a page of no source
         assertNull(pages.getPage("https://$site.example/about").body!!.item)
-        assertEquals(404, pages.getPage("https://nowhere.example/").statusCode.value())
+        assertNotFound(Refusal.NO_SOURCE_OF_PAGE) { pages.getPage("https://nowhere.example/") }
 
         // An error says what is wrong: by the key of its words, filled with what was asked
         val error =

@@ -51,6 +51,8 @@ paths:
       operationId: listTypes
       summary: The content types with their sources and what the sources know of their items
       responses:
+        default:
+          $ref: '#/components/responses/Problem'
         '200':
           description: Content types that have at least one source
           content:
@@ -77,6 +79,8 @@ paths:
           schema:
             type: string
       responses:
+        default:
+          $ref: '#/components/responses/Problem'
         '200':
           description: The page of them
           content:
@@ -111,6 +115,8 @@ paths:
             schema:
               $ref: '#/components/schemas/ItemQuery'
       responses:
+        default:
+          $ref: '#/components/responses/Problem'
         '200':
           description: The versions of the page, a line each, the last the page
           content:
@@ -137,6 +143,8 @@ paths:
             schema:
               $ref: '#/components/schemas/ItemRefs'
       responses:
+        default:
+          $ref: '#/components/responses/Problem'
         '200':
           description: The cards of the works asked for that are, in their order
           content:
@@ -165,6 +173,8 @@ paths:
             schema:
               $ref: '#/components/schemas/ItemRefs'
       responses:
+        default:
+          $ref: '#/components/responses/Problem'
         '200':
           description: The facets of the works asked for that are, in their order
           content:
@@ -193,6 +203,8 @@ paths:
             schema:
               $ref: '#/components/schemas/SearchJudgment'
       responses:
+        default:
+          $ref: '#/components/responses/Problem'
         '204':
           description: Kept, or taken back
 
@@ -210,6 +222,8 @@ paths:
       parameters:
         - $ref: '#/components/parameters/Type'
       responses:
+        default:
+          $ref: '#/components/responses/Problem'
         '200':
           description: The measure kept
           content:
@@ -220,6 +234,10 @@ paths:
           description: The search has not learnt of any judgment yet
         '404':
           description: No such type
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
 
   /api/types/{type}/models/search/fit:
     post:
@@ -229,10 +247,16 @@ paths:
       parameters:
         - $ref: '#/components/parameters/Type'
       responses:
+        default:
+          $ref: '#/components/responses/Problem'
         '204':
           description: Planned
         '404':
           description: No such type
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
 
   /api/types/{type}/facets:
     get:
@@ -243,6 +267,8 @@ paths:
       parameters:
         - $ref: '#/components/parameters/Type'
       responses:
+        default:
+          $ref: '#/components/responses/Problem'
         '200':
           description: The facets
           content:
@@ -293,6 +319,8 @@ paths:
             items:
               type: string
       responses:
+        default:
+          $ref: '#/components/responses/Problem'
         '200':
           description: The values
           content:
@@ -301,6 +329,10 @@ paths:
                 $ref: '#/components/schemas/FilterValues'
         '404':
           description: No such type or filter
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
 
   /api/types/{type}/lookup:
     get:
@@ -320,6 +352,8 @@ paths:
           schema:
             type: string
       responses:
+        default:
+          $ref: '#/components/responses/Problem'
         '200':
           description: The items at the address, of every site that reads it
           content:
@@ -352,6 +386,8 @@ paths:
             type: integer
             default: 50
       responses:
+        default:
+          $ref: '#/components/responses/Problem'
         '200':
           description: The values, the most used first; the ones the user made up among them
           content:
@@ -362,6 +398,10 @@ paths:
                   $ref: '#/components/schemas/FacetValueUse'
         '404':
           description: No such source or facet
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
 
   /api/items/{source}/{item}:
     get:
@@ -371,6 +411,8 @@ paths:
         - $ref: '#/components/parameters/Source'
         - $ref: '#/components/parameters/Item'
       responses:
+        default:
+          $ref: '#/components/responses/Problem'
         '200':
           description: Everything known of the item
           content:
@@ -379,6 +421,10 @@ paths:
                 $ref: '#/components/schemas/ItemDetails'
         '404':
           description: No such item
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
     delete:
       tags: [items]
       operationId: removeItem
@@ -393,10 +439,16 @@ paths:
         - $ref: '#/components/parameters/Source'
         - $ref: '#/components/parameters/Item'
       responses:
+        default:
+          $ref: '#/components/responses/Problem'
         '204':
           description: Removed
         '404':
           description: No such item
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
 
   /api/items/{source}/{item}/duplicates:
     get:
@@ -407,6 +459,8 @@ paths:
         - $ref: '#/components/parameters/Source'
         - $ref: '#/components/parameters/Item'
       responses:
+        default:
+          $ref: '#/components/responses/Problem'
         '200':
           description: The pairs; none before the first search
           content:
@@ -417,6 +471,10 @@ paths:
                   $ref: '#/components/schemas/DuplicatePair'
         '404':
           description: No such item
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
 
   /api/items/{source}/{item}/explanation:
     get:
@@ -431,6 +489,8 @@ paths:
         - $ref: '#/components/parameters/Source'
         - $ref: '#/components/parameters/Item'
       responses:
+        default:
+          $ref: '#/components/responses/Problem'
         '200':
           description: The parts; none without a model
           content:
@@ -443,6 +503,10 @@ paths:
           description: A graded work whose model that had not seen it is being fitted; asked again, it is there once fitted
         '404':
           description: No such item
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
 
   /api/items/{source}/{item}/held-out:
     get:
@@ -458,6 +522,8 @@ paths:
         - $ref: '#/components/parameters/Source'
         - $ref: '#/components/parameters/Item'
       responses:
+        default:
+          $ref: '#/components/responses/Problem'
         '200':
           description: The work's score by that model and what moves it
           content:
@@ -470,6 +536,10 @@ paths:
           description: The work is not graded, there is no model, or too few works for folds
         '404':
           description: No such item
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
 
   /api/items/{source}/{item}/suggestions:
     get:
@@ -485,6 +555,8 @@ paths:
         - $ref: '#/components/parameters/Source'
         - $ref: '#/components/parameters/Item'
       responses:
+        default:
+          $ref: '#/components/responses/Problem'
         '200':
           description: The suggestions, one entry per facet
           content:
@@ -495,6 +567,10 @@ paths:
                   $ref: '#/components/schemas/FacetSuggestions'
         '404':
           description: No such item
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
 
   /api/items/{source}/{item}/candidates:
     get:
@@ -539,6 +615,8 @@ paths:
             type: integer
             minimum: 1
       responses:
+        default:
+          $ref: '#/components/responses/Problem'
         '200':
           description: The candidates
           content:
@@ -549,6 +627,10 @@ paths:
                   $ref: '#/components/schemas/Candidate'
         '404':
           description: No such item
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
 
   /api/items/{source}/{item}/tags/by-text:
     get:
@@ -574,6 +656,8 @@ paths:
         - $ref: '#/components/parameters/Source'
         - $ref: '#/components/parameters/Item'
       responses:
+        default:
+          $ref: '#/components/responses/Problem'
         '200':
           description: The tags by the text
           content:
@@ -582,6 +666,10 @@ paths:
                 $ref: '#/components/schemas/TagsByText'
         '404':
           description: No such item, or its source has no tags
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
 
   /api/items/{source}/{item}/tags/by-text/answer:
     put:
@@ -605,6 +693,8 @@ paths:
             schema:
               $ref: '#/components/schemas/TagByTextAnswer'
       responses:
+        default:
+          $ref: '#/components/responses/Problem'
         '200':
           description: Kept; of YES, what the answer made of the facet of tags - none of another verdict
           content:
@@ -615,6 +705,10 @@ paths:
                   $ref: '#/components/schemas/AnsweredFacet'
         '404':
           description: No such item, tag or place
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
 
   /api/pairings:
     get:
@@ -629,6 +723,8 @@ paths:
         the universes they are of, and how many works the user said have it, have it not, and are not
         clear of. A new pairing is its key alone: marked on, it is known.
       responses:
+        default:
+          $ref: '#/components/responses/Problem'
         '200':
           description: The pairings, by name
           content:
@@ -651,6 +747,8 @@ paths:
           schema:
             type: string
       responses:
+        default:
+          $ref: '#/components/responses/Problem'
         '200':
           description: The pairing
           content:
@@ -659,6 +757,10 @@ paths:
                 $ref: '#/components/schemas/Pairing'
         '400':
           description: No pairing of two characters
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
 
   /api/types/{type}/duplicates:
     get:
@@ -719,6 +821,8 @@ paths:
             type: boolean
             default: false
       responses:
+        default:
+          $ref: '#/components/responses/Problem'
         '200':
           description: The pairs
           content:
@@ -733,6 +837,10 @@ paths:
                 $ref: '#/components/schemas/DuplicatePage'
         '404':
           description: No such type
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
 
   /api/types/{type}/authors:
     get:
@@ -761,6 +869,8 @@ paths:
             type: integer
             default: 30
       responses:
+        default:
+          $ref: '#/components/responses/Problem'
         '200':
           description: The authors, their works not listed
           content:
@@ -769,6 +879,10 @@ paths:
                 $ref: '#/components/schemas/AuthorPage'
         '404':
           description: No such type
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
 
   /api/types/{type}/authors/{id}:
     get:
@@ -784,6 +898,8 @@ paths:
             type: integer
             format: int64
       responses:
+        default:
+          $ref: '#/components/responses/Problem'
         '200':
           description: The author
           content:
@@ -792,6 +908,10 @@ paths:
                 $ref: '#/components/schemas/AuthorSide'
         '404':
           description: No such type or author
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
 
   /api/types/{type}/authors/entries:
     get:
@@ -806,6 +926,8 @@ paths:
           schema:
             type: string
       responses:
+        default:
+          $ref: '#/components/responses/Problem'
         '200':
           description: The entries found, the likeliest first, each with the authors bound to it already
           content:
@@ -816,6 +938,10 @@ paths:
                   $ref: '#/components/schemas/FoundAuthorEntry'
         '404':
           description: No such type
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
 
   /api/types/{type}/authors/offers:
     get:
@@ -866,6 +992,8 @@ paths:
             type: integer
             default: 30
       responses:
+        default:
+          $ref: '#/components/responses/Problem'
         '200':
           description: The pairs
           content:
@@ -874,6 +1002,10 @@ paths:
                 $ref: '#/components/schemas/AuthorOfferPage'
         '404':
           description: No such type
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
 
   /api/types/{type}/authors/offers/cards:
     post:
@@ -895,6 +1027,8 @@ paths:
             schema:
               $ref: '#/components/schemas/AuthorPairRefs'
       responses:
+        default:
+          $ref: '#/components/responses/Problem'
         '200':
           description: The cards
           content:
@@ -905,6 +1039,10 @@ paths:
                   $ref: '#/components/schemas/AuthorOffer'
         '404':
           description: No such type
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
 
   /api/types/{type}/authors/search:
     post:
@@ -914,10 +1052,16 @@ paths:
       parameters:
         - $ref: '#/components/parameters/Type'
       responses:
+        default:
+          $ref: '#/components/responses/Problem'
         '202':
           description: Planned
         '404':
           description: No such type
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
 
   /api/types/{type}/series:
     get:
@@ -982,6 +1126,8 @@ paths:
             type: integer
             default: 30
       responses:
+        default:
+          $ref: '#/components/responses/Problem'
         '200':
           description: The series, their works counted
           content:
@@ -990,6 +1136,10 @@ paths:
                 $ref: '#/components/schemas/SeriesPage'
         '404':
           description: No such type
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
 
   /api/types/{type}/series/one:
     get:
@@ -1006,6 +1156,8 @@ paths:
             type: integer
             format: int64
       responses:
+        default:
+          $ref: '#/components/responses/Problem'
         '200':
           description: The series
           content:
@@ -1014,6 +1166,10 @@ paths:
                 $ref: '#/components/schemas/SeriesDetails'
         '404':
           description: No such type or series
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
 
   /api/types/{type}/series/works:
     delete:
@@ -1034,10 +1190,16 @@ paths:
             type: integer
             format: int64
       responses:
+        default:
+          $ref: '#/components/responses/Problem'
         '204':
           description: Taken out, or the user had not put it in a series
         '404':
           description: No such type or work
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
 
   /api/authors/answer:
     put:
@@ -1051,12 +1213,22 @@ paths:
             schema:
               $ref: '#/components/schemas/AuthorAnswer'
       responses:
+        default:
+          $ref: '#/components/responses/Problem'
         '204':
           description: Saved
         '404':
           description: No such author of a site
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
         '409':
           description: Two authors said different or partly one who are one normalized author by now
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
 
   /api/authors/{id}/entries:
     put:
@@ -1077,10 +1249,16 @@ paths:
             schema:
               $ref: '#/components/schemas/AuthorEntryRequest'
       responses:
+        default:
+          $ref: '#/components/responses/Problem'
         '204':
           description: Saved
         '404':
           description: No such author, catalogue or entry
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
 
   /api/authors/{id}/sites:
     delete:
@@ -1105,10 +1283,16 @@ paths:
           schema:
             type: string
       responses:
+        default:
+          $ref: '#/components/responses/Problem'
         '204':
           description: Taken out
         '404':
           description: No such author
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
 
   /api/types/{type}/duplicates/search:
     post:
@@ -1118,10 +1302,16 @@ paths:
       parameters:
         - $ref: '#/components/parameters/Type'
       responses:
+        default:
+          $ref: '#/components/responses/Problem'
         '202':
           description: Planned
         '404':
           description: No such type
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
 
   /api/types/{type}/duplicates/answer:
     put:
@@ -1137,10 +1327,16 @@ paths:
             schema:
               $ref: '#/components/schemas/DuplicateAnswer'
       responses:
+        default:
+          $ref: '#/components/responses/Problem'
         '204':
           description: Saved
         '400':
           description: No such work, works of one site, or of another type
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
     delete:
       tags: [duplicates]
       operationId: unanswerDuplicate
@@ -1170,6 +1366,8 @@ paths:
             type: integer
             format: int64
       responses:
+        default:
+          $ref: '#/components/responses/Problem'
         '204':
           description: Taken back
 
@@ -1203,6 +1401,8 @@ paths:
             type: integer
             format: int64
       responses:
+        default:
+          $ref: '#/components/responses/Problem'
         '200':
           description: The pair, the smaller key first
           content:
@@ -1211,6 +1411,10 @@ paths:
                 $ref: '#/components/schemas/DuplicatePair'
         '404':
           description: No such type or work
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
 
   /api/types/{type}/duplicates/journal:
     get:
@@ -1236,6 +1440,8 @@ paths:
             type: integer
             default: 30
       responses:
+        default:
+          $ref: '#/components/responses/Problem'
         '200':
           description: The words
           content:
@@ -1244,6 +1450,10 @@ paths:
                 $ref: '#/components/schemas/WorkPairJournalPage'
         '404':
           description: No such type
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
 
   /api/types/{type}/duplicates/journal/{id}/undo:
     post:
@@ -1259,10 +1469,16 @@ paths:
             type: integer
             format: int64
       responses:
+        default:
+          $ref: '#/components/responses/Problem'
         '204':
           description: Undone
         '409':
           description: No such word of the type, or no longer what the pair has - a newer word on it
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
 
   /api/marking/works:
     get:
@@ -1313,6 +1529,8 @@ paths:
             type: integer
             default: 50
       responses:
+        default:
+          $ref: '#/components/responses/Problem'
         '200':
           description: A page of the works
           content:
@@ -1321,6 +1539,10 @@ paths:
                 $ref: '#/components/schemas/MarkedWorks'
         '400':
           description: No such facet of the layer, or no pairing of that key
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
 
   /api/marking/works/cards:
     post:
@@ -1338,6 +1560,8 @@ paths:
             schema:
               $ref: '#/components/schemas/MarkingCardsRequest'
       responses:
+        default:
+          $ref: '#/components/responses/Problem'
         '200':
           description: The cards
           content:
@@ -1348,6 +1572,10 @@ paths:
                   $ref: '#/components/schemas/MarkedWork'
         '400':
           description: No such facet of the layer, or no pairing of that key
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
 
   /api/marking/answer:
     put:
@@ -1368,12 +1596,22 @@ paths:
             schema:
               $ref: '#/components/schemas/MarkAnswer'
       responses:
+        default:
+          $ref: '#/components/responses/Problem'
         '204':
           description: Kept
         '400':
           description: No such facet of the layer, or no pairing of that key
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
         '404':
           description: No such item
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
     delete:
       tags: [marking]
       operationId: unanswerMarking
@@ -1401,10 +1639,16 @@ paths:
           schema:
             type: string
       responses:
+        default:
+          $ref: '#/components/responses/Problem'
         '204':
           description: Taken back
         '404':
           description: No such item
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
 
   /api/items/{source}/{item}/mentions:
     get:
@@ -1429,6 +1673,8 @@ paths:
           schema:
             type: string
       responses:
+        default:
+          $ref: '#/components/responses/Problem'
         '200':
           description: The passages
           content:
@@ -1439,6 +1685,10 @@ paths:
                   $ref: '#/components/schemas/MentionQuote'
         '404':
           description: No such item, or a facet whose values are not counted in the texts
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
 
   /api/items/{source}/{item}/refresh:
     post:
@@ -1449,6 +1699,8 @@ paths:
         - $ref: '#/components/parameters/Source'
         - $ref: '#/components/parameters/Item'
       responses:
+        default:
+          $ref: '#/components/responses/Problem'
         '200':
           description: The item after the download
           content:
@@ -1457,10 +1709,22 @@ paths:
                 $ref: '#/components/schemas/ItemDetails'
         '404':
           description: No such item
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
         '409':
           description: The source cannot download pages
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
         '502':
           description: The site did not answer
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
 
   /api/items/{source}/{item}/rating:
     put:
@@ -1477,6 +1741,8 @@ paths:
             schema:
               $ref: '#/components/schemas/RatingRequest'
       responses:
+        default:
+          $ref: '#/components/responses/Problem'
         '200':
           description: The item's card after the grade
           content:
@@ -1496,6 +1762,8 @@ paths:
           schema:
             type: string
       responses:
+        default:
+          $ref: '#/components/responses/Problem'
         '200':
           description: The item's card without the grade
           content:
@@ -1518,6 +1786,8 @@ paths:
             schema:
               $ref: '#/components/schemas/InterestRequest'
       responses:
+        default:
+          $ref: '#/components/responses/Problem'
         '200':
           description: The item's card after the mark
           content:
@@ -1532,6 +1802,8 @@ paths:
         - $ref: '#/components/parameters/Source'
         - $ref: '#/components/parameters/Item'
       responses:
+        default:
+          $ref: '#/components/responses/Problem'
         '200':
           description: The item's card without the mark
           content:
@@ -1554,6 +1826,8 @@ paths:
             type: boolean
             default: false
       responses:
+        default:
+          $ref: '#/components/responses/Problem'
         '200':
           description: The picture
           content:
@@ -1565,6 +1839,10 @@ paths:
           description: Not kept here; the site's address
         '404':
           description: No such picture
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
 
   /api/items/{source}/{item}/pictures/{position}/mark:
     put:
@@ -1581,10 +1859,16 @@ paths:
             schema:
               $ref: '#/components/schemas/Mark'
       responses:
+        default:
+          $ref: '#/components/responses/Problem'
         '204':
           description: Marked
         '404':
           description: No such picture
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
     delete:
       tags: [marks]
       operationId: unmarkPicture
@@ -1593,6 +1877,8 @@ paths:
         - $ref: '#/components/parameters/Item'
         - $ref: '#/components/parameters/Position'
       responses:
+        default:
+          $ref: '#/components/responses/Problem'
         '204':
           description: Unmarked
 
@@ -1611,10 +1897,16 @@ paths:
             schema:
               $ref: '#/components/schemas/Mark'
       responses:
+        default:
+          $ref: '#/components/responses/Problem'
         '204':
           description: Marked
         '404':
           description: No such review
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
     delete:
       tags: [marks]
       operationId: unmarkReview
@@ -1623,6 +1915,8 @@ paths:
         - $ref: '#/components/parameters/Item'
         - $ref: '#/components/parameters/ReviewId'
       responses:
+        default:
+          $ref: '#/components/responses/Problem'
         '204':
           description: Unmarked
 
@@ -1640,6 +1934,8 @@ paths:
           schema:
             type: string
       responses:
+        default:
+          $ref: '#/components/responses/Problem'
         '200':
           description: The part
           content:
@@ -1648,6 +1944,10 @@ paths:
                 $ref: '#/components/schemas/PartText'
         '404':
           description: No such part, or its text is not kept
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
 
   /api/match-feedback:
     post:
@@ -1661,6 +1961,8 @@ paths:
             schema:
               $ref: '#/components/schemas/MatchFeedbackRequest'
       responses:
+        default:
+          $ref: '#/components/responses/Problem'
         '204':
           description: Kept
 
@@ -1685,6 +1987,8 @@ paths:
             schema:
               $ref: '#/components/schemas/FacetCorrection'
       responses:
+        default:
+          $ref: '#/components/responses/Problem'
         '200':
           description: The value answered on, by its key - of one named alone, the key found or made for it
           content:
@@ -1709,6 +2013,8 @@ paths:
           schema:
             type: string
       responses:
+        default:
+          $ref: '#/components/responses/Problem'
         '200':
           description: Taken back; nothing of the work read back, what the answers now make of the facets it touched
           content:
@@ -1730,6 +2036,8 @@ paths:
           schema:
             type: string
       responses:
+        default:
+          $ref: '#/components/responses/Problem'
         '204':
           description: Kept; nothing read back
     delete:
@@ -1745,6 +2053,8 @@ paths:
           schema:
             type: string
       responses:
+        default:
+          $ref: '#/components/responses/Problem'
         '204':
           description: Taken back; nothing read back
 
@@ -1764,6 +2074,8 @@ paths:
             schema:
               $ref: '#/components/schemas/FieldCorrection'
       responses:
+        default:
+          $ref: '#/components/responses/Problem'
         '200':
           description: The item after the correction
           content:
@@ -1778,6 +2090,8 @@ paths:
         - $ref: '#/components/parameters/Item'
         - $ref: '#/components/parameters/Field'
       responses:
+        default:
+          $ref: '#/components/responses/Problem'
         '200':
           description: The item with the site's value of the field again
           content:
@@ -1800,6 +2114,8 @@ paths:
             schema:
               $ref: '#/components/schemas/ItemRef'
       responses:
+        default:
+          $ref: '#/components/responses/Problem'
         '200':
           description: The item after the link
           content:
@@ -1808,6 +2124,10 @@ paths:
                 $ref: '#/components/schemas/ItemDetails'
         '400':
           description: The other item is of another content type, or unknown
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
     delete:
       tags: [corrections]
       operationId: unlinkItem
@@ -1826,6 +2146,8 @@ paths:
             type: integer
             format: int64
       responses:
+        default:
+          $ref: '#/components/responses/Problem'
         '200':
           description: The item after the link is taken back
           content:
@@ -1839,6 +2161,8 @@ paths:
       operationId: listJobs
       summary: The job of every source that scrapes
       responses:
+        default:
+          $ref: '#/components/responses/Problem'
         '200':
           description: Jobs
           content:
@@ -1861,12 +2185,20 @@ paths:
             schema:
               $ref: '#/components/schemas/JobRequest'
       responses:
+        default:
+          $ref: '#/components/responses/Problem'
         '202':
           description: Started
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/JobStatus'
+        '404':
+          description: No source with jobs of the catalogue
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
         '409':
           description: A job of the source is already running, or the source has no such mode
           content:
@@ -1879,12 +2211,20 @@ paths:
       parameters:
         - $ref: '#/components/parameters/Source'
       responses:
+        default:
+          $ref: '#/components/responses/Problem'
         '200':
           description: The job is being stopped
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/JobStatus'
+        '404':
+          description: No source with jobs of the catalogue
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
 
   /api/universes:
     get:
@@ -1942,6 +2282,8 @@ paths:
             type: integer
             default: 100
       responses:
+        default:
+          $ref: '#/components/responses/Problem'
         '200':
           description: The page of the universes
           content:
@@ -1962,6 +2304,8 @@ paths:
             schema:
               $ref: '#/components/schemas/UniverseRef'
       responses:
+        default:
+          $ref: '#/components/responses/Problem'
         '200':
           description: The universe as it is now
           content:
@@ -1970,6 +2314,10 @@ paths:
                 $ref: '#/components/schemas/UniverseInfo'
         '404':
           description: No such catalogue or entry
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
 
   /api/universes/one:
     get:
@@ -1983,6 +2331,8 @@ paths:
           schema:
             type: string
       responses:
+        default:
+          $ref: '#/components/responses/Problem'
         '200':
           description: The universe
           content:
@@ -1991,6 +2341,10 @@ paths:
                 $ref: '#/components/schemas/UniverseInfo'
         '404':
           description: No such universe
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
 
   /api/universes/similar:
     get:
@@ -2030,6 +2384,8 @@ paths:
             type: integer
             default: 30
       responses:
+        default:
+          $ref: '#/components/responses/Problem'
         '200':
           description: The likest first
           content:
@@ -2040,6 +2396,10 @@ paths:
                   $ref: '#/components/schemas/SimilarUniverse'
         '404':
           description: No such universe
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
 
   /api/universes/name:
     put:
@@ -2053,6 +2413,8 @@ paths:
             schema:
               $ref: '#/components/schemas/UniverseName'
       responses:
+        default:
+          $ref: '#/components/responses/Problem'
         '200':
           description: The universe as it is now
           content:
@@ -2061,6 +2423,10 @@ paths:
                 $ref: '#/components/schemas/UniverseInfo'
         '404':
           description: No such universe
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
 
   /api/universes/characters:
     put:
@@ -2077,6 +2443,8 @@ paths:
             schema:
               $ref: '#/components/schemas/UniverseCharacters'
       responses:
+        default:
+          $ref: '#/components/responses/Problem'
         '200':
           description: The universe as it is now
           content:
@@ -2085,6 +2453,10 @@ paths:
                 $ref: '#/components/schemas/UniverseInfo'
         '404':
           description: No such universe
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
 
   /api/universes/entry:
     put:
@@ -2102,6 +2474,8 @@ paths:
             schema:
               $ref: '#/components/schemas/UniverseEntryBinding'
       responses:
+        default:
+          $ref: '#/components/responses/Problem'
         '200':
           description: The universe as it is now
           content:
@@ -2110,6 +2484,10 @@ paths:
                 $ref: '#/components/schemas/UniverseInfo'
         '404':
           description: No such universe, catalogue or entry
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
 
   /api/universes/entry/removal:
     get:
@@ -2136,6 +2514,8 @@ paths:
           schema:
             type: string
       responses:
+        default:
+          $ref: '#/components/responses/Problem'
         '200':
           description: What the removal takes
           content:
@@ -2144,6 +2524,10 @@ paths:
                 $ref: '#/components/schemas/UniverseEntryRemoval'
         '404':
           description: No such universe
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
 
   /api/universes/refresh:
     post:
@@ -2157,6 +2541,8 @@ paths:
             schema:
               $ref: '#/components/schemas/UniverseKeyRef'
       responses:
+        default:
+          $ref: '#/components/responses/Problem'
         '200':
           description: The universe as it is now
           content:
@@ -2165,6 +2551,10 @@ paths:
                 $ref: '#/components/schemas/UniverseInfo'
         '404':
           description: No such universe
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
 
   /api/universes/relation:
     put:
@@ -2181,6 +2571,8 @@ paths:
             schema:
               $ref: '#/components/schemas/UniverseRelationRequest'
       responses:
+        default:
+          $ref: '#/components/responses/Problem'
         '200':
           description: The universe as it is now
           content:
@@ -2189,8 +2581,16 @@ paths:
                 $ref: '#/components/schemas/UniverseInfo'
         '400':
           description: A universe related to itself, or put above or under one of its own ancestors or descendants
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
         '404':
           description: No such universe
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
 
   /api/universes/binding:
     put:
@@ -2206,6 +2606,8 @@ paths:
             schema:
               $ref: '#/components/schemas/SiteFandomBinding'
       responses:
+        default:
+          $ref: '#/components/responses/Problem'
         '200':
           description: The universe the site's fandom is bound to now
           content:
@@ -2214,6 +2616,10 @@ paths:
                 $ref: '#/components/schemas/UniverseInfo'
         '404':
           description: No such site's fandom, or no such universe
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
     delete:
       tags: [universes]
       operationId: letGoSiteFandom
@@ -2233,6 +2639,8 @@ paths:
             type: string
           description: The site's own key of the fandom
       responses:
+        default:
+          $ref: '#/components/responses/Problem'
         '200':
           description: The universe the site's fandom was bound to, as it is now
           content:
@@ -2241,8 +2649,16 @@ paths:
                 $ref: '#/components/schemas/UniverseInfo'
         '404':
           description: No such site's fandom bound
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
         '409':
           description: Works have the fandom, or it is the last of its universe
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
 
   /api/universes/search:
     get:
@@ -2256,6 +2672,8 @@ paths:
           schema:
             type: string
       responses:
+        default:
+          $ref: '#/components/responses/Problem'
         '200':
           description: The entries found, the likeliest first
           content:
@@ -2274,6 +2692,8 @@ paths:
         - $ref: '#/components/parameters/Catalogue'
         - $ref: '#/components/parameters/Universe'
       responses:
+        default:
+          $ref: '#/components/responses/Problem'
         '200':
           description: The classes
           content:
@@ -2303,10 +2723,16 @@ paths:
             schema:
               $ref: '#/components/schemas/Inclusion'
       responses:
+        default:
+          $ref: '#/components/responses/Problem'
         '204':
           description: Saved
         '404':
           description: No such universe
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
     delete:
       tags: [universeEntries]
       operationId: resetUniverseClass
@@ -2320,10 +2746,16 @@ paths:
           schema:
             type: string
       responses:
+        default:
+          $ref: '#/components/responses/Problem'
         '204':
           description: Taken back
         '404':
           description: No such universe
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
 
   /api/universes/{catalogue}/{entry}/name:
     put:
@@ -2347,6 +2779,8 @@ paths:
             schema:
               $ref: '#/components/schemas/LocalName'
       responses:
+        default:
+          $ref: '#/components/responses/Problem'
         '204':
           description: Saved
 
@@ -2370,10 +2804,16 @@ paths:
             schema:
               $ref: '#/components/schemas/Inclusion'
       responses:
+        default:
+          $ref: '#/components/responses/Problem'
         '204':
           description: Saved
         '404':
           description: No such universe
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
     delete:
       tags: [universeEntries]
       operationId: resetUniverseEntry
@@ -2387,10 +2827,16 @@ paths:
           schema:
             type: string
       responses:
+        default:
+          $ref: '#/components/responses/Problem'
         '204':
           description: Taken back
         '404':
           description: No such universe
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
 
   /api/universes/{catalogue}/{universe}/characters:
     get:
@@ -2409,6 +2855,8 @@ paths:
           schema:
             type: string
       responses:
+        default:
+          $ref: '#/components/responses/Problem'
         '200':
           description: The characters, by name
           content:
@@ -2465,6 +2913,8 @@ paths:
             type: integer
             default: 100
       responses:
+        default:
+          $ref: '#/components/responses/Problem'
         '200':
           description: A page of the tags
           content:
@@ -2473,6 +2923,10 @@ paths:
                 $ref: '#/components/schemas/TagPage'
         '404':
           description: No type has free tags
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
 
   /api/tags/one:
     get:
@@ -2485,6 +2939,8 @@ paths:
           schema:
             type: string
       responses:
+        default:
+          $ref: '#/components/responses/Problem'
         '200':
           description: The tag
           content:
@@ -2493,6 +2949,10 @@ paths:
                 $ref: '#/components/schemas/TagInfo'
         '404':
           description: No such tag
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
 
   /api/tags/similar:
     get:
@@ -2539,6 +2999,8 @@ paths:
             items:
               $ref: '#/components/schemas/TagRelation'
       responses:
+        default:
+          $ref: '#/components/responses/Problem'
         '200':
           description: The likest first
           content:
@@ -2547,6 +3009,10 @@ paths:
                 $ref: '#/components/schemas/SimilarTagPage'
         '404':
           description: No such tag
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
 
   /api/tags/name:
     put:
@@ -2560,6 +3026,8 @@ paths:
             schema:
               $ref: '#/components/schemas/TagNameRequest'
       responses:
+        default:
+          $ref: '#/components/responses/Problem'
         '200':
           description: The tag
           content:
@@ -2581,6 +3049,8 @@ paths:
             schema:
               $ref: '#/components/schemas/TagIgnoredRequest'
       responses:
+        default:
+          $ref: '#/components/responses/Problem'
         '200':
           description: The tag
           content:
@@ -2603,6 +3073,8 @@ paths:
             schema:
               $ref: '#/components/schemas/TagKeptOutRequest'
       responses:
+        default:
+          $ref: '#/components/responses/Problem'
         '200':
           description: The tag
           content:
@@ -2620,6 +3092,8 @@ paths:
           schema:
             type: string
       responses:
+        default:
+          $ref: '#/components/responses/Problem'
         '200':
           description: How many
           content:
@@ -2639,6 +3113,8 @@ paths:
           schema:
             type: string
       responses:
+        default:
+          $ref: '#/components/responses/Problem'
         '200':
           description: The entries found, the likeliest first, each with the tag bound to it already
           content:
@@ -2649,6 +3125,10 @@ paths:
                   $ref: '#/components/schemas/FoundTagEntry'
         '404':
           description: No such type, or one without free tags
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
 
   /api/tags/entry:
     put:
@@ -2662,6 +3142,8 @@ paths:
             schema:
               $ref: '#/components/schemas/TagEntryRequest'
       responses:
+        default:
+          $ref: '#/components/responses/Problem'
         '200':
           description: The tag
           content:
@@ -2670,6 +3152,10 @@ paths:
                 $ref: '#/components/schemas/TagInfo'
         '404':
           description: No such tag, catalogue or entry
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
 
   /api/tags/hierarchy-offers:
     get:
@@ -2682,6 +3168,8 @@ paths:
         As kept: they are worked out with the names of the tags in the queue of the computations, a
         request never waits for them.
       responses:
+        default:
+          $ref: '#/components/responses/Problem'
         '200':
           description: The offers
           content:
@@ -2703,10 +3191,16 @@ paths:
             schema:
               $ref: '#/components/schemas/TooGeneralRequest'
       responses:
+        default:
+          $ref: '#/components/responses/Problem'
         '204':
           description: Kept, or taken back
         '404':
           description: No such entry kept
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
 
   /api/tags/above:
     post:
@@ -2720,6 +3214,8 @@ paths:
             schema:
               $ref: '#/components/schemas/TagAboveRequest'
       responses:
+        default:
+          $ref: '#/components/responses/Problem'
         '200':
           description: The new tag
           content:
@@ -2728,6 +3224,10 @@ paths:
                 $ref: '#/components/schemas/TagInfo'
         '404':
           description: No such tag, catalogue or entry
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
 
   /api/tags/entries/refresh:
     post:
@@ -2741,6 +3241,8 @@ paths:
           schema:
             type: string
       responses:
+        default:
+          $ref: '#/components/responses/Problem'
         '200':
           description: The tag
           content:
@@ -2749,6 +3251,10 @@ paths:
                 $ref: '#/components/schemas/TagInfo'
         '404':
           description: No such tag or catalogue
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
 
   /api/tags/relation:
     put:
@@ -2764,6 +3270,8 @@ paths:
             schema:
               $ref: '#/components/schemas/TagRelationRequest'
       responses:
+        default:
+          $ref: '#/components/responses/Problem'
         '200':
           description: The tag as it is now
           content:
@@ -2772,6 +3280,10 @@ paths:
                 $ref: '#/components/schemas/TagInfo'
         '400':
           description: A tag put above or under one of its own ancestors or descendants
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
 
   /api/tags/binding:
     put:
@@ -2787,6 +3299,8 @@ paths:
             schema:
               $ref: '#/components/schemas/TagBindingRequest'
       responses:
+        default:
+          $ref: '#/components/responses/Problem'
         '200':
           description: The normalized tag the site's tag is bound to now
           content:
@@ -2795,6 +3309,10 @@ paths:
                 $ref: '#/components/schemas/TagInfo'
         '404':
           description: No such site's tag, or no such normalized tag
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
 
   /api/types/{type}/model:
     get:
@@ -2803,6 +3321,8 @@ paths:
       parameters:
         - $ref: '#/components/parameters/Type'
       responses:
+        default:
+          $ref: '#/components/responses/Problem'
         '200':
           description: The model of the content type
           content:
@@ -2821,6 +3341,8 @@ paths:
       parameters:
         - $ref: '#/components/parameters/Type'
       responses:
+        default:
+          $ref: '#/components/responses/Problem'
         '200':
           description: The model as it is, the training planned
           content:
@@ -2842,6 +3364,8 @@ paths:
             schema:
               $ref: '#/components/schemas/ScorerChoice'
       responses:
+        default:
+          $ref: '#/components/responses/Problem'
         '200':
           description: The model as it is, the training planned
           content:
@@ -2850,6 +3374,10 @@ paths:
                 $ref: '#/components/schemas/ModelInfo'
         '400':
           description: No such scorer
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
 
   /api/types/{type}/model/interest-scorer:
     put:
@@ -2865,12 +3393,22 @@ paths:
             schema:
               $ref: '#/components/schemas/ScorerChoice'
       responses:
+        default:
+          $ref: '#/components/responses/Problem'
         '204':
           description: Chosen, the training planned
         '400':
           description: No such scorer
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
         '404':
           description: No such type
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
 
   /api/types/{type}/models:
     get:
@@ -2882,6 +3420,8 @@ paths:
       parameters:
         - $ref: '#/components/parameters/Type'
       responses:
+        default:
+          $ref: '#/components/responses/Problem'
         '200':
           description: The models
           content:
@@ -2892,6 +3432,10 @@ paths:
                   $ref: '#/components/schemas/ModelState'
         '404':
           description: No such type
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
 
   /api/tasks:
     get:
@@ -2902,6 +3446,8 @@ paths:
         those waiting their turn, and those planned after the changes that asked for them - each with why, and how
         long it took or is expected to take
       responses:
+        default:
+          $ref: '#/components/responses/Problem'
         '200':
           description: >
             The works as a timeline: done, the oldest first; then running, waiting in their order, planned by when
@@ -2944,13 +3490,15 @@ paths:
             type: integer
             format: int64
       responses:
+        default:
+          $ref: '#/components/responses/Problem'
         '200':
           description: The work
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/QueuedTask'
-        '404':
+        '204':
           description: Neither to come nor among the last works done
 
   /api/types/{type}/models/facets/{source}/{facet}/search:
@@ -2969,10 +3517,16 @@ paths:
           schema:
             type: string
       responses:
+        default:
+          $ref: '#/components/responses/Problem'
         '204':
           description: Started
         '404':
           description: No such type, source, or facet the application works out
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
 
   /api/types/{type}/models/fandoms/fit:
     post:
@@ -2982,10 +3536,16 @@ paths:
       parameters:
         - $ref: '#/components/parameters/Type'
       responses:
+        default:
+          $ref: '#/components/responses/Problem'
         '204':
           description: Planned
         '404':
           description: No such type, or not the one that keeps the universes
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
 
   /api/types/{type}/models/fandoms/comparison:
     get:
@@ -2995,14 +3555,22 @@ paths:
       parameters:
         - $ref: '#/components/parameters/Type'
       responses:
+        default:
+          $ref: '#/components/responses/Problem'
         '200':
           description: The comparison
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/FandomWayComparison'
+        '204':
+          description: No comparison made since the application started
         '404':
-          description: No such type, not the one that keeps the universes, or no comparison made since the application started
+          description: No such type, or not the one that keeps the universes
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
     post:
       tags: [fandomLikeness]
       operationId: startFandomWayComparison
@@ -3013,6 +3581,8 @@ paths:
       parameters:
         - $ref: '#/components/parameters/Type'
       responses:
+        default:
+          $ref: '#/components/responses/Problem'
         '200':
           description: The comparison as it stands
           content:
@@ -3021,6 +3591,10 @@ paths:
                 $ref: '#/components/schemas/FandomWayComparison'
         '404':
           description: No such type, or not the one that keeps the universes
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
 
   /api/types/{type}/models/fandoms/way:
     put:
@@ -3036,12 +3610,22 @@ paths:
             schema:
               $ref: '#/components/schemas/MethodChoice'
       responses:
+        default:
+          $ref: '#/components/responses/Problem'
         '204':
           description: Chosen
         '400':
           description: No such way
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
         '404':
           description: No such type, or not the one that keeps the universes
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
 
   /api/types/{type}/models/facets/{source}/{facet}/comparison:
     get:
@@ -3057,14 +3641,22 @@ paths:
           schema:
             type: string
       responses:
+        default:
+          $ref: '#/components/responses/Problem'
         '200':
           description: The comparison
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/FacetComparison'
+        '204':
+          description: No comparison made since the application started
         '404':
-          description: No such type, source or facet, or no comparison made since the application started
+          description: No such type, source or facet
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
     post:
       tags: [models]
       operationId: startFacetComparison
@@ -3080,6 +3672,8 @@ paths:
           schema:
             type: string
       responses:
+        default:
+          $ref: '#/components/responses/Problem'
         '200':
           description: The comparison as it stands
           content:
@@ -3088,6 +3682,10 @@ paths:
                 $ref: '#/components/schemas/FacetComparison'
         '404':
           description: No such type, source or facet
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
 
   /api/types/{type}/models/facets/{source}/{facet}/method:
     put:
@@ -3109,10 +3707,16 @@ paths:
             schema:
               $ref: '#/components/schemas/MethodChoice'
       responses:
+        default:
+          $ref: '#/components/responses/Problem'
         '204':
           description: Chosen; the fitting started
         '404':
           description: No such type, source, facet or method
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
 
   /api/types/{type}/models/facets/{source}/{facet}/cast:
     put:
@@ -3134,10 +3738,16 @@ paths:
             schema:
               $ref: '#/components/schemas/MethodChoice'
       responses:
+        default:
+          $ref: '#/components/responses/Problem'
         '204':
           description: Chosen; the fitting started
         '404':
           description: No such type, source, facet reading the line, or way
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
 
   /api/types/{type}/models/pairs/method:
     put:
@@ -3153,10 +3763,16 @@ paths:
             schema:
               $ref: '#/components/schemas/MethodChoice'
       responses:
+        default:
+          $ref: '#/components/responses/Problem'
         '204':
           description: Chosen; the search planned
         '404':
           description: No such type or scorer
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
 
   /api/types/{type}/models/authorPairs/method:
     put:
@@ -3172,10 +3788,16 @@ paths:
             schema:
               $ref: '#/components/schemas/MethodChoice'
       responses:
+        default:
+          $ref: '#/components/responses/Problem'
         '204':
           description: Chosen; the search planned
         '404':
           description: No such type or scorer
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
 
   /api/types/{type}/models/pairs/comparison:
     get:
@@ -3185,14 +3807,22 @@ paths:
       parameters:
         - $ref: '#/components/parameters/Type'
       responses:
+        default:
+          $ref: '#/components/responses/Problem'
         '200':
           description: The comparison
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/PairComparison'
+        '204':
+          description: None started
         '404':
-          description: No such type, or none started
+          description: No such type
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
     post:
       tags: [pairComparisons]
       operationId: startPairComparison
@@ -3200,6 +3830,8 @@ paths:
       parameters:
         - $ref: '#/components/parameters/Type'
       responses:
+        default:
+          $ref: '#/components/responses/Problem'
         '200':
           description: The comparison, begun or under way
           content:
@@ -3208,6 +3840,10 @@ paths:
                 $ref: '#/components/schemas/PairComparison'
         '404':
           description: No such type
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
 
   /api/types/{type}/models/authorPairs/comparison:
     get:
@@ -3217,14 +3853,22 @@ paths:
       parameters:
         - $ref: '#/components/parameters/Type'
       responses:
+        default:
+          $ref: '#/components/responses/Problem'
         '200':
           description: The comparison
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/PairComparison'
+        '204':
+          description: None started
         '404':
-          description: No such type, or none started
+          description: No such type
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
     post:
       tags: [authors]
       operationId: startAuthorPairComparison
@@ -3232,6 +3876,8 @@ paths:
       parameters:
         - $ref: '#/components/parameters/Type'
       responses:
+        default:
+          $ref: '#/components/responses/Problem'
         '200':
           description: The comparison, begun or under way
           content:
@@ -3240,6 +3886,10 @@ paths:
                 $ref: '#/components/schemas/PairComparison'
         '404':
           description: No such type
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
 
   /api/types/{type}/models/pairs/fit:
     post:
@@ -3249,10 +3899,16 @@ paths:
       parameters:
         - $ref: '#/components/parameters/Type'
       responses:
+        default:
+          $ref: '#/components/responses/Problem'
         '204':
           description: Planned
         '404':
           description: No such type
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
 
   /api/types/{type}/model/worth:
     post:
@@ -3267,10 +3923,16 @@ paths:
       parameters:
         - $ref: '#/components/parameters/Type'
       responses:
+        default:
+          $ref: '#/components/responses/Problem'
         '202':
           description: The measuring started, or under way already
         '404':
           description: No such type
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
     get:
       tags: [model]
       operationId: getPartWorth
@@ -3278,6 +3940,8 @@ paths:
       parameters:
         - $ref: '#/components/parameters/Type'
       responses:
+        default:
+          $ref: '#/components/responses/Problem'
         '200':
           description: The quality on everything and without every part, the most needed part first
           content:
@@ -3286,8 +3950,14 @@ paths:
                 $ref: '#/components/schemas/ModelWorth'
         '202':
           description: The measuring is under way
+        '204':
+          description: None started, too few grades to cross-validate, or it failed
         '404':
-          description: No such type, none started, too few grades to cross-validate, or it failed
+          description: No such type
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
 
   /api/types/{type}/model/weighing:
     post:
@@ -3309,10 +3979,16 @@ paths:
             type: boolean
             default: true
       responses:
+        default:
+          $ref: '#/components/responses/Problem'
         '202':
           description: The measuring started, or under way already
         '404':
           description: No such type
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
     get:
       tags: [model]
       operationId: getWeighing
@@ -3320,6 +3996,8 @@ paths:
       parameters:
         - $ref: '#/components/parameters/Type'
       responses:
+        default:
+          $ref: '#/components/responses/Problem'
         '200':
           description: The quality of both fold by fold, the gain, and the weights chosen on every grade
           content:
@@ -3328,8 +4006,14 @@ paths:
                 $ref: '#/components/schemas/Weighing'
         '202':
           description: The measuring is under way
+        '204':
+          description: None started, too few grades to cross-validate, or it failed
         '404':
-          description: No such type, none started, too few grades to cross-validate, or it failed
+          description: No such type
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
 
   /api/types/{type}/model/comparison:
     get:
@@ -3346,14 +4030,22 @@ paths:
             type: boolean
             default: false
       responses:
+        default:
+          $ref: '#/components/responses/Problem'
         '200':
           description: The comparison
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ScorerComparison'
+        '204':
+          description: No comparison made since the application started
         '404':
-          description: No such type, or no comparison made since the application started
+          description: No such type
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
     post:
       tags: [model]
       operationId: startScorerComparison
@@ -3371,6 +4063,8 @@ paths:
             type: boolean
             default: false
       responses:
+        default:
+          $ref: '#/components/responses/Problem'
         '200':
           description: The comparison as it stands
           content:
@@ -3379,12 +4073,18 @@ paths:
                 $ref: '#/components/schemas/ScorerComparison'
         '404':
           description: No such type
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
 
   /api/settings:
     get:
       tags: [settings]
       operationId: getSettings
       responses:
+        default:
+          $ref: '#/components/responses/Problem'
         '200':
           description: The settings of every source
           content:
@@ -3410,6 +4110,8 @@ paths:
               additionalProperties:
                 type: string
       responses:
+        default:
+          $ref: '#/components/responses/Problem'
         '200':
           description: The source's settings after the change
           content:
@@ -3423,6 +4125,8 @@ paths:
       operationId: getCapturePatterns
       summary: The addresses whose pages the browser extension sends
       responses:
+        default:
+          $ref: '#/components/responses/Problem'
         '200':
           description: The patterns of every source with browser tracking
           content:
@@ -3438,6 +4142,8 @@ paths:
       operationId: getExtension
       summary: Where the Firefox extension lies on this machine, for the browser to load it
       responses:
+        default:
+          $ref: '#/components/responses/Problem'
         '200':
           description: The extension
           content:
@@ -3457,6 +4163,8 @@ paths:
             schema:
               $ref: '#/components/schemas/CaptureRequest'
       responses:
+        default:
+          $ref: '#/components/responses/Problem'
         '200':
           description: What the page gave
           content:
@@ -3470,6 +4178,8 @@ paths:
       operationId: recentCaptures
       summary: The pages received last, newest first
       responses:
+        default:
+          $ref: '#/components/responses/Problem'
         '200':
           description: The pages
           content:
@@ -3495,6 +4205,8 @@ paths:
           schema:
             type: string
       responses:
+        default:
+          $ref: '#/components/responses/Problem'
         '200':
           description: The page
           content:
@@ -3503,6 +4215,10 @@ paths:
                 $ref: '#/components/schemas/PageView'
         '404':
           description: No source knows the page
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
 
   /api/pages/cards:
     post:
@@ -3516,6 +4232,8 @@ paths:
             schema:
               $ref: '#/components/schemas/CardsRequest'
       responses:
+        default:
+          $ref: '#/components/responses/Problem'
         '200':
           description: One entry per link the application knows the work of
           content:
@@ -3531,6 +4249,8 @@ paths:
       operationId: getStatus
       summary: The background work of the application
       responses:
+        default:
+          $ref: '#/components/responses/Problem'
         '200':
           description: Status
           content:
@@ -3548,6 +4268,8 @@ paths:
         the queue of the computations broken off, the process ended. Never killed: a file of a
         database a stop cut in the middle of its writing is lost.
       responses:
+        default:
+          $ref: '#/components/responses/Problem'
         '202':
           description: Stopping
 
@@ -3557,6 +4279,8 @@ paths:
       operationId: listDatabases
       summary: The names of every database file the application holds open, for a query of one
       responses:
+        default:
+          $ref: '#/components/responses/Problem'
         '200':
           description: The names, as "dictionaries", "ficbook/source", "books/model"
           content:
@@ -3583,6 +4307,8 @@ paths:
             schema:
               $ref: '#/components/schemas/DatabaseQuery'
       responses:
+        default:
+          $ref: '#/components/responses/Problem'
         '200':
           description: The rows, or the error of the query
           content:
@@ -3591,6 +4317,10 @@ paths:
                 $ref: '#/components/schemas/DatabaseRows'
         '404':
           description: No such database
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
 
   /api/database/execute:
     post:
@@ -3610,6 +4340,8 @@ paths:
             schema:
               $ref: '#/components/schemas/DatabaseStatement'
       responses:
+        default:
+          $ref: '#/components/responses/Problem'
         '200':
           description: The rows written, or the error of the statement
           content:
@@ -3618,8 +4350,22 @@ paths:
                 $ref: '#/components/schemas/DatabaseWritten'
         '404':
           description: No such database
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
 
 components:
+  responses:
+    Problem:
+      description: |
+        Whatever else failed (500, "standard:error.failed"), or the request itself is wrong (400,
+        "standard:error.badRequest"): the problem by the key of its words
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+
   parameters:
     Type:
       name: type
@@ -3681,7 +4427,9 @@ components:
       type: object
       description: |
         An error (RFC 9457). The server words nothing for the user: what went wrong is the key of
-        its words (code) and the values they are filled with (params); detail is for the log
+        its words (code) and the values they are filled with (params); detail is for the log. Every
+        error the application answers has its code (#65)
+      required: [code, params]
       properties:
         title:
           type: string

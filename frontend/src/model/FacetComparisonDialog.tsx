@@ -48,7 +48,7 @@ export function FacetComparisonDialog({
     enabled: open,
     queryFn: async (): Promise<FacetComparison | null> => {
       const { data, response } = await api.GET("/api/types/{type}/models/facets/{source}/{facet}/comparison", { params: { path } });
-      if (response.status === 404) return null;
+      if (response.status === 204) return null;
       return data ?? null;
     },
     refetchInterval: (q) => (q.state.data && !q.state.data.finishedAt ? POLL_MS : false),

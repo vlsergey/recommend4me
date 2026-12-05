@@ -7,11 +7,13 @@ import io.github.vlsergey.recommend4me.api.model.MentionQuote
 import io.github.vlsergey.recommend4me.api.model.SuggestedValue
 import io.github.vlsergey.recommend4me.api.model.TextRange
 import io.github.vlsergey.recommend4me.i18n.I18nKeys
+import io.github.vlsergey.recommend4me.refusal.Refusal
 import io.github.vlsergey.recommend4me.search.Search
 import io.github.vlsergey.recommend4me.source.SourceStore
 import io.github.vlsergey.recommend4me.source.Stores
 import io.github.vlsergey.recommend4me.universe.UniverseFacet
 import io.github.vlsergey.recommend4me.universe.UniverseFacets
+import org.springframework.http.HttpStatus
 import org.springframework.http.ResponseEntity
 import org.springframework.web.bind.annotation.RestController
 
@@ -41,12 +43,19 @@ class SuggestionsController(
     private val candidates: WorkCandidates,
 ) : SuggestionsApi {
 
-    /** The source of the [source] id when it has the [item]; null when either is unknown. */
-    private fun storeWith(source: String, item: Long): SourceStore? =
-        stores.source(source)?.takeIf { it.items.find(item) != null }
+    /** The source of the [source] id when it has the [item]; refused when either is unknown. */
+    private fun storeWith(source: String, item: Long): SourceStore {
+        val store = stores.source(source) ?: Refusal.NO_SUCH_SOURCE.notFound("No source $source")
+        if (store.items.find(item) == null) Refusal.NO_SUCH_ITEM.notFound("No item $item of $source")
+        return store
+    }
+
+    /** The request refused as of a [facet] the [source] suggests nothing of. */
+    private fun noField(source: String, facet: String): Nothing =
+        throw Refusal.NO_FIELD.refuse(HttpStatus.NOT_FOUND, "No suggested field $facet of $source", "field" to facet)
 
     override fun getSuggestions(source: String, item: Long): ResponseEntity<List<ApiFacetSuggestions>> {
-        val store = storeWith(source, item) ?: return ResponseEntity.notFound().build()
+        val store = storeWith(source, item)
         return ResponseEntity.ok(suggestions.ofItem(store, item).map { it.toApi(store) })
     }
 
@@ -57,10 +66,10 @@ class SuggestionsController(
         limit: Int?,
         named: Int?,
     ): ResponseEntity<List<Candidate>> {
-        val store = stores.source(source) ?: return ResponseEntity.notFound().build()
+        val store = storeWith(source, item)
         return candidates.candidates(store, item, facet, limit, named)?.let {
             ResponseEntity.ok(candidatesOf(store, source, facet, it))
-        } ?: ResponseEntity.notFound().build()
+        } ?: noField(source, facet)
     }
 
     /** The [found] candidates of the [facet] as the interface shows them: with their pages, descriptions and names. */
@@ -102,9 +111,9 @@ class SuggestionsController(
         facet: String,
         value: String,
     ): ResponseEntity<List<MentionQuote>> {
-        val store = storeWith(source, item) ?: return ResponseEntity.notFound().build()
+        val store = storeWith(source, item)
         return candidates.quoting(store, item, facet, value)?.let { ResponseEntity.ok(quotesOf(store, item, it)) }
-            ?: ResponseEntity.notFound().build()
+            ?: noField(source, facet)
     }
 
     /** The passages of the item that name a value, found by its [quoting], as the interface shows them. */

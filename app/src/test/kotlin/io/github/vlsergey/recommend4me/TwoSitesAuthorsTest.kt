@@ -13,6 +13,7 @@ import io.github.vlsergey.recommend4me.author.AuthorRepository
 import io.github.vlsergey.recommend4me.contenttype.Books
 import io.github.vlsergey.recommend4me.refusal.Refusal
 import io.github.vlsergey.recommend4me.refusal.Refused
+import io.github.vlsergey.recommend4me.refusal.assertNotFound
 import io.github.vlsergey.recommend4me.source.FacetValue
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -192,13 +193,11 @@ class TwoSitesAuthorsTest : TwoSitesTestBase() {
                 }
                 .refusal,
         )
-        assertEquals(
-            404,
-            authors
-                .answerAuthors(AuthorAnswer(alphaAnn, SiteAuthorKey("beta", "nobody"), AuthorAnswer.Verdict.DIFFERENT))
-                .statusCode
-                .value(),
-        )
+        assertNotFound(Refusal.NO_SUCH_AUTHOR) {
+            authors.answerAuthors(
+                AuthorAnswer(alphaAnn, SiteAuthorKey("beta", "nobody"), AuthorAnswer.Verdict.DIFFERENT)
+            )
+        }
         assertEquals(
             setOf("ann", "anna-b"),
             authors

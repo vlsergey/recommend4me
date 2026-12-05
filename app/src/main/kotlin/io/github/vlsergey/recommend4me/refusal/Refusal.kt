@@ -2,11 +2,15 @@ package io.github.vlsergey.recommend4me.refusal
 
 import io.github.vlsergey.recommend4me.i18n.I18nKeys
 import org.slf4j.LoggerFactory
+import org.springframework.http.HttpHeaders
 import org.springframework.http.HttpStatus
+import org.springframework.http.HttpStatusCode
 import org.springframework.http.ProblemDetail
 import org.springframework.http.ResponseEntity
 import org.springframework.web.bind.annotation.ExceptionHandler
 import org.springframework.web.bind.annotation.RestControllerAdvice
+import org.springframework.web.context.request.WebRequest
+import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler
 
 private val log = LoggerFactory.getLogger(Refusal::class.java)
 
@@ -23,6 +27,45 @@ enum class Refusal(val code: String, private val params: List<String> = emptyLis
     SITE_FIELD("siteField", listOf("field")),
     NO_VALUE("noValue"),
     NO_SUCH_WORK("noSuchWork"),
+
+    /** No type of works (books, games) by the id. */
+    NO_SUCH_TYPE("noSuchType"),
+
+    /** No site by the id, or none of the type asked. */
+    NO_SUCH_SOURCE("noSuchSource"),
+
+    /** No item of the site by the id. */
+    NO_SUCH_ITEM("noSuchItem"),
+    NO_SUCH_AUTHOR("noSuchAuthor"),
+    NO_SUCH_SERIES("noSuchSeries"),
+    NO_SUCH_TAG("noSuchTag"),
+
+    /** No catalogue (of the universes, of the tags, of the authors) by the id. */
+    NO_SUCH_CATALOGUE("noSuchCatalogue"),
+
+    /** No entry of a catalogue by the id. */
+    NO_SUCH_ENTRY("noSuchEntry"),
+    NO_SUCH_PICTURE("noSuchPicture"),
+
+    /** No part (chapter) of the item by the id. */
+    NO_SUCH_PART("noSuchPart"),
+    NO_SUCH_REVIEW("noSuchReview"),
+
+    /** No words of the interface in the language asked. */
+    NO_SUCH_LANGUAGE("noSuchLanguage"),
+    NO_SUCH_DATABASE("noSuchDatabase"),
+
+    /** A page of an address no site reads. */
+    NO_SOURCE_OF_PAGE("noSourceOfPage"),
+
+    /** What the request names is not there, the code naming it not said ([RefusalAnswers.notFound]). */
+    NOT_FOUND("notFound"),
+
+    /** The request itself is wrong: a value of no meaning, a parameter missing or not of its type. */
+    BAD_REQUEST("badRequest"),
+
+    /** The application failed to answer, its log telling why ([RefusalAnswers.failed]). */
+    FAILED("failed"),
 
     /** The word "different" on two works the sites hold in one series: the series is stronger than the word. */
     SERIES_HOLDS("seriesHolds"),
@@ -110,25 +153,78 @@ enum class Refusal(val code: String, private val params: List<String> = emptyLis
         return Refused(status, this, filled, detail)
     }
 
+    /** The request refused as of what it names not being there: 404 with these words; [detail] for the log. */
+    fun notFound(detail: String): Nothing = throw refuse(HttpStatus.NOT_FOUND, detail)
+
     /** The refusal as an RFC 9457 problem: [key] its "code", the values its "params", [detail] for the log. */
     fun problem(status: HttpStatus, detail: String, params: Map<String, String> = emptyMap()): ProblemDetail =
-        ProblemDetail.forStatusAndDetail(status, detail).apply {
-            setProperty("code", key)
-            setProperty("params", params)
-        }
+        ProblemDetail.forStatusAndDetail(status, detail).also { coded(it, params) }
+
+    /** The [key] and the [params] set on a [problem], made here or by Spring. */
+    fun coded(problem: ProblemDetail, params: Map<String, String> = emptyMap()) {
+        problem.setProperty("code", key)
+        problem.setProperty("params", params)
+    }
 }
 
 /** A request refused for [refusal], answered as a problem ([RefusalAnswers]). */
 class Refused(val status: HttpStatus, val refusal: Refusal, val params: Map<String, String>, detail: String) :
     RuntimeException(detail)
 
-/** A refusal answered as application/problem+json with its key and values. */
+/**
+ * EVERY ERROR ANSWERED AS A PROBLEM WITH THE KEY OF ITS WORDS (#65): a refusal with its own; what Spring refuses itself
+ * — a parameter missing or not of its type, a body unread, a method or an address unknown — with the words of its
+ * status; a thing the code looked for and did not find with "notFound", a value of no meaning with "badRequest", and
+ * whatever else failed with "failed", its stack in the log. The interface never shows a bare "HTTP 500".
+ */
 @RestControllerAdvice
-class RefusalAnswers {
+class RefusalAnswers : ResponseEntityExceptionHandler() {
 
     @ExceptionHandler(Refused::class)
     fun refused(e: Refused): ResponseEntity<ProblemDetail> {
-        log.info("refused ({}): {}", e.refusal.code, e.message)
+        // What is not there is asked for often — a picture not downloaded yet, a work removed: of the debug
+        if (e.status == HttpStatus.NOT_FOUND) log.debug("refused ({}): {}", e.refusal.code, e.message)
+        else log.info("refused ({}): {}", e.refusal.code, e.message)
         return ResponseEntity.status(e.status).body(e.refusal.problem(e.status, e.message.orEmpty(), e.params))
     }
+
+    @ExceptionHandler(NoSuchElementException::class)
+    fun notFound(e: NoSuchElementException): ResponseEntity<ProblemDetail> {
+        log.info("not found: {}", e.message)
+        return answer(HttpStatus.NOT_FOUND, Refusal.NOT_FOUND, e)
+    }
+
+    @ExceptionHandler(IllegalArgumentException::class)
+    fun badRequest(e: IllegalArgumentException): ResponseEntity<ProblemDetail> {
+        log.info("bad request: {}", e.message)
+        return answer(HttpStatus.BAD_REQUEST, Refusal.BAD_REQUEST, e)
+    }
+
+    @ExceptionHandler(Exception::class)
+    fun failed(e: Exception): ResponseEntity<ProblemDetail> {
+        log.error("A request failed", e)
+        return answer(HttpStatus.INTERNAL_SERVER_ERROR, Refusal.FAILED, e)
+    }
+
+    /** What Spring refuses itself, its problem given the words of its status. */
+    override fun handleExceptionInternal(
+        ex: Exception,
+        body: Any?,
+        headers: HttpHeaders,
+        statusCode: HttpStatusCode,
+        request: WebRequest,
+    ): ResponseEntity<Any>? {
+        val problem = body as? ProblemDetail ?: ProblemDetail.forStatusAndDetail(statusCode, ex.message.orEmpty())
+        val refusal =
+            when {
+                statusCode.value() == HttpStatus.NOT_FOUND.value() -> Refusal.NOT_FOUND
+                statusCode.is4xxClientError -> Refusal.BAD_REQUEST
+                else -> Refusal.FAILED
+            }
+        if (problem.properties?.containsKey("code") != true) refusal.coded(problem)
+        return super.handleExceptionInternal(ex, problem, headers, statusCode, request)
+    }
+
+    private fun answer(status: HttpStatus, refusal: Refusal, e: Exception): ResponseEntity<ProblemDetail> =
+        ResponseEntity.status(status).body(refusal.problem(status, e.message.orEmpty()))
 }

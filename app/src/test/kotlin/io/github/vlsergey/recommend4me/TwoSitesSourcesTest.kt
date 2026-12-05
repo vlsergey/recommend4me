@@ -8,6 +8,7 @@ import io.github.vlsergey.recommend4me.api.model.RatingRequest
 import io.github.vlsergey.recommend4me.api.model.ScorerChoice
 import io.github.vlsergey.recommend4me.refusal.Refusal
 import io.github.vlsergey.recommend4me.refusal.Refused
+import io.github.vlsergey.recommend4me.refusal.assertNotFound
 import io.github.vlsergey.recommend4me.source.PageParser
 import io.github.vlsergey.recommend4me.source.SourceMode
 import java.time.Duration
@@ -125,17 +126,18 @@ class TwoSitesSourcesTest : TwoSitesTestBase() {
         assertEquals(1, items.getItem("alpha", idOf("alpha", "a8")).body!!.reviews.single().mark)
         assertEquals(204, marksController.unmarkReview("alpha", idOf("alpha", "a8"), "r1").statusCode.value())
         assertNull(items.getItem("alpha", idOf("alpha", "a8")).body!!.reviews.single().mark)
-        assertEquals(
-            404,
-            marksController.markReview("alpha", idOf("alpha", "a8"), "no-such", Mark(1)).statusCode.value(),
-        )
+        assertNotFound(Refusal.NO_SUCH_REVIEW) {
+            marksController.markReview("alpha", idOf("alpha", "a8"), "no-such", Mark(1))
+        }
         assertThrows<Refused> { marksController.markReview("alpha", idOf("alpha", "a8"), "r1", Mark(0)) }
 
         assertEquals(204, marksController.markPicture("alpha", idOf("alpha", "a8"), 0, Mark(-1)).statusCode.value())
         assertEquals(-1, items.getItem("alpha", idOf("alpha", "a8")).body!!.pictures.single().mark)
         marksController.unmarkPicture("alpha", idOf("alpha", "a8"), 0)
         assertNull(items.getItem("alpha", idOf("alpha", "a8")).body!!.pictures.single().mark)
-        assertEquals(404, marksController.markPicture("alpha", idOf("alpha", "a8"), 7, Mark(1)).statusCode.value())
+        assertNotFound(Refusal.NO_SUCH_PICTURE) {
+            marksController.markPicture("alpha", idOf("alpha", "a8"), 7, Mark(1))
+        }
     }
 
     @Test
@@ -155,7 +157,7 @@ class TwoSitesSourcesTest : TwoSitesTestBase() {
         val lost = items.getPicture("alpha", idOf("alpha", "a10"), 0, false)
         assertEquals(302, lost.statusCode.value())
         assertEquals("$pictureBase/lost.png", lost.headers.location.toString())
-        assertEquals(404, items.getPicture("alpha", idOf("alpha", "a10"), 3, false).statusCode.value())
+        assertNotFound(Refusal.NO_SUCH_PICTURE) { items.getPicture("alpha", idOf("alpha", "a10"), 3, false) }
     }
 
     @Test
@@ -181,7 +183,7 @@ class TwoSitesSourcesTest : TwoSitesTestBase() {
         val unknown = assertThrows<Refused> { settingsApi.updateSourceSettings("beta", mapOf("nope" to "1")) }
         assertEquals(Refusal.NO_SETTING, unknown.refusal)
         assertEquals(mapOf("setting" to "nope"), unknown.params)
-        assertEquals(404, settingsApi.updateSourceSettings("nobody", emptyMap()).statusCode.value())
+        assertNotFound(Refusal.NO_SUCH_SOURCE) { settingsApi.updateSourceSettings("nobody", emptyMap()) }
     }
 
     @Test
@@ -205,7 +207,7 @@ class TwoSitesSourcesTest : TwoSitesTestBase() {
             assertThrows<Refused> { model.chooseScorer("books", ScorerChoice("nope")) }.refusal,
         )
         assertTrue(model.getModel("books").body!!.trained)
-        assertEquals(404, model.getModel("nothing").statusCode.value())
+        assertNotFound(Refusal.NO_SUCH_TYPE) { model.getModel("nothing") }
         (1..8).forEach { gradesController.unrateItem("alpha", idOf("alpha", "m$it"), null) }
     }
 }

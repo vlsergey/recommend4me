@@ -5,6 +5,7 @@ import io.github.vlsergey.recommend4me.api.model.AuthorOffer
 import io.github.vlsergey.recommend4me.api.model.AuthorOfferPage
 import io.github.vlsergey.recommend4me.api.model.AuthorPairRefs
 import io.github.vlsergey.recommend4me.api.model.AuthorSaid
+import io.github.vlsergey.recommend4me.refusal.Refusal
 import org.springframework.http.ResponseEntity
 import org.springframework.web.bind.annotation.RestController
 
@@ -26,9 +27,9 @@ class AuthorOffersController(private val offers: AuthorOffers) : AuthorOffersApi
     ): ResponseEntity<AuthorOfferPage> =
         offers
             .offers(type, said, OfferFilter(author, onSite.orEmpty().toSet(), offSite.orEmpty().toSet()), offset, limit)
-            ?.let { ResponseEntity.ok(it) } ?: ResponseEntity.notFound().build()
+            ?.let { ResponseEntity.ok(it) } ?: Refusal.NO_SUCH_TYPE.notFound("No type $type")
 
     override fun readAuthorOfferCards(type: String, authorPairRefs: AuthorPairRefs): ResponseEntity<List<AuthorOffer>> =
         offers.cards(type, authorPairRefs.pairs.map { it.first to it.second })?.let { ResponseEntity.ok(it) }
-            ?: ResponseEntity.notFound().build()
+            ?: Refusal.NO_SUCH_TYPE.notFound("No type $type")
 }

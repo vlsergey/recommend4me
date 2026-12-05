@@ -2,6 +2,7 @@ package io.github.vlsergey.recommend4me.duplicate
 
 import io.github.vlsergey.recommend4me.api.PairComparisonsApi
 import io.github.vlsergey.recommend4me.api.model.PairComparison as ApiPairComparison
+import io.github.vlsergey.recommend4me.refusal.Refusal
 import io.github.vlsergey.recommend4me.source.Stores
 import org.springframework.http.ResponseEntity
 import org.springframework.web.bind.annotation.RestController
@@ -15,9 +16,10 @@ class PairComparisonsController(private val stores: Stores, private val comparis
     PairComparisonsApi {
 
     override fun getPairComparison(type: String): ResponseEntity<ApiPairComparison> =
-        stores.type(type)?.let { comparisons.of(it, authors = false) }?.let { ResponseEntity.ok(it) }
-            ?: ResponseEntity.notFound().build()
+        comparisons.of(stores.type(type) ?: Refusal.NO_SUCH_TYPE.notFound("No type $type"), authors = false)?.let {
+            ResponseEntity.ok(it)
+        } ?: ResponseEntity.noContent().build()
 
     override fun startPairComparison(type: String): ResponseEntity<ApiPairComparison> =
-        stores.type(type)?.let { ResponseEntity.ok(comparisons.startOfWorks(it)) } ?: ResponseEntity.notFound().build()
+        ResponseEntity.ok(comparisons.startOfWorks(stores.type(type) ?: Refusal.NO_SUCH_TYPE.notFound("No type $type")))
 }

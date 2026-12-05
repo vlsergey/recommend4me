@@ -61,8 +61,8 @@ class GradesController(
             card(ItemKey(source, item))
         }
 
-    /** The card of the work [key] as the list shows it now; 404 when there is none. */
+    /** The card of the work [key] as the list shows it now; refused when there is none. */
     private fun card(key: ItemKey): ResponseEntity<ItemSummary> =
         cards.cards(stores.typeOf(key.source), listOf(key)).firstOrNull()?.let { ResponseEntity.ok(it) }
-            ?: ResponseEntity.notFound().build()
+            ?: Refusal.NO_SUCH_ITEM.notFound("No card of $key")
 }

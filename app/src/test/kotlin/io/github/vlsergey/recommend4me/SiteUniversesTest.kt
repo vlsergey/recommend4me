@@ -19,6 +19,7 @@ import io.github.vlsergey.recommend4me.duplicate.DuplicatesController
 import io.github.vlsergey.recommend4me.item.ItemKey
 import io.github.vlsergey.recommend4me.refusal.Refusal
 import io.github.vlsergey.recommend4me.refusal.Refused
+import io.github.vlsergey.recommend4me.refusal.assertNotFound
 import io.github.vlsergey.recommend4me.source.SourceStore
 import io.github.vlsergey.recommend4me.task.inBackground
 import io.github.vlsergey.recommend4me.universe.SiteFandomRef
@@ -476,7 +477,7 @@ class SiteUniversesTest : SiteTestBase() {
                 quotes.all { it.labelKey == "$site:text.annotation" && it.title == null && it.part == null },
             "quotes $quotes",
         )
-        assertEquals(404, suggestionsApi.getCandidates(site, idOf(site, "nc1"), "nope", null, null).statusCode.value())
+        assertNotFound(Refusal.NO_FIELD) { suggestionsApi.getCandidates(site, idOf(site, "nc1"), "nope", null, null) }
     }
 
     /** The passages naming a pairing: those naming both its characters together, of a work the user said has both. */

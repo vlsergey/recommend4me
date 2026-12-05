@@ -7,6 +7,8 @@ import io.github.vlsergey.recommend4me.api.model.TagByTextAnswer
 import io.github.vlsergey.recommend4me.api.model.TagsByText
 import io.github.vlsergey.recommend4me.api.model.TextRange
 import io.github.vlsergey.recommend4me.correction.AnsweredFacets
+import io.github.vlsergey.recommend4me.refusal.Refusal
+import io.github.vlsergey.recommend4me.source.SourceStore
 import io.github.vlsergey.recommend4me.source.Stores
 import org.springframework.http.ResponseEntity
 import org.springframework.web.bind.annotation.RestController
@@ -16,11 +18,8 @@ import org.springframework.web.bind.annotation.RestController
 class TagsByTextController(private val stores: Stores, private val tags: TextTags) : TagsByTextApi {
 
     override fun getTagsByText(source: String, item: Long): ResponseEntity<TagsByText> {
-        val (store, list) =
-            stores
-                .source(source)
-                ?.takeIf { it.items.find(item) != null }
-                ?.let { s -> tags.of(s, item)?.let { s to it } } ?: return ResponseEntity.notFound().build()
+        val store = withItem(source, item)
+        val list = tags.of(store, item) ?: Refusal.NO_SITE_TAGS.notFound("$source has no tags")
         val facet = store.tagFacets.first()
         val names = store.names(facet, list.tags.map { it.key })
         return ResponseEntity.ok(
@@ -55,11 +54,17 @@ class TagsByTextController(private val stores: Stores, private val tags: TextTag
     ): ResponseEntity<List<AnsweredFacet>> {
         val a = tagByTextAnswer
         val verdict = TagTextVerdict.valueOf(a.verdict.value)
-        val store =
-            stores.source(source)?.takeIf {
-                it.items.find(item) != null && tags.answer(it, item, a.key, TagPlace(a.part, a.from, a.to), verdict)
-            } ?: return ResponseEntity.notFound().build()
+        val store = withItem(source, item)
+        if (!tags.answer(store, item, a.key, TagPlace(a.part, a.from, a.to), verdict))
+            Refusal.NO_SUCH_TAG.notFound("No tag ${a.key} at ${a.part}:${a.from} of $item of $source")
         val yes = verdict == TagTextVerdict.YES
         return ResponseEntity.ok(if (yes) AnsweredFacets.of(store, item, store.tagFacets.first()) else emptyList())
+    }
+
+    /** The source [source] holding the [item]; refused when either is unknown. */
+    private fun withItem(source: String, item: Long): SourceStore {
+        val store = stores.source(source) ?: Refusal.NO_SUCH_SOURCE.notFound("No source $source")
+        if (store.items.find(item) == null) Refusal.NO_SUCH_ITEM.notFound("No item $item of $source")
+        return store
     }
 }

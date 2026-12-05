@@ -5,6 +5,7 @@ import io.github.vlsergey.recommend4me.api.model.DatabaseQuery
 import io.github.vlsergey.recommend4me.api.model.DatabaseRows
 import io.github.vlsergey.recommend4me.api.model.DatabaseStatement
 import io.github.vlsergey.recommend4me.api.model.DatabaseWritten
+import io.github.vlsergey.recommend4me.refusal.Refusal
 import io.github.vlsergey.recommend4me.worklist.ListIndexes
 import java.sql.Connection
 import java.sql.ResultSet
@@ -46,7 +47,7 @@ class DatabaseQueries(
     override fun queryDatabase(databaseQuery: DatabaseQuery): ResponseEntity<DatabaseRows> {
         val h2 = files()[databaseQuery.database]
         val duck = if (h2 == null) duckFiles()[databaseQuery.database] else null
-        if (h2 == null && duck == null) return ResponseEntity.notFound().build()
+        if (h2 == null && duck == null) Refusal.NO_SUCH_DATABASE.notFound("No database ${databaseQuery.database}")
         val limit = (databaseQuery.limit ?: DEFAULT_LIMIT).coerceIn(1, MAX_LIMIT)
         val started = System.currentTimeMillis()
         val query = { c: Connection ->
@@ -64,7 +65,7 @@ class DatabaseQueries(
     override fun executeDatabase(databaseStatement: DatabaseStatement): ResponseEntity<DatabaseWritten> {
         val h2 = files()[databaseStatement.database]
         val duck = if (h2 == null) duckFiles()[databaseStatement.database] else null
-        if (h2 == null && duck == null) return ResponseEntity.notFound().build()
+        if (h2 == null && duck == null) Refusal.NO_SUCH_DATABASE.notFound("No database ${databaseStatement.database}")
         val started = System.currentTimeMillis()
         val run = { c: Connection ->
             try {

@@ -1,6 +1,7 @@
 package io.github.vlsergey.recommend4me.i18n
 
 import io.github.vlsergey.recommend4me.plugin.Plugins
+import io.github.vlsergey.recommend4me.refusal.Refusal
 import org.springframework.http.CacheControl
 import org.springframework.http.MediaType
 import org.springframework.http.ResponseEntity
@@ -26,7 +27,7 @@ class TranslationsController(private val plugins: Plugins) {
     fun translations(@PathVariable namespace: String, @PathVariable language: String): ResponseEntity<ByteArray> {
         val bytes = if (NAME.matches(namespace) && language in I18nKeys.LANGUAGES) read(namespace, language) else null
         return bytes?.let { ResponseEntity.ok().contentType(JSON).cacheControl(CacheControl.noCache()).body(it) }
-            ?: ResponseEntity.notFound().build()
+            ?: Refusal.NO_SUCH_LANGUAGE.notFound("No words of $namespace in $language")
     }
 
     /** The words of [namespace] in [language]: the build's own, or a plugin's; null when it has none. */

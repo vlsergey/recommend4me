@@ -11,7 +11,9 @@ import io.github.vlsergey.recommend4me.cast.CastReading
 import io.github.vlsergey.recommend4me.duplicate.PairModelStates
 import io.github.vlsergey.recommend4me.i18n.I18nKeys
 import io.github.vlsergey.recommend4me.plugin.Plugins
+import io.github.vlsergey.recommend4me.refusal.Refusal
 import io.github.vlsergey.recommend4me.search.SearchModelStates
+import io.github.vlsergey.recommend4me.source.SourceStore
 import io.github.vlsergey.recommend4me.source.Stores
 import io.github.vlsergey.recommend4me.source.TypeStore
 import io.github.vlsergey.recommend4me.suggestion.FacetComparisons
@@ -20,6 +22,7 @@ import io.github.vlsergey.recommend4me.suggestion.SuggesterStatus
 import io.github.vlsergey.recommend4me.universe.FandomLikenessStates
 import java.time.Instant
 import java.time.ZoneOffset
+import org.springframework.http.HttpStatus
 import org.springframework.http.ResponseEntity
 import org.springframework.web.bind.annotation.RestController
 
@@ -44,7 +47,7 @@ class ModelsController(
 ) : ModelsApi {
 
     override fun listModels(type: String): ResponseEntity<List<ModelState>> {
-        val typeStore = stores.type(type) ?: return ResponseEntity.notFound().build()
+        val typeStore = stores.type(type) ?: Refusal.NO_SUCH_TYPE.notFound("No type $type")
         val scorers = plugins.scorers.map { it.id }
         val summary = recommendations.summary(type)
         return ResponseEntity.ok(
@@ -137,22 +140,14 @@ class ModelsController(
     }
 
     override fun getFacetComparison(type: String, source: String, facet: String): ResponseEntity<ApiFacetComparison> {
-        val comparison = stores.type(type)?.sources?.firstOrNull { it.id == source }?.let { comparisons.of(it, facet) }
-        return comparison?.let { ResponseEntity.ok(it) } ?: ResponseEntity.notFound().build()
+        return comparisons.of(facetOf(type, source, facet), facet)?.let { ResponseEntity.ok(it) }
+            ?: ResponseEntity.noContent().build()
     }
 
     override fun startFacetComparison(type: String, source: String, facet: String): ResponseEntity<ApiFacetComparison> {
         // A facet the source has, of a source the type has
-        val store =
-            stores
-                .type(type)
-                ?.sources
-                ?.firstOrNull { it.id == source }
-                ?.takeIf { s ->
-                    suggestions.facetsOf(s).any { it.key == facet }
-                }
-        return if (store == null) ResponseEntity.notFound().build()
-        else ResponseEntity.ok(comparisons.start(store, facet))
+        val store = facetOf(type, source, facet)
+        return ResponseEntity.ok(comparisons.start(store, facet))
     }
 
     override fun chooseFacetMethod(
@@ -161,17 +156,34 @@ class ModelsController(
         facet: String,
         methodChoice: MethodChoice,
     ): ResponseEntity<Unit> {
-        val store =
-            stores.type(type)?.sources?.firstOrNull { it.id == source } ?: return ResponseEntity.notFound().build()
-        return if (suggestions.chooseMethod(store, facet, methodChoice.method)) ResponseEntity.noContent().build()
-        else ResponseEntity.notFound().build()
+        val store = facetOf(type, source, facet)
+        if (!suggestions.chooseMethod(store, facet, methodChoice.method)) {
+            throw Refusal.NO_SCORER.refuse(
+                HttpStatus.NOT_FOUND,
+                "No suggester ${methodChoice.method}",
+                "scorer" to methodChoice.method,
+            )
+        }
+        return ResponseEntity.noContent().build()
     }
 
     override fun searchFacetModel(type: String, source: String, facet: String): ResponseEntity<Unit> {
+        suggestions.searchAnew(facetOf(type, source, facet), facet)
+        return ResponseEntity.noContent().build()
+    }
+
+    /** The source [source] of the [type] with its suggested [facet]; refused when there is no such source or facet. */
+    private fun facetOf(type: String, source: String, facet: String): SourceStore {
         val store =
-            stores.type(type)?.sources?.firstOrNull { it.id == source } ?: return ResponseEntity.notFound().build()
-        return if (suggestions.searchAnew(store, facet)) ResponseEntity.noContent().build()
-        else ResponseEntity.notFound().build()
+            stores.type(type)?.sources?.firstOrNull { it.id == source }
+                ?: Refusal.NO_SUCH_SOURCE.notFound("No source $source of $type")
+        if (suggestions.facetsOf(store).none { it.key == facet })
+            throw Refusal.NO_FIELD.refuse(
+                HttpStatus.NOT_FOUND,
+                "No suggested field $facet of $source",
+                "field" to facet,
+            )
+        return store
     }
 
     private fun trial(r: RankingResult) =

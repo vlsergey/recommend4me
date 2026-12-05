@@ -12,6 +12,7 @@ import io.github.vlsergey.recommend4me.api.model.TagNameRequest
 import io.github.vlsergey.recommend4me.api.model.TagPage
 import io.github.vlsergey.recommend4me.api.model.TagRelation as ApiTagRelation
 import io.github.vlsergey.recommend4me.api.model.TagRelationRequest
+import io.github.vlsergey.recommend4me.refusal.Refusal
 import org.springframework.beans.factory.annotation.Value
 import org.springframework.http.ResponseEntity
 import org.springframework.web.bind.annotation.RestController
@@ -64,7 +65,7 @@ class TagsController(
     override fun getTag(tag: String): ResponseEntity<TagInfo> {
         val (t, facet) = scope()
         return tags.one(t, facet, tag)?.let { ResponseEntity.ok(it.toApi(languages)) }
-            ?: ResponseEntity.notFound().build()
+            ?: Refusal.NO_SUCH_TAG.notFound("No tag $tag")
     }
 
     override fun listSimilarTags(
@@ -80,7 +81,7 @@ class TagsController(
         val hide = hidden.orEmpty().map { TagRelation.valueOf(it.name) }.toSet() - TagRelation.NONE
         val page =
             similar.similar(t, tag, query, hide, offset, limit.coerceIn(1, MAX_PAGE), ignored)
-                ?: return ResponseEntity.notFound().build()
+                ?: Refusal.NO_SUCH_TAG.notFound("No tag $tag")
         val rows =
             page.rows.map {
                 ApiSimilarTag(
@@ -97,26 +98,27 @@ class TagsController(
         val (t, facet) = scope()
         val r = tagRelationRequest
         val related = editing.relate(t, facet, r.tag, r.other, TagRelation.valueOf(r.relation.name))
-        return related?.let { ResponseEntity.ok(it.toApi(languages)) } ?: ResponseEntity.notFound().build()
+        return related?.let { ResponseEntity.ok(it.toApi(languages)) }
+            ?: Refusal.NO_SUCH_TAG.notFound("No tag ${r.tag} or ${r.other}")
     }
 
     override fun nameTag(tagNameRequest: TagNameRequest): ResponseEntity<TagInfo> {
         val (t, facet) = scope()
         return editing.name(t, facet, tagNameRequest.tag, tagNameRequest.name)?.let {
             ResponseEntity.ok(it.toApi(languages))
-        } ?: ResponseEntity.notFound().build()
+        } ?: Refusal.NO_SUCH_TAG.notFound("No tag ${tagNameRequest.tag}")
     }
 
     override fun keepOutTag(tagKeptOutRequest: TagKeptOutRequest): ResponseEntity<TagInfo> {
         val (t, facet) = scope()
         return editing.keepOut(t, facet, tagKeptOutRequest.tag, tagKeptOutRequest.keepsOut)?.let {
             ResponseEntity.ok(it.toApi(languages))
-        } ?: ResponseEntity.notFound().build()
+        } ?: Refusal.NO_SUCH_TAG.notFound("No tag ${tagKeptOutRequest.tag}")
     }
 
     override fun keptOutWorks(tag: String): ResponseEntity<TagKeptOutWorks> {
         val (t, _) = scope()
-        if (t.existing(tag) == null) return ResponseEntity.notFound().build()
+        if (t.existing(tag) == null) Refusal.NO_SUCH_TAG.notFound("No tag $tag")
         val count = keptOut.count(t, tag)
         return ResponseEntity.ok(TagKeptOutWorks(count.works, count.graded))
     }
@@ -125,7 +127,7 @@ class TagsController(
         val (t, facet) = scope()
         return editing.ignore(t, facet, tagIgnoredRequest.tag, tagIgnoredRequest.ignored)?.let {
             ResponseEntity.ok(it.toApi(languages))
-        } ?: ResponseEntity.notFound().build()
+        } ?: Refusal.NO_SUCH_TAG.notFound("No tag ${tagIgnoredRequest.tag}")
     }
 
     override fun bindSiteTag(tagBindingRequest: TagBindingRequest): ResponseEntity<TagInfo> {
@@ -133,7 +135,7 @@ class TagsController(
         val r = tagBindingRequest
         return editing.bind(t, facet, SiteTagRef(r.source, r.siteTag), r.tag)?.let {
             ResponseEntity.ok(it.toApi(languages))
-        } ?: ResponseEntity.notFound().build()
+        } ?: Refusal.NO_SUCH_TAG.notFound("No tag ${r.tag} or ${r.source}:${r.siteTag}")
     }
 
     private companion object {

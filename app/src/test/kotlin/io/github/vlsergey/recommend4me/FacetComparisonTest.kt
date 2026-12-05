@@ -4,6 +4,8 @@ import io.github.vlsergey.recommend4me.api.model.FacetCorrection
 import io.github.vlsergey.recommend4me.api.model.MethodQuality
 import io.github.vlsergey.recommend4me.contenttype.Books
 import io.github.vlsergey.recommend4me.model.ModelsController
+import io.github.vlsergey.recommend4me.refusal.Refusal
+import io.github.vlsergey.recommend4me.refusal.assertNotFound
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
@@ -60,9 +62,9 @@ class FacetComparisonTest : SiteTestBase() {
         }
         assertEquals(COUNT, ended.items)
 
-        assertEquals(404, models.startFacetComparison("books", site, "no-such-facet").statusCode.value())
-        assertEquals(404, models.startFacetComparison("books", "nowhere", facet).statusCode.value())
-        assertEquals(404, models.getFacetComparison("books", site, "no-such-facet").statusCode.value())
+        assertNotFound(Refusal.NO_FIELD) { models.startFacetComparison("books", site, "no-such-facet") }
+        assertNotFound(Refusal.NO_SUCH_SOURCE) { models.startFacetComparison("books", "nowhere", facet) }
+        assertNotFound(Refusal.NO_FIELD) { models.getFacetComparison("books", site, "no-such-facet") }
         (1..COUNT).forEach { k ->
             val tag = tag(if (k % 2 == 0) "sea" else "land")
             corrections.uncorrectFacet(site, idOf(site, "fc$k"), facet, tag)

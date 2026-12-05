@@ -48,7 +48,7 @@ class TasksController(
                 ?: tasks.waiting.firstOrNull { it.work == work }?.toApi(QueuedTask.State.WAITING)
                 ?: tasks.planned.firstOrNull { it.work == work }?.toApi()
                 ?: records.lastRun(work)?.toApi()
-        return found?.let { ResponseEntity.ok(it) } ?: ResponseEntity.notFound().build()
+        return found?.let { ResponseEntity.ok(it) } ?: ResponseEntity.noContent().build()
     }
 
     private fun FinishedTask.toApi() =

@@ -3,9 +3,11 @@ package io.github.vlsergey.recommend4me.cast
 import io.github.vlsergey.recommend4me.api.CastsApi
 import io.github.vlsergey.recommend4me.api.model.MethodChoice
 import io.github.vlsergey.recommend4me.plugin.Plugins
+import io.github.vlsergey.recommend4me.refusal.Refusal
 import io.github.vlsergey.recommend4me.settings.Settings
 import io.github.vlsergey.recommend4me.source.Stores
 import io.github.vlsergey.recommend4me.suggestion.FacetSuggestions
+import org.springframework.http.HttpStatus
 import org.springframework.http.ResponseEntity
 import org.springframework.web.bind.annotation.RestController
 
@@ -28,16 +30,23 @@ class CastController(
         facet: String,
         methodChoice: MethodChoice,
     ): ResponseEntity<Unit> {
-        val store = stores.type(type)?.sources?.firstOrNull { it.id == source }
+        val store =
+            stores.type(type)?.sources?.firstOrNull { it.id == source }
+                ?: Refusal.NO_SUCH_SOURCE.notFound("No source $source of $type")
         // A facet of the source that reads the line, a way installed
-        val reads =
-            store
-                ?.let { s -> suggestions.facetsOf(s).firstOrNull { it.key == facet } }
-                ?.let { reading.reads(store, it) }
-        val known = plugins.castReaders.any { it.id == methodChoice.method }
-        if (store == null || reads != true || !known) return ResponseEntity.notFound().build()
+        val def = suggestions.facetsOf(store).firstOrNull { it.key == facet }
+        if (def == null || !reading.reads(store, def)) {
+            throw Refusal.NO_FIELD.refuse(HttpStatus.NOT_FOUND, "$source reads no line for $facet", "field" to facet)
+        }
+        if (plugins.castReaders.none { it.id == methodChoice.method }) {
+            throw Refusal.NO_SCORER.refuse(
+                HttpStatus.NOT_FOUND,
+                "No reader of a line ${methodChoice.method}",
+                "scorer" to methodChoice.method,
+            )
+        }
         settings.set(CastReading.setting(store.id, facet), methodChoice.method)
-        return if (suggestions.searchAnew(store, facet)) ResponseEntity.noContent().build()
-        else ResponseEntity.notFound().build()
+        suggestions.searchAnew(store, facet)
+        return ResponseEntity.noContent().build()
     }
 }

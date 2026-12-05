@@ -12,6 +12,8 @@ import io.github.vlsergey.recommend4me.background.HeldBackground
 import io.github.vlsergey.recommend4me.duplicate.DuplicatesController
 import io.github.vlsergey.recommend4me.duplicate.PairModels
 import io.github.vlsergey.recommend4me.model.ModelsController
+import io.github.vlsergey.recommend4me.refusal.Refusal
+import io.github.vlsergey.recommend4me.refusal.assertNotFound
 import io.github.vlsergey.recommend4me.source.Stores
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -114,7 +116,7 @@ class DuplicateSteps(
 
     @Then("a plugin {string} for the works' pairs of {string} is refused")
     fun refused(plugin: String, type: String) =
-        assertEquals(404, duplicates.choosePairMethod(type, MethodChoice(plugin)).statusCode.value())
+        assertNotFound(Refusal.NO_SCORER) { duplicates.choosePairMethod(type, MethodChoice(plugin)) }
 
     @When("the user has the models of the works' pairs of {string} fitted again")
     fun fitted(type: String) {

@@ -22,7 +22,7 @@ class SettingsController(private val plugins: Plugins, private val settings: Set
         source: String,
         requestBody: Map<String, String>,
     ): ResponseEntity<SourceSettings> {
-        val s = plugins.source(source) ?: return ResponseEntity.notFound().build()
+        val s = plugins.source(source) ?: Refusal.NO_SUCH_SOURCE.notFound("No source $source")
         val store = settings.of(source)
         // Every key checked before any is written: a request naming one setting the source has not writes none
         requestBody.keys

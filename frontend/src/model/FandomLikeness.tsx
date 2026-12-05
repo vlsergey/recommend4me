@@ -85,7 +85,7 @@ function WayComparisonDialog({ type, current, onChoose, busy }: { type: ContentT
     enabled: open,
     queryFn: async (): Promise<FandomWayComparison | null> => {
       const { data, response } = await api.GET("/api/types/{type}/models/fandoms/comparison", { params: { path: { type: type.id } } });
-      if (response.status === 404) return null;
+      if (response.status === 204) return null;
       return data ?? null;
     },
     refetchInterval: (q) => (q.state.data && !q.state.data.finishedAt ? POLL_MS : false),

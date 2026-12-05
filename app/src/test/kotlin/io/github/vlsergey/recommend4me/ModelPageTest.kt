@@ -11,7 +11,9 @@ import io.github.vlsergey.recommend4me.contenttype.AgeRating
 import io.github.vlsergey.recommend4me.contenttype.Books
 import io.github.vlsergey.recommend4me.item.page
 import io.github.vlsergey.recommend4me.model.ModelsController
+import io.github.vlsergey.recommend4me.refusal.Refusal
 import io.github.vlsergey.recommend4me.refusal.Refused
+import io.github.vlsergey.recommend4me.refusal.assertNotFound
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
@@ -75,15 +77,17 @@ class ModelPageTest : TwoSitesTestBase() {
         // A scorer of interest chosen; an unknown one refused
         assertEquals(204, model.chooseInterestScorer("books", ScorerChoice("pairwise-logistic")).statusCode.value())
         assertThrows<Refused> { model.chooseInterestScorer("books", ScorerChoice("nope")) }
-        assertEquals(404, model.chooseInterestScorer("nothing", ScorerChoice("pairwise-logistic")).statusCode.value())
+        assertNotFound(Refusal.NO_SUCH_TYPE) {
+            model.chooseInterestScorer("nothing", ScorerChoice("pairwise-logistic"))
+        }
 
         // A facet's method chosen and its model searched anew; an unknown method or facet none
         val facet = Books.TAGS.key
         val method = MethodChoice("naive-bayes-1")
         assertEquals(204, models.chooseFacetMethod("books", "alpha", facet, method).statusCode.value())
-        assertEquals(404, models.chooseFacetMethod("books", "alpha", facet, MethodChoice("nope")).statusCode.value())
+        assertNotFound(Refusal.NO_SCORER) { models.chooseFacetMethod("books", "alpha", facet, MethodChoice("nope")) }
         assertEquals(204, models.searchFacetModel("books", "alpha", facet).statusCode.value())
-        assertEquals(404, models.searchFacetModel("books", "nowhere", facet).statusCode.value())
+        assertNotFound(Refusal.NO_SUCH_SOURCE) { models.searchFacetModel("books", "nowhere", facet) }
         background.run()
 
         (1..COUNT).forEach {

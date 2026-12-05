@@ -4,6 +4,7 @@ import io.github.vlsergey.recommend4me.api.CardsApi
 import io.github.vlsergey.recommend4me.api.model.CardFacets
 import io.github.vlsergey.recommend4me.api.model.ItemRefs
 import io.github.vlsergey.recommend4me.api.model.ItemSummary
+import io.github.vlsergey.recommend4me.refusal.Refusal
 import io.github.vlsergey.recommend4me.source.Stores
 import org.springframework.http.ResponseEntity
 import org.springframework.web.bind.annotation.RestController
@@ -18,12 +19,12 @@ import org.springframework.web.bind.annotation.RestController
 class CardsController(private val stores: Stores, private val cards: ItemCards) : CardsApi {
 
     override fun readItemCards(type: String, itemRefs: ItemRefs): ResponseEntity<List<ItemSummary>> {
-        val store = stores.type(type) ?: return ResponseEntity.notFound().build()
+        val store = stores.type(type) ?: Refusal.NO_SUCH_TYPE.notFound("No type $type")
         return ResponseEntity.ok(cards.ofSites(store, keysOf(itemRefs)))
     }
 
     override fun readItemFacets(type: String, itemRefs: ItemRefs): ResponseEntity<List<CardFacets>> {
-        val store = stores.type(type) ?: return ResponseEntity.notFound().build()
+        val store = stores.type(type) ?: Refusal.NO_SUCH_TYPE.notFound("No type $type")
         val keys = keysOf(itemRefs)
         val facets = cards.facetsOf(store, keys)
         return ResponseEntity.ok(keys.mapNotNull { k -> facets[k]?.let { CardFacets(k.source, k.id, it) } })

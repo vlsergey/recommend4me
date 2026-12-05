@@ -8,6 +8,8 @@ import io.github.vlsergey.recommend4me.background.HeldBackground
 import io.github.vlsergey.recommend4me.capture.CaptureController
 import io.github.vlsergey.recommend4me.item.ItemsController
 import io.github.vlsergey.recommend4me.item.SearchController
+import io.github.vlsergey.recommend4me.refusal.Refusal
+import io.github.vlsergey.recommend4me.refusal.assertNotFound
 import io.github.vlsergey.recommend4me.source.PartData
 import io.github.vlsergey.recommend4me.source.SourceContexts
 import io.github.vlsergey.recommend4me.source.Stores
@@ -144,7 +146,7 @@ class WorkSteps(
     @Then("the work {string} of {string} has no text of its chapter {string}")
     fun noChapterText(siteId: String, source: String, part: String) {
         assertEquals(false, screen(source, siteId).parts.single { it.partId == part }.hasText, "the text of $part")
-        assertEquals(404, items.getPart(source, idOf(source, siteId), part).statusCode.value())
+        assertNotFound(Refusal.NO_SUCH_PART) { items.getPart(source, idOf(source, siteId), part) }
     }
 
     @Then("the work {string} of {string} has {int} reviews, the review {string} by {string}")

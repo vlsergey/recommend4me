@@ -21,6 +21,7 @@ import io.github.vlsergey.recommend4me.database.Which
 import io.github.vlsergey.recommend4me.item.ItemKey
 import io.github.vlsergey.recommend4me.refusal.Refusal
 import io.github.vlsergey.recommend4me.refusal.Refused
+import io.github.vlsergey.recommend4me.refusal.assertNotFound
 import io.github.vlsergey.recommend4me.tag.TagRepository
 import io.github.vlsergey.recommend4me.task.inBackground
 import kotlin.test.assertEquals
@@ -143,7 +144,7 @@ class SiteTagsTest : SiteTestBase() {
         // Each site's tag with its own works: the work with both counted in both, once in the tag
         assertEquals(mapOf("hulls" to 3, "starhulls" to 2), merged.variants.associate { it.tag to it.works })
         assertEquals(hulls, tag("starhulls"))
-        assertEquals(404, tagsApi.getTag(starhulls).statusCode.value())
+        assertNotFound(Refusal.NO_SUCH_TAG) { tagsApi.getTag(starhulls) }
         // The links and the pairs of the tag merged the tag's now: under the cargo, told apart from the dories
         assertEquals(listOf(cargo), merged.parents.map { it.key })
         assertEquals(TagRelation.DIFFERENT, relationOf(hulls, dories))
@@ -232,6 +233,9 @@ class SiteTagsTest : SiteTestBase() {
         assertTrue(
             suggestionsApi.getCandidates("site", idOf(site, "t2"), "tags", null, null).body!!.none { it.key == hulls }
         )
+        assertNotFound(Refusal.NO_FIELD) {
+            suggestionsApi.getCandidates("site", idOf(site, "t2"), "no-such", null, null)
+        }
         assertTrue(searchController.listFacetValues("site", "tags", "hull", 10).body!!.none { it.key == hulls })
         assertTrue(searchController.listFacetValues("site", "tags", null, 500).body!!.none { it.key == hulls })
         assertTrue(!tagsApi.ignoreTag(TagIgnoredRequest(hulls, false)).body!!.ignored)

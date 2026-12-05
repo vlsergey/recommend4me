@@ -3,6 +3,8 @@ package io.github.vlsergey.recommend4me.item
 import io.github.vlsergey.recommend4me.api.FiltersApi
 import io.github.vlsergey.recommend4me.api.model.FacetFilter
 import io.github.vlsergey.recommend4me.api.model.FilterValues
+import io.github.vlsergey.recommend4me.refusal.Refusal
+import org.springframework.http.HttpStatus
 import org.springframework.http.ResponseEntity
 import org.springframework.web.bind.annotation.RestController
 
@@ -21,5 +23,5 @@ class FiltersController(private val filters: ListFilters) : FiltersApi {
         keys: List<String>?,
     ): ResponseEntity<FilterValues> =
         filters.filterValues(type, facet, query, offset, limit, keys.orEmpty())?.let { ResponseEntity.ok(it) }
-            ?: ResponseEntity.notFound().build()
+            ?: throw Refusal.NO_FIELD.refuse(HttpStatus.NOT_FOUND, "No field $facet of $type", "field" to facet)
 }

@@ -7,6 +7,7 @@ import io.github.vlsergey.recommend4me.api.model.TagRelation
 import io.github.vlsergey.recommend4me.api.model.TagRelationRequest
 import io.github.vlsergey.recommend4me.refusal.Refusal
 import io.github.vlsergey.recommend4me.refusal.Refused
+import io.github.vlsergey.recommend4me.refusal.assertNotFound
 import io.github.vlsergey.recommend4me.tag.SiteTagRef
 import io.github.vlsergey.recommend4me.tag.TagRepository
 import io.github.vlsergey.recommend4me.task.inBackground
@@ -81,7 +82,7 @@ class TwoSitesTagsTest : TwoSitesTestBase() {
             setOf(SiteTagRef("alpha", "waves"), SiteTagRef("beta", "breakers")),
             merged.variants.map { SiteTagRef(it.source, it.tag) }.toSet(),
         )
-        assertEquals(404, tags.getTag(breakers).statusCode.value())
+        assertNotFound(Refusal.NO_SUCH_TAG) { tags.getTag(breakers) }
         fun answers(source: String, item: Long) =
             stores.source(source)!!.corrections.facetsOf(item).filter { it.facet == "tags" }.map { it.key to it.added }
         assertEquals(listOf(waves to true), answers("alpha", idOf("alpha", "a3")))

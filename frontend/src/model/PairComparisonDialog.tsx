@@ -22,7 +22,7 @@ async function comparisonOf(type: string, which: PairSearch): Promise<PairCompar
     which === "pairs"
       ? await api.GET("/api/types/{type}/models/pairs/comparison", params)
       : await api.GET("/api/types/{type}/models/authorPairs/comparison", params);
-  if (response.status === 404) return null;
+  if (response.status === 204) return null;
   return data ?? null;
 }
 

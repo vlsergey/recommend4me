@@ -152,11 +152,13 @@ class Authors(
      * catalogue now and kept — or, [bound] false, no more to it. False when the author, the catalogue or the entry is
      * no more.
      */
-    fun bindEntry(id: Long, catalogue: String, entry: String, bound: Boolean): Boolean {
-        val type = stores.types.firstOrNull()?.takeIf { it.authors.exists(id) } ?: return false
+    fun bindEntry(id: Long, catalogue: String, entry: String, bound: Boolean) {
+        val type =
+            stores.types.firstOrNull()?.takeIf { it.authors.exists(id) }
+                ?: Refusal.NO_SUCH_AUTHOR.notFound("No author $id")
         val now = Instant.now()
         if (!bound) type.authors.entries.bind(id, TagEntryRef(catalogue, entry), false, now)
-        return !bound || bindRead(type, id, catalogue, entry, now)
+        else if (!bindRead(type, id, catalogue, entry, now)) Refusal.NO_SUCH_ENTRY.notFound("$catalogue has no $entry")
     }
 
     /**

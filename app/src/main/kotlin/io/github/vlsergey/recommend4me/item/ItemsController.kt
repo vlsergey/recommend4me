@@ -35,17 +35,17 @@ import tools.jackson.databind.json.JsonMapper
 private val log = LoggerFactory.getLogger(ItemsController::class.java)
 
 /**
- * The answer [found] gives of the item [item] of the source [source] — its store and its head; 404 when the source or
- * the item is not known.
+ * The answer [found] gives of the item [item] of the source [source] — its store and its head; refused when the source
+ * or the item is not known.
  */
 internal inline fun <T : Any> Stores.answerOn(
     source: String,
     item: Long,
     found: (SourceStore, StoredItem) -> ResponseEntity<T>,
 ): ResponseEntity<T> {
-    val store = source(source)
-    val head = store?.items?.find(item)
-    return if (store == null || head == null) ResponseEntity.notFound().build() else found(store, head)
+    val store = source(source) ?: Refusal.NO_SUCH_SOURCE.notFound("No source $source")
+    val head = store.items.find(item) ?: Refusal.NO_SUCH_ITEM.notFound("No item $item of $source")
+    return found(store, head)
 }
 
 /** The list of the works and a work itself: what it is, its pages and pictures, read again from the site or removed. */
@@ -63,7 +63,7 @@ class ItemsController(
 
     override fun removeItem(source: String, item: Long): ResponseEntity<Unit> =
         if (removal.remove(ItemKey(source, item))) ResponseEntity.noContent().build()
-        else ResponseEntity.notFound().build()
+        else Refusal.NO_SUCH_ITEM.notFound("No item $item of $source")
 
     /**
      * The page of the list, its cards as the index of the list holds them ([ItemList]): of a search, a version of it as
@@ -133,7 +133,8 @@ class ItemsController(
     }
 
     override fun getItem(source: String, item: Long): ResponseEntity<ItemDetails> =
-        details.read(ItemKey(source, item))?.let { ResponseEntity.ok(it) } ?: ResponseEntity.notFound().build()
+        details.read(ItemKey(source, item))?.let { ResponseEntity.ok(it) }
+            ?: Refusal.NO_SUCH_ITEM.notFound("No item $item of $source")
 
     override fun refreshItem(source: String, item: Long): ResponseEntity<ItemDetails> =
         stores.answerOn(source, item) { store, _ ->
@@ -183,7 +184,7 @@ class ItemsController(
 
     override fun getPicture(source: String, item: Long, position: Int, full: Boolean): ResponseEntity<Resource> =
         when (val served = pictures.serve(ItemKey(source, item), position, full)) {
-            null -> ResponseEntity.notFound().build()
+            null -> Refusal.NO_SUCH_PICTURE.notFound("No picture $position of $item of $source")
             // A picture changes only together with its address, and then the file is replaced
             is Served.File ->
                 ResponseEntity.ok()
@@ -196,5 +197,5 @@ class ItemsController(
     override fun getPart(source: String, item: Long, partId: String): ResponseEntity<PartText> =
         stores.source(source)?.parts?.text(item, partId)?.let { (part, content) ->
             ResponseEntity.ok(PartText(part.partId, part.position, content, part.title))
-        } ?: ResponseEntity.notFound().build()
+        } ?: Refusal.NO_SUCH_PART.notFound("No part $partId of $item of $source")
 }

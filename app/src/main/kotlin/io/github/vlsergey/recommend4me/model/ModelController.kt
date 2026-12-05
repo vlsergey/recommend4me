@@ -29,18 +29,18 @@ class ModelController(
 ) : ModelApi {
 
     override fun getModel(type: String): ResponseEntity<ModelInfo> {
-        if (stores.type(type) == null) return ResponseEntity.notFound().build()
+        if (stores.type(type) == null) Refusal.NO_SUCH_TYPE.notFound("No type $type")
         return ResponseEntity.ok(recommendations.summary(type).toApi(type))
     }
 
     override fun trainModel(type: String): ResponseEntity<ModelInfo> {
-        if (stores.type(type) == null) return ResponseEntity.notFound().build()
+        if (stores.type(type) == null) Refusal.NO_SUCH_TYPE.notFound("No type $type")
         recommendations.trainSoon(type)
         return ResponseEntity.ok(recommendations.summary(type).toApi(type))
     }
 
     override fun chooseScorer(type: String, scorerChoice: ScorerChoice): ResponseEntity<ModelInfo> {
-        if (stores.type(type) == null) return ResponseEntity.notFound().build()
+        if (stores.type(type) == null) Refusal.NO_SUCH_TYPE.notFound("No type $type")
         if (!recommendations.chooseScorer(type, scorerChoice.scorer)) {
             throw Refusal.NO_SCORER.refuse(
                 HttpStatus.BAD_REQUEST,
@@ -52,17 +52,17 @@ class ModelController(
     }
 
     override fun getScorerComparison(type: String, interest: Boolean): ResponseEntity<ApiScorerComparison> {
-        val comparison = if (stores.type(type) == null) null else comparisons.of(type, interest)
-        return comparison?.let { ResponseEntity.ok(it) } ?: ResponseEntity.notFound().build()
+        if (stores.type(type) == null) Refusal.NO_SUCH_TYPE.notFound("No type $type")
+        return comparisons.of(type, interest)?.let { ResponseEntity.ok(it) } ?: ResponseEntity.noContent().build()
     }
 
     override fun startScorerComparison(type: String, interest: Boolean): ResponseEntity<ApiScorerComparison> {
-        if (stores.type(type) == null) return ResponseEntity.notFound().build()
+        if (stores.type(type) == null) Refusal.NO_SUCH_TYPE.notFound("No type $type")
         return ResponseEntity.ok(comparisons.start(type, interest))
     }
 
     override fun chooseInterestScorer(type: String, scorerChoice: ScorerChoice): ResponseEntity<Unit> {
-        if (stores.type(type) == null) return ResponseEntity.notFound().build()
+        if (stores.type(type) == null) Refusal.NO_SUCH_TYPE.notFound("No type $type")
         if (!recommendations.chooseInterestScorer(type, scorerChoice.scorer)) {
             throw Refusal.NO_SCORER.refuse(
                 HttpStatus.BAD_REQUEST,
@@ -74,22 +74,26 @@ class ModelController(
     }
 
     override fun measurePartWorth(type: String): ResponseEntity<Unit> {
-        if (stores.type(type) == null) return ResponseEntity.notFound().build()
+        if (stores.type(type) == null) Refusal.NO_SUCH_TYPE.notFound("No type $type")
         measurings.measureWorth(type)
         return ResponseEntity.accepted().build()
     }
 
-    override fun getPartWorth(type: String): ResponseEntity<ApiModelWorth> =
-        (if (stores.type(type) == null) null else measurings.worthOf(type)).answer { it.toApi() }
+    override fun getPartWorth(type: String): ResponseEntity<ApiModelWorth> {
+        if (stores.type(type) == null) Refusal.NO_SUCH_TYPE.notFound("No type $type")
+        return measurings.worthOf(type).answer { it.toApi() }
+    }
 
     override fun measureWeighing(type: String, cautious: Boolean): ResponseEntity<Unit> {
-        if (stores.type(type) == null) return ResponseEntity.notFound().build()
+        if (stores.type(type) == null) Refusal.NO_SUCH_TYPE.notFound("No type $type")
         measurings.measureWeighing(type, cautious)
         return ResponseEntity.accepted().build()
     }
 
-    override fun getWeighing(type: String): ResponseEntity<ApiWeighing> =
-        (if (stores.type(type) == null) null else measurings.weighingOf(type)).answer { it.toApi() }
+    override fun getWeighing(type: String): ResponseEntity<ApiWeighing> {
+        if (stores.type(type) == null) Refusal.NO_SUCH_TYPE.notFound("No type $type")
+        return measurings.weighingOf(type).answer { it.toApi() }
+    }
 
     private fun ModelSummary.toApi(typeId: String): ModelInfo {
         val meta = meta
@@ -123,12 +127,12 @@ class ModelController(
 }
 
 /**
- * The answer of a measuring asked for: [toApi] of its result once finished; accepted while it is under way; not found
- * of no measuring, or of one that came to no result.
+ * The answer of a measuring asked for: [toApi] of its result once finished; accepted while it is under way; no content
+ * of no measuring, or of one that came to no result — nothing measured yet, not an error.
  */
 private fun <T : Any, A : Any> Measuring<T>?.answer(toApi: (T) -> A): ResponseEntity<A> =
     when {
-        this == null -> ResponseEntity.notFound().build()
+        this == null -> ResponseEntity.noContent().build()
         finishedAt == null -> ResponseEntity.accepted().build()
-        else -> result?.let { ResponseEntity.ok(toApi(it)) } ?: ResponseEntity.notFound().build()
+        else -> result?.let { ResponseEntity.ok(toApi(it)) } ?: ResponseEntity.noContent().build()
     }

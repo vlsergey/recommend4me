@@ -65,12 +65,8 @@ private fun tagOfEntry(tags: Tags, tagEntries: TagEntries, store: SourceStore, c
                         HttpStatus.BAD_REQUEST,
                         "No tags to make one of ${e.catalogue}:${e.entry}",
                     )
-            try {
-                tagEntries.tagOfEntry(scope, c.facet, e.catalogue, e.entry)
-            } catch (x: NoSuchElementException) {
-                throw Refusal.NO_VALUE.refuse(HttpStatus.BAD_REQUEST, x.message ?: "No entry ${e.catalogue}:${e.entry}")
-                    .apply { initCause(x) }
-            }
+            // No such catalogue or entry refused as such (NO_SUCH_CATALOGUE, NO_SUCH_ENTRY)
+            tagEntries.tagOfEntry(scope, c.facet, e.catalogue, e.entry)
         }
 
 /** "title", "text:<a text of the source>", "number:<a number of the source>". */
@@ -124,7 +120,8 @@ class CorrectionsController(
         events.publishEvent(WorkChangeEvent(store.id, listOf(item)))
         recommendations.scheduleRetrain(store.type, "correction")
         // Its chances made of the change as the work is read
-        return details.read(ItemKey(store.id, item))?.let { ResponseEntity.ok(it) } ?: ResponseEntity.notFound().build()
+        return details.read(ItemKey(store.id, item))?.let { ResponseEntity.ok(it) }
+            ?: Refusal.NO_SUCH_ITEM.notFound("No item $item of ${store.id}")
     }
 
     override fun correctFacet(
@@ -132,7 +129,7 @@ class CorrectionsController(
         item: Long,
         facetCorrection: ApiFacetCorrection,
     ): ResponseEntity<FacetAnswer> {
-        val store = stores.withItem(source, item) ?: return ResponseEntity.notFound().build()
+        val store = stores.withItem(source, item) ?: Refusal.NO_SUCH_ITEM.notFound("No item $item of $source")
         val c = facetCorrection
         editableFacet(store, c.facet)
         val name = c.name?.trim()?.takeIf { it.isNotEmpty() }
@@ -178,7 +175,7 @@ class CorrectionsController(
         facet: String,
         key: String,
     ): ResponseEntity<FacetAnswer> {
-        val store = stores.withItem(source, item) ?: return ResponseEntity.notFound().build()
+        val store = stores.withItem(source, item) ?: Refusal.NO_SUCH_ITEM.notFound("No item $item of $source")
         answering.answered(store, item, listOf(facet)) { store.corrections.unsetFacet(item, facet, key) }
         return ResponseEntity.ok(FacetAnswer(facet, key, AnsweredFacets.of(store, item, facet)))
     }
@@ -194,7 +191,7 @@ class CorrectionsController(
      * current apart.
      */
     private fun complete(source: String, item: Long, facet: String, complete: Boolean): ResponseEntity<Unit> {
-        val store = stores.withItem(source, item) ?: return ResponseEntity.notFound().build()
+        val store = stores.withItem(source, item) ?: Refusal.NO_SUCH_ITEM.notFound("No item $item of $source")
         editableFacet(store, facet)
         answering.answered(store, item, listOf(facet)) {
             store.corrections.setComplete(item, facet, complete, Instant.now())
@@ -208,20 +205,20 @@ class CorrectionsController(
         field: String,
         fieldCorrection: FieldCorrection,
     ): ResponseEntity<ItemDetails> {
-        val store = stores.withItem(source, item) ?: return ResponseEntity.notFound().build()
+        val store = stores.withItem(source, item) ?: Refusal.NO_SUCH_ITEM.notFound("No item $item of $source")
         if (!knownField(store, field)) throw noField(store, field)
         store.corrections.setField(item, field, fieldCorrection.content, Instant.now())
         return corrected(store, item)
     }
 
     override fun uncorrectField(source: String, item: Long, field: String): ResponseEntity<ItemDetails> {
-        val store = stores.withItem(source, item) ?: return ResponseEntity.notFound().build()
+        val store = stores.withItem(source, item) ?: Refusal.NO_SUCH_ITEM.notFound("No item $item of $source")
         store.corrections.unsetField(item, field)
         return corrected(store, item)
     }
 
     override fun linkItem(source: String, item: Long, itemRef: ItemRef): ResponseEntity<ItemDetails> {
-        val store = stores.withItem(source, item) ?: return ResponseEntity.notFound().build()
+        val store = stores.withItem(source, item) ?: Refusal.NO_SUCH_ITEM.notFound("No item $item of $source")
         val other =
             stores.withItem(itemRef.source, itemRef.item)
                 ?: throw Refusal.NO_SUCH_WORK.refuse(
@@ -240,7 +237,7 @@ class CorrectionsController(
         otherSource: String,
         otherItem: Long,
     ): ResponseEntity<ItemDetails> {
-        val store = stores.withItem(source, item) ?: return ResponseEntity.notFound().build()
+        val store = stores.withItem(source, item) ?: Refusal.NO_SUCH_ITEM.notFound("No item $item of $source")
         stores.typeOf(source).links.unlink(ItemKey(source, item), ItemKey(otherSource, otherItem), Instant.now())
         return corrected(store, item)
     }

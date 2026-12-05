@@ -4,6 +4,7 @@ import io.github.vlsergey.recommend4me.api.SeriesApi
 import io.github.vlsergey.recommend4me.api.model.SeriesDetails
 import io.github.vlsergey.recommend4me.api.model.SeriesPage
 import io.github.vlsergey.recommend4me.item.ItemKey
+import io.github.vlsergey.recommend4me.refusal.Refusal
 import org.springframework.http.ResponseEntity
 import org.springframework.web.bind.annotation.RestController
 
@@ -29,12 +30,12 @@ class SeriesController(private val views: SeriesViews) : SeriesApi {
                 offset,
                 limit,
             )
-            ?.let { ResponseEntity.ok(it) } ?: ResponseEntity.notFound().build()
+            ?.let { ResponseEntity.ok(it) } ?: Refusal.NO_SUCH_TYPE.notFound("No type $type")
 
     override fun getSeries(type: String, id: Long): ResponseEntity<SeriesDetails> =
-        views.one(type, id)?.let { ResponseEntity.ok(it) } ?: ResponseEntity.notFound().build()
+        views.one(type, id)?.let { ResponseEntity.ok(it) } ?: Refusal.NO_SUCH_SERIES.notFound("No series $id of $type")
 
     override fun takeOutOfSeries(type: String, source: String, item: Long): ResponseEntity<Unit> =
         if (views.takeOut(type, ItemKey(source, item))) ResponseEntity.noContent().build()
-        else ResponseEntity.notFound().build()
+        else Refusal.NO_SUCH_ITEM.notFound("No work of $item of $source in $type")
 }

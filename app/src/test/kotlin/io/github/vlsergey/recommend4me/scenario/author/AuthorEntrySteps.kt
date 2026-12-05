@@ -8,6 +8,8 @@ import io.github.vlsergey.recommend4me.api.model.MethodChoice
 import io.github.vlsergey.recommend4me.author.AuthorsController
 import io.github.vlsergey.recommend4me.background.HeldBackground
 import io.github.vlsergey.recommend4me.duplicate.PairModels
+import io.github.vlsergey.recommend4me.refusal.Refusal
+import io.github.vlsergey.recommend4me.refusal.assertNotFound
 import io.github.vlsergey.recommend4me.source.Stores
 import kotlin.test.assertEquals
 
@@ -66,7 +68,7 @@ class AuthorEntrySteps(
 
     @Then("a plugin {string} for the authors' pairs of {string} is refused")
     fun refused(plugin: String, type: String) =
-        assertEquals(404, authors.chooseAuthorPairMethod(type, MethodChoice(plugin)).statusCode.value())
+        assertNotFound(Refusal.NO_SCORER) { authors.chooseAuthorPairMethod(type, MethodChoice(plugin)) }
 
     @When("the user chooses back the plugin the authors' pairs of {string} had")
     fun chosenBack(type: String) {

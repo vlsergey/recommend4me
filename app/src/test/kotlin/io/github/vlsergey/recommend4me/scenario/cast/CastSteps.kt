@@ -6,6 +6,8 @@ import io.github.vlsergey.recommend4me.api.model.MethodChoice
 import io.github.vlsergey.recommend4me.background.HeldBackground
 import io.github.vlsergey.recommend4me.cast.CastController
 import io.github.vlsergey.recommend4me.cast.CastReading
+import io.github.vlsergey.recommend4me.refusal.Refusal
+import io.github.vlsergey.recommend4me.refusal.assertNotFound
 import io.github.vlsergey.recommend4me.settings.Settings
 import kotlin.test.assertEquals
 
@@ -28,7 +30,7 @@ class CastSteps(
 
     @Then("a way {string} the field {string} of {string} of {string} reads the cast is refused")
     fun refused(way: String, facet: String, source: String, type: String) =
-        assertEquals(404, casts.chooseFacetCast(type, source, facet, MethodChoice(way)).statusCode.value())
+        assertNotFound(Refusal.NO_SCORER) { casts.chooseFacetCast(type, source, facet, MethodChoice(way)) }
 
     @When("the user chooses back the way the field {string} of {string} of {string} read the cast")
     fun chosenBack(facet: String, source: String, type: String) {

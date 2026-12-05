@@ -8,6 +8,7 @@ import io.github.vlsergey.recommend4me.api.model.SearchJudgment
 import io.github.vlsergey.recommend4me.api.model.SearchQuality
 import io.github.vlsergey.recommend4me.correction.Corrected
 import io.github.vlsergey.recommend4me.correction.FacetValues
+import io.github.vlsergey.recommend4me.refusal.Refusal
 import io.github.vlsergey.recommend4me.search.SearchFit
 import io.github.vlsergey.recommend4me.search.SearchJudgmentEvent
 import io.github.vlsergey.recommend4me.search.SearchLearning
@@ -23,6 +24,7 @@ import io.github.vlsergey.recommend4me.worklist.ListIndexes
 import java.time.Instant
 import org.springframework.beans.factory.annotation.Value
 import org.springframework.context.ApplicationEventPublisher
+import org.springframework.http.HttpStatus
 import org.springframework.http.ResponseEntity
 import org.springframework.web.bind.annotation.RestController
 import tools.jackson.databind.json.JsonMapper
@@ -47,7 +49,7 @@ class SearchController(
     private fun Map<String, String>.first(): String? = languages.firstNotNullOfOrNull { this[it] }
 
     override fun judgeSearch(type: String, searchJudgment: SearchJudgment): ResponseEntity<Unit> {
-        val store = stores.type(type) ?: return ResponseEntity.notFound().build()
+        val store = stores.type(type) ?: Refusal.NO_SUCH_TYPE.notFound("No type $type")
         val j = searchJudgment
         store.searchJudgments.judge(
             j.query,
@@ -63,13 +65,13 @@ class SearchController(
 
     /** The quality as the search's last fitting measured and kept: nothing worked out at the asking. */
     override fun getSearchQuality(type: String): ResponseEntity<SearchQuality> {
-        val store = stores.type(type) ?: return ResponseEntity.notFound().build()
+        val store = stores.type(type) ?: Refusal.NO_SUCH_TYPE.notFound("No type $type")
         return store.searchFit.kept()?.let { ResponseEntity.ok(json.readValue(it.quality, SearchQuality::class.java)) }
             ?: ResponseEntity.noContent().build()
     }
 
     override fun fitSearch(type: String): ResponseEntity<Unit> {
-        stores.type(type) ?: return ResponseEntity.notFound().build()
+        stores.type(type) ?: Refusal.NO_SUCH_TYPE.notFound("No type $type")
         learning.asked(type)
         return ResponseEntity.noContent().build()
     }
@@ -80,13 +82,14 @@ class SearchController(
         query: String?,
         limit: Int,
     ): ResponseEntity<List<FacetValueUse>> {
-        val store =
-            stores.source(source)?.takeIf { it.schema.facet(facet) != null } ?: return ResponseEntity.notFound().build()
+        val store = stores.source(source) ?: Refusal.NO_SUCH_SOURCE.notFound("No source $source")
+        if (store.schema.facet(facet) == null)
+            throw Refusal.NO_FIELD.refuse(HttpStatus.NOT_FOUND, "No field $facet of $source", "field" to facet)
         val piece = query?.trim()?.lowercase().orEmpty()
         val wanted = limit.coerceIn(1, MAX_VALUES)
         val values =
             if (facet in store.tagFacets) tagValues(store, piece, wanted) else siteValues(store, facet, piece, wanted)
-        return values?.let { ResponseEntity.ok(it) } ?: ResponseEntity.notFound().build()
+        return values?.let { ResponseEntity.ok(it) } ?: Refusal.NO_SITE_TAGS.notFound("No source has tags")
     }
 
     /**
@@ -131,7 +134,7 @@ class SearchController(
     }
 
     override fun lookupItems(type: String, address: String): ResponseEntity<List<LinkedItem>> {
-        val typeStore = stores.type(type) ?: return ResponseEntity.notFound().build()
+        val typeStore = stores.type(type) ?: Refusal.NO_SUCH_TYPE.notFound("No type $type")
         return ResponseEntity.ok(at(typeStore, address.trim()))
     }
 

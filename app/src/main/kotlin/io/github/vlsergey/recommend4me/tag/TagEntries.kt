@@ -2,6 +2,7 @@ package io.github.vlsergey.recommend4me.tag
 
 import io.github.vlsergey.recommend4me.database.Which
 import io.github.vlsergey.recommend4me.plugin.Plugins
+import io.github.vlsergey.recommend4me.refusal.Refusal
 import java.time.Instant
 import org.slf4j.LoggerFactory
 import org.springframework.beans.factory.annotation.Value
@@ -155,7 +156,7 @@ class TagEntries(
         }
         val made =
             createAbove(scope, facet, catalogue, entry, emptyList())
-                ?: throw NoSuchElementException("$catalogue has no $entry")
+                ?: Refusal.NO_SUCH_ENTRY.notFound("$catalogue has no $entry")
         plugins.tagCatalogues.firstOrNull { it.id == catalogue }?.let { above.readAboveOf(scope, it, entry) }
         // Named by the entry's label at once, as a binding is: shown so beside the work
         entriesChanged(scope, facet, made.stats.key)
@@ -164,12 +165,13 @@ class TagEntries(
 
     /** The catalogue of tags [id]; none such — refused as not found. */
     private fun catalogueOf(id: String): TagCatalogue =
-        plugins.tagCatalogues.firstOrNull { it.id == id } ?: throw NoSuchElementException("No catalogue of tags $id")
+        plugins.tagCatalogues.firstOrNull { it.id == id }
+            ?: Refusal.NO_SUCH_CATALOGUE.notFound("No catalogue of tags $id")
 
     /** The entry [entry] as [catalogue] gives it now; none such — refused as not found. */
     private fun entryOf(catalogue: TagCatalogue, entry: String): TagEntry =
         catalogue.entries(listOf(entry), languages).firstOrNull()
-            ?: throw NoSuchElementException("${catalogue.id} has no $entry")
+            ?: Refusal.NO_SUCH_ENTRY.notFound("${catalogue.id} has no $entry")
 
     /**
      * The entries of ONE TAG changed — bound, unbound, read again: ITS NAME ALONE worked out again, of the statistics

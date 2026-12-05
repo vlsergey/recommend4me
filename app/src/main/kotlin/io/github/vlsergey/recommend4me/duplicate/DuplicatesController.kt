@@ -39,30 +39,37 @@ class DuplicatesController(
     ): ResponseEntity<DuplicatePage> {
         val said = answers.orEmpty().map { DuplicateAnswer.valueOf(it.name) }.toSet()
         val choice = PairChoice(open, said, sort, sameAuthors, sameTitle)
-        val page = pages.page(type, choice, offset, limit) ?: return ResponseEntity.notFound().build()
+        val page = pages.page(type, choice, offset, limit) ?: Refusal.NO_SUCH_TYPE.notFound("No type $type")
         // A search or a fitting planned or running: what there is, the page asks again
         return ResponseEntity.status(if (page.pending) HttpStatus.ACCEPTED else HttpStatus.OK).body(page)
     }
 
     override fun getItemDuplicates(source: String, item: Long): ResponseEntity<List<DuplicatePair>> {
-        if (stores.source(source)?.items?.exists(item) != true) return ResponseEntity.notFound().build()
+        if (stores.source(source)?.items?.exists(item) != true)
+            Refusal.NO_SUCH_ITEM.notFound("No item $item of $source")
         return ResponseEntity.ok(pages.ofItem(ItemKey(source, item)))
     }
 
     override fun searchDuplicates(type: String): ResponseEntity<Unit> {
-        val store = stores.type(type) ?: return ResponseEntity.notFound().build()
+        val store = stores.type(type) ?: Refusal.NO_SUCH_TYPE.notFound("No type $type")
         duplicates.plan(store, "asked", TaskPriority.ASKED)
         return ResponseEntity.accepted().build()
     }
 
     override fun choosePairMethod(type: String, methodChoice: MethodChoice): ResponseEntity<Unit> {
-        val store = stores.type(type) ?: return ResponseEntity.notFound().build()
-        return if (duplicates.chooseScorer(store, methodChoice.method)) ResponseEntity.noContent().build()
-        else ResponseEntity.notFound().build()
+        val store = stores.type(type) ?: Refusal.NO_SUCH_TYPE.notFound("No type $type")
+        if (!duplicates.chooseScorer(store, methodChoice.method)) {
+            throw Refusal.NO_SCORER.refuse(
+                HttpStatus.NOT_FOUND,
+                "No scorer ${methodChoice.method}",
+                "scorer" to methodChoice.method,
+            )
+        }
+        return ResponseEntity.noContent().build()
     }
 
     override fun fitPairModels(type: String): ResponseEntity<Unit> {
-        val store = stores.type(type) ?: return ResponseEntity.notFound().build()
+        val store = stores.type(type) ?: Refusal.NO_SUCH_TYPE.notFound("No type $type")
         fitting.now(store)
         return ResponseEntity.noContent().build()
     }
@@ -91,9 +98,11 @@ class DuplicatesController(
         item: Long,
         otherSource: String,
         otherItem: Long,
-    ): ResponseEntity<DuplicatePair> =
-        pages.pair(type, ItemKey(source, item), ItemKey(otherSource, otherItem))?.let { ResponseEntity.ok(it) }
-            ?: ResponseEntity.notFound().build()
+    ): ResponseEntity<DuplicatePair> {
+        if (stores.type(type) == null) Refusal.NO_SUCH_TYPE.notFound("No type $type")
+        return pages.pair(type, ItemKey(source, item), ItemKey(otherSource, otherItem))?.let { ResponseEntity.ok(it) }
+            ?: Refusal.NO_SUCH_ITEM.notFound("No item $item of $source or $otherItem of $otherSource")
+    }
 
     override fun unanswerDuplicate(
         type: String,
@@ -107,7 +116,8 @@ class DuplicatesController(
     }
 
     override fun getDuplicateJournal(type: String, offset: Int, limit: Int): ResponseEntity<WorkPairJournalPage> =
-        journal.journal(type, offset, limit)?.let { ResponseEntity.ok(it) } ?: ResponseEntity.notFound().build()
+        journal.journal(type, offset, limit)?.let { ResponseEntity.ok(it) }
+            ?: Refusal.NO_SUCH_TYPE.notFound("No type $type")
 
     override fun undoDuplicateWord(type: String, id: Long): ResponseEntity<Unit> {
         if (!journal.undo(type, id))

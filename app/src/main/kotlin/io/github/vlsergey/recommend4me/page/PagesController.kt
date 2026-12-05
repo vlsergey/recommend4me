@@ -19,6 +19,7 @@ import io.github.vlsergey.recommend4me.laps.Laps
 import io.github.vlsergey.recommend4me.model.ReadWork
 import io.github.vlsergey.recommend4me.model.Scoring
 import io.github.vlsergey.recommend4me.plugin.Plugins
+import io.github.vlsergey.recommend4me.refusal.Refusal
 import io.github.vlsergey.recommend4me.source.PageDecor
 import io.github.vlsergey.recommend4me.source.SourceStore
 import io.github.vlsergey.recommend4me.source.Stores
@@ -59,7 +60,7 @@ class PagesController(
             ?: hostOf(url)?.let { host -> stores.sources.firstOrNull { hostOf(it.source.homepage) == host } }
 
     override fun getPage(url: String): ResponseEntity<PageView> {
-        val store = sourceOf(url) ?: return ResponseEntity.notFound().build()
+        val store = sourceOf(url) ?: Refusal.NO_SOURCE_OF_PAGE.notFound("No source reads $url")
         val decor = store.source.pageDecor
         // The site names the work of its page by its id; the application, by its own number of it
         val itemId = runCatching { store.source.siteIdOf(url) }.getOrNull()?.let(store.items::idOf)
