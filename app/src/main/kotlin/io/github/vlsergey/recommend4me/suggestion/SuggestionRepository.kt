@@ -3,6 +3,7 @@ package io.github.vlsergey.recommend4me.suggestion
 import io.github.vlsergey.recommend4me.database.WholeKeys
 import io.github.vlsergey.recommend4me.database.model.tables.references.FACET_SUGGESTER
 import io.github.vlsergey.recommend4me.database.source.tables.references.FACET_VALUE_VECTOR
+import io.github.vlsergey.recommend4me.textvector.VectorsByEncoder
 import io.github.vlsergey.recommend4me.vector.ByteVectors
 import java.time.Instant
 import org.jooq.DSLContext
@@ -225,7 +226,7 @@ class SuggestionRepository(private val db: DSLContext, private val source: Strin
 }
 
 /** The vectors of the names of facet values of one source, as queries, in its source database. */
-class ValueNameRepository(private val db: DSLContext) {
+class ValueNameRepository(private val db: DSLContext) : VectorsByEncoder {
 
     /**
      * The stored vectors of the facet's values [keys] by [encoder], with the hash of the name each was made of: by
@@ -270,6 +271,36 @@ class ValueNameRepository(private val db: DSLContext) {
             .use { cursor ->
                 cursor.forEach { action(it.value1()!!, it.value2()!!, ByteVectors.unpack(it.value3()!!)) }
             }
+
+    /**
+     * An encoder other than [encoder] some vector is kept by, found by the index of the encoders — those below it, then
+     * those above: none when every vector is of it.
+     */
+    override fun otherEncoder(encoder: String): String? =
+        db.select(FACET_VALUE_VECTOR.ENCODER)
+            .from(FACET_VALUE_VECTOR)
+            .where(FACET_VALUE_VECTOR.ENCODER.lt(encoder))
+            .limit(1)
+            .fetchOne()
+            ?.value1()
+            ?: db.select(FACET_VALUE_VECTOR.ENCODER)
+                .from(FACET_VALUE_VECTOR)
+                .where(FACET_VALUE_VECTOR.ENCODER.gt(encoder))
+                .limit(1)
+                .fetchOne()
+                ?.value1()
+
+    /** How many vectors are kept by the [encoder], counted by the index of the encoders. */
+    override fun countOf(encoder: String): Int =
+        db.fetchCount(FACET_VALUE_VECTOR, FACET_VALUE_VECTOR.ENCODER.eq(encoder))
+
+    /**
+     * At most [portion] vectors of the [encoder] dropped, found by the index of the encoders; how many. One writer at a
+     * time, as [save]: a name encoded anew at once by the encoder in use is not dropped.
+     */
+    @Synchronized
+    override fun dropOf(encoder: String, portion: Int): Int =
+        db.deleteFrom(FACET_VALUE_VECTOR).where(FACET_VALUE_VECTOR.ENCODER.eq(encoder)).limit(portion).execute()
 
     /**
      * One writer at a time: the chances of two works read at once encode the same new names at once, and H2's MERGE of

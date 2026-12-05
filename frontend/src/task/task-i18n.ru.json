@@ -104,6 +104,7 @@
   "What.comparePairMethods": "Сравнение плагинов пар",
   "What.countFandomWorks": "Подсчёт работ изменённых фандомов",
   "What.countTags": "Подсчёт тегов всех работ",
+  "What.dropOtherEncoderVectors": "Удаление векторов энкодеров, которые больше не используются",
   "What.encodeFandomNames": "Векторы названий фандомов",
   "What.encodeSiteItemCasts": "Векторы имён из строк персонажей",
   "What.encodeSiteItemChapters": "Векторы глав работ",

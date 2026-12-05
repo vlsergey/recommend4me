@@ -406,7 +406,10 @@ byte of it; V54, owner, 2026-12-05: ficbook's 3.8 million vectors took 7.5 GB in
 precision as the passes lay their inputs out (`TextVectorRepository.halvesOf`); so are the vectors of the short texts
 (`PhraseVectorRepository`, V55) and of the values' names (`ValueNameRepository`, V56). The sites' lines of pairings and
 characters have none: the facets of the characters and the pairings tell the same (owner, 2026-12-05; their vectors
-dropped by V53, of every text a source encodes no more).
+dropped by V53, of every text a source encodes no more). The vectors of the short texts and of the values' names an
+encoder no longer in use made are dropped by the background (`OtherEncoderVectors`, `dropOtherEncoderVectors`): a source
+keeping some, found by the index of their encoders, at the start and as its texts are encoded (owner, 2026-12-05:
+f95zone's million of multilingual-e5-small, 777 MB, nothing read since bge-m3 took its place).
 THE INDEX OF THE SEARCH KNOWS NOTHING OF THE MODELS (user, 2026-11-18: "the refitting of the models and
 the updating of the computed values must not lead to an update of the full-text search"): its
 documents hold the texts and the values the site and the user give alone (`SearchDocuments`, of no

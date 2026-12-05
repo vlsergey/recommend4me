@@ -6351,6 +6351,7 @@ components:
           - comparePairMethods
           - countFandomWorks
           - countTags
+          - dropOtherEncoderVectors
           - encodeFandomNames
           - encodeSiteItemCasts
           - encodeSiteItemChapters

@@ -104,6 +104,7 @@
   "What.comparePairMethods": "Plugins of pairs compared",
   "What.countFandomWorks": "The works of the changed fandoms counted",
   "What.countTags": "Every work's tags counted",
+  "What.dropOtherEncoderVectors": "Vectors of encoders no longer in use dropped",
   "What.encodeFandomNames": "Vectors of the fandoms' names",
   "What.encodeSiteItemCasts": "Vectors of the names of the casts",
   "What.encodeSiteItemChapters": "Vectors of the works' chapters",

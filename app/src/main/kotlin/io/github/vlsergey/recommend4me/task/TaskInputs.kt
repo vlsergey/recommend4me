@@ -100,6 +100,7 @@ class KeyedKind private constructor(what: TaskKind, input: TaskInput) : QueueKin
         @JvmField val BIND_SITE_FANDOMS = keys(TaskKind.BIND_SITE_FANDOMS)
         @JvmField val NAME_FANDOMS = missing(TaskKind.NAME_FANDOMS)
         @JvmField val ENCODE_TAG_NAMES = missing(TaskKind.ENCODE_TAG_NAMES)
+        @JvmField val DROP_OTHER_ENCODER_VECTORS = missing(TaskKind.DROP_OTHER_ENCODER_VECTORS)
 
         val every: List<KeyedKind>
             get() = made

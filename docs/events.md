@@ -89,6 +89,7 @@ flowchart LR
     w_comparePairMethods{{"comparePairMethods"}}
     w_countFandomWorks{{"countFandomWorks"}}
     w_countTags{{"countTags"}}
+    w_dropOtherEncoderVectors{{"dropOtherEncoderVectors"}}
     w_encodeFandomNames{{"encodeFandomNames"}}
     w_encodeSiteItemCasts{{"encodeSiteItemCasts"}}
     w_encodeSiteItemChapters{{"encodeSiteItemChapters"}}
@@ -180,6 +181,7 @@ flowchart LR
     o_start --> e_WorkSeriesChangeEvent
     o_start --> w_analyseSiteItemPictures
     o_start --> w_countFandomWorks
+    o_start --> w_dropOtherEncoderVectors
     o_start --> w_encodeSiteItemChapters
     o_start --> w_encodeSiteItemTexts
     o_start --> w_fitFieldModels
@@ -236,6 +238,7 @@ flowchart LR
     e_SiteItemRemoveEvent --> w_removeSiteItemTexts
     e_SiteItemRemoveEvent --> w_writeListIndex
     e_SiteItemSetVectorChangeEvent --> w_fitGradeModels
+    e_SiteItemTextVectorChangeEvent --> w_dropOtherEncoderVectors
     e_SiteItemTextVectorChangeEvent --> w_fitFieldModels
     e_SiteItemWriteEvent --> e_SiteFandomBindingChangeEvent
     e_SiteItemWriteEvent --> e_SiteTagBindingChangeEvent

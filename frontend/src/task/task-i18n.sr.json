@@ -104,6 +104,7 @@
   "What.comparePairMethods": "Poređenje dodataka parova",
   "What.countFandomWorks": "Brojanje dela izmenjenih fandoma",
   "What.countTags": "Brojanje oznaka svih dela",
+  "What.dropOtherEncoderVectors": "Brisanje vektora enkodera koji se više ne koriste",
   "What.encodeFandomNames": "Vektori naziva fandoma",
   "What.encodeSiteItemCasts": "Vektori imena iz redova likova",
   "What.encodeSiteItemChapters": "Vektori poglavlja dela",
