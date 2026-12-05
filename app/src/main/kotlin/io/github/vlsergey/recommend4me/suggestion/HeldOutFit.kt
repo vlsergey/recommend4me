@@ -118,11 +118,11 @@ internal object HeldOutFit {
 
     /** The answers [rows] of the [columns] over the [offset], at the penalty [lambda]. */
     private class Problem(
-        val columns: List<DoubleArray>,
-        val offset: DoubleArray,
-        val yes: BooleanArray,
-        val rows: IntArray,
-        val lambda: Double,
+        private val columns: List<DoubleArray>,
+        private val offset: DoubleArray,
+        private val yes: BooleanArray,
+        private val rows: IntArray,
+        private val lambda: Double,
     ) {
         /**
          * At [beta]: the objective — the log-likelihood, less the penalty, with half the log-determinant of the
@@ -162,7 +162,7 @@ internal object HeldOutFit {
     }
 
     /** The parameters [beta], their [objective] and the step from them. */
-    private class State(val beta: DoubleArray, val objective: Double, private val delta: DoubleArray) {
+    private class State(val beta: DoubleArray, private val objective: Double, private val delta: DoubleArray) {
         fun step(): DoubleArray = delta
 
         /**
