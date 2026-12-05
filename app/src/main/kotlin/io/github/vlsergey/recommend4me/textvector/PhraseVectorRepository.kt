@@ -2,7 +2,7 @@ package io.github.vlsergey.recommend4me.textvector
 
 import io.github.vlsergey.recommend4me.database.AskedKeys
 import io.github.vlsergey.recommend4me.database.source.tables.references.PHRASE_VECTOR
-import io.github.vlsergey.recommend4me.vector.Vectors
+import io.github.vlsergey.recommend4me.vector.ByteVectors
 import java.util.concurrent.locks.ReentrantLock
 import kotlin.concurrent.withLock
 import org.jooq.DSLContext
@@ -20,14 +20,19 @@ class PhraseVectorRepository(private val db: DSLContext, private val writing: Re
      * to pick from (a list of a thousand keys in `IN` read the table through in H2).
      */
     fun phrases(keys: Collection<Long>, encoder: String): Map<Long, FloatArray> =
-        halves(keys, encoder).mapValues { Vectors.fromHalf(it.value) }
+        read(keys, encoder) { ByteVectors.unpack(it) }
 
     /**
-     * [phrases] as they are kept: half precision, two bytes a number, little-endian — what a reader that keeps them so
-     * ([io.github.vlsergey.recommend4me.matrix.HalfMatrix]) copies as they are.
+     * [phrases] in half precision, two bytes a number, little-endian — what a reader that keeps them so
+     * ([io.github.vlsergey.recommend4me.matrix.HalfMatrix]) copies as they are —, kept a byte a number ([ByteVectors])
+     * since V55.
      */
-    fun halves(keys: Collection<Long>, encoder: String): Map<Long, ByteArray> {
-        val out = HashMap<Long, ByteArray>()
+    fun halves(keys: Collection<Long>, encoder: String): Map<Long, ByteArray> =
+        read(keys, encoder) { ByteVectors.halves(it) }
+
+    /** The vectors as they are kept ([ByteVectors]), each made [into] what the caller reads. */
+    private fun <T> read(keys: Collection<Long>, encoder: String, into: (ByteArray) -> T): Map<Long, T> {
+        val out = HashMap<Long, T>()
         keys.distinct().chunked(BATCH).forEach { chunk ->
             val asked = AskedKeys.numbers(chunk)
             db.select(PHRASE_VECTOR.TEXT_KEY, PHRASE_VECTOR.VEC)
@@ -35,7 +40,7 @@ class PhraseVectorRepository(private val db: DSLContext, private val writing: Re
                 .join(PHRASE_VECTOR)
                 .on(PHRASE_VECTOR.TEXT_KEY.eq(asked.key))
                 .where(PHRASE_VECTOR.ENCODER.eq(encoder))
-                .fetch { out[it.value1()!!] = it.value2()!! }
+                .fetch { out[it.value1()!!] = into(it.value2()!!) }
         }
         return out
     }
@@ -68,7 +73,7 @@ class PhraseVectorRepository(private val db: DSLContext, private val writing: Re
                         .key(PHRASE_VECTOR.TEXT_KEY)
                         .values(null as Long?, null as String?, null as ByteArray?)
                 )
-            chunk.forEach { (key, v) -> merges.bind(key, encoder, Vectors.half(v)) }
+            chunk.forEach { (key, v) -> merges.bind(key, encoder, ByteVectors.pack(v)) }
             // The same phrase met by two encodings at once races as a text's vector does
             writing.withLock { merges.execute() }
         }

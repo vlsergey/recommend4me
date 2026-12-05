@@ -3,6 +3,7 @@ package io.github.vlsergey.recommend4me.review
 import io.github.vlsergey.recommend4me.database.source.tables.references.PHRASE_VECTOR
 import io.github.vlsergey.recommend4me.database.source.tables.references.REVIEW
 import io.github.vlsergey.recommend4me.source.ReviewData
+import io.github.vlsergey.recommend4me.vector.ByteVectors
 import io.github.vlsergey.recommend4me.vector.Vectors
 import java.time.Instant
 import org.jooq.DSLContext
@@ -108,7 +109,7 @@ class ReviewRepository(private val db: DSLContext) {
                         list.clear()
                         current = it.value1()
                     }
-                    list += it.value2()!! to Vectors.fromHalf(it.value3()!!)
+                    list += it.value2()!! to ByteVectors.unpack(it.value3()!!)
                 }
             }
         current?.let { action(it, list.toList()) }

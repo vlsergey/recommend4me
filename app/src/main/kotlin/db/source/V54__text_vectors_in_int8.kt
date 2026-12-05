@@ -2,9 +2,6 @@ package db.source
 
 import io.github.vlsergey.recommend4me.progress.LoggedProgress
 import java.sql.Connection
-import kotlin.math.abs
-import kotlin.math.max
-import kotlin.math.roundToInt
 import org.flywaydb.core.api.migration.BaseJavaMigration
 import org.flywaydb.core.api.migration.Context
 import org.slf4j.LoggerFactory
@@ -13,12 +10,10 @@ private val log = LoggerFactory.getLogger(V54__text_vectors_in_int8::class.java)
 
 /**
  * THE VECTORS OF THE TEXTS KEPT A BYTE A NUMBER, not two (owner, 2026-12-05: ficbook's 3.8 million of them took 7.5 GB
- * in half precision): every vector read in half precision, little-endian, and written anew as its scale — the largest
- * of its numbers by size, float16 little-endian — and every number a signed byte of -127..127 of it, as the application
- * keeps them since ([io.github.vlsergey.recommend4me.vector.ByteVectors], its code copied here). The items a portion at
- * a time, by a range of their numbers the index finds, each portion kept as it is done, how far told in the log. Done
- * again from its start if broken off: a vector is of half precision when it is as long as its encoder's of the last
- * item it has a vector of, those written last of all.
+ * in half precision): every vector read in half precision and written anew a byte a number ([HalfToBytes]). The items a
+ * portion at a time, by a range of their numbers the index finds, each portion kept as it is done, how far told in the
+ * log. Done again from its start if broken off: a vector is of half precision when it is as long as its encoder's of
+ * the last item it has a vector of, those written last of all, at once.
  */
 @Suppress("ClassName")
 class V54__text_vectors_in_int8 : BaseJavaMigration() {
@@ -42,11 +37,9 @@ class V54__text_vectors_in_int8 : BaseJavaMigration() {
                 c.commit()
                 progress.advance(portion.size.toLong())
             }
-            // The vectors told of half precision by, last of all
-            last.values.toSet().forEach { item ->
-                written += portion(c, item, item, halfLength) { _, _ -> true }
-                c.commit()
-            }
+            // The vectors told of half precision by, last of all and at once
+            last.values.toSet().forEach { item -> written += portion(c, item, item, halfLength) { _, _ -> true } }
+            c.commit()
             progress.ended()
             log.info("the vectors of {} texts of {} items kept a byte a number", written, items.size)
         } finally {
@@ -111,32 +104,12 @@ class V54__text_vectors_in_int8 : BaseJavaMigration() {
         if (rows.isEmpty()) return 0
         c.prepareStatement("UPDATE text_vector SET vec = ? WHERE item_id = ? AND text_key = ?").use { u ->
             rows.forEach { (item, key, vec) ->
-                listOf(int8(fromHalf(vec)), item, key).forEachIndexed { i, value -> u.setObject(i + 1, value) }
+                listOf(HalfToBytes.of(vec), item, key).forEachIndexed { i, value -> u.setObject(i + 1, value) }
                 u.addBatch()
             }
             u.executeBatch()
         }
         return rows.size
-    }
-
-    private fun fromHalf(bytes: ByteArray): FloatArray =
-        FloatArray(bytes.size / HALF) {
-            java.lang.Float.float16ToFloat(
-                ((bytes[HALF * it].toInt() and UNSIGNED_BYTE) or (bytes[HALF * it + 1].toInt() shl Byte.SIZE_BITS))
-                    .toShort()
-            )
-        }
-
-    private fun int8(v: FloatArray): ByteArray {
-        var scale = 0f
-        for (x in v) scale = max(scale, abs(x))
-        val out = ByteArray(Short.SIZE_BYTES + v.size)
-        val half = java.lang.Float.floatToFloat16(scale).toInt()
-        out[0] = half.toByte()
-        out[1] = (half shr Byte.SIZE_BITS).toByte()
-        val kept = java.lang.Float.float16ToFloat(half.toShort())
-        if (kept > 0f) for (k in v.indices) out[Short.SIZE_BYTES + k] = (v[k] / kept * STEPS).roundToInt().toByte()
-        return out
     }
 
     private companion object {
@@ -145,14 +118,5 @@ class V54__text_vectors_in_int8 : BaseJavaMigration() {
 
         /** The rows of the items read at a time. */
         const val STREAMED = 10_000
-
-        /** The steps of a byte's numbers on either side of nought. */
-        const val STEPS = 127f
-
-        /** The bytes of a number of half precision. */
-        const val HALF = Short.SIZE_BYTES
-
-        /** A byte's bits read as a number of 0..255, not of its sign. */
-        const val UNSIGNED_BYTE = 0xFF
     }
 }

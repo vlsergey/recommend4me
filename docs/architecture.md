@@ -403,7 +403,8 @@ list, no chain run (`CatalogueReader.gradedWorks`).
 The vectors of the site's text fields — of the texts the models read (`TextDef.block`), those searched by meaning and
 the title — are kept a byte a number (`ByteVectors`: the vector's scale in half precision, then every number a signed
 byte of it; V54, owner, 2026-12-05: ficbook's 3.8 million vectors took 7.5 GB in half precision) and read in half
-precision as the passes lay their inputs out (`TextVectorRepository.halvesOf`). The sites' lines of pairings and
+precision as the passes lay their inputs out (`TextVectorRepository.halvesOf`); so are the vectors of the short texts
+(`PhraseVectorRepository`, V55) and of the values' names (`ValueNameRepository`, V56). The sites' lines of pairings and
 characters have none: the facets of the characters and the pairings tell the same (owner, 2026-12-05; their vectors
 dropped by V53, of every text a source encodes no more).
 THE INDEX OF THE SEARCH KNOWS NOTHING OF THE MODELS (user, 2026-11-18: "the refitting of the models and

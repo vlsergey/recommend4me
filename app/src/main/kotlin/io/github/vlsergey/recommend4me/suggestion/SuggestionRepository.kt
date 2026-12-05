@@ -3,7 +3,7 @@ package io.github.vlsergey.recommend4me.suggestion
 import io.github.vlsergey.recommend4me.database.WholeKeys
 import io.github.vlsergey.recommend4me.database.model.tables.references.FACET_SUGGESTER
 import io.github.vlsergey.recommend4me.database.source.tables.references.FACET_VALUE_VECTOR
-import io.github.vlsergey.recommend4me.vector.Vectors
+import io.github.vlsergey.recommend4me.vector.ByteVectors
 import java.time.Instant
 import org.jooq.DSLContext
 import tools.jackson.databind.JsonNode
@@ -239,7 +239,7 @@ class ValueNameRepository(private val db: DSLContext) {
                     WholeKeys.of(FACET_VALUE_VECTOR.FACET, FACET_VALUE_VECTOR.VALUE_KEY, facet, chunk),
                     FACET_VALUE_VECTOR.ENCODER.eq(encoder),
                 )
-                .forEach { out[it.value1()!!] = it.value2()!! to Vectors.fromHalf(it.value3()!!) }
+                .forEach { out[it.value1()!!] = it.value2()!! to ByteVectors.unpack(it.value3()!!) }
             out
         }
 
@@ -267,7 +267,9 @@ class ValueNameRepository(private val db: DSLContext) {
             .where(FACET_VALUE_VECTOR.FACET.eq(facet), FACET_VALUE_VECTOR.ENCODER.eq(encoder))
             .fetchSize(FETCH)
             .fetchLazy()
-            .use { cursor -> cursor.forEach { action(it.value1()!!, it.value2()!!, Vectors.fromHalf(it.value3()!!)) } }
+            .use { cursor ->
+                cursor.forEach { action(it.value1()!!, it.value2()!!, ByteVectors.unpack(it.value3()!!)) }
+            }
 
     /**
      * One writer at a time: the chances of two works read at once encode the same new names at once, and H2's MERGE of
@@ -291,7 +293,7 @@ class ValueNameRepository(private val db: DSLContext) {
                         .values(null as String?, null as String?, null as String?, null as String?, null as ByteArray?)
                 )
             chunk.forEach { (key, hash, vector) ->
-                batch.bind(facet, key.take(KEY_LENGTH), encoder, hash, Vectors.half(vector))
+                batch.bind(facet, key.take(KEY_LENGTH), encoder, hash, ByteVectors.pack(vector))
             }
             batch.execute()
         }
