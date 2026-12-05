@@ -115,7 +115,7 @@ export function WorkScreen({
   const facets = d?.allFacets ?? summary.facets ?? [];
   const tagFacet = d?.allFacets.find((f) => f.tags && f.editable)?.facet;
   const toAnswer = (d?.allFacets.filter((f) => f.editable).flatMap((f) => f.values) ?? []).filter((v) => !decided(v) && !v.offered && !v.implied).length;
-  // The grade as the work has it; while it is read, as the list has it
+  // The grade as the work has it, the list's being gone once it leaves the list; while it is read, as the press gave it
   const graded = details.isFetching ? summary : shown;
   const grade = graded.grade as Grade | undefined;
   const earlier = !grade && graded.previousGrade ? { grade: graded.previousGrade as Grade, version: graded.previousGradeVersion } : undefined;
@@ -227,7 +227,7 @@ export function WorkScreen({
             key={`interest:${summary.source}/${summary.item}`}
             summary={{ ...shown, grade: graded.grade, previousGrade: graded.previousGrade }}
             onMark={(interesting) =>
-              interest.mutateAsync({ summary: { ...shown, grade: graded.grade, previousGrade: graded.previousGrade }, interesting }).catch(() => undefined)
+              interest.mutateAsync({ summary: { ...shown, grade: graded.grade, previousGrade: graded.previousGrade }, interesting, undo: false }).catch(() => undefined)
             }
             labels
           />

@@ -47,14 +47,24 @@ function graded(card: ItemSummary, updated: ItemSummary): ItemSummary {
 }
 
 /**
- * A grade changed: the card is replaced where it stands, in every list — the "unrated" and the "rated" views too, till
- * they are read again —, so that the grade is taken back by pressing it again (owner, 2026-12-05).
+ * A grade changed: a card graded in the "unrated" view leaves it at once, so the next one moves
+ * up under the cursor; one ungraded in the "rated" view leaves that. Elsewhere it is replaced.
  */
 export function applyGrade(queryClient: QueryClient, updated: ItemSummary) {
-  eachList(queryClient, (data) => ({
-    ...data,
-    pages: data.pages.map((page) => ({ ...page, items: page.items.map((s) => (ofWork(s, updated) ? graded(s, updated) : s)) })),
-  }));
+  eachList(queryClient, (data, key) => {
+    const view = key[2];
+    const leaves = (view === "UNRATED" && updated.grade) || (view === "RATED" && !updated.grade);
+    return {
+      ...data,
+      pages: data.pages.map((page) => {
+        const had = page.items.some((s) => ofWork(s, updated));
+        return {
+          total: leaves && had ? page.total - 1 : page.total,
+          items: leaves ? page.items.filter((s) => !ofWork(s, updated)) : page.items.map((s) => (ofWork(s, updated) ? graded(s, updated) : s)),
+        };
+      }),
+    };
+  });
 }
 
 /**

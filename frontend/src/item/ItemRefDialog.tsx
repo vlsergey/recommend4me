@@ -26,7 +26,7 @@ export function ItemRefDialog({ item, onClose }: { item: ItemRef | null; onClose
     queryFn: async () => (item ? readWork(queryClient, item) : null),
   });
   const rate = useRateItem();
-  const onRate = useCallback((summary: ItemSummary, grade: Grade | null) => rate.mutateAsync({ summary, grade }).catch(() => undefined), [rate]);
+  const onRate = useCallback((summary: ItemSummary, grade: Grade | null) => rate.mutateAsync({ summary, grade, undo: false }).catch(() => undefined), [rate]);
   const summary = item && details.data ? details.data.summary : undefined;
 
   // An item the application does not know opens nothing: say so instead of staying silent
@@ -44,6 +44,7 @@ export function ItemRefDialog({ item, onClose }: { item: ItemRef | null; onClose
       total={1}
       onIndex={(i) => i === null && onClose()}
       onRate={onRate}
+      ratedLeaves={false}
       // Opened at the press, the work read meanwhile: never a press that shows nothing
       opening={item !== null && !details.data && !details.isError}
     />

@@ -1,13 +1,14 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { api, unwrap, type ContentTypeInfo, type Grade, type ItemRef, type ItemSummary, type RatingRecord } from "@/api/client";
 import { toast } from "@/components/ui/toast";
-import { findSource } from "@/contenttype/types";
+import { findSource, gradeLabel } from "@/contenttype/types";
 import i18n from "@/i18n/i18n";
-import { applyGrade, itemKey } from "./lists";
+import { applyGrade, itemKey, ITEMS } from "./lists";
 import { heldOutLater } from "./useHeldOut";
 import { readWork } from "./workRead";
 
-type Rate = { summary: ItemSummary; grade: Grade | null };
+/** [undo]: a grade given on a card of a list, a toast offering to undo it; on the screen of a work a press again does. */
+type Rate = { summary: ItemSummary; grade: Grade | null; undo: boolean };
 
 async function send(ref: ItemRef, grade: Grade | null): Promise<ItemSummary> {
   const path = { source: ref.source, item: ref.item };
@@ -17,8 +18,9 @@ async function send(ref: ItemRef, grade: Grade | null): Promise<ItemSummary> {
 }
 
 /**
- * Grading an item. Every cached list has the card updated in place, where it stands — in the "unrated" view too,
- * till the list is read again: a grade is taken back by pressing it again, as in the extension (owner, 2026-12-05).
+ * Grading an item. Every cached list is updated in place: an item graded in the "unrated" view
+ * leaves it at once, so the next one moves up under the cursor. A grade given on a card of a list is told by a toast
+ * offering to undo it; on the screen of a work it is taken back by pressing it again (owner, 2026-12-05).
  */
 export function useRateItem() {
   const queryClient = useQueryClient();
@@ -34,7 +36,31 @@ export function useRateItem() {
 
   return useMutation({
     mutationFn: ({ summary, grade }: Rate) => send(summary, grade),
-    onSuccess: apply,
+    onSuccess: (updated, { summary, undo }) => {
+      apply(updated);
+      if (!undo) return;
+      const type = findSource(queryClient.getQueryData<ContentTypeInfo[]>(["types"]), updated.source)?.type;
+      const previous = (summary.grade as Grade | undefined) ?? null;
+      toast.add({
+        title: updated.grade ? (type ? gradeLabel(type.id, updated.grade as Grade) : String(updated.grade)) : i18n.t("RateItem.cleared", { ns: "item" }),
+        description: `${summary.title} ${summary.version}`.trim(),
+        timeout: 5000,
+        actionProps: {
+          children: i18n.t("RateItem.undo", { ns: "item" }),
+          // A failure of the undoing told as of any grade, never lost
+          onClick: () =>
+            send(summary, previous)
+              .then((back) => {
+                apply(back);
+                // An item put back into a list it had left needs the list from the server
+                queryClient.invalidateQueries({ queryKey: [ITEMS] });
+              })
+              .catch((error: Error) =>
+                toast.add({ title: i18n.t("RateItem.failed", { ns: "item" }), description: error.message, type: "error" }),
+              ),
+        },
+      });
+    },
     onError: (error) => toast.add({ title: i18n.t("RateItem.failed", { ns: "item" }), description: error.message, type: "error" }),
   });
 }

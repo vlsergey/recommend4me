@@ -284,10 +284,15 @@ export const ItemBoard = memo(function ItemBoard({ type, view, sort, search, fac
 
   // The handlers of the cards, the same every drawing (#80): the mutations' functions are
   const rateAsync = rate.mutateAsync;
-  const onRate = useCallback((summary: ItemSummary, grade: Grade | null) => rateAsync({ summary, grade }).catch(() => undefined), [rateAsync]);
+  // A card of the list offers to undo by a toast, the screen of a work by a press again (owner, 2026-12-05)
+  const onRate = useCallback((summary: ItemSummary, grade: Grade | null) => rateAsync({ summary, grade, undo: true }).catch(() => undefined), [rateAsync]);
+  const onRateOnScreen = useCallback(
+    (summary: ItemSummary, grade: Grade | null) => rateAsync({ summary, grade, undo: false }).catch(() => undefined),
+    [rateAsync],
+  );
   const markAsync = interest.mutateAsync;
   const onInterest = useCallback(
-    (summary: ItemSummary, interesting: boolean | null) => markAsync({ summary, interesting }).catch(() => undefined),
+    (summary: ItemSummary, interesting: boolean | null) => markAsync({ summary, interesting, undo: true }).catch(() => undefined),
     [markAsync],
   );
 
@@ -333,8 +338,7 @@ export const ItemBoard = memo(function ItemBoard({ type, view, sort, search, fac
         default:
           if (KEY_GRADES[e.key] && rows[at]) {
             e.preventDefault();
-            // The card's own grade pressed again is taken back, as its button's
-            onRate(rows[at], rows[at].grade === KEY_GRADES[e.key] ? null : KEY_GRADES[e.key]);
+            onRate(rows[at], KEY_GRADES[e.key]);
           }
       }
     };
@@ -441,7 +445,8 @@ export const ItemBoard = memo(function ItemBoard({ type, view, sort, search, fac
           setOpened(i);
           if (i !== null) select(i);
         }}
-        onRate={onRate}
+        onRate={onRateOnScreen}
+        ratedLeaves={view === "UNRATED"}
         onJudge={judge}
       />
     </>

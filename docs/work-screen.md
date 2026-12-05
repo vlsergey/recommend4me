@@ -173,9 +173,10 @@ the page) keeps its own: the two are not seen together.
 **Head:** what the work is and the verdict, as before. The ✎ of the title goes: the title is a field, at the end of the form.
 
 **A press on a grade stays on the work** (C). The keys 1..5 go on grading and moving on; the work's own grade pressed
-again, by its button or its key, is taken back, the screen staying on it. A graded work stays in its list where it stood,
-the list of the ungraded too, till the list is read again (`item/lists.ts` `applyGrade`): no toast offers to undo
-(owner, 2026-12-05). A phone opens on the work if it is
+again, by its button or its key, is taken back, the screen staying on it — no toast offers to undo on this screen, as
+the cards of a list do (owner, 2026-12-05). In the list of the ungraded the
+graded work leaves the list, so the screen holds it: `ItemDialog` keeps the work shown apart from `items[index]`, its grade from the
+answer of the press, and on leaving (← →, closing) goes on from the place it left, skipping none. A phone opens on the work if it is
 ungraded (H), on the answers if graded.
 
 **Left page: to read.** Work, chapters, reviews, pictures, why, sites, possible duplicates, evidence as they were, with
