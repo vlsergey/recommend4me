@@ -30,7 +30,7 @@ and tell the user to update the extension.
 | A value as a chip, its look by its state | `correction/FacetCorrections.tsx` `FacetValue` | `valueChip` |
 | The order of a facet's values and candidates: the server's (the work's values, then the site's only offered, then the model's offers; likeliest first, a tag above another before it), then the suggested, then those "…" showed — kept while the work is open, a suggestion or a candidate answered on staying where it stood | `facet/valueOrder.ts`, `FacetCorrections.tsx` `ValueLine` | `stableOrder`, `facetBlock` |
 | ✓ ✕ ↺ of a value; none of a tag the work has by a tag under it the user said it has (`impliedByAnswer`) — one by a tag under it the site or the model gives (`implied`, ↑) takes its own | `correction/FacetAnswers.tsx` | `answers` |
-| The mark beside a value: chance, "site" (`fromSite`), "by tag" (`draftedFrom`), ↑ (`implied`) | `facet/FacetValueMarks.tsx` | `answers` |
+| The mark beside a value: chance, "site" (`fromSite`), "by tag" (`draftedFrom`), ↑ (`implied`), "by tag" beside ↑ when both | `facet/FacetValueMarks.tsx` | `answers`, `marksOf`, `draftedMark` |
 | "✓ all" — the unanswered values, not offered, not implied | `FacetCorrections.tsx` `FacetLine` | `facetBlock` |
 | "…" — more candidates; busy only while its own press is; of the characters and the pairings 2 likeliest and 2 most named by the work's texts (3 times at least, with the count) a press, each once | `FacetCorrections.tsx` `ValueLine` (`AsyncButton`) | `moreOf` |
 | A value found by its name and added | `FacetCorrections.tsx` `SearchButton` + `AddFacetValue`; characters `universe/Picker.tsx` `Picker` | `addField` |

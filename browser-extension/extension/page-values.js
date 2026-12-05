@@ -158,6 +158,8 @@
       // The work has it by a tag under it: marked so, not by a chance of its own; held by the user's yes on that one, no
       // answer of its own — it is the work's while that answer is; one by the site's or the model's tag takes a yes and a no
       out.push(Object.assign(el("r4m-chance", null, "↑"), { title: t("value.implied") }));
+      // Drafted as well, as the web interface's ChanceMark: said so beside the ↑
+      if (v.draftedFrom) out.push(draftedMark(v, facet));
       if (v.impliedByAnswer) return out;
     } else out.push(...marksOf(v, facet));
     out.push(ownButton("✓", t("value.yes"), () => correct(item, facet, { key: v.key }, true), "r4m-yes", answeredShown(facet, v, true), on));
@@ -174,16 +176,8 @@
       const sites = v.sites?.length ? `${v.sites.join(", ")}. ` : "";
       out.push(Object.assign(el("r4m-chance", null, t("value.fromSite")), { title: sites + t("value.fromSiteNote") }));
     }
-    if (v.draftedFrom) {
-      // Drafted from the site's value: a universe of a fandom of the site, anything else through the dictionary — said so,
-      // not a chance of the model
-      const fandom = facet === UNIVERSE;
-      out.push(
-        Object.assign(el("r4m-chance", null, t(fandom ? "value.draftedByFandom" : "value.drafted")), {
-          title: t(fandom ? "value.draftedByFandomFrom" : "value.draftedFrom", { from: v.draftedFrom }),
-        }),
-      );
-    } else if (v.chance !== undefined && v.chance !== null) {
+    if (v.draftedFrom) out.push(draftedMark(v, facet));
+    else if (v.chance !== undefined && v.chance !== null) {
       // Under the facet's cutoff learnt of the user's answers: the server's word, not a number of the page's own
       const unlikely = v.likely === false;
       out.push(Object.assign(el("r4m-chance", unlikely ? "r4m-unlikely" : null, percent(v.chance)), {
@@ -191,6 +185,17 @@
       }));
     }
     return out;
+  }
+
+  /**
+   * Drafted from the site's value: a universe of a fandom of the site, anything else through the dictionary — said so,
+   * not a chance of the model.
+   */
+  function draftedMark(v, facet) {
+    const fandom = facet === UNIVERSE;
+    return Object.assign(el("r4m-chance", null, t(fandom ? "value.draftedByFandom" : "value.drafted")), {
+      title: t(fandom ? "value.draftedByFandomFrom" : "value.draftedFrom", { from: v.draftedFrom }),
+    });
   }
 
   /** The order a facet's chips of an item were first shown in, by their values' keys: kept while the page is open. */
