@@ -2,6 +2,7 @@ package io.github.vlsergey.recommend4me.database
 
 import com.zaxxer.hikari.HikariConfig
 import com.zaxxer.hikari.HikariDataSource
+import io.github.vlsergey.recommend4me.progress.LoggedProgress
 import java.nio.file.Files
 import java.nio.file.Path
 import java.sql.DriverManager
@@ -245,12 +246,13 @@ class Database(
     companion object {
         /**
          * A FILE MOSTLY UNUSED WRITTEN ANEW before it is opened: its live pages copied into a new file that takes its
-         * place (H2's own [MVStoreTool.compact]) — when it is of [MIN_COMPACT_SIZE] or more and less than
-         * [FILL_TO_COMPACT] % of its chunks live. Compacting an open file gives back no space H2 still counts as used
-         * though its maps hold it no more: pages of the LOBs a row once had above all, dead in the maps, live in the
-         * chunks' accounts, never rewritten. Of f95zone's source, 7.9 GB written over two weeks, 3 GB were left, every
-         * row and LOB as before. The new file is made beside it and put in its place in one move: a run stopped
-         * meanwhile leaves the old file whole, the half-made one removed by H2 at the next opening.
+         * place (H2's own [MVStore.compact], telling the log how far it is: [TellingFileStore]) — when it is of
+         * [MIN_COMPACT_SIZE] or more and less than [FILL_TO_COMPACT] % of its chunks live. Compacting an open file
+         * gives back no space H2 still counts as used though its maps hold it no more: pages of the LOBs a row once had
+         * above all, dead in the maps, live in the chunks' accounts, never rewritten. Of f95zone's source, 7.9 GB
+         * written over two weeks, 3 GB were left, every row and LOB as before. The new file is made beside it and put
+         * in its place in one move: a run stopped meanwhile leaves the old file whole, the half-made one removed by H2
+         * at the next opening.
          */
         private fun rewriteIfWasted(name: String, file: Path) {
             val mvFile = file.resolveSibling(file.fileName.toString() + ".mv.db")
@@ -266,7 +268,10 @@ class Database(
             // model of the books would not open after it)
             DriverManager.getConnection("jdbc:h2:file:${file.toAbsolutePath().toString().replace('\\', '/')}", "sa", "")
                 .use { it.createStatement().use { s -> s.execute("SHUTDOWN") } }
-            MVStoreTool.compact(mvFile.toString(), true)
+            // Its bytes live told as they are written: the file written anew is of them, compressed as they are
+            val progress = LoggedProgress(log, "$name: bytes written anew", before * live / PERCENT)
+            MVStore.compact(mvFile.toString(), true, TellingFileStore(progress))
+            progress.endedIfLong()
             log.info(
                 "{}: written anew from {} MB to {} MB in {} s, {} % of its chunks live before",
                 name,
@@ -302,5 +307,8 @@ class Database(
          * file's — the caller has judged it worth it already.
          */
         private const val MOVE_ANY_FILL = 100
+
+        /** A share in per cent, of a whole of a hundred. */
+        private const val PERCENT = 100
     }
 }
