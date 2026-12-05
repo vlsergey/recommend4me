@@ -23,6 +23,7 @@ import db.source.V28__item_text_classes_filled
 import db.source.V53__texts_not_encoded_dropped
 import db.source.V58__reviews_out_of_database
 import db.source.V60__reviews_into_parts
+import db.source.V61__pages_out_of_database
 import io.github.vlsergey.recommend4me.folder.DataFolder
 import io.github.vlsergey.recommend4me.manner.MannerTops
 import io.github.vlsergey.recommend4me.part.PartStore
@@ -146,7 +147,7 @@ class Databases(folder: DataFolder, plugins: Plugins, private val tasks: Tasks) 
     private val sources: Map<String, SourceDatabases> =
         plugins.sources.associate { s ->
             val dir = folder.source(s.id)
-            // Opened before the source's file: its migrations move the texts and the reviews into it, count the texts
+            // Opened before the source's file: its migrations move the texts, the reviews and the pages into it
             val parts = PartStore(dir)
             s.id to
                 SourceDatabases(
@@ -166,6 +167,7 @@ class Databases(folder: DataFolder, plugins: Plugins, private val tasks: Tasks) 
                                     V53__texts_not_encoded_dropped(parts, TextVectors.blocks(s.id, s.schema).keys),
                                     V58__reviews_out_of_database(parts.reviews),
                                     V60__reviews_into_parts(parts.reviews, dir),
+                                    V61__pages_out_of_database(parts.pages),
                                 ),
                         ),
                     corrections =

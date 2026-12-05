@@ -1,6 +1,5 @@
 package io.github.vlsergey.recommend4me.item
 
-import io.github.vlsergey.recommend4me.database.source.tables.references.CAPTURED_PAGE
 import io.github.vlsergey.recommend4me.database.source.tables.references.ITEM
 import io.github.vlsergey.recommend4me.database.source.tables.references.ITEM_VERSION
 import io.github.vlsergey.recommend4me.source.ItemHead
@@ -142,14 +141,11 @@ private constructor(
 
     /**
      * The item removed from the library: everything the source database holds of it — its versions, values, texts,
-     * pictures, parts and every vector of them go with it — and the pages kept of it alone. Nothing tells it was there:
-     * seen on the site again, it is a work never seen.
+     * pictures, parts and every vector of them go with it; the pages kept of it went before it, with their HTML
+     * ([io.github.vlsergey.recommend4me.capture.CapturedPageRepository.forget]). Nothing tells it was there: seen on
+     * the site again, it is a work never seen.
      */
-    fun remove(itemId: Long) = db.transaction { c ->
-        val tx = c.dsl()
-        tx.deleteFrom(CAPTURED_PAGE).where(CAPTURED_PAGE.ITEM_ID.eq(itemId)).execute()
-        tx.deleteFrom(ITEM).where(ITEM.INTERNAL_ID.eq(itemId)).execute()
-    }
+    fun remove(itemId: Long) = db.deleteFrom(ITEM).where(ITEM.INTERNAL_ID.eq(itemId)).execute()
 
     fun latestUpdate(): Instant? = db.select(DSL.max(ITEM.UPDATED_AT)).from(ITEM).fetchOne()?.value1()
 

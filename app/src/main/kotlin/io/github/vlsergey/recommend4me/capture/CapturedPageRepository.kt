@@ -2,10 +2,7 @@ package io.github.vlsergey.recommend4me.capture
 
 import io.github.vlsergey.recommend4me.database.source.tables.references.CAPTURED_PAGE
 import io.github.vlsergey.recommend4me.source.PageParser
-import java.io.ByteArrayOutputStream
 import java.time.Instant
-import java.util.zip.GZIPInputStream
-import java.util.zip.GZIPOutputStream
 import org.jooq.Condition
 import org.jooq.DSLContext
 import org.jooq.impl.DSL
@@ -17,23 +14,28 @@ data class KeptPage(val url: String, val itemId: Long?, val capturedAt: Instant,
         get() = parserVersion != CapturedPageRepository.UNREAD
 }
 
-/** The pages one source keeps to read again when its parser changes, gzipped. */
-class CapturedPageRepository(private val db: DSLContext) {
+/**
+ * The pages one source keeps to read again when its parser changes: what each is, in the database — what they are
+ * chosen by —, their HTML outside it ([CapturedHtml]).
+ */
+class CapturedPageRepository(private val db: DSLContext, private val html: CapturedHtml) {
 
-    /** The page [html] of [url], downloaded [now], kept with the version of the way it was read by. */
+    /**
+     * The page [html] of [url], downloaded [now], kept with the version of the way it was read by: its HTML first, a
+     * stop between leaving a page's HTML no row names, written over as it comes again.
+     */
     fun keep(url: String, html: String, itemId: Long?, now: Instant, parserVersion: Int) {
-        val packed = gzip(html)
+        val key = url.take(URL_WIDTH)
+        this.html.put(key, html)
         db.insertInto(CAPTURED_PAGE)
-            .set(CAPTURED_PAGE.URL, url.take(URL_WIDTH))
+            .set(CAPTURED_PAGE.URL, key)
             .set(CAPTURED_PAGE.ITEM_ID, itemId)
             .set(CAPTURED_PAGE.CAPTURED_AT, now)
             .set(CAPTURED_PAGE.PARSER_VERSION, parserVersion)
-            .set(CAPTURED_PAGE.HTML, packed)
             .onDuplicateKeyUpdate()
             .set(CAPTURED_PAGE.ITEM_ID, itemId)
             .set(CAPTURED_PAGE.CAPTURED_AT, now)
             .set(CAPTURED_PAGE.PARSER_VERSION, parserVersion)
-            .set(CAPTURED_PAGE.HTML, packed)
             .execute()
     }
 
@@ -69,9 +71,19 @@ class CapturedPageRepository(private val db: DSLContext) {
 
     /** The page with its HTML. */
     fun read(url: String): Pair<KeptPage, String>? =
-        db.selectFrom(CAPTURED_PAGE).where(CAPTURED_PAGE.URL.eq(url)).fetchOne()?.let {
-            KeptPage(it.url!!, it.itemId, it.capturedAt!!, it.parserVersion!!) to gunzip(it.html!!)
+        db.selectFrom(CAPTURED_PAGE).where(CAPTURED_PAGE.URL.eq(url)).fetchOne()?.let { row ->
+            html.of(url)?.let { KeptPage(row.url!!, row.itemId, row.capturedAt!!, row.parserVersion!!) to it }
         }
+
+    /** The pages kept of the item [itemId] gone, as the work is removed: their HTML, then their rows. */
+    fun forget(itemId: Long) {
+        html.forget(
+            db.select(CAPTURED_PAGE.URL).from(CAPTURED_PAGE).where(CAPTURED_PAGE.ITEM_ID.eq(itemId)).fetch {
+                it.value1()!!
+            }
+        )
+        db.deleteFrom(CAPTURED_PAGE).where(CAPTURED_PAGE.ITEM_ID.eq(itemId)).execute()
+    }
 
     fun markRead(url: String, version: Int, itemId: Long?) {
         db.update(CAPTURED_PAGE)
@@ -99,14 +111,5 @@ class CapturedPageRepository(private val db: DSLContext) {
 
         /** The longest address of a page kept: the width of its column. */
         private const val URL_WIDTH = 2000
-
-        fun gzip(text: String): ByteArray {
-            val bytes = ByteArrayOutputStream()
-            GZIPOutputStream(bytes).use { it.write(text.toByteArray(Charsets.UTF_8)) }
-            return bytes.toByteArray()
-        }
-
-        fun gunzip(bytes: ByteArray): String =
-            GZIPInputStream(bytes.inputStream()).use { String(it.readBytes(), Charsets.UTF_8) }
     }
 }

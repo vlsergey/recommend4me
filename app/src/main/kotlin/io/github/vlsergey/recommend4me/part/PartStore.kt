@@ -1,5 +1,6 @@
 package io.github.vlsergey.recommend4me.part
 
+import io.github.vlsergey.recommend4me.capture.CapturedHtml
 import io.github.vlsergey.recommend4me.review.ReviewStore
 import io.github.vlsergey.recommend4me.vector.Vectors
 import java.io.ByteArrayInputStream
@@ -18,11 +19,11 @@ import org.rocksdb.Options
 import org.rocksdb.RocksDB
 
 /**
- * THE TEXTS OF THE PARTS OF ONE SOURCE'S WORKS AND THEIR VECTORS, AND ITS REVIEWS, KEPT OUTSIDE THE DATABASE (user,
- * 2026-11-17): a million works of a dump are tens of gigabytes of text and hundreds of their vectors, which a database
- * file of H2 would hold badly — slow to compact and to copy, all of it lost with a file broken. Kept by RocksDB — a
- * library's store of keys and values, no format of our own — in the source's folder ([FOLDER]), every part by its item
- * and its id:
+ * THE TEXTS OF THE PARTS OF ONE SOURCE'S WORKS AND THEIR VECTORS, ITS REVIEWS AND PAGES, KEPT OUTSIDE THE DATABASE
+ * (user, 2026-11-17): a million works of a dump are tens of gigabytes of text and hundreds of their vectors, which a
+ * database file of H2 would hold badly — slow to compact and to copy, all of it lost with a file broken. Kept by
+ * RocksDB — a library's store of keys and values, no format of our own — in the source's folder ([FOLDER]), every part
+ * by its item and its id:
  * - its text in [TEXT], compressed by zstd with a dictionary trained on the texts themselves, the same words of every
  *   chapter compressed once;
  * - the vectors of its windows in [WINDOWS], half precision, as they are: numbers do not compress. Kept apart from
@@ -33,7 +34,8 @@ import org.rocksdb.RocksDB
  *   of its text fields' too: what a search reads whole, in the order of the keys — in files of their own, not apart
  *   from their keys, the store's files of tens of megabytes read one after another;
  * - the reviews of the source's works, their vectors and their counts ([reviews], [REVIEW], [REVIEW_VECTOR],
- *   [REVIEW_COUNT]): beside the texts and their vectors, a write to several of them one batch of the one log.
+ *   [REVIEW_COUNT]): beside the texts and their vectors, a write to several of them one batch of the one log;
+ * - the HTML of the pages the source keeps, by their addresses ([pages], [PAGE]), compressed as the texts are.
  *
  * What a part has — whether its text is kept, its windows encoded and by what — the database says ([PartRepository]);
  * this holds the bytes. A value written goes to the store's log first: a stop between keeps it, or loses it whole. A
@@ -88,6 +90,8 @@ class PartStore(folder: Path) : AutoCloseable {
                 // A review's vector, a kilobyte at most, beside its key, read item after item
                 ColumnFamilyDescriptor(REVIEW_VECTOR.toByteArray(), fullTextOptions),
                 ColumnFamilyDescriptor(REVIEW_COUNT.toByteArray(), fullTextOptions),
+                // A site's pages share most of their markup: a dictionary of their own compresses it once
+                ColumnFamilyDescriptor(PAGE.toByteArray(), textOptions),
             )
         // A store not made yet has no families to list
         val present =
@@ -131,6 +135,9 @@ class PartStore(folder: Path) : AutoCloseable {
     /** The reviews of the source's works and their vectors ([ReviewStore]). */
     val reviews = ReviewStore(db, handles[5], handles[6], handles[7])
 
+    /** The HTML of the pages the source keeps ([CapturedHtml]). */
+    val pages = CapturedHtml(db, handles[8])
+
     fun text(itemId: String, partId: String): String? = db.get(texts, key(itemId, partId))?.toString(Charsets.UTF_8)
 
     /** The texts of the parts [partIds] of the item, by part; a part of none left out. */
@@ -169,6 +176,7 @@ class PartStore(folder: Path) : AutoCloseable {
 
     override fun close() {
         reviews.close()
+        pages.close()
         handles.forEach(ColumnFamilyHandle::close)
         db.close()
         listOf(options, textOptions, vectorOptions, fullTextOptions).forEach { it.close() }
@@ -185,6 +193,7 @@ class PartStore(folder: Path) : AutoCloseable {
         const val REVIEW = "review"
         const val REVIEW_VECTOR = "reviewVector"
         const val REVIEW_COUNT = "reviewCount"
+        const val PAGE = "page"
 
         /**
          * The column families an older version kept and this one keeps no more: the vectors of the paragraphs, gone

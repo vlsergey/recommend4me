@@ -1,6 +1,5 @@
 package db.source
 
-import io.github.vlsergey.recommend4me.capture.CapturedPageRepository
 import io.github.vlsergey.recommend4me.capture.PageSecrets
 import io.github.vlsergey.recommend4me.progress.LoggedProgress
 import java.sql.PreparedStatement
@@ -42,12 +41,10 @@ class V10__page_secrets : BaseJavaMigration() {
     /** The page kept at [url] read by [read], written by [write] stripped of its secrets — unless it had none. */
     private fun strip(url: String, read: PreparedStatement, write: PreparedStatement) {
         read.setString(1, url)
-        val html =
-            read.executeQuery().use { r -> if (r.next()) CapturedPageRepository.gunzip(r.getBytes(1)) else null }
-                ?: return
+        val html = read.executeQuery().use { r -> if (r.next()) GzippedPages.gunzip(r.getBytes(1)) else null } ?: return
         val stripped = PageSecrets.stripped(html)
         if (stripped === html) return
-        write.setBytes(1, CapturedPageRepository.gzip(stripped))
+        write.setBytes(1, GzippedPages.gzip(stripped))
         write.setString(2, url)
         write.executeUpdate()
     }

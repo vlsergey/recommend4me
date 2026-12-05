@@ -21,7 +21,7 @@
 | `series_place` | the number of a work in a series of the site, as the site tells it; that the work is of the series is its facet of the series |
 | `part` | a part of a work's text — a chapter: what it has, its text and its vectors kept outside the database, in the source's store of parts (`sources/<source>/parts/`, `PartStore`, RocksDB): the hash of its text (a part has a text when it is written), its characters and words counted as its text is written; of its windows' vectors — overlapping by half, what the models read of it, what the tags by the work's text are held against and what the full-text vectors the search finds a scene of a chapter by are made of — the encoder, the text's hash and how many (`windows`); of its pieces' codes — what the search finds the place of a line in it by — the key of the projection they were made by (`pieces`); of the full-text vectors of its windows — what the search finds it by meaning by — the key of the centre they were made by (`full_text`); when a whole table of contents of its site no longer named it (`taken_off_at`), its text kept but nothing of the work made of it |
 | `set_vector` | a work's set — screenshots, reviews, windows of its text — as one vector of fixed length |
-| `captured_page` | a page kept, gzipped, to be read again when the parser changes |
+| `captured_page` | a page kept, to be read again when the parser changes: its address, its work, when it came and the version of the reading it was read by — its HTML outside the database, in the store of the parts (`CapturedHtml`, since V61) |
 | `wanted_page` | a request of the site the source wants the browser to make for it — what a tag means — asked once, done when the answer came |
 
 The reviews — the opinions of other readers — and their vectors are kept outside the database, in the store of its parts beside the texts and their vectors (`sources/<source>/parts/`, `ReviewStore` of `PartStore`, RocksDB, since V58, the store of the reviews of its own V58 first wrote moved there by V60): a family of the reviews by the work and the review, their texts compressed by the store, and one of their vectors by the encoder, the work and the review, every review's its own.
@@ -35,7 +35,6 @@ erDiagram
         BIGINT item_id "null"
         TIMESTAMPTZ captured_at
         INTEGER parser_version
-        BLOB html
     }
     facet_value {
         VARCHAR facet PK

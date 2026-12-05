@@ -112,8 +112,12 @@ class ItemRemoval(
         events.publishEvent(SiteItemRemoveEvent(type.id, key.source, key.id, remaining, graded))
     }
 
-    /** Everything of the work [key] outside the source's database, and the texts of its parts kept outside any. */
+    /**
+     * Everything of the work [key] outside the source's database, the texts of its parts kept outside any, and the
+     * pages kept of it — their rows name it still once its item went, and the HTML outside is found by them.
+     */
     private fun forgetElsewhere(store: SourceStore, type: TypeStore, key: ItemKey) {
+        store.pages.forget(key.id)
         store.parts.forget(key.id)
         store.reviews.forget(key.id)
         store.reviewVectors.forget(key.id)

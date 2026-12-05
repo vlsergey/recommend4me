@@ -124,12 +124,13 @@ dictionaries.mv.db                 the user's dictionaries, every content type's
 preferences.mv.db                  the user's preferences, every content type's: the names given
                                    to universes and characters, the judgments of the search
 sources/<source>/source.mv.db      what the site says: works, facets, numbers, texts, pictures,
-                                   text parts, captured pages — and their vectors, a
+                                   text parts, what the captured pages are — and their vectors, a
                                    compressed form of the same scrape
 sources/<source>/parts/            the texts of the parts, the vectors of their windows,
                                    the codes of the pieces and the full-text
                                    vectors of the windows of their texts and of the items' texts searched by
-                                   meaning (docs/search.md); the reviews and their vectors; outside the database
+                                   meaning (docs/search.md); the reviews and their vectors; the HTML of
+                                   the captured pages; outside the database
                                    (RocksDB, the texts compressed
                                    by zstd with a dictionary of their own, the vectors in blob
                                    files shared by thousands of parts, apart from their keys):
@@ -818,5 +819,6 @@ through the same calls as the application's own interface.
 The extension asks the application which addresses it wants (`GET /api/capture/patterns`) and
 sends every such page the user opens — its rendered DOM, without what the extension itself put
 into it — to `POST /api/capture`. The application
-keeps the page (`captured_page`), hands it to the source whose patterns match, and re-parses kept
-pages when a parser's version grows.
+keeps the page — what it is in `captured_page`, its HTML in the store of the source's parts
+(`CapturedHtml`) — hands it to the source whose patterns match, and re-parses kept pages when a
+parser's version grows.
