@@ -23,6 +23,7 @@ import io.github.vlsergey.recommend4me.scenario.suggestion.LayerSteps
 import io.github.vlsergey.recommend4me.scenario.suggestion.SuggesterSteps
 import io.github.vlsergey.recommend4me.scenario.suggestion.ValueModelSteps
 import io.github.vlsergey.recommend4me.scenario.tag.TagDescriptionSteps
+import io.github.vlsergey.recommend4me.scenario.universe.OriginalSteps
 import io.github.vlsergey.recommend4me.source.CapturedPage
 import io.github.vlsergey.recommend4me.source.CardDecor
 import io.github.vlsergey.recommend4me.source.CatalogueJobs
@@ -65,14 +66,14 @@ class SitePlugins {
 
     /**
      * The sites of the scenarios whose models are of their own works alone: [SiteTest], [SiteUniversesTest],
-     * [SiteOriginalToUniverseTest]; and of the descriptions of the tags ([TagDescriptionSteps]), whose requests of the
-     * site are its own alone.
+     * `originals.feature`; and of the descriptions of the tags ([TagDescriptionSteps]), whose requests of the site are
+     * its own alone.
      */
     @Bean fun tagSite(): Source = SiteSource(SiteTest.SITE)
 
     @Bean fun universeSite(): Source = SiteSource(SiteUniversesTest.SITE)
 
-    @Bean fun originalSite(): Source = SiteSource(SiteOriginalToUniverseTest.SITE)
+    @Bean fun originalSite(): Source = SiteSource(OriginalSteps.SITE)
 
     @Bean fun descriptionSite(): Source = SiteSource(TagDescriptionSteps.SITE)
 
