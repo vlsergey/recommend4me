@@ -2,6 +2,7 @@ package io.github.vlsergey.recommend4me.scenario.tag
 
 import io.cucumber.java.en.Then
 import io.cucumber.java.en.When
+import io.github.vlsergey.recommend4me.api.model.SimilarTag
 import io.github.vlsergey.recommend4me.api.model.TagRelation
 import io.github.vlsergey.recommend4me.api.model.TagRelationRequest
 import io.github.vlsergey.recommend4me.refusal.Refusal
@@ -24,11 +25,18 @@ class TagRelationSteps(private val stores: Stores, private val tags: TagsControl
         TagRepository.key(stores.typeOf(source).tags.bindingsOf(source, listOf(name)).getValue(name))
 
     /**
-     * The tags alike the tag named like [named], of the [hidden] relations hidden, the normalized ones alone: found by
-     * the name, of however many tags the application of the tests holds.
+     * The tags alike the tag, the likest to [named] first, of the [hidden] relations hidden, the normalized ones alone:
+     * every page of them, however many tags the application of the tests holds — a tag of no vector yet, alike none,
+     * comes last, past the first page in CI.
      */
-    private fun alike(tag: String, named: String, hidden: List<TagRelation>?) =
-        tags.listSimilarTags(tag, named, 0, LISTED, null, hidden).body!!.tags.filter { it.site == null }
+    private fun alike(tag: String, named: String, hidden: List<TagRelation>?): List<SimilarTag> {
+        val read = ArrayList<SimilarTag>()
+        do {
+            val page = tags.listSimilarTags(tag, named, read.size, LISTED, null, hidden).body!!
+            read += page.tags
+        } while (page.tags.isNotEmpty() && read.size < page.total)
+        return read.filter { it.site == null }
+    }
 
     @Then("putting the tag {string} of {string} under its tag {string} is refused: it is above it")
     fun above(child: String, source: String, parent: String) {
