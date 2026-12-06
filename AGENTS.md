@@ -187,7 +187,11 @@ its priority planned before. The tasks wait by their priorities alone, however l
 lower one waits (owner, 2026-11-19: no two minutes). A task running is never stopped, but one that can go on from where it
 stopped — the encoding of the works' texts and chapters, from its cursor — asks between its steps whether
 a task the user asked for waits (`Tasks.outranked`), and gives way: planned again, "yielded" (owner,
-2026-11-20). What is not a computation — reading the sites' pages
+2026-11-20). **The user pauses the background works from their page and lets them go on** (owner, 2026-12-06,
+`BackgroundPause`): no task begins, the one running gives way as to a task the user asked for, and the card is set
+aside (`CardHealth.aside`) — nothing new is put on it, and what is kept on it between works (ONNX Runtime's sessions)
+is let go as soon as nothing runs on it, the requests computing on the processor meanwhile; kept across a start. Whatever
+keeps something on the card beyond a work lets it go so. What is not a computation — reading the sites' pages
 and pictures — stays out of the queue.
 
 **A work of the queue takes what it is to do by dates or by keys, and tells which** (owner, 2026-11-27: "every task

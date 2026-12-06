@@ -1,8 +1,9 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { CheckIcon, ClockIcon, ListOrderedIcon, Loader2Icon, PauseIcon, RotateCcwIcon, XIcon, ZapIcon } from "lucide-react";
+import { CheckIcon, ClockIcon, ListOrderedIcon, Loader2Icon, PauseIcon, PlayIcon, RotateCcwIcon, XIcon, ZapIcon } from "lucide-react";
 import { useEffect } from "react";
 import { useTranslation } from "react-i18next";
-import { api, unwrap, type QueuedTask } from "@/api/client";
+import { api, unwrap, type QueuedTask, type Queue } from "@/api/client";
+import { AsyncButton } from "@/components/AsyncButton";
 import { RefreshSelect } from "@/components/RefreshSelect";
 import { typeTitle } from "@/contenttype/types";
 import { ago, duration, formatTime, number } from "@/i18n/format";
@@ -37,7 +38,8 @@ export function TaskQueue() {
     queryFn: async () => unwrap(await api.GET("/api/tasks")),
     refetchInterval: every || false,
   });
-  const works = queue.data ?? [];
+  const works = queue.data?.works ?? [];
+  const paused = queue.data?.paused ?? false;
   // A work ended: the models it may have fitted read anew, not after their own long pause
   const lastEnded = works.filter((w) => w.state === "FINISHED").at(-1)?.ended;
   useEffect(() => {
@@ -49,16 +51,23 @@ export function TaskQueue() {
     <section className="flex flex-col gap-2 rounded-lg border bg-card p-4">
       <h2 className="flex items-center gap-2 font-semibold">
         <ListOrderedIcon className="size-4" /> {t("TaskQueue.title")}
-        <RefreshSelect every={every} onChange={setEvery} className="ml-auto" />
+        {queue.data && <PauseButton paused={paused} className="ml-auto" />}
+        <RefreshSelect every={every} onChange={setEvery} className={queue.data ? undefined : "ml-auto"} />
       </h2>
       <p className="text-xs text-muted-foreground">{t("TaskQueue.hint")}</p>
+      {paused && (
+        <p className="flex items-start gap-2 rounded-md bg-maybe/15 px-3 py-2 text-sm text-maybe">
+          <PauseIcon className="mt-0.5 size-4 shrink-0" />
+          {t("TaskQueue.paused")}
+        </p>
+      )}
       {queue.isError && <p className="text-sm text-destructive">{t("TaskQueue.loadError", { error: queue.error.message })}</p>}
       {queue.isSuccess && works.length === 0 && <p className="text-sm text-muted-foreground">{t("TaskQueue.empty")}</p>}
       {works.length > 0 && (
         <ul className="flex flex-col divide-y text-sm">
           {works.map((w, i) => (
             // biome-ignore lint/suspicious/noArrayIndexKey: a work of the queue has no id, and two alike in every field can stand in it: the place tells them apart
-            <WorkRow key={`${w.state}:${w.what}:${w.type}:${w.source}:${w.facet}:${w.item}:${w.since}:${i}`} w={w} />
+            <WorkRow key={`${w.state}:${w.what}:${w.type}:${w.source}:${w.facet}:${w.item}:${w.since}:${i}`} w={w} paused={paused} />
           ))}
         </ul>
       )}
@@ -66,8 +75,33 @@ export function TaskQueue() {
   );
 }
 
-/** A work: its state, what it does and of what, why, and its times. */
-function WorkRow({ w }: { w: QueuedTask }) {
+/**
+ * Pauses every background work — the card's memory freed — or lets them go on. Shown once the
+ * application kept it: the queue's pause put into the queue shown, the queue not read again.
+ */
+function PauseButton({ paused, className }: { paused: boolean; className?: string }) {
+  const { t } = useTranslation("task");
+  const queryClient = useQueryClient();
+  const press = async () => {
+    const kept = unwrap(await api.PUT("/api/tasks/pause", { body: { paused: !paused } }));
+    queryClient.setQueryData<Queue>(["tasks"], (q) => q && { ...q, paused: kept.paused });
+  };
+  return (
+    <AsyncButton
+      variant={paused ? "default" : "outline"}
+      size="sm"
+      className={className}
+      icon={paused ? <PlayIcon /> : <PauseIcon />}
+      title={t(paused ? "TaskQueue.resume.hint" : "TaskQueue.pause.hint")}
+      onClick={press}
+    >
+      {t(paused ? "TaskQueue.resume" : "TaskQueue.pause")}
+    </AsyncButton>
+  );
+}
+
+/** A work: its state, what it does and of what, why, and its times — one not begun, after the pause. */
+function WorkRow({ w, paused }: { w: QueuedTask; paused: boolean }) {
   const { t } = useTranslation("task");
   const of = [
     w.type && typeTitle(w.type),
@@ -108,7 +142,7 @@ function WorkRow({ w }: { w: QueuedTask }) {
         </span>
       )}
       <span className="ml-auto text-xs text-muted-foreground tabular-nums">
-        <Times w={w} />
+        <Times w={w} paused={paused} />
       </span>
     </li>
   );
@@ -117,9 +151,10 @@ function WorkRow({ w }: { w: QueuedTask }) {
 /**
  * The times of a work. Done: when it ended and how long it took. Running: when it began and when
  * it is expected to end. Waiting: since when, and how long it will take. Planned: when it is due —
- * one past due waits for the work before it — and how long it will take.
+ * one past due waits for the work before it — and how long it will take. Waiting or planned while
+ * the works are paused: after the pause.
  */
-function Times({ w }: { w: QueuedTask }) {
+function Times({ w, paused }: { w: QueuedTask; paused: boolean }) {
   const { t } = useTranslation("task");
   const since = new Date(w.since).getTime();
   // Left out comes as null at run time, whatever the type says
@@ -145,9 +180,13 @@ function Times({ w }: { w: QueuedTask }) {
       return `${began} · ${left > 0 ? t("TaskQueue.endsIn", { span: span(left, t) }) : t("TaskQueue.longer", { span: span(expectedMillis, t) })}`;
     }
     case "WAITING":
-      return `${t("TaskQueue.waiting", { when: ago(w.since) })} · ${expected}`;
+      return `${paused ? t("TaskQueue.afterPause") : t("TaskQueue.waiting", { when: ago(w.since) })} · ${expected}`;
     case "PLANNED": {
-      const due = w.due && new Date(w.due).getTime() > Date.now() ? t("TaskQueue.due", { when: ago(w.due) }) : t("TaskQueue.overdue");
+      const due = paused
+        ? t("TaskQueue.afterPause")
+        : w.due && new Date(w.due).getTime() > Date.now()
+          ? t("TaskQueue.due", { when: ago(w.due) })
+          : t("TaskQueue.overdue");
       return `${due} · ${expected}`;
     }
   }

@@ -4,6 +4,7 @@ import io.github.vlsergey.recommend4me.background.Background
 import io.github.vlsergey.recommend4me.matrix.CardHealth
 import io.github.vlsergey.recommend4me.matrix.CardLoss
 import io.github.vlsergey.recommend4me.matrix.CardLosses
+import io.github.vlsergey.recommend4me.matrix.CardUse
 import io.github.vlsergey.recommend4me.settings.Settings
 import java.time.Duration
 import java.time.Instant
@@ -92,8 +93,13 @@ class CardRestart(
     }
 }
 
-/** The card of the process, as the application has it ([CardHealth.PROCESS]): what [CardRestart] listens to. */
+/**
+ * The card of the process, as the application has it ([CardHealth.PROCESS]): what [CardRestart] listens to, and what
+ * the pause of the background works sets aside ([io.github.vlsergey.recommend4me.task.BackgroundPause]).
+ */
 @Configuration
 class ProcessCard {
     @Bean fun cardOfProcess(): CardLosses = CardHealth.PROCESS
+
+    @Bean fun cardUseOfProcess(): CardUse = CardHealth.PROCESS
 }

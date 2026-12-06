@@ -20,6 +20,18 @@ Feature: The queue of the background works
     When the queue is listed as a work of "penned" runs, half done fitting "tags"
     Then the queue listed the work running, half done, at fitting "tags"
 
+  Scenario: The background works paused from their page set the card aside, and given it back as they go on
+    When the user pauses the background works, then lets them go on
+    Then the queue was told paused, the card set aside; then going on, the card given back
+
+  Scenario: A paused queue begins no work planned, and stays paused when started anew; going on, it does the work
+    Given a queue of its own, paused
+    When a work is planned on it and its background has run
+    Then the work stays planned, not run
+    And a queue started anew on its database is paused, a work running on it told to give way as it is paused
+    When it goes on and its background has run
+    Then the work is done
+
   Scenario: A tag the user ignores has the models of the fields of its type fitted anew, no work of it answered on
     Given the site "penneda" gives one work the tag "lighthouse keepers"
     When the user ignores the tag "lighthouse keepers"

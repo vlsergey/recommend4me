@@ -3,6 +3,8 @@ package io.github.vlsergey.recommend4me.task
 import io.github.vlsergey.recommend4me.api.TasksApi
 import io.github.vlsergey.recommend4me.api.model.QueuedTask
 import io.github.vlsergey.recommend4me.api.model.TaskKind
+import io.github.vlsergey.recommend4me.api.model.TaskPause
+import io.github.vlsergey.recommend4me.api.model.TaskQueue
 import io.github.vlsergey.recommend4me.api.model.TaskReason
 import io.github.vlsergey.recommend4me.api.model.TaskReasonKey
 import io.github.vlsergey.recommend4me.i18n.I18nKeys
@@ -13,22 +15,29 @@ import org.springframework.http.ResponseEntity
 import org.springframework.web.bind.annotation.RestController
 
 /**
- * THE QUEUE OF THE BACKGROUND WORKS, for the page of the models: what runs, what waits — in the order it will run, the
- * works the user asked for first — what is planned, and why; and one work as it stands, for a screen waiting on it.
+ * THE QUEUE OF THE BACKGROUND WORKS, for the page of the background works: what runs, what waits — in the order it will
+ * run, the works the user asked for first — what is planned, and why, and whether the user paused them ([pause]); and
+ * one work as it stands, for a screen waiting on it.
  */
 @RestController
 class TasksController(
     private val tasks: Tasks,
     private val records: TaskRecords,
     private val stores: Stores,
+    private val pause: BackgroundPause,
 ) : TasksApi {
 
-    override fun listTasks(): ResponseEntity<List<QueuedTask>> {
+    override fun listTasks(): ResponseEntity<TaskQueue> {
         val finished = records.runs().map { it.toApi() }
         val running = listOfNotNull(tasks.running).map { it.toApi(QueuedTask.State.RUNNING) }
         val waiting = tasks.waiting.map { it.toApi(QueuedTask.State.WAITING) }
         val planned = tasks.planned.map { it.toApi() }
-        return ResponseEntity.ok(finished + running + waiting + planned)
+        return ResponseEntity.ok(TaskQueue(pause.paused, finished + running + waiting + planned))
+    }
+
+    override fun pauseTasks(taskPause: TaskPause): ResponseEntity<TaskPause> {
+        pause.pause(taskPause.paused)
+        return ResponseEntity.ok(TaskPause(pause.paused))
     }
 
     /**

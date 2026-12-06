@@ -6,6 +6,7 @@ import ai.onnxruntime.OrtException
 import ai.onnxruntime.OrtLoggingLevel
 import ai.onnxruntime.OrtSession
 import ai.onnxruntime.providers.OrtCUDAProviderOptions
+import io.github.vlsergey.recommend4me.matrix.CardHealth
 import io.github.vlsergey.recommend4me.matrix.CardLost
 import io.github.vlsergey.recommend4me.matrix.Cublas
 import io.github.vlsergey.recommend4me.matrix.FreeCardMemory
@@ -34,6 +35,10 @@ private val log = LoggerFactory.getLogger(Onnx::class.java)
  * The CUDA libraries (tools/fetch-cuda.ps1) are loaded from [cudaDir] by full path before the first session: a library
  * already loaded is the one Windows hands to whoever asks for it by name, so neither PATH nor an older CUDA toolkit
  * installed on the machine decides which one the runtime gets.
+ *
+ * THE CARD SET ASIDE BY THE USER ([CardHealth.aside], the background paused): every session kept is closed as soon as
+ * no run holds one ([KeptSessions]), and the sessions opened while it is aside are the processor's; given back, those
+ * are closed in turn, and the next is opened on the card again.
  */
 class Onnx(
     private val dir: Path,
@@ -44,13 +49,14 @@ class Onnx(
      * a graph's time goes; null, none is written.
      */
     private val profile: String? = null,
+    /** Whether the card is set aside: the process's. */
+    private val card: CardHealth = CardHealth.PROCESS,
 ) {
 
     val env: OrtEnvironment = OrtEnvironment.getEnvironment()
-    private val sessions = HashMap<String, OrtSession>()
     private val made = HashMap<String, Pair<String, (ByteBuffer) -> ByteBuffer>>()
-    private val onGpu = HashSet<String>()
     private val libraries = CudaLibraries(cuda)
+    private val sessions = KeptSessions(card, ::opened)
 
     fun path(name: String): Path = dir.resolve(name)
 
@@ -74,7 +80,8 @@ class Onnx(
      * given back to the card as it ends; a row with no room on the card — or of a card lost to the process, a run on it
      * failing so ([io.github.vlsergey.recommend4me.matrix.CardHealth]) — runs on the processor (owner, 2026-11-27:
      * every plugin takes the memory it needs by what there is and gives it back, its batches smaller when there is too
-     * little). [threads] caps the threads of a run on the processor (0 — every core).
+     * little). [threads] caps the threads of a run on the processor (0 — every core). The session is held for the run:
+     * the card set aside meanwhile, it is closed once the run ends.
      */
     fun inBatches(
         name: String,
@@ -83,45 +90,48 @@ class Onnx(
         batching: Batching,
         threads: Int = 0,
         run: (List<Int>, GraphRun) -> Unit,
-    ) {
-        val session = session(name, threads)
-        val free = if (synchronized(this) { name in onGpu }) freeOnCard() else null
-        if (free == null) {
-            onProcessor(order, 0, lengthOf, batching, GraphRun(session, null), run, all = true)
-            return
-        }
-        var processor: OrtSession? = null
-        try {
-            var from = 0
-            while (from < order.size) {
-                val longest = lengthOf(order[minOf(from + batching.cardRows, order.size) - 1])
-                val most = batching.memory.of(minOf(batching.cardRows, order.size - from), longest)
-                from +=
-                    try {
-                        free.withRoom(batching.memory.of(1, lengthOf(order[from])), most) { room ->
-                            val n = batching.next(order, from, lengthOf, batching.cardRows, room)
-                            try {
-                                run(order.subList(from, from + n), GraphRun(session, shrinking))
-                            } catch (e: OrtException) {
-                                // A run failed on the card: of a card lost to the process, the batch on the processor
-                                // ([CardLost], as of no room); else the failure it was
-                                free.bytes()
-                                throw e
-                            }
-                            n
-                        }
-                    } catch (e: NoCardRoom) {
-                        val twin = processor ?: open(name, threads, cuda = false).also { processor = it }
-                        // The card lost is told once, by its health: not again of every batch after it
-                        if (e !is CardLost)
-                            log.warn("{}: no room on the card ({}), a batch runs on the processor", name, e.message)
-                        onProcessor(order, from, lengthOf, batching, GraphRun(twin, null), run, all = false)
-                    }
+    ): Unit =
+        sessions.holding(name, threads) { opened ->
+            val session = opened.session
+            // A session of the card held as the card is set aside runs on it to its end
+            val free = if (opened.onCard) Cublas.open(cuda)?.free else null
+            if (free == null) {
+                onProcessor(order, 0, lengthOf, batching, GraphRun(session, null), run, all = true)
+                return@holding
             }
-        } finally {
-            processor?.close()
+            var processor: OrtSession? = null
+            try {
+                var from = 0
+                while (from < order.size) {
+                    val longest = lengthOf(order[minOf(from + batching.cardRows, order.size) - 1])
+                    val most = batching.memory.of(minOf(batching.cardRows, order.size - from), longest)
+                    from +=
+                        try {
+                            free.withRoom(batching.memory.of(1, lengthOf(order[from])), most) { room ->
+                                val n = batching.next(order, from, lengthOf, batching.cardRows, room)
+                                try {
+                                    run(order.subList(from, from + n), GraphRun(session, shrinking))
+                                } catch (e: OrtException) {
+                                    // A run failed on the card: of a card lost to the process, the batch on the
+                                    // processor
+                                    // ([CardLost], as of no room); else the failure it was
+                                    free.bytes()
+                                    throw e
+                                }
+                                n
+                            }
+                        } catch (e: NoCardRoom) {
+                            val twin = processor ?: open(name, threads, cuda = false).also { processor = it }
+                            // The card lost is told once, by its health: not again of every batch after it
+                            if (e !is CardLost)
+                                log.warn("{}: no room on the card ({}), a batch runs on the processor", name, e.message)
+                            onProcessor(order, from, lengthOf, batching, GraphRun(twin, null), run, all = false)
+                        }
+                }
+            } finally {
+                processor?.close()
+            }
         }
-    }
 
     /**
      * The rows of [order] from [from] on run on the processor by [graph] in [batching]'s batches: every one of them
@@ -147,24 +157,20 @@ class Onnx(
     }
 
     /**
-     * The session of a graph, opened on the first call and kept: on the card when it can be. [threads] caps the threads
-     * of one run on the CPU (0 — the runtime's default, every core); it counts only when the session is opened.
+     * The session of a graph opened to be kept ([KeptSessions]): on the card when it can be — not while it is set
+     * aside. [threads] caps the threads of one run on the CPU (0 — the runtime's default, every core).
      */
-    @Synchronized
-    private fun session(name: String, threads: Int): OrtSession {
-        sessions[name]?.let {
-            return it
-        }
-        val session = (if (gpu && libraries.ready()) openOnGpu(name) else null) ?: open(name, threads, cuda = false)
-        sessions[name] = session
+    private fun opened(name: String, threads: Int): KeptSessions.Opened {
+        val card = if (cudaLibraries() != null) openOnGpu(name) else null
+        val session = card ?: open(name, threads, cuda = false)
         log.info(
             "{} is up on {}: inputs {}, outputs {}",
             name,
-            if (name in onGpu) "CUDA" else "the CPU",
+            if (card != null) "CUDA" else "the CPU",
             session.inputNames,
             session.outputNames,
         )
-        return session
+        return KeptSessions.Opened(session, card != null)
     }
 
     /** A session of the graph [name] — of its file, or of the bytes made of it ([madeOf]) — on the card or not. */
@@ -181,10 +187,10 @@ class Onnx(
     /** The session of the graph [name] on the card; null, and CUDA not tried again, when it fails. */
     private fun openOnGpu(name: String): OrtSession? =
         try {
-            open(name, 0, cuda = true).also { onGpu += name }
+            open(name, 0, cuda = true)
         } catch (e: OrtException) {
             log.warn("{} cannot run on CUDA, it runs on the CPU: {}", name, e.message)
-            libraries.failed()
+            synchronized(this) { libraries.failed() }
             null
         }
 
@@ -196,7 +202,7 @@ class Onnx(
      * caller as long as the session.
      */
     fun onCard(graph: ByteArray, supplied: Map<String, OnnxTensorLike> = emptyMap()): OrtSession? {
-        if (!gpu || !synchronized(this) { libraries.ready() }) return null
+        if (cudaLibraries() == null) return null
         return try {
             env.createSession(
                 graph,
@@ -220,9 +226,10 @@ class Onnx(
     /**
      * The folder of the CUDA libraries, loaded ([CudaLibraries.ready]), when the launch asks for the card and they are
      * there: for whoever calls them besides the runtime — the matrix products of a fitting on the card (cuBLAS) — the
-     * very libraries the runtime has, not those of a toolkit on PATH. Null on the CPU.
+     * very libraries the runtime has, not those of a toolkit on PATH. Null on the CPU, and while the card is set aside:
+     * nothing new goes on it.
      */
-    @Synchronized fun cudaLibraries(): Path? = cuda.takeIf { gpu && libraries.ready() }
+    @Synchronized fun cudaLibraries(): Path? = cuda.takeIf { gpu && !card.aside && libraries.ready() }
 
     /** The options of a run on the card: the arena's memory the run took given back to the card as it ends. */
     private val shrinking: OrtSession.RunOptions by lazy {

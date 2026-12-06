@@ -98,14 +98,31 @@ internal class Plans(private val turns: Turns, private val background: Backgroun
             .map { PlannedTask(it.work, it.due, it.since, it.reasons, it.priority, it.cursor) }
 
     /**
+     * The works paused by the user let go on: every plan begun anew when it is due — those that came due during the
+     * pause at once, in the order they were due.
+     */
+    fun resume() =
+        synchronized(planned) {
+            val now = Instant.now()
+            planned.values
+                .sortedBy { it.due }
+                .forEach { plan ->
+                    plan.timer?.cancel()
+                    val delay = Duration.between(now, plan.due).toMillis().coerceAtLeast(0)
+                    plan.timer = background.later("tasks: ${plan.work}", Duration.ofMillis(delay)) { begin(plan) }
+                }
+        }
+
+    /**
      * The [plan] due, on the thread the background begun it on: put among the works waiting their turn — or joined to a
      * work alike waiting — and run once its turn comes. Nothing of a plan planned again or taken meanwhile. Gone from
-     * the plans and among the waiting at once: never told neither planned nor waiting between.
+     * the plans and among the waiting at once: never told neither planned nor waiting between. While the works are
+     * paused by the user it stays planned, past due, and is begun as they go on ([resume]).
      */
     private fun begin(plan: Plan) {
         val (entry, own) =
             synchronized(planned) {
-                if (planned[plan.work] !== plan) return
+                if (planned[plan.work] !== plan || turns.paused) return
                 planned.remove(plan.work)
                 turns.enter(plan.work, plan.reasons, joinAlike = true, plan.priority, plan.cursor)
             }

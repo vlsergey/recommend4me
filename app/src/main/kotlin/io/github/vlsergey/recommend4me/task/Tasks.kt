@@ -122,6 +122,27 @@ class Tasks(background: Background, private val records: TaskRecords) {
 
     @Volatile private var current: RunningTask? = null
 
+    init {
+        // Paused by the user before the last stop: paused still, nothing planned at the start begun
+        if (records.paused) turns.paused = true
+    }
+
+    /**
+     * Whether the user paused the background works: no work begins — those planned stay planned, those waiting their
+     * turn wait — and the one running, of those that can go on from where they stop, gives way at its next step
+     * ([outranked]); one that cannot runs to its end. Let go on, those that came due meanwhile begin at once, by their
+     * priorities. Kept, so a start leaves them as they were (owner, 2026-12-06: "make it possible to pause every
+     * background work, and to resume it, from the page of the background works").
+     */
+    var paused: Boolean
+        get() = turns.paused
+        set(paused) {
+            records.paused = paused
+            turns.paused = paused
+            if (!paused) plans.resume()
+            log.info(if (paused) "The background works are paused" else "The background works go on")
+        }
+
     /**
      * THE APPLICATION STOPS, BEFORE ITS FILES CLOSE: no work planned or waiting begins any more, and the one running is
      * waited for up to [wait] — never a database closed under a transaction of a work (2026-11-18: a work running on as
@@ -330,10 +351,13 @@ class Tasks(background: Background, private val records: TaskRecords) {
      * priority, and a work of the highest priority queued below it, ask it to stop"): a work the user asked for waits
      * ([TaskPriority.ASKED]), the one running of a lower priority. A long work that can go on from where it stopped — a
      * task over the works, from its cursor — asks it between its steps, and stops: planned again ([again]) for the
-     * reason "yielded", after the work it gave way to.
+     * reason "yielded", after the work it gave way to. And whatever its priority, of the works [paused] by the user:
+     * planned again, it waits till they go on.
      */
     val outranked: Boolean
-        get() = current?.let { it.priority != TaskPriority.ASKED && turns.waitsOf(TaskPriority.ASKED) } ?: false
+        get() =
+            current?.let { turns.paused || (it.priority != TaskPriority.ASKED && turns.waitsOf(TaskPriority.ASKED)) }
+                ?: false
 
     /** The work running now, none when idle. */
     val running: RunningTask?

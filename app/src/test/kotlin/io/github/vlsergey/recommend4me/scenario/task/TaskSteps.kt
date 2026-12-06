@@ -34,7 +34,7 @@ class TaskSteps(
 
     @Then("the queue lists a work planned, with the reason it was planned for")
     fun planned() {
-        val listed = tasks.listTasks().body!!
+        val listed = tasks.listTasks().body!!.works
         val work = listed.firstOrNull { it.state == QueuedTask.State.PLANNED }
         assertNotNull(work, "a planned work among $listed")
         assertTrue(work.reasons.isNotEmpty() && work.due != null, "$work")
@@ -47,7 +47,7 @@ class TaskSteps(
 
     @Then("the queue lists the works done, the last one told as done")
     fun listedDone() {
-        val done = tasks.listTasks().body!!.filter { it.state == QueuedTask.State.FINISHED }
+        val done = tasks.listTasks().body!!.works.filter { it.state == QueuedTask.State.FINISHED }
         assertTrue(done.isNotEmpty() && done.all { it.ended != null }, "$done")
         // A work of no scope of works: what a screen waits on, asked by its kind and what it is of
         followed = done.first { it.works == null }
@@ -89,7 +89,7 @@ class TaskSteps(
         listedRunning = inBackground {
             queue.run(Task(WholeKind.MEASURE_WORK_SIZES, type = type)) {
                 queue.progress(HALF, TaskStep.FIT_FACET, facet)
-                tasks.listTasks().body!!
+                tasks.listTasks().body!!.works
             }
         }
     }

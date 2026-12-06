@@ -26,19 +26,50 @@ interface CardLosses {
 }
 
 /**
+ * WHETHER THE PROCESS PUTS NEW WORK ON THE CARD: set aside by the user's pause of the background works (owner,
+ * 2026-12-06: "pausing must unload everything from the GPU's memory"), given back as they go on. Of the application,
+ * the process's ([CardHealth.PROCESS]); of the tests of the application, a card of theirs.
+ */
+interface CardUse {
+    /** The card set [aside] — whoever keeps something on it lets it go, new work goes on the processor — or back. */
+    fun setAside(aside: Boolean)
+}
+
+/**
  * WHETHER THE CARD IS STILL THE PROCESS'S: an error the card's context cannot get over — an illegal access of memory
  * (CUDA error 700) and the like, sticky — leaves every call after it failing, ONNX Runtime's too, till the process
  * ends: the context reset in the process (`cudaDeviceReset`), cuDNN inside ONNX Runtime opens no session again
  * (2026-11-29, CardResetTest). Told once ([lose]) by the first call that finds it — the card's free memory asked before
  * every piece of work on it ([FreeCardMemory]) —, every piece of work after it on the processor ([CardLost]); whoever
- * listens ([whenLost]) told, the application starting itself again.
+ * listens ([whenLost]) told, the application starting itself again. And whether the user set it aside ([aside]).
  */
-class CardHealth : CardLosses {
+class CardHealth : CardLosses, CardUse {
     @Volatile
     var lost: CardLoss? = null
         private set
 
+    /**
+     * Whether the card is set aside by the user ([setAside]): nothing new is put on it — a graph's session is opened on
+     * the processor — and what is kept there is let go as soon as nothing runs on it.
+     */
+    @Volatile
+    var aside = false
+        private set
+
     private val listeners = CopyOnWriteArrayList<(CardLoss) -> Unit>()
+
+    private val asideListeners = CopyOnWriteArrayList<(Boolean) -> Unit>()
+
+    /** [listener] told whenever the card is set aside or given back ([setAside]). */
+    fun whenSetAside(listener: (Boolean) -> Unit) {
+        asideListeners += listener
+    }
+
+    override fun setAside(aside: Boolean) {
+        this.aside = aside
+        log.info(if (aside) "The card is set aside: its memory let go" else "The card is given back to the work")
+        asideListeners.forEach { it(aside) }
+    }
 
     override fun whenLost(listener: (CardLoss) -> Unit) {
         listeners += listener

@@ -7,6 +7,7 @@ import io.github.vlsergey.recommend4me.database.AppDatabase
 import io.github.vlsergey.recommend4me.database.WholeKeys
 import io.github.vlsergey.recommend4me.database.app.tables.references.QUEUED_KEY
 import io.github.vlsergey.recommend4me.database.app.tables.references.QUEUED_TASK
+import io.github.vlsergey.recommend4me.settings.Settings
 import java.time.Instant
 import org.slf4j.LoggerFactory
 import org.springframework.boot.context.event.ApplicationReadyEvent
@@ -26,6 +27,9 @@ private val log = LoggerFactory.getLogger(QueuedTasks::class.java)
 @Component
 class QueuedTasks(app: AppDatabase) : TaskRecords, TaskRuns by TaskRunRepository(app.dsl) {
     private val db = app.dsl
+
+    /** The application's settings, the pause of the works kept among them. */
+    private val settings = Settings(app)
 
     override val firstPlan: Long = System.currentTimeMillis() * PLANS_A_MILLI
 
@@ -119,6 +123,10 @@ class QueuedTasks(app: AppDatabase) : TaskRecords, TaskRuns by TaskRunRepository
         }
     }
 
+    override var paused: Boolean
+        get() = settings.get(PAUSED) == true.toString()
+        set(value) = settings.set(PAUSED, value.takeIf { it }?.toString())
+
     /** Once every owner took its works at the start: those of the last run nobody took, told and dropped. */
     @Order(Ordered.LOWEST_PRECEDENCE)
     @EventListener(ApplicationReadyEvent::class)
@@ -141,6 +149,9 @@ class QueuedTasks(app: AppDatabase) : TaskRecords, TaskRuns by TaskRunRepository
     }
 
     companion object {
+        /** The setting of the pause of the background works, kept while they are paused. */
+        private const val PAUSED = "tasks.paused"
+
         /** The keys written or removed by one statement: the length of its list, not a meaning. */
         private const val BATCH = 1000
 

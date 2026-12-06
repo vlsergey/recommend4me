@@ -26,13 +26,34 @@ internal class Turns {
         private set
 
     /**
-     * No turn taken any more: a work waiting or planned is given up as its turn comes, done again at the next start.
+     * No turn taken any more: a work waiting or planned is given up as its turn comes, done again at the next start —
+     * the waiting woken to be given up, a pause holding them or not.
      */
-    fun close() {
+    fun close() = lock.withLock {
         closed = true
+        turn.signalAll()
     }
 
+    /**
+     * The user paused the background works: no turn is taken till they go on. Paused or let go on, the waiting look
+     * again whose turn it is.
+     */
+    @Volatile
+    var paused = false
+        set(paused) = lock.withLock {
+            field = paused
+            turn.signalAll()
+        }
+
     private val turn = lock.newCondition()
+
+    /**
+     * Whether no turn can be taken now: a work holds it, or the works are [paused] — unless the application stops, its
+     * waiting given up. Under [lock].
+     */
+    private val noTurn: Boolean
+        get() = holder != null || (paused && !closed)
+
     private var holder: Thread? = null
 
     /** The work holding the turn: taken from the waiting at once, under [lock]. */
@@ -93,15 +114,15 @@ internal class Turns {
     }
 
     /**
-     * Waits till it is the turn of [entry], the caller's own, and takes it. A wait given up — the thread interrupted —
-     * fails the callers joined to it as well.
+     * Waits till it is the turn of [entry], the caller's own, and takes it — not while the works are [paused], unless
+     * the application stops. A wait given up — the thread interrupted — fails the callers joined to it as well.
      */
     @Suppress("TooGenericExceptionCaught")
     fun take(entry: Waiter) {
         try {
             lock.withLock {
                 try {
-                    while (holder != null || next() !== entry) turn.await()
+                    while (noTurn || next() !== entry) turn.await()
                     if (closed) throw CancellationException("the application stops")
                     holder = Thread.currentThread()
                     held = entry

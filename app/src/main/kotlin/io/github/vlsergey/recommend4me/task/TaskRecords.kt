@@ -57,4 +57,7 @@ interface TaskRecords : TaskRuns {
 
     /** The [keys] of the [work] done: kept no more — those wanted since stay. */
     fun done(work: Task<*>, keys: Collection<String>)
+
+    /** Whether the user paused the background works: kept, so a start leaves them paused. */
+    var paused: Boolean
 }

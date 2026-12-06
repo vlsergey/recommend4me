@@ -130,6 +130,7 @@ export type HierarchyOffers = Schemas["HierarchyOffers"];
 export type ModelState = Schemas["ModelState"];
 export type ModelTrial = Schemas["ModelTrial"];
 export type QueuedTask = Schemas["QueuedTask"];
+export type Queue = Schemas["TaskQueue"];
 export type FacetComparison = Schemas["FacetComparison"];
 export type PairComparison = Schemas["PairComparison"];
 export type MethodQuality = Schemas["MethodQuality"];
