@@ -14,6 +14,7 @@ import io.github.vlsergey.recommend4me.scenario.item.ListSteps
 import io.github.vlsergey.recommend4me.scenario.manner.MannerSteps
 import io.github.vlsergey.recommend4me.scenario.model.FieldComparisonSteps
 import io.github.vlsergey.recommend4me.scenario.part.PartVectorSteps
+import io.github.vlsergey.recommend4me.scenario.search.PieceSteps
 import io.github.vlsergey.recommend4me.scenario.search.SearchSteps
 import io.github.vlsergey.recommend4me.scenario.size.SizeSteps
 import io.github.vlsergey.recommend4me.scenario.size.WordsPerCharSteps
@@ -96,20 +97,20 @@ class SitePlugins {
 
     /**
      * The content type of the scenario whose computations are over every work of a type — the projection of the pieces
-     * learnt, every stage set at nought by it ([SearchPiecesTest]) —, a kind of books of its own, and its site: what it
-     * does to its type no other class's works see.
+     * learnt, every stage set at nought by it (`search-pieces.feature`) —, a kind of books of its own, and its site:
+     * what it does to its type no other class's works see.
      */
     @Bean
     fun piecesType(): ContentType =
         ContentType(
-            SearchPiecesTest.TYPE,
+            PieceSteps.TYPE,
             universes = true,
             facets = Books.TYPE.facets,
             layer = Books.TYPE.layer,
             numbers = Books.TYPE.numbers,
         )
 
-    @Bean fun piecesSite(): Source = SiteSource(SearchPiecesTest.SITE, SearchPiecesTest.TYPE)
+    @Bean fun piecesSite(): Source = SiteSource(PieceSteps.SITE, PieceSteps.TYPE)
 
     /**
      * The content type of the scenario of the vectors of the chapters (`part-vectors.feature`), whose stage of the

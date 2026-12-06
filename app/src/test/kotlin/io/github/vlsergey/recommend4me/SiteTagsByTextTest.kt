@@ -8,6 +8,7 @@ import io.github.vlsergey.recommend4me.api.model.TagRelationRequest
 import io.github.vlsergey.recommend4me.piece.PieceProjections
 import io.github.vlsergey.recommend4me.refusal.Refusal
 import io.github.vlsergey.recommend4me.refusal.assertNotFound
+import io.github.vlsergey.recommend4me.scenario.search.PieceSteps
 import io.github.vlsergey.recommend4me.source.PartData
 import io.github.vlsergey.recommend4me.source.SourceStore
 import io.github.vlsergey.recommend4me.task.inBackground
@@ -19,11 +20,11 @@ import org.springframework.beans.factory.annotation.Autowired
 /**
  * The tags a work's own text says: each with the place that says it — its best span of the pieces of a chapter, as the
  * search finds the place of a line, the words of its name marked —, the user's answers on them — yes, not enough, wrong
- * — and the tags above and under the ones answered. Of the content type of the pieces and its site
- * ([SearchPiecesTest.TYPE]): a projection of the pieces learnt sets every stage of every work of its type at nought.
+ * — and the tags above and under the ones answered. Of the content type of the pieces and its site ([PieceSteps.TYPE]):
+ * a projection of the pieces learnt sets every stage of every work of its type at nought.
  */
 class SiteTagsByTextTest : SiteTestBase() {
-    override val site = SearchPiecesTest.SITE
+    override val site = PieceSteps.SITE
 
     @Autowired lateinit var projections: PieceProjections
 
@@ -56,7 +57,7 @@ class SiteTagsByTextTest : SiteTestBase() {
         // Chapters enough for the projection of the pieces to be learnt of: a piece a word, 200 of a chapter read
         store.parts.save(idOf(site, "tt4"), (1..55).map { PartData("r$it", it, "Road $it", filler(it), null) })
         chapters(store, *texts.toTypedArray())
-        inBackground { projections.fit(SearchPiecesTest.TYPE) }
+        inBackground { projections.fit(PieceSteps.TYPE) }
         // The chapters' windows and pieces made by the projection, the tags' names' pieces by it
         background.run()
         refresh(store)
