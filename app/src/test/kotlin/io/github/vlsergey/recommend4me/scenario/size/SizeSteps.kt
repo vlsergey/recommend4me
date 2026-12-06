@@ -41,7 +41,7 @@ class SizeSteps(
      * "<count> words", "<count> characters", "the fandom <name>", of commas apart: a page captured again of the same
      * head is the same item to the index of the list.
      */
-    private fun firstCaptured(source: String, work: String, title: String, stated: String) {
+    fun firstCaptured(source: String, work: String, title: String, stated: String) {
         val said = stated.split(", ")
         val fandom = said.firstOrNull { it.startsWith(FANDOM) }?.removePrefix(FANDOM)
         val numbers =

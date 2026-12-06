@@ -55,6 +55,11 @@ class FandomWordSteps(
         assertNotEquals(noted[one], noted[other])
     }
 
+    @Then("the universe of the site's fandom {string} of {string} is noted")
+    fun note(key: String, source: String) {
+        noted[key] = universeOf(source, key)
+    }
+
     @Then("the site's fandom {string} of {string} is of the universe of its {string}")
     fun same(key: String, source: String, other: String) =
         assertEquals(universeOf(source, other), universeOf(source, key))

@@ -3,7 +3,9 @@ Feature: The sizes of the works, in words and in characters
   to a character — a model learnt of the works' kept texts, of how a site counts the characters of a text it states
   the characters of, of the items of one work where one site states the words and another the characters, and of what
   the other texts of a work's authors are made of. Of a content type of its own ("sized") and its two sites, which name
-  the works' authors: "sizeda" states the words of a work, "sizedb" its characters.
+  the works' authors: "sizeda" states the words of a work, "sizedb" its characters. Of one example alone, another type
+  ("sizes") and its two sites, "sizesa" stating the words and "sizesb" the characters: the model learns of their works
+  alone, of no other scenario's chapters (one of them taught it 1 234 words of 6 000 characters, 2026-11-25).
 
   Scenario: The words to a character learnt of every source of them, and the size a site does not state worked out
     Given the site "sizeda" has the work "sz1" titled "Rain" by the author "sz-ann" named "Ann Rain" in "ru", its page stating "30 words, the fandom Weather":
@@ -58,3 +60,17 @@ Feature: The sizes of the works, in words and in characters
     When the site "sizeda" tells the work "sz9" titled "Mist" anew, its page stating "400 words"
     Then the works of "sized" of 300 to 500 words of "sizeda" list the work "sz9"
     And the works of "sized" of 100 to 300 words of "sizeda" list no work "sz9"
+
+  Scenario: The words to a character of one example: the size a site does not state worked out by its ratio
+    Given the site "sizesa" has the work "z1" titled "The Long Road", its page stating "900 words"
+    And the site "sizesa" gives the text of the work "z1": the word "слово" 1000 times
+    And the site "sizesb" has the work "z2" titled "The Short Road", its page stating "6000 characters"
+    When the background has run
+    Then the text of the work "z1" of "sizesa" is counted 1000 words of 6000 characters
+    And the window of the pair of "z1" of "sizesa" and "z2" of "sizesb" of "sizes" shows the first of 900 words stated and 5300 to 5500 characters worked out
+    And the window of the pair of "z1" of "sizesa" and "z2" of "sizesb" of "sizes" shows the second of 6000 characters stated and 950 to 1050 words worked out
+    When the user says the work "z1" of "sizesa" and the work "z2" of "sizesb" of "sizes" are different
+    And the user looks for the works' duplicates of "sizes"
+    Then the pair of "z1" of "sizesa" and "z2" of "sizesb" of "sizes" is kept with 900 words of the first and 950 to 1050 of the second
+    When the site "sizesa" gives the text of the work "z1": the word "слово" 1 time
+    Then the text of the work "z1" of "sizesa" is counted 1 word of 5 characters

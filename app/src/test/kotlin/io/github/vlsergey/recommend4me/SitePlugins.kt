@@ -15,6 +15,7 @@ import io.github.vlsergey.recommend4me.scenario.manner.MannerSteps
 import io.github.vlsergey.recommend4me.scenario.model.FieldComparisonSteps
 import io.github.vlsergey.recommend4me.scenario.search.SearchSteps
 import io.github.vlsergey.recommend4me.scenario.size.SizeSteps
+import io.github.vlsergey.recommend4me.scenario.size.WordsPerCharSteps
 import io.github.vlsergey.recommend4me.scenario.suggestion.LayerSteps
 import io.github.vlsergey.recommend4me.scenario.suggestion.SuggesterSteps
 import io.github.vlsergey.recommend4me.scenario.suggestion.ValueModelSteps
@@ -144,13 +145,13 @@ class SitePlugins {
     @Bean fun chapteredSite(): Source = SiteSource(SearchSteps.SITE, SearchSteps.TYPE)
 
     /**
-     * The content type of the scenario of the sizes of the works ([WorkSizesTest]) and its two sites: the words to a
-     * character its model learns are of their works alone, of no other class's chapters.
+     * The content type of the scenario of the words to a character of one example (`sizes.feature`) and its two sites:
+     * the words to a character its model learns are of their works alone, of no other scenario's chapters.
      */
     @Bean
     fun sizesType(): ContentType =
         ContentType(
-            WorkSizesTest.TYPE,
+            WordsPerCharSteps.TYPE,
             universes = true,
             facets = Books.TYPE.facets,
             layer = Books.TYPE.layer,
@@ -158,10 +159,12 @@ class SitePlugins {
         )
 
     @Bean
-    fun sizesSiteA(): Source = SiteSource(WorkSizesTest.A, WorkSizesTest.TYPE, listOf(StandardNumbers.WORDS.asNumber()))
+    fun sizesSiteA(): Source =
+        SiteSource(WordsPerCharSteps.SITE_A, WordsPerCharSteps.TYPE, listOf(StandardNumbers.WORDS.asNumber()))
 
     @Bean
-    fun sizesSiteB(): Source = SiteSource(WorkSizesTest.B, WorkSizesTest.TYPE, listOf(StandardNumbers.CHARS.asNumber()))
+    fun sizesSiteB(): Source =
+        SiteSource(WordsPerCharSteps.SITE_B, WordsPerCharSteps.TYPE, listOf(StandardNumbers.CHARS.asNumber()))
 
     /**
      * The content type of the scenario of the words to a character (`sizes.feature`) and its two sites, which name the
