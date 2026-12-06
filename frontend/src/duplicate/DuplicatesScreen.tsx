@@ -1,12 +1,10 @@
 import { useRef, useState } from "react";
 import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ChevronDownIcon, CopyIcon, Loader2Icon, RefreshCwIcon, Undo2Icon } from "lucide-react";
+import { CopyIcon, Loader2Icon, RefreshCwIcon } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { api, ensureOk, type ContentTypeInfo, type DuplicatePage, type DuplicatePair, type DuplicateSort, failure } from "@/api/client";
 import { AsyncButton } from "@/components/AsyncButton";
 import { RefreshSelect } from "@/components/RefreshSelect";
-import { Button } from "@/components/ui/button";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ago, formatDate } from "@/i18n/format";
 import { ITEMS, itemKey } from "@/item/lists";
@@ -14,6 +12,7 @@ import { useCalmUpdates } from "@/lib/useCalmUpdates";
 import { usePref } from "@/lib/usePref";
 import { AnswerAll } from "./AnswerAll";
 import { PairFacts, PairGrid } from "./PairCompare";
+import { PairAnswers } from "./PairAnswers";
 import { PairJournal } from "./PairJournal";
 import { afterWord, sharing } from "./pairWorks";
 import { RELATED, VERDICTS, type Verdict } from "./verdicts";
@@ -372,76 +371,14 @@ function PairRow({
   answer: (verdict: Verdict) => Promise<void>;
   unanswer: () => Promise<void>;
 }) {
-  const { t } = useTranslation("duplicate");
   return (
     <li ref={rowRef} className="flex flex-col gap-2 rounded-lg border p-3">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
         <PairFacts pair={p} priority={NO_PRIORITY.includes(sort) ? undefined : sort} />
-        <div className="ml-auto flex flex-wrap gap-1.5">
-          {VERDICTS.map(({ verdict, icon, word }) => (
-            <AsyncButton
-              key={verdict}
-              size="sm"
-              variant={p.answer === verdict ? "default" : "outline"}
-              icon={icon}
-              disabled={locked || p.answer === verdict || (verdict === "DIFFERENT" && p.heldBySites === true)}
-              title={t(verdict === "DIFFERENT" && p.heldBySites ? "PairRow.differentHeldHint" : `PairRow.${word}Hint`)}
-              onClick={() => answer(verdict)}
-            >
-              {t(`PairRow.${word}`)}
-            </AsyncButton>
-          ))}
-          {p.derived && (
-            <span className="self-center text-xs text-muted-foreground" title={t("PairRow.derivedHint")}>
-              {t("PairRow.derived")}
-            </span>
-          )}
-          <Related answered={p.answer} locked={locked} answer={answer} />
-          {/* Always in its place, of no answer disabled: a word given moves no button */}
-          <AsyncButton size="sm" variant="ghost" icon={<Undo2Icon />} disabled={locked || !p.answer} title={t("PairRow.unanswerHint")} onClick={unanswer}>
-            {t("PairRow.unanswer")}
-          </AsyncButton>
-        </div>
+        <PairAnswers pair={p} locked={locked} answer={answer} unanswer={unanswer} />
       </div>
       {/* Of the pairs asked whether they are of one series, the site no colour ([PairGrid]) */}
       <PairGrid pair={p} ofSeries={SERIES_SORTS.includes(sort)} />
     </li>
-  );
-}
-
-/**
- * The answers of related works — a translation, a part — behind a drop-down: not beside the buttons
- * of one work and different works, which most pairs take. The one given names the drop-down, marked;
- * the drop-down is at work while its own answer is.
- */
-function Related({ answered, locked, answer }: { answered?: Verdict; locked: boolean; answer: (verdict: Verdict) => Promise<void> }) {
-  const { t } = useTranslation("duplicate");
-  const [busy, setBusy] = useState(false);
-  const given = RELATED.find((r) => r.verdict === answered);
-  const choose = async (verdict: Verdict) => {
-    setBusy(true);
-    try {
-      await answer(verdict);
-    } finally {
-      setBusy(false);
-    }
-  };
-  return (
-    <DropdownMenu>
-      <DropdownMenuTrigger
-        render={<Button size="sm" variant={given ? "default" : "outline"} disabled={locked || busy} title={t("PairRow.relatedHint")} />}
-      >
-        {busy ? <Loader2Icon className="animate-spin" /> : given?.icon}
-        {given ? t(`PairRow.${given.word}`) : t("PairRow.related")}
-        <ChevronDownIcon className="opacity-60" />
-      </DropdownMenuTrigger>
-      <DropdownMenuContent className="w-auto">
-        {RELATED.map(({ verdict, icon, word }) => (
-          <DropdownMenuItem key={verdict} disabled={answered === verdict} title={t(`PairRow.${word}Hint`)} onClick={() => void choose(verdict)}>
-            {icon} {t(`PairRow.${word}`)}
-          </DropdownMenuItem>
-        ))}
-      </DropdownMenuContent>
-    </DropdownMenu>
   );
 }

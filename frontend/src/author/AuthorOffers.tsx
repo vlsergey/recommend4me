@@ -4,6 +4,7 @@ import { CheckIcon, Loader2Icon, PercentIcon, RefreshCwIcon, SplitIcon, Undo2Ico
 import { useTranslation } from "react-i18next";
 import { api, ensureOk, unwrap, type AuthorOffer, type AuthorOfferRow, type AuthorSaid, type AuthorWork, type ContentTypeInfo } from "@/api/client";
 import { AsyncButton } from "@/components/AsyncButton";
+import { WorkPairDialog } from "@/duplicate/WorkPairDialog";
 import { Button } from "@/components/ui/button";
 import { ago, formatDate, percent } from "@/i18n/format";
 import { useCalmUpdates } from "@/lib/useCalmUpdates";
@@ -236,12 +237,18 @@ export function Offers({
           {offers.map((o) => (
             <OfferRow
               key={rowOf(o)}
+              type={type}
               rowRef={calm.rowRef(rowOf(o))}
               locked={calm.locked}
               row={o}
               card={cards.cards.get(rowOf(o))}
               onOpen={onOpen}
               answer={(card, verdict) => answer(o, card, verdict)}
+              onPairAnswered={() => {
+                // The card read again to show the word on the pair of works; the lists, whose tallies change, when shown next
+                forgetCards(queryClient, type.id, [o.first, o.second]);
+                queryClient.invalidateQueries({ queryKey: [...authorsKey(type.id), "offers"], refetchType: "none" });
+              }}
             />
           ))}
         </ul>
@@ -268,16 +275,20 @@ export function Offers({
 /**
  * Two authors side by side, the answers under them at one place of every row, then the works that tell: the row as
  * the page gave it at once, the authors, their works and the pairs of them once its [card] is read. Till then the
- * answers are disabled: an answer names the authors of the sites, which the card tells.
+ * answers are disabled: an answer names the authors of the sites, which the card tells. A pair of works' chance, or
+ * the word on it, opens the two compared ([WorkPairDialog]), to answer on there; [onPairAnswered] told of a word kept.
  */
 function OfferRow({
+  type,
   row: o,
   card,
   rowRef,
   locked,
   onOpen,
   answer,
+  onPairAnswered,
 }: {
+  type: ContentTypeInfo;
   row: AuthorOfferRow;
   /** Its card: none while it is read, null of a pair gone — the row leaving the list. */
   card?: AuthorOffer | null;
@@ -286,9 +297,11 @@ function OfferRow({
   locked: boolean;
   onOpen: (id: number) => void;
   answer: (card: AuthorOffer, verdict: Verdict) => Promise<void>;
+  onPairAnswered: () => void;
 }) {
   const { t } = useTranslation("author");
   const [allPairs, setAllPairs] = useState(false);
+  const [comparing, setComparing] = useState<AuthorOffer["pairs"][number] | null>(null);
   const all = card?.pairs ?? [];
   const pairs = allPairs ? all : all.slice(0, PAIRS_SHOWN);
   const off = locked || !card;
@@ -361,9 +374,17 @@ function OfferRow({
             <li key={`${p.first.source}/${p.first.item}|${p.second.source}/${p.second.item}`} className="grid items-baseline gap-x-4 md:grid-cols-[1fr_1fr_5.5rem]">
               <WorkLink work={p.first} />
               <WorkLink work={p.second} />
-              <span className={cn("text-right text-xs tabular-nums", p.answer ? "font-semibold text-foreground" : "text-muted-foreground")}>
+              <button
+                type="button"
+                className={cn(
+                  "cursor-pointer text-right text-xs tabular-nums underline-offset-2 hover:underline",
+                  p.answer ? "font-semibold text-foreground" : "text-muted-foreground",
+                )}
+                title={t("OfferRow.comparePairHint")}
+                onClick={() => setComparing(p)}
+              >
                 {p.answer ? t(`OfferRow.answer.${p.answer}`) : percent(p.chance)}
-              </span>
+              </button>
             </li>
           ))}
         </ul>
@@ -372,6 +393,15 @@ function OfferRow({
         <Button variant="ghost" size="xs" className="self-start" onClick={() => setAllPairs(!allPairs)}>
           {allPairs ? t("OfferRow.fewerPairs") : t("OfferRow.allPairs", { count: all.length })}
         </Button>
+      )}
+      {comparing && (
+        <WorkPairDialog
+          type={type}
+          first={{ source: comparing.first.source, item: comparing.first.item }}
+          second={{ source: comparing.second.source, item: comparing.second.item }}
+          onClose={() => setComparing(null)}
+          onAnswered={onPairAnswered}
+        />
       )}
       {card && (
         <div className="grid gap-x-4 md:grid-cols-2">

@@ -45,6 +45,7 @@
   "OfferRow.answer.PARTIAL": "partly",
   "OfferRow.answer.SAME": "one work",
   "OfferRow.chance": "one person: {{value}}",
+  "OfferRow.comparePairHint": "Compare these two works field by field, as the screen of duplicates does, and answer whether they are one work",
   "OfferRow.chanceHint": "The chance the two are one person, by the model of the authors’ pairs learnt of your answers: the authors you merged and those you told apart. The pairs are ordered by it",
   "OfferRow.different": "Different",
   "OfferRow.differentHint": "These are different authors: the pair is offered no more",

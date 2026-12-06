@@ -48,6 +48,7 @@
   "OfferRow.answer.PARTIAL": "delimično",
   "OfferRow.answer.SAME": "jedno delo",
   "OfferRow.chance": "ista osoba: {{value}}",
+  "OfferRow.comparePairHint": "Uporedi ova dva dela polje po polje, kao na ekranu duplikata, i odgovori da li su jedno delo",
   "OfferRow.chanceHint": "Verovatnoća da su to ista osoba, po modelu parova autora naučenom na vašim odgovorima: autorima koje ste spojili i onima koje ste označili kao različite. Parovi su poređani po njoj",
   "OfferRow.different": "Različiti",
   "OfferRow.differentHint": "To su različiti autori: par se više ne nudi",

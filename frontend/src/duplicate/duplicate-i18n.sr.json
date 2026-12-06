@@ -139,5 +139,9 @@
   "WorkSide.words_other": "{{value}} reči",
   "PairGrid.lettersHint": "Sličnost dva teksta po slovima {{value}} (kosinus njihovih trigrama): od 95 % zeleno, od 85 % žuto, niže crveno",
   "PairGrid.partlyAuthorHint": "Po rečniku autora dela imaju delimično zajedničkog autora: autore označene kao delimično iste, bez zajedničkog normativnog autora",
-  "PairGrid.siteFandoms": "Univerzum (sajt)"
+  "PairGrid.siteFandoms": "Univerzum (sajt)",
+  "WorkPairDialog.title": "Dva dela",
+  "WorkPairDialog.description": "Dva dela upoređena polje po polje, kao na ekranu duplikata, i vaš odgovor na par",
+  "WorkPairDialog.loading": "Par se čita…",
+  "WorkPairDialog.failed": "Par nije moguće pročitati: {{error}}"
 }

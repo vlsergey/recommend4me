@@ -131,5 +131,9 @@
   "WorkSide.words_other": "{{value}} words",
   "PairGrid.lettersHint": "How alike the two texts are letter by letter {{value}} (the cosine of their trigrams): from 95 % green, from 85 % yellow, below red",
   "PairGrid.partlyAuthorHint": "The dictionary of authors gives the works an author in common in part: authors marked as partly one, no normalized author of both",
-  "PairGrid.siteFandoms": "Universe (site)"
+  "PairGrid.siteFandoms": "Universe (site)",
+  "WorkPairDialog.title": "Two works",
+  "WorkPairDialog.description": "The two works compared field by field, as the screen of duplicates shows them, and your word on the pair",
+  "WorkPairDialog.loading": "The pair is being read…",
+  "WorkPairDialog.failed": "The pair could not be read: {{error}}"
 }

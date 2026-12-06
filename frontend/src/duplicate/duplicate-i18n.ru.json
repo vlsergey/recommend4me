@@ -147,5 +147,9 @@
   "WorkSide.words_other": "{{value}} слова",
   "PairGrid.lettersHint": "Сходство двух текстов по буквам {{value}} (косинус их триграмм): от 95 % — зелёный, от 85 % — жёлтый, ниже — красный",
   "PairGrid.partlyAuthorHint": "По словарю авторов у работ общий автор частично: авторы, отмеченные как совпадающие частично, общего нормативного нет",
-  "PairGrid.siteFandoms": "Вселенная (сайт)"
+  "PairGrid.siteFandoms": "Вселенная (сайт)",
+  "WorkPairDialog.title": "Две работы",
+  "WorkPairDialog.description": "Сравнение двух работ поле за полем, как на экране дубликатов, и ответ на эту пару",
+  "WorkPairDialog.loading": "Пара читается…",
+  "WorkPairDialog.failed": "Не удалось прочитать пару: {{error}}"
 }
