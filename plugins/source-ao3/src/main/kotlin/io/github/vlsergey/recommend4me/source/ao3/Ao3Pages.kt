@@ -10,6 +10,7 @@ import io.github.vlsergey.recommend4me.source.ReviewData
 import io.github.vlsergey.recommend4me.source.SourceContext
 import io.github.vlsergey.recommend4me.source.ao3.Ao3.Companion.ANNOTATION
 import io.github.vlsergey.recommend4me.source.ao3.Ao3.Companion.BASE
+import io.github.vlsergey.recommend4me.source.ao3.Ao3.Companion.COMMENTS_CLOSED
 import io.github.vlsergey.recommend4me.source.ao3.Ao3.Companion.NOTES
 import io.github.vlsergey.recommend4me.source.ao3.Ao3.Companion.ONLY_PART
 import io.github.vlsergey.recommend4me.source.ao3.Ao3.Companion.SIGNAL_BOOKMARKED
@@ -164,8 +165,27 @@ class Ao3Pages(private val context: SourceContext) {
                 .associate { (key, read) -> key to read.second },
         )
         marks(doc, id)
+        commentsClosed(doc, id)
         chapters(doc, id, title)
         return id
+    }
+
+    /**
+     * Whether the work's author closed its comments, of the block of the feedback: "Sorry, this work doesn't allow
+     * comments." 1; the form of a comment 0, and the notice a guest is shown of a work only the archive's users may
+     * comment on — a user logged in has the form there. Any other notice — the archive's guests' comments off, a hidden
+     * work, a draft, the user blocked — says nothing of the author's choice.
+     */
+    private fun commentsClosed(doc: Document, id: Long) {
+        val feedback = doc.selectFirst("#feedback") ?: return
+        val notices = feedback.select("p.notice").map { it.text() }
+        val closed =
+            when {
+                notices.any { CLOSED_COMMENTS in it } -> 1.0
+                feedback.selectFirst("#add_comment") != null || notices.any { MEMBERS_COMMENT in it } -> 0.0
+                else -> return
+            }
+        items.setNumbers(id, mapOf(COMMENTS_CLOSED to closed))
     }
 
     /**
@@ -292,6 +312,12 @@ class Ao3Pages(private val context: SourceContext) {
 
         /** What the text of a chapter holds that is not the text: the heading "Chapter Text", scripts. */
         private const val NOT_THE_TEXT = "h3.landmark, script, style"
+
+        /** The notice of a work whose author lets no one comment on it. */
+        private const val CLOSED_COMMENTS = "this work doesn't allow comments"
+
+        /** The notice a guest is shown of a work only the archive's users may comment on. */
+        private const val MEMBERS_COMMENT = "this work doesn't allow non-Archive users to comment"
 
         private val CARD_DATE = DateTimeFormatter.ofPattern("d MMM yyyy", Locale.ENGLISH)
         private val COMMENT_TIME = DateTimeFormatter.ofPattern("d MMM yyyy h:mma", Locale.ENGLISH)

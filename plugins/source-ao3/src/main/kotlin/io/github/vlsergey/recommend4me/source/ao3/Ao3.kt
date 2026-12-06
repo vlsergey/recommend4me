@@ -82,6 +82,7 @@ class Ao3(http: RestClient) : Source {
                     // Hits are the site's views
                     StandardNumbers.VIEWS.asNumber(HITS),
                     NumberDef(COMMENTS, NumberScale.LOG),
+                    StandardNumbers.COMMENTS_CLOSED.asNumber(COMMENTS_CLOSED),
                 ),
             texts =
                 listOf(
@@ -99,9 +100,10 @@ class Ao3(http: RestClient) : Source {
     /**
      * 2: the category a standard direction, with ficbook's. 3: the warnings among the site's tags. 4: the series' own
      * pages, the number of a work in its series. 5: a tag's own page — of a fandom, an additional tag, a warning —, its
-     * synonyms, metatags and subtags. 6: the rating in the archive's own word, "Not Rated" among them.
+     * synonyms, metatags and subtags. 6: the rating in the archive's own word, "Not Rated" among them. 7: whether the
+     * author closed the comments of the work.
      */
-    override val parserVersion = 6
+    override val parserVersion = 7
 
     /** Its own changes of the values kept: the direction made a standard one, the warnings tags. */
     override val migrations = listOf("classpath:db/ao3")
@@ -261,6 +263,7 @@ class Ao3(http: RestClient) : Source {
         const val BOOKMARKS = "bookmarks"
         const val HITS = "hits"
         const val COMMENTS = "comments"
+        const val COMMENTS_CLOSED = "commentsClosed"
 
         const val ANNOTATION = "annotation"
         const val NOTES = "notes"

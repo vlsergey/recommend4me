@@ -6,14 +6,12 @@ import io.github.vlsergey.recommend4me.source.FacetValue
 import io.github.vlsergey.recommend4me.source.ItemHead
 import io.github.vlsergey.recommend4me.source.PageText
 import io.github.vlsergey.recommend4me.source.PartData
-import io.github.vlsergey.recommend4me.source.ReviewData
 import io.github.vlsergey.recommend4me.source.SourceContext
 import io.github.vlsergey.recommend4me.source.ficbook.Ficbook.Companion.ANNOTATION
 import io.github.vlsergey.recommend4me.source.ficbook.Ficbook.Companion.AUTHOR
 import io.github.vlsergey.recommend4me.source.ficbook.Ficbook.Companion.BASE
 import io.github.vlsergey.recommend4me.source.ficbook.Ficbook.Companion.BETA
 import io.github.vlsergey.recommend4me.source.ficbook.Ficbook.Companion.COAUTHOR
-import io.github.vlsergey.recommend4me.source.ficbook.Ficbook.Companion.COMMENTS
 import io.github.vlsergey.recommend4me.source.ficbook.Ficbook.Companion.DEDICATION
 import io.github.vlsergey.recommend4me.source.ficbook.Ficbook.Companion.GAMMA
 import io.github.vlsergey.recommend4me.source.ficbook.Ficbook.Companion.LIKES
@@ -41,6 +39,7 @@ class FicbookPages(private val context: SourceContext) {
     private val series = FicbookSeries(items)
     private val fandoms = FicbookFandoms(items)
     private val menu = FicbookProfileMenu(context)
+    private val comments = FicbookComments(items)
 
     /** The works the page wrote, by their numbers. */
     fun read(page: CapturedPage): List<Long> {
@@ -78,7 +77,7 @@ class FicbookPages(private val context: SourceContext) {
                 else -> null
             }
         // The comments of a work known
-        val commented = items.idOf(site)?.takeIf { comments(doc, it) }
+        val commented = items.idOf(site)?.takeIf { comments.read(doc, it) }
         return listOfNotNull(read, commented).distinct()
     }
 
@@ -166,9 +165,7 @@ class FicbookPages(private val context: SourceContext) {
                 DEDICATION to blocks["Посвящение"]?.let(PageText::of),
             ),
         )
-        doc.select("a[href=/readfic/$site/comments#comments-list]")
-            .firstNotNullOfOrNull { PageText.number(it.text()) }
-            ?.let { items.setNumbers(id, mapOf(COMMENTS to it.toDouble())) }
+        comments.header(doc, site, id)
         marks(doc, id)
         if (parts.isNotEmpty()) items.saveParts(id, parts, whole = true)
         // A work of one part has its text on its own page, without a table of contents
@@ -287,37 +284,6 @@ class FicbookPages(private val context: SourceContext) {
         }
         val title = doc.selectFirst("h1.heading, h1[itemprop=name]")?.text()?.trim()?.ifEmpty { null }
         return title?.let { items.upsert(ItemHead(site, "$BASE/readfic/$site", it), now).id }
-    }
-
-    // --- Comments ---
-
-    /**
-     * The comments the page shows, on the work's own page of comments or under a part; quotes of other comments left
-     * out.
-     */
-    private fun comments(doc: Document, id: Long): Boolean {
-        val list = doc.select("article.comment-container[id^=com]")
-        if (list.isEmpty()) return false
-        items.saveReviews(
-            id,
-            list.mapNotNull { c ->
-                val message = c.selectFirst(".js-comment-message") ?: return@mapNotNull null
-                val text =
-                    PageText.of(message, ".quoted, script, style").ifBlank {
-                        return@mapNotNull null
-                    }
-                ReviewData(
-                    c.id().removePrefix("com"),
-                    c.selectFirst(".js-comment-author")?.text()?.trim(),
-                    null,
-                    text,
-                    c.selectFirst("time.comment-date")?.let {
-                        PageText.russianDate(it.attr("datetime").ifBlank { it.text() })
-                    },
-                )
-            },
-        )
-        return true
     }
 
     companion object {

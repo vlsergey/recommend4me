@@ -94,6 +94,7 @@ class FanficsMe(http: RestClient) : Source, SitePictures by FanficsMePictures {
                     StandardNumbers.VIEWS.asNumber(VIEWS),
                     NumberDef(READERS, NumberScale.LOG),
                     NumberDef(COMMENTS, NumberScale.LOG),
+                    StandardNumbers.COMMENTS_CLOSED.asNumber(COMMENTS_CLOSED),
                     NumberDef(RECOMMENDATIONS, NumberScale.LOG),
                 ),
             texts =
@@ -119,9 +120,10 @@ class FanficsMe(http: RestClient) : Source, SitePictures by FanficsMePictures {
 
     /**
      * 2: the series' own pages and the lists of them, the number of a work in its series. 3: what a fandom is of, of
-     * its pages and the rating of the fandoms. 4: the places on the web a member's page lists as theirs.
+     * its pages and the rating of the fandoms. 4: the places on the web a member's page lists as theirs. 5: whether the
+     * author or the translator closed the comments of the work.
      */
-    override val parserVersion = 4
+    override val parserVersion = 5
 
     override val capturePatterns =
         listOf(
@@ -240,6 +242,7 @@ class FanficsMe(http: RestClient) : Source, SitePictures by FanficsMePictures {
         const val VIEWS = "views"
         const val READERS = "readers"
         const val COMMENTS = "comments"
+        const val COMMENTS_CLOSED = "commentsClosed"
         const val RECOMMENDATIONS = "recommendations"
 
         const val ANNOTATION = "annotation"

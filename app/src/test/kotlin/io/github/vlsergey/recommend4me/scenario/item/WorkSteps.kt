@@ -90,6 +90,14 @@ class WorkSteps(
         assertTrue(said == null || said.names.isEmpty(), "${said?.names}")
     }
 
+    /** A number of the work as its site gives it, on the work's tab of its sites; "none" of one it gives not. */
+    @Then("the site of the work {string} of {string} says its number {string} is {string}")
+    fun siteNumber(siteId: String, source: String, key: String, value: String) =
+        assertEquals(
+            value.takeUnless { it == "none" }?.toDouble(),
+            screen(source, siteId).sites.single { it.source == source }.numbers.singleOrNull { it.key == key }?.value,
+        )
+
     /** A value among those of a facet as the site of the work gives them, on the work's tab of its sites. */
     @Then("the site of the work {string} of {string} says its {string} include {string}")
     fun siteSaysAmong(siteId: String, source: String, facet: String, name: String) {

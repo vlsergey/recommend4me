@@ -68,3 +68,11 @@ Feature: Ficbook read of the pages the extension sends
     When the user chooses the way "cast-line" the field "characters" of "ficbook" of "books" reads the cast
     Then a way "no-such-way" the field "characters" of "ficbook" of "books" reads the cast is refused
     And the user chooses back the way the field "characters" of "ficbook" of "books" read the cast
+
+  Scenario: A work's header tells whether its author closed its comments, and how many there are either way
+    When the extension sends the page "https://ficbook.net/readfic/019fc2ac-ce89-7afa-aab8-b51d74fc50f7" saved as "source-ficbook/pages/readfic.html"
+    Then the site of the work "019fc2ac-ce89-7afa-aab8-b51d74fc50f7" of "ficbook" says its number "commentsClosed" is "0"
+    And the site of the work "019fc2ac-ce89-7afa-aab8-b51d74fc50f7" of "ficbook" says its number "comments" is "2"
+    When the extension sends the page "https://ficbook.net/readfic/019fc2ac-ce89-7afa-aab8-b51d74fc50f7" saved as "source-ficbook/pages/readfic-comments-closed.html"
+    Then the site of the work "019fc2ac-ce89-7afa-aab8-b51d74fc50f7" of "ficbook" says its number "commentsClosed" is "1"
+    And the site of the work "019fc2ac-ce89-7afa-aab8-b51d74fc50f7" of "ficbook" says its number "comments" is "7"

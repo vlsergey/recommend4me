@@ -26,8 +26,10 @@ object StandardNumbers {
 
     /**
      * Whether the author closed the work's comments to the public — author.today's "комментировать это произведение
-     * только своим друзьям": 1 or 0 of an item; of a work, 1 where every site that can close them has them closed, 0
-     * where none, 0.5 where some ([NumberJoin.AGREEMENT]). An item whose site did not show it has none.
+     * только своим друзьям", ficbook's "Автор отключил возможность просматривать и оставлять отзывы", fanfics.me's
+     * "Автор ограничил возможность писать комментарии", AO3's "this work doesn't allow comments": 1 or 0 of an item; of
+     * a work, 1 where every site that can close them has them closed, 0 where none, 0.5 where some
+     * ([NumberJoin.AGREEMENT]). An item whose site did not show it has none.
      */
     val COMMENTS_CLOSED = StandardNumber("commentsClosed", NumberScale.LINEAR, join = NumberJoin.AGREEMENT)
 }

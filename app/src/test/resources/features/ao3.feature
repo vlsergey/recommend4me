@@ -18,3 +18,9 @@ Feature: An AO3 work read anew
     When the extension sends the page "https://archiveofourown.org/works/93948516/chapters/250718281" saved as "source-ao3/pages/work-no-other-tags.html"
     Then the site of the work "93948516" of "ao3" says its "tag" include "Partners in Crime"
     And the site of the work "93948516" of "ao3" says its "tag" include "Creator Chose Not To Use Archive Warnings"
+
+  Scenario: A work only the archive's users may comment on has its comments open, one no one may comment on closed
+    Given the extension sends the page "https://archiveofourown.org/works/93948516/chapters/250718281" saved as "source-ao3/pages/work.html"
+    Then the site of the work "93948516" of "ao3" says its number "commentsClosed" is "0"
+    When the extension sends the page "https://archiveofourown.org/works/93948516/chapters/250718281" saved as "source-ao3/pages/work-comments-closed.html"
+    Then the site of the work "93948516" of "ao3" says its number "commentsClosed" is "1"

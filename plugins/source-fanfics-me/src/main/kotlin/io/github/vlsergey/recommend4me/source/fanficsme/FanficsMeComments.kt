@@ -3,6 +3,7 @@ package io.github.vlsergey.recommend4me.source.fanficsme
 import io.github.vlsergey.recommend4me.source.ItemStore
 import io.github.vlsergey.recommend4me.source.PageText
 import io.github.vlsergey.recommend4me.source.ReviewData
+import io.github.vlsergey.recommend4me.source.fanficsme.FanficsMe.Companion.COMMENTS_CLOSED
 import io.github.vlsergey.recommend4me.source.fanficsme.FanficsMe.Companion.COMMENT_PREFIX
 import java.time.Instant
 import java.time.LocalDate
@@ -39,6 +40,24 @@ internal class FanficsMeComments(private val items: ItemStore) {
             },
         )
         return true
+    }
+
+    /**
+     * Whether the work's author or translator closed its comments, of the line the site keeps under them ("Автор
+     * ограничил возможность писать комментарии"): shown 1; hidden beside the form of a comment 0. A guest's page has
+     * neither, only "Чтобы написать комментарий, войдите", and says nothing.
+     */
+    fun closed(doc: Document, id: Long): Boolean {
+        val line = doc.selectFirst("#nocomments_str")
+        val closed =
+            when {
+                line == null -> null
+                !line.hasClass("hidden") -> 1.0
+                doc.selectFirst("[class^=MessageCommentNewForm]") != null -> 0.0
+                else -> null
+            }
+        closed?.let { items.setNumbers(id, mapOf(COMMENTS_CLOSED to it)) }
+        return closed != null
     }
 
     private companion object {

@@ -31,3 +31,11 @@ Feature: fanfics.me read by its job and a work read anew
     And the site answers "https://fanfics.me/fandoms_rating?page=1" with the page saved as "source-fanfics-me/pages/fandoms-rating.html"
     When the user loads the whole catalogue of "fanfics.me"
     Then the catalogue of "fanfics.me" is loaded whole
+
+  Scenario: A work's page tells the user logged in whether its author closed its comments, a guest's page nothing
+    Given the extension sends the page "https://fanfics.me/fic252474" saved as "source-fanfics-me/pages/fic.html"
+    Then the site of the work "252474" of "fanfics.me" says its number "commentsClosed" is "none"
+    When the extension sends the page "https://fanfics.me/fic252474" saved as "source-fanfics-me/pages/fic-comments-open.html"
+    Then the site of the work "252474" of "fanfics.me" says its number "commentsClosed" is "0"
+    When the extension sends the page "https://fanfics.me/fic252474" saved as "source-fanfics-me/pages/fic-comments-closed.html"
+    Then the site of the work "252474" of "fanfics.me" says its number "commentsClosed" is "1"

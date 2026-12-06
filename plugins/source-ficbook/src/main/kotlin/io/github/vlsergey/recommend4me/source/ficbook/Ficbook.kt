@@ -74,6 +74,7 @@ class Ficbook : Source {
                     Books.PARTS.asNumber(PARTS),
                     StandardNumbers.LIKES.asNumber(LIKES),
                     NumberDef(COMMENTS, NumberScale.LOG),
+                    StandardNumbers.COMMENTS_CLOSED.asNumber(COMMENTS_CLOSED),
                 ),
             texts =
                 listOf(
@@ -117,9 +118,10 @@ class Ficbook : Source {
      * translation its authors, as the site marks them. 20: the co-authors a facet of their own, a part of the authors:
      * a list's card writes the author alone, the work's header the co-authors; a profile's list of the works an author
      * co-wrote or beta-read adds them. 21: the menu of an author's profile, how many works the site gives the author of
-     * every role. 22: a profile's list of the works an author gamma-read adds them to the gammas.
+     * every role. 22: a profile's list of the works an author gamma-read adds them to the gammas. 23: whether the
+     * author closed the comments of the work, of its header.
      */
-    override val parserVersion = 22
+    override val parserVersion = 23
 
     override val signals =
         listOf(
@@ -261,6 +263,7 @@ class Ficbook : Source {
         const val PARTS = "parts"
         const val LIKES = "likes"
         const val COMMENTS = "comments"
+        const val COMMENTS_CLOSED = "commentsClosed"
 
         const val ANNOTATION = "annotation"
         const val NOTES = "notes"

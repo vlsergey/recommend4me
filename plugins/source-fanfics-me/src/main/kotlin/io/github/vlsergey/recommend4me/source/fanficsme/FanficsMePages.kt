@@ -68,6 +68,8 @@ class FanficsMePages(context: SourceContext) {
         val read = if (path == READER) READER_ID.find(query)?.groupValues?.get(1)?.let(items::idOf) else null
         read?.let { id -> if (chapters(doc, id)) touched += id }
         work?.let { id -> if (comments.read(doc, id, page.capturedAt)) touched += id }
+        // Whether its comments are closed: on its own page and in the reader alike
+        (work ?: read)?.let { id -> if (comments.closed(doc, id)) touched += id }
         return touched.toList()
     }
 
