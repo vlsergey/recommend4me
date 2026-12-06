@@ -63,7 +63,7 @@ Feature: The user's word on a work's fields
       | fv4  |
     When the user answers on the works of "pennedb":
       | work | field    | value       | answer |
-      | fv4  | universe | Space opera | yes    |
+      | fv4  | universe | Space opera | typed  |
     Then the work "fv4" of "pennedb" shows its universe:
       | Space opera |
     And adding to the work "fv4" of "pennedb" the "universe" named "Nowhere land" is refused, no value of the dictionary

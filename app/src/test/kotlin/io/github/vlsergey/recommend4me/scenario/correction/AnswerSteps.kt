@@ -16,10 +16,11 @@ import io.github.vlsergey.recommend4me.tag.TagRepository
 
 /**
  * The user's word on the fields of a site's works, as the screen of a work takes it: a row of a table an answer — the
- * work, the field, the value as the user names it, and the answer: "yes", "no", "unclear", "taken back", and of the
- * field itself "all named" and "not all named". A value is, of the tags, the one the site's tag of that name is bound
- * to; else the one of that key or name the work's screen shows; else the one the field's search finds by it. One found
- * nowhere, said "yes", is added by its key when given as one ("pair:a|b"), else by its name.
+ * work, the field, the value as the user names it, and the answer: "yes", "no", "typed" (its name typed in the field
+ * and added as it is), "unclear", "taken back", and of the field itself "all named" and "not all named". A value is, of
+ * the tags, the one the site's tag of that name is bound to; else the one of that key or name the work's screen shows;
+ * else the one the field's search finds by it. One found nowhere, said "yes", is added by its key when given as one
+ * ("pair:a|b"), else by its name.
  */
 class AnswerSteps(
     private val stores: Stores,
@@ -46,6 +47,8 @@ class AnswerSteps(
         when (answer) {
             "yes" -> correct(source, id, field, value, true)
             "no" -> correct(source, id, field, value, false)
+            // Typed in the field and added as it is, none of the values found picked
+            "typed" -> corrections.correctFacet(source, id, FacetCorrection(field, added = true, name = value)).body!!
             else -> {
                 otherwise(source, id, field, value, answer)
                 null
