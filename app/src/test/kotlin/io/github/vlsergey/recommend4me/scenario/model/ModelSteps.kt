@@ -35,6 +35,23 @@ class ModelSteps(
         background.run()
     }
 
+    /** The parts of the input of the model of the grades weighed, as the user presses for it, cautiously. */
+    @When("the user has the parts of the input of {string} weighed")
+    fun weighed(type: String) {
+        assertEquals(202, model.measureWeighing(type, true).statusCode.value())
+        background.run()
+    }
+
+    @Then("the weighing of the parts of {string} is shown")
+    fun weighingShown(type: String) = assertEquals(200, model.getWeighing(type).statusCode.value())
+
+    /** Among the parts measured, the likeness of the works' reviews to those the user marked. */
+    @Then("the worth of the parts of {string} tells what the likeness of the reviews marked is worth")
+    fun reviewsWorth(type: String) {
+        val parts = model.getPartWorth(type).body!!.parts
+        assertTrue(parts.any { it.part == FeatureNames.REVIEWS }, "${parts.map { it.part }}")
+    }
+
     /** Among the parts measured, the number [number] of the works ([FeatureNames.number]), its worth told. */
     @Then("the worth of the parts of {string} tells what the {word} of the works are worth")
     fun numberWorth(type: String, number: String) {

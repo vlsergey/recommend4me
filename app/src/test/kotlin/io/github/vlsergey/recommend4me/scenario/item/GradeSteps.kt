@@ -33,6 +33,13 @@ class GradeSteps(
         grades.rateItem(source, idOf(source, work), RatingRequest(grade))
     }
 
+    /**
+     * The grades of the works [works], comma-separated, taken back, as a grade pressed again on the screen of a work.
+     */
+    @When("the user takes back the grades of the works {string} of {string}")
+    fun ungraded(works: String, source: String) =
+        works.split(", ").forEach { grades.unrateItem(source, idOf(source, it), null) }
+
     /** The site's page of the work, its title as it is, tells a new release of it: the release a grade is of. */
     @When("the site {string} gives the work {string} at the version {string}")
     fun released(source: String, work: String, version: String) {
