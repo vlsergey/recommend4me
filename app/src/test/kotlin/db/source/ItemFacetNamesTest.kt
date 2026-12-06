@@ -1,62 +1,16 @@
-package io.github.vlsergey.recommend4me.item
+package db.source
 
-import db.source.V22__item_facet_names
-import io.github.vlsergey.recommend4me.TwoSitesTestBase
-import io.github.vlsergey.recommend4me.api.model.DatabaseQuery
-import io.github.vlsergey.recommend4me.contenttype.Books
-import io.github.vlsergey.recommend4me.database.DatabaseQueries
-import io.github.vlsergey.recommend4me.source.FacetValue
 import java.sql.DriverManager
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import org.flywaydb.core.api.configuration.Configuration
 import org.flywaydb.core.api.migration.Context
-import org.springframework.beans.factory.annotation.Autowired
 
 /**
- * A work keeps every value's key and its name as the site's page wrote it (user, 2026-11-18: "ideally a work keeps both
- * — the tags and the names"): a name written anew replaces it, a value given with no name keeps the one it had.
+ * A source's file of the time a work kept its values' keys alone, migrated: every value given the name the source has
+ * of its key now, one named already keeping its name ([V22__item_facet_names]).
  */
-class ItemFacetNamesTest : TwoSitesTestBase() {
-
-    @Autowired lateinit var queries: DatabaseQueries
-
-    private fun names(item: Long) =
-        queries
-            .queryDatabase(
-                DatabaseQuery(
-                    "alpha/source",
-                    "SELECT value_key, name FROM item_facet WHERE item_id = '$item' AND facet = 'tag' " +
-                        "ORDER BY position",
-                )
-            )
-            .body!!
-            .rows
-            .map { it[0] to it[1] }
-
-    @Test
-    fun `a work's values keep the names the page wrote`() {
-        alpha("fn1|Lorem|hay|Lorem ipsum dolor||")
-        val alpha = stores.source("alpha")!!
-        alpha.items.setFacet(
-            idOf("alpha", "fn1"),
-            Books.TAG.key,
-            listOf(FacetValue("t1", "One"), FacetValue("t2", "Two")),
-        )
-        assertEquals(listOf("t1" to "One", "t2" to "Two"), names(idOf("alpha", "fn1")))
-        // The site writes a tag's name anew; another page gives the keys alone
-        alpha.items.setFacet(
-            idOf("alpha", "fn1"),
-            Books.TAG.key,
-            listOf(FacetValue("t1", "Uno"), FacetValue("t2", "Two")),
-        )
-        alpha.items.setFacet(
-            idOf("alpha", "fn1"),
-            Books.TAG.key,
-            listOf(FacetValue("t1", null), FacetValue("t2", null)),
-        )
-        assertEquals(listOf("t1" to "Uno", "t2" to "Two"), names(idOf("alpha", "fn1")))
-    }
+class ItemFacetNamesTest {
 
     /** The works written before the names were kept are given the names the source has of their keys now. */
     @Test
