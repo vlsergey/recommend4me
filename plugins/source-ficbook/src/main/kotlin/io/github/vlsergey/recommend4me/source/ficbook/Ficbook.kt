@@ -116,9 +116,9 @@ class Ficbook : Source {
      * translation its authors, as the site marks them. 20: the co-authors a facet of their own, a part of the authors:
      * a list's card writes the author alone, the work's header the co-authors; a profile's list of the works an author
      * co-wrote or beta-read adds them. 21: the menu of an author's profile, how many works the site gives the author of
-     * every role.
+     * every role. 22: a profile's list of the works an author gamma-read adds them to the gammas.
      */
-    override val parserVersion = 21
+    override val parserVersion = 22
 
     override val signals =
         listOf(

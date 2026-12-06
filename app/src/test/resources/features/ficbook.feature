@@ -38,6 +38,11 @@ Feature: Ficbook read of the pages the extension sends
     Then the work "9876543" of "ficbook" is by "Кто-то, Amet"
     And the work "019fc2ac-ce89-7afa-aab8-b51d74fc50f7" of "ficbook" is by "makedonskayawrites, Amet"
 
+  Scenario: A profile's list of the works an author gamma-read adds the author to the gammas of each
+    When the extension sends the page "https://ficbook.net/authors/4343/profile/gamma" saved as "source-ficbook/pages/profile-gamma.html"
+    Then the work "5555001" of "ficbook" is by "Кто-то другой"
+    And the work "5555001" of "ficbook" has the "gamma" "Dolor"
+
   Scenario: The menu of an author's profile counts the author's works of every role, each told against the works kept
     When the extension sends the page "https://ficbook.net/authors/4242/profile/coauthor" saved as "source-ficbook/pages/profile-coauthor.html"
     Then the page "https://ficbook.net/authors/4242" counts the author's works "author 3 kept 0, coauthor 2 kept 2, beta 1 kept 0, gamma 0 kept 0"

@@ -83,9 +83,9 @@ class FicbookPages(private val context: SourceContext) {
     }
 
     /**
-     * A profile's list [m] of the works its author co-wrote or beta-read: the author — named as the profile's header
-     * names them — added to the co-authors or the betas of every work of its cards ([works]); a card names the work's
-     * author alone.
+     * A profile's list [m] of the works its author co-wrote, beta-read or gamma-read: the author — named as the
+     * profile's header names them — added to the co-authors, the betas or the gammas of every work of its cards
+     * ([works]); a card names the work's author alone.
      */
     private fun profileList(doc: Document, m: MatchResult, works: Collection<Long>) {
         val facet = PROFILE_FACETS.getValue(m.groupValues[2])
@@ -345,14 +345,15 @@ class FicbookPages(private val context: SourceContext) {
         private val COAUTHORS = listOf("соавтор", "сопереводчик")
 
         /**
-         * A profile's list of the works its author co-wrote or beta-read: "/authors/3599222/profile/coauthor",
-         * "/authors/2583506/profile/beta" — the facet the author is of each work's.
+         * A profile's list of the works its author co-wrote, beta-read or gamma-read:
+         * "/authors/3599222/profile/coauthor", "/authors/2583506/profile/beta", "/authors/167865/profile/gamma" — the
+         * facet the author is of each work's.
          */
-        private val PROFILE_LIST = Regex("/authors/([^/]+)/profile/(coauthor|beta)/?")
+        private val PROFILE_LIST = Regex("/authors/([^/]+)/profile/(coauthor|beta|gamma)/?")
 
         /** The pages of an author's profile, each with the menu of the profile at its side ([FicbookProfileMenu]). */
         private const val PROFILE = "/authors/"
-        private val PROFILE_FACETS = mapOf("coauthor" to COAUTHOR, "beta" to BETA)
+        private val PROFILE_FACETS = mapOf("coauthor" to COAUTHOR, "beta" to BETA, "gamma" to GAMMA)
 
         /** The marks of a work's header of the people who read it before its readers, not its authors: their facets. */
         private val EDITORS = mapOf("бета" to BETA, "гамма" to GAMMA)
