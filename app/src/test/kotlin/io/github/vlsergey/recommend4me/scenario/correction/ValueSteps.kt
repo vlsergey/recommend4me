@@ -86,6 +86,18 @@ class ValueSteps(
         background.run()
     }
 
+    /** The user says the work has not the value [key] of the [facet]; what follows of it done in the background. */
+    @When("the user says the work {string} of {string} has not the {string} {string}")
+    fun saysNot(work: String, source: String, facet: String, key: String) {
+        corrections.correctFacet(source, idOf(source, work), FacetCorrection(facet, added = false, key = key))
+        background.run()
+    }
+
+    /** The user takes back the word on the values [keys] (by commas) of the [facet] of the work. */
+    @When("the user takes back the {string} {string} of the work {string} of {string}")
+    fun takesBack(facet: String, keys: String, work: String, source: String) =
+        keys.split(", ").forEach { corrections.uncorrectFacet(source, idOf(source, work), facet, it) }
+
     @Then("the values of the {string} of {string} found by {string} to add to a work include {string}")
     fun foundToAdd(facet: String, source: String, piece: String, key: String) {
         val found = search.listFacetValues(source, facet, piece, ALL).body!!.map { it.key }

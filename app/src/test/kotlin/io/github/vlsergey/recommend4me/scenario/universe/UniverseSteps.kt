@@ -37,6 +37,9 @@ class UniverseSteps(
     /** The universe each entry was added as: catalogue and entry to the universe's value. */
     private val added = HashMap<Pair<String, String>, String>()
 
+    /** The value of the universe the entry [universe] of the [catalogue] was added as. */
+    fun valueOf(catalogue: String, universe: String) = added.getValue(catalogue to universe)
+
     @When("the user looks for the universes named {string}")
     fun looksFor(name: String) {
         found = entries.searchUniverses(name).body!!

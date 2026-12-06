@@ -10,6 +10,7 @@ import io.github.vlsergey.recommend4me.encoder.PieceProjection
 import io.github.vlsergey.recommend4me.encoder.TextEncoder
 import io.github.vlsergey.recommend4me.encoder.TextKind
 import io.github.vlsergey.recommend4me.scenario.author.AuthorSteps
+import io.github.vlsergey.recommend4me.scenario.draft.DraftSteps
 import io.github.vlsergey.recommend4me.scenario.item.ListSteps
 import io.github.vlsergey.recommend4me.scenario.manner.MannerSteps
 import io.github.vlsergey.recommend4me.scenario.model.FieldComparisonSteps
@@ -66,14 +67,16 @@ class SitePlugins {
 
     /**
      * The sites of the scenarios whose models are of their own works alone: [SiteTest], [SiteUniversesTest],
-     * `originals.feature`; and of the descriptions of the tags ([TagDescriptionSteps]), whose requests of the site are
-     * its own alone.
+     * `originals.feature`, `universe-drafts.feature`; and of the descriptions of the tags ([TagDescriptionSteps]),
+     * whose requests of the site are its own alone.
      */
     @Bean fun tagSite(): Source = SiteSource(SiteTest.SITE)
 
     @Bean fun universeSite(): Source = SiteSource(SiteUniversesTest.SITE)
 
     @Bean fun originalSite(): Source = SiteSource(OriginalSteps.SITE)
+
+    @Bean fun draftSite(): Source = SiteSource(DraftSteps.SITE)
 
     @Bean fun descriptionSite(): Source = SiteSource(TagDescriptionSteps.SITE)
 
