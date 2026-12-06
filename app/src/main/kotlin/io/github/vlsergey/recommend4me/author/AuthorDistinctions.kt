@@ -1,6 +1,7 @@
 package io.github.vlsergey.recommend4me.author
 
 import io.github.vlsergey.recommend4me.author.AuthorRepository.Companion.pair
+import io.github.vlsergey.recommend4me.database.WholeKeys
 import io.github.vlsergey.recommend4me.database.dictionaries.tables.references.NORMALIZED_AUTHOR_DISTINCT
 import java.time.Instant
 import org.jooq.DSLContext
@@ -11,8 +12,11 @@ import org.jooq.DSLContext
  */
 class AuthorDistinctions(private val db: DSLContext) {
 
-    /** The two told apart — or, [partly], a part of the works of one the other's — in place of the word said before. */
-    fun tell(a: Long, b: Long, partly: Boolean, now: Instant) {
+    /**
+     * The two told apart — or, [partly], a part of the works of one the other's — in place of the word said before,
+     * said by the user by hand or by the model named [saidBy].
+     */
+    fun tell(a: Long, b: Long, partly: Boolean, now: Instant, saidBy: String?) {
         val (first, second) = pair(a, b)
         val d = NORMALIZED_AUTHOR_DISTINCT
         db.insertInto(d)
@@ -20,9 +24,11 @@ class AuthorDistinctions(private val db: DSLContext) {
             .set(d.OTHER_AUTHOR, second)
             .set(d.PARTLY, partly)
             .set(d.SAID_AT, now)
+            .set(d.SAID_BY, saidBy)
             .onDuplicateKeyUpdate()
             .set(d.PARTLY, partly)
             .set(d.SAID_AT, now)
+            .set(d.SAID_BY, saidBy)
             .execute()
     }
 
@@ -46,6 +52,24 @@ class AuthorDistinctions(private val db: DSLContext) {
                 db.select(d.FIRST_AUTHOR, d.OTHER_AUTHOR, d.PARTLY).from(d).where(d.FIRST_AUTHOR.`in`(chunk)).fetch()
             }
             .filter { it.value2() in among }
+            .associate { (it.value1()!! to it.value2()!!) to it.value3()!! }
+    }
+
+    /**
+     * Of the [pairs] — the smaller id first — those told apart or said to be partly one by a model, not by the user's
+     * hand: the model's name, by the key of the pair.
+     */
+    fun saidByOf(pairs: Collection<Pair<Long, Long>>): Map<Pair<Long, Long>, String> {
+        val d = NORMALIZED_AUTHOR_DISTINCT
+        return pairs
+            .chunked(BATCH)
+            .flatMap { chunk ->
+                db.select(d.FIRST_AUTHOR, d.OTHER_AUTHOR, d.SAID_BY)
+                    .from(d)
+                    .where(WholeKeys.of(d.FIRST_AUTHOR, d.OTHER_AUTHOR, chunk.groupBy({ it.first }, { it.second })))
+                    .and(d.SAID_BY.isNotNull)
+                    .fetch()
+            }
             .associate { (it.value1()!! to it.value2()!!) to it.value3()!! }
     }
 

@@ -5,6 +5,7 @@ import io.cucumber.java.en.Given
 import io.cucumber.java.en.Then
 import io.cucumber.java.en.When
 import io.github.vlsergey.recommend4me.api.model.AuthorAnswer
+import io.github.vlsergey.recommend4me.api.model.AuthorMergedBy
 import io.github.vlsergey.recommend4me.api.model.AuthorOfferRow
 import io.github.vlsergey.recommend4me.api.model.AuthorSaid
 import io.github.vlsergey.recommend4me.api.model.CaptureRequest
@@ -28,6 +29,7 @@ import io.github.vlsergey.recommend4me.source.SourceContexts
 import io.github.vlsergey.recommend4me.source.Stores
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /**
@@ -188,7 +190,15 @@ class AuthorSteps(
     }
 
     @When("the user says the authors {string} of {string} and {string} of {string} are {word}")
-    fun says(a: String, aSource: String, b: String, bSource: String, verdict: String) {
+    fun says(a: String, aSource: String, b: String, bSource: String, verdict: String) =
+        answer(a, aSource, b, bSource, verdict, null)
+
+    @When("the model {string} says the authors {string} of {string} and {string} of {string} are {word}")
+    fun modelSays(model: String, a: String, aSource: String, b: String, bSource: String, verdict: String) =
+        answer(a, aSource, b, bSource, verdict, model)
+
+    /** The word [verdict] on the two authors of the sites, said by the user by hand, or by the model [saidBy]. */
+    private fun answer(a: String, aSource: String, b: String, bSource: String, verdict: String, saidBy: String?) {
         val word =
             when (verdict) {
                 "one-person" -> AuthorAnswer.Verdict.SAME
@@ -196,9 +206,37 @@ class AuthorSteps(
                 "partly-one" -> AuthorAnswer.Verdict.PARTIAL
                 else -> error("No word $verdict")
             }
-        val answer = AuthorAnswer(SiteAuthorKey(aSource, a), SiteAuthorKey(bSource, b), word)
+        val answer = AuthorAnswer(SiteAuthorKey(aSource, a), SiteAuthorKey(bSource, b), word, saidBy)
         assertEquals(204, authors.answerAuthors(answer).statusCode.value())
         background.run()
+    }
+
+    @Then(
+        "the offer of the authors {string} of {string} and {string} of {string} of {string} tells it was said by " +
+            "{string}"
+    )
+    fun offerSaidBy(a: String, aSource: String, b: String, bSource: String, type: String, model: String) {
+        val offer = assertNotNull(offerOf(type, aSource to a, bSource to b), "$a and $b offered")
+        assertEquals(AuthorOfferRow.Said.DIFFERENT, offer.said)
+        assertEquals(model, offer.saidBy)
+    }
+
+    @Then(
+        "the offer of the authors {string} of {string} and {string} of {string} of {string} tells it was said by the " +
+            "user"
+    )
+    fun offerSaidByUser(a: String, aSource: String, b: String, bSource: String, type: String) {
+        val offer = assertNotNull(offerOf(type, aSource to a, bSource to b), "$a and $b offered")
+        assertEquals(AuthorOfferRow.Said.DIFFERENT, offer.said)
+        assertNull(offer.saidBy)
+    }
+
+    @Then("the authors {string} of {string} and {string} of {string} of {string} are one, merged by {string}")
+    fun mergedBy(a: String, aSource: String, b: String, bSource: String, type: String, model: String) {
+        val id = authorOf(aSource, a)
+        assertEquals(id, authorOf(bSource, b), "$a and $b one author")
+        val merged = authors.getAuthor(type, id).body!!.sites.mapNotNull { it.mergedBy }
+        assertEquals(listOf(AuthorMergedBy.By.USER to model), merged.map { it.by to it.saidBy })
     }
 
     @Then("the authors {string} of {string} and {string} of {string} of {string} are offered with a chance")

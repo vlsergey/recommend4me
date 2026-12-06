@@ -72,9 +72,10 @@ class Authors(
      * The user's word on the two authors of the sites, of the normalized authors they are bound to now: so a row read
      * before a merge stays good. One writer: merged, the smaller id kept; different, or partly one; or the word said of
      * them taken back. Of two who are one by now, one writer and a word taken back need nothing, and different or
-     * partly one is refused: only an author of a site taken out parts them. False when either is no author of a site.
+     * partly one is refused: only an author of a site taken out parts them. Said by the user by hand, or by the model
+     * named [saidBy], kept so with the word. False when either is no author of a site.
      */
-    fun answer(first: SiteAuthorRef, second: SiteAuthorRef, verdict: AuthorAnswer.Verdict): Boolean {
+    fun answer(first: SiteAuthorRef, second: SiteAuthorRef, verdict: AuthorAnswer.Verdict, saidBy: String?): Boolean {
         val authors = stores.types.firstOrNull()?.authors
         val a = authors?.of(first)
         val b = authors?.of(second)
@@ -89,9 +90,9 @@ class Authors(
         } else {
             val now = Instant.now()
             when (verdict) {
-                AuthorAnswer.Verdict.SAME -> authors.merge(maxOf(a, b), minOf(a, b), now)
-                AuthorAnswer.Verdict.DIFFERENT -> authors.distinct.tell(a, b, false, now)
-                AuthorAnswer.Verdict.PARTIAL -> authors.distinct.tell(a, b, true, now)
+                AuthorAnswer.Verdict.SAME -> authors.merge(maxOf(a, b), minOf(a, b), now, MergedBy.User(saidBy))
+                AuthorAnswer.Verdict.DIFFERENT -> authors.distinct.tell(a, b, false, now, saidBy)
+                AuthorAnswer.Verdict.PARTIAL -> authors.distinct.tell(a, b, true, now, saidBy)
                 AuthorAnswer.Verdict.NONE -> authors.distinct.takeBack(a, b)
             }
             // Told apart no more: what the places of their pages make one is merged now

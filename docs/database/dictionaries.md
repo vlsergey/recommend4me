@@ -20,9 +20,9 @@
 | `tag_offers` | the offers of the tags' graph as last worked out with the names of the tags, in the queue of the computations: a request reads them, never waits for them |
 | `tag_text_model` | the model of how close a tag and its place in a chapter are when the work has the tag, learnt from the user's answers: the slope and the intercept, and every answered tag's own bias |
 | `normalized_author` | a writer of the user's, whatever accounts the sites know them by; when the list of their works last changed (`works_at`): what their top is made anew by; the top of the words of their works (`word_top`, the sum of the works' tops) and the hash of what it was summed of (`word_top_made`); what the texts of their works are made of (`text_counts`: their words and characters by their classes, beside the top — what the model of the sizes reads of every author) |
-| `site_author` | a site's author bound to a normalized author: at first of their own, merged by the user on the evidence of their works, never of their names, or by a place another site's author lists as theirs; several of one site may be one. Why it is with the others (`merged_by`): none of the one the normalized author was made of, `USER` — the user merged it, `PLACE` — the page of the author `merged_by_source`/`merged_by_author` lists it among their places on the web, `NAME` — a key of no works whose name another key of the site with works has: given by the name alone by a dump, by its own key by the site's page since. How many works of every role the author's page on the site showed last — written or translated (`works_seen`), co-written (`coauthored_seen`), beta-read (`beta_seen`), gamma-read (`gamma_seen`) —, told against the works the source keeps of them: the extension marks a count that differs |
+| `site_author` | a site's author bound to a normalized author: at first of their own, merged by the user on the evidence of their works, never of their names, or by a place another site's author lists as theirs; several of one site may be one. Why it is with the others (`merged_by`): none of the one the normalized author was made of, `USER` — the user merged it, `PLACE` — the page of the author `merged_by_source`/`merged_by_author` lists it among their places on the web, `NAME` — a key of no works whose name another key of the site with works has: given by the name alone by a dump, by its own key by the site's page since. Of `USER`, the model that said the two are one person when it was not the user by hand (`said_by`, none — the user). How many works of every role the author's page on the site showed last — written or translated (`works_seen`), co-written (`coauthored_seen`), beta-read (`beta_seen`), gamma-read (`gamma_seen`) —, told against the works the source keeps of them: the extension marks a count that differs |
 | `site_author_place` | the places on the web a site's author's page lists as theirs ("Места в сети" of fanfics.me), as it showed them last: the address, and of one that is an author's page of another source, that author (`place_source`, `place_author`) — the same person, merged with them |
-| `normalized_author_distinct` | two authors the user told apart, or said are partly one (`partly`: a part of the works of one is the other's): never offered as one again |
+| `normalized_author_distinct` | two authors the user told apart, or said are partly one (`partly`: a part of the works of one is the other's): never offered as one again; the model that said it when it was not the user by hand (`said_by`, none — the user) |
 | `normalized_author_entry` | an entry of a catalogue (Wikidata) an author is bound to |
 | `normalized_work` | a work of the user's, whatever sites have it; when the user's word on it, or its items, last changed (`changed_at`): the documents of its items in the index of the list written anew by the next writing of it; when every kind of it last changed — its answers (`answers_at`), its grade and mark of interest (`grades_at`), its items (`members_at`), the authors and series it is of and what they hold (`groups_at`) —: what the stages of the tasks over the works take it by |
 | `site_work` | an item of a site bound to a normalized work: at first of its own, merged when the user says two are one work; several of one site may be one. How much the item says of the work (`fullness`: the characters of its texts, then the values of its facets), and whether the site gives it a value the work is shown by first (`shown_first`: a finished book), measured as it changes: the work is shown with those so shown first, then the one saying the most |
@@ -108,6 +108,7 @@ erDiagram
         BIGINT other_author PK, FK
         TIMESTAMPTZ said_at
         BOOLEAN partly
+        VARCHAR said_by "null"
     }
     normalized_author_entry {
         BIGINT author PK, FK
@@ -196,6 +197,7 @@ erDiagram
         INTEGER coauthored_seen "null"
         INTEGER beta_seen "null"
         INTEGER gamma_seen "null"
+        VARCHAR said_by "null"
     }
     site_author_place {
         VARCHAR source PK

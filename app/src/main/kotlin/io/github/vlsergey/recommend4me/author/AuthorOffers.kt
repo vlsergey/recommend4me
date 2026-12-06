@@ -45,6 +45,7 @@ class AuthorOffers(
         val (total, rows) =
             type.authorCandidates.page(said, filter, offset.coerceAtLeast(0), limit.coerceIn(1, MAX_PAGE))
         val made = type.authorCandidates.search()
+        val saidBy = type.authors.distinct.saidByOf(rows.filter { it.partly != null }.map { it.pair })
         return AuthorOfferPage(
             total = total,
             offers =
@@ -57,6 +58,7 @@ class AuthorOffers(
                         oneEntry = row.oneEntry,
                         said =
                             row.partly?.let { if (it) AuthorOfferRow.Said.PARTIAL else AuthorOfferRow.Said.DIFFERENT },
+                        saidBy = saidBy[row.pair],
                         chance = row.chance?.toBigDecimal(),
                         manner = row.manner?.toBigDecimal(),
                         sites = row.sites.sorted(),

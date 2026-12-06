@@ -77,7 +77,7 @@ class AuthorSides(
                     mergedBy =
                         when (val by = b.mergedBy) {
                             null -> null
-                            MergedBy.User -> AuthorMergedBy(AuthorMergedBy.By.USER)
+                            is MergedBy.User -> AuthorMergedBy(AuthorMergedBy.By.USER, saidBy = by.saidBy)
                             is MergedBy.Place -> AuthorMergedBy(AuthorMergedBy.By.PLACE, shown[by.owner])
                             MergedBy.Name -> AuthorMergedBy(AuthorMergedBy.By.NAME)
                         }

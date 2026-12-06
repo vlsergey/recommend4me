@@ -15,8 +15,8 @@ data class SiteAuthorRef(val source: String, val author: String)
 
 /** Why an author of a site is with the others of their normalized author, merged into it. */
 sealed interface MergedBy {
-    /** The user merged them. */
-    data object User : MergedBy
+    /** The user merged them — by hand, or by a model the user had mark the authors, by its name ([saidBy]). */
+    data class User(val saidBy: String?) : MergedBy
 
     /** The page of the author of a site [owner] lists theirs as a place of theirs ([AuthorPlaces]). */
     data class Place(val owner: SiteAuthorRef) : MergedBy
@@ -116,13 +116,21 @@ class AuthorRepository(
         return ids.distinct()
             .chunked(BATCH)
             .flatMap { chunk ->
-                db.select(a.NORMALIZED, a.SOURCE, a.AUTHOR, a.MERGED_BY, a.MERGED_BY_SOURCE, a.MERGED_BY_AUTHOR)
+                db.select(
+                        a.NORMALIZED,
+                        a.SOURCE,
+                        a.AUTHOR,
+                        a.MERGED_BY,
+                        a.MERGED_BY_SOURCE,
+                        a.MERGED_BY_AUTHOR,
+                        a.SAID_BY,
+                    )
                     .from(a)
                     .where(a.NORMALIZED.`in`(chunk))
                     .fetch { r ->
                         val by =
                             when (r.value4()) {
-                                USER -> MergedBy.User
+                                USER -> MergedBy.User(r.value7())
                                 PLACE -> MergedBy.Place(SiteAuthorRef(r.value5()!!, r.value6()!!))
                                 NAME -> MergedBy.Name
                                 else -> null
@@ -154,17 +162,18 @@ class AuthorRepository(
 
     /**
      * The normalized author [from] merged into [into], [by] the user or by a place an author's page lists: every author
-     * of the sites of it bound to [into] — each not merged into it before marked as merged [by] it — the pairs of it
-     * said apart or partly one moved to [into] — none of [into] with itself — its entries of the catalogues besides
-     * those of [into], bound when they were, and [from] gone.
+     * of the sites of it bound to [into] — each not merged into it before marked as merged [by] it, and by whom the
+     * user's word was said — the pairs of it said apart or partly one moved to [into], with who said them — none of
+     * [into] with itself — its entries of the catalogues besides those of [into], bound when they were, and [from]
+     * gone.
      */
-    fun merge(from: Long, into: Long, now: Instant, by: MergedBy = MergedBy.User) {
+    fun merge(from: Long, into: Long, now: Instant, by: MergedBy) {
         db.transaction { c ->
             val tx = DSL.using(c)
             val place = (by as? MergedBy.Place)?.owner
             val reason =
                 when (by) {
-                    MergedBy.User -> USER
+                    is MergedBy.User -> USER
                     is MergedBy.Place -> PLACE
                     MergedBy.Name -> NAME
                 }
@@ -172,6 +181,7 @@ class AuthorRepository(
                 .set(SITE_AUTHOR.MERGED_BY, reason)
                 .set(SITE_AUTHOR.MERGED_BY_SOURCE, place?.source)
                 .set(SITE_AUTHOR.MERGED_BY_AUTHOR, place?.author)
+                .set(SITE_AUTHOR.SAID_BY, (by as? MergedBy.User)?.saidBy)
                 .where(SITE_AUTHOR.NORMALIZED.eq(from), SITE_AUTHOR.MERGED_BY.isNull)
                 .execute()
             tx.update(SITE_AUTHOR)
@@ -180,7 +190,7 @@ class AuthorRepository(
                 .where(SITE_AUTHOR.NORMALIZED.eq(from))
                 .execute()
             val d = NORMALIZED_AUTHOR_DISTINCT
-            tx.select(d.FIRST_AUTHOR, d.OTHER_AUTHOR, d.PARTLY)
+            tx.select(d.FIRST_AUTHOR, d.OTHER_AUTHOR, d.PARTLY, d.SAID_BY)
                 .from(d)
                 .where(d.FIRST_AUTHOR.eq(from).or(d.OTHER_AUTHOR.eq(from)))
                 .fetch()
@@ -192,6 +202,7 @@ class AuthorRepository(
                             .set(d.FIRST_AUTHOR, first)
                             .set(d.OTHER_AUTHOR, second)
                             .set(d.PARTLY, r.value3())
+                            .set(d.SAID_BY, r.value4())
                             .set(d.SAID_AT, now)
                             .onDuplicateKeyIgnore()
                             .execute()
@@ -235,6 +246,7 @@ class AuthorRepository(
                     .setNull(SITE_AUTHOR.MERGED_BY)
                     .setNull(SITE_AUTHOR.MERGED_BY_SOURCE)
                     .setNull(SITE_AUTHOR.MERGED_BY_AUTHOR)
+                    .setNull(SITE_AUTHOR.SAID_BY)
                     .where(
                         SITE_AUTHOR.SOURCE.eq(site.source),
                         SITE_AUTHOR.AUTHOR.eq(site.author),

@@ -78,3 +78,21 @@ Feature: The chance two authors are one person
     # A page of the site gives the author of the name alone a key: merged by the name, as a page is captured
     And the site "penneda" has the work "apr9" titled "Dale" by the author "ivo-77" named "Ivo Dale"
     Then the offers of "penned" read anew hold no pair of an author merged into another, 3 of those read before gone
+
+  Scenario: A word on two authors a model said is shown so, the user's own is not
+    A word on two authors said by a model the user had mark them, not by the user's own hand, is kept with the word and
+    shown so, by the model's name, as the words on the works' pairs are (owner, 2026-12-06: "yes, add the mark for the
+    authors"). The user's own word said after it has no such name.
+    Given the site "penneda" has the work "asb1" titled "Dunes" by the author "asb-eva" named "Eva Dune"
+    And the site "pennedb" has the work "asb2" titled "Dunes" by the author "asb-eva-d" named "Eva Dune"
+    And the site "penneda" has the work "asb3" titled "Reefs" by the author "asb-max" named "Max Reef"
+    And the site "pennedb" has the work "asb4" titled "Reefs" by the author "asb-oto" named "Oto Kai"
+    And the user says the work "asb1" of "penneda" and the work "asb2" of "pennedb" of "penned" are one work
+    And the user says the work "asb3" of "penneda" and the work "asb4" of "pennedb" of "penned" are one work
+    When the user looks for the authors' duplicates of "penned"
+    And the model "Claude Opus 5.5" says the authors "asb-max" of "penneda" and "asb-oto" of "pennedb" are different
+    Then the offer of the authors "asb-max" of "penneda" and "asb-oto" of "pennedb" of "penned" tells it was said by "Claude Opus 5.5"
+    When the model "Claude Opus 5.5" says the authors "asb-eva" of "penneda" and "asb-eva-d" of "pennedb" are one-person
+    Then the authors "asb-eva" of "penneda" and "asb-eva-d" of "pennedb" of "penned" are one, merged by "Claude Opus 5.5"
+    When the user says the authors "asb-max" of "penneda" and "asb-oto" of "pennedb" are different
+    Then the offer of the authors "asb-max" of "penneda" and "asb-oto" of "pennedb" of "penned" tells it was said by the user

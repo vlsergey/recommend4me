@@ -70,8 +70,9 @@ class AuthorsController(
     override fun answerAuthors(authorAnswer: AuthorAnswer): ResponseEntity<Unit> {
         val first = SiteAuthorRef(authorAnswer.first.source, authorAnswer.first.author)
         val second = SiteAuthorRef(authorAnswer.second.source, authorAnswer.second.author)
-        return if (authors.answer(first, second, authorAnswer.verdict)) ResponseEntity.noContent().build()
-        else Refusal.NO_SUCH_AUTHOR.notFound("No author $first or $second")
+        return if (authors.answer(first, second, authorAnswer.verdict, authorAnswer.saidBy)) {
+            ResponseEntity.noContent().build()
+        } else Refusal.NO_SUCH_AUTHOR.notFound("No author $first or $second")
     }
 
     override fun findAuthorEntries(type: String, query: String): ResponseEntity<List<FoundAuthorEntry>> =

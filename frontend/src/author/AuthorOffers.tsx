@@ -45,6 +45,7 @@ const sameRow = (a: AuthorOfferRow, b: AuthorOfferRow) =>
   a.matching === b.matching &&
   Math.round(a.expected * 10) === Math.round(b.expected * 10) &&
   a.said === b.said &&
+  a.saidBy === b.saidBy &&
   a.oneEntry === b.oneEntry &&
   Math.round((a.chance ?? 0) * 1000) === Math.round((b.chance ?? 0) * 1000) &&
   Math.round((a.manner ?? -1) * 1000) === Math.round((b.manner ?? -1) * 1000);
@@ -198,7 +199,7 @@ export function Offers({
     else {
       // The pair stays in the card with its word, shown in its place; the other lists of the authors read when shown next
       const word = verdict === "NONE" ? undefined : verdict;
-      calm.change((rows) => rows.map((x) => (rowOf(x) === rowOf(o) ? { ...x, said: word } : x)));
+      calm.change((rows) => rows.map((x) => (rowOf(x) === rowOf(o) ? { ...x, said: word, saidBy: undefined } : x)));
       queryClient.invalidateQueries({ queryKey: authorsKey(type.id), refetchType: "none" });
     }
   };
@@ -330,6 +331,11 @@ function OfferRow({
           {o.said ? (
             <>
               <span className="font-semibold text-foreground">{t(`OfferRow.said.${o.said}`)}</span>
+              {o.saidBy && (
+                <span className="text-xs text-muted-foreground" title={t("OfferRow.saidByHint")}>
+                  {t("OfferRow.saidBy", { model: o.saidBy })}
+                </span>
+              )}
               <AsyncButton size="sm" variant="ghost" icon={<Undo2Icon />} disabled={off} title={t("OfferRow.takeBackHint")} onClick={() => say("NONE")}>
                 {t("OfferRow.takeBack")}
               </AsyncButton>

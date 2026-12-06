@@ -98,6 +98,13 @@ function MergedBy({ by }: { by: MergedByInfo }) {
       </span>
     );
   }
+  if (by.by === "USER" && by.saidBy) {
+    return (
+      <span className="text-xs text-muted-foreground" title={t("Card.mergedByModelHint")}>
+        {t("Card.mergedByModel", { model: by.saidBy })}
+      </span>
+    );
+  }
   if (by.by === "USER" || !owner) {
     return (
       <span className="text-xs text-muted-foreground" title={t("Card.mergedByUserHint")}>

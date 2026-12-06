@@ -7638,6 +7638,9 @@ components:
           type: string
           enum: [DIFFERENT, PARTIAL]
           description: The user's word on them; none of a pair only offered
+        saidBy:
+          type: string
+          description: Of a word said, the model that said it, not the user by hand (AuthorAnswer.saidBy)
         chance:
           type: number
           description: The chance the two are one person by the model of the authors' pairs, what the pairs are ordered by; none without a scorer
@@ -7985,6 +7988,9 @@ components:
         owner:
           $ref: '#/components/schemas/SiteAuthor'
           description: Of PLACE, the author of a site whose page listed it
+        saidBy:
+          type: string
+          description: Of USER, the model that said the two are one person, not the user by hand (AuthorAnswer.saidBy)
 
     AuthorWork:
       type: object
@@ -8046,6 +8052,12 @@ components:
           type: string
           enum: [SAME, DIFFERENT, PARTIAL, NONE]
           description: One writer, merged - not to be taken back here, only an author of a site taken out; different; a part of the works of one the other's, neither merged nor offered again; or the last two taken back
+        saidBy:
+          type: string
+          maxLength: 100
+          description: >
+            The model that said the word, when it was not the user by hand - a model the user had mark the pairs, by its
+            name (owner, 2026-12-06); none - the user. Kept with the word and shown so
 
     DuplicateSort:
       type: string
