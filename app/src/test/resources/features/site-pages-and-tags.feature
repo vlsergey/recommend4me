@@ -1,0 +1,98 @@
+Feature: The site's pages and the works' tags as the application's interface
+  The extension's view of a work's page and of a list, the tags worked out of the site's confirmed and taken away, a
+  tag added by its name, the expectation of a work explained, the scorers compared, the series of a work, the works
+  found for a link, a work captured just now judged as its page is opened. Of a site of its own ("tagsite"), its
+  fields learnt by the bilinear suggester, over the catalogue of space and dragons.
+
+  Background:
+    Given the fields of the site "tagsite" are learnt by "bilinear-2"
+    And the site "tagsite" has the catalogue of space and dragons, the user's tags on its works
+
+  @ci
+  Scenario: A work's page shows what the application knows, its tags worked out of the site's
+    Then the page "https://tagsite.example/work/x1?from=list" is of the work "x1" of "tagsite", its fields marked after ".tags"
+    And on the page of the work "x1" of "tagsite" the field "universe" is told by the key "standard:facet.universe"
+    And on the page of the work "x1" of "tagsite" the field "pairing" is told by the key "tagsite:facet.pairing"
+    And on the page of the work "x1" of "tagsite" the field "tags" is told by the key "standard:facet.tags"
+    And of the work "x1" of "tagsite" the likeliest tag unanswered is one of its "space, ships", its "dragons" but offered
+    And the work "x1" of "tagsite" is given or offered 3 tags at least
+    And the more tags of the work "x1" of "tagsite" hold every one offered and more, the likeliest first
+    And the values suggested for the work "x1" of "tagsite" are of the site's fields, each named, of a chance
+    And the site's tags of the work "w1" of "tagsite" are "space, ships, magic", not to answer on
+    And the work "w1" of "tagsite" likely has its tag "space", its "magic" less likely than it and "ships"
+    And the work "w1" of "tagsite" shows its tag "magic" by its name, with its chance
+    And the work "w1" of "tagsite" shows its tags "space, ships, magic" as the site's, the model's offers after them
+
+  @ci
+  Scenario: The work's tags answered on and added by their names, the site's word not
+    Then saying the work "x1" of "tagsite" has the "tag" "space" is refused: the site's field "standard:facet.tag"
+    When the user says the work "x1" of "tagsite" has its tag "space"
+    And the user says the work "x1" of "tagsite" has not its tag "ships"
+    Then the page of the work "x1" of "tagsite" shows its tag "space" said, its "ships" taken away with its chance
+    When the user adds to the work "x1" of "tagsite" the tag named "MAGIC", a tag of that name, none made
+    And the user adds to the work "x1" of "tagsite" the "tags" named "Космос"
+    Then the work "x1" of "tagsite" is said to have its tag "space" and the tags named "magic, Космос"
+    And the tags of "tagsite" found by "mag" begin with the one named "magic", each once
+    And the tags of "tagsite" found by "vessel" offer the entry "E2" of "fake"
+    When the user adds to the work "x1" of "tagsite" the tag of the entry "E2" of "fake"
+    Then that tag is named "Судно", bound to the entry "E2"
+    And the tags of "tagsite" found by "vessel" offer no entry
+    When the user adds to the work "x1" of "tagsite" the tag of the entry "E2" of "fake"
+    And the user takes that tag back of the work "x1" of "tagsite" and off the entry "E2" of "fake"
+
+  @ci
+  Scenario: The expectation of a work explained part by part, the scorers compared
+    When the user grades the works "s3, s4, s5, s6, s7, s8" of "tagsite" 5
+    And the user grades the works "d3, d4, d5, d6, d7, d8" of "tagsite" 1
+    And the user has the model of the grades of "books" fitted
+    And the user has the worth of every part of the input of "books" measured
+    Then the worth of the parts of "books" is measured of the whole model and of the part "standard:facet.tag"
+    And the screen of the work "x1" of "tagsite" explains it part by part, the strongest first, "standard:facet.tag" among them
+    And the page of the work "x1" of "tagsite" explains it by the parts alone
+    And the model that had not seen the work "s3" of "tagsite" is still being fitted
+    When the background has run
+    Then the model that had not seen the work "s3" of "tagsite" explains it
+    And of the work "x1" of "tagsite", not graded, no model that had not seen it is told
+    When the user compares the scorers of the grades of "books" twice, the second press answered by the first
+    Then the scorers of the grades of "books" were compared as begun, every one measured on its grades and timed
+    # A tag two graded works now have: a feature the model kept does not know, the work told of as it is now
+    When the user adds to the work "s4" of "tagsite" the "tags" named "Совсем новый тег"
+    And the user adds to the work "s3" of "tagsite" the "tags" named "Совсем новый тег"
+    Then the page of the work "s3" of "tagsite" shows its tag named "Совсем новый тег"
+
+  @ci
+  Scenario: The series of a work as its works say it and as its page lists it
+    Given the extension sends the page of the work "s1" of "tagsite": "s1|Space 1|space|Starships cross the galaxy 1|Pilot/Captain|Галактика"
+    And the extension sends the page of the work "s2" of "tagsite": "s2|Space 2|space|Starships cross the galaxy 2|Pilot/Captain|Галактика"
+    When the user grades the work "s2" of "tagsite" 5
+    Then the screen of the work "s1" of "tagsite" shows its series "Галактика" of the works "s1, s2"
+    And the series of the work "s1" of "tagsite" shows the work "s2" graded 5
+    Given the extension sends the page of the work "s3" of "tagsite": "s3|Space 0|space|Starships cross the galaxy 0|Pilot/Captain"
+    When the extension sends the page "https://tagsite.example/series/галактика": "Галактика|Starships.|s3,s2,s1"
+    Then the screen of the work "s3" of "tagsite" shows its series of the works "s3, s2, s1" as its page, "Starships."
+    When the extension sends the page "https://tagsite.example/series/галактика": "Галактика|Starships.|s3,s1"
+    Then the screen of the work "s2" of "tagsite" shows no series
+    And the screen of the work "s1" of "tagsite" shows its series "Галактика" of the works "s3, s1"
+    And the page of the series of the work "s1" of "tagsite" is read as it is
+    Given the extension sends the page of the work "s9" of "tagsite": "s9|Space 9|space|Starships cross the galaxy 9|Pilot/Captain|Галактика"
+    Then the page of the series of the work "s9" of "tagsite" is to be visited again
+    When the extension sends the page "https://tagsite.example/series/галактика": "Галактика|Starships.|s3,s1,s9"
+    Then the page of the series of the work "s9" of "tagsite" is read as it is
+
+  @ci
+  Scenario: The cards of a list graded, a work found by the address of its page, a page of no work, a field of none
+    When the user grades the work "s1" of "tagsite" 4
+    Then the cards of the list "https://tagsite.example/list" of the links "/work/s1, /work/unknown, https://elsewhere.example/work/s2" are of "/work/s1" alone, graded 4
+    And the works of "books" found for the link "https://tagsite.example/work/d3" are the work "d3" of "tagsite"
+    And no work of "books" is found for "lost fl"
+    And the page "https://tagsite.example/about" is of no work
+    And the page "https://nowhere.example/" is of no site
+    And saying the work "x1" of "tagsite" has the "nope" "x" is refused by the words "standard:error.noField"
+
+  @ci
+  Scenario: A work captured just now has its texts encoded and its chances and expectation made as its page is opened
+    Given the extension sends the page of the work "n1" of "tagsite": "n1|New one|space|Starships cross the galaxy, pilots fight in orbit near planets|Pilot/Captain"
+    Then the texts of the work "n1" of "tagsite" are not encoded
+    When the page of the work "n1" of "tagsite" is opened
+    Then the texts of the work "n1" of "tagsite" are encoded, the page and the screen of it giving every tag a chance
+    And the screen of the work "n1" of "tagsite" shows its expectation of the model kept, the model untouched

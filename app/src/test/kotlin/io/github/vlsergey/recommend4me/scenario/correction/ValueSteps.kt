@@ -66,6 +66,14 @@ class ValueSteps(
         )
     }
 
+    /** A field the work has not: refused, by the key of its words, filled with what was asked. */
+    @Then("saying the work {string} of {string} has the {string} {string} is refused by the words {string}")
+    fun noField(work: String, source: String, facet: String, key: String, words: String) {
+        val answer = FacetCorrection(facet = facet, added = true, key = key)
+        val refused = assertFailsWith<Refused> { corrections.correctFacet(source, idOf(source, work), answer) }
+        assertEquals(words to mapOf("field" to facet), refused.refusal.key to refused.params)
+    }
+
     /** The values of the facet found by a piece of their names, as the field of a value to add lists them. */
     @Then("the {string} of {string} found by {string} are {string} of {int} work(s)")
     fun found(facet: String, source: String, piece: String, name: String, works: Int) {

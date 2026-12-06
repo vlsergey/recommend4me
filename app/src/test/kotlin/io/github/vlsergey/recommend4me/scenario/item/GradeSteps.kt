@@ -33,6 +33,11 @@ class GradeSteps(
         grades.rateItem(source, idOf(source, work), RatingRequest(grade))
     }
 
+    /** The works [works], comma-separated, each graded [grade]. */
+    @When("the user grades the works {string} of {string} {int}")
+    fun gradedAll(works: String, source: String, grade: Int) =
+        works.split(", ").forEach { grades.rateItem(source, idOf(source, it), RatingRequest(grade)) }
+
     /**
      * The grades of the works [works], comma-separated, taken back, as a grade pressed again on the screen of a work.
      */

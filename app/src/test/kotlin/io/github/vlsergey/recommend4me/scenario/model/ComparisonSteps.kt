@@ -39,6 +39,9 @@ class ComparisonSteps(
     /** When the scenario's stop left a comparison under way: the one begun at the start is of after it. */
     private var stopped: Instant? = null
 
+    /** When the comparison the user pressed for began. */
+    private var started: Instant? = null
+
     /** The content type of a site. */
     private fun typeOf(source: String): String = stores.source(source)!!.type
 
@@ -52,6 +55,28 @@ class ComparisonSteps(
     fun comparesScorers(type: String) {
         assertEquals(200, model.startScorerComparison(type, false).statusCode.value())
         background.run()
+    }
+
+    /** Pressed again while the first is under way: answered as it stands, not begun again. */
+    @When("the user compares the scorers of the grades of {string} twice, the second press answered by the first")
+    fun comparesTwice(type: String) {
+        val begun = model.startScorerComparison(type, false).body!!
+        assertEquals(begun.startedAt, model.startScorerComparison(type, false).body!!.startedAt)
+        started = begun.startedAt.toInstant()
+        background.run()
+    }
+
+    @Then("the scorers of the grades of {string} were compared as begun, every one measured on its grades and timed")
+    fun compared(type: String) {
+        val comparison = model.getScorerComparison(type, false).body!!
+        assertEquals(started, comparison.startedAt.toInstant())
+        assertNotNull(comparison.finishedAt, "ended")
+        assertTrue(comparison.grades > 0, "measured on ${comparison.grades} grades")
+        assertTrue(comparison.scorers.size > 1, "${comparison.scorers.map { it.scorer }}")
+        comparison.scorers.forEach {
+            assertEquals(ScorerQuality.State.DONE, it.state, "${it.scorer}: ${it.error}")
+            assertTrue(it.chosen != null && it.millis != null, "${it.scorer}: ${it.chosen}")
+        }
     }
 
     /** A comparison of the run before this one, under way as it stopped: kept in the queue, as a stop leaves it. */
