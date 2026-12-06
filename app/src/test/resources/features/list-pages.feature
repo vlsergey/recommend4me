@@ -4,10 +4,11 @@ Feature: A page of the list, in versions as a search makes them, its cards read 
   them, what their sites' databases say and their facets read apart.
 
   Scenario: A search's page comes in versions, every one but the last telling what the search still does
-    # Words no other scenario's works say
-    Given the site "alpha" has the work "v1" titled "The lamplighter" of the tags "lamplighters"
-    And the site "alpha" has the work "v2" titled "Harbour" of the tags "harbour"
-    When the user searches the works of "books" for "lamplighter lamplighters", the page coming in versions
+    # Words no other scenario's works say, in the text the search reads: of every work of the books the first version
+    # holds those it finds by them, however many the other scenarios made
+    Given the site "alpha" has the work "v1" of the text "A lamplighter mends the wicks of the harbour"
+    And the site "alpha" has the work "v2" of the text "Boats wait in the harbour for the tide"
+    When the user searches the works of "books" for "lamplighter wicks", the page coming in versions
     Then every version but the last tells the step of the search still at work, the last none
     And the first version holds the work "v1" of "alpha"
     And every version's cards are as the index of the list holds them
