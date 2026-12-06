@@ -4,7 +4,6 @@ import io.github.vlsergey.recommend4me.background.Background
 import io.github.vlsergey.recommend4me.matrix.CardHealth
 import io.github.vlsergey.recommend4me.matrix.CardLoss
 import io.github.vlsergey.recommend4me.matrix.CardLosses
-import io.github.vlsergey.recommend4me.matrix.CardUse
 import io.github.vlsergey.recommend4me.settings.Settings
 import java.time.Duration
 import java.time.Instant
@@ -99,7 +98,9 @@ class CardRestart(
  */
 @Configuration
 class ProcessCard {
-    @Bean fun cardOfProcess(): CardLosses = CardHealth.PROCESS
-
-    @Bean fun cardUseOfProcess(): CardUse = CardHealth.PROCESS
+    /**
+     * One bean of both: Spring tells the beans by the type of the object made, and one object given by two methods
+     * would be two beans of each (2026-12-06, the start of aa88a260 failed so).
+     */
+    @Bean fun cardOfProcess(): CardHealth = CardHealth.PROCESS
 }
