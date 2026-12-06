@@ -1,7 +1,5 @@
-package io.github.vlsergey.recommend4me.author
+package db.dictionaries
 
-import db.dictionaries.V32__ficbook_authors_by_their_names
-import io.github.vlsergey.recommend4me.BaseTest
 import java.sql.Connection
 import java.sql.DriverManager
 import kotlin.test.Test
@@ -12,9 +10,9 @@ import org.flywaydb.core.api.migration.Context
 /**
  * An author of ficbook a place on another site gave by the account's name is the author the dump gave by that name: so
  * keyed, merged with the dump's into the place's normalized author unless the user told them apart, a name misread read
- * as written.
+ * as written ([V32__ficbook_authors_by_their_names]).
  */
-class FicbookAuthorsByTheirNamesTest : BaseTest() {
+class FicbookAuthorsByTheirNamesTest {
 
     /** «Солоха и Эйзенхайм» as a page of fanfics.me gave it: UTF-8 read as Windows-1251. */
     private val misread = String("Солоха и Эйзенхайм".toByteArray(Charsets.UTF_8), charset("windows-1251"))
