@@ -13,9 +13,13 @@ import io.github.vlsergey.recommend4me.source.Stores
 import io.github.vlsergey.recommend4me.tag.SiteTagRef
 import io.github.vlsergey.recommend4me.tag.TagRenaming
 import io.github.vlsergey.recommend4me.tag.TagRepository
+import io.github.vlsergey.recommend4me.tag.TagVectors
 import io.github.vlsergey.recommend4me.tag.Tags
 import io.github.vlsergey.recommend4me.tag.TagsController
 import io.github.vlsergey.recommend4me.task.inBackground
+import io.github.vlsergey.recommend4me.textvector.TextVectors
+import io.github.vlsergey.recommend4me.textvector.encodeNow
+import io.github.vlsergey.recommend4me.worklist.ListIndexing
 import java.time.Instant
 import kotlin.test.assertEquals
 
@@ -31,6 +35,9 @@ class TagMergeSteps(
     private val renaming: TagRenaming,
     private val corrections: CorrectionsController,
     private val search: SearchController,
+    private val indexing: ListIndexing,
+    private val textVectors: TextVectors,
+    private val tagVectors: TagVectors,
 ) {
     /** The key of the tag merged away last. */
     private var mergedAway: String? = null
@@ -51,6 +58,19 @@ class TagMergeSteps(
             .map {
                 it.key to it.added
             }
+
+    /**
+     * What the background makes of the works and the tags written now: the documents of the list and their texts'
+     * vectors, the tags named and counted ([TagRenaming.rename]), their vectors — the screen of the tags reads them.
+     */
+    @When("the tags of {string} are counted and their vectors made, as the background does")
+    fun refreshed(source: String) = inBackground {
+        val type = stores.source(source)!!.type
+        indexing.writeWaiting(type)
+        textVectors.encodeNow(type)
+        tagService.scope()?.let { renaming.rename(it, it.facet) }
+        tagVectors.fill()
+    }
 
     @When("the tags are named and counted, as after the quiet")
     fun counted() = inBackground { tagService.scope()?.let { renaming.rename(it, it.facet) } }

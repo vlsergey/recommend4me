@@ -24,6 +24,8 @@ import io.github.vlsergey.recommend4me.tag.TagRepository
 import io.github.vlsergey.recommend4me.tag.TagsController
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertNotNull
+import kotlin.test.assertTrue
 
 /**
  * The normalized tags as the user handles them: one ignored on the screen of the tags — it stays with its works, the
@@ -142,6 +144,36 @@ class TagSteps(
         }
     }
 
+    /**
+     * The tag above given by the tag under it the user said — or by the model itself —, shown before it, not offered.
+     */
+    @Then("the work {string} of {string} has its tag {string} by its {string} or likely, not offered, shown before it")
+    fun byChild(work: String, source: String, name: String, child: String) {
+        val parent = assertNotNull(shownTag(work, source, name))
+        assertTrue(parent.implied == true || (parent.chance ?: 0.0) > EVEN, "$name of $work $parent")
+        assertTrue(parent.offered != true, "$name of $work $parent")
+        val shown = items.getItem(source, idOf(source, work)).body!!.allFacets.single { it.facet == TAGS }
+        val order = shown.propertyValues.map { it.key }
+        assertTrue(order.indexOf(tagOf(source, name)) < order.indexOf(tagOf(source, child)), "the order $order")
+    }
+
+    /** The tag above a tag under it the user said the work has is not taken away: the work has it by the other. */
+    @Then("saying the work {string} of {string} has not its tag {string} is refused: a tag under it said")
+    fun impliedRefused(work: String, source: String, name: String) {
+        val answer = FacetCorrection(TAGS, added = false, key = tagOf(source, name))
+        val refused = assertFailsWith<Refused> { corrections.correctFacet(source, idOf(source, work), answer) }
+        assertEquals(Refusal.TAG_IMPLIED, refused.refusal)
+    }
+
+    @When("the user takes back the word on its tag {string} of the work {string} of {string}")
+    fun takesBack(name: String, work: String, source: String) {
+        corrections.uncorrectFacet(source, idOf(source, work), TAGS, tagOf(source, name))
+    }
+
+    @Then("the work {string} of {string} shows its tag {string} taken away")
+    fun takenAway(work: String, source: String, name: String) =
+        assertEquals(FacetValueInfo.Corrected.REMOVED, shownTag(work, source, name)?.corrected)
+
     @After
     fun takenBack() {
         ignored.forEach { tags.ignoreTag(TagIgnoredRequest(it, false)) }
@@ -163,5 +195,8 @@ class TagSteps(
 
         /** The facet of a work's tags. */
         const val TAGS = "tags"
+
+        /** A chance above even. */
+        const val EVEN = 0.5
     }
 }
