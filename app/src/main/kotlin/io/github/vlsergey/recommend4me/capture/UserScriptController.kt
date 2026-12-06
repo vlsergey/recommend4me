@@ -3,6 +3,7 @@ package io.github.vlsergey.recommend4me.capture
 import io.github.vlsergey.recommend4me.refusal.Refusal
 import io.github.vlsergey.recommend4me.source.Stores
 import jakarta.servlet.http.HttpServletRequest
+import java.net.InetAddress
 import java.net.URI
 import java.nio.file.Files
 import java.nio.file.Path
@@ -60,17 +61,27 @@ class UserScriptController(
             .body(assemble(folder, serverOf(request), hosts, json))
     }
 
-    /** The address the script was asked for at: the proxy's name and scheme when there is one. */
+    /**
+     * The address the script was asked for at: the proxy's name and scheme when there is one. The proxy's headers are
+     * believed only of a request of this machine — `tailscale serve` connects from its loopback —: a client of the
+     * networks let in sends them as well, and would choose the address the script it is given calls (#125).
+     */
     private fun serverOf(request: HttpServletRequest): String {
-        val proto =
-            request.getHeader("X-Forwarded-Proto")?.substringBefore(',')?.trim()?.takeIf { it.isNotEmpty() }
-                ?: request.scheme
+        fun forwarded(name: String) =
+            request.getHeader(name)?.substringBefore(',')?.trim()?.takeIf {
+                it.isNotEmpty() && fromProxy(request)
+            }
+        val proto = forwarded("X-Forwarded-Proto") ?: request.scheme
         val host =
-            request.getHeader("X-Forwarded-Host")?.substringBefore(',')?.trim()?.takeIf { it.isNotEmpty() }
-                ?: request.getHeader("Host")
-                ?: "${request.serverName}:${request.serverPort}"
+            forwarded("X-Forwarded-Host") ?: request.getHeader("Host") ?: "${request.serverName}:${request.serverPort}"
         return "$proto://$host"
     }
+
+    /** Whether the [request] came of this machine, where the proxy runs: its address a loopback one, not looked up. */
+    private fun fromProxy(request: HttpServletRequest) = runCatching {
+        InetAddress.ofLiteral(request.remoteAddr).isLoopbackAddress
+    }
+        .getOrDefault(false)
 
     companion object {
         private val SCRIPT = MediaType.parseMediaType("application/javascript;charset=utf-8")

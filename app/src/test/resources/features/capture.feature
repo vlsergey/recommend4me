@@ -14,6 +14,10 @@ Feature: The pages the browser extension sends
     When the iPad asks for its script at "https://pad.example"
     Then the script calls the application at "https://pad.example" and runs on the pages of "penneda.example"
 
+  Scenario: A client of the networks let in chooses no address of the iPad's script: the proxy's headers believed of this machine alone
+    When a client at "100.64.0.7" asks for the script at "pc.example:8095" naming the address "https://elsewhere.example"
+    Then the script calls the application at "http://pc.example:8095" and runs on the pages of "penneda.example"
+
   Scenario: A page the site's reader failed on is kept unread, read again at every start till it is read
     Given the reader of "penneda" fails on every page
     When the extension sends a page of the work "cp2" of "penneda"

@@ -82,6 +82,17 @@ class ExtensionSteps(
         script = userScript.userScript(request).body
     }
 
+    /** A client of a network let in, not the proxy, asks at [host] naming another [address] as the proxy would. */
+    @When("a client at {string} asks for the script at {string} naming the address {string}")
+    fun scriptAskedNaming(client: String, host: String, address: String) {
+        val request = MockHttpServletRequest("GET", "/userscript/recommend4me.user.js")
+        request.remoteAddr = client
+        request.addHeader("Host", host)
+        request.addHeader("X-Forwarded-Proto", address.substringBefore("://"))
+        request.addHeader("X-Forwarded-Host", address.substringAfter("://"))
+        script = userScript.userScript(request).body
+    }
+
     @Then("the script calls the application at {string} and runs on the pages of {string}")
     fun scriptCalls(address: String, host: String) {
         val text = assertNotNull(script)
