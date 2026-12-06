@@ -54,9 +54,21 @@ Feature: One work on two sites, and the works found by their words
       | work | title       | tags        | annotation        |
       | f2   | The Harbour | harbour-two | A harbour at dusk |
     When the user links the work "f1" of "alpha" to the work "f2" of "beta"
-    Then above the tags of the work "f1" of "alpha" the site "alpha" says "harbour-one"
-    And above the tags of the work "f1" of "alpha" the site "beta" says "harbour-two"
-    And the tags of the work "f1" of "alpha" are as of the work "f2" of "beta", said alike above them
+    Then above the tags of the work "f1" of "alpha" the sites say:
+      | alpha | harbour-one |
+      | beta  | harbour-two |
+    And above the tags of the work "f2" of "beta" the sites say:
+      | alpha | harbour-one |
+      | beta  | harbour-two |
+    # Each site's tags, of either item, in the order of their chances
+    And the work "f1" of "alpha" shows among its tags:
+      | harbour-one | site |
+    And the work "f1" of "alpha" shows among its tags:
+      | harbour-two | site |
+    And the work "f2" of "beta" shows among its tags:
+      | harbour-one | site |
+    And the work "f2" of "beta" shows among its tags:
+      | harbour-two | site |
     When the user unlinks the work "f1" of "alpha" from the work "f2" of "beta"
 
   @ci

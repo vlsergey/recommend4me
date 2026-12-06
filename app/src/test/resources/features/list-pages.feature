@@ -11,10 +11,11 @@ Feature: A page of the list, in versions as a search makes them, its cards read 
       | v1   | A lamplighter mends the wicks of the harbour |
       | v2   | Boats wait in the harbour for the tide       |
     When the user searches the works of "books" for "lamplighter wicks", the page coming in versions
-    Then every version but the last tells the step of the search still at work, the last none
-    And the first version holds the work "v1" of "alpha"
-    And every version's cards are as the index of the list holds them
-    And the last version shows what the search found in the work "v1" of "alpha"
+    Then the page of the list of "books" came:
+      | versions              | several                 |
+      | first version holds   | v1 of alpha             |
+      | cards                 | as the index holds them |
+      | last version found in | v1 of alpha             |
 
   Scenario: A page's cards come as the index holds them, what their sites say and their facets read apart
     Given the site "alpha" has the works:
@@ -22,7 +23,8 @@ Feature: A page of the list, in versions as a search makes them, its cards read 
       | g1   | Glances | glance |
     And the index of the list of "books" written of what changed
     When the user lists the works of "books" of the site "alpha", 5 to a page
-    Then the page comes whole at once
-    And a number "undeclared" the site gives the work "g1" of "alpha" undeclared is on no card of it
-    And the cards of the page of "books" are as the index of the list holds them
-    And the cards of the page of "books" read of their sites are whole, their facets read apart
+    Then the page of the list of "books" came:
+      | versions                                         | one                       |
+      | a number "undeclared" the site does not declare | on no card of g1 of alpha |
+      | cards                                            | as the index holds them   |
+      | cards read of their sites                        | whole, their facets apart |

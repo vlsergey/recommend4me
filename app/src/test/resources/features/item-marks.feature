@@ -3,15 +3,25 @@ Feature: The marks of a work's review and picture
   another number is refused, of a review or a picture the work has not refused as not found.
 
   Scenario: A review and a picture are marked, taken back, and only with a mark of +1 or -1
-    Given the site "alpha" has the work "a8" of the review "The storm scene is wonderful" and the picture of the colour "3060C0"
+    Given the host of the pictures gives "storm.png" of the colour "3060C0"
+    And the site "alpha" has the works:
+      | work | title | tags  | annotation     | pictures  | review                       |
+      | a8   | Storm | storm | A storm at sea | storm.png | The storm scene is wonderful |
     When the user marks the review of the work "a8" of "alpha" as one to pick the work for
-    Then the review of the work "a8" of "alpha" shows the mark 1
+    Then the marks on the work "a8" of "alpha" are:
+      | review  | 1    |
+      | picture | none |
     When the user takes back the mark of the review of the work "a8" of "alpha"
-    Then the review of the work "a8" of "alpha" shows no mark
-    And marking the review "no-such" of the work "a8" of "alpha" is refused: no such review
-    And marking the review "r1" of the work "a8" of "alpha" 0 is refused
-    When the user marks the picture 0 of the work "a8" of "alpha" as one to pass the work by
-    Then the picture of the work "a8" of "alpha" shows the mark -1
+    And the user marks the picture 0 of the work "a8" of "alpha" as one to pass the work by
+    Then the marks on the work "a8" of "alpha" are:
+      | review  | none |
+      | picture | -1   |
     When the user takes back the mark of the picture 0 of the work "a8" of "alpha"
-    Then the picture of the work "a8" of "alpha" shows no mark
-    And marking the picture 7 of the work "a8" of "alpha" is refused: no such picture
+    Then the marks on the work "a8" of "alpha" are:
+      | review  | none |
+      | picture | none |
+    And marking on the work "a8" of "alpha" is refused:
+      | what           | mark | refused as               |
+      | review no-such | 1    | no such review           |
+      | review r1      | 0    | a mark of +1 or -1 alone |
+      | picture 7      | 1    | no such picture          |

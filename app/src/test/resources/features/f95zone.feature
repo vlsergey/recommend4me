@@ -11,8 +11,11 @@ Feature: f95zone's catalogue loaded by its job
 
   Scenario: The whole catalogue gives every game of the feed, each read of its thread page
     When the user loads the whole catalogue of "f95zone"
-    Then the loading of "f95zone" ended with 2 new works and no error
-    And the catalogue of "f95zone" is loaded whole
+    Then the loading of "f95zone" shows:
+      | state     | done  |
+      | new works | 2     |
+      | errors    | 0     |
+      | catalogue | whole |
     And the work "317174" of "f95zone" shows:
       | title | Sit Amet |
     And the work "29654" of "f95zone" shows:
@@ -23,34 +26,44 @@ Feature: f95zone's catalogue loaded by its job
     And the site answers "https://f95zone.to/sam/latest_alpha/" with the page saved as "source-f95zone/pages/latest-alpha.html"
     And the site does not answer the first request of "https://f95zone.to/threads/29654/"
     When the user loads the updates of "f95zone"
-    Then the loading of "f95zone" ended with 0 errors
+    Then the loading of "f95zone" shows:
+      | state  | done |
+      | errors | 0    |
     And the site was asked for "https://f95zone.to/threads/29654/" 2 times
 
   Scenario: A loading the user cancels before it reads ends cancelled
     When the user starts loading the updates of "f95zone"
     And the user cancels the loading of "f95zone"
-    Then the loading of "f95zone" is being cancelled
+    Then the loading of "f95zone" shows:
+      | state | being cancelled |
     When the background has run
-    Then the loading of "f95zone" ended cancelled
+    Then the loading of "f95zone" shows:
+      | state | cancelled |
 
   Scenario: The updates read with a session name the tags by the site's dictionary, a thread the site refuses an error
     Given the setting "cookie" of the site "f95zone" is "xf_user=1"
     And the site answers "https://f95zone.to/sam/latest_alpha/" with the page saved as "source-f95zone/pages/latest-alpha.html"
     And the site answers nothing at "https://f95zone.to/threads/29654/"
     When the user loads the updates of "f95zone"
-    Then the loading of "f95zone" ended with 1 error
+    Then the loading of "f95zone" shows:
+      | state  | done |
+      | errors | 1    |
     And the work "317174" of "f95zone" shows its engine:
       | Ren'Py |
 
   Scenario: A feed the site has not ends the loading failed, telling the site's answer
     Given the site answers nothing at "https://f95zone.to/sam/latest_alpha/latest_data.php?cmd=list&cat=games&page=1&sort=date&rows=90"
     When the user loads the updates of "f95zone"
-    Then the loading of "f95zone" failed telling "HTTP 404"
+    Then the loading of "f95zone" shows:
+      | state   | failed   |
+      | failure | HTTP 404 |
 
   Scenario: A cookie the site does not take leaves the tags their names, and the loading tells so
     Given the setting "cookie" of the site "f95zone" is "xf_user=expired"
     When the user loads the updates of "f95zone"
-    Then the loading of "f95zone" ended telling "cookieRejected"
+    Then the loading of "f95zone" shows:
+      | state   | done           |
+      | message | cookieRejected |
 
   Scenario: The latest updates page the extension sends names the tags and the prefixes
     When the user loads the whole catalogue of "f95zone"
@@ -74,8 +87,10 @@ Feature: f95zone's catalogue loaded by its job
       | title | Sit Amet |
 
   Scenario: The list of the games filters by the site's engine, a game of none named by the site's own word
-    Then the list of the "games" filters by the "Engine", the works of none of it named "Not specified" in "en"
-    And the list of the "games" filters by the "Движок", the works of none of it named "Не указан" in "ru"
+    Then the list of "games" filters, among others, by:
+      | filter         | language | named  | none named    |
+      | f95zone.engine | en       | Engine | Not specified |
+      | f95zone.engine | ru       | Движок | Не указан     |
 
   Scenario: With no session the tags are named by the thread pages, the one name the games of a tag share, again at every loading
     Given the site answers "https://f95zone.to/sam/latest_alpha/latest_data.php?cmd=list&cat=games&page=1&sort=date&rows=90" with the page saved as "source-f95zone/pages/feed-tags.json"

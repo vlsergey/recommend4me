@@ -8,7 +8,7 @@ Feature: A site's pages kept, read again, and loaded on the user's press alone
     Given the site "alpha" has the works:
       | work | title         | tags    |
       | a7   | Quiet harbour | harbour |
-    When the way of reading the pages of "alpha" changes, the pages kept read again
+    When the plugin of "alpha" is changed to read its pages a new way
     Then the work "a7" of "alpha" shows:
       | title | QUIET HARBOUR |
 
@@ -16,10 +16,10 @@ Feature: A site's pages kept, read again, and loaded on the user's press alone
     Given the site "alpha" has the works:
       | work | title    | tags    |
       | a10  | Calm bay | harbour |
-    When the site "alpha" changes the form of its pages from tomorrow, the pages kept read again
+    When the plugin of "alpha" is changed to read the pages downloaded from tomorrow a new way
     Then the work "a10" of "alpha" shows:
       | title | Calm bay |
-    When the site "alpha" changed the form of its pages since yesterday, the pages kept read again
+    When the plugin of "alpha" is changed to read the pages downloaded since yesterday a new way
     Then the work "a10" of "alpha" shows:
       | title | CALM BAY |
 
@@ -29,5 +29,5 @@ Feature: A site's pages kept, read again, and loaded on the user's press alone
       | b5   | Deep  | depth |
     When the user grades the work "b5" of "beta" 5
     And the background has run
-    Then the page of the work "b5" of "beta" was never loaded on its own
+    Then the site "beta" was never asked for the page of the work "b5"
     And the user takes back the grades of the works "b5" of "beta"

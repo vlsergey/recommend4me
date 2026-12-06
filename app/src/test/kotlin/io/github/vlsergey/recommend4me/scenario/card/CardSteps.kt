@@ -29,28 +29,22 @@ class CardSteps(
         card.lose(error, "the card's free memory asked")
     }
 
-    @Then("the status tells the card lost by the CUDA error {int}, the application starting itself again")
-    fun restarting(error: Int) = told(error, restarting = true)
-
-    @Then("the status tells the card lost by the CUDA error {int}, the application going on without it")
-    fun goingOn(error: Int) = told(error, restarting = false)
-
-    private fun told(error: Int, restarting: Boolean) {
+    /**
+     * The status tells the card lost, and the background runs: "starting itself again: it ends with the code run.bat
+     * starts it again of" — once —, or "going on without it: it does not end".
+     */
+    @Then("the status tells the card lost by the CUDA error {int}, the application {}")
+    fun told(error: Int, how: String) {
+        val restarting =
+            when (how) {
+                "starting itself again: it ends with the code run.bat starts it again of" -> true
+                "going on without it: it does not end" -> false
+                else -> error("no way \"$how\" of the application without its card")
+            }
         val told = assertNotNull(status.getStatus().body!!.card, "the card told lost")
         assertEquals(error, told.error)
         assertEquals(restarting, told.restarting)
-    }
-
-    /** The background runs: the application ends with the code run.bat starts it again of, once. */
-    @Then("the application ends with the code run.bat starts it again of")
-    fun ends() {
         background.run()
-        assertEquals(listOf(CardRestart.EXIT_CODE), ends.codes.drop(endsBefore))
-    }
-
-    @Then("the application does not end")
-    fun goesOn() {
-        background.run()
-        assertEquals(emptyList(), ends.codes.drop(endsBefore))
+        assertEquals(if (restarting) listOf(CardRestart.EXIT_CODE) else emptyList(), ends.codes.drop(endsBefore))
     }
 }

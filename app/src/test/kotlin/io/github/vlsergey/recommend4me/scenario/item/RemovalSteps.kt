@@ -38,38 +38,37 @@ class RemovalSteps(
     fun removes(siteId: String, source: String) =
         assertEquals(204, items.removeItem(source, idOf(source, siteId)).statusCode.value())
 
-    /** The work removed has no number: it is none, and removing it again is refused. */
-    @Then("the work {string} of {string} removed is none, removing it again refused")
-    fun none(siteId: String, source: String) {
+    /** The work removed is none to the user: not to be opened, removing it again refused. */
+    @Then("the work {string} of {string} is gone from the library")
+    fun gone(siteId: String, source: String) {
         val id = idOf(source, siteId)
         assertNotFound(Refusal.NO_SUCH_ITEM) { items.getItem(source, id) }
         assertNotFound(Refusal.NO_SUCH_ITEM) { items.removeItem(source, id) }
     }
 
-    /** The removal begun as the request begins it — the work kept in the queue — and the application stopped then. */
-    @Given("the removal of the work {string} of {string} a stop cut short before anything of it went")
-    fun cutShort(siteId: String, source: String) {
+    /**
+     * The removal begun as the request begins it — the work kept in the queue — and the application stopped then:
+     * "before anything of it went", or "once its item went", the site's item gone, the rest of the work's rows left.
+     */
+    @Given("the application stopped while removing the work {string} of {string}, {}")
+    fun cutShort(siteId: String, source: String, how: String) {
         val now = Instant.now()
         // Of a run before this one: of a number of plan below this run's first
         records.planned(removing(source), 0, now, now, mapOf("removal" to 1), TaskPriority.USER, null)
         tasks.keys.want(removing(source), listOf("$source\t${idOf(source, siteId)}"))
+        when (how) {
+            "before anything of it went" -> Unit
+            "once its item went" -> stores.source(source)!!.items.remove(idOf(source, siteId))
+            else -> error("no stop \"$how\" of a removal")
+        }
     }
 
-    /** As [cutShort], the site's item gone, the rest of the work's rows left. */
-    @Given("the removal of the work {string} of {string} a stop cut short once its item went")
-    fun cutShortItemGone(siteId: String, source: String) {
-        cutShort(siteId, source)
-        stores.source(source)!!.items.remove(idOf(source, siteId))
-    }
-
-    @Then("the work {string} of {string} is gone from the library, with its work")
-    fun gone(siteId: String, source: String) {
+    /** Of the work nothing left in any database: its site's item, its work; and no removal of its type in the queue. */
+    @Then("nothing of the work {string} of {string} is left, the queue keeping no removal")
+    fun nothingLeft(siteId: String, source: String) {
         val id = idOf(source, siteId)
         assertFalse(stores.source(source)!!.items.exists(id), "the site's item")
         assertEquals(emptyMap(), stores.typeOf(source).works.worksOf(listOf(ItemKey(source, id))), "its work")
+        assertEquals(emptyList(), tasks.keys.wanted(removing(source)))
     }
-
-    @Then("the queue keeps no removal of a work of {string}")
-    fun noneKept(type: String) =
-        assertEquals(emptyList(), tasks.keys.wanted(Task(KeyedKind.REMOVE_SITE_ITEMS, type = type)))
 }
