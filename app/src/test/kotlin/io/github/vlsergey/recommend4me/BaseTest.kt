@@ -3,6 +3,7 @@ package io.github.vlsergey.recommend4me
 import io.github.vlsergey.recommend4me.background.HeldBackground
 import io.github.vlsergey.recommend4me.card.EndsAsked
 import io.github.vlsergey.recommend4me.card.TestCard
+import io.github.vlsergey.recommend4me.scenario.site.TestSource
 import io.github.vlsergey.recommend4me.source.Source
 import io.github.vlsergey.recommend4me.source.Stores
 import io.github.vlsergey.recommend4me.suggestion.CountingSuggester
@@ -85,8 +86,8 @@ class TestPlugins {
     /** The background of the tests, held till a test runs it. */
     @Bean fun background(): HeldBackground = HeldBackground()
 
-    /** The source of [ScenarioTest]. */
-    @Bean fun testSource(): Source = ScenarioTest.TestSource()
+    /** The site of `captured-pages.feature`. */
+    @Bean fun testSource(): Source = TestSource()
 
     /**
      * The sites of the tests, answering what a scenario says ([FakeSites]): the requests the application's client of

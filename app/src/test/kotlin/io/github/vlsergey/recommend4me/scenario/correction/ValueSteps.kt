@@ -54,6 +54,18 @@ class ValueSteps(
         assertEquals(Refusal.NOT_IN_DICTIONARY, refused.refusal)
     }
 
+    /** A site's field is the site's word: not answered on, the refusal worded by its key and the field's. */
+    @Then("saying the work {string} of {string} has the {string} {string} is refused: the site's field {string}")
+    fun siteField(work: String, source: String, facet: String, key: String, field: String) {
+        val answer = FacetCorrection(facet = facet, added = true, key = key)
+        val refused = assertFailsWith<Refused> { corrections.correctFacet(source, idOf(source, work), answer) }
+        assertEquals(Refusal.SITE_FIELD to mapOf("field" to field), refused.refusal to refused.params)
+        assertEquals(
+            "standard:error.siteField",
+            refused.refusal.problem(refused.status, refused.message!!, refused.params).properties!!["code"],
+        )
+    }
+
     /** The values of the facet found by a piece of their names, as the field of a value to add lists them. */
     @Then("the {string} of {string} found by {string} are {string} of {int} work(s)")
     fun found(facet: String, source: String, piece: String, name: String, works: Int) {

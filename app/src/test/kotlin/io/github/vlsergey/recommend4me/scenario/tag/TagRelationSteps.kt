@@ -22,9 +22,12 @@ class TagRelationSteps(private val stores: Stores, private val tags: TagsControl
     private fun tagOf(source: String, name: String) =
         TagRepository.key(stores.typeOf(source).tags.bindingsOf(source, listOf(name)).getValue(name))
 
-    /** The tags alike the tag, of the [hidden] relations hidden, the normalized ones alone. */
-    private fun alike(tag: String, hidden: List<TagRelation>?) =
-        tags.listSimilarTags(tag, null, 0, LISTED, null, hidden).body!!.tags.filter { it.site == null }
+    /**
+     * The tags alike the tag named like [named], of the [hidden] relations hidden, the normalized ones alone: found by
+     * the name, of however many tags the application of the tests holds.
+     */
+    private fun alike(tag: String, named: String, hidden: List<TagRelation>?) =
+        tags.listSimilarTags(tag, named, 0, LISTED, null, hidden).body!!.tags.filter { it.site == null }
 
     @Then("putting the tag {string} of {string} under its tag {string} is refused: it is above it")
     fun above(child: String, source: String, parent: String) {
@@ -41,7 +44,7 @@ class TagRelationSteps(private val stores: Stores, private val tags: TagsControl
     fun related(name: String, source: String, other: String, relation: String) =
         assertEquals(
             TagRelation.valueOf(relation.uppercase()),
-            alike(tagOf(source, name), null).single { it.tag.key == tagOf(source, other) }.relation,
+            alike(tagOf(source, name), other, null).single { it.tag.key == tagOf(source, other) }.relation,
         )
 
     @Then(
@@ -49,8 +52,10 @@ class TagRelationSteps(private val stores: Stores, private val tags: TagsControl
             "{string} is"
     )
     fun filtered(name: String, source: String, hidden: String, shown: String) {
-        val listed = alike(tagOf(source, name), listOf(TagRelation.DESCENDANT, TagRelation.ANCESTOR)).map { it.tag.key }
-        assertTrue(tagOf(source, hidden) !in listed && tagOf(source, shown) in listed, "$listed")
+        val far = listOf(TagRelation.DESCENDANT, TagRelation.ANCESTOR)
+        val hiddenListed = alike(tagOf(source, name), hidden, far).map { it.tag.key }
+        val shownListed = alike(tagOf(source, name), shown, far).map { it.tag.key }
+        assertTrue(tagOf(source, hidden) !in hiddenListed && tagOf(source, shown) in shownListed, "$shownListed")
     }
 
     @Then("saying its tag {string} of {string} is above its {string} through others is refused")

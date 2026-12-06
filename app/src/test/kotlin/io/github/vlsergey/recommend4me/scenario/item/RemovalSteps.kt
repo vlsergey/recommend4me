@@ -6,6 +6,8 @@ import io.cucumber.java.en.When
 import io.github.vlsergey.recommend4me.api.model.TaskPriority
 import io.github.vlsergey.recommend4me.item.ItemKey
 import io.github.vlsergey.recommend4me.item.ItemsController
+import io.github.vlsergey.recommend4me.refusal.Refusal
+import io.github.vlsergey.recommend4me.refusal.assertNotFound
 import io.github.vlsergey.recommend4me.source.Stores
 import io.github.vlsergey.recommend4me.task.KeyedKind
 import io.github.vlsergey.recommend4me.task.QueuedTasks
@@ -35,6 +37,14 @@ class RemovalSteps(
     @When("the user removes the work {string} of {string}")
     fun removes(siteId: String, source: String) =
         assertEquals(204, items.removeItem(source, idOf(source, siteId)).statusCode.value())
+
+    /** The work removed has no number: it is none, and removing it again is refused. */
+    @Then("the work {string} of {string} removed is none, removing it again refused")
+    fun none(siteId: String, source: String) {
+        val id = idOf(source, siteId)
+        assertNotFound(Refusal.NO_SUCH_ITEM) { items.getItem(source, id) }
+        assertNotFound(Refusal.NO_SUCH_ITEM) { items.removeItem(source, id) }
+    }
 
     /** The removal begun as the request begins it — the work kept in the queue — and the application stopped then. */
     @Given("the removal of the work {string} of {string} a stop cut short before anything of it went")
