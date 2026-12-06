@@ -1,42 +1,47 @@
-package io.github.vlsergey.recommend4me.suggestion
+package io.github.vlsergey.recommend4me.scenario.suggestion
 
-import io.github.vlsergey.recommend4me.SiteTestBase
+import io.cucumber.java.en.Then
 import io.github.vlsergey.recommend4me.matrix.CardSource
 import io.github.vlsergey.recommend4me.plugin.Plugins
+import io.github.vlsergey.recommend4me.source.Stores
+import io.github.vlsergey.recommend4me.suggestion.FacetChain
+import io.github.vlsergey.recommend4me.suggestion.FacetFitting
+import io.github.vlsergey.recommend4me.suggestion.FacetReading
+import io.github.vlsergey.recommend4me.suggestion.FacetScoring
+import io.github.vlsergey.recommend4me.suggestion.FacetVocabularies
+import io.github.vlsergey.recommend4me.suggestion.SourcePassRead
+import io.github.vlsergey.recommend4me.suggestion.TaskPortions
+import io.github.vlsergey.recommend4me.suggestion.TypePassRead
+import io.github.vlsergey.recommend4me.suggestion.UserWord
+import io.github.vlsergey.recommend4me.suggestion.WorkModelValues
+import io.github.vlsergey.recommend4me.suggestion.WorkPasses
 import io.github.vlsergey.recommend4me.task.Task
+import io.github.vlsergey.recommend4me.task.Tasks
 import io.github.vlsergey.recommend4me.task.WholeKind
 import io.github.vlsergey.recommend4me.task.inBackground
 import io.github.vlsergey.recommend4me.wholly
 import io.github.vlsergey.recommend4me.worklist.ListIndexes
 import java.time.Instant
-import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
-import org.junit.jupiter.api.AfterEach
-import org.junit.jupiter.api.Tag
 import org.springframework.beans.factory.ObjectProvider
-import org.springframework.beans.factory.annotation.Autowired
 
 /**
  * THE PASS OVER THE FACETS A PORTION AT A TIME (user, 2026-11-17: nothing holds more than ten thousand works): the
- * works of the site cut into portions of a few works give the facets the same value sides, the same models and the same
- * values given every work as read in one portion — of a suggester whose model is sums over every work
- * ([CountingSuggester]).
+ * works of a site cut into portions of a few works give the facets the same value sides, the same models and the same
+ * values given every work as read in one portion — of a suggester whose model is sums over every work.
  */
-// More than a few seconds: in CI alone — the local build's tests take a minute at most together (user, 2026-11-18)
-@Tag("ci")
-class FacetPortionsTest : SiteTestBase() {
-    // The suggester of counts, a setting of the site's facets taken back after
-    @AfterEach fun cheapest() = learntBy(null)
-
-    @Autowired lateinit var plugins: Plugins
-    @Autowired private lateinit var chain: FacetChain
-    @Autowired private lateinit var vocabularies: FacetVocabularies
-    @Autowired private lateinit var modelValues: WorkModelValues
-    @Autowired private lateinit var passes: WorkPasses
-    @Autowired lateinit var cards: ObjectProvider<CardSource>
-    @Autowired private lateinit var lists: ListIndexes
-
+internal class PortionSteps(
+    private val stores: Stores,
+    private val plugins: Plugins,
+    private val chain: FacetChain,
+    private val vocabularies: FacetVocabularies,
+    private val modelValues: WorkModelValues,
+    private val passes: WorkPasses,
+    private val cards: ObjectProvider<CardSource>,
+    private val lists: ListIndexes,
+    private val tasks: Tasks,
+) {
     /** What a pass over every facet of the site left: of every facet its basis, its model, the values it gave. */
     private data class Left(
         val bases: Map<String, Long?>,
@@ -45,18 +50,15 @@ class FacetPortionsTest : SiteTestBase() {
     )
 
     /** Every facet of the site fitted anew and its chances kept, of the works read [most] at a time. */
-    private fun pass(most: Int): Left {
-        val store = stores.source("site")!!
+    private fun pass(source: String, most: Int): Left {
+        val store = stores.source(source)!!
         val facets = chain.facetsOf(store)
         val portioned = WorkPasses(stores, plugins, cards, most, lists)
         val fitting = FacetFitting(FacetReading(portioned, chain, vocabularies), FacetScoring(), null)
         val encoder = plugins.textEncoder()!!
         inBackground {
-            tasks.run(
-                Task(WholeKind.FIT_FIELD_MODELS, source = store.id),
-                mapOf("asked" to 1),
-                joinAlike = false,
-            ) { reads ->
+            tasks.run(Task(WholeKind.FIT_FIELD_MODELS, source = store.id), mapOf("asked" to 1), joinAlike = false) {
+                reads ->
                 // What a pass over the source reads once, as the background's pass reads it
                 val once =
                     SourcePassRead(
@@ -82,12 +84,10 @@ class FacetPortionsTest : SiteTestBase() {
         )
     }
 
-    @Test
-    fun `the facets' pass gives the same values cut into portions as read whole`() {
-        learntBy(CountingSuggester.ID)
-        catalogue()
-        val whole = pass(TaskPortions.MOST)
-        val cut = pass(PORTION)
+    @Then("the fields of {string} fitted anew of its works read {int} at a time are as of its works read whole")
+    fun same(source: String, portion: Int) {
+        val whole = pass(source, TaskPortions.MOST)
+        val cut = pass(source, portion)
         assertTrue(whole.models.values.any { it != null }, "no facet fitted: ${whole.models.keys}")
         assertTrue(whole.values.values.any { it.isNotEmpty() }, "no value given: ${whole.values}")
         assertEquals(whole.bases, cut.bases)
@@ -95,8 +95,8 @@ class FacetPortionsTest : SiteTestBase() {
         assertEquals(whole.values, cut.values)
     }
 
-    private companion object {
-        /** A few works a portion: the works of the catalogue in a score of portions. */
-        const val PORTION = 3
+    companion object {
+        /** The site of the scenario: its fields learnt by the suggester of counts alone. */
+        const val SITE = "portionsite"
     }
 }

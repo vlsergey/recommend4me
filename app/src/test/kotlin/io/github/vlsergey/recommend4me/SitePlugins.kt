@@ -21,6 +21,7 @@ import io.github.vlsergey.recommend4me.scenario.search.SearchSteps
 import io.github.vlsergey.recommend4me.scenario.size.SizeSteps
 import io.github.vlsergey.recommend4me.scenario.size.WordsPerCharSteps
 import io.github.vlsergey.recommend4me.scenario.suggestion.LayerSteps
+import io.github.vlsergey.recommend4me.scenario.suggestion.PortionSteps
 import io.github.vlsergey.recommend4me.scenario.suggestion.SuggesterSteps
 import io.github.vlsergey.recommend4me.scenario.suggestion.ValueModelSteps
 import io.github.vlsergey.recommend4me.scenario.tag.TagDescriptionSteps
@@ -77,6 +78,8 @@ class SitePlugins {
     @Bean fun originalSite(): Source = SiteSource(OriginalSteps.SITE)
 
     @Bean fun draftSite(): Source = SiteSource(DraftSteps.SITE)
+
+    @Bean fun portionSite(): Source = SiteSource(PortionSteps.SITE)
 
     @Bean fun descriptionSite(): Source = SiteSource(TagDescriptionSteps.SITE)
 
