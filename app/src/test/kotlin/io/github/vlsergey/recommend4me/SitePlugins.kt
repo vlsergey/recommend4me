@@ -13,6 +13,7 @@ import io.github.vlsergey.recommend4me.scenario.author.AuthorSteps
 import io.github.vlsergey.recommend4me.scenario.item.ListSteps
 import io.github.vlsergey.recommend4me.scenario.manner.MannerSteps
 import io.github.vlsergey.recommend4me.scenario.model.FieldComparisonSteps
+import io.github.vlsergey.recommend4me.scenario.part.PartVectorSteps
 import io.github.vlsergey.recommend4me.scenario.search.SearchSteps
 import io.github.vlsergey.recommend4me.scenario.size.SizeSteps
 import io.github.vlsergey.recommend4me.scenario.size.WordsPerCharSteps
@@ -111,21 +112,21 @@ class SitePlugins {
     @Bean fun piecesSite(): Source = SiteSource(SearchPiecesTest.SITE, SearchPiecesTest.TYPE)
 
     /**
-     * The content type of the scenario of the vectors of the chapters ([PartVectorsTest]), whose stage of the chapters'
-     * windows it sets at nought and turns by hand, a kind of books of its own, and its site: the stages of every other
-     * class's works, which wait for that one, go on as the background turns them.
+     * The content type of the scenario of the vectors of the chapters (`part-vectors.feature`), whose stage of the
+     * chapters' windows it sets at nought and turns by hand, a kind of books of its own, and its site: the stages of
+     * every other class's works, which wait for that one, go on as the background turns them.
      */
     @Bean
     fun partsType(): ContentType =
         ContentType(
-            PartVectorsTest.TYPE,
+            PartVectorSteps.TYPE,
             universes = true,
             facets = Books.TYPE.facets,
             layer = Books.TYPE.layer,
             numbers = Books.TYPE.numbers,
         )
 
-    @Bean fun partsSite(): Source = SiteSource(PartVectorsTest.SITE, PartVectorsTest.TYPE)
+    @Bean fun partsSite(): Source = SiteSource(PartVectorSteps.SITE, PartVectorSteps.TYPE)
 
     /**
      * The content type of the scenario of a work of more windows than the reranker reads (`search.feature`), a kind of
