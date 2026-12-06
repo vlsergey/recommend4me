@@ -42,3 +42,10 @@ Feature: Every value of a facet learnt of its own answers
     Then the calibration of the field "universe" of "ownsite" is not read
     When the application starts again
     Then the calibration of the field "universe" of "ownsite" is read
+
+  Scenario: An answer on a character fits the characters' model again, the universe's current by its dates and not read
+    Given the site "ownsite" has 20 works of the fandom "Ford", the user saying each is of its universe alone
+    And the inputs of the field "universe" of "ownsite" are noted
+    When the user says the work "ford1" of "ownsite" has the character "Figure 4", the background running
+    Then the inputs of the field "universe" of "ownsite" are as noted
+    And the inputs of the field "characters" of "ownsite" are later than noted

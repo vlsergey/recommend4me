@@ -9,19 +9,22 @@ import io.github.vlsergey.recommend4me.source.Stores
 import io.github.vlsergey.recommend4me.tag.TagChangeEvent
 import io.github.vlsergey.recommend4me.textvector.SiteItemTextVectorChangeEvent
 import io.github.vlsergey.recommend4me.universe.UniverseChangeEvent
+import java.time.Instant
 import org.springframework.context.event.EventListener
 import org.springframework.stereotype.Component
 
 /**
- * WHAT THE MODELS OF THE FACETS LEARN FROM CHANGED: the user's answers and the dictionaries the user changed — each
- * plans the refit of its source's facets after the quiet ([FacetRefits.changed]), its reason a key the interface words
- * —, and of no word of the user's the items the sites wrote, their texts' vectors, their parts, the names of their
- * casts — counted beside the models, fitted again at a hundredth of the works they learnt of ([FacetRefits.counted];
- * owner, 2026-11-24: a chapter of a rated work read fitted them again, and every work's fields were made anew). The
- * models learn of the works the user marked — of the answers on their values — and calibrate on the works rated
- * (docs/computations.md, 5 and 7): a change of a work the user neither answered on nor rated changes nothing they learn
- * of, and plans no refit (owner, 2026-11-19: "I hope the chapters read influence the training only if those works were
- * marked or rated").
+ * WHAT THE MODELS OF THE FACETS LEARN FROM CHANGED: the user's answers — dating the facet answered on of every source
+ * of the work ([FacetInputDates.answered]): its model and those after it fitted, the others current — and the
+ * dictionaries the user changed — every facet of the sources reading them ([FacetRefits.everyFacetChanged]) —, each
+ * planning the refit of its source's facets after the quiet ([FacetRefits.changed]), its reason a key the interface
+ * words; and of no word of the user's the items the sites wrote, their texts' vectors, their parts, the names of their
+ * casts — counted beside the models, every facet fitted again at a hundredth of the works they learnt of
+ * ([FacetRefits.counted]; owner, 2026-11-24: a chapter of a rated work read fitted them again, and every work's fields
+ * were made anew). The models learn of the works the user marked — of the answers on their values — and calibrate on
+ * the works rated (docs/computations.md, 5 and 7): a change of a work the user neither answered on nor rated changes
+ * nothing they learn of, and plans no refit (owner, 2026-11-19: "I hope the chapters read influence the training only
+ * if those works were marked or rated").
  */
 @Component
 internal class FacetRefitEvents(private val refits: FacetRefits, private val stores: Stores) {
@@ -29,7 +32,7 @@ internal class FacetRefitEvents(private val refits: FacetRefits, private val sto
     @EventListener
     fun itemsChanged(event: WorkChangeEvent) {
         if (event.bySite) ofLearnt(event.source, event.ids, "items")
-        else if (learnt(event.source, event.ids) > 0) refits.changed(event.source, "items")
+        else if (learnt(event.source, event.ids) > 0) refits.everyFacetChanged(event.source, "items")
     }
 
     @EventListener
@@ -49,7 +52,10 @@ internal class FacetRefitEvents(private val refits: FacetRefits, private val sto
      */
     @EventListener(UniverseChangeEvent::class)
     fun universesChanged() =
-        stores.types.filter { it.type.universes }.flatMap { it.sources }.forEach { refits.changed(it.id, "universes") }
+        stores.types
+            .filter { it.type.universes }
+            .flatMap { it.sources }
+            .forEach { refits.everyFacetChanged(it.id, "universes") }
 
     /**
      * The tags of the type changed — their hierarchy, a binding, one ignored —: what a pass of the facets reads of them
@@ -57,10 +63,29 @@ internal class FacetRefitEvents(private val refits: FacetRefits, private val sto
      * answered on or not (#50): every source of the type refitted after the quiet.
      */
     @EventListener
-    fun tagsChanged(event: TagChangeEvent) = stores.type(event.type)?.sources?.forEach { refits.changed(it.id, "tags") }
+    fun tagsChanged(event: TagChangeEvent) =
+        stores.type(event.type)?.sources?.forEach { refits.everyFacetChanged(it.id, "tags") }
 
-    /** The user's answer on a work's value: what the models of the facets learn from. */
-    @EventListener fun answered(event: WorkFieldChangeEvent) = refits.changed(event.source, "answer")
+    /**
+     * The user's answer on a work's value: what the models of the facet learn from, of every source with an item of the
+     * work — the answer is the work's, every item of it sees it.
+     */
+    @EventListener
+    fun answered(event: WorkFieldChangeEvent) {
+        val store = stores.source(event.source) ?: return
+        val at = Instant.now()
+        val work = store.works.ofItems(store.id, listOf(event.itemId))[event.itemId]
+        val sources =
+            work
+                ?.let { w -> store.works.itemsOf(listOf(w), stores.typeOf(store.id).sources.map { it.id })[w] }
+                ?.map { it.source }
+                ?.toSet()
+                .orEmpty() + store.id
+        sources.forEach { source ->
+            stores.source(source)?.facetDates?.answered(event.facet, at)
+            refits.changed(source, "answer")
+        }
+    }
 
     /**
      * The items [ids] of the [source] changed by no word of the user's, for the [reason]: those of works the user

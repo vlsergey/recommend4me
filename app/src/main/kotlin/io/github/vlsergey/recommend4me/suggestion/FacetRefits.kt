@@ -34,8 +34,10 @@ private val log = LoggerFactory.getLogger(FacetRefits::class.java)
  *
  * They are fitted again whenever anything they learn from changed ([FacetRefitEvents]; the fingerprint of the whole
  * facet); a fitting under way is given up for a newer change and made again after it. And from scratch when the user
- * asks for it ([searchAnew]). Of the data nothing is kept between operations; only the work waiting: the sources with
- * changes, how many changes each had.
+ * asks for it ([searchAnew]). Of a source's facets those whose models are not current by their dates are fitted
+ * ([FacetInputDates]; #22): an answer dates its facet, what is of no facet alone makes every one of the source to be
+ * fitted again ([everyFacetChanged]). Of the data nothing is kept between operations; only the work waiting: the
+ * sources with changes, how many changes each had.
  */
 @Service
 internal class FacetRefits(
@@ -75,13 +77,26 @@ internal class FacetRefits(
     }
 
     /**
+     * Something every facet of the source learns from changed, of no facet alone — a dictionary, the user's word on its
+     * items, the site's data of the works the models learn of —, for the [reason]: every facet's model to be fitted
+     * again, whatever its dates ([FacetInputDates.forget]), and the source refreshed ([changed]).
+     */
+    fun everyFacetChanged(source: String, reason: String) {
+        val store = stores.source(source) ?: return
+        store.facetDates.forget(chain.facetsOf(store).map { it.key })
+        changed(source, reason)
+    }
+
+    /**
      * [changes] of no word of the user's of what the source's models learn from — the works the user answered on or
      * rated —, for the [reason]: counted beside the models, fitted again once they come to a hundredth of the works the
      * models learnt of ([ModelAutoChanges]).
      */
     fun counted(source: String, reason: String, changes: Int) {
         if (changes == 0) return
-        if (stores.typeOf(source).autoChanges.count(ModelAutoChanges.fields(source), changes)) changed(source, reason)
+        if (stores.typeOf(source).autoChanges.count(ModelAutoChanges.fields(source), changes)) {
+            everyFacetChanged(source, reason)
+        }
     }
 
     /**
@@ -128,7 +143,11 @@ internal class FacetRefits(
                 s.suggestions.keepOnly(suggested)
                 settings.set(name, facets)
             }
-            if (s.suggestions.unreadCalibrations().isNotEmpty()) changed(s.id, "calibrationFormat")
+            val unread = s.suggestions.unreadCalibrations()
+            if (unread.isNotEmpty()) {
+                s.facetDates.forget(unread)
+                changed(s.id, "calibrationFormat")
+            }
         }
     }
 
@@ -164,9 +183,14 @@ internal class FacetRefits(
         // What is done, told to the queue: every facet a step (user, 2026-11-18: "a progress indicator is needed")
         val steps = facets.size.coerceAtLeast(1).toDouble()
         tasks.progress(of.toDouble() / sources, TaskStep.READ_CHARACTERS)
+        // The inputs as they are now: what changes while they are read is dated after, fitted at the next pass
+        val inputsAt = Instant.now()
         val once = SourcePassRead(type, UserWord.of(reads, store))
         val read = System.currentTimeMillis()
         val progress = LoggedProgress(log, "${store.id}: the models of the facets fitted", facets.size.toLong())
+        // A facet whose model came out other than it was: those after it in the chain read it, fitted whatever their
+        // dates
+        var changed = false
         val took =
             facets.indices.map { k ->
                 tasks.progress(
@@ -175,9 +199,11 @@ internal class FacetRefits(
                     I18nKeys.facetLabel(store.id, facets[k]),
                 )
                 val began = System.currentTimeMillis()
-                fitting.fit(store, facets, k, plugins.suggester(store.id, facets[k].key), encoder, once, stop)
+                val suggester = plugins.suggester(store.id, facets[k].key)
+                val fit = fitting.fit(store, facets, k, suggester, encoder, once, inputsAt, stop, before = changed)
+                changed = changed || fit == FacetFit.CHANGED
                 progress.advance()
-                "${facets[k].key} ${System.currentTimeMillis() - began}"
+                "${facets[k].key} ${if (fit == FacetFit.CURRENT) "current" else System.currentTimeMillis() - began}"
             }
         log.info(
             "{}: the models of every facet fitted in {} ms: the user's word read {}, the facets {}",
@@ -191,7 +217,8 @@ internal class FacetRefits(
             store.suggestions.suggesters().mapNotNull { it.fit?.items }.maxOrNull(),
         )
         changes.letGo(ModelAutoChanges.fields(store.id), counted)
-        events.publishEvent(FieldModelFitEvent(store.id))
+        // The values the models give every work filled anew only of a model other than it was
+        if (changed) events.publishEvent(FieldModelFitEvent(store.id))
     }
 
     /**
@@ -228,9 +255,14 @@ internal class FacetRefits(
     ) {
         // The suggester named when it runs: one chosen meanwhile is the one fitted
         val suggester = plugins.suggester(store.id, facets[k].key) ?: return
+        val inputsAt = Instant.now()
         val once =
             SourcePassRead(TypePassRead.of(reads, stores.typeOf(store.id), vocabularies), UserWord.of(reads, store))
-        fitting.fit(store, facets, k, suggester, encoder, once, { tasks.stopping }, anew = true)
+        val fit = fitting.fit(store, facets, k, suggester, encoder, once, inputsAt, { tasks.stopping }, anew = true)
+        // The facets after it in the chain read its values: every one of them fitted again at the pass planned after,
+        // which finds this one current — the values it gives the works filled anew of it here
+        store.facetDates.forget(facets.drop(k + 1).map { it.key })
+        if (fit == FacetFit.CHANGED) events.publishEvent(FieldModelFitEvent(store.id))
     }
 
     /** Whether the facet's suggester is to be fitted anew, or being fitted anew ([searchAnew]). */

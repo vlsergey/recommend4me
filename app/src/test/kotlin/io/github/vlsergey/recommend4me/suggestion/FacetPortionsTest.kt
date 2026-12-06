@@ -8,6 +8,7 @@ import io.github.vlsergey.recommend4me.task.WholeKind
 import io.github.vlsergey.recommend4me.task.inBackground
 import io.github.vlsergey.recommend4me.wholly
 import io.github.vlsergey.recommend4me.worklist.ListIndexes
+import java.time.Instant
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -64,7 +65,7 @@ class FacetPortionsTest : SiteTestBase() {
                     )
                 facets.indices.forEach { k ->
                     val suggester = plugins.suggester(store.id, facets[k].key)
-                    fitting.fit(store, facets, k, suggester, encoder, once, { false }, true)
+                    fitting.fit(store, facets, k, suggester, encoder, once, Instant.now(), { false }, anew = true)
                 }
             }
         }

@@ -16,7 +16,7 @@
 | `mark_likeness` | how every work is alike what the user marked |
 | `mark_likeness_strength` | every work's strength of likeness to every mark |
 | `mark_likeness_axes` | a work's four axes of likeness to the marks |
-| `facet_suggester` | the fitted state of the suggester of a facet — the model the chances of a work's values are made by when the work is read, none of them kept — the values it chooses from, its scoring of them apart from their names (every value's coordinates and bias, read by a page in place of the dictionary), its calibration by the user's answers with the cutoff of the likely (`calibration`), and how it was fitted: the report of what it tried and chose, how long it took, how many works and values it learnt from |
+| `facet_suggester` | the fitted state of the suggester of a facet — the model the chances of a work's values are made by when the work is read, none of them kept — the values it chooses from, its scoring of them apart from their names (every value's coordinates and bias, read by a page in place of the dictionary), its calibration by the user's answers with the cutoff of the likely (`calibration`), and how it was fitted: the report of what it tried and chose, how long it took, how many works and values it learnt from; and the dates it is judged current by (#22): up to when it holds every input it reads (`inputs_at`, none of a model to be fitted again at the next pass) and when the user's word on the facet last changed (`answered_at`) — a pass over the source's facets reads nothing of a model current by them |
 | `piece_projection` | the projection of the pieces' vectors learnt of the type's own chapters, of every encoder of pieces one: its rows — the leading directions of the head's vectors of a sample of pieces —, the cuts and the means of the codes of 2 bits a number, of how many pieces it was learnt, and its key, kept with every text whose pieces it made (`part.pieces`, `text_vector.pieces`): a new one makes them all anew
 | `full_text_centre` | the centre of the windows' vectors of the type and its random rotation (`rotation`, its rows one after another; a centre of none, learnt before them, learnt anew), of every encoder of windows one: the mean of the windows the encoder makes of a sample of the type's chapters and texts searched by meaning, every window's full-text vector made of its vector less it, turned by the rotation, how many windows the type had as it was learnt (`corpus`) — learnt anew as a search reads twice as many —, its key kept with every text whose full-text vectors it made (`part.full_text`, `text_vector.full_text`): a new one makes them all anew
 | `search_score` | the reranker's score of a work for a line searched |
@@ -63,6 +63,8 @@ erDiagram
         CLOB value_keys "null"
         BLOB scoring "null"
         BLOB calibration "null"
+        TIMESTAMPTZ inputs_at "null"
+        TIMESTAMPTZ answered_at "null"
     }
     fandom_likeness {
         BIGINT id PK

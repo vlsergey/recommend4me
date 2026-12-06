@@ -343,6 +343,7 @@ flowchart LR
     w_relateTagsBySites --> w_nameTags
     w_removeSiteItems --> e_SiteItemRemoveEvent
     w_removeSiteItems --> e_WorkSeriesChangeEvent
+    w_searchFieldModelAnew --> e_FieldModelFitEvent
     w_searchFieldModelAnew --> w_fitFieldModels
     w_writeListIndex --> e_WorkDocumentWriteEvent
 ```

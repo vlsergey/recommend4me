@@ -34,11 +34,14 @@ internal class FacetScoring {
         var mostOf: Long? = null
     }
 
-    /** Every work of the [pass] scored by the [model], its cutoff made anew; nothing of a model of no calibration. */
-    fun walk(pass: FacetPass, model: PassModel?) {
+    /**
+     * Every work of the [pass] scored by the [model], its cutoff made anew; nothing of a model of no calibration.
+     * Whether the cutoff moved.
+     */
+    fun walk(pass: FacetPass, model: PassModel?): Boolean {
         val facet = pass.facet
         val store = pass.store
-        val calibration = model?.calibration ?: return
+        val calibration = model?.calibration ?: return false
         val started = System.currentTimeMillis()
         val open = OpenChances()
         val told = Told()
@@ -54,7 +57,7 @@ internal class FacetScoring {
             count(open, data, p.made, facet.key)
             tell(told, p, facet.key)
         }
-        keepCutoff(pass, open, calibration)
+        val moved = keepCutoff(pass, open, calibration)
         log.info(
             "{}: chances of {} of {} works made for its cutoff in {} ms; {} values given in all, {} works given more " +
                 "than {}, the most {} to {}",
@@ -68,6 +71,7 @@ internal class FacetScoring {
             told.most,
             told.mostOf,
         )
+        return moved
     }
 
     /**
@@ -104,11 +108,11 @@ internal class FacetScoring {
 
     /**
      * The facet's cutoff worked out anew of the chances [open] of every work of the pass ([OpenChances.balanced]), kept
-     * for the next pass when it moved.
+     * for the next pass when it moved; whether it did.
      */
-    private fun keepCutoff(pass: FacetPass, open: OpenChances, calibration: Calibration) {
+    private fun keepCutoff(pass: FacetPass, open: OpenChances, calibration: Calibration): Boolean {
         val threshold = open.balanced()
-        if (threshold == calibration.threshold) return
+        if (threshold == calibration.threshold) return false
         pass.store.suggestions.keepCalibration(pass.facet.key, calibration.withThreshold(threshold))
         log.info(
             "{}: the cutoff of {} of {} values open moved from {} to {}",
@@ -118,6 +122,7 @@ internal class FacetScoring {
             "%.3f".format(calibration.threshold),
             "%.3f".format(threshold),
         )
+        return true
     }
 
     private companion object {

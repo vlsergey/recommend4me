@@ -22,6 +22,7 @@ import io.github.vlsergey.recommend4me.universe.SiteFandomRef
 import io.github.vlsergey.recommend4me.universe.UniverseFacets
 import io.github.vlsergey.recommend4me.universe.UniversesController
 import io.github.vlsergey.recommend4me.universe.withUniverses
+import java.time.Instant
 import kotlin.math.abs
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
@@ -46,6 +47,12 @@ class ValueModelSteps(
 
     /** The work fitted again on, whose chances [before] are. */
     private var noted: Pair<String, String>? = null
+
+    /**
+     * The date a field's model held its inputs as of, noted
+     * ([FacetInputDates][io.github.vlsergey.recommend4me.suggestion.FacetInputDates]).
+     */
+    private var inputsNoted: Instant? = null
 
     private fun idOf(source: String, work: String): Long =
         assertNotNull(stores.source(source)?.items?.idOf(work), "$source has no work $work")
@@ -190,6 +197,38 @@ class ValueModelSteps(
     fun calibrationNotRead(facet: String, source: String) {
         val kept = assertNotNull(stores.source(source)!!.suggestions.scoring(facet), "the model of $facet")
         assertTrue(kept.unread && kept.calibration == null, "the calibration of $facet read")
+    }
+
+    /** The date the model of the [facet] of the [source] holds its inputs as of. */
+    private fun inputsOf(source: String, facet: String): Instant =
+        assertNotNull(stores.source(source)!!.facetDates.of(facet)?.inputsAt, "the inputs of the model of $facet")
+
+    @Given("the inputs of the field {string} of {string} are noted")
+    fun noteInputs(facet: String, source: String) {
+        inputsNoted = inputsOf(source, facet)
+    }
+
+    /** The user says the work has a character, and the background does what follows. */
+    @When("the user says the work {string} of {string} has the character {string}, the background running")
+    fun sayCharacter(work: String, source: String, name: String) {
+        corrections.correctFacet(
+            source,
+            idOf(source, work),
+            FacetCorrection(UniverseFacets.CHARACTERS, added = true, name = name),
+        )
+        background.run()
+    }
+
+    /** The model of the field not fitted since the inputs were noted: current by its dates, read not at all. */
+    @Then("the inputs of the field {string} of {string} are as noted")
+    fun inputsAsNoted(facet: String, source: String) = assertEquals(inputsNoted, inputsOf(source, facet))
+
+    /** The model of the field fitted since the inputs were noted. */
+    @Then("the inputs of the field {string} of {string} are later than noted")
+    fun inputsLater(facet: String, source: String) {
+        val noted = assertNotNull(inputsNoted, "no inputs noted")
+        val now = inputsOf(source, facet)
+        assertTrue(now.isAfter(noted), "the inputs of $facet as of $now, noted $noted")
     }
 
     @Given("the chances the work {string} of {string} is offered its characters with are noted")

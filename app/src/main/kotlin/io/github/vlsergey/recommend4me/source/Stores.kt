@@ -57,6 +57,7 @@ import io.github.vlsergey.recommend4me.setvector.SetEmbeddingRepository
 import io.github.vlsergey.recommend4me.setvector.SetVectorRepository
 import io.github.vlsergey.recommend4me.signal.SignalRepository
 import io.github.vlsergey.recommend4me.size.WorkSizeRepository
+import io.github.vlsergey.recommend4me.suggestion.FacetInputDates
 import io.github.vlsergey.recommend4me.suggestion.SuggestionRepository
 import io.github.vlsergey.recommend4me.suggestion.ValueNameRepository
 import io.github.vlsergey.recommend4me.tag.TagHierarchy
@@ -203,6 +204,9 @@ class SourceStore(
         if (contentType.universes) DraftDictionary(databases.dictionaries.dsl) else null
 
     val suggestions = SuggestionRepository(databases.model(source.contentType), source.id)
+
+    /** The dates the models of the source's facets are judged current by ([FacetInputDates]). */
+    val facetDates = FacetInputDates(databases.model(source.contentType), source.id)
 
     /**
      * The names of the layer of universes: the dictionary's of the content type, whatever the source; none for a type

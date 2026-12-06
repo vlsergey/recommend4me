@@ -14,11 +14,24 @@ import org.slf4j.LoggerFactory
 private val log = LoggerFactory.getLogger(FacetFitting::class.java)
 
 /**
+ * What a pass over a facet came to: its model [CURRENT] — nothing it reads changed since its inputs were held, nothing
+ * read —, made again the [SAME] as it was, or [CHANGED] — fitted again, its values or its cutoff other: what the facets
+ * after it in the chain read of it other.
+ */
+internal enum class FacetFit {
+    CURRENT,
+    SAME,
+    CHANGED,
+}
+
+/**
  * ONE FACET'S MODEL FITTED AGAIN when what it learns from changed, and every work's chances of it made and their values
- * kept — the context of the facets after it in the chain. Every walk of it over the works a portion at a time
- * ([FacetPass]): the works' values, of which its value side is made ([ValueSide]); the fitting's own, as many as it
- * needs ([FacetPortions]); the chances made ([FacetScoring]). One fitting of a facet at a time; a fitting of one facet
- * does not wait for a long fitting of another.
+ * kept — the context of the facets after it in the chain. Nothing is read of a facet whose model is current by its
+ * dates ([FacetInputDates]; #22): of its source's facets the one answered on, and those after a facet changed, are
+ * walked, not every one. Every walk of it over the works a portion at a time ([FacetPass]): the works' values, of which
+ * its value side is made ([ValueSide]); the fitting's own, as many as it needs ([FacetPortions]); the chances made
+ * ([FacetScoring]). One fitting of a facet at a time; a fitting of one facet does not wait for a long fitting of
+ * another.
  */
 internal class FacetFitting(
     private val reading: FacetReading,
@@ -38,7 +51,9 @@ internal class FacetFitting(
      * work's chances ([FacetScoring]); the values it gives the works filled after ([FieldModelFitEvent]). [stop] is
      * asked between the portions and the stages, and by the fitting between its steps: the application stops, and the
      * work is given up with a [CancellationException] before anything half made is kept. [once]: what the pass over the
-     * source's facets read once — the dictionary's characters, the user's word on the works.
+     * source's facets read once — the dictionary's characters, the user's word on the works —, as the inputs were
+     * [inputsAt], the date the model is kept holding them by. Nothing read of a model current by its dates unless
+     * [anew] or a facet [before] it in the chain changed in the pass.
      */
     fun fit(
         store: SourceStore,
@@ -47,21 +62,56 @@ internal class FacetFitting(
         suggester: FacetSuggester?,
         encoder: TextEncoder,
         once: SourcePassRead,
+        inputsAt: Instant,
         stop: () -> Boolean,
         anew: Boolean = false,
-    ) {
+        before: Boolean = false,
+    ): FacetFit {
         val facet = facets[k]
-        locks
-            .computeIfAbsent("${store.id}/${facet.key}") { ReentrantLock() }
-            .withLock {
-                val checkpoint = {
-                    if (stop()) throw CancellationException("${store.id}: ${facet.key} given up: the application stops")
-                }
-                val pass = FacetPass(store, facet, k, encoder, once, reading, checkpoint)
-                // Of no suggester, the drafts and the models of their own alone
-                scoring.walk(pass, suggester?.let { modelled(pass, it, stop, anew, checkpoint) })
-            }
+        val current = !anew && !before && suggester?.let { store.facetDates.of(facet.key)?.current(it.id) } == true
+        return when {
+            // Of no suggester, the drafts and the models of their own alone: nothing to fit
+            suggester == null -> FacetFit.SAME
+            current -> FacetFit.CURRENT
+            else ->
+                locks
+                    .computeIfAbsent("${store.id}/${facet.key}") { ReentrantLock() }
+                    .withLock {
+                        walked(
+                            FacetPass(store, facet, k, encoder, once, reading, checkpoint(store, facet, stop)),
+                            suggester,
+                            inputsAt,
+                            stop,
+                            anew,
+                        )
+                    }
+        }
     }
+
+    /** What is asked between the portions and the stages: throws once the application stops. */
+    private fun checkpoint(store: SourceStore, facet: FacetDef, stop: () -> Boolean): () -> Unit = {
+        if (stop()) throw CancellationException("${store.id}: ${facet.key} given up: the application stops")
+    }
+
+    /**
+     * The facet of the [pass] walked: its model kept or fitted again by the [suggester], its cutoff made anew, its
+     * inputs held as of [inputsAt]; whether it came out other than it was.
+     */
+    private fun walked(
+        pass: FacetPass,
+        suggester: FacetSuggester,
+        inputsAt: Instant,
+        stop: () -> Boolean,
+        anew: Boolean,
+    ): FacetFit {
+        val modelled = modelled(pass, suggester, stop, anew, checkpoint(pass.store, pass.facet, stop))
+        val moved = scoring.walk(pass, modelled?.model)
+        pass.store.facetDates.held(pass.facet.key, inputsAt)
+        return if (modelled?.changed == true || moved) FacetFit.CHANGED else FacetFit.SAME
+    }
+
+    /** A facet's model as a pass made it ([model]), and whether it is other than kept before ([changed]). */
+    private class Modelled(val model: PassModel, val changed: Boolean)
 
     /**
      * The facet's model of the [pass] by the [suggester]: its value side read of a walk over the works' values, the
@@ -74,7 +124,7 @@ internal class FacetFitting(
         stop: () -> Boolean,
         anew: Boolean,
         checkpoint: () -> Unit,
-    ): PassModel? {
+    ): Modelled? {
         val store = pass.store
         val facet = pass.facet
         val started = System.currentTimeMillis()
@@ -103,11 +153,20 @@ internal class FacetFitting(
             works.size,
             side.values.size,
             read,
-            if (model == null) "none" else "made",
+            when {
+                model == null -> "none"
+                model.changed -> "made anew"
+                else -> "as it was"
+            },
             System.currentTimeMillis() - started - read,
         )
         // The calibration kept with the model as it is now
-        return model?.let { PassModel(suggester, it, side, store.suggestions.scoring(facet.key)?.calibration) }
+        return model?.let {
+            Modelled(
+                PassModel(suggester, it.bytes, side, store.suggestions.scoring(facet.key)?.calibration),
+                it.changed,
+            )
+        }
     }
 
     /** Every portion of the facet's task kept in a file of the folder [dir] ([SuggestionTaskFile]). */
@@ -129,15 +188,18 @@ internal class FacetFitting(
         side: ValueSide,
         stop: () -> Boolean,
         anew: Boolean,
-    ): ByteArray? {
+    ): MadeModel? {
         val stored = store.suggestions.suggester(facet.key)?.takeIf { it.suggester == suggester.id }
         val before = store.suggestions.scoring(facet.key)?.takeIf { it.suggester == suggester.id }
         val kept = stored?.let { suggester.unpack(it.content, portions.values) }
         // A calibration kept of another format is learnt anew of the fitting's folds: the model fitted again
         val current = !anew && kept != null && stored.basis == side.basis && before?.unread != true
         return if (current) keepValues(store, facet, suggester, side, stored, before, kept)
-        else refit(store, facet, suggester, portions, side, if (anew) null else kept, stop)
+        else refit(store, facet, suggester, portions, side, if (anew) null else kept, stop)?.let { MadeModel(it, true) }
     }
+
+    /** A facet's scoring as [modelOf] made it ([bytes]), and whether it is other than kept before ([changed]). */
+    private class MadeModel(val bytes: ByteArray, val changed: Boolean)
 
     /**
      * Of a model kept current: its model as it is kept ([before]); or, fitted before the values it chooses from or its
@@ -152,11 +214,14 @@ internal class FacetFitting(
         stored: StoredSuggester,
         before: KeptScoring?,
         kept: FittedSuggester,
-    ): ByteArray {
+    ): MadeModel {
         if (stored.values == side.values && before != null && suggester.weights(before.bytes) != null) {
-            return before.bytes
+            return MadeModel(before.bytes, false)
         }
-        return kept.model(side.task()).also { store.suggestions.keepValues(facet.key, side.values, it) }
+        return MadeModel(
+            kept.model(side.task()).also { store.suggestions.keepValues(facet.key, side.values, it) },
+            true,
+        )
     }
 
     /**
