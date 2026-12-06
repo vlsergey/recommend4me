@@ -12,3 +12,7 @@ Feature: The card lost to the application
     And the card is lost to the application by the CUDA error 700
     Then the status tells the card lost by the CUDA error 700, the application going on without it
     And the application does not end
+
+  Scenario: A process ended at once ends with the code run.bat starts the application again of
+    When a process of its own is ended at once with the code of the card lost
+    Then the process ends with the code run.bat starts the application again of

@@ -17,6 +17,7 @@ import io.github.vlsergey.recommend4me.scenario.size.SizeSteps
 import io.github.vlsergey.recommend4me.scenario.suggestion.LayerSteps
 import io.github.vlsergey.recommend4me.scenario.suggestion.SuggesterSteps
 import io.github.vlsergey.recommend4me.scenario.suggestion.ValueModelSteps
+import io.github.vlsergey.recommend4me.scenario.tag.TagDescriptionSteps
 import io.github.vlsergey.recommend4me.source.CapturedPage
 import io.github.vlsergey.recommend4me.source.CardDecor
 import io.github.vlsergey.recommend4me.source.CatalogueJobs
@@ -59,7 +60,8 @@ class SitePlugins {
 
     /**
      * The sites of the scenarios whose models are of their own works alone: [SiteTest], [SiteUniversesTest],
-     * [SiteOriginalToUniverseTest]; and of [SiteTagDescriptionsTest], whose requests of the site are its own alone.
+     * [SiteOriginalToUniverseTest]; and of the descriptions of the tags ([TagDescriptionSteps]), whose requests of the
+     * site are its own alone.
      */
     @Bean fun tagSite(): Source = SiteSource(SiteTest.SITE)
 
@@ -67,7 +69,7 @@ class SitePlugins {
 
     @Bean fun originalSite(): Source = SiteSource(SiteOriginalToUniverseTest.SITE)
 
-    @Bean fun descriptionSite(): Source = SiteSource(SiteTagDescriptionsTest.SITE)
+    @Bean fun descriptionSite(): Source = SiteSource(TagDescriptionSteps.SITE)
 
     /** The site of [FacetComparisonTest]: the works a facet is compared on are its own alone. */
     @Bean fun comparisonSite(): Source = SiteSource(FacetComparisonTest.SITE)
@@ -447,13 +449,6 @@ class SitePlugins {
              * A series' page: "<title>|<description>|<id>,<id>", its every work in order, the series in the address.
              */
             const val SERIES = "https://site.example/series/"
-
-            /**
-             * A page of a value of a facet — a fandom, a tag — as AO3's of its tags:
-             * "<synonym>,…|<parent>,…|<child>,…", the keys of the values its site says are other names of it (some of
-             * them), of those right above it (all) and of some of those right under it; "<facet>/<key>" in the address.
-             */
-            const val WORDS = "https://site.example/words/"
         }
 
         override val homepage = "https://$id.example"
@@ -467,6 +462,11 @@ class SitePlugins {
         private val describes = "$homepage/tags/"
         private val synonymsOf = "$homepage/synonyms/"
         private val seriesOf = "$homepage/series/"
+        /**
+         * A page of a value of a facet — a fandom, a tag — as AO3's of its tags: "<synonym>,…|<parent>,…|<child>,…",
+         * the keys of the values its site says are other names of it (some of them), of those right above it (all) and
+         * of some of those right under it; "<facet>/<key>" after it in the address.
+         */
         private val wordsOf = "$homepage/words/"
 
         /** A character's tag on the site, as the catalogue states it. */

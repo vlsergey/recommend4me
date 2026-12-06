@@ -1,19 +1,24 @@
-package io.github.vlsergey.recommend4me.card
+package io.github.vlsergey.recommend4me.scenario.card
 
-import io.github.vlsergey.recommend4me.BaseTest
+import io.cucumber.java.en.Then
+import io.cucumber.java.en.When
+import io.github.vlsergey.recommend4me.card.CardRestart
+import io.github.vlsergey.recommend4me.card.ProcessEnd
 import java.nio.file.Path
 import java.util.concurrent.TimeUnit
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
-import org.junit.jupiter.api.Test
 
 /**
- * The process ended at once ends with the code asked for: what run.bat starts the application again of when the card is
- * lost to it. A process of its own is ended, not the tests'.
+ * A process ended at once ([ProcessEnd]): what run.bat starts the application again of when the card is lost to it. A
+ * process of its own is ended, not the tests'.
  */
-class ProcessEndTest : BaseTest() {
-    @Test
-    fun `a process ended at once ends with the code asked for`() {
+class ProcessEndSteps {
+    /** The process the scenario ended. */
+    private var ended: Process? = null
+
+    @When("a process of its own is ended at once with the code of the card lost")
+    fun end() {
         val java = Path.of(System.getProperty("java.home"), "bin", "java").toString()
         val process =
             ProcessBuilder(
@@ -26,8 +31,11 @@ class ProcessEndTest : BaseTest() {
                 .inheritIO()
                 .start()
         assertTrue(process.waitFor(WAIT_S, TimeUnit.SECONDS), "the process did not end")
-        assertEquals(CardRestart.EXIT_CODE, process.exitValue())
+        ended = process
     }
+
+    @Then("the process ends with the code run.bat starts the application again of")
+    fun endedWithRestart() = assertEquals(CardRestart.EXIT_CODE, ended!!.exitValue())
 
     private companion object {
         const val WAIT_S = 30L

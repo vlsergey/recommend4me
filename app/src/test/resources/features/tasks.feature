@@ -36,3 +36,8 @@ Feature: The queue of the background works
     Given the site "penneda" gives one work the tag "lighthouse keepers"
     When the user ignores the tag "lighthouse keepers"
     Then the work "FIT_FIELD_MODELS" of "penned" is told as planned, for "tags"
+
+  Scenario: A work of every kind a stop left is taken by its owner at the start, planned again and done
+    Given a work of every kind an owner resumes left in the queue by a run before this one
+    When the start takes the works the last run left
+    Then every one is taken by its owner, none left of a run before, and done as the background runs
