@@ -35,10 +35,13 @@ class ModelSteps(
         background.run()
     }
 
-    /** The parts of the input of the model of the grades weighed, as the user presses for it, cautiously. */
-    @When("the user has the parts of the input of {string} weighed")
-    fun weighed(type: String) {
-        assertEquals(202, model.measureWeighing(type, true).statusCode.value())
+    /**
+     * The parts of the input of the model of the grades weighed, as the user presses for it: "cautiously" — of the
+     * weights within the error of the best, the nearest to 1 —, or "by the best" measured.
+     */
+    @When("the user has the parts of the input of {string} weighed {}")
+    fun weighed(type: String, how: String) {
+        assertEquals(202, model.measureWeighing(type, how == "cautiously").statusCode.value())
         background.run()
     }
 

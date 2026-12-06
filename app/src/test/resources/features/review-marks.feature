@@ -18,7 +18,7 @@ Feature: A review marked, learnt by the model
     # The worth of every part of the input measured, and the parts weighed, of the likeness of the reviews made anew
     # fold by fold: the reviews' part among them
     When the user has the worth of every part of the input of "books" measured
-    And the user has the parts of the input of "books" weighed
+    And the user has the parts of the input of "books" weighed cautiously
     Then the worth of the parts of "books" tells what the likeness of the reviews marked is worth
     And the weighing of the parts of "books" is shown
     When the user says the review of the work "rmx" of "alpha" is alike the review marked of "rm2"
