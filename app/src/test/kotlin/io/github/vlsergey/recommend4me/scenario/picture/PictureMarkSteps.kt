@@ -4,7 +4,6 @@ import io.cucumber.java.en.Given
 import io.cucumber.java.en.Then
 import io.cucumber.java.en.When
 import io.github.vlsergey.recommend4me.FakeSites
-import io.github.vlsergey.recommend4me.TwoSitesTestBase
 import io.github.vlsergey.recommend4me.api.model.CaptureRequest
 import io.github.vlsergey.recommend4me.api.model.Mark
 import io.github.vlsergey.recommend4me.api.model.MatchFeedbackRequest
@@ -41,8 +40,8 @@ class PictureMarkSteps(
 
     /** The page of the work sent, of the [tags], its picture one of the colour [rgb] the host of the pictures gives. */
     private fun sent(source: String, work: String, title: String, tags: String, rgb: Int) {
-        val name = TwoSitesTestBase.pictureOf(rgb)
-        sites.answers("${TwoSitesTestBase.pictureBase}/$name", TwoSitesTestBase.picture(rgb), MediaType.IMAGE_PNG)
+        val name = HostedPictures.pictureOf(rgb)
+        sites.answers("${HostedPictures.BASE}/$name", HostedPictures.picture(rgb), MediaType.IMAGE_PNG)
         captures.capturePage(CaptureRequest("https://$source.example/work/$work", "$work|$title|$tags|A tale|$name|"))
     }
 

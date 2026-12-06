@@ -4,7 +4,6 @@ import io.cucumber.java.en.Given
 import io.cucumber.java.en.Then
 import io.cucumber.java.en.When
 import io.github.vlsergey.recommend4me.FakeSites
-import io.github.vlsergey.recommend4me.TwoSitesTestBase
 import io.github.vlsergey.recommend4me.api.model.CaptureRequest
 import io.github.vlsergey.recommend4me.api.model.PictureInfo
 import io.github.vlsergey.recommend4me.background.HeldBackground
@@ -19,8 +18,8 @@ import org.springframework.http.MediaType
 
 /**
  * The pictures of a work as a site's page lists them — its cover, then its screenshots —, the host of the pictures
- * giving each ([TwoSitesTestBase.pictureBase]) — or not answering at first —, and what the application made of them:
- * downloaded, analysed by the picture encoder of the tests, the sets of a work's screenshots.
+ * giving each ([HostedPictures.BASE]) — or not answering at first —, and what the application made of them: downloaded,
+ * analysed by the picture encoder of the tests, the sets of a work's screenshots.
  */
 class PictureSteps(
     private val stores: Stores,
@@ -35,23 +34,22 @@ class PictureSteps(
     /** The host of the pictures gives at [name] a picture of the colour [rgb] (hex), as a PNG. */
     @Given("the host of the pictures gives {string} of the colour {string}")
     fun coloured(name: String, rgb: String) =
-        sites.answers("${TwoSitesTestBase.pictureBase}/$name", TwoSitesTestBase.picture(rgb.toInt(HEX)), PNG)
+        sites.answers("${HostedPictures.BASE}/$name", HostedPictures.picture(rgb.toInt(HEX)), PNG)
 
     /** The host of the pictures gives at [name] the picture kept as [saved] of the tests' resources. */
     @Given("the host of the pictures gives {string} saved as {string}")
     fun saved(name: String, saved: String) {
         val bytes = javaClass.getResource("/$saved")?.readBytes() ?: error("No picture saved as $saved")
-        sites.answers("${TwoSitesTestBase.pictureBase}/$name", bytes, MediaType.parseMediaType("image/avif"))
+        sites.answers("${HostedPictures.BASE}/$name", bytes, MediaType.parseMediaType("image/avif"))
     }
 
     /** The host of the pictures gives at [name] bytes that are no picture, as if a picture. */
     @Given("the host of the pictures gives {string} that is no picture")
-    fun broken(name: String) =
-        sites.answers("${TwoSitesTestBase.pictureBase}/$name", "no picture at all".toByteArray(), PNG)
+    fun broken(name: String) = sites.answers("${HostedPictures.BASE}/$name", "no picture at all".toByteArray(), PNG)
 
     /** The host of the pictures answers not the first request of [name]: refused, as by a host down. */
     @Given("the host of the pictures does not answer {string} the first time")
-    fun silentOnce(name: String) = sites.silentAt("${TwoSitesTestBase.pictureBase}/$name", 1)
+    fun silentOnce(name: String) = sites.silentAt("${HostedPictures.BASE}/$name", 1)
 
     /**
      * The background runs till the pictures listed are downloaded, and no further: the application stopped before it
@@ -108,7 +106,7 @@ class PictureSteps(
     }
 
     private companion object {
-        /** The place of the pictures in a page of the sites of the tests ([TwoSitesTestBase]). */
+        /** The place of the pictures in a page of the sites of the tests ("alpha" and "beta"). */
         const val PICTURES = 4
 
         const val HEX = 16

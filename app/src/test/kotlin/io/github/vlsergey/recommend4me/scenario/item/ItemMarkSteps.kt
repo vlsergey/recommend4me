@@ -4,7 +4,6 @@ import io.cucumber.java.en.Given
 import io.cucumber.java.en.Then
 import io.cucumber.java.en.When
 import io.github.vlsergey.recommend4me.FakeSites
-import io.github.vlsergey.recommend4me.TwoSitesTestBase
 import io.github.vlsergey.recommend4me.api.model.CaptureRequest
 import io.github.vlsergey.recommend4me.api.model.Mark
 import io.github.vlsergey.recommend4me.capture.CaptureController
@@ -13,6 +12,7 @@ import io.github.vlsergey.recommend4me.item.MarksController
 import io.github.vlsergey.recommend4me.refusal.Refusal
 import io.github.vlsergey.recommend4me.refusal.Refused
 import io.github.vlsergey.recommend4me.refusal.assertNotFound
+import io.github.vlsergey.recommend4me.scenario.picture.HostedPictures
 import io.github.vlsergey.recommend4me.source.Stores
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -39,8 +39,8 @@ class ItemMarkSteps(
     @Given("the site {string} has the work {string} of the review {string} and the picture of the colour {string}")
     fun work(source: String, work: String, review: String, rgb: String) {
         val colour = rgb.toInt(HEX)
-        val name = TwoSitesTestBase.pictureOf(colour)
-        sites.answers("${TwoSitesTestBase.pictureBase}/$name", TwoSitesTestBase.picture(colour), MediaType.IMAGE_PNG)
+        val name = HostedPictures.pictureOf(colour)
+        sites.answers("${HostedPictures.BASE}/$name", HostedPictures.picture(colour), MediaType.IMAGE_PNG)
         val page = "$work|Storm|storm|A storm at sea|$name|$review"
         captures.capturePage(CaptureRequest("https://$source.example/work/$work", page))
     }

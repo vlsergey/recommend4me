@@ -2,6 +2,7 @@ package io.github.vlsergey.recommend4me
 
 import io.github.vlsergey.recommend4me.contenttype.Books
 import io.github.vlsergey.recommend4me.contenttype.StandardNumbers
+import io.github.vlsergey.recommend4me.scenario.picture.HostedPictures
 import io.github.vlsergey.recommend4me.source.CapturedPage
 import io.github.vlsergey.recommend4me.source.CatalogueJobs
 import io.github.vlsergey.recommend4me.source.FacetDef
@@ -26,7 +27,7 @@ import org.springframework.boot.test.context.TestConfiguration
 import org.springframework.context.annotation.Bean
 
 /**
- * The plugins of the two sites of the tests ([TwoSitesTestBase]): a site read in the browser, [Alpha], and one the
+ * The plugins of the two sites of the tests ("alpha", "beta"): a site read in the browser, [Alpha], and one the
  * application scrapes itself, [Beta]; texts encoded by their words.
  */
 @TestConfiguration
@@ -98,8 +99,7 @@ class TwoSitesPlugins {
                 tags.split(',').filter { it.isNotBlank() }.map { FacetValue(it, it) },
             )
             context.items.setTexts(id, mapOf("annotation" to annotation))
-            if (pictures.isNotEmpty())
-                context.items.setPictures(id, pictures.map { "${TwoSitesTestBase.pictureBase}/$it" })
+            if (pictures.isNotEmpty()) context.items.setPictures(id, pictures.map { "${HostedPictures.BASE}/$it" })
             if (review.isNotBlank())
                 context.items.saveReviews(id, listOf(ReviewData("r1", "reader", null, review, null)))
             return listOf(id)

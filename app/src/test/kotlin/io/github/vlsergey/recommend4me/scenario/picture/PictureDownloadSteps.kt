@@ -3,7 +3,6 @@ package io.github.vlsergey.recommend4me.scenario.picture
 import io.cucumber.java.en.Given
 import io.cucumber.java.en.Then
 import io.github.vlsergey.recommend4me.FakeSites
-import io.github.vlsergey.recommend4me.TwoSitesTestBase
 import io.github.vlsergey.recommend4me.api.model.CaptureRequest
 import io.github.vlsergey.recommend4me.capture.CaptureController
 import io.github.vlsergey.recommend4me.item.ItemsController
@@ -52,12 +51,12 @@ class PictureDownloadSteps(
         assertEquals(200, given.statusCode.value())
         assertEquals(MediaType.IMAGE_PNG, given.headers.contentType)
         val bytes = (given.body as FileSystemResource).file.readBytes()
-        assertTrue(bytes.contentEquals(TwoSitesTestBase.picture(rgb.toInt(HEX))), "the picture the host gave")
+        assertTrue(bytes.contentEquals(HostedPictures.picture(rgb.toInt(HEX))), "the picture the host gave")
     }
 
     @Then("the host of the pictures was asked for {string} alone since counted")
     fun askedAlone(name: String) {
-        val base = TwoSitesTestBase.pictureBase
+        val base = HostedPictures.BASE
         val hits = sites.asked.drop(since).filter { it.startsWith(base) }.map { it.removePrefix("$base/") }
         assertEquals(listOf(name), hits)
     }
@@ -70,7 +69,7 @@ class PictureDownloadSteps(
     fun sentToHost(position: Int, work: String, source: String, name: String) {
         val sent = picture(source, work, position, false)
         assertEquals(302, sent.statusCode.value())
-        assertEquals("${TwoSitesTestBase.pictureBase}/$name", sent.headers.location.toString())
+        assertEquals("${HostedPictures.BASE}/$name", sent.headers.location.toString())
     }
 
     @Then("there is no picture {int} of the work {string} of {string}")

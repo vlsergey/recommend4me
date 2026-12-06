@@ -1,0 +1,71 @@
+Feature: One work on two sites, and the works found by their words
+  A work on two sites is one work: its cover its own item's, else another site's; a grade of either of both; its form
+  one through either of its items, what every site says standing above the field. An item written at once by several
+  writers is whole by one of them. A search finds the works by their words, a tag the user gave one at once; the
+  fingerprint of a work's document read of a portion of works is the one made one work at a time. Of the sites "alpha"
+  and "beta", the books.
+
+  @ci
+  Scenario: The cover of a work is its own item's, else another site's
+    Given the host of the pictures gives "cover.png" of the colour "3060c0"
+    And the extension sends the page of the work "c1" of "alpha": "c1|The Cover|sea|A work with a cover on one site|cover.png|"
+    And the extension sends the page of the work "c2" of "beta": "c2|The Cover|sea|A work with a cover on one site"
+    Then the work "c2" of "beta" is shown of no cover
+    When the user links the work "c1" of "alpha" to the work "c2" of "beta"
+    Then the work "c1" of "alpha" is shown with the cover of "c1" of "alpha"
+    And the work "c2" of "beta" is shown with the cover of "c1" of "alpha"
+    # The pictures of the site's page stay its own
+    And the work "c2" of "beta" is shown of 0 pictures
+    When the user unlinks the work "c1" of "alpha" from the work "c2" of "beta"
+
+  @ci
+  Scenario: One work on two sites is one work: a grade of either is of both, each its own after the link is taken back
+    Given the extension sends the page of the work "a1" of "alpha": "a1|The Lighthouse|sea|A keeper of a lighthouse waits for the storm||"
+    And the extension sends the page of the work "b9" of "beta": "b9|The Lighthouse|ocean|A keeper of a lighthouse waits for the storm"
+    When the user links the work "a1" of "alpha" to the work "b9" of "beta"
+    And the user grades the work "a1" of "alpha" 4
+    Then the work "b9" of "beta" is shown graded 4
+    When the user unlinks the work "a1" of "alpha" from the work "b9" of "beta"
+    And the user grades the work "b9" of "beta" 2
+    Then the work "a1" of "alpha" is shown graded 4
+    When the user takes back the grades of the works "a1" of "alpha"
+    And the user takes back the grades of the works "b9" of "beta"
+
+  @ci
+  Scenario: The form of a work is one through either of its items, what every site says above the field
+    Given the extension sends the page of the work "f1" of "alpha": "f1|The Harbour|harbour-one|A harbour at dusk||"
+    And the extension sends the page of the work "f2" of "beta": "f2|The Harbour|harbour-two|A harbour at dusk"
+    When the user links the work "f1" of "alpha" to the work "f2" of "beta"
+    Then above the tags of the work "f1" of "alpha" the site "alpha" says "harbour-one"
+    And above the tags of the work "f1" of "alpha" the site "beta" says "harbour-two"
+    And the tags of the work "f1" of "alpha" are as of the work "f2" of "beta", said alike above them
+    When the user unlinks the work "f1" of "alpha" from the work "f2" of "beta"
+
+  @ci
+  Scenario: One work written at once by several writers - a page sent, a page downloaded - is whole by each
+    Then a work of "alpha" written at once by 8 writers is whole by each, 30 times over
+
+  @ci
+  Scenario: A tag the user gave a work finds it at once
+    Given the interface is in English
+    And the extension sends the page of the work "q3" of "alpha": "q3|Deep water|water|Waves over the reef||"
+    When the background has run
+    Then the works of "books" found by "water" include the work "q3" of "alpha"
+    When the user adds to the work "q3" of "alpha" the "tags" named "Mermaids"
+    And the background has run
+    Then the works of "books" found by "mermaids" include the work "q3" of "alpha"
+
+  @ci
+  Scenario: A work's fingerprint read of a portion of works is its document's, made one work at a time
+    Given the extension sends the page of the work "fp1" of "alpha": "fp1|Prints|print|A keeper of prints||"
+    And the extension sends the page of the work "fp2" of "alpha": "fp2|Other prints|print|Prints of another kind||"
+    When the background has run
+    Then the fingerprints of the works of "alpha" read together are those of their documents made one by one
+
+  @ci
+  Scenario: A search finds the works by their words, the likest first
+    # Words no other scenario's works say: a work of the other words found by meaning as near would stand in the way
+    Given the extension sends the page of the work "q1" of "alpha": "q1|Night watch|watch|An orchard keeper counts the cider barrels at night||"
+    And the extension sends the page of the work "q2" of "alpha": "q2|Gardens|garden|Roses and tulips in a spring garden||"
+    When the background has run
+    Then the works of "books" found by "cider barrels" begin with the work "q1" of "alpha"
