@@ -72,6 +72,15 @@ class TagSteps(
         related += above to under
     }
 
+    /** The two tags apart again, as a tag's screen does. */
+    @When("the user takes the tag {string} of {string} from under its tag {string}")
+    fun apart(child: String, source: String, parent: String) {
+        val above = tagOf(source, parent)
+        val under = tagOf(source, child)
+        tags.relateTags(TagRelationRequest(above, under, TagRelation.NONE))
+        related -= above to under
+    }
+
     @When("the user says the work {string} of {string} has not its tag {string}")
     fun saysNot(work: String, source: String, name: String) {
         val answer = FacetCorrection(TAGS, added = false, key = tagOf(source, name))
