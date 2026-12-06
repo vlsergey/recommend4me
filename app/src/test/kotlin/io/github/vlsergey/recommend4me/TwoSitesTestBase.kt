@@ -34,10 +34,9 @@ import org.springframework.http.MediaType
 
 /**
  * THE TWO SITES OF THE TESTS of one content type ([TwoSitesPlugins]), in the one application of the tests ([BaseTest]),
- * and what their classes — [TwoSitesTest], [TwoSitesTagsTest], [TwoSitesSourcesTest] — share: the host of the pictures,
- * one of the sites of the tests ([FakeSites]) giving the picture a captured page names, the controllers they ask, the
- * pages they capture, a wait for the background. Every test stands alone: it captures the works it reads, of ids of its
- * own.
+ * and what their classes — [TwoSitesTest], [TwoSitesTagsTest] — share: the host of the pictures, one of the sites of
+ * the tests ([FakeSites]) giving the picture a captured page names, the controllers they ask, the pages they capture, a
+ * wait for the background. Every test stands alone: it captures the works it reads, of ids of its own.
  */
 abstract class TwoSitesTestBase : BaseTest() {
 

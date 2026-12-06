@@ -128,13 +128,9 @@ class WorkSteps(
     fun marks(siteId: String, source: String, marks: String) =
         assertEquals(
             marks,
-            screen(source, siteId)
-                .summary
-                .signals
-                .orEmpty()
-                .entries
-                .sortedBy { it.key }
-                .joinToString(", ") { "${it.key} ${it.value}" },
+            screen(source, siteId).summary.signals.orEmpty().toSortedMap().entries.joinToString(", ") {
+                "${it.key} ${it.value}"
+            },
         )
 
     @Then("the work {string} of {string} has {int} chapters, the first titled {string}")

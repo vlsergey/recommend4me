@@ -121,6 +121,27 @@ class ModelPageSteps(
         assertEquals(200, model.getPartWorth(type).statusCode.value())
     }
 
+    @Then("the model of {string} is trained, the scorer {string} among its scorers")
+    fun trained(type: String, scorer: String) {
+        val trained = model.getModel(type).body!!
+        assertTrue(trained.trained, "trained")
+        assertTrue(trained.scorers.any { it.id == scorer }, "${trained.scorers}")
+    }
+
+    @When("the user chooses the scorer {string} of the grades of {string}")
+    fun gradesScorerChosen(scorer: String, type: String) =
+        assertEquals(scorer, model.chooseScorer(type, ScorerChoice(scorer)).body!!.scorer)
+
+    @Then("choosing the scorer {string} of the grades of {string} is refused")
+    fun gradesScorerRefused(scorer: String, type: String) =
+        assertEquals(
+            Refusal.NO_SCORER,
+            assertFailsWith<Refused> { model.chooseScorer(type, ScorerChoice(scorer)) }.refusal,
+        )
+
+    @Then("asking the model of {string} is refused: no such type")
+    fun noModel(type: String) = assertNotFound(Refusal.NO_SUCH_TYPE) { model.getModel(type) }
+
     @When("the user chooses the scorer {string} of interest of {string}")
     fun scorerChosen(scorer: String, type: String) =
         assertEquals(204, model.chooseInterestScorer(type, ScorerChoice(scorer)).statusCode.value())
