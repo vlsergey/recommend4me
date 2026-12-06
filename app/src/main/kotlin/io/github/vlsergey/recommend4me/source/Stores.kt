@@ -147,7 +147,12 @@ class SourceStore(
     // What the site says written: told as such, the works of the items changed told by their binding after it
     // ([io.github.vlsergey.recommend4me.work.Works])
     val items =
-        ItemRepository(dbs.source.dsl, SiteTexts.keysOf(source.schema), SingleFacets.keysOf(source.schema)) { ids ->
+        ItemRepository(
+            dbs.source.dsl,
+            SiteTexts.keysOf(source.schema),
+            SingleFacets.keysOf(source.schema),
+            schema,
+        ) { ids ->
             events.publishEvent(SiteItemWriteEvent(source.id, ids.toList()))
         }
 

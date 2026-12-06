@@ -3,6 +3,7 @@ package io.github.vlsergey.recommend4me.item
 import io.github.vlsergey.recommend4me.database.WholeReads
 import io.github.vlsergey.recommend4me.database.source.tables.references.FACET_VALUE
 import io.github.vlsergey.recommend4me.database.source.tables.references.FACET_VALUE_DESCRIPTION
+import io.github.vlsergey.recommend4me.database.source.tables.references.ITEM
 import io.github.vlsergey.recommend4me.database.source.tables.references.ITEM_FACET
 import io.github.vlsergey.recommend4me.progress.LoggedProgress
 import io.github.vlsergey.recommend4me.source.FacetValue
@@ -68,16 +69,19 @@ interface ItemFacets {
 /**
  * The [ItemFacets] of the source database [db]: [changed] told of every item whose values were written, the values'
  * names written in the [dictionary]; a facet the site gives one value of at most in its column of the item's row
- * ([columns]), every other in the rows of the values.
+ * ([columns]), every other in the rows of the values; a facet the site does not keep read of what it keeps ([told]), by
+ * an item's values alone.
  */
 internal class ItemFacetRepository(
     private val db: DSLContext,
     private val changed: (Collection<Long>) -> Unit,
     private val dictionary: FacetDictionary,
     private val columns: ItemFacetColumns,
+    private val told: ToldFacets,
 ) : ItemFacets {
 
     override fun setFacet(itemId: Long, facet: String, values: List<FacetValue>) {
+        check(!told.has(facet)) { "the site does not keep the facet $facet: it is read of what it keeps" }
         val distinct = values.distinctBy { it.key }
         // The names first: whoever hears of the change reads the values by them (a site's fandom bound by its name)
         val named = distinct.filter { it.name != null }.associate { it.key to it.name!! }
@@ -114,9 +118,6 @@ internal class ItemFacetRepository(
         if (before.map { it.first } != after.map { it.first }) changed(listOf(itemId))
     }
 
-    /**
-     * The one value [keys] of the facet of the item in its column: more of a facet of one fails, as the site's word.
-     */
     override fun keepOnlyFacets(facets: Collection<String>): Map<String, Int> {
         val gone =
             db.select(ITEM_FACET.FACET)
@@ -133,6 +134,7 @@ internal class ItemFacetRepository(
 
     override fun valueUses(reads: WholeReads, facet: String): Map<String, Int> {
         reads.check("every value of the facet $facet")
+        check(!told.has(facet)) { READ_BY_ITEMS + facet }
         if (columns.has(facet)) return columns.valuesByUses(facet, 0, Int.MAX_VALUE).toMap()
         return db.select(ITEM_FACET.VALUE_KEY, DSL.count())
             .from(ITEM_FACET)
@@ -142,10 +144,16 @@ internal class ItemFacetRepository(
     }
 
     override fun anyOf(facet: String): Boolean =
-        if (columns.has(facet)) columns.valuesByUses(facet, 0, 1).isNotEmpty()
-        else db.fetchExists(ITEM_FACET, ITEM_FACET.FACET.eq(facet))
+        when {
+            // Of a facet told: any item of the facets it is told of — of one every work has alike, any item
+            told.has(facet) ->
+                told.from(facet).let { from -> if (from.isEmpty()) db.fetchExists(ITEM) else from.any(::anyOf) }
+            columns.has(facet) -> columns.valuesByUses(facet, 0, 1).isNotEmpty()
+            else -> db.fetchExists(ITEM_FACET, ITEM_FACET.FACET.eq(facet))
+        }
 
     override fun valuesByUses(facet: String, offset: Int, limit: Int): List<Pair<String, Int>> {
+        check(!told.has(facet)) { READ_BY_ITEMS + facet }
         if (columns.has(facet)) return columns.valuesByUses(facet, offset, limit)
         val uses = DSL.count()
         return db.select(ITEM_FACET.VALUE_KEY, uses)
@@ -159,7 +167,8 @@ internal class ItemFacetRepository(
     }
 
     override fun valueUsesOf(facet: String, keys: Collection<String>): Map<String, Int> =
-        if (columns.has(facet)) columns.valueUsesOf(facet, keys)
+        if (told.has(facet)) error(READ_BY_ITEMS + facet)
+        else if (columns.has(facet)) columns.valueUsesOf(facet, keys)
         else
             keys
                 .distinct()
@@ -182,7 +191,8 @@ internal class ItemFacetRepository(
         columns.facetsOf(asked).forEach { (id, own) ->
             out[id] = out[id].orEmpty() + own.mapValues { listOf(it.value) }
         }
-        return out
+        // And those the site does not keep, read of what it keeps
+        return asked.associateWith { told.with(out[it].orEmpty()) }.filterValues { it.isNotEmpty() }
     }
 
     /** The facets of the items [asked], by their ids in one query: item to facet to keys in order. */
@@ -199,6 +209,7 @@ internal class ItemFacetRepository(
     }
 
     override fun itemsWith(facet: String, keys: Collection<String>): Map<String, List<Long>> {
+        check(!told.has(facet)) { READ_BY_ITEMS + facet }
         check(!columns.has(facet)) { "the items of a facet of one value are not read by its values: $facet" }
         if (keys.isEmpty()) return emptyMap()
         return keys
@@ -215,6 +226,7 @@ internal class ItemFacetRepository(
 
     override fun forEachFacet(reads: WholeReads, facet: String, action: (itemId: Long, keys: List<String>) -> Unit) {
         reads.check("every value of every item of the facet $facet")
+        check(!told.has(facet)) { READ_BY_ITEMS + facet }
         check(!columns.has(facet)) { "the items of a facet of one value are not read by its values: $facet" }
         // One pass of the facet's index, no order asked of the database: grouped by item here (user, 2026-11-18)
         val keys = HashMap<Long, MutableList<String>>()
@@ -243,3 +255,6 @@ internal class ItemFacetRepository(
 private fun valuesOf(facet: String, keys: Collection<String>): Condition =
     DSL.row(ITEM_FACET.FACET, ITEM_FACET.VALUE_KEY)
         .`in`(keys.map { DSL.row(DSL.`val`(facet, ITEM_FACET.FACET), DSL.`val`(it, ITEM_FACET.VALUE_KEY)) })
+
+/** Why a facet the site does not keep is not read by its values: its values are read of an item's. */
+private const val READ_BY_ITEMS = "the site does not keep the values of the facet, read of an item's own alone: "

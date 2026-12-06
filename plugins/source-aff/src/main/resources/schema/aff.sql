@@ -18,4 +18,6 @@ ALTER TABLE item ADD COLUMN IF NOT EXISTS site_text_pairings_line CHARACTER VARY
 -- The facets AFF gives a work one value of at most — its status — in columns of the item's row
 -- (item/ItemFacetColumns.kt, SingleFacets.columnOf)
 ALTER TABLE item ADD COLUMN IF NOT EXISTS facet_status ENUM('finished', 'in-progress', 'frozen');
+ALTER TABLE item ADD COLUMN IF NOT EXISTS facet_rating ENUM('SFW', 'Adult', 'Adult +', 'Adult ++');
 CREATE INDEX IF NOT EXISTS item_by_facet_status ON item(facet_status);
+CREATE INDEX IF NOT EXISTS item_by_facet_rating ON item(facet_rating);

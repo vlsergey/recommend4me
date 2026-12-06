@@ -85,8 +85,11 @@ object Books {
     /** How many chapters — parts — the work's text is in, whatever the site calls them: one filter of every site. */
     val PARTS = StandardNumber("parts", NumberScale.LOG, sortable = true, filterable = true)
 
-    /** The value of a signal that is either set or not. */
+    /** The value of a signal that is either set or not; of a flag of the site, set. */
     val YES = StandardValue("yes", "да")
+
+    /** Of a flag of the site, not set: the site says so ([YES] its other value; of none, the site said nothing). */
+    val NO = StandardValue("no", "нет")
 
     /** The user marked the work read on the site: on its shelf of the finished, with its box "read" ticked. */
     val READ = StandardSignal("read", listOf(YES))
@@ -95,19 +98,20 @@ object Books {
     val LIKED = StandardSignal("liked", listOf(YES))
 
     /**
-     * THE FULL TEXT OF THE WORK IS PAID FOR (owner, 2026-12-05): [YES] of a work whose whole text the site gives only
-     * to those who paid — a work sold or by subscription; none of a work the site gives free. A fact of the work: the
-     * model of the grades and of interest read it, the list is filtered by it.
+     * THE FULL TEXT OF THE WORK IS PAID FOR (owner, 2026-12-05): a flag of the site — [YES] of a work whose whole text
+     * the site gives only to those who paid, a work sold or by subscription; [NO] of a work the site gives free; none
+     * of one the site has said nothing of (owner, 2026-12-06: a flag kept as one, in the form closest to the site). A
+     * fact of the work: the model of the grades and of interest read it, the list is filtered by it.
      */
-    val PAID = StandardFacet("paid", values = listOf(YES), filter = true, single = true, none = true)
+    val PAID = StandardFacet("paid", values = listOf(YES, NO), filter = true, single = true, none = true)
 
     /**
-     * THE USER PAID FOR THE WORK'S TEXT (owner, 2026-12-05): [YES] of a work [PAID] the user bought on the site, none
-     * of one the site says the user has not. What the user did, not what the work is: the list is filtered by it, no
-     * model reads it.
+     * THE USER PAID FOR THE WORK'S TEXT (owner, 2026-12-05): a flag of the site — [YES] of a work [PAID] the user
+     * bought on the site, [NO] of one the site says the user has not, none of one it has said nothing of. What the user
+     * did, not what the work is: the list is filtered by it, no model reads it.
      */
     val BOUGHT =
-        StandardFacet("bought", values = listOf(YES), filter = true, single = true, feature = false, none = true)
+        StandardFacet("bought", values = listOf(YES, NO), filter = true, single = true, feature = false, none = true)
 
     /** The shelves of a user's library on a site. */
     object Shelf {

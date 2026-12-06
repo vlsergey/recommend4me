@@ -49,11 +49,10 @@ class AuthorTodayPagesTest {
         )
         assertEquals(listOf("in-progress"), facets["status"])
         assertEquals(listOf("54335"), facets["series"])
-        // The age ratings a card lets the work have: no "18+" — G to R; "18+" — NC-17 to NC-21; the model chooses
-        // within
-        assertEquals(listOf("g", "pg-13", "r"), facets[AgeRating.SITE_KEY])
-        assertEquals(listOf("nc-17", "nc-21"), context.facets.getValue("657555")[AgeRating.SITE_KEY])
-        assertEquals(emptyList(), context.facets.getValue("657555")[AgeRating.KEY])
+        // The card's "18+" a flag kept as the site gives it: the age ratings it lets the work have are read of it
+        assertEquals(listOf("no"), facets[AuthorToday.ADULT])
+        assertEquals(listOf("yes"), context.facets.getValue("657555")[AuthorToday.ADULT])
+        assertEquals(null, facets[AgeRating.SITE_KEY])
         val numbers = context.numbers.getValue("661269")
         assertEquals(95898.0, numbers["chars"])
         assertEquals(14811.0, numbers["views"])

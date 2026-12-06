@@ -15,5 +15,6 @@
   "text.pairingsLine": "Likovi i parovi na sajtu",
   "title": "Fanfics.me",
   "title.short": "FM",
-  "setting.requestDelayMs": "Pauza između zahteva, ms"
+  "setting.requestDelayMs": "Pauza između zahteva, ms",
+  "facet.rating": "Rejting"
 }

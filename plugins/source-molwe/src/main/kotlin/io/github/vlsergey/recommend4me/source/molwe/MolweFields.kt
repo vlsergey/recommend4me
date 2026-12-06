@@ -9,6 +9,7 @@ import io.github.vlsergey.recommend4me.source.molwe.Molwe.Companion.DIRECTION
 import io.github.vlsergey.recommend4me.source.molwe.Molwe.Companion.FANDOM
 import io.github.vlsergey.recommend4me.source.molwe.Molwe.Companion.PAIRING
 import io.github.vlsergey.recommend4me.source.molwe.Molwe.Companion.PAIRINGS_LINE
+import io.github.vlsergey.recommend4me.source.molwe.Molwe.Companion.RATING
 import io.github.vlsergey.recommend4me.source.molwe.Molwe.Companion.STATUS
 import io.github.vlsergey.recommend4me.source.molwe.Molwe.Companion.TAG
 import io.github.vlsergey.recommend4me.universe.UniverseFacets
@@ -25,7 +26,8 @@ internal class MolweFields(private val items: ItemStore) {
      */
     fun badges(id: Long, words: List<String>) {
         val said = words.map { it.trim() }
-        said.firstNotNullOfOrNull { RATINGS[it] }?.let { AgeRating.write(items, id, listOf(it)) }
+        // The rating in the site's own word (owner, 2026-12-06)
+        said.firstOrNull { it in RATINGS }?.let { items.setFacet(id, RATING, listOf(FacetValue(it))) }
         said
             .firstNotNullOfOrNull { DIRECTIONS[it.lowercase()] }
             ?.let { items.setFacet(id, DIRECTION, listOf(value(it))) }
@@ -72,7 +74,7 @@ internal class MolweFields(private val items: ItemStore) {
          * Russian law of the information for children — 0+ and 6+ for any reader, 12+, 16+, 18+ — and the site's 21+
          * above them, onto the scale's steps in their order.
          */
-        private val RATINGS =
+        val RATINGS =
             mapOf(
                 "0+" to AgeRating.G,
                 "6+" to AgeRating.G,

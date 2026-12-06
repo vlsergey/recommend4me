@@ -13,11 +13,12 @@ import org.jooq.impl.SQLDataType
  * 2026-12-06: "direction, age rating, status are all singular: columns of the table of the works, not a table of
  * key/key/value; maybe even an enum"). The columns are the source's own: its migrations make one of every such facet
  * ([keysOf]), named by [columnOf], of the type its values have — an `ENUM` of a closed list of them, a key it does not
- * list refused as it is written —, and an index of it.
+ * list refused as it is written; a `BOOLEAN` of a flag of the site, "yes" or "no" —, and an index of it.
  */
 object SingleFacets {
     /** The keys of the facets of the [schema] the site gives one value of at most. */
-    fun keysOf(schema: SourceSchema): List<String> = schema.facets.filter { it.single }.map { it.key }
+    fun keysOf(schema: SourceSchema): List<String> =
+        schema.facets.filter { it.single && it.told == null }.map { it.key }
 
     /** The column of an item's row holding the value of the facet [key]: `FACET_` and the key's words in capitals. */
     fun columnOf(key: String): String = "FACET_" + key.uppercase().replace(Regex("[^A-Z0-9]"), "_")
@@ -30,10 +31,21 @@ object SingleFacets {
  */
 internal class ItemFacetColumns(private val db: DSLContext, keys: Collection<String>) {
 
-    /** The column of a facet, and the keys its type lists — null of a column of any key. */
-    private class Column(val field: Field<String?>, private val listed: Set<String>?) {
+    /**
+     * The column of a facet, and the keys its type lists — null of a column of any key; of a flag of the site, a
+     * `BOOLEAN`, its two keys "yes" and "no".
+     */
+    private class Column(val field: Field<String?>, private val listed: Set<String>?, private val flag: Boolean) {
         /** Those of the [keys] an item may have: a key an `ENUM` does not list, asked of H2, fails the query. */
         fun possible(keys: Collection<String>): List<String> = keys.distinct().filter { listed == null || it in listed }
+
+        /** The column's value of the [key]: of a flag `TRUE` or `FALSE`, a key of neither refused. */
+        fun stored(key: String): String =
+            if (!flag) key
+            else checkNotNull(FLAG[key]) { "a flag of the site is ${FLAG.keys.joinToString(" or ")}, not $key" }
+
+        /** The key of the column's value [stored]. */
+        fun key(stored: String): String = if (flag) FLAG.entries.first { it.value == stored }.key else stored
     }
 
     private val columns: Map<String, Column> = columnsOf(db, keys)
@@ -51,8 +63,9 @@ internal class ItemFacetColumns(private val db: DSLContext, keys: Collection<Str
      */
     fun set(itemId: Long, facet: String, keys: List<String>): Boolean {
         check(keys.size <= 1) { "the site gives the item $itemId the values $keys of the facet $facet of one" }
-        val key = keys.firstOrNull()
-        val f = columnOf(facet).field
+        val c = columnOf(facet)
+        val key = keys.firstOrNull()?.let(c::stored)
+        val f = c.field
         val before = db.select(f).from(ITEM).where(ITEM.INTERNAL_ID.eq(itemId)).fetchOne()?.value1()
         if (before == key) return false
         db.update(ITEM).set(f, key).where(ITEM.INTERNAL_ID.eq(itemId)).execute()
@@ -60,7 +73,8 @@ internal class ItemFacetColumns(private val db: DSLContext, keys: Collection<Str
     }
 
     fun valuesByUses(facet: String, offset: Int, limit: Int): List<Pair<String, Int>> {
-        val f = columnOf(facet).field
+        val c = columnOf(facet)
+        val f = c.field
         val uses = DSL.count()
         return db.select(f, uses)
             .from(ITEM)
@@ -69,16 +83,17 @@ internal class ItemFacetColumns(private val db: DSLContext, keys: Collection<Str
             .orderBy(uses.desc(), f.cast(SQLDataType.VARCHAR))
             .offset(offset)
             .limit(limit)
-            .fetch { it.value1()!! to it.value2()!! }
+            .fetch { c.key(it.value1()!!) to it.value2()!! }
     }
 
     fun valueUsesOf(facet: String, keys: Collection<String>): Map<String, Int> {
         val c = columnOf(facet)
         return c.possible(keys)
+            .map(c::stored)
             .chunked(ITEM_BATCH)
             .flatMap { chunk ->
                 db.select(c.field, DSL.count()).from(ITEM).where(c.field.`in`(chunk)).groupBy(c.field).fetch {
-                    it.value1()!! to it.value2()!!
+                    c.key(it.value1()!!) to it.value2()!!
                 }
             }
             .toMap()
@@ -87,11 +102,11 @@ internal class ItemFacetColumns(private val db: DSLContext, keys: Collection<Str
     /** The values of every facet of the items [ids], by their ids in one query: item to facet to its one key. */
     fun facetsOf(ids: Collection<Long>): Map<Long, Map<String, String>> {
         if (columns.isEmpty()) return emptyMap()
-        val fields = columns.mapValues { it.value.field }
         val out = HashMap<Long, Map<String, String>>()
         ids.distinct().chunked(ITEM_BATCH).forEach { chunk ->
-            db.select(fields.values + ITEM.INTERNAL_ID).from(ITEM).where(ITEM.INTERNAL_ID.`in`(chunk)).fetch { r ->
-                val own = fields.mapNotNull { (facet, f) -> r.get(f)?.let { facet to it } }.toMap()
+            val fields = columns.values.map { it.field } + ITEM.INTERNAL_ID
+            db.select(fields).from(ITEM).where(ITEM.INTERNAL_ID.`in`(chunk)).fetch { r ->
+                val own = columns.mapNotNull { (facet, c) -> r.get(c.field)?.let { facet to c.key(it) } }.toMap()
                 if (own.isNotEmpty()) out[r.get(ITEM.INTERNAL_ID)!!] = own
             }
         }
@@ -101,7 +116,7 @@ internal class ItemFacetColumns(private val db: DSLContext, keys: Collection<Str
     /** Those of the items [ids] that have any of the [keys] of the facet. */
     fun withAnyOf(ids: Collection<Long>, facet: String, keys: Collection<String>): Set<Long> {
         val c = columnOf(facet)
-        val possible = c.possible(keys)
+        val possible = c.possible(keys).map(c::stored)
         if (possible.isEmpty()) return emptySet()
         return ids.distinct().chunked(ITEM_BATCH).flatMapTo(HashSet()) { chunk ->
             db.select(ITEM.INTERNAL_ID)
@@ -113,6 +128,13 @@ internal class ItemFacetColumns(private val db: DSLContext, keys: Collection<Str
     }
 
     private companion object {
+        /**
+         * The keys of a flag of the site and their values of its `BOOLEAN` column, as H2 reads one as a text
+         * ([io.github.vlsergey.recommend4me.contenttype.Books.YES],
+         * [io.github.vlsergey.recommend4me.contenttype.Books.NO]).
+         */
+        private val FLAG = mapOf("yes" to "TRUE", "no" to "FALSE")
+
         private val NAME = DSL.field(DSL.name("COLUMN_NAME"), String::class.java)
         private val TYPE = DSL.field(DSL.name("DATA_TYPE"), String::class.java)
         private val TABLE = DSL.field(DSL.name("TABLE_NAME"), String::class.java)
@@ -137,8 +159,14 @@ internal class ItemFacetColumns(private val db: DSLContext, keys: Collection<Str
             }
             return keys.associateWith { key ->
                 val column = made.getValue(SingleFacets.columnOf(key))
-                val listed = if (column.value2() == "ENUM") listedOf(db, column.value3()) else null
-                Column(DSL.field(DSL.name(SingleFacets.columnOf(key)), SQLDataType.VARCHAR), listed)
+                val flag = column.value2() == "BOOLEAN"
+                val listed =
+                    when {
+                        flag -> FLAG.keys
+                        column.value2() == "ENUM" -> listedOf(db, column.value3())
+                        else -> null
+                    }
+                Column(DSL.field(DSL.name(SingleFacets.columnOf(key)), SQLDataType.VARCHAR), listed, flag)
             }
         }
 

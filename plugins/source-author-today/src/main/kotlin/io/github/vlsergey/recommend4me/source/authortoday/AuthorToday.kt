@@ -45,7 +45,19 @@ class AuthorToday : Source {
                     Books.TAG.asFacet(TAG),
                     Books.STATUS.asFacet(STATUS),
                     FacetDef(SERIES, searchWeight = 0.7f, role = FacetRole.SERIES),
-                    AgeRating.SITE.asFacet(),
+                    // The site's own word of a work's age: its "18+" or none, a flag (owner, 2026-12-06)
+                    FacetDef(ADULT, feature = false, single = true),
+                    // The age ratings the flag lets the work have; which one, the model works out of the tags
+                    AgeRating.SITE.asFacet(
+                        told =
+                            AgeRating.toldBy(
+                                ADULT,
+                                mapOf(
+                                    Books.YES.key to AgeRating.between(AgeRating.NC17, AgeRating.NC21),
+                                    Books.NO.key to AgeRating.between(AgeRating.G, AgeRating.R),
+                                ),
+                            )
+                    ),
                     Books.PAID.asFacet(PAID),
                     Books.BOUGHT.asFacet(BOUGHT),
                 ),
@@ -91,9 +103,10 @@ class AuthorToday : Source {
      * whether a work's comments are closed to the public, by its block of comments. 12: whether the work's full text is
      * paid for, by its card and its page, and whether the user bought it, by the page of the user logged in; the user
      * logged in told by the header's link to their own page, the scripts never coming: the user's marks read again. 13:
-     * the count of an author's works of the menu of their page.
+     * the count of an author's works of the menu of their page. 14: the "18+" a flag of its own, and a work told free
+     * or not bought by its card or page told so, not left without a word.
      */
-    override val parserVersion = 13
+    override val parserVersion = 14
 
     /** The genres kept before as a facet of their own moved among the site's tags. */
     override val migrations = listOf("classpath:db/author.today")
@@ -176,6 +189,9 @@ class AuthorToday : Source {
         const val SERIES = "series"
         const val PAID = "paid"
         const val BOUGHT = "bought"
+
+        /** The site's "18+" of a work: a flag, "yes" or "no" ([Books.YES], [Books.NO]). */
+        const val ADULT = "adult"
 
         const val CHARS = "chars"
         const val VIEWS = "views"

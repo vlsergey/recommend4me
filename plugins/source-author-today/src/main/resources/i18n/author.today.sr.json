@@ -1,7 +1,10 @@
 {
-  "facet.bought.none": "Nije plaćen",
+  "facet.adult": "18+",
+  "facet.adult.value.no": "Ne",
+  "facet.adult.value.yes": "Da",
+  "facet.bought.none": "Nepoznato",
   "facet.form": "Forma",
-  "facet.paid.none": "Besplatno",
+  "facet.paid.none": "Nepoznato",
   "facet.series": "Serijal",
   "number.awards": "Nagrade",
   "number.comments": "Komentari",

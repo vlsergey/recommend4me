@@ -11,6 +11,7 @@ import io.github.vlsergey.recommend4me.source.aff.Aff.Companion.DIRECTION
 import io.github.vlsergey.recommend4me.source.aff.Aff.Companion.FANDOM
 import io.github.vlsergey.recommend4me.source.aff.Aff.Companion.PAIRING
 import io.github.vlsergey.recommend4me.source.aff.Aff.Companion.PAIRINGS_LINE
+import io.github.vlsergey.recommend4me.source.aff.Aff.Companion.RATING
 import io.github.vlsergey.recommend4me.source.aff.Aff.Companion.STATUS
 import io.github.vlsergey.recommend4me.source.aff.Aff.Companion.TAG
 import io.github.vlsergey.recommend4me.universe.UniverseFacets
@@ -55,9 +56,15 @@ internal class AffFields(private val items: ItemStore) {
         directions(id, listOfNotNull(if (section < 0) null else SECTIONS[nodes[section].lowercase()]), emptyList())
     }
 
-    /** The site's rating on the age rating's scale: its four steps in order, "SFW" either of the two lowest. */
+    /** The site's rating in its own word (owner, 2026-12-06); one the site has not had, none. */
     fun rating(id: Long, written: String) {
-        AgeRating.write(items, id, RATINGS[written.replace(Regex("\\s+"), " ").trim()].orEmpty())
+        written
+            .replace(Regex("\\s+"), " ")
+            .trim()
+            .takeIf { it in RATINGS }
+            ?.let {
+                items.setFacet(id, RATING, listOf(FacetValue(it)))
+            }
     }
 
     /**
@@ -181,7 +188,7 @@ internal class AffFields(private val items: ItemStore) {
          * The site's ratings on the age rating's scale: no definition of them published, its four steps in their order
          * onto its four highest — "SFW", safe for work, either of the two lowest.
          */
-        private val RATINGS =
+        val RATINGS =
             mapOf(
                 "SFW" to AgeRating.between(AgeRating.G, AgeRating.PG13),
                 "Adult" to listOf(AgeRating.R),

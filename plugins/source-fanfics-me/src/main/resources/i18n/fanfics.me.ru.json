@@ -15,5 +15,6 @@
   "text.pairingsLine": "Персонажи и пейринги на сайте",
   "title": "Фанфикс",
   "title.short": "FM",
-  "setting.requestDelayMs": "Пауза между запросами, мс"
+  "setting.requestDelayMs": "Пауза между запросами, мс",
+  "facet.rating": "Рейтинг"
 }

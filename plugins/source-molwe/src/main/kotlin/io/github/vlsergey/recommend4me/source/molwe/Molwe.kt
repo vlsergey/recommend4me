@@ -7,6 +7,7 @@ import io.github.vlsergey.recommend4me.source.CapturedPage
 import io.github.vlsergey.recommend4me.source.CardDecor
 import io.github.vlsergey.recommend4me.source.CatalogueJobs
 import io.github.vlsergey.recommend4me.source.FacetDecor
+import io.github.vlsergey.recommend4me.source.FacetDef
 import io.github.vlsergey.recommend4me.source.NumberDef
 import io.github.vlsergey.recommend4me.source.NumberScale
 import io.github.vlsergey.recommend4me.source.PacedSite
@@ -59,7 +60,11 @@ class Molwe(http: RestClient) : Source {
                     // "Ориджинал" among them: the fandom of the original writing
                     Books.FANDOM.asFacet(FANDOM),
                     Books.DIRECTION.asFacet(DIRECTION, single = true),
-                    AgeRating.SITE.asFacet(single = true),
+                    // The site's rating in its own word, and the step of the scale it is read as
+                    FacetDef(RATING, feature = false, single = true),
+                    AgeRating.SITE.asFacet(
+                        told = AgeRating.toldBy(RATING, MolweFields.RATINGS.mapValues { (_, step) -> listOf(step) })
+                    ),
                     Books.STATUS.asFacet(STATUS),
                     Books.TAG.asFacet(TAG),
                     // The pairings and characters as the authors write them, one field: a pairing "A / B" and a
@@ -87,7 +92,8 @@ class Molwe(http: RestClient) : Source {
             kindFrom = FANDOM,
         )
 
-    override val parserVersion = 1
+    /** 2: the rating in the site's own word, 0+ and 6+ told apart. */
+    override val parserVersion = 2
 
     /** The catalogues and their lists, a work's pages, an author's page; the main page with its cards. */
     override val capturePatterns =
@@ -208,6 +214,7 @@ class Molwe(http: RestClient) : Source {
         const val FANDOM = "fandom"
         const val DIRECTION = "direction"
         const val STATUS = "status"
+        const val RATING = "rating"
         const val TAG = "tag"
         const val PAIRING = "pairing"
 

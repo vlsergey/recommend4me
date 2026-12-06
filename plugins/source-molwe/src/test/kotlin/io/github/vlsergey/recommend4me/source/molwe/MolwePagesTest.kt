@@ -1,6 +1,5 @@
 package io.github.vlsergey.recommend4me.source.molwe
 
-import io.github.vlsergey.recommend4me.contenttype.AgeRating
 import io.github.vlsergey.recommend4me.contenttype.Books
 import io.github.vlsergey.recommend4me.source.CapturedPage
 import io.github.vlsergey.recommend4me.source.ItemHead
@@ -39,8 +38,7 @@ class MolwePagesTest {
         assertEquals("Опять твои заброшки…Не надоело ещё?", context.heads.getValue(id).title)
         assertEquals("https://molwe.ru/fanfics/20609", context.heads.getValue(id).url)
         val facets = context.facets.getValue(id)
-        assertEquals(listOf(AgeRating.NC17.key), facets[AgeRating.SITE_KEY])
-        assertEquals(listOf(AgeRating.NC17.key), facets[AgeRating.KEY])
+        assertEquals(listOf("18+"), facets[Molwe.RATING])
         assertEquals(listOf(Books.Direction.HET.key), facets["direction"])
         assertEquals(listOf(Books.Status.FINISHED.key), facets["status"])
         assertEquals(listOf("видеоблогеры"), facets["fandom"])
@@ -64,7 +62,7 @@ class MolwePagesTest {
         val facets = context.facets.getValue(id)
         assertEquals(listOf("34196"), facets["author"])
         assertEquals("Author 4", context.facetNames.getValue("author")["34196"])
-        assertEquals(listOf(AgeRating.NC17.key), facets[AgeRating.SITE_KEY])
+        assertEquals(listOf("18+"), facets[Molwe.RATING])
         assertEquals(listOf("видеоблогеры"), facets["fandom"])
         // The names a row runs together by commas are no values: the work's page gives each of its own
         assertNull(facets["pairing"])
@@ -87,7 +85,7 @@ class MolwePagesTest {
         val head = context.heads.getValue(id)
         assertEquals("Притворись моей...", head.title)
         val facets = context.facets.getValue(id)
-        assertEquals(listOf(AgeRating.R.key), facets[AgeRating.SITE_KEY])
+        assertEquals(listOf("16+"), facets[Molwe.RATING])
         assertEquals(listOf(Books.Direction.HET.key), facets["direction"])
         assertEquals(listOf(Books.Status.IN_PROGRESS.key), facets["status"])
         assertEquals(listOf("щерба наталья «часодеи»"), facets["fandom"])

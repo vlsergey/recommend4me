@@ -1,6 +1,5 @@
 package io.github.vlsergey.recommend4me.source.aff
 
-import io.github.vlsergey.recommend4me.contenttype.AgeRating
 import io.github.vlsergey.recommend4me.contenttype.Books
 import io.github.vlsergey.recommend4me.source.CapturedPage
 import io.github.vlsergey.recommend4me.source.ItemHead
@@ -60,7 +59,7 @@ class AffPagesTest {
         assertEquals("Pairing: Hermione/Voldemort", context.texts.getValue(adversary)["pairingsLine"])
         // The node of the category and the code "MF" tell the same
         assertEquals(listOf(Books.Direction.HET.key), facets["direction"])
-        assertEquals(listOf(AgeRating.NC17.key), facets[AgeRating.SITE_KEY])
+        assertEquals(listOf("Adult +"), facets[Aff.RATING])
         // "COMPLETE" is the status, no tag; a code is a tag told in full
         assertEquals(listOf(Books.Status.FINISHED.key), facets["status"])
         val tags = facets["tag"].orEmpty()
@@ -89,7 +88,7 @@ class AffPagesTest {
         assertTrue(parts.getValue("1").content.orEmpty().startsWith("Lorem ipsum"))
         assertTrue(parts.getValue("2").content.orEmpty().startsWith("Lorem ipsum"))
         assertNull(parts.getValue("3").content)
-        assertEquals(listOf(AgeRating.NC17.key), context.facets.getValue(adversary)[AgeRating.SITE_KEY])
+        assertEquals(listOf("Adult +"), context.facets.getValue(adversary)[Aff.RATING])
     }
 
     @Test

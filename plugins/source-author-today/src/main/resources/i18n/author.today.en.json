@@ -1,7 +1,10 @@
 {
-  "facet.bought.none": "Not paid",
+  "facet.adult": "18+",
+  "facet.adult.value.no": "No",
+  "facet.adult.value.yes": "Yes",
+  "facet.bought.none": "Not known",
   "facet.form": "Form",
-  "facet.paid.none": "Free",
+  "facet.paid.none": "Not known",
   "facet.series": "Series",
   "number.awards": "Awards",
   "number.comments": "Comments",

@@ -7,6 +7,7 @@ import io.github.vlsergey.recommend4me.source.NumberJoin
 import io.github.vlsergey.recommend4me.source.NumberRole
 import io.github.vlsergey.recommend4me.source.NumberScale
 import io.github.vlsergey.recommend4me.source.SignalDef
+import io.github.vlsergey.recommend4me.source.Told
 import io.github.vlsergey.recommend4me.source.ValueJoin
 
 /**
@@ -65,6 +66,10 @@ class StandardFacet(
     private val feature: Boolean = true,
     /** The works without a value of it are a line of the filter ([FacetDef.none]), named by the source's word. */
     private val none: Boolean = false,
+    /**
+     * Of the layer: the site gives the work its value when its [original] lets one alone ([FacetDef.givenByOriginal]).
+     */
+    private val givenByOriginal: Boolean = false,
 ) {
     /**
      * The keys of the values of the scale from [from] to [to], both in; every one of a missing end. Of an [ordered]
@@ -83,9 +88,10 @@ class StandardFacet(
     /**
      * The source's facet [key] as this one: its role and use are the standard's; [byName] — the prefix of its keys of
      * values the site gave by their names alone ([FacetDef.byName]); [single] — the site gives a work one value of it
-     * at most, whatever other sites give ([FacetDef.single]: ficbook's direction, of AO3 several).
+     * at most, whatever other sites give ([FacetDef.single]: ficbook's direction, of AO3 several); [told] — the site
+     * does not keep its values, told of what it keeps ([FacetDef.told]: author.today's age ratings, of its "18+").
      */
-    fun asFacet(key: String = this.key, byName: String? = null, single: Boolean = this.single) =
+    fun asFacet(key: String = this.key, byName: String? = null, single: Boolean = this.single, told: Told? = null) =
         FacetDef(
             key,
             filter = filter,
@@ -101,6 +107,7 @@ class StandardFacet(
             single = single,
             completable = completable,
             byName = byName,
+            told = told,
         )
 
     /**
@@ -126,6 +133,7 @@ class StandardFacet(
             completable = completable,
             required = required,
             most = most,
+            givenByOriginal = givenByOriginal,
         )
 }
 

@@ -94,8 +94,9 @@ class F95Zone private constructor(private val client: SourceClient, private val 
                     StandardLanguages.LANGUAGE.asFacet(LANGUAGE),
                     FacetDef(CENSORED),
                     FacetDef(VOICED),
-                    // A game of the site is for adults: R to NC-21 (F95Games)
-                    AgeRating.SITE.asFacet(),
+                    // Every game of the site is for adults: R to NC-21, which one the model works out of its tags
+                    // (user, 2026-10-26); the site says nothing of it, so nothing of it is kept (owner, 2026-12-06)
+                    AgeRating.SITE.asFacet(told = AgeRating.toldAlways(AgeRating.between(AgeRating.R, AgeRating.NC21))),
                 ),
             numbers =
                 listOf(

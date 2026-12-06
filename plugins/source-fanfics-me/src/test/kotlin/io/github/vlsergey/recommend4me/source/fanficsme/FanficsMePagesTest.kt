@@ -1,6 +1,5 @@
 package io.github.vlsergey.recommend4me.source.fanficsme
 
-import io.github.vlsergey.recommend4me.contenttype.AgeRating
 import io.github.vlsergey.recommend4me.source.CapturedPage
 import io.github.vlsergey.recommend4me.source.ItemHead
 import io.github.vlsergey.recommend4me.source.MemorySourceContext
@@ -40,8 +39,7 @@ class FanficsMePagesTest {
         assertEquals(listOf("50"), facets["fandom"])
         assertEquals(listOf("fanfiction"), facets["kind"])
         assertEquals(listOf("het"), facets["direction"])
-        assertEquals(listOf("nc-17"), facets[AgeRating.SITE_KEY])
-        assertEquals(listOf("nc-17"), facets[AgeRating.KEY])
+        assertEquals(listOf("NC-17"), facets[FanficsMe.RATING])
         assertEquals(listOf("in-progress"), facets["status"])
         assertEquals(listOf("макси"), facets["size"])
         // The genres, the warnings and the events: the site's tags
@@ -95,7 +93,7 @@ class FanficsMePagesTest {
         assertEquals(listOf("2"), facets["fandom"])
         assertEquals(listOf("het"), facets["direction"])
         // "General" is the scale's G
-        assertEquals(listOf("g"), facets[AgeRating.SITE_KEY])
+        assertEquals(listOf("General"), facets[FanficsMe.RATING])
         assertEquals(listOf("finished"), facets["status"])
         assertEquals("1/2/3", facets.getValue("pairing").first())
         assertEquals("Гарри Поттер/Гермиона Грейнджер/Рон Уизли", context.facetNames.getValue("pairing")["1/2/3"])
@@ -145,7 +143,7 @@ class FanficsMePagesTest {
         assertEquals(listOf("4940"), facets["series"])
         // Its number in the series, after the series' name: "#1"
         assertEquals(mapOf(work to 1), context.seriesPlaces.getValue("4940").toMap())
-        assertEquals(listOf("nc-17"), facets[AgeRating.SITE_KEY])
+        assertEquals(listOf("NC-17"), facets[FanficsMe.RATING])
         assertTrue("рейтинг за секс" in facets.getValue("tag"))
         val texts = context.texts.getValue(work)
         assertEquals("Not with a Half-blood, redux", texts[FanficsMe.ORIGINAL_TITLE])

@@ -14,6 +14,7 @@ import io.github.vlsergey.recommend4me.source.fanficsme.FanficsMe.Companion.ORIG
 import io.github.vlsergey.recommend4me.source.fanficsme.FanficsMe.Companion.ORIGINAL_AUTHOR
 import io.github.vlsergey.recommend4me.source.fanficsme.FanficsMe.Companion.PAIRING
 import io.github.vlsergey.recommend4me.source.fanficsme.FanficsMe.Companion.PAIRINGS_LINE
+import io.github.vlsergey.recommend4me.source.fanficsme.FanficsMe.Companion.RATING
 import io.github.vlsergey.recommend4me.source.fanficsme.FanficsMe.Companion.SERIES
 import io.github.vlsergey.recommend4me.source.fanficsme.FanficsMe.Companion.SIZE
 import io.github.vlsergey.recommend4me.source.fanficsme.FanficsMe.Companion.STATUS
@@ -107,14 +108,12 @@ internal class FanficsMeFields(private val items: ItemStore) {
         items.setTexts(id, mapOf(PAIRINGS_LINE to entries.joinToString(", ") { it.name ?: it.key }))
     }
 
-    /** The rating of the line [content] on the age rating's scale: "General" is G. */
+    /** The rating of the line [content] in the site's own word (owner, 2026-12-06); one the site has not had, none. */
     private fun rating(id: Long, content: Element) {
-        val r = clean(content.text()).substringBefore(' ').lowercase()
-        AgeRating.write(
-            items,
-            id,
-            listOfNotNull(AgeRating.VALUES.firstOrNull { it.key == (if (r == "general") AgeRating.G.key else r) }),
-        )
+        val written = clean(content.text()).substringBefore(' ')
+        RATINGS.keys
+            .firstOrNull { it.equals(written, ignoreCase = true) }
+            ?.let { items.setFacet(id, RATING, listOf(FacetValue(it))) }
     }
 
     /**
@@ -165,6 +164,15 @@ internal class FanficsMeFields(private val items: ItemStore) {
     }
 
     companion object {
+        /** The site's ratings by their words, to the step of the age rating's scale each is: "General" is G. */
+        val RATINGS =
+            mapOf(
+                "General" to AgeRating.G,
+                "PG-13" to AgeRating.PG13,
+                "R" to AgeRating.R,
+                "NC-17" to AgeRating.NC17,
+            )
+
         private val USER_LINK = Regex("/user(\\d+)")
         private val FANDOM_LINK = Regex("/fandom(\\d+)")
         private val CHARACTER_LINK = Regex("/character(\\d+)")

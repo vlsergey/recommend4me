@@ -3,6 +3,7 @@ package io.github.vlsergey.recommend4me.item
 import io.github.vlsergey.recommend4me.database.source.tables.references.ITEM
 import io.github.vlsergey.recommend4me.database.source.tables.references.ITEM_VERSION
 import io.github.vlsergey.recommend4me.source.ItemHead
+import io.github.vlsergey.recommend4me.source.SourceSchema
 import io.github.vlsergey.recommend4me.source.StoredItem
 import io.github.vlsergey.recommend4me.source.Upserted
 import io.github.vlsergey.recommend4me.worklist.WorkDatum
@@ -37,10 +38,11 @@ private constructor(
     dictionary: FacetDictionary,
     texts: Collection<String>,
     columns: ItemFacetColumns,
+    told: ToldFacets,
 ) :
     FacetDictionary by dictionary,
     FacetValueRelations by FacetValueRelationRepository(db, dictionary),
-    ItemFacets by ItemFacetRepository(db, changed, dictionary, columns),
+    ItemFacets by ItemFacetRepository(db, changed, dictionary, columns, told),
     ItemValueKeys by ItemValueKeyRepository(db, changed, columns),
     ItemNumbers by ItemNumberRepository(db, changed),
     ItemKeyList by ItemKeyRepository(db),
@@ -50,12 +52,14 @@ private constructor(
 
     /**
      * Of the source whose works have the texts of the keys [texts] ([SiteTexts.keysOf]) and the facets of one value of
-     * the keys [singleFacets] ([SingleFacets.keysOf]).
+     * the keys [singleFacets] ([SingleFacets.keysOf]); the facets of the [schema] — the source's and its layer's — the
+     * site does not keep read of what it keeps ([ToldFacets]).
      */
     constructor(
         db: DSLContext,
         texts: Collection<String>,
         singleFacets: Collection<String>,
+        schema: SourceSchema,
         changed: (Collection<Long>) -> Unit,
     ) : this(
         db,
@@ -66,6 +70,7 @@ private constructor(
         FacetDictionaryRepository(db),
         texts,
         ItemFacetColumns(db, singleFacets),
+        ToldFacets(schema),
     )
 
     /**

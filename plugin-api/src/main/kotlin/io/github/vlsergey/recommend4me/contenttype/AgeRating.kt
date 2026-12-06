@@ -1,15 +1,20 @@
 package io.github.vlsergey.recommend4me.contenttype
 
 import io.github.vlsergey.recommend4me.source.FacetRole
-import io.github.vlsergey.recommend4me.source.FacetValue
-import io.github.vlsergey.recommend4me.source.ItemStore
+import io.github.vlsergey.recommend4me.source.Told
 
 /**
  * THE AGE RATING OF A WORK, one scale for every site — G, PG-13, R, NC-17, NC-21, in that order: the site's word on it
- * is the ratings it lets the work have ([SITE]) — one, of a site that states it (ficbook, Archive of Our Own); a bound,
- * of one that tells no more (author.today's "18+": NC-17 to NC-21; a game of F95zone: R to NC-21); none, of one that
- * tells nothing — and the layer's: the work's rating ([RATING]), the site's when it lets one alone, worked out of the
- * work's tags within what the site lets otherwise, by one model of every site's works (the bounds learnt from too).
+ * is the ratings it lets the work have ([SITE]) — one, of a site that states it (ficbook); a bound, of one that tells
+ * no more (author.today's "18+": NC-17 to NC-21; a game of F95zone: R to NC-21); none, of one that tells nothing — and
+ * the layer's: the work's rating ([RATING]), the site's when it lets one alone, worked out of the work's tags within
+ * what the site lets otherwise, by one model of every site's works (the bounds learnt from too).
+ *
+ * A site keeps its own word as it writes it (owner, 2026-12-06: "the values are kept in the database in the form
+ * closest to the site") — FFN's "K+", AO3's "Mature", author.today's flag "18+" —, the ratings each word lets told by
+ * its plugin ([toldBy], [toldAlways]); a site whose words are this scale keeps [SITE] itself (ficbook). The work's
+ * rating the site gives is never kept: read of what the site lets
+ * ([io.github.vlsergey.recommend4me.source.FacetDef.givenByOriginal]).
  */
 object AgeRating {
     val G = StandardValue("g", "G")
@@ -40,16 +45,17 @@ object AgeRating {
             original = SITE,
             ordered = true,
             required = true,
+            givenByOriginal = true,
         )
 
     /**
-     * The site's word on the work's age rating written: the ratings it lets the work have — and the work's own, when it
-     * lets one alone. Nothing of a site that tells nothing (an empty list).
+     * The ratings the site lets told of the value of its own facet [by]: each of its values, the ratings it [means].
      */
-    fun write(items: ItemStore, itemId: Long, allowed: List<StandardValue>) {
-        items.setFacet(itemId, SITE_KEY, allowed.map { FacetValue(it.key, it.modelName) })
-        items.setFacet(itemId, KEY, allowed.singleOrNull()?.let { listOf(FacetValue(it.key, it.modelName)) }.orEmpty())
-    }
+    fun toldBy(by: String, means: Map<String, List<StandardValue>>): Told =
+        Told.by(by, means.mapValues { (_, values) -> values.map { it.key } })
+
+    /** The ratings the site lets every work of it: [values], whatever the work. */
+    fun toldAlways(values: List<StandardValue>): Told = Told.always(values.map { it.key })
 
     /** The ratings from [from] to [to], both in. */
     fun between(from: StandardValue, to: StandardValue): List<StandardValue> =

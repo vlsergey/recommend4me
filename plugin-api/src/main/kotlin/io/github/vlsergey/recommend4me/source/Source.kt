@@ -95,13 +95,14 @@ interface CatalogueJobs {
  * - **Its [schema]**: the content type's standard facets and numbers first — a site's field the standard one means
  *   (`Books.AUTHOR`, `Books.FANDOM`, `Books.STATUS`, `Books.DIRECTION`, `Books.PAIRINGS`, `Books.PARTS`,
  *   `StandardNumbers.VIEWS`, `StandardNumbers.LIKES`, `StandardLanguages.LANGUAGE`) declared by its `asFacet`/
- *   `asNumber`, its values mapped onto the standard's; the site's age rating by `AgeRating.SITE` and `AgeRating.write`.
- *   The site's own tags are one facet, `Books.TAG.asFacet(…)`: the tags bound to the application's normalized tags —
- *   and by the normalized tags the user forbids to import, the application keeps a work out as [SourceContext.items]
- *   writes its tags; a source keeps out nothing by content itself, and names no tag to keep out in its code. The kind
- *   of a work's universe (fan fiction or original) is `UniverseFacets.KIND`, told by the facet [SourceSchema.kindFrom]
- *   names; the site's line of characters and pairings a text [SourceSchema.universeLine] names, read by its
- *   [castHabit].
+ *   `asNumber`, its values mapped onto the standard's. The site's age rating is kept in the site's own word — a facet
+ *   of its own, "18+" or "Mature" — and `AgeRating.SITE` told of it (`AgeRating.toldBy`, `AgeRating.toldAlways`); a
+ *   site stating the standard's steps themselves keeps them as `AgeRating.SITE` itself. The site's own tags are one
+ *   facet, `Books.TAG.asFacet(…)`: the tags bound to the application's normalized tags — and by the normalized tags the
+ *   user forbids to import, the application keeps a work out as [SourceContext.items] writes its tags; a source keeps
+ *   out nothing by content itself, and names no tag to keep out in its code. The kind of a work's universe (fan fiction
+ *   or original) is `UniverseFacets.KIND`, told by the facet [SourceSchema.kindFrom] names; the site's line of
+ *   characters and pairings a text [SourceSchema.universeLine] names, read by its [castHabit].
  * - **Its ways of getting items** ([modes], told by what it has): the pages the browser sends, every source's —
  *   [capturePatterns], [capture], [siteIdOf] and a [pageDecor], every selector of it matching the pages; a
  *   [pageDownload], on the user's press alone; [catalogueJobs] over the whole catalogue or its updates.

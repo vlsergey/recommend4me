@@ -162,7 +162,43 @@ class FacetDef(
      * after its own, in their order.
      */
     val partOf: String? = null,
+    /**
+     * The site does not keep the facet's values: they are told of what it keeps ([Told]) — the age ratings a work of
+     * author.today may have, of its flag "18+" —, read so and never written.
+     */
+    val told: Told? = null,
+    /**
+     * The site gives the work the facet's value when its [originalFacet] lets one alone — the age rating of a site
+     * stating one: read so and never written.
+     */
+    val givenByOriginal: Boolean = false,
 )
+
+/**
+ * THE VALUES OF A FACET THE SITE DOES NOT KEEP, TOLD OF WHAT IT KEEPS (owner, 2026-12-06: "the values are kept in the
+ * database in the form closest to the site"): of the value of the site's own facet [by], each of its values the values
+ * it [means] — a value of none, or a work of none, telling nothing —; of no facet, every work of the site [always]
+ * alike — a game of F95zone, for adults whatever it is. The site's word kept as it is, its meaning on the application's
+ * scale the plugin's.
+ */
+class Told
+private constructor(
+    val by: String?,
+    private val means: Map<String, List<String>>,
+    private val always: List<String>,
+) {
+    /** What the work whose own values are [own] has of the facet told. */
+    fun of(own: Map<String, List<String>>): List<String> =
+        if (by == null) always else own[by].orEmpty().flatMap { means[it].orEmpty() }.distinct()
+
+    companion object {
+        /** Of the value of the site's facet [by]: each of its values the keys of the values it [means]. */
+        fun by(by: String, means: Map<String, List<String>>) = Told(by, means, emptyList())
+
+        /** Every work of the site alike: the keys of the values it has. */
+        fun always(values: List<String>) = Told(null, emptyMap(), values)
+    }
+}
 
 /**
  * What a facet tells of a work. The card of a work is the same for every source: the facts that decide whether to read

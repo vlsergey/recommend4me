@@ -1,6 +1,5 @@
 package io.github.vlsergey.recommend4me.source.f95zone
 
-import io.github.vlsergey.recommend4me.contenttype.AgeRating
 import io.github.vlsergey.recommend4me.contenttype.StandardLanguages
 import io.github.vlsergey.recommend4me.source.FacetValue
 import io.github.vlsergey.recommend4me.source.ItemHead
@@ -32,8 +31,6 @@ class F95Games(
         val changed = upserted.changed
         prefixes(id, item.prefixIds, groups)
         items.setFacet(id, F95Zone.TAG, item.tagIds.map { FacetValue(it.toString()) })
-        // A game of the site is for adults: R to NC-21, which one the model works out of its tags (user, 2026-10-26)
-        AgeRating.write(items, id, AgeRating.between(AgeRating.R, AgeRating.NC21))
         item.creator
             .trim()
             .takeIf { it.isNotEmpty() }

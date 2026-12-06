@@ -1,7 +1,10 @@
 {
-  "facet.bought.none": "Не оплачен",
+  "facet.adult": "18+",
+  "facet.adult.value.no": "Нет",
+  "facet.adult.value.yes": "Да",
+  "facet.bought.none": "Неизвестно",
   "facet.form": "Форма",
-  "facet.paid.none": "Бесплатно",
+  "facet.paid.none": "Неизвестно",
   "facet.series": "Цикл",
   "number.awards": "Награды",
   "number.comments": "Комментарии",

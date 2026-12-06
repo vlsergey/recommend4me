@@ -58,7 +58,11 @@ class Ao3(http: RestClient) : Source {
                 listOf(
                     Books.AUTHOR.asFacet(AUTHOR),
                     Books.FANDOM.asFacet(FANDOM),
-                    AgeRating.SITE.asFacet(single = true),
+                    // The archive's rating in its own word, and the step of the scale it is read as
+                    FacetDef(RATING, feature = false, single = true),
+                    AgeRating.SITE.asFacet(
+                        told = AgeRating.toldBy(RATING, Ao3Fields.RATINGS.mapValues { (_, step) -> listOf(step) })
+                    ),
                     Books.DIRECTION.asFacet(CATEGORY),
                     Books.STATUS.asFacet(STATUS),
                     StandardLanguages.LANGUAGE.asFacet(LANGUAGE),
@@ -95,9 +99,9 @@ class Ao3(http: RestClient) : Source {
     /**
      * 2: the category a standard direction, with ficbook's. 3: the warnings among the site's tags. 4: the series' own
      * pages, the number of a work in its series. 5: a tag's own page — of a fandom, an additional tag, a warning —, its
-     * synonyms, metatags and subtags.
+     * synonyms, metatags and subtags. 6: the rating in the archive's own word, "Not Rated" among them.
      */
-    override val parserVersion = 5
+    override val parserVersion = 6
 
     /** Its own changes of the values kept: the direction made a standard one, the warnings tags. */
     override val migrations = listOf("classpath:db/ao3")
@@ -244,6 +248,7 @@ class Ao3(http: RestClient) : Source {
         const val AUTHOR = "author"
         const val FANDOM = "fandom"
         const val CATEGORY = "category"
+        const val RATING = "rating"
         const val STATUS = "status"
         const val LANGUAGE = "language"
         const val TAG = "tag"

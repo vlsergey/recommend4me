@@ -3,6 +3,7 @@ package io.github.vlsergey.recommend4me.item
 import io.github.vlsergey.recommend4me.database.Database
 import io.github.vlsergey.recommend4me.database.source.tables.references.ITEM
 import io.github.vlsergey.recommend4me.database.source.tables.references.ITEM_FACET
+import io.github.vlsergey.recommend4me.source.SourceSchema
 import java.nio.file.Files
 import java.sql.DriverManager
 import kotlin.test.assertEquals
@@ -43,7 +44,8 @@ class ItemsByInternalIdTest {
 
         // The source of the tests names "annotation" and "pairings": the second a column no work had a text of
         Database("test/source", file, "source", listOf("classpath:db/test-sites")).use { db ->
-            val items = ItemRepository(db.dsl, listOf("annotation", "pairingsLine", "pairings"), emptyList()) {}
+            val items =
+                ItemRepository(db.dsl, listOf("annotation", "pairingsLine", "pairings"), emptyList(), SourceSchema()) {}
             val w1 = items.idOf("w1")!!
             val w2 = items.idOf("w2")!!
             assertEquals(mapOf("annotation" to "A dragon", "pairingsLine" to "A/B"), items.texts(w1))

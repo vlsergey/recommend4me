@@ -15,6 +15,7 @@ import io.github.vlsergey.recommend4me.source.ao3.Ao3.Companion.LANGUAGE
 import io.github.vlsergey.recommend4me.source.ao3.Ao3.Companion.PAIRING
 import io.github.vlsergey.recommend4me.source.ao3.Ao3.Companion.PAIRINGS_LINE
 import io.github.vlsergey.recommend4me.source.ao3.Ao3.Companion.PARTS
+import io.github.vlsergey.recommend4me.source.ao3.Ao3.Companion.RATING
 import io.github.vlsergey.recommend4me.source.ao3.Ao3.Companion.SERIES
 import io.github.vlsergey.recommend4me.source.ao3.Ao3.Companion.STATUS
 import io.github.vlsergey.recommend4me.source.ao3.Ao3.Companion.TAG
@@ -63,9 +64,12 @@ internal class Ao3Fields(private val items: ItemStore) {
         )
     }
 
-    /** The rating the archive states, on the age rating's scale; "Not Rated", or one unknown, tells nothing. */
+    /**
+     * The rating the archive states, its own word kept (owner, 2026-12-06): "Not Rated" one of them; a word it has not
+     * had is none, its column listing the archive's words alone.
+     */
     fun rating(id: Long, written: String) {
-        AgeRating.write(items, id, listOfNotNull(RATINGS[written]))
+        if (written in RATED) items.setFacet(id, RATING, listOf(FacetValue(written)))
     }
 
     /**
@@ -180,14 +184,17 @@ internal class Ao3Fields(private val items: ItemStore) {
                 "Other" to Books.Direction.OTHER,
             )
 
-        /** The archive's ratings by their names, on the age rating's scale; "Not Rated" none. */
-        private val RATINGS =
+        /** The archive's ratings by their names, to the step of the age rating's scale each is; "Not Rated" none. */
+        val RATINGS =
             mapOf(
                 "General Audiences" to AgeRating.G,
                 "Teen And Up Audiences" to AgeRating.PG13,
                 "Mature" to AgeRating.R,
                 "Explicit" to AgeRating.NC17,
             )
+
+        /** The archive's every rating: those of a step and "Not Rated". */
+        private val RATED = RATINGS.keys + "Not Rated"
 
         /** "6,284" → 6284. */
         private fun number(text: String): Double? =

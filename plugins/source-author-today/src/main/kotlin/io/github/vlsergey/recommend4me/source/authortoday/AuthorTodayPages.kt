@@ -1,11 +1,13 @@
 package io.github.vlsergey.recommend4me.source.authortoday
 
-import io.github.vlsergey.recommend4me.contenttype.AgeRating
+import io.github.vlsergey.recommend4me.contenttype.Books
 import io.github.vlsergey.recommend4me.source.CapturedPage
+import io.github.vlsergey.recommend4me.source.FacetValue
 import io.github.vlsergey.recommend4me.source.ItemHead
 import io.github.vlsergey.recommend4me.source.PageText
 import io.github.vlsergey.recommend4me.source.PartData
 import io.github.vlsergey.recommend4me.source.SourceContext
+import io.github.vlsergey.recommend4me.source.authortoday.AuthorToday.Companion.ADULT
 import io.github.vlsergey.recommend4me.source.authortoday.AuthorToday.Companion.ANNOTATION
 import io.github.vlsergey.recommend4me.source.authortoday.AuthorToday.Companion.AUTHOR
 import io.github.vlsergey.recommend4me.source.authortoday.AuthorToday.Companion.AWARDS
@@ -117,7 +119,7 @@ class AuthorTodayPages(context: SourceContext) {
         }
         block.status()?.let { items.setFacet(id, STATUS, listOf(it)) }
         block.series()?.let { items.setFacet(id, SERIES, listOf(it)) }
-        ageRating(id, adult = card.selectFirst(".label-adult-only") != null)
+        adult(id, card.selectFirst(".label-adult-only") != null)
         items.setNumbers(
             id,
             listOfNotNull(
@@ -136,16 +138,12 @@ class AuthorTodayPages(context: SourceContext) {
     }
 
     /**
-     * The age ratings the site lets the work have: its "18+" is NC-17 to NC-21, its lack G to R; which one, the model
-     * works out of the tags (user, 2026-10-26).
+     * The site's "18+" of the work, a flag kept as the site gives it (owner, 2026-12-06): the age ratings it lets the
+     * work have are the plugin's word of it ([AuthorToday.schema]).
      */
-    private fun ageRating(id: Long, adult: Boolean) {
-        AgeRating.write(
-            items,
-            id,
-            if (adult) AgeRating.between(AgeRating.NC17, AgeRating.NC21)
-            else AgeRating.between(AgeRating.G, AgeRating.R),
-        )
+    private fun adult(id: Long, adult: Boolean) {
+        val flag = if (adult) Books.YES else Books.NO
+        items.setFacet(id, ADULT, listOf(FacetValue(flag.key, flag.modelName)))
     }
 
     // --- A work's page ---
@@ -171,7 +169,7 @@ class AuthorTodayPages(context: SourceContext) {
             series.place(id, panel)
         }
         // The work's "18+" told by its panel; a panel without it says nothing — the card says so
-        if (panel.selectFirst(".label-adult-only") != null) ageRating(id, adult = true)
+        if (panel.selectFirst(".label-adult-only") != null) adult(id, true)
         val like = LIKE_BUTTON.find(html)
         workNumbers(doc, block, panel, id, like)
         workTexts(doc, id)

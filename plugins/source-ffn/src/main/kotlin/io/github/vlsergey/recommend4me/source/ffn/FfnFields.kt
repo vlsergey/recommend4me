@@ -12,6 +12,7 @@ import io.github.vlsergey.recommend4me.source.ffn.Ffn.Companion.LANGUAGE
 import io.github.vlsergey.recommend4me.source.ffn.Ffn.Companion.PAIRING
 import io.github.vlsergey.recommend4me.source.ffn.Ffn.Companion.PAIRINGS_LINE
 import io.github.vlsergey.recommend4me.source.ffn.Ffn.Companion.PARTS
+import io.github.vlsergey.recommend4me.source.ffn.Ffn.Companion.RATING
 import io.github.vlsergey.recommend4me.source.ffn.Ffn.Companion.REVIEWS
 import io.github.vlsergey.recommend4me.source.ffn.Ffn.Companion.STATUS
 import io.github.vlsergey.recommend4me.source.ffn.Ffn.Companion.TAG
@@ -29,7 +30,8 @@ internal class FfnFields(private val items: ItemStore, private val directory: Ff
     fun line(id: Long, line: FfnLine) {
         if (line.fandoms.isNotEmpty()) fandoms(id, line.fandoms)
         line.crossover?.let(directory::crossover)?.let { fandoms(id, it) }
-        line.rating?.let { r -> RATINGS[r]?.let { AgeRating.write(items, id, listOf(it)) } }
+        // The rating in the site's own word (owner, 2026-12-06); one the site has not had, none
+        line.rating?.takeIf { it in RATINGS }?.let { items.setFacet(id, RATING, listOf(FacetValue(it))) }
         line.language?.let { items.setFacet(id, LANGUAGE, listOf(FacetValue(languageCode(it), it))) }
         items.setFacet(id, TAG, line.genres.map { FacetValue(it.lowercase(), it) })
         val cast = line.characters?.let(FfnLine::castOf).orEmpty()
@@ -84,7 +86,7 @@ internal class FfnFields(private val items: ItemStore, private val directory: Ff
          * links them to: K for every age, K+ for nine years and older, T for thirteen and older, M for sixteen and
          * older.
          */
-        private val RATINGS = mapOf("K" to AgeRating.G, "K+" to AgeRating.G, "T" to AgeRating.PG13, "M" to AgeRating.R)
+        val RATINGS = mapOf("K" to AgeRating.G, "K+" to AgeRating.G, "T" to AgeRating.PG13, "M" to AgeRating.R)
 
         /** The numbers of the line by their captions. */
         private val COUNTS =

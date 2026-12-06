@@ -15,5 +15,6 @@
   "text.pairingsLine": "Characters and pairings on the site",
   "title": "Fanfics.me",
   "title.short": "FM",
-  "setting.requestDelayMs": "Delay between requests, ms"
+  "setting.requestDelayMs": "Delay between requests, ms",
+  "facet.rating": "Rating"
 }

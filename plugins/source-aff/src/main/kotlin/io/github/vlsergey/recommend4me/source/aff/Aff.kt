@@ -56,7 +56,9 @@ class Aff(http: RestClient) : Source {
                     // The work's place in the archive's tree of categories as written, whole: the fandom, the kind of
                     // relationships and the pairing are read out of it
                     FacetDef(CATEGORY, searchWeight = 0.4f),
-                    AgeRating.SITE.asFacet(),
+                    // The site's rating in its own word, and the steps of the scale it lets
+                    FacetDef(RATING, feature = false, single = true),
+                    AgeRating.SITE.asFacet(told = AgeRating.toldBy(RATING, AffFields.RATINGS)),
                     Books.DIRECTION.asFacet(DIRECTION),
                     Books.STATUS.asFacet(STATUS),
                     Books.TAG.asFacet(TAG),
@@ -239,6 +241,7 @@ class Aff(http: RestClient) : Source {
         const val CATEGORY = "category"
         const val DIRECTION = "direction"
         const val STATUS = "status"
+        const val RATING = "rating"
         const val TAG = "tag"
         const val PAIRING = "pairing"
 

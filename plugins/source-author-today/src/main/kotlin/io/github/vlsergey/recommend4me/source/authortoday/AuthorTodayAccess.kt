@@ -31,11 +31,12 @@ internal class AuthorTodayAccess(private val items: ItemStore) {
         if (loggedIn) PURCHASED.find(params)?.groupValues?.get(1)?.let { bought(id, it == "true") }
     }
 
-    private fun paid(id: Long, paid: Boolean) = items.setFacet(id, PAID, yes(paid))
+    private fun paid(id: Long, paid: Boolean) = items.setFacet(id, PAID, flag(paid))
 
-    private fun bought(id: Long, bought: Boolean) = items.setFacet(id, BOUGHT, yes(bought))
+    private fun bought(id: Long, bought: Boolean) = items.setFacet(id, BOUGHT, flag(bought))
 
-    private fun yes(set: Boolean) = if (set) listOf(FacetValue(Books.YES.key, Books.YES.modelName)) else emptyList()
+    /** A flag of the site as it is kept: "yes" or "no", the site's word either way. */
+    private fun flag(set: Boolean) = (if (set) Books.YES else Books.NO).let { listOf(FacetValue(it.key, it.modelName)) }
 
     private companion object {
         /** The lines of access of a card, to whether the full text is paid for. */

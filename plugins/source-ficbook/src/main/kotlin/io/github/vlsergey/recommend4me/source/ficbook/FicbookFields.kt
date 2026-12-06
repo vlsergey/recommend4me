@@ -40,10 +40,11 @@ internal class FicbookFields(private val items: ItemStore) {
                     listOfNotNull(Books.DIRECTION.value(key)?.let { FacetValue(it.key, it.modelName) }),
                 )
         }
-        // The rating the site states: the age rating's own scale, one of it ("NC-17")
+        // The rating the site states: the age rating's own scale, one of it ("NC-17"); the work's own read of it
         badges.select("[class*=ds-label-rating-]").firstOrNull()?.let { r ->
             val key = r.classNames().first { it.startsWith("ds-label-rating-") }.removePrefix("ds-label-rating-")
-            AgeRating.write(items, id, listOfNotNull(AgeRating.VALUES.firstOrNull { it.key == key.lowercase() }))
+            AgeRating.VALUES.firstOrNull { it.key == key.lowercase() }
+                ?.let { items.setFacet(id, AgeRating.SITE_KEY, listOf(FacetValue(it.key, it.modelName))) }
         }
         badges.select("[class*=ds-label-status-]").firstOrNull()?.let { s ->
             val key = s.classNames().first { it.startsWith("ds-label-status-") }.removePrefix("ds-label-status-")

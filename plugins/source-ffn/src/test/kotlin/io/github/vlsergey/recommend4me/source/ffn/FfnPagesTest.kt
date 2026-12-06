@@ -1,6 +1,5 @@
 package io.github.vlsergey.recommend4me.source.ffn
 
-import io.github.vlsergey.recommend4me.contenttype.AgeRating
 import io.github.vlsergey.recommend4me.contenttype.Books
 import io.github.vlsergey.recommend4me.source.CapturedPage
 import io.github.vlsergey.recommend4me.source.FacetValue
@@ -54,7 +53,7 @@ class FfnPagesTest {
         assertEquals(listOf("Books"), facets["category"])
         assertEquals(listOf("book/Harry-Potter"), facets["fandom"])
         assertEquals(listOf(UniverseFacets.FANFICTION), facets[UniverseFacets.KIND])
-        assertEquals(listOf(AgeRating.G.key), facets[AgeRating.SITE_KEY])
+        assertEquals(listOf("K"), facets[Ffn.RATING])
         assertEquals(listOf("en"), facets["language"])
         assertEquals(listOf("mystery", "adventure"), facets["tag"])
         assertEquals(listOf("harry p."), facets["pairing"])
@@ -88,7 +87,7 @@ class FfnPagesTest {
         assertEquals(listOf("Books"), facets["category"])
         // By the link over the header: its archive's path
         assertEquals(listOf("book/Harry-Potter"), facets["fandom"])
-        assertEquals(listOf(AgeRating.PG13.key), facets[AgeRating.SITE_KEY])
+        assertEquals(listOf("T"), facets[Ffn.RATING])
         assertEquals(listOf("suspense", "romance"), facets["tag"])
         assertEquals(listOf("hermione g./sirius b.", "harry p./luna l."), facets["pairing"])
         assertEquals("[Hermione G., Sirius B.] [Harry P., Luna L.]", context.texts.getValue(id)["pairingsLine"])

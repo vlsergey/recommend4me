@@ -70,7 +70,11 @@ class FanficsMe(http: RestClient) : Source, SitePictures by FanficsMePictures {
                     FacetDef(ORIGINAL_AUTHOR, searchWeight = 0.6f, names = true),
                     Books.FANDOM.asFacet(FANDOM),
                     Books.DIRECTION.asFacet(DIRECTION, single = true),
-                    AgeRating.SITE.asFacet(single = true),
+                    // The site's rating in its own word, and the step of the scale it is read as
+                    FacetDef(RATING, feature = false, single = true),
+                    AgeRating.SITE.asFacet(
+                        told = AgeRating.toldBy(RATING, FanficsMeFields.RATINGS.mapValues { (_, step) -> listOf(step) })
+                    ),
                     Books.STATUS.asFacet(STATUS),
                     FacetDef(SIZE, onCard = true, role = FacetRole.FORM),
                     // The genres, the warnings and the events of the site: its tags, as they are
@@ -223,6 +227,7 @@ class FanficsMe(http: RestClient) : Source, SitePictures by FanficsMePictures {
         const val FANDOM = "fandom"
         const val DIRECTION = "direction"
         const val STATUS = "status"
+        const val RATING = "rating"
         const val SIZE = "size"
         const val TAG = "tag"
         const val PAIRING = "pairing"

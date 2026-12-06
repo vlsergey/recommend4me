@@ -49,7 +49,6 @@ class FicbookPagesTest {
         assertEquals(listOf("mixed"), facets["direction"])
         // The rating the site states: the age rating's, the one the site lets the work have and the work's own
         assertEquals(listOf("nc-17"), facets[AgeRating.SITE_KEY])
-        assertEquals(listOf("nc-17"), facets[AgeRating.KEY])
         assertEquals(listOf("finished"), facets["status"])
         assertEquals(listOf("28510"), facets["series"])
         assertTrue("19" in facets.getValue("tag"))
