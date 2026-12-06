@@ -12,6 +12,7 @@ import io.github.vlsergey.recommend4me.encoder.TextKind
 import io.github.vlsergey.recommend4me.scenario.author.AuthorSteps
 import io.github.vlsergey.recommend4me.scenario.item.ListSteps
 import io.github.vlsergey.recommend4me.scenario.manner.MannerSteps
+import io.github.vlsergey.recommend4me.scenario.model.FieldComparisonSteps
 import io.github.vlsergey.recommend4me.scenario.search.SearchSteps
 import io.github.vlsergey.recommend4me.scenario.size.SizeSteps
 import io.github.vlsergey.recommend4me.scenario.suggestion.LayerSteps
@@ -71,8 +72,8 @@ class SitePlugins {
 
     @Bean fun descriptionSite(): Source = SiteSource(TagDescriptionSteps.SITE)
 
-    /** The site of [FacetComparisonTest]: the works a facet is compared on are its own alone. */
-    @Bean fun comparisonSite(): Source = SiteSource(FacetComparisonTest.SITE)
+    /** The site of the comparison of a field's methods: the works it is compared on are its own alone. */
+    @Bean fun comparisonSite(): Source = SiteSource(FieldComparisonSteps.SITE)
 
     /**
      * The site of the scenario of every suggester (SuggesterSteps): the works a facet is fitted on are its own alone.
