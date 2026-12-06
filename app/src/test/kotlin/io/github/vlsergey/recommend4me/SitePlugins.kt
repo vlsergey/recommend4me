@@ -59,8 +59,8 @@ import org.springframework.boot.test.context.TestConfiguration
 import org.springframework.context.annotation.Bean
 
 /**
- * The plugins of the site of the tests ([SiteTestBase]): the site's source, a catalogue of universes and tags, and an
- * encoder of texts by their words.
+ * The plugins of the site of the tests (`site`, [SiteSource]): the site's source, a catalogue of universes and tags,
+ * and an encoder of texts by their words.
  */
 @TestConfiguration
 class SitePlugins {
@@ -68,12 +68,12 @@ class SitePlugins {
 
     /**
      * The sites of the scenarios whose models are of their own works alone: `site-pages-and-tags.feature`,
-     * [SiteUniversesTest], `originals.feature`, `universe-drafts.feature`; and of the descriptions of the tags
-     * ([TagDescriptionSteps]), whose requests of the site are its own alone.
+     * `site-universes.feature` and `universe-characters.feature`, `originals.feature`, `universe-drafts.feature`; and
+     * of the descriptions of the tags ([TagDescriptionSteps]), whose requests of the site are its own alone.
      */
     @Bean fun tagSite(): Source = SiteSource("tagsite")
 
-    @Bean fun universeSite(): Source = SiteSource(SiteUniversesTest.SITE)
+    @Bean fun universeSite(): Source = SiteSource("universesite")
 
     @Bean fun originalSite(): Source = SiteSource(OriginalSteps.SITE)
 

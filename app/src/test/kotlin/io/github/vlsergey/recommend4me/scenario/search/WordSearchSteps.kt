@@ -40,7 +40,11 @@ class WordSearchSteps(
     @Then("the works of {string} found by {string} include the work {string} of {string}")
     fun foundAmong(type: String, line: String, work: String, source: String) {
         val document = { documents.documents(stores.source(source)!!, listOf(idOf(source, work))).values.single() }
-        assertTrue(source to idOf(source, work) in found(type, line), "document ${document().fields}")
+        val found = found(type, line)
+        assertTrue(
+            source to idOf(source, work) in found,
+            "found $found, the document ${document().fields.map { it.key to it.values }}",
+        )
     }
 
     @Then("the works of {string} found by {string} begin with the work {string} of {string}")

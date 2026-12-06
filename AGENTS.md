@@ -359,7 +359,8 @@ scenario tests, not tests of a class"; "the scenario tests on cucumber"): a `.fe
 `app/src/test/resources/features`, its steps in the package `scenario` of the tests, by the entity they are of
 (`scenario.capture`, `scenario.item`), run in the one application of the tests (`ScenarioApplication`, a `BaseTest`).
 A site's pages it reads are the test fixtures of its plugin (`<plugin>/pages/<name>`), its plugin in the tests of the
-application as it is installed. The tests of JUnit stay till they are rewritten so (#149).
+application as it is installed. Every test of the application is a scenario (#149): JUnit is left to what is no
+scenario — a library's own, the card's, a database's file.
 
 **No method is dead, and every one is called by the tests** (owner, 2026-12-03). `gradlew deadMethods` reads the
 compiled classes of every module and of their tests (`build-logic/src/main/kotlin/DeadMethods.kt`, ASM) and fails the

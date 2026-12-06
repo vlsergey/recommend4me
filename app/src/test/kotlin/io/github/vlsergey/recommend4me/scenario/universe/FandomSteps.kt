@@ -42,11 +42,15 @@ class FandomSteps(
     /** The way a site's fandom was read before the scenario chose one: what it chooses back. */
     private var before: String? = null
 
+    /** The universe the last merge took into another: no more. */
+    var mergedAway: String? = null
+        private set
+
     /** The type keeping the universes, whose page of the models shows the likeness of the fandoms' names. */
     private fun keeper(): String = stores.withUniverses().first().type.id
 
     /** The universe the site's fandom [key] of [source] is bound to, as a value. */
-    private fun universeOf(key: String, source: String): String {
+    fun universeOf(key: String, source: String): String {
         val id = stores.withUniverses().first().universes.fandoms.sites.fandomOf(SiteFandomRef(source, key))
         return FandomRepository.value(assertNotNull(id, "the universe of $source's fandom $key"))
     }
@@ -71,8 +75,10 @@ class FandomSteps(
         "the user merges the universe of the fandom {string} of {string} into the universe of the fandom {string} of " +
             "{string}"
     )
-    fun merged(key: String, source: String, intoKey: String, intoSource: String) =
+    fun merged(key: String, source: String, intoKey: String, intoSource: String) {
+        mergedAway = universeOf(key, source)
         related(universeOf(intoKey, intoSource), universeOf(key, source), UniverseRelation.MERGED)
+    }
 
     /** What the user says the universe [other] is to [universe], as the screen of a universe says it. */
     private fun related(universe: String, other: String, relation: UniverseRelation) =

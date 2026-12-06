@@ -113,6 +113,17 @@ class ValueSteps(
         background.run()
     }
 
+    /** "No other …": the work has no value of the [facet] but those the user said, the unconfirmed going. */
+    @When("the user says the work {string} of {string} has no other {string}")
+    fun noOther(work: String, source: String, facet: String) {
+        corrections.completeFacet(source, idOf(source, work), facet)
+    }
+
+    @When("the user takes back that the work {string} of {string} has no other {string}")
+    fun otherAgain(work: String, source: String, facet: String) {
+        corrections.uncompleteFacet(source, idOf(source, work), facet)
+    }
+
     /** The user takes back the word on the values [keys] (by commas) of the [facet] of the work. */
     @When("the user takes back the {string} {string} of the work {string} of {string}")
     fun takesBack(facet: String, keys: String, work: String, source: String) =
