@@ -13,6 +13,7 @@ import io.github.vlsergey.recommend4me.scenario.author.AuthorSteps
 import io.github.vlsergey.recommend4me.scenario.item.ListSteps
 import io.github.vlsergey.recommend4me.scenario.manner.MannerSteps
 import io.github.vlsergey.recommend4me.scenario.model.FieldComparisonSteps
+import io.github.vlsergey.recommend4me.scenario.model.PredictionSteps
 import io.github.vlsergey.recommend4me.scenario.part.PartVectorSteps
 import io.github.vlsergey.recommend4me.scenario.search.PieceSteps
 import io.github.vlsergey.recommend4me.scenario.search.SearchSteps
@@ -94,6 +95,9 @@ class SitePlugins {
      * works the kind and the age rating are learnt of are its own alone.
      */
     @Bean fun layerSite(): Source = SiteSource(LayerSteps.SITE)
+
+    /** The site of the scenario of the expectations of the works (PredictionSteps), whose predictions it forgets. */
+    @Bean fun predictSite(): Source = SiteSource(PredictionSteps.SITE)
 
     /**
      * The content type of the scenario whose computations are over every work of a type — the projection of the pieces
