@@ -2,6 +2,7 @@ package io.github.vlsergey.recommend4me.scenario.universe
 
 import io.cucumber.java.en.Then
 import io.cucumber.java.en.When
+import io.github.vlsergey.recommend4me.api.model.Candidate
 import io.github.vlsergey.recommend4me.api.model.FacetAnswer
 import io.github.vlsergey.recommend4me.api.model.FacetCorrection
 import io.github.vlsergey.recommend4me.api.model.FacetValueInfo
@@ -95,7 +96,7 @@ class CharacterOfferSteps(
             offered
                 .drop(likeliest)
                 .filter { (it.mentions ?: 0) >= times }
-                .sortedByDescending { it.mentions }
+                .sortedWith(MOST_NAMED)
                 .take(named)
                 .map { it.key }
         assertEquals(offered.take(likeliest).map { it.key } + byText, more.map { it.key }, "more $more of $offered")
@@ -198,5 +199,13 @@ class CharacterOfferSteps(
         assertTrue(among in pairs, "pairs $pairs")
         val pairings = shownOrOffered(work, source, UniverseFacets.PAIRINGS)
         assertTrue(pairings.containsAll(pairs), "pairings $pairings, pairs $pairs")
+    }
+
+    private companion object {
+        /**
+         * The most named first: a comparator of Java's factory, not Kotlin's inlined one, whose class beside the glue
+         * the CI's instrumented run could not load.
+         */
+        val MOST_NAMED: Comparator<Candidate> = Comparator.comparingInt<Candidate> { it.mentions ?: 0 }.reversed()
     }
 }
