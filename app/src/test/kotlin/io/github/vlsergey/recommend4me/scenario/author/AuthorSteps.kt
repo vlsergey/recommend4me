@@ -193,6 +193,7 @@ class AuthorSteps(
             when (verdict) {
                 "one-person" -> AuthorAnswer.Verdict.SAME
                 "different" -> AuthorAnswer.Verdict.DIFFERENT
+                "partly-one" -> AuthorAnswer.Verdict.PARTIAL
                 else -> error("No word $verdict")
             }
         val answer = AuthorAnswer(SiteAuthorKey(aSource, a), SiteAuthorKey(bSource, b), word)
