@@ -375,7 +375,7 @@ interface FacetSuggester {
      * mathematics tells it (a bias, a prior, a share) — the pairings ordered by it. In the order of the model's values;
      * null when the bytes are not of this suggester's making, or it tells none.
      */
-    fun weights(model: ByteArray): DoubleArray? = null
+    fun weights(model: ByteArray): DoubleArray?
 }
 
 interface FittedSuggester {

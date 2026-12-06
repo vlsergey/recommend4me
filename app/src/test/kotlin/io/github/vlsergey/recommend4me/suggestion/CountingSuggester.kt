@@ -84,6 +84,9 @@ class CountingSuggester : FacetSuggester {
         }
     }
 
+    /** Every value's log-odds over the works it was fitted on. */
+    override fun weights(model: ByteArray): DoubleArray? = Model.of(model)?.prior
+
     /** What is fitted: the values' keys, their log-odds, the weights of the columns of the context by their keys. */
     private class Model(
         val values: List<String>,
