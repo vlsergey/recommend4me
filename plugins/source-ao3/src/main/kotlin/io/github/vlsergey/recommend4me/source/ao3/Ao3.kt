@@ -58,7 +58,7 @@ class Ao3(http: RestClient) : Source {
                 listOf(
                     Books.AUTHOR.asFacet(AUTHOR),
                     Books.FANDOM.asFacet(FANDOM),
-                    AgeRating.SITE.asFacet(),
+                    AgeRating.SITE.asFacet(single = true),
                     Books.DIRECTION.asFacet(CATEGORY),
                     Books.STATUS.asFacet(STATUS),
                     StandardLanguages.LANGUAGE.asFacet(LANGUAGE),

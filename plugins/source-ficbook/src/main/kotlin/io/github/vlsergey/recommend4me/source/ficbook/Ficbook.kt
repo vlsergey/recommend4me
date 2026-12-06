@@ -57,8 +57,9 @@ class Ficbook : Source {
                     FacetDef(BETA, people = true),
                     FacetDef(GAMMA, people = true),
                     Books.FANDOM.asFacet(FANDOM, byName = NAME_KEY),
-                    Books.DIRECTION.asFacet(DIRECTION),
-                    AgeRating.SITE.asFacet(),
+                    // One direction, one age rating and one status a work: columns of the item's row (SingleFacets)
+                    Books.DIRECTION.asFacet(DIRECTION, single = true),
+                    AgeRating.SITE.asFacet(single = true),
                     Books.STATUS.asFacet(STATUS),
                     Books.TAG.asFacet(TAG, byName = NAME_KEY),
                     // The pairings and characters as the authors write them: the site's strings, kept as they

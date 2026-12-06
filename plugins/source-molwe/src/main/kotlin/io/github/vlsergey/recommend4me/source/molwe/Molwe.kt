@@ -58,8 +58,8 @@ class Molwe(http: RestClient) : Source {
                     Books.AUTHOR.asFacet(AUTHOR),
                     // "Ориджинал" among them: the fandom of the original writing
                     Books.FANDOM.asFacet(FANDOM),
-                    Books.DIRECTION.asFacet(DIRECTION),
-                    AgeRating.SITE.asFacet(),
+                    Books.DIRECTION.asFacet(DIRECTION, single = true),
+                    AgeRating.SITE.asFacet(single = true),
                     Books.STATUS.asFacet(STATUS),
                     Books.TAG.asFacet(TAG),
                     // The pairings and characters as the authors write them, one field: a pairing "A / B" and a

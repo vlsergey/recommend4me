@@ -82,9 +82,10 @@ class StandardFacet(
 
     /**
      * The source's facet [key] as this one: its role and use are the standard's; [byName] — the prefix of its keys of
-     * values the site gave by their names alone ([FacetDef.byName]).
+     * values the site gave by their names alone ([FacetDef.byName]); [single] — the site gives a work one value of it
+     * at most, whatever other sites give ([FacetDef.single]: ficbook's direction, of AO3 several).
      */
-    fun asFacet(key: String = this.key, byName: String? = null) =
+    fun asFacet(key: String = this.key, byName: String? = null, single: Boolean = this.single) =
         FacetDef(
             key,
             filter = filter,

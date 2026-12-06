@@ -69,8 +69,8 @@ class FanficsMe(http: RestClient) : Source, SitePictures by FanficsMePictures {
                     Books.AUTHOR.asFacet(AUTHOR),
                     FacetDef(ORIGINAL_AUTHOR, searchWeight = 0.6f, names = true),
                     Books.FANDOM.asFacet(FANDOM),
-                    Books.DIRECTION.asFacet(DIRECTION),
-                    AgeRating.SITE.asFacet(),
+                    Books.DIRECTION.asFacet(DIRECTION, single = true),
+                    AgeRating.SITE.asFacet(single = true),
                     Books.STATUS.asFacet(STATUS),
                     FacetDef(SIZE, onCard = true, role = FacetRole.FORM),
                     // The genres, the warnings and the events of the site: its tags, as they are

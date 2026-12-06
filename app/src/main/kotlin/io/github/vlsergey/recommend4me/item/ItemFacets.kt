@@ -46,7 +46,10 @@ interface ItemFacets {
      */
     fun facetsOf(ids: Collection<Long>): Map<Long, Map<String, List<String>>>
 
-    /** The items the site gives each of the [keys] of the facet: key to items. */
+    /**
+     * The items the site gives each of the [keys] of the facet: key to items. Of a facet of many values — the authors,
+     * the fandoms, the tags —: one of one value ([io.github.vlsergey.recommend4me.source.FacetDef.single]) fails.
+     */
     fun itemsWith(facet: String, keys: Collection<String>): Map<String, List<Long>>
 
     /**
@@ -55,18 +58,23 @@ interface ItemFacets {
      */
     fun valuesByUses(facet: String, offset: Int, limit: Int): List<Pair<String, Int>>
 
-    /** Every item's keys of one facet, item by item, in no order of the site's: read whole. */
+    /**
+     * Every item's keys of one facet, item by item, in no order of the site's: read whole. Of a facet of many values:
+     * one of one value fails.
+     */
     fun forEachFacet(reads: WholeReads, facet: String, action: (itemId: Long, keys: List<String>) -> Unit)
 }
 
 /**
  * The [ItemFacets] of the source database [db]: [changed] told of every item whose values were written, the values'
- * names written in the [dictionary].
+ * names written in the [dictionary]; a facet the site gives one value of at most in its column of the item's row
+ * ([columns]), every other in the rows of the values.
  */
 internal class ItemFacetRepository(
     private val db: DSLContext,
     private val changed: (Collection<Long>) -> Unit,
     private val dictionary: FacetDictionary,
+    private val columns: ItemFacetColumns,
 ) : ItemFacets {
 
     override fun setFacet(itemId: Long, facet: String, values: List<FacetValue>) {
@@ -74,6 +82,10 @@ internal class ItemFacetRepository(
         // The names first: whoever hears of the change reads the values by them (a site's fandom bound by its name)
         val named = distinct.filter { it.name != null }.associate { it.key to it.name!! }
         if (named.isNotEmpty()) dictionary.nameFacetValues(facet, named)
+        if (columns.has(facet)) {
+            if (columns.set(itemId, facet, distinct.map { it.key.take(VALUE_KEY_LENGTH) })) changed(listOf(itemId))
+            return
+        }
         // The key of every value and its name as the page wrote it (user, 2026-11-18: "ideally a work keeps both — the
         // tags and the names"): a value given with no name keeps the one it had
         val before =
@@ -102,6 +114,9 @@ internal class ItemFacetRepository(
         if (before.map { it.first } != after.map { it.first }) changed(listOf(itemId))
     }
 
+    /**
+     * The one value [keys] of the facet of the item in its column: more of a facet of one fails, as the site's word.
+     */
     override fun keepOnlyFacets(facets: Collection<String>): Map<String, Int> {
         val gone =
             db.select(ITEM_FACET.FACET)
@@ -116,19 +131,22 @@ internal class ItemFacetRepository(
         return gone
     }
 
-    override fun valueUses(reads: WholeReads, facet: String): Map<String, Int> =
-        reads
-            .check("every value of the facet $facet")
-            .let { _ -> db }
-            .select(ITEM_FACET.VALUE_KEY, DSL.count())
+    override fun valueUses(reads: WholeReads, facet: String): Map<String, Int> {
+        reads.check("every value of the facet $facet")
+        if (columns.has(facet)) return columns.valuesByUses(facet, 0, Int.MAX_VALUE).toMap()
+        return db.select(ITEM_FACET.VALUE_KEY, DSL.count())
             .from(ITEM_FACET)
             .where(ITEM_FACET.FACET.eq(facet))
             .groupBy(ITEM_FACET.VALUE_KEY)
             .fetchMap({ it.value1()!! }, { it.value2()!! })
+    }
 
-    override fun anyOf(facet: String): Boolean = db.fetchExists(ITEM_FACET, ITEM_FACET.FACET.eq(facet))
+    override fun anyOf(facet: String): Boolean =
+        if (columns.has(facet)) columns.valuesByUses(facet, 0, 1).isNotEmpty()
+        else db.fetchExists(ITEM_FACET, ITEM_FACET.FACET.eq(facet))
 
     override fun valuesByUses(facet: String, offset: Int, limit: Int): List<Pair<String, Int>> {
+        if (columns.has(facet)) return columns.valuesByUses(facet, offset, limit)
         val uses = DSL.count()
         return db.select(ITEM_FACET.VALUE_KEY, uses)
             .from(ITEM_FACET)
@@ -141,24 +159,30 @@ internal class ItemFacetRepository(
     }
 
     override fun valueUsesOf(facet: String, keys: Collection<String>): Map<String, Int> =
-        keys
-            .distinct()
-            .chunked(ITEM_BATCH)
-            .flatMap { chunk ->
-                db.select(ITEM_FACET.VALUE_KEY, DSL.count())
-                    .from(ITEM_FACET)
-                    .where(valuesOf(facet, chunk))
-                    .groupBy(ITEM_FACET.VALUE_KEY)
-                    .fetch { it.value1()!! to it.value2()!! }
-            }
-            .toMap()
+        if (columns.has(facet)) columns.valueUsesOf(facet, keys)
+        else
+            keys
+                .distinct()
+                .chunked(ITEM_BATCH)
+                .flatMap { chunk ->
+                    db.select(ITEM_FACET.VALUE_KEY, DSL.count())
+                        .from(ITEM_FACET)
+                        .where(valuesOf(facet, chunk))
+                        .groupBy(ITEM_FACET.VALUE_KEY)
+                        .fetch { it.value1()!! to it.value2()!! }
+                }
+                .toMap()
 
     override fun facetsOf(ids: Collection<Long>): Map<Long, Map<String, List<String>>> {
         val asked = ids.toHashSet()
         // By their ids however many: never every value of the source read to pick from
-        return HashMap<Long, Map<String, List<String>>>().apply {
-            asked.chunked(ITEM_BATCH).forEach { putAll(facetsByIds(it.toSet())) }
+        val out = HashMap<Long, Map<String, List<String>>>()
+        asked.chunked(ITEM_BATCH).forEach { out.putAll(facetsByIds(it.toSet())) }
+        // The facets of one value, of the items' rows
+        columns.facetsOf(asked).forEach { (id, own) ->
+            out[id] = out[id].orEmpty() + own.mapValues { listOf(it.value) }
         }
+        return out
     }
 
     /** The facets of the items [asked], by their ids in one query: item to facet to keys in order. */
@@ -175,6 +199,7 @@ internal class ItemFacetRepository(
     }
 
     override fun itemsWith(facet: String, keys: Collection<String>): Map<String, List<Long>> {
+        check(!columns.has(facet)) { "the items of a facet of one value are not read by its values: $facet" }
         if (keys.isEmpty()) return emptyMap()
         return keys
             .distinct()
@@ -190,6 +215,7 @@ internal class ItemFacetRepository(
 
     override fun forEachFacet(reads: WholeReads, facet: String, action: (itemId: Long, keys: List<String>) -> Unit) {
         reads.check("every value of every item of the facet $facet")
+        check(!columns.has(facet)) { "the items of a facet of one value are not read by its values: $facet" }
         // One pass of the facet's index, no order asked of the database: grouped by item here (user, 2026-11-18)
         val keys = HashMap<Long, MutableList<String>>()
         db.select(ITEM_FACET.ITEM_ID, ITEM_FACET.VALUE_KEY)

@@ -18,12 +18,22 @@ interface ItemMeasures {
     /** How many values of every facet together the site gives each of the items [ids]: item to values. */
     fun valueCountsOf(ids: Collection<Long>): Map<Long, Int>
 
-    /** Those of the items [ids] the site gives any of the [keys] of the [facet]. */
+    /**
+     * Those of the items [ids] the site gives any of the [keys] of the [facet]: of a facet of one value, the value a
+     * work is shown by first ([io.github.vlsergey.recommend4me.contenttype.StandardValue.shownFirst], a finished book).
+     */
     fun withAnyOf(ids: Collection<Long>, facet: String, keys: Collection<String>): Set<Long>
 }
 
-/** The [ItemMeasures] of the source database [db], whose works have the texts of the keys [texts] ([SiteTexts]). */
-internal class ItemMeasureRepository(private val db: DSLContext, texts: Collection<String>) : ItemMeasures {
+/**
+ * The [ItemMeasures] of the source database [db], whose works have the texts of the keys [texts] ([SiteTexts]) and the
+ * facets of one value of the [columns] of their rows.
+ */
+internal class ItemMeasureRepository(
+    private val db: DSLContext,
+    texts: Collection<String>,
+    private val columns: ItemFacetColumns,
+) : ItemMeasures {
 
     /** The length of all the texts of an item's row together. */
     private val length =
@@ -43,34 +53,23 @@ internal class ItemMeasureRepository(private val db: DSLContext, texts: Collecti
             .toMap()
     }
 
-    override fun valueCountsOf(ids: Collection<Long>): Map<Long, Int> =
-        ids.distinct()
-            .chunked(ITEM_BATCH)
-            .flatMap { chunk ->
-                db.select(ITEM_FACET.ITEM_ID, DSL.count())
-                    .from(ITEM_FACET)
-                    .where(ITEM_FACET.ITEM_ID.`in`(chunk))
-                    .groupBy(ITEM_FACET.ITEM_ID)
-                    .fetch { it.value1()!! to it.value2()!! }
-            }
-            .toMap()
-
-    /**
-     * Asked by the items alone — the first column of the table's key — and the facet's [keys] picked out of their
-     * values here: a condition of the facet and its values lets H2 take the index of the values and test every item of
-     * a value — every finished work of the site — against the list of the items, the work of minutes a batch of a
-     * dump's import, more with every work it added (user, 2026-11-17).
-     */
-    override fun withAnyOf(ids: Collection<Long>, facet: String, keys: Collection<String>): Set<Long> {
-        if (keys.isEmpty()) return emptySet()
-        val wanted = keys.toHashSet()
-        return ids.distinct().chunked(ITEM_BATCH).flatMapTo(HashSet()) { chunk ->
-            db.select(ITEM_FACET.ITEM_ID, ITEM_FACET.FACET, ITEM_FACET.VALUE_KEY)
-                .from(ITEM_FACET)
-                .where(ITEM_FACET.ITEM_ID.`in`(chunk))
-                .fetch()
-                .filter { it.value2() == facet && it.value3() in wanted }
-                .map { it.value1()!! }
-        }
+    override fun valueCountsOf(ids: Collection<Long>): Map<Long, Int> {
+        val rows =
+            ids.distinct()
+                .chunked(ITEM_BATCH)
+                .flatMap { chunk ->
+                    db.select(ITEM_FACET.ITEM_ID, DSL.count())
+                        .from(ITEM_FACET)
+                        .where(ITEM_FACET.ITEM_ID.`in`(chunk))
+                        .groupBy(ITEM_FACET.ITEM_ID)
+                        .fetch { it.value1()!! to it.value2()!! }
+                }
+                .toMap()
+        // The values of the facets of one value, in the items' rows, counted with the rest
+        val ofColumns = columns.facetsOf(ids).mapValues { it.value.size }
+        return (rows.keys + ofColumns.keys).associateWith { id -> (rows[id] ?: 0) + (ofColumns[id] ?: 0) }
     }
+
+    override fun withAnyOf(ids: Collection<Long>, facet: String, keys: Collection<String>): Set<Long> =
+        if (keys.isEmpty()) emptySet() else columns.withAnyOf(ids, facet, keys)
 }

@@ -26,8 +26,9 @@ internal const val NAME_LENGTH = 1000
 /**
  * The items of one source as its source database holds them: what every item has, its facets, numbers and texts, and
  * the dictionary of the facets' values — each held by its own part ([ItemFacets], [FacetDictionary],
- * [FacetValueRelations], [ItemValueKeys], [ItemNumbers], [ItemTexts], [ItemKeyList]), this one by the items' heads.
- * [changed] is told of every item whose searchable data was written, the item's date ([ItemChanges]) set as it is.
+ * [FacetValueRelations], [ItemValueKeys], [ItemNumbers], [ItemTexts], [ItemKeyList]), this one by the items' heads; the
+ * facets the site gives one value of at most in columns of the items' rows ([ItemFacetColumns]). [changed] is told of
+ * every item whose searchable data was written, the item's date ([ItemChanges]) set as it is.
  */
 class ItemRepository
 private constructor(
@@ -35,21 +36,26 @@ private constructor(
     private val changed: (Collection<Long>) -> Unit,
     dictionary: FacetDictionary,
     texts: Collection<String>,
+    columns: ItemFacetColumns,
 ) :
     FacetDictionary by dictionary,
     FacetValueRelations by FacetValueRelationRepository(db, dictionary),
-    ItemFacets by ItemFacetRepository(db, changed, dictionary),
-    ItemValueKeys by ItemValueKeyRepository(db, changed),
+    ItemFacets by ItemFacetRepository(db, changed, dictionary, columns),
+    ItemValueKeys by ItemValueKeyRepository(db, changed, columns),
     ItemNumbers by ItemNumberRepository(db, changed),
     ItemKeyList by ItemKeyRepository(db),
     ItemTexts by ItemTextRepository(db, changed, texts),
     ItemSiteIds by ItemSiteIdRepository(db),
-    ItemMeasures by ItemMeasureRepository(db, texts) {
+    ItemMeasures by ItemMeasureRepository(db, texts, columns) {
 
-    /** Of the source whose works have the texts of the keys [texts] ([SiteTexts.keysOf]). */
+    /**
+     * Of the source whose works have the texts of the keys [texts] ([SiteTexts.keysOf]) and the facets of one value of
+     * the keys [singleFacets] ([SingleFacets.keysOf]).
+     */
     constructor(
         db: DSLContext,
         texts: Collection<String>,
+        singleFacets: Collection<String>,
         changed: (Collection<Long>) -> Unit,
     ) : this(
         db,
@@ -59,6 +65,7 @@ private constructor(
         },
         FacetDictionaryRepository(db),
         texts,
+        ItemFacetColumns(db, singleFacets),
     )
 
     /**

@@ -8,6 +8,13 @@ Feature: Ficbook read of the pages the extension sends
     And the work "019fc2ac-ce89-7afa-aab8-b51d74fc50f7" of "ficbook" has 2 chapters, the first titled "1. Печенье и лекарства"
     And the address "https://ficbook.net/readfic/019fc2ac-ce89-7afa-aab8-b51d74fc50f7" finds the work "019fc2ac-ce89-7afa-aab8-b51d74fc50f7" of "ficbook" among the "books"
 
+  Scenario: A work's direction, age rating and status are one each, kept in the work's row and found as any value of a facet
+    When the extension sends the page "https://ficbook.net/readfic/019fc2ac-ce89-7afa-aab8-b51d74fc50f7" saved as "source-ficbook/pages/readfic.html"
+    Then the values of the "direction" of "ficbook" found by "" to add to a work include "mixed"
+    And the values of the "direction" of "ficbook" found by "смеш" to add to a work include "mixed"
+    And the values of the "status" of "ficbook" found by "" to add to a work include "finished"
+    And the values of the "age-rating-site" of "ficbook" found by "nc" to add to a work include "nc-17"
+
   Scenario: A work's page the user sees logged in gives the user's marks of it, a page shown to anyone kept them
     When the extension sends the page "https://ficbook.net/readfic/019fc2ac-ce89-7afa-aab8-b51d74fc50f7" saved as "source-ficbook/pages/readfic-logged-in.html"
     Then the user's marks of the work "019fc2ac-ce89-7afa-aab8-b51d74fc50f7" of "ficbook" on its site are "liked yes, read yes"

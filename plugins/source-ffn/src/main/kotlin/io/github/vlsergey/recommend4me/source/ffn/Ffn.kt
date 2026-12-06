@@ -47,7 +47,7 @@ class Ffn : Source {
                     // The site's section of the fandom: "Books", "Anime/Manga", "Games"
                     FacetDef(CATEGORY, searchWeight = 0.3f),
                     Books.FANDOM.asFacet(FANDOM),
-                    AgeRating.SITE.asFacet(),
+                    AgeRating.SITE.asFacet(single = true),
                     Books.STATUS.asFacet(STATUS),
                     StandardLanguages.LANGUAGE.asFacet(LANGUAGE),
                     // The site's genres: its tags

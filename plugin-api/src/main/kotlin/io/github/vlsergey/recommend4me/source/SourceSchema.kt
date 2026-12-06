@@ -119,7 +119,11 @@ class FacetDef(
     val originalFacet: String? = null,
     /**
      * A work has one value of it at most — the language of a book: of the values the model works out the likeliest
-     * alone is given, and a value the user adds takes the place of every other.
+     * alone is given, and a value the user adds takes the place of every other. Of a facet of the site's own, the site
+     * gives one at most, and the source's file keeps it in a column of the item's row, not in a row of its own: the
+     * source's migrations make the column, of the type the site's values have — an `ENUM` of a closed list of them
+     * (owner, 2026-12-06: "direction, age rating, status are all singular: columns of the table of the works, not a
+     * table of key/key/value; maybe even an enum").
      */
     val single: Boolean = false,
     /**

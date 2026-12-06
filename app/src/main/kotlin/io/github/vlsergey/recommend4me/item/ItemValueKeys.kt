@@ -8,7 +8,8 @@ import org.jooq.impl.DSL
 interface ItemValueKeys {
     /**
      * The value [from] of the facet made [to] on every item that has it, in its place and with the name the item gave
-     * it; an item that has [to] already loses [from]. The items changed, told as written.
+     * it; an item that has [to] already loses [from]. The items changed, told as written. Of a facet of many values,
+     * given by names ([io.github.vlsergey.recommend4me.source.FacetDef.byName]): one of one value fails.
      */
     fun rekey(facet: String, from: String, to: String): List<Long>
 
@@ -19,13 +20,18 @@ interface ItemValueKeys {
     fun given(facet: String, keys: Collection<String>): List<String>
 }
 
-/** The [ItemValueKeys] of the source database [db]: [changed] told of every item whose values were keyed anew. */
+/**
+ * The [ItemValueKeys] of the source database [db]: [changed] told of every item whose values were keyed anew; a facet
+ * of one value in its column of the item's row ([columns]).
+ */
 internal class ItemValueKeyRepository(
     private val db: DSLContext,
     private val changed: (Collection<Long>) -> Unit,
+    private val columns: ItemFacetColumns,
 ) : ItemValueKeys {
 
     override fun rekey(facet: String, from: String, to: String): List<Long> {
+        check(!columns.has(facet)) { "a facet of one value is of no values known by two keys: $facet" }
         val f = ITEM_FACET
         val items =
             db.select(f.ITEM_ID).from(f).where(f.FACET.eq(facet), f.VALUE_KEY.eq(from)).fetch(f.ITEM_ID).filterNotNull()
@@ -49,5 +55,9 @@ internal class ItemValueKeyRepository(
     }
 
     override fun given(facet: String, keys: Collection<String>): List<String> =
-        keys.distinct().filter { db.fetchExists(ITEM_FACET, ITEM_FACET.FACET.eq(facet), ITEM_FACET.VALUE_KEY.eq(it)) }
+        if (columns.has(facet)) columns.valueUsesOf(facet, keys).keys.toList()
+        else
+            keys.distinct().filter {
+                db.fetchExists(ITEM_FACET, ITEM_FACET.FACET.eq(facet), ITEM_FACET.VALUE_KEY.eq(it))
+            }
 }

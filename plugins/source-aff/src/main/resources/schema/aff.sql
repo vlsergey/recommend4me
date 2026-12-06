@@ -14,3 +14,8 @@ CREATE TABLE aff_category (
 -- (item/ItemTexts.kt, SiteTexts.columnOf)
 ALTER TABLE item ADD COLUMN IF NOT EXISTS site_text_annotation CHARACTER VARYING;
 ALTER TABLE item ADD COLUMN IF NOT EXISTS site_text_pairings_line CHARACTER VARYING;
+
+-- The facets AFF gives a work one value of at most — its status — in columns of the item's row
+-- (item/ItemFacetColumns.kt, SingleFacets.columnOf)
+ALTER TABLE item ADD COLUMN IF NOT EXISTS facet_status ENUM('finished', 'in-progress', 'frozen');
+CREATE INDEX IF NOT EXISTS item_by_facet_status ON item(facet_status);
