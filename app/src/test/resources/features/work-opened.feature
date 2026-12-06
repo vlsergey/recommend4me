@@ -4,23 +4,41 @@ Feature: The card of a work opened, prepared with no write
   planned in the queue by the opening.
 
   Scenario: A work opened shows its prediction made on the spot, and plans nothing
-    Given the site "alpha" has the work "wo1" titled "Opened 1" of the tags "land"
+    Given the site "alpha" has the works:
+      | work | title    | tags |
+      | wo1  | Opened 1 | land |
     And the user grades the work "wo1" of "alpha" 1
-    And the site "alpha" has the work "wo2" titled "Opened 2" of the tags "sea"
+    And the site "alpha" has the works:
+      | work | title    | tags |
+      | wo2  | Opened 2 | sea  |
     And the user grades the work "wo2" of "alpha" 5
-    And the site "alpha" has the work "wo3" titled "Opened 3" of the tags "land"
+    And the site "alpha" has the works:
+      | work | title    | tags |
+      | wo3  | Opened 3 | land |
     And the user grades the work "wo3" of "alpha" 1
-    And the site "alpha" has the work "wo4" titled "Opened 4" of the tags "sea"
+    And the site "alpha" has the works:
+      | work | title    | tags |
+      | wo4  | Opened 4 | sea  |
     And the user grades the work "wo4" of "alpha" 5
-    And the site "alpha" has the work "wo5" titled "Opened 5" of the tags "land"
+    And the site "alpha" has the works:
+      | work | title    | tags |
+      | wo5  | Opened 5 | land |
     And the user grades the work "wo5" of "alpha" 1
-    And the site "alpha" has the work "wo6" titled "Opened 6" of the tags "sea"
+    And the site "alpha" has the works:
+      | work | title    | tags |
+      | wo6  | Opened 6 | sea  |
     And the user grades the work "wo6" of "alpha" 5
-    And the site "alpha" has the work "wo7" titled "Opened 7" of the tags "land"
+    And the site "alpha" has the works:
+      | work | title    | tags |
+      | wo7  | Opened 7 | land |
     And the user grades the work "wo7" of "alpha" 1
-    And the site "alpha" has the work "wo8" titled "Opened 8" of the tags "sea"
+    And the site "alpha" has the works:
+      | work | title    | tags |
+      | wo8  | Opened 8 | sea  |
     And the user grades the work "wo8" of "alpha" 5
-    And the site "alpha" has the work "wox" titled "Unopened" of the tags "sea"
+    And the site "alpha" has the works:
+      | work | title    | tags |
+      | wox  | Unopened | sea  |
     And the user has the model of the grades of "books" fitted
     When the user opens the work "wox" of "alpha"
     Then its card shows the prediction made on the spot, the opening planning nothing

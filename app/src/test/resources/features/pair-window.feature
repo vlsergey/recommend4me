@@ -7,10 +7,16 @@ Feature: Two works compared as the screen of the duplicates shows a pair, and th
 
   @ci
   Scenario: Two works compared as a pair, kept by the search as worked out loose, chosen in the database
-    Given the extension sends the page of the work "p1" of "alpha": "p1|The Mill|mill|A miller and his river||"
-    And the extension sends the page of the work "p2" of "beta": "p2|The Mill|mill|A miller and his river"
-    And the extension sends the page of the work "p3" of "beta": "p3|The Mill, translated|mill|A miller and his river, in another tongue"
-    And the extension sends the page of the work "p4" of "alpha": "p4|The Mill Again|mill|The miller's son||"
+    Given the extension sends the works of "alpha":
+      | work | title    | tags | annotation             |
+      | p1   | The Mill | mill | A miller and his river |
+    And the extension sends the works of "beta":
+      | work | title                | tags | annotation                                |
+      | p2   | The Mill             | mill | A miller and his river                    |
+      | p3   | The Mill, translated | mill | A miller and his river, in another tongue |
+    And the extension sends the works of "alpha":
+      | work | title          | tags | annotation       |
+      | p4   | The Mill Again | mill | The miller's son |
     # The tags of two sites are two till the user merges them: merged, the works of both share it
     When the user merges the tag of the site's "mill" of "beta" into that of its "mill" of "alpha"
     And the user opens the work "p1" of "alpha"

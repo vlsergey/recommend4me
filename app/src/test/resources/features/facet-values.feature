@@ -7,8 +7,13 @@ Feature: The values of a facet found by a piece of their names
   Scenario: A language, a kind and a pairing are found by a piece of their names
     Given the user adds the universe "U1" of "fake"
     And the background has run
-    And the extension sends a page of the work "fv1" of "penneda"
-    When the user says the work "fv1" of "penneda" has the "pairings" "pair:fake:C1|fake:C2"
+    And the extension sends the works of "penneda":
+      | work |
+      | fv1  |
+    When the user answers on the works of "penneda":
+      | work | field    | value                 | answer |
+      | fv1  | pairings | pair:fake:C1\|fake:C2 | yes    |
+    And the background has run
     Then the values of the "languages" of "penneda" found by "англ" to add to a work include "en"
     And the values of the "kind" of "penneda" found by "фанф" to add to a work include "fanfiction"
     And the values of the "pairings" of "penneda" found by "pilo" to add to a work include "pair:fake:C1|fake:C2"

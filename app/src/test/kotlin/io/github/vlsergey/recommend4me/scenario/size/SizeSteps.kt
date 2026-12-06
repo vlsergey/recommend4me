@@ -1,19 +1,16 @@
 package io.github.vlsergey.recommend4me.scenario.size
 
-import io.cucumber.java.en.Given
 import io.cucumber.java.en.Then
-import io.cucumber.java.en.When
-import io.github.vlsergey.recommend4me.api.model.CaptureRequest
 import io.github.vlsergey.recommend4me.api.model.ItemQuery
 import io.github.vlsergey.recommend4me.background.HeldBackground
 import io.github.vlsergey.recommend4me.capture.CaptureController
-import io.github.vlsergey.recommend4me.contenttype.StandardNumbers
 import io.github.vlsergey.recommend4me.duplicate.DuplicatesController
 import io.github.vlsergey.recommend4me.item.ItemsController
 import io.github.vlsergey.recommend4me.item.page
 import io.github.vlsergey.recommend4me.model.FeatureNames
 import io.github.vlsergey.recommend4me.part.CharClasses
 import io.github.vlsergey.recommend4me.scenario.author.AuthorSteps
+import io.github.vlsergey.recommend4me.scenario.site.SiteWorkSteps
 import io.github.vlsergey.recommend4me.size.CharRule
 import io.github.vlsergey.recommend4me.size.WordsPerChar
 import io.github.vlsergey.recommend4me.source.Stores
@@ -26,6 +23,7 @@ import kotlin.test.assertTrue
  * it, and the sizes the window of a pair shows, one stated, the other worked out.
  */
 class SizeSteps(
+    private val siteWorks: SiteWorkSteps,
     private val stores: Stores,
     private val captures: CaptureController,
     private val authors: AuthorSteps,
@@ -35,70 +33,6 @@ class SizeSteps(
 ) {
     private fun idOf(source: String, work: String): Long =
         stores.source(source)?.items?.idOf(work) ?: error("$source has no work $work")
-
-    /**
-     * The site's page of the work first captured, as the extension sends it, stating what [stated] says of the work —
-     * "<count> words", "<count> characters", "the fandom <name>", of commas apart: a page captured again of the same
-     * head is the same item to the index of the list.
-     */
-    fun firstCaptured(source: String, work: String, title: String, stated: String) {
-        val said = stated.split(", ")
-        val fandom = said.firstOrNull { it.startsWith(FANDOM) }?.removePrefix(FANDOM)
-        val numbers =
-            said
-                .filter { !it.startsWith(FANDOM) }
-                .joinToString(";") {
-                    val (count, what) = it.split(' ')
-                    val number =
-                        when (what) {
-                            "words" -> StandardNumbers.WORDS
-                            "characters" -> StandardNumbers.CHARS
-                            else -> error("No size in $what")
-                        }
-                    "${number.key}=$count"
-                }
-        val fandoms = fandom?.let { "${it.lowercase()}:$it" }.orEmpty()
-        val page = "$work|$title||A tale of $title|||$fandoms|$numbers"
-        captures.capturePage(CaptureRequest("https://$source.example/work/$work", page))
-    }
-
-    /** A work the site's page gives by the author, stating its size, its fandom ([firstCaptured]). */
-    @Given(
-        "the site {string} has the work {string} titled {string} by the author {string} named {string}, its page " +
-            "stating {string}"
-    )
-    fun stated(source: String, work: String, title: String, key: String, name: String, stated: String) {
-        firstCaptured(source, work, title, stated)
-        authors.work(source, work, title, key, name)
-    }
-
-    /** A work the site's page gives by the author, stating its size, its fandom, of the [text] in the [language]. */
-    @Given(
-        "the site {string} has the work {string} titled {string} by the author {string} named {string} in {string}, " +
-            "its page stating {string}:"
-    )
-    fun statedWithText(
-        source: String,
-        work: String,
-        title: String,
-        key: String,
-        name: String,
-        language: String,
-        stated: String,
-        text: String,
-    ) {
-        firstCaptured(source, work, title, stated)
-        authors.workWithText(source, work, title, key, name, language, text)
-    }
-
-    /**
-     * The site's page of the work sent again, its head as it was, stating another size: the index of the list written.
-     */
-    @When("the site {string} tells the work {string} titled {string} anew, its page stating {string}")
-    fun toldAnew(source: String, work: String, title: String, stated: String) {
-        firstCaptured(source, work, title, stated)
-        background.run()
-    }
 
     @Then("the works of {string} of {int} to {int} {word} of {string} list the work {string}")
     fun listed(type: String, from: Int, to: Int, what: String, source: String, work: String) =

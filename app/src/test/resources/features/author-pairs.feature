@@ -36,10 +36,18 @@ Feature: The chance two authors are one person
     And the authors "ap-lena" of "penneda" and "ap-lena-f" of "pennedb" of "penned" are likelier one person than "ap-ivan" of "penneda" and "ap-pavel" of "pennedb"
 
   Scenario: The scorers are compared on both searches, each measured on the pairs answered
-    Given the site "penneda" has the work "apc1" titled "Snow" by the author "apc-ira" named "Ira Snow"
-    And the site "pennedb" has the work "apc2" titled "Snow" by the author "apc-ira-s" named "Ira Snow"
-    And the site "penneda" has the work "apc3" titled "Sand" by the author "apc-kai" named "Kai Dune"
-    And the site "pennedb" has the work "apc4" titled "Sand" by the author "apc-ben" named "Ben Moss"
+    Given the site "penneda" has the works:
+      | work | title | authors          |
+      | apc1 | Snow  | apc-ira:Ira Snow |
+    And the site "pennedb" has the works:
+      | work | title | authors            |
+      | apc2 | Snow  | apc-ira-s:Ira Snow |
+    And the site "penneda" has the works:
+      | work | title | authors          |
+      | apc3 | Sand  | apc-kai:Kai Dune |
+    And the site "pennedb" has the works:
+      | work | title | authors          |
+      | apc4 | Sand  | apc-ben:Ben Moss |
     And the user says the work "apc1" of "penneda" and the work "apc2" of "pennedb" of "penned" are one work
     And the user says the work "apc3" of "penneda" and the work "apc4" of "pennedb" of "penned" are one work
     And the user looks for the authors' duplicates of "penned"
@@ -52,11 +60,23 @@ Feature: The chance two authors are one person
     Then every plugin of the pairs of "penned" is measured on the pairs answered
 
   Scenario: Two authors writing in one language are offered with how far their manners are apart
-    Given the site "penneda" has the work "apm1" titled "Fog" by the author "apm-ola" named "Ola Fog" in "ru":
+    Given the site "penneda" has the works:
+      | work | title | authors         |
+      | apm1 | Fog   | apm-ola:Ola Fog |
+    And the user answers on the works of "penneda":
+      | work | field     | value | answer |
+      | apm1 | languages | ru    | yes    |
+    And the work "apm1" of "penneda" has the chapters:
       """
       Она шла словно во сне, и вдруг остановилась. Потом она снова пошла, и снова остановилась.
       """
-    And the site "pennedb" has the work "apm2" titled "Fog" by the author "apm-ola-f" named "Ola Fog" in "ru":
+    And the site "pennedb" has the works:
+      | work | title | authors           |
+      | apm2 | Fog   | apm-ola-f:Ola Fog |
+    And the user answers on the works of "pennedb":
+      | work | field     | value | answer |
+      | apm2 | languages | ru    | yes    |
+    And the work "apm2" of "pennedb" has the chapters:
       """
       Она смотрела словно сквозь него и молчала. Потом она снова улыбнулась, и он понял.
       """
@@ -76,17 +96,27 @@ Feature: The chance two authors are one person
     # The user's merge: "Ina Lark" of one site is of the other — her pair with "Ola Wren" one author's, not two
     And the user says the authors "apr-ina" of "penneda" and "apr-ina-l" of "pennedb" are one-person
     # A page of the site gives the author of the name alone a key: merged by the name, as a page is captured
-    And the site "penneda" has the work "apr9" titled "Dale" by the author "ivo-77" named "Ivo Dale"
+    And the site "penneda" has the works:
+      | work | title | authors         |
+      | apr9 | Dale  | ivo-77:Ivo Dale |
     Then the offers of "penned" read anew hold no pair of an author merged into another, 3 of those read before gone
 
   Scenario: A word on two authors a model said is shown so, the user's own is not
     A word on two authors said by a model the user had mark them, not by the user's own hand, is kept with the word and
     shown so, by the model's name, as the words on the works' pairs are (owner, 2026-12-06: "yes, add the mark for the
     authors"). The user's own word said after it has no such name.
-    Given the site "penneda" has the work "asb1" titled "Dunes" by the author "asb-eva" named "Eva Dune"
-    And the site "pennedb" has the work "asb2" titled "Dunes" by the author "asb-eva-d" named "Eva Dune"
-    And the site "penneda" has the work "asb3" titled "Reefs" by the author "asb-max" named "Max Reef"
-    And the site "pennedb" has the work "asb4" titled "Reefs" by the author "asb-oto" named "Oto Kai"
+    Given the site "penneda" has the works:
+      | work | title | authors          |
+      | asb1 | Dunes | asb-eva:Eva Dune |
+    And the site "pennedb" has the works:
+      | work | title | authors            |
+      | asb2 | Dunes | asb-eva-d:Eva Dune |
+    And the site "penneda" has the works:
+      | work | title | authors          |
+      | asb3 | Reefs | asb-max:Max Reef |
+    And the site "pennedb" has the works:
+      | work | title | authors         |
+      | asb4 | Reefs | asb-oto:Oto Kai |
     And the user says the work "asb1" of "penneda" and the work "asb2" of "pennedb" of "penned" are one work
     And the user says the work "asb3" of "penneda" and the work "asb4" of "pennedb" of "penned" are one work
     When the user looks for the authors' duplicates of "penned"

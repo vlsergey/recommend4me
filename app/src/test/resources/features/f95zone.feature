@@ -13,8 +13,10 @@ Feature: f95zone's catalogue loaded by its job
     When the user loads the whole catalogue of "f95zone"
     Then the loading of "f95zone" ended with 2 new works and no error
     And the catalogue of "f95zone" is loaded whole
-    And the work "317174" of "f95zone" is titled "Sit Amet"
-    And the work "29654" of "f95zone" links to its page "https://f95zone.to/threads/29654/"
+    And the work "317174" of "f95zone" shows:
+      | title | Sit Amet |
+    And the work "29654" of "f95zone" shows:
+      | link | https://f95zone.to/threads/29654/ |
 
   Scenario: A thread the site does not answer at first is asked again, after the wait the pause of the settings makes
     Given the setting "cookie" of the site "f95zone" is "xf_user=1"
@@ -37,7 +39,8 @@ Feature: f95zone's catalogue loaded by its job
     And the site answers nothing at "https://f95zone.to/threads/29654/"
     When the user loads the updates of "f95zone"
     Then the loading of "f95zone" ended with 1 error
-    And the work "317174" of "f95zone" has the "engine" "Ren'Py"
+    And the work "317174" of "f95zone" shows its engine:
+      | Ren'Py |
 
   Scenario: A feed the site has not ends the loading failed, telling the site's answer
     Given the site answers nothing at "https://f95zone.to/sam/latest_alpha/latest_data.php?cmd=list&cat=games&page=1&sort=date&rows=90"
@@ -52,19 +55,23 @@ Feature: f95zone's catalogue loaded by its job
   Scenario: The latest updates page the extension sends names the tags and the prefixes
     When the user loads the whole catalogue of "f95zone"
     And the extension sends the page "https://f95zone.to/sam/latest_alpha/" saved as "source-f95zone/pages/latest-alpha.html"
-    Then the work "317174" of "f95zone" has the "engine" "Ren'Py"
+    Then the work "317174" of "f95zone" shows its engine:
+      | Ren'Py |
 
   Scenario: A game's reviews are read in the background, as its thread page counts them
     Given the site answers "https://f95zone.to/threads/210009/reviews/?sort=newest" with the page saved as "source-f95zone/pages/reviews/159108-page1.html"
     And the site answers "https://f95zone.to/threads/210009/reviews/page-2?sort=newest" with the page saved as "source-f95zone/pages/reviews/159108-before.html"
     When the extension sends the page "https://f95zone.to/threads/210009/" saved as "source-f95zone/pages/threads/210009.html"
     And the background has run
-    Then the work "210009" of "f95zone" has 2 reviews, the review "371318" by "ReviewerOne"
+    Then the work "210009" of "f95zone" shows:
+      | reviews          | 2           |
+      | review 371318 by | ReviewerOne |
 
   Scenario: A game asked for anew is read of its thread page again
     When the user loads the whole catalogue of "f95zone"
     And the user asks for the work "317174" of "f95zone" anew
-    Then the work "317174" of "f95zone" is titled "Sit Amet"
+    Then the work "317174" of "f95zone" shows:
+      | title | Sit Amet |
 
   Scenario: The list of the games filters by the site's engine, a game of none named by the site's own word
     Then the list of the "games" filters by the "Engine", the works of none of it named "Not specified" in "en"
@@ -74,6 +81,8 @@ Feature: f95zone's catalogue loaded by its job
     Given the site answers "https://f95zone.to/sam/latest_alpha/latest_data.php?cmd=list&cat=games&page=1&sort=date&rows=90" with the page saved as "source-f95zone/pages/feed-tags.json"
     And the site answers "https://f95zone.to/threads/210009/" with the page saved as "source-f95zone/pages/threads/210009.html"
     When the user loads the whole catalogue of "f95zone"
-    Then the site of the work "29654" of "f95zone" says its "tag" are "3dcg, fantasy"
+    Then the site of the work "29654" of "f95zone" says:
+      | tag | 3dcg, fantasy |
     When the user loads the updates of "f95zone"
-    Then the site of the work "29654" of "f95zone" says its "tag" are "3dcg, fantasy"
+    Then the site of the work "29654" of "f95zone" says:
+      | tag | 3dcg, fantasy |

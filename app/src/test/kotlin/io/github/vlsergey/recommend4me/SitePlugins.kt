@@ -18,6 +18,7 @@ import io.github.vlsergey.recommend4me.scenario.model.PredictionSteps
 import io.github.vlsergey.recommend4me.scenario.part.PartVectorSteps
 import io.github.vlsergey.recommend4me.scenario.search.PieceSteps
 import io.github.vlsergey.recommend4me.scenario.search.SearchSteps
+import io.github.vlsergey.recommend4me.scenario.site.SitePage
 import io.github.vlsergey.recommend4me.scenario.size.SizeSteps
 import io.github.vlsergey.recommend4me.scenario.size.WordsPerCharSteps
 import io.github.vlsergey.recommend4me.scenario.suggestion.LayerSteps
@@ -34,6 +35,7 @@ import io.github.vlsergey.recommend4me.source.FacetDef
 import io.github.vlsergey.recommend4me.source.FacetRole
 import io.github.vlsergey.recommend4me.source.FacetValue
 import io.github.vlsergey.recommend4me.source.ItemHead
+import io.github.vlsergey.recommend4me.source.ItemStore
 import io.github.vlsergey.recommend4me.source.NumberDef
 import io.github.vlsergey.recommend4me.source.PageDecor
 import io.github.vlsergey.recommend4me.source.PageDownload
@@ -431,19 +433,18 @@ class SitePlugins {
     }
 
     /**
-     * A site whose pages are
-     * "<id>|<title>|<tags>|<annotation>|<pairings>[|<series>[|<fandoms>[|<numbers>[|<version>]]]]": tags to suggest,
-     * pairings the application works out from the line the site writes them in, fandoms "<key>:<name>,…" — of the
-     * fandom "originals" an original work —, the numbers it states of the work "<key>=<number>;…", and the release the
-     * work is at. What a tag means it answers at [describe] of the tag. Its host is "<id>.example": the scenarios whose
-     * models are of their own works alone have a site of their own, the one application of the tests ([BaseTest])
-     * holding them all.
+     * A site whose pages of a work ([SitePage]) state its title, its tags to suggest, its annotation, its pairings the
+     * application works out from the line the site writes them in, its series, its fandoms "<key>:<name>,…" — of the
+     * fandom "originals" an original work —, the numbers it states of the work "<key>=<number>;…", the release the work
+     * is at, and of a site naming its authors the authors "<key>:<name>,…". What a tag means it answers at [describe]
+     * of the tag. Its host is "<id>.example": the scenarios whose models are of their own works alone have a site of
+     * their own, the one application of the tests ([BaseTest]) holding them all.
      */
     class SiteSource(
         override val id: String = ID,
         override val contentType: String = Books.ID,
         private val numbers: List<NumberDef> = emptyList(),
-        /** Whether the site names the works' authors, their keys and names set by the scenario ([Books.AUTHOR]). */
+        /** Whether the site names the works' authors ([Books.AUTHOR]). */
         private val authored: Boolean = false,
         /**
          * Whether its line of characters and pairings is the standard field of them ([Books.PAIRINGS]), as ficbook's:
@@ -603,64 +604,71 @@ class SitePlugins {
         }
 
         /** A work's page, written; its number. */
-        private fun work(page: CapturedPage, context: SourceContext): Long {
-            val parts = page.html.split('|')
-            val (site, title, tags) = parts
-            val annotation = parts[3]
-            val pairings = parts[4]
+        private fun work(html: CapturedPage, context: SourceContext): Long {
+            val page =
+                SitePage.read(html.html)
+                    .only(
+                        "title",
+                        "tags",
+                        "annotation",
+                        "pairings",
+                        "series",
+                        "fandoms",
+                        "numbers",
+                        "version",
+                        "authors",
+                    )
+            val site = SitePage.workOf(html.url)
             val id =
                 context.items
                     .upsert(
                         ItemHead(
                             site,
                             itemUrl(site),
-                            title,
-                            version = parts.getOrNull(8).orEmpty(),
+                            page["title"],
+                            version = page["version"],
                             updatedAt = Instant.parse("2026-01-01T00:00:00Z"),
                         ),
-                        page.capturedAt,
+                        html.capturedAt,
                     )
                     .id
-            context.items.setFacet(
-                id,
-                "tag",
-                tags.split(',').filter { it.isNotBlank() }.map { FacetValue(it, it.replaceFirstChar(Char::uppercase)) },
-            )
-            parts
-                .getOrNull(5)
-                ?.takeIf { it.isNotBlank() }
-                ?.let {
-                    context.items.setFacet(id, "series", listOf(FacetValue(it.lowercase(), it)))
-                }
-            parts
-                .getOrNull(6)
-                ?.takeIf { it.isNotBlank() }
+            val items = context.items
+            items.setFacet(id, "tag", page.list("tags").map { FacetValue(it, it.replaceFirstChar(Char::uppercase)) })
+            page["series"]
+                .takeIf { it.isNotBlank() }
+                ?.let { items.setFacet(id, "series", listOf(FacetValue(it.lowercase(), it))) }
+            fandoms(id, page.named("fandoms"), items)
+            page["numbers"]
+                .takeIf { it.isNotBlank() }
                 ?.let { line ->
-                    val fandoms = line.split(',').map { FacetValue(it.substringBefore(':'), it.substringAfter(':')) }
-                    context.items.setFacet(id, "fandom", fandoms)
-                    val original = fandoms.all { it.key == "originals" }
-                    context.items.setFacet(
-                        id,
-                        UniverseFacets.KIND,
-                        listOf(FacetValue(if (original) UniverseFacets.ORIGINAL else UniverseFacets.FANFICTION)),
-                    )
-                }
-            parts
-                .getOrNull(7)
-                ?.takeIf { it.isNotBlank() }
-                ?.let { line ->
-                    context.items.setNumbers(
+                    items.setNumbers(
                         id,
                         line.split(';').associate { it.substringBefore('=') to it.substringAfter('=').toDouble() },
                     )
                 }
-            context.items.setFacet(
+            val pairings = page["pairings"]
+            items.setFacet(
                 id,
                 "pairing",
                 pairings.split(", ").filter { it.isNotBlank() }.map { FacetValue(it.lowercase(), it) },
             )
-            context.items.setTexts(id, mapOf("annotation" to annotation, "pairings" to pairings))
+            val authors = page.named("authors")
+            check(authored || authors.isEmpty()) { "the site ${this.id} names no authors" }
+            if (authors.isNotEmpty()) items.setFacet(id, Books.AUTHOR.key, authors)
+            items.setTexts(id, mapOf("annotation" to page["annotation"], "pairings" to pairings))
             return id
+        }
+
+        /** The site's [fandoms] "<key>:<name>" of the work [id], none of an empty line; of "originals" an original. */
+        private fun fandoms(id: Long, values: List<FacetValue>, items: ItemStore) {
+            if (values.isEmpty()) return
+            items.setFacet(id, "fandom", values)
+            val original = values.all { it.key == "originals" }
+            items.setFacet(
+                id,
+                UniverseFacets.KIND,
+                listOf(FacetValue(if (original) UniverseFacets.ORIGINAL else UniverseFacets.FANFICTION)),
+            )
         }
 
         /**

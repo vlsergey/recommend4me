@@ -35,7 +35,9 @@ Feature: The characters, the pairings and the universe of a work worked out with
     And the work "q9" of "universesite", if the model gives it the universe "U2" of "fake", has a character of "fake" to choose
     # Said to have no universe, a work has no characters of one: only its site's line, and the original characters
     # offered
-    When the user says the work "q9" of "universesite" has no other "universe"
+    When the user answers on the works of "universesite":
+      | work | field    | value | answer    |
+      | q9   | universe |       | all named |
     Then the work "q9" of "universesite" has of its characters and pairings offers alone, its site's line "Knight/Princess" above
     And the work "p9" of "universesite" has above its characters its site's line "Pilot/Captain"
 
@@ -56,7 +58,9 @@ Feature: The characters, the pairings and the universe of a work worked out with
 
   Scenario: A new work of the universe is offered its characters by how its texts name them; main or secondary, never both
     # A name of one word is a name written with a capital: the lower-case "captain" names nobody
-    Given the extension sends the page of the work "nc1" of "universesite": "nc1|The captain|space|The Captain commands. The Captain waits. The Captain sleeps, the captain of the guard does not|"
+    Given the extension sends the works of "universesite":
+      | work | title       | tags  | annotation                                                                                     |
+      | nc1  | The captain | space | The Captain commands. The Captain waits. The Captain sleeps, the captain of the guard does not |
     And the user says the work "nc1" of "universesite" is of the universe "U2" of "fake"
     And the tags of "universesite" are counted and their vectors made, as the background does
     # How often its texts name every character is counted for its candidates alone; the candidates wait for nothing,
@@ -76,29 +80,44 @@ Feature: The characters, the pairings and the universe of a work worked out with
     And the passages of the work "nc1" of "universesite" naming its "characters" "fake:C2" are of its annotation
     And the more values of the field "nope" of the work "nc1" of "universesite" are refused: no such field
     # The passages naming a pairing: those naming both its characters together, of a work the user said has both
-    Given the extension sends the page of the work "nc2" of "universesite": "nc2|Wingmen|space|The Pilot and the Captain fly together. The Captain lands alone.|"
+    Given the extension sends the works of "universesite":
+      | work | title   | tags  | annotation                                                       |
+      | nc2  | Wingmen | space | The Pilot and the Captain fly together. The Captain lands alone. |
     And the user says the work "nc2" of "universesite" is of the universe "U2" of "fake"
-    And the user says the work "nc2" of "universesite" has the "characters" "fake:C1"
-    And the user says the work "nc2" of "universesite" has the "characters" "fake:C2"
+    And the user answers on the works of "universesite":
+      | work | field      | value   | answer |
+      | nc2  | characters | fake:C1 | yes    |
+      | nc2  | characters | fake:C2 | yes    |
+    And the background has run
     When the tags of "universesite" are counted and their vectors made, as the background does
     And the background has run
     Then the passages of the work "nc2" of "universesite" naming its "pairings" "pair:fake:C1|fake:C2" are of its annotation
     # No work has a secondary character yet: nothing learnt, every character of the universe offered all the same
     And the "secondary-characters" offered to the work "nc1" of "universesite" are some, of no chance
     And the character "fake:C1" is offered to the work "nc1" of "universesite" as a secondary one by its names "Pilot, The Pilot", unless given as a main one
-    When the user says the work "nc1" of "universesite" has the "characters" "fake:C1"
+    When the user answers on the works of "universesite":
+      | work | field      | value   | answer |
+      | nc1  | characters | fake:C1 | yes    |
+    And the background has run
     Then the work "nc1" of "universesite" has the "fake:C1" neither shown nor offered of its "secondary-characters"
     And the work "nc1" of "universesite" has the "fake:C2" shown or offered of its "secondary-characters", or shown of its "characters"
     # Said secondary, it leaves the main ones — the model's word yields to the user's; the answer tells the page of both
-    When the user says the work "nc1" of "universesite" has the "secondary-characters" "fake:C2", the answer read
+    When the user answers on the works of "universesite":
+      | work | field                | value   | answer |
+      | nc1  | secondary-characters | fake:C2 | yes    |
     Then the work "nc1" of "universesite" has the "fake:C2" neither shown nor offered of its "characters"
     And the answer tells the fields "secondary-characters, characters", the "characters" hiding "fake:C2"
     # Said main then, it is secondary no more: the earlier answer is taken back, not shown crossed out
-    When the user says the work "nc1" of "universesite" has the "characters" "fake:C2", the answer read
+    When the user answers on the works of "universesite":
+      | work | field      | value   | answer |
+      | nc1  | characters | fake:C2 | yes    |
     Then the work "nc1" of "universesite" shows the "fake:C2" of its "characters", not of its "secondary-characters"
     And the answer tells the "secondary-characters" with no answer on "fake:C2", hiding it
     # The original characters are many persons: in both
-    When the user says the work "nc1" of "universesite" has the "characters" "oc:female"
+    When the user answers on the works of "universesite":
+      | work | field      | value     | answer |
+      | nc1  | characters | oc:female | yes    |
+    And the background has run
     Then the work "nc1" of "universesite" has the "oc:female" shown or offered of its "secondary-characters"
     # Shown by the key of its words; its name, which the model reads, stays one language
     And the work "nc1" of "universesite" shows its "characters" "oc:female" by the key "standard:character.oc-female"
@@ -107,8 +126,13 @@ Feature: The characters, the pairings and the universe of a work worked out with
     And every pair of the main characters of the work "nc1" of "universesite" and the original ones is given or offered, "pair:fake:C2|oc:female" among them
 
   Scenario: The universe of a fan fiction worked out as its characters are; all named, no other offered till taken back
-    Given the extension sends the page of the work "f1" of "universesite": "f1|Fleet tales|space|Ships of the fleet|"
-    And the user says the work "f1" of "universesite" has the "kind" "fanfiction"
+    Given the extension sends the works of "universesite":
+      | work | title       | tags  | annotation         |
+      | f1   | Fleet tales | space | Ships of the fleet |
+    And the user answers on the works of "universesite":
+      | work | field | value      | answer |
+      | f1   | kind  | fanfiction | yes    |
+    And the background has run
     And the tags of "universesite" are counted and their vectors made, as the background does
     When the models of the fields of "universesite" are fitted, as after the quiet
     # Given when likely — beside U1, whose fandom "space" is f1's too —, else offered first
@@ -116,7 +140,9 @@ Feature: The characters, the pairings and the universe of a work worked out with
     # A universe a work was named with is among the values a work is scored by once the facet is fitted again
     When the user adds the universe "U1" of "fake"
     And the user adds the universe "U3" of "fake"
-    And the extension sends the page of the work "f2" of "universesite": "f2|Other fleet tales|space|Ships of another fleet|"
+    And the extension sends the works of "universesite":
+      | work | title             | tags  | annotation             |
+      | f2   | Other fleet tales | space | Ships of another fleet |
     And the user says the work "f2" of "universesite" is of the universe "U1" of "fake"
     And the models of the fields of "universesite" are fitted, as after the quiet
     # A universe of the dictionary no work was named with is never guessed: given nor offered
@@ -124,21 +150,35 @@ Feature: The characters, the pairings and the universe of a work worked out with
     # An answer is kept at once; the chances it changes are made as the work is read
     When the user says the work "f1" of "universesite" is of the universe "U2" of "fake"
     Then the work "f1" of "universesite" is given or offered the universe "U1" of "fake"
-    When the user says the work "f1" of "universesite" has no other "universe"
+    When the user answers on the works of "universesite":
+      | work | field    | value | answer    |
+      | f1   | universe |       | all named |
     Then the work "f1" of "universesite" has its universes all named: "U2" of "fake" alone, nothing offered
     # The list keeps it so too, whatever the model gave it before: its card and its filters
     And the list keeps of the work "f1" of "universesite", given the universes "U1, U2" of "fake", the "U2" alone
     # Taken back, the others are offered again
-    When the user takes back that the work "f1" of "universesite" has no other "universe"
+    When the user answers on the works of "universesite":
+      | work | field    | value | answer        |
+      | f1   | universe |       | not all named |
     Then the work "f1" of "universesite" has its universes not all named
     And the work "f1" of "universesite" is given or offered the universe "U1" of "fake"
     And the user takes the universe "U1" of "fake" off its entry, confirmed
 
   Scenario: An original work, an alternative history and a realistic one have no universe of another's
-    Given the extension sends the page of the work "o1" of "universesite": "o1|Our own world|space|Ships of the fleet|"
-    And the user says the work "o1" of "universesite" has the "kind" "alternative-history"
-    And the extension sends the page of the work "o2" of "universesite": "o2|A school year|school|Lessons and friends|"
-    And the user says the work "o2" of "universesite" has the "kind" "realism"
+    Given the extension sends the works of "universesite":
+      | work | title         | tags  | annotation         |
+      | o1   | Our own world | space | Ships of the fleet |
+    And the user answers on the works of "universesite":
+      | work | field | value               | answer |
+      | o1   | kind  | alternative-history | yes    |
+    And the background has run
+    And the extension sends the works of "universesite":
+      | work | title         | tags   | annotation          |
+      | o2   | A school year | school | Lessons and friends |
+    And the user answers on the works of "universesite":
+      | work | field | value   | answer |
+      | o2   | kind  | realism | yes    |
+    And the background has run
     # A standard value is shown by its key
     Then the work "o1" of "universesite" shows its "kind" "alternative-history" by the key "standard:facet.kind.value.alternative-history"
     # Counted of the index of the list, written in the queue a second after the answer

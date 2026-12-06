@@ -1,10 +1,7 @@
 package io.github.vlsergey.recommend4me.scenario.correction
 
 import io.cucumber.java.en.Then
-import io.cucumber.java.en.When
 import io.github.vlsergey.recommend4me.api.model.FacetCorrection
-import io.github.vlsergey.recommend4me.api.model.MarkAnswer
-import io.github.vlsergey.recommend4me.api.model.MarkVerdict
 import io.github.vlsergey.recommend4me.background.HeldBackground
 import io.github.vlsergey.recommend4me.correction.CorrectionsController
 import io.github.vlsergey.recommend4me.item.FiltersController
@@ -14,7 +11,6 @@ import io.github.vlsergey.recommend4me.pairing.PairingsController
 import io.github.vlsergey.recommend4me.refusal.Refusal
 import io.github.vlsergey.recommend4me.refusal.Refused
 import io.github.vlsergey.recommend4me.source.Stores
-import io.github.vlsergey.recommend4me.universe.UniverseFacets
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
@@ -36,16 +32,6 @@ class ValueSteps(
 ) {
     private fun idOf(source: String, work: String): Long =
         stores.source(source)?.items?.idOf(work) ?: error("$source has no work $work")
-
-    @When("the user adds to the work {string} of {string} the {string} named {string}")
-    fun addedByName(work: String, source: String, facet: String, name: String) {
-        corrections.correctFacet(source, idOf(source, work), FacetCorrection(facet = facet, added = true, name = name))
-    }
-
-    @When("the user adds to the work {string} of {string} the {string} {string}")
-    fun addedByKey(work: String, source: String, facet: String, key: String) {
-        corrections.correctFacet(source, idOf(source, work), FacetCorrection(facet = facet, added = true, key = key))
-    }
 
     @Then("adding to the work {string} of {string} the {string} named {string} is refused, no value of the dictionary")
     fun refused(work: String, source: String, facet: String, name: String) {
@@ -81,12 +67,6 @@ class ValueSteps(
         assertEquals(listOf(name to works), found.map { it.name to it.items }, "$found")
     }
 
-    @When("the user says it is not clear whether the work {string} of {string} has the pairing {string}")
-    fun unclear(work: String, source: String, pairing: String) {
-        val unclear = MarkAnswer(source, idOf(source, work), UniverseFacets.PAIRINGS, pairing, MarkVerdict.UNKNOWN)
-        marking.answerMarking(unclear)
-    }
-
     @Then("the pairing {string} is named {string}, said of {int} works and not clear of {int}")
     fun pairing(key: String, name: String, yes: Int, unknown: Int) {
         val pairing = pairings.getPairing(key).body!!
@@ -98,36 +78,6 @@ class ValueSteps(
         val pairing = pairings.getPairing(key).body!!
         assertTrue((pairing.weight ?: 0.0) > 0.0, "$pairing")
     }
-
-    /** The user says the work has the value [key] of the [facet]; what follows of it done in the background. */
-    @When("the user says the work {string} of {string} has the {string} {string}")
-    fun says(work: String, source: String, facet: String, key: String) {
-        corrections.correctFacet(source, idOf(source, work), FacetCorrection(facet, added = true, key = key))
-        background.run()
-    }
-
-    /** The user says the work has not the value [key] of the [facet]; what follows of it done in the background. */
-    @When("the user says the work {string} of {string} has not the {string} {string}")
-    fun saysNot(work: String, source: String, facet: String, key: String) {
-        corrections.correctFacet(source, idOf(source, work), FacetCorrection(facet, added = false, key = key))
-        background.run()
-    }
-
-    /** "No other …": the work has no value of the [facet] but those the user said, the unconfirmed going. */
-    @When("the user says the work {string} of {string} has no other {string}")
-    fun noOther(work: String, source: String, facet: String) {
-        corrections.completeFacet(source, idOf(source, work), facet)
-    }
-
-    @When("the user takes back that the work {string} of {string} has no other {string}")
-    fun otherAgain(work: String, source: String, facet: String) {
-        corrections.uncompleteFacet(source, idOf(source, work), facet)
-    }
-
-    /** The user takes back the word on the values [keys] (by commas) of the [facet] of the work. */
-    @When("the user takes back the {string} {string} of the work {string} of {string}")
-    fun takesBack(facet: String, keys: String, work: String, source: String) =
-        keys.split(", ").forEach { corrections.uncorrectFacet(source, idOf(source, work), facet, it) }
 
     @Then("the values of the {string} of {string} found by {string} to add to a work include {string}")
     fun foundToAdd(facet: String, source: String, piece: String, key: String) {

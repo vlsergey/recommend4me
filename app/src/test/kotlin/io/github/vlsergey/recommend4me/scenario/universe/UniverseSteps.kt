@@ -2,14 +2,16 @@ package io.github.vlsergey.recommend4me.scenario.universe
 
 import io.cucumber.java.en.Then
 import io.cucumber.java.en.When
+import io.github.vlsergey.recommend4me.api.model.FacetCorrection
 import io.github.vlsergey.recommend4me.api.model.FoundUniverse
 import io.github.vlsergey.recommend4me.api.model.UniverseCharacters
 import io.github.vlsergey.recommend4me.api.model.UniverseEntryBinding
 import io.github.vlsergey.recommend4me.api.model.UniverseKeyRef
 import io.github.vlsergey.recommend4me.api.model.UniverseRef
+import io.github.vlsergey.recommend4me.background.HeldBackground
+import io.github.vlsergey.recommend4me.correction.CorrectionsController
 import io.github.vlsergey.recommend4me.refusal.Refusal
 import io.github.vlsergey.recommend4me.refusal.Refused
-import io.github.vlsergey.recommend4me.scenario.correction.ValueSteps
 import io.github.vlsergey.recommend4me.source.Stores
 import io.github.vlsergey.recommend4me.universe.EntryBindingsController
 import io.github.vlsergey.recommend4me.universe.UniverseEntriesController
@@ -27,7 +29,8 @@ import kotlin.test.assertTrue
 class UniverseSteps(
     private val universes: UniversesController,
     private val entries: UniverseEntriesController,
-    private val values: ValueSteps,
+    private val corrections: CorrectionsController,
+    private val background: HeldBackground,
     private val stores: Stores,
     private val bindings: EntryBindingsController,
 ) {
@@ -56,8 +59,12 @@ class UniverseSteps(
 
     /** The user says the work is of the universe the entry [universe] of the [catalogue] was added as. */
     @When("the user says the work {string} of {string} is of the universe {string} of {string}")
-    fun workOf(work: String, source: String, universe: String, catalogue: String) =
-        values.says(work, source, UniverseFacets.UNIVERSE, added.getValue(catalogue to universe))
+    fun workOf(work: String, source: String, universe: String, catalogue: String) {
+        val id = stores.source(source)?.items?.idOf(work) ?: error("$source has no work $work")
+        val answer = FacetCorrection(UniverseFacets.UNIVERSE, added = true, key = added.getValue(catalogue to universe))
+        corrections.correctFacet(source, id, answer)
+        background.run()
+    }
 
     /** The characters of the universe added of the entry read no more: its entry alone read of the catalogue anew. */
     @When("the user reads the characters of the universe {string} of {string} no more")

@@ -4,7 +4,9 @@ Feature: The authors bound to the entries of the catalogues
   chooses. Of the content type of two sites ("penned"), its catalogue the tests' own ("fake").
 
   Scenario: An author bound to an entry found by its name is told with it, and unbound is not
-    Given the site "penneda" has the work "ae1" titled "Keel and sail" by the author "ae-lee" named "Ann Lee"
+    Given the site "penneda" has the works:
+      | work | title         | authors        |
+      | ae1  | Keel and sail | ae-lee:Ann Lee |
     When the user looks for the entries named "vessel" for the authors of "penned"
     Then the entry "E2" of "fake" is found with no author
     When the user binds the author "ae-lee" of "penneda" to the entry "E2" of "fake"

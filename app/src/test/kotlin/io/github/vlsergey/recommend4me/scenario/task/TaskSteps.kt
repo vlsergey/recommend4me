@@ -2,7 +2,6 @@ package io.github.vlsergey.recommend4me.scenario.task
 
 import io.cucumber.java.en.Then
 import io.cucumber.java.en.When
-import io.github.vlsergey.recommend4me.api.model.CaptureRequest
 import io.github.vlsergey.recommend4me.api.model.QueuedTask
 import io.github.vlsergey.recommend4me.api.model.TaskKind
 import io.github.vlsergey.recommend4me.api.model.TaskStep
@@ -26,11 +25,6 @@ class TaskSteps(
 ) {
     /** The work of the queue the scenario follows: one a page planned. */
     private var followed: QueuedTask? = null
-
-    @When("the extension sends a page of the work {string} of {string}")
-    fun sent(work: String, source: String) {
-        captures.capturePage(CaptureRequest("https://$source.example/work/$work", "$work|A tale of $work||A tale||"))
-    }
 
     @Then("the queue lists a work planned, with the reason it was planned for")
     fun planned() {

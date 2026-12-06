@@ -10,7 +10,6 @@ import io.github.vlsergey.recommend4me.item.GradesController
 import io.github.vlsergey.recommend4me.item.ItemsController
 import io.github.vlsergey.recommend4me.source.Stores
 import kotlin.test.assertEquals
-import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /**
@@ -41,21 +40,6 @@ class LinkSteps(
         corrections.unlinkItem(source, idOf(source, work), otherSource, idOf(otherSource, other))
     }
 
-    @Then("the work {string} of {string} is shown graded {int}")
-    fun graded(work: String, source: String, grade: Int) = assertEquals(grade, summary(source, work).grade)
-
-    @Then("the work {string} of {string} is shown of no grade")
-    fun ungraded(work: String, source: String) = assertNull(summary(source, work).grade)
-
-    @Then("the work {string} of {string} is shown interesting")
-    fun interesting(work: String, source: String) = assertEquals(true, summary(source, work).interest)
-
-    @Then("the work {string} of {string} is shown not interesting")
-    fun notInteresting(work: String, source: String) = assertEquals(false, summary(source, work).interest)
-
-    @Then("the work {string} of {string} is shown of no mark of interest")
-    fun unmarked(work: String, source: String) = assertNull(summary(source, work).interest)
-
     /** Marked not interesting, the request answers so. */
     @When("the user marks the work {string} of {string} not interesting")
     fun notInterestingMarked(work: String, source: String) =
@@ -74,18 +58,6 @@ class LinkSteps(
         val facets = items.getItem(source, idOf(source, work)).body!!.allFacets
         assertTrue(facets.none { f -> f.propertyValues.any { it.corrected != null } }, "answers $facets")
     }
-
-    @Then("the work {string} of {string} is shown of no cover")
-    fun noCover(work: String, source: String) = assertNull(summary(source, work).cover)
-
-    @Then("the work {string} of {string} is shown with the cover of {string} of {string}")
-    fun cover(work: String, source: String, owner: String, ownerSource: String) =
-        assertEquals(ItemRef(ownerSource, idOf(ownerSource, owner)), summary(source, work).cover)
-
-    /** The pictures of a site's page stay its own: not another item's of the work. */
-    @Then("the work {string} of {string} is shown of {int} picture(s)")
-    fun pictures(work: String, source: String, pictures: Int) =
-        assertEquals(pictures, summary(source, work).pictureCount)
 
     private fun tagsOf(source: String, work: String) =
         items.getItem(source, idOf(source, work)).body!!.allFacets.single { it.facet == Books.TAGS.key }

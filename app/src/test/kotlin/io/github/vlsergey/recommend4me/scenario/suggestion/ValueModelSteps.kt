@@ -4,7 +4,6 @@ import io.cucumber.java.en.Given
 import io.cucumber.java.en.Then
 import io.cucumber.java.en.When
 import io.github.vlsergey.recommend4me.SitePlugins.FakeCatalogue.Companion.FIGURES
-import io.github.vlsergey.recommend4me.api.model.CaptureRequest
 import io.github.vlsergey.recommend4me.api.model.FacetCorrection
 import io.github.vlsergey.recommend4me.api.model.MethodChoice
 import io.github.vlsergey.recommend4me.api.model.SiteFandomBinding
@@ -15,6 +14,7 @@ import io.github.vlsergey.recommend4me.correction.CorrectionsController
 import io.github.vlsergey.recommend4me.item.ItemsController
 import io.github.vlsergey.recommend4me.model.ModelsController
 import io.github.vlsergey.recommend4me.plugin.Plugins
+import io.github.vlsergey.recommend4me.scenario.site.SiteWorkSteps
 import io.github.vlsergey.recommend4me.source.Stores
 import io.github.vlsergey.recommend4me.suggestion.SuggestionsController
 import io.github.vlsergey.recommend4me.universe.FandomRepository
@@ -33,6 +33,7 @@ import kotlin.test.assertTrue
  * ([Plugins.DEFAULT_SUGGESTER]), as the user marks its works: every value of its own answers (#152).
  */
 class ValueModelSteps(
+    private val siteWorks: SiteWorkSteps,
     private val stores: Stores,
     private val captures: CaptureController,
     private val corrections: CorrectionsController,
@@ -60,8 +61,15 @@ class ValueModelSteps(
     /** A work's page: no tag, its words, the line naming its characters, its fandom ("<key>:<name>"). */
     private fun capture(source: String, work: String, line: String, fandom: String) {
         val key = fandom.lowercase()
-        val body = "$work|A tale of $work||Words of $key and its people|$line||$key:$fandom"
-        captures.capturePage(CaptureRequest("https://$source.example/work/$work", body))
+        siteWorks.send(
+            source,
+            mapOf(
+                "work" to work,
+                "annotation" to "Words of $key and its people",
+                "pairings" to line,
+                "fandoms" to "$key:$fandom",
+            ),
+        )
     }
 
     /** The facets of the universes of [source] learnt by the method the application is installed with. */
@@ -206,17 +214,6 @@ class ValueModelSteps(
     @Given("the inputs of the field {string} of {string} are noted")
     fun noteInputs(facet: String, source: String) {
         inputsNoted = inputsOf(source, facet)
-    }
-
-    /** The user says the work has a character, and the background does what follows. */
-    @When("the user says the work {string} of {string} has the character {string}, the background running")
-    fun sayCharacter(work: String, source: String, name: String) {
-        corrections.correctFacet(
-            source,
-            idOf(source, work),
-            FacetCorrection(UniverseFacets.CHARACTERS, added = true, name = name),
-        )
-        background.run()
     }
 
     /** The model of the field not fitted since the inputs were noted: current by its dates, read not at all. */

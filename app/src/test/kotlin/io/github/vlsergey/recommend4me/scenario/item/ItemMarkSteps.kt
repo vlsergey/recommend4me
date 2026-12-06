@@ -4,7 +4,6 @@ import io.cucumber.java.en.Given
 import io.cucumber.java.en.Then
 import io.cucumber.java.en.When
 import io.github.vlsergey.recommend4me.FakeSites
-import io.github.vlsergey.recommend4me.api.model.CaptureRequest
 import io.github.vlsergey.recommend4me.api.model.Mark
 import io.github.vlsergey.recommend4me.capture.CaptureController
 import io.github.vlsergey.recommend4me.item.ItemsController
@@ -13,6 +12,7 @@ import io.github.vlsergey.recommend4me.refusal.Refusal
 import io.github.vlsergey.recommend4me.refusal.Refused
 import io.github.vlsergey.recommend4me.refusal.assertNotFound
 import io.github.vlsergey.recommend4me.scenario.picture.HostedPictures
+import io.github.vlsergey.recommend4me.scenario.site.SiteWorkSteps
 import io.github.vlsergey.recommend4me.source.Stores
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -24,6 +24,7 @@ import org.springframework.http.MediaType
  * another number refused, of no such review or picture refused as not found.
  */
 class ItemMarkSteps(
+    private val siteWorks: SiteWorkSteps,
     private val stores: Stores,
     private val sites: FakeSites,
     private val captures: CaptureController,
@@ -41,8 +42,17 @@ class ItemMarkSteps(
         val colour = rgb.toInt(HEX)
         val name = HostedPictures.pictureOf(colour)
         sites.answers("${HostedPictures.BASE}/$name", HostedPictures.picture(colour), MediaType.IMAGE_PNG)
-        val page = "$work|Storm|storm|A storm at sea|$name|$review"
-        captures.capturePage(CaptureRequest("https://$source.example/work/$work", page))
+        siteWorks.send(
+            source,
+            mapOf(
+                "work" to work,
+                "title" to "Storm",
+                "tags" to "storm",
+                "annotation" to "A storm at sea",
+                "pictures" to name,
+                "review" to review,
+            ),
+        )
     }
 
     @When("the user marks the picture {int} of the work {string} of {string} as one to pass the work by")

@@ -3,7 +3,6 @@ package io.github.vlsergey.recommend4me.scenario.review
 import io.cucumber.java.en.Given
 import io.cucumber.java.en.Then
 import io.cucumber.java.en.When
-import io.github.vlsergey.recommend4me.api.model.CaptureRequest
 import io.github.vlsergey.recommend4me.api.model.Mark
 import io.github.vlsergey.recommend4me.api.model.MatchFeedbackRequest
 import io.github.vlsergey.recommend4me.api.model.RatingRequest
@@ -12,6 +11,7 @@ import io.github.vlsergey.recommend4me.capture.CaptureController
 import io.github.vlsergey.recommend4me.item.GradesController
 import io.github.vlsergey.recommend4me.item.ItemsController
 import io.github.vlsergey.recommend4me.item.MarksController
+import io.github.vlsergey.recommend4me.scenario.site.SiteWorkSteps
 import io.github.vlsergey.recommend4me.source.Stores
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
@@ -23,6 +23,7 @@ import kotlin.test.assertTrue
  * on a match — "that one", "not that" — kept and shown with it. A site's page gives a work one review, its first.
  */
 class ReviewMarkSteps(
+    private val siteWorks: SiteWorkSteps,
     private val stores: Stores,
     private val captures: CaptureController,
     private val grades: GradesController,
@@ -33,7 +34,10 @@ class ReviewMarkSteps(
         stores.source(source)?.items?.idOf(work) ?: error("$source has no work $work")
 
     private fun sent(source: String, work: String, title: String, tags: String, review: String) {
-        captures.capturePage(CaptureRequest("https://$source.example/work/$work", "$work|$title|$tags|A tale||$review"))
+        siteWorks.send(
+            source,
+            mapOf("work" to work, "title" to title, "tags" to tags, "annotation" to "A tale", "review" to review),
+        )
     }
 
     @Given("the site {string} has the work {string} titled {string} of the tags {string}, its review {string}")

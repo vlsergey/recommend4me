@@ -7,7 +7,9 @@ Feature: The page of the models, press by press
 
   Scenario: The models are trained, compared, weighed and chosen on the user's presses
     Given the site "alpha" has 12 works "mp", by turns of the land graded 2 and not interesting and of the sea graded 5 and interesting
-    And the site "alpha" has the work "mpx" titled "Unmarked" of the tags "sea,ships"
+    And the site "alpha" has the works:
+      | work | title    | tags      |
+      | mpx  | Unmarked | sea,ships |
     When the user has the model of the grades of "books" fitted
     Then the model of "books" is trained, the scorer "pairwise-logistic" among its scorers
     And the card of the work "mpx" of "alpha" shows the grade expected and the chance of its interest

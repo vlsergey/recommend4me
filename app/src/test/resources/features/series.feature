@@ -5,8 +5,15 @@ Feature: The series of the sites and their works of a site alone
   the other sites. Of the content type of two sites ("penned").
 
   Scenario: A series' sites tell their works alone, and the list is filtered by how many sites have them
-    Given the site "penneda" has the works "sl1,sl2,sl3" of the series "Starlanes"
-    And the site "pennedb" has the works "sl4,sl5" of the series "Starlanes"
+    Given the site "penneda" has the works:
+      | work | title          | series    |
+      | sl1  | Starlanes, sl1 | Starlanes |
+      | sl2  | Starlanes, sl2 | Starlanes |
+      | sl3  | Starlanes, sl3 | Starlanes |
+    And the site "pennedb" has the works:
+      | work | title          | series    |
+      | sl4  | Starlanes, sl4 | Starlanes |
+      | sl5  | Starlanes, sl5 | Starlanes |
     When the user says the work "sl1" of "penneda" and the work "sl4" of "pennedb" of "penned" are one work
     Then the series "Starlanes" of "penned" has on "penneda" 2 works alone of 3
     And the series "Starlanes" of "penned" has on "pennedb" 1 work alone of 2
@@ -20,8 +27,10 @@ Feature: The series of the sites and their works of a site alone
     Then the word on the works "sl1" of "penneda" and "sl3" of "penneda" of "penned" is "SERIES"
 
   Scenario: Two works the user says are of one series are a series, and a work taken out leaves it
-    Given the extension sends a page of the work "us1" of "penneda"
-    And the extension sends a page of the work "us2" of "penneda"
+    Given the extension sends the works of "penneda":
+      | work |
+      | us1  |
+      | us2  |
     When the user says the work "us1" of "penneda" and the work "us2" of "penneda" of "penned" are of one series
     Then the series of the work "us1" of "penneda" of "penned" has the works "us1,us2"
     When the user takes the work "us2" of "penneda" of "penned" out of its series
@@ -30,8 +39,10 @@ Feature: The series of the sites and their works of a site alone
   Scenario: A work said to be a part of another is of one series with it, and the word taken back parts them
     A part — both works finished, one holding a part of the other's text — is of one cycle with the whole (owner,
     2026-12-03: "a part is to be counted one cycle"): the two are put in one series, the word "part" kept.
-    Given the extension sends a page of the work "pt1" of "penneda"
-    And the extension sends a page of the work "pt2" of "penneda"
+    Given the extension sends the works of "penneda":
+      | work |
+      | pt1  |
+      | pt2  |
     When the user says the work "pt1" of "penneda" is a part of the work "pt2" of "penneda" of "penned"
     Then the series of the work "pt1" of "penneda" of "penned" has the works "pt1,pt2"
     And the word on the works "pt1" of "penneda" and "pt2" of "penneda" of "penned" is "PARTIAL"

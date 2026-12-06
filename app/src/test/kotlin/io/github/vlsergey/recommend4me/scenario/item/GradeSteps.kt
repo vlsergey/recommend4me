@@ -2,7 +2,6 @@ package io.github.vlsergey.recommend4me.scenario.item
 
 import io.cucumber.java.en.Then
 import io.cucumber.java.en.When
-import io.github.vlsergey.recommend4me.api.model.CaptureRequest
 import io.github.vlsergey.recommend4me.api.model.InterestRequest
 import io.github.vlsergey.recommend4me.api.model.ItemQuery
 import io.github.vlsergey.recommend4me.api.model.ItemSort
@@ -13,12 +12,14 @@ import io.github.vlsergey.recommend4me.capture.CaptureController
 import io.github.vlsergey.recommend4me.item.GradesController
 import io.github.vlsergey.recommend4me.item.ItemsController
 import io.github.vlsergey.recommend4me.item.page
+import io.github.vlsergey.recommend4me.scenario.site.SiteWorkSteps
 import io.github.vlsergey.recommend4me.source.Stores
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 
 /** The user's word on a work: its grade, the mark of interest; and the work as the list shows it of them. */
 class GradeSteps(
+    private val siteWorks: SiteWorkSteps,
     private val stores: Stores,
     private val grades: GradesController,
     private val captures: CaptureController,
@@ -49,8 +50,7 @@ class GradeSteps(
     @When("the site {string} gives the work {string} at the version {string}")
     fun released(source: String, work: String, version: String) {
         val title = stores.source(source)!!.items.find(idOf(source, work))!!.title
-        val page = "$work|$title||A tale|||||$version"
-        captures.capturePage(CaptureRequest("https://$source.example/work/$work", page))
+        siteWorks.send(source, mapOf("work" to work, "title" to title, "annotation" to "A tale", "version" to version))
         background.run()
     }
 

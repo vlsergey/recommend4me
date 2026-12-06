@@ -11,4 +11,6 @@ Feature: A Molwe work read anew
   Scenario: An original work known by its author's page read anew is read of the page the site sent it on to
     Given the extension sends the page "https://molwe.ru/author/34129" saved as "source-molwe/pages/author.html"
     When the user asks for the work "20656" of "molwe" anew
-    Then the work "20656" of "molwe" has 1 reviews, the review "29162" by "Reader 1"
+    Then the work "20656" of "molwe" shows:
+      | reviews         | 1        |
+      | review 29162 by | Reader 1 |

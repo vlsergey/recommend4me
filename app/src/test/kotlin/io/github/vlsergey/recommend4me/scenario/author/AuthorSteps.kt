@@ -8,8 +8,6 @@ import io.github.vlsergey.recommend4me.api.model.AuthorAnswer
 import io.github.vlsergey.recommend4me.api.model.AuthorMergedBy
 import io.github.vlsergey.recommend4me.api.model.AuthorOfferRow
 import io.github.vlsergey.recommend4me.api.model.AuthorSaid
-import io.github.vlsergey.recommend4me.api.model.CaptureRequest
-import io.github.vlsergey.recommend4me.api.model.FacetCorrection
 import io.github.vlsergey.recommend4me.api.model.MethodQuality
 import io.github.vlsergey.recommend4me.api.model.ModelState
 import io.github.vlsergey.recommend4me.api.model.SiteAuthorKey
@@ -17,14 +15,11 @@ import io.github.vlsergey.recommend4me.author.AuthorOffersController
 import io.github.vlsergey.recommend4me.author.AuthorsController
 import io.github.vlsergey.recommend4me.background.HeldBackground
 import io.github.vlsergey.recommend4me.capture.CaptureController
-import io.github.vlsergey.recommend4me.contenttype.Books
-import io.github.vlsergey.recommend4me.contenttype.StandardLanguages
 import io.github.vlsergey.recommend4me.correction.CorrectionsController
 import io.github.vlsergey.recommend4me.duplicate.PairComparisonsController
 import io.github.vlsergey.recommend4me.model.ModelsController
 import io.github.vlsergey.recommend4me.scenario.duplicate.DuplicateSteps
-import io.github.vlsergey.recommend4me.source.FacetValue
-import io.github.vlsergey.recommend4me.source.PartData
+import io.github.vlsergey.recommend4me.scenario.site.SiteWorkSteps
 import io.github.vlsergey.recommend4me.source.SourceContexts
 import io.github.vlsergey.recommend4me.source.Stores
 import kotlin.test.assertEquals
@@ -37,6 +32,7 @@ import kotlin.test.assertTrue
  * may be one person, and the model of the authors' pairs as the page of the models shows it.
  */
 class AuthorSteps(
+    private val siteWorks: SiteWorkSteps,
     private val stores: Stores,
     private val captures: CaptureController,
     private val contexts: SourceContexts,
@@ -65,75 +61,6 @@ class AuthorSteps(
         return offers(type).firstOrNull { setOf(it.first, it.second) == two }
     }
 
-    /** A work the site's page gives, by the author [key] it names [name]; the author bound in the background. */
-    @Given("the site {string} has the work {string} titled {string} by the author {string} named {string}")
-    fun work(source: String, work: String, title: String, key: String, name: String) =
-        workOf(source, work, title, key, name, "", "")
-
-    /**
-     * A work the site's page gives, by the author [key] it names [name], of the site's fandom [fandom] — named so, its
-     * key of the name in lower case.
-     */
-    @Given(
-        "the site {string} has the work {string} titled {string} by the author {string} named {string} of the fandom " +
-            "{string}"
-    )
-    fun workOfFandom(source: String, work: String, title: String, key: String, name: String, fandom: String) =
-        workOf(source, work, title, key, name, "${fandom.lowercase()}:$fandom", "")
-
-    /** A work the site's page gives, by the author [key] it names [name], its line of the characters [pairings]. */
-    @Given(
-        "the site {string} has the work {string} titled {string} by the author {string} named {string} of the " +
-            "pairings {string}"
-    )
-    fun workOfPairings(source: String, work: String, title: String, key: String, name: String, pairings: String) =
-        workOf(source, work, title, key, name, "", pairings)
-
-    /**
-     * A work the site's page gives, by the author [key] it names [name], of the site's [fandoms] ("<key>:<name>"), its
-     * line of the characters [pairings].
-     */
-    private fun workOf(
-        source: String,
-        work: String,
-        title: String,
-        key: String,
-        name: String,
-        fandoms: String,
-        pairings: String,
-    ) {
-        captures.capturePage(
-            CaptureRequest("https://$source.example/work/$work", "$work|$title||A tale of $title|$pairings||$fandoms")
-        )
-        val store = stores.source(source)!!
-        val id = store.items.idOf(work) ?: error("$source has no work $work")
-        store.items.setFacet(id, Books.AUTHOR.key, listOf(FacetValue(key, name)))
-        background.run()
-    }
-
-    /**
-     * A work the site's page gives, by the author [key] it names [name], in the [language] as the user says, of the
-     * chapters [text]; its top of the words and its author's made in the background.
-     */
-    @Given("the site {string} has the work {string} titled {string} by the author {string} named {string} in {string}:")
-    fun workWithText(
-        source: String,
-        work: String,
-        title: String,
-        key: String,
-        name: String,
-        language: String,
-        text: String,
-    ) {
-        work(source, work, title, key, name)
-        val id = stores.source(source)!!.items.idOf(work)!!
-        val parts = text.split("\n\n").mapIndexed { k, t -> PartData("p$k", k, "Chapter $k", t) }
-        contexts.of(source).items.saveParts(id, parts)
-        val said = FacetCorrection(facet = StandardLanguages.KEY, added = true, key = language)
-        corrections.correctFacet(source, id, said)
-        background.run()
-    }
-
     /**
      * Of every row, two works — of [SITE_A] and of [SITE_B] — each by an author (key, name), the user saying the two
      * are one work: "| work | title | author | name | work | author | name |".
@@ -141,8 +68,16 @@ class AuthorSteps(
     @Given("works of the two sites said one work of {string}, by their authors:")
     fun saidOne(type: String, rows: DataTable) {
         cells(rows).forEach { row ->
-            work(SITE_A, row[A_WORK], row[TITLE], row[A_AUTHOR], row[A_NAME])
-            work(SITE_B, row[B_WORK], row[TITLE], row[B_AUTHOR], row[B_NAME])
+            val (a, b) = row[A_WORK] to row[B_WORK]
+            siteWorks.send(
+                SITE_A,
+                mapOf("work" to a, "title" to row[TITLE], "authors" to "${row[A_AUTHOR]}:${row[A_NAME]}"),
+            )
+            siteWorks.send(
+                SITE_B,
+                mapOf("work" to b, "title" to row[TITLE], "authors" to "${row[B_AUTHOR]}:${row[B_NAME]}"),
+            )
+            background.run()
             duplicates.oneWork(row[A_WORK], SITE_A, row[B_WORK], SITE_B, type)
         }
     }

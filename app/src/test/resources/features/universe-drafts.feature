@@ -10,11 +10,15 @@ Feature: Characters and a universe drafted of a site's words by the dictionary, 
 
   Scenario: The pilot drafted of the site's line by the dictionary, a pairing of the dictionary marked, the user's word over the drafts
     Given the dictionary has no universe of an entry of "fake"
-    And the site "draftsite" keeps the work "g1" titled "Wingmen", its line of friends "Space Pilot & Captain"
+    And the extension sends the works of "draftsite":
+      | work | title   | tags  | pairings              |
+      | g1   | Wingmen | space | Space Pilot & Captain |
     Then the work "g1" of "draftsite" has no character "fake:C1"
     # The universe added: its pilot is stated to be the site's "Space Pilot"
     When the user adds the universe "U2" of "fake"
-    And the site "draftsite" keeps the work "g2" titled "Wingmen again", its line of friends "Space Pilot & Captain"
+    And the extension sends the works of "draftsite":
+      | work | title         | tags  | pairings              |
+      | g2   | Wingmen again | space | Space Pilot & Captain |
     Then the works "g1, g2" of "draftsite" are drafted the character "fake:C1" and the universe "U2" of "fake", of the site's "Space Pilot"
     # The captain has no tag of the site in the catalogue
     And the character "fake:C2" of the work "g1" of "draftsite" is not drafted
@@ -46,22 +50,35 @@ Feature: Characters and a universe drafted of a site's words by the dictionary, 
     And in every order the works "g1, g2" of "draftsite" are answered "yes, no" by that pairing
     # Taken back: neither answered, nor to mark once the index is written again
     When the user takes back the answers on the works "g1, g2" of "draftsite" by that pairing
-    And the user takes back the "characters" "fake:C1, fake:C2" of the work "g1" of "draftsite"
+    And the user answers on the works of "draftsite":
+      | work | field      | value   | answer     |
+      | g1   | characters | fake:C1 | taken back |
+      | g1   | characters | fake:C2 | taken back |
     And the background has run
     Then none of the works "g1, g2" of "draftsite" is to mark nor answered on by that pairing
     # The drafts follow the site's page
-    Given the site "draftsite" keeps the work "g3" titled "Wingmen third", its line of friends "Space Pilot & Captain"
+    Given the extension sends the works of "draftsite":
+      | work | title         | tags  | pairings              |
+      | g3   | Wingmen third | space | Space Pilot & Captain |
     Then the work "g3" of "draftsite" is drafted the character "fake:C1" of the site's "Space Pilot"
-    When the site "draftsite" keeps the work "g3" titled "Wingmen third", its line of friends "Captain & Navigator"
+    When the extension sends the works of "draftsite":
+      | work | title         | tags  | pairings            |
+      | g3   | Wingmen third | space | Captain & Navigator |
     Then the character "fake:C1" of the work "g3" of "draftsite" is not drafted
     And the layer drafts the works "g3" of "draftsite" nothing
     # Taken away, the pilot stays so, whatever the dictionary does
-    When the user says the work "g1" of "draftsite" has not the "characters" "fake:C1"
+    When the user answers on the works of "draftsite":
+      | work | field      | value   | answer |
+      | g1   | characters | fake:C1 | no     |
+    And the background has run
     And the user adds the universe "U2" of "fake"
     And the background has run
     Then the character "fake:C1" of the work "g1" of "draftsite" is shown removed, not drafted
     # The user's yes is the user's word
-    When the user says the work "g2" of "draftsite" has the "characters" "fake:C1"
+    When the user answers on the works of "draftsite":
+      | work | field      | value   | answer |
+      | g2   | characters | fake:C1 | yes    |
+    And the background has run
     Then the character "fake:C1" of the work "g2" of "draftsite" is shown confirmed, not drafted
     # The entry gone, its drafts go too
     When the user takes the universe "U2" of "fake" off its entry, confirmed

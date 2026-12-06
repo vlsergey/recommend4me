@@ -1,13 +1,12 @@
 package io.github.vlsergey.recommend4me.scenario.universe
 
 import io.cucumber.java.en.Then
-import io.cucumber.java.en.When
 import io.github.vlsergey.recommend4me.api.model.Candidate
 import io.github.vlsergey.recommend4me.api.model.FacetAnswer
-import io.github.vlsergey.recommend4me.api.model.FacetCorrection
 import io.github.vlsergey.recommend4me.api.model.FacetValueInfo
 import io.github.vlsergey.recommend4me.correction.CorrectionsController
 import io.github.vlsergey.recommend4me.item.ItemsController
+import io.github.vlsergey.recommend4me.scenario.correction.AnswerSteps
 import io.github.vlsergey.recommend4me.source.Stores
 import io.github.vlsergey.recommend4me.suggestion.SuggestionsController
 import io.github.vlsergey.recommend4me.universe.UniverseFacet
@@ -23,13 +22,15 @@ import kotlin.test.assertTrue
  * characters many persons, in both; every pair of the main characters given or offered.
  */
 class CharacterOfferSteps(
+    private val answers: AnswerSteps,
     private val stores: Stores,
     private val corrections: CorrectionsController,
     private val items: ItemsController,
     private val candidates: SuggestionsController,
 ) {
     /** The answer the user's last word was answered with: the facets it tells the page of. */
-    private var answered: FacetAnswer? = null
+    private val answered: FacetAnswer?
+        get() = answers.answered.lastOrNull()
 
     private fun idOf(source: String, work: String): Long =
         stores.source(source)?.items?.idOf(work) ?: error("$source has no work $work")
@@ -147,15 +148,6 @@ class CharacterOfferSteps(
     @Then("the work {string} of {string} shows the {string} of its {string}, not of its {string}")
     fun shownOf(work: String, source: String, key: String, facet: String, not: String) =
         assertTrue(key in shown(work, source, facet) && key !in shown(work, source, not))
-
-    /** The user's word, the answer it was answered with kept: what it tells the page of. */
-    @When("the user says the work {string} of {string} has the {string} {string}, the answer read")
-    fun says(work: String, source: String, facet: String, key: String) {
-        answered =
-            corrections
-                .correctFacet(source, idOf(source, work), FacetCorrection(facet = facet, added = true, key = key))
-                .body!!
-    }
 
     /** The answer tells the page of both facets: the other shows it no more. */
     @Then("the answer tells the fields {string}, the {string} hiding {string}")

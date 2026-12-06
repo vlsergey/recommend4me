@@ -15,8 +15,9 @@ import io.github.vlsergey.recommend4me.source.TextDef
 import java.time.Instant
 
 /**
- * The site "test" of `captured-pages.feature`, whose pages are "<id>|<title>|<tags>|<annotation>": its tags a field it
- * filters by, its likes a number the last digit of the work's id, as is the day of January it was updated on.
+ * The site "test" of `captured-pages.feature`, whose pages of a work ([SitePage]) state its title, tags and annotation:
+ * its tags a field it filters by, its likes a number the last digit of the work's id, as is the day of January it was
+ * updated on.
  */
 class TestSource : Source {
     override val id = "test"
@@ -40,9 +41,10 @@ class TestSource : Source {
     override fun itemUrl(siteId: String) = "https://test.example/work/$siteId"
 
     override fun capture(page: CapturedPage, context: SourceContext): List<Long> {
-        val fields = page.html.split('|')
-        val (site, title, tags) = fields
-        val annotation = fields[3]
+        val read = SitePage.read(page.html).only("title", "tags", "annotation")
+        val site = SitePage.workOf(page.url)
+        val (title, annotation) = read["title"] to read["annotation"]
+        val tags = read["tags"]
         val updated = Instant.parse("2026-01-0${site.last()}T00:00:00Z")
         val id = context.items.upsert(ItemHead(site, itemUrl(site), title, updatedAt = updated), page.capturedAt).id
         context.items.setFacet(id, "tag", tags.split(',').map { FacetValue(it, it.uppercase()) })

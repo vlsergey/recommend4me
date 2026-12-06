@@ -6,15 +6,19 @@ Feature: A work removed from the library, with everything of it in every databas
   with its reviews.
 
   Scenario: A work removed is gone with its work, nothing of it left to the queue
-    Given the extension sends a page of the work "rm0" of "penneda"
+    Given the extension sends the works of "penneda":
+      | work |
+      | rm0  |
     When the user removes the work "rm0" of "penneda"
     And the background has run
     Then the work "rm0" of "penneda" is gone from the library, with its work
     And the queue keeps no removal of a work of "penned"
 
   Scenario: Removals a stop cut short are finished as the application starts again
-    Given the extension sends a page of the work "rm1" of "penneda"
-    And the extension sends a page of the work "rm2" of "penneda"
+    Given the extension sends the works of "penneda":
+      | work |
+      | rm1  |
+      | rm2  |
     And the removal of the work "rm1" of "penneda" a stop cut short before anything of it went
     And the removal of the work "rm2" of "penneda" a stop cut short once its item went
     When the application starts again

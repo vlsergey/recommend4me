@@ -14,8 +14,9 @@ Feature: fanfics.me read by its job and a work read anew
     # The rating's first page tells it has 181: more than the fandoms of the works left to read, each read by its own
     And the site was asked for "https://fanfics.me/fandoms_rating?page=1" 1 times
     And the site was asked for "https://fanfics.me/fandoms_rating?page=2" 0 times
-    And the work "247092" of "fanfics.me" is titled "Когда моя бабушка умрёт?"
-    And the work "247092" of "fanfics.me" links to its page "https://fanfics.me/fic247092"
+    And the work "247092" of "fanfics.me" shows:
+      | title | Когда моя бабушка умрёт?     |
+      | link  | https://fanfics.me/fic247092 |
 
   Scenario: A work read anew gives the text of its chapters, of the site's reader
     Given the extension sends the page "https://fanfics.me/fic252474" saved as "source-fanfics-me/pages/fic.html"
@@ -24,7 +25,8 @@ Feature: fanfics.me read by its job and a work read anew
     Then the work "252474" of "fanfics.me" has no text of its chapter "1"
     When the user asks for the work "252474" of "fanfics.me" anew
     Then the work "252474" of "fanfics.me" has the text of its chapter "1"
-    And the work "252474" of "fanfics.me" is titled "Гарри Поттер и Миррина из Слизерина"
+    And the work "252474" of "fanfics.me" shows:
+      | title | Гарри Поттер и Миррина из Слизерина |
 
   Scenario: The whole catalogue gives every work of its pages, the fandoms of the works and their events read after it
     Given the site answers "https://fanfics.me/find?reit1=0&page=1" with the page saved as "source-fanfics-me/pages/find.html"
@@ -34,8 +36,11 @@ Feature: fanfics.me read by its job and a work read anew
 
   Scenario: A work's page tells the user logged in whether its author closed its comments, a guest's page nothing
     Given the extension sends the page "https://fanfics.me/fic252474" saved as "source-fanfics-me/pages/fic.html"
-    Then the site of the work "252474" of "fanfics.me" says its number "commentsClosed" is "none"
+    Then the site of the work "252474" of "fanfics.me" says:
+      | commentsClosed | none |
     When the extension sends the page "https://fanfics.me/fic252474" saved as "source-fanfics-me/pages/fic-comments-open.html"
-    Then the site of the work "252474" of "fanfics.me" says its number "commentsClosed" is "0"
+    Then the site of the work "252474" of "fanfics.me" says:
+      | commentsClosed | 0 |
     When the extension sends the page "https://fanfics.me/fic252474" saved as "source-fanfics-me/pages/fic-comments-closed.html"
-    Then the site of the work "252474" of "fanfics.me" says its number "commentsClosed" is "1"
+    Then the site of the work "252474" of "fanfics.me" says:
+      | commentsClosed | 1 |

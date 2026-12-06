@@ -3,7 +3,6 @@ package io.github.vlsergey.recommend4me.scenario.manner
 import io.cucumber.java.en.Given
 import io.cucumber.java.en.Then
 import io.cucumber.java.en.When
-import io.github.vlsergey.recommend4me.api.model.CaptureRequest
 import io.github.vlsergey.recommend4me.api.model.FacetCorrection
 import io.github.vlsergey.recommend4me.background.HeldBackground
 import io.github.vlsergey.recommend4me.capture.CaptureController
@@ -19,6 +18,7 @@ import io.github.vlsergey.recommend4me.manner.TypeManners
 import io.github.vlsergey.recommend4me.manner.WordSums
 import io.github.vlsergey.recommend4me.manner.WordTop
 import io.github.vlsergey.recommend4me.part.CharClasses
+import io.github.vlsergey.recommend4me.scenario.site.SiteWorkSteps
 import io.github.vlsergey.recommend4me.source.FacetValue
 import io.github.vlsergey.recommend4me.source.PartData
 import io.github.vlsergey.recommend4me.source.SourceContexts
@@ -29,7 +29,6 @@ import io.github.vlsergey.recommend4me.worklist.ListIndexes
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
-import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /**
@@ -38,6 +37,7 @@ import kotlin.test.assertTrue
  * each from the language's.
  */
 class MannerSteps(
+    private val siteWorks: SiteWorkSteps,
     private val stores: Stores,
     private val captures: CaptureController,
     private val contexts: SourceContexts,
@@ -83,7 +83,7 @@ class MannerSteps(
 
     /** The work [work] of the site by the [authors], in the [language] as the user says, of the chapters [text]. */
     private fun written(work: String, authors: List<String>, language: String, text: String) {
-        captures.capturePage(CaptureRequest("https://$SITE.example/work/$work", "$work|$work||A tale||"))
+        siteWorks.send(SITE, mapOf("work" to work, "title" to work, "annotation" to "A tale"))
         val id = key(work).id
         val context = contexts.of(SITE)
         context.items.setFacet(id, Books.AUTHOR.key, authors.map { FacetValue(it, it) })
@@ -223,9 +223,6 @@ class MannerSteps(
             else assertEquals(0f, shifts[k], "the shift of word $k")
         }
     }
-
-    @Then("the work {string} has no top")
-    fun noTop(work: String) = assertNull(type.mannerTops.works.of(listOf(number(work)))[number(work)])
 
     companion object {
         /** The content type of the scenarios of the manners and its site, naming the works' authors. */

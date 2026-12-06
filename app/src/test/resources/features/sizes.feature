@@ -8,36 +8,56 @@ Feature: The sizes of the works, in words and in characters
   alone, of no other scenario's chapters (one of them taught it 1 234 words of 6 000 characters, 2026-11-25).
 
   Scenario: The words to a character learnt of every source of them, and the size a site does not state worked out
-    Given the site "sizeda" has the work "sz1" titled "Rain" by the author "sz-ann" named "Ann Rain" in "ru", its page stating "30 words, the fandom Weather":
+    Given the site "sizeda" has the works:
+      | work | title | authors         | numbers   | fandoms         |
+      | sz1  | Rain  | sz-ann:Ann Rain | words=30  | weather:Weather |
+      | sz2  | Snow  | sz-ann:Ann Rain |           |                 |
+      | sz6  | Wind  | sz-dan:Dan Wind |           |                 |
+      | sz4  | Hail  | sz-cy:Cy Hail   | words=500 |                 |
+    And the site "sizedb" has the works:
+      | work | title | authors           | numbers    | fandoms         |
+      | sz7  | Wind  | sz-dan-w:Dan Wind |            |                 |
+      | sz5  | Hail  | sz-cy-h:Cy Hail   | chars=3000 |                 |
+      | sz3  | Rain  | sz-bob:Bob Fog    | chars=90   | weather:Weather |
+      | sz8  | Dew   | sz-eve:Eve Dew    | chars=70   |                 |
+    And the user answers on the works of "sizeda":
+      | work | field     | value | answer |
+      | sz1  | languages | ru    | yes    |
+      | sz2  | languages | ru    | yes    |
+      | sz6  | languages | ru    | yes    |
+    And the user answers on the works of "sizedb":
+      | work | field     | value | answer |
+      | sz7  | languages | ru    | yes    |
+      | sz3  | languages | ru    | yes    |
+      | sz8  | languages | ru    | yes    |
+    And the work "sz1" of "sizeda" has the chapters:
       """
       Дождь шёл весь день, и город был серым. Она смотрела в окно и молчала.
 
       Потом она надела плащ и вышла на улицу, где никого не было.
       """
-    And the site "sizeda" has the work "sz2" titled "Snow" by the author "sz-ann" named "Ann Rain" in "ru":
+    And the work "sz2" of "sizeda" has the chapters:
       """
       Снег, снег, снег — бесконечный, тихий, белый; и все спали, и только дети, смеясь, лепили снеговиков!
       """
-    And the site "sizeda" has the work "sz6" titled "Wind" by the author "sz-dan" named "Dan Wind" in "ru":
+    And the work "sz6" of "sizeda" has the chapters:
       """
       Ветер гнал облака над полем. Старый дом скрипел, и собака пряталась под крыльцом.
       """
-    And the site "sizedb" has the work "sz7" titled "Wind" by the author "sz-dan-w" named "Dan Wind" in "ru":
+    And the work "sz7" of "sizedb" has the chapters:
       """
       Ветер гнал облака над полем, старый дом скрипел. Собака пряталась под крыльцом до самой ночи.
       """
-    And the user says the work "sz6" of "sizeda" and the work "sz7" of "sizedb" of "sized" are one work
-    And the site "sizeda" has the work "sz4" titled "Hail" by the author "sz-cy" named "Cy Hail", its page stating "500 words"
-    And the site "sizedb" has the work "sz5" titled "Hail" by the author "sz-cy-h" named "Cy Hail", its page stating "3000 characters"
-    And the user says the work "sz4" of "sizeda" and the work "sz5" of "sizedb" of "sized" are one work
-    And the site "sizedb" has the work "sz3" titled "Rain" by the author "sz-bob" named "Bob Fog" in "ru", its page stating "90 characters, the fandom Weather":
+    And the work "sz3" of "sizedb" has the chapters:
       """
       Туман лёг на реку рано утром. Лодки стояли у берега, и рыбаки ждали, когда он уйдёт.
       """
-    And the site "sizedb" has the work "sz8" titled "Dew" by the author "sz-eve" named "Eve Dew" in "ru", its page stating "70 characters":
+    And the work "sz8" of "sizedb" has the chapters:
       """
       Роса блестела на траве, и птицы пели в саду; утро было тихим.
       """
+    And the user says the work "sz6" of "sizeda" and the work "sz7" of "sizedb" of "sized" are one work
+    And the user says the work "sz4" of "sizeda" and the work "sz5" of "sizedb" of "sized" are one work
     When the user grades the work "sz1" of "sizeda" 5
     And the user grades the work "sz3" of "sizedb" 1
     And the user grades the work "sz6" of "sizeda" 4
@@ -54,17 +74,24 @@ Feature: The sizes of the works, in words and in characters
     And the window of the pair of "sz1" of "sizeda" and "sz8" of "sizedb" of "sized" shows the words of the first and the characters of the second as their sites state them, the others worked out
 
   Scenario: A size a site tells anew of a work whose page is otherwise the same is the one the list filters by
-    Given the site "sizeda" has the work "sz9" titled "Mist" by the author "sz-fay" named "Fay Mist", its page stating "200 words"
-    And the background has run
+    Given the site "sizeda" has the works:
+      | work | title | authors          | numbers   |
+      | sz9  | Mist  | sz-fay:Fay Mist | words=200 |
     Then the works of "sized" of 100 to 300 words of "sizeda" list the work "sz9"
-    When the site "sizeda" tells the work "sz9" titled "Mist" anew, its page stating "400 words"
+    When the site "sizeda" has the works:
+      | work | title | authors         | numbers   |
+      | sz9  | Mist  | sz-fay:Fay Mist | words=400 |
     Then the works of "sized" of 300 to 500 words of "sizeda" list the work "sz9"
     And the works of "sized" of 100 to 300 words of "sizeda" list no work "sz9"
 
   Scenario: The words to a character of one example: the size a site does not state worked out by its ratio
-    Given the site "sizesa" has the work "z1" titled "The Long Road", its page stating "900 words"
+    Given the extension sends the works of "sizesa":
+      | work | title         | numbers   |
+      | z1   | The Long Road | words=900 |
     And the site "sizesa" gives the text of the work "z1": the word "слово" 1000 times
-    And the site "sizesb" has the work "z2" titled "The Short Road", its page stating "6000 characters"
+    And the extension sends the works of "sizesb":
+      | work | title          | numbers    |
+      | z2   | The Short Road | chars=6000 |
     When the background has run
     Then the text of the work "z1" of "sizesa" is counted 1000 words of 6000 characters
     And the window of the pair of "z1" of "sizesa" and "z2" of "sizesb" of "sizes" shows the first of 900 words stated and 5300 to 5500 characters worked out

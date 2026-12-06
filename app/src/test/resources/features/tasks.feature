@@ -4,7 +4,9 @@ Feature: The queue of the background works
   last runs told as done. Of the content type of two sites ("penned").
 
   Scenario: A work a page planned is listed planned with its reason, the works run listed done
-    When the extension sends a page of the work "tq1" of "penneda"
+    When the extension sends the works of "penneda":
+      | work |
+      | tq1  |
     Then the queue lists a work planned, with the reason it was planned for
     And that work is told as planned
     When the background has run

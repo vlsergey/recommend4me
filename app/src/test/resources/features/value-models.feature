@@ -46,6 +46,9 @@ Feature: Every value of a facet learnt of its own answers
   Scenario: An answer on a character fits the characters' model again, the universe's current by its dates and not read
     Given the site "ownsite" has 20 works of the fandom "Ford", the user saying each is of its universe alone
     And the inputs of the field "universe" of "ownsite" are noted
-    When the user says the work "ford1" of "ownsite" has the character "Figure 4", the background running
+    When the user answers on the works of "ownsite":
+      | work  | field      | value    | answer |
+      | ford1 | characters | Figure 4 | yes    |
+    And the background has run
     Then the inputs of the field "universe" of "ownsite" are as noted
     And the inputs of the field "characters" of "ownsite" are later than noted

@@ -3,7 +3,6 @@ package io.github.vlsergey.recommend4me.scenario.model
 import io.cucumber.java.en.Given
 import io.cucumber.java.en.Then
 import io.cucumber.java.en.When
-import io.github.vlsergey.recommend4me.api.model.CaptureRequest
 import io.github.vlsergey.recommend4me.api.model.RatingRequest
 import io.github.vlsergey.recommend4me.api.model.WorkScope
 import io.github.vlsergey.recommend4me.background.HeldBackground
@@ -14,6 +13,7 @@ import io.github.vlsergey.recommend4me.item.ItemKey
 import io.github.vlsergey.recommend4me.model.Recommendations
 import io.github.vlsergey.recommend4me.model.SweepState
 import io.github.vlsergey.recommend4me.model.WorkPredictions
+import io.github.vlsergey.recommend4me.scenario.site.SiteWorkSteps
 import io.github.vlsergey.recommend4me.source.Stores
 import io.github.vlsergey.recommend4me.task.KeyedKind
 import io.github.vlsergey.recommend4me.task.Task
@@ -33,6 +33,7 @@ import kotlin.test.assertTrue
  * as in one go. The works of a site of their own ([SITE]): the predictions of no other scenario's are forgotten.
  */
 class PredictionSteps(
+    private val siteWorks: SiteWorkSteps,
     private val stores: Stores,
     private val captures: CaptureController,
     private val grades: GradesController,
@@ -91,7 +92,8 @@ class PredictionSteps(
     @Given("the site {string} has {int} works of the sea graded 5, as many of the land graded 1 and as many not graded")
     fun works(source: String, count: Int) {
         fun work(name: String, page: String, grade: Int?) {
-            captures.capturePage(CaptureRequest("https://$source.example/work/$name", "$name|$page"))
+            val (title, tags, annotation) = page.split('|')
+            siteWorks.send(source, mapOf("work" to name, "title" to title, "tags" to tags, "annotation" to annotation))
             val id = idOf(source, name)
             works += id
             if (grade != null) {

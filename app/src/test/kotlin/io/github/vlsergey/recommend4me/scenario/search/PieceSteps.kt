@@ -3,13 +3,13 @@ package io.github.vlsergey.recommend4me.scenario.search
 import io.cucumber.java.en.Given
 import io.cucumber.java.en.Then
 import io.cucumber.java.en.When
-import io.github.vlsergey.recommend4me.api.model.CaptureRequest
 import io.github.vlsergey.recommend4me.background.HeldBackground
 import io.github.vlsergey.recommend4me.capture.CaptureController
 import io.github.vlsergey.recommend4me.part.PieceRepository
 import io.github.vlsergey.recommend4me.piece.FittedPieces
 import io.github.vlsergey.recommend4me.piece.PieceProjections
 import io.github.vlsergey.recommend4me.plugin.Plugins
+import io.github.vlsergey.recommend4me.scenario.site.SiteWorkSteps
 import io.github.vlsergey.recommend4me.source.PartData
 import io.github.vlsergey.recommend4me.source.Stores
 import io.github.vlsergey.recommend4me.task.inBackground
@@ -29,6 +29,7 @@ import kotlin.test.assertTrue
  * its type at nought, which no other scenario's works may see.
  */
 class PieceSteps(
+    private val siteWorks: SiteWorkSteps,
     private val stores: Stores,
     private val captures: CaptureController,
     private val projections: PieceProjections,
@@ -70,8 +71,9 @@ class PieceSteps(
         val words = line.split(" ")
         (1..count).forEach {
             val work = "$prefix$it"
-            captures.capturePage(
-                CaptureRequest("https://$source.example/work/$work", "$work|The voyage $work|space|||")
+            siteWorks.send(
+                source,
+                mapOf("work" to work, "title" to "The voyage $work", "tags" to "space", "annotation" to ""),
             )
         }
         val store = stores.source(source)!!
@@ -98,7 +100,10 @@ class PieceSteps(
      */
     @Given("the site {string} has the work {string} of no chapter, its line of characters {string}")
     fun lined(source: String, work: String, line: String) {
-        captures.capturePage(CaptureRequest("https://$source.example/work/$work", "$work|The crew|space||$line"))
+        siteWorks.send(
+            source,
+            mapOf("work" to work, "title" to "The crew", "tags" to "space", "annotation" to "", "pairings" to line),
+        )
         written(source)
     }
 

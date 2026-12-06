@@ -8,10 +8,12 @@ Feature: The tags a work's own text says, and the user's answers on them
 
   Scenario: The tags the text says, each with its place, and the user's three answers on them
     # Works the site gives tags: the tags' names are what the text is held against
-    Given the site "piecesite" has the work "tt1" titled "Wyverns" of the tags "wyverns,cosmos"
-    And the site "piecesite" has the work "tt2" titled "Galleons" of the tags "galleons"
-    And the site "piecesite" has the work "tt3" titled "A tale" of the tags ""
-    And the site "piecesite" has the work "tt4" titled "A long road" of the tags ""
+    Given the site "piecesite" has the works:
+      | work | title       | tags           |
+      | tt1  | Wyverns     | wyverns,cosmos |
+      | tt2  | Galleons    | galleons       |
+      | tt3  | A tale      |                |
+      | tt4  | A long road |                |
     # Chapters enough for the projection of the pieces to be learnt of: a piece a word, 200 of a chapter read
     And the work "tt4" of "piecesite" has 55 chapters of 210 words of no tag's name
     And the work "tt3" of "piecesite" has the chapters of the road, of the wyverns and of the galleons

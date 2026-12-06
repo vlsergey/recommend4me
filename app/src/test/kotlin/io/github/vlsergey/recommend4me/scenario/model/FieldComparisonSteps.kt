@@ -4,7 +4,6 @@ import io.cucumber.java.After
 import io.cucumber.java.en.Given
 import io.cucumber.java.en.Then
 import io.cucumber.java.en.When
-import io.github.vlsergey.recommend4me.api.model.CaptureRequest
 import io.github.vlsergey.recommend4me.api.model.FacetComparison
 import io.github.vlsergey.recommend4me.api.model.FacetCorrection
 import io.github.vlsergey.recommend4me.api.model.MethodQuality
@@ -12,6 +11,7 @@ import io.github.vlsergey.recommend4me.background.HeldBackground
 import io.github.vlsergey.recommend4me.capture.CaptureController
 import io.github.vlsergey.recommend4me.correction.CorrectionsController
 import io.github.vlsergey.recommend4me.model.ModelsController
+import io.github.vlsergey.recommend4me.scenario.site.SiteWorkSteps
 import io.github.vlsergey.recommend4me.source.Stores
 import io.github.vlsergey.recommend4me.tag.TagRepository
 import kotlin.test.assertEquals
@@ -25,6 +25,7 @@ import kotlin.test.assertTrue
  * comparison ends with every method's quality or its failure. The answers of the scenario taken back after it.
  */
 class FieldComparisonSteps(
+    private val siteWorks: SiteWorkSteps,
     private val captures: CaptureController,
     private val corrections: CorrectionsController,
     private val models: ModelsController,
@@ -52,8 +53,11 @@ class FieldComparisonSteps(
     fun works(source: String, count: Int, even: String, odd: String) {
         (1..count).forEach { k ->
             val tags = if (k % 2 == 0) even else odd
-            val body = "cmp$k|Tide $k|$tags|${tags.substringBefore(",")} $k||"
-            captures.capturePage(CaptureRequest("https://$source.example/work/cmp$k", body))
+            val annotation = "${tags.substringBefore(",")} $k"
+            siteWorks.send(
+                source,
+                mapOf("work" to "cmp$k", "title" to "Tide $k", "tags" to tags, "annotation" to annotation),
+            )
         }
         background.run()
         val items = stores.source(source)!!.items

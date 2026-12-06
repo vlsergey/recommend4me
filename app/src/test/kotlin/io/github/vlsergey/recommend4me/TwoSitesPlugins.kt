@@ -3,6 +3,7 @@ package io.github.vlsergey.recommend4me
 import io.github.vlsergey.recommend4me.contenttype.Books
 import io.github.vlsergey.recommend4me.contenttype.StandardNumbers
 import io.github.vlsergey.recommend4me.scenario.picture.HostedPictures
+import io.github.vlsergey.recommend4me.scenario.site.SitePage
 import io.github.vlsergey.recommend4me.source.CapturedPage
 import io.github.vlsergey.recommend4me.source.CatalogueJobs
 import io.github.vlsergey.recommend4me.source.FacetDef
@@ -37,9 +38,9 @@ class TwoSitesPlugins {
     @Bean fun beta(): Source = Beta()
 
     /**
-     * A site read in the browser: pages "<id>|<title>|<tags>|<annotation>|<pictures>|<review>", the pictures the cover
-     * and the screenshots after it, by commas. Its parser's version can be raised: from version 2 it reads the title in
-     * capitals.
+     * A site read in the browser: pages of a work ([SitePage]) of its title, tags, annotation, pictures — the cover and
+     * the screenshots after it, by commas — and a review. Its parser's version can be raised: from version 2 it reads
+     * the title in capitals.
      */
     class Alpha : Source {
         override val id = "alpha"
@@ -76,11 +77,11 @@ class TwoSitesPlugins {
             get() = ways ?: listOf(PageParser(null, version))
 
         override fun capture(page: CapturedPage, context: SourceContext): List<Long> {
-            val parts = page.html.split('|')
-            val (site, title, tags) = parts
-            val annotation = parts[3]
-            val pictures = parts[4].split(',').filter { it.isNotBlank() }
-            val review = parts[5]
+            val read = SitePage.read(page.html).only("title", "tags", "annotation", "pictures", "review", "authors")
+            val site = SitePage.workOf(page.url)
+            val title = read["title"]
+            val pictures = read.list("pictures")
+            val review = read["review"]
             val id =
                 context.items
                     .upsert(
@@ -93,12 +94,9 @@ class TwoSitesPlugins {
                         page.capturedAt,
                     )
                     .id
-            context.items.setFacet(
-                id,
-                Books.TAG.key,
-                tags.split(',').filter { it.isNotBlank() }.map { FacetValue(it, it) },
-            )
-            context.items.setTexts(id, mapOf("annotation" to annotation))
+            context.items.setFacet(id, Books.TAG.key, read.list("tags").map { FacetValue(it, it) })
+            context.items.setTexts(id, mapOf("annotation" to read["annotation"]))
+            read.named("authors").takeIf { it.isNotEmpty() }?.let { context.items.setFacet(id, Books.AUTHOR.key, it) }
             if (pictures.isNotEmpty()) context.items.setPictures(id, pictures.map { "${HostedPictures.BASE}/$it" })
             if (review.isNotBlank())
                 context.items.saveReviews(id, listOf(ReviewData("r1", "reader", null, review, null)))
@@ -158,9 +156,11 @@ class TwoSitesPlugins {
         override val settings = listOf(SettingDef("cookie", secret = true), SettingDef("delay", default = "5"))
 
         override fun capture(page: CapturedPage, context: SourceContext): List<Long> {
-            val parts = page.html.split('|')
-            val (site, title, tags) = parts
-            return listOf(write(context, site, title, tags, parts[3], page.capturedAt))
+            val read = SitePage.read(page.html).only("title", "tags", "annotation", "authors")
+            val site = SitePage.workOf(page.url)
+            val id = write(context, site, read["title"], read["tags"], read["annotation"], page.capturedAt)
+            read.named("authors").takeIf { it.isNotEmpty() }?.let { context.items.setFacet(id, Books.AUTHOR.key, it) }
+            return listOf(id)
         }
 
         /** The work the site names [site] written: its number. */

@@ -5,9 +5,11 @@ Feature: A site's pages captured become its works, graded, answered on, filtered
   work removed is gone with the user's word and made anew when seen again.
 
   Background:
-    Given the extension sends the page of the work "w1" of "test": "w1|Dragons|fantasy,dragons|A boy finds a dragon egg"
-    And the extension sends the page of the work "w2" of "test": "w2|Office|romance|A romance at the office"
-    And the extension sends the page of the work "w3" of "test": "w3|Knights|fantasy|Knights and castles"
+    Given the extension sends the works of "test":
+      | work | title   | tags            | annotation               |
+      | w1   | Dragons | fantasy,dragons | A boy finds a dragon egg |
+      | w2   | Office  | romance         | A romance at the office  |
+      | w3   | Knights | fantasy         | Knights and castles      |
 
   Scenario: A page of the site becomes its work, a page of another site none
     Then the text of the work "w1" of "test" is "A boy finds a dragon egg"
@@ -77,52 +79,72 @@ Feature: A site's pages captured become its works, graded, answered on, filtered
   Scenario: Two items linked are one work: a grade, a mark of interest and an answer of either are of both
     When the user links the work "w2" of "test" to the work "w3" of "test"
     And the user grades the work "w2" of "test" 3
-    Then the work "w3" of "test" is shown graded 3
+    Then the work "w3" of "test" shows:
+      | grade | 3 |
     And the graded works of "test" are 1
     # Taken back of one, taken back of both
     When the user takes back the grades of the works "w3" of "test"
-    Then the work "w2" of "test" is shown of no grade
+    Then the work "w2" of "test" shows:
+      | grade | none |
     And the graded works of "test" are 0
     # The link taken back leaves both their grades; graded after, each is its own
     When the user grades the work "w3" of "test" 4
-    Then the work "w2" of "test" is shown graded 4
+    Then the work "w2" of "test" shows:
+      | grade | 4 |
     When the user unlinks the work "w2" of "test" from the work "w3" of "test"
-    Then the work "w2" of "test" is shown graded 4
-    And the work "w3" of "test" is shown graded 4
+    Then the work "w2" of "test" shows:
+      | grade | 4 |
+    And the work "w3" of "test" shows:
+      | grade | 4 |
     When the user grades the work "w2" of "test" 2
-    Then the work "w3" of "test" is shown graded 4
+    Then the work "w3" of "test" shows:
+      | grade | 4 |
     When the user takes back the grades of the works "w2, w3" of "test"
     # Interesting or not, apart from the grade: one mark a work, taken back of both
     And the user marks the work "w3" of "test" interesting
     And the user links the work "w2" of "test" to the work "w3" of "test"
-    Then the work "w2" of "test" is shown interesting
+    Then the work "w2" of "test" shows:
+      | interest | yes |
     When the user marks the work "w2" of "test" not interesting
-    Then the work "w3" of "test" is shown not interesting
+    Then the work "w3" of "test" shows:
+      | interest | no |
     When the user takes back the mark of interest of the work "w3" of "test"
-    Then the work "w2" of "test" is shown of no mark of interest
+    Then the work "w2" of "test" shows:
+      | interest | none |
     # An answer is of the work: seen through either item, kept by both when the work is parted
-    When the user says the work "w2" of "test" has the "tags" "magic"
+    When the user answers on the works of "test":
+      | work | field | value | answer |
+      | w2   | tags  | magic | yes    |
+    And the background has run
     Then the user's one word on the "tags" of the work "w3" of "test" is that it has "magic"
     When the user unlinks the work "w2" of "test" from the work "w3" of "test"
     Then the user's one word on the "tags" of the work "w2" of "test" is that it has "magic"
     And the user's one word on the "tags" of the work "w3" of "test" is that it has "magic"
-    When the user takes back the "tags" "magic" of the work "w2" of "test"
-    And the user takes back the "tags" "magic" of the work "w3" of "test"
+    When the user answers on the works of "test":
+      | work | field | value | answer     |
+      | w2   | tags  | magic | taken back |
+      | w3   | tags  | magic | taken back |
     Then the user said nothing of the "tags" of the work "w2" of "test"
     And the user said nothing of the "tags" of the work "w3" of "test"
 
   Scenario: Removed from the library with its grade and the user's answers; seen again, made anew
     When the user grades the work "w1" of "test" 5
     And the user marks the work "w1" of "test" interesting
-    And the user says the work "w1" of "test" has the "tags" "magic"
+    And the user answers on the works of "test":
+      | work | field | value | answer |
+      | w1   | tags  | magic | yes    |
+    And the background has run
     And the user removes the work "w1" of "test"
     Then the work "w1" of "test" removed is none, removing it again refused
     And the graded works of "test" are 0
     And the works of "test" are "w2, w3"
     # Seen on the site again - removed by mistake - it is made anew, as a work never seen
-    When the extension sends the page of the work "w1" of "test": "w1|Dragons|fantasy,dragons|A boy finds a dragon egg"
-    Then the work "w1" of "test" is shown of no grade
-    And the work "w1" of "test" is shown of no mark of interest
+    When the extension sends the works of "test":
+      | work | title   | tags            | annotation               |
+      | w1   | Dragons | fantasy,dragons | A boy finds a dragon egg |
+    Then the work "w1" of "test" shows:
+      | grade    | none |
+      | interest | none |
     And the work "w1" of "test" is shown answered on of no field
     And the works of "test" are 3
     # The newest in the application first: the work seen anew, however long ago it was updated on the site

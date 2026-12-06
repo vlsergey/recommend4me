@@ -1,9 +1,7 @@
 package io.github.vlsergey.recommend4me.scenario.series
 
-import io.cucumber.java.en.Given
 import io.cucumber.java.en.Then
 import io.cucumber.java.en.When
-import io.github.vlsergey.recommend4me.api.model.CaptureRequest
 import io.github.vlsergey.recommend4me.api.model.FacetRole
 import io.github.vlsergey.recommend4me.api.model.SeriesRow
 import io.github.vlsergey.recommend4me.background.HeldBackground
@@ -99,17 +97,6 @@ class SeriesSteps(
         series.listSeries(type, title, null, null, null, null, 0, minAloneSites, 0, PAGE).body!!.series.singleOrNull {
             it.title == title
         }
-
-    /** Works of the site [source], each its page naming the series [title]: "<work>,<work>". */
-    @Given("the site {string} has the works {string} of the series {string}")
-    fun works(source: String, works: String, title: String) {
-        works.split(',').forEach { work ->
-            captures.capturePage(
-                CaptureRequest("https://$source.example/work/$work", "$work|$title, $work||A tale||$title")
-            )
-        }
-        background.run()
-    }
 
     @Then("the series {string} of {string} has on {string} {int} work(s) alone of {int}")
     fun alone(title: String, type: String, source: String, alone: Int, works: Int) {

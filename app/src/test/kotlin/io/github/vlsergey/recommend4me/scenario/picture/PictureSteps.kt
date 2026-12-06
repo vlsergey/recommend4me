@@ -4,7 +4,6 @@ import io.cucumber.java.en.Given
 import io.cucumber.java.en.Then
 import io.cucumber.java.en.When
 import io.github.vlsergey.recommend4me.FakeSites
-import io.github.vlsergey.recommend4me.api.model.CaptureRequest
 import io.github.vlsergey.recommend4me.api.model.PictureInfo
 import io.github.vlsergey.recommend4me.background.HeldBackground
 import io.github.vlsergey.recommend4me.capture.CaptureController
@@ -60,14 +59,6 @@ class PictureSteps(
         do {
             val ran = assertNotNull(background.runFirst(), "the pictures were never downloaded")
         } while (ran != "pictures")
-    }
-
-    /** The page of the work [work] of [source] sent, listing the [pictures] (by commas) of the host of the pictures. */
-    @When("the extension sends the page of the work {string} of {string} with the pictures {string}")
-    fun sends(work: String, source: String, pictures: String) {
-        val page = "$work|A tale of $work||A tale||".split('|').toMutableList().also { it[PICTURES] = pictures }
-        val sent = captures.capturePage(CaptureRequest("https://$source.example/work/$work", page.joinToString("|")))
-        assertEquals(200, sent.statusCode.value())
     }
 
     private fun picture(work: String, source: String, position: Int): PictureInfo {

@@ -2,7 +2,6 @@ package io.github.vlsergey.recommend4me.scenario.draft
 
 import io.cucumber.java.en.Given
 import io.cucumber.java.en.Then
-import io.github.vlsergey.recommend4me.api.model.CaptureRequest
 import io.github.vlsergey.recommend4me.api.model.FacetValueInfo
 import io.github.vlsergey.recommend4me.api.model.UniverseEntryBinding
 import io.github.vlsergey.recommend4me.capture.CaptureController
@@ -62,13 +61,6 @@ class DraftSteps(
                 .filter { it.catalogue == catalogue }
                 .forEach { bindings.bindUniverseEntry(UniverseEntryBinding(u.value, catalogue, it.entry, false, true)) }
         }
-
-    /** A work's page of the site: its title, the tag "space", a line of its friends ("Space Pilot & Captain"). */
-    @Given("the site {string} keeps the work {string} titled {string}, its line of friends {string}")
-    fun keeps(source: String, work: String, title: String, line: String) {
-        val body = "$work|$title|space|A tale of $work|$line"
-        captures.capturePage(CaptureRequest("https://$source.example/work/$work", body))
-    }
 
     @Then("the work {string} of {string} has no character {string}")
     fun noCharacter(work: String, source: String, key: String) =

@@ -9,7 +9,9 @@ Feature: The pages the browser extension sends
     When the extension asks which pages to send
     Then it is told the pages of "penneda" to send
     And it is told the folder of the extension and its version
-    When the extension sends a page of the work "cp1" of "penneda"
+    When the extension sends the works of "penneda":
+      | work |
+      | cp1  |
     Then the page of the work "cp1" of "penneda" is the latest sent, titled "A tale of cp1"
     When the iPad asks for its script at "https://pad.example"
     Then the script calls the application at "https://pad.example" and runs on the pages of "penneda.example"
@@ -20,7 +22,9 @@ Feature: The pages the browser extension sends
 
   Scenario: A page the site's reader failed on is kept unread, read again at every start till it is read
     Given the reader of "penneda" fails on every page
-    When the extension sends a page of the work "cp2" of "penneda"
+    When the extension sends the works of "penneda":
+      | work |
+      | cp2  |
     Then the latest page sent is of the work "cp2" of "penneda", not read
     When the application starts again
     Then the latest page sent is of the work "cp2" of "penneda", not read

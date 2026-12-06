@@ -4,7 +4,6 @@ import io.cucumber.java.After
 import io.cucumber.java.en.Given
 import io.cucumber.java.en.Then
 import io.cucumber.java.en.When
-import io.github.vlsergey.recommend4me.api.model.CaptureRequest
 import io.github.vlsergey.recommend4me.api.model.FacetCorrection
 import io.github.vlsergey.recommend4me.api.model.UniverseRef
 import io.github.vlsergey.recommend4me.api.model.UniverseRelation
@@ -13,6 +12,7 @@ import io.github.vlsergey.recommend4me.capture.CaptureController
 import io.github.vlsergey.recommend4me.correction.CorrectionsController
 import io.github.vlsergey.recommend4me.item.ItemsController
 import io.github.vlsergey.recommend4me.plugin.Plugins
+import io.github.vlsergey.recommend4me.scenario.site.SiteWorkSteps
 import io.github.vlsergey.recommend4me.settings.Settings
 import io.github.vlsergey.recommend4me.source.Stores
 import io.github.vlsergey.recommend4me.suggestion.FacetSuggestions
@@ -33,6 +33,7 @@ import kotlin.test.assertTrue
  * [OriginalCharacterSteps].
  */
 class OriginalSteps(
+    private val siteWorks: SiteWorkSteps,
     private val stores: Stores,
     private val captures: CaptureController,
     private val items: ItemsController,
@@ -57,8 +58,25 @@ class OriginalSteps(
     private fun learntBy(source: String, id: String?) =
         stores.source(source)!!.schema.facets.forEach { settings.set(Plugins.suggesterSetting(source, it.key), id) }
 
-    private fun page(source: String, work: String, page: String) =
-        captures.capturePage(CaptureRequest("https://$source.example/work/$work", page))
+    /** A work of the site: "<work>|<title>|<tags>|<annotation>|<pairings>". */
+    private fun page(source: String, work: String, page: String) {
+        check(page.startsWith("$work|")) { page }
+        siteWorks.sendInOrder(source, page.split('|'))
+    }
+
+    /** A work of the site of its [fandoms] ("<key>:<name>"), its title, tags and annotation. */
+    private fun ofFandoms(source: String, work: String, fields: List<String>, fandoms: String) {
+        siteWorks.send(
+            source,
+            mapOf(
+                "work" to work,
+                "title" to fields[0],
+                "tags" to fields[1],
+                "annotation" to fields[2],
+                "fandoms" to fandoms,
+            ),
+        )
+    }
 
     @Given("the fields of the site {string} are learnt by {string}")
     fun learnt(source: String, suggester: String) {
@@ -110,10 +128,11 @@ class OriginalSteps(
     /** Of words of neither the universe's works nor the others': the universe is the user's word, not the model's. */
     @When("the site {string} gives the work {string} as an original")
     fun original(source: String, work: String) =
-        page(
+        ofFandoms(
             source,
             work,
-            "$work|The courier|letters|A courier carries letters across the desert|||originals:Originals",
+            listOf("The courier", "letters", "A courier carries letters across the desert"),
+            "originals:Originals",
         )
 
     @Then(
@@ -137,7 +156,7 @@ class OriginalSteps(
     /** A work of the site's fandom, whose universe drafted of it the scenario speaks of next. */
     @When("the site {string} gives the work {string} of its fandom {string} named {string}")
     fun ofFandom(source: String, work: String, fandom: String, name: String) =
-        page(source, work, "$work|The harbour|ships|Boats rest in the harbour|||$fandom:$name")
+        ofFandoms(source, work, listOf("The harbour", "ships", "Boats rest in the harbour"), "$fandom:$name")
 
     /**
      * The universe drafted of the work's fandom, reading no characters, has that universe merged into it (2026-11-23,

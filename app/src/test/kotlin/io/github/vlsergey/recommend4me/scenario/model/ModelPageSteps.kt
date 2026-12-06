@@ -3,7 +3,6 @@ package io.github.vlsergey.recommend4me.scenario.model
 import io.cucumber.java.en.Given
 import io.cucumber.java.en.Then
 import io.cucumber.java.en.When
-import io.github.vlsergey.recommend4me.api.model.CaptureRequest
 import io.github.vlsergey.recommend4me.api.model.FacetChoice
 import io.github.vlsergey.recommend4me.api.model.InterestRequest
 import io.github.vlsergey.recommend4me.api.model.ItemQuery
@@ -12,7 +11,6 @@ import io.github.vlsergey.recommend4me.api.model.MethodChoice
 import io.github.vlsergey.recommend4me.api.model.RatingRequest
 import io.github.vlsergey.recommend4me.api.model.ScorerChoice
 import io.github.vlsergey.recommend4me.background.HeldBackground
-import io.github.vlsergey.recommend4me.capture.CaptureController
 import io.github.vlsergey.recommend4me.contenttype.AgeRating
 import io.github.vlsergey.recommend4me.item.GradesController
 import io.github.vlsergey.recommend4me.item.ItemsController
@@ -22,6 +20,7 @@ import io.github.vlsergey.recommend4me.model.ModelsController
 import io.github.vlsergey.recommend4me.refusal.Refusal
 import io.github.vlsergey.recommend4me.refusal.Refused
 import io.github.vlsergey.recommend4me.refusal.assertNotFound
+import io.github.vlsergey.recommend4me.scenario.site.SiteWorkSteps
 import io.github.vlsergey.recommend4me.source.Stores
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -36,7 +35,7 @@ import kotlin.test.assertTrue
  */
 class ModelPageSteps(
     private val stores: Stores,
-    private val captures: CaptureController,
+    private val siteWorks: SiteWorkSteps,
     private val grades: GradesController,
     private val items: ItemsController,
     private val model: ModelController,
@@ -58,8 +57,10 @@ class ModelPageSteps(
         (1..count).forEach { k ->
             val sea = k % 2 == 0
             val tags = if (sea) "sea,ships" else "land,farms"
-            val page = "$prefix$k|Page $k|$tags|${if (sea) "Ships at sea" else "Farms"} $k||"
-            captures.capturePage(CaptureRequest("https://$source.example/work/$prefix$k", page))
+            siteWorks.sendInOrder(
+                source,
+                listOf("$prefix$k", "Page $k", tags, "${if (sea) "Ships at sea" else "Farms"} $k"),
+            )
             val id = idOf(source, "$prefix$k")
             grades.rateItem(source, id, RatingRequest(if (sea) SEA else LAND))
             grades.markInterest(source, id, InterestRequest(sea))

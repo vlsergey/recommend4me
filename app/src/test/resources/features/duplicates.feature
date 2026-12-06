@@ -5,8 +5,12 @@ Feature: The pairs of works the search of the duplicates finds
   sites ("penned").
 
   Scenario: The pairs found are listed open and on each of their works; the way of their chances chosen and fitted
-    Given the site "penneda" has the work "dp1" titled "Silver road home" by the author "dp-ray" named "Ann Ray"
-    And the site "pennedb" has the work "dp2" titled "Silver road home" by the author "dp-ray-a" named "Ann Ray"
+    Given the site "penneda" has the works:
+      | work | title            | authors        |
+      | dp1  | Silver road home | dp-ray:Ann Ray |
+    And the site "pennedb" has the works:
+      | work | title            | authors          |
+      | dp2  | Silver road home | dp-ray-a:Ann Ray |
     When the user looks for the works' duplicates of "penned"
     Then the open pairs of "penned" list the works "dp1" of "penneda" and "dp2" of "pennedb"
     And the work "dp1" of "penneda" is paired with the work "dp2" of "pennedb"
@@ -16,31 +20,63 @@ Feature: The pairs of works the search of the duplicates finds
     And the user chooses back the plugin the works' pairs of "penned" had
 
   Scenario: Of a pair of works by two authors, how close the authors are by their works is told
-    Given the site "penneda" has the work "dp3" titled "Golden sea of tides" by the author "dp-kim" named "Kim Sol"
-    And the site "pennedb" has the work "dp4" titled "Golden sea of tides" by the author "dp-lee" named "Lee Bo"
+    Given the site "penneda" has the works:
+      | work | title               | authors        |
+      | dp3  | Golden sea of tides | dp-kim:Kim Sol |
+    And the site "pennedb" has the works:
+      | work | title               | authors       |
+      | dp4  | Golden sea of tides | dp-lee:Lee Bo |
     When the user looks for the works' duplicates of "penned"
     Then the window of the pair of "dp3" of "penneda" and "dp4" of "pennedb" of "penned" tells how close their authors are
 
   Scenario: The fandoms the sites give two works are compared by their letters, read as the works are
-    Given the site "penneda" has the work "dp5" titled "Iron harbour" by the author "dp-ivy" named "Ivy Ash" of the fandom "Harbour Saga"
-    And the site "pennedb" has the work "dp6" titled "Iron harbour" by the author "dp-ivy-a" named "Ivy Ash" of the fandom "Harbour Saga"
+    Given the site "penneda" has the works:
+      | work | title        | fandoms                   | authors        |
+      | dp5  | Iron harbour | harbour saga:Harbour Saga | dp-ivy:Ivy Ash |
+    And the site "pennedb" has the works:
+      | work | title        | fandoms                   | authors          |
+      | dp6  | Iron harbour | harbour saga:Harbour Saga | dp-ivy-a:Ivy Ash |
     When the user looks for the works' duplicates of "penned"
     Then the open pairs of "penned" list the works "dp5" of "penneda" and "dp6" of "pennedb"
     And the window of the pair of "dp5" of "penneda" and "dp6" of "pennedb" of "penned" shows both of the fandom "Harbour Saga"
 
   Scenario: The chances of the pairs told by the scorer chosen, learnt of the pairs said one work and those said not
-    Given the site "penneda" has the work "dps1" titled "Amber coast" by the author "dps1-au" named "Author dps1"
-    And the site "pennedb" has the work "dps2" titled "Amber coast" by the author "dps2-au" named "Author dps2"
-    And the site "penneda" has the work "dps3" titled "Copper hills" by the author "dps3-au" named "Author dps3"
-    And the site "pennedb" has the work "dps4" titled "Copper hills" by the author "dps4-au" named "Author dps4"
-    And the site "penneda" has the work "dps5" titled "Ivory gate" by the author "dps5-au" named "Author dps5"
-    And the site "pennedb" has the work "dps6" titled "Ivory gate" by the author "dps6-au" named "Author dps6"
-    And the site "penneda" has the work "dps7" titled "Glass river" by the author "dps7-au" named "Author dps7"
-    And the site "pennedb" has the work "dps8" titled "Stone garden" by the author "dps8-au" named "Author dps8"
-    And the site "penneda" has the work "dps9" titled "Paper moon" by the author "dps9-au" named "Author dps9"
-    And the site "pennedb" has the work "dps10" titled "Iron bell" by the author "dps10-au" named "Author dps10"
-    And the site "penneda" has the work "dps11" titled "Velvet night" by the author "dps11-au" named "Author dps11"
-    And the site "pennedb" has the work "dps12" titled "Salt wind" by the author "dps12-au" named "Author dps12"
+    Given the site "penneda" has the works:
+      | work | title       | authors             |
+      | dps1 | Amber coast | dps1-au:Author dps1 |
+    And the site "pennedb" has the works:
+      | work | title       | authors             |
+      | dps2 | Amber coast | dps2-au:Author dps2 |
+    And the site "penneda" has the works:
+      | work | title        | authors             |
+      | dps3 | Copper hills | dps3-au:Author dps3 |
+    And the site "pennedb" has the works:
+      | work | title        | authors             |
+      | dps4 | Copper hills | dps4-au:Author dps4 |
+    And the site "penneda" has the works:
+      | work | title      | authors             |
+      | dps5 | Ivory gate | dps5-au:Author dps5 |
+    And the site "pennedb" has the works:
+      | work | title      | authors             |
+      | dps6 | Ivory gate | dps6-au:Author dps6 |
+    And the site "penneda" has the works:
+      | work | title       | authors             |
+      | dps7 | Glass river | dps7-au:Author dps7 |
+    And the site "pennedb" has the works:
+      | work | title        | authors             |
+      | dps8 | Stone garden | dps8-au:Author dps8 |
+    And the site "penneda" has the works:
+      | work | title      | authors             |
+      | dps9 | Paper moon | dps9-au:Author dps9 |
+    And the site "pennedb" has the works:
+      | work  | title     | authors               |
+      | dps10 | Iron bell | dps10-au:Author dps10 |
+    And the site "penneda" has the works:
+      | work  | title        | authors               |
+      | dps11 | Velvet night | dps11-au:Author dps11 |
+    And the site "pennedb" has the works:
+      | work  | title     | authors               |
+      | dps12 | Salt wind | dps12-au:Author dps12 |
     And the user says the work "dps1" of "penneda" and the work "dps2" of "pennedb" of "penned" are one work
     And the user says the work "dps3" of "penneda" and the work "dps4" of "pennedb" of "penned" are one work
     And the user says the work "dps5" of "penneda" and the work "dps6" of "pennedb" of "penned" are one work
@@ -52,8 +88,12 @@ Feature: The pairs of works the search of the duplicates finds
     Then the chances of the works' pairs of "penned" are told by the scorer chosen, of a concordance measured
 
   Scenario: The lines of the characters the sites give two works are compared by their letters, read of the index
-    Given the site "penneda" has the work "dp7" titled "Lantern shore" by the author "dp-oak" named "Oak Fen" of the pairings "Mira/Tolan"
-    And the site "pennedb" has the work "dp8" titled "Lantern shore" by the author "dp-oak-a" named "Oak Fen" of the pairings "Mira/Tolan"
+    Given the site "penneda" has the works:
+      | work | title         | pairings   | authors        |
+      | dp7  | Lantern shore | Mira/Tolan | dp-oak:Oak Fen |
+    And the site "pennedb" has the works:
+      | work | title         | pairings   | authors          |
+      | dp8  | Lantern shore | Mira/Tolan | dp-oak-a:Oak Fen |
     When the user looks for the works' duplicates of "penned"
     Then the open pairs of "penned" list the works "dp7" of "penneda" and "dp8" of "pennedb"
     And the window of the pair of "dp7" of "penneda" and "dp8" of "pennedb" of "penned" shows both of the pairings "Mira/Tolan" alike by their letters

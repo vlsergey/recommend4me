@@ -6,9 +6,11 @@ Feature: An author a site gave by the name alone is one with the author of that 
 
   Scenario: The key of a name merged into the key of the same name a page gives
     # A dump gave the works their authors by the names alone: Nell of two works, Ned of one
-    Given the site "alpha" has the work "na1" titled "Lorem" by the author "name:Nell" named "Nell"
-    And the site "alpha" has the work "na2" titled "Ipsum" by the author "name:Nell" named "Nell"
-    And the site "alpha" has the work "na3" titled "Dolor" by the author "name:Ned" named "Ned"
+    Given the site "alpha" has the works:
+      | work | title | authors        |
+      | na1  | Lorem | name:Nell:Nell |
+      | na2  | Ipsum | name:Nell:Nell |
+      | na3  | Dolor | name:Ned:Ned   |
     # The site's page gives the first work her own key; the dump's author of the name is she
     When the site's page of the work "na1" of "alpha" gives its authors "na-nell=Nell"
     Then the author "name:Nell" of "alpha" is the author "na-nell"
@@ -17,8 +19,10 @@ Feature: An author a site gave by the name alone is one with the author of that 
     And the author "name:Ned" of "alpha" is not the author "na-nell"
 
   Scenario: The key of a name merged into the key of a beta of the same name, no author of the work
-    Given the site "alpha" has the work "nb1" titled "Lorem" by the author "name:Bea" named "Bea"
-    And the site "alpha" has the work "nb2" titled "Ipsum" by the author "name:Bea" named "Bea"
+    Given the site "alpha" has the works:
+      | work | title | authors      |
+      | nb1  | Lorem | name:Bea:Bea |
+      | nb2  | Ipsum | name:Bea:Bea |
     # The site's page of the first work: its author another, Bea its beta
     When the site's page of the work "nb1" of "alpha" gives its authors "nb-amy=Amy"
     And the site's page of the work "nb1" of "alpha" names its beta "nb-bea" named "Bea"

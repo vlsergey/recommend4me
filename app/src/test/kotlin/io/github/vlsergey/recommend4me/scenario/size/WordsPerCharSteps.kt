@@ -26,11 +26,6 @@ class WordsPerCharSteps(
     private fun idOf(source: String, work: String): Long =
         stores.source(source)?.items?.idOf(work) ?: error("$source has no work $work")
 
-    /** A work the site's page gives, stating its size ([SizeSteps.firstCaptured]). */
-    @Given("the site {string} has the work {string} titled {string}, its page stating {string}")
-    fun stated(source: String, work: String, title: String, stated: String) =
-        sizes.firstCaptured(source, work, title, stated)
-
     /** The work's one chapter kept as its site gives it: the [word] [times] over, each followed by a space. */
     @Given("the site {string} gives the text of the work {string}: the word {string} {int} time(s)")
     fun text(source: String, work: String, word: String, times: Int) {

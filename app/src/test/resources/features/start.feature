@@ -10,11 +10,15 @@ Feature: What a start does of what the last run left
     Then the copy is zipped among the backups, its plain copy gone
 
   Scenario: The pages kept are read again by the way of reading the site has now
-    When the extension sends the page of the work "ps1" of "alpha" with the pictures ""
-    Then the work "ps1" of "alpha" is titled "A tale of ps1"
+    When the extension sends the works of "alpha":
+      | work | pictures |
+      | ps1  |          |
+    Then the work "ps1" of "alpha" shows:
+      | title | A tale of ps1 |
     Given the site "alpha" of the tests reads its pages in another way since they were kept
     When the application starts again
-    Then the work "ps1" of "alpha" is titled "A TALE OF PS1"
+    Then the work "ps1" of "alpha" shows:
+      | title | A TALE OF PS1 |
 
   Scenario: The vectors an encoder no longer in use made are dropped, those of the encoder in use kept
     When the statement "INSERT INTO phrase_vector (text_key, encoder, vec) VALUES (-9001, 'retired', X'00'), (-9002, 'words', X'00')" is run on "ownsite/source"

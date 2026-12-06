@@ -6,7 +6,9 @@ Feature: The universes of a site's works: an entry of a catalogue, the site's fa
   the user. Of a site of its own ("universesite").
 
   Scenario: An entry found by the button made a universe with its characters, and works are linked to it
-    Given the extension sends the page of the work "u1" of "universesite": "u1|Lone pilot|space|A pilot alone in orbit|"
+    Given the extension sends the works of "universesite":
+      | work | title      | tags  | annotation             |
+      | u1   | Lone pilot | space | A pilot alone in orbit |
     Then the universes found by "Space" are the entry "U1" alone
     When the user adds the universe "U1" of "fake"
     Then the universe "U1" of "fake" is of its entry alone, its characters read, 2 kept
@@ -50,10 +52,12 @@ Feature: The universes of a site's works: an entry of a catalogue, the site's fa
     And the work "u1" of "universesite" has the universe "U1" of "fake"
 
   Scenario: The site's fandoms are universes of their own, bound by name, merged and taken out by the user
-    Given the extension sends the work "h1" of "universesite" of the fandom "hp" named "Hollow Wands"
-    And the extension sends the work "h2" of "universesite" of the fandom "hp-movies" named "hollow wands"
-    And the extension sends the work "h3" of "universesite" of the fandom "lotr" named "The Ring of Ashes"
-    And the extension sends the work "h5" of "universesite" of the fandom "lotr" named "The Ring of Ashes"
+    Given the extension sends the works of "universesite":
+      | work | fandoms                |
+      | h1   | hp:Hollow Wands        |
+      | h2   | hp-movies:hollow wands |
+      | h3   | lotr:The Ring of Ashes |
+      | h5   | lotr:The Ring of Ashes |
     # Two fandoms of one name, any case, are one universe; drafted to their works at once, named by the fandom
     Then the universe of the fandom "hp-movies" of "universesite" is of the fandom "hp" of "universesite" too
     And the universe of the fandom "lotr" of "universesite" is not that of its fandom "hp"
@@ -95,5 +99,7 @@ Feature: The universes of a site's works: an entry of a catalogue, the site's fa
     And the site "universesite" describes its fandom "hp-movies" as ""
     Then the universe of the fandom "hp" of "universesite" tells its fandom "hp" "By the books of the hollow wands", its "hp-movies" nothing
     # An original work has no universe of its fandom
-    When the extension sends the work "h4" of "universesite" of the fandom "originals" named "Originals"
+    When the extension sends the works of "universesite":
+      | work | fandoms             |
+      | h4   | originals:Originals |
     Then the work "h4" of "universesite" is drafted no universe

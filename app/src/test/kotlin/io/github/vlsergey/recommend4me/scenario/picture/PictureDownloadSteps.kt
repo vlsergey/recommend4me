@@ -3,11 +3,11 @@ package io.github.vlsergey.recommend4me.scenario.picture
 import io.cucumber.java.en.Given
 import io.cucumber.java.en.Then
 import io.github.vlsergey.recommend4me.FakeSites
-import io.github.vlsergey.recommend4me.api.model.CaptureRequest
 import io.github.vlsergey.recommend4me.capture.CaptureController
 import io.github.vlsergey.recommend4me.item.ItemsController
 import io.github.vlsergey.recommend4me.refusal.Refusal
 import io.github.vlsergey.recommend4me.refusal.assertNotFound
+import io.github.vlsergey.recommend4me.scenario.site.SiteWorkSteps
 import io.github.vlsergey.recommend4me.source.Stores
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -19,6 +19,7 @@ import org.springframework.http.MediaType
  * original, not kept, asked of the site; one the host has not, the browser sent to the host for it.
  */
 class PictureDownloadSteps(
+    private val siteWorks: SiteWorkSteps,
     private val stores: Stores,
     private val sites: FakeSites,
     private val captures: CaptureController,
@@ -36,8 +37,16 @@ class PictureDownloadSteps(
     /** The page of the work naming its picture [name], whatever the host of the pictures gives of it. */
     @Given("the site {string} has the work {string} of the picture {string}")
     fun work(source: String, work: String, name: String) {
-        val page = "$work|Cover|cover|A work with a cover|$name|"
-        captures.capturePage(CaptureRequest("https://$source.example/work/$work", page))
+        siteWorks.send(
+            source,
+            mapOf(
+                "work" to work,
+                "title" to "Cover",
+                "tags" to "cover",
+                "annotation" to "A work with a cover",
+                "pictures" to name,
+            ),
+        )
     }
 
     @Given("the requests of the host of the pictures are counted from now")

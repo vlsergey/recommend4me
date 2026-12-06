@@ -4,7 +4,6 @@ import io.cucumber.java.en.Given
 import io.cucumber.java.en.Then
 import io.cucumber.java.en.When
 import io.github.vlsergey.recommend4me.FakeSites
-import io.github.vlsergey.recommend4me.api.model.CaptureRequest
 import io.github.vlsergey.recommend4me.api.model.Mark
 import io.github.vlsergey.recommend4me.api.model.MatchFeedbackRequest
 import io.github.vlsergey.recommend4me.api.model.PictureMatch
@@ -13,6 +12,7 @@ import io.github.vlsergey.recommend4me.capture.CaptureController
 import io.github.vlsergey.recommend4me.item.GradesController
 import io.github.vlsergey.recommend4me.item.ItemsController
 import io.github.vlsergey.recommend4me.item.MarksController
+import io.github.vlsergey.recommend4me.scenario.site.SiteWorkSteps
 import io.github.vlsergey.recommend4me.source.Stores
 import io.github.vlsergey.recommend4me.status.StatusController
 import kotlin.test.assertEquals
@@ -27,6 +27,7 @@ import org.springframework.http.MediaType
  * picture alike shows the match and one of other pictures none; a match said "not that" no longer offered.
  */
 class PictureMarkSteps(
+    private val siteWorks: SiteWorkSteps,
     private val stores: Stores,
     private val sites: FakeSites,
     private val captures: CaptureController,
@@ -42,7 +43,10 @@ class PictureMarkSteps(
     private fun sent(source: String, work: String, title: String, tags: String, rgb: Int) {
         val name = HostedPictures.pictureOf(rgb)
         sites.answers("${HostedPictures.BASE}/$name", HostedPictures.picture(rgb), MediaType.IMAGE_PNG)
-        captures.capturePage(CaptureRequest("https://$source.example/work/$work", "$work|$title|$tags|A tale|$name|"))
+        siteWorks.send(
+            source,
+            mapOf("work" to work, "title" to title, "tags" to tags, "annotation" to "A tale", "pictures" to name),
+        )
     }
 
     @Given(

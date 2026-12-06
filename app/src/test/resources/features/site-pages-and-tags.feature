@@ -26,11 +26,15 @@ Feature: The site's pages and the works' tags as the application's interface
   @ci
   Scenario: The work's tags answered on and added by their names, the site's word not
     Then saying the work "x1" of "tagsite" has the "tag" "space" is refused: the site's field "standard:facet.tag"
-    When the user says the work "x1" of "tagsite" has its tag "space"
-    And the user says the work "x1" of "tagsite" has not its tag "ships"
+    When the user answers on the works of "tagsite":
+      | work | field | value | answer |
+      | x1   | tags  | space | yes    |
+      | x1   | tags  | ships | no     |
     Then the page of the work "x1" of "tagsite" shows its tag "space" said, its "ships" taken away with its chance
     When the user adds to the work "x1" of "tagsite" the tag named "MAGIC", a tag of that name, none made
-    And the user adds to the work "x1" of "tagsite" the "tags" named "Космос"
+    And the user answers on the works of "tagsite":
+      | work | field | value  | answer |
+      | x1   | tags  | Космос | yes    |
     Then the work "x1" of "tagsite" is said to have its tag "space" and the tags named "magic, Космос"
     And the tags of "tagsite" found by "mag" begin with the one named "magic", each once
     And the tags of "tagsite" found by "vessel" offer the entry "E2" of "fake"
@@ -56,25 +60,33 @@ Feature: The site's pages and the works' tags as the application's interface
     When the user compares the scorers of the grades of "books" twice, the second press answered by the first
     Then the scorers of the grades of "books" were compared as begun, every one measured on its grades and timed
     # A tag two graded works now have: a feature the model kept does not know, the work told of as it is now
-    When the user adds to the work "s4" of "tagsite" the "tags" named "Совсем новый тег"
-    And the user adds to the work "s3" of "tagsite" the "tags" named "Совсем новый тег"
+    When the user answers on the works of "tagsite":
+      | work | field | value            | answer |
+      | s4   | tags  | Совсем новый тег | yes    |
+      | s3   | tags  | Совсем новый тег | yes    |
     Then the page of the work "s3" of "tagsite" shows its tag named "Совсем новый тег"
 
   @ci
   Scenario: The series of a work as its works say it and as its page lists it
-    Given the extension sends the page of the work "s1" of "tagsite": "s1|Space 1|space|Starships cross the galaxy 1|Pilot/Captain|Галактика"
-    And the extension sends the page of the work "s2" of "tagsite": "s2|Space 2|space|Starships cross the galaxy 2|Pilot/Captain|Галактика"
+    Given the extension sends the works of "tagsite":
+      | work | title   | tags  | annotation                   | pairings      | series    |
+      | s1   | Space 1 | space | Starships cross the galaxy 1 | Pilot/Captain | Галактика |
+      | s2   | Space 2 | space | Starships cross the galaxy 2 | Pilot/Captain | Галактика |
     When the user grades the work "s2" of "tagsite" 5
     Then the screen of the work "s1" of "tagsite" shows its series "Галактика" of the works "s1, s2"
     And the series of the work "s1" of "tagsite" shows the work "s2" graded 5
-    Given the extension sends the page of the work "s3" of "tagsite": "s3|Space 0|space|Starships cross the galaxy 0|Pilot/Captain"
+    Given the extension sends the works of "tagsite":
+      | work | title   | tags  | annotation                   | pairings      |
+      | s3   | Space 0 | space | Starships cross the galaxy 0 | Pilot/Captain |
     When the extension sends the page "https://tagsite.example/series/галактика": "Галактика|Starships.|s3,s2,s1"
     Then the screen of the work "s3" of "tagsite" shows its series of the works "s3, s2, s1" as its page, "Starships."
     When the extension sends the page "https://tagsite.example/series/галактика": "Галактика|Starships.|s3,s1"
     Then the screen of the work "s2" of "tagsite" shows no series
     And the screen of the work "s1" of "tagsite" shows its series "Галактика" of the works "s3, s1"
     And the page of the series of the work "s1" of "tagsite" is read as it is
-    Given the extension sends the page of the work "s9" of "tagsite": "s9|Space 9|space|Starships cross the galaxy 9|Pilot/Captain|Галактика"
+    Given the extension sends the works of "tagsite":
+      | work | title   | tags  | annotation                   | pairings      | series    |
+      | s9   | Space 9 | space | Starships cross the galaxy 9 | Pilot/Captain | Галактика |
     Then the page of the series of the work "s9" of "tagsite" is to be visited again
     When the extension sends the page "https://tagsite.example/series/галактика": "Галактика|Starships.|s3,s1,s9"
     Then the page of the series of the work "s9" of "tagsite" is read as it is
@@ -91,7 +103,9 @@ Feature: The site's pages and the works' tags as the application's interface
 
   @ci
   Scenario: A work captured just now has its texts encoded and its chances and expectation made as its page is opened
-    Given the extension sends the page of the work "n1" of "tagsite": "n1|New one|space|Starships cross the galaxy, pilots fight in orbit near planets|Pilot/Captain"
+    Given the extension sends the works of "tagsite":
+      | work | title   | tags  | annotation                                                     | pairings      |
+      | n1   | New one | space | Starships cross the galaxy, pilots fight in orbit near planets | Pilot/Captain |
     Then the texts of the work "n1" of "tagsite" are not encoded
     When the page of the work "n1" of "tagsite" is opened
     Then the texts of the work "n1" of "tagsite" are encoded, the page and the screen of it giving every tag a chance

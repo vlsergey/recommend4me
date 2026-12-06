@@ -3,11 +3,11 @@ package io.github.vlsergey.recommend4me.scenario.part
 import io.cucumber.java.en.Given
 import io.cucumber.java.en.Then
 import io.cucumber.java.en.When
-import io.github.vlsergey.recommend4me.api.model.CaptureRequest
 import io.github.vlsergey.recommend4me.api.model.WorkScope
 import io.github.vlsergey.recommend4me.capture.CaptureController
 import io.github.vlsergey.recommend4me.part.PartVectors
 import io.github.vlsergey.recommend4me.plugin.Plugins
+import io.github.vlsergey.recommend4me.scenario.site.SiteWorkSteps
 import io.github.vlsergey.recommend4me.source.PartData
 import io.github.vlsergey.recommend4me.source.Stores
 import io.github.vlsergey.recommend4me.task.TaskCursor
@@ -31,6 +31,7 @@ import kotlin.test.assertEquals
  * background turns it.
  */
 class PartVectorSteps(
+    private val siteWorks: SiteWorkSteps,
     private val stores: Stores,
     private val captures: CaptureController,
     private val partVectors: PartVectors,
@@ -65,8 +66,9 @@ class PartVectorSteps(
 
     @Given("the site {string} has the work {string} of {int} chapter(s)")
     fun work(source: String, work: String, chapters: Int) {
-        captures.capturePage(
-            CaptureRequest("https://$source.example/work/$work", "$work|The work $work|space|A work||")
+        siteWorks.send(
+            source,
+            mapOf("work" to work, "title" to "The work $work", "tags" to "space", "annotation" to "A work"),
         )
         chaptered(source, work, chapters)
     }

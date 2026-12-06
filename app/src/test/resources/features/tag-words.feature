@@ -5,10 +5,12 @@ Feature: What a site says of its tags between them
   a page read again undoing nothing the user said.
 
   Scenario: A site's synonyms of a tag are of its tag, a tag right above or under another has its tag so
-    Given the extension sends the page of the work "stw1" of "site" of the tags "stw-angst"
-    And the extension sends the page of the work "stw2" of "site" of the tags "stw-angsty"
-    And the extension sends the page of the work "stw3" of "site" of the tags "stw-emotions"
-    And the extension sends the page of the work "stw4" of "site" of the tags "stw-hc"
+    Given the site "site" has the works:
+      | work | tags         |
+      | stw1 | stw-angst    |
+      | stw2 | stw-angsty   |
+      | stw3 | stw-emotions |
+      | stw4 | stw-hc       |
     Then the site's tags "stw-angst" and "stw-angsty" of "site" are of two tags, noted
     When the site "site" sends the page of its tag "stw-angst": its synonyms "stw-angsty, stw-late", above it "stw-emotions", under it "stw-hc"
     And the background has run
@@ -19,15 +21,21 @@ Feature: What a site says of its tags between them
     And the site's tag "stw-late" of "site" is of the tag of its "stw-angst"
 
   Scenario: A tag told under another before a work has it is put under it once one has it
-    Given the extension sends the page of the work "stw6" of "site" of the tags "stw-grief"
+    Given the site "site" has the works:
+      | work | tags      |
+      | stw6 | stw-grief |
     When the site "site" sends the page of its tag "stw-deep": its synonyms "", above it "stw-grief", under it ""
-    And the extension sends the page of the work "stw5" of "site" of the tags "stw-deep"
+    And the site "site" has the works:
+      | work | tags     |
+      | stw5 | stw-deep |
     Then the tag of the site's "stw-deep" of "site" is right under the tag of its "stw-grief" alone
 
   Scenario: A tag's page read again undoes nothing the user said of its synonyms and the tags above it
-    Given the extension sends the page of the work "stw7" of "site" of the tags "stw-fluff"
-    And the extension sends the page of the work "stw8" of "site" of the tags "stw-fluffy"
-    And the extension sends the page of the work "stw9" of "site" of the tags "stw-mood"
+    Given the site "site" has the works:
+      | work | tags       |
+      | stw7 | stw-fluff  |
+      | stw8 | stw-fluffy |
+      | stw9 | stw-mood   |
     And the site "site" sends the page of its tag "stw-fluff": its synonyms "stw-fluffy", above it "stw-mood", under it ""
     And the background has run
     When the user takes the site's tag "stw-fluffy" of "site" out of its tag

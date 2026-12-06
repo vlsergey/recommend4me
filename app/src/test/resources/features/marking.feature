@@ -4,7 +4,11 @@ Feature: The marking of the application's values, value by value
   sites ("penned").
 
   Scenario: The card of a work of two sites to mark links to its other site's item
-    Given the site "penneda" has the work "mk1" titled "Lanterns at dusk" by the author "mk-ira" named "Ira Lamp"
-    And the site "pennedb" has the work "mk2" titled "Lanterns at dusk" by the author "mk-ira-l" named "Ira Lamp"
+    Given the site "penneda" has the works:
+      | work | title            | authors         |
+      | mk1  | Lanterns at dusk | mk-ira:Ira Lamp |
+    And the site "pennedb" has the works:
+      | work | title            | authors           |
+      | mk2  | Lanterns at dusk | mk-ira-l:Ira Lamp |
     And the user says the work "mk1" of "penneda" and the work "mk2" of "pennedb" of "penned" are one work
     Then the card of the work "mk1" of "penneda" to mark by the "tags" "lanterns" links to the work "mk2" of "pennedb"

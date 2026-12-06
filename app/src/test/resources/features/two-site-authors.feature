@@ -6,10 +6,18 @@ Feature: The authors of two sites merged on the evidence of their works, never o
 
   @ci
   Scenario: Authors are merged on the evidence of their works, never of their names
-    Given the site "alpha" has the work "ta1" titled "The Barn" by the author "ta-ann" named "Ann"
-    And the site "beta" has the work "ta2" titled "The Barn" by the author "ta-anna-b" named "Anna Bx"
-    And the site "alpha" has the work "ta3" titled "The Field" by the author "ta-ann" named "Ann"
-    And the site "beta" has the work "ta4" titled "The Pond" by the author "ta-ann" named "Ann"
+    Given the site "alpha" has the works:
+      | work | title    | authors    |
+      | ta1  | The Barn | ta-ann:Ann |
+    And the site "beta" has the works:
+      | work | title    | authors           |
+      | ta2  | The Barn | ta-anna-b:Anna Bx |
+    And the site "alpha" has the works:
+      | work | title     | authors    |
+      | ta3  | The Field | ta-ann:Ann |
+    And the site "beta" has the works:
+      | work | title    | authors    |
+      | ta4  | The Pond | ta-ann:Ann |
     Then the author "ta-ann" of "alpha" is not the author "ta-ann" of "beta"
     And the authors "ta-ann" of "alpha" and "ta-anna-b" of "beta" are not offered
     When the user says the work "ta1" of "alpha" and the work "ta2" of "beta" of "books" are one work

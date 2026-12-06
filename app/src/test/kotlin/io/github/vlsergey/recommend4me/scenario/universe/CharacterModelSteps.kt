@@ -3,11 +3,11 @@ package io.github.vlsergey.recommend4me.scenario.universe
 import io.cucumber.java.en.Given
 import io.cucumber.java.en.Then
 import io.cucumber.java.en.When
-import io.github.vlsergey.recommend4me.api.model.CaptureRequest
 import io.github.vlsergey.recommend4me.api.model.FacetCorrection
 import io.github.vlsergey.recommend4me.capture.CaptureController
 import io.github.vlsergey.recommend4me.correction.CorrectionsController
 import io.github.vlsergey.recommend4me.item.ItemsController
+import io.github.vlsergey.recommend4me.scenario.site.SiteWorkSteps
 import io.github.vlsergey.recommend4me.source.Stores
 import io.github.vlsergey.recommend4me.suggestion.FacetSuggestions
 import io.github.vlsergey.recommend4me.suggestion.SuggestionTaskFile
@@ -29,6 +29,7 @@ import org.springframework.beans.factory.annotation.Value
  * for the list's filters, no other guessed; a work said of no universe given none of one, its site's line shown above.
  */
 class CharacterModelSteps(
+    private val siteWorks: SiteWorkSteps,
     private val stores: Stores,
     private val captures: CaptureController,
     private val corrections: CorrectionsController,
@@ -43,8 +44,11 @@ class CharacterModelSteps(
     private fun idOf(source: String, work: String): Long =
         stores.source(source)?.items?.idOf(work) ?: error("$source has no work $work")
 
-    private fun page(source: String, work: String, page: String) =
-        captures.capturePage(CaptureRequest("https://$source.example/work/$work", page))
+    /** A work of the site: "<work>|<title>|<tags>|<annotation>|<pairings>". */
+    private fun page(source: String, work: String, page: String) {
+        check(page.startsWith("$work|")) { page }
+        siteWorks.sendInOrder(source, page.split('|'))
+    }
 
     private fun answer(source: String, work: String, facet: String, key: String) =
         corrections.correctFacet(source, idOf(source, work), FacetCorrection(facet = facet, added = true, key = key))

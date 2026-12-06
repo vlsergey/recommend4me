@@ -1,10 +1,10 @@
 package io.github.vlsergey.recommend4me.scenario.catalogue
 
 import io.cucumber.java.en.Given
-import io.github.vlsergey.recommend4me.api.model.CaptureRequest
 import io.github.vlsergey.recommend4me.api.model.FacetCorrection
 import io.github.vlsergey.recommend4me.capture.CaptureController
 import io.github.vlsergey.recommend4me.correction.CorrectionsController
+import io.github.vlsergey.recommend4me.scenario.site.SiteWorkSteps
 import io.github.vlsergey.recommend4me.source.Stores
 import io.github.vlsergey.recommend4me.suggestion.FacetSuggestions
 import io.github.vlsergey.recommend4me.tag.TagRenaming
@@ -25,6 +25,7 @@ import io.github.vlsergey.recommend4me.worklist.ListIndexing
  * counted and encoded, the facets' models fitted.
  */
 class CatalogueSteps(
+    private val siteWorks: SiteWorkSteps,
     private val stores: Stores,
     private val captures: CaptureController,
     private val corrections: CorrectionsController,
@@ -35,8 +36,8 @@ class CatalogueSteps(
     private val tagVectors: TagVectors,
     private val suggestions: FacetSuggestions,
 ) {
-    private fun capture(source: String, body: String) =
-        captures.capturePage(CaptureRequest("https://$source.example/work/${body.substringBefore('|')}", body))
+    /** A work of the site: "<work>|<title>|<tags>|<annotation>[|<pairings>]". */
+    private fun capture(source: String, body: String) = siteWorks.sendInOrder(source, body.split('|'))
 
     private fun idOf(source: String, work: String): Long =
         stores.source(source)?.items?.idOf(work) ?: error("$source has no work $work")

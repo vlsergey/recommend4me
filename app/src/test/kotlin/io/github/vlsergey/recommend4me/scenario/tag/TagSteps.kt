@@ -4,7 +4,6 @@ import io.cucumber.java.After
 import io.cucumber.java.en.Given
 import io.cucumber.java.en.Then
 import io.cucumber.java.en.When
-import io.github.vlsergey.recommend4me.api.model.CaptureRequest
 import io.github.vlsergey.recommend4me.api.model.FacetCorrection
 import io.github.vlsergey.recommend4me.api.model.FacetValueInfo
 import io.github.vlsergey.recommend4me.api.model.MarkAnswer
@@ -58,13 +57,6 @@ class TagSteps(
         ignored += tag.key
     }
 
-    /** A work the site's page gives with the site's tags [names], comma-separated. */
-    @Given("the site {string} has the work {string} titled {string} of the tags {string}")
-    fun workOfTags(source: String, work: String, title: String, names: String) {
-        captures.capturePage(CaptureRequest("https://$source.example/work/$work", "$work|$title|$names|A tale||"))
-        background.run()
-    }
-
     /** The normalized tag of the site's tag [child] put under the one of its tag [parent], as a tag's screen does. */
     @Given("the user puts the tag {string} of {string} under its tag {string}")
     fun under(child: String, source: String, parent: String) {
@@ -83,18 +75,6 @@ class TagSteps(
         related -= above to under
     }
 
-    @When("the user says the work {string} of {string} has not its tag {string}")
-    fun saysNot(work: String, source: String, name: String) {
-        val answer = FacetCorrection(TAGS, added = false, key = tagOf(source, name))
-        corrections.correctFacet(source, idOf(source, work), answer)
-    }
-
-    @When("the user says the work {string} of {string} has its tag {string}")
-    fun says(work: String, source: String, name: String) {
-        val answer = FacetCorrection(TAGS, added = true, key = tagOf(source, name))
-        corrections.correctFacet(source, idOf(source, work), answer)
-    }
-
     /** The work's tag [name] as its card shows it: by a tag under it, its yes and no its own. */
     @Then("the work {string} of {string} has its tag {string} by a tag under it, answered on by itself")
     fun impliedAnswered(work: String, source: String, name: String) {
@@ -107,11 +87,6 @@ class TagSteps(
     fun impliedHeld(work: String, source: String, name: String) {
         val tag = shownTag(work, source, name)
         assertEquals(listOf(true, true, null), listOf(tag?.implied, tag?.impliedByAnswer, tag?.corrected), "$tag")
-    }
-
-    @Then("the work {string} of {string} is shown without its tag {string}")
-    fun shownWithout(work: String, source: String, name: String) {
-        assertEquals(null, shownTag(work, source, name))
     }
 
     /** The work's tag [name] as its card shows it; null of one not shown. */
@@ -164,15 +139,6 @@ class TagSteps(
         val refused = assertFailsWith<Refused> { corrections.correctFacet(source, idOf(source, work), answer) }
         assertEquals(Refusal.TAG_IMPLIED, refused.refusal)
     }
-
-    @When("the user takes back the word on its tag {string} of the work {string} of {string}")
-    fun takesBack(name: String, work: String, source: String) {
-        corrections.uncorrectFacet(source, idOf(source, work), TAGS, tagOf(source, name))
-    }
-
-    @Then("the work {string} of {string} shows its tag {string} taken away")
-    fun takenAway(work: String, source: String, name: String) =
-        assertEquals(FacetValueInfo.Corrected.REMOVED, shownTag(work, source, name)?.corrected)
 
     @After
     fun takenBack() {

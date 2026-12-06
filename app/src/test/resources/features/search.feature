@@ -3,13 +3,25 @@ Feature: The search of the works by their words and their meaning
   work is a feature of the order, kept for the line — a search of it again reads it instead of asking the reranker.
 
   Scenario: The works found are read against the line by the reranker, what it said kept
-    Given the site "penneda" has the work "sk1" titled "The dragon of the hill" by the author "sk-hero" named "Hero" in "en":
+    Given the site "penneda" has the works:
+      | work | title                  | authors      |
+      | sk1  | The dragon of the hill | sk-hero:Hero |
+    And the user answers on the works of "penneda":
+      | work | field     | value | answer |
+      | sk1  | languages | en    | yes    |
+    And the work "sk1" of "penneda" has the chapters:
       """
       The dragon sleeps on the hill. The hero walks on.
 
       The hero walks on the hill, the dragon sleeps.
       """
-    And the site "penneda" has the work "sk2" titled "The hill" by the author "sk-hero" named "Hero" in "en":
+    And the site "penneda" has the works:
+      | work | title    | authors      |
+      | sk2  | The hill | sk-hero:Hero |
+    And the user answers on the works of "penneda":
+      | work | field     | value | answer |
+      | sk2  | languages | en    | yes    |
+    And the work "sk2" of "penneda" has the chapters:
       """
       The hero walks on. The hill sleeps.
       """
@@ -22,7 +34,13 @@ Feature: The search of the works by their words and their meaning
   Scenario: A work found by the words of a chapter not read with it is shown with that chapter, its words marked
     Of the chapters of a work, those of the passage nearest to the line by meaning are read with its document; the
     words of the line said together in another are found there, read as the index asks for them.
-    Given the site "penneda" has the work "sl1" titled "Night" by the author "sl-ann" named "Ann Sol" in "en":
+    Given the site "penneda" has the works:
+      | work | title | authors        |
+      | sl1  | Night | sl-ann:Ann Sol |
+    And the user answers on the works of "penneda":
+      | work | field     | value | answer |
+      | sl1  | languages | en    | yes    |
+    And the work "sl1" of "penneda" has the chapters:
       """
       Lantern.
 
@@ -35,11 +53,23 @@ Feature: The search of the works by their words and their meaning
     Both works hold every word of the line, found by them whatever the closeness by meaning learnt of the words on
     them: of a work found by its meaning alone, a snippet judged not to answer is pushed below the floor of the meaning
     as the search learns of it, and is found no more when the line is searched again.
-    Given the site "penneda" has the work "sj1" titled "The ferry" by the author "sj-ann" named "Ann Lin" in "en":
+    Given the site "penneda" has the works:
+      | work | title     | authors        |
+      | sj1  | The ferry | sj-ann:Ann Lin |
+    And the user answers on the works of "penneda":
+      | work | field     | value | answer |
+      | sj1  | languages | en    | yes    |
+    And the work "sj1" of "penneda" has the chapters:
       """
       The ferry crosses the bay at dawn.
       """
-    And the site "penneda" has the work "sj2" titled "Gulls" by the author "sj-bo" named "Bo Lin" in "en":
+    And the site "penneda" has the works:
+      | work | title | authors      |
+      | sj2  | Gulls | sj-bo:Bo Lin |
+    And the user answers on the works of "penneda":
+      | work | field     | value | answer |
+      | sj2  | languages | en    | yes    |
+    And the work "sj2" of "penneda" has the chapters:
       """
       Gulls circle over the bay, and the ferry waits.
       """
@@ -51,7 +81,9 @@ Feature: The search of the works by their words and their meaning
     Then the search of "penned" weighs the features the works are found by
 
   Scenario: What a reranker of another model said of the works found is forgotten as the application starts
-    Given the extension sends a page of the work "sr1" of "penneda"
+    Given the extension sends the works of "penneda":
+      | work |
+      | sr1  |
     And a reranker of another model said its word on the work "sr1" of "penneda" found for "tide"
     And the reranker's model is in the folder of the models
     When the application starts again

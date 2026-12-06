@@ -11,6 +11,8 @@ Feature: An AdultFanFiction work read anew
 
   Scenario: A work known by its card read anew gives every chapter, the text of each the site gave
     When the user asks for the work "hp-600100589" of "aff" anew
-    Then the work "hp-600100589" of "aff" has 5 chapters, the first titled "Unimportant"
+    Then the work "hp-600100589" of "aff" shows:
+      | chapters      | 5           |
+      | first chapter | Unimportant |
     And the work "hp-600100589" of "aff" has the text of its chapter "2"
     And the work "hp-600100589" of "aff" has no text of its chapter "3"

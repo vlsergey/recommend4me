@@ -1,15 +1,14 @@
 package io.github.vlsergey.recommend4me.scenario.suggestion
 
-import io.cucumber.java.en.Given
 import io.cucumber.java.en.Then
 import io.cucumber.java.en.When
-import io.github.vlsergey.recommend4me.api.model.CaptureRequest
 import io.github.vlsergey.recommend4me.api.model.FacetCorrection
 import io.github.vlsergey.recommend4me.background.HeldBackground
 import io.github.vlsergey.recommend4me.capture.CaptureController
 import io.github.vlsergey.recommend4me.correction.CorrectionsController
 import io.github.vlsergey.recommend4me.item.ItemsController
 import io.github.vlsergey.recommend4me.page.PagesController
+import io.github.vlsergey.recommend4me.scenario.site.SiteWorkSteps
 import io.github.vlsergey.recommend4me.source.Stores
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
@@ -19,6 +18,7 @@ import kotlin.test.assertNotNull
  * user answered on of a site of their own: the kind suggested on the site's page of the work, the age rating given it.
  */
 class LayerSteps(
+    private val siteWorks: SiteWorkSteps,
     private val stores: Stores,
     private val captures: CaptureController,
     private val corrections: CorrectionsController,
@@ -31,21 +31,7 @@ class LayerSteps(
 
     /** The site's page of a work sent, of the [text], of no fandom: of no kind nor age rating the site says. */
     private fun capture(source: String, work: String, text: String) =
-        captures.capturePage(CaptureRequest("https://$source.example/work/$work", "$work|A tale of $work||$text||"))
-
-    /** A work the site's page gives, of the [text]; its text encoded in the background. */
-    @Given("the site {string} has the work {string} of the text {string}")
-    fun work(source: String, work: String, text: String) {
-        capture(source, work, text)
-        background.run()
-    }
-
-    /** The works "<[prefix]>1" to "<[prefix]><[count]>" the site's pages give, each of the [text]. */
-    @Given("the site {string} has {int} works {string} of the text {string}")
-    fun works(source: String, count: Int, prefix: String, text: String) {
-        (1..count).forEach { capture(source, "$prefix$it", text) }
-        background.run()
-    }
+        siteWorks.send(source, mapOf("work" to work, "annotation" to text))
 
     /**
      * The user says every work "<[prefix]>1" to "<[prefix]><[count]>" has the value [key] of the [facet]; the models

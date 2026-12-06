@@ -5,11 +5,14 @@ Feature: The pairings a work may have
   names and the sexes of its two characters, and offered with its chance. Of the content type of two sites ("penned").
 
   Scenario: A pair of a character no work the model learnt of had is offered with the model's chance
-    Given the extension sends a page of the work "pb1" of "penneda"
-    And the extension sends a page of the work "pb2" of "penneda"
-    When the user adds to the work "pb1" of "penneda" the "characters" named "Conseil"
-    And the user adds to the work "pb1" of "penneda" the "pairings" "pair:conseil|oc:male"
-    And the background has run
-    And the user adds to the work "pb2" of "penneda" the "characters" named "Pierre Aronnax"
+    Given the extension sends the works of "penneda":
+      | work |
+      | pb1  |
+      | pb2  |
+    When the user answers on the works of "penneda":
+      | work | field      | value                 | answer |
+      | pb1  | characters | Conseil               | yes    |
+      | pb1  | pairings   | pair:conseil\|oc:male | yes    |
+      | pb2  | characters | Pierre Aronnax        | yes    |
     And the background has run
     Then the work "pb2" of "penneda" is offered the pairing "pair:oc:female|pierre aronnax" with the model's chance

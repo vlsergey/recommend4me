@@ -1,10 +1,8 @@
 package io.github.vlsergey.recommend4me.scenario.universe
 
 import io.cucumber.java.After
-import io.cucumber.java.en.Given
 import io.cucumber.java.en.Then
 import io.cucumber.java.en.When
-import io.github.vlsergey.recommend4me.api.model.CaptureRequest
 import io.github.vlsergey.recommend4me.api.model.MethodChoice
 import io.github.vlsergey.recommend4me.api.model.ModelState
 import io.github.vlsergey.recommend4me.api.model.UniverseRelation
@@ -56,13 +54,6 @@ class FandomSteps(
     }
 
     private fun shown(): ModelState = models.listModels(keeper()).body!!.single { it.kind == ModelState.Kind.FANDOMS }
-
-    @Given("the extension sends the work {string} of {string} of the fandom {string} named {string}")
-    fun sent(work: String, source: String, key: String, name: String) {
-        val page = "$work|A tale of $work||A tale of $name|||$key:$name"
-        val sent = captures.capturePage(CaptureRequest("https://$source.example/work/$work", page))
-        assertEquals(200, sent.statusCode.value())
-    }
 
     @When(
         "the user tells the universe of the fandom {string} of {string} apart from the universe of the fandom " +
