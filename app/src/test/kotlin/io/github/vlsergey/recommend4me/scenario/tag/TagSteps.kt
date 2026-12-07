@@ -1,50 +1,56 @@
 package io.github.vlsergey.recommend4me.scenario.tag
 
+import io.cucumber.datatable.DataTable
 import io.cucumber.java.After
-import io.cucumber.java.en.Given
-import io.cucumber.java.en.Then
 import io.cucumber.java.en.When
-import io.github.vlsergey.recommend4me.api.model.FacetCorrection
-import io.github.vlsergey.recommend4me.api.model.FacetValueInfo
-import io.github.vlsergey.recommend4me.api.model.MarkAnswer
-import io.github.vlsergey.recommend4me.api.model.MarkVerdict
+import io.github.vlsergey.recommend4me.SitePlugins
+import io.github.vlsergey.recommend4me.api.model.TagAboveRequest
+import io.github.vlsergey.recommend4me.api.model.TagBindingRequest
+import io.github.vlsergey.recommend4me.api.model.TagEntryRequest
 import io.github.vlsergey.recommend4me.api.model.TagIgnoredRequest
+import io.github.vlsergey.recommend4me.api.model.TagKeptOutRequest
+import io.github.vlsergey.recommend4me.api.model.TagNameRequest
 import io.github.vlsergey.recommend4me.api.model.TagRelation
 import io.github.vlsergey.recommend4me.api.model.TagRelationRequest
-import io.github.vlsergey.recommend4me.background.HeldBackground
-import io.github.vlsergey.recommend4me.capture.CaptureController
-import io.github.vlsergey.recommend4me.correction.CorrectionsController
-import io.github.vlsergey.recommend4me.item.ItemsController
-import io.github.vlsergey.recommend4me.marking.MarkingController
-import io.github.vlsergey.recommend4me.refusal.Refusal
+import io.github.vlsergey.recommend4me.api.model.TooGeneralRequest
 import io.github.vlsergey.recommend4me.refusal.Refused
 import io.github.vlsergey.recommend4me.source.Stores
-import io.github.vlsergey.recommend4me.tag.TagRepository
+import io.github.vlsergey.recommend4me.tag.TagCataloguesController
 import io.github.vlsergey.recommend4me.tag.TagsController
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
-import kotlin.test.assertNotNull
+import kotlin.test.assertNotEquals
 import kotlin.test.assertTrue
 
 /**
- * The normalized tags as the user handles them: one ignored on the screen of the tags — it stays with its works, the
- * model reads it no more —, one put under another, a work's tag answered on; the ignoring and the tags put under others
- * taken back after the scenario.
+ * What the user says on the screens of the tags: a tag put under another or above it, told apart, merged, named,
+ * ignored, keeping its works out, bound to an entry of a catalogue; a site's tag taken out of its tag or bound to
+ * another; tags put under a new one of an entry; an entry said too general. Whatever the scenario said is taken back
+ * after it — the tags and the catalogue's entries are of the one application of the tests.
  */
 class TagSteps(
     private val tags: TagsController,
+    private val catalogues: TagCataloguesController,
+    private val catalogue: SitePlugins.FakeCatalogue,
     private val stores: Stores,
-    private val captures: CaptureController,
-    private val corrections: CorrectionsController,
-    private val marking: MarkingController,
-    private val items: ItemsController,
-    private val background: HeldBackground,
+    private val graph: TagGraphSteps,
 ) {
-    /** The keys of the tags the scenario ignored: no longer ignored after it. */
-    private val ignored = ArrayList<String>()
+    /** The tag the user made above others last. */
+    var made: String? = null
+        private set
 
-    /** The tags the scenario put under others, by the key above and the key under: apart again after it. */
-    private val related = ArrayList<Pair<String, String>>()
+    /** The tag each site's tag bound to another left, by "<site>:<site's tag>". */
+    val left = HashMap<String, String>()
+
+    /** What takes back what the scenario said, in the order said. */
+    private val undo = ArrayList<() -> Unit>()
+
+    /** What a row of the user's words is of: the site, the tag of the row, what it is said of it. */
+    private class Said(val source: String, val tag: String, val what: String)
+
+    /** The key of a tag a row names: "the tag made", else a site's tag. */
+    private fun keyOf(source: String, ref: String): String =
+        if (ref == MADE) made ?: error("no tag made") else stores.tagOf(source, ref)
 
     /** The tag named [name] — any case: a tag is named as its first variant, its first letter a capital — ignored. */
     @When("the user ignores the tag {string}")
@@ -54,115 +60,155 @@ class TagSteps(
                 it.name.equals(name, ignoreCase = true)
             }
         tags.ignoreTag(TagIgnoredRequest(tag.key, true))
-        ignored += tag.key
-    }
-
-    /** The normalized tag of the site's tag [child] put under the one of its tag [parent], as a tag's screen does. */
-    @Given("the user puts the tag {string} of {string} under its tag {string}")
-    fun under(child: String, source: String, parent: String) {
-        val above = tagOf(source, parent)
-        val under = tagOf(source, child)
-        tags.relateTags(TagRelationRequest(above, under, TagRelation.CHILD))
-        related += above to under
-    }
-
-    /** The two tags apart again, as a tag's screen does. */
-    @When("the user takes the tag {string} of {string} from under its tag {string}")
-    fun apart(child: String, source: String, parent: String) {
-        val above = tagOf(source, parent)
-        val under = tagOf(source, child)
-        tags.relateTags(TagRelationRequest(above, under, TagRelation.NONE))
-        related -= above to under
-    }
-
-    /** The work's tag [name] as its card shows it: by a tag under it, its yes and no its own. */
-    @Then("the work {string} of {string} has its tag {string} by a tag under it, answered on by itself")
-    fun impliedAnswered(work: String, source: String, name: String) {
-        val tag = shownTag(work, source, name)
-        assertEquals(listOf(true, null, null), listOf(tag?.implied, tag?.impliedByAnswer, tag?.corrected), "$tag")
-    }
-
-    /** The work's tag [name] as its card shows it: by a tag under it the user said the work has, no answer its own. */
-    @Then("the work {string} of {string} has its tag {string} by a tag under it, not answered on by itself")
-    fun impliedHeld(work: String, source: String, name: String) {
-        val tag = shownTag(work, source, name)
-        assertEquals(listOf(true, true, null), listOf(tag?.implied, tag?.impliedByAnswer, tag?.corrected), "$tag")
-    }
-
-    /** The work's tag [name] as its card shows it; null of one not shown. */
-    private fun shownTag(work: String, source: String, name: String): FacetValueInfo? {
-        val key = tagOf(source, name)
-        val tags = items.getItem(source, idOf(source, work)).body!!.allFacets.singleOrNull { it.facet == TAGS }
-        return tags?.propertyValues?.singleOrNull { it.key == key }
+        undo += { tags.ignoreTag(TagIgnoredRequest(tag.key, false)) }
     }
 
     /**
-     * The tag [name] confirmed of the work — by its field and by the marking alike — refused, naming the tag [above]
-     * the work was said not to have.
+     * The user's words on the screens of the tags, a row a word: the "tag" (a site's tag, "the tag made", of "are put
+     * under…" several), what it "says" of it ([SAID]) and of "what" — another tag, a name, "<entry> of <catalogue>";
+     * "refused" — the words of the refusal — of a word the application refuses.
      */
-    @Then("confirming the tag {string} of the work {string} of {string} is refused, said not to have the tag {string}")
-    fun confirmingRefused(name: String, work: String, source: String, above: String) {
-        val id = idOf(source, work)
-        val key = tagOf(source, name)
-        val byField =
-            assertFailsWith<Refused> {
-                corrections.correctFacet(source, id, FacetCorrection(TAGS, added = true, key = key))
-            }
-        val byMarking =
-            assertFailsWith<Refused> { marking.answerMarking(MarkAnswer(source, id, TAGS, key, MarkVerdict.YES)) }
-        listOf(byField, byMarking).forEach {
-            assertEquals(
-                listOf(Refusal.TAG_UNDER_REJECTED.name, above.lowercase()),
-                listOf(it.refusal.name, it.params["tag"]?.lowercase()),
-                "${it.message}",
-            )
+    @When("the user says on the screens of the tags of {string}:")
+    fun says(source: String, rows: DataTable) =
+        rows.asMaps().forEach { row ->
+            val said = Said(source, row.getValue("tag")!!, row["what"].orEmpty())
+            val act = SAID[row.getValue("says")] ?: error("no word \"${row["says"]}\" of a tag: $row")
+            val refused = row["refused"].orEmpty()
+            if (refused.isEmpty()) act(this, said)
+            else assertEquals(refused, assertFailsWith<Refused> { act(this, said) }.refusal.code, "$row")
+        }
+
+    @When("^the user says the entry \"([^\"]*)\" of \"([^\"]*)\" is (too general|not too general)$")
+    fun tooGeneral(entry: String, of: String, word: String) {
+        val general = word == "too general"
+        catalogues.judgeTagEntryTooGeneral(TooGeneralRequest(of, entry, general))
+        if (general) undo += { catalogues.judgeTagEntryTooGeneral(TooGeneralRequest(of, entry, false)) }
+    }
+
+    /** The one offer of the tags' graph taken: a new tag made above the tags, or the tag there bound above them. */
+    @When("the user takes the offer of the tags' graph")
+    fun takesOffer() {
+        val o = graph.offers().single()
+        val tag =
+            catalogues.createTagAbove(TagAboveRequest(o.catalogue!!, o.entry!!, o.tags.map { it.key }, o.existing?.key))
+        madeAbove(tag.body!!.key, o.catalogue!!, o.entry!!, o.tags.map { it.key })
+    }
+
+    private fun madeAbove(key: String, of: String, entry: String, children: List<String>) {
+        made = key
+        undo += {
+            children.forEach { tags.relateTags(TagRelationRequest(key, it, TagRelation.NONE)) }
+            val bound = tags.getTag(key).body!!.catalogueEntries.any { it.catalogue == of && it.entry == entry }
+            if (bound) catalogues.bindTagEntry(TagEntryRequest(key, of, entry, false))
         }
     }
 
-    /**
-     * The tag above given by the tag under it the user said — or by the model itself —, shown before it, not offered.
-     */
-    @Then("the work {string} of {string} has its tag {string} by its {string} or likely, not offered, shown before it")
-    fun byChild(work: String, source: String, name: String, child: String) {
-        val parent = assertNotNull(shownTag(work, source, name))
-        assertTrue(parent.implied == true || (parent.chance ?: 0.0) > EVEN, "$name of $work $parent")
-        assertTrue(parent.offered != true, "$name of $work $parent")
-        val shown = items.getItem(source, idOf(source, work)).body!!.allFacets.single { it.facet == TAGS }
-        val order = shown.propertyValues.map { it.key }
-        assertTrue(order.indexOf(tagOf(source, name)) < order.indexOf(tagOf(source, child)), "the order $order")
+    private fun relate(said: Said, relation: TagRelation) {
+        val tag = keyOf(said.source, said.tag)
+        val other = keyOf(said.source, said.what)
+        tags.relateTags(TagRelationRequest(tag, other, relation))
+        if (relation != TagRelation.NONE && relation != TagRelation.MERGED) undo += { apart(said) }
     }
 
-    /** The tag above a tag under it the user said the work has is not taken away: the work has it by the other. */
-    @Then("saying the work {string} of {string} has not its tag {string} is refused: a tag under it said")
-    fun impliedRefused(work: String, source: String, name: String) {
-        val answer = FacetCorrection(TAGS, added = false, key = tagOf(source, name))
-        val refused = assertFailsWith<Refused> { corrections.correctFacet(source, idOf(source, work), answer) }
-        assertEquals(Refusal.TAG_IMPLIED, refused.refusal)
+    /** The two tags apart again — as they are now: one may have been merged into another since. */
+    private fun apart(said: Said) {
+        val tag = if (said.tag == MADE) made else stores.boundTag(said.source, said.tag)
+        val other = if (said.what == MADE) made else stores.boundTag(said.source, said.what)
+        if (tag != null && other != null && tag != other)
+            tags.relateTags(TagRelationRequest(tag, other, TagRelation.NONE))
+    }
+
+    private fun ignore(said: Said, ignored: Boolean) {
+        val key = keyOf(said.source, said.tag)
+        assertEquals(ignored, tags.ignoreTag(TagIgnoredRequest(key, ignored)).body!!.ignored)
+        if (ignored) undo += { tags.ignoreTag(TagIgnoredRequest(key, false)) }
+    }
+
+    private fun keepOut(said: Said, out: Boolean) {
+        val key = keyOf(said.source, said.tag)
+        assertEquals(out, tags.keepOutTag(TagKeptOutRequest(key, out)).body!!.keepsOut)
+        if (out) undo += { tags.keepOutTag(TagKeptOutRequest(key, false)) }
+    }
+
+    /** Bound to the entry "<entry> of <catalogue>" or unbound from it. */
+    private fun bind(said: Said, bound: Boolean) {
+        val (entry, of) = said.what.split(" of ")
+        val key = keyOf(said.source, said.tag)
+        catalogues.bindTagEntry(TagEntryRequest(key, of, entry, bound))
+        if (bound)
+            undo += {
+                val tag = if (said.tag == MADE) made else stores.boundTag(said.source, said.tag)
+                val still = tag?.let { t -> tags.getTag(t).body!!.catalogueEntries.any { it.entry == entry } }
+                if (still == true) catalogues.bindTagEntry(TagEntryRequest(tag, of, entry, false))
+            }
+    }
+
+    /** Bound while the catalogue answers nothing of what the entry is a kind of. */
+    private fun bindSilent(said: Said) {
+        catalogue.silent = true
+        try {
+            bind(said, true)
+        } finally {
+            catalogue.silent = false
+        }
+    }
+
+    /** The site's tag taken out of the tag it is bound to, to a new tag of its own. */
+    private fun takeOut(said: Said) {
+        val before = stores.tagOf(said.source, said.tag)
+        assertNotEquals(before, tags.bindSiteTag(TagBindingRequest(said.source, said.tag)).body!!.key)
+    }
+
+    /** The site's tag bound to the tag of another, the one it leaves remembered. */
+    private fun rebind(said: Said) {
+        left["${said.source}:${said.tag}"] = stores.tagOf(said.source, said.tag)
+        tags.bindSiteTag(TagBindingRequest(said.source, said.tag, stores.tagOf(said.source, said.what)))
+    }
+
+    /** The site's tags [Said.tag] ("a, b") put under a new tag of the entry "<entry> of <catalogue>". */
+    private fun newAbove(said: Said) {
+        val (entry, of) = said.what.split(" of ")
+        val children = said.tag.split(", ").map { stores.tagOf(said.source, it) }
+        val tag = catalogues.createTagAbove(TagAboveRequest(of, entry, children)).body!!
+        assertTrue(tag.children.map { it.key }.containsAll(children), "$tag")
+        madeAbove(tag.key, of, entry, children)
     }
 
     @After
     fun takenBack() {
-        ignored.forEach { tags.ignoreTag(TagIgnoredRequest(it, false)) }
-        ignored.clear()
-        related.forEach { (above, under) -> tags.relateTags(TagRelationRequest(above, under, TagRelation.NONE)) }
-        related.clear()
+        undo.asReversed().forEach { it() }
+        undo.clear()
     }
-
-    private fun idOf(source: String, work: String): Long =
-        stores.source(source)?.items?.idOf(work) ?: error("$source has no work $work")
-
-    /** The normalized tag the site's tag [name] is bound to. */
-    private fun tagOf(source: String, name: String) =
-        TagRepository.key(stores.typeOf(source).tags.bindingsOf(source, listOf(name)).getValue(name))
 
     private companion object {
         /** The tags found by a name asked for at most: the one of the scenario among them. */
         const val LISTED = 20
 
-        /** The facet of a work's tags. */
-        const val TAGS = "tags"
+        /** The tag the user made above others, as a row names it. */
+        const val MADE = "the tag made"
 
-        /** A chance above even. */
-        const val EVEN = 0.5
+        /** What the user says of a tag, by the words of a row. */
+        val SAID: Map<String, TagSteps.(Said) -> Unit> =
+            mapOf(
+                "is under" to { relate(it, TagRelation.PARENT) },
+                "is above" to { relate(it, TagRelation.CHILD) },
+                "is different from" to { relate(it, TagRelation.DIFFERENT) },
+                "is unrelated to" to { relate(it, TagRelation.NONE) },
+                "is above through others" to { relate(it, TagRelation.DESCENDANT) },
+                "is merged into" to { relate(Said(it.source, it.what, it.tag), TagRelation.MERGED) },
+                "is named" to { tags.nameTag(TagNameRequest(keyOf(it.source, it.tag), it.what)) },
+                "is named by its sites" to { tags.nameTag(TagNameRequest(keyOf(it.source, it.tag))) },
+                "is ignored" to { ignore(it, true) },
+                "is not ignored" to { ignore(it, false) },
+                "keeps its works out" to { keepOut(it, true) },
+                "lets its works in" to { keepOut(it, false) },
+                "is bound to the entry" to { bind(it, true) },
+                "is bound, the catalogue silent, to the entry" to { bindSilent(it) },
+                "is unbound from the entry" to { bind(it, false) },
+                "has its entries read again" to { catalogues.refreshTagEntries(keyOf(it.source, it.tag)) },
+                "is taken out to a tag of its own" to { takeOut(it) },
+                "is bound to the tag of" to { rebind(it) },
+                "are put under a new tag of the entry" to { newAbove(it) },
+            )
     }
 }

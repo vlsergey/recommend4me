@@ -1,25 +1,38 @@
 Feature: The site's tags as the application's own
   A site's tags are bound to normalized tags the user merges, names, binds to the entries of a catalogue, ignores, puts
   above and under one another, as the catalogue offers or not; a tag the user makes up on a work; a tag that keeps its
-  works out. Of the site "site", the books, its catalogue "fake": E1 a hull, E2 a vessel, E3 a craft, E4 a sail, E6 a
-  keel, E7 a dinghy. Every scenario of tags of its own.
+  works out. Of the site "site", the books, its catalogue "fake": E1 a hull (Корпус), E2 a vessel (Судно), E3 a craft
+  (Аппарат), E4 a sail (Парус), E6 a keel (Киль), E7 a dinghy (Шлюпка). Every scenario of tags of its own; whatever
+  the user said on the screens of the tags taken back after it.
 
   Scenario: Every site's tag bound to a tag of its own name, a synonym the site names bound to the same tag
     # A synonym the site names of its tag before any work has it: kept, bound once the tag is
     Given the extension sends the page "https://site.example/synonyms/cargo": "Freight"
-    Then the site's tag "freight" of "site" is bound to no tag
+    Then the screen of the tags lists of "site":
+      | filter               | tag     | listed       |
+      | searched for freight | freight | no tag of it |
     Given the extension sends the works of "site":
       | work | title    | tags        | annotation                              |
       | t1   | Hull one | hulls,cargo | Ships carry cargo between stations      |
       | t2   | Hull two | starhulls   | Freighters carry cargo between stations |
-    Then the site's tags "hulls, starhulls, cargo" of "site" are bound each to a tag of its own
-    And the site's tag "freight" of "site" is bound to the tag of its "cargo"
+    Then the tag "hulls" of "site" shows:
+      | site's tags | site:hulls |
+    And the tag "starhulls" of "site" shows:
+      | site's tags | site:starhulls |
+    And the tag "cargo" of "site" shows:
+      | site's tags | site:cargo, site:freight |
     # One named of a tag bound already: at once
     When the extension sends the page "https://site.example/synonyms/cargo": "Freight, Shipment"
-    Then the site's tag "shipment" of "site" is bound to the tag of its "cargo"
+    Then the tag "cargo" of "site" shows:
+      | site's tags | site:cargo, site:freight, site:shipment |
     When the tags of "site" are counted and their vectors made, as the background does
-    Then the tag of the site's "cargo" of "site" holds of the site its tags, named and counted: "cargo: Cargo, 1; freight: Freight, 0; shipment: Shipment, 0"
-    And the tags found by "shipment" include the tag of the site's "cargo" of "site"
+    Then the tag "cargo" of "site" shows:
+      | site's tag site:cargo    | Cargo, 1 work, 0 graded, 0 liked     |
+      | site's tag site:freight  | Freight, 0 works, 0 graded, 0 liked  |
+      | site's tag site:shipment | Shipment, 0 works, 0 graded, 0 liked |
+    And the screen of the tags lists of "site":
+      | filter                | tag   | listed |
+      | searched for shipment | cargo | yes    |
 
   Scenario: Two tags merged: the other's site's tags and links the kept one's, named by the liked work, then by the user
     Given the extension sends the works of "site":
@@ -36,45 +49,77 @@ Feature: The site's tags as the application's own
     And the tags of "site" are counted and their vectors made, as the background does
     When the background has run
     # Offered alike, nothing merged by itself
-    Then among the tags alike its "hulls" of "site" searched by "hull", its "starhulls" is listed, of its own site's tags "hulls" alone
-    And the tag of the site's "hulls" of "site" holds the site's tags "site:hulls"
-    When the user relates to the tag "starhulls" of "site" its "cargo" as parent
-    And the user relates to the tag "starhulls" of "site" its "dories" as different
-    And the user merges the tag of the site's "starhulls" of "site" into that of its "hulls" of "site"
+    Then the tags alike the tag "hulls" of "site" show:
+      | tag         | as    | searched |
+      | starhulls   | none  | hull     |
+      | site's tags | hulls | hull     |
+    And the tag "hulls" of "site" shows:
+      | site's tags | site:hulls |
+    When the user opens the screen of the tag "starhulls" of "site"
+    And the user says on the screens of the tags of "site":
+      | tag       | says              | what   |
+      | starhulls | is under          | cargo  |
+      | starhulls | is different from | dories |
+      | starhulls | is merged into    | hulls  |
     And the tags are named and counted, as after the quiet
-    # Each site's tag with its own works: the work with both counted in both, once in the tag
-    Then the tag of the site's "hulls" of "site" counts 4 works, of its site's tags "hulls: 3, starhulls: 2"
-    And the site's tag "starhulls" of "site" is bound to the tag of its "hulls"
-    And the tag merged away is no more
-    And the tag "hulls" of "site" is under its tag "cargo"
-    And among the tags alike its "hulls" of "site", its "dories" is different
-    When the user relates to the tag "hulls" of "site" its "cargo" as none
-    And the user relates to the tag "hulls" of "site" its "dories" as none
-    # Named by the name of the liked work: t2, graded 5, has "Starhulls"; its names in the order the name is chosen by
-    Then the tag of the site's "hulls" of "site" is named "Starhulls" by "LIKED", its names "Starhulls, Hulls"
-    And the user's one word on the tags of the work "t3" of "site" is that it has the tag of its "hulls" of "site"
-    When the user names the tag of the site's "hulls" of "site" "Корпуса"
-    Then the tag of the site's "hulls" of "site" is named "Корпуса" by "EXPLICIT", its names "Starhulls, Hulls"
-    And the work "t3" of "site" shows the tag of its "hulls" named "Корпуса"
-    And the tags of "site" found by "starhull" begin with the tag of its "hulls" named "Корпуса", it once
-    When the user takes back the name of the tag of the site's "hulls" of "site"
-    Then the tag of the site's "hulls" of "site" is named by "LIKED"
+    # Each site's tag with its own works: the work with both counted in both, once in the tag; named by the name of the
+    # liked work: t2, graded 5, has "Starhulls"; its names in the order the name is chosen by
+    Then the tag "hulls" of "site" shows:
+      | works                     | 4                                     |
+      | site's tags               | site:hulls, site:starhulls            |
+      | site's tag site:hulls     | Hulls, 3 works, 0 graded, 0 liked     |
+      | site's tag site:starhulls | Starhulls, 2 works, 1 graded, 1 liked |
+      | above                     | Cargo                                 |
+      | name                      | Starhulls                             |
+      | named by                  | the liked works                       |
+      | names                     | Starhulls, Hulls                      |
+    And the screen of the tag opened says there is no such tag
+    And the tags alike the tag "hulls" of "site" show:
+      | tag    | as        |
+      | dories | different |
+    And the user's words on the tags of the work "t3" of "site" are:
+      | hulls | yes |
+    When the user says on the screens of the tags of "site":
+      | tag   | says     | what    |
+      | hulls | is named | Корпуса |
+    Then the tag "hulls" of "site" shows:
+      | name     | Корпуса          |
+      | named by | the user         |
+      | names    | Starhulls, Hulls |
+    And the work "t3" of "site" shows among its tags:
+      | Корпуса |
+    And the tags to add to a work of "site" are found so:
+      | searched | tag   | found       | named   |
+      | starhull | hulls | first, once | Корпуса |
+    When the user says on the screens of the tags of "site":
+      | tag   | says                  |
+      | hulls | is named by its sites |
+    Then the tag "hulls" of "site" shows:
+      | named by | the liked works |
 
   Scenario: A tag bound to an entry of a catalogue: named by its label, found by any of its names, filtered by its source
     Given the extension sends the works of "site":
       | work | title       | tags    | annotation            |
       | t5   | Plating one | plating | The plating of a hull |
-    Then the entries of the catalogues found by "hull" are "E1" of "fake", of no tag
-    When the user binds the tag of the site's "plating" of "site" to the entry "E1" of "fake"
-    Then the tag of the site's "plating" of "site" is named by "CATALOGUE"
-    And the tag of the site's "plating" of "site" is bound to the entries "E1", named "Корпус"
-    And the tag of the site's "plating" of "site" is bound to the entry "E1" named "Hull, Корпус, Ship hull"
-    And the entries of the catalogues found by "E1" are of the tag of the site's "plating" of "site" named "Корпус"
-    And the tags found by "ship hull" include the tag of the site's "plating" of "site"
-    And the tags of the catalogue "fake" are the tag of the site's "plating" of "site" alone, of the sources "site, fake" among others
-    And the tags of the site "site" bound to no entry of "fake" are without the tag of its "plating"
-    And the tags of the site "site" include the tag of its "plating"
-    When the user unbinds the tag of the site's "plating" of "site" from the entry "E1" of "fake"
+    Then the entries of the catalogues found by "hull" are:
+      | E1 of fake | none |
+    When the user says on the screens of the tags of "site":
+      | tag     | says                  | what       |
+      | plating | is bound to the entry | E1 of fake |
+    Then the tag "plating" of "site" shows:
+      | name        | Корпус                  |
+      | named by    | its entry               |
+      | entries     | E1                      |
+      | names of E1 | Hull, Ship hull, Корпус |
+    And the entries of the catalogues found by "E1" are:
+      | E1 of fake | Корпус |
+    And the screen of the tags lists of "site":
+      | filter                 | tag     | listed |
+      | searched for ship hull | plating | yes    |
+      | of fake                | plating | alone  |
+      | of site, not of fake   | plating | no     |
+      | of site                | plating | yes    |
+    And the screen of the tags filters by the sources "site, fake", among others
 
   Scenario: A tag ignored is kept with its work, never read by the model, never offered to mark
     Given the extension sends the works of "site":
@@ -85,111 +130,193 @@ Feature: The site's tags as the application's own
       | work | field | value   | answer |
       | t6   | tags  | rigging | yes    |
     And the tags of "site" are counted and their vectors made, as the background does
-    Then the model of the grades reads of the work "t6" of "site" its tag "rigging"
-    When the user ignores the tag of the site's "rigging" of "site"
-    Then the tags ignored are the tag of the site's "rigging" of "site" alone
-    And the model of the grades reads not of the work "t6" of "site" its tag "rigging"
-    And the work "t6" of "site" shows the tag of its "rigging"
-    And the more tags of the work "t7" of "site" offer not the tag of its "rigging"
+    Then the model of the grades reads of the work "t6" of "site" its tag "rigging": yes
+    When the user says on the screens of the tags of "site":
+      | tag     | says       |
+      | rigging | is ignored |
+    Then the screen of the tags lists of "site":
+      | filter      | tag     | listed |
+      | ignored     | rigging | alone  |
+      | not ignored | rigging | no     |
+    And the tag "rigging" of "site" shows:
+      | ignored | yes |
+    And the model of the grades reads of the work "t6" of "site" its tag "rigging": no
+    And the work "t6" of "site" shows among its tags:
+      | Rigging |
+    And the more tags of the work "t7" of "site" offer none of:
+      | rigging |
     And the more values of the field "no-such" of the work "t7" of "site" are refused: no such field
-    And the tags of "site" to add found by "rigging" or listed are without the tag of its "rigging"
-    When the user takes back that the tag of the site's "rigging" of "site" is ignored
-    Then the tags of "site" to add found by "rigging" include the tag of its "rigging"
-    And the model of the grades reads of the work "t6" of "site" its tag "rigging"
+    And the tags to add to a work of "site" are found so:
+      | searched | tag     | found |
+      | rigging  | rigging | no    |
+      | nothing  | rigging | no    |
+    When the user says on the screens of the tags of "site":
+      | tag     | says           |
+      | rigging | is not ignored |
+    Then the tags to add to a work of "site" are found so:
+      | searched | tag     | found |
+      | rigging  | rigging | yes   |
+    And the model of the grades reads of the work "t6" of "site" its tag "rigging": yes
 
   Scenario: A second entry besides: the first still names the tag, every one describes it; unbound, the sites name it
     Given the extension sends the works of "site":
       | work | title       | tags    | annotation            |
       | t5   | Plating one | plating | The plating of a hull |
-    And the site "site" describes its tag "plating" as "The plating of ships"
-    When the user binds the tag of the site's "plating" of "site" to the entry "E1" of "fake"
-    And the user binds the tag of the site's "plating" of "site" to the entry "E2" of "fake"
-    Then the tag of the site's "plating" of "site" is bound to the entries "E1, E2", named "Корпус"
-    And the tag of the site's "plating" of "site" is described "site: The plating of ships; fake: the body of a ship; fake: a ship"
+    And the extension sends the page "https://site.example/tags/plating": "The plating of ships"
+    When the user says on the screens of the tags of "site":
+      | tag     | says                  | what       |
+      | plating | is bound to the entry | E1 of fake |
+      | plating | is bound to the entry | E2 of fake |
+    Then the tag "plating" of "site" shows:
+      | entries      | E1, E2                                                       |
+      | name         | Корпус                                                       |
+      | descriptions | site: The plating of ships; fake: the body of a ship; fake: a ship |
     # The user's own name over the entry's
-    When the user names the tag of the site's "plating" of "site" "Обшивка"
-    Then the tag of the site's "plating" of "site" is named by "EXPLICIT"
-    When the user takes back the name of the tag of the site's "plating" of "site"
-    And the user unbinds the tag of the site's "plating" of "site" from the entry "E1" of "fake"
-    Then the tag of the site's "plating" of "site" is bound to the entries "E2", named "Судно"
-    When the user unbinds the tag of the site's "plating" of "site" from the entry "E2" of "fake"
-    Then the tag of the site's "plating" of "site" is bound to no entry, named by the sites
+    When the user says on the screens of the tags of "site":
+      | tag     | says     | what    |
+      | plating | is named | Обшивка |
+    Then the tag "plating" of "site" shows:
+      | name     | Обшивка  |
+      | named by | the user |
+    When the user says on the screens of the tags of "site":
+      | tag     | says                      | what       |
+      | plating | is named by its sites     |            |
+      | plating | is unbound from the entry | E1 of fake |
+    Then the tag "plating" of "site" shows:
+      | entries | E2    |
+      | name    | Судно |
+    When the user says on the screens of the tags of "site":
+      | tag     | says                      | what       |
+      | plating | is unbound from the entry | E2 of fake |
+    Then the tag "plating" of "site" shows:
+      | entries  | none          |
+      | name     | Plating       |
+      | named by | all its works |
 
   Scenario: A hull a kind of vessel in the catalogue: the vessel's tag offered above the hull's till said so
     Given the extension sends the works of "site":
       | work | title       | tags    | annotation            |
       | t5   | Plating one | plating | The plating of a hull |
       | t8   | Vessel one  | vessels | A vessel at sea       |
-    When the user binds the tag of the site's "plating" of "site" to the entry "E1" of "fake"
-    And the user binds the tag of the site's "vessels" of "site" to the entry "E2" of "fake"
-    Then the tag of the site's "plating" of "site" is offered under its "vessels" by the catalogue, by the path "Корпус, Судно"
-    And the tag of the site's "vessels" of "site" is offered above its "plating" by the catalogue
-    # Read again from the card: the same entries, the same offer
-    And the entries of the tag of the site's "plating" of "site" read again are "E1"
-    And the offer of the tags' graph is one: its tag "plating" of "site" under its "vessels", by the path "Корпус, Судно"
+    When the user says on the screens of the tags of "site":
+      | tag     | says                  | what       |
+      | plating | is bound to the entry | E1 of fake |
+      | vessels | is bound to the entry | E2 of fake |
+    Then the tag "plating" of "site" shows:
+      | offered by the catalogue | under Судно by Корпус, Судно |
+    And the tag "vessels" of "site" shows:
+      | offered by the catalogue | above Корпус by Корпус, Судно |
+    # Read again from the catalogue: the same entries, the same offer
+    When the user says on the screens of the tags of "site":
+      | tag     | says                       |
+      | plating | has its entries read again |
+    Then the tag "plating" of "site" shows:
+      | entries | E1 |
+    And the tags' graph offers:
+      | offer | tags               | path          |
+      | link  | Корпус under Судно | Корпус, Судно |
     # Said: offered no more
-    When the user relates to the tag "plating" of "site" its "vessels" as parent
-    Then the tag of the site's "plating" of "site" is offered nothing by the catalogue
-    When the user relates to the tag "plating" of "site" its "vessels" as none
+    When the user says on the screens of the tags of "site":
+      | tag     | says     | what    |
+      | plating | is under | vessels |
+    Then the tag "plating" of "site" shows:
+      | offered by the catalogue | none |
+    When the user says on the screens of the tags of "site":
+      | tag     | says            | what    |
+      | plating | is unrelated to | vessels |
     # Said through a tag between them: offered no more
     Given the extension sends the works of "site":
       | work | title    | tags  | annotation         |
       | t9   | Keel one | keels | The keel of a hull |
-    When the user relates to the tag "plating" of "site" its "keels" as parent
-    And the user relates to the tag "keels" of "site" its "vessels" as parent
-    Then the tag of the site's "plating" of "site" is offered nothing by the catalogue
-    And the tag of the site's "vessels" of "site" is offered nothing by the catalogue
-    When the user relates to the tag "keels" of "site" its "vessels" as none
-    And the user relates to the tag "plating" of "site" its "keels" as none
+    When the user says on the screens of the tags of "site":
+      | tag     | says     | what    |
+      | plating | is under | keels   |
+      | keels   | is under | vessels |
+    Then the tag "plating" of "site" shows:
+      | offered by the catalogue | none |
+    And the tag "vessels" of "site" shows:
+      | offered by the catalogue | none |
+    When the user says on the screens of the tags of "site":
+      | tag     | says            | what    |
+      | keels   | is unrelated to | vessels |
+      | plating | is unrelated to | keels   |
     # A tag of the craft, two kinds up from the hull: offered above the vessel's, never over its head above the hull's
     Given the extension sends the works of "site":
       | work | title     | tags   | annotation          |
       | t10  | Craft one | crafts | A craft of the void |
-    When the user binds the tag of the site's "crafts" of "site" to the entry "E3" of "fake"
-    Then the offers of the tags' graph of "site" to link are "plating under vessels; vessels under crafts"
-    When the user unbinds the tag of the site's "crafts" of "site" from the entry "E3" of "fake"
+    When the user says on the screens of the tags of "site":
+      | tag    | says                  | what       |
+      | crafts | is bound to the entry | E3 of fake |
+    Then the tags' graph offers:
+      | offer | tags                |
+      | link  | Корпус under Судно  |
+      | link  | Судно under Аппарат |
+    When the user says on the screens of the tags of "site":
+      | tag    | says                      | what       |
+      | crafts | is unbound from the entry | E3 of fake |
     # Bound while the catalogue is silent of what the entry is a kind of: read as the application starts again
     Given the extension sends the works of "site":
       | work | title      | tags     | annotation            |
       | t11  | Dinghy one | dinghies | A dinghy towed astern |
-    When the user binds the tag of the site's "dinghies" of "site" to the entry "E7" of "fake" while the catalogue is silent of what it is a kind of
-    Then the tag of the site's "dinghies" of "site" is offered nothing by the catalogue
+    When the user says on the screens of the tags of "site":
+      | tag      | says                                         | what       |
+      | dinghies | is bound, the catalogue silent, to the entry | E7 of fake |
+    Then the tag "dinghies" of "site" shows:
+      | offered by the catalogue | none |
     When the tags start again
     And the background has run
-    Then the tag of the site's "dinghies" of "site" is offered under its "vessels" by the catalogue
-    When the user unbinds the tag of the site's "dinghies" of "site" from the entry "E7" of "fake"
-    And the user unbinds the tag of the site's "plating" of "site" from the entry "E1" of "fake"
-    And the user unbinds the tag of the site's "vessels" of "site" from the entry "E2" of "fake"
+    Then the tag "dinghies" of "site" shows:
+      | offered by the catalogue | under Судно by Шлюпка, Судно |
 
   Scenario: A hull and a sail kinds of craft: a new tag of it offered above both and made, or a tag of its name bound
     Given the extension sends the works of "site":
       | work | title       | tags    | annotation            |
       | t5   | Plating one | plating | The plating of a hull |
       | t12  | Sail one    | sails   | A sail in the wind    |
-    When the user binds the tag of the site's "plating" of "site" to the entry "E1" of "fake"
-    And the user binds the tag of the site's "sails" of "site" to the entry "E4" of "fake"
-    Then the offer of the tags' graph is a new tag of the entry "E3" above its tags "plating, sails" of "site"
+    When the user says on the screens of the tags of "site":
+      | tag     | says                  | what       |
+      | plating | is bound to the entry | E1 of fake |
+      | sails   | is bound to the entry | E4 of fake |
+    Then the tags' graph offers:
+      | offer     | tags                | entry | tag there |
+      | tag above | above Корпус, Парус | E3    | none      |
     # Said too general: still listed, as rejected - the screen hides it unless asked - and taken back
     When the user says the entry "E3" of "fake" is too general
-    Then the offers of the tags' graph are rejected
-    When the user takes back that the entry "E3" of "fake" is too general
-    Then the offers of the tags' graph are open
+    Then the tags' graph offers:
+      | offer                  | tags                | entry |
+      | tag above, too general | above Корпус, Парус | E3    |
+    When the user says the entry "E3" of "fake" is not too general
+    Then the tags' graph offers:
+      | offer     | tags                | entry |
+      | tag above | above Корпус, Парус | E3    |
     When the user takes the offer of the tags' graph
-    Then the tag made is named "Аппарат", above its tags "plating, sails" of "site", bound to the entry "E3"
+    Then the tag made shows:
+      | name    | Аппарат       |
+      | under   | Корпус, Парус |
+      | entries | E3            |
     And the tags' graph offers nothing
     # A tag of the entry's name there already, bound to it not: that tag offered above both, not a new one
-    When the user takes the tag made off its tags "plating, sails" of "site" and its entry "E3"
-    And the user names the tag made "Аппарат"
-    Then the offer of the tags' graph is the tag made to bind above its tags "plating, sails" of "site"
+    When the user says on the screens of the tags of "site":
+      | tag          | says                      | what         |
+      | the tag made | is unrelated to           | plating      |
+      | the tag made | is unrelated to           | sails        |
+      | the tag made | is unbound from the entry | E3 of fake   |
+      | the tag made | is named                  | Аппарат      |
+    Then the tags' graph offers:
+      | offer     | tags                | entry | tag there |
+      | tag above | above Корпус, Парус | E3    | Аппарат   |
     When the user takes the offer of the tags' graph
-    Then the tag made is named "Аппарат", above its tags "plating, sails" of "site", bound to the entry "E3"
+    Then the tag made shows:
+      | name    | Аппарат       |
+      | under   | Корпус, Парус |
+      | entries | E3            |
     # The hull put under the sail too: right under the craft over the sail's head - offered to be taken away
-    When the user relates to the tag "plating" of "site" its "sails" as parent
-    Then the tags' graph offers to unlink its tag "plating" of "site" from its "sails" over the head of the tag made
-    When the user relates to the tag "plating" of "site" its "sails" as none
-    And the user takes the tag made off its tags "plating, sails" of "site" and its entry "E3"
-    And the user unbinds the tag of the site's "plating" of "site" from the entry "E1" of "fake"
-    And the user unbinds the tag of the site's "sails" of "site" from the entry "E4" of "fake"
+    When the user says on the screens of the tags of "site":
+      | tag     | says     | what  |
+      | plating | is under | sails |
+    Then the tags' graph offers:
+      | offer  | tags                                         |
+      | unlink | Корпус under Аппарат over the head of Парус |
 
   Scenario: An entry said too general offers nothing above it; nothing offered above what a tag above holds already
     Given the extension sends the works of "site":
@@ -197,28 +324,42 @@ Feature: The site's tags as the application's own
       | t5   | Plating one | plating | The plating of a hull |
       | t12  | Sail one    | sails   | A sail in the wind    |
       | t9   | Keel one    | keels   | The keel of a hull    |
-    When the user binds the tag of the site's "plating" of "site" to the entry "E1" of "fake"
-    And the user binds the tag of the site's "sails" of "site" to the entry "E4" of "fake"
-    Then the new tags offered above are of the entries "E3"
+    When the user says on the screens of the tags of "site":
+      | tag     | says                  | what       |
+      | plating | is bound to the entry | E1 of fake |
+      | sails   | is bound to the entry | E4 of fake |
+    Then the tags' graph offers:
+      | offer     | tags                | entry |
+      | tag above | above Корпус, Парус | E3    |
     # A vessel said too general: the craft, more general still, offered above the hull and the sail no more
     When the user says the entry "E2" of "fake" is too general
-    Then the new tags offered above are of the entries "none"
-    When the user takes back that the entry "E2" of "fake" is too general
-    Then the new tags offered above are of the entries "E3"
+    Then the tags' graph offers nothing
+    When the user says the entry "E2" of "fake" is not too general
+    Then the tags' graph offers:
+      | offer     | tags                | entry |
+      | tag above | above Корпус, Парус | E3    |
     # A hull and a keel meet at the vessel: offered above them
-    When the user unbinds the tag of the site's "sails" of "site" from the entry "E4" of "fake"
-    And the user binds the tag of the site's "sails" of "site" to the entry "E6" of "fake"
-    Then the new tag offered above is of the entry "E2" above its tags "plating, sails" of "site"
+    When the user says on the screens of the tags of "site":
+      | tag   | says                      | what       |
+      | sails | is unbound from the entry | E4 of fake |
+      | sails | is bound to the entry     | E6 of fake |
+    Then the tags' graph offers:
+      | offer     | tags               | entry |
+      | tag above | above Киль, Корпус | E2    |
     # The keels' tag of a keel too: the three meet at the vessel, offered above them all, once
-    When the user binds the tag of the site's "keels" of "site" to the entry "E6" of "fake"
-    Then the new tag offered above is of the entry "E2" above its tags "plating, sails, keels" of "site"
-    When the user unbinds the tag of the site's "keels" of "site" from the entry "E6" of "fake"
+    When the user says on the screens of the tags of "site":
+      | tag   | says                  | what       |
+      | keels | is bound to the entry | E6 of fake |
+    Then the tags' graph offers:
+      | offer     | tags                     | entry |
+      | tag above | above Киль, Киль, Корпус | E2    |
+      | merge     | Киль into Киль           | E6    |
     # Not once the craft, above the vessel, is above the two already: the vessel would say nothing the craft does not
-    And the user makes a tag of the entry "E3" of "fake" above its tags "plating, sails" of "site"
-    Then the new tags offered above are of the entries "none"
-    When the user takes the tag made off its tags "plating, sails" of "site" and its entry "E3"
-    And the user unbinds the tag of the site's "plating" of "site" from the entry "E1" of "fake"
-    And the user unbinds the tag of the site's "sails" of "site" from the entry "E6" of "fake"
+    When the user says on the screens of the tags of "site":
+      | tag            | says                                 | what       |
+      | keels          | is unbound from the entry            | E6 of fake |
+      | plating, sails | are put under a new tag of the entry | E3 of fake |
+    Then the tags' graph offers nothing
 
   Scenario: A site's tag taken out of a merged tag to a new tag of its own, the answer staying with the tag
     Given the extension sends the works of "site":
@@ -229,15 +370,30 @@ Feature: The site's tags as the application's own
     And the user answers on the works of "site":
       | work | field | value | answer |
       | t13  | tags  | masts | yes    |
-    When the user merges the tag of the site's "starmasts" of "site" into that of its "masts" of "site"
+    When the user says on the screens of the tags of "site":
+      | tag       | says           | what  |
+      | starmasts | is merged into | masts |
     And the tags of "site" are counted and their vectors made, as the background does
-    Then among the tags alike its "masts" of "site", its site's tags "masts, starmasts" are merged rows
-    When the user takes the site's tag "starmasts" of "site" out of its tag to a new one
+    Then the tags alike the tag "masts" of "site" show:
+      | tag              | as               |
+      | site's tags      | masts, starmasts |
+      | site's masts     | merged           |
+      | site's starmasts | merged           |
+    When the user says on the screens of the tags of "site":
+      | tag       | says                             |
+      | starmasts | is taken out to a tag of its own |
     And the tags are named and counted, as after the quiet
-    Then the tag of the site's "starmasts" of "site" counts 2 works, 0 graded, 0 liked
-    And the tag of the site's "masts" of "site" holds the site's tags "site:masts"
-    And the user's one word on the tags of the work "t13" of "site" is that it has the tag of its "masts" of "site"
-    And among the tags alike its "masts" of "site", its "starmasts" is none
+    Then the tag "starmasts" of "site" shows:
+      | works  | 2 |
+      | graded | 0 |
+      | liked  | 0 |
+    And the tag "masts" of "site" shows:
+      | site's tags | site:masts |
+    And the user's words on the tags of the work "t13" of "site" are:
+      | masts | yes |
+    And the tags alike the tag "masts" of "site" show:
+      | tag       | as   |
+      | starmasts | none |
 
   Scenario: A tag told apart stays among the alike, marked; the rows of a relation hidden, a page at a time, searched for
     Given the extension sends the works of "site":
@@ -245,13 +401,20 @@ Feature: The site's tags as the application's own
       | t16  | Oar one | oars    | An oar of a boat   |
       | t17  | Oar two | paddles | A paddle of a boat |
     And the tags of "site" are counted and their vectors made, as the background does
-    When the user relates to the tag "oars" of "site" its "paddles" as different
-    Then among the tags alike its "oars" of "site", its "paddles" is different
-    And the tags alike its "oars" of "site" but those told apart are one fewer, none told apart
-    And the tags alike its "oars" of "site" read a row at a time are the same rows
-    And the tags alike its "oars" of "site" searched by "freight cargo" are as many, the likest first
-    When the user relates to the tag "oars" of "site" its "paddles" as none
-    Then among the tags alike its "oars" of "site", its "paddles" is none
+    When the user says on the screens of the tags of "site":
+      | tag  | says              | what    |
+      | oars | is different from | paddles |
+    Then the tags alike the tag "oars" of "site" show:
+      | tag     | as         | hidden    |
+      | paddles | different  |           |
+      | paddles | not listed | different |
+    And the tags alike the tag "oars" of "site" are the same a row at a time, told apart hidden, searched for "freight cargo"
+    When the user says on the screens of the tags of "site":
+      | tag  | says            | what    |
+      | oars | is unrelated to | paddles |
+    Then the tags alike the tag "oars" of "site" show:
+      | tag     | as   |
+      | paddles | none |
 
   Scenario: Under a tag: a work with the child has the parent by it; never under its own descendant; not taken away
     Given the extension sends the works of "site":
@@ -259,22 +422,36 @@ Feature: The site's tags as the application's own
       | t18  | Deck one | decks       | A deck of a ship                   |
       | t19  | Deck two | stardecks   | A deck of a starship               |
       | t1   | Hull one | hulls,cargo | Ships carry cargo between stations |
-    When the user relates to the tag "decks" of "site" its "stardecks" as child
-    Then among the tags alike its "decks" of "site", its "stardecks" is child
+    When the user says on the screens of the tags of "site":
+      | tag   | says     | what      |
+      | decks | is above | stardecks |
+    Then the tags alike the tag "decks" of "site" show:
+      | tag       | as    |
+      | stardecks | child |
     When the user answers on the works of "site":
       | work | field | value     | answer |
       | t19  | tags  | stardecks | yes    |
-    Then the work "t19" of "site" has its tag "decks" by its "stardecks" or likely, not offered, shown before it
+    Then the work "t19" of "site" shows among its tags:
+      | Decks     | ↑ by an answer  |
+      | Stardecks | confirmed, site |
+    And the user's words on the tags of the work "t19" of "site" are:
+      | stardecks | yes |
     # A tag of several parents
-    When the user relates to the tag "cargo" of "site" its "stardecks" as child
-    Then the tag "stardecks" of "site" is under its tag "decks"
-    And the tag "stardecks" of "site" is under its tag "cargo"
-    When the user relates to the tag "cargo" of "site" its "stardecks" as none
+    When the user says on the screens of the tags of "site":
+      | tag   | says     | what      |
+      | cargo | is above | stardecks |
+    Then the tag "stardecks" of "site" shows:
+      | above | Cargo, Decks |
     # A tag never under its own descendant
-    And the user relates to the tag "cargo" of "site" its "decks" as child
-    Then putting the tag "cargo" of "site" under its tag "stardecks" is refused: it is above it
-    When the user relates to the tag "cargo" of "site" its "decks" as none
-    Then saying the work "t19" of "site" has not its tag "decks" is refused: a tag under it said
+    When the user says on the screens of the tags of "site":
+      | tag       | says            | what      | refused  |
+      | cargo     | is unrelated to | stardecks |          |
+      | cargo     | is above        | decks     |          |
+      | stardecks | is above        | cargo     | tagAbove |
+      | cargo     | is unrelated to | decks     |          |
+    Then the user's answers on the tags of the works of "site" are refused:
+      | work | tag   | answer | refused    |
+      | t19  | decks | no     | tagImplied |
     # The answer on the child taken back, the parent taken away: the child goes with it, not shown, not offered
     When the user answers on the works of "site":
       | work | field | value     | answer     |
@@ -284,19 +461,28 @@ Feature: The site's tags as the application's own
       | stardecks |
     And the work "t19" of "site" shows among its tags:
       | decks | crossed out |
-    And the more tags of the work "t19" of "site" offer not the tag of its "stardecks"
+    And the more tags of the work "t19" of "site" offer none of:
+      | stardecks |
     # The other way round: above it
-    When the user relates to the tag "decks" of "site" its "stardecks" as parent
-    Then the tag "decks" of "site" is under its tag "stardecks"
-    When the user relates to the tag "decks" of "site" its "stardecks" as none
+    When the user says on the screens of the tags of "site":
+      | tag   | says     | what      |
+      | decks | is under | stardecks |
+    Then the tag "decks" of "site" shows:
+      | above | Stardecks |
 
   Scenario: A tag the user makes up on a work by its name is a new tag of that name; the same name, the same tag
     Given the extension sends the works of "site":
       | work | title      | tags        | annotation                         |
       | t1   | Hull one   | hulls,cargo | Ships carry cargo between stations |
       | t3   | Hull three | hulls       | A hull breach in deep space        |
-    When the user makes up on the work "t1" of "site" the tag "Пустота"
-    And the user makes up on the work "t3" of "site" the tag "пустота" again
+    When the user answers on the works of "site":
+      | work | field | value   | answer |
+      | t1   | tags  | Пустота | yes    |
+    Then the work "t1" of "site" shows among its tags:
+      | Пустота | added |
+    When the user adds to the work "t3" of "site" the tag named "пустота", a tag of that name, none made
+    Then the work "t3" of "site" shows among its tags:
+      | Пустота | added |
 
   Scenario: A tag whose every site's tag is of no work now is named as its site names it, never by its id
     Given the extension sends the works of "site":
@@ -306,21 +492,35 @@ Feature: The site's tags as the application's own
       | work | title       | annotation                  |
       | t20  | Hull adrift | A hull adrift in deep space |
     When the tags are named and counted, as after the quiet
-    Then the tag of the site's "driftwood" of "site" is shown named "Driftwood"
+    Then the tag "driftwood" of "site" shows:
+      | name  | Driftwood |
+      | works | 0         |
 
   Scenario: A tag whose site's tags moved to another is no tag of their site at once, the counts not made again
     Given the extension sends the works of "site":
       | work | title       | tags           | annotation                  |
       | t21  | Hull afloat | flotsam,jetsam | A hull afloat in deep space |
     And the tags are named and counted, as after the quiet
-    When the user binds the site's tag "flotsam" of "site" to the tag of its "jetsam"
-    Then the tags of the site "site" include the tag of its "jetsam", not the one its "flotsam" left
+    When the user says on the screens of the tags of "site":
+      | tag     | says                 | what   |
+      | flotsam | is bound to the tag of | jetsam |
+    Then the screen of the tags lists of "site":
+      | filter  | tag                  | listed |
+      | of site | jetsam               | yes    |
+      | of site | the tag flotsam left | no     |
 
   Scenario: A tag that keeps its works out removes those kept and keeps out those of it written after, of every site
     Given the extension sends the works of "site":
       | work | title    | tags            | annotation        |
       | ko1  | Kept one | smugglers,ships | A smugglers' tale |
-    Then the tag of the site's "smugglers" of "site" keeps 1 work out once it keeps them out
+    Then the tag "smugglers" of "site" shows:
+      | works it would keep out | 1  |
+      | keeps its works out     | no |
+    When the user says on the screens of the tags of "site":
+      | tag       | says                |
+      | smugglers | keeps its works out |
+    Then the tag "smugglers" of "site" shows:
+      | keeps its works out | yes |
     When the background has run
     Then the site "site" keeps no work "ko1"
     # Written again by the site, not kept - nor anything of it written after its tags
@@ -333,7 +533,9 @@ Feature: The site's tags as the application's own
       | work | title      | tags  | annotation  |
       | ko3  | Kept three | ships | Ships alone |
     Then the site "site" keeps the work "ko3"
-    When the user lets the works of the tag of the site's "smugglers" of "site" in
+    When the user says on the screens of the tags of "site":
+      | tag       | says              |
+      | smugglers | lets its works in |
     And the extension sends the works of "site":
       | work | title    | tags      | annotation      |
       | ko2  | Kept two | smugglers | Smugglers again |

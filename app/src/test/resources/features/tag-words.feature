@@ -11,14 +11,19 @@ Feature: What a site says of its tags between them
       | stw2 | stw-angsty   |
       | stw3 | stw-emotions |
       | stw4 | stw-hc       |
-    Then the site's tags "stw-angst" and "stw-angsty" of "site" are of two tags, noted
-    When the site "site" sends the page of its tag "stw-angst": its synonyms "stw-angsty, stw-late", above it "stw-emotions", under it "stw-hc"
+    Then the tag "stw-angst" of "site" shows:
+      | site's tags | site:stw-angst |
+    And the tag "stw-angsty" of "site" shows:
+      | site's tags | site:stw-angsty |
+    When the user opens the screen of the tag "stw-angsty" of "site"
+    And the site "site" sends the page of its tag "stw-angst": its synonyms "stw-angsty, stw-late", above it "stw-emotions", under it "stw-hc"
     And the background has run
-    Then the site's tag "stw-angsty" of "site" is of the tag of its "stw-angst"
-    And the tag noted of the site's "stw-angsty" is gone
-    And the tag of the site's "stw-angst" of "site" is right under the tag of its "stw-emotions" alone
-    And the tag of the site's "stw-hc" of "site" is right under the tag of its "stw-angst" alone
-    And the site's tag "stw-late" of "site" is of the tag of its "stw-angst"
+    Then the tag "stw-angst" of "site" shows:
+      | site's tags | site:stw-angst, site:stw-angsty, site:stw-late |
+      | above       | Stw-emotions                                   |
+    And the screen of the tag opened says there is no such tag
+    And the tag "stw-hc" of "site" shows:
+      | above | Stw-angst |
 
   Scenario: A tag told under another before a work has it is put under it once one has it
     Given the site "site" has the works:
@@ -28,7 +33,8 @@ Feature: What a site says of its tags between them
     And the site "site" has the works:
       | work | tags     |
       | stw5 | stw-deep |
-    Then the tag of the site's "stw-deep" of "site" is right under the tag of its "stw-grief" alone
+    Then the tag "stw-deep" of "site" shows:
+      | above | Stw-grief |
 
   Scenario: A tag's page read again undoes nothing the user said of its synonyms and the tags above it
     Given the site "site" has the works:
@@ -38,9 +44,14 @@ Feature: What a site says of its tags between them
       | stw9 | stw-mood   |
     And the site "site" sends the page of its tag "stw-fluff": its synonyms "stw-fluffy", above it "stw-mood", under it ""
     And the background has run
-    When the user takes the site's tag "stw-fluffy" of "site" out of its tag
-    And the user takes the tag of the site's "stw-fluff" of "site" from under the tag of its "stw-mood"
+    When the user says on the screens of the tags of "site":
+      | tag        | says                             | what      |
+      | stw-fluffy | is taken out to a tag of its own |           |
+      | stw-mood   | is unrelated to                  | stw-fluff |
     And the site "site" sends the page of its tag "stw-fluff": its synonyms "stw-fluffy", above it "stw-mood", under it ""
     And the background has run
-    Then the site's tag "stw-fluffy" of "site" is of the tag noted of it
-    And the tag of the site's "stw-fluff" of "site" is under no tag
+    Then the tag "stw-fluffy" of "site" shows:
+      | site's tags | site:stw-fluffy |
+    And the tag "stw-fluff" of "site" shows:
+      | site's tags | site:stw-fluff |
+      | above       | none           |

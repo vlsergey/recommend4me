@@ -8,18 +8,23 @@ Feature: A site's tags described by the site
     When the site "descsite" has the works:
       | work | tags         |
       | td1  | wrecks,hulks |
-    Then the tag "wrecks" of "descsite" awaits the description of "descsite"
-    And the tag "hulks" of "descsite" awaits the description of "descsite"
+    Then the tag "wrecks" of "descsite" shows:
+      | awaits a description of | descsite |
+    And the tag "hulks" of "descsite" shows:
+      | awaits a description of | descsite |
     When the site "descsite" has the works:
       | work | tags   |
       | td2  | wrecks |
-    Then the browser was asked the descriptions of the tags "wrecks, hulks" of "descsite" in this order, the first by its form
-    When the site answers the description of its tag "wrecks" of "descsite" with "Ships broken apart"
-    And the site answers the description of its tag "hulks" of "descsite" with ""
-    Then the tag "wrecks" of "descsite" is described by its site as "Ships broken apart"
-    And the tag "wrecks" of "descsite" awaits no description
-    And the tag "hulks" of "descsite" awaits no description
+    # In this order, the first by its form
+    Then the browser was asked the descriptions of the tags of "descsite": "wrecks, hulks"
+    When the extension sends the page "https://descsite.example/tags/wrecks": "Ships broken apart"
+    And the extension sends the page "https://descsite.example/tags/hulks": ""
+    Then the tag "wrecks" of "descsite" shows:
+      | descriptions            | descsite: Ships broken apart |
+      | awaits a description of | none                         |
+    And the tag "hulks" of "descsite" shows:
+      | awaits a description of | none |
     When the site "descsite" has the works:
       | work | tags         |
       | td3  | wrecks,hulks |
-    Then the browser was asked no description of the tags "wrecks, hulks" of "descsite"
+    Then the browser was asked the descriptions of the tags of "descsite": "none"

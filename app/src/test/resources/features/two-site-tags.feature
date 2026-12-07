@@ -15,7 +15,9 @@ Feature: The tags of two sites
       | work | title | tags  |
       | r3   | Reefs | reefs |
     When the tags are named and counted, as after the quiet
-    Then the tags of "alpha" found by "reefs" are the tag of the site's "reefs" of "beta" alone
+    Then the tags to add to a work of "alpha" are found so:
+      | searched | tag        | found |
+      | reefs    | beta:reefs | first |
 
   Scenario: A work of several items counts once in the statistics of its tag and of each site's tag
     Given the site "alpha" has the works:
@@ -34,9 +36,12 @@ Feature: The tags of two sites
     And the user says the work "h1" of "alpha" and the work "h3" of "beta" of "books" are one work
     And the user grades the work "h3" of "beta" 5
     And the tags are named and counted, as after the quiet
-    Then the tag of the site's "harbours" of "alpha" counts 2 works, 1 graded, 1 liked
-    And the tag of the site's "harbours" of "alpha" counts of the site "alpha" 2 works, 1 graded, 1 liked
-    And the tag of the site's "harbours" of "alpha" counts of the site "beta" 1 work, 1 graded, 1 liked
+    Then the tag "harbours" of "alpha" shows:
+      | works                     | 2                                    |
+      | graded                    | 1                                    |
+      | liked                     | 1                                    |
+      | site's tag alpha:harbours | harbours, 2 works, 1 graded, 1 liked |
+      | site's tag beta:harbours  | harbours, 1 work, 1 graded, 1 liked  |
     And the user takes back the grades of the works "h3" of "beta"
 
   Scenario: Tags of two sites merged: the user's answers on both move to the one kept, in each site's database
@@ -49,14 +54,22 @@ Feature: The tags of two sites
       | b2   | Breakers    | breakers |
       | b3   | Still water | calm     |
     # The user's word on works of both sites: the one tag on one, the other on the other
-    When the user says the work "a3" of "alpha" has the tag of the site's "breakers" of "beta"
-    And the user says the work "b3" of "beta" has not the tag of the site's "waves" of "alpha"
+    When the user answers on the works of "alpha":
+      | work | field | value    | answer |
+      | a3   | tags  | breakers | yes    |
+    And the user answers on the works of "beta":
+      | work | field | value | answer |
+      | b3   | tags  | waves | no     |
+    And the user opens the screen of the tag "breakers" of "beta"
     And the user merges the tag of the site's "breakers" of "beta" into that of its "waves" of "alpha"
     And the tags are named and counted, as after the quiet
-    Then the tag of the site's "waves" of "alpha" holds the site's tags "alpha:waves, beta:breakers"
-    And the tag merged away is no more
-    And the user's one word on the tags of the work "a3" of "alpha" is that it has the tag of its "waves" of "alpha"
-    And the user's one word on the tags of the work "b3" of "beta" is that it has not the tag of its "waves" of "alpha"
+    Then the tag "waves" of "alpha" shows:
+      | site's tags | alpha:waves, beta:breakers |
+    And the screen of the tag opened says there is no such tag
+    And the user's words on the tags of the work "a3" of "alpha" are:
+      | waves | yes |
+    And the user's words on the tags of the work "b3" of "beta" are:
+      | alpha:waves | no |
 
   Scenario: The answers of a merge a stop left unmoved are moved on the start
     Given the site "alpha" has the works:
@@ -65,11 +78,16 @@ Feature: The tags of two sites
     And the site "beta" has the works:
       | work | title    | tags     |
       | t5   | Moorings | moorings |
-    When the user says the work "t5" of "beta" has the tag of the site's "moorings" of "beta"
+    When the user answers on the works of "beta":
+      | work | field | value    | answer |
+      | t5   | tags  | moorings | yes    |
+    And the user opens the screen of the tag "moorings" of "beta"
     And the tag of the site's "moorings" of "beta" is merged into that of its "anchors" of "alpha", the application stopping before the answers moved
-    Then the user's one word on the tags of the work "t5" of "beta" is that it has the tag merged away
+    Then the user's words on the tags of the work "t5" of "beta" are:
+      | the tag opened | yes |
     When the tags start again
-    Then the user's one word on the tags of the work "t5" of "beta" is that it has the tag of its "anchors" of "alpha"
+    Then the user's words on the tags of the work "t5" of "beta" are:
+      | alpha:anchors | yes |
     And no merge of the tags of "books" waits
 
   Scenario: A word on two tags refused leaves what was said of them as it was
@@ -78,13 +96,18 @@ Feature: The tags of two sites
       | t1   | Fleet    | fleet    |
       | t2   | Frigates | frigates |
       | t3   | Gunboats | gunboats |
-    And the user puts the tag "frigates" of "alpha" under its tag "fleet"
-    And the user puts the tag "gunboats" of "alpha" under its tag "frigates"
-    # And right under the fleet as well
-    And the user puts the tag "gunboats" of "alpha" under its tag "fleet"
+    # The gunboats under the frigates, and right under the fleet as well
+    And the user says on the screens of the tags of "alpha":
+      | tag      | says     | what     |
+      | fleet    | is above | frigates |
+      | frigates | is above | gunboats |
+      | fleet    | is above | gunboats |
     # The fleet put under the gunboats: it is above them through the frigates
-    Then putting the tag "fleet" of "alpha" under its tag "gunboats" is refused: it is above it
-    And the tag "gunboats" of "alpha" is under its tag "fleet"
+    When the user says on the screens of the tags of "alpha":
+      | tag      | says     | what  | refused  |
+      | gunboats | is above | fleet | tagAbove |
+    Then the tag "gunboats" of "alpha" shows:
+      | above | fleet, frigates |
 
   Scenario: A tag under another through a third is marked so among the alike, and is said of the tags between
     Given the site "alpha" has the works:
@@ -92,14 +115,23 @@ Feature: The tags of two sites
       | a4   | Sailing | sailing |
       | a5   | Yachts  | yachts  |
       | a6   | Regatta | regatta |
-    And the user puts the tag "yachts" of "alpha" under its tag "sailing"
-    And the user puts the tag "regatta" of "alpha" under its tag "yachts"
-    Then among the tags alike its "sailing" of "alpha", its "yachts" is child
-    And among the tags alike its "sailing" of "alpha", its "regatta" is descendant
-    And among the tags alike its "regatta" of "alpha", its "sailing" is ancestor
-    And among the tags alike its "regatta" of "alpha", its "yachts" is parent
-    And among the tags alike its "sailing" of "alpha" but the descendants and the ancestors, "regatta" is not, "yachts" is
-    And saying its tag "sailing" of "alpha" is above its "regatta" through others is refused
+    And the user says on the screens of the tags of "alpha":
+      | tag     | says     | what    |
+      | sailing | is above | yachts  |
+      | yachts  | is above | regatta |
+    Then the tags alike the tag "sailing" of "alpha" show:
+      | tag     | as         | hidden               |
+      | yachts  | child      |                      |
+      | regatta | descendant |                      |
+      | regatta | not listed | descendant, ancestor |
+      | yachts  | child      | descendant, ancestor |
+    And the tags alike the tag "regatta" of "alpha" show:
+      | tag     | as       |
+      | sailing | ancestor |
+      | yachts  | parent   |
+    When the user says on the screens of the tags of "alpha":
+      | tag     | says                    | what    | refused    |
+      | sailing | is above through others | regatta | tagThrough |
 
   Scenario: A universe or a pairing named by a name the dictionary has not is refused, never made a value
     Given the site "alpha" has the works:
