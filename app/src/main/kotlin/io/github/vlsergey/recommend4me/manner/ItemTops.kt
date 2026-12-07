@@ -7,6 +7,7 @@ import java.io.ByteArrayOutputStream
 import java.io.DataInputStream
 import java.io.DataOutputStream
 import java.nio.ByteBuffer
+import java.util.Arrays
 import org.rocksdb.ColumnFamilyHandle
 import org.rocksdb.RocksDB
 import org.rocksdb.WriteBatch
@@ -42,7 +43,8 @@ internal constructor(
         items
             .distinct()
             .map { it to key(it) }
-            .sortedWith(compareBy(KEYS) { it.second })
+            // In the order RocksDB keeps the keys: their bytes, each unsigned
+            .sortedWith { a, b -> Arrays.compareUnsigned(a.second, b.second) }
             .chunked(PORTION)
             .forEach { portion ->
                 val values = db.multiGetAsList(portion.map { family }, portion.map { it.second })
@@ -87,9 +89,6 @@ internal constructor(
     private companion object {
         /** After the source of an item's key: no character of a source's id. */
         const val SEPARATOR: Byte = 0
-
-        /** The keys in the order RocksDB keeps them: their bytes, each unsigned. */
-        val KEYS: Comparator<ByteArray> = Comparator { a, b -> java.util.Arrays.compareUnsigned(a, b) }
 
         /** The items whose tops are read at once: memory, not meaning. */
         const val PORTION = 1000
