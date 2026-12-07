@@ -14,9 +14,9 @@ import org.rocksdb.UInt64AddOperator
  * THE TOPS OF THE WORDS OF A CONTENT TYPE'S TEXTS ([WordTop]), kept by RocksDB in the type's folder ([FOLDER]) (owner,
  * 2026-12-01: "[id][language] -> [top]"; 2026-12-07: of the sites' items, not of the normalized works): two kinds of
  * keys, each in a family of its own —
- * - of a site's item, its source, its number and its language → its top ([items]): an item's top by its key, the tops
- *   of a set of items — a work's, an author's, a series' — in the order of their keys, the tops kept apart from the
- *   keys;
+ * - of a site's item, its source and its number → its top with its language ([items]): an item's top by its key, the
+ *   tops of a set of items — a work's, an author's, a series' — in the order of their keys, every top of the type in
+ *   one pass along the disk;
  * - of a language, the hash of a word → its count over the tops of the language's items ([languages]), added to and
  *   taken from by RocksDB's own addition as an item's top changes, nothing read; and the top of the language made of
  *   them.
@@ -26,15 +26,10 @@ class MannerTops(folder: Path) : AutoCloseable {
     private val adding = UInt64AddOperator()
     private val options = DBOptions().setCreateIfMissing(true).setCreateMissingColumnFamilies(true)
     private val defaults = ColumnFamilyOptions()
-    // An item's top, a dozen kilobytes, kept apart from its key (RocksDB's integrated BlobDB): the keys of a pass
-    // over the items read without their tops
-    private val topOptions =
-        ColumnFamilyOptions()
-            .setCompressionType(CompressionType.ZSTD_COMPRESSION)
-            .setEnableBlobFiles(true)
-            .setMinBlobSize(BLOB_LEAST)
-            .setBlobCompressionType(CompressionType.ZSTD_COMPRESSION)
-            .setEnableBlobGarbageCollection(true)
+    // An item's top kept in the tables beside its key, as RocksDB keeps them in the order of the keys: a pass over
+    // every top of a type reads the disk in a row (2026-12-07, 657 thousand tops: 21 s so; 280 s of their values kept
+    // apart from the keys in BlobDB's files, in the order they were written)
+    private val topOptions = ColumnFamilyOptions().setCompressionType(CompressionType.ZSTD_COMPRESSION)
     private val countOptions =
         ColumnFamilyOptions().setMergeOperator(adding).setCompressionType(CompressionType.ZSTD_COMPRESSION)
     private val db: RocksDB
@@ -91,8 +86,5 @@ class MannerTops(folder: Path) : AutoCloseable {
         private const val ITEM_FAMILY = "items"
         private const val LANGUAGE_FAMILY = "languages"
         private const val MARKS = "made:"
-
-        /** The least value kept apart from its key: a top, not a count. */
-        const val BLOB_LEAST = 256L
     }
 }
