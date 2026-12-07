@@ -24,7 +24,8 @@ class ListSteps(
 
     private fun capture(source: String, work: String, title: String) {
         titles[work] = title
-        siteWorks.send(source, mapOf("work" to work, "title" to title, "annotation" to ""))
+        // Its description of the title's words: what the search of the duplicates compares of a site of so many
+        siteWorks.send(source, mapOf("work" to work, "title" to title, "annotation" to "A tale of $title"))
     }
 
     /** A word of letters alone of the number [n]: the words of a title as the encoder of the tests reads them. */

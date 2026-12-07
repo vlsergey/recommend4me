@@ -19,6 +19,7 @@ import io.github.vlsergey.recommend4me.source.Source
 import io.github.vlsergey.recommend4me.source.SourceContext
 import io.github.vlsergey.recommend4me.source.SourceSchema
 import io.github.vlsergey.recommend4me.source.TextDef
+import io.github.vlsergey.recommend4me.source.TextRole
 import io.github.vlsergey.recommend4me.source.WantedPage
 import io.github.vlsergey.recommend4me.universe.CatalogueLookup
 import io.github.vlsergey.recommend4me.universe.LayerDraft
@@ -45,6 +46,8 @@ class SiteSource(
      * by the ways of reading the cast, the values it names the site's word on the work.
      */
     private val castLine: Boolean = false,
+    /** Whether its annotation is the work's description ([TextRole.DESCRIPTION]): what the duplicates compare. */
+    private val described: Boolean = false,
 ) : Source {
     companion object {
         /** The site of every class of the tests but those of a site of their own. */
@@ -100,7 +103,11 @@ class SiteSource(
                 ) + listOfNotNull(Books.AUTHOR.asFacet(byName = "name:").takeIf { authored }),
             texts =
                 listOf(
-                    TextDef("annotation", block = "text:annotation"),
+                    TextDef(
+                        "annotation",
+                        block = "text:annotation",
+                        role = TextRole.DESCRIPTION.takeIf { described },
+                    ),
                     TextDef("pairings", searchByMeaning = true),
                 ),
             numbers = numbers,

@@ -209,7 +209,7 @@ class SitePlugins {
             numbers = Books.TYPE.numbers,
         )
 
-    @Bean fun massedSite(): Source = SiteSource(ListSteps.SITE, ListSteps.TYPE)
+    @Bean fun massedSite(): Source = SiteSource(ListSteps.SITE, ListSteps.TYPE, described = true)
 
     @Bean fun wordsEncoder(): WordsEncoder = WordsEncoder()
 
