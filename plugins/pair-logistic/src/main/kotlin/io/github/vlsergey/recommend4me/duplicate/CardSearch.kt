@@ -164,13 +164,11 @@ internal class SiteOnCard(
     val descriptions = room.halves(site.descriptions, kernels)
     val described = room.marks(site.described)
 
-    // The other way: the vectors of the titles; the trigrams of the other texts, one after another ([LetteredText])
-    val titleVectors = room.halves(site.titleVectors, kernels)
-    val titled = room.marks(site.titled)
-
     // The shifts of the words' shares from the language's, and the number of the language they are against
     val manners = room.halves(site.manners, kernels)
     val mannerLanguages = room.ints(site.mannerLanguages)
+
+    // The other way: the trigrams of the other texts, one after another ([LetteredText])
     val letters = site.letters.map { room.halves(it, kernels) }
     val letterLengths =
         room.floatsOf(FloatArray(LETTERED * site.count) { site.letterLengths[it / site.count][it % site.count] })

@@ -156,7 +156,6 @@ internal class AllOnCard(private val all: AllWorks, room: CardRoom) {
                     sparse { it.letters[LetteredText.CHARACTERS.ordinal] } +
                     n *
                         (maxOf(1, all.described) +
-                            maxOf(1, all.titled) +
                             all.width +
                             maxOf(1, all.mannered) +
                             4L * Float.SIZE_BYTES +
@@ -181,7 +180,6 @@ internal class AllOnCard(private val all: AllWorks, room: CardRoom) {
     private val fandoms = SparseOnCard.of(all.sites.map { it.letters[LetteredText.FANDOMS.ordinal] }, room)
     private val characters = SparseOnCard.of(all.sites.map { it.letters[LetteredText.CHARACTERS.ordinal] }, room)
     private val descriptions = BytesOnCard.of(all, { it.descriptions }, all.described, room)
-    private val titleVectors = BytesOnCard.of(all, { it.titleVectors }, all.titled, room)
     private val descriptionLetters =
         BytesOnCard.of(all, { it.letters[LetteredText.DESCRIPTION.ordinal] }, all.width, room)
     private val manners = BytesOnCard.of(all, { it.manners }, all.mannered, room)
@@ -193,14 +191,10 @@ internal class AllOnCard(private val all: AllWorks, room: CardRoom) {
         room.marks(
             all.sites.flatMap { s -> s.described.map { it && s.descriptions.cols == all.described } }.toBooleanArray()
         )
-    private val titled =
-        room.marks(all.sites.flatMap { s -> s.titled.map { it && s.titleVectors.cols == all.titled } }.toBooleanArray())
     private val letterLengths =
         room.floatsOf(
             (0 until LETTERED).flatMap { k -> all.sites.flatMap { it.letterLengths[k].asList() } }.toFloatArray()
         )
-    private val comparedTitles =
-        room.marks(BooleanArray(all.comparedTitles.size) { all.comparedTitles[it] != 0.toByte() })
     private val facets = room.longs(all.sites.flatMap { it.facets.asList() }.toLongArray())
     private val sizes = room.floatsOf(all.sizes)
     private val siteOf = room.ints(all.siteOf)
@@ -259,11 +253,6 @@ internal class AllOnCard(private val all: AllWorks, room: CardRoom) {
             kin,
             authorAt,
             authors,
-            comparedTitles,
-            maxOf(1, all.titled),
-            titleVectors.bytes,
-            titleVectors.scales,
-            titled,
             descriptionLetters.bytes,
             descriptionLetters.scales,
             fandoms.at,

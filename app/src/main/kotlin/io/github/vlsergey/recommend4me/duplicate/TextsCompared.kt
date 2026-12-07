@@ -6,7 +6,6 @@ import io.github.vlsergey.recommend4me.matrix.Rows
 import io.github.vlsergey.recommend4me.model.FeatureNames
 import io.github.vlsergey.recommend4me.progress.LoggedProgress
 import io.github.vlsergey.recommend4me.source.SourceStore
-import io.github.vlsergey.recommend4me.textvector.TextVectors
 import io.github.vlsergey.recommend4me.universe.UniverseFacet
 import io.github.vlsergey.recommend4me.worklist.HeldTexts
 import io.github.vlsergey.recommend4me.worklist.ListFacetValues
@@ -18,17 +17,16 @@ private val log = LoggerFactory.getLogger(TextsCompared::class.java)
 
 /**
  * THE TEXTS OF A SITE'S WORKS COMPARED BOTH WAYS (owner, 2026-11-19: "for every text field both the trigram ones and
- * the vector ones"): of every work of the search, the vector of its title by the encoder ([titleVectors], a unit row a
- * byte a number ([io.github.vlsergey.recommend4me.matrix.ByteMatrix]), [titled] false of a work without one; of no
- * column, a site of none) and the trigrams of its other texts ([letters], [letterLengths]: by [LetteredText],
- * [Letters], nought of a work of none) — its description and the site's line of its characters as the user corrected
- * them, the names the site gives its fandoms — beside the trigrams of the titles and the vectors of the descriptions
- * the search compared before.
+ * the vector ones"): of every work of the search the vector of its description and the trigrams of its other texts
+ * ([letters], [letterLengths]: by [LetteredText], [Letters], nought of a work of none) — its description and the site's
+ * line of its characters as the user corrected them, the names the site gives its fandoms —, beside the trigrams of the
+ * titles. A title has no vector (owner, 2026-12-07: a field's vector is no larger than the field).
  */
 internal class TextsCompared(
-    val titleVectors: Rows,
-    val titled: BooleanArray,
-    /** The vectors of the descriptions by the encoder, a unit row a byte a number; [described] false of none. */
+    /**
+     * The vectors of the descriptions by the encoder, a unit row a byte a number
+     * ([io.github.vlsergey.recommend4me.matrix.ByteMatrix]); [described] false of none, of no column a site of none.
+     */
     val descriptions: Rows,
     val described: BooleanArray,
     val letters: List<Rows>,
@@ -37,11 +35,11 @@ internal class TextsCompared(
     companion object {
         /**
          * Of the works [ids] of the source [s], ascending, as the [index] of the list holds them (owner, 2026-11-22:
-         * "everything the search of the duplicates needs taken from the index"): the vectors of their titles and their
-         * descriptions by the [encoder], their description and their line of the characters as the user corrected them,
-         * the names the site gives their fandoms — of every work of a site in one pass of the index, of a few by their
-         * keys —, the letters. The keys of the fandoms of the works by their places when read already ([fandomKeys]: of
-         * the pass of their values, [fandomFacetId] read apart), else by the works' keys.
+         * "everything the search of the duplicates needs taken from the index"): the vectors of their descriptions by
+         * the [encoder], their description and their line of the characters as the user corrected them, the names the
+         * site gives their fandoms — of every work of a site in one pass of the index, of a few by their keys —, the
+         * letters. The keys of the fandoms of the works by their places when read already ([fandomKeys]: of the pass of
+         * their values, [fandomFacetId] read apart), else by the works' keys.
          */
         fun read(
             s: SourceStore,
@@ -52,13 +50,11 @@ internal class TextsCompared(
         ): TextsCompared {
             val at = HashMap<Long, Int>(ids.size * 2).also { m -> ids.forEachIndexed { i, id -> m[id] = i } }
             val description = ListTexts.descriptionOf(s.schema)
-            val titles = UnitRows(ids.size)
             val descriptions = UnitRows(ids.size)
             val texts = LetteredText.entries.associateWith { arrayOfNulls<String>(ids.size) }
             // Every doc value read, by its place: the vectors' rows, the texts' arrays
             val read: List<Pair<String, (Int, ByteArray) -> Unit>> =
                 listOfNotNull(
-                    ListTexts.vectorField(encoder, TextVectors.TITLE) to titles::put,
                     description?.let { ListTexts.vectorField(encoder, it) to descriptions::put },
                     description?.let {
                         ListTexts.textField(it) to texts.getValue(LetteredText.DESCRIPTION).putter()
@@ -90,8 +86,6 @@ internal class TextsCompared(
                     (System.nanoTime() - named) / NANOS_IN_MILLI,
                 )
             return TextsCompared(
-                titles.rows(),
-                titles.had,
                 descriptions.rows(),
                 descriptions.had,
                 rows.map { it.first },

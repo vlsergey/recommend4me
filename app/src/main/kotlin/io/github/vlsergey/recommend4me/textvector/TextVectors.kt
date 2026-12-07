@@ -45,15 +45,15 @@ data class WorkTextVectorFillEvent(val type: String, val scope: WorkScope)
 /**
  * THE VECTORS OF THE SITE'S TEXT FIELDS OF THE WORKS — THE FIRST OF THE TASKS OVER THE WORKS (owner, 2026-11-19: "we
  * split the vectors into the marked works and the other works"; docs/computations.md, 9 and 10): of every text the
- * models read ([TextDef.block][io.github.vlsergey.recommend4me.source.TextDef.block]), those searched by meaning, and
- * the title ([TITLE]), of the text as the user corrected it, kept with its hash and the encoder that made them — a text
- * is encoded again when it or the encoder changed. THE STAGE [WorkStage.VECTORS] ([StageSweeps]): of the works whose
- * data or answers changed past its mark, of every work by an encoder of the index never seen ([start]); a task of the
- * marked and rated works, and one of the others after every other task, a [PORTION] of them a turn ([turn]) — the
- * highest expected first, from where the last turn left —: the texts new or changed encoded, those gone dropped, every
- * one marked done, the works whose vectors changed dated so: the stages reading them see them; the documents of the
- * list holding other vectors than kept written anew with them ([ListVectors]) — what the search of the duplicates reads
- * of the index alone.
+ * models read ([TextDef.block][io.github.vlsergey.recommend4me.source.TextDef.block]) and those searched by meaning —
+ * not the title, whose vector would be larger than the title itself (owner, 2026-12-07) —, of the text as the user
+ * corrected it, kept with its hash and the encoder that made them — a text is encoded again when it or the encoder
+ * changed. THE STAGE [WorkStage.VECTORS] ([StageSweeps]): of the works whose data or answers changed past its mark, of
+ * every work by an encoder of the index never seen ([start]); a task of the marked and rated works, and one of the
+ * others after every other task, a [PORTION] of them a turn ([turn]) — the highest expected first, from where the last
+ * turn left —: the texts new or changed encoded, those gone dropped, every one marked done, the works whose vectors
+ * changed dated so: the stages reading them see them; the documents of the list holding other vectors than kept written
+ * anew with them ([ListVectors]) — what the search of the duplicates reads of the index alone.
  *
  * A WORK THE USER OPENS — its card or its page — has its texts encoded on the spot ([encodeOwn]).
  */
@@ -291,21 +291,17 @@ class TextVectors(
         /** The works a turn takes (owner, 2026-11-19: "each of the tasks does at most N operations, say, 1000"). */
         const val PORTION = 1000
 
-        /** The key the title of an item is kept under among its texts' vectors. */
-        const val TITLE = "title"
-
         /**
          * Every text of the source's items the models read, by its key, with the block of the models' input it is and
          * the key of its label: every text that has vectors — those of the source's own blocks, those searched by
-         * meaning — and the title.
+         * meaning.
          */
         fun blocks(source: String, schema: SourceSchema): Map<String, Pair<String, String>> =
             schema.texts
                 .filter { it.block != null || it.searchByMeaning }
-                .associate { it.key to ((it.block ?: "text:${it.key}") to I18nKeys.textLabel(source, it.key)) } +
-                (TITLE to ("text:$TITLE" to TITLE_LABEL))
+                .associate { it.key to ((it.block ?: "text:${it.key}") to I18nKeys.textLabel(source, it.key)) }
 
-        /** The key of the label of the title among the texts: "standard:text.title". */
+        /** The key of the label of the title among the texts a search finds a work by: "standard:text.title". */
         val TITLE_LABEL = I18nKeys.qualified(I18nKeys.STANDARD, "text.title")
 
         /**

@@ -29,12 +29,6 @@ object WorkPairs {
     const val PARTLY_SAME_AUTHOR = "partlySameAuthor"
 
     /**
-     * The feature of how alike the titles are by meaning (owner, 2026-11-19: "for every text field both the trigram
-     * ones and the vector ones").
-     */
-    const val TITLE_VECTOR = "titleVector"
-
-    /**
      * The feature of how alike the two are written: the cosine of the shifts of their words' shares from their
      * language's (owner, 2026-12-07) — named apart from the authors' pairs' own feature of their manner.
      */
@@ -76,8 +70,6 @@ object WorkPairs {
             has(AUTHORS),
             AUTHORS_WITHIN,
             AUTHORS_HOLDING,
-            TITLE_VECTOR,
-            has(TITLE_VECTOR),
             PARTLY_SAME_AUTHOR,
         ) + LetteredText.entries.flatMap { listOf(letters(it), has(letters(it))) } + listOf(MANNER, has(MANNER))
 
@@ -128,7 +120,6 @@ class WorkLayout(families: List<String>, sitePairs: List<String>) {
             put(WorkPairs.AUTHORS_WITHIN, it.within)
             put(WorkPairs.AUTHORS_HOLDING, it.holding)
         }
-        layer(WorkPairs.TITLE_VECTOR, layers.titleVector)
         layers.letters.forEach { (text, x) -> layer(WorkPairs.letters(text), x) }
         layer(WorkPairs.MANNER, layers.manner)
         layers.facets.forEach { (family, x) ->

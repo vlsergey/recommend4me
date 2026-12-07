@@ -1,9 +1,9 @@
 Feature: The stages of the tasks over the works do again what changed of the data they read
   The stages of the tasks over the works do again the works whose data they read changed, and only them: a mark of
   interest — read by the expectations alone — leaves the vectors, the fields and the search of its work as they were;
-  an answer has the vectors of its work done again, of no other work. A work's document holds its texts and the vector
-  of its title, made anew of a title changed; an index marked current as of nought is compared whole, every stage of
-  its works kept; a stage of no mark yet does, after a start, every work it never did, however old its data.
+  an answer has the vectors of its work done again, of no other work. An index marked current as of nought is compared
+  whole, every stage of its works kept; a stage of no mark yet does, after a start, every work it never did, however
+  old its data.
 
   Scenario: A stage does again the works whose data it reads changed, and no other
     Given the site "site" has the works:
@@ -31,20 +31,6 @@ Feature: The stages of the tasks over the works do again what changed of the dat
       | work | vectors   |
       | ws1  | as before |
       | ws2  | again     |
-
-  Scenario: A work's document holds its texts and the vector of its title, and the vectors made anew of a text changed
-    Given the site "site" has the works:
-      | work | title             | tags  | annotation |
-      | wt1  | The third lantern | space | A tale     |
-    Then the list's document of the work "wt1" of "site" holds:
-      | title      | a vector |
-      | annotation | A tale   |
-    # The title changed: the document holds the vector made of the new one
-    When the site "site" has the works:
-      | work | title                        | tags  | annotation |
-      | wt1  | The lantern of the far north | space | A tale     |
-    Then the list's document of the work "wt1" of "site" holds:
-      | title | a vector made anew |
 
   Scenario: An index marked current as of nought is compared whole, every stage of its works kept
     Given the site "site" has the works:

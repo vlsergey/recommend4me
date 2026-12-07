@@ -22,7 +22,7 @@
 // The texts compared letter by letter besides the title and the authors' names (LetteredText)
 #define LETTERED 3
 // The numbers of a model before its facets' (Logistic.FLAT_HEAD)
-#define HEAD (19 + 2 * LETTERED)
+#define HEAD (17 + 2 * LETTERED)
 
 // A number of half precision, as cuBLAS wrote it, in single precision
 __device__ __forceinline__ float half_to_float(unsigned short h) {
@@ -97,8 +97,7 @@ __device__ __forceinline__ void keep_higher(float& s, int& j, float t, int k) {
 // whether they are of one author — the row's own authors (ownAt[i] .. ownAt[i + 1] of owned, as places among the other
 // site's authors) against the other's (otherAuthorAt[j] .. of otherAuthors) — or of an author in part one, none in
 // common — its kin (kinAt[i] .. kinAt[i + 1] of kin) so; the sizes (of every number both state, the smaller over the
-// larger, their mean); the other way, the cosines of the titles' vectors TV (when the two sites' are of one encoder:
-// titleVectors, and both have one: titledA, titledB) and of every other text's trigrams DL (a plane a text, when both
+// larger, their mean); the other way, the cosines of every other text's trigrams DL (a plane a text, when both
 // have some: lettersA, lettersB, a row a text) and of the shifts of the words' shares from the language's MV (when the
 // two sites' are of as many words: manners, and both have them of one language: the numbers mannerA, mannerB, nought
 // of none) — and every model's score of them: of every row and model the work of
@@ -111,8 +110,7 @@ extern "C" __global__ void best(
     const unsigned long long* facetsA, const unsigned long long* facetsB, int sizes, const float* sizesA,
     const float* sizesB, const int* passAt, const int* pass,
     const int* rowAt, const int* rowValues, const float* rowWeights, const int* kinAt, const int* kin,
-    const int* ownAt, const int* owned, const unsigned short* TV, const unsigned short* DL, int titleVectors,
-    const unsigned char* titledA, const unsigned char* titledB, const float* lettersA, const float* lettersB,
+    const int* ownAt, const int* owned, const unsigned short* DL, const float* lettersA, const float* lettersB,
     const unsigned short* MV, int manners, const int* mannerA, const int* mannerB, const int* otherAt, const int* otherValues, const float* otherWeights,
     const int* otherAuthorAt, const int* otherAuthors, int frequent, const int* frequentFamily,
     int models, const float* weights, int families, int self, int* best, float* scores
@@ -162,7 +160,6 @@ extern "C" __global__ void best(
         // The other work, read once for every row
         float tB = titleB[j];
         float aB = authorB[j];
-        bool titledOther = titleVectors != 0 && titledB[j] != 0;
         int languageOther = manners != 0 ? mannerB[j] : 0;
         float lB[LETTERED];
         #pragma unroll
@@ -215,8 +212,6 @@ extern "C" __global__ void best(
                 for (int k = 0; k < kinCount[r] && !partly; k++) if (ownKin[r][k] == author) partly = true;
             }
             partly = partly && !same;
-            bool hasTV = titledOther && titledA[i] != 0;
-            float tv = hasTV ? half_to_float(TV[c]) : 0.0f;
             bool hasDL[LETTERED];
             float dl[LETTERED];
             #pragma unroll
@@ -255,11 +250,10 @@ extern "C" __global__ void best(
                     if (hasD) z += w[3] * d + w[4];
                     if (hasS) z += w[5] * s + w[6];
                     if (same) z += w[7];
-                    if (hasTV) z += w[14] * tv + w[15];
-                    if (partly) z += w[16];
+                    if (partly) z += w[14];
                     #pragma unroll
-                    for (int k = 0; k < LETTERED; k++) if (hasDL[k]) z += w[17 + 2 * k] * dl[k] + w[18 + 2 * k];
-                    if (hasM) z += w[17 + 2 * LETTERED] * mv + w[18 + 2 * LETTERED];
+                    for (int k = 0; k < LETTERED; k++) if (hasDL[k]) z += w[15 + 2 * k] * dl[k] + w[16 + 2 * k];
+                    if (hasM) z += w[15 + 2 * LETTERED] * mv + w[16 + 2 * LETTERED];
                     unsigned long long bits = both;
                     while (bits != 0ULL) {
                         int k = __ffsll((long long) bits) - 1;

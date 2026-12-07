@@ -98,8 +98,6 @@ internal class SearchSide(
             Array(sizeKeys.size) { k -> sizes[sizeKeys[k]] ?: DoubleArray(ids.size) },
             authors,
             Array(ids.size) { i -> kin.ofAll(authors[i]) },
-            texts.titleVectors,
-            texts.titled,
             texts.letters,
             texts.letterLengths,
             manners.rows,

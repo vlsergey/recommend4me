@@ -3,7 +3,6 @@ package io.github.vlsergey.recommend4me.worklist
 import io.github.vlsergey.recommend4me.matrix.ByteMatrix
 import io.github.vlsergey.recommend4me.source.SourceSchema
 import io.github.vlsergey.recommend4me.source.TextRole
-import io.github.vlsergey.recommend4me.textvector.TextVectors
 import io.github.vlsergey.recommend4me.vector.Vectors
 
 /**
@@ -27,8 +26,8 @@ object ListTexts {
     fun textKeys(schema: SourceSchema): List<String> =
         (schema.texts.map { it.key } + listOfNotNull(schema.universeLine)).distinct()
 
-    /** The texts a document holds the vectors of, by their keys: the title and the description. */
-    fun vectorKeys(schema: SourceSchema): List<String> = listOfNotNull(TextVectors.TITLE, descriptionOf(schema))
+    /** The texts a document holds the vectors of, by their keys: the description. */
+    fun vectorKeys(schema: SourceSchema): List<String> = listOfNotNull(descriptionOf(schema))
 
     /** The vector as a document holds it, of its half-precision numbers as kept ([Vectors.fromHalf]). */
     fun packedHalves(halves: ByteArray): ByteArray = packed(Vectors.fromHalf(halves))

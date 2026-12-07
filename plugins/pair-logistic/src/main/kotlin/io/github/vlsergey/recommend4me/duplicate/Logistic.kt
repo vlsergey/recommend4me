@@ -67,8 +67,6 @@ internal class Logistic(
             facet = DoubleArray(families.size) { weight(facet(families[it])) },
             texts =
                 TextWeights(
-                    weight(TITLE_VECTOR),
-                    weight(has(TITLE_VECTOR)),
                     weight(PARTLY_SAME_AUTHOR),
                     DoubleArray(LETTERED) { weight(letters(LetteredText.entries[it])) },
                     DoubleArray(LETTERED) { weight(has(letters(LetteredText.entries[it]))) },
@@ -195,10 +193,9 @@ internal class Logistic(
         /**
          * The numbers as the card's kernel reads them, one model after another: the mean's mark, the constant, the
          * title, the description and that both have one, the size and that both have it, one author, the title's two
-         * shares, the authors' names, that both have some and their two shares, the titles' vectors and that both have
-         * one, an author in part one, of every text compared letter by letter ([LetteredText]) its weight and that both
-         * have it, the manners and that both have them of one language, then of every facet its weight and that both
-         * have it.
+         * shares, the authors' names, that both have some and their two shares, an author in part one, of every text
+         * compared letter by letter ([LetteredText]) its weight and that both have it, the manners and that both have
+         * them of one language, then of every facet its weight and that both have it.
          */
         fun flat(): FloatArray =
             floatArrayOf(
@@ -216,8 +213,6 @@ internal class Logistic(
                 authored.toFloat(),
                 authorsWithin.toFloat(),
                 authorsHolding.toFloat(),
-                texts.titleVector.toFloat(),
-                texts.titled.toFloat(),
                 texts.partlyAuthor.toFloat(),
             ) +
                 FloatArray(LETTERED * 2) {
@@ -242,11 +237,10 @@ internal class Logistic(
         const val SIZE = WorkPairs.SIZE
         const val SAME_AUTHOR = WorkPairs.SAME_AUTHOR
         const val PARTLY_SAME_AUTHOR = WorkPairs.PARTLY_SAME_AUTHOR
-        const val TITLE_VECTOR = WorkPairs.TITLE_VECTOR
         const val MANNER = WorkPairs.MANNER
 
         /** The numbers of a model before its facets' in [Laid.flat]. */
-        val FLAT_HEAD = 19 + 2 * LETTERED
+        val FLAT_HEAD = 17 + 2 * LETTERED
 
         fun letters(text: LetteredText) = WorkPairs.letters(text)
 

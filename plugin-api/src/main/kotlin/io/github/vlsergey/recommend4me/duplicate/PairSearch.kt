@@ -7,19 +7,19 @@ import io.github.vlsergey.recommend4me.matrix.Rows
  * trigrams' counts ([titles], a row a work, in half precision; [titleLengths] the counts' lengths, nought of a title of
  * none), the same of the names of its authors ([authorNames], [authorLengths]: nought of a work of no author named) —
  * and of the vectors of their descriptions ([descriptions], a row of noughts and [described] false of a work without
- * one; of no column, a site with no vector of a description), the same of the vectors of their titles ([titleVectors],
- * [titled]), the unit rows of the trigrams of the other texts ([letters] and [letterLengths], by [LetteredText]: nought
- * of a work of none), and how its words are chosen against its language's ([manners]: the unit row of the shifts of the
- * shares of its language's most frequent words, of its own top of words from the language's — owner, 2026-12-07: "add
- * the feature, the shifts from the language, 100 words"; of no column, a type of no top of a language — and
- * [mannerLanguages] the number of the language they are against, alike across every site of the search: nought of a
- * work of no top). The rows of any kind ([Rows]): the application keeps those of the short texts sparse, the vectors
- * and the trigrams of the descriptions a byte a number (owner, 2026-11-20: the search ran out of memory). The values of
- * the facets the sites share ([values], by their places among every value of the type, ascending) with the weight of
- * each ([weights]: its rarity among every work of the type, a work's values of each facet of unit length) and the
- * facets it has a value of ([facets], a bit a facet by its place among [PairSearch.families]); the numbers of its size
- * ([sizes], by the places of [PairSearch.sizes], a row a number, nought when not known); its normalized authors
- * ([authors]) and with them every author the dictionary of authors gives as one with them, fully or in part ([kin]).
+ * one; of no column, a site with no vector of a description), the unit rows of the trigrams of the other texts
+ * ([letters] and [letterLengths], by [LetteredText]: nought of a work of none), and how its words are chosen against
+ * its language's ([manners]: the unit row of the shifts of the shares of its language's most frequent words, of its own
+ * top of words from the language's — owner, 2026-12-07: "add the feature, the shifts from the language, 100 words"; of
+ * no column, a type of no top of a language — and [mannerLanguages] the number of the language they are against, alike
+ * across every site of the search: nought of a work of no top). The rows of any kind ([Rows]): the application keeps
+ * those of the short texts sparse, the vectors and the trigrams of the descriptions a byte a number (owner, 2026-11-20:
+ * the search ran out of memory). The values of the facets the sites share ([values], by their places among every value
+ * of the type, ascending) with the weight of each ([weights]: its rarity among every work of the type, a work's values
+ * of each facet of unit length) and the facets it has a value of ([facets], a bit a facet by its place among
+ * [PairSearch.families]); the numbers of its size ([sizes], by the places of [PairSearch.sizes], a row a number, nought
+ * when not known); its normalized authors ([authors]) and with them every author the dictionary of authors gives as one
+ * with them, fully or in part ([kin]).
  */
 class SiteWorks(
     val source: String,
@@ -36,8 +36,6 @@ class SiteWorks(
     val sizes: Array<DoubleArray>,
     val authors: Array<LongArray>,
     val kin: Array<LongArray>,
-    val titleVectors: Rows,
-    val titled: BooleanArray,
     val letters: List<Rows>,
     val letterLengths: List<FloatArray>,
     val manners: Rows,
@@ -67,14 +65,12 @@ class SiteWorks(
         }
         require(sizes.all { it.size == count }) { "$source: not a number of size of every one of $count works" }
         require(
-            titleVectors.rows == count &&
-                titled.size == count &&
-                letters.size == LETTERED &&
+            letters.size == LETTERED &&
                 letters.all { it.rows == count && it.cols == width } &&
                 letterLengths.size == LETTERED &&
                 letterLengths.all { it.size == count }
         ) {
-            "$source: not a title's vector, the trigrams of every text of every one of $count works"
+            "$source: not the trigrams of every text of every one of $count works"
         }
         require(manners.rows == count && mannerLanguages.size == count) {
             "$source: ${manners.rows} manners, ${mannerLanguages.size} languages of $count works"
@@ -121,12 +117,6 @@ class PairSearch(
         sites[a].descriptions.cols > 0 && sites[a].descriptions.cols == sites[b].descriptions.cols
 
     /**
-     * Whether the vectors of the titles of the [a]-th site's works and of the [b]-th's are compared: of one encoder's.
-     */
-    fun titleVectorsCompared(a: Int, b: Int): Boolean =
-        sites[a].titleVectors.cols > 0 && sites[a].titleVectors.cols == sites[b].titleVectors.cols
-
-    /**
      * Whether the manners of the [a]-th site's works and of the [b]-th's are compared: of the shifts of as many words;
      * of a pair, those of one language alone.
      */
@@ -154,9 +144,6 @@ class PairSearch(
             titleHolding = title.holding,
             authors =
                 if (authored) Lexical.of(dot(x.authorNames, y.authorNames), x.authorLengths[i], y.authorLengths[j])
-                else null,
-            titleVector =
-                if (titleVectorsCompared(a, b) && x.titled[i] && y.titled[j]) dot(x.titleVectors, y.titleVectors)
                 else null,
             letters =
                 LetteredText.entries

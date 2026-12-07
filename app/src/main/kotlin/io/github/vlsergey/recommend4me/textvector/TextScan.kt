@@ -23,9 +23,9 @@ class TextToEncode(
 /**
  * THE TEXTS OF A SOURCE'S ITEMS AS THEY ARE NOW, held against the vectors kept by [encoder], and of the texts searched
  * by meaning the pieces kept by the projection [pieces] and the full-text vectors by the centre [fullText] (none of
- * none): of the items [only] — every text the models read or the search reads by meaning, and the title, as the user
- * corrected them, read by their keys. A text new or changed is to be encoded ([todo]); a text kept that is no more is
- * gone ([gone]). Of one pass, kept nowhere.
+ * none): of the items [only] — every text the models read or the search reads by meaning, as the user corrected them,
+ * read by their keys. A text new or changed is to be encoded ([todo]); a text kept that is no more is gone ([gone]). Of
+ * one pass, kept nowhere.
  */
 class TextScan(
     private val store: SourceStore,
@@ -41,9 +41,6 @@ class TextScan(
     private val stored = store.textVectors.kept(encoder, only, pieces, fullText)
     private val fields = store.corrections.fieldsOf(only)
 
-    /** The title of every item, as the user corrected it: a text the models read like any other. */
-    private val titles = store.items.heads(only).mapValues { it.value.title }
-
     /** The texts new or changed since their vectors were made. */
     val todo = ArrayList<TextToEncode>()
 
@@ -58,10 +55,8 @@ class TextScan(
     /** The texts of the item [itemId], the site's [site] as the user corrected them, held against those kept. */
     private fun consider(itemId: Long, site: Map<String, String>) {
         val own = fields[itemId].orEmpty()
-        val texts =
-            Corrected.texts(site, own) +
-                listOfNotNull(titles[itemId]?.let { TextVectors.TITLE to Corrected.title(it, own) })
-        (keys + TextVectors.TITLE).forEach { key ->
+        val texts = Corrected.texts(site, own)
+        keys.forEach { key ->
             val text = texts[key]?.takeIf { it.isNotBlank() } ?: return@forEach
             present += itemId to key
             val hash = Vectors.hash(text)

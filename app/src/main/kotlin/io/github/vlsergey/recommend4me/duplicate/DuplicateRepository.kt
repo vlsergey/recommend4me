@@ -100,7 +100,6 @@ class DuplicateRepository(private val store: DuckDatabase) {
                 a.add(d.authors?.alike)
                 a.add(d.authors?.within)
                 a.add(d.authors?.holding)
-                a.add(d.titleVector)
                 a.add(d.letters[LetteredText.DESCRIPTION])
                 a.add(d.letters[LetteredText.FANDOMS])
                 a.add(d.letters[LetteredText.CHARACTERS])
@@ -163,7 +162,6 @@ class DuplicateRepository(private val store: DuckDatabase) {
                 c.AUTHORS_ALIKE,
                 c.AUTHORS_WITHIN,
                 c.AUTHORS_HOLDING,
-                c.TITLE_VECTOR,
                 c.DESCRIPTION_LETTERS,
                 c.FANDOM_LETTERS,
                 c.CHARACTER_LETTERS,
@@ -190,10 +188,9 @@ class DuplicateRepository(private val store: DuckDatabase) {
                     r.value7() ?: 0f,
                     r.value8() ?: 0f,
                     lexical(r.value9(), r.value10(), r.value11()),
-                    r.value12(),
-                    letters(r.value13(), r.value14(), r.value15()),
-                    r.value16()!!,
-                    manner = r.value17(),
+                    letters(r.value12(), r.value13(), r.value14()),
+                    r.value15()!!,
+                    manner = r.value16(),
                 )
             }
     }

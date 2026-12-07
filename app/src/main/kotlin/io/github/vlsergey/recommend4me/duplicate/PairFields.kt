@@ -139,9 +139,9 @@ internal class PairFields(
         if (a.siteTags.isNullOrEmpty() && b.siteTags.isNullOrEmpty()) null
         else row(SITE_TAGS, PairRow.Show.VALUES, a.siteTags?.let(::cell), b.siteTags?.let(::cell), null, FACET_LINES)
 
-    /** The title letter by letter, then by meaning; of a pair never measured, whether they are the same. */
+    /** The title letter by letter; of a pair never measured, whether they are the same. */
     private fun title(): List<PairMeasure> =
-        layers?.let { listOf(letters(it.title)) + meaning(it.titleVector) } ?: same(first.work.title, second.work.title)
+        layers?.let { listOf(letters(it.title)) } ?: same(first.work.title, second.work.title)
 
     /**
      * The authors: one by the dictionary of authors — a normalized author of both, or only two the user said are partly

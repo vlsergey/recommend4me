@@ -23,17 +23,18 @@ Feature: Two works compared as the screen of the duplicates shows a pair, and th
     And the user opens the work "p2" of "beta"
     # Asked either way round, the first the work of the first site
     Then the pair of works "p1 of alpha" and "p2 of beta" of "books" shows side by side:
-      | field | first       | second     | compared by                 |
-      | work  | p1 of alpha | p2 of beta |                             |
-      | title | The Mill    | The Mill   | letters alike, not measured |
-      | tags  | mill        | mill       | values                      |
+      | field       | first                  | second                 | compared by                 |
+      | work        | p1 of alpha            | p2 of beta             |                             |
+      | title       | The Mill               | The Mill               | letters alike               |
+      | description | A miller and his river | A miller and his river | letters alike, not measured |
+      | tags        | mill                   | mill                   | values                      |
     And the pairs of works of "books" show:
       | first       | second     | word |
       | p1 of alpha | p2 of beta | none |
     When the background has run
     Then the pair of works "p1 of alpha" and "p2 of beta" of "books" shows side by side:
-      | field | first    | second   | compared by                  |
-      | title | The Mill | The Mill | letters alike, meaning alike |
+      | field       | first                  | second                 | compared by                  |
+      | description | A miller and his river | A miller and his river | letters alike, meaning alike |
     When the user looks for the duplicates of the works of "books"
     Then the search of the duplicates of "books" kept the pair of works "p1 of alpha" and "p2 of beta" as its window works it out
     And the duplicates of "books" chosen "open" show:

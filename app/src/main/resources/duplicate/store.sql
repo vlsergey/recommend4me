@@ -21,7 +21,6 @@ CREATE TABLE duplicate_candidate (
     authors_alike REAL,
     authors_within REAL,
     authors_holding REAL,
-    title_vector REAL,
     description_letters REAL,
     fandom_letters REAL,
     character_letters REAL,

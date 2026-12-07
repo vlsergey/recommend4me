@@ -9,7 +9,7 @@ it; then it moves to the owner's list with the date. A new requirement is added 
 | # | Requirement | Source |
 |---|---|---|
 | 1 | What a pair is compared by: the titles, the descriptions, the authors, the sizes, and the normalized values — tags, universes, characters, pairings, the age rating — with the facets of the sites. | 2026-11-18: "where are the other things that must also be compared — computed tags, universes, characters, pairings, ratings?" |
-| 2 | Titles and authors' names are compared by their letters (trigrams) alone; no vectors of their meaning. | 2026-11-18: "remove the semantic vectors of authors and titles from the search of duplicates; leave only the trigram (lexical) ones" |
+| 2 | Titles and authors' names are compared by their letters (trigrams) alone; no vectors of their meaning — a title has no vector kept at all. | 2026-11-18: "remove the semantic vectors of authors and titles from the search of duplicates; leave only the trigram (lexical) ones"; 2026-12-07: no vector of a field larger than the field itself, the title's not kept |
 | 3 | Every number on the card in half precision (fp16). | 2026-11-18: "all in fp16" |
 | 4 | No zeroings and no planes of a facet on the card. | 2026-11-18: "remove the zeroings and the planes" |
 | 5 | No search of every pair (N²): a graph index of near works. | 2026-11-18: "can the algorithm be changed to one that works well on the card without N² operations?"; "then the graph index, I like it" |

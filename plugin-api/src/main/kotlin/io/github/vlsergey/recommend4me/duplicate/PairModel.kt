@@ -13,10 +13,10 @@ import io.github.vlsergey.recommend4me.matrix.Cublas
  * their authors are letter by letter ([authors]: none when either has none), and the sites they are of ([site] the
  * first's, [otherSite] the second's: a site and itself, or two sites). And of every text both by meaning and letter by
  * letter (owner, 2026-11-19: "for every text field both the trigram ones and the vector ones, shown and given to the
- * model of pairs"): the cosine of the vectors of their titles ([titleVector]: none when either has none, or of another
- * encoder), and of the other texts letter by letter ([letters], by [LetteredText]: of those both have). And how alike
- * the two are written (owner, 2026-12-07): the cosine of the shifts of their words' shares from their language's
- * ([manner]: none when either has no top of words, or the two are of two languages).
+ * model of pairs"): of the other texts letter by letter ([letters], by [LetteredText]: of those both have) — a title
+ * has no vector (owner, 2026-12-07: a field's vector is no larger than the field itself). And how alike the two are
+ * written (owner, 2026-12-07): the cosine of the shifts of their words' shares from their language's ([manner]: none
+ * when either has no top of words, or the two are of two languages).
  */
 class PairLayers(
     val title: Float,
@@ -29,7 +29,6 @@ class PairLayers(
     val titleWithin: Float = 0f,
     val titleHolding: Float = 0f,
     val authors: Lexical? = null,
-    val titleVector: Float? = null,
     val letters: Map<LetteredText, Float> = emptyMap(),
     val partlySameAuthor: Boolean = false,
     val manner: Float? = null,

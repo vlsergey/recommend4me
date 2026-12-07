@@ -24,6 +24,7 @@ import db.source.V53__texts_not_encoded_dropped
 import db.source.V58__reviews_out_of_database
 import db.source.V60__reviews_into_parts
 import db.source.V61__pages_out_of_database
+import db.source.V65__title_vectors_dropped
 import io.github.vlsergey.recommend4me.folder.DataFolder
 import io.github.vlsergey.recommend4me.manner.MannerTops
 import io.github.vlsergey.recommend4me.part.PartStore
@@ -156,6 +157,7 @@ class Databases(folder: DataFolder, plugins: Plugins, private val tasks: Tasks) 
                                     V58__reviews_out_of_database(parts.reviews),
                                     V60__reviews_into_parts(parts.reviews, dir),
                                     V61__pages_out_of_database(parts.pages),
+                                    V65__title_vectors_dropped(parts, TextVectors.blocks(s.id, s.schema).keys),
                                 ),
                         ),
                     corrections =

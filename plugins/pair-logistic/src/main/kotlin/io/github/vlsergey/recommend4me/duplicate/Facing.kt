@@ -74,16 +74,13 @@ internal class Facing(
     private val t = room.bytes(rows.toLong() * n * HALF_BYTES)
     private val a = room.bytes(rows.toLong() * n * HALF_BYTES)
     private val d = room.bytes(rows.toLong() * n * HALF_BYTES)
-    private val tv = room.bytes(rows.toLong() * n * HALF_BYTES)
     private val dl = room.bytes(LETTERED.toLong() * rows * n * HALF_BYTES)
     private val mv = room.bytes(rows.toLong() * n * HALF_BYTES)
     private val p = room.floats(models.toLong() * rows * n)
 
-    // The descriptions of the two compared, and their titles' vectors: of one encoder's
+    // The descriptions of the two compared: of one encoder's
     private val descriptions = search.descriptionsCompared(tile.a, tile.b)
     private val described = own.descriptions.cols
-    private val titleVectors = search.titleVectorsCompared(tile.a, tile.b)
-    private val titleColumns = own.titleVectors.cols
 
     // The manners of the two compared: of as many words
     private val manners = search.mannersCompared(tile.a, tile.b)
@@ -142,7 +139,6 @@ internal class Facing(
         product(width, x.titles, y.titles, t)
         product(width, x.authorNames, y.authorNames, a)
         if (descriptions) product(described, x.descriptions, y.descriptions, d)
-        if (titleVectors) product(titleColumns, x.titleVectors, y.titleVectors, tv)
         if (manners) product(mannerColumns, x.manners, y.manners, mv)
         // The texts' planes one after another, of the block's rows each
         for (k in 0 until LETTERED) halves.gemmToHalves(
@@ -231,11 +227,7 @@ internal class Facing(
             kinEntries,
             ownAuthorAt,
             ownAuthorEntries,
-            tv,
             dl,
-            if (titleVectors) 1 else 0,
-            x.titled,
-            y.titled,
             x.letterLengths,
             y.letterLengths,
             mv,
@@ -269,10 +261,10 @@ internal class Facing(
         const val LEAST_ROOM = 64L shl 20
 
         /**
-         * The planes of a row's every pair: the titles, the authors' names, the descriptions, the titles' vectors, the
-         * trigrams of every other text, the manners.
+         * The planes of a row's every pair: the titles, the authors' names, the descriptions, the trigrams of every
+         * other text, the manners.
          */
-        private val PLANES = 5 + LETTERED
+        private val PLANES = 4 + LETTERED
 
         /**
          * The share of the room left a block's planes take: the rest the rows of the scores and the pinned memory's.

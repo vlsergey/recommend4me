@@ -18,16 +18,15 @@ internal object RandomSearches {
 
     /**
      * A site of [count] works; of every work one of [titleKinds] titles at random, when not nought, else a title of its
-     * own; of half of them an author of [authors] at random; of two thirds a manner of one of two languages, the sites'
-     * numbers of them alike, of two shifts more than the numbers of a title's vector: a site of other vectors, of other
-     * shifts.
+     * own; of half of them an author of [authors] at random; of two thirds a manner of one of two languages, of
+     * [mannered] shifts: the sites' numbers of them alike, a site of other shifts given another number.
      */
     fun site(
         random: Random,
         source: String,
         count: Int,
         width: Int,
-        vectored: Int = TITLE_VECTORS,
+        mannered: Int = MANNERS,
         titleKinds: Int = 0,
         authors: Int = AUTHORS,
     ): SiteWorks {
@@ -62,9 +61,8 @@ internal object RandomSearches {
         val written = Array(count) { LongArray(random.nextInt(2)) { random.nextInt(authors).toLong() } }
         // An author one with the next, in part
         val kin = Array(count) { i -> written[i].flatMap { listOf(it, it + 1) }.distinct().toLongArray() }
-        // The titles' vectors of most, of an encoder of the site's; the descriptions' trigrams of some
-        val titled = BooleanArray(count) { random.nextInt(5) != 0 }
-        val manners = manners(random, count, vectored + 2)
+        // The manners of a number of shifts of the site's; the descriptions' trigrams of some
+        val manners = manners(random, count, mannered)
         val letterLengths =
             LetteredText.entries.map {
                 FloatArray(count) { if (random.nextInt(3) == 0) 0f else 5f + random.nextInt(50) }
@@ -86,8 +84,6 @@ internal object RandomSearches {
             sizes,
             written,
             kin,
-            bytes(rows(random, titled, vectored, counts = false)),
-            titled,
             letters(random, letterLengths, width),
             letterLengths,
             manners.first,
@@ -142,8 +138,8 @@ internal object RandomSearches {
             for (i in had.indices) if (had[i]) m.put(i, unit(random, width, counts))
         }
 
-    /** The numbers of a title's vector of the most sites. */
-    const val TITLE_VECTORS = 8
+    /** The shifts of a manner of the most sites. */
+    const val MANNERS = 10
 
     /** The authors the works of a site are of at random: many works of each, the pairs of one author many. */
     const val AUTHORS = 40
@@ -154,7 +150,7 @@ internal object RandomSearches {
             listOf(
                 site(random, "a", 300, 24, authors = authors),
                 site(random, "b", 500, 24, authors = authors),
-                site(random, "c", 40, 16, vectored = 12, authors = authors),
+                site(random, "c", 40, 16, mannered = 14, authors = authors),
             )
         // A few pairs answered on, passed over both ways: of two sites, and of one
         val answered = HashMap<Pair<Int, Int>, HashMap<Int, IntArray>>()
@@ -186,8 +182,6 @@ internal object RandomSearches {
                     Logistic.has(Logistic.SIZE) to -0.1,
                     Logistic.SAME_AUTHOR to 1.2,
                     Logistic.PARTLY_SAME_AUTHOR to 0.6,
-                    Logistic.TITLE_VECTOR to 1.3,
-                    Logistic.has(Logistic.TITLE_VECTOR) to -0.3,
                     Logistic.letters(LetteredText.DESCRIPTION) to 0.9,
                     Logistic.has(Logistic.letters(LetteredText.DESCRIPTION)) to 0.1,
                     Logistic.letters(LetteredText.FANDOMS) to 0.7,

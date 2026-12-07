@@ -176,7 +176,6 @@ class LogisticTest {
                     titleWithin = (k % 4) / 4f,
                     titleHolding = (k % 3) / 3f,
                     authors = if (k % 8 == 0) null else Lexical((k % 11) / 11f, 0.5f, 0.25f),
-                    titleVector = if (k % 6 == 0) null else (k % 13) / 13f,
                     letters = if (k % 2 == 0) mapOf(LetteredText.FANDOMS to (k % 3) / 3f) else emptyMap(),
                     partlySameAuthor = k % 11 == 0,
                     manner = if (k % 5 == 0) null else (k % 9) / 9f,

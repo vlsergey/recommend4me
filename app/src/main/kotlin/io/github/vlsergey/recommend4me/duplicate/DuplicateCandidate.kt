@@ -28,8 +28,7 @@ class DuplicateCandidate(
     val titleHolding: Float = 0f,
     /** How alike the names of the two's authors are letter by letter; none when either has none. */
     val authors: Lexical? = null,
-    /** The cosine of the vectors of their titles, and of the trigrams of their other texts ([PairLayers]). */
-    val titleVector: Float? = null,
+    /** The cosine of the trigrams of their other texts ([PairLayers]). */
     val letters: Map<LetteredText, Float> = emptyMap(),
     val partlySameAuthor: Boolean = false,
     /**
@@ -57,7 +56,6 @@ class DuplicateCandidate(
                 titleWithin,
                 titleHolding,
                 authors,
-                titleVector,
                 letters,
                 partlySameAuthor,
                 manner,
@@ -88,7 +86,6 @@ class DuplicateCandidate(
                 layers.titleWithin,
                 layers.titleHolding,
                 layers.authors,
-                layers.titleVector,
                 layers.letters,
                 layers.partlySameAuthor,
                 words,

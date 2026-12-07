@@ -50,15 +50,12 @@ private class Against(
     private val descriptions =
         if (search.descriptionsCompared(a, b)) Products(x.descriptions, y.descriptions, rows) else null
 
-    // The other way: the cosines of the titles' vectors — of one encoder's — and of the other texts' trigrams
-    private val titleVectors =
-        if (search.titleVectorsCompared(a, b)) Products(x.titleVectors, y.titleVectors, rows) else null
+    // The other way: the cosines of the other texts' trigrams
     private val letters = List(LETTERED) { Products(x.letters[it], y.letters[it], rows) }
     private val manners = if (search.mannersCompared(a, b)) Products(x.manners, y.manners, rows) else null
     private val title = FloatArray(n)
     private val author = FloatArray(n)
     private val description = FloatArray(n)
-    private val titleVector = FloatArray(n)
     private val letter = Array(LETTERED) { FloatArray(n) }
     private val manner = FloatArray(n)
     private val otherLayers = OtherLayers()
@@ -84,7 +81,6 @@ private class Against(
             titles.make(from, m)
             authorNames.make(from, m)
             descriptions?.make(from, m)
-            titleVectors?.make(from, m)
             letters.forEach { it.make(from, m) }
             manners?.make(from, m)
             for (r in 0 until m) row(from + r, r)
@@ -98,7 +94,6 @@ private class Against(
         titles.take(r, title)
         authorNames.take(r, author)
         descriptions?.take(r, description)
-        titleVectors?.take(r, titleVector)
         letters.forEachIndexed { k, p -> p.take(r, letter[k]) }
         manners?.take(r, manner)
         touch(i)
@@ -188,8 +183,6 @@ private class Against(
      * manners of one language.
      */
     private fun fillOther(i: Int, j: Int) {
-        otherLayers.titleVector = titleVector[j]
-        otherLayers.titled = titleVectors != null && x.titled[i] && y.titled[j]
         otherLayers.partlyAuthor = partlyAuthor[j]
         for (k in 0 until LETTERED) {
             otherLayers.letters[k] = letter[k][j]

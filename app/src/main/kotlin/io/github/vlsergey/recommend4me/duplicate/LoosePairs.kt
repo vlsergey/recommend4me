@@ -28,9 +28,7 @@ internal object LoosePairs {
         index: ListIndex,
     ): DuplicateCandidate? = sidesOf(type, encoder, first, second, index)?.let { layersOf(type, first, second, it) }
 
-    /**
-     * The two works read alone, each its side; null when either is no work of the type, or has no vector of its title.
-     */
+    /** The two works read alone, each its side; null when either is no work of the type. */
     private fun sidesOf(
         type: TypeStore,
         encoder: String,
