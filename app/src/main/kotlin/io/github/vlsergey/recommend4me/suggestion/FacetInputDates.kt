@@ -52,7 +52,7 @@ class FacetInputDates(private val db: DSLContext, private val source: String) {
  * The dates of a facet's model ([FacetInputDates]): of the [suggester], holding every input it reads as they were
  * [inputsAt] — none of a model to be fitted again —, the user's word on the facet changed last [answeredAt].
  */
-class FacetInputs(private val suggester: String, val inputsAt: Instant?, private val answeredAt: Instant?) {
+class FacetInputs(private val suggester: String, private val inputsAt: Instant?, private val answeredAt: Instant?) {
     /**
      * Whether the model is current: of the [suggester] chosen now, holding its inputs, the user's word on the facet
      * changed before they were read — an answer of the same moment taken for a later one.

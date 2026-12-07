@@ -1,6 +1,5 @@
 package io.github.vlsergey.recommend4me.item
 
-import io.github.vlsergey.recommend4me.database.WholeReads
 import io.github.vlsergey.recommend4me.database.source.tables.references.ITEM
 import java.time.Instant
 import org.jooq.DSLContext
@@ -12,21 +11,15 @@ data class ItemKeys(val id: Long, val version: String, val updatedAt: Instant, p
 
 /**
  * THE KEYS OF THE ITEMS OF A SOURCE — what the list of a content type sorts and filters by: id, version, update, when
- * the application first saw it — of every item, or of some by their ids.
+ * the application first saw it — of some items by their ids.
  */
 interface ItemKeyList {
-    /** The keys of every item: read whole. */
-    fun keys(reads: WholeReads): List<ItemKeys>
-
     /** The keys of the items [ids], a batch of them a query. */
     fun keysOf(ids: Collection<Long>): List<ItemKeys>
 }
 
 /** The [ItemKeyList] of the source database [db]. */
 internal class ItemKeyRepository(private val db: DSLContext) : ItemKeyList {
-
-    override fun keys(reads: WholeReads): List<ItemKeys> =
-        reads.reading("every item") { select().fetchSize(STREAMED_ROWS).fetch(::keysOf) }
 
     override fun keysOf(ids: Collection<Long>): List<ItemKeys> =
         ids.distinct().chunked(ITEM_BATCH).flatMap { chunk ->

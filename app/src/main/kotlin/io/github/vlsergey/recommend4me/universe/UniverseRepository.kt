@@ -31,10 +31,6 @@ class StoredUniverse(
     val entries: Int,
     /** The languages the catalogue was asked in for it; none of a universe saved before they were kept. */
     private val languages: List<String>,
-    /**
-     * The statements its characters were asked for with ([UniverseCharacter.properties]); none before they were kept.
-     */
-    val properties: Set<String>,
     /** The name the user gave it over the catalogue's; null when none. */
     val localName: String?,
 ) {
@@ -163,7 +159,6 @@ class UniverseRepository(
                     entries.count { it.included },
                     entries.size,
                     u.languages?.split(',')?.filter { it.isNotEmpty() }.orEmpty(),
-                    u.properties?.split(',')?.filter { it.isNotEmpty() }.orEmpty().toSet(),
                     local[UniverseFacet.valueOf(u.catalogue!!, u.universeId!!)],
                 )
             }

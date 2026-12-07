@@ -92,7 +92,7 @@ No repository returns every row of a table as objects — no `all()`, `findAll()
 works for every request, 4 GB each, and six requests took the whole memory). **A page is chosen in the database** — its
 filter, its order and its limit in SQL, the total counted by the same filter — and only its rows are read whole
 (`DuplicateChoice`, `AuthorCandidateRepository.page`); **rows are read by their keys**; **a computation over every row
-streams them** (`CandidateReads.forEach`, `forEachChance`) and keeps only what it needs. What a page is ordered or
+streams them** (`CandidateReads.forEachChance`) and keeps only what it needs. What a page is ordered or
 filtered by and is not a column is computed by a background work and kept as one (the chances of the pairs of works,
 the tallies of the pairs of authors). The methods reading a whole table that are left are being converted one by one.
 

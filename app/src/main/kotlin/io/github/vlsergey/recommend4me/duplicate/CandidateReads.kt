@@ -1,6 +1,5 @@
 package io.github.vlsergey.recommend4me.duplicate
 
-import io.github.vlsergey.recommend4me.database.WholeReads
 import io.github.vlsergey.recommend4me.database.duplicates.tables.references.DUPLICATE_CANDIDATE
 import io.github.vlsergey.recommend4me.item.ItemKey
 import io.github.vlsergey.recommend4me.progress.LoggedProgress
@@ -13,26 +12,11 @@ import org.slf4j.LoggerFactory
 private val log = LoggerFactory.getLogger(CandidateReads::class.java)
 
 /**
- * THE CANDIDATES OF THE LAST SEARCH READ: by their keys, by the keys of their works, the answered ones, or every one
- * streamed to a computation — never every one held as objects (owner, 2026-11-20). The few names of the sources and of
- * the facets' families one string each, not a copy a pair.
+ * THE CANDIDATES OF THE LAST SEARCH READ: by their keys, by the keys of their works, the answered ones, or streamed to
+ * a computation — never every one held as objects (owner, 2026-11-20). The few names of the sources and of the facets'
+ * families one string each, not a copy a pair.
  */
 class CandidateReads internal constructor(private val db: DSLContext) {
-
-    /**
-     * Every candidate, streamed to [action] one by one, none held: what a computation over every pair reads (owner,
-     * 2026-11-20: no repository gives every row of a table as objects — two and a half million pairs read whole for a
-     * request took 4 GB, and six such requests the whole memory).
-     */
-    fun forEach(reads: WholeReads, action: (DuplicateCandidate) -> Unit) =
-        reads.reading("every pair of the duplicates") {
-            val progress = LoggedProgress(log, "the pairs of works read", db.fetchCount(DUPLICATE_CANDIDATE).toLong())
-            stream(DSL.noCondition()) {
-                action(it)
-                progress.advance()
-            }
-            progress.endedIfLong()
-        }
 
     /**
      * Of every pair not answered, its two works and its chance of one work as kept with it ([PairScore]), streamed:

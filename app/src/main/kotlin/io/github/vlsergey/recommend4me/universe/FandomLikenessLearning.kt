@@ -172,7 +172,7 @@ class FandomLikenessLearning(
     }
 
     companion object {
-        val LEARNING = WholeKind.FIT_FANDOM_LIKENESS
+        private val LEARNING = WholeKind.FIT_FANDOM_LIKENESS
 
         /**
          * How many changes of no word of the user's learn it again by themselves, of a likeness learnt of [universes]

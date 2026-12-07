@@ -30,6 +30,12 @@ Feature: The search of the works by their words and their meaning
       | work | reranker |
       | sk1  | read     |
       | sk2  | read     |
+    # A start forgets the words of a reranker of another model alone: the reranker's own are shown still
+    When the application starts again
+    Then the search of "penned" by "hill" finds:
+      | work | reranker |
+      | sk1  | read     |
+      | sk2  | read     |
 
   Scenario: A work found by the words of a chapter not read with it is shown with that chapter, its words marked
     Of the chapters of a work, those of the passage nearest to the line by meaning are read with its document; the
