@@ -14,5 +14,6 @@ Feature: An AdultFanFiction work read anew
     Then the work "hp-600100589" of "aff" shows:
       | chapters      | 5           |
       | first chapter | Unimportant |
-    And the work "hp-600100589" of "aff" has the text of its chapter "2"
-    And the work "hp-600100589" of "aff" has no text of its chapter "3"
+    And the work "hp-600100589" of "aff" has the texts of its chapters:
+      | 2 | yes |
+      | 3 | no  |

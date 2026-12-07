@@ -8,9 +8,11 @@ Feature: An AO3 work read anew
 
   Scenario: A work known by one chapter's page read anew gives the text of every chapter
     Given the extension sends the page "https://archiveofourown.org/works/93948516/chapters/250718281" saved as "source-ao3/pages/work.html"
-    Then the work "93948516" of "ao3" has no text of its chapter "251408676"
+    Then the work "93948516" of "ao3" has the texts of its chapters:
+      | 251408676 | no |
     When the user asks for the work "93948516" of "ao3" anew
-    Then the work "93948516" of "ao3" has the text of its chapter "251408676"
+    Then the work "93948516" of "ao3" has the texts of its chapters:
+      | 251408676 | yes |
     And the work "93948516" of "ao3" shows:
       | title | We're Not Saints |
 

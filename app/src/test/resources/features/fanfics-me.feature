@@ -10,7 +10,10 @@ Feature: fanfics.me read by its job and a work read anew
     Given the site answers "https://fanfics.me/find?reit1=0&page=1" with the page saved as "source-fanfics-me/pages/find.html"
     And the site answers "https://fanfics.me/fandoms_rating?page=1" with the page saved as "source-fanfics-me/pages/fandoms-rating.html"
     When the user loads the updates of "fanfics.me"
-    Then the loading of "fanfics.me" ended with 5 new works and no error
+    Then the loading of "fanfics.me" shows:
+      | state     | done |
+      | new works | 5    |
+      | errors    | 0    |
     # The rating's first page tells it has 181: more than the fandoms of the works left to read, each read by its own
     And the site was asked for "https://fanfics.me/fandoms_rating?page=1" 1 times
     And the site was asked for "https://fanfics.me/fandoms_rating?page=2" 0 times
@@ -22,9 +25,11 @@ Feature: fanfics.me read by its job and a work read anew
     Given the extension sends the page "https://fanfics.me/fic252474" saved as "source-fanfics-me/pages/fic.html"
     And the site answers "https://fanfics.me/fic252474" with the page saved as "source-fanfics-me/pages/fic.html"
     And the site answers "https://fanfics.me/read.php?id=252474" with the page saved as "source-fanfics-me/pages/read-whole.html"
-    Then the work "252474" of "fanfics.me" has no text of its chapter "1"
+    Then the work "252474" of "fanfics.me" has the texts of its chapters:
+      | 1 | no |
     When the user asks for the work "252474" of "fanfics.me" anew
-    Then the work "252474" of "fanfics.me" has the text of its chapter "1"
+    Then the work "252474" of "fanfics.me" has the texts of its chapters:
+      | 1 | yes |
     And the work "252474" of "fanfics.me" shows:
       | title | Гарри Поттер и Миррина из Слизерина |
 
@@ -32,7 +37,8 @@ Feature: fanfics.me read by its job and a work read anew
     Given the site answers "https://fanfics.me/find?reit1=0&page=1" with the page saved as "source-fanfics-me/pages/find.html"
     And the site answers "https://fanfics.me/fandoms_rating?page=1" with the page saved as "source-fanfics-me/pages/fandoms-rating.html"
     When the user loads the whole catalogue of "fanfics.me"
-    Then the catalogue of "fanfics.me" is loaded whole
+    Then the loading of "fanfics.me" shows:
+      | catalogue | whole |
 
   Scenario: A work's page tells the user logged in whether its author closed its comments, a guest's page nothing
     Given the extension sends the page "https://fanfics.me/fic252474" saved as "source-fanfics-me/pages/fic.html"

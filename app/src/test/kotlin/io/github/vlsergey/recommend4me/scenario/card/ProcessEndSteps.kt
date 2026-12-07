@@ -1,7 +1,6 @@
 package io.github.vlsergey.recommend4me.scenario.card
 
 import io.cucumber.java.en.Then
-import io.cucumber.java.en.When
 import io.github.vlsergey.recommend4me.card.CardRestart
 import io.github.vlsergey.recommend4me.card.ProcessEnd
 import java.nio.file.Path
@@ -14,10 +13,10 @@ import kotlin.test.assertTrue
  * process of its own is ended, not the tests'.
  */
 class ProcessEndSteps {
-    /** The process the scenario ended. */
-    private var ended: Process? = null
-
-    @When("a process of its own is ended at once with the code of the card lost")
+    @Then(
+        "a process of its own ended at once with the code of the card lost ends with the code run.bat starts the " +
+            "application again of"
+    )
     fun end() {
         val java = Path.of(System.getProperty("java.home"), "bin", "java").toString()
         val process =
@@ -31,11 +30,8 @@ class ProcessEndSteps {
                 .inheritIO()
                 .start()
         assertTrue(process.waitFor(WAIT_S, TimeUnit.SECONDS), "the process did not end")
-        ended = process
+        assertEquals(CardRestart.EXIT_CODE, process.exitValue())
     }
-
-    @Then("the process ends with the code run.bat starts the application again of")
-    fun endedWithRestart() = assertEquals(CardRestart.EXIT_CODE, ended!!.exitValue())
 
     private companion object {
         const val WAIT_S = 30L

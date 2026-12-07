@@ -1,12 +1,11 @@
 package io.github.vlsergey.recommend4me.scenario.item
 
+import io.cucumber.datatable.DataTable
 import io.cucumber.java.en.Given
 import io.cucumber.java.en.Then
 import io.cucumber.java.en.When
 import io.github.vlsergey.recommend4me.background.HeldBackground
-import io.github.vlsergey.recommend4me.capture.CaptureController
 import io.github.vlsergey.recommend4me.item.ItemsController
-import io.github.vlsergey.recommend4me.item.SearchController
 import io.github.vlsergey.recommend4me.refusal.Refusal
 import io.github.vlsergey.recommend4me.refusal.assertNotFound
 import io.github.vlsergey.recommend4me.scenario.site.SiteWorkSteps
@@ -16,13 +15,11 @@ import io.github.vlsergey.recommend4me.source.Stores
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
-/** What the application shows of a work: its screen, as the user reads it, and the search of it by its address. */
+/** What the application shows of a work: its screen, as the user reads it, and the work read anew of its site. */
 class WorkSteps(
     private val siteWorks: SiteWorkSteps,
     private val stores: Stores,
     private val items: ItemsController,
-    private val search: SearchController,
-    private val captures: CaptureController,
     private val contexts: SourceContexts,
     private val background: HeldBackground,
 ) {
@@ -51,37 +48,37 @@ class WorkSteps(
     fun readAnew(siteId: String, source: String) =
         assertEquals(200, items.refreshItem(source, idOf(source, siteId)).statusCode.value())
 
-    @Then("the work {string} of {string} has the text of its chapter {string}")
-    fun chapterText(siteId: String, source: String, part: String) {
-        assertEquals(true, screen(source, siteId).parts.single { it.partId == part }.hasText, "the text of $part")
-        // Read as the screen reads a chapter opened
-        val text = items.getPart(source, idOf(source, siteId), part).body!!
-        assertEquals(part, text.partId)
-        assertTrue(text.content.isNotBlank(), "the text of $part")
+    /**
+     * Whether the work's chapters have their texts, a row a chapter by its id on the site and "yes" or "no": a text
+     * read as the screen reads a chapter opened, none refused as not found.
+     */
+    @Then("the work {string} of {string} has the texts of its chapters:")
+    fun chapterTexts(siteId: String, source: String, rows: DataTable) {
+        val id = idOf(source, siteId)
+        val parts = screen(source, siteId).parts
+        rows.asLists().forEach { (part, has) ->
+            assertEquals(has == "yes", parts.single { it.partId == part }.hasText, "the text of $part")
+            if (has == "yes") {
+                val text = items.getPart(source, id, part!!).body!!
+                assertEquals(part, text.partId)
+                assertTrue(text.content.isNotBlank(), "the text of $part")
+            } else assertNotFound(Refusal.NO_SUCH_PART) { items.getPart(source, id, part!!) }
+        }
     }
 
-    @Then("the work {string} of {string} has no text of its chapter {string}")
-    fun noChapterText(siteId: String, source: String, part: String) {
-        assertEquals(false, screen(source, siteId).parts.single { it.partId == part }.hasText, "the text of $part")
-        assertNotFound(Refusal.NO_SUCH_PART) { items.getPart(source, idOf(source, siteId), part) }
-    }
-
-    @Then("the review {string} of the work {string} of {string} ends with {string}")
-    fun reviewEnds(reviewId: String, siteId: String, source: String, end: String) {
+    /** The review as the screen shows it: "an excerpt", ending with "...", or "whole". */
+    @Then("the review {string} of the work {string} of {string} is shown {}")
+    fun reviewShown(reviewId: String, siteId: String, source: String, shown: String) {
         val content = screen(source, siteId).reviews.single { it.reviewId == reviewId }.content
-        assertTrue(content.trimEnd().endsWith(end), content)
-    }
-
-    @Then("the review {string} of the work {string} of {string} no longer ends with {string}")
-    fun reviewWhole(reviewId: String, siteId: String, source: String, end: String) {
-        val content = screen(source, siteId).reviews.single { it.reviewId == reviewId }.content
-        assertTrue(!content.trimEnd().endsWith(end), content)
-    }
-
-    @Then("the address {string} finds the work {string} of {string} among the {string}")
-    fun found(address: String, siteId: String, source: String, type: String) =
+        val excerpt = content.trimEnd().endsWith("...")
         assertEquals(
-            listOf(idOf(source, siteId)),
-            search.lookupItems(type, address).body!!.filter { it.source == source }.map { it.item },
+            when (shown) {
+                "an excerpt" -> true
+                "whole" -> false
+                else -> error("a review shown \"$shown\"")
+            },
+            excerpt,
+            content,
         )
+    }
 }

@@ -8,14 +8,20 @@ Feature: Ficbook read of the pages the extension sends
       | link          | https://ficbook.net/readfic/019fc2ac-ce89-7afa-aab8-b51d74fc50f7 |
       | chapters      | 2                                                                |
       | first chapter | 1. Печенье и лекарства                                           |
-    And the address "https://ficbook.net/readfic/019fc2ac-ce89-7afa-aab8-b51d74fc50f7" finds the work "019fc2ac-ce89-7afa-aab8-b51d74fc50f7" of "ficbook" among the "books"
+    And the works of "books" found for the link "https://ficbook.net/readfic/019fc2ac-ce89-7afa-aab8-b51d74fc50f7" are the work "019fc2ac-ce89-7afa-aab8-b51d74fc50f7" of "ficbook"
 
   Scenario: A work's direction, age rating and status are one each, kept in the work's row and found as any value of a facet
     When the extension sends the page "https://ficbook.net/readfic/019fc2ac-ce89-7afa-aab8-b51d74fc50f7" saved as "source-ficbook/pages/readfic.html"
-    Then the values of the "direction" of "ficbook" found by "" to add to a work include "mixed"
-    And the values of the "direction" of "ficbook" found by "смеш" to add to a work include "mixed"
-    And the values of the "status" of "ficbook" found by "" to add to a work include "finished"
-    And the values of the "age-rating-site" of "ficbook" found by "nc" to add to a work include "nc-17"
+    Then the field "direction" of the works of "ficbook" offers to add:
+      | typed | includes |
+      |       | mixed    |
+      | смеш  | mixed    |
+    And the field "status" of the works of "ficbook" offers to add:
+      | typed | includes |
+      |       | finished |
+    And the field "age-rating-site" of the works of "ficbook" offers to add:
+      | typed | includes |
+      | nc    | nc-17    |
 
   Scenario: A work's page the user sees logged in gives the user's marks of it, a page shown to anyone kept them
     When the extension sends the page "https://ficbook.net/readfic/019fc2ac-ce89-7afa-aab8-b51d74fc50f7" saved as "source-ficbook/pages/readfic-logged-in.html"
@@ -67,7 +73,12 @@ Feature: Ficbook read of the pages the extension sends
 
   Scenario: The menu of an author's profile counts the author's works of every role, each told against the works kept
     When the extension sends the page "https://ficbook.net/authors/4242/profile/coauthor" saved as "source-ficbook/pages/profile-coauthor.html"
-    Then the page "https://ficbook.net/authors/4242" counts the author's works "author 3 kept 0, coauthor 2 kept 2, beta 1 kept 0, gamma 0 kept 0"
+    Then the page "https://ficbook.net/authors/4242" counts the author's works:
+      | role     | on the site | kept |
+      | author   | 3           | 0    |
+      | coauthor | 2           | 2    |
+      | beta     | 1           | 0    |
+      | gamma    | 0           | 0    |
 
   Scenario: The user's word on a work's characters and age rating teaches their fields, the site's line of the cast read by the names' meaning
     When the extension sends the page "https://ficbook.net/readfic/019fc2ac-ce89-7afa-aab8-b51d74fc50f7" saved as "source-ficbook/pages/readfic.html"

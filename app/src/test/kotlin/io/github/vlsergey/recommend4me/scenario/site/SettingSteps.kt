@@ -1,5 +1,6 @@
 package io.github.vlsergey.recommend4me.scenario.site
 
+import io.cucumber.datatable.DataTable
 import io.cucumber.java.en.Then
 import io.github.vlsergey.recommend4me.refusal.Refusal
 import io.github.vlsergey.recommend4me.refusal.Refused
@@ -8,7 +9,6 @@ import io.github.vlsergey.recommend4me.settings.Settings
 import io.github.vlsergey.recommend4me.settings.SettingsController
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
-import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /**
@@ -23,30 +23,35 @@ class SettingSteps(private val api: SettingsController, private val settings: Se
     @Then("the settings of the sites list none of {string}")
     fun unlisted(source: String) = assertTrue(api.getSettings().body!!.none { it.source == source })
 
-    @Then("the setting {string} of {string} is not set, worded by {string}")
-    fun unset(key: String, source: String, words: String) {
-        val shown = shown(source, key)
-        assertEquals(false to words, shown.set to shown.labelKey)
+    /**
+     * The settings of the site as its screen shows them, a row a "setting" and what it "shows": its value, "not set",
+     * or "set" of a secret never shown; the key of its words it is "told by", and the value it is "kept as".
+     */
+    @Then("the settings of {string} show:")
+    fun shows(source: String, rows: DataTable) =
+        rows.asMaps().forEach { row ->
+            val key = row.getValue("setting")!!
+            val shown = shown(source, key)
+            when (val value = row.getValue("shows")) {
+                "not set" -> assertEquals(false, shown.set, key)
+                "set" -> assertEquals(true to null, shown.set to shown.value, key)
+                else -> assertEquals(value, shown.value, key)
+            }
+            row["told by"]?.let { assertEquals(it, shown.labelKey, key) }
+            row["kept as"]?.let { assertEquals(it, settings.of(source).get(key), key) }
+        }
+
+    /** Setting a key refused: "no such setting" of the source, "no such source" of any key of a source unknown. */
+    @Then("setting {string} of {string} is refused: {}")
+    fun refused(key: String, source: String, why: String) {
+        when (why) {
+            "no such setting" -> {
+                val refused = assertFailsWith<Refused> { api.updateSourceSettings(source, mapOf(key to "1")) }
+                assertEquals(Refusal.NO_SETTING to mapOf("setting" to key), refused.refusal to refused.params)
+            }
+            "no such source" ->
+                assertNotFound(Refusal.NO_SUCH_SOURCE) { api.updateSourceSettings(source, mapOf(key to "1")) }
+            else -> error("no refusal \"$why\" of a setting")
+        }
     }
-
-    @Then("the setting {string} of {string} shows {string}")
-    fun shows(key: String, source: String, value: String) = assertEquals(value, shown(source, key).value)
-
-    @Then("the setting {string} of {string} is set, shown not, kept as {string}")
-    fun secret(key: String, source: String, kept: String) {
-        val shown = shown(source, key)
-        assertEquals(true, shown.set)
-        assertNull(shown.value)
-        assertEquals(kept, settings.of(source).get(key))
-    }
-
-    @Then("setting {string} of {string} is refused: no such setting")
-    fun noSetting(key: String, source: String) {
-        val refused = assertFailsWith<Refused> { api.updateSourceSettings(source, mapOf(key to "1")) }
-        assertEquals(Refusal.NO_SETTING to mapOf("setting" to key), refused.refusal to refused.params)
-    }
-
-    @Then("setting anything of {string} is refused: no such source")
-    fun noSource(source: String) =
-        assertNotFound(Refusal.NO_SUCH_SOURCE) { api.updateSourceSettings(source, emptyMap()) }
 }

@@ -1,5 +1,6 @@
 package io.github.vlsergey.recommend4me.scenario.history
 
+import io.cucumber.datatable.DataTable
 import io.cucumber.java.en.Then
 import io.github.vlsergey.recommend4me.api.model.HistoryEntry
 import io.github.vlsergey.recommend4me.history.HistoryController
@@ -12,32 +13,31 @@ class HistorySteps(private val stores: Stores, private val history: HistoryContr
     private fun idOf(source: String, work: String): Long =
         stores.source(source)?.items?.idOf(work) ?: error("$source has no work $work")
 
-    /** The first entries of the history: those the scenario made last stand first. */
-    private fun first() = history.listHistory(2, null).body!!.propertyEntries
-
-    @Then("the history begins with the mark of interest of {string} of {string} titled {string}")
-    fun beginsWithMark(work: String, source: String, title: String) {
-        val entry = first()[0]
-        assertEquals(
-            listOf<Any?>(HistoryEntry.Kind.INTEREST, source, idOf(source, work), title, true),
-            listOf(entry.kind, entry.source, entry.item, entry.title, entry.interesting),
-        )
+    /**
+     * The first entries of the history, those the scenario made last, a row an entry: its "work" of its "site", its
+     * "title" and its "mark" — "interesting" or "graded <grade>". Read at once, and an entry a page, each page telling
+     * where the next goes on: the same.
+     */
+    @Then("the history begins with:")
+    fun beginsWith(rows: DataTable) {
+        val expected =
+            rows.asMaps().map { row ->
+                val (source, work) = row.getValue("site")!! to row.getValue("work")!!
+                listOf(source, idOf(source, work), row.getValue("title"), row.getValue("mark"))
+            }
+        val entries = history.listHistory(expected.size, null).body!!.propertyEntries
+        assertEquals(expected, entries.map { listOf(it.source, it.item, it.title, markOf(it)) })
+        var next: String? = null
+        entries.forEachIndexed { k, entry ->
+            val page = history.listHistory(1, next).body!!
+            assertEquals(entry.item, page.propertyEntries.single().item, "the entry $k read alone")
+            if (k < entries.size - 1) next = assertNotNull(page.next, "a page follows")
+        }
     }
 
-    @Then("the history goes on with the grade {int} of {string} of {string} titled {string}")
-    fun goesOnWithGrade(grade: Int, work: String, source: String, title: String) {
-        val entry = first()[1]
-        assertEquals(
-            listOf<Any?>(HistoryEntry.Kind.GRADE, source, idOf(source, work), title, grade),
-            listOf(entry.kind, entry.source, entry.item, entry.title, entry.grade),
-        )
-    }
-
-    @Then("the history read an entry a page goes from {string} of {string} on to {string} of {string}")
-    fun paged(first: String, firstSource: String, second: String, secondSource: String) {
-        val page = history.listHistory(1, null).body!!
-        assertEquals(idOf(firstSource, first), page.propertyEntries.single().item)
-        val next = assertNotNull(page.next, "a page follows")
-        assertEquals(idOf(secondSource, second), history.listHistory(1, next).body!!.propertyEntries.single().item)
-    }
+    private fun markOf(entry: HistoryEntry) =
+        when (entry.kind) {
+            HistoryEntry.Kind.INTEREST -> if (entry.interesting == true) "interesting" else "not interesting"
+            HistoryEntry.Kind.GRADE -> "graded ${entry.grade}"
+        }
 }

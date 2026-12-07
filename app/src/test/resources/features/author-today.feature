@@ -15,9 +15,9 @@ Feature: Author.Today read of the pages the extension sends
     Then the work "216859" of "author.today" shows:
       | reviews          | 12                 |
       | review 913603 by | Владислав Мкртчьян |
-    And the review "913603" of the work "216859" of "author.today" ends with "..."
+    And the review "913603" of the work "216859" of "author.today" is shown an excerpt
     When the extension sends the page "https://author.today/review/913603" saved as "source-author-today/pages/review-913603.html"
-    Then the review "913603" of the work "216859" of "author.today" no longer ends with "..."
+    Then the review "913603" of the work "216859" of "author.today" is shown whole
 
   Scenario: A list's cards tell whether the full text of a work is paid for
     When the extension sends the page "https://author.today/work/genre/fantasy" saved as "source-author-today/pages/genre-fantasy.html"
@@ -41,8 +41,10 @@ Feature: Author.Today read of the pages the extension sends
       | bought | да |
 
   Scenario: The list of the books is filtered by the paid access and by the access paid, of a site that has them
-    Then the list of the "books" filters by the standard "paid", none of it named "Неизвестно" in "ru"
-    And the list of the "books" filters by the standard "bought", none of it named "Неизвестно" in "ru"
+    Then the list of "books" filters, among others, by:
+      | filter | told by               | language | none named |
+      | paid   | standard:facet.paid   | ru       | Неизвестно |
+      | bought | standard:facet.bought | ru       | Неизвестно |
 
   Scenario: A card's "18+" is the site's flag, and the age ratings the work may have are read of it
     When the extension sends the page "https://author.today/work/genre/fantasy" saved as "source-author-today/pages/genre-fantasy.html"
@@ -55,4 +57,7 @@ Feature: Author.Today read of the pages the extension sends
 
   Scenario: The menu of an author's page counts the author's works
     When the extension sends the page "https://author.today/u/denratmanov/series" saved as "source-author-today/pages/user-series.html"
-    Then the page "https://author.today/u/denratmanov" counts the author's works "author 49" as the site said
+    # The works the source keeps of the author are of the scenarios of other pages too
+    Then the page "https://author.today/u/denratmanov" counts the author's works:
+      | role   | on the site |
+      | author | 49          |

@@ -12,54 +12,79 @@ Feature: A site's pages captured become its works, graded, answered on, filtered
       | w3   | Knights | fantasy         | Knights and castles      |
 
   Scenario: A page of the site becomes its work, a page of another site none
-    Then the text of the work "w1" of "test" is "A boy finds a dragon egg"
+    Then the site of the work "w1" of "test" says:
+      | annotation | A boy finds a dragon egg |
     And the extension sending a page of "https://elsewhere.example/" gives no work
 
   Scenario: The site told by the keys of its words, the words of its namespace its plugin's
-    Then the field "tag" of "test" is told by the key "test:facet.tag"
-    And the field "universe" of "test" is told by the key "standard:facet.universe"
-    And the number of "test" is told by the key "test:number.likes", its text by "test:text.annotation"
-    And the words of "test" in "en" are its plugin's file, wording "facet.tag" as "Tag"
-    And there are no words of "test" in "ru"
-    And there are no words of "nobody" in "en"
-    And there are no words of "test" in "xx"
+    Then the site "test" is told by the keys:
+      | field tag        | test:facet.tag          |
+      | field universe   | standard:facet.universe |
+      | number likes     | test:number.likes       |
+      | text annotation  | test:text.annotation    |
     # An id of dotted words ("author.today") is a namespace; a path is not
-    And there are no words of "no.such.plugin" in "en"
-    And there are no words of ".." in "en"
+    And the words of the namespaces are:
+      | namespace      | language | words          |
+      | test           | en       | facet.tag: Tag |
+      | test           | ru       | none           |
+      | nobody         | en       | none           |
+      | test           | xx       | none           |
+      | no.such.plugin | en       | none           |
+      | ..             | en       | none           |
 
   Scenario: The newest updated first, a grade kept and the list's views by it
-    Then the works of "test" are 3
-    And the works of "test" updated last first begin with "w3"
+    Then the list of the works of "test" shows:
+      | all                | 3     |
+      | updated last first | w3, … |
     When the user grades the work "w1" of "test" 5
-    Then of the works of "test" 1 graded and 2 not
+    Then the list of the works of "test" shows:
+      | graded     | 1 |
+      | not graded | 2 |
     When the user takes back the grades of the works "w1" of "test"
-    Then of the works of "test" 0 graded and 3 not
+    Then the list of the works of "test" shows:
+      | graded     | 0 |
+      | not graded | 3 |
 
   Scenario: The site's tags its word, the list filtered by them, sorted by a number and limited to its range
     Then saying the work "w2" of "test" has the "tag" "fantasy" is refused: the site's field "test:facet.tag"
-    And the works of "test" hiding the "test.tag" "romance" are 2
-    And the works of "test" hiding the "test.tag" "fantasy, dragons" are "w2"
-    And the works of "test" showing the "test.tag" "dragons" alone, though hidden, are "w1"
-    And no work of "test" is shown of no "test.tag" shown
-    And the works of "test" by the number "test.likes" begin with "w3"
-    And the numbers "books" is filtered by include "test.likes"
-    And the works of "test" of the range "test.likes=2..3" are "w2, w3"
-    And the works of "test" of the range "test.likes=..2" are "w1, w2"
-    And the works of "test" of the range "test.likes=3.." are "w3"
+    # Showing a value alone hides every other, though the value itself is hidden
+    And the list of the works of "test" shows:
+      | hiding test.tag romance          | 2      |
+      | hiding test.tag fantasy, dragons | w2     |
+      | showing test.tag dragons alone   | w1     |
+      | showing no test.tag              | 0      |
+      | by test.likes                    | w3, …  |
+      | of test.likes=2..3               | w2, w3 |
+      | of test.likes=..2                | w1, w2 |
+      | of test.likes=3..                | w3     |
     # A number no source has limits nothing; a range not understood is refused
-    And the works of "test" of the range "other.parts=1..1" are 3
-    And the range "test.likes=a..2" of the works of "test" is refused
-    # The site's filter, and the kind, the universe, the characters, the pairings, the tags, the language and the
-    # age rating the application gives every book
-    And the filters of "books" include "test.tag, kind, universe, characters, secondary-characters, pairings, tags, languages, age-rating"
-    And the filter "age-rating" of "books" is a scale of "g, pg-13, r, nc-17, nc-21"
+      | of other.parts=1..1              | 3       |
+      | of test.likes=a..2               | refused |
+    # The site's filter and number, and the kind, the universe, the characters, the pairings, the tags, the language
+    # and the age rating the application gives every book
+    And the list of "books" filters, among others, by:
+      | filter               | kind   | values                    |
+      | test.tag             |        |                           |
+      | test.likes           | number |                           |
+      | kind                 |        |                           |
+      | universe             |        |                           |
+      | characters           |        |                           |
+      | secondary-characters |        |                           |
+      | pairings             |        |                           |
+      | tags                 |        |                           |
+      | languages            |        |                           |
+      | age-rating           | scale  | g, pg-13, r, nc-17, nc-21 |
 
   Scenario: The values of the site's tags a page at a time, found by a piece of their names
-    Then the values of the filter "test.tag" of "books" from 0, 1 of them, are "fantasy" of 3
-    And the values of the filter "test.tag" of "books" from 1, 2 of them, are "dragons, romance" of 3
-    And the values of the filter "test.tag" of "books" found by "drag", "romance" asked besides, are "dragons" of 1 work, "romance" told asked
-    And the values of the field "tag" of "test" to add begin with "fantasy"
-    And the values of the field "tag" of "test" to add found by "drag" are "dragons" of 1 work
+    Then the filter "test.tag" of the list of "books" offers:
+      | from | count | typed | also asked | values           | of | asked told |
+      | 0    | 1     |       |            | fantasy          | 3  |            |
+      | 1    | 2     |       |            | dragons, romance | 3  |            |
+      |      |       | drag  | romance    | dragons (1)      | 1  | romance    |
+    And the field "tag" of the works of "test" offers to add:
+      | typed | begins with | is          |
+      |       | fantasy     |             |
+      | drag  |             | dragons (1) |
 
   Scenario: The user's word on a snippet a search showed, learnt as every model is
     When the user judges the snippet "A snippet of w1" of the work "w1" of "test" shown for "  Dragons ": fits
@@ -81,12 +106,14 @@ Feature: A site's pages captured become its works, graded, answered on, filtered
     And the user grades the work "w2" of "test" 3
     Then the work "w3" of "test" shows:
       | grade | 3 |
-    And the graded works of "test" are 1
+    And the list of the works of "test" shows:
+      | graded | 1 |
     # Taken back of one, taken back of both
     When the user takes back the grades of the works "w3" of "test"
     Then the work "w2" of "test" shows:
       | grade | none |
-    And the graded works of "test" are 0
+    And the list of the works of "test" shows:
+      | graded | 0 |
     # The link taken back leaves both their grades; graded after, each is its own
     When the user grades the work "w3" of "test" 4
     Then the work "w2" of "test" shows:
@@ -135,9 +162,10 @@ Feature: A site's pages captured become its works, graded, answered on, filtered
       | w1   | tags  | magic | yes    |
     And the background has run
     And the user removes the work "w1" of "test"
-    Then the work "w1" of "test" removed is none, removing it again refused
-    And the graded works of "test" are 0
-    And the works of "test" are "w2, w3"
+    Then the work "w1" of "test" is gone from the library
+    And the list of the works of "test" shows:
+      | graded | 0      |
+      | all    | w2, w3 |
     # Seen on the site again - removed by mistake - it is made anew, as a work never seen
     When the extension sends the works of "test":
       | work | title   | tags            | annotation               |
@@ -145,8 +173,9 @@ Feature: A site's pages captured become its works, graded, answered on, filtered
     Then the work "w1" of "test" shows:
       | grade    | none |
       | interest | none |
-    And the work "w1" of "test" is shown answered on of no field
-    And the works of "test" are 3
+    And the work "w1" of "test" shows no answer of the user's
     # The newest in the application first: the work seen anew, however long ago it was updated on the site
-    And the works of "test" added last first begin with "w1"
-    And the works of "test" updated last first begin with "w3"
+    And the list of the works of "test" shows:
+      | all                | 3     |
+      | added last first   | w1, … |
+      | updated last first | w3, … |
