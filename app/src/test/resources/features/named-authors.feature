@@ -12,11 +12,15 @@ Feature: An author a site gave by the name alone is one with the author of that 
       | na2  | Ipsum | name:Nell:Nell |
       | na3  | Dolor | name:Ned:Ned   |
     # The site's page gives the first work her own key; the dump's author of the name is she
-    When the site's page of the work "na1" of "alpha" gives its authors "na-nell=Nell"
-    Then the author "name:Nell" of "alpha" is the author "na-nell"
-    And the author "name:Nell" of "alpha" is merged into the author "na-nell" by the name
+    When the extension sends the works of "alpha":
+      | work | title | authors      |
+      | na1  | Lorem | na-nell:Nell |
+    Then the author "na-nell" of "alpha" shows:
+      | accounts                     | name:Nell of alpha, na-nell of alpha |
+      | name:Nell of alpha merged by | the name                             |
     # Ned's name has no key of the site: his stays as it was
-    And the author "name:Ned" of "alpha" is not the author "na-nell"
+    And the author "name:Ned" of "alpha" shows:
+      | accounts | name:Ned of alpha |
 
   Scenario: The key of a name merged into the key of a beta of the same name, no author of the work
     Given the site "alpha" has the works:
@@ -24,7 +28,10 @@ Feature: An author a site gave by the name alone is one with the author of that 
       | nb1  | Lorem | name:Bea:Bea |
       | nb2  | Ipsum | name:Bea:Bea |
     # The site's page of the first work: its author another, Bea its beta
-    When the site's page of the work "nb1" of "alpha" gives its authors "nb-amy=Amy"
+    When the extension sends the works of "alpha":
+      | work | title | authors    |
+      | nb1  | Lorem | nb-amy:Amy |
     And the site's page of the work "nb1" of "alpha" names its beta "nb-bea" named "Bea"
-    Then the author "name:Bea" of "alpha" is the author "nb-bea"
+    Then the author "nb-bea" of "alpha" shows:
+      | accounts | name:Bea of alpha, nb-bea of alpha |
     And the work "nb1" of "alpha" is by the site's authors "nb-amy"

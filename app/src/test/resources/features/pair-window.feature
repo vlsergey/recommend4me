@@ -21,21 +21,50 @@ Feature: Two works compared as the screen of the duplicates shows a pair, and th
     When the user merges the tag of the site's "mill" of "beta" into that of its "mill" of "alpha"
     And the user opens the work "p1" of "alpha"
     And the user opens the work "p2" of "beta"
-    Then the window of the pair of "p1" of "alpha" and "p2" of "beta" of "books" shows them in order, the second titled "The Mill", unanswered, each with the tags its screen gives it
+    # Asked either way round, the first the work of the first site
+    Then the pair of works "p1 of alpha" and "p2 of beta" of "books" shows side by side:
+      | field | first       | second     | compared by                 |
+      | work  | p1 of alpha | p2 of beta |                             |
+      | title | The Mill    | The Mill   | letters alike, not measured |
+      | tags  | mill        | mill       | values                      |
+    And the pairs of works of "books" show:
+      | first       | second     | word |
+      | p1 of alpha | p2 of beta | none |
     When the background has run
-    Then the window of the pair of "p1" of "alpha" and "p2" of "beta" of "books" finds their titles alike
-    And the index of the list of "books" holds the tags of the works "p1" of "alpha" and "p2" of "beta"
-    When the user looks for the works' duplicates of "books"
-    Then the search of the duplicates of "books" keeps how rare the tag "mill" of "alpha" is
-    And the pair of "p1" of "alpha" and "p2" of "beta" of "books" the search kept is as worked out loose
-    And the open pairs of "books" are the likeliest first, the works "p1" of "alpha" and "p2" of "beta" among them
-    When the user says the work "p1" of "alpha" and the work "p2" of "beta" of "books" are different
-    Then the works "p1" of "alpha" and "p2" of "beta" of "books" are struck out of the open pairs, one fewer, among those said different
-    When the user takes back the word on the works "p1" of "alpha" and "p2" of "beta" of "books"
-    Then the works "p1" of "alpha" and "p2" of "beta" of "books" are among the open pairs
+    Then the pair of works "p1 of alpha" and "p2 of beta" of "books" shows side by side:
+      | field | first    | second   | compared by                  |
+      | title | The Mill | The Mill | letters alike, meaning alike |
+    When the user looks for the duplicates of the works of "books"
+    Then the search of the duplicates of "books" kept the pair of works "p1 of alpha" and "p2 of beta" as its window works it out
+    And the duplicates of "books" chosen "open" show:
+      | first       | second     | listed |
+      | p1 of alpha | p2 of beta | yes    |
+    When the user says of the pairs of works of "books":
+      | first       | second     | word      |
+      | p1 of alpha | p2 of beta | DIFFERENT |
+    Then the duplicates of "books" chosen "open" are 1 fewer than when last shown
+    And the duplicates of "books" chosen "open" show:
+      | first       | second     | listed |
+      | p1 of alpha | p2 of beta | no     |
+    And the duplicates of "books" chosen "said DIFFERENT" show:
+      | first       | second     | listed |
+      | p1 of alpha | p2 of beta | yes    |
+    When the user says of the pairs of works of "books":
+      | first       | second     | word       |
+      | p1 of alpha | p2 of beta | taken back |
+    Then the duplicates of "books" chosen "open" show:
+      | first       | second     | listed |
+      | p1 of alpha | p2 of beta | yes    |
+    And the duplicates of "books" chosen "open, of a title alike" show:
+      | first       | second     | listed |
+      | p1 of alpha | p2 of beta | yes    |
+      | p1 of alpha | p3 of beta | no     |
+    And the duplicates of "books" chosen "open, of one author" show:
+      | first       | second     | listed |
+      | p1 of alpha | p2 of beta | no     |
     # Made one work by another way than its own answer - a work's screen -: struck out as the page is chosen
     When the user links the work "p1" of "alpha" to the work "p2" of "beta"
-    Then the works "p1" of "alpha" and "p2" of "beta" of "books" are no open pair
-    When the user unlinks the work "p1" of "alpha" from the work "p2" of "beta"
-    Then the open pairs of "books" chosen by a title wholly alike are every one of those alike, fewer than all
-    And the open pairs of "books" chosen by the authors are each of one author
+    Then the duplicates of "books" chosen "open" show:
+      | first       | second     | listed |
+      | p1 of alpha | p2 of beta | no     |
+    And the user unlinks the work "p1" of "alpha" from the work "p2" of "beta"

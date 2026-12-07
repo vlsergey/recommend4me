@@ -1,148 +1,186 @@
 package io.github.vlsergey.recommend4me.scenario.author
 
+import io.cucumber.datatable.DataTable
 import io.cucumber.java.en.Then
+import io.github.vlsergey.recommend4me.api.model.AuthorOffer
 import io.github.vlsergey.recommend4me.api.model.AuthorOfferRow
 import io.github.vlsergey.recommend4me.api.model.AuthorPairRef
 import io.github.vlsergey.recommend4me.api.model.AuthorPairRefs
 import io.github.vlsergey.recommend4me.api.model.AuthorSaid
+import io.github.vlsergey.recommend4me.api.model.AuthorWork
 import io.github.vlsergey.recommend4me.author.AuthorOffersController
+import io.github.vlsergey.recommend4me.scenario.duplicate.PairWordSteps
 import io.github.vlsergey.recommend4me.source.Stores
 import kotlin.test.assertEquals
-import kotlin.test.assertFalse
-import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /**
- * The offers of two authors of the sites to be one, as their page shows them: offered once their works are one and the
- * authors' duplicates are looked for — the pairs of their works shown, the rest apart, each author with their page on
- * the site, a work with its other authors —; found by the sites of their works; offered no more once told apart or
- * partly one, each word kept apart.
+ * The offers of two authors of the sites to be one person, as their screen shows them — a tab of the pairs only
+ * offered, of those said different or partly one, or of every one, found by an author, by the sites of their works —,
+ * and the card of one offer: the pairs of their works, the rest apart, each author with their page on the site, a work
+ * with its other authors. Whatever is shown, no pair is of an author merged into another or of one author twice.
  */
 class AuthorOfferSteps(private val stores: Stores, private val offerPages: AuthorOffersController) {
-    private fun authorOf(source: String, key: String): Long =
-        stores.typeOf(source).authors.bindingsOf(source, listOf(key))[key] ?: error("$source has no author $key")
+    /** The normalized author of an author of a site named "<key> of <site>". */
+    private fun authorOf(named: String): Long {
+        val source = named.substringAfterLast(" of ")
+        val key = named.substringBeforeLast(" of ")
+        return stores.typeOf(source).authors.bindingsOf(source, listOf(key))[key] ?: error("$source has no author $key")
+    }
 
     private fun idOf(source: String, work: String): Long =
         stores.source(source)?.items?.idOf(work) ?: error("$source has no work $work")
 
-    /** The rows of the offers of the type's authors of the word [said], as a page of them comes. */
-    private fun offers(
-        type: String,
-        said: AuthorSaid,
-        author: Long? = null,
-        on: List<String>? = null,
-        off: List<String>? = null,
-    ) = offerPages.getAuthorOffers(type, said, author, on, off, 0, PAGE).body!!.offers
+    /** What the screen is asked for: the tab, the author, the sites of either's works and those of neither's. */
+    private data class Choice(val said: AuthorSaid, val author: Long?, val on: List<String>?, val off: List<String>?)
 
-    private fun AuthorOfferRow.of(a: Long, b: Long) = setOf(first, second) == setOf(a, b)
+    /**
+     * The choice by its parts, by "; ": "all", "offered", "said different", "said partly one"; "of the author <key> of
+     * <site>"; "on the sites <a>, <b>" (of either's works), "off the sites <a>, <b>" (of neither's).
+     */
+    private fun choiceOf(chosen: String): Choice {
+        val parts = chosen.split("; ")
+        fun part(prefix: String) = parts.firstOrNull { it.startsWith(prefix) }?.removePrefix(prefix)
+        val said = parts.firstNotNullOfOrNull { SAID[it] } ?: AuthorSaid.ALL
+        return Choice(
+            said,
+            part("of the author ")?.let(::authorOf),
+            part("on the sites ")?.split(", "),
+            part("off the sites ")?.split(", "),
+        )
+    }
 
-    /** The card of the offer of the two authors, read after its row; none when they are not offered. */
-    private fun card(a: Pair<String, String>, b: Pair<String, String>) =
-        authorOf(a.second, a.first).let { first ->
-            val second = authorOf(b.second, b.first)
-            val type = stores.typeOf(a.second).id
-            offers(type, AuthorSaid.OFFERED)
-                .firstOrNull { it.of(first, second) }
-                ?.let { row ->
-                    offerPages
-                        .readAuthorOfferCards(type, AuthorPairRefs(listOf(AuthorPairRef(row.first, row.second))))
-                        .body!!
-                        .single()
+    /** Every row of every page of the type's offers chosen so. */
+    private fun offers(type: String, c: Choice): List<AuthorOfferRow> =
+        generateSequence(0) { it + PAGE }
+            .map { offerPages.getAuthorOffers(type, c.said, c.author, c.on, c.off, it, PAGE).body!!.offers }
+            .takeWhile { it.isNotEmpty() }
+            .flatten()
+            .toList()
+
+    private fun facts(row: AuthorOfferRow) =
+        mapOf(
+            "said" to
+                when (row.said) {
+                    AuthorOfferRow.Said.DIFFERENT -> "different"
+                    AuthorOfferRow.Said.PARTIAL -> "partly one"
+                    null -> "nothing"
+                },
+            "said by" to (row.saidBy ?: PairWordSteps.THE_USER),
+            "chance" to if (row.chance?.toDouble()?.let { it in 0.0..1.0 } == true) "told" else "none",
+            "manners apart" to if (row.manner?.toDouble()?.let { it in 0.0..2.0 } == true) "told" else "none",
+        )
+
+    /**
+     * The offers of the type chosen as [chosen] says, a row a pair of authors — `| first | second | listed | said |
+     * said by | chance | manners apart |`; "chance" and "manners apart" "told" of one in its range. Of a table with the
+     * column "chance" every pair chosen is of a chance, the likeliest first, the pairs listed in the order of the rows.
+     */
+    @Then("the offers of two authors of {string} chosen {string} show:")
+    fun show(type: String, chosen: String, rows: DataTable) {
+        shown(type, chosen, rows)
+    }
+
+    /** The same, the pairs listed every pair chosen. */
+    @Then("the offers of two authors of {string} chosen {string} show only:")
+    fun showOnly(type: String, chosen: String, rows: DataTable) {
+        val (listed, offers) = shown(type, chosen, rows)
+        assertEquals(listed.toSet(), offers.map { setOf(it.first, it.second) }.toSet())
+    }
+
+    /** The pairs of the rows listed, and every offer chosen. */
+    private fun shown(type: String, chosen: String, rows: DataTable): Pair<List<Set<Long>>, List<AuthorOfferRow>> {
+        val offers = offers(type, choiceOf(chosen))
+        val authors = stores.type(type)!!.authors
+        offers.forEach {
+            assertTrue(it.first != it.second, "${it.first} paired with itself")
+            assertTrue(authors.exists(it.first) && authors.exists(it.second), "${it.first}|${it.second} of no author")
+        }
+        val pairs = offers.map { setOf(it.first, it.second) }
+        val listed = ArrayList<Set<Long>>()
+        val ordered = "chance" in rows.row(0)
+        rows.asMaps().forEach { row ->
+            val pair = setOf(authorOf(row["first"]!!), authorOf(row["second"]!!))
+            val at = pairs.indexOf(pair)
+            assertEquals(row["listed"] ?: "yes", if (at >= 0) "yes" else "no", "$row")
+            if (at < 0) return@forEach
+            assertTrue(!ordered || listed.all { pairs.indexOf(it) < at }, "$row in the order of the rows")
+            listed += pair
+            val told = facts(offers[at])
+            row.filterKeys { it !in setOf("first", "second", "listed") }
+                .forEach { (k, v) ->
+                    assertEquals(v, told[k] ?: error("no column $k of an offer: $told"), "$k of $row")
                 }
         }
-
-    @Then("the authors {string} of {string} and {string} of {string} are not offered")
-    fun notOffered(a: String, aSource: String, b: String, bSource: String) =
-        assertNull(card(a to aSource, b to bSource), "$a and $b offered")
-
-    /** Offered by one pair of their works, the rest of the first author's works apart. */
-    @Then(
-        "the authors {string} of {string} and {string} of {string} are offered by the works {string} and {string}, " +
-            "the rest of the first {string}"
-    )
-    fun offeredBy(a: String, aSource: String, b: String, bSource: String, aWork: String, bWork: String, rest: String) {
-        val offer = card(a to aSource, b to bSource)!!
-        assertEquals(1, offer.matching)
-        assertEquals(
-            listOf(idOf(aSource, aWork) to idOf(bSource, bWork)),
-            offer.pairs.map { it.first.item to it.second.item },
-        )
-        assertEquals(rest.split(", ").map { idOf(aSource, it) }, offer.first.rest.map { it.item })
+        if (ordered) {
+            val chances = offers.map { it.chance?.toDouble() ?: error("an offer of no chance") }
+            assertEquals(chances.sortedDescending(), chances, "the likeliest first")
+        }
+        return listed to offers
     }
 
-    /** Asked for by the sites of their works of either author, refused of neither: in the database. */
-    @Then(
-        "the offer of the authors {string} of {string} and {string} of {string} is found by the sites {string} of " +
-            "either, not by {string} of neither nor by {string} of either"
-    )
-    fun bySites(a: String, aSource: String, b: String, bSource: String, both: String, neither: String, none: String) {
-        val first = authorOf(aSource, a)
-        val second = authorOf(bSource, b)
-        val type = stores.typeOf(aSource).id
-        fun found(on: List<String>?, off: List<String>?) =
-            offers(type, AuthorSaid.OFFERED, first, on, off).any { it.of(first, second) }
-        assertTrue(found(both.split(", "), null), "the sites $both of either")
-        assertFalse(found(null, listOf(neither)), "the site $neither of neither")
-        assertFalse(found(listOf(none), null), "the site $none of either")
-    }
-
-    /** An author is shown with their page on the site, when it has one. */
-    @Then(
-        "in the offer of the authors {string} of {string} and {string} of {string} the second has the page {string}, " +
-            "the first none"
-    )
-    fun pages(a: String, aSource: String, b: String, bSource: String, page: String) {
-        val offer = card(a to aSource, b to bSource)!!
-        assertEquals(page, offer.second.sites.single().url)
-        assertNull(offer.first.sites.single().url)
-    }
-
-    /** A work of the pair with its other authors, each with their page; the other work of none. */
-    @Then(
-        "in the offer of the authors {string} of {string} and {string} of {string} the second's work is by " +
-            "{string} too, of the page {string}, the first's by no other"
-    )
-    fun others(a: String, aSource: String, b: String, bSource: String, other: String, page: String) {
-        val pair = card(a to aSource, b to bSource)!!.pairs.single()
-        val written = pair.second.others.single()
-        assertEquals(authorOf(bSource, other) to page, written.id to written.url)
-        assertEquals(emptyList(), pair.first.others)
-    }
-
-    /** The pairs the user said a word on, kept apart: [word] "different" or "partly one". */
-    @Then("the authors {string} of {string} and {string} of {string} are among those said {string}")
-    fun saidSo(a: String, aSource: String, b: String, bSource: String, word: String) {
-        val first = authorOf(aSource, a)
-        val second = authorOf(bSource, b)
-        val said = SAID.getValue(word)
-        assertTrue(offers(stores.typeOf(aSource).id, said).any { it.of(first, second) }, "said $word")
-        SAID.values
-            .filter { it != said }
-            .forEach { other ->
-                assertFalse(offers(stores.typeOf(aSource).id, other).any { it.of(first, second) }, "said $other")
+    /** The card of the offer of the two authors, read of its row of the offered; none when they are not offered. */
+    private fun card(a: String, b: String): AuthorOffer? {
+        val pair = setOf(authorOf(a), authorOf(b))
+        val type = stores.typeOf(a.substringAfterLast(" of ")).id
+        val row =
+            offers(type, Choice(AuthorSaid.OFFERED, null, null, null)).firstOrNull {
+                setOf(it.first, it.second) == pair
             }
+        return row?.let {
+            offerPages
+                .readAuthorOfferCards(type, AuthorPairRefs(listOf(AuthorPairRef(it.first, it.second))))
+                .body!!
+                .single()
+        }
     }
 
-    /** Of the author's own pairs with the word: those said partly one marked so. */
-    @Then("every pair of the author {string} of {string} is said partly one")
-    fun partly(key: String, source: String) {
-        val rows = offers(stores.typeOf(source).id, AuthorSaid.ALL, authorOf(source, key))
-        assertTrue(rows.isNotEmpty() && rows.all { it.said == AuthorOfferRow.Said.PARTIAL }, "$rows")
-    }
+    private fun named(w: AuthorWork) = "${stores.source(w.source)!!.items.find(w.item)!!.siteId} of ${w.source}"
 
-    @Then("no offer pairs the author {string} of {string} with itself")
-    fun notItself(key: String, source: String) {
-        val author = authorOf(source, key)
-        assertTrue(
-            offers(stores.typeOf(source).id, AuthorSaid.OFFERED).none { it.first == author && it.second == author }
-        )
+    /**
+     * The card of the offer of the two authors, a row a fact: "offered", the "pairs of works" said one ("<work> of
+     * <site> and <work> of <site>", by "; "), the "rest of the first" author's works, the "page of the first" and "of
+     * the second" on their site, the "others of the first's work" and "of the second's work" of the one pair — "<key>
+     * at <page>" by ", ", "none" of nothing.
+     */
+    @Then("the offer of the authors {string} and {string} shows:")
+    fun card(a: String, b: String, rows: DataTable) {
+        val card = card(a, b)
+        val facts =
+            if (card == null) mapOf("offered" to "no")
+            else {
+                val pair = card.pairs.singleOrNull()
+                fun others(w: AuthorWork?) =
+                    w?.others?.joinToString(", ") { "${it.author} at ${it.url}" }?.ifEmpty { null } ?: NONE
+                mapOf(
+                    "offered" to "yes",
+                    "matching" to "${card.matching}",
+                    "pairs of works" to card.pairs.joinToString("; ") { "${named(it.first)} and ${named(it.second)}" },
+                    "rest of the first" to card.first.rest.joinToString(", ", transform = ::named),
+                    "page of the first" to (card.first.sites.joinToString(", ") { it.url ?: NONE }),
+                    "page of the second" to (card.second.sites.joinToString(", ") { it.url ?: NONE }),
+                    "others of the first's work" to others(pair?.first),
+                    "others of the second's work" to others(pair?.second),
+                )
+            }
+        rows.asLists().forEach { (fact, value) ->
+            assertEquals(value.orEmpty(), facts[fact] ?: error("no fact \"$fact\" of an offer: $facts"), fact)
+        }
     }
 
     private companion object {
-        /** A page holding every offer of the scenario. */
-        const val PAGE = 50
+        /** The offers of a page. */
+        const val PAGE = 200
 
-        /** The words the user said kept apart, by the scenario's words. */
-        val SAID = mapOf("different" to AuthorSaid.DIFFERENT, "partly one" to AuthorSaid.PARTIAL)
+        const val NONE = "none"
+
+        /** The tabs of the offers by the scenario's words. */
+        val SAID =
+            mapOf(
+                "all" to AuthorSaid.ALL,
+                "offered" to AuthorSaid.OFFERED,
+                "said different" to AuthorSaid.DIFFERENT,
+                "said partly one" to AuthorSaid.PARTIAL,
+            )
     }
 }

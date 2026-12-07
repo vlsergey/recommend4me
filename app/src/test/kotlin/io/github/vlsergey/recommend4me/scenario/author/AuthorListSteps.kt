@@ -1,82 +1,107 @@
 package io.github.vlsergey.recommend4me.scenario.author
 
+import io.cucumber.datatable.DataTable
 import io.cucumber.java.en.Then
-import io.github.vlsergey.recommend4me.api.model.AuthorAnswer
+import io.cucumber.java.en.When
+import io.github.vlsergey.recommend4me.api.model.AuthorEntryRequest
 import io.github.vlsergey.recommend4me.api.model.AuthorKind
-import io.github.vlsergey.recommend4me.api.model.SiteAuthorKey
-import io.github.vlsergey.recommend4me.author.AuthorRepository
+import io.github.vlsergey.recommend4me.api.model.AuthorSide
 import io.github.vlsergey.recommend4me.author.AuthorsController
-import io.github.vlsergey.recommend4me.refusal.Refusal
-import io.github.vlsergey.recommend4me.refusal.Refused
-import io.github.vlsergey.recommend4me.refusal.assertNotFound
 import io.github.vlsergey.recommend4me.source.Stores
 import kotlin.test.assertEquals
-import kotlin.test.assertFailsWith
+import kotlin.test.assertTrue
 
 /**
- * The authors of a type as their screen lists them — every author with works, the most works first, found by a name of
- * theirs; the merged with their sites' authors; an author with the rest of their works — and the user's words on two of
- * them: told apart as the application keeps it, refused of two who are one by now, or of an author no site keeps.
+ * The authors of a type as their screen lists them — every author with works, the most works first; the merged; those
+ * found by a name of theirs — and the entries of the catalogues found for the authors by a name, the user binding an
+ * author to one and unbinding it.
  */
 class AuthorListSteps(private val stores: Stores, private val authors: AuthorsController) {
-    private fun authorOf(source: String, key: String): Long =
-        stores.typeOf(source).authors.bindingsOf(source, listOf(key))[key] ?: error("$source has no author $key")
-
-    private fun idOf(source: String, work: String): Long =
-        stores.source(source)?.items?.idOf(work) ?: error("$source has no work $work")
-
-    private fun listed(type: String, kind: AuthorKind, name: String?, size: Int) =
-        authors.listAuthors(type, kind, name, 0, size).body!!.authors
-
-    /** The authors [after] (by commas, "<key> of <site>") listed after the [first]: of fewer works. */
-    @Then("the authors of {string} list {string} of {string} before {string}")
-    fun order(type: String, first: String, source: String, after: String) {
-        val all = listed(type, AuthorKind.ALL, null, ALL).map { it.id }
-        val later = after.split(", ").map { it.split(" of ").let { (key, site) -> authorOf(site, key) } }
-        val own = all.filter { it == authorOf(source, first) || it in later }
-        assertEquals(authorOf(source, first), own.first(), "authors $all")
-        assertEquals(later.toSet(), own.drop(1).toSet(), "authors $all")
-        assertEquals(all.first(), listed(type, AuthorKind.ALL, null, 1).single().id, "a page of one")
+    /** The normalized author of an author of a site named "<key> of <site>". */
+    private fun authorOf(named: String): Long {
+        val source = named.substringAfterLast(" of ")
+        val key = named.substringBeforeLast(" of ")
+        return stores.typeOf(source).authors.bindingsOf(source, listOf(key))[key] ?: error("$source has no author $key")
     }
 
-    @Then("the authors of {string} named like {string} are {string} of {string} alone")
-    fun named(type: String, name: String, key: String, source: String) =
-        assertEquals(listOf(authorOf(source, key)), listed(type, AuthorKind.ALL, name, PAGE).map { it.id })
+    private fun page(type: String, kind: AuthorKind, name: String?, offset: Int, size: Int) =
+        authors.listAuthors(type, kind, name, offset, size).body!!.authors
 
-    @Then("the author {string} of {string} has the rest of its works {string}")
-    fun rest(key: String, source: String, works: String) =
-        assertEquals(
-            works.split(", ").map { idOf(source, it) }.toSet(),
-            authors.getAuthor(stores.typeOf(source).id, authorOf(source, key)).body!!.rest.map { it.item }.toSet(),
-        )
-
-    @Then("the authors {string} of {string} and {string} of {string} are told apart")
-    fun apart(a: String, aSource: String, b: String, bSource: String) {
-        val told = stores.typeOf(aSource).authors.distinct.told()
-        assertEquals(false, told[AuthorRepository.pair(authorOf(aSource, a), authorOf(bSource, b))])
+    /** Every author of every page the list shows chosen as [chosen] says: "all", "merged", "named like <name>". */
+    private fun listed(type: String, chosen: String): List<AuthorSide> {
+        val kind = if (chosen == "merged") AuthorKind.MERGED else AuthorKind.ALL
+        val name = chosen.removePrefix("named like ").takeIf { it != chosen }
+        val all =
+            generateSequence(0) { it + PAGE }
+                .map { page(type, kind, name, it, PAGE) }
+                .takeWhile { it.isNotEmpty() }
+                .flatten()
+                .toList()
+        assertEquals(all.firstOrNull()?.id, page(type, kind, name, 0, 1).singleOrNull()?.id, "a page of one")
+        return all
     }
 
-    @Then("saying the authors {string} of {string} and {string} of {string} are different is refused: they are one")
-    fun refusedOne(a: String, aSource: String, b: String, bSource: String) {
-        val answer = AuthorAnswer(SiteAuthorKey(aSource, a), SiteAuthorKey(bSource, b), AuthorAnswer.Verdict.DIFFERENT)
-        assertEquals(Refusal.AUTHORS_ONE, assertFailsWith<Refused> { authors.answerAuthors(answer) }.refusal)
+    /**
+     * The authors the list shows chosen as [chosen] says, a row an author — `| author | accounts |`, "<key> of <site>"
+     * —, in the order of the rows, of the accounts of the sites the row names.
+     */
+    @Then("the authors of {string} chosen {string} show:")
+    fun show(type: String, chosen: String, rows: DataTable) {
+        shown(listed(type, chosen), rows)
     }
 
-    @Then("saying the authors {string} of {string} and {string} of {string} are different is refused: no such author")
-    fun refusedNone(a: String, aSource: String, b: String, bSource: String) {
-        val answer = AuthorAnswer(SiteAuthorKey(aSource, a), SiteAuthorKey(bSource, b), AuthorAnswer.Verdict.DIFFERENT)
-        assertNotFound(Refusal.NO_SUCH_AUTHOR) { authors.answerAuthors(answer) }
+    /** The same, the authors of the rows every author listed. */
+    @Then("the authors of {string} chosen {string} show only:")
+    fun showOnly(type: String, chosen: String, rows: DataTable) {
+        val all = listed(type, chosen)
+        assertEquals(shown(all, rows), all.map { it.id })
     }
 
-    @Then("the merged authors of {string} list {string} of {string} of the site's authors {string}")
-    fun merged(type: String, key: String, source: String, keys: String) {
-        val author = listed(type, AuthorKind.MERGED, null, PAGE).single { it.id == authorOf(source, key) }
-        assertEquals(keys.split(", ").toSet(), author.sites.map { it.author }.toSet())
+    private fun shown(all: List<AuthorSide>, rows: DataTable): List<Long> {
+        val ids = all.map { it.id }
+        val wanted = rows.asMaps().map { authorOf(it["author"]!!) }
+        val at = wanted.map { ids.indexOf(it) }
+        assertTrue(at.all { it >= 0 } && at == at.sorted(), "$wanted in this order among ${ids.size}: $at")
+        rows.asMaps().forEachIndexed { k, row ->
+            val accounts = row["accounts"] ?: return@forEachIndexed
+            val told = all[at[k]].sites.map { "${it.author} of ${it.source}" }.sorted().joinToString(", ")
+            assertEquals(accounts, told, "the accounts of ${row["author"]}")
+        }
+        return wanted
+    }
+
+    /**
+     * The entries of the catalogues found by the [name] for the authors of the [type], a row an entry — `| entry |
+     * authors |`, "<entry> of <catalogue>" and the authors bound to it, "<key> of <site>" by ", ", "none" of none.
+     */
+    @Then("the entries named {string} found for the authors of {string} show:")
+    fun entries(name: String, type: String, rows: DataTable) {
+        val found = authors.findAuthorEntries(type, name).body!!
+        rows.asMaps().forEach { row ->
+            val named = row["entry"]!!
+            val entry = found.single {
+                it.entry == named.substringBeforeLast(" of ") && it.catalogue == named.substringAfterLast(" of ")
+            }
+            val bound = row["authors"]!!.split(", ").filter { it != "none" }.map(::authorOf)
+            assertEquals(bound, entry.authors.map { it.id }, named)
+        }
+    }
+
+    @When("the user binds the author {string} of {string} to the entry {string} of {string}")
+    fun bound(author: String, source: String, entry: String, catalogue: String) =
+        bind("$author of $source", entry, catalogue, true)
+
+    @When("the user unbinds the author {string} of {string} from the entry {string} of {string}")
+    fun unbound(author: String, source: String, entry: String, catalogue: String) =
+        bind("$author of $source", entry, catalogue, false)
+
+    private fun bind(author: String, entry: String, catalogue: String, bound: Boolean) {
+        val request = AuthorEntryRequest(catalogue, entry, bound)
+        assertEquals(204, authors.bindAuthorEntry(authorOf(author), request).statusCode.value())
     }
 
     private companion object {
-        /** A page holding every author of the application of the tests. */
-        const val ALL = 500
-        const val PAGE = 50
+        /** The authors of a page. */
+        const val PAGE = 200
     }
 }

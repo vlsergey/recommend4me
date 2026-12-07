@@ -14,27 +14,39 @@ Feature: The series of the sites and their works of a site alone
       | work | title          | series    |
       | sl4  | Starlanes, sl4 | Starlanes |
       | sl5  | Starlanes, sl5 | Starlanes |
-    When the user says the work "sl1" of "penneda" and the work "sl4" of "pennedb" of "penned" are one work
-    Then the series "Starlanes" of "penned" has on "penneda" 2 works alone of 3
-    And the series "Starlanes" of "penned" has on "pennedb" 1 work alone of 2
+    When the user says of the pairs of works of "penned":
+      | first          | second         | word |
+      | sl1 of penneda | sl4 of pennedb | SAME |
+    Then the series "Starlanes" of "penned" is listed of the sites:
+      | site    | works | alone |
+      | penneda | 3     | 2     |
+      | pennedb | 2     | 1     |
     And the series "Starlanes" of "penned" is listed of 2 sites with works alone, not of 3
-    When the user says the work "sl2" of "penneda" and the work "sl5" of "pennedb" of "penned" are one work
-    Then the series "Starlanes" of "penned" has on "penneda" 1 work alone of 3
-    And the series "Starlanes" of "penned" has on "pennedb" 0 works alone of 2
+    When the user says of the pairs of works of "penned":
+      | first          | second         | word |
+      | sl2 of penneda | sl5 of pennedb | SAME |
+    Then the series "Starlanes" of "penned" is listed of the sites:
+      | site    | works | alone |
+      | penneda | 3     | 1     |
+      | pennedb | 2     | 0     |
     And the series "Starlanes" of "penned" is listed of 1 site with works alone, not of 2
     # The works of a series are of one series to the search of the duplicates, by the series of the sites alone
-    When the user looks for the works' duplicates of "penned"
-    Then the word on the works "sl1" of "penneda" and "sl3" of "penneda" of "penned" is "SERIES"
+    When the user looks for the duplicates of the works of "penned"
+    Then the pairs of works of "penned" show:
+      | first          | second         | word                 |
+      | sl1 of penneda | sl3 of penneda | SERIES by the series |
 
   Scenario: Two works the user says are of one series are a series, and a work taken out leaves it
     Given the extension sends the works of "penneda":
       | work |
       | us1  |
       | us2  |
-    When the user says the work "us1" of "penneda" and the work "us2" of "penneda" of "penned" are of one series
+    When the user says of the pairs of works of "penned":
+      | first          | second         | word   |
+      | us1 of penneda | us2 of penneda | SERIES |
     Then the series of the work "us1" of "penneda" of "penned" has the works "us1,us2"
     When the user takes the work "us2" of "penneda" of "penned" out of its series
-    Then the work "us1" of "penneda" of "penned" is of no series
+    Then the screen of the work "us1" of "penneda" shows no series
 
   Scenario: A work said to be a part of another is of one series with it, and the word taken back parts them
     A part — both works finished, one holding a part of the other's text — is of one cycle with the whole (owner,
@@ -43,9 +55,17 @@ Feature: The series of the sites and their works of a site alone
       | work |
       | pt1  |
       | pt2  |
-    When the user says the work "pt1" of "penneda" is a part of the work "pt2" of "penneda" of "penned"
+    When the user says of the pairs of works of "penned":
+      | first          | second         | word    |
+      | pt1 of penneda | pt2 of penneda | PARTIAL |
     Then the series of the work "pt1" of "penneda" of "penned" has the works "pt1,pt2"
-    And the word on the works "pt1" of "penneda" and "pt2" of "penneda" of "penned" is "PARTIAL"
-    When the user takes back the word on the works "pt1" of "penneda" and "pt2" of "penneda" of "penned"
-    Then the work "pt1" of "penneda" of "penned" is of no series
-    And the works "pt1" of "penneda" and "pt2" of "penneda" of "penned" have no word
+    And the pairs of works of "penned" show:
+      | first          | second         | word    |
+      | pt1 of penneda | pt2 of penneda | PARTIAL |
+    When the user says of the pairs of works of "penned":
+      | first          | second         | word       |
+      | pt1 of penneda | pt2 of penneda | taken back |
+    Then the screen of the work "pt1" of "penneda" shows no series
+    And the pairs of works of "penned" show:
+      | first          | second         | word |
+      | pt1 of penneda | pt2 of penneda | none |

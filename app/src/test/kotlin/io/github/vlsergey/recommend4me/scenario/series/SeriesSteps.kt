@@ -1,11 +1,11 @@
 package io.github.vlsergey.recommend4me.scenario.series
 
+import io.cucumber.datatable.DataTable
 import io.cucumber.java.en.Then
 import io.cucumber.java.en.When
 import io.github.vlsergey.recommend4me.api.model.FacetRole
 import io.github.vlsergey.recommend4me.api.model.SeriesRow
 import io.github.vlsergey.recommend4me.background.HeldBackground
-import io.github.vlsergey.recommend4me.capture.CaptureController
 import io.github.vlsergey.recommend4me.item.ItemKey
 import io.github.vlsergey.recommend4me.item.ItemsController
 import io.github.vlsergey.recommend4me.series.SeriesController
@@ -20,7 +20,6 @@ import kotlin.test.assertTrue
  * them.
  */
 class SeriesSteps(
-    private val captures: CaptureController,
     private val series: SeriesController,
     private val background: HeldBackground,
     private val stores: Stores,
@@ -47,9 +46,6 @@ class SeriesSteps(
         assertEquals(204, series.takeOutOfSeries(type, source, id).statusCode.value())
         background.run()
     }
-
-    @Then("the work {string} of {string} of {string} is of no series")
-    fun noSeries(work: String, source: String, type: String) = assertNull(seriesOf(type, source, work))
 
     private fun idOf(source: String, work: String): Long =
         stores.source(source)?.items?.idOf(work) ?: error("$source has no work $work")
@@ -98,10 +94,14 @@ class SeriesSteps(
             it.title == title
         }
 
-    @Then("the series {string} of {string} has on {string} {int} work(s) alone of {int}")
-    fun alone(title: String, type: String, source: String, alone: Int, works: Int) {
-        val site = listed(type, title)!!.sites.single { it.source == source }
-        assertEquals(works to alone, site.works to site.alone)
+    /** The series' sites as the list of the series shows them, a row a site: `| site | works | alone |`. */
+    @Then("the series {string} of {string} is listed of the sites:")
+    fun sites(title: String, type: String, rows: DataTable) {
+        val sites = listed(type, title)!!.sites
+        rows.asMaps().forEach { row ->
+            val site = sites.single { it.source == row["site"] }
+            assertEquals(row["works"] to row["alone"], "${site.works}" to "${site.alone}", "$row")
+        }
     }
 
     @Then("the series {string} of {string} is listed of {int} site(s) with works alone, not of {int}")

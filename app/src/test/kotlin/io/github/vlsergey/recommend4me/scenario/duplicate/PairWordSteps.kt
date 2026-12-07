@@ -1,172 +1,160 @@
 package io.github.vlsergey.recommend4me.scenario.duplicate
 
+import io.cucumber.datatable.DataTable
 import io.cucumber.java.en.Then
 import io.cucumber.java.en.When
 import io.github.vlsergey.recommend4me.api.model.DuplicateAnswer
 import io.github.vlsergey.recommend4me.api.model.DuplicatePair
 import io.github.vlsergey.recommend4me.api.model.ItemRef
+import io.github.vlsergey.recommend4me.api.model.WorkPairJournalEntry
 import io.github.vlsergey.recommend4me.background.HeldBackground
 import io.github.vlsergey.recommend4me.duplicate.DuplicatesController
-import io.github.vlsergey.recommend4me.item.ItemKey
-import io.github.vlsergey.recommend4me.item.ItemsController
-import io.github.vlsergey.recommend4me.refusal.Refusal
 import io.github.vlsergey.recommend4me.refusal.Refused
-import io.github.vlsergey.recommend4me.refusal.assertNotFound
 import io.github.vlsergey.recommend4me.source.Stores
-import java.time.Instant
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
+import org.springframework.http.HttpStatus
 
 /**
- * The user's word on a pair of works as the application keeps it: carried across the works it makes one — said of one
- * of two works one, of the other; said before two were one, of the work that joins them; taken back of every pair of
- * the two works' groups —; taken back when the site puts the two in one series and refused while the series holds them,
- * in the journal so; every word in the journal, the newest undone giving the pair the word before, an older one not.
+ * The user's words on pairs of works, as the screen of the duplicates takes them and shows them: a work named "<work>
+ * of <site>", a word one of SAME, DIFFERENT, TRANSLATION, PARTIAL (a part of the other), SERIES (of one series), or
+ * "taken back"; said by the user, or by a model the user had mark the pairs. Every word is in the journal of the words,
+ * the newest first, the newest alone to undo.
  */
 class PairWordSteps(
     private val stores: Stores,
     private val duplicates: DuplicatesController,
-    private val items: ItemsController,
     private val background: HeldBackground,
 ) {
-    /** The id of the oldest word on the pair as the newest was undone: one that cannot be undone. */
-    private var older: Long? = null
+    /** A work named "<work> of <site>". */
+    private fun ref(named: String): ItemRef {
+        val source = named.substringAfterLast(" of ")
+        val work = named.substringBeforeLast(" of ")
+        return ItemRef(source, stores.source(source)?.items?.idOf(work) ?: error("$source has no work $work"))
+    }
 
-    private fun keyOf(source: String, work: String) =
-        ItemKey(source, stores.source(source)?.items?.idOf(work) ?: error("$source has no work $work"))
+    /** Of every row — `| first | second | word | said by |` — the word said, everything that follows done. */
+    @When("the user says of the pairs of works of {string}:")
+    fun says(type: String, rows: DataTable) =
+        rows.asMaps().forEach { row ->
+            assertEquals(204, say(type, row).statusCode.value(), "$row")
+            background.run()
+        }
 
-    private fun links(type: String) = stores.type(type)!!.links
+    /** Of every row — `| first | second | word | refusal |` — the word refused, by the key of the refusal's words. */
+    @Then("saying of the pairs of works of {string} is refused:")
+    fun refused(type: String, rows: DataTable) =
+        rows.asMaps().forEach { row ->
+            val refused = assertFailsWith<Refused>("$row") { say(type, row) }
+            assertEquals(row["refusal"], told(refused), "$row")
+        }
 
-    private fun answer(type: String, a: ItemKey, b: ItemKey, verdict: DuplicateAnswer.Verdict) =
-        duplicates.answerDuplicate(type, DuplicateAnswer(ItemRef(a.source, a.id), ItemRef(b.source, b.id), verdict))
+    private fun say(type: String, row: Map<String?, String?>) =
+        ref(row["first"]!!).let { a ->
+            val b = ref(row["second"]!!)
+            when (val word = row["word"]) {
+                TAKEN_BACK -> duplicates.unanswerDuplicate(type, a.source, a.item, b.source, b.item)
+                else -> {
+                    val saidBy = row["said by"]?.takeIf { it.isNotEmpty() && it != THE_USER }
+                    val verdict = DuplicateAnswer.Verdict.valueOf(word ?: error("no word: $row"))
+                    duplicates.answerDuplicate(type, DuplicateAnswer(a, b, verdict, saidBy = saidBy))
+                }
+            }
+        }
 
-    @When("the user says the work {string} of {string} is a translation of the work {string} of {string} of {string}")
-    fun translation(a: String, aSource: String, b: String, bSource: String, type: String) {
-        answer(type, keyOf(aSource, a), keyOf(bSource, b), DuplicateAnswer.Verdict.TRANSLATION)
+    @When("the user says the work {string} of {string} and the work {string} of {string} of {string} are one work")
+    fun oneWork(a: String, aSource: String, b: String, bSource: String, type: String) {
+        val answer = DuplicateAnswer(ref("$a of $aSource"), ref("$b of $bSource"), DuplicateAnswer.Verdict.SAME)
+        assertEquals(204, duplicates.answerDuplicate(type, answer).statusCode.value())
         background.run()
     }
 
     /**
-     * The word the user said of the pair itself, or of a pair of the works it joins: not what the series make of it.
+     * Of every row — `| first | second | word | same author |` — the pair as its window shows it, asked either way
+     * round: the word on it ("none" of none; "<word> by the series" of one not said of the pair, its works held in one
+     * series), whether the two are of one author.
      */
-    @Then("the user's word on the works {string} of {string} and {string} of {string} of {string} is {string}")
-    fun word(a: String, aSource: String, b: String, bSource: String, type: String, word: String) =
-        assertEquals(word, links(type).word(keyOf(aSource, a), keyOf(bSource, b), Instant.now()))
-
-    @Then("the user's word on the works {string} of {string} and {string} of {string} of {string} is none")
-    fun noWord(a: String, aSource: String, b: String, bSource: String, type: String) =
-        assertEquals(null, links(type).word(keyOf(aSource, a), keyOf(bSource, b), Instant.now()))
-
-    @Then("the works {string} of {string} and {string} of {string} of {string} are related as {string}")
-    fun related(a: String, aSource: String, b: String, bSource: String, type: String, relation: String) {
-        val links = links(type)
-        assertEquals(relation, links.relations()[links.ordered(keyOf(aSource, a), keyOf(bSource, b))])
-    }
-
-    @Then("the works {string} of {string} and {string} of {string} of {string} are related as nothing")
-    fun unrelated(a: String, aSource: String, b: String, bSource: String, type: String) {
-        val links = links(type)
-        assertEquals(null, links.relations()[links.ordered(keyOf(aSource, a), keyOf(bSource, b))])
-    }
-
-    @Then("the works {string} of {string} and {string} of {string} of {string} are told different")
-    fun different(a: String, aSource: String, b: String, bSource: String, type: String) {
-        val links = links(type)
-        assertTrue(links.ordered(keyOf(aSource, a), keyOf(bSource, b)) in links.distincts())
-    }
-
-    /** The window of the work: the works related to it, and every site's item of it. */
-    @Then("the screen of the work {string} of {string} shows it of the items {string}, related to {string}")
-    fun screen(work: String, source: String, sites: String, relations: String) {
-        val window = items.getItem(source, keyOf(source, work).id).body!!
-        fun keys(works: String) =
-            works.split(", ").filter { it.isNotEmpty() }.map { it.split(" of ").let { (w, s) -> keyOf(s, w) } }
-        assertEquals(keys(sites).toSet(), window.sites.map { ItemKey(it.source, it.item) }.toSet())
-        assertEquals(keys(relations), window.relations.map { ItemKey(it.source, it.item) })
-    }
-
-    @Then("the pairs of a work the site {string} has not are refused, alone or with the work {string} of {string}")
-    fun noSuchWork(source: String, work: String, workSource: String) {
-        val other = keyOf(workSource, work)
-        assertNotFound(Refusal.NO_SUCH_ITEM) { duplicates.getItemDuplicates(source, ABSENT) }
-        assertNotFound(Refusal.NO_SUCH_ITEM) {
-            duplicates.getDuplicatePair(stores.typeOf(other.source).id, source, ABSENT, other.source, other.id)
+    @Then("the pairs of works of {string} show:")
+    fun show(type: String, rows: DataTable) =
+        rows.asMaps().forEach { row ->
+            val (a, b) = ref(row["first"]!!) to ref(row["second"]!!)
+            val pair = duplicates.getDuplicatePair(type, b.source, b.item, a.source, a.item).body!!
+            val shown = mapOf("word" to wordOf(pair), "same author" to if (pair.sameAuthor) "yes" else "no")
+            row.filterKeys { it != "first" && it != "second" }
+                .forEach { (k, v) ->
+                    assertEquals(v, shown[k] ?: error("no column $k of a pair: $shown"), "$k of $row")
+                }
         }
-    }
 
-    /** The site put the two in one series: the window shows them so, the series' word, not the user's. */
-    @Then("the window of the pair of {string} of {string} and {string} of {string} of {string} shows the site's series")
-    fun ofSeries(a: String, aSource: String, b: String, bSource: String, type: String) {
-        val (x, y) = keyOf(aSource, a) to keyOf(bSource, b)
-        val shown = duplicates.getDuplicatePair(type, x.source, x.id, y.source, y.id).body!!
-        assertEquals(DuplicatePair.Answer.SERIES to true, shown.answer to shown.derived)
-    }
+    private fun wordOf(pair: DuplicatePair) =
+        (pair.answer?.name ?: NONE) + if (pair.derived == true) " by the series" else ""
 
-    @Then(
-        "the journal of {string} tells the word {string} on {string} of {string} and {string} of {string} taken back " +
-            "for the site's series"
-    )
-    fun takenForSeries(type: String, before: String, a: String, aSource: String, b: String, bSource: String) {
-        val pair = setOf(keyOf(aSource, a), keyOf(bSource, b))
-        val taken = links(type).typeJournal.page(0, JOURNAL).first { setOf(it.first, it.second) == pair }
-        assertTrue(taken.ofSeries && taken.answer == null && taken.before == before, taken.toString())
-    }
-
-    @Then("saying the works {string} of {string} and {string} of {string} of {string} different is refused: {string}")
-    fun refused(a: String, aSource: String, b: String, bSource: String, type: String, code: String) {
-        val refused =
-            assertFailsWith<Refused> {
-                answer(type, keyOf(aSource, a), keyOf(bSource, b), DuplicateAnswer.Verdict.DIFFERENT)
+    /**
+     * The newest words of the journal on the two works, either way round, the newest first, a row a word: its "word"
+     * and the word "before" it ("none" of none), who it is "said by" ("the user", a model's name, "the site's series"
+     * of a word taken back as a series of a site came to hold the two), whether it is "to undo", whether it was said
+     * "at once with the next" (the one below), the "titles" of its works.
+     */
+    @Then("the journal of {string} shows of the works {string} and {string}:")
+    fun journal(type: String, a: String, b: String, rows: DataTable) {
+        val words = wordsOn(type, ref(a), ref(b))
+        val expected = rows.asMaps()
+        assertTrue(words.size >= expected.size, "${expected.size} words of ${words.size}")
+        expected.forEachIndexed { k, row ->
+            val shown = facts(words, k)
+            row.forEach { (c, v) ->
+                assertEquals(v, shown[c] ?: error("no column $c of the journal: $shown"), "$c, $k")
             }
-        assertEquals(code, refused.refusal.code)
-    }
-
-    /** The words of the journal on the two works, the newest first, as the user said them. */
-    private fun journal(type: String, a: ItemKey, b: ItemKey) =
-        duplicates.getDuplicateJournal(type, 0, JOURNAL).body!!.words.filter {
-            it.first.item == a.id && it.second.item == b.id
         }
+    }
 
-    /** [words]: "<answer> after <before>" by commas, the newest first, "none" of no word. */
-    @Then(
-        "the journal of {string} tells of the works {string} of {string} and {string} of {string} the words " +
-            "{string}, the newest alone to undo, titled {string}"
-    )
-    fun told(type: String, a: String, aSource: String, b: String, bSource: String, words: String, title: String) {
-        val told = journal(type, keyOf(aSource, a), keyOf(bSource, b))
-        assertEquals(
-            words.split(", ").map { it.split(" after ").let { (x, y) -> x to y } },
-            told.map { (it.answer?.name ?: "none") to (it.before?.name ?: "none") },
+    private fun facts(words: List<WorkPairJournalEntry>, k: Int): Map<String, String> {
+        val w = words[k]
+        return mapOf(
+            "word" to (w.answer?.name ?: NONE),
+            "before" to (w.before?.name ?: NONE),
+            "said by" to if (w.ofSeries) "the site's series" else w.saidBy ?: THE_USER,
+            "to undo" to if (w.undoable) "yes" else "no",
+            "at once with the next" to if (words.getOrNull(k + 1)?.saidAt == w.saidAt) "yes" else "no",
+            "titles" to "${w.first.title} and ${w.second.title}",
         )
-        assertEquals(listOf(true) + List(told.size - 1) { false }, told.map { it.undoable })
-        assertEquals(title, told.first().first.title)
     }
 
-    @Then("the newest word of {string} on the works {string} of {string} and {string} of {string} is {string}")
-    fun newest(type: String, a: String, aSource: String, b: String, bSource: String, word: String) {
-        val newest = journal(type, keyOf(aSource, a), keyOf(bSource, b)).first()
-        assertEquals(word, "${newest.answer?.name ?: "none"} after ${newest.before?.name ?: "none"}")
+    /** The newest word undone: a word of the journal itself, giving the pair the word before. */
+    @When("the user undoes the newest word of the journal of {string} on the works {string} and {string}")
+    fun undoes(type: String, a: String, b: String) {
+        duplicates.undoDuplicateWord(type, wordsOn(type, ref(a), ref(b)).first().id)
     }
 
-    /** The newest word undone: a word of the journal itself; the oldest kept to try undoing. */
-    @When("the user undoes the newest word on the works {string} of {string} and {string} of {string} of {string}")
-    fun undoes(a: String, aSource: String, b: String, bSource: String, type: String) {
-        val told = journal(type, keyOf(aSource, a), keyOf(bSource, b))
-        older = told.last().id
-        duplicates.undoDuplicateWord(type, told.first().id)
+    @Then("undoing the oldest word of the journal of {string} on the works {string} and {string} is refused")
+    fun oldestRefused(type: String, a: String, b: String) {
+        val oldest = wordsOn(type, ref(a), ref(b)).last().id
+        assertFailsWith<Refused> { duplicates.undoDuplicateWord(type, oldest) }
     }
 
-    @Then("undoing the word that was the oldest then, of {string}, is refused")
-    fun olderRefused(type: String) {
-        assertFailsWith<Refused> { duplicates.undoDuplicateWord(type, older!!) }
+    /** The words of the journal of the [type] on the two works, either way round, the newest first. */
+    private fun wordsOn(type: String, a: ItemRef, b: ItemRef): List<WorkPairJournalEntry> {
+        val pair = setOf(a, b)
+        return duplicates.getDuplicateJournal(type, 0, JOURNAL).body!!.words.filter {
+            setOf(ItemRef(it.first.source, it.first.item), ItemRef(it.second.source, it.second.item)) == pair
+        }
     }
 
-    private companion object {
+    companion object {
+        /** The word taking back the word on a pair. */
+        const val TAKEN_BACK = "taken back"
+
+        /** Who said a word not said by a model. */
+        const val THE_USER = "the user"
+
+        private const val NONE = "none"
+
         /** The words of the journal read: the scenario's own are among the newest. */
-        const val JOURNAL = 200
+        private const val JOURNAL = 200
 
-        /** A number no work of the tests is. */
-        const val ABSENT = Long.MAX_VALUE
+        /** A refusal as a scenario names it: the key of its words, and ", not found" of what is not there. */
+        fun told(refused: Refused): String =
+            refused.refusal.code + if (refused.status == HttpStatus.NOT_FOUND) ", not found" else ""
     }
 }
