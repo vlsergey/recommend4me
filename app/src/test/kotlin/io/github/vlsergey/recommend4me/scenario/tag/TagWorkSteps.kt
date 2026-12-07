@@ -1,0 +1,165 @@
+package io.github.vlsergey.recommend4me.scenario.tag
+
+import io.cucumber.datatable.DataTable
+import io.cucumber.java.en.Then
+import io.github.vlsergey.recommend4me.api.model.FacetCorrection
+import io.github.vlsergey.recommend4me.api.model.MarkAnswer
+import io.github.vlsergey.recommend4me.api.model.MarkVerdict
+import io.github.vlsergey.recommend4me.correction.CorrectionsController
+import io.github.vlsergey.recommend4me.item.ItemKey
+import io.github.vlsergey.recommend4me.item.SearchController
+import io.github.vlsergey.recommend4me.marking.MarkingController
+import io.github.vlsergey.recommend4me.model.CatalogueReader
+import io.github.vlsergey.recommend4me.refusal.Refusal
+import io.github.vlsergey.recommend4me.refusal.Refused
+import io.github.vlsergey.recommend4me.refusal.assertNotFound
+import io.github.vlsergey.recommend4me.scenario.correction.AnswerSteps
+import io.github.vlsergey.recommend4me.source.Stores
+import io.github.vlsergey.recommend4me.suggestion.SuggestionsController
+import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+
+/**
+ * The tags of a work as the user answers on them: the user's words kept, the answers refused as the tags stand one
+ * under another, what an answer tells the page of the other tags, the tags found to add and the more offered, the tags
+ * the model of the grades reads of a work.
+ */
+class TagWorkSteps(
+    private val stores: Stores,
+    private val corrections: CorrectionsController,
+    private val marking: MarkingController,
+    private val search: SearchController,
+    private val suggestions: SuggestionsController,
+    private val reader: CatalogueReader,
+    private val answers: AnswerSteps,
+    private val screens: TagScreenSteps,
+) {
+    /** The key of a tag a row names: "the tag opened", else a site's tag of [source] or "<site>:<tag>". */
+    private fun keyOf(source: String, ref: String) =
+        if (ref == OPENED) screens.opened ?: error("no screen opened") else stores.tagOf(source, ref)
+
+    /**
+     * Every word of the user's on the tags of the work, as its site's database keeps them: a row a tag — a site's tag,
+     * "<site>:<tag>", "the tag opened" — and the answer, "yes" or "no".
+     */
+    @Then("the user's words on the tags of the work {string} of {string} are:")
+    fun words(work: String, source: String, rows: DataTable) =
+        assertEquals(
+            rows.asLists().map { (tag, answer) -> keyOf(source, tag!!) to (answer == "yes") }.toSet(),
+            stores
+                .source(source)!!
+                .corrections
+                .facetsOf(stores.workOf(source, work))
+                .filter { it.facet == TAGS }
+                .map { it.key to it.added }
+                .toSet(),
+        )
+
+    /**
+     * The user's answers on the tags refused, a row an answer: the "work", the "tag", the "answer" — "yes" by the field
+     * and by the marking alike, "no" by the field — and the words it is "refused" with, "naming" the tag it names.
+     */
+    @Then("the user's answers on the tags of the works of {string} are refused:")
+    fun refused(source: String, rows: DataTable) =
+        rows.asMaps().forEach { row ->
+            val id = stores.workOf(source, row.getValue("work")!!)
+            val key = stores.tagOf(source, row.getValue("tag")!!)
+            val has = row.getValue("answer") == "yes"
+            val refusals = buildList {
+                add(
+                    assertFailsWith<Refused> {
+                        corrections.correctFacet(source, id, FacetCorrection(TAGS, has, key = key))
+                    }
+                )
+                if (has)
+                    add(
+                        assertFailsWith<Refused> {
+                            marking.answerMarking(MarkAnswer(source, id, TAGS, key, MarkVerdict.YES))
+                        }
+                    )
+            }
+            refusals.forEach {
+                assertEquals(row.getValue("refused"), it.refusal.code, "$row: ${it.message}")
+                row["naming"]?.let { tag -> assertEquals(tag, it.params["tag"]?.lowercase(), "$row") }
+            }
+        }
+
+    /**
+     * What the application answered of the user's answers last, of the other tags of the work, a row a site's tag: "had
+     * by it" — a tag above the one answered on, the work has it by the answer —, "shown no more" — under one the work
+     * has not.
+     */
+    @Then("the answer on the tags of the work of {string} tells:")
+    fun tells(source: String, rows: DataTable) {
+        val facet = answers.answered.single().facets.single { it.facet == TAGS }
+        rows.asLists().forEach { (tag, told) ->
+            val key = stores.tagOf(source, tag!!)
+            when (told) {
+                "had by it" -> assertEquals(listOf(key), facet.implied.map { it.key }, "$facet")
+                "shown no more" -> assertTrue(key in facet.hidden, "$facet")
+                else -> error("no word \"$told\" of an answer")
+            }
+        }
+    }
+
+    /** Whether the model of the grades reads the tag of the work among its features: [reads] "yes" or "no". */
+    @Then("the model of the grades reads of the work {string} of {string} its tag {string}: {word}")
+    fun reads(work: String, source: String, name: String, reads: String) {
+        val item = reader.item(stores.typeOf(source), ItemKey(source, stores.workOf(source, work)))!!
+        assertEquals(reads == "yes", "facet:$TAGS:${stores.tagOf(source, name)}" in item.categorical)
+    }
+
+    /** The more tags the field offers the work ("…") are none of the site's tags [names]. */
+    @Then("the more tags of the work {string} of {string} offer none of:")
+    fun notOffered(work: String, source: String, names: List<String>) {
+        val more =
+            suggestions.getCandidates(source, stores.workOf(source, work), TAGS, null, null).body!!.map { it.key }
+        assertTrue(names.none { stores.tagOf(source, it) in more }, "$more")
+    }
+
+    @Then("the more values of the field {string} of the work {string} of {string} are refused: no such field")
+    fun noField(facet: String, work: String, source: String) =
+        assertNotFound(Refusal.NO_FIELD) {
+            suggestions.getCandidates(source, stores.workOf(source, work), facet, null, null)
+        }
+
+    /**
+     * The tags the field of tags of a work of [source] finds to add, a row a search: the text "searched" for ("nothing"
+     * of the list of every tag), a site's "tag" of [source] or "<site>:<tag>", and whether it is "found": "yes", "no",
+     * "first", "first, once"; the name it is found "named" by.
+     */
+    @Then("the tags to add to a work of {string} are found so:")
+    fun found(source: String, rows: DataTable) =
+        rows.asMaps().forEach { row ->
+            val searched = row.getValue("searched")!!.takeIf { it != "nothing" }
+            val found = search.listFacetValues(source, TAGS, searched, if (searched == null) LISTED else FOUND).body!!
+            val key = stores.tagOf(source, row.getValue("tag")!!)
+            val at = found.indexOfFirst { it.key == key }
+            when (row.getValue("found")) {
+                "yes" -> assertTrue(at >= 0, "$row: $found")
+                "no" -> assertTrue(at < 0, "$row: $found")
+                "first" -> assertEquals(0, at, "$row: $found")
+                "first, once" -> assertEquals(0 to 1, at to found.count { it.key == key }, "$row: $found")
+                else -> error("no answer \"${row["found"]}\" of a tag found")
+            }
+            row["named"]?.let { assertEquals(it, found[at].name, "$row") }
+        }
+
+    @Then("the site {string} keeps no work {string}")
+    fun none(source: String, work: String) = assertNull(stores.source(source)!!.items.idOf(work))
+
+    private companion object {
+        const val TAGS = "tags"
+
+        /** A tag as a row names the one whose screen the user opened. */
+        const val OPENED = "the tag opened"
+
+        /** The values found to add. */
+        const val FOUND = 10
+
+        /** The values the field lists of nothing searched for. */
+        const val LISTED = 500
+    }
+}

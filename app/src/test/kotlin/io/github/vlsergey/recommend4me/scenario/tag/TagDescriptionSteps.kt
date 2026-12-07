@@ -1,75 +1,31 @@
 package io.github.vlsergey.recommend4me.scenario.tag
 
 import io.cucumber.java.en.Then
-import io.cucumber.java.en.When
-import io.github.vlsergey.recommend4me.api.model.CaptureRequest
-import io.github.vlsergey.recommend4me.background.HeldBackground
-import io.github.vlsergey.recommend4me.capture.CaptureController
 import io.github.vlsergey.recommend4me.scenario.site.SiteWorkSteps
-import io.github.vlsergey.recommend4me.source.Stores
-import io.github.vlsergey.recommend4me.tag.TagRepository
-import io.github.vlsergey.recommend4me.tag.TagsController
 import kotlin.test.assertEquals
 
 /**
  * A site's tags described by the site: one not described yet asked of the browser — the one queue of the pages the
- * application wants of the site — as a page of the site sent hands the browser the oldest few requests of its site, and
- * described by what the site answers.
+ * application wants of the site — as a page of the site sent hands the browser the oldest few requests of its site;
+ * described by what the site answers, a page the extension sends.
  */
-class TagDescriptionSteps(
-    private val siteWorks: SiteWorkSteps,
-    private val captures: CaptureController,
-    private val tags: TagsController,
-    private val stores: Stores,
-    private val background: HeldBackground,
-) {
-    private fun describe(source: String, tag: String) = "https://$source.example/tags/$tag"
-
-    private fun tagOf(source: String, name: String) =
-        TagRepository.key(stores.type("books")!!.tags.bindingsOf(source, listOf(name)).getValue(name))
-
-    @Then("the tag {string} of {string} awaits the description of {string}")
-    fun awaits(name: String, source: String, origin: String) =
-        assertEquals(listOf(origin), tags.getTag(tagOf(source, name)).body!!.awaitedDescriptions)
-
-    @Then("the tag {string} of {string} awaits no description")
-    fun awaitsNone(name: String, source: String) =
-        assertEquals(emptyList(), tags.getTag(tagOf(source, name)).body!!.awaitedDescriptions)
-
-    /** The descriptions of the site's tags [names] the browser was asked for, of them, in the order asked. */
-    @Then(
-        "the browser was asked the descriptions of the tags {string} of {string} in this order, the first by its form"
-    )
-    fun asked(names: String, source: String) {
-        val own = names.split(", ").map { describe(source, it) }
-        val asked = wanted().filter { it.url in own }
-        assertEquals(own, asked.map { it.url })
-        assertEquals(mapOf("tag" to names.substringBefore(", ")), asked.first().form)
+class TagDescriptionSteps(private val siteWorks: SiteWorkSteps) {
+    /**
+     * The pages of the descriptions of the tags of [source] the browser was asked for after the works sent last: of the
+     * site's tags [names] in this order, the first by its form; "none" of none.
+     */
+    @Then("the browser was asked the descriptions of the tags of {string}: {string}")
+    fun asked(source: String, names: String) {
+        val own = if (names == "none") emptyList() else names.split(", ")
+        val asked = siteWorks.answered.flatMap { it.wanted.orEmpty() }.filter { it.url.startsWith(describing(source)) }
+        assertEquals(own.map { describing(source) + it }, asked.map { it.url })
+        asked.firstOrNull()?.let { assertEquals(mapOf("tag" to own.first()), it.form) }
     }
 
-    @Then("the browser was asked no description of the tags {string} of {string}")
-    fun askedNone(names: String, source: String) {
-        val own = names.split(", ").map { describe(source, it) }
-        assertEquals(emptyList(), wanted().filter { it.url in own })
-    }
-
-    @When("the site answers the description of its tag {string} of {string} with {string}")
-    fun answered(name: String, source: String, text: String) {
-        captures.capturePage(CaptureRequest(describe(source, name), text))
-    }
-
-    @Then("the tag {string} of {string} is described by its site as {string}")
-    fun described(name: String, source: String, text: String) =
-        assertEquals(
-            listOf(text),
-            tags.getTag(tagOf(source, name)).body!!.descriptions.filter { it.origin == source }.map { it.text },
-        )
+    private fun describing(source: String) = "https://$source.example/tags/"
 
     companion object {
         /** The site of the scenario: a capture hands the browser the oldest requests of its site, its own alone. */
         const val SITE = "descsite"
     }
-
-    /** The pages the application asked of the site after the works sent last. */
-    private fun wanted() = siteWorks.answered.flatMap { it.wanted.orEmpty() }
 }

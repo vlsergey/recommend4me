@@ -16,39 +16,93 @@ Feature: The tags a work's own text says, and the user's answers on them
       | tt4  | A long road |                |
     # Chapters enough for the projection of the pieces to be learnt of: a piece a word, 200 of a chapter read
     And the work "tt4" of "piecesite" has 55 chapters of 210 words of no tag's name
-    And the work "tt3" of "piecesite" has the chapters of the road, of the wyverns and of the galleons
+    And the work "tt3" of "piecesite" has the chapters:
+      """
+      The road was long, and the travellers walked it for days through the rain and the wind, past villages and farms and forests and the nests of wyverns, their boots wet and their packs heavy, saying little to one another as the miles went by.
+
+      Wyverns flew over the castle, wyverns everywhere: the great wyverns of the north circled the towers, breathing fire on the walls, and the little wyverns of the hills followed them, screeching, while the guards hid.
+
+      Galleons sailed among the stars, galleons of cosmos with silver hulls, carrying their crews from one star to the next, and the galleons of the fleet kept watch at the edge of the system, waiting for the galleons of the enemy.
+      """
     When the projection of the pieces of "pieces" is learnt
-    And the texts and the tags of "piecesite" are made, as after the quiet
-    Then the tags the text of the work "tt3" of "piecesite" says are listed, of no model fitted
-    And of the work "tt3" of "piecesite" its tag "Wyverns" is quoted of a chapter, the words "wyverns" marked
+    And the tags of "piecesite" are counted and their vectors made, as the background does
+    Then the window of the tags by the text of the work "tt3" of "piecesite" shows:
+      | tag     | place     | marked  | chance |
+      | Wyverns | a chapter | wyverns | none   |
     # Not enough: the place offered for the tag no more, nothing learnt; another place of it offered
-    When the user answers "not enough" on the place of the tag "Wyverns" of the work "tt3" of "piecesite"
-    Then that answer made nothing of the facet
-    And of the work "tt3" of "piecesite" its tag "Wyverns" is offered of another place
-    # The answer is on the place itself: words put before it, its pieces moved, it stays not offered
-    When words are put before the place answered on of the tag "Wyverns" of the work "tt3" of "piecesite"
-    Then of the work "tt3" of "piecesite" the place answered on of its tag "Wyverns" is offered no more
+    When the user answers on the tags by the text of the work "tt3" of "piecesite":
+      | tag     | answer     | told    |
+      | Wyverns | not enough | nothing |
+    Then the window of the tags by the text of the work "tt3" of "piecesite" shows:
+      | tag     | place                            |
+      | Wyverns | another than the one answered on |
+    # The answer is on the place itself: words put before every chapter, its pieces moved, it stays not offered
+    Given the work "tt3" of "piecesite" has the chapters:
+      """
+      A new beginning. The road was long, and the travellers walked it for days through the rain and the wind, past villages and farms and forests and the nests of wyverns, their boots wet and their packs heavy, saying little to one another as the miles went by.
+
+      A new beginning. Wyverns flew over the castle, wyverns everywhere: the great wyverns of the north circled the towers, breathing fire on the walls, and the little wyverns of the hills followed them, screeching, while the guards hid.
+
+      A new beginning. Galleons sailed among the stars, galleons of cosmos with silver hulls, carrying their crews from one star to the next, and the galleons of the fleet kept watch at the edge of the system, waiting for the galleons of the enemy.
+      """
+    Then the window of the tags by the text of the work "tt3" of "piecesite" shows:
+      | tag     | place                   |
+      | Wyverns | not the one answered on |
     # Yes: the tag is the work's, told the page at once, offered no more
-    When the user answers "yes" on the place of the tag "Galleons" of the work "tt3" of "piecesite"
-    Then the work "tt3" of "piecesite" is told and kept to have its tag "Galleons"
-    And the text of the work "tt3" of "piecesite" offers its tag "Galleons" no more
-    And the text of the work "tt3" of "piecesite" offers its tag "Cosmos"
+    When the user answers on the tags by the text of the work "tt3" of "piecesite":
+      | tag      | answer | told      |
+      | Galleons | yes    | it has it |
+    Then the user's words on the tags of the work "tt3" of "piecesite" are:
+      | galleons | yes |
+    And the window of the tags by the text of the work "tt3" of "piecesite" shows:
+      | tag      | place     |
+      | Galleons | none      |
+      | Cosmos   | a chapter |
     # A tag above one the work has, it has: not asked, the page told so by the answer
-    When the user puts the tag "galleons" of "piecesite" under its tag "cosmos"
-    Then the text of the work "tt3" of "piecesite" offers its tag "Cosmos" no more
-    When the user says the work "tt3" of "piecesite" has the tag "Galleons", told it has "Cosmos" by it
-    And the user takes the tag "galleons" of "piecesite" from under its tag "cosmos"
+    When the user says on the screens of the tags of "piecesite":
+      | tag    | says     | what     |
+      | cosmos | is above | galleons |
+    Then the window of the tags by the text of the work "tt3" of "piecesite" shows:
+      | tag    | place |
+      | Cosmos | none  |
+    When the user answers on the works of "piecesite":
+      | work | field | value    | answer |
+      | tt3  | tags  | galleons | yes    |
+    Then the answer on the tags of the work of "piecesite" tells:
+      | cosmos | had by it |
     # A tag under one the work has not, it has not either
-    Then the text of the work "tt3" of "piecesite" offers its tag "Wyverns"
-    When the user puts the tag "wyverns" of "piecesite" under its tag "cosmos"
-    And the user says the work "tt3" of "piecesite" has not the tag "Cosmos", told "Wyverns" is shown no more
-    Then the text of the work "tt3" of "piecesite" offers its tag "Wyverns" no more
-    When the user takes back the word on the tag "Cosmos" of the work "tt3" of "piecesite"
-    And the user takes the tag "wyverns" of "piecesite" from under its tag "cosmos"
+    When the user says on the screens of the tags of "piecesite":
+      | tag    | says            | what     |
+      | cosmos | is unrelated to | galleons |
+    Then the window of the tags by the text of the work "tt3" of "piecesite" shows:
+      | tag     | place  |
+      | Wyverns | listed |
+    When the user says on the screens of the tags of "piecesite":
+      | tag    | says     | what    |
+      | cosmos | is above | wyverns |
+    And the user answers on the works of "piecesite":
+      | work | field | value  | answer |
+      | tt3  | tags  | cosmos | no     |
+    Then the answer on the tags of the work of "piecesite" tells:
+      | wyverns | shown no more |
+    And the window of the tags by the text of the work "tt3" of "piecesite" shows:
+      | tag     | place |
+      | Wyverns | none  |
+    When the user answers on the works of "piecesite":
+      | work | field | value  | answer     |
+      | tt3  | tags  | cosmos | taken back |
+    And the user says on the screens of the tags of "piecesite":
+      | tag    | says            | what    |
+      | cosmos | is unrelated to | wyverns |
     # Wrong: of answers of both kinds the model is fitted, every tag offered with its chance
-    And the user answers "wrong" on the place of the tag "Cosmos" of the work "tt3" of "piecesite"
-    Then that answer is taken
+    And the user answers on the tags by the text of the work "tt3" of "piecesite":
+      | tag    | answer |
+      | Cosmos | wrong  |
     When the model of the tags by the texts is fitted
-    Then the tags the text of the work "tt3" of "piecesite" says are listed by the model, each with its chance
+    Then the window of the tags by the text of the work "tt3" of "piecesite" shows:
+      | tag     | chance |
+      | Wyverns | some   |
     # No such place: nothing kept
-    And answering yes on the tag "Wyverns" of the work "tt3" of "piecesite" at a place there is not is refused
+    When the user answers on the tags by the text of the work "tt3" of "piecesite":
+      | tag     | answer                      | told    |
+      | Wyverns | yes at a place there is not | refused |
