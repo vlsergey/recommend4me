@@ -13,18 +13,29 @@ Feature: The user's word on a pair of works, as the application keeps it
     And the extension sends the works of "site":
       | work | title    | tags  | annotation           |
       | sd2  | Saga Two | river | The second of a saga |
-    When the user says the work "sd1" of "site" and the work "sd2" of "site" of "books" are different
-    Then the user's word on the works "sd1" of "site" and "sd2" of "site" of "books" is "DIFFERENT"
-    # The site puts the second in the series too: the word not heeded at once, and taken back in the queue
+    When the user says of the pairs of works of "books":
+      | first       | second      | word      |
+      | sd1 of site | sd2 of site | DIFFERENT |
+    Then the pairs of works of "books" show:
+      | first       | second      | word      |
+      | sd1 of site | sd2 of site | DIFFERENT |
+    # The site puts the second in the series too: the pair shown of the series at once, the word taken back in the queue
     Given the extension sends the works of "site":
       | work | title    | tags  | annotation           | series |
       | sd2  | Saga Two | river | The second of a saga | saga   |
-    Then the window of the pair of "sd1" of "site" and "sd2" of "site" of "books" shows the site's series
+    Then the pairs of works of "books" show:
+      | first       | second      | word                 |
+      | sd1 of site | sd2 of site | SERIES by the series |
     When the background has run
-    Then the user's word on the works "sd1" of "site" and "sd2" of "site" of "books" is none
-    And the journal of "books" tells the word "DIFFERENT" on "sd1" of "site" and "sd2" of "site" taken back for the site's series
-    And saying the works "sd1" of "site" and "sd2" of "site" of "books" different is refused: "seriesHolds"
-    And the user's word on the works "sd1" of "site" and "sd2" of "site" of "books" is none
+    Then the journal of "books" shows of the works "sd1 of site" and "sd2 of site":
+      | word | before    | said by           |
+      | none | DIFFERENT | the site's series |
+    And saying of the pairs of works of "books" is refused:
+      | first       | second      | word      | refusal     |
+      | sd1 of site | sd2 of site | DIFFERENT | seriesHolds |
+    And the journal of "books" shows of the works "sd1 of site" and "sd2 of site":
+      | word | before    | said by           |
+      | none | DIFFERENT | the site's series |
 
   @ci
   Scenario: A word "different" of two works joined in one series through a third work is taken back
@@ -35,15 +46,21 @@ Feature: The user's word on a pair of works, as the application keeps it
       | work | title           | tags  | annotation                |
       | sj2  | Chronicle Two   | river | The second of a chronicle |
       | sj3  | Chronicle Three | river | The third of a chronicle  |
-    When the user says the work "sj2" of "site" and the work "sj3" of "site" of "books" are of one series
-    And the user says the work "sj1" of "site" and the work "sj2" of "site" of "books" are different
-    Then the user's word on the works "sj1" of "site" and "sj2" of "site" of "books" is "DIFFERENT"
+    When the user says of the pairs of works of "books":
+      | first       | second      | word      |
+      | sj2 of site | sj3 of site | SERIES    |
+      | sj1 of site | sj2 of site | DIFFERENT |
+    Then the pairs of works of "books" show:
+      | first       | second      | word      |
+      | sj1 of site | sj2 of site | DIFFERENT |
     # The site puts the third in the first's series: the three one series, the word on the first two taken back
     Given the extension sends the works of "site":
       | work | title           | tags  | annotation               | series    |
       | sj3  | Chronicle Three | river | The third of a chronicle | chronicle |
     When the background has run
-    Then the user's word on the works "sj1" of "site" and "sj2" of "site" of "books" is none
+    Then the journal of "books" shows of the works "sj1 of site" and "sj2 of site":
+      | word | before    | said by           |
+      | none | DIFFERENT | the site's series |
 
   @ci
   Scenario: A word on a pair is carried across one work: said of one of two works one, of the other
@@ -57,24 +74,41 @@ Feature: The user's word on a pair of works, as the application keeps it
     And the extension sends the works of "alpha":
       | work | title          | tags  | annotation       |
       | m4   | The Mill Again | river | The miller's son |
-    When the user says the work "m1" of "alpha" and the work "m2" of "beta" of "books" are one work
-    Then the word on the works "m1" of "alpha" and "m2" of "beta" of "books" is "SAME"
-    When the user says the work "m1" of "alpha" is a translation of the work "m3" of "beta" of "books"
-    Then the works "m2" of "beta" and "m3" of "beta" of "books" are related as "TRANSLATION"
+    When the user says of the pairs of works of "books":
+      | first       | second     | word        |
+      | m1 of alpha | m2 of beta | SAME        |
+      | m1 of alpha | m3 of beta | TRANSLATION |
+    Then the pairs of works of "books" show:
+      | first       | second     | word        |
+      | m1 of alpha | m2 of beta | SAME        |
+      | m2 of beta  | m3 of beta | TRANSLATION |
     And the screen of the work "m2" of "beta" shows it of the items "m1 of alpha, m2 of beta", related to "m3 of beta"
     And the screen of the work "m4" of "alpha" shows it of the items "m4 of alpha", related to ""
     And the pairs of a work the site "alpha" has not are refused, alone or with the work "m1" of "alpha"
     # Taken back of one pair: of every pair of the two works' groups
-    When the user takes back the word on the works "m2" of "beta" and "m3" of "beta" of "books"
-    Then the works "m1" of "alpha" and "m3" of "beta" of "books" are related as nothing
-    And the works "m2" of "beta" and "m3" of "beta" of "books" are related as nothing
+    When the user says of the pairs of works of "books":
+      | first      | second     | word       |
+      | m2 of beta | m3 of beta | taken back |
+    Then the pairs of works of "books" show:
+      | first       | second     | word |
+      | m1 of alpha | m3 of beta | none |
+      | m2 of beta  | m3 of beta | none |
     # A word said before the works were one: carried to the work that joins them
-    When the user says the work "m4" of "alpha" and the work "m3" of "beta" of "books" are different
-    And the user says the work "m4" of "alpha" and the work "m1" of "alpha" of "books" are different
-    Then the works "m4" of "alpha" and "m2" of "beta" of "books" are told different
-    When the user says the work "m3" of "beta" and the work "m2" of "beta" of "books" are one work
-    Then the works "m4" of "alpha" and "m3" of "beta" of "books" are told different
-    And the works "m1" of "alpha" and "m3" of "beta" of "books" are related as nothing
+    When the user says of the pairs of works of "books":
+      | first       | second      | word      |
+      | m4 of alpha | m3 of beta  | DIFFERENT |
+      | m4 of alpha | m1 of alpha | DIFFERENT |
+    Then the pairs of works of "books" show:
+      | first       | second     | word      |
+      | m4 of alpha | m2 of beta | DIFFERENT |
+    When the user says of the pairs of works of "books":
+      | first      | second     | word |
+      | m3 of beta | m2 of beta | SAME |
+    Then the pairs of works of "books" show:
+      | first       | second     | word      |
+      | m4 of alpha | m3 of beta | DIFFERENT |
+      | m1 of alpha | m3 of beta | SAME      |
+    And the screen of the work "m1" of "alpha" shows it of the items "m1 of alpha, m2 of beta, m3 of beta", related to ""
 
   @ci
   Scenario: Every word on a pair is in the journal, a word undone gives the pair the word before
@@ -84,16 +118,31 @@ Feature: The user's word on a pair of works, as the application keeps it
     And the extension sends the works of "beta":
       | work | title    | tags  | annotation      |
       | j2   | The Well | water | A well of water |
-    When the user says the work "j1" of "alpha" and the work "j2" of "beta" of "books" are one work
-    And the user says the work "j1" of "alpha" and the work "j2" of "beta" of "books" are different
-    Then the journal of "books" tells of the works "j1" of "alpha" and "j2" of "beta" the words "DIFFERENT after SAME, SAME after none", the newest alone to undo, titled "The Well"
+    When the user says of the pairs of works of "books":
+      | first       | second     | word      |
+      | j1 of alpha | j2 of beta | SAME      |
+      | j1 of alpha | j2 of beta | DIFFERENT |
+    Then the journal of "books" shows of the works "j1 of alpha" and "j2 of beta":
+      | word      | before | to undo | titles                |
+      | DIFFERENT | SAME   | yes     | The Well and The Well |
+      | SAME      | none   | no      | The Well and The Well |
     # Undone, the pair is one work again - a word of the journal itself; an older word is not undone
-    When the user undoes the newest word on the works "j1" of "alpha" and "j2" of "beta" of "books"
-    Then the user's word on the works "j1" of "alpha" and "j2" of "beta" of "books" is "SAME"
-    And the newest word of "books" on the works "j1" of "alpha" and "j2" of "beta" is "SAME after DIFFERENT"
-    And undoing the word that was the oldest then, of "books", is refused
+    When the user undoes the newest word of the journal of "books" on the works "j1 of alpha" and "j2 of beta"
+    Then the pairs of works of "books" show:
+      | first       | second     | word |
+      | j1 of alpha | j2 of beta | SAME |
+    And the journal of "books" shows of the works "j1 of alpha" and "j2 of beta":
+      | word | before    | to undo |
+      | SAME | DIFFERENT | yes     |
+    And undoing the oldest word of the journal of "books" on the works "j1 of alpha" and "j2 of beta" is refused
     # Taken back and undone: the word before stands again
-    When the user takes back the word on the works "j1" of "alpha" and "j2" of "beta" of "books"
-    Then the user's word on the works "j1" of "alpha" and "j2" of "beta" of "books" is none
-    When the user undoes the newest word on the works "j1" of "alpha" and "j2" of "beta" of "books"
-    Then the user's word on the works "j1" of "alpha" and "j2" of "beta" of "books" is "SAME"
+    When the user says of the pairs of works of "books":
+      | first       | second     | word       |
+      | j1 of alpha | j2 of beta | taken back |
+    Then the pairs of works of "books" show:
+      | first       | second     | word |
+      | j1 of alpha | j2 of beta | none |
+    When the user undoes the newest word of the journal of "books" on the works "j1 of alpha" and "j2 of beta"
+    Then the pairs of works of "books" show:
+      | first       | second     | word |
+      | j1 of alpha | j2 of beta | SAME |

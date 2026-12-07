@@ -7,16 +7,19 @@ Feature: The authors bound to the entries of the catalogues
     Given the site "penneda" has the works:
       | work | title         | authors        |
       | ae1  | Keel and sail | ae-lee:Ann Lee |
-    When the user looks for the entries named "vessel" for the authors of "penned"
-    Then the entry "E2" of "fake" is found with no author
+    Then the entries named "vessel" found for the authors of "penned" show:
+      | entry      | authors |
+      | E2 of fake | none    |
     When the user binds the author "ae-lee" of "penneda" to the entry "E2" of "fake"
-    And the user looks for the entries named "vessel" for the authors of "penned"
-    Then the entry "E2" of "fake" is found with the author "ae-lee" of "penneda"
+    Then the entries named "vessel" found for the authors of "penned" show:
+      | entry      | authors           |
+      | E2 of fake | ae-lee of penneda |
     When the user unbinds the author "ae-lee" of "penneda" from the entry "E2" of "fake"
-    And the user looks for the entries named "vessel" for the authors of "penned"
-    Then the entry "E2" of "fake" is found with no author
+    Then the entries named "vessel" found for the authors of "penned" show:
+      | entry      | authors |
+      | E2 of fake | none    |
 
   Scenario: The plugin of the chances of two authors is chosen, one of no plugin refused, and chosen back
-    When the user chooses the plugin "pairwise-logistic" for the authors' pairs of "penned"
-    Then a plugin "no-such-plugin" for the authors' pairs of "penned" is refused
-    And the user chooses back the plugin the authors' pairs of "penned" had
+    When the user chooses the plugin "pairwise-logistic" for the pairs of authors of "penned"
+    Then choosing the plugin "no-such-plugin" for the pairs of authors of "penned" is refused
+    And the user chooses back the plugin the pairs of authors of "penned" had
