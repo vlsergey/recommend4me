@@ -86,7 +86,8 @@ class OfferSteps(
             "as noted" -> {
                 val before = assertNotNull(noted[of], "no chances noted of $of")
                 assertEquals(before.keys, now.keys, "the values offered")
-                val told = "DIAG before ${before.toSortedMap()}, now ${now.toSortedMap()}"
+                val most = before.maxOfOrNull { (n, w) -> abs((now[n] ?: 0.0) - (w ?: 0.0)) }
+                val told = "DIAG ${most?.let { it < SAME }} before ${before.toSortedMap()}, now ${now.toSortedMap()}"
                 assertTrue(false, told)
             }
             else -> error("no chance \"$chance\" of every value offered")
