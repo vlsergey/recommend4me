@@ -3,8 +3,8 @@ package io.github.vlsergey.recommend4me.scenario.size
 import io.cucumber.java.en.Given
 import io.cucumber.java.en.Then
 import io.github.vlsergey.recommend4me.item.ItemKey
+import io.github.vlsergey.recommend4me.scenario.site.SiteWorkSteps
 import io.github.vlsergey.recommend4me.source.PartData
-import io.github.vlsergey.recommend4me.source.SourceContexts
 import io.github.vlsergey.recommend4me.source.Stores
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -17,16 +17,16 @@ import kotlin.test.assertTrue
  */
 class WordsPerCharSteps(
     private val stores: Stores,
-    private val contexts: SourceContexts,
+    private val siteWorks: SiteWorkSteps,
 ) {
     private fun idOf(source: String, work: String): Long =
         stores.source(source)?.items?.idOf(work) ?: error("$source has no work $work")
 
-    /** The work's one chapter kept as its site gives it: the [word] [times] over, each followed by a space. */
+    /** The work's one chapter as its site's page of it gives it: the [word] [times] over, each followed by a space. */
     @Given("the site {string} gives the text of the work {string}: the word {string} {int} time(s)")
     fun text(source: String, work: String, word: String, times: Int) {
         val text = if (times == 1) word else "$word ".repeat(times)
-        contexts.of(source).items.saveParts(idOf(source, work), listOf(PartData("1", 0, null, text)))
+        siteWorks.sendChapters(source, work, listOf(PartData("1", 0, null, text)))
     }
 
     @Then("the text of the work {string} of {string} is counted {int} word(s) of {int} characters")

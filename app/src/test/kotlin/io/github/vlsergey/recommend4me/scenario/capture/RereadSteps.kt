@@ -3,10 +3,10 @@ package io.github.vlsergey.recommend4me.scenario.capture
 import io.cucumber.java.After
 import io.cucumber.java.en.Then
 import io.cucumber.java.en.When
-import io.github.vlsergey.recommend4me.SitePlugins.SiteSource
 import io.github.vlsergey.recommend4me.TwoSitesPlugins.Alpha
 import io.github.vlsergey.recommend4me.TwoSitesPlugins.Beta
 import io.github.vlsergey.recommend4me.capture.Captures
+import io.github.vlsergey.recommend4me.scenario.site.SiteSource
 import io.github.vlsergey.recommend4me.source.PageParser
 import io.github.vlsergey.recommend4me.source.Stores
 import java.time.Duration

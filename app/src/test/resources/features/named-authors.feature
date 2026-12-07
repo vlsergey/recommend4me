@@ -29,9 +29,8 @@ Feature: An author a site gave by the name alone is one with the author of that 
       | nb2  | Ipsum | name:Bea:Bea |
     # The site's page of the first work: its author another, Bea its beta
     When the extension sends the works of "alpha":
-      | work | title | authors    |
-      | nb1  | Lorem | nb-amy:Amy |
-    And the site's page of the work "nb1" of "alpha" names its beta "nb-bea" named "Bea"
+      | work | title | authors    | beta       |
+      | nb1  | Lorem | nb-amy:Amy | nb-bea:Bea |
     Then the author "nb-bea" of "alpha" shows:
       | accounts | name:Bea of alpha, nb-bea of alpha |
     And the work "nb1" of "alpha" is by the site's authors "nb-amy"

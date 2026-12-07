@@ -38,9 +38,11 @@ class TwoSitesPlugins {
     @Bean fun beta(): Source = Beta()
 
     /**
-     * A site read in the browser: pages of a work ([SitePage]) of its title, tags, annotation, pictures — the cover and
-     * the screenshots after it, by commas — and a review. Its parser's version can be raised: from version 2 it reads
-     * the title in capitals.
+     * A site read in the browser: pages of a work ([SitePage]) of its title, tags — "<key>=<name>", "<key>=" of one it
+     * names none, "<key>" of one named as its key —, annotation, pictures — the cover and the screenshots after it, by
+     * commas —, a review, its authors and its betas "<key>:<name>,…"; an author's page of the places on the web it
+     * lists as theirs, "places: <address>,…". Its parser's version can be raised: from version 2 it reads the title in
+     * capitals.
      */
     class Alpha : Source {
         override val id = "alpha"
@@ -65,9 +67,12 @@ class TwoSitesPlugins {
         override val pageDownload: PageDownload? = null
 
         override val catalogueJobs: CatalogueJobs? = null
-        override val capturePatterns = listOf(Regex("https://alpha\\.example/work/.*"))
+        override val capturePatterns = listOf(Regex("https://alpha\\.example/(work|author)/.*"))
 
         override fun itemUrl(siteId: String) = "https://alpha.example/work/$siteId"
+
+        /** An author's page on the site: the author's key after it in the address. */
+        private val authorPage = "https://alpha.example/author/"
 
         override val parserVersion: Int
             get() = version
@@ -77,7 +82,13 @@ class TwoSitesPlugins {
             get() = ways ?: listOf(PageParser(null, version))
 
         override fun capture(page: CapturedPage, context: SourceContext): List<Long> {
-            val read = SitePage.read(page.html).only("title", "tags", "annotation", "pictures", "review", "authors")
+            if (page.url.startsWith(authorPage)) {
+                val places = SitePage.read(page.html).only("places").list("places")
+                context.authorPlaces(page.url.removePrefix(authorPage), places)
+                return emptyList()
+            }
+            val read =
+                SitePage.read(page.html).only("title", "tags", "annotation", "pictures", "review", "authors", "beta")
             val site = SitePage.workOf(page.url)
             val title = read["title"]
             val pictures = read.list("pictures")
@@ -94,14 +105,20 @@ class TwoSitesPlugins {
                         page.capturedAt,
                     )
                     .id
-            context.items.setFacet(id, Books.TAG.key, read.list("tags").map { FacetValue(it, it) })
+            context.items.setFacet(id, Books.TAG.key, read.list("tags").map(::tag))
             context.items.setTexts(id, mapOf("annotation" to read["annotation"]))
             read.named("authors").takeIf { it.isNotEmpty() }?.let { context.items.setFacet(id, Books.AUTHOR.key, it) }
+            read.named("beta").takeIf { it.isNotEmpty() }?.let { context.items.setFacet(id, "beta", it) }
             if (pictures.isNotEmpty()) context.items.setPictures(id, pictures.map { "${HostedPictures.BASE}/$it" })
             if (review.isNotBlank())
                 context.items.saveReviews(id, listOf(ReviewData("r1", "reader", null, review, null)))
             return listOf(id)
         }
+
+        /** A tag as the page writes it: "<key>=<name>", "<key>=" of a tag it names none, "<key>" named as its key. */
+        private fun tag(written: String) =
+            if ('=' in written) FacetValue(written.substringBefore('='), written.substringAfter('=').ifEmpty { null })
+            else FacetValue(written, written)
 
         companion object {
             @Volatile var version = 1

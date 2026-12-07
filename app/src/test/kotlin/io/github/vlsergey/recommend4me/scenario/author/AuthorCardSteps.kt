@@ -5,21 +5,22 @@ import io.cucumber.java.en.Then
 import io.cucumber.java.en.When
 import io.github.vlsergey.recommend4me.api.model.AuthorMergedBy
 import io.github.vlsergey.recommend4me.api.model.AuthorSide
+import io.github.vlsergey.recommend4me.api.model.CaptureRequest
 import io.github.vlsergey.recommend4me.author.AuthorsController
+import io.github.vlsergey.recommend4me.capture.CaptureController
 import io.github.vlsergey.recommend4me.contenttype.Books
-import io.github.vlsergey.recommend4me.source.FacetValue
-import io.github.vlsergey.recommend4me.source.SourceContexts
+import io.github.vlsergey.recommend4me.scenario.site.SitePage
 import io.github.vlsergey.recommend4me.source.Stores
 import kotlin.test.assertEquals
 
 /**
  * An author as their card shows them — the accounts of the sites that are this person, each of its works and of why it
- * is with the others —, the places an author's page lists, an account taken out by the user, and the people a site's
- * page names of a work: its authors, its beta.
+ * is with the others —, the places an author's page lists, an account taken out by the user, and the authors a site's
+ * page names of a work.
  */
 class AuthorCardSteps(
     private val stores: Stores,
-    private val contexts: SourceContexts,
+    private val captures: CaptureController,
     private val authors: AuthorsController,
 ) {
     private fun idOf(source: String, work: String): Long =
@@ -67,20 +68,21 @@ class AuthorCardSteps(
             AuthorMergedBy.By.PLACE -> "the place the page of ${merged.owner?.name} of ${merged.owner?.source} lists"
         }
 
-    /** The places the author's page lists, by ", ": none of an empty list. */
+    /**
+     * The author's page on the site, sent as the extension sends it, listing the places [places] by ", ": none of an
+     * empty list.
+     */
     @When("the page of the author {string} of {string} lists the places {string}")
-    fun places(key: String, source: String, places: String) =
-        contexts.of(source).authorPlaces(key, places.split(", ").filter { it.isNotEmpty() })
+    fun places(key: String, source: String, places: String) {
+        val page = SitePage(mapOf("places" to places.split(", ").filter { it.isNotEmpty() }.joinToString(",")))
+        val answer = captures.capturePage(CaptureRequest("https://$source.example/author/$key", page.html())).body!!
+        assertEquals(source, answer.source, "the page of $key read by $source")
+    }
 
     @When("the user takes the author {string} of {string} out of its author")
     fun takenOut(key: String, source: String) {
         authors.takeOutSiteAuthor(authorOf(source, key)!!, source, key)
     }
-
-    /** The site's page of the work names its beta: a person of the site, no author of the work. */
-    @When("the site's page of the work {string} of {string} names its beta {string} named {string}")
-    fun beta(work: String, source: String, key: String, name: String) =
-        stores.source(source)!!.items.setFacet(idOf(source, work), BETA, listOf(FacetValue(key, name)))
 
     @Then("the work {string} of {string} is by the site's authors {string}")
     fun by(work: String, source: String, keys: String) {
@@ -89,10 +91,5 @@ class AuthorCardSteps(
             keys.split(", "),
             stores.source(source)!!.items.facetsOf(listOf(id)).getValue(id)[Books.AUTHOR.key],
         )
-    }
-
-    private companion object {
-        /** The site's facet of a work's betas. */
-        const val BETA = "beta"
     }
 }

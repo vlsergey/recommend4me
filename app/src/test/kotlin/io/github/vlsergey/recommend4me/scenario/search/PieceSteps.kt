@@ -5,7 +5,6 @@ import io.cucumber.java.en.Given
 import io.cucumber.java.en.Then
 import io.cucumber.java.en.When
 import io.github.vlsergey.recommend4me.background.HeldBackground
-import io.github.vlsergey.recommend4me.capture.CaptureController
 import io.github.vlsergey.recommend4me.part.PieceRepository
 import io.github.vlsergey.recommend4me.piece.FittedPieces
 import io.github.vlsergey.recommend4me.piece.PieceProjections
@@ -14,9 +13,6 @@ import io.github.vlsergey.recommend4me.scenario.site.SiteWorkSteps
 import io.github.vlsergey.recommend4me.source.PartData
 import io.github.vlsergey.recommend4me.source.Stores
 import io.github.vlsergey.recommend4me.task.inBackground
-import io.github.vlsergey.recommend4me.textvector.TextVectors
-import io.github.vlsergey.recommend4me.textvector.encodeNow
-import io.github.vlsergey.recommend4me.worklist.ListIndexing
 import java.util.Random
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
@@ -32,11 +28,8 @@ import kotlin.test.assertTrue
 class PieceSteps(
     private val siteWorks: SiteWorkSteps,
     private val stores: Stores,
-    private val captures: CaptureController,
     private val projections: PieceProjections,
     private val plugins: Plugins,
-    private val indexing: ListIndexing,
-    private val textVectors: TextVectors,
     private val background: HeldBackground,
 ) {
     /** The projection of the pieces the scenario learnt. */
@@ -45,13 +38,6 @@ class PieceSteps(
     private fun idOf(source: String, work: String): Long =
         stores.source(source)?.items?.idOf(work) ?: error("$source has no work $work")
 
-    /** The list's index and the texts' vectors of the site's type made of what it was given. */
-    private fun written(source: String) = inBackground {
-        val type = stores.source(source)!!.type
-        indexing.writeWaiting(type)
-        textVectors.encodeNow(type)
-    }
-
     /** A chapter of [WORDS] words drawn of the [FILLER], the [words] put at the places they are given. */
     private fun chapter(seed: Int, words: Map<Int, String>): String {
         val draw = Random(seed.toLong())
@@ -59,10 +45,10 @@ class PieceSteps(
     }
 
     /**
-     * The works of no annotation — found by meaning by their chapters alone —, their chapters kept as the site gives
-     * them. The [SAYING] chapter of the first says the [line]'s words together four times from its [FROM]th word: a
-     * chapter near the line beyond what a toy encoder's full-text vectors blur, whatever rotation the centre is drawn
-     * with; that of the second says them apart, at the words [APART].
+     * The works of no annotation — found by meaning by their chapters alone —, their chapters as the site's page of
+     * them gives them, everything that follows done. The [SAYING] chapter of the first says the [line]'s words together
+     * four times from its [FROM]th word: a chapter near the line beyond what a toy encoder's full-text vectors blur,
+     * whatever rotation the centre is drawn with; that of the second says them apart, at the words [APART].
      */
     @Given(
         "the site {string} has {int} works {string} of {int} chapters, the third of the first saying {string} " +
@@ -77,7 +63,6 @@ class PieceSteps(
                 mapOf("work" to work, "title" to "The voyage $work", "tags" to "space", "annotation" to ""),
             )
         }
-        val store = stores.source(source)!!
         (1..count).forEach { k ->
             val said =
                 when (k) {
@@ -85,19 +70,21 @@ class PieceSteps(
                     2 -> APART.zip(words).toMap()
                     else -> emptyMap()
                 }
-            store.parts.save(
-                idOf(source, "$prefix$k"),
+            siteWorks.sendChapters(
+                source,
+                "$prefix$k",
                 (1..chapters).map { n ->
                     val text = chapter((k - 1) * SEEDS + n, if (n == SAYING) said else emptyMap())
                     PartData("c$n", n, "Chapter $n", text, null)
                 },
             )
         }
-        written(source)
+        background.run()
     }
 
     /**
-     * A work of no chapter, of a text searched by meaning alone: the site's line of its characters, none of an empty.
+     * A work of no chapter, of a text searched by meaning alone: the site's line of its characters, none of an empty;
+     * everything that follows done.
      */
     @Given("the site {string} has the work {string} of no chapter, its line of characters {string}")
     fun lined(source: String, work: String, line: String) {
@@ -105,7 +92,7 @@ class PieceSteps(
             source,
             mapOf("work" to work, "title" to "The crew", "tags" to "space", "annotation" to "", "pairings" to line),
         )
-        written(source)
+        background.run()
     }
 
     /** Learnt, and the chapters made by the projection of now: of a type with none at the start, by the background. */

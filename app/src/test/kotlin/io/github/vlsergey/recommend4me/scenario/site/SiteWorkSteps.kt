@@ -8,19 +8,16 @@ import io.github.vlsergey.recommend4me.api.model.CaptureResult
 import io.github.vlsergey.recommend4me.background.HeldBackground
 import io.github.vlsergey.recommend4me.capture.CaptureController
 import io.github.vlsergey.recommend4me.source.PartData
-import io.github.vlsergey.recommend4me.source.SourceContexts
-import io.github.vlsergey.recommend4me.source.Stores
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 
 /**
  * The works of a site as its pages give them: a row of a table a work, its columns the fields its page states
  * ([SitePage]) — "work" its key on the site, a title "A tale of <work>" and an annotation "A tale of <title>" unless
- * the row says otherwise.
+ * the row says otherwise —, and their chapters as the site's page of them gives them ([ChaptersPage]).
  */
 class SiteWorkSteps(
     private val captures: CaptureController,
-    private val contexts: SourceContexts,
-    private val stores: Stores,
     private val background: HeldBackground,
 ) {
     /** What the application answered of the pages sent last: the pages it asks of the site after them. */
@@ -53,13 +50,25 @@ class SiteWorkSteps(
         answered = rows.asMaps().map { row -> send(source, cells(row)) }
     }
 
-    /** The chapters of the work, a blank line between two, read and everything that follows done. */
+    /**
+     * The chapters of the work, a blank line between two, as the site's page of them gives them: read and everything
+     * that follows done.
+     */
     @Given("the work {string} of {string} has the chapters:")
     fun chapters(work: String, source: String, text: String) {
-        val id = stores.source(source)?.items?.idOf(work) ?: error("$source has no work $work")
-        val parts = text.split("\n\n").mapIndexed { k, t -> PartData("p$k", k, "Chapter $k", t) }
-        contexts.of(source).items.saveParts(id, parts)
+        sendChapters(source, work, text.split("\n\n").mapIndexed { k, t -> PartData("p$k", k, "Chapter $k", t) })
         background.run()
+    }
+
+    /**
+     * The page of the chapters [parts] of the work [work] of the site [source], sent as the extension sends it: read,
+     * nothing after it done yet.
+     */
+    fun sendChapters(source: String, work: String, parts: List<PartData>) {
+        val page = CaptureRequest(ChaptersPage.url(source, work), ChaptersPage.html(parts))
+        val answer = captures.capturePage(page).body!!
+        assertEquals(source, answer.source, "the chapters of $work read by $source")
+        assertTrue(answer.items.isNotEmpty(), "the chapters of $work read by $source")
     }
 
     /** The cells of a [row] by their columns, an empty one empty. */

@@ -95,20 +95,25 @@ class FandomSteps(
     }
 
     /**
-     * What the site's pages tell of its fandoms, a row a fandom: the page of a fandom its "synonyms" and the fandoms
-     * "above" it (by commas); the page saying what a fandom is of, its "description" (blank, of a page saying nothing).
+     * What the site's pages tell of its fandoms, sent as the extension sends them, a row a fandom: the page of a fandom
+     * its "synonyms" and the fandoms "above" it (by commas); the page saying what a fandom is of, its "description"
+     * (blank, of a page saying nothing).
      */
     @When("the site {string} tells of its fandoms:")
     fun tells(source: String, rows: DataTable) =
         rows.asMaps().forEach { row ->
             val fandom = row.getValue("fandom")!!
             if ("description" in row)
-                stores.source(source)!!.items.describeFacetValues(FANDOM, mapOf(fandom to row["description"].orEmpty()))
+                sent(source, "https://$source.example/fandoms/$fandom", row["description"].orEmpty())
             if ("synonyms" in row || "above" in row) {
                 val page = "${listed(row["synonyms"])}|${listed(row["above"])}|"
-                captures.capturePage(CaptureRequest("https://$source.example/words/fandom/$fandom", page))
+                sent(source, "https://$source.example/words/fandom/$fandom", page)
             }
         }
+
+    /** The page [html] of the [url] sent as the extension sends it, read by the site [source]. */
+    private fun sent(source: String, url: String, html: String) =
+        assertEquals(source, captures.capturePage(CaptureRequest(url, html)).body!!.source, "the page $url read")
 
     private fun listed(keys: String?) = keys.orEmpty().split(", ").filter { it.isNotEmpty() }.joinToString(",")
 
@@ -126,7 +131,6 @@ class FandomSteps(
 
     private companion object {
         const val NONE = "none"
-        const val FANDOM = "fandom"
         const val OWN = "a universe of its own"
     }
 }

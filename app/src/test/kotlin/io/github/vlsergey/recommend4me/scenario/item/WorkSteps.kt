@@ -10,7 +10,6 @@ import io.github.vlsergey.recommend4me.refusal.Refusal
 import io.github.vlsergey.recommend4me.refusal.assertNotFound
 import io.github.vlsergey.recommend4me.scenario.site.SiteWorkSteps
 import io.github.vlsergey.recommend4me.source.PartData
-import io.github.vlsergey.recommend4me.source.SourceContexts
 import io.github.vlsergey.recommend4me.source.Stores
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -20,7 +19,6 @@ class WorkSteps(
     private val siteWorks: SiteWorkSteps,
     private val stores: Stores,
     private val items: ItemsController,
-    private val contexts: SourceContexts,
     private val background: HeldBackground,
 ) {
     /** The application's number of the work the site [source] names [siteId]. */
@@ -29,17 +27,14 @@ class WorkSteps(
 
     private fun screen(source: String, siteId: String) = items.getItem(source, idOf(source, siteId)).body!!
 
-    /** A work the site's page gives, of [count] chapters of one [text], each read in the background. */
+    /**
+     * A work the site's pages give, of [count] chapters of one [text] given by its page of the chapters, each read in
+     * the background.
+     */
     @Given("the site {string} has the work {string} titled {string} of {int} chapters, each:")
     fun chaptered(source: String, siteId: String, title: String, count: Int, text: String) {
         siteWorks.send(source, mapOf("work" to siteId, "title" to title, "annotation" to ""))
-        contexts
-            .of(source)
-            .items
-            .saveParts(
-                idOf(source, siteId),
-                (0 until count).map { k -> PartData("p$k", k, "Chapter $k", text) },
-            )
+        siteWorks.sendChapters(source, siteId, (0 until count).map { k -> PartData("p$k", k, "Chapter $k", text) })
         background.run()
     }
 

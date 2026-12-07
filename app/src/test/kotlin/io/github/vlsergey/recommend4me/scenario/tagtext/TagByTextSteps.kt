@@ -8,6 +8,7 @@ import io.github.vlsergey.recommend4me.api.model.TagByText
 import io.github.vlsergey.recommend4me.api.model.TagByTextAnswer
 import io.github.vlsergey.recommend4me.refusal.Refusal
 import io.github.vlsergey.recommend4me.refusal.assertNotFound
+import io.github.vlsergey.recommend4me.scenario.site.SiteWorkSteps
 import io.github.vlsergey.recommend4me.source.PartData
 import io.github.vlsergey.recommend4me.source.Stores
 import io.github.vlsergey.recommend4me.tagtext.TagsByTextController
@@ -24,6 +25,7 @@ import kotlin.test.assertTrue
  */
 class TagByTextSteps(
     private val stores: Stores,
+    private val siteWorks: SiteWorkSteps,
     private val tagsByText: TagsByTextController,
     private val textTags: TextTags,
 ) {
@@ -39,20 +41,21 @@ class TagByTextSteps(
     private fun window(source: String, work: String) =
         tagsByText.getTagsByText(source, idOf(source, work)).body!!.also { w -> w.tags.forEach { seen[it.name] = it } }
 
-    /** Chapters enough for the projection of the pieces to be learnt of: of [words] words of no tag's name each. */
+    /**
+     * Chapters enough for the projection of the pieces to be learnt of: of [words] words of no tag's name each, given
+     * by the site's page of them.
+     */
     @Given("the work {string} of {string} has {int} chapters of {int} words of no tag's name")
     fun fillers(work: String, source: String, count: Int, words: Int) =
-        stores
-            .source(source)!!
-            .parts
-            .save(
-                idOf(source, work),
-                (1..count).map { k ->
-                    val draw = Random(k.toLong())
-                    val text = List(words) { FILLER[draw.nextInt(FILLER.size)] }.joinToString(" ")
-                    PartData("r$k", k, "Road $k", text, null)
-                },
-            )
+        siteWorks.sendChapters(
+            source,
+            work,
+            (1..count).map { k ->
+                val draw = Random(k.toLong())
+                val text = List(words) { FILLER[draw.nextInt(FILLER.size)] }.joinToString(" ")
+                PartData("r$k", k, "Road $k", text, null)
+            },
+        )
 
     /**
      * The window of the tags by the text of the work, made whole, a row a tag of its name, of the columns the table

@@ -5,8 +5,6 @@ import io.cucumber.java.en.Given
 import io.cucumber.java.en.Then
 import io.github.vlsergey.recommend4me.api.model.FacetCorrection
 import io.github.vlsergey.recommend4me.background.HeldBackground
-import io.github.vlsergey.recommend4me.capture.CaptureController
-import io.github.vlsergey.recommend4me.contenttype.Books
 import io.github.vlsergey.recommend4me.contenttype.StandardLanguages
 import io.github.vlsergey.recommend4me.correction.CorrectionsController
 import io.github.vlsergey.recommend4me.item.ItemKey
@@ -21,9 +19,7 @@ import io.github.vlsergey.recommend4me.manner.WordSums
 import io.github.vlsergey.recommend4me.manner.WordTop
 import io.github.vlsergey.recommend4me.part.CharClasses
 import io.github.vlsergey.recommend4me.scenario.site.SiteWorkSteps
-import io.github.vlsergey.recommend4me.source.FacetValue
 import io.github.vlsergey.recommend4me.source.PartData
-import io.github.vlsergey.recommend4me.source.SourceContexts
 import io.github.vlsergey.recommend4me.source.Stores
 import io.github.vlsergey.recommend4me.source.TypeStore
 import io.github.vlsergey.recommend4me.work.Works
@@ -41,8 +37,6 @@ import kotlin.test.assertTrue
 class MannerSteps(
     private val siteWorks: SiteWorkSteps,
     private val stores: Stores,
-    private val captures: CaptureController,
-    private val contexts: SourceContexts,
     private val corrections: CorrectionsController,
     private val works: Works,
     private val lists: ListIndexes,
@@ -88,13 +82,19 @@ class MannerSteps(
     @Given("the work {string} by the author {string} of no language known, its text:")
     fun unknownLanguage(work: String, author: String, text: String) = written(work, listOf(author), null, text)
 
-    /** The work [work] of the site by the [authors], in the [language] as the user says, of the chapters [text]. */
+    /**
+     * The work [work] of the site by the [authors], in the [language] as the user says, of the chapters [text]: its
+     * page and the page of its chapters as the site gives them.
+     */
     private fun written(work: String, authors: List<String>, language: String?, text: String) {
-        siteWorks.send(SITE, mapOf("work" to work, "title" to work, "annotation" to "A tale"))
+        val named = authors.joinToString(",") { "$it:$it" }
+        siteWorks.send(SITE, mapOf("work" to work, "title" to work, "annotation" to "A tale", "authors" to named))
+        siteWorks.sendChapters(
+            SITE,
+            work,
+            text.split("\n\n").mapIndexed { k, t -> PartData("p$k", k, "Chapter $k", t) },
+        )
         val id = key(work).id
-        val context = contexts.of(SITE)
-        context.items.setFacet(id, Books.AUTHOR.key, authors.map { FacetValue(it, it) })
-        context.items.saveParts(id, text.split("\n\n").mapIndexed { k, t -> PartData("p$k", k, "Chapter $k", t) })
         if (language != null)
             corrections.correctFacet(
                 SITE,
