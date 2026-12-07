@@ -1,3 +1,4 @@
+@ci
 Feature: The series of the sites and their works of a site alone
   A normalized series is made of the series of the sites that share a work. Of every series of a site in it, the list
   of the series tells how many works it has and how many of them no other site has an item of — "AT (1/5)" — and it is

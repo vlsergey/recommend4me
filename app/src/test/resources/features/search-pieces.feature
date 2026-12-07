@@ -1,3 +1,4 @@
+@ci
 Feature: The pieces of the texts and the search by meaning
   The centre of the windows and the projection of the pieces are learnt of the type's chapters; the chapters'
   full-text vectors and pieces are made by the stage of the chapters as it is set at nought by them; a search finds

@@ -1,3 +1,4 @@
+@ci
 Feature: The search of the works by their words and their meaning
   The works found for a line are read against the line by the reranker, when the user has one: what it says of a
   work is a feature of the order, the page shown anew as it reads them.

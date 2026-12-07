@@ -1,3 +1,4 @@
+@ci
 Feature: The authors bound to the entries of the catalogues
   An author is bound by the user to an entry of a catalogue — a person of Wikidata —, found by its name; the entries
   found tell the authors bound to them. The way the chances of two authors being one person are told is a plugin the user

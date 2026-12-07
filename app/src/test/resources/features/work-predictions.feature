@@ -1,3 +1,4 @@
+@ci
 Feature: The expectations of the works
   A training of the model of the grades reads the graded works; the expectations of every work are made after it in
   turns of the queue — the marked and rated, then the others —, and made anew by every new model. The list shows a

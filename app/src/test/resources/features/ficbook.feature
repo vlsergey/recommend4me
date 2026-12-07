@@ -1,3 +1,4 @@
+@ci
 Feature: Ficbook read of the pages the extension sends
   Ficbook is read in the user's browser alone: the extension sends every page of it the user opens, and the
   application keeps what the page says of the works on it — no request of its own to the site.

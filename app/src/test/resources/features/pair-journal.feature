@@ -1,3 +1,4 @@
+@ci
 Feature: Who said a word on a pair of works
   A word on a pair said by a model the user had mark the pairs, not by the user's own hand, is kept so in the journal of
   the words on pairs and shown so, by the model's name (owner, 2026-12-03: "in the journal it is to be marked that it was

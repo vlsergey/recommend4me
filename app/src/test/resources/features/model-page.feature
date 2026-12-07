@@ -1,3 +1,4 @@
+@ci
 Feature: The page of the models, press by press
   The works graded and marked interesting or not, the models of the grades and of interest trained — a work marked by
   nothing shows the chance of its interest —; the scorers compared, of the grades and of interest; the groups weighed

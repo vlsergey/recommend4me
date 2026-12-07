@@ -5,12 +5,14 @@ import kotlin.test.Test
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import org.junit.jupiter.api.Tag
 
 /**
  * THE PLAN OF A SEARCH LOSES NO PAIR KEPT: of every model of random weights, every pair of every two sites any model
  * gives the least chance kept or more has a feature the plan takes as it is, or titles at least as alike as the plan
  * asks of the others — and the plan asks it of some, or it plans nothing.
  */
+@Tag("ci")
 class SearchPlanTest {
 
     /** A model of random weights, its calibration ordering the scores. */

@@ -1,3 +1,4 @@
+@ci
 Feature: fanfics.me read by its job and a work read anew
   fanfics.me is read by a job of its own besides the pages the extension sends: its catalogue, twenty cards a page,
   ordered by the time of the update. A work is read anew on the user's press: its own page, then its whole text in the

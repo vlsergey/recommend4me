@@ -1,3 +1,4 @@
+@ci
 Feature: What a start does of what the last run left
   Every start copies the user's own data before anything opens the databases; the copies are zipped once the
   application is ready, by the background — a copy a stop left unzipped too. Ready, the application reads again the

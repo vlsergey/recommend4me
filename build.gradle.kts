@@ -205,3 +205,59 @@ tasks.register("deadMethods") {
         logger.lifecycle("No method of the application is dead")
     }
 }
+
+/*
+ * THE MINUTE OF THE LOCAL TESTS (AGENTS.md; user, 2026-12-07: "a check that the tests run no more than a minute, so that
+ * the long tests are not forgotten to be sent to GitHub"): of a local build — not CI, not -PallTests, which run every
+ * test asked for — the time some module's tests ran, the modules' runs side by side counted once and the waits between
+ * them not at all, is a minute at most. Past it the build fails, naming the slowest suites of the run: each tagged "ci"
+ * (a feature's @ci, a class's @Tag("ci")) to run in CI alone, or made faster.
+ */
+val localMinuteMillis = 60_000L
+
+/** Of every module's tests run in this build, when they began and ended, and where they wrote their results. */
+class TestRun(val began: Long, val ended: Long, val results: File)
+
+val testRuns = java.util.concurrent.ConcurrentLinkedQueue<TestRun>()
+
+val localTestsMinute =
+    tasks.register("localTestsMinute") {
+        description = "Fails a local build whose tests ran more than a minute, naming the slowest suites"
+        onlyIf { !everyTest && testRuns.isNotEmpty() }
+        doLast {
+            // The time some tests ran: the runs ordered by their beginnings, every overlap counted once
+            var ran = 0L
+            var end = Long.MIN_VALUE
+            testRuns.sortedBy { it.began }.forEach { r ->
+                if (r.ended > end) ran += r.ended - maxOf(r.began, end)
+                end = maxOf(end, r.ended)
+            }
+            logger.lifecycle("The local tests ran ${ran / 1000} s of ${localMinuteMillis / 1000} s")
+            if (ran <= localMinuteMillis) return@doLast
+            val suite = Regex("""<testsuite name="([^"]*)"[^>]*? time="([\d.]+)"""")
+            val slowest =
+                testRuns
+                    .flatMap { r ->
+                        r.results.listFiles { f -> f.name.endsWith(".xml") && f.lastModified() >= r.began }.orEmpty()
+                            .mapNotNull { f -> suite.find(f.useLines { it.take(3).joinToString(" ") }) }
+                    }
+                    .map { it.groupValues[2].toDouble() to it.groupValues[1] }
+                    .sortedByDescending { it.first }
+                    .take(15)
+            throw GradleException(
+                "The local tests ran ${ran / 1000} s, more than a minute: tag the slowest \"ci\" (@ci of a feature, " +
+                    "@Tag(\"ci\") of a class) or make them faster:\n" +
+                    slowest.joinToString("\n") { (time, name) -> "%6.1f s  %s".format(time, name) }
+            )
+        }
+    }
+
+subprojects {
+    tasks.withType<Test>().configureEach {
+        finalizedBy(localTestsMinute)
+        val results = reports.junitXml.outputLocation
+        var began = 0L
+        doFirst { began = System.currentTimeMillis() }
+        doLast { testRuns += TestRun(began, System.currentTimeMillis(), results.get().asFile) }
+    }
+}

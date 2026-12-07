@@ -1,3 +1,4 @@
+@ci
 Feature: The pairs of works the search of the duplicates finds
   The search of the duplicates of a content type pairs the works of two sites that may be one: listed as open pairs on
   the page of the duplicates, and on the screen of each of their works. The way the chances of the pairs are told is a

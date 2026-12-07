@@ -1,3 +1,4 @@
+@ci
 Feature: The user's word on a work's tags as the tags stand one under another
   A tag under another is a kind of it: the work that has it has the one above. So the user's words on the two of one
   work never say both that it has the tag under and has not the tag above.

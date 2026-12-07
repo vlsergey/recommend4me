@@ -1,3 +1,4 @@
+@ci
 Feature: A site's pages kept, read again, and loaded on the user's press alone
   The pages a site's plugin keeps are read again when its way of reading them changes; when the site changed the form
   of its pages, a page is read by the way of the day it was downloaded, and again only when that way is another than

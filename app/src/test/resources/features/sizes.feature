@@ -1,3 +1,4 @@
+@ci
 Feature: The sizes of the works, in words and in characters
   A site states how long a work is in words or in characters; the other is worked out by how many words a site item has
   to a character — a model learnt of the works' kept texts, of how a site counts the characters of a text it states

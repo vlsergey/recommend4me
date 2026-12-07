@@ -1,3 +1,4 @@
+@ci
 Feature: The pictures of the works, downloaded and analysed
   A site's page lists the pictures of a work — its cover, then its screenshots —; the background downloads them from
   the site — one not given tried again later —, the picture encoder analyses every one it can decode — one downloaded

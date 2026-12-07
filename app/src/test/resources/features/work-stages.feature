@@ -1,3 +1,4 @@
+@ci
 Feature: The stages of the tasks over the works do again what changed of the data they read
   A text a site or the user changes reaches the index of the list and the vectors of its work once the background has
   run, and is used anew: the search finds the work by what it says now — by its words and by meaning —, by what it said
