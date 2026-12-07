@@ -2,11 +2,9 @@ package io.github.vlsergey.recommend4me.scenario.correction
 
 import io.cucumber.java.en.Then
 import io.github.vlsergey.recommend4me.api.model.FacetCorrection
-import io.github.vlsergey.recommend4me.background.HeldBackground
 import io.github.vlsergey.recommend4me.correction.CorrectionsController
 import io.github.vlsergey.recommend4me.item.FiltersController
 import io.github.vlsergey.recommend4me.item.SearchController
-import io.github.vlsergey.recommend4me.marking.MarkingController
 import io.github.vlsergey.recommend4me.pairing.PairingsController
 import io.github.vlsergey.recommend4me.refusal.Refusal
 import io.github.vlsergey.recommend4me.refusal.Refused
@@ -25,10 +23,8 @@ class ValueSteps(
     private val stores: Stores,
     private val corrections: CorrectionsController,
     private val search: SearchController,
-    private val marking: MarkingController,
     private val pairings: PairingsController,
     private val filters: FiltersController,
-    private val background: HeldBackground,
 ) {
     private fun idOf(source: String, work: String): Long =
         stores.source(source)?.items?.idOf(work) ?: error("$source has no work $work")
@@ -67,16 +63,24 @@ class ValueSteps(
         assertEquals(listOf(name to works), found.map { it.name to it.items }, "$found")
     }
 
-    @Then("the pairing {string} is named {string}, said of {int} works and not clear of {int}")
-    fun pairing(key: String, name: String, yes: Int, unknown: Int) {
+    /**
+     * What the screen of a pairing shows of it, a row a fact: its "name", the works it is "said of" and "not clear of",
+     * "weighed by the models of the sites" (yes, no).
+     */
+    @Then("the pairing {string} shows:")
+    fun pairing(key: String, facts: Map<String, String>) {
         val pairing = pairings.getPairing(key).body!!
-        assertEquals(listOf<Any>(name, yes, unknown), listOf(pairing.name, pairing.yes, pairing.unknown), "$pairing")
-    }
-
-    @Then("the pairing {string} is weighed by the models of the sites")
-    fun weighed(key: String) {
-        val pairing = pairings.getPairing(key).body!!
-        assertTrue((pairing.weight ?: 0.0) > 0.0, "$pairing")
+        facts.forEach { (fact, value) ->
+            val shown =
+                when (fact) {
+                    "name" -> pairing.name
+                    "said of" -> "${pairing.yes} works"
+                    "not clear of" -> "${pairing.unknown} works"
+                    "weighed by the models of the sites" -> if ((pairing.weight ?: 0.0) > 0.0) "yes" else "no"
+                    else -> error("no fact \"$fact\" of a pairing")
+                }
+            assertEquals(value, shown, "$fact of $pairing")
+        }
     }
 
     @Then("the values of the {string} of {string} found by {string} to add to a work include {string}")

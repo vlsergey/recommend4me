@@ -24,26 +24,36 @@ Feature: The manner of a work's text: the top of its words, of its author's, of 
       """
       Дождь шёл весь день. Город был серым, улицы пустыми, и никто не выходил из домов.
       """
-    Then the work "mw1" has the top of the words of its own text in "ru"
-    And the work "mw1" has the counts of what its own text is made of
-    And the author "mw-ann" has the top of the words of their works "mw1, mw2"
-    And the author "mw-ann" has the counts of what the texts of their works "mw1, mw2" are made of
-    And the language "ru" has the top of the words of the works "mw1, mw2, mw3"
-    And the model reads of the work "mw1" the shifts of its top and of its author's "mw-ann" from "ru"
+    Then the manners of the texts are:
+      | manner                   | of                | made of                 | in |
+      | the top of its words     | the work mw1      | its own text            | ru |
+      | what its text is made of | the work mw1      | its own text            |    |
+      | the top of its words     | the author mw-ann | the works mw1, mw2      |    |
+      | what its text is made of | the author mw-ann | the works mw1, mw2      |    |
+      | the top of its words     | the language ru   | the works mw1, mw2, mw3 |    |
+    And the model reads of every work the shifts of its own top and its authors' from its language:
+      | work | authors | language |
+      | mw1  | mw-ann  | ru       |
     And of the author "mw-bob" in "ru" the words they have not are shifted as the language uses them
-    When the text of the work "mw2" becomes:
+    When the work "mw2" of "wordeda" has the chapters:
       """
       Она бежала и бежала, и не могла остановиться.
       """
-    Then the work "mw2" has the top of the words of its own text in "ru"
-    And the work "mw2" has the counts of what its own text is made of
-    And the author "mw-ann" has the top of the words of their works "mw1, mw2"
-    And the author "mw-ann" has the counts of what the texts of their works "mw1, mw2" are made of
-    And the language "ru" has the top of the words of the works "mw1, mw2, mw3"
+    Then the manners of the texts are:
+      | manner                   | of                | made of                 | in |
+      | the top of its words     | the work mw2      | its own text            | ru |
+      | what its text is made of | the work mw2      | its own text            |    |
+      | the top of its words     | the author mw-ann | the works mw1, mw2      |    |
+      | what its text is made of | the author mw-ann | the works mw1, mw2      |    |
+      | the top of its words     | the language ru   | the works mw1, mw2, mw3 |    |
 
   Scenario: Of a work of two authors the model reads their tops summed; an author's top of many words the most frequent
     Given the work "mw4" by the authors "mw-cid, mw-dee" in "ru", a text of 1200 words of its own
     And the work "mw5" by the authors "mw-cid" in "ru", a text of 1200 words of its own
     And the work "mw6" by the authors "mw-cid" in "ru", a text of 1200 words of its own
-    Then the author "mw-cid" has a top as long as a top is of the words of their works "mw4, mw5, mw6"
-    And the model reads of the work "mw4" the shifts of its authors' "mw-cid, mw-dee" tops summed from "ru"
+    Then the manners of the texts are:
+      | manner                    | of                | made of                 |
+      | a top as long as a top is | the author mw-cid | the works mw4, mw5, mw6 |
+    And the model reads of every work the shifts of its own top and its authors' from its language:
+      | work | authors        | language |
+      | mw4  | mw-cid, mw-dee | ru       |

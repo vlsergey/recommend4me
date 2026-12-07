@@ -8,19 +8,30 @@ Feature: The user's word on a work's fields
     Given the extension sends the works of "penneda":
       | work |
       | fc1  |
-    When the user corrects the field "title" of the work "fc1" of "penneda" to "The tale told right"
-    Then the work "fc1" of "penneda" is titled "The tale told right", the user's word
-    When the user takes back the correction of the field "title" of the work "fc1" of "penneda"
-    Then the work "fc1" of "penneda" is titled "A tale of fc1", the site's word
-    And the user's correction of the field "number:nothing" of the work "fc1" of "penneda" is refused
+    When the user corrects the work "fc1" of "penneda":
+      | title | The tale told right |
+    Then the fields of the work "fc1" of "penneda" show:
+      | field | value               | said by  |
+      | title | The tale told right | the user |
+    When the user corrects the work "fc1" of "penneda":
+      | title | taken back |
+    Then the fields of the work "fc1" of "penneda" show:
+      | field | value         | said by  |
+      | title | A tale of fc1 | the site |
+    And correcting the work "fc1" of "penneda" is refused:
+      | number:nothing |
 
   Scenario: A text the user corrects is shown as the user's word, the site's text kept beside it
     Given the extension sends the works of "penneda":
       | work | annotation |
       | fc2  | A tale     |
-    When the user corrects the field "text:annotation" of the work "fc2" of "penneda" to "A tale told right"
-    Then the work's text "annotation" is "A tale told right", the user's word, the site's "A tale" kept
-    And the user's correction of the field "text:nothing" of the work "fc2" of "penneda" is refused
+    When the user corrects the work "fc2" of "penneda":
+      | text:annotation | A tale told right |
+    Then the fields of the work "fc2" of "penneda" show:
+      | field           | value             | said by  | site's |
+      | text:annotation | A tale told right | the user | A tale |
+    And correcting the work "fc2" of "penneda" is refused:
+      | text:nothing |
 
   Scenario: A character the dictionary has not is added by its name, found by a piece of it, and paired with another
     Given the extension sends the works of "penneda":
@@ -43,7 +54,10 @@ Feature: The user's word on a work's fields
       | fv2  | pairings | pair:captain nemo\|ned land | yes     |
       | fv3  | pairings | pair:captain nemo\|ned land | unclear |
       | fv6  | pairings | pair:captain nemo\|ned land | unclear |
-    Then the pairing "pair:captain nemo|ned land" is named "captain nemo / ned land", said of 2 works and not clear of 2
+    Then the pairing "pair:captain nemo|ned land" shows:
+      | name         | captain nemo / ned land |
+      | said of      | 2 works                 |
+      | not clear of | 2 works                 |
     # Said of works of both sites: the models of the pairings of both learn it, weighed by the larger
     Given the extension sends the works of "pennedb":
       | work |
@@ -54,7 +68,8 @@ Feature: The user's word on a work's fields
       | fv7  | pairings | pair:captain nemo\|ned land | yes    |
       | fv8  | pairings | pair:captain nemo\|ned land | yes    |
     And the background has run
-    Then the pairing "pair:captain nemo|ned land" is weighed by the models of the sites
+    Then the pairing "pair:captain nemo|ned land" shows:
+      | weighed by the models of the sites | yes |
 
   Scenario: A universe is added by its name, a name of no universe refused; a character of it found by its name
     Given the user adds the universe "U1" of "fake"

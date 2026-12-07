@@ -5,17 +5,31 @@ Feature: The training and the expectations of the works apart
   ("predictsite"), of the books.
 
   Scenario: A training reads the average work kept, the expectations score every work in turns
-    Given the site "predictsite" has 6 works of the sea graded 5, as many of the land graded 1 and as many not graded
-    When the model of the grades of "books" is trained, the average work kept as it was
-    And the expectations of the works of "books" are made in one go
-    Then every work the scenario made of "predictsite" is expected
-    And the average work of "books" is kept, and noted
-    When the model of the grades of "books" is trained of the average work noted given the number "probe"
-    Then the model of the grades of "books" reads the number "probe" of the average work
-    When the expectations of the works of "books" are made
-    Then the average work kept of "books" has no number "probe"
+    Given the site "predictsite" has 6 works of each of:
+      | work  | title    | tags       | annotation                                  |
+      | sea#  | Sails #  | sea,ships  | Ships sail the sea to distant harbours #    |
+      | land# | Fields # | land,farms | Farmers plough the fields by the river #    |
+      | road# | Roads #  | land,sea   | A road runs from the farms to the harbour # |
+    And the user grades the works "sea1, sea2, sea3, sea4, sea5, sea6" of "predictsite" 5
+    And the user grades the works "land1, land2, land3, land4, land5, land6" of "predictsite" 1
+    And the background has run
+    When the queue of "books" does:
+      | train the model of the grades |
+    Then the expectations of "books" are:
+      | the average work kept | as before the training |
+    When the queue of "books" does:
+      | make the expectations in one go                                           |
+      | train the model of the grades, the average work given a number of its own |
+    Then the expectations of "books" are:
+      | works expected of predictsite           | every one |
+      | its number of its own read by the model | yes       |
+    When the queue of "books" does:
+      | make the expectations |
+    Then the expectations of "books" are:
+      | its number of its own kept | no |
     When the expectations of the works of "books" of "predictsite", forgotten, are made in turns of 7 works, the model of the grades trained again after two turns
-    Then every turn of "books" scored more works than the one before, the pass begun anew of the new model by its first portion
-    And every work the scenario made of "predictsite" is expected
-    And the average work kept of "books" is the one noted
-    And the expectations of the works of "books" of "predictsite" not graded are in turns of 7 works as in one go
+    Then the expectations of "books" are:
+      | the turns                                      | each scoring more than the one before, begun anew by the new model |
+      | works expected of predictsite                  | every one                                                          |
+      | the average work kept                          | as noted before its number of its own                              |
+      | not graded of predictsite, in turns of 7 works | as in one go                                                       |

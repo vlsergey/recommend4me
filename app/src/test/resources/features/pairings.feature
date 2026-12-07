@@ -15,4 +15,5 @@ Feature: The pairings a work may have
       | pb1  | pairings   | pair:conseil\|oc:male | yes    |
       | pb2  | characters | Pierre Aronnax        | yes    |
     And the background has run
-    Then the work "pb2" of "penneda" is offered the pairing "pair:oc:female|pierre aronnax" with the model's chance
+    Then the work "pb2" of "penneda" is offered its pairings:
+      | pair:oc:female\|pierre aronnax | some |

@@ -12,14 +12,26 @@ Feature: The models fitted again of what changes by no word of the user's, at a 
       | ac2  | The quiet harbour  | space |
     And the user grades the work "ac1" of "site" 4
     And the background has run
-    And the models of the fields of "site" learnt of 1000 works
-    When a chapter of the work "ac1" of "site" changes 9 times
-    And a chapter of the work "ac2" of "site" changes 1 time
-    Then the models of the fields of "site" are not to be fitted, 9 changes counted
-    When a chapter of the work "ac1" of "site" changes 1 time
-    Then the models of the fields of "site" are to be fitted
+    And the models of "books" have learnt of:
+      | model              | works |
+      | the fields of site | 1000  |
+    When by no word of the user's the works of "site" change:
+      | change    | work | times |
+      | a chapter | ac1  | 9     |
+      | a chapter | ac2  | 1     |
+    Then the models of "books" are:
+      | model              | to be fitted | changes counted |
+      | the fields of site | no           | 9               |
+    When by no word of the user's the works of "site" change:
+      | change    | work | times |
+      | a chapter | ac1  | 1     |
+    Then the models of "books" are:
+      | model              | to be fitted |
+      | the fields of site | yes          |
     When the background has run
-    Then the models of the fields of "site" count no change
+    Then the models of "books" are:
+      | model              | changes counted |
+      | the fields of site | 0               |
 
   Scenario: The sets' vectors are counted beside the model of the grades, learnt at a hundredth of its grades
     Given the site "site" has the works:
@@ -27,23 +39,39 @@ Feature: The models fitted again of what changes by no word of the user's, at a 
       | ac3  | The salt road | space |
     And the user grades the work "ac3" of "site" 5
     And the background has run
-    And the model of the grades of the works of "site" learnt of 1000 grades
-    When the vectors of 9 sets of the works of "site" change
-    Then the model of the grades of the works of "site" is not to be fitted
-    When the vectors of 1 sets of the works of "site" change
-    Then the model of the grades of the works of "site" is to be fitted
+    And the models of "books" have learnt of:
+      | model  | works |
+      | grades | 1000  |
+    When by no word of the user's the works of "site" change:
+      | change                    | times |
+      | the vectors of their sets | 9     |
+    Then the models of "books" are:
+      | model  | to be fitted |
+      | grades | no           |
+    When by no word of the user's the works of "site" change:
+      | change                    | times |
+      | the vectors of their sets | 1     |
+    Then the models of "books" are:
+      | model  | to be fitted |
+      | grades | yes          |
     When the background has run
-    Then the model of the grades of the works of "site" counts no change
+    Then the models of "books" are:
+      | model  | changes counted |
+      | grades | 0               |
 
   Scenario: The user's answer fits the models of the fields and of the grades at once
     Given the site "site" has the works:
       | work | title          | tags  |
       | ac4  | The tide clock | space |
-    And the models of the fields of "site" learnt of 1000 works
-    And the model of the grades of the works of "site" learnt of 1000 grades
+    And the models of "books" have learnt of:
+      | model              | works |
+      | the fields of site | 1000  |
+      | grades             | 1000  |
     When the user answers on the works of "site":
       | work | field | value | answer |
       | ac4  | tags  | space | yes    |
-    Then the models of the fields of "site" are to be fitted
-    And the model of the grades of the works of "site" is to be fitted
+    Then the models of "books" are:
+      | model              | to be fitted |
+      | the fields of site | yes          |
+      | grades             | yes          |
     And the background has run
