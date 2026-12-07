@@ -24,45 +24,64 @@ Feature: Wikidata, the catalogue of the universes
     And the site answers the query to "https://query.wikidata.org/sparql" holding "SELECT ?class ?name WHERE" with the answer saved as "catalogue-wikidata/answers/class-names.json"
 
   Scenario: A universe found in Wikidata is added with its characters
-    When the user looks for the universes named "Omamori Himari"
-    Then the universe "Q141663400" of "wikidata" is found, named "вселенная «Омамори Химари»"
+    Then looking for the universes named "Omamori Himari" finds, among others:
+      | catalogue | entry      | name                       |
+      | wikidata  | Q141663400 | вселенная «Омамори Химари» |
     When the user adds the universe "Q141663400" of "wikidata"
-    Then the universe "Q141663400" of "wikidata" has the character "Ринко Кудзаки"
-    # Based on an item outside the universe, she is no version of another character of it
-    And the universe "Q141663400" of "wikidata" has the character "Тамамо но Маэ"
-    And the universes bound to a catalogue's entry, of no fandom of "penneda", list the universe "Q141663400" of "wikidata"
-    When the user reads the characters of the universe "Q141663400" of "wikidata" no more
-    And the user asks for the universe "Q141663400" of "wikidata" anew
-    Then the universe "Q141663400" of "wikidata" has the character "Ринко Кудзаки"
-    And the universe "u:999999" is none of the dictionary
+    # Tamamo-no-Mae, based on an item outside the universe, is no version of another character of it
+    Then the entry "Q141663400" of "wikidata" shows among its characters:
+      | name          |
+      | Ринко Кудзаки |
+      | Тамамо но Маэ |
+    And the universe "Q141663400 of wikidata" shows:
+      | fact                                         | value |
+      | listed of an entry, with no fandom of penneda | yes   |
+      | listed of a fandom of penneda                 | no    |
+    When the user turns the characters of the universe "Q141663400 of wikidata" off
+    And the user asks for the universe "Q141663400 of wikidata" anew
+    Then the entry "Q141663400" of "wikidata" shows among its characters:
+      | name          |
+      | Ринко Кудзаки |
+    And the universe "u:999999" shows:
+      | fact   | value |
+      | listed | no    |
 
   Scenario: Wikidata busy at a request, it is asked again, and the universe is found all the same
     Given the site is busy at the first request of "https://www.wikidata.org/w/api.php?action=wbsearchentities&format=json&type=item&limit=10&language=ru&uselang=ru&search=Omamori%20Himari"
-    When the user looks for the universes named "Omamori Himari"
-    Then the universe "Q141663400" of "wikidata" is found, named "вселенная «Омамори Химари»"
+    Then looking for the universes named "Omamori Himari" finds, among others:
+      | catalogue | entry      | name                       |
+      | wikidata  | Q141663400 | вселенная «Омамори Химари» |
 
   Scenario: A universe Wikidata did not answer of as it was asked anew at a start is asked again a day later, not at every start
-    When the user adds the universe "Q141663400" of "wikidata"
-    And the statement "UPDATE universe SET languages = NULL WHERE catalogue = 'wikidata' AND universe_id = 'Q141663400'" is run on "dictionaries"
+    Given the user adds the universe "Q141663400" of "wikidata"
+    And the universe "Q141663400 of wikidata" was kept before the languages it was asked in were kept
     And the site does not answer the first request of "https://www.wikidata.org/w/api.php?action=wbgetentities&format=json&props=labels%7Cdescriptions&ids=Q141663400&languages=ru%7Cen"
-    And the application starts again
-    And the background has run
-    Then the query "SELECT CASE WHEN failed_at IS NULL THEN 'read' ELSE 'not answered' END FROM universe WHERE catalogue = 'wikidata' AND universe_id = 'Q141663400'" of "dictionaries" answers "not answered"
     When the application starts again
     And the background has run
-    Then the query "SELECT CASE WHEN failed_at IS NULL THEN 'read' ELSE 'not answered' END FROM universe WHERE catalogue = 'wikidata' AND universe_id = 'Q141663400'" of "dictionaries" answers "not answered"
-    When the statement "UPDATE universe SET failed_at = DATEADD(DAY, -2, failed_at) WHERE catalogue = 'wikidata' AND universe_id = 'Q141663400'" is run on "dictionaries"
+    Then the universe "Q141663400 of wikidata" shows:
+      | fact       | value                       |
+      | entry read | no, the catalogue was silent |
+    When the application starts again
+    And the background has run
+    Then the universe "Q141663400 of wikidata" shows:
+      | fact       | value                       |
+      | entry read | no, the catalogue was silent |
+    When 2 days pass since the catalogue was silent of the universe "Q141663400 of wikidata"
     And the application starts again
     And the background has run
-    Then the query "SELECT CASE WHEN failed_at IS NULL THEN 'read' ELSE 'not answered' END FROM universe WHERE catalogue = 'wikidata' AND universe_id = 'Q141663400'" of "dictionaries" answers "read"
-    And the query "SELECT languages FROM universe WHERE catalogue = 'wikidata' AND universe_id = 'Q141663400'" of "dictionaries" answers "ru,en"
+    Then the universe "Q141663400 of wikidata" shows:
+      | fact           | value  |
+      | entry read     | yes    |
+      | entry asked in | ru, en |
 
   Scenario: Wikidata not answering of a universe, it is not added and the user is told the catalogue is silent
-    Then adding the universe "Q1" of "wikidata" is refused, the catalogue silent
+    Then adding the universe "Q1" of "wikidata" is refused: the catalogue is silent
 
   Scenario: A universe kept before the languages it was asked in were kept is asked of Wikidata anew as the application starts
-    When the user adds the universe "Q141663400" of "wikidata"
-    And the statement "UPDATE universe SET languages = NULL WHERE catalogue = 'wikidata' AND universe_id = 'Q141663400'" is run on "dictionaries"
-    And the application starts again
+    Given the user adds the universe "Q141663400" of "wikidata"
+    And the universe "Q141663400 of wikidata" was kept before the languages it was asked in were kept
+    When the application starts again
     And the background has run
-    Then the query "SELECT languages FROM universe WHERE catalogue = 'wikidata' AND universe_id = 'Q141663400'" of "dictionaries" answers "ru,en"
+    Then the universe "Q141663400 of wikidata" shows:
+      | fact           | value  |
+      | entry asked in | ru, en |

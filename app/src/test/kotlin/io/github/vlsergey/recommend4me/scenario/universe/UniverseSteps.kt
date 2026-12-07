@@ -1,166 +1,163 @@
 package io.github.vlsergey.recommend4me.scenario.universe
 
+import io.cucumber.datatable.DataTable
 import io.cucumber.java.en.Then
 import io.cucumber.java.en.When
-import io.github.vlsergey.recommend4me.api.model.FacetCorrection
-import io.github.vlsergey.recommend4me.api.model.FoundUniverse
 import io.github.vlsergey.recommend4me.api.model.UniverseCharacters
 import io.github.vlsergey.recommend4me.api.model.UniverseEntryBinding
 import io.github.vlsergey.recommend4me.api.model.UniverseKeyRef
+import io.github.vlsergey.recommend4me.api.model.UniverseName
 import io.github.vlsergey.recommend4me.api.model.UniverseRef
-import io.github.vlsergey.recommend4me.background.HeldBackground
-import io.github.vlsergey.recommend4me.correction.CorrectionsController
+import io.github.vlsergey.recommend4me.api.model.UniverseRelation
+import io.github.vlsergey.recommend4me.api.model.UniverseRelationRequest
 import io.github.vlsergey.recommend4me.refusal.Refusal
 import io.github.vlsergey.recommend4me.refusal.Refused
 import io.github.vlsergey.recommend4me.source.Stores
 import io.github.vlsergey.recommend4me.universe.EntryBindingsController
-import io.github.vlsergey.recommend4me.universe.UniverseEntriesController
-import io.github.vlsergey.recommend4me.universe.UniverseFacet
-import io.github.vlsergey.recommend4me.universe.UniverseFacets
+import io.github.vlsergey.recommend4me.universe.FandomRepository
+import io.github.vlsergey.recommend4me.universe.SiteFandomRef
 import io.github.vlsergey.recommend4me.universe.UniversesController
+import io.github.vlsergey.recommend4me.universe.withUniverses
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
-import kotlin.test.assertTrue
+import kotlin.test.assertNotNull
 
 /**
- * The universes as the user finds them in a catalogue, adds them, reads their characters and takes one off its entry,
- * the entry going as the user confirmed it.
+ * THE UNIVERSES AS THE USER NAMES THEM IN A SCENARIO, and what the user does on the screen of one. A universe is named
+ * by the entry of a catalogue it was added of ("U1 of fake"), by a site's fandom bound to it ("fandom hp of
+ * universesite"), by a word a table of the fandoms noted it by ([FandomSteps]), or by its value as it is ("u:999999").
+ * On its screen the user adds it of its entry, names it, has its characters read or not, asks for it anew, takes it off
+ * its entry — told first what goes —, and says what it is to another: merged into it, under it, apart from it.
  */
 class UniverseSteps(
     private val universes: UniversesController,
-    private val entries: UniverseEntriesController,
-    private val corrections: CorrectionsController,
-    private val background: HeldBackground,
-    private val stores: Stores,
     private val bindings: EntryBindingsController,
+    private val stores: Stores,
 ) {
-    /** What the last search of the universes found. */
-    private var found: List<FoundUniverse> = emptyList()
-
     /** The universe each entry was added as: catalogue and entry to the universe's value. */
     private val added = HashMap<Pair<String, String>, String>()
 
-    /** The value of the universe the entry [universe] of the [catalogue] was added as. */
-    fun valueOf(catalogue: String, universe: String) = added.getValue(catalogue to universe)
+    /** The universes noted by a word of the scenario's own. */
+    private val noted = HashMap<String, String>()
 
-    @When("the user looks for the universes named {string}")
-    fun looksFor(name: String) {
-        found = entries.searchUniverses(name).body!!
+    /** The value of the universe the [ref] names; none of a fandom bound to no universe, or of a word noted of none. */
+    fun valueOrNull(ref: String): String? {
+        val fandom = FANDOM.matchEntire(ref)?.destructured
+        if (fandom != null) return fandomUniverse(fandom.component2(), fandom.component1())
+        val entry = ENTRY.matchEntire(ref)?.destructured?.let { (entry, catalogue) -> added[catalogue to entry] }
+        return entry ?: noted[ref] ?: ref.takeIf { ':' in it && ' ' !in it }
     }
 
-    @Then("the universe {string} of {string} is found, named {string}")
-    fun isFound(universe: String, catalogue: String, name: String) =
-        assertEquals(name, found.single { it.catalogue == catalogue && it.universe == universe }.name, "$found")
+    /** The value of the universe the [ref] names. */
+    fun valueOf(ref: String): String = assertNotNull(valueOrNull(ref), "no universe \"$ref\"")
 
+    /** The universe the site's fandom [key] of [source] is bound to; none of one bound to none. */
+    fun fandomUniverse(source: String, key: String): String? =
+        stores.withUniverses().first().universes.fandoms.sites.fandomOf(SiteFandomRef(source, key))?.let {
+            FandomRepository.value(it)
+        }
+
+    /** The universe [value] noted by the [word]: noted of it before, the same; else noted now. */
+    fun note(word: String, value: String) {
+        assertEquals(noted.getOrPut(word) { value }, value, "the universe \"$word\"")
+    }
+
+    /** The universe added of the entry: added before, the same one. */
     @When("the user adds the universe {string} of {string}")
     fun adds(universe: String, catalogue: String) {
-        added[catalogue to universe] = universes.addUniverse(UniverseRef(catalogue, universe)).body!!.value
-    }
-
-    /** The user says the work is of the universe the entry [universe] of the [catalogue] was added as. */
-    @When("the user says the work {string} of {string} is of the universe {string} of {string}")
-    fun workOf(work: String, source: String, universe: String, catalogue: String) {
-        val id = stores.source(source)?.items?.idOf(work) ?: error("$source has no work $work")
-        val answer = FacetCorrection(UniverseFacets.UNIVERSE, added = true, key = added.getValue(catalogue to universe))
-        corrections.correctFacet(source, id, answer)
-        background.run()
-    }
-
-    /** The characters of the universe added of the entry read no more: its entry alone read of the catalogue anew. */
-    @When("the user reads the characters of the universe {string} of {string} no more")
-    fun charactersOff(universe: String, catalogue: String) {
-        val value = added.getValue(catalogue to universe)
-        assertEquals(false, universes.chooseUniverseCharacters(UniverseCharacters(value, false)).body!!.characters)
-    }
-
-    @When("the user asks for the universe {string} of {string} anew")
-    fun anew(universe: String, catalogue: String) =
-        assertEquals(
-            200,
-            universes.refreshUniverse(UniverseKeyRef(added.getValue(catalogue to universe))).statusCode.value(),
-        )
-
-    /** The list of the universes bound to an entry of a catalogue, of no site's fandom, holds the universe added. */
-    @Then(
-        "the universes bound to a catalogue's entry, of no fandom of {string}, list the universe {string} of {string}"
-    )
-    fun listedBound(site: String, universe: String, catalogue: String) {
-        val value = added.getValue(catalogue to universe)
-        val page = universes.listUniverses(null, null, null, true, null, listOf(site), 0, LIMIT).body!!
-        assertTrue(page.universes.any { it.value == value }, "${page.universes.map { it.value }}")
-        val ofSite = universes.listUniverses(null, null, null, null, listOf(site), null, 0, LIMIT).body!!
-        assertTrue(ofSite.universes.none { it.value == value }, "of $site: ${ofSite.universes.map { it.value }}")
-    }
-
-    /** A universe of no value the dictionary has: none (404). */
-    @Then("the universe {string} is none of the dictionary")
-    fun none(value: String) {
-        val refused = assertFailsWith<Refused> { universes.getUniverse(value) }
-        assertEquals(Refusal.NO_SUCH_UNIVERSE, refused.refusal)
+        val value = universes.addUniverse(UniverseRef(catalogue, universe)).body!!.value
+        added.put(catalogue to universe, value)?.let { assertEquals(it, value, "$universe of $catalogue added again") }
     }
 
     /** The catalogue does not answer of the universe: not added, the user told the catalogue is silent (502). */
-    @Then("adding the universe {string} of {string} is refused, the catalogue silent")
+    @Then("adding the universe {string} of {string} is refused: the catalogue is silent")
     fun refusedSilent(universe: String, catalogue: String) {
         val refused = assertFailsWith<Refused> { universes.addUniverse(UniverseRef(catalogue, universe)) }
         assertEquals(Refusal.CATALOGUE_SILENT, refused.refusal)
     }
 
-    @Then("the universe {string} of {string} has the character {string}")
-    fun hasCharacter(universe: String, catalogue: String, name: String) {
-        val characters = entries.listCharacters(catalogue, universe).body!!
-        assertTrue(characters.any { name in it.names }, "${characters.map { it.names }}")
+    /** The user's own name of the universe; blank, the user's name taken back. */
+    @When("the user names the universe {string} {string}")
+    fun names(ref: String, name: String) {
+        universes.nameUniverse(UniverseName(valueOf(ref), name.ifBlank { null }))
     }
 
+    /** The characters of the universe read (on) or not (off): of none, its entries alone read of the catalogue anew. */
+    @When("the user turns the characters of the universe {string} {word}")
+    fun turns(ref: String, way: String) {
+        val read = mapOf("on" to true, "off" to false).getValue(way)
+        assertEquals(read, universes.chooseUniverseCharacters(UniverseCharacters(valueOf(ref), read)).body!!.characters)
+    }
+
+    @When("the user asks for the universe {string} anew")
+    fun anew(ref: String) =
+        assertEquals(200, universes.refreshUniverse(UniverseKeyRef(valueOf(ref))).statusCode.value())
+
+    /** The entries the universe is of, as its screen lists them: catalogue and entry. */
+    fun entriesOf(ref: String) =
+        universes.getUniverse(valueOf(ref)).body!!.propertyEntries.map { it.catalogue to it.entry }
+
     /**
-     * Taking the universe added of the entry off it — its last — refused unconfirmed; the user is told first what it
-     * takes: the characters no other entry has, the answers on them and their pairings, and their works.
+     * Taking the universe off its entry — its last — refused unconfirmed; the user told first what it takes, a row a
+     * fact: "characters going" no other entry has, the "answers going" on them and their pairings, the "works answered
+     * on", the "characters staying" of other entries.
      */
-    @Then(
-        "taking the universe {string} of {string} off its entry is refused unconfirmed, told to take {int} " +
-            "character(s), {int} answer(s) of {int} work(s), {int} character(s) staying"
-    )
-    fun removalTold(universe: String, catalogue: String, characters: Int, answers: Int, works: Int, staying: Int) {
-        val value = added.getValue(catalogue to universe)
-        val told = bindings.getUniverseEntryRemoval(value, catalogue, universe).body!!
-        assertEquals(
-            listOf(true, characters, answers, works, staying),
-            listOf(told.removed, told.characters, told.answers, told.works, told.elsewhere),
-            "$told",
-        )
+    @Then("taking the universe {string} off its entry asks first:")
+    fun asksFirst(ref: String, rows: DataTable) {
+        val value = valueOf(ref)
+        val (catalogue, entry) = entriesOf(ref).single()
+        val told = bindings.getUniverseEntryRemoval(value, catalogue, entry).body!!
+        assertEquals(true, told.removed, "$told")
+        val facts =
+            mapOf(
+                "characters going" to told.characters,
+                "answers going" to told.answers,
+                "works answered on" to told.works,
+                "characters staying" to told.elsewhere,
+            )
+        rows.asLists().drop(1).forEach { (fact, number) ->
+            assertEquals(number, "${facts[fact] ?: error("no fact \"$fact\" of a removal: $facts")}", fact)
+        }
         val refused =
             assertFailsWith<Refused> {
-                bindings.bindUniverseEntry(UniverseEntryBinding(value, catalogue, universe, false, false))
+                bindings.bindUniverseEntry(UniverseEntryBinding(value, catalogue, entry, false, false))
             }
         assertEquals(Refusal.ENTRY_REMOVAL_UNCONFIRMED, refused.refusal)
     }
 
-    @When("the user takes the universe {string} of {string} off its entry, confirmed")
-    fun takenOff(universe: String, catalogue: String) {
-        bindings.bindUniverseEntry(
-            UniverseEntryBinding(added.getValue(catalogue to universe), catalogue, universe, false, true)
-        )
+    @When("the user takes the universe {string} off its entry, confirmed")
+    fun takenOff(ref: String) {
+        val value = valueOf(ref)
+        entriesOf(ref).forEach { (catalogue, entry) ->
+            bindings.bindUniverseEntry(UniverseEntryBinding(value, catalogue, entry, false, true))
+        }
     }
 
-    /** The entry gone from the dictionary with its characters, and the work's answers on the character [character]. */
-    @Then(
-        "the entry {string} of {string} is gone with its characters, the work {string} of {string} answered on " +
-            "{string} no more"
-    )
-    fun gone(universe: String, catalogue: String, work: String, source: String, character: String) {
-        assertEquals(emptyList(), entries.listCharacters(catalogue, universe).body!!.map { it.character })
-        val store = stores.source(source)!!
-        val id = store.items.idOf(work)!!
-        val value = UniverseFacet.valueOf(catalogue, character)
-        assertEquals(emptyList(), store.corrections.facetsOf(id).filter { value in it.key }.map { it.key })
-        assertEquals(
-            emptyList(),
-            store.unknowns.ofFacet(UniverseFacets.PAIRINGS).filter { it.itemId == id && value in it.key },
-        )
-    }
+    /**
+     * What the user says a universe is to another, a row a word: "merged into" the other, "under" it, "not under" it,
+     * "apart from" it; one refused, the key of the refusal in the column "refused".
+     */
+    @When("the user relates the universes:")
+    fun relates(rows: DataTable) =
+        rows.asMaps().forEach { row ->
+            val universe = valueOf(row.getValue("universe")!!)
+            val other = valueOf(row.getValue("other")!!)
+            val request =
+                when (val relation = row.getValue("relation")) {
+                    "merged into" -> UniverseRelationRequest(other, universe, UniverseRelation.MERGED)
+                    "under" -> UniverseRelationRequest(other, universe, UniverseRelation.CHILD)
+                    "not under" -> UniverseRelationRequest(other, universe, UniverseRelation.NONE)
+                    "apart from" -> UniverseRelationRequest(universe, other, UniverseRelation.DIFFERENT)
+                    else -> error("no relation \"$relation\"")
+                }
+            val refusal = row["refused"].orEmpty()
+            if (refusal.isNotEmpty())
+                assertEquals(refusal, assertFailsWith<Refused> { universes.relateUniverses(request) }.refusal.code)
+            else assertEquals(request.universe, universes.relateUniverses(request).body!!.value)
+        }
 
     private companion object {
-        /** The universes of a page of the list, enough of the tests' own. */
-        const val LIMIT = 500
+        val FANDOM = Regex("fandom (.+) of (\\S+)")
+        val ENTRY = Regex("(\\S+) of (\\S+)")
     }
 }
