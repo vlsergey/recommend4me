@@ -1,5 +1,6 @@
 package io.github.vlsergey.recommend4me.scenario.part
 
+import io.cucumber.datatable.DataTable
 import io.cucumber.java.en.Given
 import io.cucumber.java.en.Then
 import io.cucumber.java.en.When
@@ -64,18 +65,29 @@ class PartVectorSteps(
     private fun text(id: Long, n: Int) =
         "The $n-th chapter of $id: a road walked for days.\nA harbour of ships, and of a lantern lit on a reef."
 
-    @Given("the site {string} has the work {string} of {int} chapter(s)")
-    fun work(source: String, work: String, chapters: Int) {
-        siteWorks.send(
-            source,
-            mapOf("work" to work, "title" to "The work $work", "tags" to "space", "annotation" to "A work"),
-        )
-        chaptered(source, work, chapters)
-    }
+    /**
+     * The works of the site and their chapters, a row a work: its "chapters", kept as its site gives them; "dated"
+     * "past the stage's mark" of chapters of a date the stage's mark is past — no work's chapters are read to find
+     * them.
+     */
+    @Given("the site {string} has the works of chapters:")
+    fun works(source: String, rows: DataTable) =
+        rows.asMaps().forEach { row ->
+            val work = row.getValue("work")!!
+            val chapters = row.getValue("chapters")!!.toInt()
+            if (row["dated"] == null) {
+                siteWorks.send(
+                    source,
+                    mapOf("work" to work, "title" to "The work $work", "tags" to "space", "annotation" to "A work"),
+                )
+                chaptered(source, work, chapters)
+            } else {
+                assertEquals(PAST_MARK, row["dated"])
+                markedPast(source, work, chapters)
+            }
+        }
 
-    /** A chapter more of the work, of a date the stage's mark is past: no work's chapters are read to find it. */
-    @When("the work {string} of {string} is given {int} chapters, the stage's mark past their date")
-    fun markedPast(work: String, source: String, chapters: Int) {
+    private fun markedPast(source: String, work: String, chapters: Int) {
         chaptered(source, work, chapters)
         val index = lists.of(stores.source(source)!!.type)
         WorkScope.entries.forEach {
@@ -85,27 +97,38 @@ class PartVectorSteps(
         index.commit()
     }
 
-    /** Every turn of the works not marked or rated, a portion of two works each, till none is left. */
-    @When("the stage of the chapters' windows of {string} turns, two works a portion, till none is left")
-    fun turns(type: String) = inBackground {
-        var cursor: TaskCursor? = TaskCursor.FIRST
-        while (cursor != null) cursor = partVectors.turn(type, WorkScope.OTHER, cursor, PORTION)
+    /**
+     * Every turn of the works not marked or rated, a portion of two works each, till none is left — from the first work
+     * again, the stage to be done of every work again, if it says so.
+     */
+    @When(
+        "^the stage of the chapters' windows of \"([^\"]*)\" turns( from the first work again)?, " +
+            "two works a portion, till none is left$"
+    )
+    fun turns(type: String, again: String?) {
+        if (again != null) sweeps.reset(WorkStage.WINDOWS, type, stores.type(type)!!.sources.map { it.id })
+        inBackground {
+            var cursor: TaskCursor? = TaskCursor.FIRST
+            while (cursor != null) cursor = partVectors.turn(type, WorkScope.OTHER, cursor, PORTION)
+        }
     }
 
-    @When("the stage of the chapters' windows of {string} is to be done of every work again")
-    fun reset(type: String) = sweeps.reset(WorkStage.WINDOWS, type, stores.type(type)!!.sources.map { it.id })
-
-    @Then("every chapter of the work {string} of {string} has its windows, each once: {int} chapters")
-    fun windowed(work: String, source: String, chapters: Int) {
-        val windows = stores.source(source)!!.parts.windows
-        val id = idOf(source, work)
-        assertEquals(setOf(id), windows.windowCountsOf(listOf(id), windowsId).keys, "the work's windows")
-        assertEquals(0, waiting(work, source), "every part's windows")
-        assertEquals(chapters, stores.source(source)!!.parts.workWindows.byPart(id, windowsId).size)
-    }
-
-    @Then("{int} chapter(s) of the work {string} of {string} wait(s) for its windows")
-    fun waits(count: Int, work: String, source: String) = assertEquals(count, waiting(work, source))
+    /**
+     * The chapters' windows of the works of the site, a row a work: how many of its chapters have their windows, each
+     * once — the work's windows counted of it alone —, and how many wait for theirs.
+     */
+    @Then("the chapters' windows of the works of {string} are:")
+    fun windowed(source: String, rows: DataTable) =
+        rows.asMaps().forEach { row ->
+            val work = row.getValue("work")!!
+            val id = idOf(source, work)
+            row["with windows"]?.let { chapters ->
+                val windows = stores.source(source)!!.parts.windows
+                assertEquals(setOf(id), windows.windowCountsOf(listOf(id), windowsId).keys, "the windows of $work")
+                assertEquals(chapters.toInt(), stores.source(source)!!.parts.workWindows.byPart(id, windowsId).size)
+            }
+            assertEquals(row.getValue("waiting")!!.toInt(), waiting(work, source), "the chapters of $work waiting")
+        }
 
     private fun waiting(work: String, source: String) =
         stores.source(source)!!.parts.windows.waitingOf(listOf(idOf(source, work)), windowsId).size
@@ -114,6 +137,9 @@ class PartVectorSteps(
         /** The content type of the scenario and its site. */
         const val TYPE = "parted"
         const val SITE = "partsite"
+
+        /** The chapters of a date the stage's mark is past. */
+        private const val PAST_MARK = "past the stage's mark"
 
         /** The works a turn of the stage takes. */
         private const val PORTION = 2

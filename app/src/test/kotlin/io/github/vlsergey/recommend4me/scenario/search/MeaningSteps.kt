@@ -1,14 +1,13 @@
 package io.github.vlsergey.recommend4me.scenario.search
 
+import io.cucumber.datatable.DataTable
 import io.cucumber.java.en.Then
-import io.cucumber.java.en.When
 import io.github.vlsergey.recommend4me.database.WholeGrant
 import io.github.vlsergey.recommend4me.database.WholeReads
 import io.github.vlsergey.recommend4me.fulltext.FullTextNearest
 import io.github.vlsergey.recommend4me.item.ItemKey
 import io.github.vlsergey.recommend4me.search.Search
 import io.github.vlsergey.recommend4me.search.SearchPieces
-import io.github.vlsergey.recommend4me.search.SearchResult
 import io.github.vlsergey.recommend4me.search.WindowTexts
 import io.github.vlsergey.recommend4me.source.Stores
 import io.github.vlsergey.recommend4me.textvector.TextVectors
@@ -28,59 +27,49 @@ class MeaningSteps(
     private val textVectors: TextVectors,
     private val windowTexts: WindowTexts,
 ) {
-    /** What the last search found. */
-    private var found: SearchResult? = null
+    /** The key of the work its site names so, among the sites of the [type]. */
+    private fun keyOf(type: String, work: String): ItemKey {
+        val source = stores.type(type)!!.sources.firstOrNull { it.items.idOf(work) != null }
+        assertNotNull(source, "a work $work of $type")
+        return ItemKey(source.id, source.items.idOf(work)!!)
+    }
 
-    private fun keyOf(source: String, work: String) =
-        ItemKey(source, stores.source(source)?.items?.idOf(work) ?: error("$source has no work $work"))
-
-    /** The windows of the site's type nearest to the [line] by meaning, as the search reads them. */
-    private fun nearest(source: String, line: String) =
+    /** The windows of the [type] nearest to the [line] by meaning, as the search reads them. */
+    private fun nearest(type: String, line: String) =
         WholeReads.granted(WholeGrant.SEARCH_BY_MEANING) { reads ->
-            meaning.nearest(reads, stores.typeOf(source), textVectors.query(line)!!)
+            meaning.nearest(reads, stores.type(type)!!, textVectors.query(line)!!)
         }
 
-    @When("the user searches {string} for {string}, unreranked")
-    fun searched(type: String, line: String) {
-        found = search.search(type, line, "ru", rerank = false, learnt = false)!!
-    }
-
-    /** Found by meaning by the full-text vectors of the part's windows, the place of the line in it marked. */
-    @Then("the work {string} of {string} is found by its part {string}, the words marked at {string}")
-    fun foundBy(work: String, source: String, field: String, marked: String) {
-        val key = keyOf(source, work)
-        val found = found!!
-        assertEquals(field, found.nearest[key]?.field)
-        val place = assertNotNull(found.places[key])
-        assertEquals(field, place.field)
-        assertEquals(marked.split(", ").map { it.toInt() }, place.marked)
-    }
-
-    @Then("the pieces of the work {string} of {string} weigh more than those of the work {string}")
-    fun above(work: String, source: String, other: String) {
-        fun piecesOf(key: ItemKey) = found!!.features[key]?.get(SearchPieces.PIECES) ?: 0.0
-        val above = piecesOf(keyOf(source, work))
-        val below = piecesOf(keyOf(source, other))
-        assertTrue(above > below, "$above against $below")
-    }
-
-    @Then("the window of the work {string} of {string} nearest by meaning to {string} reads it")
-    fun reads(work: String, source: String, line: String) {
-        val key = keyOf(source, work)
-        val window = nearest(source, line).windows.first { it.key == key }
-        val text = assertNotNull(windowTexts.of(listOf(window))[window])
-        assertTrue(line in text, text)
-    }
-
-    @Then("the work {string} of {string} is found by meaning by {string}")
-    fun foundByMeaning(work: String, source: String, line: String) {
-        val key = keyOf(source, work)
-        assertTrue(nearest(source, line).windows.any { it.key == key }, "found by meaning by $line")
-    }
-
-    @Then("the work {string} of {string} is not found by meaning by {string}")
-    fun notFoundByMeaning(work: String, source: String, line: String) {
-        val key = keyOf(source, work)
-        assertTrue(nearest(source, line).windows.none { it.key == key }, "found by meaning by $line no more")
+    /**
+     * What the search of the [type] by the [line] finds, not reranked, a row a work: whether it is "found by meaning",
+     * by the full-text vectors of its windows; the part it is found "in", the place of the line in it — the words
+     * "marked" at —; whether "its window nearest" "reads the line", of the chapter's own text; and the work its pieces
+     * "weigh above".
+     */
+    @Then("the search of {string} by {string}, unreranked, finds:")
+    fun finds(type: String, line: String, rows: DataTable) {
+        val found = search.search(type, line, "ru", rerank = false, learnt = false)!!
+        val windows = nearest(type, line).windows
+        rows.asMaps().forEach { row ->
+            val work = row.getValue("work")!!
+            val key = keyOf(type, work)
+            val window = windows.firstOrNull { it.key == key }
+            assertEquals(row["found by meaning"] == "yes", window != null, "$work found by meaning by $line")
+            row["in"]?.let { part ->
+                assertEquals(part, found.nearest[key]?.field)
+                val place = assertNotNull(found.places[key])
+                assertEquals(part, place.field)
+                assertEquals(row.getValue("marked")!!.split(", ").map { it.toInt() }, place.marked)
+            }
+            if (row["its window nearest"] == "reads the line") {
+                val text = assertNotNull(windowTexts.of(listOf(window!!))[window])
+                assertTrue(line in text, text)
+            }
+            row["its pieces weigh above"]?.let { other ->
+                fun piecesOf(of: ItemKey) = found.features[of]?.get(SearchPieces.PIECES) ?: 0.0
+                val (above, below) = piecesOf(key) to piecesOf(keyOf(type, other))
+                assertTrue(above > below, "$above against $below")
+            }
+        }
     }
 }

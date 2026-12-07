@@ -1,12 +1,12 @@
 package io.github.vlsergey.recommend4me.scenario.search
 
+import io.cucumber.datatable.DataTable
 import io.cucumber.java.After
 import io.cucumber.java.en.Given
 import io.cucumber.java.en.Then
 import io.cucumber.java.en.When
 import io.github.vlsergey.recommend4me.api.model.ItemPage
 import io.github.vlsergey.recommend4me.api.model.ItemQuery
-import io.github.vlsergey.recommend4me.api.model.ItemSummary
 import io.github.vlsergey.recommend4me.api.model.SearchFit
 import io.github.vlsergey.recommend4me.api.model.SearchJudgment
 import io.github.vlsergey.recommend4me.folder.DataFolder
@@ -38,8 +38,10 @@ class SearchSteps(
     /** The files the scenario put in the folder of the models. */
     private val placed = ArrayList<Path>()
 
-    /** The page of the list the last search showed. */
-    private var shown: ItemPage? = null
+    /** The last search: of the type, by the line, the page of the list it showed. */
+    private class Shown(val type: String, val line: String, val page: ItemPage)
+
+    private var shown: Shown? = null
 
     @When("the user has the search of {string} learn anew")
     fun learnAnew(type: String) = assertEquals(204, search.fitSearch(type).statusCode.value())
@@ -57,55 +59,57 @@ class SearchSteps(
         assertNotNull(plugins.reranker(), "the reranker ready")
     }
 
-    @When("the user searches the works of {string} for {string}")
-    fun searches(type: String, line: String) {
-        shown = items.page(type, ItemQuery(search = line))
-    }
-
-    /** What the reranker said of the works found for the [line] is kept: a search of it again reads them. */
-    @Then("the reranker's word on the works of {string} found for {string} is kept")
-    fun rerankerKept(type: String, line: String) {
-        val reranker = assertNotNull(plugins.reranker())
-        assertTrue(stores.type(type)!!.searchScores.of(reranker.id, line).isNotEmpty(), "the reranker's scores kept")
-    }
-
-    /** What the reranker said of the work found for the [line] is kept: it was read against the line. */
-    @Then("the reranker's word on the work {string} of {string} found for {string} is kept")
-    fun rerankerKeptOf(work: String, source: String, line: String) {
-        val reranker = assertNotNull(plugins.reranker())
-        val kept = stores.typeOf(source).searchScores.of(reranker.id, line)
-        assertTrue(ItemKey(source, idOf(source, work)) in kept, "$work among ${kept.keys}")
+    /**
+     * The works the search of the [type] by the [line] finds, as its page shows them, a row a work found: the field its
+     * snippet is "found in", whether it was found "by" its "words" or its "meaning", the words "marked" in the snippet
+     * — each passage apart by "|" —, and whether the "reranker" of the build "read" it against the line, its word kept.
+     */
+    @Then("the search of {string} by {string} finds:")
+    fun finds(type: String, line: String, rows: DataTable) {
+        val page = items.page(type, ItemQuery(search = line))
+        shown = Shown(type, line, page)
+        rows.asMaps().forEach { row ->
+            val work = row.getValue("work")!!
+            val key = keyOf(type, work)
+            val summary = page.items.firstOrNull { it.source == key.source && it.item == key.id }
+            assertNotNull(summary, "$work found among ${page.items.map { it.title }}")
+            val match = summary.searchMatch
+            row["found in"]?.let { assertEquals(it, match?.field, "where $work is found") }
+            row["by"]?.let { assertEquals(it == "meaning", match?.byMeaning, "what $work is found by") }
+            row["marked"]?.let { marked ->
+                val highlights = match!!.highlights.map { match.text.substring(it.start, it.end) }
+                assertEquals(marked.split("|"), highlights, "the words of $work marked")
+            }
+            row["reranker"]?.let { read ->
+                val reranker = assertNotNull(plugins.reranker(), "the reranker ready")
+                val kept = stores.type(type)!!.searchScores.of(reranker.id, line)
+                assertEquals(read == "read", key in kept, "the reranker's word on $work among ${kept.keys}")
+            }
+        }
     }
 
     /**
-     * The work as the last search showed it, found by the words of the line: its [field], the words marked — each
-     * passage marked apart by "|".
+     * The user's word on how the snippet a work is shown with by the last search answers the line, a row a work: a
+     * feature of the order of what a search finds is learnt of.
      */
-    @Then("the work {string} of {string} is shown found by the words {string} of its {string}")
-    fun shownByWords(work: String, source: String, words: String, field: String) {
-        val match = assertNotNull(summaryOf(work, source).searchMatch, "a match shown")
-        assertEquals(
-            listOf<Any?>(field, false, words.split("|")),
-            listOf(match.field, match.byMeaning, match.highlights.map { match.text.substring(it.start, it.end) }),
-        )
+    @When("the user judges the snippets the works are shown with:")
+    fun judges(rows: DataTable) {
+        val shown = assertNotNull(shown, "a search made")
+        rows.asMaps().forEach { row ->
+            val key = keyOf(shown.type, row.getValue("work")!!)
+            val summary = shown.page.items.first { it.source == key.source && it.item == key.id }
+            val match = assertNotNull(summary.searchMatch, "a snippet shown")
+            val fit = SearchFit.valueOf(row.getValue("fit")!!.uppercase())
+            val judged = SearchJudgment(shown.line, key.source, key.id, match.field, match.text, fit)
+            assertEquals(204, search.judgeSearch(shown.type, judged).statusCode.value())
+        }
     }
 
-    /** The work as the last search showed it. */
-    private fun summaryOf(work: String, source: String): ItemSummary {
-        val id = idOf(source, work)
-        val page = assertNotNull(shown, "a search made")
-        return assertNotNull(page.items.firstOrNull { it.source == source && it.item == id }, "$work found")
-    }
-
-    /**
-     * The user's word on how the snippet the work is shown with for the last line searched answers it: a feature of the
-     * order of what a search finds is learnt of.
-     */
-    @When("the user judges the work {string} of {string} as shown for {string} of {string}: {word}")
-    fun judges(work: String, source: String, line: String, type: String, fit: String) {
-        val match = assertNotNull(summaryOf(work, source).searchMatch, "a snippet shown")
-        val judged = SearchJudgment(line, source, idOf(source, work), match.field, match.text, SearchFit.valueOf(fit))
-        assertEquals(204, search.judgeSearch(type, judged).statusCode.value())
+    /** The key of the work its site names so, among the sites of the [type]. */
+    private fun keyOf(type: String, work: String): ItemKey {
+        val source = stores.type(type)!!.sources.firstOrNull { it.items.idOf(work) != null }
+        assertNotNull(source, "a work $work of $type")
+        return ItemKey(source.id, source.items.idOf(work)!!)
     }
 
     /** The search of the [type] learnt how much every feature the works are found by weighs, as its quality tells. */

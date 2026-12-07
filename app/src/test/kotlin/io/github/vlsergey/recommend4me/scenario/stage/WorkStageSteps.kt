@@ -1,5 +1,6 @@
 package io.github.vlsergey.recommend4me.scenario.stage
 
+import io.cucumber.datatable.DataTable
 import io.cucumber.java.en.Given
 import io.cucumber.java.en.Then
 import io.cucumber.java.en.When
@@ -19,6 +20,7 @@ import io.github.vlsergey.recommend4me.worklist.WorkStage
 import io.github.vlsergey.recommend4me.worklist.WorkStages
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
 /**
@@ -35,10 +37,10 @@ class WorkStageSteps(
     private val textVectors: TextVectors,
     private val background: HeldBackground,
 ) {
-    /** Where the stages stood of the works when the scenario noted them, by the works. */
-    private val noted = HashMap<ItemKey, WorkStages>()
+    /** Where the stages stood of the works when the scenario last looked, by the works. */
+    private val looked = HashMap<ItemKey, WorkStages>()
 
-    /** The vector of a work's title when the scenario noted it, by the works. */
+    /** The vector of a work's title when the scenario last looked, by the works. */
     private val titles = HashMap<ItemKey, ByteArray>()
 
     private fun keyOf(source: String, work: String) =
@@ -47,30 +49,31 @@ class WorkStageSteps(
     private fun stagesOf(key: ItemKey): WorkStages =
         WorkStages.of(lists.of(stores.typeOf(key.source).id), key.source, listOf(key.id)).getValue(key.id)
 
-    private fun stages(names: String) = names.split(", ").map { WorkStage.valueOf(it) }
-
-    @Then("where the stages stand of the work {string} of {string} is noted")
-    fun note(work: String, source: String) {
-        val key = keyOf(source, work)
-        noted[key] = stagesOf(key)
-    }
-
-    @Then("the stage {word} did the work {string} of {string}")
-    fun did(stage: String, work: String, source: String) =
-        assertTrue(stagesOf(keyOf(source, work))[WorkStage.valueOf(stage)] > 0, "$stage of $work")
-
-    @Then("the stages {string} of the work {string} of {string} stand as noted")
-    fun asNoted(names: String, work: String, source: String) {
-        val key = keyOf(source, work)
-        stages(names).forEach { assertEquals(noted.getValue(key)[it], stagesOf(key)[it], "$it of $work") }
-    }
-
-    @Then("the stage {word} did the work {string} of {string} again since noted")
-    fun again(stage: String, work: String, source: String) {
-        val key = keyOf(source, work)
-        val it = WorkStage.valueOf(stage)
-        assertTrue(stagesOf(key)[it] > noted.getValue(key)[it], "$stage of $work looked at again")
-    }
+    /**
+     * Where the stages of the tasks over the works stand of the works of the site as the index of the list keeps it, a
+     * row a work and a column a stage: "done" of a stage that did it, "as before" of one that stands where it stood the
+     * last time the scenario looked, "again" of one that did it again since, "any" of one only looked at.
+     */
+    @Then("the stages of the works of {string} stand:")
+    fun stand(source: String, rows: DataTable) =
+        rows.asMaps().forEach { row ->
+            val key = keyOf(source, row.getValue("work")!!)
+            val now = stagesOf(key)
+            row.filterKeys { it != "work" }
+                .forEach { (name, stands) ->
+                    val stage = WorkStage.valueOf(name!!.uppercase())
+                    val at = now[stage]
+                    val before = looked[key]?.get(stage)
+                    val told = "$name of ${row["work"]}: $at, $before before"
+                    when (stands) {
+                        "done" -> assertTrue(at > 0, told)
+                        "as before" -> assertEquals(before, at, told)
+                        "again" -> assertTrue(before != null && at > before, told)
+                        else -> assertEquals("any", stands, told)
+                    }
+                }
+            looked[key] = now
+        }
 
     /** The texts and the vector of the title the document of the work in the index of the list holds. */
     private fun held(key: ItemKey): Map<String, ByteArray> {
@@ -81,33 +84,39 @@ class WorkStageSteps(
 
     private fun String.field() = ListTexts.vectorField(plugins.textEncoder()!!.id, this)
 
-    @Then("the document of the work {string} of {string} holds the vector of its title and its annotation {string}")
-    fun holds(work: String, source: String, annotation: String) {
+    /**
+     * What the document of the work in the index of the list holds, a row a text: its "title" "a vector", or "a vector
+     * made anew" since the scenario last looked; its "annotation" as it is.
+     */
+    @Then("the list's document of the work {string} of {string} holds:")
+    fun holds(work: String, source: String, rows: DataTable) {
         val key = keyOf(source, work)
         val held = held(key)
-        assertTrue(TITLE.field() in held, "the vector of the title")
-        assertEquals(annotation, String(held.getValue(ListTexts.textField(ANNOTATION))))
-        titles[key] = held.getValue(TITLE.field())
+        rows.asLists().forEach { (text, holds) ->
+            if (text != TITLE) assertEquals(holds, held[ListTexts.textField(text!!)]?.let { String(it) }, text)
+            else {
+                val vector = assertNotNull(held[TITLE.field()], "the vector of the title")
+                if (holds == MADE_ANEW)
+                    assertFalse(titles.getValue(key).contentEquals(vector), "the new title's vector")
+                else assertEquals(A_VECTOR, holds)
+                titles[key] = vector
+            }
+        }
     }
 
-    @Then("the document of the work {string} of {string} holds the vector of its new title")
-    fun newTitle(work: String, source: String) {
-        val key = keyOf(source, work)
-        assertFalse(titles.getValue(key).contentEquals(held(key).getValue(TITLE.field())), "the new title's vector")
-    }
-
-    /** The index of the list marked current as of nought, its writing planned as at a start. */
-    @When("the index of the list of {string} is marked current as of nought and planned at a start")
-    fun nought(type: String) {
+    /** The index of the list marked current as of nought, its writing planned as at a start, written again. */
+    @Then(
+        "the index of the list of {string}, marked current as of nought and planned at a start, is written again of " +
+            "the site {string}"
+    )
+    fun nought(type: String, source: String) {
         val index = lists.of(type)
         ListCursors.nought(index)
         index.commit()
         indexing.plan(type, "start")
         background.run()
+        assertTrue(ListCursors(lists.of(type)).written(source) > 0)
     }
-
-    @Then("the index of the list of {string} was written again of the site {string}")
-    fun writtenAgain(type: String, source: String) = assertTrue(ListCursors(lists.of(type)).written(source) > 0)
 
     /**
      * The stage never did the work and keeps no mark of its source — as every stage before they kept marks, and a stage
@@ -132,5 +141,9 @@ class WorkStageSteps(
 
         /** The text of a work's annotation. */
         const val ANNOTATION = "annotation"
+
+        /** What the document holds of the title: a vector, or one made anew. */
+        const val A_VECTOR = "a vector"
+        const val MADE_ANEW = "a vector made anew"
     }
 }

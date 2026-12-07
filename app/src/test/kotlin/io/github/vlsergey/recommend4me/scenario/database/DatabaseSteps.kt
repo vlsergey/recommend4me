@@ -41,13 +41,16 @@ class DatabaseSteps(private val queries: DatabaseQueries) {
         renamed.clear()
     }
 
-    @Then("the statement wrote {long} rows")
-    fun wrote(rows: Long) {
-        assertNull(written!!.error)
-        assertEquals(rows, written!!.rows)
+    /** What the screen of the database tells of the last statement run: "<n> rows written", or "an error". */
+    @Then("the screen of the database tells {string}")
+    fun tells(told: String) {
+        val written = written!!
+        if (told == ERROR) assertNotNull(written.error)
+        else {
+            assertNull(written.error)
+            assertEquals("${written.rows} rows written", told)
+        }
     }
-
-    @Then("the statement failed") fun failed() = assertNotNull(written!!.error)
 
     @Then("the query {string} of {string} answers {string}")
     fun answers(sql: String, database: String, value: String) {
@@ -63,5 +66,8 @@ class DatabaseSteps(private val queries: DatabaseQueries) {
     private companion object {
         /** What a table renamed by hand is named with after its name. */
         const val ASIDE = "aside"
+
+        /** What the screen tells of a statement that failed. */
+        const val ERROR = "an error"
     }
 }

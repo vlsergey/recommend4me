@@ -1,9 +1,8 @@
 package io.github.vlsergey.recommend4me.scenario.background
 
+import io.cucumber.datatable.DataTable
 import io.cucumber.java.After
-import io.cucumber.java.en.Given
 import io.cucumber.java.en.Then
-import io.cucumber.java.en.When
 import io.github.vlsergey.recommend4me.background.BackgroundThreads
 import io.github.vlsergey.recommend4me.background.Threads
 import java.time.Duration
@@ -23,45 +22,64 @@ import kotlin.test.assertTrue
 class ThreadSteps {
     private var threads: Threads? = null
 
-    /** How many times the work begun later and taken back before its time began. */
-    private val began = AtomicInteger()
-
     private val background
         get() = threads!!
 
-    @Given("the background's threads, made as the application makes them")
-    fun made() {
+    /** What the threads are given, by the words a row names it with: what it does, and how that is seen. */
+    private val behaviours: Map<String, Pair<String, () -> Unit>> =
+        mapOf(
+            "a work started" to ("runs on a thread of its own, awaited" to ::started),
+            "a work started and waiting, interrupted" to ("ends" to ::interrupted),
+            "a work begun later" to ("begins once its delay passes" to ::later),
+            "a work begun later, taken back before its time" to ("never begins" to ::takenBack),
+            "a round that failed" to ("the rounds go on after it, till they are stopped" to ::rounds),
+            "works side by side" to
+                ("give every result in the order asked, a failure its own cause, none of nothing" to ::sideBySide),
+        )
+
+    /**
+     * The background's threads made as the application makes them, a row a thing they are given — every one of them —
+     * and what it does.
+     */
+    @Then("the background's threads, made as the application makes them, do:")
+    fun made(rows: DataTable) {
         threads = BackgroundThreads().background() as Threads
+        val told = rows.asMaps().associate { it.getValue("given")!! to it.getValue("does")!! }
+        assertEquals(behaviours.mapValues { it.value.first }, told)
+        told.keys.forEach { behaviours.getValue(it).second() }
     }
 
-    @Then("a work started runs on a thread of its own, awaited")
-    fun started() {
+    /** Runs on a thread of its own, awaited. */
+    private fun started() {
         val ran = CountDownLatch(1)
         assertTrue(background.start("started") { ran.countDown() }.await(WAIT))
         assertTrue(ran.await(SECONDS, TimeUnit.SECONDS))
     }
 
-    @Then("a work started and waiting ends once interrupted")
-    fun interrupted() {
+    /** Ends once interrupted. */
+    private fun interrupted() {
         val waiting = background.start("waiting") { runCatching { Thread.sleep(WAIT.toMillis()) } }
         waiting.interrupt()
         assertTrue(waiting.await(WAIT), "an interrupted work ends")
     }
 
-    @Then("a work begun later begins once its delay passes")
-    fun later() {
+    /** Begins once its delay passes. */
+    private fun later() {
         val later = CountDownLatch(1)
         background.later("later", Duration.ofMillis(1)) { later.countDown() }
         assertTrue(later.await(SECONDS, TimeUnit.SECONDS))
     }
 
-    @When("a work begun later is taken back before its time")
-    fun takenBack() {
+    /** Never begins: its time is far beyond the scenario's, and it begins at none of it. */
+    private fun takenBack() {
+        val began = AtomicInteger()
         background.later("never", WAIT) { began.incrementAndGet() }.cancel()
+        later()
+        assertEquals(0, began.get())
     }
 
-    @Then("the rounds go on after a round that failed, till they are stopped")
-    fun rounds() {
+    /** The rounds go on after a round that failed, till they are stopped. */
+    private fun rounds() {
         val rounds = AtomicInteger()
         val twice = CountDownLatch(2)
         val going =
@@ -73,16 +91,14 @@ class ThreadSteps {
         going.stop(WAIT)
     }
 
-    @Then("the works side by side give every result in the order asked, a failure its own cause, none of nothing")
-    fun sideBySide() {
+    /** Every result in the order asked, a failure its own cause, none of nothing. */
+    private fun sideBySide() {
         assertEquals(listOf(1, 2, 3), background.sideBySide("side", 2, listOf({ 1 }, { 2 }, { 3 })))
         assertFailsWith<IllegalStateException> {
             background.sideBySide("failing", 2, listOf({ 1 }, { error("a task fails") }))
         }
         assertEquals(emptyList(), background.sideBySide("none", 2, emptyList<() -> Int>()))
     }
-
-    @Then("the work taken back never began") fun neverBegan() = assertEquals(0, began.get())
 
     @After
     fun closed() {
