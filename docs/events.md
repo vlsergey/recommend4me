@@ -184,7 +184,6 @@ flowchart LR
     o_start --> w_dropOtherEncoderVectors
     o_start --> w_encodeSiteItemChapters
     o_start --> w_encodeSiteItemTexts
-    o_start --> w_fitFieldModels
     o_start --> w_fitFullTextCentre
     o_start --> w_fitGradeModels
     o_start --> w_fitPieceProjection

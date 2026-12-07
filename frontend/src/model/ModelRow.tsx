@@ -85,6 +85,13 @@ export function FittedLine({ m }: { m: ModelState }) {
   );
 }
 
+/** The changes of no word of the user's counted beside a model since it was fitted, and at how many it is fitted again: an item of a list. */
+export function AutoChanges({ m }: { m: ModelState }) {
+  const { t } = useTranslation("model");
+  if (m.autoChanges === undefined) return null;
+  return <li className="text-muted-foreground">{t("ModelsScreen.autoChanges", { count: m.autoChanges, due: m.autoChangesDue ?? 0 })}</li>;
+}
+
 /**
  * The columns every row of the models shares — its name, its method, its quality, its actions —, laid on the list that
  * holds them: each row takes them as its own (a subgrid), so a column stands where it stands in every row, however
@@ -154,7 +161,7 @@ export function ModelRow({
         <div className="col-span-full flex min-w-0 flex-col gap-3 border-t border-dashed px-3 pt-2 pb-4 md:pl-8">
           <p className="text-sm text-muted-foreground">{about}</p>
           {status === "stale" && <p className="text-sm text-maybe">{t("ModelsScreen.stale")}</p>}
-          {(notes.length > 0 || Object.keys(m.settings).length > 0) && (
+          {(notes.length > 0 || m.autoChanges !== undefined || Object.keys(m.settings).length > 0) && (
             <ul className="flex flex-wrap gap-x-4 gap-y-1 text-sm">
               {Object.keys(m.settings).length > 0 && (
                 <li className="tabular-nums">
@@ -166,6 +173,7 @@ export function ModelRow({
                   {n}
                 </li>
               ))}
+              <AutoChanges m={m} />
             </ul>
           )}
           {tried && m.tried.length > 0 && <TriedSettings m={m} />}

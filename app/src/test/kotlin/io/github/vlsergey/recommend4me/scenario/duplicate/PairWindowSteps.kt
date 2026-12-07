@@ -8,29 +8,27 @@ import io.github.vlsergey.recommend4me.api.model.PairCell
 import io.github.vlsergey.recommend4me.api.model.PairRow
 import io.github.vlsergey.recommend4me.api.model.SizeNumber
 import io.github.vlsergey.recommend4me.duplicate.DuplicatesController
-import io.github.vlsergey.recommend4me.duplicate.LoosePairs
 import io.github.vlsergey.recommend4me.item.ItemKey
 import io.github.vlsergey.recommend4me.item.ItemsController
 import io.github.vlsergey.recommend4me.refusal.Refusal
 import io.github.vlsergey.recommend4me.refusal.assertNotFound
 import io.github.vlsergey.recommend4me.source.Stores
-import io.github.vlsergey.recommend4me.tag.TagRepository
-import io.github.vlsergey.recommend4me.wholly
-import io.github.vlsergey.recommend4me.worklist.ListFacetValues
-import io.github.vlsergey.recommend4me.worklist.ListIndexes
 import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
 /**
  * Two works compared as the window of a pair shows them — field by field side by side, each compared by what they share
- * —, the pairs of a work on its screen, and what the search of the duplicates kept of a pair.
+ * —, the pairs of a work on its screen, and a pair as the search of the duplicates kept it.
  */
 class PairWindowSteps(
     private val stores: Stores,
     private val duplicates: DuplicatesController,
     private val items: ItemsController,
-    private val listIndexes: ListIndexes,
 ) {
+    /** The window of every pair as it was shown last, by its two works. */
+    private val shown = HashMap<Set<ItemKey>, DuplicatePair>()
+
     /** A work named "<work> of <site>". */
     private fun keyOf(named: String) = keyOf(named.substringAfterLast(" of "), named.substringBeforeLast(" of "))
 
@@ -50,7 +48,9 @@ class PairWindowSteps(
     @Then("the pair of works {string} and {string} of {string} shows side by side:")
     fun sideBySide(a: String, b: String, type: String, rows: DataTable) {
         val (x, y) = keyOf(a) to keyOf(b)
-        val shown = fields(window(type, x, y))
+        val pair = window(type, x, y)
+        this.shown[setOf(x, y)] = pair
+        val shown = fields(pair)
         assertEquals(shown, fields(window(type, y, x)), "either way round")
         rows.asMaps().forEach { row ->
             val field = row["field"] ?: error("no field: $row")
@@ -112,43 +112,40 @@ class PairWindowSteps(
     }
 
     /**
-     * The pair the search kept of the two works is the pair its window works out of two works no search kept — its
-     * title, the values compared, the authors —, read of what the list holds of the two works' tags, how rare each of
-     * the first's tags is kept by the search.
+     * The pair as the search kept it is the pair its window worked out of the two works before the search kept it, as
+     * it was shown last: every field's cells and measures alike but for the last digits — the title, the values
+     * compared weighed by how rare each is, the authors.
      */
-    @Then(
-        "the search of the duplicates of {string} kept the pair of works {string} and {string} as its window works " +
-            "it out"
-    )
-    fun keptLoose(type: String, a: String, b: String) {
-        val t = stores.type(type)!!
+    @Then("the pair of works {string} and {string} of {string} shows as the search kept it what it showed before")
+    fun keptAsShown(a: String, b: String, type: String) {
         val (first, second) = keyOf(a) to keyOf(b)
-        val own = setOf(first, second)
-        val listed = ListFacetValues.of(listIndexes.of(type), own.toList())
-        assertTrue(listed.values.any { TAGS in it }, "the tags in the list: $listed")
-        val pair = window(type, first, second)
-        val tags =
-            pair.rows.single { it.key == TAGS }.let { if (pair.first.source == first.source) it.first else it.second }
-        val bound = t.tags.bindingsOf(first.source, tags?.propertyValues.orEmpty().map { it.name })
-        assertTrue(bound.isNotEmpty(), "the tags of $a")
-        bound.values.forEach {
-            val key = "$TAGS:${TagRepository.key(it)}"
-            assertTrue(t.duplicates.rarity.of(listOf(key)).isNotEmpty(), "how rare $key is")
-        }
-        val kept = buildList {
-            wholly { reads -> t.duplicates.reads.forEach(reads) { add(it) } }
-        }
-            .first {
-                setOf(it.first, it.second) == own
+        val before = assertNotNull(shown[setOf(first, second)], "the pair of $a and $b shown before")
+        val now = window(type, first, second)
+        assertEquals(before.rows.map { it.key }, now.rows.map { it.key }, "the fields")
+        before.rows.zip(now.rows).forEach { (was, kept) ->
+            assertEquals(cellOf(was.first) to cellOf(was.second), cellOf(kept.first) to cellOf(kept.second), was.key)
+            assertEquals(was.measures.map { it.kind }, kept.measures.map { it.kind }, was.key)
+            was.measures.zip(kept.measures).forEach { (m, k) ->
+                assertEquals(m.value?.toDouble() ?: 0.0, k.value?.toDouble() ?: 0.0, ALIKE, "${was.key}: ${m.kind}")
             }
-        val worked =
-            LoosePairs.candidate(t, t.duplicates.search()!!.encoder, kept.first, kept.second, listIndexes.of(type))!!
-        assertEquals(kept.title, worked.title, ALIKE.toFloat())
-        assertEquals(kept.facets.keys, worked.facets.keys)
-        kept.facets.forEach { (k, v) -> assertEquals(v, worked.facets.getValue(k), ALIKE.toFloat(), k) }
-        assertEquals(kept.sameAuthor, worked.sameAuthor)
+        }
     }
 
+    /** The measures of the field [field] of the pair other than when the pair was shown last. */
+    @Then("the pair of works {string} and {string} of {string} shows its {word} other than before")
+    fun otherThanBefore(a: String, b: String, type: String, field: String) {
+        val (first, second) = keyOf(a) to keyOf(b)
+        val before = assertNotNull(shown[setOf(first, second)], "the pair of $a and $b shown before")
+        fun measures(pair: DuplicatePair) =
+            assertNotNull(pair.rows.firstOrNull { it.key == field }, "the field $field").measures.map {
+                it.kind to it.value?.toDouble()
+            }
+        val was = measures(before)
+        val now = measures(window(type, first, second))
+        assertTrue(was != now, "$field: $was, as before")
+    }
+
+    /** The window of the pair has no row of the field [field]: neither work has it, or it is not compared. */
     @Then("the work {string} of {string} is paired with the work {string} of {string}")
     fun pairedWith(a: String, aSource: String, b: String, bSource: String) {
         val own = keyOf(aSource, a)
@@ -181,7 +178,6 @@ class PairWindowSteps(
     }
 
     private companion object {
-        const val TAGS = "tags"
         const val SIZE = "size"
         const val FIRST = "first"
         const val SECOND = "second"

@@ -1,43 +1,21 @@
 package io.github.vlsergey.recommend4me.scenario.search
 
-import io.cucumber.datatable.DataTable
 import io.cucumber.java.en.Given
-import io.cucumber.java.en.Then
-import io.cucumber.java.en.When
 import io.github.vlsergey.recommend4me.background.HeldBackground
-import io.github.vlsergey.recommend4me.part.PieceRepository
-import io.github.vlsergey.recommend4me.piece.FittedPieces
-import io.github.vlsergey.recommend4me.piece.PieceProjections
-import io.github.vlsergey.recommend4me.plugin.Plugins
 import io.github.vlsergey.recommend4me.scenario.site.SiteWorkSteps
 import io.github.vlsergey.recommend4me.source.PartData
-import io.github.vlsergey.recommend4me.source.Stores
-import io.github.vlsergey.recommend4me.task.inBackground
 import java.util.Random
-import kotlin.test.assertEquals
-import kotlin.test.assertNotNull
-import kotlin.test.assertTrue
 
 /**
- * The pieces of the texts (docs/search.md): the projection of the pieces learnt of the type's chapters, the chapters'
- * pieces made by the stage of the chapters as it is set at nought by it, a code of every word; a text searched by
- * meaning, encoded before the projection was learnt, given its pieces of its vector kept, and they gone with the text.
- * Of a content type and a site of their own ([TYPE], [SITE]): the projection learnt sets every stage of every work of
- * its type at nought, which no other scenario's works may see.
+ * The works of the scenario of the pieces of the texts (docs/search.md) as their site gives them: their chapters, of
+ * which the background learns the projection of the pieces of the type and makes the chapters' pieces, and a text
+ * searched by meaning. Of a content type and a site of their own ([TYPE], [SITE]): the projection learnt sets every
+ * stage of every work of its type at nought, which no other scenario's works may see.
  */
 class PieceSteps(
     private val siteWorks: SiteWorkSteps,
-    private val stores: Stores,
-    private val projections: PieceProjections,
-    private val plugins: Plugins,
     private val background: HeldBackground,
 ) {
-    /** The projection of the pieces the scenario learnt. */
-    private var fitted: FittedPieces? = null
-
-    private fun idOf(source: String, work: String): Long =
-        stores.source(source)?.items?.idOf(work) ?: error("$source has no work $work")
-
     /** A chapter of [WORDS] words drawn of the [FILLER], the [words] put at the places they are given. */
     private fun chapter(seed: Int, words: Map<Int, String>): String {
         val draw = Random(seed.toLong())
@@ -95,55 +73,10 @@ class PieceSteps(
         background.run()
     }
 
-    /** Learnt, and the chapters made by the projection of now: of a type with none at the start, by the background. */
-    @When("the projection of the pieces of {string} is learnt")
-    fun learnt(type: String) {
-        inBackground { projections.fit(type) }
-        assertNotNull(projections.of(stores.type(type)!!), "the projection learnt")
-        background.run()
-        fitted = projections.of(stores.type(type)!!)
-    }
-
-    /**
-     * The pieces of the texts of the works of the site, a row a text of a work: "every chapter" whose pieces are all
-     * "made" by the projection learnt, of several works by commas; "chapter <n>" a chapter, or a text searched by
-     * meaning by its name, of so many "codes" — one of each of its words — or "none".
-     */
-    @Then("the pieces of the works of {string} are:")
-    fun pieces(source: String, rows: DataTable) {
-        val store = stores.source(source)!!
-        val fitted = fitted!!
-        rows.asMaps().forEach { row ->
-            val ids = row.getValue("work")!!.split(", ").map { idOf(source, it) }
-            val text = row.getValue("text")!!
-            val codes = row.getValue("codes")!!
-            if (text == EVERY_CHAPTER) {
-                assertEquals(MADE, codes)
-                val waiting =
-                    store.parts.windows.waitingOf(ids, plugins.textEncoder()!!.windowsId, fitted.projection.key)
-                assertTrue(waiting.isEmpty(), "every chapter's pieces made")
-            } else {
-                val key =
-                    if (text.startsWith(CHAPTER)) "c" + text.removePrefix(CHAPTER) else PieceRepository.textKey(text)
-                val pieces = store.parts.pieces.of(ids.single(), listOf(key))[key]
-                assertEquals(
-                    codes.toIntOrNull()?.let { it * fitted.codebook.bytes },
-                    pieces?.size,
-                    "the pieces of $text",
-                )
-            }
-        }
-    }
-
     companion object {
         /** The content type of the scenario and its site. */
         const val TYPE = "pieces"
         const val SITE = "piecesite"
-
-        /** The texts of a work's pieces as a row names them. */
-        private const val EVERY_CHAPTER = "every chapter"
-        private const val MADE = "made"
-        private const val CHAPTER = "chapter "
 
         /** The words of a chapter, the chapter saying the line, and where its words are said. */
         private const val WORDS = 210

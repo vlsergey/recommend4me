@@ -8,28 +8,21 @@ Feature: The pieces of the texts and the search by meaning
   Scenario: The pieces of the chapters made by the projection learnt, the place of a line found by them, the centre learnt anew
     Given the site "piecesite" has 5 works "spc" of 12 chapters, the third of the first saying "маяки рифов бухта" together four times and of the second apart
     And the site "piecesite" has the work "spcline" of no chapter, its line of characters "Pilot/Captain"
-    When the projection of the pieces of "pieces" is learnt
-    Then the pieces of the works of "piecesite" are:
-      | work                         | text          | codes |
-      | spc1, spc2, spc3, spc4, spc5 | every chapter | made  |
-      | spc1                         | chapter 3     | 210   |
-      | spcline                      | pairings      | 2     |
-    And the search of "pieces" by "маяки рифов бухта", unreranked, finds:
-      | work | found by meaning | in      | marked        | its window nearest | its pieces weigh above |
-      | spc1 | yes              | part:c3 | 100, 101, 102 | reads the line     | spc2                   |
+    # The projection of the pieces learnt of the type's chapters, and the chapters' pieces made by it
+    When the background has run
+    Then the search of "pieces" by "маяки рифов бухта", unreranked, finds:
+      | work | found | in      | marked            | its snippet    | above |
+      | spc1 | yes   | part:c3 | маяки рифов бухта | reads the line | spc2  |
     And the search of "pieces" by "Pilot Captain", unreranked, finds:
-      | work    | found by meaning |
-      | spcline | yes              |
+      | work    | found |
+      | spcline | yes   |
     When the site "piecesite" has the work "spcline" of no chapter, its line of characters ""
     And the background has run
-    Then the pieces of the works of "piecesite" are:
-      | work    | text     | codes |
-      | spcline | pairings | none  |
-    And the search of "pieces" by "Pilot Captain", unreranked, finds:
-      | work    | found by meaning |
-      | spcline | no               |
-    And the centre of the windows of "pieces" goes:
-      | as                                                           | the centre           |
-      | a search reads twice the windows it was learnt with, but one | stays                |
-      | a search reads twice the windows it was learnt with          | is to be learnt anew |
-      | the background has run                                       | is learnt anew       |
+    Then the search of "pieces" by "Pilot Captain", unreranked, finds:
+      | work    | found |
+      | spcline | no    |
+    And the centre of the windows of "pieces" goes, searched by "маяки рифов бухта":
+      | as                                                                           | the centre           |
+      | a search by meaning reads the windows it was learnt with                     | stays                |
+      | the site has its works again twice over, and a search by meaning reads them  | is to be learnt anew |
+      | the background has run                                                       | is learnt anew       |

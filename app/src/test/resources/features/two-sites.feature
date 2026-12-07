@@ -90,13 +90,20 @@ Feature: One work on two sites, and the works found by their words
     Then the works of "books" found by "mermaids" include the work "q3" of "alpha"
 
   @ci
-  Scenario: A work's fingerprint read of a portion of works is its document's, made one work at a time
-    Given the extension sends the works of "alpha":
-      | work | title        | tags  | annotation             |
-      | fp1  | Prints       | print | A keeper of prints     |
-      | fp2  | Other prints | print | Prints of another kind |
+  Scenario: A text its site changed reaches the search: the work found by its new words, by its old no more
+    Given the interface is in English
+    And the extension sends the works of "alpha":
+      | work | title  | tags  | annotation                             |
+      | fp1  | Prints | print | A keeper of lighthouses counts the gulls |
     When the background has run
-    Then the fingerprints of the works of "alpha" read together are those of their documents made one by one
+    Then the works of "books" found by "lighthouses gulls" include the work "fp1" of "alpha"
+    # The site's page read again, of another annotation: the index of the list and the text's vector made anew
+    When the extension sends the works of "alpha":
+      | work | title  | tags  | annotation                               |
+      | fp1  | Prints | print | A baker of pretzels sells the croissants |
+    And the background has run
+    Then the works of "books" found by "pretzels croissants" include the work "fp1" of "alpha"
+    And the works of "books" found by "lighthouses gulls" do not include the work "fp1" of "alpha"
 
   @ci
   Scenario: A search finds the works by their words, the likest first

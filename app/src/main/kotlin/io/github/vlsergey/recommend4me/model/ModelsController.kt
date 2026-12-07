@@ -50,8 +50,10 @@ class ModelsController(
         val typeStore = stores.type(type) ?: Refusal.NO_SUCH_TYPE.notFound("No type $type")
         val scorers = plugins.scorers.map { it.id }
         val summary = recommendations.summary(type)
+        // The changes of no word of the user's the models of the grades and of interest count, one count of both
+        val graded = typeStore.autoChanges.of(ModelAutoChanges.GRADES)
         return ResponseEntity.ok(
-            listOf(gradeModel(summary, scorers), interestModel(type, summary, scorers)) +
+            listOf(gradeModel(summary, scorers, graded), interestModel(type, summary, scorers, graded)) +
                 facetModels(typeStore) +
                 listOfNotNull(
                     pairs.of(typeStore),
@@ -62,8 +64,8 @@ class ModelsController(
         )
     }
 
-    /** The model of the grades as it was last trained. */
-    private fun gradeModel(summary: ModelSummary, scorers: List<String>): ModelState =
+    /** The model of the grades as it was last trained, and the changes [counted] beside it. */
+    private fun gradeModel(summary: ModelSummary, scorers: List<String>, counted: AutoChangesCounted?): ModelState =
         summary.meta.let { meta ->
             ModelState(
                 id = GRADE,
@@ -81,11 +83,18 @@ class ModelsController(
                 tried = meta?.candidates.orEmpty().map(::trial),
                 running = summary.training,
                 stale = summary.stale,
+                autoChanges = counted?.changes ?: 0,
+                autoChangesDue = ModelAutoChanges.due(counted?.learnt),
             )
         }
 
-    /** The model of interest as it was last trained. */
-    private fun interestModel(type: String, summary: ModelSummary, scorers: List<String>): ModelState =
+    /** The model of interest as it was last trained, and the changes [counted] beside it. */
+    private fun interestModel(
+        type: String,
+        summary: ModelSummary,
+        scorers: List<String>,
+        counted: AutoChangesCounted?,
+    ): ModelState =
         recommendations.interestMeta(type).let { meta ->
             ModelState(
                 id = INTEREST,
@@ -101,6 +110,8 @@ class ModelsController(
                 positives = meta?.interesting,
                 tried = meta?.candidates.orEmpty().map(::trial),
                 running = summary.training,
+                autoChanges = counted?.changes ?: 0,
+                autoChangesDue = ModelAutoChanges.due(counted?.learnt),
             )
         }
 
@@ -108,8 +119,11 @@ class ModelsController(
     private fun facetModels(typeStore: TypeStore): List<ModelState> {
         val methods = plugins.suggesters.map { it.id }
         val casts = plugins.castReaders.map { it.id }
+        val changes = typeStore.autoChanges
         return typeStore.sources.flatMap { store ->
             val kept = store.suggestions.suggesters().associateBy(SuggesterStatus::facet)
+            // The changes of no word of the user's the models of the source's fields count, one count of them all
+            val counted = changes.of(ModelAutoChanges.fields(store.id))
             suggestions.facetsOf(store).map { def ->
                 // The way the site's line is read: of a facet that reads it alone
                 val cast = castReading.reads(store, def)
@@ -134,6 +148,8 @@ class ModelsController(
                     tried = report?.tried.orEmpty().map { ModelTrial(it.settings, it.loss, it.lossError, it.millis) },
                     fromScratch = report?.fromScratch,
                     running = suggestions.searching(store, def.key),
+                    autoChanges = counted?.changes ?: 0,
+                    autoChangesDue = ModelAutoChanges.due(counted?.learnt),
                 )
             }
         }

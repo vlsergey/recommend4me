@@ -9,6 +9,7 @@ import io.github.vlsergey.recommend4me.api.model.CaptureRequest
 import io.github.vlsergey.recommend4me.author.AuthorsController
 import io.github.vlsergey.recommend4me.capture.CaptureController
 import io.github.vlsergey.recommend4me.contenttype.Books
+import io.github.vlsergey.recommend4me.item.ItemsController
 import io.github.vlsergey.recommend4me.scenario.site.SitePage
 import io.github.vlsergey.recommend4me.source.Stores
 import kotlin.test.assertEquals
@@ -22,6 +23,7 @@ class AuthorCardSteps(
     private val stores: Stores,
     private val captures: CaptureController,
     private val authors: AuthorsController,
+    private val items: ItemsController,
 ) {
     private fun idOf(source: String, work: String): Long =
         stores.source(source)?.items?.idOf(work) ?: error("$source has no work $work")
@@ -38,8 +40,10 @@ class AuthorCardSteps(
      */
     @Then("the author {string} of {string} shows:")
     fun shows(key: String, source: String, rows: DataTable) {
-        val id = authorOf(source, key)
-        val facts = id?.let { facts(authors.getAuthor(stores.typeOf(source).id, it).body!!) } ?: mapOf("known" to "no")
+        val card = authorOf(source, key)?.let { authors.getAuthor(stores.typeOf(source).id, it).body!! }
+        // Known: the card of an author lists the account
+        val known = card?.sites?.any { it.source == source && it.author == key } == true
+        val facts = if (known) facts(card!!) else mapOf("known" to "no")
         rows.asLists().forEach { (fact, value) ->
             assertEquals(value.orEmpty(), facts[fact] ?: error("no fact \"$fact\" of an author: $facts"), fact)
         }
@@ -84,12 +88,11 @@ class AuthorCardSteps(
         authors.takeOutSiteAuthor(authorOf(source, key)!!, source, key)
     }
 
+    /** The authors the screen of the work shows its site gives it, by their keys. */
     @Then("the work {string} of {string} is by the site's authors {string}")
     fun by(work: String, source: String, keys: String) {
-        val id = idOf(source, work)
-        assertEquals(
-            keys.split(", "),
-            stores.source(source)!!.items.facetsOf(listOf(id)).getValue(id)[Books.AUTHOR.key],
-        )
+        val facets = items.getItem(source, idOf(source, work)).body!!.allFacets
+        val shown = facets.single { it.facet == Books.AUTHOR.key }.propertyValues.filter { it.inferred != true }
+        assertEquals(keys.split(", "), shown.map { it.key }.sorted())
     }
 }

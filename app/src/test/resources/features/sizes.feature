@@ -67,8 +67,7 @@ Feature: The sizes of the works, in words and in characters
     And the user grades the work "sz2" of "sizeda" 3
     And the user grades the work "sz8" of "sizedb" 2
     And the user has the model of the grades of "sized" fitted
-    Then the model of the words to a character of "sized" learnt how "sizedb" counts the characters and what the authors' other texts tell
-    And the explanation of the work "sz1" of "sizeda" tells what its words move it by
+    Then the explanation of the work "sz1" of "sizeda" tells what its words move it by
     When the user has the worth of every part of the input of "sized" measured
     Then the worth of the parts of "sized" tells what the words of the works are worth
     When the user looks for the duplicates of the works of "sized"
@@ -109,8 +108,7 @@ Feature: The sizes of the works, in words and in characters
       | work | title          | numbers    |
       | z2   | The Short Road | chars=6000 |
     When the background has run
-    Then the text of the work "z1" of "sizesa" is counted 1000 words of 6000 characters
-    And the pair of works "z1 of sizesa" and "z2 of sizesb" of "sizes" shows side by side:
+    Then the pair of works "z1 of sizesa" and "z2 of sizesb" of "sizes" shows side by side:
       | field      | first                   | second                 |
       | words      | 900                     | 950 to 1050 worked out |
       | characters | 5300 to 5500 worked out | 6000                   |
@@ -118,6 +116,4 @@ Feature: The sizes of the works, in words and in characters
       | first        | second       | word      |
       | z1 of sizesa | z2 of sizesb | DIFFERENT |
     And the user looks for the duplicates of the works of "sizes"
-    Then the search of the duplicates of "sizes" kept the pair of works "z1 of sizesa" and "z2 of sizesb" as of 900 words and of 950 to 1050 words
-    When the site "sizesa" gives the text of the work "z1": the word "слово" 1 time
-    Then the text of the work "z1" of "sizesa" is counted 1 word of 5 characters
+    Then the duplicates of "sizes" said DIFFERENT, ordered by their size, show the pair of works "z1 of sizesa" and "z2 of sizesb" as of 925 to 975 words

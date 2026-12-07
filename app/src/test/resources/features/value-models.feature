@@ -80,31 +80,17 @@ Feature: Every value of a facet learnt of its own answers
       | every one | as noted |
     And the user chooses back the way the field "characters" of "ownsite" of "books" read the cast
 
-  @ci
-  Scenario: A calibration kept in the format of another version is learnt anew as the application starts
-    Given the site "ownsite" has 20 works of the fandom "Gate", the user saying each is of its universe alone
-    And the models of "books" are:
-      | model               | calibration |
-      | universe of ownsite | read        |
-    When the statement "UPDATE facet_suggester SET calibration = X'00000000' WHERE source = 'ownsite' AND facet = 'universe'" is run on "books/model"
-    Then the models of "books" are:
-      | model               | calibration |
-      | universe of ownsite | not read    |
-    When the application starts again
-    Then the models of "books" are:
-      | model               | calibration |
-      | universe of ownsite | read        |
-
   Scenario: An answer on a character fits the characters' model again, the universe's current by its dates and not read
     Given the site "ownsite" has 20 works of the fandom "Ford", the user saying each is of its universe alone
     And the models of "books" are:
-      | model               | inputs |
-      | universe of ownsite | noted  |
+      | model                 | fitted at |
+      | universe of ownsite   | noted     |
+      | characters of ownsite | noted     |
     When the user answers on the works of "ownsite":
       | work  | field      | value    | answer |
       | ford1 | characters | Figure 4 | yes    |
     And the background has run
     Then the models of "books" are:
-      | model                 | inputs           |
+      | model                 | fitted at        |
       | universe of ownsite   | as noted         |
       | characters of ownsite | later than noted |

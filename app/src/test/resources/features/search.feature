@@ -1,8 +1,8 @@
 Feature: The search of the works by their words and their meaning
   The works found for a line are read against the line by the reranker, when the user has one: what it says of a
-  work is a feature of the order, kept for the line — a search of it again reads it instead of asking the reranker.
+  work is a feature of the order, the page shown anew as it reads them.
 
-  Scenario: The works found are read against the line by the reranker, what it said kept
+  Scenario: The works found are read against the line by the reranker
     Given the site "penneda" has the works:
       | work | title                  | authors      |
       | sk1  | The dragon of the hill | sk-hero:Hero |
@@ -26,11 +26,6 @@ Feature: The search of the works by their words and their meaning
       The hero walks on. The hill sleeps.
       """
     And the reranker's model is in the folder of the models
-    Then the search of "penned" by "hill" finds:
-      | work | reranker |
-      | sk1  | read     |
-      | sk2  | read     |
-    # Searched again: what the reranker said read of what is kept
     Then the search of "penned" by "hill" finds:
       | work | reranker |
       | sk1  | read     |
@@ -90,15 +85,6 @@ Feature: The search of the works by their words and their meaning
     And the user has the search of "penned" learn anew
     And the background has run
     Then the search of "penned" weighs the features the works are found by
-
-  Scenario: What a reranker of another model said of the works found is forgotten as the application starts
-    Given the extension sends the works of "penneda":
-      | work |
-      | sr1  |
-    And a reranker of another model said its word on the work "sr1" of "penneda" found for "tide"
-    And the reranker's model is in the folder of the models
-    When the application starts again
-    Then the word of the reranker of another model on the works of "penned" found for "tide" is kept no more
 
   Scenario: Of more windows near the line than it reads, the reranker reads a work of none of them by its passage nearest
     The reranker reads the 1 000 windows nearest to the line, a portion at a time, the order so far shown after every

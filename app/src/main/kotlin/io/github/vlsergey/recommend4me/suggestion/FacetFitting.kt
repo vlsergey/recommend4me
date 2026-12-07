@@ -192,8 +192,7 @@ internal class FacetFitting(
         val stored = store.suggestions.suggester(facet.key)?.takeIf { it.suggester == suggester.id }
         val before = store.suggestions.scoring(facet.key)?.takeIf { it.suggester == suggester.id }
         val kept = stored?.let { suggester.unpack(it.content, portions.values) }
-        // A calibration kept of another format is learnt anew of the fitting's folds: the model fitted again
-        val current = !anew && kept != null && stored.basis == side.basis && before?.unread != true
+        val current = !anew && kept != null && stored.basis == side.basis
         return if (current) keepValues(store, facet, suggester, side, stored, before, kept)
         else refit(store, facet, suggester, portions, side, if (anew) null else kept, stop)?.let { MadeModel(it, true) }
     }

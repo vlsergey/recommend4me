@@ -9,6 +9,7 @@ import io.github.vlsergey.recommend4me.api.model.AuthorPairRefs
 import io.github.vlsergey.recommend4me.api.model.AuthorSaid
 import io.github.vlsergey.recommend4me.api.model.AuthorWork
 import io.github.vlsergey.recommend4me.author.AuthorOffersController
+import io.github.vlsergey.recommend4me.author.AuthorsController
 import io.github.vlsergey.recommend4me.scenario.duplicate.PairWordSteps
 import io.github.vlsergey.recommend4me.source.Stores
 import kotlin.test.assertEquals
@@ -20,7 +21,11 @@ import kotlin.test.assertTrue
  * and the card of one offer: the pairs of their works, the rest apart, each author with their page on the site, a work
  * with its other authors. Whatever is shown, no pair is of an author merged into another or of one author twice.
  */
-class AuthorOfferSteps(private val stores: Stores, private val offerPages: AuthorOffersController) {
+class AuthorOfferSteps(
+    private val stores: Stores,
+    private val offerPages: AuthorOffersController,
+    private val authors: AuthorsController,
+) {
     /** The normalized author of an author of a site named "<key> of <site>". */
     private fun authorOf(named: String): Long {
         val source = named.substringAfterLast(" of ")
@@ -91,11 +96,12 @@ class AuthorOfferSteps(private val stores: Stores, private val offerPages: Autho
     /** The pairs of the rows listed, and every offer chosen. */
     private fun shown(type: String, chosen: String, rows: DataTable): Pair<List<Set<Long>>, List<AuthorOfferRow>> {
         val offers = offers(type, choiceOf(chosen))
-        val authors = stores.type(type)!!.authors
-        offers.forEach {
-            assertTrue(it.first != it.second, "${it.first} paired with itself")
-            assertTrue(authors.exists(it.first) && authors.exists(it.second), "${it.first}|${it.second} of no author")
-        }
+        offers.forEach { assertTrue(it.first != it.second, "${it.first} paired with itself") }
+        // Every author offered has a card of their own: none merged into another
+        offers
+            .flatMap { listOf(it.first, it.second) }
+            .toSet()
+            .forEach { assertEquals(it, authors.getAuthor(type, it).body!!.id, "the card of the author $it") }
         val pairs = offers.map { setOf(it.first, it.second) }
         val listed = ArrayList<Set<Long>>()
         val ordered = "chance" in rows.row(0)

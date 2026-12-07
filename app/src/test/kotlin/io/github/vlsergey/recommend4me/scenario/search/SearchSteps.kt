@@ -7,16 +7,16 @@ import io.cucumber.java.en.Then
 import io.cucumber.java.en.When
 import io.github.vlsergey.recommend4me.api.model.ItemPage
 import io.github.vlsergey.recommend4me.api.model.ItemQuery
+import io.github.vlsergey.recommend4me.api.model.PageRefinement
 import io.github.vlsergey.recommend4me.api.model.SearchFit
 import io.github.vlsergey.recommend4me.api.model.SearchJudgment
 import io.github.vlsergey.recommend4me.folder.DataFolder
 import io.github.vlsergey.recommend4me.item.ItemKey
 import io.github.vlsergey.recommend4me.item.ItemsController
 import io.github.vlsergey.recommend4me.item.SearchController
-import io.github.vlsergey.recommend4me.item.page
+import io.github.vlsergey.recommend4me.item.versions
 import io.github.vlsergey.recommend4me.onnx.TinyModels
 import io.github.vlsergey.recommend4me.plugin.Plugins
-import io.github.vlsergey.recommend4me.search.StoredScore
 import io.github.vlsergey.recommend4me.source.Stores
 import java.nio.file.Files
 import java.nio.file.Path
@@ -62,12 +62,16 @@ class SearchSteps(
     /**
      * The works the search of the [type] by the [line] finds, as its page shows them, a row a work found: the field its
      * snippet is "found in", whether it was found "by" its "words" or its "meaning", the words "marked" in the snippet
-     * — each passage apart by "|" —, and whether the "reranker" of the build "read" it against the line, its word kept.
+     * — each passage apart by "|" —, and that the "reranker" of the build "read" it against the line: among the
+     * versions of the page shown as the reranker read the works found.
      */
     @Then("the search of {string} by {string} finds:")
     fun finds(type: String, line: String, rows: DataTable) {
-        val page = items.page(type, ItemQuery(search = line))
+        val versions = items.versions(type, ItemQuery(search = line))
+        val page = versions.last()
         shown = Shown(type, line, page)
+        // The versions of the page shown while the reranker read the works found
+        val reranking = versions.dropLast(1).filter { it.refining == PageRefinement.RERANKING }
         rows.asMaps().forEach { row ->
             val work = row.getValue("work")!!
             val key = keyOf(type, work)
@@ -81,9 +85,12 @@ class SearchSteps(
                 assertEquals(marked.split("|"), highlights, "the words of $work marked")
             }
             row["reranker"]?.let { read ->
-                val reranker = assertNotNull(plugins.reranker(), "the reranker ready")
-                val kept = stores.type(type)!!.searchScores.of(reranker.id, line)
-                assertEquals(read == "read", key in kept, "the reranker's word on $work among ${kept.keys}")
+                assertEquals("read", read, "a work found the reranker read")
+                assertTrue(reranking.isNotEmpty(), "the reranker at work on the works of $line")
+                assertTrue(
+                    reranking.any { v -> v.items.any { it.source == key.source && it.item == key.id } },
+                    "$work among the works the reranker read",
+                )
             }
         }
     }
@@ -119,21 +126,6 @@ class SearchSteps(
         assertTrue(quality.weights.isNotEmpty(), "$quality")
     }
 
-    /** What a reranker of another model, of an older version, said of the work found for the [line]. */
-    @Given("a reranker of another model said its word on the work {string} of {string} found for {string}")
-    fun otherReranker(work: String, source: String, line: String) {
-        val scores = stores.typeOf(source).searchScores
-        scores.save(OTHER_RERANKER, line, mapOf(ItemKey(source, idOf(source, work)) to StoredScore(0, 0f)))
-        assertTrue(scores.of(OTHER_RERANKER, line).isNotEmpty())
-    }
-
-    @Then("the word of the reranker of another model on the works of {string} found for {string} is kept no more")
-    fun otherRerankerGone(type: String, line: String) =
-        assertTrue(stores.type(type)!!.searchScores.of(OTHER_RERANKER, line).isEmpty())
-
-    private fun idOf(source: String, work: String): Long =
-        stores.source(source)?.items?.idOf(work) ?: error("$source has no work $work")
-
     @After
     fun taken() {
         placed.forEach { Files.deleteIfExists(it) }
@@ -147,9 +139,6 @@ class SearchSteps(
          */
         const val TYPE = "chaptered"
         const val SITE = "chapteredsite"
-
-        /** A reranker of another model than the build's. */
-        private const val OTHER_RERANKER = "an-older-reranker"
 
         /** The files of the reranker of the build (bge-reranker-v2-m3) in the folder of the models. */
         private const val RERANKER_MODEL = "bge-reranker-v2-m3-fp16.onnx"

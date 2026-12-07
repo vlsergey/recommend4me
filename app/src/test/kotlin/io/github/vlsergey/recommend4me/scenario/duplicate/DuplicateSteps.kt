@@ -10,7 +10,6 @@ import io.github.vlsergey.recommend4me.author.AuthorsController
 import io.github.vlsergey.recommend4me.background.HeldBackground
 import io.github.vlsergey.recommend4me.duplicate.DuplicatesController
 import io.github.vlsergey.recommend4me.duplicate.PairComparisonsController
-import io.github.vlsergey.recommend4me.duplicate.PairModels
 import io.github.vlsergey.recommend4me.model.ModelsController
 import io.github.vlsergey.recommend4me.refusal.Refusal
 import io.github.vlsergey.recommend4me.refusal.assertNotFound
@@ -29,7 +28,6 @@ class DuplicateSteps(
     private val authors: AuthorsController,
     private val comparisons: PairComparisonsController,
     private val background: HeldBackground,
-    private val pairModels: PairModels,
     private val models: ModelsController,
 ) {
     /** The plugin of the pairs of works or of authors before the scenario chose one: what it chooses back. */
@@ -47,12 +45,18 @@ class DuplicateSteps(
         background.run()
     }
 
-    private fun scorerOf(what: String, type: String) =
-        when (what) {
-            WORKS -> pairModels.workScorer(type)
-            AUTHORS -> pairModels.authorScorer(type)
+    /** The model of the pairs of works or of authors as the page of the models shows it. */
+    private fun shown(what: String, type: String): ModelState {
+        val all = models.listModels(type).body!!
+        return when (what) {
+            WORKS -> all.single { it.kind == ModelState.Kind.PAIRS }
+            AUTHORS -> all.single { it.kind == ModelState.Kind.AUTHOR_PAIRS }
             else -> error("no pairs of $what")
-        }?.id
+        }
+    }
+
+    /** The plugin the page of the models shows chosen for the pairs. */
+    private fun scorerOf(what: String, type: String) = shown(what, type).method
 
     private fun choose(what: String, type: String, plugin: String): ResponseEntity<Unit> =
         when (what) {
@@ -93,17 +97,11 @@ class DuplicateSteps(
      */
     @Then("the model of the pairs of {word} of {string} shows:")
     fun model(what: String, type: String, rows: DataTable) {
-        val all = models.listModels(type).body!!
-        val m =
-            when (what) {
-                WORKS -> all.single { it.id == "pairs" }
-                AUTHORS -> all.single { it.kind == ModelState.Kind.AUTHOR_PAIRS }
-                else -> error("no pairs of $what")
-            }
+        val m = shown(what, type)
         val facts =
             mapOf(
                 "plugin" to m.method.orEmpty(),
-                "plugin chosen" to scorerOf(what, type).orEmpty(),
+                "plugin chosen" to m.method.orEmpty(),
                 "first plugin offered" to m.methods?.firstOrNull().orEmpty(),
                 "fitted" to if (m.fittedAt != null) "yes" else "no",
                 "learnt of" to m.answers.orEmpty().filterValues { it >= 1 }.keys.sorted().joinToString(", "),

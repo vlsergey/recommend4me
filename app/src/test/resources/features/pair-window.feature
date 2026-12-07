@@ -36,7 +36,7 @@ Feature: Two works compared as the screen of the duplicates shows a pair, and th
       | field       | first                  | second                 | compared by                  |
       | description | A miller and his river | A miller and his river | letters alike, meaning alike |
     When the user looks for the duplicates of the works of "books"
-    Then the search of the duplicates of "books" kept the pair of works "p1 of alpha" and "p2 of beta" as its window works it out
+    Then the pair of works "p1 of alpha" and "p2 of beta" of "books" shows as the search kept it what it showed before
     And the duplicates of "books" chosen "open" show:
       | first       | second     | listed |
       | p1 of alpha | p2 of beta | yes    |

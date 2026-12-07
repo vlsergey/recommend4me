@@ -39,7 +39,6 @@ export function FandomLikenessRow({ type, m }: { type: ContentTypeInfo; m: Model
   };
   const notes = [
     m.baseline && t("FandomLikeness.baseline", { value: Math.round(m.baseline.value * 1000) / 10 }),
-    m.autoChanges !== undefined && t("FandomLikeness.autoChanges", { count: m.autoChanges, due: m.autoChangesDue ?? 0 }),
   ].filter((n): n is string => !!n);
   return (
     <ModelRow

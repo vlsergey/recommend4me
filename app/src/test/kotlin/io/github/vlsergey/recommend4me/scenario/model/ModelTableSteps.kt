@@ -1,148 +1,163 @@
 package io.github.vlsergey.recommend4me.scenario.model
 
 import io.cucumber.datatable.DataTable
-import io.cucumber.java.en.Given
 import io.cucumber.java.en.Then
 import io.cucumber.java.en.When
 import io.github.vlsergey.recommend4me.api.model.ModelState
-import io.github.vlsergey.recommend4me.model.ModelAutoChanges
+import io.github.vlsergey.recommend4me.api.model.QueuedTask
+import io.github.vlsergey.recommend4me.api.model.TaskKind
 import io.github.vlsergey.recommend4me.model.ModelsController
-import io.github.vlsergey.recommend4me.part.SiteItemChapterChangeEvent
-import io.github.vlsergey.recommend4me.setvector.SiteItemSetVectorChangeEvent
-import io.github.vlsergey.recommend4me.source.Stores
-import io.github.vlsergey.recommend4me.source.TypeStore
-import io.github.vlsergey.recommend4me.task.Task
-import io.github.vlsergey.recommend4me.task.Tasks
-import io.github.vlsergey.recommend4me.task.WholeKind
-import java.time.Instant
+import io.github.vlsergey.recommend4me.scenario.site.SiteWorkSteps
+import io.github.vlsergey.recommend4me.source.PartData
+import io.github.vlsergey.recommend4me.task.TasksController
+import java.time.OffsetDateTime
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
-import org.springframework.context.ApplicationEventPublisher
+import kotlin.test.assertTrue
 
 /**
  * The models of a content type, a row of a table a model as the user names it — "grades", "interest", "<field> of
  * <site>", "the fields of <site>" —: how the page of the models lists it, whether the queue is to fit it again, and
- * what changed by no word of the user's that it counts — a chapter of a work, the vectors of the works' sets — till it
- * is fitted again at a hundredth of the works it learnt of.
+ * what changed by no word of the user's that it counts — a chapter of a work the site gives anew, the vectors of the
+ * works' sets made of it — till it is fitted again at a hundredth of the works it learnt of, as the page tells.
  */
 class ModelTableSteps(
-    private val stores: Stores,
     private val models: ModelsController,
-    private val tasks: Tasks,
-    private val events: ApplicationEventPublisher,
+    private val tasks: TasksController,
+    private val siteWorks: SiteWorkSteps,
 ) {
-    /** The date a field's model held its inputs as of, as the scenario noted it. */
-    private var inputsNoted: Instant? = null
+    /** When every model of the rows was fitted, as the scenario noted it. */
+    private val fittedNoted = HashMap<String, OffsetDateTime?>()
 
-    private fun type(type: String): TypeStore = stores.type(type) ?: error("no type $type")
+    /** The changes counted beside every model of the rows, as the page showed them last. */
+    private val countedShown = HashMap<String, Int>()
 
-    /** What a model of the page counts its changes by: the model of the grades, or the fields' models of a site. */
-    private fun counted(model: String) =
-        when {
-            model == GRADES -> ModelAutoChanges.GRADES
-            model.startsWith(FIELDS) -> ModelAutoChanges.fields(model.removePrefix(FIELDS))
-            else -> error("no changes counted of the model \"$model\"")
-        }
+    /** The chapters the site gave anew in the scenario: each other than the one before. */
+    private var given = 0
 
-    /** The works every model of the rows learnt of, as of its last fitting: what its changes are counted against. */
-    @Given("the models of {string} have learnt of:")
-    fun learnt(type: String, rows: DataTable) =
-        rows.asMaps().forEach { row ->
-            type(type).autoChanges.learnt(counted(row["model"].orEmpty()), row["works"].orEmpty().toInt())
-        }
+    /** The chapter of the work as the site's page gives it anew, of another text than before. */
+    private fun chapterAnew(source: String, work: String) {
+        given++
+        val chapter = PartData("1", 0, "Chapter 1", "The chapter as told the $given time")
+        siteWorks.sendChapters(source, work, listOf(chapter))
+    }
+
+    /** The site gives the chapter of the work anew, [times] times: nothing after it done. */
+    @When("by no word of the user's the chapters of the work {string} of {string} change {int} time(s)")
+    fun chaptersChange(work: String, source: String, times: Int) = repeat(times) { chapterAnew(source, work) }
 
     /**
-     * What changes of the works of the site by no word of the user's, as the site's reading and the background tell it:
-     * "a chapter" of a work, as many times as the row says, or "the vectors of their sets", as many of them.
+     * The site gives the chapter of the work anew, each time counted beside the [model] the page of the models of the
+     * [type] shows, till one change more fits it again.
      */
-    @When("by no word of the user's the works of {string} change:")
-    fun changed(source: String, rows: DataTable) =
-        rows.asMaps().forEach { row ->
-            val times = row["times"].orEmpty().toInt()
-            when (row["change"]) {
-                "a chapter" -> {
-                    val work = row["work"].orEmpty()
-                    val id = stores.source(source)?.items?.idOf(work) ?: error("$source has no work $work")
-                    repeat(times) { events.publishEvent(SiteItemChapterChangeEvent(source, listOf(id))) }
-                }
-                "the vectors of their sets" ->
-                    events.publishEvent(SiteItemSetVectorChangeEvent(stores.typeOf(source).id, times))
-                else -> error("no change \"${row["change"]}\"")
-            }
+    @When(
+        "by no word of the user's the chapters of the work {string} of {string} change till the model {string} of " +
+            "{string} lacks one change to be fitted again"
+    )
+    fun tillLacking(work: String, source: String, model: String, type: String) {
+        while (true) {
+            val counted = listed(type, model).autoChanges ?: 0
+            if (counted >= lacking(listed(type, model))) return
+            chapterAnew(source, work)
+            assertEquals(counted + 1, listed(type, model).autoChanges, "the chapter of $work counted beside $model")
         }
+    }
+
+    /** The changes counted beside a model one fewer than those that fit it again, as the page tells them. */
+    private fun lacking(m: ModelState) = maxOf((assertNotNull(m.autoChangesDue, "the changes due of ${m.id}")) - 1, 0)
 
     /**
      * Every model of the rows, of the columns the row has: "fitted" (yes, no), "fitted by" its method, "setting" and
-     * "settings tried" (some, none), "methods" it may learn with, "calibration" of a field (read, not read), its
-     * "inputs" as of a date ("noted" noting it, "as noted", "later than noted"), "to be fitted" by the queue (yes, no),
-     * "changes counted".
+     * "settings tried" (some, none), "methods" it may learn with, when it was "fitted at" ("noted" noting it, "as
+     * noted", "later than noted"), "to be fitted" by the queue (yes, no), the "changes counted" beside it (a number,
+     * "noted", "as before"), whether "the change of the sets' vectors" was counted or fitted it again ("counted, or
+     * fitted again").
      */
     @Then("the models of {string} are:")
     fun are(type: String, rows: DataTable) =
         rows.asMaps().forEach { row ->
             val model = row["model"].orEmpty()
             row.filterKeys { it != "model" }
-                .forEach { (column, value) -> assertEquals(value.orEmpty(), column(type, model, column!!), "$model") }
+                .forEach { (column, value) ->
+                    val expected = value.orEmpty()
+                    assertEquals(expected, column(type, model, column!!, expected), "$model")
+                }
         }
 
-    private fun column(type: String, model: String, column: String): String =
+    private fun column(type: String, model: String, column: String, expected: String): String =
         when (column) {
             "fitted" -> yes(listed(type, model).fittedAt != null)
             "fitted by" -> listed(type, model).method.orEmpty()
             "setting" -> some(listed(type, model).settings.isNotEmpty())
             "settings tried" -> some(listed(type, model).tried.isNotEmpty())
             "methods" -> listed(type, model).methods.orEmpty().joinToString(", ")
-            "calibration" -> calibration(model)
-            "inputs" -> inputs(model)
-            "to be fitted" -> yes(tasks.due(fitting(type, model)))
-            "changes counted" -> type(type).autoChanges.of(counted(model))?.changes?.toString() ?: "none"
+            "fitted at" -> fittedAt(model, listed(type, model).fittedAt)
+            "to be fitted" -> yes(toBeFitted(type, model))
+            "changes counted" -> counted(model, listed(type, model), expected.toIntOrNull() != null)
+            "the change of the sets' vectors" -> setChange(model, listed(type, model))
             else -> error("no column \"$column\" of a model")
         }
 
-    /** The model as the page of the models lists it. */
+    /** The model as the page of the models lists it; of "the fields of <site>", the first field's of the site. */
     private fun listed(type: String, model: String): ModelState {
         val listed = models.listModels(type).body!!
         return assertNotNull(
-            when (model) {
-                GRADES -> listed.find { it.id == "grade" }
-                "interest" -> listed.find { it.id == "interest" }
+            when {
+                model == GRADES -> listed.find { it.id == "grade" }
+                model == "interest" -> listed.find { it.id == "interest" }
+                model.startsWith(FIELDS) -> listed.find { it.source == model.removePrefix(FIELDS) }
                 else -> ModelPressSteps.field(model).let { (f, s) -> listed.find { it.source == s && it.facet == f } }
             },
             "no model $model of ${listed.map { it.id }}",
         )
     }
 
-    /** The work of the queue fitting the model again. */
-    private fun fitting(type: String, model: String) =
-        when {
-            model == GRADES -> Task(WholeKind.FIT_GRADE_MODELS, type = type)
-            model.startsWith(FIELDS) -> Task(WholeKind.FIT_FIELD_MODELS, type = type)
-            else -> error("no fitting of the model \"$model\"")
-        }
+    /** Whether the queue, as its page shows it, is to fit the model again: the work of it planned or waiting. */
+    private fun toBeFitted(type: String, model: String): Boolean {
+        val kind =
+            when {
+                model == GRADES -> TaskKind.FIT_GRADE_MODELS
+                model.startsWith(FIELDS) -> TaskKind.FIT_FIELD_MODELS
+                else -> error("no fitting of the model \"$model\"")
+            }
+        val state = tasks.getTask(kind, type, null, null, null).body?.state
+        return state == QueuedTask.State.PLANNED || state == QueuedTask.State.WAITING
+    }
 
-    private fun calibration(model: String): String {
-        val (facet, source) = ModelPressSteps.field(model)
-        val kept = assertNotNull(stores.source(source)!!.suggestions.scoring(facet), "the model of $model")
+    private fun fittedAt(model: String, now: OffsetDateTime?): String {
+        if (model !in fittedNoted) {
+            fittedNoted[model] = now
+            return "noted"
+        }
+        val noted = fittedNoted.getValue(model)
         return when {
-            kept.calibration != null -> "read"
-            kept.unread -> "not read"
-            else -> "none"
+            now == noted -> "as noted"
+            now != null && (noted == null || now.isAfter(noted)) -> "later than noted"
+            else -> "$now, before noted"
         }
     }
 
-    private fun inputs(model: String): String {
-        val (facet, source) = ModelPressSteps.field(model)
-        val now = assertNotNull(stores.source(source)!!.facetDates.of(facet)?.inputsAt, "the inputs of $model")
-        val noted = inputsNoted
+    /** The changes counted beside the model: as a number, or as against those the page showed last. */
+    private fun counted(model: String, m: ModelState, asNumber: Boolean): String {
+        val counted = m.autoChanges ?: 0
+        val before = countedShown.put(model, counted)
         return when {
-            noted == null -> {
-                inputsNoted = now
-                "noted"
-            }
-            now == noted -> "as noted"
-            now.isAfter(noted) -> "later than noted"
-            else -> "$now, before noted"
+            asNumber -> "$counted"
+            before == null -> "noted"
+            counted == before -> "as before"
+            else -> "$counted, not $before"
         }
+    }
+
+    /**
+     * Of a model whose fitting and changes counted were noted: the vectors of the sets made anew of a work it learnt of
+     * counted beside it, or — of a model they came to a hundredth of the works of — fitted it again.
+     */
+    private fun setChange(model: String, m: ModelState): String {
+        val counted = (m.autoChanges ?: 0) > assertNotNull(countedShown[model], "the changes of $model noted")
+        assertTrue(model in fittedNoted, "the fitting of $model noted")
+        val fitted = m.fittedAt != null && m.fittedAt != fittedNoted[model]
+        return if (counted || fitted) "counted, or fitted again" else "neither counted nor fitted again"
     }
 
     private fun yes(fact: Boolean) = if (fact) "yes" else "no"

@@ -6482,7 +6482,6 @@ components:
       enum:
           - answer
           - asked
-          - calibrationFormat
           - castNames
           - catalogueGrew
           - chances
@@ -6629,10 +6628,14 @@ components:
           description: Of the likeness of the fandoms' names, the quality of the encoder's own likeness on the same held out; of the search, of the reranker's own order
         autoChanges:
           type: integer
-          description: Of the likeness of the fandoms' names, the changes of no word of the user's counted since it was learnt
+          description: >
+            Of a model that counts them - of the grades and of interest (one count of both), of a site's fields (one
+            count of every field of the site), of the likeness of the fandoms' names -, the changes of no word of the
+            user's counted since it was fitted - a chapter of a work it learnt of, the vectors of its texts or of its
+            sets, a fandom bound -; of the likeness of the fandoms' names none of one that never counted any
         autoChangesDue:
           type: integer
-          description: Of the likeness of the fandoms' names, how many such changes learn it again by themselves
+          description: Of a model that counts them, how many such changes fit it again by themselves - of the grades and of the fields a hundredth of the works it learnt of, nought of a model never fitted - the first change fits it
 
     ModelQuality:
       type: object

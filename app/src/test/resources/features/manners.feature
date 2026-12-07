@@ -8,11 +8,13 @@ Feature: The manner of a work's text: the top of its words, of its author's, of 
   first hundred words — a word the author has not, which the language uses more than the least of theirs, shifted
   down. With every top, what its text is made of: its words, its characters and of them the letters, the punctuation,
   the spaces, the line breaks and the rest; an author's of their works' texts together, kept on the normalized author
-  beside the top. The search of the duplicates compares two works of one language by how alike the shifts of their
-  own tops from the language's are, and the window of the pair shows it. Of a content type of its own and its site
-  ("worded"): its languages of these works alone.
+  beside the top. The search of the duplicates compares two works of one language - of a work of none known, the one
+  it shares the most of its words with - by how alike the shifts of their
+  own tops from the language's are, and the window of the pair shows it; the explanation of a work's expected grade
+  tells what its manner and its authors' move it by. Of a content type of its own and its site ("worded"): its
+  languages of these works alone, the grades a scenario gives its works taken back after it.
 
-  Scenario: A work's top, its author's, its language's, and what the model reads of them
+  Scenario: A work's top, its author's, its language's: the window of a pair compares them, the model reads them
     Given the work "mw1" by the author "mw-ann" in "ru", its text:
       """
       Она шла словно во сне, и вдруг остановилась. Потом она снова пошла, и снова остановилась.
@@ -27,40 +29,33 @@ Feature: The manner of a work's text: the top of its words, of its author's, of 
       """
       Дождь шёл весь день. Город был серым, улицы пустыми, и никто не выходил из домов.
       """
-    Then the manners of the texts are:
-      | manner                   | of                | made of                 | in |
-      | the top of its words     | the work mw1      | its own text            | ru |
-      | what its text is made of | the work mw1      | its own text            |    |
-      | the top of its words     | the author mw-ann | the works mw1, mw2      |    |
-      | what its text is made of | the author mw-ann | the works mw1, mw2      |    |
-      | the top of its words     | the language ru   | the works mw1, mw2, mw3 |    |
-    And the model reads of every work the shifts of its own top and its authors' from its language:
-      | work | authors | language |
-      | mw1  | mw-ann  | ru       |
-    And of the author "mw-bob" in "ru" the words they have not are shifted as the language uses them
+    Then the pair of works "mw1 of wordeda" and "mw2 of wordeda" of "worded" shows side by side:
+      | field  | compared by |
+      | manner | manner      |
+    When the user grades the works "mw1, mw2" of "wordeda" 5
+    And the user grades the works "mw3" of "wordeda" 1
+    And the user has the model of the grades of "worded" fitted
+    Then the explanation of the work "mw1" of "wordeda" tells what its manner and its authors' move it by
+    And the user takes back the grades of the works "mw1, mw2, mw3" of "wordeda"
+    # The text of a work changed: its top made anew, and the language's and its author's with it
     When the work "mw2" of "wordeda" has the chapters:
       """
       Она бежала и бежала, и не могла остановиться.
       """
-    Then the manners of the texts are:
-      | manner                   | of                | made of                 | in |
-      | the top of its words     | the work mw2      | its own text            | ru |
-      | what its text is made of | the work mw2      | its own text            |    |
-      | the top of its words     | the author mw-ann | the works mw1, mw2      |    |
-      | what its text is made of | the author mw-ann | the works mw1, mw2      |    |
-      | the top of its words     | the language ru   | the works mw1, mw2, mw3 |    |
+    Then the pair of works "mw1 of wordeda" and "mw2 of wordeda" of "worded" shows its manner other than before
 
   Scenario: Of a work of two authors the model reads their tops summed; a top of many words the most frequent
     Given the work "mw4" by the authors "mw-cid, mw-dee" in "ru", a text of 1200 words of its own
     And the work "mw5" by the authors "mw-cid" in "ru", a text of 1200 words of its own
     And the work "mw6" by the authors "mw-cid" in "ru", a text of 1200 words of its own
-    Then the manners of the texts are:
-      | manner                    | of                | made of                 |
-      | a top as long as a top is | the work mw5      | its own text            |
-      | a top as long as a top is | the author mw-cid | the works mw4, mw5, mw6 |
-    And the model reads of every work the shifts of its own top and its authors' from its language:
-      | work | authors        | language |
-      | mw4  | mw-cid, mw-dee | ru       |
+    Then the pair of works "mw5 of wordeda" and "mw6 of wordeda" of "worded" shows side by side:
+      | field  | compared by |
+      | manner | manner      |
+    When the user grades the works "mw4, mw5" of "wordeda" 5
+    And the user grades the works "mw6" of "wordeda" 1
+    And the user has the model of the grades of "worded" fitted
+    Then the explanation of the work "mw4" of "wordeda" tells what its manner and its authors' move it by
+    And the user takes back the grades of the works "mw4, mw5, mw6" of "wordeda"
 
   Scenario: Two versions of one work keep a top each; the model reads the work by the top of the item it is shown by
     Given the work "mw7" by the author "mw-eve" in "ru", its text:
@@ -73,21 +68,38 @@ Feature: The manner of a work's text: the top of its words, of its author's, of 
       """
       Ветер гнал листья по дороге, и старый человек шёл не спеша.
       """
+    # Two texts, two tops: compared, not alike
+    Then the pair of works "mw7 of wordeda" and "mw8 of wordeda" of "worded" shows side by side:
+      | field  | compared by |
+      | manner | manner      |
     When the user says the work "mw7" of "wordeda" and the work "mw8" of "wordeda" of "worded" are one work
-    Then the manners of the texts are:
-      | manner               | of           | made of      | in |
-      | the top of its words | the work mw7 | its own text | ru |
-      | the top of its words | the work mw8 | its own text | ru |
-    And the model reads of the work "mw8" the shifts of the top of the item it is shown by from "ru"
+    And the work "mw13" by the author "mw-ivy" in "ru", its text:
+      """
+      Лодка стояла у берега, и рыбак чинил сети до самой темноты.
+      """
+    And the work "mw14" by the author "mw-jon" in "ru", its text:
+      """
+      В доме пахло хлебом, и дети ждали, когда мать позовёт их к столу.
+      """
+    And the user grades the works "mw8" of "wordeda" 5
+    And the user grades the works "mw13" of "wordeda" 1
+    And the user grades the works "mw14" of "wordeda" 3
+    And the user has the model of the grades of "worded" fitted
+    Then the explanation of the work "mw8" of "wordeda" tells what its manner and its authors' move it by
+    And the user takes back the grades of the works "mw8, mw13, mw14" of "wordeda"
 
-  Scenario: A text of a language not known yet has its top all the same
-    Given the work "mw9" by the author "mw-fay" of no language known, its text:
+  Scenario: A text of a language not known has its top all the same, compared as of the language it shares most with
+    Given the work "mw11" by the author "mw-hal" in "ru", its text:
+      """
+      Утро было тёплым, и солнце стояло над полем до самого вечера.
+      """
+    And the work "mw12" by the author "mw-fay" of no language known, its text:
       """
       Утро было холодным, и туман лежал над полем до самого полудня.
       """
-    Then the manners of the texts are:
-      | manner               | of           | made of      | in   |
-      | the top of its words | the work mw9 | its own text | none |
+    Then the pair of works "mw11 of wordeda" and "mw12 of wordeda" of "worded" shows side by side:
+      | field  | compared by |
+      | manner | manner      |
 
   Scenario: Two works of one language are compared by their manners as their duplicates are looked for
     Given the work "mw9" by the author "mw-fay" in "ru", its text:

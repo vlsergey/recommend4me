@@ -43,7 +43,9 @@ every row (a subgrid), so a column stands where it stands in every row:
 - the actions: compare the methods, fit again, look for the pairs anew.
 
 A row pressed unfolds its details under it: what the model is in full, the answers by the word, the notes of its last
-fitting, the settings chosen and tried (`TriedSettings`); of the model of the grades, its own details (scenario E). Which
+fitting, the changes of no word of the user's counted since it was fitted and how many fit it again by themselves
+(`AutoChanges`: of the grades and interest one count, of a site's fields one), the settings chosen and tried
+(`TriedSettings`); of the model of the grades, its own details (scenario E). Which
 rows are unfolded is kept in the browser (`models.open.<id>`). Narrower, the actions go under the row; on a phone,
 everything one under another.
 

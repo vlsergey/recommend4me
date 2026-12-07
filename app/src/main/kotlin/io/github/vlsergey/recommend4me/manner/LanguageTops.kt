@@ -66,9 +66,6 @@ class LanguageTops internal constructor(private val db: RocksDB, private val fam
         return out
     }
 
-    /** The top of the [language], as last made of its counts ([make]); none before. */
-    fun top(language: String): WordTop? = db.get(family, language.toByteArray())?.let(WordTop::unpack)
-
     /**
      * The top of every language made of its counts — the [most] words of the greatest counts — and kept: every count of
      * the type read in one pass of its keys, by the queue alone ([reads]). The words kept of every language.

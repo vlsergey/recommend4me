@@ -85,15 +85,6 @@ class WorkPredictions(
         }
 
     /**
-     * Every expectation of the [typeId] to be made made now, on the caller's thread, turn after turn: for the tests.
-     */
-    fun predictNow(typeId: String) =
-        WorkScope.entries.forEach { scope ->
-            var cursor: TaskCursor? = TaskCursor.FIRST
-            while (cursor != null) cursor = turn(typeId, scope, cursor)
-        }
-
-    /**
      * ONE TURN: the next [portion] works of the [scope] of the [typeId] whose expectation is to be made, from the
      * [cursor] on, scored; where the next turn goes on from — none when none is left.
      */

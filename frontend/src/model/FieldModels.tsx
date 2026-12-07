@@ -10,7 +10,7 @@ import { label, scorerTitle, sourceTitle } from "@/i18n/label";
 import { cn } from "@/lib/utils";
 import { FacetComparisonDialog } from "./FacetComparisonDialog";
 import { lossText, QualityShown, qualityText } from "./modelQuality";
-import { FittedLine, MethodChoice, StatusMark, statusOf } from "./ModelRow";
+import { AutoChanges, FittedLine, MethodChoice, StatusMark, statusOf } from "./ModelRow";
 import { settingsText, TriedSettings } from "./TriedSettings";
 import { useModelsChanged } from "./useModel";
 
@@ -207,6 +207,7 @@ function FieldModelDialog({ type, m, onClose }: { type: ContentTypeInfo; m: Fiel
               </li>
             )}
             <li className="text-muted-foreground">{m.fromScratch === false ? t("ModelsScreen.walkedOn") : t("ModelsScreen.fromScratch")}</li>
+            <AutoChanges m={m} />
           </ul>
         )}
         {m.tried.length > 0 && <TriedSettings m={m} />}

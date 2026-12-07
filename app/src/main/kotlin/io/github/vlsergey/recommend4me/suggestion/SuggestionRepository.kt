@@ -30,13 +30,8 @@ class KeptScoring(
     val suggester: String,
     val values: List<String>,
     val bytes: ByteArray,
-    /**
-     * How its chances are made true to the user's answers, and its cutoff; null of a facet learnt of no answer, or of
-     * one kept in another format ([unread]).
-     */
+    /** How its chances are made true to the user's answers, and its cutoff; null of a facet learnt of no answer. */
     val calibration: Calibration?,
-    /** Whether a calibration is kept that this version of the application does not read ([Calibration.unpack]). */
-    val unread: Boolean,
 )
 
 /**
@@ -177,22 +172,8 @@ class SuggestionRepository(private val db: DSLContext, private val source: Strin
                     it.value2()?.split(LINE)?.filter { k -> k.isNotEmpty() }.orEmpty(),
                     it.value3()!!,
                     calibration,
-                    it.value4() != null && calibration == null,
                 )
             }
-    }
-
-    /**
-     * The facets of the source whose calibration is kept in a format this version of the application does not read — of
-     * an older one: fitted anew, its chances are the suggester's own.
-     */
-    fun unreadCalibrations(): List<String> {
-        val s = FACET_SUGGESTER
-        return db.select(s.FACET, s.CALIBRATION)
-            .from(s)
-            .where(s.SOURCE.eq(source), s.CALIBRATION.isNotNull)
-            .fetch { r -> r.value1()!!.takeIf { Calibration.unpack(r.value2()!!) == null } }
-            .filterNotNull()
     }
 
     /** Every facet's suggester of the source, without its weights. */

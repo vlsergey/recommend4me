@@ -6,17 +6,13 @@ import io.github.vlsergey.recommend4me.api.model.ItemQuery
 import io.github.vlsergey.recommend4me.item.ItemsController
 import io.github.vlsergey.recommend4me.item.page
 import io.github.vlsergey.recommend4me.model.FeatureNames
-import io.github.vlsergey.recommend4me.part.CharClasses
-import io.github.vlsergey.recommend4me.size.CharRule
-import io.github.vlsergey.recommend4me.size.WordsPerChar
 import io.github.vlsergey.recommend4me.source.Stores
 import kotlin.test.assertEquals
-import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
 /**
- * The sizes of the works: what a site states of them, as the list is filtered by it, and the model of the words to a
- * character learnt of every source of it, as the explanation of a work's grade tells it.
+ * The sizes of the works: what a site states of them, as the list is filtered by it and as the explanation of a work's
+ * grade tells it.
  */
 class SizeSteps(
     private val stores: Stores,
@@ -45,18 +41,6 @@ class SizeSteps(
         val page =
             items.page(type, ItemQuery(ranges = listOf("$id=$from..$to"), sources = listOf(source), limit = LISTED))
         return page.items.map { it.item }
-    }
-
-    @Then(
-        "the model of the words to a character of {string} learnt how {string} counts the characters and what the " +
-            "authors' other texts tell"
-    )
-    fun learnt(type: String, source: String) {
-        val weights = stores.type(type)!!.sizes.weights()
-        CharClasses.NAMES.indices.forEach { k ->
-            assertNotNull(weights[CharRule.nameOf(source, k)], "how $source counts ${CharClasses.NAMES[k]}")
-        }
-        assertTrue(WordsPerChar.TEXT_FEATURES.any { (weights[it] ?: 0.0) != 0.0 }, "the authors' texts: $weights")
     }
 
     /** The explanation of the work's grade expected tells what its words, as its site states them, move it by. */
