@@ -143,22 +143,28 @@ class LanguageTops internal constructor(private val db: RocksDB, private val fam
         }
     }
 
-    private companion object {
-        /** The hash the total of a language's words is counted by: no word's, but once in 2^64. */
-        const val TOTAL = 0L
+    companion object {
+        /**
+         * The words a language's top keeps (owner, 2026-12-01): its first hundred are what the model reads by, the rest
+         * tell where a word the language uses less stands ([LanguageShifts]).
+         */
+        const val WORDS = 1000
 
-        const val SEPARATOR: Byte = 0
+        /** The hash the total of a language's words is counted by: no word's, but once in 2^64. */
+        private const val TOTAL = 0L
+
+        private const val SEPARATOR: Byte = 0
 
         /** After every key of a language: its name, then a byte above the separator. */
-        const val PAST: Byte = 1
+        private const val PAST: Byte = 1
 
-        fun countKey(language: String, hash: Long): ByteArray =
+        private fun countKey(language: String, hash: Long): ByteArray =
             language.toByteArray() + SEPARATOR + ByteBuffer.allocate(Long.SIZE_BYTES).putLong(hash).array()
 
         /** A number as RocksDB's addition reads it: eight bytes, little-endian. */
-        fun long(value: Long): ByteArray =
+        private fun long(value: Long): ByteArray =
             ByteBuffer.allocate(Long.SIZE_BYTES).order(ByteOrder.LITTLE_ENDIAN).putLong(value).array()
 
-        fun long(bytes: ByteArray): Long = ByteBuffer.wrap(bytes).order(ByteOrder.LITTLE_ENDIAN).getLong()
+        private fun long(bytes: ByteArray): Long = ByteBuffer.wrap(bytes).order(ByteOrder.LITTLE_ENDIAN).getLong()
     }
 }

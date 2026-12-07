@@ -13,6 +13,7 @@ import io.github.vlsergey.recommend4me.item.ItemKey
 import io.github.vlsergey.recommend4me.manner.KeptTop
 import io.github.vlsergey.recommend4me.manner.LanguageShifts
 import io.github.vlsergey.recommend4me.manner.LanguageSnapshot
+import io.github.vlsergey.recommend4me.manner.LanguageTops
 import io.github.vlsergey.recommend4me.manner.MannerGroup
 import io.github.vlsergey.recommend4me.manner.TextCounts
 import io.github.vlsergey.recommend4me.manner.TypeManners
@@ -151,8 +152,8 @@ class MannerSteps(
     /** The top of a work of more words than a text's top keeps: as many as it keeps, of every word of it counted. */
     private fun ownTopCut(work: String) {
         val kept = topOf(work)
-        assertTrue(kept.total > WordTop.OWN, "more words than a text's top keeps: ${kept.total}")
-        assertEquals(WordTop.OWN, kept.size)
+        assertTrue(kept.total > WordTop.WORDS, "more words than a text's top keeps: ${kept.total}")
+        assertEquals(WordTop.WORDS, kept.size)
     }
 
     /**
@@ -208,7 +209,7 @@ class MannerSteps(
 
     private fun languageTop(language: String, own: String) {
         val kept = assertNotNull(type.mannerTops.languages.top(language), "the top of $language")
-        val sum = WordSums().also { sums -> own.split(", ").forEach { sums.add(topOf(it)) } }.top(WordTop.WORDS)
+        val sum = WordSums().also { sums -> own.split(", ").forEach { sums.add(topOf(it)) } }.top(LanguageTops.WORDS)
         assertEquals(sum.total, kept.total)
         assertContentEquals(sum.hashes, kept.hashes)
         assertContentEquals(sum.counts, kept.counts)

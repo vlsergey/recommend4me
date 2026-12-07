@@ -27,9 +27,9 @@ private val log = LoggerFactory.getLogger(V69__item_word_tops_cut::class.java)
 
 /**
  * THE TOPS OF THE SITES' ITEMS CUT TO THE WORDS A TEXT'S TOP KEEPS NOW (owner, 2026-12-07: "keep 250 words in a work's
- * top"; [WordTop.OWN], of a thousand before): of every content type [types], every item's top kept in the store of the
- * manners read in one pass along the disk, one of more words cut to its most frequent — its total and what its text is
- * made of kept —, and the counts of every language's words counted anew of the tops cut, its own top taken away: the
+ * top"; [KEPT], of a thousand before): of every content type [types], every item's top kept in the store of the manners
+ * read in one pass along the disk, one of more words cut to its most frequent — its total and what its text is made of
+ * kept —, and the counts of every language's words counted anew of the tops cut, its own top taken away: the
  * application makes it anew of them, as of a language counted of no top. Broken off, it goes on: a top cut is not cut
  * again, and the counts are counted whole again. A migration of the application's own code, given the files it reads,
  * each opened by it and closed before the application opens it.
@@ -89,7 +89,7 @@ class V69__item_word_tops_cut(private val types: List<TypeTexts>) : BaseJavaMigr
                 val language = data.readUTF()
                 val at = value.size - input.available()
                 val kept = WordTop.unpack(value, at)
-                val top = if (kept.size > WordTop.OWN) cutOf(kept) else kept
+                val top = if (kept.size > KEPT) cutOf(kept) else kept
                 if (top !== kept) {
                     out.put(family, key, value.copyOf(at) + top.pack())
                     cut++
@@ -99,11 +99,14 @@ class V69__item_word_tops_cut(private val types: List<TypeTexts>) : BaseJavaMigr
             }
         }
         progress.ended()
-        log.info("{}: {} tops of the items cut to {} words", typeId, cut, WordTop.OWN)
+        log.info("{}: {} tops of the items cut to {} words", typeId, cut, KEPT)
         return sums
     }
 
     private companion object {
+        /** The words an item's top keeps since this migration. */
+        const val KEPT = 250
+
         /** The families of the items' tops and of the languages' counts. */
         const val ITEM_FAMILY = "items"
         const val LANGUAGE_FAMILY = "languages"
@@ -116,9 +119,9 @@ class V69__item_word_tops_cut(private val types: List<TypeTexts>) : BaseJavaMigr
         const val PAST: Byte = 1
         const val TOTAL = 0L
 
-        /** The [top] cut to its [WordTop.OWN] words of the greatest counts: its total and its text's kept. */
+        /** The [top] cut to its [KEPT] words of the greatest counts: its total and its text's kept. */
         fun cutOf(top: WordTop): WordTop {
-            val hashes = top.first(WordTop.OWN).sortedArray()
+            val hashes = top.first(KEPT).sortedArray()
             return WordTop(top.total, hashes, IntArray(hashes.size) { top.count(hashes[it]) }, top.text)
         }
 

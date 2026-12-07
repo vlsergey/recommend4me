@@ -115,7 +115,7 @@ class Manners(
         ) { reads ->
             stores.type(typeId)?.let { type ->
                 val started = System.currentTimeMillis()
-                val made = type.mannerTops.languages.make(reads, WordTop.WORDS)
+                val made = type.mannerTops.languages.make(reads, LanguageTops.WORDS)
                 log.info(
                     "{}: the tops of the languages made: {}, in {} ms",
                     typeId,

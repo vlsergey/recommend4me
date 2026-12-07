@@ -76,17 +76,19 @@ internal object MannerGroups {
 
     /**
      * What a group's top is made of, of the tops its works are read by [kept] — the items' they are of, in the order of
-     * the items: a hash of the items, their languages, texts and how many words their tops keep — a top of the same
-     * text cut to fewer words is another — none of no top. A group whose top was made of other is made again.
+     * the items: a hash of how many words a group's top keeps, the items, their languages, texts and how many words
+     * their tops keep — a top of the same text cut to fewer words is another — none of no top. A group whose top was
+     * made of other is made again.
      */
     fun madeOf(kept: List<Pair<ItemKey, KeptTop>>): String? =
         kept
             .takeIf { it.isNotEmpty() }
             ?.let { found ->
                 Vectors.hash(
-                    found.joinToString(";") { (item, top) ->
-                        "$item=${top.made.language}:${top.made.textHash}:${top.top.size}"
-                    }
+                    "${WordTop.WORDS}|" +
+                        found.joinToString(";") { (item, top) ->
+                            "$item=${top.made.language}:${top.made.textHash}:${top.top.size}"
+                        }
                 )
             }
 
