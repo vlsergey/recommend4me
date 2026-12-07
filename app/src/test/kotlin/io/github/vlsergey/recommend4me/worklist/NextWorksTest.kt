@@ -6,7 +6,6 @@ import io.github.vlsergey.recommend4me.task.TaskCursor
 import java.time.Instant
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import org.jooq.impl.DSL
 
 /**
  * THE WORKS A TASK TAKES NEXT ([NextWorks.next]): the highest expected first, those of no expectation last, from the
@@ -28,7 +27,7 @@ class NextWorksTest {
         )
 
     private fun ListIndex.next(cursor: TaskCursor = TaskCursor.FIRST, n: Int = 10) =
-        NextWorks.next(this, WorkScope.OTHER, DSL.trueCondition(), cursor, n).map { it.key.id }
+        NextWorks.next(this, WorkScope.OTHER, StageDue.every, cursor, n).map { it.key.id }
 
     @Test
     fun `the works taken the highest expected first, from the cursor on`() {

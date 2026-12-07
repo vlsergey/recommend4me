@@ -18,9 +18,9 @@ class TakenWork(val key: ItemKey, private val grade: Double) {
 /**
  * THE WORKS A TASK OVER THE WORKS TAKES NEXT, of the index of the list (owner, 2026-11-19: "by 1000 books, in the order
  * of the expected grades"; "the works of no prediction at the end"): the items of its [WorkScope] — the user marked
- * their works or not ([ListDocuments.MARKED]) — whose [WorkStage] is to be done ([stale]), the highest expected first,
- * of one expectation by their keys, from the cursor on: an item done is no longer to be done, and the next portion is
- * asked from the last one's place.
+ * their works or not ([ListDocuments.MARKED]) — whose [WorkStage] is to be done ([StageDue]), the highest expected
+ * first, of one expectation by their keys, from the cursor on: an item done is no longer to be done, and the next
+ * portion is asked from the last one's place.
  */
 object NextWorks {
     /** The priority of a task over the works of the [scope]: the marked and rated ahead of the others. */
@@ -28,25 +28,25 @@ object NextWorks {
         if (scope == WorkScope.MARKED) TaskPriority.MARKED_WORKS else TaskPriority.OTHER_WORKS
 
     /**
-     * The next [n] items of the [scope] the condition [stale] picks, from the [cursor] on, the highest expected first.
+     * The next [n] items of the [scope] the sweep is to do ([due]), from the [cursor] on, the highest expected first.
      */
-    fun next(index: ListIndex, scope: WorkScope, stale: Condition, cursor: TaskCursor, n: Int): List<TakenWork> =
+    fun next(index: ListIndex, scope: WorkScope, due: StageDue, cursor: TaskCursor, n: Int): List<TakenWork> =
         index.written { db ->
-            next(db, scope, stale, cursor, n)
+            next(db, scope, due, cursor, n)
         }
 
     /**
-     * How many items of the [scope] the condition [stale] picks from the [cursor] on: what a sweep has left, the total
+     * How many items of the [scope] the sweep is to do ([due]) from the [cursor] on: what a sweep has left, the total
      * its progress is told by.
      */
-    fun left(index: ListIndex, scope: WorkScope, stale: Condition, cursor: TaskCursor): Long = index.written { db ->
-        db.fetchCount(ITEM, ITEM.MARKED.eq(scope == WorkScope.MARKED), stale, after(cursor)).toLong()
+    fun left(index: ListIndex, scope: WorkScope, due: StageDue, cursor: TaskCursor): Long = index.written { db ->
+        db.fetchCount(due.items, ITEM.MARKED.eq(scope == WorkScope.MARKED), due.condition, after(cursor)).toLong()
     }
 
-    private fun next(db: DSLContext, scope: WorkScope, stale: Condition, cursor: TaskCursor, n: Int): List<TakenWork> =
+    private fun next(db: DSLContext, scope: WorkScope, due: StageDue, cursor: TaskCursor, n: Int): List<TakenWork> =
         db.select(ITEM.ITEM_KEY, ITEM.PREDICTION)
-            .from(ITEM)
-            .where(ITEM.MARKED.eq(scope == WorkScope.MARKED), stale, after(cursor))
+            .from(due.items)
+            .where(ITEM.MARKED.eq(scope == WorkScope.MARKED), due.condition, after(cursor))
             .orderBy(ITEM.PREDICTION.desc().nullsLast(), ITEM.ITEM_KEY.asc())
             .limit(n)
             .fetch { r -> TakenWork(ItemKey.parse(r.value1()!!), r.value2() ?: Double.NEGATIVE_INFINITY) }

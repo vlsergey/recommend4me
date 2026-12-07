@@ -18,12 +18,14 @@ internal object ListAmong {
 
     /**
      * The [block] of statements reading the items [keys] by [keyIn], of the connection of [db]; emptied as it ends. Of
-     * [BY_INDEX] keys at most, their rows found by the index of the key ([byIndex]).
+     * [BY_INDEX] keys at most, their rows found by the index of the key: of a connection not kept for the blocks
+     * ([keep]), its table made and the threshold set around the block.
      */
     fun <T> of(db: DSLContext, keys: Collection<String>, block: () -> T): T {
-        db.execute("CREATE TEMPORARY TABLE IF NOT EXISTS $TEMPORARY.$SCHEMA.$TABLE (item_key VARCHAR NOT NULL)")
-        val byIndex = keys.size <= BY_INDEX
-        if (byIndex) db.execute("SET SESSION $OR_FILTER = $BY_INDEX")
+        val kept = db.configuration().data(KEPT) == true
+        if (!kept) db.execute(CREATE)
+        val setHere = keys.size <= BY_INDEX && !kept
+        if (setHere) db.execute(BY_INDEX_SET)
         try {
             db.connectionResult { it.unwrap(DuckDBConnection::class.java) }
                 .createAppender(TEMPORARY, SCHEMA, TABLE)
@@ -37,8 +39,21 @@ internal object ListAmong {
             return block()
         } finally {
             db.execute("DELETE FROM $TEMPORARY.$SCHEMA.$TABLE")
-            if (byIndex) db.execute("RESET SESSION $OR_FILTER")
+            if (setHere) db.execute("RESET SESSION $OR_FILTER")
         }
+    }
+
+    /**
+     * The connection of [db] kept for the blocks of keys as long as it lives — the writing of the index of the list
+     * ([ListIndex.written]), a block of keys of every portion of every stage —: its table of the keys made and the keys
+     * of a join looked up by the index while they are [BY_INDEX] at most, once, not around each block (2026-12-07: the
+     * four statements around a block were a sixth of the time of the index in the tests). Of more keys a join scans its
+     * table whole as of a connection not kept: they are past the threshold either way.
+     */
+    fun keep(db: DSLContext) {
+        db.execute(CREATE)
+        db.execute(BY_INDEX_SET)
+        db.configuration().data(KEPT, true)
     }
 
     /**
@@ -67,4 +82,11 @@ internal object ListAmong {
 
     /** The temporary table of the keys. */
     private const val TABLE = "among_item"
+
+    private const val CREATE =
+        "CREATE TEMPORARY TABLE IF NOT EXISTS $TEMPORARY.$SCHEMA.$TABLE (item_key VARCHAR NOT NULL)"
+    private const val BY_INDEX_SET = "SET SESSION $OR_FILTER = $BY_INDEX"
+
+    /** The mark of a connection kept for the blocks of keys ([keep]), in the data of its DSL's configuration. */
+    private const val KEPT = "listAmongKept"
 }

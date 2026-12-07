@@ -10,7 +10,6 @@ import io.github.vlsergey.recommend4me.manner.LanguageSnapshot
 import io.github.vlsergey.recommend4me.manner.TypeManners
 import io.github.vlsergey.recommend4me.plugin.Plugins
 import io.github.vlsergey.recommend4me.series.ItemSeries
-import io.github.vlsergey.recommend4me.source.SourceStore
 import io.github.vlsergey.recommend4me.source.TypeStore
 import io.github.vlsergey.recommend4me.task.Tasks
 import io.github.vlsergey.recommend4me.work.Works
@@ -90,10 +89,10 @@ class EveryWork(
     }
 
     /**
-     * The works of the items [keys] of the [type] — of several sources, each with all its items — a portion of each
-     * source in turn handed to [action], the values the models give its items made with it ([WorkPortion.given]): what
-     * of [kept], those the index of the list keeps ([ListModelValues]), no model run: what the expectations of the
-     * works score ([WorkPredictions]). The likeness to the marks by [likeness], [seen] told of every vector read.
+     * The works of the items [keys] of the [type] — of several sources, each with all its items — handed to [action] as
+     * one portion of every source, the values the models give its items made with it ([WorkPortion.given]): what of
+     * [kept], those the index of the list keeps ([ListModelValues]), no model run: what the expectations of the works
+     * score ([WorkPredictions]). The likeness to the marks by [likeness], [seen] told of every vector read.
      */
     internal fun ofKeys(
         type: TypeStore,
@@ -105,11 +104,13 @@ class EveryWork(
         kept: Boolean = false,
         action: (WorkPortion) -> Unit,
     ) {
-        val pass = Pass(type, likeness, languages, seen, kept)
-        keys.groupBy({ it.source }, { it.id }).forEach { (source, ids) ->
-            val s = type.source(source) ?: return@forEach
-            pass.portion(s, s.items.keysOf(ids))?.let(action)
-        }
+        // One portion of every source: a portion a source read, scored and wrote every one of them as often as the
+        // sources are (2026-12-07: of the 17 sites of the tests' books, the reads of the index a sixth of their time)
+        val heads =
+            keys.groupBy({ it.source }, { it.id }).flatMap { (source, ids) ->
+                type.source(source)?.items?.keysOf(ids)?.map { ItemKey(source, it.id) to it }.orEmpty()
+            }
+        Pass(type, likeness, languages, seen, kept).portion(heads.toMap())?.let(action)
     }
 
     /** One reading of the works of a [type] by their keys: what every portion of it reads alike, read once. */
@@ -128,17 +129,16 @@ class EveryWork(
         private val none = Averages(emptyMap(), emptyMap())
 
         /**
-         * The works the items [keys] of the source [s] name, each with all its items; null when they name none — every
-         * one of a work of several named by an item of another site.
+         * The works the items [heads] name, each with all its items; null when they name none — every one of a work of
+         * several named by an item not among them.
          */
-        fun portion(s: SourceStore, keys: List<ItemKeys>): WorkPortion? {
+        fun portion(heads: Map<ItemKey, ItemKeys>): WorkPortion? {
             // Which items are one work, of the portion's works alone: never every work of several of the type
-            val clusters = works.ofKeys(type, keys.map { ItemKey(s.id, it.id) })
-            val named = keys.map { ItemKey(s.id, it.id) }.filter { clusters.representative(it) == it }
+            val clusters = works.ofKeys(type, heads.keys)
+            val named = heads.keys.filter { clusters.representative(it) == it }
             if (named.isEmpty()) return null
             val laps = Laps()
             val members = named.flatMap(clusters::members)
-            val own = keys.associateBy { it.id }
             val idsOf = members.groupBy({ it.source }, { it.id })
             // The series of the portion's works alone, by their keys: not every series of the type a portion
             // (2026-11-20,
@@ -153,8 +153,8 @@ class EveryWork(
             val given = HashMap<ItemKey, Map<String, List<String>>>()
             val items = idsOf.flatMap { (source, ids) ->
                 val of = type.source(source) ?: return@flatMap emptyList()
-                // The items of the works of several of other sites, or further in this one, read by their ids
-                val heads = ids.mapNotNull { if (source == s.id) own[it] else null }.takeIf { it.size == ids.size }
+                // The items of the works of several not among the portion's, read by their ids
+                val known = ids.mapNotNull { heads[ItemKey(source, it)] }.takeIf { it.size == ids.size }
                 val read = values[source]
                 val told = HashMap<Long, Map<String, List<String>>>()
                 reader
@@ -162,7 +162,7 @@ class EveryWork(
                         of,
                         severalSources,
                         series,
-                        heads ?: of.items.keysOf(ids),
+                        known ?: of.items.keysOf(ids),
                         laps.within("$source:"),
                         read,
                         kept = if (kept) index.written { ListModelValues.of(it, source, ids) } else null,
@@ -192,7 +192,7 @@ class EveryWork(
                     sets = true,
                 )
             laps.lap("works of several", linked.size)
-            log.info("{}/{}: a portion of {} works read in ms: {}", type.id, s.id, catalogue.items.size, laps)
+            log.info("{}: a portion of {} works read in ms: {}", type.id, catalogue.items.size, laps)
             return WorkPortion(catalogue, items.associateBy { it.key }, manners, given)
         }
     }

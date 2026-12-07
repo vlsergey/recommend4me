@@ -37,7 +37,7 @@ class ListIndex(private val store: DuckDatabase) : AutoCloseable {
     /** The connection the writing goes through, of one transaction from a commit to the next. */
     private val writer: DuckDBConnection = store.connection().apply { autoCommit = false }
 
-    private val writing = store.dslOf(writer)
+    private val writing = store.dslOf(writer).also(ListAmong::keep)
 
     /** One user of the writing's connection at a time: a connection is no thread's of its own. */
     private val lock = ReentrantLock()

@@ -47,14 +47,13 @@ class StageSweeps(private val lists: ListIndexes) {
         val began = StageMarks.began(index, stage, scope) ?: begin(index, stage, scope, sources)
         val due = StageDue.of(index, stage, scope, sources, began)
         // A sweep is many turns of the queue, a portion each: its progress told of them all, from its first portion
-        // taken — of a sweep the application was stopped in, from where it goes on
+        // taken — of a sweep the application was stopped in, from where it goes on —, what is left of it counted only
+        // as it is first told: most sweeps end in moments
         val progress =
             progresses.computeIfAbsent(sweepOf(stage, typeId, scope)) {
-                LoggedProgress(
-                    log,
-                    "$typeId: the stage $stage of the $scope works",
-                    NextWorks.left(index, scope, due, cursor),
-                )
+                LoggedProgress(log, "$typeId: the stage $stage of the $scope works") {
+                    NextWorks.left(index, scope, due, cursor)
+                }
             }
         return NextWorks.next(index, scope, due, cursor, portion).also { progress.advance(it.size.toLong()) }
     }

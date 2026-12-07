@@ -10,7 +10,8 @@ import org.slf4j.Logger
  * the expected time of its end to the log once a minute"): [what] it is, how much of its [total] is done, how long it
  * has taken, and when it is expected to end at the pace it has gone so far — told once an [every] at most, as it
  * advances, and once as it ends ([ended]). A total known or estimated as the work begins — a count it has, an estimate
- * of a store —; one it learns as it goes given anew ([totalKnown]); of none known, nought, no end foretold.
+ * of a store —; one it learns as it goes given anew ([totalKnown]); one counted only as it is first told, of a work
+ * mostly done in moments ([left]); of none known, nought, no end foretold.
  *
  * In the plugins' API: a plugin's long work tells its progress alike — a migration of a source's file, a search.
  */
@@ -20,6 +21,16 @@ class LoggedProgress(
     private var total: Long,
     private val every: Duration = Duration.ofMinutes(1),
 ) {
+    /**
+     * Of a work done again and again, mostly in moments — a sweep of a stage —, whose total is a count of its own: what
+     * is [left] of it counted only as its progress is first told, the total what was done till then and that. A work
+     * ending before it is told counts nothing (2026-12-07: the counts of the sweeps took a sixth of the tests' time).
+     */
+    constructor(log: Logger, what: String, left: () -> Long) : this(log, what, 0L) {
+        this.left = left
+    }
+
+    private var left: (() -> Long)? = null
     private val started = System.nanoTime()
     private var told = started
     private var done = 0L
@@ -55,6 +66,8 @@ class LoggedProgress(
     }
 
     private fun tell(now: Long) {
+        left?.let { total = done + it() }
+        left = null
         val spent = Duration.ofNanos(now - started)
         if (total <= 0) {
             log.info("{}: {} done in {}, the total not known", what, done, spent.short())
