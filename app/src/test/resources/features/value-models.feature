@@ -17,7 +17,10 @@ Feature: Every value of a facet learnt of its own answers
     And the site "ownsite" has the works:
       | work | annotation                              | pairings | fandoms                         |
       | lone | Words of saga of figures and its people | Figure 3 | saga of figures:Saga of figures |
-    And the user says the work "lone" of "ownsite" is of the universe "U4" of "fake"
+    And the user answers on the works "lone" of "ownsite":
+      | field    | value      | answer |
+      | universe | U4 of fake | yes    |
+    And the background has run
     Then the work "lone" of "ownsite" is offered its characters:
       | Figure 3 | above Aria Vell |
     And the user chooses back the way the field "characters" of "ownsite" of "books" read the cast
@@ -40,7 +43,10 @@ Feature: Every value of a facet learnt of its own answers
     And the site "ownsite" has the works:
       | work | annotation                              | pairings | fandoms                         |
       | kept | Words of saga of figures and its people | Figure 5 | saga of figures:Saga of figures |
-    And the user says the work "kept" of "ownsite" is of the universe "U4" of "fake"
+    And the user answers on the works "kept" of "ownsite":
+      | field    | value      | answer |
+      | universe | U4 of fake | yes    |
+    And the background has run
     And the work "kept" of "ownsite" is offered its characters:
       | every one | noted |
     # The characters' model fitted again on the same answers, three times over

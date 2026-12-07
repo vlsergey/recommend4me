@@ -5,7 +5,6 @@ import io.github.vlsergey.recommend4me.api.model.FacetCorrection
 import io.github.vlsergey.recommend4me.correction.CorrectionsController
 import io.github.vlsergey.recommend4me.item.FiltersController
 import io.github.vlsergey.recommend4me.item.SearchController
-import io.github.vlsergey.recommend4me.pairing.PairingsController
 import io.github.vlsergey.recommend4me.refusal.Refusal
 import io.github.vlsergey.recommend4me.refusal.Refused
 import io.github.vlsergey.recommend4me.source.Stores
@@ -16,14 +15,12 @@ import kotlin.test.assertTrue
 /**
  * The user's word on a work's values, as the field of a value to add takes it: a value found by a piece of its name,
  * one added by its name — a name the dictionary has not made up, of a facet of the dictionary's entries alone refused —
- * or picked by its key; a pairing as its screen tells it; the values found by a piece of their names in a filter of the
- * list.
+ * or picked by its key; the values found by a piece of their names in a filter of the list.
  */
 class ValueSteps(
     private val stores: Stores,
     private val corrections: CorrectionsController,
     private val search: SearchController,
-    private val pairings: PairingsController,
     private val filters: FiltersController,
 ) {
     private fun idOf(source: String, work: String): Long =
@@ -67,22 +64,6 @@ class ValueSteps(
      * What the screen of a pairing shows of it, a row a fact: its "name", the works it is "said of" and "not clear of",
      * "weighed by the models of the sites" (yes, no).
      */
-    @Then("the pairing {string} shows:")
-    fun pairing(key: String, facts: Map<String, String>) {
-        val pairing = pairings.getPairing(key).body!!
-        facts.forEach { (fact, value) ->
-            val shown =
-                when (fact) {
-                    "name" -> pairing.name
-                    "said of" -> "${pairing.yes} works"
-                    "not clear of" -> "${pairing.unknown} works"
-                    "weighed by the models of the sites" -> if ((pairing.weight ?: 0.0) > 0.0) "yes" else "no"
-                    else -> error("no fact \"$fact\" of a pairing")
-                }
-            assertEquals(value, shown, "$fact of $pairing")
-        }
-    }
-
     @Then("the values of the {string} of {string} found by {string} to add to a work include {string}")
     fun foundToAdd(facet: String, source: String, piece: String, key: String) {
         val found = search.listFacetValues(source, facet, piece, ALL).body!!.map { it.key }

@@ -1,7 +1,6 @@
 package io.github.vlsergey.recommend4me.scenario.suggestion
 
 import io.cucumber.java.en.Given
-import io.cucumber.java.en.Then
 import io.github.vlsergey.recommend4me.api.model.FacetCorrection
 import io.github.vlsergey.recommend4me.background.HeldBackground
 import io.github.vlsergey.recommend4me.contenttype.Books
@@ -11,7 +10,6 @@ import io.github.vlsergey.recommend4me.source.Stores
 import io.github.vlsergey.recommend4me.suggestion.SuggestionsController
 import io.github.vlsergey.recommend4me.tag.TagRepository
 import kotlin.random.Random
-import kotlin.test.assertTrue
 
 /**
  * The works of a site as the user's tags of a site are, every one answered on alike; a work the site gives a tag; and
@@ -75,17 +73,6 @@ class SuggesterSteps(
     fun given(source: String, name: String) {
         capture(source, "sgw|A tale of $name|$name|A tale||")
         background.run()
-    }
-
-    /**
-     * The more candidates "…" of the [facet] of the work offer one named [name], of no chance, with its page in its
-     * catalogue to read of it.
-     */
-    @Then("the more {string} of the work {string} of {string} offer {string}, with its page {string}")
-    fun moreWithPage(facet: String, work: String, source: String, name: String, page: String) {
-        val more = suggestions.getCandidates(source, idOf(source, work), facet, null, null).body!!
-        val one = more.singleOrNull { it.name == name }
-        assertTrue(one != null && one.url == page, "$name of $page among $more")
     }
 
     companion object {

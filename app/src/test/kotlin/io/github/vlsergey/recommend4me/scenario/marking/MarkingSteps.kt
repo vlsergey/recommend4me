@@ -35,7 +35,9 @@ class MarkingSteps(
     /**
      * What the page of the pairing told by the key [pairing] — its characters in either order — shows, a row a fact:
      * its "key", its "characters" by their names, whether "in the list of pairings" "the same", the words said on it
-     * since the scenario first read it — "yes since", "no since", "not clear since".
+     * since the scenario first read it — "yes since", "no since", "not clear since" —, and of all time — its "name",
+     * "said of" and "not clear of" so many works, whether "weighed by the models of the sites"; a header "fact | value"
+     * or none.
      */
     @Then("the pairing {string} shows:")
     fun pairing(pairing: String, rows: DataTable) {
@@ -54,10 +56,17 @@ class MarkingSteps(
                 "yes since" to { since[0] },
                 "no since" to { since[1] },
                 "not clear since" to { since[2] },
+                "name" to { made.name },
+                "said of" to { "${made.yes} works" },
+                "not clear of" to { "${made.unknown} works" },
+                "weighed by the models of the sites" to { if ((made.weight ?: 0.0) > 0.0) "yes" else "no" },
             )
-        rows.asLists().drop(1).forEach { (fact, value) ->
-            assertEquals(value, (facts[fact] ?: error("no fact \"$fact\" of a pairing: $made"))(), fact)
-        }
+        rows
+            .asLists()
+            .filter { it != listOf("fact", "value") }
+            .forEach { (fact, value) ->
+                assertEquals(value, (facts[fact] ?: error("no fact \"$fact\" of a pairing: $made"))(), fact)
+            }
     }
 
     /** The works offered to mark by the pairing — those answered on, or not — in the [order] asked. */
