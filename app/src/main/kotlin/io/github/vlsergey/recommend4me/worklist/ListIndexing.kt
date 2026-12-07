@@ -123,7 +123,7 @@ class ListIndexing(
         val cursors = ListCursors(index)
         val before = type.sources.associate { it.id to cursors.held(it.id) }
         // A writing is many turns of the queue, a portion each: its progress told of them all, from its first portion,
-        // what is left of it counted only as it is first told — most writings end in moments
+        // what is left of it counted only as it goes past its first portion — most writings are done in one
         val progress =
             progresses.computeIfAbsent(typeId) {
                 LoggedProgress(log, "$typeId: the changes written to the index of the list") {
