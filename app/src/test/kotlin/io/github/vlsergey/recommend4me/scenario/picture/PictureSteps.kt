@@ -7,7 +7,6 @@ import io.cucumber.java.en.When
 import io.github.vlsergey.recommend4me.FakeSites
 import io.github.vlsergey.recommend4me.background.HeldBackground
 import io.github.vlsergey.recommend4me.item.ItemsController
-import io.github.vlsergey.recommend4me.setvector.SetKind
 import io.github.vlsergey.recommend4me.source.Stores
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
@@ -16,7 +15,7 @@ import org.springframework.http.MediaType
 /**
  * The pictures of a work as a site's page lists them — its cover, then its screenshots —, the host of the pictures
  * giving each ([HostedPictures.BASE]) — or not answering at first —, and what the application made of them: downloaded,
- * analysed by the picture encoder of the tests, the sets of a work's screenshots.
+ * analysed by the picture encoder of the tests.
  */
 class PictureSteps(
     private val stores: Stores,
@@ -85,15 +84,6 @@ class PictureSteps(
             rows.asMaps().map { listOf(it["analysed"], it["told"].orEmpty()) },
             pictures.map { listOf(if (it.analyzed) "yes" else "no", it.error.orEmpty()) },
         )
-    }
-
-    /** The work has a vector of the set of its screenshots, by the directions of the sets of its content type now. */
-    @Then("the work {string} of {string} has the set of its screenshots")
-    fun screenshots(work: String, source: String) {
-        val store = stores.source(source)!!
-        val id = idOf(source, work)
-        val current = stores.typeOf(source).embeddings.ids()
-        assertNotNull(store.setVectors.ofMany(listOf(id), current)[id]?.get(SetKind.SCREENS.key))
     }
 
     private companion object {

@@ -23,7 +23,6 @@ import io.github.vlsergey.recommend4me.source.SourceMode
 import io.github.vlsergey.recommend4me.source.SourceSchema
 import io.github.vlsergey.recommend4me.source.TextDef
 import java.time.Instant
-import java.util.Collections
 import org.springframework.boot.test.context.TestConfiguration
 import org.springframework.context.annotation.Bean
 
@@ -223,14 +222,9 @@ class TwoSitesPlugins {
         }
 
         private fun refresh(itemId: Long, context: SourceContext): Boolean {
-            refreshed += itemId
             val site = context.items.find(itemId)?.siteId
             context.items.setTexts(itemId, mapOf("annotation" to "The whole page of $site, loaded on the user's press"))
             return true
-        }
-
-        companion object {
-            val refreshed: MutableList<Long> = Collections.synchronizedList(ArrayList())
         }
     }
 }

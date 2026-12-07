@@ -29,5 +29,7 @@ Feature: A site's pages kept, read again, and loaded on the user's press alone
       | b5   | Deep  | depth |
     When the user grades the work "b5" of "beta" 5
     And the background has run
-    Then the site "beta" was never asked for the page of the work "b5"
+    # The site's whole page, loaded on the user's press alone, would have told another annotation
+    Then the site of the work "b5" of "beta" says:
+      | annotation | A tale of Deep |
     And the user takes back the grades of the works "b5" of "beta"

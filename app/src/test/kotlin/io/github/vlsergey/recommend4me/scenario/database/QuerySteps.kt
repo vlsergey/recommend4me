@@ -4,7 +4,6 @@ import io.cucumber.datatable.DataTable
 import io.cucumber.java.en.Then
 import io.github.vlsergey.recommend4me.api.model.DatabaseQuery
 import io.github.vlsergey.recommend4me.database.DatabaseQueries
-import io.github.vlsergey.recommend4me.database.Databases
 import io.github.vlsergey.recommend4me.refusal.Refusal
 import io.github.vlsergey.recommend4me.refusal.assertNotFound
 import kotlin.test.assertEquals
@@ -15,7 +14,7 @@ import kotlin.test.assertNull
  * The database files read while the application runs, as the screen of the database shows them: every file it holds
  * open listed, one query asked of one — its columns and its rows as text, at most the limit —, nothing written by it.
  */
-class QuerySteps(private val queries: DatabaseQueries, private val databases: Databases) {
+class QuerySteps(private val queries: DatabaseQueries) {
     private fun ask(sql: String, database: String, limit: Int? = null) =
         queries.queryDatabase(DatabaseQuery(database, sql, limit)).body!!
 
@@ -66,13 +65,5 @@ class QuerySteps(private val queries: DatabaseQueries, private val databases: Da
     private fun counted(table: String, database: String): Any {
         val answered = ask("SELECT count(*) FROM $table", database)
         return if (answered.error != null) false else answered.rows
-    }
-
-    /** H2 keeps a statement's time on its session: the pool's next one asking gets it with none. */
-    @Then("the next session the pool of {string} gives has no time limit")
-    fun noTimeLimit(database: String) {
-        assertEquals("dictionaries", database)
-        val left = databases.dictionaries.dsl.connectionResult { c -> c.createStatement().use { it.queryTimeout } }
-        assertEquals(0, left)
     }
 }

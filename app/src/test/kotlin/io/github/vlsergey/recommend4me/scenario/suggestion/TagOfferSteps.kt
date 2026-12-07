@@ -3,6 +3,7 @@ package io.github.vlsergey.recommend4me.scenario.suggestion
 import io.cucumber.datatable.DataTable
 import io.cucumber.java.en.Then
 import io.github.vlsergey.recommend4me.api.model.FacetValueInfo
+import io.github.vlsergey.recommend4me.contenttype.TypesController
 import io.github.vlsergey.recommend4me.item.ItemsController
 import io.github.vlsergey.recommend4me.page.PagesController
 import io.github.vlsergey.recommend4me.source.Stores
@@ -24,6 +25,7 @@ class TagOfferSteps(
     private val pages: PagesController,
     private val items: ItemsController,
     private val suggestions: SuggestionsController,
+    private val types: TypesController,
 ) {
     private fun idOf(source: String, work: String): Long =
         stores.source(source)?.items?.idOf(work) ?: error("$source has no work $work")
@@ -95,8 +97,8 @@ class TagOfferSteps(
 
     private fun suggested(source: String, work: String) {
         val suggested = suggestions.getSuggestions(source, idOf(source, work)).body!!
-        val facets = stores.source(source)!!.schema.facets.map { it.key }.toSet()
-        assertTrue(suggested.all { it.facet in facets }, "suggested $suggested")
+        val facets = types.listTypes().body!!.flatMap { it.sources }.single { it.id == source }.facets.map { it.key }
+        assertTrue(suggested.all { it.facet in facets }, "suggested $suggested of $facets")
         assertTrue(
             suggested.flatMap { it.suggested }.all { it.name.isNotEmpty() && it.chance in 0.0..1.0 },
             "$suggested",

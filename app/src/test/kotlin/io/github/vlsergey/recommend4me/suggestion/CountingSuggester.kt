@@ -19,6 +19,7 @@ class CountingSuggester : FacetSuggester {
     override val id = ID
 
     override fun fit(portions: TaskPortions, previous: FittedSuggester?, stop: () -> Boolean): FittedSuggester? {
+        fitting?.invoke()
         val side = portions.values
         val has = IntArray(side.valueCount)
         val columns = IntArray(side.contextCount)
@@ -133,6 +134,12 @@ class CountingSuggester : FacetSuggester {
 
     companion object {
         const val ID = "counting"
+
+        /**
+         * What a scenario does as a field is fitted by the suggester — the page of the background works asked while the
+         * work fitting it runs —; nothing of none.
+         */
+        @Volatile var fitting: (() -> Unit)? = null
 
         /** The value and the column of the context as one key. */
         private fun pair(c: Int, v: Int): Long = (c.toLong() shl Int.SIZE_BITS) or v.toLong()

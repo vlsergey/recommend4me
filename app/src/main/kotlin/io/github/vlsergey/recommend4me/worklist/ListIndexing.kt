@@ -101,11 +101,7 @@ class ListIndexing(
 
     private fun work(typeId: String) = Task(WORK, type = typeId)
 
-    /**
-     * Whether the list of the content type [typeId] is empty: its index holds no row, never written or made anew. An
-     * index marked current as of nought ([ListCursors.nought]) holds its rows while it is written again from the first,
-     * the list whole meanwhile: a writing of the background.
-     */
+    /** Whether the list of the content type [typeId] is empty: its index holds no row, never written or made anew. */
     private fun never(typeId: String): Boolean = !indexes.of(typeId).searching { it.fetchExists(ITEM) }
 
     // What the last run of the application left undone of it: planned again by the queue at its start

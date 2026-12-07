@@ -1,26 +1,23 @@
 package io.github.vlsergey.recommend4me.scenario.capture
 
 import io.cucumber.java.After
-import io.cucumber.java.en.Then
 import io.cucumber.java.en.When
 import io.github.vlsergey.recommend4me.TwoSitesPlugins.Alpha
-import io.github.vlsergey.recommend4me.TwoSitesPlugins.Beta
-import io.github.vlsergey.recommend4me.capture.Captures
+import io.github.vlsergey.recommend4me.scenario.application.ApplicationSteps
 import io.github.vlsergey.recommend4me.scenario.site.SiteSource
 import io.github.vlsergey.recommend4me.source.PageParser
 import io.github.vlsergey.recommend4me.source.Stores
 import java.time.Duration
 import java.time.Instant
-import kotlin.test.assertFalse
 
 /**
- * A site's plugin changed as an update of it changes it: reading the pages a new way — the pages it keeps read again;
- * when the site changed the form of its pages, a page read by the way of the day it was downloaded, again only when
- * that way is another than the one that read it —, or failing on every page. The site "alpha" reads its pages in upper
- * case by its way 2; after the scenario every plugin reads them as before, every page read again so. And a page of a
- * site loaded on the user's press alone, never asked for by a grade.
+ * A site's plugin changed as an update of it changes it: reading the pages a new way — the application started again
+ * with it, the pages it keeps read again; when the site changed the form of its pages, a page read by the way of the
+ * day it was downloaded, again only when that way is another than the one that read it —, or failing on every page. The
+ * site "alpha" reads its pages in upper case by its way 2; after the scenario every plugin reads them as before, the
+ * application started again so.
  */
-class RereadSteps(private val stores: Stores, private val captured: Captures) {
+class RereadSteps(private val stores: Stores, private val application: ApplicationSteps) {
     /** Whether the scenario changed how "alpha" reads its pages. */
     private var changed = false
 
@@ -47,18 +44,12 @@ class RereadSteps(private val stores: Stores, private val captured: Captures) {
     /** The pages read by the way 2 from the [day] on, by the way 1 before. */
     private fun waysFrom(day: Instant) = listOf(PageParser(null, 1), PageParser(day, 2))
 
-    /** The way of reading of "alpha" changed by [change], the pages kept read again. */
+    /** The way of reading of "alpha" changed by [change], as an update of its plugin: the application started again. */
     private fun alpha(source: String, change: () -> Unit) {
         check(source == "alpha") { "the way of reading of $source is not the scenario's" }
         changed = true
         change()
-        captured.reparse()
-    }
-
-    @Then("the site {string} was never asked for the page of the work {string}")
-    fun notLoaded(source: String, work: String) {
-        val id = stores.source(source)!!.items.idOf(work)!!
-        assertFalse(id in Beta.refreshed, "$work of $source loaded")
+        application.startsAgain()
     }
 
     /** Whatever a scenario that failed left: every site's reader mended, "alpha" reading as before. */
@@ -68,6 +59,6 @@ class RereadSteps(private val stores: Stores, private val captured: Captures) {
         if (!changed) return
         Alpha.version = 1
         Alpha.ways = null
-        captured.reparse()
+        application.startsAgain()
     }
 }

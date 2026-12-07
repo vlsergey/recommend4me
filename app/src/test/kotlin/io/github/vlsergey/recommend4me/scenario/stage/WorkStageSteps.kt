@@ -1,98 +1,53 @@
 package io.github.vlsergey.recommend4me.scenario.stage
 
-import io.cucumber.datatable.DataTable
-import io.cucumber.java.en.Given
 import io.cucumber.java.en.Then
 import io.cucumber.java.en.When
+import io.github.vlsergey.recommend4me.api.model.ItemQuery
+import io.github.vlsergey.recommend4me.api.model.ItemSort
 import io.github.vlsergey.recommend4me.background.HeldBackground
-import io.github.vlsergey.recommend4me.item.ItemKey
+import io.github.vlsergey.recommend4me.item.ItemsController
+import io.github.vlsergey.recommend4me.item.page
 import io.github.vlsergey.recommend4me.source.Stores
-import io.github.vlsergey.recommend4me.task.inBackground
-import io.github.vlsergey.recommend4me.textvector.TextVectors
-import io.github.vlsergey.recommend4me.textvector.encodeNow
-import io.github.vlsergey.recommend4me.worklist.ListCursors
-import io.github.vlsergey.recommend4me.worklist.ListIndexes
-import io.github.vlsergey.recommend4me.worklist.ListIndexing
-import io.github.vlsergey.recommend4me.worklist.WorkStage
-import io.github.vlsergey.recommend4me.worklist.WorkStages
 import kotlin.test.assertEquals
-import kotlin.test.assertTrue
 
 /**
- * The stages of the tasks over the works, as the index of the list keeps where each stands of every work: a stage does
- * again the works whose data it reads changed, and only them; an index marked current as of nought compared whole,
- * every stage kept; a stage of no mark yet doing, after a start, every work it never did.
+ * The stages of the tasks over the works as the user sees what they made: a text a site or the user changes reaches the
+ * index of the list and the vectors of the work, and the search finds the work by what it says now — by its words, by
+ * meaning —, by what it said before no more.
  */
 class WorkStageSteps(
     private val stores: Stores,
-    private val lists: ListIndexes,
-    private val indexing: ListIndexing,
-    private val textVectors: TextVectors,
+    private val items: ItemsController,
     private val background: HeldBackground,
 ) {
-    /** Where the stages stood of the works when the scenario last looked, by the works. */
-    private val looked = HashMap<ItemKey, WorkStages>()
-
-    private fun keyOf(source: String, work: String) =
-        ItemKey(source, stores.source(source)?.items?.idOf(work) ?: error("$source has no work $work"))
-
-    private fun stagesOf(key: ItemKey): WorkStages =
-        WorkStages.of(lists.of(stores.typeOf(key.source).id), key.source, listOf(key.id)).getValue(key.id)
-
-    /**
-     * Where the stages of the tasks over the works stand of the works of the site as the index of the list keeps it, a
-     * row a work and a column a stage: "done" of a stage that did it, "as before" of one that stands where it stood the
-     * last time the scenario looked, "again" of one that did it again since, "any" of one only looked at.
-     */
-    @Then("the stages of the works of {string} stand:")
-    fun stand(source: String, rows: DataTable) =
-        rows.asMaps().forEach { row ->
-            val key = keyOf(source, row.getValue("work")!!)
-            val now = stagesOf(key)
-            row.filterKeys { it != "work" }
-                .forEach { (name, stands) ->
-                    val stage = WorkStage.valueOf(name!!.uppercase())
-                    val at = now[stage]
-                    val before = looked[key]?.get(stage)
-                    val told = "$name of ${row["work"]}: $at, $before before"
-                    when (stands) {
-                        "done" -> assertTrue(at > 0, told)
-                        "as before" -> assertEquals(before, at, told)
-                        "again" -> assertTrue(before != null && at > before, told)
-                        else -> assertEquals("any", stands, told)
-                    }
-                }
-            looked[key] = now
-        }
-
-    /** The index of the list marked current as of nought, its writing planned as at a start, written again. */
-    @Then(
-        "the index of the list of {string}, marked current as of nought and planned at a start, is written again of " +
-            "the site {string}"
-    )
-    fun nought(type: String, source: String) {
-        val index = lists.of(type)
-        ListCursors.nought(index)
-        index.commit()
-        indexing.plan(type, "start")
-        background.run()
-        assertTrue(ListCursors(lists.of(type)).written(source) > 0)
-    }
-
-    /**
-     * The stage never did the work and keeps no mark of its source — as every stage before they kept marks, and a stage
-     * or a source new.
-     */
-    @Given("the stage {word} never did the work {string} of {string}, keeping no mark of its site")
-    fun neverDid(stage: String, work: String, source: String) {
-        val it = WorkStage.valueOf(stage)
-        val key = keyOf(source, work)
-        val index = lists.of(stores.typeOf(source).id)
-        index.set(it.column, mapOf(key to 0L))
-        index.stages.forget { mark -> mark.startsWith("mark:${it.name}:") && mark.endsWith(":$source") }
-        index.commit()
-    }
-
+    /** The texts of the works of the [type] encoded, as the background encodes them after their change. */
     @When("the texts' vectors of {string} are encoded")
-    fun encoded(type: String) = inBackground { textVectors.encodeNow(type) }
+    fun encoded(type: String) {
+        check(stores.type(type) != null) { "no content type $type" }
+        background.run()
+    }
+
+    /**
+     * Whether the search of the works of the [type] by the [line] finds the work, and how, as the list shows it: "by
+     * its words", "by meaning" (alone, of no word of the line in its texts), "no".
+     */
+    @Then("the search of {string} by {string} finds the work {string} of {string}: {}")
+    fun finds(type: String, line: String, work: String, source: String, how: String) {
+        val id = stores.source(source)?.items?.idOf(work) ?: error("$source has no work $work")
+        val found = items.page(type, ItemQuery(search = line, sort = ItemSort.SCORE)).items
+        val match = found.firstOrNull { it.source == source && it.item == id }
+        val told =
+            when {
+                match == null -> NO
+                match.searchMatch?.byMeaning == true -> BY_MEANING
+                else -> BY_WORDS
+            }
+        assertEquals(how, told, "$work of $source by \"$line\": ${match?.searchMatch}")
+    }
+
+    private companion object {
+        const val NO = "no"
+        const val BY_MEANING = "by meaning"
+        const val BY_WORDS = "by its words"
+    }
 }

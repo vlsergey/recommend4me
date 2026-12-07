@@ -7,9 +7,9 @@ import io.github.vlsergey.recommend4me.api.model.JobRequest
 import io.github.vlsergey.recommend4me.api.model.JobState
 import io.github.vlsergey.recommend4me.api.model.SourceMode
 import io.github.vlsergey.recommend4me.background.HeldBackground
-import io.github.vlsergey.recommend4me.job.Jobs
 import io.github.vlsergey.recommend4me.job.JobsController
 import io.github.vlsergey.recommend4me.refusal.Refused
+import io.github.vlsergey.recommend4me.scenario.application.ApplicationSteps
 import io.github.vlsergey.recommend4me.settings.Settings
 import io.github.vlsergey.recommend4me.source.Stores
 import kotlin.test.assertEquals
@@ -24,8 +24,8 @@ import kotlin.test.assertTrue
 class JobSteps(
     private val stores: Stores,
     private val api: JobsController,
-    private val jobs: Jobs,
     private val settings: Settings,
+    private val application: ApplicationSteps,
     private val background: HeldBackground,
 ) {
     private fun status(source: String) = api.listJobs().body!!.single { it.source == source }
@@ -88,13 +88,16 @@ class JobSteps(
     private fun stateOf(said: String) =
         if (said == "being cancelled") JobState.CANCELLING else JobState.valueOf(said.uppercase())
 
-    /** The application started again, its last stop having left the job running: the start goes on with it. */
+    /**
+     * The application started again, its last stop — an outer cause, the process ended in the middle of the job —
+     * having left the job running, as the stop leaves it: the start goes on with it, running till the user stops it.
+     */
     @When(
         "the application starts again, its last stop having left the loading of the whole catalogue of {string} running"
     )
     fun leftRunning(source: String) {
         settings.set("job.$source.running", SourceMode.SCRAPE_ALL.name)
-        jobs.resume()
+        application.ready()
     }
 
     @Then("the site {string} keeps the work {string}")

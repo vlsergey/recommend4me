@@ -13,7 +13,14 @@ class ApplicationSteps(private val context: ConfigurableApplicationContext, priv
     /** The application ready again, as after a start: every part that decides of the data at a start does. */
     @When("the application starts again")
     fun startsAgain() {
-        context.publishEvent(ApplicationReadyEvent(SpringApplication(), arrayOf(), context, Duration.ZERO))
+        ready()
         background.run()
     }
+
+    /**
+     * The application ready again, as after a start, what the start begins or plans held: a job it goes on with runs
+     * till the scenario stops it, a work it plans waits for the background.
+     */
+    @When("the application starts again, the background not run yet")
+    fun ready() = context.publishEvent(ApplicationReadyEvent(SpringApplication(), arrayOf(), context, Duration.ZERO))
 }

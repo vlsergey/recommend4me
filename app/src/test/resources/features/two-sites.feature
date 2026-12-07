@@ -72,7 +72,7 @@ Feature: One work on two sites, and the works found by their words
     When the user unlinks the work "f1" of "alpha" from the work "f2" of "beta"
 
   @ci
-  Scenario: One work written at once by several writers - a page sent, a page downloaded - is whole by each
+  Scenario: One work written at once by several writers - its pages sent of several tabs - is whole by each
     Then a work of "alpha" written at once by 8 writers is whole by each, 30 times over
 
   @ci

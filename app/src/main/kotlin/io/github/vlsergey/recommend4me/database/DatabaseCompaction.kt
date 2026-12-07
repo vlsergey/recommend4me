@@ -24,30 +24,7 @@ class DatabaseCompaction(private val databases: Databases, private val backgroun
 
     @EventListener(ApplicationReadyEvent::class)
     fun start() {
-        rounds = background.every("compaction", FIRST, EVERY, ::compactAll)
-    }
-
-    // A BOUNDARY: whatever one file throws is logged and the next file compacted
-    @Suppress("TooGenericExceptionCaught")
-    private fun compactAll() {
-        databases.all().forEach { db ->
-            try {
-                val started = System.currentTimeMillis()
-                val (before, after) = db.compact(BUDGET_MS) ?: return@forEach
-                val used = db.usage()
-                log.info(
-                    "{}: compacted from {} MB to {} MB in {} ms; of it used {} %, of its chunks {} %",
-                    db.name,
-                    before shr MEGABYTE_SHIFT,
-                    after shr MEGABYTE_SHIFT,
-                    System.currentTimeMillis() - started,
-                    used?.second,
-                    used?.third,
-                )
-            } catch (e: Exception) {
-                log.warn("{}: not compacted: {}", db.name, e.message, e)
-            }
-        }
+        rounds = background.every("compaction", FIRST, EVERY) { compactAll(databases.all()) }
     }
 
     /** No round begun any more, the one under way waited for: before the files close. */
@@ -57,6 +34,30 @@ class DatabaseCompaction(private val databases: Databases, private val backgroun
     }
 
     companion object {
+        /** Every one of the [files] compacted where it gives back much, one failing logged and the next compacted. */
+        // A BOUNDARY: whatever one file throws is logged and the next file compacted
+        @Suppress("TooGenericExceptionCaught")
+        fun compactAll(files: List<Database>) {
+            files.forEach { db ->
+                try {
+                    val started = System.currentTimeMillis()
+                    val (before, after) = db.compact(BUDGET_MS) ?: return@forEach
+                    val used = db.usage()
+                    log.info(
+                        "{}: compacted from {} MB to {} MB in {} ms; of it used {} %, of its chunks {} %",
+                        db.name,
+                        before shr MEGABYTE_SHIFT,
+                        after shr MEGABYTE_SHIFT,
+                        System.currentTimeMillis() - started,
+                        used?.second,
+                        used?.third,
+                    )
+                } catch (e: Exception) {
+                    log.warn("{}: not compacted: {}", db.name, e.message, e)
+                }
+            }
+        }
+
         /** After the start's own work has settled. */
         private val FIRST: Duration = Duration.ofMinutes(5)
         private val EVERY: Duration = Duration.ofMinutes(15)

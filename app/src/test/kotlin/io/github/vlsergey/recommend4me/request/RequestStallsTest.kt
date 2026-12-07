@@ -1,6 +1,8 @@
 package io.github.vlsergey.recommend4me.request
 
+import io.github.vlsergey.recommend4me.background.Background
 import io.github.vlsergey.recommend4me.background.HeldBackground
+import io.github.vlsergey.recommend4me.background.Rounds
 import io.github.vlsergey.recommend4me.folder.DataFolder
 import java.nio.file.Files
 import java.nio.file.Path
@@ -38,5 +40,22 @@ class RequestStallsTest {
         assertNull(again, "one file in a while")
         assertTrue(requests.servedLongerThan(Duration.ZERO).isEmpty(), "answered, the request is no longer looked at")
         assertEquals(listOf(seen!!.fileName), Files.list(seen!!.parent).use { it.map(Path::getFileName).toList() })
+    }
+
+    @Test
+    fun `the round of the application looks at the requests served, one begun now not written`() {
+        val once =
+            object : Background by HeldBackground() {
+                // The round gone once, at once
+                override fun every(name: String, first: Duration, period: Duration, task: () -> Unit): Rounds {
+                    task()
+                    return Rounds {}
+                }
+            }
+        val other = DataFolder(Files.createTempDirectory("stalls").toString())
+        requests.doFilter(MockHttpServletRequest("GET", "/api/status"), MockHttpServletResponse()) { _, _ ->
+            RequestStalls(requests, once, other).start()
+        }
+        assertTrue(Files.notExists(other.root.resolve("stalls")), "a request begun now is no stall")
     }
 }

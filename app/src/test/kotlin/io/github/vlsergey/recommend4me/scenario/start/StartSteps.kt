@@ -4,8 +4,8 @@ import io.cucumber.java.After
 import io.cucumber.java.en.Given
 import io.cucumber.java.en.Then
 import io.github.vlsergey.recommend4me.TwoSitesPlugins
-import io.github.vlsergey.recommend4me.capture.Captures
 import io.github.vlsergey.recommend4me.folder.DataFolder
+import io.github.vlsergey.recommend4me.scenario.application.ApplicationSteps
 import java.nio.file.Files
 import java.nio.file.Path
 import java.time.LocalDateTime
@@ -24,7 +24,7 @@ import kotlin.test.assertTrue
  */
 class StartSteps(
     private val folder: DataFolder,
-    private val captures: Captures,
+    private val application: ApplicationSteps,
 ) {
     /** The plain copy of the user's data the scenario left in the folder of the backups. */
     private var copy: Path? = null
@@ -63,13 +63,13 @@ class StartSteps(
         Files.delete(zip)
     }
 
-    /** The site of the tests reads its pages as before, every page kept read so again. */
+    /** The site of the tests reads its pages as before, every page kept read so again as the application starts. */
     @After
     fun readsAsBefore() {
         if (!readsAnew) return
         TwoSitesPlugins.Alpha.version = 1
         readsAnew = false
-        captures.reparse()
+        application.startsAgain()
     }
 
     private companion object {

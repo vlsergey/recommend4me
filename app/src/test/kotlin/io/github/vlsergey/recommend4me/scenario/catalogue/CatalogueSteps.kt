@@ -2,39 +2,25 @@ package io.github.vlsergey.recommend4me.scenario.catalogue
 
 import io.cucumber.java.en.Given
 import io.github.vlsergey.recommend4me.api.model.FacetCorrection
-import io.github.vlsergey.recommend4me.capture.CaptureController
+import io.github.vlsergey.recommend4me.background.HeldBackground
 import io.github.vlsergey.recommend4me.correction.CorrectionsController
 import io.github.vlsergey.recommend4me.scenario.site.SiteWorkSteps
 import io.github.vlsergey.recommend4me.source.Stores
-import io.github.vlsergey.recommend4me.suggestion.FacetSuggestions
-import io.github.vlsergey.recommend4me.tag.TagRenaming
 import io.github.vlsergey.recommend4me.tag.TagRepository
-import io.github.vlsergey.recommend4me.tag.TagVectors
-import io.github.vlsergey.recommend4me.tag.Tags
-import io.github.vlsergey.recommend4me.task.inBackground
-import io.github.vlsergey.recommend4me.textvector.TextVectors
-import io.github.vlsergey.recommend4me.textvector.encodeNow
-import io.github.vlsergey.recommend4me.worklist.ListIndexing
 
 /**
  * THE CATALOGUE OF SPACE AND DRAGONS of a site: [WORKS_OF_A_KIND] works of each of two kinds, [TOLD_OTHERWISE] more of
  * each told in other words, one more of the first kind the site gave a tag of the other by mistake, and one of the
  * first kind it gave nothing — the works told otherwise so many that the one tagged by mistake, the nearest to it by
  * its words, is not all it is judged by. The user's tags on every work of a kind but its first, all of them named: the
- * models learn of the user's word alone. Made, as after the quiet: the list's index, the texts' vectors, the tags
- * counted and encoded, the facets' models fitted.
+ * models learn of the user's word alone. Made, as after the quiet, by the background: the list's index, the texts'
+ * vectors, the tags counted and encoded, the facets' models fitted.
  */
 class CatalogueSteps(
     private val siteWorks: SiteWorkSteps,
     private val stores: Stores,
-    private val captures: CaptureController,
     private val corrections: CorrectionsController,
-    private val indexing: ListIndexing,
-    private val textVectors: TextVectors,
-    private val tags: Tags,
-    private val renaming: TagRenaming,
-    private val tagVectors: TagVectors,
-    private val suggestions: FacetSuggestions,
+    private val background: HeldBackground,
 ) {
     /** A work of the site: "<work>|<title>|<tags>|<annotation>[|<pairings>]". */
     private fun capture(source: String, body: String) = siteWorks.sendInOrder(source, body.split('|'))
@@ -76,14 +62,7 @@ class CatalogueSteps(
             tagged(source, "s$k", if (k % THIRD == 0) listOf("space") else listOf("space", "ships"))
             tagged(source, "d$k", if (k % THIRD == 0) listOf("dragons") else listOf("dragons", "magic"))
         }
-        val store = stores.source(source)!!
-        inBackground {
-            indexing.writeWaiting(store.type)
-            textVectors.encodeNow(store.type)
-            tags.scope()?.let { renaming.rename(it, it.facet) }
-            tagVectors.fill()
-        }
-        inBackground { suggestions.refresh(store) }
+        background.run()
     }
 
     /** The work said by the user to have the [names] of the site's tags and no other. */

@@ -5,13 +5,9 @@ import io.cucumber.java.en.Then
 import io.cucumber.java.en.When
 import io.github.vlsergey.recommend4me.api.model.QueuedTask
 import io.github.vlsergey.recommend4me.api.model.TaskKind
-import io.github.vlsergey.recommend4me.api.model.TaskStep
 import io.github.vlsergey.recommend4me.background.HeldBackground
-import io.github.vlsergey.recommend4me.task.Task
-import io.github.vlsergey.recommend4me.task.Tasks
+import io.github.vlsergey.recommend4me.suggestion.CountingSuggester
 import io.github.vlsergey.recommend4me.task.TasksController
-import io.github.vlsergey.recommend4me.task.WholeKind
-import io.github.vlsergey.recommend4me.task.inBackground
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
@@ -22,16 +18,15 @@ import kotlin.test.assertTrue
 class TaskSteps(
     private val tasks: TasksController,
     private val background: HeldBackground,
-    private val queue: Tasks,
 ) {
     @When("the background has run") fun ran() = background.run()
 
     /**
      * The page of the background works, a row a work: what it does ("work", the key the interface words it by), what it
-     * is "of" (a content type), its "state" — planned, waiting, running or done —, a reason it was planned "for", its
-     * "progress" and the "step" it is at. A work is told so to a screen waiting on it, asked by what it is; one not
-     * done yet is listed so on the page, with when it is due and why. Every work the page lists planned is listed with
-     * when it is due, every one done with when it ended.
+     * is "of" (a content type) or of which "site", its "state" — planned, waiting, running or done —, a reason it was
+     * planned "for", its "progress" ("told" of a share it told) and the "step" it is at. A work is told so to a screen
+     * waiting on it, asked by what it is; one not done yet is listed so on the page, with when it is due and why. Every
+     * work the page lists planned is listed with when it is due, every one done with when it ended.
      */
     @Then("the page of the background works shows:")
     fun shows(rows: DataTable) {
@@ -41,7 +36,7 @@ class TaskSteps(
             if (it.state == QueuedTask.State.FINISHED) assertNotNull(it.ended, "$it")
         }
         rows.asMaps().forEach { row ->
-            val told = tasks.getTask(TaskKind.forValue(row.getValue("work")!!), row["of"], null, null, null).body
+            val told = tasks.getTask(TaskKind.forValue(row.getValue("work")!!), row["of"], row["site"], null, null).body
             assertEquals(STATES.getValue(row.getValue("state")!!), told?.state, "$row: $told")
             assertTrue(fits(told!!, row), "$row: $told")
             if (told.state == QueuedTask.State.FINISHED) assertNotNull(told.ended, "$told") else listed(listed, row)
@@ -49,45 +44,70 @@ class TaskSteps(
     }
 
     /**
-     * The page of the background works as it is asked again and again while a work runs in the background — the sizes
-     * of the works of the [type] measured —, the work telling, half done, the step it is at, of the [facet].
+     * The page of the background works lists, a row a work as [shows] tells it: of the works over the works of a kind,
+     * the marked and rated apart from the rest, those a screen waiting on one work cannot ask by what they are.
      */
-    @Then(
-        "the page of the background works, as a work measuring the sizes of the works of {string} runs, half done " +
-            "fitting {string}, shows:"
-    )
-    fun showsWhileRunning(type: String, facet: String, rows: DataTable) {
-        val listed = inBackground {
-            queue.run(Task(WholeKind.MEASURE_WORK_SIZES, type = type)) {
-                queue.progress(HALF, TaskStep.FIT_FACET, facet)
-                tasks.listTasks().body!!.works
-            }
-        }
+    @Then("the page of the background works lists:")
+    fun lists(rows: DataTable) {
+        val listed = tasks.listTasks().body!!.works
         rows.asMaps().forEach { listed(listed, it) }
     }
 
+    /** No work of the [kind] of the [type] listed by the page as one to be done — planned or waiting —: done. */
+    @Then("the page of the background works lists no work {string} of {string} to be done")
+    fun noneToBeDone(kind: String, type: String) {
+        val what = TaskKind.forValue(kind)
+        val works = tasks.listTasks().body!!.works
+        val left = works.filter { it.what == what && it.type == type && it.state in TO_BE_DONE }
+        assertTrue(left.isEmpty(), "$left")
+    }
+
+    /**
+     * The page of the background works as the user asks it while a work of the background runs: the models of the
+     * fields of the [source] fitted — of an answer of the user's, the fields the suggester of counts learns —, the page
+     * asked as each of them is fitted, the work telling the step it is at: every row so on one of the pages asked.
+     */
+    @Then("the page of the background works, asked as the models of the fields of {string} are fitted, shows:")
+    fun showsWhileFitting(source: String, rows: DataTable) {
+        val asked = ArrayList<List<QueuedTask>>()
+        CountingSuggester.fitting = { asked += tasks.listTasks().body!!.works }
+        try {
+            background.run()
+        } finally {
+            CountingSuggester.fitting = null
+        }
+        assertTrue(asked.isNotEmpty(), "no field of $source fitted by the suggester of counts")
+        rows.asMaps().forEach { row -> assertTrue(asked.any { found(it, row) != null }, "$row among $asked") }
+    }
+
     /** The work of the [row] among those [listed], its facts as the row tells them. */
-    private fun listed(listed: List<QueuedTask>, row: Map<String?, String?>) {
+    private fun listed(listed: List<QueuedTask>, row: Map<String?, String?>) =
+        assertNotNull(found(listed, row), "$row among $listed")
+
+    /** The work of the [row] among those [listed], its facts as the row tells them; null of none. */
+    private fun found(listed: List<QueuedTask>, row: Map<String?, String?>): QueuedTask? {
         val state = STATES.getValue(row.getValue("state")!!)
         val kind = TaskKind.forValue(row.getValue("work")!!)
-        val works = listed.filter {
-            it.what == kind && it.state == state && (row["of"] == null || it.type == row["of"])
+        return listed.firstOrNull {
+            it.what == kind &&
+                it.state == state &&
+                (row["of"] == null || it.type == row["of"]) &&
+                (row["site"] == null || it.source == row["site"]) &&
+                fits(it, row)
         }
-        val work = works.firstOrNull { fits(it, row) }
-        assertNotNull(work, "$row among $listed")
     }
 
     private fun fits(work: QueuedTask, row: Map<String?, String?>) =
         (row["for"] == null || work.reasons.any { it.key.value == row["for"] }) &&
-            (row["progress"] == null || row["progress"] == "${Math.round((work.progress ?: 0.0) * PERCENT)} %") &&
+            (row["progress"] == null || row["progress"] == TOLD && work.progress != null) &&
             (row["step"] == null || row["step"] == "${work.step?.value} of ${work.stepOf}")
 
     private companion object {
-        /** Half of a work done, as it tells it. */
-        const val HALF = 0.5
+        /** The share of a work done, told as it runs: whatever it is. */
+        const val TOLD = "told"
 
-        /** A share as the page tells it. */
-        const val PERCENT = 100
+        /** The states of a work to be done. */
+        val TO_BE_DONE = setOf(QueuedTask.State.PLANNED, QueuedTask.State.WAITING)
 
         /** The states of a work as the page words them. */
         val STATES =

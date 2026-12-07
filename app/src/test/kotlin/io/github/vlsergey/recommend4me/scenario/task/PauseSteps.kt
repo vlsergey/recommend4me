@@ -1,33 +1,30 @@
 package io.github.vlsergey.recommend4me.scenario.task
 
-import io.cucumber.datatable.DataTable
 import io.cucumber.java.After
 import io.cucumber.java.en.Then
 import io.cucumber.java.en.When
+import io.github.vlsergey.recommend4me.SitePlugins
 import io.github.vlsergey.recommend4me.api.model.TaskPause
 import io.github.vlsergey.recommend4me.background.HeldBackground
 import io.github.vlsergey.recommend4me.card.TestCard
-import io.github.vlsergey.recommend4me.database.AppDatabase
-import io.github.vlsergey.recommend4me.folder.DataFolder
-import io.github.vlsergey.recommend4me.task.KeyedKind
-import io.github.vlsergey.recommend4me.task.QueuedTasks
-import io.github.vlsergey.recommend4me.task.Task
-import io.github.vlsergey.recommend4me.task.Tasks
+import io.github.vlsergey.recommend4me.scenario.site.SiteWorkSteps
+import io.github.vlsergey.recommend4me.source.PartData
 import io.github.vlsergey.recommend4me.task.TasksController
-import io.github.vlsergey.recommend4me.task.inBackground
-import java.nio.file.Path
-import java.time.Instant
-import kotlin.io.path.createTempDirectory
-import kotlin.io.path.deleteRecursively
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 
 /**
  * The background works paused from their page and let go on: the queue of the application told paused and the card set
  * aside, then going on and the card given back — let go on after the scenario whatever it did, the classes of the tests
- * sharing the application's queue; and what a pause does to the works, on a queue of its own, its database in a folder
- * of its own.
+ * sharing the application's queue; and a work running as the user pauses them giving way.
  */
-class PauseSteps(private val tasks: TasksController, private val card: TestCard) {
+class PauseSteps(
+    private val tasks: TasksController,
+    private val card: TestCard,
+    private val encoder: SitePlugins.WordsEncoder,
+    private val siteWorks: SiteWorkSteps,
+    private val background: HeldBackground,
+) {
     /** Whether the scenario paused the application's background works. */
     private var paused = false
 
@@ -37,6 +34,28 @@ class PauseSteps(private val tasks: TasksController, private val card: TestCard)
         assertEquals(TaskPause(paused), tasks.pauseTasks(TaskPause(paused)).body)
     }
 
+    /**
+     * The chapters of the work sent as the site's page of them gives them — more than a batch of the encoder takes —,
+     * and the background run: the user pausing the background works as the work encoding them runs, at its first batch.
+     */
+    @When("the user pauses the background works as the chapters of the work {string} of {string} are encoded")
+    fun pausedWhileEncoding(work: String, source: String) {
+        var once = false
+        encoder.encodingWindows = { texts ->
+            if (!once && texts.any { it.startsWith(TIDE) }) {
+                once = true
+                pressed(PAUSES)
+            }
+        }
+        try {
+            siteWorks.sendChapters(source, work, (1..CHAPTERS).map { PartData("c$it", it, "Chapter $it", "$TIDE $it") })
+            background.run()
+        } finally {
+            encoder.encodingWindows = null
+        }
+        assertTrue(once, "the chapters of $work of $source were never encoded")
+    }
+
     /** What the page of the background works tells of them, and the card: "paused" set aside, "going on" in use. */
     @Then("the page of the background works tells them {string}, the card {string}")
     fun told(state: String, used: String) =
@@ -44,72 +63,24 @@ class PauseSteps(private val tasks: TasksController, private val card: TestCard)
 
     private fun TestCard.used() = if (aside) "set aside" else "in use"
 
-    /** The folder of the queue of its own, its database. */
-    private var folder: Path? = null
-    private var database: AppDatabase? = null
-
-    /**
-     * A queue of its own, paused, a work planned on it; a row a thing done to it, then what the work is — planned or
-     * done — and what the queue is: paused or going on, and whether a work running on it is told to give way.
-     */
-    @Then("a queue of its own, paused, a work planned on it, goes:")
-    fun ownQueue(rows: DataTable) {
-        folder = createTempDirectory("queue")
-        val database = AppDatabase(DataFolder(folder.toString())).also { this.database = it }
-        val background = HeldBackground()
-        val queue = Tasks(background, QueuedTasks(database)).also { it.paused = true }
-        val work = Task(KeyedKind.PREDICT_WORKS, type = "paused")
-        var ran = false
-        queue.plan(work, Instant.now(), "asked") { ran = true }
-        rows.asMaps().forEach { row ->
-            val told =
-                when (val done = row.getValue("as")!!) {
-                    "its background has run" -> {
-                        background.run()
-                        stateOf(queue)
-                    }
-                    "it is started anew on its database" -> startedAnew(database)
-                    "it goes on, its background run" -> {
-                        queue.paused = false
-                        background.run()
-                        stateOf(queue)
-                    }
-                    else -> error("Nothing is done to a queue as \"$done\"")
-                }
-            val planned = queue.planned.any { it.work == work }
-            val workState = if (ran) "done" else if (planned) "planned" else "neither"
-            assertEquals(row.getValue("the work") to row.getValue("the queue"), workState to told, "$row")
-        }
-    }
-
-    private fun stateOf(queue: Tasks) = if (queue.paused) PAUSED else GOING_ON
-
-    /** A queue started anew on the [database]: paused or not, and whether a work running on it gives way as paused. */
-    private fun startedAnew(database: AppDatabase): String {
-        val again = Tasks(HeldBackground(), QueuedTasks(database))
-        val state = stateOf(again)
-        again.paused = false
-        val toldToGiveWay = inBackground {
-            again.run(Task(KeyedKind.PREDICT_WORKS, type = "running")) {
-                val before = again.outranked
-                again.paused = true
-                // A work of the user's priority by the pause alone: nothing the user asked for waits
-                !before && again.outranked
-            }
-        }
-        return if (toldToGiveWay) "$state, a work running on it told to give way" else state
-    }
-
     @After
     fun closed() {
+        encoder.encodingWindows = null
         if (paused) tasks.pauseTasks(TaskPause(false))
-        database?.destroy()
-        @OptIn(kotlin.io.path.ExperimentalPathApi::class) folder?.deleteRecursively()
     }
 
     private companion object {
         /** The queue as the page tells it. */
         const val PAUSED = "paused"
         const val GOING_ON = "going on"
+
+        /** The chapters of the work: more than a batch of the encoder takes, a work giving way between its batches. */
+        const val CHAPTERS = 12
+
+        /** What every chapter of the work begins with, as no other text of the tests does. */
+        const val TIDE = "The tide of the pause"
+
+        /** The press pausing the background works. */
+        const val PAUSES = "pauses the background works"
     }
 }

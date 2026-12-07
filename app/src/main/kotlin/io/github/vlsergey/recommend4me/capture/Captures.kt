@@ -132,7 +132,7 @@ class Captures(
      */
     // A source's parser is a plugin reading a site's page: one page it fails on any way leaves the others to be read
     @Suppress("TooGenericExceptionCaught")
-    fun reparse() {
+    private fun reparse() {
         stores.sources.forEach { s ->
             val parsers = s.source.parsers
             val older = s.pages.misread(parsers)

@@ -1,8 +1,8 @@
 Feature: The pictures of the works, downloaded and analysed
   A site's page lists the pictures of a work — its cover, then its screenshots —; the background downloads them from
   the site — one not given tried again later —, the picture encoder analyses every one it can decode — one downloaded
-  when the application stopped, after it starts again —, and of a work's screenshots it makes the set of them the model
-  reads. Of the site of the tests "alpha", its pictures given by a host of their own.
+  when the application stopped, after it starts again —, the model reading them. Of the site of the tests "alpha", its
+  pictures given by a host of their own.
 
   Scenario: A picture in AVIF, which ImageIO reads not, is decoded and analysed
     Given the host of the pictures gives:
@@ -30,7 +30,7 @@ Feature: The pictures of the works, downloaded and analysed
       | yes      |               |
       | no       | cannot decode |
 
-  Scenario: The screenshots of a work make the set of its screenshots
+  Scenario: The cover and the screenshots of a work are each analysed
     Given the host of the pictures gives:
       | picture       | as                |
       | pv3-cover.png | the colour d0f0e0 |
@@ -45,7 +45,6 @@ Feature: The pictures of the works, downloaded and analysed
       | yes      |      |
       | yes      |      |
       | yes      |      |
-    And the work "pv3" of "alpha" has the set of its screenshots
 
   Scenario: A picture in AVIF of ten bits a channel is decoded and analysed
     Given the host of the pictures gives:

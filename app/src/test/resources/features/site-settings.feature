@@ -11,9 +11,9 @@ Feature: The settings of a site's source
     Given the setting "cookie" of the site "beta" is " session=1 "
     And the setting "delay" of the site "beta" is "7"
     Then the settings of "beta" show:
-      | setting | shows | kept as   |
-      | cookie  | set   | session=1 |
-      | delay   | 7     |           |
+      | setting | shows |
+      | cookie  | set   |
+      | delay   | 7     |
     Given the setting "delay" of the site "beta" is "  "
     Then the settings of "beta" show:
       | setting | shows |

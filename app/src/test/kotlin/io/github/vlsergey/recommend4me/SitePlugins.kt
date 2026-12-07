@@ -15,14 +15,12 @@ import io.github.vlsergey.recommend4me.scenario.item.ListSteps
 import io.github.vlsergey.recommend4me.scenario.manner.MannerSteps
 import io.github.vlsergey.recommend4me.scenario.model.FieldComparisonSteps
 import io.github.vlsergey.recommend4me.scenario.model.PredictionSteps
-import io.github.vlsergey.recommend4me.scenario.part.PartVectorSteps
 import io.github.vlsergey.recommend4me.scenario.search.PieceSteps
 import io.github.vlsergey.recommend4me.scenario.search.SearchSteps
 import io.github.vlsergey.recommend4me.scenario.site.SiteSource
 import io.github.vlsergey.recommend4me.scenario.size.SizeSteps
 import io.github.vlsergey.recommend4me.scenario.size.WordsPerCharSteps
 import io.github.vlsergey.recommend4me.scenario.suggestion.LayerSteps
-import io.github.vlsergey.recommend4me.scenario.suggestion.PortionSteps
 import io.github.vlsergey.recommend4me.scenario.suggestion.SuggesterSteps
 import io.github.vlsergey.recommend4me.scenario.suggestion.ValueModelSteps
 import io.github.vlsergey.recommend4me.scenario.tag.TagDescriptionSteps
@@ -58,8 +56,6 @@ class SitePlugins {
     @Bean fun originalSite(): Source = SiteSource(OriginalSteps.SITE)
 
     @Bean fun draftSite(): Source = SiteSource(DraftSteps.SITE)
-
-    @Bean fun portionSite(): Source = SiteSource(PortionSteps.SITE)
 
     @Bean fun descriptionSite(): Source = SiteSource(TagDescriptionSteps.SITE)
 
@@ -102,23 +98,6 @@ class SitePlugins {
         )
 
     @Bean fun piecesSite(): Source = SiteSource(PieceSteps.SITE, PieceSteps.TYPE)
-
-    /**
-     * The content type of the scenario of the vectors of the chapters (`part-vectors.feature`), whose stage of the
-     * chapters' windows it sets at nought and turns by hand, a kind of books of its own, and its site: the stages of
-     * every other class's works, which wait for that one, go on as the background turns them.
-     */
-    @Bean
-    fun partsType(): ContentType =
-        ContentType(
-            PartVectorSteps.TYPE,
-            universes = true,
-            facets = Books.TYPE.facets,
-            layer = Books.TYPE.layer,
-            numbers = Books.TYPE.numbers,
-        )
-
-    @Bean fun partsSite(): Source = SiteSource(PartVectorSteps.SITE, PartVectorSteps.TYPE)
 
     /**
      * The content type of the scenario of a work of more windows than the reranker reads (`search.feature`), a kind of
@@ -423,6 +402,12 @@ class SitePlugins {
 
         override fun ready() = inFolder
 
+        /**
+         * What a scenario does as the windows of the chapters are encoded — the user pressing on a page while the work
+         * encoding them runs —; nothing of none.
+         */
+        @Volatile var encodingWindows: ((List<String>) -> Unit)? = null
+
         override fun encode(texts: List<String>, kind: TextKind): List<FloatArray?> = texts.map { text ->
             val v = FloatArray(dim)
             Regex("\\p{L}+").findAll(text.lowercase()).forEach { w ->
@@ -432,8 +417,10 @@ class SitePlugins {
             if (n == 0f) null else FloatArray(dim) { v[it] / n }
         }
 
-        override fun encodeWindows(texts: List<String>): List<List<FloatArray>> =
-            encode(texts).map { listOfNotNull(it) }
+        override fun encodeWindows(texts: List<String>): List<List<FloatArray>> {
+            encodingWindows?.invoke(texts)
+            return encode(texts).map { listOfNotNull(it) }
+        }
 
         override fun windowSpans(text: String): List<IntRange> =
             if (text.isBlank()) emptyList() else listOf(text.indices)

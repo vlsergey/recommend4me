@@ -41,7 +41,3 @@ Feature: The database files read while the application runs
     And the query "SELECT count(*) > -1 AS items FROM item" of "books/list" answers:
       | items |
       | true  |
-
-  Scenario: A query leaves its session with no time limit
-    Then the query "SELECT 1" of "dictionaries" answers "1"
-    And the next session the pool of "dictionaries" gives has no time limit

@@ -9,8 +9,7 @@ import kotlin.concurrent.withLock
  * THE BACKGROUND OF THE TESTS: NOTHING RUNS BY ITSELF (user, 2026-11-18: "every background task is off in the tests";
  * "no line 'now we wait 5 seconds for a background task' in a test — a test says 'now the test task', and it runs at
  * once in that test"). What the application starts or begins later is held, in the order it came, till the test says
- * [run]: then it runs at once, whole, with whatever it starts in turn. The rounds done again and again go round once
- * when a test says so ([goRound]), never by themselves.
+ * [run]: then it runs at once, whole, with whatever it starts in turn. The rounds done again and again never go round.
  */
 class HeldBackground : Background {
     private class Held(val name: String, val task: () -> Unit)
@@ -37,19 +36,8 @@ class HeldBackground : Background {
         return Later { lock.withLock { held.remove(one) } }
     }
 
-    /** The rounds the application asked for, by their names: each held till it is stopped. */
-    private val rounds = java.util.concurrent.ConcurrentHashMap<String, () -> Unit>()
-
-    override fun every(name: String, first: Duration, period: Duration, task: () -> Unit): Rounds {
-        rounds[name] = task
-        return Rounds { rounds.remove(name) }
-    }
-
-    /** Every round the application asked for, once, as it would have gone round by now: the names of those done. */
-    fun goRound(): Set<String> = inBackground {
-        rounds.forEach { (_, task) -> task() }
-        rounds.keys.toSet()
-    }
+    /** A round goes round in the application as it runs alone: in the tests never (`ThreadsTest`, of the threads). */
+    override fun every(name: String, first: Duration, period: Duration, task: () -> Unit): Rounds = Rounds {}
 
     /** Side by side in the application; here one after another, at once, on the caller's thread. */
     override fun <T> sideBySide(name: String, most: Int, tasks: List<() -> T>): List<T> = tasks.map { it() }

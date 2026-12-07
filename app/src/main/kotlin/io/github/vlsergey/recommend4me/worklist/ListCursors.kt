@@ -59,12 +59,6 @@ internal class ListCursors(private val index: ListIndex) {
     fun held(source: String): Long = minOf(written(source), worksWritten())
 
     companion object {
-        /**
-         * Every source and the works of the [index] to be written from the first — the index current as of nought —,
-         * kept with its next commit.
-         */
-        fun nought(index: ListIndex) = index.stages.forget { it.startsWith(PREFIX) }
-
         private const val PREFIX = "list:"
         private const val WORKS = "${PREFIX}works"
         private const val WORKS_WRITTEN = "${PREFIX}worksWritten"

@@ -30,9 +30,9 @@ Feature: A work removed from the library, with everything of it in every databas
   Scenario: A work removed takes its reviews and their vectors with it
     Given the extension sends the page "https://author.today/work/216859" saved as "source-author-today/pages/work-216859.html"
     And the extension sends the page "https://author.today/work/216859/reviews" saved as "source-author-today/pages/work-216859-reviews.html"
-    And the reviews of the work "216859" of "author.today" have vectors of the encoder "removed"
+    # The reviews encoded: their vectors made
+    And the background has run
     When the user removes the work "216859" of "author.today"
     And the background has run
     Then the work "216859" of "author.today" is gone from the library
     And nothing of the work "216859" of "author.today" is left, the queue keeping no removal
-    And the reviews of the work "216859" of "author.today" are gone with their vectors

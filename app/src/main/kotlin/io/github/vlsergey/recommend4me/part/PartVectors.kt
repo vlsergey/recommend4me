@@ -135,12 +135,12 @@ class PartVectors(
         }
 
     /**
-     * ONE TURN: of the works of the [scope] of the [typeId] whose parts wait to be encoded, the next [portion] from the
-     * [cursor] on encoded; where the next turn goes on from — none when none is left. Stopped between its batches for a
-     * work the user asked for ([Tasks.outranked]), it goes on from the [cursor] again: the works it encoded wait no
-     * more, and are passed over.
+     * ONE TURN: of the works of the [scope] of the [typeId] whose parts wait to be encoded, the next [PORTION_WORKS]
+     * from the [cursor] on encoded; where the next turn goes on from — none when none is left. Stopped between its
+     * batches for a work the user asked for ([Tasks.outranked]), it goes on from the [cursor] again: the works it
+     * encoded wait no more, and are passed over.
      */
-    internal fun turn(typeId: String, scope: WorkScope, cursor: TaskCursor, portion: Int = PORTION_WORKS): TaskCursor? {
+    private fun turn(typeId: String, scope: WorkScope, cursor: TaskCursor): TaskCursor? {
         val type = stores.type(typeId)
         val textEncoder = plugins.textEncoder()
         if (type == null || textEncoder == null) return null
@@ -148,7 +148,7 @@ class PartVectors(
         madeBy(type, encoder)
         // The works of the chapters changed past the stage's mark, the parts of each read by its key: no work's parts
         // are read to find what waits (owner, 2026-11-25: every turn of 50 works read the 4.6 million parts of ficbook)
-        val items = sweeps.next(STAGE, typeId, type.sources.map { it.id }, scope, cursor, portion)
+        val items = sweeps.next(STAGE, typeId, type.sources.map { it.id }, scope, cursor, PORTION_WORKS)
         var gaveWay = false
         if (items.isNotEmpty()) {
             val encoded = HashSet<ItemKey>()
@@ -159,9 +159,9 @@ class PartVectors(
             lists.of(typeId).commit()
         }
         // None waiting any more: every change of the chapters done up to the sweep's horizon
-        if (!gaveWay && items.size < portion && sweeps.complete(STAGE, typeId, scope))
+        if (!gaveWay && items.size < PORTION_WORKS && sweeps.complete(STAGE, typeId, scope))
             events.publishEvent(WorkChapterWindowFillEvent(typeId, scope))
-        return if (gaveWay) cursor else items.lastOrNull()?.cursor()?.takeIf { items.size == portion }
+        return if (gaveWay) cursor else items.lastOrNull()?.cursor()?.takeIf { items.size == PORTION_WORKS }
     }
 
     /**
