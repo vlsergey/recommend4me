@@ -1,9 +1,9 @@
 Feature: The manner of a work's text: the top of its words, of its author's, of its language
-  Every site's item's own text is counted — two versions of one work are two texts —, its thousand most frequent words
+  Every site's item's own text is counted — two versions of one work are two texts —, its 250 most frequent words
   kept by their hashes — no dictionary, no word fitted on every text — with the language of the work, of one not known
   yet too; a work is read by the top of the first of its items it is shown by that has one. The top of an author is the
   sum of their works', kept on the normalized author; the top of a language is made of the counts of its items' words,
-  changed as an item's top is. The
+  changed as an item's top is; each of them keeps a thousand words. The
   model reads of a work the shifts of its top, its author's and its series' from the language's, over the language's
   first hundred words — a word the author has not, which the language uses more than the least of theirs, shifted
   down. With every top, what its text is made of: its words, its characters and of them the letters, the punctuation,
@@ -49,13 +49,16 @@ Feature: The manner of a work's text: the top of its words, of its author's, of 
       | what its text is made of | the author mw-ann | the works mw1, mw2      |    |
       | the top of its words     | the language ru   | the works mw1, mw2, mw3 |    |
 
-  Scenario: Of a work of two authors the model reads their tops summed; an author's top of many words the most frequent
+  Scenario: Of a work of two authors the model reads their tops summed; a top of many words the most frequent
     Given the work "mw4" by the authors "mw-cid, mw-dee" in "ru", a text of 1200 words of its own
     And the work "mw5" by the authors "mw-cid" in "ru", a text of 1200 words of its own
     And the work "mw6" by the authors "mw-cid" in "ru", a text of 1200 words of its own
+    And the work "mw10" by the authors "mw-cid" in "ru", a text of 1200 words of its own
+    And the work "mw11" by the authors "mw-cid" in "ru", a text of 1200 words of its own
     Then the manners of the texts are:
-      | manner                    | of                | made of                 |
-      | a top as long as a top is | the author mw-cid | the works mw4, mw5, mw6 |
+      | manner                    | of                | made of                              |
+      | a top as long as a top is | the work mw5      | its own text                         |
+      | a top as long as a top is | the author mw-cid | the works mw4, mw5, mw6, mw10, mw11 |
     And the model reads of every work the shifts of its own top and its authors' from its language:
       | work | authors        | language |
       | mw4  | mw-cid, mw-dee | ru       |

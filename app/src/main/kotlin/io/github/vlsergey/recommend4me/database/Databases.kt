@@ -16,6 +16,7 @@ import db.dictionaries.V57__group_word_tops_made_with_text_counts
 import db.dictionaries.V61__series_alone_sites_counted
 import db.dictionaries.V64__answers_on_merged_universes_moved
 import db.dictionaries.V68__item_word_tops_made
+import db.dictionaries.V69__item_word_tops_cut
 import db.source.V19__parts_out_of_database
 import db.source.V26__item_text_size_filled
 import db.source.V28__item_text_classes_filled
@@ -124,6 +125,8 @@ class Databases(folder: DataFolder, plugins: Plugins, private val tasks: Tasks) 
                     // The tops of the words kept of the sites' items, not of the normalized works: counted anew of
                     // the texts of the sources' stores
                     V68__item_word_tops_made(typeTexts),
+                    // The tops of the sites' items cut to the words a text's top keeps now, the languages counted anew
+                    V69__item_word_tops_cut(typeTexts),
                 ),
         ) { db ->
             RenamesBeforeV6.copy(db, preferences.dsl)

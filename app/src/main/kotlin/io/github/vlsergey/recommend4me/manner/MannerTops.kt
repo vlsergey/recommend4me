@@ -81,7 +81,7 @@ class MannerTops(folder: Path) : AutoCloseable {
 
         /** The marks of what was made as this version makes it: the tops of every item, of every group. */
         const val ITEMS = "items:1"
-        const val GROUPS = "groups:1"
+        const val GROUPS = "groups:2"
 
         private const val ITEM_FAMILY = "items"
         private const val LANGUAGE_FAMILY = "languages"

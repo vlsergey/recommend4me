@@ -52,8 +52,18 @@ class WordTop(val total: Long, val hashes: LongArray, val counts: IntArray, val 
     }
 
     companion object {
-        /** The words a text's top keeps: its most frequent (owner, 2026-12-01). */
+        /**
+         * The words a top of many texts keeps — a language's, an author's, a series' —, its most frequent, summed of
+         * the tops of their texts (owner, 2026-12-01).
+         */
         const val WORDS = 1000
+
+        /**
+         * The words the top of one text keeps — a site's item's —, its most frequent (owner, 2026-12-07: "keep 250
+         * words in a work's top"): summed of tops so cut, the first hundred words of a language's top are those of tops
+         * of a thousand, each share 1.6% off on average, of an author's or a series' 97% of them.
+         */
+        const val OWN = 250
 
         private const val HEADER = Long.SIZE_BYTES + Int.SIZE_BYTES
         private const val ENTRY = Long.SIZE_BYTES + Int.SIZE_BYTES
@@ -79,10 +89,10 @@ class WordTop(val total: Long, val hashes: LongArray, val counts: IntArray, val 
         /**
          * The top of the [texts] of one work, its parts: every word counted ([TextWords]), those written with a capital
          * more than half the times they are met in them left out — a name, of a character or a place, tells what the
-         * work is about rather than how it is written —, the [most] of the greatest counts kept, the total of every
+         * work is about rather than how it is written —, the [OWN] of the greatest counts kept, the total of every
          * word, and what the texts are made of ([TextCounts]). None of texts of no word.
          */
-        fun of(texts: List<String>, most: Int = WORDS): WordTop? {
+        fun of(texts: List<String>): WordTop? {
             val seen = HashMap<String, IntArray>()
             var total = 0L
             texts.forEach { text ->
@@ -98,7 +108,7 @@ class WordTop(val total: Long, val hashes: LongArray, val counts: IntArray, val 
                 seen.entries
                     .filter { (_, c) -> c[1] * 2 <= c[0] }
                     .sortedWith(compareByDescending<Map.Entry<String, IntArray>> { it.value[0] }.thenBy { it.key })
-                    .take(most)
+                    .take(OWN)
                     .map { WordHash.of(it.key) to it.value[0] }
                     .sortedBy { it.first }
             return WordTop(

@@ -116,9 +116,10 @@ class MannerSteps(
             when (row["manner"] to of.substringBeforeLast(' ')) {
                 TOP to "the work" -> ownTop(of.substringAfterLast(' '), row["in"]?.takeIf { it != NO_LANGUAGE })
                 MADE_OF to "the work" -> ownCounts(of.substringAfterLast(' '))
+                CUT to "the work" -> ownTopCut(of.substringAfterLast(' '))
                 TOP to "the author" -> authorTop(of.substringAfterLast(' '), works)
                 MADE_OF to "the author" -> authorCounts(of.substringAfterLast(' '), works)
-                "a top as long as a top is" to "the author" -> authorTopCut(of.substringAfterLast(' '), works)
+                CUT to "the author" -> authorTopCut(of.substringAfterLast(' '), works)
                 TOP to "the language" -> languageTop(of.substringAfterLast(' '), works)
                 else -> error("no manner $row")
             }
@@ -145,6 +146,13 @@ class MannerSteps(
         assertEquals(made.total, kept.top.total)
         assertContentEquals(made.hashes, kept.top.hashes)
         assertContentEquals(made.counts, kept.top.counts)
+    }
+
+    /** The top of a work of more words than a text's top keeps: as many as it keeps, of every word of it counted. */
+    private fun ownTopCut(work: String) {
+        val kept = topOf(work)
+        assertTrue(kept.total > WordTop.OWN, "more words than a text's top keeps: ${kept.total}")
+        assertEquals(WordTop.OWN, kept.size)
     }
 
     /**
@@ -276,6 +284,7 @@ class MannerSteps(
     companion object {
         private const val TOP = "the top of its words"
         private const val MADE_OF = "what its text is made of"
+        private const val CUT = "a top as long as a top is"
         private const val NO_LANGUAGE = "none"
 
         /** The content type of the scenarios of the manners and its site, naming the works' authors. */
