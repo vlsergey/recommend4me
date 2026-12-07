@@ -23,7 +23,7 @@ class ListDocumentsTest {
                 "MODEL_INTEREST",
                 "EXPECTED",
                 "TITLE",
-            ) + WorkDatum.entries.map { it.column.name } + WorkStage.entries.map { it.column.name } + "VECTORS_KEPT_AT"
+            ) + WorkDatum.entries.map { it.column.name } + WorkStage.entries.map { it.column.name }
         assertEquals(appended, ITEM.fields().map { it.name })
     }
 }

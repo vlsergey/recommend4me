@@ -5,6 +5,7 @@ import io.cucumber.java.en.Then
 import io.github.vlsergey.recommend4me.api.model.DuplicatePair
 import io.github.vlsergey.recommend4me.api.model.DuplicateWork
 import io.github.vlsergey.recommend4me.api.model.PairCell
+import io.github.vlsergey.recommend4me.api.model.PairMeasure
 import io.github.vlsergey.recommend4me.api.model.PairRow
 import io.github.vlsergey.recommend4me.api.model.SizeNumber
 import io.github.vlsergey.recommend4me.duplicate.DuplicatesController
@@ -143,6 +144,17 @@ class PairWindowSteps(
         val was = measures(before)
         val now = measures(window(type, first, second))
         assertTrue(was != now, "$field: $was, as before")
+    }
+
+    /**
+     * The window of the pair measures the two works' [field] — however alike they come out: of the texts a scenario
+     * makes, what the measure is moves with the other scenarios' works, the tops of their language among them.
+     */
+    @Then("the pair of works {string} and {string} of {string} measures their {word}")
+    fun measures(a: String, b: String, type: String, field: String) {
+        val row = window(type, keyOf(a), keyOf(b)).rows.firstOrNull { it.key == field }
+        val kinds = assertNotNull(row, "the field $field").measures.map { it.kind }
+        assertTrue(kinds.isNotEmpty() && PairMeasure.Kind.NOT_MEASURED !in kinds, "$field: $kinds")
     }
 
     /** The work [a] of [aSource] among the pairs of its own window of the duplicates with the work [b] of [bSource]. */

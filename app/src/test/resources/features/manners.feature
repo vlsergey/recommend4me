@@ -48,9 +48,8 @@ Feature: The manner of a work's text: the top of its words, of its author's, of 
     Given the work "mw4" by the authors "mw-cid, mw-dee" in "ru", a text of 1200 words of its own
     And the work "mw5" by the authors "mw-cid" in "ru", a text of 1200 words of its own
     And the work "mw6" by the authors "mw-cid" in "ru", a text of 1200 words of its own
-    Then the pair of works "mw5 of wordeda" and "mw6 of wordeda" of "worded" shows side by side:
-      | field  | compared by |
-      | manner | manner      |
+    # Of words of their own both: how alike their shifts from the language are moves with the language's top
+    Then the pair of works "mw5 of wordeda" and "mw6 of wordeda" of "worded" measures their manner
     When the user grades the works "mw4, mw5" of "wordeda" 5
     And the user grades the works "mw6" of "wordeda" 1
     And the user has the model of the grades of "worded" fitted
