@@ -38,8 +38,8 @@ class PartVectorRepository(private val db: DSLContext, private val store: PartSt
     fun waitingOf(
         items: Collection<Long>,
         windows: String,
-        pieces: String? = null,
-        fullText: String? = null,
+        pieces: String?,
+        fullText: String?,
     ): List<PartWaiting> =
         items.distinct().sorted().flatMap { item ->
             db.select(

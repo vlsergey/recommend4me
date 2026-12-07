@@ -109,16 +109,6 @@ class ListIndexing(
         tasks.resumption.resumes(WORK) { left, reason -> left.work.type?.let { plan(it, reason) } }
     }
 
-    /**
-     * What changed of the content type [typeId] written now, in the queue, for a caller that waits for it — what stands
-     * for the background in a test ([io.github.vlsergey.recommend4me.task.inBackground]).
-     */
-    fun writeWaiting(typeId: String) =
-        tasks.run(work(typeId)) {
-            var more = true
-            while (more) more = write(typeId)
-        }
-
     /** Whether anything of the [type] changed after where its index stands: what a start plans its writing of. */
     fun pending(type: TypeStore): Boolean =
         indexes.of(type.id).let { ListChanges.any(type, ListCursors(it)) || ListDictionary.any(type, it) }

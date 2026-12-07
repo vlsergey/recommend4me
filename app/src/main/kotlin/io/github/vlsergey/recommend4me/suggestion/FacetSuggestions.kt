@@ -46,9 +46,6 @@ internal constructor(
     /** The facets the model works on, in the order of the chain ([FacetChain.facetsOf]). */
     fun facetsOf(store: SourceStore): List<FacetDef> = chain.facetsOf(store)
 
-    /** The models of every facet of the source fitted again, for a caller that waits for it ([FacetRefits.refresh]). */
-    fun refresh(store: SourceStore) = refits.refresh(store)
-
     /** The facet's suggester fitted again from scratch, in the background ([FacetRefits.searchAnew]). */
     fun searchAnew(store: SourceStore, facetKey: String): Boolean = refits.searchAnew(store, facetKey)
 

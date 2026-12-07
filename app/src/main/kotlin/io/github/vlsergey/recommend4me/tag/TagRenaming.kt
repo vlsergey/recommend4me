@@ -35,9 +35,6 @@ class TagRenaming(
     private val background: Background,
     private val json: JsonMapper,
 ) {
-    /** Every tag counted now and what is shown of it kept. */
-    fun rename(scope: TagScope, facet: String) = tasks.run(NAMING) { reads -> renamed(reads, scope, facet) }
-
     private fun renamed(reads: WholeReads, scope: TagScope, facet: String) {
         val started = System.currentTimeMillis()
         val counted =

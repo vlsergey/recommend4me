@@ -362,6 +362,19 @@ A site's pages it reads are the test fixtures of its plugin (`<plugin>/pages/<na
 application as it is installed. Every test of the application is a scenario (#149): JUnit is left to what is no
 scenario — a library's own, the card's, a database's file.
 
+**A step observes only what the user sees of the data's use, never the data's structure** (owner, 2026-12-07: "there
+can be no steps that validate the structure of the data itself — only the result of its use"; "if no one used these
+vectors, there could be no steps validating them or counting on them"): a scenario does what the user does — through
+the API the web interface and the extension call — and checks what a screen, the extension or that API answers: the
+work found by its new words, the chance offered on its screen, the pair's measure in the window of the duplicates. No
+step reads a table, a repository, a field or a mark of the index of the list, a file of a store or the answer of an
+SQL statement to check it, nor writes one to set a state the user could make otherwise; data nothing the user sees
+reads is checked by no step — it goes. Two things are no structure (owner, 2026-12-07): an outer failure — "a write to
+the database fails of an outer cause", "the application stops in the middle" — is a state of the world outside, and
+the step making it makes it as it can; and a step turning the names a scenario gives into the application's numbers
+and back is a convention of writing scenarios, not a check. What an older version kept is no scenario's either: a
+migration brings it to what the application keeps.
+
 **No method is dead, and every one is called by the tests** (owner, 2026-12-03). `gradlew deadMethods` reads the
 compiled classes of every module and of their tests (`build-logic/src/main/kotlin/DeadMethods.kt`, ASM) and fails the
 build — the CI's too — by a method nothing calls, hands or overrides; a call of a test counts. The defaults of a

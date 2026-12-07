@@ -144,16 +144,6 @@ internal class FacetRefits(
     }
 
     /**
-     * Fits the model of every facet of the source again when what it learns from changed, down the chain. For a caller
-     * that waits for it: carried through whatever changes meanwhile; those are refreshed after their quiet. A work of
-     * its own, never joined to the background's alike.
-     */
-    fun refresh(store: SourceStore) =
-        tasks.run(refreshing(store.type), mapOf("asked" to 1), joinAlike = false) { reads ->
-            refreshed(reads, store, TypePassRead.of(reads, stores.typeOf(store.id), vocabularies), 0, 1)
-        }
-
-    /**
      * The model of every facet of the [store] fitted again, down the chain; given up only as the application stops
      * ([Tasks.stopping]), with a [CancellationException]. How long each step took told to the log.
      *
