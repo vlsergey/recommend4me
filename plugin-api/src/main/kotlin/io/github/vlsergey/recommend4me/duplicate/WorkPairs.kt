@@ -34,6 +34,12 @@ object WorkPairs {
      */
     const val TITLE_VECTOR = "titleVector"
 
+    /**
+     * The feature of how alike the two are written: the cosine of the shifts of their words' shares from their
+     * language's (owner, 2026-12-07) — named apart from the authors' pairs' own feature of their manner.
+     */
+    const val MANNER = "mannerAlike"
+
     /** The beginning of the features of the sites. */
     const val SITES = "sites:"
 
@@ -73,7 +79,7 @@ object WorkPairs {
             TITLE_VECTOR,
             has(TITLE_VECTOR),
             PARTLY_SAME_AUTHOR,
-        ) + LetteredText.entries.flatMap { listOf(letters(it), has(letters(it))) }
+        ) + LetteredText.entries.flatMap { listOf(letters(it), has(letters(it))) } + listOf(MANNER, has(MANNER))
 
     /** The layout of the features of the pairs of the [layers]: of every facet and every two sites any of them has. */
     fun layoutOf(layers: Collection<PairLayers>): WorkLayout =
@@ -124,6 +130,7 @@ class WorkLayout(families: List<String>, sitePairs: List<String>) {
         }
         layer(WorkPairs.TITLE_VECTOR, layers.titleVector)
         layers.letters.forEach { (text, x) -> layer(WorkPairs.letters(text), x) }
+        layer(WorkPairs.MANNER, layers.manner)
         layers.facets.forEach { (family, x) ->
             familyAt[family]?.let {
                 v[it] = x

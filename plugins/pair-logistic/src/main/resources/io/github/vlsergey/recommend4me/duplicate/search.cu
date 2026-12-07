@@ -22,7 +22,7 @@
 // The texts compared letter by letter besides the title and the authors' names (LetteredText)
 #define LETTERED 3
 // The numbers of a model before its facets' (Logistic.FLAT_HEAD)
-#define HEAD (17 + 2 * LETTERED)
+#define HEAD (19 + 2 * LETTERED)
 
 // A number of half precision, as cuBLAS wrote it, in single precision
 __device__ __forceinline__ float half_to_float(unsigned short h) {
@@ -99,7 +99,9 @@ __device__ __forceinline__ void keep_higher(float& s, int& j, float t, int k) {
 // common — its kin (kinAt[i] .. kinAt[i + 1] of kin) so; the sizes (of every number both state, the smaller over the
 // larger, their mean); the other way, the cosines of the titles' vectors TV (when the two sites' are of one encoder:
 // titleVectors, and both have one: titledA, titledB) and of every other text's trigrams DL (a plane a text, when both
-// have some: lettersA, lettersB, a row a text) — and every model's score of them: of every row and model the work of
+// have some: lettersA, lettersB, a row a text) and of the shifts of the words' shares from the language's MV (when the
+// two sites' are of as many words: manners, and both have them of one language: the numbers mannerA, mannerB, nought
+// of none) — and every model's score of them: of every row and model the work of
 // the highest score, of equal ones the first, written at best[row][model] (-1: none) with its score at
 // scores[row][model]. Of one site against itself (self), a work is never its own pair
 extern "C" __global__ void best(
@@ -111,7 +113,7 @@ extern "C" __global__ void best(
     const int* rowAt, const int* rowValues, const float* rowWeights, const int* kinAt, const int* kin,
     const int* ownAt, const int* owned, const unsigned short* TV, const unsigned short* DL, int titleVectors,
     const unsigned char* titledA, const unsigned char* titledB, const float* lettersA, const float* lettersB,
-    const int* otherAt, const int* otherValues, const float* otherWeights,
+    const unsigned short* MV, int manners, const int* mannerA, const int* mannerB, const int* otherAt, const int* otherValues, const float* otherWeights,
     const int* otherAuthorAt, const int* otherAuthors, int frequent, const int* frequentFamily,
     int models, const float* weights, int families, int self, int* best, float* scores
 ) {
@@ -161,6 +163,7 @@ extern "C" __global__ void best(
         float tB = titleB[j];
         float aB = authorB[j];
         bool titledOther = titleVectors != 0 && titledB[j] != 0;
+        int languageOther = manners != 0 ? mannerB[j] : 0;
         float lB[LETTERED];
         #pragma unroll
         for (int k = 0; k < LETTERED; k++) lB[k] = lettersB[(size_t) k * n + j];
@@ -221,6 +224,8 @@ extern "C" __global__ void best(
                 hasDL[k] = lB[k] > 0.0f && lettersA[(size_t) k * nA + i] > 0.0f;
                 dl[k] = hasDL[k] ? half_to_float(DL[k * plane + c]) : 0.0f;
             }
+            bool hasM = languageOther != 0 && mannerA[i] == languageOther;
+            float mv = hasM ? half_to_float(MV[c]) : 0.0f;
             float t = half_to_float(T[c]);
             float a = half_to_float(A[c]);
             float d = hasD ? half_to_float(D[c]) : 0.0f;
@@ -254,6 +259,7 @@ extern "C" __global__ void best(
                     if (partly) z += w[16];
                     #pragma unroll
                     for (int k = 0; k < LETTERED; k++) if (hasDL[k]) z += w[17 + 2 * k] * dl[k] + w[18 + 2 * k];
+                    if (hasM) z += w[17 + 2 * LETTERED] * mv + w[18 + 2 * LETTERED];
                     unsigned long long bits = both;
                     while (bits != 0ULL) {
                         int k = __ffsll((long long) bits) - 1;

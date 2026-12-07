@@ -54,11 +54,13 @@ private class Against(
     private val titleVectors =
         if (search.titleVectorsCompared(a, b)) Products(x.titleVectors, y.titleVectors, rows) else null
     private val letters = List(LETTERED) { Products(x.letters[it], y.letters[it], rows) }
+    private val manners = if (search.mannersCompared(a, b)) Products(x.manners, y.manners, rows) else null
     private val title = FloatArray(n)
     private val author = FloatArray(n)
     private val description = FloatArray(n)
     private val titleVector = FloatArray(n)
     private val letter = Array(LETTERED) { FloatArray(n) }
+    private val manner = FloatArray(n)
     private val otherLayers = OtherLayers()
 
     // Of a work of the first site, its values' cosine of every facet with every work of the second, and the works it
@@ -84,6 +86,7 @@ private class Against(
             descriptions?.make(from, m)
             titleVectors?.make(from, m)
             letters.forEach { it.make(from, m) }
+            manners?.make(from, m)
             for (r in 0 until m) row(from + r, r)
             compared.add(m.toLong() * n)
             from += m
@@ -97,6 +100,7 @@ private class Against(
         descriptions?.take(r, description)
         titleVectors?.take(r, titleVector)
         letters.forEachIndexed { k, p -> p.take(r, letter[k]) }
+        manners?.take(r, manner)
         touch(i)
         fun worksOf(authors: LongArray) = authors.flatMap { author ->
             other.ofAuthor(author).map { other.authorItems[it] }
@@ -179,7 +183,10 @@ private class Against(
         }
     }
 
-    /** The layers of the [i]-th work and the [j]-th compared the other way, and an author of them in part one. */
+    /**
+     * The layers of the [i]-th work and the [j]-th compared the other way, an author of them in part one, and their
+     * manners of one language.
+     */
     private fun fillOther(i: Int, j: Int) {
         otherLayers.titleVector = titleVector[j]
         otherLayers.titled = titleVectors != null && x.titled[i] && y.titled[j]
@@ -188,6 +195,9 @@ private class Against(
             otherLayers.letters[k] = letter[k][j]
             otherLayers.lettered[k] = x.letterLengths[k][i] > 0f && y.letterLengths[k][j] > 0f
         }
+        otherLayers.manner = manner[j]
+        otherLayers.mannered =
+            manners != null && x.mannerLanguages[i] != 0 && x.mannerLanguages[i] == y.mannerLanguages[j]
     }
 
     /**

@@ -40,6 +40,15 @@ internal constructor(
     /** The tops of the [items] that have one, by their keys: read in the order of their keys, a portion at a time. */
     fun of(items: Collection<ItemKey>): Map<ItemKey, KeptTop> {
         val out = HashMap<ItemKey, KeptTop>()
+        forEachOf(items) { portion -> out += portion }
+        return out
+    }
+
+    /**
+     * The tops of the [items] that have one, by their keys, handed to [each] a portion at a time as they are read — in
+     * the order of their keys —, none kept: of many items, no more in the memory than a portion's.
+     */
+    fun forEachOf(items: Collection<ItemKey>, each: (Map<ItemKey, KeptTop>) -> Unit) {
         items
             .distinct()
             .map { it to key(it) }
@@ -48,9 +57,10 @@ internal constructor(
             .chunked(PORTION)
             .forEach { portion ->
                 val values = db.multiGetAsList(portion.map { family }, portion.map { it.second })
-                portion.forEachIndexed { k, (item, _) -> values[k]?.let { out[item] = unpack(it) } }
+                val read = HashMap<ItemKey, KeptTop>()
+                portion.forEachIndexed { k, (item, _) -> values[k]?.let { read[item] = unpack(it) } }
+                each(read)
             }
-        return out
     }
 
     /**

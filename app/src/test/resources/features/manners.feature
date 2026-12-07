@@ -8,8 +8,9 @@ Feature: The manner of a work's text: the top of its words, of its author's, of 
   first hundred words — a word the author has not, which the language uses more than the least of theirs, shifted
   down. With every top, what its text is made of: its words, its characters and of them the letters, the punctuation,
   the spaces, the line breaks and the rest; an author's of their works' texts together, kept on the normalized author
-  beside the top. Of a content type of its own and its site ("worded"): its languages of these
-  works alone.
+  beside the top. The search of the duplicates compares two works of one language by how alike the shifts of their
+  own tops from the language's are, and the window of the pair shows it. Of a content type of its own and its site
+  ("worded"): its languages of these works alone.
 
   Scenario: A work's top, its author's, its language's, and what the model reads of them
     Given the work "mw1" by the author "mw-ann" in "ru", its text:
@@ -87,3 +88,17 @@ Feature: The manner of a work's text: the top of its words, of its author's, of 
     Then the manners of the texts are:
       | manner               | of           | made of      | in   |
       | the top of its words | the work mw9 | its own text | none |
+
+  Scenario: Two works of one language are compared by their manners as their duplicates are looked for
+    Given the work "mw9" by the author "mw-fay" in "ru", its text:
+      """
+      Она шла по берегу и думала о доме. Потом она снова думала о доме, и снова шла по берегу.
+      """
+    And the work "mw10" by the author "mw-gus" in "ru", its text:
+      """
+      Он стоял у окна и смотрел на снег. Снег шёл весь вечер, и он смотрел, и молчал.
+      """
+    When the user looks for the duplicates of the works of "worded"
+    Then the pair of works "mw9 of wordeda" and "mw10 of wordeda" of "worded" shows side by side:
+      | field  | compared by |
+      | manner | manner      |

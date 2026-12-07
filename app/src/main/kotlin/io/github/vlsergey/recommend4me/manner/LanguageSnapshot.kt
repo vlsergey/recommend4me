@@ -14,13 +14,28 @@ class LanguageSnapshot(private val tops: Map<String, WordTop>) {
     /** The shifts from the top of the [language], of its first [first] words; none of a language of no top. */
     fun shifts(language: String, first: Int): LanguageShifts? = tops[language]?.let { LanguageShifts(it, first) }
 
+    /** Every language's top as the share of a top's words in it is read ([LanguageShifts.mass]). */
+    private val masses = tops.mapValues { LanguageShifts(it.value, 0) }
+
+    /** The shifts from the top of every language, of its first [first] words: of many tops, made once. */
+    fun everyShifts(first: Int): Map<String, LanguageShifts> = tops.mapValues { LanguageShifts(it.value, first) }
+
     /** The language the [top] shares the most of its words with ([LanguageShifts.mass]); none of no such language. */
     fun likeliest(top: WordTop): String? =
-        tops.entries
-            .map { (language, own) -> language to LanguageShifts(own, 0).mass(top) }
+        masses.entries
+            .map { (language, own) -> language to own.mass(top) }
             .filter { it.second > 0.0 }
             .maxByOrNull { it.second }
             ?.first
+
+    /** The languages of a top, in the order of their names. */
+    private val names: List<String> = tops.keys.sorted()
+
+    /**
+     * The number of the [language] among those of a top, from one, in the order of their names — of one snapshot, one
+     * language's alike wherever it is asked —; nought of a language of none.
+     */
+    fun number(language: String): Int = names.binarySearch(language).let { if (it >= 0) it + 1 else 0 }
 
     /** The tops as kept with a model: every one packed ([WordTop.pack]). */
     fun packed(): Map<String, ByteArray> = tops.mapValues { it.value.pack() }

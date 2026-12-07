@@ -11,7 +11,8 @@ import java.time.Instant
  * one series, is the models' of the user's answers ([PairChances]), made when read. [foundFor]: the works it was found
  * for — whose likeliest of the other site it is — [FIRST], [SECOND], both, or neither (an answered pair the search did
  * not keep). [sameAuthor]: the dictionary of authors gives the two one author; [partlySameAuthor]: none in common, but
- * one in part one with the other's ([io.github.vlsergey.recommend4me.author.AuthorKin]).
+ * one in part one with the other's ([io.github.vlsergey.recommend4me.author.AuthorKin]). [manner]: how alike the two
+ * are written ([PairLayers.manner]), none of two not of one language.
  */
 class DuplicateCandidate(
     val first: ItemKey,
@@ -37,6 +38,7 @@ class DuplicateCandidate(
      */
     val words: Float? = null,
     val otherWords: Float? = null,
+    val manner: Float? = null,
 ) {
     val pair: Pair<ItemKey, ItemKey>
         get() = first to second
@@ -58,6 +60,7 @@ class DuplicateCandidate(
                 titleVector,
                 letters,
                 partlySameAuthor,
+                manner,
             )
 
     companion object {
@@ -90,6 +93,7 @@ class DuplicateCandidate(
                 layers.partlySameAuthor,
                 words,
                 otherWords,
+                layers.manner,
             )
 
         /** Of [foundFor], the bit of the first work, and of the second. */

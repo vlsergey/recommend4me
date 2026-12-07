@@ -28,18 +28,18 @@
     const int* kinAt, const int* kin, const int* authorAt, const int* authors, \
     const unsigned char* comparedV, int titled, const signed char* V, const float* vS, const unsigned char* hasV, \
     const signed char* L, const float* lS, const int* fAt, const unsigned int* fE, const int* cAt, const unsigned int* cE, \
-    const float* ll, int models, const float* weights, int stride
+    const float* ll, int mannered, const signed char* M, const float* mS, const int* mL, int models,     const float* weights, int stride
 #define WORKS_ARGS \
     n, siteOf, sites, comparedD, width, described, tAt, tE, aAt, aE, D, dS, tl, al, hasD, facets, sizes, sizeOf, \
     valueAt, values, valueWeights, familyOf, kinAt, kin, authorAt, authors, comparedV, titled, V, vS, hasV, L, lS, fAt, fE, \
-    cAt, cE, ll, models, weights, stride
+    cAt, cE, ll, mannered, M, mS, mL, models, weights, stride
 
 #define NO_SCORE (-__int_as_float(0x7f800000))
 
 // The texts compared letter by letter besides the title and the authors' names (LetteredText)
 #define LETTERED 3
 // The numbers of a model before its facets' (Logistic.FLAT_HEAD)
-#define HEAD (17 + 2 * LETTERED)
+#define HEAD (19 + 2 * LETTERED)
 
 // A number of half precision in single precision
 __device__ __forceinline__ float half_to_float(unsigned short h) {
@@ -167,9 +167,10 @@ __device__ void warp_shared_values(int u, int j, int lane, const float* pairWeig
 }
 
 // Of the products of the rows given — the titles' t, the authors' names' av, the descriptions' d, the other way the
-// titles' vectors' v and every other text's trigrams' l — and of what the values shared add of every model, f
+// titles' vectors' v, every other text's trigrams' l and the shifts of the words' shares from the language's mv (of
+// two works of one language, mL, nought of none) — and of what the values shared add of every model, f
 __device__ void pair_of(
-    int u, int j, float t, float av, float d, float v, const float* l, const float* f, WORKS_PARAMS, float* z,
+    int u, int j, float t, float av, float d, float v, const float* l, float mv, const float* f, WORKS_PARAMS, float* z,
     float* chance
 ) {
     int a = siteOf[u], b = siteOf[j];
@@ -194,6 +195,7 @@ __device__ void pair_of(
         if (kin[p] == authors[q]) partly = true; else if (kin[p] < authors[q]) p++; else q++;
     }
     bool hasTitleVector = comparedV[a * sites + b] != 0 && hasV[u] != 0 && hasV[j] != 0;
+    bool hasManner = mL[u] != 0 && mL[u] == mL[j];
     const float* pairWeights = weights + ((size_t) a * sites + b) * models * stride;
     for (int m = 0; m < models; m++) {
         const float* w = pairWeights + (size_t) m * stride;
@@ -217,6 +219,7 @@ __device__ void pair_of(
             if (partly) score += w[16];
             for (int k = 0; k < LETTERED; k++)
                 if (ll[(size_t) k * n + u] > 0.0f && ll[(size_t) k * n + j] > 0.0f) score += w[17 + 2 * k] * l[k] + w[18 + 2 * k];
+            if (hasManner) score += w[17 + 2 * LETTERED] * mv + w[18 + 2 * LETTERED];
             unsigned long long bits = both;
             while (bits != 0ULL) {
                 int k = __ffsll((long long) bits) - 1;
@@ -248,9 +251,11 @@ __device__ void pair_scores(int u, int j, WORKS_PARAMS, float* z, float* chance)
     l[0] = LETTERED_BOTH(0) ? dot_bytes(L + (size_t) u * width, L + (size_t) j * width, width) * lS[u] * lS[j] : 0.0f;
     l[1] = LETTERED_BOTH(1) ? sparse_dot(fAt, fE, u, j) : 0.0f;
     l[2] = LETTERED_BOTH(2) ? sparse_dot(cAt, cE, u, j) : 0.0f;
+    float mv = mL[u] != 0 && mL[u] == mL[j]
+        ? dot_bytes(M + (size_t) u * mannered, M + (size_t) j * mannered, mannered) * mS[u] * mS[j] : 0.0f;
     float f[MAX_MODELS];
     shared_values(u, j, weights + ((size_t) a * sites + b) * models * stride, WORKS_ARGS, f);
-    pair_of(u, j, t, av, d, v, l, f, WORKS_ARGS, z, chance);
+    pair_of(u, j, t, av, d, v, l, mv, f, WORKS_ARGS, z, chance);
 }
 
 // The pair scored by a warp: the rows' products read together, the rest by its first lane
@@ -273,9 +278,12 @@ __device__ void warp_pair_scores(int u, int j, int lane, WORKS_PARAMS, float* z,
         : 0.0f;
     l[1] = LETTERED_BOTH(1) ? warp_sparse_dot(fAt, fE, u, j, lane) : 0.0f;
     l[2] = LETTERED_BOTH(2) ? warp_sparse_dot(cAt, cE, u, j, lane) : 0.0f;
+    float mv = mL[u] != 0 && mL[u] == mL[j]
+        ? warp_dot_bytes(M + (size_t) u * mannered, M + (size_t) j * mannered, mannered, lane) * mS[u] * mS[j]
+        : 0.0f;
     float f[MAX_MODELS];
     warp_shared_values(u, j, lane, weights + ((size_t) a * sites + b) * models * stride, WORKS_ARGS, f);
-    if (lane == 0) pair_of(u, j, t, av, d, v, l, f, WORKS_ARGS, z, chance);
+    if (lane == 0) pair_of(u, j, t, av, d, v, l, mv, f, WORKS_ARGS, z, chance);
 }
 
 // A STEP OF THE DESCENT: of every work u — a block a work — its neighbours (G[u]) and its neighbours' neighbours, every

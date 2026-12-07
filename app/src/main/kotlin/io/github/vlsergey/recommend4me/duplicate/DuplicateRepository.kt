@@ -107,6 +107,7 @@ class DuplicateRepository(private val store: DuckDatabase) {
                 a.append(d.partlySameAuthor)
                 a.add(d.words)
                 a.add(d.otherWords)
+                a.add(d.manner)
                 a.append(score.same)
                 a.add(score.series)
                 a.add(score.answer?.name)
@@ -167,6 +168,7 @@ class DuplicateRepository(private val store: DuckDatabase) {
                 c.FANDOM_LETTERS,
                 c.CHARACTER_LETTERS,
                 c.PARTLY_SAME_AUTHOR,
+                c.MANNER,
             )
             .from(c)
             .where(
@@ -191,6 +193,7 @@ class DuplicateRepository(private val store: DuckDatabase) {
                     r.value12(),
                     letters(r.value13(), r.value14(), r.value15()),
                     r.value16()!!,
+                    manner = r.value17(),
                 )
             }
     }

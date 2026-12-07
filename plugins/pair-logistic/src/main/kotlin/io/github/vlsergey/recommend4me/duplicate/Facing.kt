@@ -76,6 +76,7 @@ internal class Facing(
     private val d = room.bytes(rows.toLong() * n * HALF_BYTES)
     private val tv = room.bytes(rows.toLong() * n * HALF_BYTES)
     private val dl = room.bytes(LETTERED.toLong() * rows * n * HALF_BYTES)
+    private val mv = room.bytes(rows.toLong() * n * HALF_BYTES)
     private val p = room.floats(models.toLong() * rows * n)
 
     // The descriptions of the two compared, and their titles' vectors: of one encoder's
@@ -83,6 +84,10 @@ internal class Facing(
     private val described = own.descriptions.cols
     private val titleVectors = search.titleVectorsCompared(tile.a, tile.b)
     private val titleColumns = own.titleVectors.cols
+
+    // The manners of the two compared: of as many words
+    private val manners = search.mannersCompared(tile.a, tile.b)
+    private val mannerColumns = own.manners.cols
     private val best = room.bytes(rows.toLong() * models * Int.SIZE_BYTES)
     private val bestBack = room.pinned(rows.toLong() * models * Int.SIZE_BYTES)
     private val scores = room.bytes(rows.toLong() * models * Float.SIZE_BYTES)
@@ -126,9 +131,9 @@ internal class Facing(
     }
 
     /**
-     * The cosines of the trigrams of the titles, of the authors' names and of the descriptions, and of the vectors of
-     * the descriptions and of the titles, of the [m] rows from [from] on with every work of the second site: halves
-     * summed in halves, the tensor cores' full speed.
+     * The cosines of the trigrams of the titles, of the authors' names and of the descriptions, of the vectors of the
+     * descriptions and of the titles, and of the shifts of the words' shares, of the [m] rows from [from] on with every
+     * work of the second site: halves summed in halves, the tensor cores' full speed.
      */
     private fun products(from: Int, m: Int, card: Cublas) {
         val halves = card.halves
@@ -138,6 +143,7 @@ internal class Facing(
         product(width, x.authorNames, y.authorNames, a)
         if (descriptions) product(described, x.descriptions, y.descriptions, d)
         if (titleVectors) product(titleColumns, x.titleVectors, y.titleVectors, tv)
+        if (manners) product(mannerColumns, x.manners, y.manners, mv)
         // The texts' planes one after another, of the block's rows each
         for (k in 0 until LETTERED) halves.gemmToHalves(
             false,
@@ -187,9 +193,15 @@ internal class Facing(
 
     /** Every model's score of every pair of the [m] rows from [from] on, of every row every model's likeliest work. */
     private fun chosen(from: Int, threads: Long, m: Int, kernels: CudaKernels): IntArray {
-        kernels.launch(
-            "best",
-            threads,
+        kernels.launch("best", threads, *scoring(from, m))
+        best.download(bestBack, m.toLong() * models * Int.SIZE_BYTES)
+        scores.download(scoresBack, m.toLong() * models * Float.SIZE_BYTES)
+        return bestBack.ints(0, m * models)
+    }
+
+    /** What the kernel of the scores reads of the [m] rows from [from] on, in the order of its parameters. */
+    private fun scoring(from: Int, m: Int): Array<Any> =
+        arrayOf(
             m,
             from,
             n,
@@ -226,6 +238,10 @@ internal class Facing(
             y.titled,
             x.letterLengths,
             y.letterLengths,
+            mv,
+            if (manners) 1 else 0,
+            x.mannerLanguages,
+            y.mannerLanguages,
             y.frequentAt,
             y.frequentIds,
             y.frequentWeights,
@@ -240,10 +256,6 @@ internal class Facing(
             best,
             scores,
         )
-        best.download(bestBack, m.toLong() * models * Int.SIZE_BYTES)
-        scores.download(scoresBack, m.toLong() * models * Float.SIZE_BYTES)
-        return bestBack.ints(0, m * models)
-    }
 
     companion object {
         /**
@@ -258,9 +270,9 @@ internal class Facing(
 
         /**
          * The planes of a row's every pair: the titles, the authors' names, the descriptions, the titles' vectors, the
-         * trigrams of every other text.
+         * trigrams of every other text, the manners.
          */
-        private val PLANES = 4 + LETTERED
+        private val PLANES = 5 + LETTERED
 
         /**
          * The share of the room left a block's planes take: the rest the rows of the scores and the pinned memory's.

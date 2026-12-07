@@ -9,7 +9,11 @@ import io.github.vlsergey.recommend4me.matrix.Rows
  * and of the vectors of their descriptions ([descriptions], a row of noughts and [described] false of a work without
  * one; of no column, a site with no vector of a description), the same of the vectors of their titles ([titleVectors],
  * [titled]), the unit rows of the trigrams of the other texts ([letters] and [letterLengths], by [LetteredText]: nought
- * of a work of none). The rows of any kind ([Rows]): the application keeps those of the short texts sparse, the vectors
+ * of a work of none), and how its words are chosen against its language's ([manners]: the unit row of the shifts of the
+ * shares of its language's most frequent words, of its own top of words from the language's — owner, 2026-12-07: "add
+ * the feature, the shifts from the language, 100 words"; of no column, a type of no top of a language — and
+ * [mannerLanguages] the number of the language they are against, alike across every site of the search: nought of a
+ * work of no top). The rows of any kind ([Rows]): the application keeps those of the short texts sparse, the vectors
  * and the trigrams of the descriptions a byte a number (owner, 2026-11-20: the search ran out of memory). The values of
  * the facets the sites share ([values], by their places among every value of the type, ascending) with the weight of
  * each ([weights]: its rarity among every work of the type, a work's values of each facet of unit length) and the
@@ -36,6 +40,8 @@ class SiteWorks(
     val titled: BooleanArray,
     val letters: List<Rows>,
     val letterLengths: List<FloatArray>,
+    val manners: Rows,
+    val mannerLanguages: IntArray,
 ) {
     val count: Int
         get() = ids.size
@@ -69,6 +75,9 @@ class SiteWorks(
                 letterLengths.all { it.size == count }
         ) {
             "$source: not a title's vector, the trigrams of every text of every one of $count works"
+        }
+        require(manners.rows == count && mannerLanguages.size == count) {
+            "$source: ${manners.rows} manners, ${mannerLanguages.size} languages of $count works"
         }
     }
 }
@@ -117,6 +126,13 @@ class PairSearch(
     fun titleVectorsCompared(a: Int, b: Int): Boolean =
         sites[a].titleVectors.cols > 0 && sites[a].titleVectors.cols == sites[b].titleVectors.cols
 
+    /**
+     * Whether the manners of the [a]-th site's works and of the [b]-th's are compared: of the shifts of as many words;
+     * of a pair, those of one language alone.
+     */
+    fun mannersCompared(a: Int, b: Int): Boolean =
+        sites[a].manners.cols > 0 && sites[a].manners.cols == sites[b].manners.cols
+
     /** THE LAYERS OF THE PAIR of the [a]-th site's [i]-th work and the [b]-th site's [j]-th, worked out alone. */
     fun layers(a: Int, i: Int, b: Int, j: Int): PairLayers {
         val x = sites[a]
@@ -147,7 +163,18 @@ class PairSearch(
                     .filter { x.letterLengths[it.ordinal][i] > 0f && y.letterLengths[it.ordinal][j] > 0f }
                     .associateWith { dot(x.letters[it.ordinal], y.letters[it.ordinal]) },
             partlySameAuthor = y.authors[j].none { it in x.authors[i] } && y.authors[j].any { it in x.kin[i] },
+            manner = manner(a, i, b, j),
         )
+    }
+
+    /** How alike the manners of the two are: their cosine, of two works of one language alone. */
+    private fun manner(a: Int, i: Int, b: Int, j: Int): Float? {
+        val x = sites[a]
+        val y = sites[b]
+        val language = x.mannerLanguages[i]
+        return if (mannersCompared(a, b) && language != 0 && language == y.mannerLanguages[j])
+            x.manners.dot(i, y.manners, j)
+        else null
     }
 
     /**

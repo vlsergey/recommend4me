@@ -47,6 +47,8 @@ internal object Tiles {
             site.titled.copyOfRange(from, until),
             site.letters.map { it.rows(from, until - from) },
             site.letterLengths.map { it.copyOfRange(from, until) },
+            site.manners.rows(from, until - from),
+            site.mannerLanguages.copyOfRange(from, until),
         )
 }
 

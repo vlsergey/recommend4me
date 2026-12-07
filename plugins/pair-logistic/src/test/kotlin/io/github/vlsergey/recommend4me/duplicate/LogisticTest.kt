@@ -179,6 +179,7 @@ class LogisticTest {
                     titleVector = if (k % 6 == 0) null else (k % 13) / 13f,
                     letters = if (k % 2 == 0) mapOf(LetteredText.FANDOMS to (k % 3) / 3f) else emptyMap(),
                     partlySameAuthor = k % 11 == 0,
+                    manner = if (k % 5 == 0) null else (k % 9) / 9f,
                 )
             }
         val model = Logistic.fit(pairs, pairs.indices.map { if (it % 10 == 0) true else null })!!

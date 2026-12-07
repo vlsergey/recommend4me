@@ -137,6 +137,8 @@
   "WorkSide.words_few": "{{value}} reči",
   "WorkSide.words_one": "{{value}} reč",
   "WorkSide.words_other": "{{value}} reči",
+  "PairGrid.manner": "Manir",
+  "PairGrid.mannerHint": "Koliko slično su napisana dva teksta — {{value}}: kosinus toga koliko češće ili ređe od jezika uopšte svaki koristi sto najčešćih reči jezika, po rečima svakog teksta bez imena. Prikazano kako jeste, bez boje; nema ga ako neko nema tekst ili su na različitim jezicima",
   "PairGrid.lettersHint": "Sličnost dva teksta po slovima {{value}} (kosinus njihovih trigrama): od 95 % zeleno, od 85 % žuto, niže crveno",
   "PairGrid.partlyAuthorHint": "Po rečniku autora dela imaju delimično zajedničkog autora: autore označene kao delimično iste, bez zajedničkog normativnog autora",
   "PairGrid.siteFandoms": "Univerzum (sajt)",

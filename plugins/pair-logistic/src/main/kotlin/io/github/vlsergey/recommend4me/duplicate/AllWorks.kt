@@ -6,8 +6,9 @@ package io.github.vlsergey.recommend4me.duplicate
  * [valueWeights]), its authors and their kin as numbers of their own, ascending ([authors], [kin]), the works the user
  * answered on with it, by their numbers ([passed]); and the sites' rows — the titles', the authors' names' and the
  * descriptions' trigrams of one [width], the descriptions of one encoder's [described] numbers and the titles' vectors
- * of [titled] (of a site of another, none) — put one site after another on the card ([AllOnCard]). Null of sites whose
- * trigrams are not of one width: such a search is every pair's.
+ * of [titled] (of a site of another, none), the manners' shifts of [mannered] numbers and their languages
+ * ([mannerLanguages]) — put one site after another on the card ([AllOnCard]). Null of sites whose trigrams are not of
+ * one width: such a search is every pair's.
  */
 internal class AllWorks private constructor(val search: PairSearch) {
     val sites = search.sites
@@ -30,6 +31,18 @@ internal class AllWorks private constructor(val search: PairSearch) {
             .groupBy { it.titleVectors.cols }
             .maxByOrNull { (_, of) -> of.sumOf { it.count } }
             ?.key ?: 0
+
+    /** The shifts of a manner of the most works: a site of another number of them has none here. */
+    val mannered =
+        sites
+            .filter { it.manners.cols > 0 }
+            .groupBy { it.manners.cols }
+            .maxByOrNull { (_, of) -> of.sumOf { it.count } }
+            ?.key ?: 0
+
+    /** Of every work the number of the language of its manner: nought of none, or of another number of shifts. */
+    val mannerLanguages =
+        sites.flatMap { s -> s.mannerLanguages.map { if (s.manners.cols == mannered) it else 0 } }.toIntArray()
 
     /** Whether the titles' vectors of two sites are compared, by [site] × sites + [site]. */
     val comparedTitles =

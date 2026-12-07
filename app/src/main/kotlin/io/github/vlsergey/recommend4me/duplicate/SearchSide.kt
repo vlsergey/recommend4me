@@ -51,6 +51,7 @@ internal class SearchSide(
     val sizes: Map<String, DoubleArray>,
     val authors: Array<LongArray>,
     private val texts: TextsCompared,
+    private val manners: MannersCompared,
     /** Every work's title as the user corrected it, by its place. */
     val titleTexts: List<String>,
     /**
@@ -101,6 +102,8 @@ internal class SearchSide(
             texts.titled,
             texts.letters,
             texts.letterLengths,
+            manners.rows,
+            manners.languages,
         )
     }
 
@@ -149,6 +152,7 @@ internal class SearchSide(
             authors: SiteAuthors,
             /** What the texts of every normalized author are made of, read whole before ([TextCounts]). */
             authorTexts: Map<Long, TextCounts>,
+            manners: MannersOfType,
         ): ReadSide? {
             val started = System.currentTimeMillis()
             // Every work of a title, ascending, as the user corrected it, its values, authors and sizes: of the index
@@ -166,6 +170,8 @@ internal class SearchSide(
             val lettered = System.currentTimeMillis()
             val texts = TextsCompared.read(s, encoder, ids, index, fandomId?.let { compared.apart.getValue(it) })
             val vectors = System.currentTimeMillis()
+            val manner = manners.of(s.id, ids)
+            val mannered = System.currentTimeMillis()
             val sizes =
                 sizesOf(
                     ids,
@@ -175,14 +181,16 @@ internal class SearchSide(
                     compared.numbers[it]
                 }
             log.info(
-                "{}: the search's side of {} works read in {} ms: the index {}, the letters {}, vectors {}, sizes {}",
+                "{}: the search's side of {} works read in {} ms: the index {}, the letters {}, vectors {}, " +
+                    "manners {}, sizes {}",
                 s.id,
                 ids.size,
                 System.currentTimeMillis() - started,
                 read - started,
                 lettered - read,
                 vectors - lettered,
-                System.currentTimeMillis() - vectors,
+                mannered - vectors,
+                System.currentTimeMillis() - mannered,
             )
             return ReadSide(compared.numbered, compared.names) { placed ->
                 SearchSide(
@@ -198,6 +206,7 @@ internal class SearchSide(
                     sizes,
                     compared.authors,
                     texts,
+                    manner,
                     compared.titles,
                     compared.predictions,
                     compared.interests,
@@ -215,6 +224,7 @@ internal class SearchSide(
             ids: List<Long>,
             model: KeptRatios,
             index: ListIndex,
+            manners: MannersOfType,
             /** What the texts of the normalized authors asked are made of, read by their keys ([TextCounts]). */
             textOf: (Collection<Long>) -> Map<Long, TextCounts>,
         ): ReadSide? {
@@ -242,6 +252,7 @@ internal class SearchSide(
                     compared.numbers[it]
                 }
             val texts = TextsCompared.read(s, encoder, own, index)
+            val manner = manners.of(s.id, own)
             return ReadSide(compared.numbered, compared.names) { placed ->
                 SearchSide(
                     s,
@@ -256,6 +267,7 @@ internal class SearchSide(
                     sizes,
                     compared.authors,
                     texts,
+                    manner,
                     titled,
                 )
             }

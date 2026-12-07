@@ -8153,7 +8153,7 @@ components:
       properties:
         key:
           type: string
-          description: The field - site, title, authors, a facet as compared ("universe", "tags"...), siteFandoms, siteTags, universeLine, size, description
+          description: The field - site, title, authors, a facet as compared ("universe", "tags"...), siteFandoms, siteTags, universeLine, size, description, manner
         labelKey:
           type: string
           description: The key of its name - of a field of the application's own "duplicate:PairGrid.<key>", of a facet its label
@@ -8200,7 +8200,7 @@ components:
       properties:
         kind:
           type: string
-          enum: [LETTERS, MEANING, FACET, NOT_MEASURED, ALLOWED, VALUES, SAME_VALUE, OTHER_VALUE, SAME_TEXT, SIZE, SAME_AUTHOR, PARTLY_AUTHOR, OTHER_AUTHOR, AUTHOR_KIN, SAME_SITE, OTHER_SITE]
+          enum: [LETTERS, MEANING, FACET, NOT_MEASURED, ALLOWED, VALUES, SAME_VALUE, OTHER_VALUE, SAME_TEXT, SIZE, SAME_AUTHOR, PARTLY_AUTHOR, OTHER_AUTHOR, AUTHOR_KIN, SAME_SITE, OTHER_SITE, MANNER]
           description: |
             LETTERS - the cosine of their trigrams (value); MEANING - of their vectors (value); FACET - of the
             values of a facet, each weighed by its rarity (value); NOT_MEASURED - a measure the search takes, not
@@ -8211,7 +8211,9 @@ components:
             measured, the same word for word; SIZE - of every number both have, the smaller over the larger
             (value); SAME_AUTHOR - a normalized author of both; PARTLY_AUTHOR - none, but two the user said are
             partly one; AUTHOR_KIN - none, how close their closest two are by their works (kin, the window of one
-            pair alone); OTHER_AUTHOR - none; SAME_SITE, OTHER_SITE - of one site or of two
+            pair alone); OTHER_AUTHOR - none; SAME_SITE, OTHER_SITE - of one site or of two; MANNER - how alike the
+            two are written, the cosine of the shifts of the shares of their language's commonest words in their
+            texts from the language's (value)
         value:
           type: number
         common:

@@ -18,7 +18,9 @@ internal object RandomSearches {
 
     /**
      * A site of [count] works; of every work one of [titleKinds] titles at random, when not nought, else a title of its
-     * own; of half of them an author of [authors] at random.
+     * own; of half of them an author of [authors] at random; of two thirds a manner of one of two languages, the sites'
+     * numbers of them alike, of two shifts more than the numbers of a title's vector: a site of other vectors, of other
+     * shifts.
      */
     fun site(
         random: Random,
@@ -62,6 +64,7 @@ internal object RandomSearches {
         val kin = Array(count) { i -> written[i].flatMap { listOf(it, it + 1) }.distinct().toLongArray() }
         // The titles' vectors of most, of an encoder of the site's; the descriptions' trigrams of some
         val titled = BooleanArray(count) { random.nextInt(5) != 0 }
+        val manners = manners(random, count, vectored + 2)
         val letterLengths =
             LetteredText.entries.map {
                 FloatArray(count) { if (random.nextInt(3) == 0) 0f else 5f + random.nextInt(50) }
@@ -85,12 +88,30 @@ internal object RandomSearches {
             kin,
             bytes(rows(random, titled, vectored, counts = false)),
             titled,
-            letterLengths.mapIndexed { k, l ->
-                val m = rows(random, BooleanArray(count) { l[it] > 0f }, width, counts = true)
-                if (LetteredText.entries[k] == LetteredText.DESCRIPTION) bytes(m) else sparse(m)
-            },
+            letters(random, letterLengths, width),
             letterLengths,
+            manners.first,
+            manners.second,
         )
+    }
+
+    /**
+     * The trigrams of [width] numbers of the other texts of works of the [lengths]: those of the description a byte a
+     * number, the rest sparse.
+     */
+    private fun letters(random: Random, lengths: List<FloatArray>, width: Int): List<Rows> =
+        lengths.mapIndexed { k, l ->
+            val m = rows(random, BooleanArray(l.size) { l[it] > 0f }, width, counts = true)
+            if (LetteredText.entries[k] == LetteredText.DESCRIPTION) bytes(m) else sparse(m)
+        }
+
+    /**
+     * Of [count] works, the manners of two thirds, of one of two languages, their shifts of [shifts] numbers a byte a
+     * number; the languages, nought of none.
+     */
+    private fun manners(random: Random, count: Int, shifts: Int): Pair<Rows, IntArray> {
+        val languages = IntArray(count) { random.nextInt(3) }
+        return bytes(rows(random, BooleanArray(count) { languages[it] != 0 }, shifts, counts = false)) to languages
     }
 
     /** The titles' trigrams of [count] works: of every work one of [kinds] at random, of none a title of its own. */
@@ -172,6 +193,8 @@ internal object RandomSearches {
                     Logistic.letters(LetteredText.FANDOMS) to 0.7,
                     Logistic.has(Logistic.letters(LetteredText.FANDOMS)) to -0.2,
                     Logistic.letters(LetteredText.CHARACTERS) to 0.5,
+                    Logistic.MANNER to 1.4,
+                    Logistic.has(Logistic.MANNER) to -0.25,
                     Logistic.facet("characters") to 2.0,
                     Logistic.has(Logistic.facet("characters")) to 0.3,
                     Logistic.facet("tags") to 0.8,

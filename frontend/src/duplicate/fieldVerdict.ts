@@ -32,7 +32,8 @@ export interface FieldVerdict {
     | "PairGrid.authorKinApartHint"
     | "PairGrid.sameSiteHint"
     | "PairGrid.otherSiteHint"
-    | "PairGrid.seriesSiteHint";
+    | "PairGrid.seriesSiteHint"
+    | "PairGrid.mannerHint";
   value?: string;
   /** More values of the hint, by their names. */
   values?: Record<string, string | number>;
@@ -128,6 +129,8 @@ const VERDICTS: Record<PairMeasure["kind"], (m: PairMeasure, ofSeries: boolean) 
   OTHER_AUTHOR: () => ({ tone: "apart", shown: "≠", hint: "PairGrid.otherAuthorHint" }),
   AUTHOR_KIN: (m) => kinVerdict(m.kin),
   SAME_SITE: (_, ofSeries) => (ofSeries ? { tone: "none", shown: "=", hint: "PairGrid.seriesSiteHint" } : { tone: "partly", shown: "=", hint: "PairGrid.sameSiteHint" }),
+  // How alike the two are written: shown as it is, no tone — no line of alike and apart measured
+  MANNER: ({ value = 0 }) => ({ tone: "none", shown: percent(value), hint: "PairGrid.mannerHint", value: percent(value) }),
   OTHER_SITE: (_, ofSeries) => (ofSeries ? { tone: "none", shown: "≠", hint: "PairGrid.seriesSiteHint" } : { tone: "alike", shown: "≠", hint: "PairGrid.otherSiteHint" }),
 };
 

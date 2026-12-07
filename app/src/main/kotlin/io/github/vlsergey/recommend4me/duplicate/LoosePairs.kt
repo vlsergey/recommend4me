@@ -2,6 +2,7 @@ package io.github.vlsergey.recommend4me.duplicate
 
 import io.github.vlsergey.recommend4me.author.AuthorKin
 import io.github.vlsergey.recommend4me.item.ItemKey
+import io.github.vlsergey.recommend4me.manner.LanguageSnapshot
 import io.github.vlsergey.recommend4me.manner.MannerGroup
 import io.github.vlsergey.recommend4me.source.TypeStore
 import io.github.vlsergey.recommend4me.worklist.ListIndex
@@ -40,10 +41,11 @@ internal object LoosePairs {
         val keys = listOf(first, second)
         val stores = keys.mapNotNull { type.source(it.source) }.takeIf { it.size == keys.size } ?: return null
         val model = type.sizes.model()
+        val manners = MannersOfType(type.mannerTops.items, LanguageSnapshot.current(type))
         return keys
             .zip(stores)
             .mapNotNull { (k, s) ->
-                SearchSide.readOf(s, encoder, listOf(k.id), model, index) {
+                SearchSide.readOf(s, encoder, listOf(k.id), model, index, manners) {
                     type.groupTops.textOf(MannerGroup.AUTHOR, it)
                 }
             }

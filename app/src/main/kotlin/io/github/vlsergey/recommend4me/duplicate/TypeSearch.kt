@@ -4,6 +4,7 @@ import io.github.vlsergey.recommend4me.author.AuthorKin
 import io.github.vlsergey.recommend4me.contenttype.StandardNumbers
 import io.github.vlsergey.recommend4me.database.WholeReads
 import io.github.vlsergey.recommend4me.item.ItemKey
+import io.github.vlsergey.recommend4me.manner.LanguageSnapshot
 import io.github.vlsergey.recommend4me.manner.MannerGroup
 import io.github.vlsergey.recommend4me.matrix.Cublas
 import io.github.vlsergey.recommend4me.progress.LoggedProgress
@@ -245,12 +246,14 @@ private constructor(
             // reads whole is the work's thread's alone
             val authors = type.sources.associate { s -> s.id to SiteAuthors.read(reads, s) }
             val authorTexts = type.groupTops.everyText(reads, MannerGroup.AUTHOR)
+            // The manners of the works by the tops of the languages as they are now, as the authors' pairs read theirs
+            val manners = MannersOfType(type.mannerTops.items, LanguageSnapshot.current(type))
             // The sites read side by side, each its own database: their values placed after, in the sites' order
             val sides =
                 type.sources
                     .parallelStream()
                     .map { s ->
-                        SearchSide.read(s, encoder, model, index, authors.getValue(s.id), authorTexts).also {
+                        SearchSide.read(s, encoder, model, index, authors.getValue(s.id), authorTexts, manners).also {
                             progress(read.addAndGet(counts.getValue(s.id)) / total)
                             synchronized(logged) { logged.advance(counts.getValue(s.id)) }
                         }

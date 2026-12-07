@@ -10,11 +10,11 @@ import io.github.vlsergey.recommend4me.api.model.PairRow
  * THE TWO WORKS OF A PAIR FIELD BY FIELD, as the window of a pair draws them (owner, 2026-11-20: the window driven by
  * the server, so a layer the search compares is never shown "not compared"): a row a field — the site, the title, the
  * authors, every facet either has with the sites' names of the fandoms after the universes, the sites' own tags after
- * the tags and the sites' lines of the characters after the facets made of them, the size, the description —, of each
- * the two works' values and how alike they are by every measure the search takes of it ([PairMeasure]), and its group:
- * compared, both having it but the search not comparing it, or of one work alone. Of a pair the search measured
- * ([layers]) its measures; one it did not take of this pair — measured before the search took it, or of a text not
- * encoded yet — "not measured"; of a pair never measured, its fields as they are.
+ * the tags and the sites' lines of the characters after the facets made of them, the size, the description, the manner
+ * —, of each the two works' values and how alike they are by every measure the search takes of it ([PairMeasure]), and
+ * its group: compared, both having it but the search not comparing it, or of one work alone. Of a pair the search
+ * measured ([layers]) its measures; one it did not take of this pair — measured before the search took it, or of a text
+ * not encoded yet — "not measured"; of a pair never measured, its fields as they are.
  */
 internal class PairFields(
     private val first: Described,
@@ -44,6 +44,11 @@ internal class PairFields(
                     texts(LetteredText.DESCRIPTION, a.description, b.description) + meaning(layers?.description),
                     DESCRIPTION_LINES,
                 ),
+                // How alike the two are written, as the search measured it: the measure alone, of no value of either
+                layers?.manner?.let {
+                    val measure = PairMeasure(PairMeasure.Kind.MANNER, value = it.toBigDecimal())
+                    row(MANNER, PairRow.Show.TEXT, PairCell(text = ""), PairCell(text = ""), listOf(measure))
+                },
             )
 
     /**
@@ -199,6 +204,7 @@ internal class PairFields(
         private const val AUTHORS = "authors"
         private const val SIZE = "size"
         private const val DESCRIPTION = "description"
+        private const val MANNER = "manner"
         private const val SITE_FANDOMS = "siteFandoms"
         private const val SITE_TAGS = "siteTags"
         private const val UNIVERSE_LINE = "universeLine"

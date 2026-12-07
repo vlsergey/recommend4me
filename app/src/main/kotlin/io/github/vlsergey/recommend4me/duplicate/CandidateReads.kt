@@ -154,31 +154,33 @@ class CandidateReads internal constructor(private val db: DSLContext) {
     private fun stream(condition: Condition, action: (DuplicateCandidate) -> Unit) {
         val names = HashMap<String, String>()
         val one = { s: String -> names.getOrPut(s) { s } }
+        val c = DUPLICATE_CANDIDATE
         db.select(
-                DUPLICATE_CANDIDATE.SOURCE,
-                DUPLICATE_CANDIDATE.ITEM_ID,
-                DUPLICATE_CANDIDATE.OTHER_SOURCE,
-                DUPLICATE_CANDIDATE.OTHER_ITEM_ID,
-                DUPLICATE_CANDIDATE.TITLE,
-                DUPLICATE_CANDIDATE.DESCRIPTION,
-                DUPLICATE_CANDIDATE.SIZE,
-                DUPLICATE_CANDIDATE.FACETS,
-                DUPLICATE_CANDIDATE.FOUND_FOR,
-                DUPLICATE_CANDIDATE.SAME_AUTHOR,
-                DUPLICATE_CANDIDATE.TITLE_WITHIN,
-                DUPLICATE_CANDIDATE.TITLE_HOLDING,
-                DUPLICATE_CANDIDATE.AUTHORS_ALIKE,
-                DUPLICATE_CANDIDATE.AUTHORS_WITHIN,
-                DUPLICATE_CANDIDATE.AUTHORS_HOLDING,
-                DUPLICATE_CANDIDATE.TITLE_VECTOR,
-                DUPLICATE_CANDIDATE.DESCRIPTION_LETTERS,
-                DUPLICATE_CANDIDATE.FANDOM_LETTERS,
-                DUPLICATE_CANDIDATE.CHARACTER_LETTERS,
-                DUPLICATE_CANDIDATE.PARTLY_SAME_AUTHOR,
-                DUPLICATE_CANDIDATE.WORDS,
-                DUPLICATE_CANDIDATE.OTHER_WORDS,
+                c.SOURCE,
+                c.ITEM_ID,
+                c.OTHER_SOURCE,
+                c.OTHER_ITEM_ID,
+                c.TITLE,
+                c.DESCRIPTION,
+                c.SIZE,
+                c.FACETS,
+                c.FOUND_FOR,
+                c.SAME_AUTHOR,
+                c.TITLE_WITHIN,
+                c.TITLE_HOLDING,
+                c.AUTHORS_ALIKE,
+                c.AUTHORS_WITHIN,
+                c.AUTHORS_HOLDING,
+                c.TITLE_VECTOR,
+                c.DESCRIPTION_LETTERS,
+                c.FANDOM_LETTERS,
+                c.CHARACTER_LETTERS,
+                c.PARTLY_SAME_AUTHOR,
+                c.WORDS,
+                c.OTHER_WORDS,
+                c.MANNER,
             )
-            .from(DUPLICATE_CANDIDATE)
+            .from(c)
             .where(condition)
             .fetchSize(FETCH)
             .fetchLazy()
@@ -186,22 +188,23 @@ class CandidateReads internal constructor(private val db: DSLContext) {
                 cursor.forEach { r ->
                     action(
                         DuplicateCandidate(
-                            ItemKey(one(r.value1()!!), r.value2()!!),
-                            ItemKey(one(r.value3()!!), r.value4()!!),
-                            r.value5()!!,
-                            r.value6(),
-                            r.value7(),
-                            r.value8()?.let { numbers(it, one) }.orEmpty(),
-                            r.value9()!!.toInt(),
-                            r.value10()!!,
-                            r.value11() ?: 0f,
-                            r.value12() ?: 0f,
-                            lexical(r.value13(), r.value14(), r.value15()),
-                            r.value16(),
-                            letters(r.value17(), r.value18(), r.value19()),
-                            r.value20()!!,
-                            r.value21(),
-                            r.value22(),
+                            ItemKey(one(r[c.SOURCE]!!), r[c.ITEM_ID]!!),
+                            ItemKey(one(r[c.OTHER_SOURCE]!!), r[c.OTHER_ITEM_ID]!!),
+                            r[c.TITLE]!!,
+                            r[c.DESCRIPTION],
+                            r[c.SIZE],
+                            r[c.FACETS]?.let { numbers(it, one) }.orEmpty(),
+                            r[c.FOUND_FOR]!!.toInt(),
+                            r[c.SAME_AUTHOR]!!,
+                            r[c.TITLE_WITHIN] ?: 0f,
+                            r[c.TITLE_HOLDING] ?: 0f,
+                            lexical(r[c.AUTHORS_ALIKE], r[c.AUTHORS_WITHIN], r[c.AUTHORS_HOLDING]),
+                            r[c.TITLE_VECTOR],
+                            letters(r[c.DESCRIPTION_LETTERS], r[c.FANDOM_LETTERS], r[c.CHARACTER_LETTERS]),
+                            r[c.PARTLY_SAME_AUTHOR]!!,
+                            r[c.WORDS],
+                            r[c.OTHER_WORDS],
+                            r[c.MANNER],
                         )
                     )
                 }

@@ -18,51 +18,74 @@ class LanguageShifts(private val language: WordTop, private val first: Int) {
     /** The first words of the language, the greatest first. */
     private val words: LongArray = language.first(first)
 
+    /** The place of every first word among the language's, in their order. */
+    private val wordAt = IntArray(words.size) { language.hashes.binarySearch(words[it]) }
+
     /** The share the first words have in the language. */
     fun firstShare(): Double = words.sumOf { language.share(it) }
 
     /** The share in the language of the words of it the [top] has: how much of the top is of the language. */
-    fun mass(top: WordTop): Double =
-        (0 until language.size).sumOf { k ->
-            if (top.count(language.hashes[k]) > 0) language.share(language.hashes[k]) else 0.0
+    fun mass(top: WordTop): Double {
+        val counts = countsOf(top)
+        return (0 until language.size).sumOf { k -> if (counts[k] > 0) language.share(language.hashes[k]) else 0.0 }
+    }
+
+    /**
+     * Of every word of the language, by its place, its count in the [top]: both ascending by their hashes, read side by
+     * side once.
+     */
+    private fun countsOf(top: WordTop): IntArray {
+        val out = IntArray(language.size)
+        var p = 0
+        var q = 0
+        while (p < language.size && q < top.size) {
+            val a = language.hashes[p]
+            val b = top.hashes[q]
+            when {
+                a == b -> out[p++] = top.counts[q++]
+                a < b -> p++
+                else -> q++
+            }
         }
+        return out
+    }
 
     /**
      * The shifts of the [top] from the language, of each of its first words in their order; noughts of a top of none.
      */
     fun of(top: WordTop): FloatArray {
         val out = FloatArray(first)
+        val counts = countsOf(top)
         // The words of the language the top has: their mass in the top and in the language
         var inTop = 0L
         var inLanguage = 0.0
         for (k in 0 until language.size) {
-            val count = top.count(language.hashes[k])
+            val count = counts[k]
             if (count > 0) {
                 inTop += count
                 inLanguage += language.counts[k].toDouble() / language.total
             }
         }
         if (inTop == 0L || language.total == 0L) return out
-        fun own(hash: Long) = top.count(hash) * inLanguage / inTop
-        fun ofLanguage(hash: Long) = language.share(hash)
+        // Of the k-th word of the language, its share in the top as of the language, and in the language
+        fun own(k: Int) = counts[k] * inLanguage / inTop
+        fun ofLanguage(k: Int) = language.counts[k].toDouble() / language.total
         // The least of the top's words of the language, and the shift of those that could have come into it
         var least = Double.MAX_VALUE
         var greatestAbsent = 0.0
         for (k in 0 until language.size) {
-            val hash = language.hashes[k]
-            if (top.count(hash) > 0) least = minOf(least, own(hash))
-            else greatestAbsent = maxOf(greatestAbsent, ofLanguage(hash))
+            if (counts[k] > 0) least = minOf(least, own(k)) else greatestAbsent = maxOf(greatestAbsent, ofLanguage(k))
         }
         val shift = (greatestAbsent - least).coerceAtLeast(0.0)
-        for (k in words.indices) {
-            val hash = words[k]
+        for (w in words.indices) {
+            val k = wordAt[w]
             val share =
                 when {
-                    top.count(hash) > 0 -> own(hash)
-                    ofLanguage(hash) > least -> (ofLanguage(hash) - shift).coerceAtLeast(0.0)
-                    else -> ofLanguage(hash)
+                    counts[k] > 0 -> own(k)
+                    ofLanguage(k) > least -> (ofLanguage(k) - shift).coerceAtLeast(0.0)
+                    else -> ofLanguage(k)
                 }
-            out[k] = (share - ofLanguage(hash)).toFloat()
+            out[w] = (share - ofLanguage(k)).toFloat()
         }
         return out
     }

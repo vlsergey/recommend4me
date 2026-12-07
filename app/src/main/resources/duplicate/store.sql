@@ -28,6 +28,9 @@ CREATE TABLE duplicate_candidate (
     partly_same_author BOOLEAN DEFAULT FALSE NOT NULL,
     words REAL,
     other_words REAL,
+    -- How alike the two are written: the cosine of the shifts of their words' shares from their language's (owner,
+    -- 2026-12-07); none of two not of one language
+    manner REAL,
     same_chance DOUBLE PRECISION,
     series_chance DOUBLE PRECISION,
     answer VARCHAR(20),
