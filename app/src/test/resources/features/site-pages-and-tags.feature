@@ -131,10 +131,10 @@ Feature: The site's pages and the works' tags as the application's interface
 
   @ci
   Scenario: A work captured just now has its texts encoded and its chances and expectation made as its page is opened
-    Given the extension sends the works of "tagsite":
+    Given the user has the model of the grades of "books" fitted
+    And the extension sends the works of "tagsite":
       | work | title   | tags  | annotation                                                     | pairings      |
       | n1   | New one | space | Starships cross the galaxy, pilots fight in orbit near planets | Pilot/Captain |
-    Then the texts of the work "n1" of "tagsite" are not encoded
     When the page of the work "n1" of "tagsite" is opened
-    Then the texts of the work "n1" of "tagsite" are encoded, the page and the screen of it giving every tag a chance
+    Then the page and the screen of the work "n1" of "tagsite" give every tag a chance
     And the screen of the work "n1" of "tagsite" shows its expectation of the model kept, the model untouched

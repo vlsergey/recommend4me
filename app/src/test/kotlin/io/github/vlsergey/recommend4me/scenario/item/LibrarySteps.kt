@@ -7,12 +7,11 @@ import io.github.vlsergey.recommend4me.api.model.ItemPage
 import io.github.vlsergey.recommend4me.api.model.ItemQuery
 import io.github.vlsergey.recommend4me.api.model.ItemSort
 import io.github.vlsergey.recommend4me.api.model.ItemView
+import io.github.vlsergey.recommend4me.background.HeldBackground
 import io.github.vlsergey.recommend4me.item.ItemsController
 import io.github.vlsergey.recommend4me.item.page
 import io.github.vlsergey.recommend4me.refusal.Refused
 import io.github.vlsergey.recommend4me.source.Stores
-import io.github.vlsergey.recommend4me.task.inBackground
-import io.github.vlsergey.recommend4me.worklist.ListIndexing
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 
@@ -25,16 +24,15 @@ import kotlin.test.assertFailsWith
 class LibrarySteps(
     private val stores: Stores,
     private val items: ItemsController,
-    private val indexing: ListIndexing,
+    private val background: HeldBackground,
 ) {
     private fun idOf(source: String, work: String): Long =
         stores.source(source)?.items?.idOf(work) ?: error("$source has no work $work")
 
-    /** The list of the site's works, its index written of what changed, as the background does a second after. */
+    /** The list of the site's works, once the background has done what it does a second after a change. */
     private fun list(source: String, query: ItemQuery): ItemPage {
-        val type = stores.typeOf(source).id
-        inBackground { indexing.writeWaiting(type) }
-        return items.page(type, query.copy(sources = listOf(source)))
+        background.run()
+        return items.page(stores.typeOf(source).id, query.copy(sources = listOf(source)))
     }
 
     /**

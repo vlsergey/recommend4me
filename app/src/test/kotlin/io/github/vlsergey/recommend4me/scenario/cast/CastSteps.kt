@@ -5,26 +5,32 @@ import io.cucumber.java.en.When
 import io.github.vlsergey.recommend4me.api.model.MethodChoice
 import io.github.vlsergey.recommend4me.background.HeldBackground
 import io.github.vlsergey.recommend4me.cast.CastController
-import io.github.vlsergey.recommend4me.cast.CastReading
+import io.github.vlsergey.recommend4me.model.ModelsController
 import io.github.vlsergey.recommend4me.refusal.Refusal
 import io.github.vlsergey.recommend4me.refusal.assertNotFound
-import io.github.vlsergey.recommend4me.settings.Settings
 import kotlin.test.assertEquals
 
-/** The way a field of a source reads the line of the cast the site gives, as the page of the models chooses it. */
+/**
+ * The way a field of a source reads the line of the cast the site gives, as the page of the models chooses and shows
+ * it.
+ */
 class CastSteps(
     private val casts: CastController,
-    private val settings: Settings,
+    private val models: ModelsController,
     private val background: HeldBackground,
 ) {
-    /** The way chosen before the scenario chose one: what it chooses back. */
+    /** The way shown before the scenario chose one: what it chooses back. */
     private var before: String? = null
+
+    /** The way the page of the models shows the field reads the cast with. */
+    private fun shown(type: String, source: String, facet: String): String? =
+        models.listModels(type).body!!.single { it.source == source && it.facet == facet }.cast
 
     @When("the user chooses the way {string} the field {string} of {string} of {string} reads the cast")
     fun chosen(way: String, facet: String, source: String, type: String) {
-        before = settings.get(CastReading.setting(source, facet))
+        before = shown(type, source, facet)
         assertEquals(204, casts.chooseFacetCast(type, source, facet, MethodChoice(way)).statusCode.value())
-        assertEquals(way, settings.get(CastReading.setting(source, facet)))
+        assertEquals(way, shown(type, source, facet))
         background.run()
     }
 

@@ -19,12 +19,16 @@ Feature: A page of the list, in versions as a search makes them, its cards read 
 
   Scenario: A page's cards come as the index holds them, what their sites say and their facets read apart
     Given the site "alpha" has the works:
-      | work | title   | tags   |
-      | g1   | Glances | glance |
-    And the index of the list of "books" written of what changed
+      | work | title   | tags   | authors                     |
+      | g1   | Glances | glance | glancer:Glancer of Harbours |
+    # A number the site states of a work and does not declare
+    And the site "site" has the works:
+      | work         | title          | numbers      |
+      | undeclared-1 | Undeclared one | undeclared=1 |
     When the user lists the works of "books" of the site "alpha", 5 to a page
     Then the page of the list of "books" came:
-      | versions                                         | one                       |
-      | a number "undeclared" the site does not declare | on no card of g1 of alpha |
-      | cards                                            | as the index holds them   |
-      | cards read of their sites                        | whole, their facets apart |
+      | versions                                        | one                                |
+      | a number "undeclared" the site does not declare | on no card of undeclared-1 of site |
+      | cards                                           | as the index holds them            |
+      | cards read of their sites                       | whole but their facets             |
+      | the facets of g1 of alpha read apart            | hold "Glancer of Harbours"         |

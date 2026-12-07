@@ -84,7 +84,7 @@ Feature: Characters and a universe drafted of a site's words by the dictionary, 
       | answered, the work has not | pair:fake:C1\|fake:C2 |
     And the user said nothing of the "characters" of the work "g2" of "draftsite"
     # The model of the pairings learnt of the user's words
-    When the index of the list of "books" written of what changed
+    When the background has run
     And the texts' vectors of "books" are encoded
     And the background has run
     Then the cards to mark by the pairings "pair:fake:C1|fake:C2" show the works of "draftsite":

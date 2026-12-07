@@ -6,14 +6,13 @@ import io.cucumber.java.en.Then
 import io.cucumber.java.en.When
 import io.github.vlsergey.recommend4me.api.model.TagByText
 import io.github.vlsergey.recommend4me.api.model.TagByTextAnswer
+import io.github.vlsergey.recommend4me.item.ItemsController
 import io.github.vlsergey.recommend4me.refusal.Refusal
 import io.github.vlsergey.recommend4me.refusal.assertNotFound
 import io.github.vlsergey.recommend4me.scenario.site.SiteWorkSteps
 import io.github.vlsergey.recommend4me.source.PartData
 import io.github.vlsergey.recommend4me.source.Stores
 import io.github.vlsergey.recommend4me.tagtext.TagsByTextController
-import io.github.vlsergey.recommend4me.tagtext.TextTags
-import io.github.vlsergey.recommend4me.task.inBackground
 import java.util.Random
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -21,13 +20,13 @@ import kotlin.test.assertTrue
 /**
  * The tags a work's own text says, as their window lists them: each with the place that says it — its best span of the
  * pieces of a chapter, the words of its name marked —; the user's answers on them — yes, not enough, wrong — on the
- * place itself, by the hash of its text; the model fitted of the answers of both kinds.
+ * place itself, by the hash of its text; the model fitted of the answers of both kinds, in the background.
  */
 class TagByTextSteps(
     private val stores: Stores,
     private val siteWorks: SiteWorkSteps,
     private val tagsByText: TagsByTextController,
-    private val textTags: TextTags,
+    private val items: ItemsController,
 ) {
     /** The tags as they were answered on last, by their names. */
     private val answered = HashMap<String, TagByText>()
@@ -77,8 +76,8 @@ class TagByTextSteps(
                 ?.takeIf { it == A_CHAPTER || it.startsWith("Chapter") }
                 ?.let {
                     val tag = listed.single()
-                    val text = stores.source(source)!!.parts.text(idOf(source, work), tag.part)?.second
-                    assertTrue(text.orEmpty().contains(tag.quote), "${tag.quote} of $text")
+                    val text = items.getPart(source, idOf(source, work), tag.part).body!!.content
+                    assertTrue(text.contains(tag.quote), "${tag.quote} of $text")
                 }
             row["marked"]?.let { marked ->
                 val tag = listed.single()
@@ -136,8 +135,6 @@ class TagByTextSteps(
                 else -> Unit
             }
         }
-
-    @When("the model of the tags by the texts is fitted") fun fitted() = inBackground { textTags.fit() }
 
     private companion object {
         const val OK = 200

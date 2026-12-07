@@ -4,13 +4,16 @@ import io.cucumber.java.en.Then
 import io.cucumber.java.en.When
 import io.github.vlsergey.recommend4me.api.model.CardsRequest
 import io.github.vlsergey.recommend4me.api.model.ItemFacet
+import io.github.vlsergey.recommend4me.api.model.ModelState
 import io.github.vlsergey.recommend4me.api.model.PageView
 import io.github.vlsergey.recommend4me.item.ItemsController
 import io.github.vlsergey.recommend4me.item.SearchController
+import io.github.vlsergey.recommend4me.model.ModelsController
 import io.github.vlsergey.recommend4me.page.PagesController
 import io.github.vlsergey.recommend4me.refusal.Refusal
 import io.github.vlsergey.recommend4me.refusal.assertNotFound
 import io.github.vlsergey.recommend4me.source.Stores
+import java.time.OffsetDateTime
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
@@ -22,16 +25,20 @@ import org.springframework.http.HttpStatus
  * the keys of their labels, the application's in the standard namespace, the site's own in its own, a field of no value
  * too —; the cards of a list with the works' grades; a page of no work, of no site; a work found for a link by the
  * address of its page, never by a piece of its title. A work captured just now judged as its page is opened, its texts
- * encoded on the spot.
+ * encoded on the spot, the model of the grades untouched.
  */
 class WorkPageSteps(
     private val stores: Stores,
     private val pages: PagesController,
     private val items: ItemsController,
     private val search: SearchController,
+    private val models: ModelsController,
 ) {
     /** The page opened last. */
     private var opened: PageView? = null
+
+    /** When the model of the grades was fitted as the page was opened last. */
+    private var fittedBefore: OffsetDateTime? = null
 
     private fun idOf(source: String, work: String): Long =
         stores.source(source)?.items?.idOf(work) ?: error("$source has no work $work")
@@ -71,26 +78,22 @@ class WorkPageSteps(
     @Then("the page {string} is of no site")
     fun noSite(url: String) = assertNotFound(Refusal.NO_SOURCE_OF_PAGE) { pages.getPage(url) }
 
-    private fun encoded(source: String, work: String) =
-        idOf(source, work) in stores.source(source)!!.textVectors.halvesOf(listOf(idOf(source, work)), "words")
+    /** When the model of the grades of the content type of [source] was fitted, as the page of the models shows it. */
+    private fun gradesFitted(source: String) =
+        models.listModels(stores.typeOf(source).id).body!!.single { it.kind == ModelState.Kind.GRADE }.fittedAt
 
-    @Then("the texts of the work {string} of {string} are not encoded")
-    fun notEncoded(work: String, source: String) = assertTrue(!encoded(source, work))
-
+    /** The page of the work opened in the browser; when the model of the grades was fitted as it was opened. */
     @When("the page of the work {string} of {string} is opened")
     fun opens(work: String, source: String) {
+        fittedBefore = gradesFitted(source)
         val page = pages.getPage("https://$source.example/work/$work")
         assertEquals(HttpStatus.OK, page.statusCode)
         opened = page.body
     }
 
-    /** Opened, its texts encoded on the spot and kept, it is judged by them at once: on its page, on its screen. */
-    @Then(
-        "the texts of the work {string} of {string} are encoded, the page and the screen of it giving every tag " +
-            "a chance"
-    )
+    /** Opened, it is judged by its texts at once: on its page, on its screen. */
+    @Then("the page and the screen of the work {string} of {string} give every tag a chance")
     fun judged(work: String, source: String) {
-        assertTrue(encoded(source, work))
         val onPage = worked(opened!!.item!!.facets)
         assertTrue(onPage.single { it.facet == "tags" }.propertyValues.all { it.chance != null }, "judged $onPage")
         val details = items.getItem(source, idOf(source, work))
@@ -103,11 +106,9 @@ class WorkPageSteps(
     /** Of a model of the grades kept, the work's expectation made by it as it is opened, the model untouched. */
     @Then("the screen of the work {string} of {string} shows its expectation of the model kept, the model untouched")
     fun expected(work: String, source: String) {
-        val type = stores.typeOf(source)
-        type.models.trainedAt()?.let { trained ->
-            val summary = items.getItem(source, idOf(source, work)).body!!.summary
-            assertTrue(summary.prediction != null, "the work's expectation made as it is opened")
-            assertEquals(trained, type.models.trainedAt())
-        }
+        assertNotNull(fittedBefore, "the model of the grades kept")
+        val summary = items.getItem(source, idOf(source, work)).body!!.summary
+        assertTrue(summary.prediction != null, "the work's expectation made as it is opened")
+        assertEquals(fittedBefore, gradesFitted(source), "the model of the grades untouched")
     }
 }

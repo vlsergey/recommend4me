@@ -27,7 +27,7 @@ Feature: An original given a universe has its characters to choose
     And the user answers on the works "q1..q6" of "originalsite":
       | field      | value | answer    |
       | characters |       | all named |
-    And the index of the list of "books" written of what changed
+    And the background has run
     And the texts' vectors of "books" are encoded
     And the background has run
 

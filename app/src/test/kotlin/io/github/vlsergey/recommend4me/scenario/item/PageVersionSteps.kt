@@ -1,7 +1,6 @@
 package io.github.vlsergey.recommend4me.scenario.item
 
 import io.cucumber.datatable.DataTable
-import io.cucumber.java.en.Given
 import io.cucumber.java.en.Then
 import io.cucumber.java.en.When
 import io.github.vlsergey.recommend4me.api.model.CardPart
@@ -12,13 +11,10 @@ import io.github.vlsergey.recommend4me.api.model.ItemRefs
 import io.github.vlsergey.recommend4me.api.model.ItemSummary
 import io.github.vlsergey.recommend4me.api.model.PageRefinement
 import io.github.vlsergey.recommend4me.item.CardsController
-import io.github.vlsergey.recommend4me.item.ItemCards
 import io.github.vlsergey.recommend4me.item.ItemKey
 import io.github.vlsergey.recommend4me.item.ItemsController
 import io.github.vlsergey.recommend4me.item.versions
 import io.github.vlsergey.recommend4me.source.Stores
-import io.github.vlsergey.recommend4me.task.inBackground
-import io.github.vlsergey.recommend4me.worklist.ListIndexing
 import java.util.Locale
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
@@ -35,9 +31,7 @@ import org.springframework.mock.web.MockHttpServletResponse
 class PageVersionSteps(
     private val stores: Stores,
     private val items: ItemsController,
-    private val cards: ItemCards,
     private val filled: CardsController,
-    private val indexing: ListIndexing,
 ) {
     /** The versions of the page the user asked for last, the last of them the page. */
     private var versions: List<ItemPage> = emptyList()
@@ -62,15 +56,12 @@ class PageVersionSteps(
     fun listed(type: String, source: String, limit: Int) =
         asked(ItemQuery(search = null, sources = listOf(source), limit = limit), type)
 
-    /** As the background does a second after: of the other scenarios' works too. */
-    @Given("the index of the list of {string} written of what changed")
-    fun indexWritten(type: String) = inBackground { indexing.writeWaiting(type) }
-
     /**
      * The page as it came, a row a fact of it: its "versions" — "one", or "several", every one but the last telling the
      * step of the search still at work —; the work "<work> of <site>" its "first version holds" and its "last version
-     * found in"; its "cards" "as the index holds them" (every version's) and "read of their sites" "whole, their facets
-     * apart"; "a number "<number>" the site does not declare" "on no card of <work> of <site>".
+     * found in"; its "cards" "as the index holds them" (every version's) and "read of their sites" "whole but their
+     * facets"; "the facets of <work> of <site> read apart" "hold "<value>"" — every card's read so —; "a number
+     * "<number>" the site does not declare" "on no card of <work> of <site>".
      */
     @Then("the page of the list of {string} came:")
     fun came(type: String, rows: DataTable) =
@@ -81,12 +72,20 @@ class PageVersionSteps(
                 fact == "first version holds" -> assertTrue(versions.first().items.any { it.key() == keyOf(said) })
                 fact == "last version found in" ->
                     assertTrue(versions.last().items.single { it.key() == keyOf(said) }.searchMatch != null)
-                fact == "cards" && said == "as the index holds them" -> versions.forEach { indexed(type, it) }
-                fact == "cards read of their sites" && said == "whole, their facets apart" -> readApart(type)
-                fact!!.startsWith("a number ") && said.startsWith("on no card of ") ->
-                    undeclared(fact.split('"')[1], keyOf(said.removePrefix("on no card of ")))
-                else -> error("no fact \"$fact\" of \"$said\" of a page")
+                else -> cards(type, fact.orEmpty(), said)
             }
+        }
+
+    /** A fact of the page's cards, as [came] lists them. */
+    private fun cards(type: String, fact: String, said: String) =
+        when {
+            fact == "cards" && said == "as the index holds them" -> versions.forEach { indexed(type, it) }
+            fact == "cards read of their sites" && said == "whole but their facets" -> readApart(type)
+            fact.startsWith("the facets of ") && fact.endsWith(" read apart") && said.startsWith("hold ") ->
+                facetsApart(type, keyOf(fact.removePrefix("the facets of ").removeSuffix(" read apart")), said)
+            fact.startsWith("a number ") && said.startsWith("on no card of ") ->
+                undeclared(type, fact.split('"')[1], keyOf(said.removePrefix("on no card of ")))
+            else -> error("no fact \"$fact\" of \"$said\" of a page")
         }
 
     /** The work "<work> of <site>": the numbers are of each source's own, another's work may have the same. */
@@ -110,38 +109,55 @@ class PageVersionSteps(
     }
 
     /**
-     * A number the source does not declare is on no card: the index keeps it not, and it has no name to be shown by.
+     * A number the site states and does not declare is on no card: the list has it not, nor the cards read of the
+     * sites, nor the screen of the work — it has no name to be shown by.
      */
-    private fun undeclared(number: String, key: ItemKey) {
-        stores.source(key.source)!!.items.setNumbers(key.id, mapOf(number to 1.0))
-        assertTrue(number !in cards.ofSites(stores.typeOf(key.source), listOf(key)).single().numbers)
+    private fun undeclared(type: String, number: String, key: ItemKey) {
+        val read = filled.readItemCards(type, ItemRefs(listOf(ItemRef(key.source, key.id)))).body!!.single()
+        assertTrue(number !in read.numbers, "the card read of its site: ${read.numbers}")
+        val screen = items.getItem(key.source, key.id).body!!.summary
+        assertTrue(number !in screen.numbers, "the screen of the work: ${screen.numbers}")
     }
 
-    /** The cards of a version as the index holds them: the title, the numbers and the work, nothing of the sites. */
+    /**
+     * The cards of a version as the index holds them: the title, the numbers and the work its sites say, nothing of the
+     * sites read.
+     */
     private fun indexed(type: String, version: ItemPage) {
         val page = version.items
-        val whole = cards.cards(stores.type(type)!!, page.map { it.key() })
-        assertEquals(whole.map { it.item }, page.map { it.item })
-        page.zip(whole).forEach { (g, w) ->
+        val read = filled.readItemCards(type, ItemRefs(page.map { ItemRef(it.source, it.item) })).body!!
+        assertEquals(page.map { it.key() }, read.map { it.key() })
+        page.zip(read).forEach { (g, r) ->
             assertEquals(CardPart.SITES, g.partial)
-            assertEquals(listOf(w.title, w.numbers, w.work), listOf(g.title, g.numbers, g.work))
+            assertEquals(listOf(r.title, r.numbers, r.work), listOf(g.title, g.numbers, g.work))
             assertNull(g.url)
             assertNull(g.facets)
         }
     }
 
-    /** The cards of the page read of their sites: whole but their facets; their facets read apart as whole. */
+    /** The cards of the page read of their sites: whole but their facets, as the screen of each work shows it. */
     private fun readApart(type: String) {
         val page = versions.last().items
-        val whole = cards.cards(stores.type(type)!!, page.map { it.key() })
-        val asked = ItemRefs(page.map { ItemRef(it.source, it.item) })
-        filled.readItemCards(type, asked).body!!.zip(whole).forEach { (s, w) ->
+        val read = filled.readItemCards(type, ItemRefs(page.map { ItemRef(it.source, it.item) })).body!!
+        assertEquals(page.map { it.key() }, read.map { it.key() })
+        read.forEach { s ->
             assertEquals(CardPart.FACETS, s.partial)
-            assertEquals(w.copy(facets = null, partial = CardPart.FACETS), s)
+            assertNull(s.facets)
+            val screen = items.getItem(s.source, s.item).body!!.summary
+            assertEquals(listOf(screen.title, screen.url, screen.work), listOf(s.title, s.url, s.work))
         }
-        assertEquals(
-            whole.map { Triple(it.source, it.item, it.facets) },
-            filled.readItemFacets(type, asked).body!!.map { Triple(it.source, it.item, it.facets) },
-        )
+    }
+
+    /**
+     * The facets of the cards of the page and of the work [work] read apart, of every card; the work's holding
+     * "<value>" ([said]).
+     */
+    private fun facetsApart(type: String, work: ItemKey, said: String) {
+        val asked = (versions.last().items.map { it.key() } + work).distinct()
+        val facets = filled.readItemFacets(type, ItemRefs(asked.map { ItemRef(it.source, it.id) })).body!!
+        assertEquals(asked, facets.map { ItemKey(it.source, it.item) })
+        val value = said.split('"')[1]
+        val of = facets.single { ItemKey(it.source, it.item) == work }.facets
+        assertTrue(of.any { f -> f.propertyValues.any { it.name == value } }, "the facets of $work hold $value: $of")
     }
 }

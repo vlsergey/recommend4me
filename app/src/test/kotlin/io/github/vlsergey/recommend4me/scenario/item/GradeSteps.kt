@@ -8,7 +8,6 @@ import io.github.vlsergey.recommend4me.api.model.ItemSort
 import io.github.vlsergey.recommend4me.api.model.ItemView
 import io.github.vlsergey.recommend4me.api.model.RatingRequest
 import io.github.vlsergey.recommend4me.background.HeldBackground
-import io.github.vlsergey.recommend4me.capture.CaptureController
 import io.github.vlsergey.recommend4me.item.GradesController
 import io.github.vlsergey.recommend4me.item.ItemsController
 import io.github.vlsergey.recommend4me.item.page
@@ -22,7 +21,6 @@ class GradeSteps(
     private val siteWorks: SiteWorkSteps,
     private val stores: Stores,
     private val grades: GradesController,
-    private val captures: CaptureController,
     private val items: ItemsController,
     private val background: HeldBackground,
 ) {
@@ -49,7 +47,7 @@ class GradeSteps(
     /** The site's page of the work, its title as it is, tells a new release of it: the release a grade is of. */
     @When("the site {string} gives the work {string} at the version {string}")
     fun released(source: String, work: String, version: String) {
-        val title = stores.source(source)!!.items.find(idOf(source, work))!!.title
+        val title = items.getItem(source, idOf(source, work)).body!!.summary.title
         siteWorks.send(source, mapOf("work" to work, "title" to title, "annotation" to "A tale", "version" to version))
         background.run()
     }

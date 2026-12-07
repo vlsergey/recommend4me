@@ -98,7 +98,7 @@ Feature: The tags a work's own text says, and the user's answers on them
     And the user answers on the tags by the text of the work "tt3" of "piecesite":
       | tag    | answer |
       | Cosmos | wrong  |
-    When the model of the tags by the texts is fitted
+    When the background has run
     Then the window of the tags by the text of the work "tt3" of "piecesite" shows:
       | tag     | chance |
       | Wyverns | some   |
