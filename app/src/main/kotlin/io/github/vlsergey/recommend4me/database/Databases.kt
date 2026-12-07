@@ -3,10 +3,8 @@ package io.github.vlsergey.recommend4me.database
 import db.dictionaries.FandomSourceFile
 import db.dictionaries.RenamesBeforeV6
 import db.dictionaries.SeriesSourceFile
-import db.dictionaries.SourceAuthors
 import db.dictionaries.SourceFile
 import db.dictionaries.SourceTexts
-import db.dictionaries.TypeAuthors
 import db.dictionaries.TypeTexts
 import db.dictionaries.V34__different_in_series_taken_back
 import db.dictionaries.V45__normalized_series_made
@@ -17,6 +15,7 @@ import db.dictionaries.V56__work_text_counts_counted
 import db.dictionaries.V57__group_word_tops_made_with_text_counts
 import db.dictionaries.V61__series_alone_sites_counted
 import db.dictionaries.V64__answers_on_merged_universes_moved
+import db.dictionaries.V68__item_word_tops_made
 import db.source.V19__parts_out_of_database
 import db.source.V26__item_text_size_filled
 import db.source.V28__item_text_classes_filled
@@ -72,7 +71,7 @@ class Databases(folder: DataFolder, plugins: Plugins, private val tasks: Tasks) 
      * The user's dictionaries, common to every content type: the tags of every site as the user merges and names them,
      * the universes, and the normalized works with what the user said of them.
      */
-    /** Every content type's sources and their files of texts, as the migrations counting the tops read them. */
+    /** Every content type's sources and their files of texts, as the migration counting the tops reads them. */
     private val typeTexts =
         plugins.types.map { t ->
             TypeTexts(
@@ -99,29 +98,12 @@ class Databases(folder: DataFolder, plugins: Plugins, private val tasks: Tasks) 
                             SourceFile(it.id, it.contentType, folder.source(it.id).resolve("source"))
                         }
                     ),
-                    // The tops of the words of every work made of the texts of the sources' stores
-                    V51__work_word_tops_made(typeTexts),
                     // Migrations done once and nothing now, kept by their numbers
+                    V51__work_word_tops_made(),
                     V53__work_word_lengths_counted(),
                     V54__group_word_tops_made_with_lengths(),
-                    // What every work's text is made of counted with its top, of the same texts
-                    V56__work_text_counts_counted(typeTexts),
-                    // The tops of every author and series made again of their works', with what their texts are made of
-                    V57__group_word_tops_made_with_text_counts(
-                        plugins.types.map { t ->
-                            TypeAuthors(
-                                t.id,
-                                folder.type(t.id),
-                                plugins.sources
-                                    .filter { it.contentType == t.id }
-                                    .mapNotNull { s ->
-                                        s.schema.facets
-                                            .firstOrNull { it.role == FacetRole.AUTHOR }
-                                            ?.let { SourceAuthors(s.id, folder.source(s.id).resolve("source"), it.key) }
-                                    },
-                            )
-                        }
-                    ),
+                    V56__work_text_counts_counted(),
+                    V57__group_word_tops_made_with_text_counts(),
                     // How many sites of every series have works of their own, of the items of the series of every site
                     V61__series_alone_sites_counted(
                         plugins.sources.mapNotNull { s ->
@@ -139,6 +121,9 @@ class Databases(folder: DataFolder, plugins: Plugins, private val tasks: Tasks) 
                                 ?.let { FandomSourceFile(s.id, folder.source(s.id).resolve("source"), it.key) }
                         }
                     ),
+                    // The tops of the words kept of the sites' items, not of the normalized works: counted anew of
+                    // the texts of the sources' stores
+                    V68__item_word_tops_made(typeTexts),
                 ),
         ) { db ->
             RenamesBeforeV6.copy(db, preferences.dsl)

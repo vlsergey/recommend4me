@@ -11,13 +11,14 @@ import org.rocksdb.RocksDB
 import org.rocksdb.UInt64AddOperator
 
 /**
- * THE TOPS OF THE WORDS OF A CONTENT TYPE'S WORKS ([WordTop]), kept by RocksDB in the type's folder ([FOLDER]) (owner,
- * 2026-12-01: "[id][language] -> [top]"): two kinds of keys, each in a family of its own —
- * - of a work, its number and its language → its top ([works]): a work's top by its number, the tops of a set of works
- *   — an author's, a series' — by their numbers in their order, the works of a language by the keys alone, the tops
- *   kept apart from the keys;
- * - of a language, the hash of a word → its count over the tops of the language's works ([languages]), added to and
- *   taken from by RocksDB's own addition as a work's top changes, nothing read; and the top of the language made of
+ * THE TOPS OF THE WORDS OF A CONTENT TYPE'S TEXTS ([WordTop]), kept by RocksDB in the type's folder ([FOLDER]) (owner,
+ * 2026-12-01: "[id][language] -> [top]"; 2026-12-07: of the sites' items, not of the normalized works): two kinds of
+ * keys, each in a family of its own —
+ * - of a site's item, its source, its number and its language → its top ([items]): an item's top by its key, the tops
+ *   of a set of items — a work's, an author's, a series' — in the order of their keys, the tops kept apart from the
+ *   keys;
+ * - of a language, the hash of a word → its count over the tops of the language's items ([languages]), added to and
+ *   taken from by RocksDB's own addition as an item's top changes, nothing read; and the top of the language made of
  *   them.
  */
 class MannerTops(folder: Path) : AutoCloseable {
@@ -25,8 +26,8 @@ class MannerTops(folder: Path) : AutoCloseable {
     private val adding = UInt64AddOperator()
     private val options = DBOptions().setCreateIfMissing(true).setCreateMissingColumnFamilies(true)
     private val defaults = ColumnFamilyOptions()
-    // A work's top, a dozen kilobytes, kept apart from its key (RocksDB's integrated BlobDB): the keys of a pass over
-    // a language's works read without their tops
+    // An item's top, a dozen kilobytes, kept apart from its key (RocksDB's integrated BlobDB): the keys of a pass
+    // over the items read without their tops
     private val topOptions =
         ColumnFamilyOptions()
             .setCompressionType(CompressionType.ZSTD_COMPRESSION)
@@ -45,7 +46,7 @@ class MannerTops(folder: Path) : AutoCloseable {
                 Files.createDirectories(folder.resolve(FOLDER)).toString(),
                 listOf(
                     ColumnFamilyDescriptor(RocksDB.DEFAULT_COLUMN_FAMILY, defaults),
-                    ColumnFamilyDescriptor(WORK_FAMILY.toByteArray(), topOptions),
+                    ColumnFamilyDescriptor(ITEM_FAMILY.toByteArray(), topOptions),
                     ColumnFamilyDescriptor(LANGUAGE_FAMILY.toByteArray(), countOptions),
                 ),
                 handles,
@@ -55,11 +56,11 @@ class MannerTops(folder: Path) : AutoCloseable {
     /** The counts of the words of every language, and the top of each made of them. */
     val languages = LanguageTops(db, handles[2])
 
-    /** The tops of the works, each with its language. */
-    val works = WorkTops(db, handles[1], languages)
+    /** The tops of the sites' items, each with its language. */
+    val items = ItemTops(db, handles[1], languages)
 
     /**
-     * Whether what the [mark] tells of was made as this version makes it — the tops of every work ([WORKS]), of every
+     * Whether what the [mark] tells of was made as this version makes it — the tops of every item ([ITEMS]), of every
      * author and series ([GROUPS]): of none, it is to be made.
      */
     fun made(mark: String): Boolean = db.get(MARKS.toByteArray() + mark.toByteArray()) != null
@@ -83,11 +84,11 @@ class MannerTops(folder: Path) : AutoCloseable {
         /** The store's folder, in the content type's. */
         const val FOLDER = "manners"
 
-        /** The marks of what was made as this version makes it: the tops of every work, of every group. */
-        const val WORKS = "works:1"
+        /** The marks of what was made as this version makes it: the tops of every item, of every group. */
+        const val ITEMS = "items:1"
         const val GROUPS = "groups:1"
 
-        private const val WORK_FAMILY = "works"
+        private const val ITEM_FAMILY = "items"
         private const val LANGUAGE_FAMILY = "languages"
         private const val MARKS = "made:"
 

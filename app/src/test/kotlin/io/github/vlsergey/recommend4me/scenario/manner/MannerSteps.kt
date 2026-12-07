@@ -10,6 +10,7 @@ import io.github.vlsergey.recommend4me.contenttype.Books
 import io.github.vlsergey.recommend4me.contenttype.StandardLanguages
 import io.github.vlsergey.recommend4me.correction.CorrectionsController
 import io.github.vlsergey.recommend4me.item.ItemKey
+import io.github.vlsergey.recommend4me.manner.KeptTop
 import io.github.vlsergey.recommend4me.manner.LanguageShifts
 import io.github.vlsergey.recommend4me.manner.LanguageSnapshot
 import io.github.vlsergey.recommend4me.manner.MannerGroup
@@ -52,16 +53,15 @@ class MannerSteps(
     /** The item of the work [work] of the site. */
     private fun key(work: String) = ItemKey(SITE, stores.source(SITE)!!.items.idOf(work) ?: error("No work $work"))
 
-    /** The number of the work [work] of the site. */
-    private fun number(work: String): Long = type.works.worksOf(listOf(key(work))).getValue(key(work))
-
     /** The normalized author the author [author] of the site is bound to. */
     private fun author(author: String): Long =
         stores.source(SITE)!!.authors.bindingsOf(SITE, listOf(author)).getValue(author)
 
-    /** The kept top of the work [work] of the site. */
-    private fun topOf(work: String): WordTop =
-        assertNotNull(type.mannerTops.works.of(listOf(number(work)))[number(work)], "the top of $work").top
+    /** The kept top of the item of the work [work] of the site, with what it was made of; none of none. */
+    private fun keptOf(work: String): KeptTop? = type.mannerTops.items.of(listOf(key(work)))[key(work)]
+
+    /** The kept top of the item of the work [work] of the site. */
+    private fun topOf(work: String): WordTop = assertNotNull(keptOf(work), "the top of $work").top
 
     /** The work [work] of the site by the [author], in the [language] as the user says, of the chapters [text]. */
     @Given("the work {string} by the author {string} in {string}, its text:")
@@ -81,14 +81,25 @@ class MannerSteps(
     /** The number [n] as a word's letters: a letter a digit. */
     private fun letters(n: Int): String = n.toString().map { 'а' + (it - '0') }.joinToString("")
 
+    /**
+     * The work [work] of the site by the [author], of no language known — none said, none the model gave —, of [text].
+     */
+    @Given("the work {string} by the author {string} of no language known, its text:")
+    fun unknownLanguage(work: String, author: String, text: String) = written(work, listOf(author), null, text)
+
     /** The work [work] of the site by the [authors], in the [language] as the user says, of the chapters [text]. */
-    private fun written(work: String, authors: List<String>, language: String, text: String) {
+    private fun written(work: String, authors: List<String>, language: String?, text: String) {
         siteWorks.send(SITE, mapOf("work" to work, "title" to work, "annotation" to "A tale"))
         val id = key(work).id
         val context = contexts.of(SITE)
         context.items.setFacet(id, Books.AUTHOR.key, authors.map { FacetValue(it, it) })
         context.items.saveParts(id, text.split("\n\n").mapIndexed { k, t -> PartData("p$k", k, "Chapter $k", t) })
-        corrections.correctFacet(SITE, id, FacetCorrection(facet = StandardLanguages.KEY, added = true, key = language))
+        if (language != null)
+            corrections.correctFacet(
+                SITE,
+                id,
+                FacetCorrection(facet = StandardLanguages.KEY, added = true, key = language),
+            )
         background.run()
     }
 
@@ -100,8 +111,14 @@ class MannerSteps(
     }
 
     @Then("the work {string} has the top of the words of its own text in {string}")
-    fun ownTop(work: String, language: String) {
-        val kept = assertNotNull(type.mannerTops.works.of(listOf(number(work)))[number(work)])
+    fun ownTop(work: String, language: String) = ownTopOf(work, language)
+
+    @Then("the work {string} has the top of the words of its own text of no language")
+    fun ownTopOfNoLanguage(work: String) = ownTopOf(work, null)
+
+    /** The top of the item of the work [work], counted of its own text, kept with the [language]. */
+    private fun ownTopOf(work: String, language: String?) {
+        val kept = assertNotNull(keptOf(work), "the top of $work")
         assertEquals(language, kept.made.language)
         val texts = stores.source(SITE)!!.parts.contentsOf(listOf(key(work).id)).getValue(key(work).id).map { it.third }
         val made = assertNotNull(WordTop.of(texts))
@@ -222,6 +239,25 @@ class MannerSteps(
             if (ofLanguage.share(first[k]) > least) assertTrue(shifts[k] < 0f, "the shift of word $k: ${shifts[k]}")
             else assertEquals(0f, shifts[k], "the shift of word $k")
         }
+    }
+
+    /**
+     * What the model reads of the work of the item of [work], of several items each of a top of its own: the shifts of
+     * the top of the first item the work is shown by — not of another of its items.
+     */
+    @Then("the model reads of the work {string} the shifts of the top of the item it is shown by from {string}")
+    fun readOfShown(work: String, language: String) {
+        val clusters = works.ofKeys(type, listOf(key(work)))
+        val items = clusters.fullestFirst(key(work))
+        assertTrue(items.size > 1, "the items of the work of $work: $items")
+        val tops = type.mannerTops.items.of(items)
+        assertEquals(items.size, tops.size, "a top of every item of the work of $work")
+        assertTrue(tops.values.map { it.made.textHash }.distinct().size > 1, "the items' texts other")
+        val blocks =
+            TypeManners.of(type, clusters, listOf(key(work)), lists.of(TYPE), LanguageSnapshot.current(type))
+                .blocks(key(work))
+        val shifts = LanguageShifts(assertNotNull(type.mannerTops.languages.top(language)), TypeManners.WORDS)
+        assertContentEquals(shifts.of(tops.getValue(items.first()).top), blocks[TypeManners.WORK])
     }
 
     companion object {
