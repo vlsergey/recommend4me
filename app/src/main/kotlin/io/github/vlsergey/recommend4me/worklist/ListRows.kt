@@ -117,25 +117,27 @@ class ListRow(
 
 /**
  * The vectors of an item's texts by the [encoder], as its document holds them ([ListTexts.packed]), by the texts' keys:
- * [packed] made as the document is.
+ * [packed] made as the document is; when the vectors its source keeps last changed as they were read ([at], none of
+ * never) — what tells whether a document holds the vectors kept, not the vectors themselves ([ListVectors]).
  */
-class RowVectors(val encoder: String, private val made: () -> Map<String, ByteArray>) {
+class RowVectors(val encoder: String, val at: Long?, private val made: () -> Map<String, ByteArray>) {
     val packed: Map<String, ByteArray>
         get() = made()
 
     companion object {
-        /** The vectors of an item of none by the [encoder]. */
-        fun none(encoder: String) = RowVectors(encoder) { emptyMap() }
-
         /**
          * The vectors of the texts of the items [ids] by the [encoder] as their documents hold them, read by their
-         * keys.
+         * keys: each item's, of none too. Their dates read before them — a vector written between the two readings
+         * makes the document's date older than its vectors, and it is written anew, never the other way round.
          */
-        fun of(s: SourceStore, ids: Collection<Long>, encoder: String): Map<Long, RowVectors> =
-            s.textVectors.halvesOf(ids, encoder, ListTexts.vectorKeys(s.schema)).mapValues { (_, own) ->
-                val packed = own.mapValues { ListTexts.packedHalves(it.value) }
-                RowVectors(encoder) { packed }
+        fun of(s: SourceStore, ids: Collection<Long>, encoder: String): Map<Long, RowVectors> {
+            val at = s.textVectors.changedOf(ids)
+            val read = s.textVectors.halvesOf(ids, encoder, ListTexts.vectorKeys(s.schema))
+            return ids.associateWith { id ->
+                val packed = read[id].orEmpty().mapValues { ListTexts.packedHalves(it.value) }
+                RowVectors(encoder, at[id]) { packed }
             }
+        }
     }
 }
 
@@ -171,7 +173,6 @@ internal object ListRows {
         val titles = heads.mapValues { (id, h) -> Corrected.title(h.title, fields[id].orEmpty()) }
         val texts = textsOf(s, ids, fields)
         val vectors = if (encoder == null) emptyMap() else RowVectors.of(s, ids, encoder)
-        val none = encoder?.let(RowVectors::none)
         // When every outer kind of data of each changed last: of its item, and of the user's word on its work
         val itemDates = s.changes.of(ids)
         val workDates = s.works.changes.ofItems(s.id, ids)
@@ -200,7 +201,7 @@ internal object ListRows {
                 stages = stages(id),
                 dates = itemDates[id].orEmpty() + workDates[id].orEmpty(),
                 texts = texts[id].orEmpty(),
-                vectors = vectors[id] ?: none,
+                vectors = vectors[id],
             )
         }
     }

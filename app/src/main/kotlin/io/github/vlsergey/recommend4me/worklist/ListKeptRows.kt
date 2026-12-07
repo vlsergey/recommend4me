@@ -4,7 +4,6 @@ import io.github.vlsergey.recommend4me.database.worklist.tables.references.ITEM
 import io.github.vlsergey.recommend4me.database.worklist.tables.references.ITEM_NUMBER
 import io.github.vlsergey.recommend4me.database.worklist.tables.references.ITEM_TEXT
 import io.github.vlsergey.recommend4me.database.worklist.tables.references.ITEM_VALUE
-import io.github.vlsergey.recommend4me.database.worklist.tables.references.ITEM_VECTOR
 import io.github.vlsergey.recommend4me.item.ItemKey
 import org.jooq.DSLContext
 
@@ -32,8 +31,8 @@ class KeptRow(
     val stages: WorkStages,
     /** Its texts held whole, by their keys ([ListTexts]). */
     val texts: Map<String, String>,
-    /** The vectors of its texts, of every encoder, by their fields ([ListTexts.vectorField]). */
-    val vectors: Map<String, ByteArray>,
+    /** When the vectors its source kept of its texts, as it holds them, last changed ([RowVectors.at]). */
+    val vectorsAt: Long?,
 )
 
 /** Whether the document [kept] is this row's as the databases make it now: of the same row, nothing to write. */
@@ -55,15 +54,10 @@ fun ListRow.sameAs(kept: KeptRow): Boolean =
 private fun ListRow.holdsAlike(kept: KeptRow): Boolean = texts == kept.texts && vectorsAlike(kept)
 
 /**
- * Whether the vectors of the row's texts are those its document holds of their encoder; of a row of no encoder, alike
- * whatever the document holds.
+ * Whether the vectors of the row's texts are those its document holds: of the same date of the vectors kept, not
+ * compared themselves; of a row of no encoder, alike whatever the document holds.
  */
-private fun ListRow.vectorsAlike(kept: KeptRow): Boolean {
-    val own = vectors ?: return true
-    val held = kept.vectors.filterKeys { it.startsWith(ListTexts.vectorField(own.encoder, "")) }
-    val packed = own.packed.mapKeys { (key, _) -> ListTexts.vectorField(own.encoder, key) }
-    return packed.keys == held.keys && packed.all { (field, bytes) -> bytes.contentEquals(held.getValue(field)) }
-}
+private fun ListRow.vectorsAlike(kept: KeptRow): Boolean = vectors == null || vectors.at == kept.vectorsAt
 
 /**
  * Whether the values of the filter facets [filters] — what the dictionaries draft of the site's words — are other than
@@ -109,7 +103,6 @@ object ListKeptRows {
             val facets = facetsOf(db)
             val numbers = numbersOf(db)
             val texts = textsOf(db)
-            val vectors = vectorsOf(db)
             db.select(COLUMNS).from(ITEM).where(ListIndex.AMONG).fetch { r ->
                 val key = r.get(ITEM.ITEM_KEY)!!
                 out[ItemKey.parse(key).id] =
@@ -127,7 +120,7 @@ object ListKeptRows {
                         dates = WorkDatum.entries.mapNotNull { d -> r.get(d.column)?.let { d to it } }.toMap(),
                         stages = WorkStages(WorkStage.entries.associateWith { st -> r.get(st.column) ?: 0L }),
                         texts = texts[key].orEmpty(),
-                        vectors = vectors[key].orEmpty(),
+                        vectorsAt = r.get(ITEM.VECTORS_KEPT_AT),
                     )
             }
         }
@@ -168,12 +161,18 @@ object ListKeptRows {
         return out
     }
 
-    /** Of the items of the block ([ListAmong]), the vectors of their texts by the fields of their encoders. */
-    private fun vectorsOf(db: DSLContext): Map<String, Map<String, ByteArray>> {
-        val out = HashMap<String, HashMap<String, ByteArray>>()
-        val u = ITEM_VECTOR
-        db.select(u.ITEM_KEY, u.ENCODER, u.TEXT_KEY, u.VEC).from(u).where(ListAmong.keyIn(u.ITEM_KEY)).fetch { r ->
-            out.getOrPut(r.value1()!!) { HashMap() }[ListTexts.vectorField(r.value2()!!, r.value3()!!)] = r.value4()!!
+    /**
+     * Of the items [ids] of the [source], when the vectors their documents hold were last changed as kept
+     * ([KeptRow.vectorsAt]): of the items' own rows alone, an item of no document or of no date left out.
+     */
+    fun vectorsAt(db: DSLContext, source: String, ids: Collection<Long>): Map<Long, Long> {
+        if (ids.isEmpty()) return emptyMap()
+        val out = HashMap<Long, Long>()
+        ListAmong.of(db, ids.map { ItemKey(source, it).toString() }) {
+            db.select(ITEM.ITEM_KEY, ITEM.VECTORS_KEPT_AT)
+                .from(ITEM)
+                .where(ListIndex.AMONG, ITEM.VECTORS_KEPT_AT.isNotNull)
+                .fetch { out[ItemKey.parse(it.value1()!!).id] = it.value2()!! }
         }
         return out
     }
@@ -183,5 +182,6 @@ object ListKeptRows {
         listOf(ITEM.ITEM_KEY, ITEM.WORK, ITEM.WORK_RANK, ITEM.LINKED, ITEM.UPDATED, ITEM.ADDED) +
             listOf(ITEM.GRADED, ITEM.MARKED, ITEM.TITLE) +
             WorkDatum.entries.map { it.column } +
-            WorkStage.entries.map { it.column }
+            WorkStage.entries.map { it.column } +
+            ITEM.VECTORS_KEPT_AT
 }

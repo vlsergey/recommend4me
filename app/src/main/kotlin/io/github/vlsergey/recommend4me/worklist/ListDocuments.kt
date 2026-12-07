@@ -86,6 +86,7 @@ object ListDocuments {
         a.append(row.title)
         WorkDatum.entries.forEach { a.add(row.dates[it]) }
         WorkStage.entries.forEach { stage -> a.add(row.stages[stage].takeIf { it > 0 }) }
+        a.add(row.vectors?.at)
         a.endRow()
     }
 

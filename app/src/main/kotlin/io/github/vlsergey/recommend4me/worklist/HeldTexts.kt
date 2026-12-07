@@ -43,7 +43,11 @@ object HeldTexts {
      * thousand keys at a time no less. Named, DuckDB looks them up by the index (an index scan of its plan): a thousand
      * items' rows in 5.6 s, the disk's cache cold.
      */
-    fun of(db: DSLContext, keys: Collection<ItemKey>, fields: List<String>): Map<ItemKey, Map<String, ByteArray>> {
+    private fun of(
+        db: DSLContext,
+        keys: Collection<ItemKey>,
+        fields: List<String>,
+    ): Map<ItemKey, Map<String, ByteArray>> {
         val out = HashMap<ItemKey, HashMap<String, ByteArray>>()
         keys
             .map { it.toString() }

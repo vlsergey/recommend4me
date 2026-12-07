@@ -6,7 +6,7 @@ import kotlin.test.assertEquals
 
 class ListDocumentsTest {
     @Test
-    fun `an item's row is appended in the order of the columns of the script, a column for every datum and stage`() {
+    fun `an item's row is appended in the order of the columns of the script`() {
         val appended =
             listOf(
                 "ITEM_KEY",
@@ -23,7 +23,7 @@ class ListDocumentsTest {
                 "MODEL_INTEREST",
                 "EXPECTED",
                 "TITLE",
-            ) + WorkDatum.entries.map { it.column.name } + WorkStage.entries.map { it.column.name }
+            ) + WorkDatum.entries.map { it.column.name } + WorkStage.entries.map { it.column.name } + "VECTORS_KEPT_AT"
         assertEquals(appended, ITEM.fields().map { it.name })
     }
 }

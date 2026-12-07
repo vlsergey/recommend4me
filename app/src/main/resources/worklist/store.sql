@@ -8,7 +8,8 @@
 -- its dates; what changes of its work without it — graded, marked, the prediction, the chances of interest, their
 -- product, to three digits —; its title as the user corrected it; when every kind of data of its work last changed
 -- (worklist.WorkDatum, `<datum>_at`, milliseconds) and the sweep of every stage that last did it (worklist.WorkStage,
--- `<stage>_done`, milliseconds; none of never)
+-- `<stage>_done`, milliseconds; none of never); when the vectors its source kept of its texts, as it holds them, last
+-- changed (textvector.TextVectorRepository.changedOf, milliseconds; none of never)
 CREATE TABLE item (
     item_key VARCHAR(400) NOT NULL PRIMARY KEY,
     source VARCHAR(100) NOT NULL,
@@ -45,7 +46,8 @@ CREATE TABLE item (
     fields_done BIGINT,
     manners_done BIGINT,
     predicted_done BIGINT,
-    texts_done BIGINT
+    texts_done BIGINT,
+    vectors_kept_at BIGINT
 );
 
 -- The values of every filter facet of an item, of its authors and of the site's fandoms, by the facet's filter id, as

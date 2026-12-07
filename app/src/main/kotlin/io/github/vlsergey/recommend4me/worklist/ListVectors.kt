@@ -13,7 +13,10 @@ import org.springframework.stereotype.Component
  * the vectors goes over its works ([io.github.vlsergey.recommend4me.textvector.TextVectors]): of every work of its turn
  * whose document holds other vectors of its texts than its source keeps — made by the turn, or as the user opened the
  * work — the document written anew with them, everything else of it as written: its stages and the dates of what they
- * made. A document of a change the index has not written yet — of its item or of its work — is left to that writing,
+ * made. Told by the dates alone (owner, 2026-12-07: "compare the dates the data changed with the dates the vector
+ * changed"): the date the source's vectors of an item last changed ([RowVectors.at]) against the one its document was
+ * written with — the vectors themselves read of the index, a seek of the hard disk a vector, took two thirds of a turn
+ * of 50 s. A document of a change the index has not written yet — of its item or of its work — is left to that writing,
  * which reads the vectors with the rest: written here, the change would come into the index past the stages that take
  * the works by it ([StageSweeps.written]). Nothing planned, nothing told: the stage dates the vectors it made as the
  * other stages date what they make ([StageSweeps.made]).
@@ -39,14 +42,9 @@ class ListVectors(private val works: Works, private val indexes: ListIndexes, pr
         index: ListIndex,
         clusters: Lazy<WorkClusters>,
     ): Int {
-        val vectorKeys = ListTexts.vectorKeys(s.schema)
-        val fields = vectorKeys.associateWith { ListTexts.vectorField(encoder, it) }
-        val kept =
-            s.textVectors.halvesOf(ids, encoder, vectorKeys).mapValues { (_, own) ->
-                own.entries.associate { (key, halves) -> fields.getValue(key) to ListTexts.packedHalves(halves) }
-            }
-        val held = index.written { HeldTexts.of(it, ids.map { id -> ItemKey(s.id, id) }, fields.values.toList()) }
-        val other = ids.filter { id -> !alike(kept[id].orEmpty(), held[ItemKey(s.id, id)].orEmpty()) }
+        val kept = s.textVectors.changedOf(ids)
+        val held = index.written { ListKeptRows.vectorsAt(it, s.id, ids) }
+        val other = ids.filter { id -> kept[id] != held[id] }
         if (other.isEmpty()) return 0
         val (predicted, written) =
             index.written { ListPredictions.of(it, s.id, other) to ListKeptRows.of(it, s.id, other) }
@@ -63,8 +61,4 @@ class ListVectors(private val works: Works, private val indexes: ListIndexes, pr
         index.replace(rows)
         return rows.size
     }
-
-    /** Whether two sets of vectors, by their fields, are the same bytes. */
-    private fun alike(a: Map<String, ByteArray>, b: Map<String, ByteArray>): Boolean =
-        a.keys == b.keys && a.all { (field, bytes) -> bytes.contentEquals(b.getValue(field)) }
 }
