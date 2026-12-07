@@ -200,7 +200,7 @@ class WordSums {
     }
 
     private companion object {
-        const val INITIAL = 1 shl 12
+        const val INITIAL = 1 shl 8
 
         /** The slot of the [hash] in a table of the [size], a power of two: its bits are mixed already. */
         fun slot(hash: Long, size: Int) = (hash xor (hash ushr Int.SIZE_BITS)).toInt() and (size - 1)
