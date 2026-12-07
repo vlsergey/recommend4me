@@ -1,7 +1,7 @@
 package io.github.vlsergey.recommend4me.scenario.task
 
+import io.cucumber.datatable.DataTable
 import io.cucumber.java.After
-import io.cucumber.java.en.Given
 import io.cucumber.java.en.Then
 import io.cucumber.java.en.When
 import io.github.vlsergey.recommend4me.api.model.TaskPause
@@ -20,69 +20,74 @@ import java.time.Instant
 import kotlin.io.path.createTempDirectory
 import kotlin.io.path.deleteRecursively
 import kotlin.test.assertEquals
-import kotlin.test.assertFalse
-import kotlin.test.assertTrue
 
 /**
  * The background works paused from their page and let go on: the queue of the application told paused and the card set
- * aside, then going on and the card given back — paused and let go on in one step, the classes of the tests sharing the
- * application's queue; and what a pause does to the works, on a queue of its own, its database in a folder of its own.
+ * aside, then going on and the card given back — let go on after the scenario whatever it did, the classes of the tests
+ * sharing the application's queue; and what a pause does to the works, on a queue of its own, its database in a folder
+ * of its own.
  */
 class PauseSteps(private val tasks: TasksController, private val card: TestCard) {
-    /** The queue as the page listed it, and the card, while paused and after going on. */
-    private var paused: Pair<Boolean, Boolean>? = null
-    private var goingOn: Pair<Boolean, Boolean>? = null
+    /** Whether the scenario paused the application's background works. */
+    private var paused = false
 
-    @When("the user pauses the background works, then lets them go on")
-    fun pausedThenGoingOn() {
-        try {
-            assertEquals(TaskPause(true), tasks.pauseTasks(TaskPause(true)).body)
-            paused = tasks.listTasks().body!!.paused to card.aside
-        } finally {
-            assertEquals(TaskPause(false), tasks.pauseTasks(TaskPause(false)).body)
-        }
-        goingOn = tasks.listTasks().body!!.paused to card.aside
+    @When("^the user (pauses the background works|lets the background works go on)$")
+    fun pressed(press: String) {
+        paused = press.startsWith("pauses")
+        assertEquals(TaskPause(paused), tasks.pauseTasks(TaskPause(paused)).body)
     }
 
-    @Then("the queue was told paused, the card set aside; then going on, the card given back")
-    fun toldPausedThenGoingOn() {
-        assertEquals(true to true, paused)
-        assertEquals(false to false, goingOn)
-    }
+    /** What the page of the background works tells of them, and the card: "paused" set aside, "going on" in use. */
+    @Then("the page of the background works tells them {string}, the card {string}")
+    fun told(state: String, used: String) =
+        assertEquals(state to used, (if (tasks.listTasks().body!!.paused) PAUSED else GOING_ON) to card.used())
 
-    /** The folder of the queue of its own, its database, its background and the queue. */
+    private fun TestCard.used() = if (aside) "set aside" else "in use"
+
+    /** The folder of the queue of its own, its database. */
     private var folder: Path? = null
     private var database: AppDatabase? = null
-    private val background = HeldBackground()
-    private var queue: Tasks? = null
 
-    /** The work the scenario plans on the queue of its own, and whether it ran. */
-    private val work = Task(KeyedKind.PREDICT_WORKS, type = "paused")
-    private var ran = false
-
-    @Given("a queue of its own, paused")
-    fun ownQueue() {
+    /**
+     * A queue of its own, paused, a work planned on it; a row a thing done to it, then what the work is — planned or
+     * done — and what the queue is: paused or going on, and whether a work running on it is told to give way.
+     */
+    @Then("a queue of its own, paused, a work planned on it, goes:")
+    fun ownQueue(rows: DataTable) {
         folder = createTempDirectory("queue")
-        database = AppDatabase(DataFolder(folder.toString()))
-        queue = Tasks(background, QueuedTasks(database!!)).also { it.paused = true }
+        val database = AppDatabase(DataFolder(folder.toString())).also { this.database = it }
+        val background = HeldBackground()
+        val queue = Tasks(background, QueuedTasks(database)).also { it.paused = true }
+        val work = Task(KeyedKind.PREDICT_WORKS, type = "paused")
+        var ran = false
+        queue.plan(work, Instant.now(), "asked") { ran = true }
+        rows.asMaps().forEach { row ->
+            val told =
+                when (val done = row.getValue("as")!!) {
+                    "its background has run" -> {
+                        background.run()
+                        stateOf(queue)
+                    }
+                    "it is started anew on its database" -> startedAnew(database)
+                    "it goes on, its background run" -> {
+                        queue.paused = false
+                        background.run()
+                        stateOf(queue)
+                    }
+                    else -> error("Nothing is done to a queue as \"$done\"")
+                }
+            val planned = queue.planned.any { it.work == work }
+            val workState = if (ran) "done" else if (planned) "planned" else "neither"
+            assertEquals(row.getValue("the work") to row.getValue("the queue"), workState to told, "$row")
+        }
     }
 
-    @When("a work is planned on it and its background has run")
-    fun plannedWhilePaused() {
-        queue!!.plan(work, Instant.now(), "asked") { ran = true }
-        background.run()
-    }
+    private fun stateOf(queue: Tasks) = if (queue.paused) PAUSED else GOING_ON
 
-    @Then("the work stays planned, not run")
-    fun stayedPlanned() {
-        assertFalse(ran)
-        assertTrue(queue!!.planned.any { it.work == work }, "${queue!!.planned}")
-    }
-
-    @Then("a queue started anew on its database is paused, a work running on it told to give way as it is paused")
-    fun startedPaused() {
-        val again = Tasks(HeldBackground(), QueuedTasks(database!!))
-        assertTrue(again.paused)
+    /** A queue started anew on the [database]: paused or not, and whether a work running on it gives way as paused. */
+    private fun startedAnew(database: AppDatabase): String {
+        val again = Tasks(HeldBackground(), QueuedTasks(database))
+        val state = stateOf(again)
         again.paused = false
         val toldToGiveWay = inBackground {
             again.run(Task(KeyedKind.PREDICT_WORKS, type = "running")) {
@@ -92,24 +97,19 @@ class PauseSteps(private val tasks: TasksController, private val card: TestCard)
                 !before && again.outranked
             }
         }
-        assertTrue(toldToGiveWay)
-    }
-
-    @When("it goes on and its background has run")
-    fun wentOn() {
-        queue!!.paused = false
-        background.run()
-    }
-
-    @Then("the work is done")
-    fun done() {
-        assertTrue(ran)
-        assertFalse(queue!!.paused)
+        return if (toldToGiveWay) "$state, a work running on it told to give way" else state
     }
 
     @After
     fun closed() {
+        if (paused) tasks.pauseTasks(TaskPause(false))
         database?.destroy()
         @OptIn(kotlin.io.path.ExperimentalPathApi::class) folder?.deleteRecursively()
+    }
+
+    private companion object {
+        /** The queue as the page tells it. */
+        const val PAUSED = "paused"
+        const val GOING_ON = "going on"
     }
 }

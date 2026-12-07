@@ -9,21 +9,27 @@ Feature: The pieces of the texts and the search by meaning
     Given the site "piecesite" has 5 works "spc" of 12 chapters, the third of the first saying "маяки рифов бухта" together four times and of the second apart
     And the site "piecesite" has the work "spcline" of no chapter, its line of characters "Pilot/Captain"
     When the projection of the pieces of "pieces" is learnt
-    Then every chapter of the 5 works "spc" of "piecesite" has its pieces, the third of the first a code of each of its words
-    When the user searches "pieces" for "маяки рифов бухта", unreranked
-    Then the work "spc1" of "piecesite" is found by its part "part:c3", the words marked at "100, 101, 102"
-    And the pieces of the work "spc1" of "piecesite" weigh more than those of the work "spc2"
-    And the window of the work "spc1" of "piecesite" nearest by meaning to "маяки рифов бухта" reads it
-    And the text "pairings" of the work "spcline" of "piecesite" has 2 codes of pieces
-    And the work "spcline" of "piecesite" is found by meaning by "Pilot Captain"
+    Then the pieces of the works of "piecesite" are:
+      | work                         | text          | codes |
+      | spc1, spc2, spc3, spc4, spc5 | every chapter | made  |
+      | spc1                         | chapter 3     | 210   |
+      | spcline                      | pairings      | 2     |
+    And the search of "pieces" by "маяки рифов бухта", unreranked, finds:
+      | work | found by meaning | in      | marked        | its window nearest | its pieces weigh above |
+      | spc1 | yes              | part:c3 | 100, 101, 102 | reads the line     | spc2                   |
+    And the search of "pieces" by "Pilot Captain", unreranked, finds:
+      | work    | found by meaning |
+      | spcline | yes              |
     When the site "piecesite" has the work "spcline" of no chapter, its line of characters ""
     And the background has run
-    Then the text "pairings" of the work "spcline" of "piecesite" has no pieces
-    And the work "spcline" of "piecesite" is not found by meaning by "Pilot Captain"
-    And the centre of the windows of "pieces" is noted
-    When a search reads of "pieces" twice the windows its centre was learnt with, but one
-    Then the centre of the windows of "pieces" is not to be learnt anew
-    When a search reads of "pieces" twice the windows its centre was learnt with
-    Then the centre of the windows of "pieces" is to be learnt anew
-    When the background has run
-    Then the centre of the windows of "pieces" is not the one noted
+    Then the pieces of the works of "piecesite" are:
+      | work    | text     | codes |
+      | spcline | pairings | none  |
+    And the search of "pieces" by "Pilot Captain", unreranked, finds:
+      | work    | found by meaning |
+      | spcline | no               |
+    And the centre of the windows of "pieces" goes:
+      | as                                                           | the centre           |
+      | a search reads twice the windows it was learnt with, but one | stays                |
+      | a search reads twice the windows it was learnt with          | is to be learnt anew |
+      | the background has run                                       | is learnt anew       |

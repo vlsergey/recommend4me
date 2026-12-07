@@ -26,10 +26,15 @@ Feature: The search of the works by their words and their meaning
       The hero walks on. The hill sleeps.
       """
     And the reranker's model is in the folder of the models
-    When the user searches the works of "penned" for "hill"
-    Then the reranker's word on the works of "penned" found for "hill" is kept
-    When the user searches the works of "penned" for "hill"
-    Then the reranker's word on the works of "penned" found for "hill" is kept
+    Then the search of "penned" by "hill" finds:
+      | work | reranker |
+      | sk1  | read     |
+      | sk2  | read     |
+    # Searched again: what the reranker said read of what is kept
+    Then the search of "penned" by "hill" finds:
+      | work | reranker |
+      | sk1  | read     |
+      | sk2  | read     |
 
   Scenario: A work found by the words of a chapter not read with it is shown with that chapter, its words marked
     Of the chapters of a work, those of the passage nearest to the line by meaning are read with its document; the
@@ -46,8 +51,9 @@ Feature: The search of the works by their words and their meaning
 
       The lantern by the harbour glowed all night long.
       """
-    When the user searches the works of "penned" for "lantern harbour"
-    Then the work "sl1" of "penneda" is shown found by the words "lantern by the harbour" of its "part:p1"
+    Then the search of "penned" by "lantern harbour" finds:
+      | work | found in | by    | marked                 |
+      | sl1  | part:p1  | words | lantern by the harbour |
 
   Scenario: The order of the works found is learnt of the user's word on the snippets they were shown with
     Both works hold every word of the line, found by them whatever the closeness by meaning learnt of the words on
@@ -73,9 +79,14 @@ Feature: The search of the works by their words and their meaning
       """
       Gulls circle over the bay, and the ferry waits.
       """
-    When the user searches the works of "penned" for "ferry bay"
-    And the user judges the work "sj1" of "penneda" as shown for "ferry bay" of "penned": FITS
-    And the user judges the work "sj2" of "penneda" as shown for "ferry bay" of "penned": NOT
+    Then the search of "penned" by "ferry bay" finds:
+      | work |
+      | sj1  |
+      | sj2  |
+    When the user judges the snippets the works are shown with:
+      | work | fit  |
+      | sj1  | fits |
+      | sj2  | not  |
     And the user has the search of "penned" learn anew
     And the background has run
     Then the search of "penned" weighs the features the works are found by
@@ -102,6 +113,7 @@ Feature: The search of the works by their words and their meaning
       The lantern of the old harbour, and the boats.
       """
     And the reranker's model is in the folder of the models
-    When the user searches the works of "chaptered" for "lantern harbour"
-    Then the reranker's word on the work "cw1" of "chapteredsite" found for "lantern harbour" is kept
-    And the reranker's word on the work "cw2" of "chapteredsite" found for "lantern harbour" is kept
+    Then the search of "chaptered" by "lantern harbour" finds:
+      | work | reranker |
+      | cw1  | read     |
+      | cw2  | read     |

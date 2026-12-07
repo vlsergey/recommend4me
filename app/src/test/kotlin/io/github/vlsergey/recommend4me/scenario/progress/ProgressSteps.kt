@@ -3,9 +3,8 @@ package io.github.vlsergey.recommend4me.scenario.progress
 import ch.qos.logback.classic.Logger
 import ch.qos.logback.classic.spi.ILoggingEvent
 import ch.qos.logback.core.read.ListAppender
+import io.cucumber.datatable.DataTable
 import io.cucumber.java.After
-import io.cucumber.java.en.Given
-import io.cucumber.java.en.Then
 import io.cucumber.java.en.When
 import io.github.vlsergey.recommend4me.progress.LoggedProgress
 import java.time.Duration
@@ -23,50 +22,29 @@ class ProgressSteps {
             it.start()
             logger.addAppender(it)
         }
-    private var work: LoggedProgress? = null
-
-    /** The lines the work told so far. */
-    private fun lines(): List<String> = told.list.map { it.formattedMessage }
 
     @After
     fun detached() {
         logger.detachAppender(told)
     }
 
-    @Given("a work of {int} things telling its progress every moment")
-    fun counted(total: Int) {
-        work = LoggedProgress(logger, WHAT, total.toLong(), Duration.ZERO)
-    }
-
-    @Given("a work of a total not known telling its progress every moment")
-    fun uncounted() {
-        work = LoggedProgress(logger, WHAT, 0, Duration.ZERO)
-    }
-
-    @When("{int} of them is/are done") fun done(count: Int) = repeat(count) { work!!.advance() }
-
-    @When("the other {int} are done and the work ends")
-    fun ended(count: Int) {
-        work!!.advance(count.toLong())
-        work!!.ended()
-    }
-
-    @Then("the log tells {string} and when the work is to end")
-    fun toEnd(done: String) {
-        val line = lines().last()
-        assertTrue(line.startsWith("$WHAT: $done in ") && "to end in " in line, line)
-    }
-
-    @Then("the log tells {string}")
-    fun tells(done: String) {
-        val line = lines().last()
-        assertTrue(line.startsWith("$WHAT: $done in "), line)
-    }
-
-    @Then("the log tells {string} and that the total is not known")
-    fun notKnown(done: String) {
-        val line = lines().last()
-        assertTrue(line.startsWith("$WHAT: $done in ") && line.endsWith("the total not known"), line)
+    /**
+     * A work of the things given — a number, or "a total not known" — telling its progress every moment, a row a turn
+     * of it: how many things more are done, whether the work ends then, and the line the log tells last, "…" standing
+     * for a time.
+     */
+    @When("^a work of (\\d+ things|a total not known), telling its progress every moment, goes:$")
+    fun goes(total: String, rows: DataTable) {
+        val work = LoggedProgress(logger, WHAT, total.substringBefore(" ").toLongOrNull() ?: 0, Duration.ZERO)
+        rows.asMaps().forEach { row ->
+            val done = row.getValue("done")!!.toLong()
+            // One thing done as a work tells it of one, more as of a portion
+            if (done == 1L) work.advance() else work.advance(done)
+            if (row["ends"] == "yes") work.ended()
+            val line = told.list.last().formattedMessage
+            val expected = Regex.escape("$WHAT: ${row.getValue("the log tells")}").replace("…", "\\E.+\\Q")
+            assertTrue(Regex(expected).matches(line), line)
+        }
     }
 
     private companion object {

@@ -8,22 +8,35 @@ Feature: The vectors of the chapters of the works, a portion of works a turn
 
   Scenario: Every part of the works of the turns encoded, a part once
     # Of a work more parts than a batch of the encoder takes
-    Given the site "partsite" has the work "pv1" of 2 chapters
-    And the site "partsite" has the work "pv2" of 7 chapters
-    And the site "partsite" has the work "pv3" of 12 chapters
+    Given the site "partsite" has the works of chapters:
+      | work | chapters |
+      | pv1  | 2        |
+      | pv2  | 7        |
+      | pv3  | 12       |
     When the stage of the chapters' windows of "parted" turns, two works a portion, till none is left
-    Then every chapter of the work "pv1" of "partsite" has its windows, each once: 2 chapters
-    And every chapter of the work "pv2" of "partsite" has its windows, each once: 7 chapters
-    And every chapter of the work "pv3" of "partsite" has its windows, each once: 12 chapters
+    Then the chapters' windows of the works of "partsite" are:
+      | work | with windows | waiting |
+      | pv1  | 2            | 0       |
+      | pv2  | 7            | 0       |
+      | pv3  | 12           | 0       |
 
   Scenario: Chapters older than the stage's mark wait till it is at nought
-    Given the site "partsite" has the work "pv4" of 1 chapter
+    Given the site "partsite" has the works of chapters:
+      | work | chapters |
+      | pv4  | 1        |
     When the stage of the chapters' windows of "parted" turns, two works a portion, till none is left
-    Then every chapter of the work "pv4" of "partsite" has its windows, each once: 1 chapters
-    When the work "pv4" of "partsite" is given 2 chapters, the stage's mark past their date
+    Then the chapters' windows of the works of "partsite" are:
+      | work | with windows | waiting |
+      | pv4  | 1            | 0       |
+    When the site "partsite" has the works of chapters:
+      | work | chapters | dated                 |
+      | pv4  | 2        | past the stage's mark |
     And the stage of the chapters' windows of "parted" turns, two works a portion, till none is left
-    Then 1 chapter of the work "pv4" of "partsite" waits for its windows
+    Then the chapters' windows of the works of "partsite" are:
+      | work | waiting |
+      | pv4  | 1       |
     # The stage to be done of every work again: the chapter found
-    When the stage of the chapters' windows of "parted" is to be done of every work again
-    And the stage of the chapters' windows of "parted" turns, two works a portion, till none is left
-    Then 0 chapters of the work "pv4" of "partsite" wait for its windows
+    When the stage of the chapters' windows of "parted" turns from the first work again, two works a portion, till none is left
+    Then the chapters' windows of the works of "partsite" are:
+      | work | with windows | waiting |
+      | pv4  | 2            | 0       |

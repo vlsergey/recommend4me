@@ -1,5 +1,6 @@
 package io.github.vlsergey.recommend4me.scenario.search
 
+import io.cucumber.datatable.DataTable
 import io.cucumber.java.en.Given
 import io.cucumber.java.en.Then
 import io.cucumber.java.en.When
@@ -116,39 +117,46 @@ class PieceSteps(
         fitted = projections.of(stores.type(type)!!)
     }
 
-    @Then(
-        "every chapter of the {int} works {string} of {string} has its pieces, the third of the first a code of " +
-            "each of its words"
-    )
-    fun made(count: Int, prefix: String, source: String) {
+    /**
+     * The pieces of the texts of the works of the site, a row a text of a work: "every chapter" whose pieces are all
+     * "made" by the projection learnt, of several works by commas; "chapter <n>" a chapter, or a text searched by
+     * meaning by its name, of so many "codes" — one of each of its words — or "none".
+     */
+    @Then("the pieces of the works of {string} are:")
+    fun pieces(source: String, rows: DataTable) {
         val store = stores.source(source)!!
-        val ids = (1..count).map { idOf(source, "$prefix$it") }
         val fitted = fitted!!
-        val waiting = store.parts.windows.waitingOf(ids, plugins.textEncoder()!!.windowsId, fitted.projection.key)
-        assertTrue(waiting.isEmpty(), "every chapter's pieces made")
-        val part = "c$SAYING"
-        val codes = store.parts.pieces.of(ids.first(), listOf(part))[part]
-        assertEquals(WORDS * fitted.codebook.bytes, codes?.size, "a code of every word")
-    }
-
-    /** The pieces of a text of the work, made by the projection of its vector kept: a code of each of its words. */
-    @Then("the text {string} of the work {string} of {string} has {int} codes of pieces")
-    fun codes(text: String, work: String, source: String, codes: Int) {
-        val key = PieceRepository.textKey(text)
-        val pieces = stores.source(source)!!.parts.pieces.of(idOf(source, work), listOf(key))[key]
-        assertEquals(codes * fitted!!.codebook.bytes, pieces?.size, "its pieces")
-    }
-
-    @Then("the text {string} of the work {string} of {string} has no pieces")
-    fun none(text: String, work: String, source: String) {
-        val key = PieceRepository.textKey(text)
-        assertTrue(stores.source(source)!!.parts.pieces.of(idOf(source, work), listOf(key)).isEmpty(), "its pieces")
+        rows.asMaps().forEach { row ->
+            val ids = row.getValue("work")!!.split(", ").map { idOf(source, it) }
+            val text = row.getValue("text")!!
+            val codes = row.getValue("codes")!!
+            if (text == EVERY_CHAPTER) {
+                assertEquals(MADE, codes)
+                val waiting =
+                    store.parts.windows.waitingOf(ids, plugins.textEncoder()!!.windowsId, fitted.projection.key)
+                assertTrue(waiting.isEmpty(), "every chapter's pieces made")
+            } else {
+                val key =
+                    if (text.startsWith(CHAPTER)) "c" + text.removePrefix(CHAPTER) else PieceRepository.textKey(text)
+                val pieces = store.parts.pieces.of(ids.single(), listOf(key))[key]
+                assertEquals(
+                    codes.toIntOrNull()?.let { it * fitted.codebook.bytes },
+                    pieces?.size,
+                    "the pieces of $text",
+                )
+            }
+        }
     }
 
     companion object {
         /** The content type of the scenario and its site. */
         const val TYPE = "pieces"
         const val SITE = "piecesite"
+
+        /** The texts of a work's pieces as a row names them. */
+        private const val EVERY_CHAPTER = "every chapter"
+        private const val MADE = "made"
+        private const val CHAPTER = "chapter "
 
         /** The words of a chapter, the chapter saying the line, and where its words are said. */
         private const val WORDS = 210
