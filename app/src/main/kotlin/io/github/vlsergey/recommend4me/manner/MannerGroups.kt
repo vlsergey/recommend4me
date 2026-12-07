@@ -26,8 +26,8 @@ data class GroupRef(val kind: MannerGroup, val id: Long)
  * groups whose lists of works changed ([GroupMannerChanges]) — each of what it holds now ([membersOf]): an author's
  * items found by the authors of the sites bound to them, a series' by the works kept of it
  * ([io.github.vlsergey.recommend4me.series.NormalizedSeriesRepository]); written where what it is made of changed (its
- * works, their texts, their languages), taken away of no work with a top. Everything read by keys, the tops of the
- * works by their numbers in their order ([WorkTops]).
+ * works, their texts, their languages), taken away of no work with a top. Everything read by keys, a work's top its
+ * item's it is read by ([ItemTops.ofWorks]), in the order of their keys.
  */
 internal object MannerGroups {
     /**
@@ -44,7 +44,7 @@ internal object MannerGroups {
     fun refresh(type: TypeStore, groups: Set<GroupRef>): Made {
         if (groups.isEmpty()) return Made.NONE
         val members = membersOf(type, groups)
-        val numbers = type.works.worksOf(members.values.flatten().distinct())
+        val clusters = WorkClusters.of(type.links.groupsOf(members.values.flatten().distinct()))
         val stored =
             groups
                 .groupBy({ it.kind }, { it.id })
@@ -54,12 +54,10 @@ internal object MannerGroups {
                 .toMap()
         val changed = HashSet<GroupRef>()
         members.entries.chunked(PORTION).forEach { portion ->
-            val works = portion.associate { (group, items) ->
-                group to items.mapNotNull(numbers::get).distinct().sorted()
-            }
-            val tops = type.mannerTops.works.of(works.values.flatten())
+            val works = portion.associate { (group, items) -> group to items.map(clusters::representative).distinct() }
+            val tops = type.mannerTops.items.ofWorks(clusters, works.values.flatten().distinct())
             works.forEach { (group, own) ->
-                val kept = own.mapNotNull { work -> tops[work]?.let { work to it } }
+                val kept = own.mapNotNull(tops::get).sortedWith(compareBy({ it.first.source }, { it.first.id }))
                 val madeOf = madeOf(kept)
                 if (madeOf == stored[group]) return@forEach
                 val sum = madeOf?.let {
@@ -77,15 +75,16 @@ internal object MannerGroups {
     }
 
     /**
-     * What a group's top is made of, of the tops its works keep [kept], in the order of the works: a hash of the works,
-     * their languages and texts — none of no top. A group whose top was made of other is made again.
+     * What a group's top is made of, of the tops its works are read by [kept] — the items' they are of, in the order of
+     * the items: a hash of the items, their languages and texts — none of no top. A group whose top was made of other
+     * is made again.
      */
-    fun madeOf(kept: List<Pair<Long, KeptTop>>): String? =
+    fun madeOf(kept: List<Pair<ItemKey, KeptTop>>): String? =
         kept
             .takeIf { it.isNotEmpty() }
             ?.let { found ->
                 Vectors.hash(
-                    found.joinToString(";") { (work, top) -> "$work=${top.made.language}:${top.made.textHash}" }
+                    found.joinToString(";") { (item, top) -> "$item=${top.made.language}:${top.made.textHash}" }
                 )
             }
 

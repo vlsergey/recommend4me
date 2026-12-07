@@ -11,66 +11,54 @@ import io.github.vlsergey.recommend4me.worklist.ListFacetValues
 import io.github.vlsergey.recommend4me.worklist.ListIndex
 
 /**
- * THE TOPS OF THE TEXTS OF THE WORKS A TURN OF THE STAGE TAKES ([Manners]), by their keys: of every work, its text the
- * one of its item that says the most and has a text, its language the work's as the index of the list holds it; of a
- * work whose text or language is other than its top was made of, the words counted anew ([WordTop.of]) and kept by its
- * number ([WorkTops]); of a work of no text now, of no word, or of no language, taken away. The texts read a few items
- * at a time.
+ * THE TOPS OF THE TEXTS OF THE ITEMS A TURN OF THE STAGE TAKES ([Manners]), by their keys (owner, 2026-12-07: "the tops
+ * are kept of the original work, not of the normalized one"): of every item, its own text, its language the work's as
+ * the index of the list holds it — none of one not known yet; of an item whose text or language is other than its top
+ * was made of, the words counted anew ([WordTop.of]) and kept by its key ([ItemTops]); of an item of no text now, or of
+ * no word, taken away. The texts read a few items at a time.
  */
 internal object WorkManners {
 
-    /** The tops of the works of the [items] of the [type] made where their texts or languages changed; their items. */
+    /**
+     * The tops of the [items] of the [type] made where their texts or languages changed; every item of the works of
+     * those whose tops did: a work is read by the top of one of its items ([ItemTops.ofWorks]).
+     */
     fun made(type: TypeStore, index: ListIndex, items: Collection<ItemKey>): Set<ItemKey> {
-        val clusters = WorkClusters.of(type.links.groupsOf(items))
-        val members = items.flatMap { clusters.fullestFirst(it) }.distinct()
-        val numbers = type.works.worksOf(members)
+        val own = items.distinct()
         val hashes =
-            members
-                .groupBy({ it.source }, { it.id })
+            own.groupBy({ it.source }, { it.id })
                 .flatMap { (source, ids) ->
                     type.source(source)?.parts?.marks?.of(ids).orEmpty().map { (id, parts) ->
                         ItemKey(source, id) to hashOf(parts)
                     }
                 }
                 .toMap()
-        // A work's text: the first of its items, the one that says the most first, that has one
-        val textOf =
-            items
-                .mapNotNull { key ->
-                    val work = numbers[key] ?: return@mapNotNull null
-                    clusters.fullestFirst(key).firstOrNull { it in hashes }?.let { work to it }
-                }
-                .toMap()
-        val languages = languagesOf(type, index, textOf.values)
-        val wanted =
-            textOf
-                .mapNotNull { (work, item) ->
-                    languages[item]?.let { work to (item to TopMade(it, hashes.getValue(item))) }
-                }
-                .toMap()
-        val works = items.mapNotNull(numbers::get).distinct()
-        val kept = type.mannerTops.works.of(works)
-        val changed = HashSet<Long>()
-        val todo = wanted.filter { (work, made) -> kept[work]?.made != made.second }
-        todo.entries.groupBy({ it.value.first.source }, { it.key to it.value }).forEach { (source, own) ->
+        val languages = languagesOf(type, index, hashes.keys)
+        val wanted = hashes.mapValues { (item, hash) -> TopMade(languages[item], hash) }
+        val kept = type.mannerTops.items.of(own)
+        val changed = HashSet<ItemKey>()
+        val todo = wanted.filter { (item, made) -> kept[item]?.made != made }
+        todo.entries.groupBy({ it.key.source }, { it.key to it.value }).forEach { (source, mine) ->
             val s = type.source(source) ?: return@forEach
-            own.chunked(CHUNK).forEach { chunk ->
-                val contents = s.parts.contentsOf(chunk.map { it.second.first.id })
-                chunk.forEach { (work, made) ->
-                    val top = contents[made.first.id]?.let { parts -> WordTop.of(parts.map { it.third }) }
+            mine.chunked(CHUNK).forEach { chunk ->
+                val contents = s.parts.contentsOf(chunk.map { it.first.id })
+                chunk.forEach { (item, made) ->
+                    val top = contents[item.id]?.let { parts -> WordTop.of(parts.map { it.third }) }
                     // A text of no word: no top, as of no text
-                    if (top != null || work in kept) {
-                        type.mannerTops.works.write(work, top?.let { made.second }, top)
-                        changed += work
+                    if (top != null || item in kept) {
+                        type.mannerTops.items.write(item, top?.let { made }, top)
+                        changed += item
                     }
                 }
             }
         }
-        (kept.keys - wanted.keys).forEach { work ->
-            type.mannerTops.works.write(work, null, null)
-            changed += work
+        (kept.keys - wanted.keys).forEach { item ->
+            type.mannerTops.items.write(item, null, null)
+            changed += item
         }
-        return items.filter { numbers[it] in changed }.flatMapTo(HashSet()) { clusters.members(it) }
+        if (changed.isEmpty()) return emptySet()
+        val clusters = WorkClusters.of(type.links.groupsOf(changed))
+        return changed.flatMapTo(HashSet()) { clusters.members(it) }
     }
 
     /**

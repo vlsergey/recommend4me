@@ -2,6 +2,7 @@ package io.github.vlsergey.recommend4me.manner
 
 import io.github.vlsergey.recommend4me.item.ItemKey
 import io.github.vlsergey.recommend4me.source.TypeStore
+import io.github.vlsergey.recommend4me.work.WorkClusters
 import kotlin.math.abs
 
 /**
@@ -37,13 +38,13 @@ object MannerPairs {
 
     /**
      * A side of the works [items] name — an author's, or the part of one a merge brought —, its top the sum of its
-     * works' tops, read by their numbers; none of works of no top.
+     * works' tops, each its item's it is read by ([ItemTops.ofWorks]); none of works of no top.
      */
     fun sideOfWorks(type: TypeStore, snapshot: LanguageSnapshot, items: Collection<ItemKey>): SideManner? {
-        val numbers = type.works.worksOf(items).values.distinct()
-        val tops = type.mannerTops.works.of(numbers).values
+        val clusters = WorkClusters.of(type.links.groupsOf(items))
+        val tops = type.mannerTops.items.ofWorks(clusters, items.map(clusters::representative).distinct()).values
         if (tops.isEmpty()) return null
-        return side(snapshot, WordSums().also { sums -> tops.forEach { sums.add(it.top) } }.top(WordTop.WORDS))
+        return side(snapshot, WordSums().also { sums -> tops.forEach { sums.add(it.second.top) } }.top(WordTop.WORDS))
     }
 
     /** The two sides, both of one language; none else. */

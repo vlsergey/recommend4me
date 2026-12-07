@@ -9,10 +9,11 @@ import io.github.vlsergey.recommend4me.worklist.ListIndex
 /**
  * THE MANNERS THE MODEL READS OF A WORK, three blocks of its input (owner, 2026-12-01: "the numbers of the TOP 100
  * differences of the work, the author, the series in the order of the top of the language"): of the first [WORDS] words
- * of the top of the work's language, the shift of the work's own top from the language's ([LanguageShifts], [WORK]), of
- * its authors' tops kept on them ([AUTHOR]: of several authors, their sum) and of its series' ([SERIES])
- * ([GroupTopRepository]). A work of no text of its own has its authors' and its series' all the same: what is known of
- * how they write; a work of no language, or of a language of no top yet, none. Read for one operation.
+ * of the top of the work's language, the shift of the work's own top — of its items', the first the work is shown by
+ * that has one ([ItemTops.ofWorks]) — from the language's ([LanguageShifts], [WORK]), of its authors' tops kept on them
+ * ([AUTHOR]: of several authors, their sum) and of its series' ([SERIES]) ([GroupTopRepository]). A work of no text of
+ * its own has its authors' and its series' all the same: what is known of how they write; a work of no language, or of
+ * a language of no top yet, none. Read for one operation.
  */
 class TypeManners
 private constructor(
@@ -69,10 +70,8 @@ private constructor(
             val seriesOf = ItemSeries.of(type, works)
             val authorTops = type.groupTops.of(MannerGroup.AUTHOR, authorsOf.values.flatten().map { it.id })
             val seriesTops = type.groupTops.of(MannerGroup.SERIES, seriesOf.values)
-            val numbers = type.works.worksOf(works)
-            val tops = type.mannerTops.works.of(numbers.values)
-            val own = works.mapNotNull { w -> numbers[w]?.let(tops::get)?.let { w to it } }.toMap()
-            val listed = WorkManners.languagesOf(type, index, works.filter { it !in own })
+            val own = type.mannerTops.items.ofWorks(clusters, works).mapValues { it.value.second }
+            val listed = WorkManners.languagesOf(type, index, works.filter { own[it]?.made?.language == null })
             val languageOf = works.mapNotNull { w -> (own[w]?.made?.language ?: listed[w])?.let { w to it } }.toMap()
             val first =
                 languageOf.values.distinct().mapNotNull { l -> snapshot.shifts(l, WORDS)?.let { l to it } }.toMap()

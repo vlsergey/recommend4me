@@ -1,7 +1,9 @@
 Feature: The manner of a work's text: the top of its words, of its author's, of its language
-  Every work's text is counted, its thousand most frequent words kept by their hashes — no dictionary, no word fitted
-  on every text — with the language of the work; the top of an author is the sum of their works', kept on the
-  normalized author; the top of a language is made of the counts of its works' words, changed as a work's top is. The
+  Every site's item's own text is counted — two versions of one work are two texts —, its thousand most frequent words
+  kept by their hashes — no dictionary, no word fitted on every text — with the language of the work, of one not known
+  yet too; a work is read by the top of the first of its items it is shown by that has one. The top of an author is the
+  sum of their works', kept on the normalized author; the top of a language is made of the counts of its items' words,
+  changed as an item's top is. The
   model reads of a work the shifts of its top, its author's and its series' from the language's, over the language's
   first hundred words — a word the author has not, which the language uses more than the least of theirs, shifted
   down. With every top, what its text is made of: its words, its characters and of them the letters, the punctuation,
@@ -57,3 +59,30 @@ Feature: The manner of a work's text: the top of its words, of its author's, of 
     And the model reads of every work the shifts of its own top and its authors' from its language:
       | work | authors        | language |
       | mw4  | mw-cid, mw-dee | ru       |
+
+  Scenario: Two versions of one work keep a top each; the model reads the work by the top of the item it is shown by
+    Given the work "mw7" by the author "mw-eve" in "ru", its text:
+      """
+      Ветер гнал листья по пустой дороге, и старик шёл медленно, опираясь на палку.
+
+      Он остановился у моста и долго смотрел на реку, где плыли лодки и кричали чайки.
+      """
+    And the work "mw8" by the author "mw-eve" in "ru", its text:
+      """
+      Ветер гнал листья по дороге, и старый человек шёл не спеша.
+      """
+    When the user says the work "mw7" of "wordeda" and the work "mw8" of "wordeda" of "worded" are one work
+    Then the manners of the texts are:
+      | manner               | of           | made of      | in |
+      | the top of its words | the work mw7 | its own text | ru |
+      | the top of its words | the work mw8 | its own text | ru |
+    And the model reads of the work "mw8" the shifts of the top of the item it is shown by from "ru"
+
+  Scenario: A text of a language not known yet has its top all the same
+    Given the work "mw9" by the author "mw-fay" of no language known, its text:
+      """
+      Утро было холодным, и туман лежал над полем до самого полудня.
+      """
+    Then the manners of the texts are:
+      | manner               | of           | made of      | in   |
+      | the top of its words | the work mw9 | its own text | none |

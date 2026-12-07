@@ -45,7 +45,7 @@ data class WorkMannerFillEvent(val type: String, val scope: WorkScope)
 
 /**
  * THE MANNERS OF THE TEXTS — THE STAGE [WorkStage.MANNERS] OF THE TASKS OVER THE WORKS ([StageSweeps]): of the works
- * whose chapters, data, items or language changed past its mark, the top of the words of every work's text made where
+ * whose chapters, data, items or language changed past its mark, the top of the words of every item's text made where
  * its text or language changed ([WorkManners]), the counts of its language with it, and the tops of their authors and
  * series made anew of their works' ([MannerGroups]) —; a task of the marked and rated works, and one of the others
  * after every other task, a [PORTION] of them a turn, the highest expected first; every work marked done, those whose
@@ -73,15 +73,15 @@ class Manners(
     }
 
     /**
-     * The start: of a type whose works' tops are not made as this version makes them — what the data say —, the stage
-     * marked at nought, every work's top made again; of a language counted of no top made, its top.
+     * The start: of a type whose items' tops are not made as this version makes them — what the data say —, the stage
+     * marked at nought, every item's top made again; of a language counted of no top made, its top.
      */
     @EventListener(ApplicationReadyEvent::class)
     fun started() =
         stores.types.forEach { type ->
-            if (!type.mannerTops.made(MannerTops.WORKS)) {
+            if (!type.mannerTops.made(MannerTops.ITEMS)) {
                 sweeps.reset(STAGE, type.id, type.sources.map { it.id })
-                type.mannerTops.markMade(MannerTops.WORKS)
+                type.mannerTops.markMade(MannerTops.ITEMS)
                 WorkScope.entries.forEach { plan(type.id, it, "start", TaskCursor.FIRST) }
             }
             if (type.mannerTops.languages.unmade()) planLanguages(type.id, "start")
