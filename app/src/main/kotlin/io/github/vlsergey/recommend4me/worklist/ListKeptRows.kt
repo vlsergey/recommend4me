@@ -31,8 +31,6 @@ class KeptRow(
     val stages: WorkStages,
     /** Its texts held whole, by their keys ([ListTexts]). */
     val texts: Map<String, String>,
-    /** When the vectors its source kept of its texts, as it holds them, last changed ([RowVectors.at]). */
-    val vectorsAt: Long?,
 )
 
 /** Whether the document [kept] is this row's as the databases make it now: of the same row, nothing to write. */
@@ -48,16 +46,7 @@ fun ListRow.sameAs(kept: KeptRow): Boolean =
         valuesOf(facets) == valuesOf(kept.facets) &&
         numbers == kept.numbers &&
         dates.filterKeys { it.outer } == kept.dates.filterKeys { it.outer } &&
-        holdsAlike(kept)
-
-/** Whether the texts held whole and the vectors of the row's texts are those its document holds ([kept]). */
-private fun ListRow.holdsAlike(kept: KeptRow): Boolean = texts == kept.texts && vectorsAlike(kept)
-
-/**
- * Whether the vectors of the row's texts are those its document holds: of the same date of the vectors kept, not
- * compared themselves; of a row of no encoder, alike whatever the document holds.
- */
-private fun ListRow.vectorsAlike(kept: KeptRow): Boolean = vectors == null || vectors.at == kept.vectorsAt
+        texts == kept.texts
 
 /**
  * Whether the values of the filter facets [filters] — what the dictionaries draft of the site's words — are other than
@@ -120,7 +109,6 @@ object ListKeptRows {
                         dates = WorkDatum.entries.mapNotNull { d -> r.get(d.column)?.let { d to it } }.toMap(),
                         stages = WorkStages(WorkStage.entries.associateWith { st -> r.get(st.column) ?: 0L }),
                         texts = texts[key].orEmpty(),
-                        vectorsAt = r.get(ITEM.VECTORS_KEPT_AT),
                     )
             }
         }
@@ -161,27 +149,10 @@ object ListKeptRows {
         return out
     }
 
-    /**
-     * Of the items [ids] of the [source], when the vectors their documents hold were last changed as kept
-     * ([KeptRow.vectorsAt]): of the items' own rows alone, an item of no document or of no date left out.
-     */
-    fun vectorsAt(db: DSLContext, source: String, ids: Collection<Long>): Map<Long, Long> {
-        if (ids.isEmpty()) return emptyMap()
-        val out = HashMap<Long, Long>()
-        ListAmong.of(db, ids.map { ItemKey(source, it).toString() }) {
-            db.select(ITEM.ITEM_KEY, ITEM.VECTORS_KEPT_AT)
-                .from(ITEM)
-                .where(ListIndex.AMONG, ITEM.VECTORS_KEPT_AT.isNotNull)
-                .fetch { out[ItemKey.parse(it.value1()!!).id] = it.value2()!! }
-        }
-        return out
-    }
-
     /** The columns of an item's own row a written row is read by. */
     private val COLUMNS =
         listOf(ITEM.ITEM_KEY, ITEM.WORK, ITEM.WORK_RANK, ITEM.LINKED, ITEM.UPDATED, ITEM.ADDED) +
             listOf(ITEM.GRADED, ITEM.MARKED, ITEM.TITLE) +
             WorkDatum.entries.map { it.column } +
-            WorkStage.entries.map { it.column } +
-            ITEM.VECTORS_KEPT_AT
+            WorkStage.entries.map { it.column }
 }

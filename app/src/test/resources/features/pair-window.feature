@@ -26,7 +26,7 @@ Feature: Two works compared as the screen of the duplicates shows a pair, and th
       | field       | first                  | second                 | compared by                 |
       | work        | p1 of alpha            | p2 of beta             |                             |
       | title       | The Mill               | The Mill               | letters alike               |
-      | description | A miller and his river | A miller and his river | letters alike, not measured |
+      | description | A miller and his river | A miller and his river | not measured                |
       | tags        | mill                   | mill                   | values                      |
     And the pairs of works of "books" show:
       | first       | second     | word |
@@ -34,7 +34,7 @@ Feature: Two works compared as the screen of the duplicates shows a pair, and th
     When the background has run
     Then the pair of works "p1 of alpha" and "p2 of beta" of "books" shows side by side:
       | field       | first                  | second                 | compared by                  |
-      | description | A miller and his river | A miller and his river | letters alike, meaning alike |
+      | description | A miller and his river | A miller and his river | letters alike                |
     When the user looks for the duplicates of the works of "books"
     Then the pair of works "p1 of alpha" and "p2 of beta" of "books" shows as the search kept it what it showed before
     And the duplicates of "books" chosen "open" show:

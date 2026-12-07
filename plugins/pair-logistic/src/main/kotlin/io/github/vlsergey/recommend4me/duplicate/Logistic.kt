@@ -4,10 +4,10 @@ import kotlin.math.exp
 
 /**
  * THE CHANCE A PAIR IS OF A KIND, by the user's answers: a logistic model of a pair's features, whatever its kind gives
- * ([PairFeatures]) — of two works how alike each layer is ([WorkPairs]: the titles, the descriptions, the size, every
- * facet the sites share apart, whether both have the layer at all, one author by the dictionary, the two sites), of two
- * authors their own — fitted on the pairs the user said are of the kind and those said not to be ([fit]): which feature
- * tells it, and how much, is learnt. [weights] by the name of the feature; null — the model before any answer
+ * ([PairFeatures]) — of two works how alike each layer is ([WorkPairs]: the titles, the size, every facet the sites
+ * share apart, whether both have the layer at all, one author by the dictionary, the two sites), of two authors their
+ * own — fitted on the pairs the user said are of the kind and those said not to be ([fit]): which feature tells it, and
+ * how much, is learnt. [weights] by the name of the feature; null — the model before any answer
  * ([LogisticPairModel.prior]): how alike the two are as a whole stands for the chance. The chance of a learnt model is
  * its score as the answers tell it ([calibration]).
  */
@@ -59,8 +59,6 @@ internal class Logistic(
             authored = weight(has(AUTHORS)),
             authorsWithin = weight(AUTHORS_WITHIN),
             authorsHolding = weight(AUTHORS_HOLDING),
-            description = weight(DESCRIPTION),
-            described = weight(has(DESCRIPTION)),
             size = weight(SIZE),
             sized = weight(has(SIZE)),
             author = weight(SAME_AUTHOR),
@@ -94,8 +92,6 @@ internal class Logistic(
         val authored: Double,
         val authorsWithin: Double,
         val authorsHolding: Double,
-        val description: Double,
-        val described: Double,
         val size: Double,
         val sized: Double,
         val author: Double,
@@ -119,8 +115,6 @@ internal class Logistic(
                 authored,
                 authorsWithin,
                 authorsHolding,
-                description,
-                described,
                 size,
                 sized,
                 author,
@@ -131,20 +125,18 @@ internal class Logistic(
 
         /**
          * The facets both have: the bits of [both]; of the f-th, how alike they are [valued] (f). The title's letters
-         * [t]; the authors' names' [a], none when either has none. The titles by meaning and the descriptions letter by
-         * letter, and an author in part one ([other]).
+         * [t]; the authors' names' [a], none when either has none. The other texts letter by letter, the manners, and
+         * an author in part one ([other]).
          */
         fun score(
             t: Lexical,
             a: Lexical?,
-            d: Float,
-            hasDescription: Boolean,
             s: Float,
             hasSize: Boolean,
             both: Long,
             valued: (Int) -> Float,
             sameAuthor: Boolean,
-            other: OtherLayers = OtherLayers.NONE,
+            other: OtherLayers,
         ): Double {
             if (mean) {
                 var sum = t.alike.toDouble()
@@ -153,8 +145,8 @@ internal class Logistic(
                     sum += a.alike
                     layers++
                 }
-                if (hasDescription) {
-                    sum += d
+                if (other.lettered[DESCRIBED]) {
+                    sum += other.letters[DESCRIBED]
                     layers++
                 }
                 if (hasSize) {
@@ -177,7 +169,6 @@ internal class Logistic(
             }
             var z = constant + title * t.alike + titleWithin * t.within + titleHolding * t.holding
             if (a != null) z += authors * a.alike + authored + authorsWithin * a.within + authorsHolding * a.holding
-            if (hasDescription) z += description * d + described
             if (hasSize) z += size * s + sized
             if (sameAuthor) z += author
             z += texts.of(other)
@@ -192,18 +183,16 @@ internal class Logistic(
 
         /**
          * The numbers as the card's kernel reads them, one model after another: the mean's mark, the constant, the
-         * title, the description and that both have one, the size and that both have it, one author, the title's two
-         * shares, the authors' names, that both have some and their two shares, an author in part one, of every text
-         * compared letter by letter ([LetteredText]) its weight and that both have it, the manners and that both have
-         * them of one language, then of every facet its weight and that both have it.
+         * title, the size and that both have it, one author, the title's two shares, the authors' names, that both have
+         * some and their two shares, an author in part one, of every text compared letter by letter ([LetteredText])
+         * its weight and that both have it, the manners and that both have them of one language, then of every facet
+         * its weight and that both have it.
          */
         fun flat(): FloatArray =
             floatArrayOf(
                 if (mean) 1f else 0f,
                 constant.toFloat(),
                 title.toFloat(),
-                description.toFloat(),
-                described.toFloat(),
                 size.toFloat(),
                 sized.toFloat(),
                 author.toFloat(),
@@ -233,14 +222,16 @@ internal class Logistic(
         const val AUTHORS = WorkPairs.AUTHORS
         const val AUTHORS_WITHIN = WorkPairs.AUTHORS_WITHIN
         const val AUTHORS_HOLDING = WorkPairs.AUTHORS_HOLDING
-        const val DESCRIPTION = WorkPairs.DESCRIPTION
         const val SIZE = WorkPairs.SIZE
         const val SAME_AUTHOR = WorkPairs.SAME_AUTHOR
         const val PARTLY_SAME_AUTHOR = WorkPairs.PARTLY_SAME_AUTHOR
         const val MANNER = WorkPairs.MANNER
 
+        /** The text compared letter by letter a model before any answer takes in its mean, as [PairFeatures.alike]. */
+        private val DESCRIBED = LetteredText.DESCRIPTION.ordinal
+
         /** The numbers of a model before its facets' in [Laid.flat]. */
-        val FLAT_HEAD = 17 + 2 * LETTERED
+        val FLAT_HEAD = 15 + 2 * LETTERED
 
         fun letters(text: LetteredText) = WorkPairs.letters(text)
 

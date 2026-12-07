@@ -38,11 +38,6 @@ internal object RandomSearches {
             HalfMatrix(count, width).also { m ->
                 for (i in 0 until count) if (authorLengths[i] > 0f) m.put(i, unit(random, width, counts = true))
             }
-        val described = BooleanArray(count) { random.nextInt(4) != 0 }
-        val descriptions =
-            HalfMatrix(count, width).also { m ->
-                for (i in 0 until count) if (described[i]) m.put(i, unit(random, width))
-            }
         val values =
             Array(count) { IntArray(random.nextInt(6)) { random.nextInt(VALUES) }.distinct().sorted().toIntArray() }
         // A work's values of each facet of unit length, as the application weighs them
@@ -67,7 +62,7 @@ internal object RandomSearches {
             LetteredText.entries.map {
                 FloatArray(count) { if (random.nextInt(3) == 0) 0f else 5f + random.nextInt(50) }
             }
-        // Kept as the application keeps them: the short texts' trigrams sparse, the vectors and the description's
+        // Kept as the application keeps them: the short texts' trigrams sparse, the manners and the description's
         // trigrams a byte a number
         return SiteWorks(
             source,
@@ -76,8 +71,6 @@ internal object RandomSearches {
             titleLengths,
             sparse(authorNames),
             authorLengths,
-            bytes(descriptions),
-            described,
             values,
             weights,
             facets,
@@ -176,13 +169,11 @@ internal object RandomSearches {
                     Logistic.has(Logistic.AUTHORS) to -0.2,
                     Logistic.AUTHORS_WITHIN to 0.5,
                     Logistic.AUTHORS_HOLDING to 0.3,
-                    Logistic.DESCRIPTION to 1.5,
-                    Logistic.has(Logistic.DESCRIPTION) to 0.2,
                     Logistic.SIZE to 0.7,
                     Logistic.has(Logistic.SIZE) to -0.1,
                     Logistic.SAME_AUTHOR to 1.2,
                     Logistic.PARTLY_SAME_AUTHOR to 0.6,
-                    Logistic.letters(LetteredText.DESCRIPTION) to 0.9,
+                    Logistic.letters(LetteredText.DESCRIPTION) to 1.5,
                     Logistic.has(Logistic.letters(LetteredText.DESCRIPTION)) to 0.1,
                     Logistic.letters(LetteredText.FANDOMS) to 0.7,
                     Logistic.has(Logistic.letters(LetteredText.FANDOMS)) to -0.2,

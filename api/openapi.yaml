@@ -8202,20 +8202,19 @@ components:
       properties:
         kind:
           type: string
-          enum: [LETTERS, MEANING, FACET, NOT_MEASURED, ALLOWED, VALUES, SAME_VALUE, OTHER_VALUE, SAME_TEXT, SIZE, SAME_AUTHOR, PARTLY_AUTHOR, OTHER_AUTHOR, AUTHOR_KIN, SAME_SITE, OTHER_SITE, MANNER]
+          enum: [LETTERS, FACET, NOT_MEASURED, ALLOWED, VALUES, SAME_VALUE, OTHER_VALUE, SAME_TEXT, SIZE, SAME_AUTHOR, PARTLY_AUTHOR, OTHER_AUTHOR, AUTHOR_KIN, SAME_SITE, OTHER_SITE, MANNER]
           description: |
-            LETTERS - the cosine of their trigrams (value); MEANING - of their vectors (value); FACET - of the
-            values of a facet, each weighed by its rarity (value); NOT_MEASURED - a measure the search takes, not
-            taken of this pair (its texts not encoded yet, or found before the search took it); ALLOWED - of the
-            values a work may have one of, how many meet (common of first and second); VALUES - the values as the
-            works' screens give them, or of a pair never measured, how many are shared (common of first and
-            second); SAME_VALUE, OTHER_VALUE - a facet of one value the same or not; SAME_TEXT - of a pair never
-            measured, the same word for word; SIZE - of every number both have, the smaller over the larger
-            (value); SAME_AUTHOR - a normalized author of both; PARTLY_AUTHOR - none, but two the user said are
-            partly one; AUTHOR_KIN - none, how close their closest two are by their works (kin, the window of one
-            pair alone); OTHER_AUTHOR - none; SAME_SITE, OTHER_SITE - of one site or of two; MANNER - how alike the
-            two are written, the cosine of the shifts of the shares of their language's commonest words in their
-            texts from the language's (value)
+            LETTERS - the cosine of their trigrams (value); FACET - of the values of a facet, each weighed by its rarity
+            (value); NOT_MEASURED - a measure the search takes, not taken of this pair (found before the search took
+            it); ALLOWED - of the values a work may have one of, how many meet (common of first and second); VALUES -
+            the values as the works' screens give them, or of a pair never measured, how many are shared (common of
+            first and second); SAME_VALUE, OTHER_VALUE - a facet of one value the same or not; SAME_TEXT - of a pair
+            never measured, the same word for word; SIZE - of every number both have, the smaller over the larger
+            (value); SAME_AUTHOR - a normalized author of both; PARTLY_AUTHOR - none, but two the user said are partly
+            one; AUTHOR_KIN - none, how close their closest two are by their works (kin, the window of one pair alone);
+            OTHER_AUTHOR - none; SAME_SITE, OTHER_SITE - of one site or of two; MANNER - how alike the two are written,
+            the cosine of the shifts of the shares of their language's commonest words in their texts from the
+            language's (value)
         value:
           type: number
         common:

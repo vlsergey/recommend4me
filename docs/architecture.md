@@ -420,8 +420,8 @@ depends on changed. A document made anew of a changed work keeps its fields of b
 of it to be done again, the vectors first (`WorkDocumentWriteEvent`). The fields of the marked and rated works all computed, the models of the grade
 and of interest are made of them (`RatedWorkValueFillEvent`), their values read of the index of the
 list, no chain run (`CatalogueReader.gradedWorks`).
-The vectors of the site's text fields — of the texts the models read (`TextDef.block`), those searched by meaning and
-the title — are kept a byte a number (`ByteVectors`: the vector's scale in half precision, then every number a signed
+The vectors of the site's text fields — of the texts the models read (`TextDef.block`), and those searched by meaning,
+not the title (V65) — are kept a byte a number (`ByteVectors`: the vector's scale in half precision, then every number a signed
 byte of it; V54, owner, 2026-12-05: ficbook's 3.8 million vectors took 7.5 GB in half precision) and read in half
 precision as the passes lay their inputs out (`TextVectorRepository.halvesOf`); so are the vectors of the short texts
 (`PhraseVectorRepository`, V55) and of the values' names (`ValueNameRepository`, V56). The sites' lines of pairings and

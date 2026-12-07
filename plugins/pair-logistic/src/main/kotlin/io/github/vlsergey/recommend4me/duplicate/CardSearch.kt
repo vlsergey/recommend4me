@@ -10,9 +10,9 @@ import kotlin.concurrent.withLock
 
 /**
  * THE SEARCH ON THE CARD ([ProcessorSearch]'s, made there): every site's works put on the card once — their titles' and
- * descriptions' vectors, their values and authors, their sizes — and of every two sites, and of every site with itself,
+ * other texts' trigrams, their values and authors, their sizes — and of every two sites, and of every site with itself,
  * a block of rows of one against the whole other at a time ([Facing]): the cosines of their titles, authors' names and
- * descriptions by products of cuBLAS in half precision, and every model's score of every pair in a kernel of its own
+ * other texts by products of cuBLAS in half precision, and every model's score of every pair in a kernel of its own
  * (`search.cu`) — the facets the pair shares and whether it is of one author worked out there, of the two works' lists
  * — which keeps of every row the likeliest work of every model with its score; of every work the likeliest of every
  * site kept ([Likeliest]). Nothing of a pair comes back but the works kept and their scores.
@@ -142,10 +142,10 @@ internal class CardRoom private constructor(private val card: Cublas, private va
 }
 
 /**
- * A site on the card: its vectors, whether it has a description, its facets and sizes ([SiteWorks.sizes] one row after
- * another); of every work its values with their weights — those [frequent] of the site whose works face it apart from
- * the rare — and its authors by their places among the site's ([Inverted.authors]), a list a work one after another;
- * and its works by every value ([Inverted]).
+ * A site on the card: its trigrams, its facets and sizes ([SiteWorks.sizes] one row after another); of every work its
+ * values with their weights — those [frequent] of the site whose works face it apart from the rare — and its authors by
+ * their places among the site's ([Inverted.authors]), a list a work one after another; and its works by every value
+ * ([Inverted]).
  */
 @OnCard
 internal class SiteOnCard(
@@ -161,8 +161,6 @@ internal class SiteOnCard(
     val authorNames = room.halves(site.authorNames, kernels)
     val titleLengths = room.floatsOf(site.titleLengths)
     val authorLengths = room.floatsOf(site.authorLengths)
-    val descriptions = room.halves(site.descriptions, kernels)
-    val described = room.marks(site.described)
 
     // The shifts of the words' shares from the language's, and the number of the language they are against
     val manners = room.halves(site.manners, kernels)

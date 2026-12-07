@@ -42,7 +42,8 @@ class WorksAlikeTest {
         assertEquals(groups.count { it.size > 1 }, titles.shared)
         assertEquals(groups.maxOf { it.size }, titles.largest)
         assertTrue(titles.largest > Titles.MOST, "no title of more works than a work takes")
-        assertTrue(authorsMeant.count { it.isNotEmpty() } > all.count / 2, "few works of one author")
+        // Half the works have an author (RandomSearches.site): a third at least share one with another
+        assertTrue(authorsMeant.count { it.isNotEmpty() } > all.count / 3, "few works of one author")
     }
 
     private fun rows(lists: Lists): List<List<Int>> =

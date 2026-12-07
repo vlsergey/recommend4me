@@ -4,7 +4,6 @@ import io.github.vlsergey.recommend4me.api.model.DuplicatePage
 import io.github.vlsergey.recommend4me.api.model.DuplicatePair
 import io.github.vlsergey.recommend4me.api.model.DuplicateSort
 import io.github.vlsergey.recommend4me.item.ItemKey
-import io.github.vlsergey.recommend4me.plugin.Plugins
 import io.github.vlsergey.recommend4me.series.SeriesDifferences
 import io.github.vlsergey.recommend4me.source.Stores
 import io.github.vlsergey.recommend4me.source.TypeStore
@@ -39,7 +38,6 @@ class DuplicatePages(
     private val duplicates: Duplicates,
     private val views: DuplicateViews,
     private val models: PairModels,
-    private val plugins: Plugins,
     private val window: PairWindow,
     private val indexes: ListIndexes,
 ) {
@@ -119,9 +117,7 @@ class DuplicatePages(
         val pair = type.links.ordered(a, b)
         val kept =
             type.duplicates.find(pair.first, pair.second)
-                ?: plugins.textEncoder()?.id?.let {
-                    LoosePairs.candidate(type, it, pair.first, pair.second, indexes.of(type.id))
-                }
+                ?: LoosePairs.candidate(type, pair.first, pair.second, indexes.of(type.id))
         val chances = models.of(type)
         val word =
             type.links.word(a, b, Instant.now())?.let { w -> DuplicateAnswer.entries.firstOrNull { it.name == w } }

@@ -130,11 +130,11 @@ internal object GraphSearch {
  * EVERY WORK OF A SEARCH ON THE CARD ([AllWorks], one numbering), its rows kept small there as in the main memory
  * (owner, 2026-11-20: every work's rows made whole halves took 13 of the card's 16 GB, Windows moved the rest to the
  * main memory and the graph ran 70 times slower): the trigrams of the titles, of the authors' names, of the sites'
- * names of the fandoms and lines of the characters sparse ([SparseOnCard]); the descriptions' and the titles' vectors
- * and the manners' shifts a byte a number with a scale a work — noughts of a work of none, or of another encoder's —,
- * the description's trigrams so (2026-11-23: of halves whole, a pair of the descent read 1 KB of them; the chances the
- * search keeps are of its halves, of the main memory); the lengths, the facets, the sizes, the values, the authors and
- * their kin, the works answered on; of every work the language of its manner.
+ * names of the fandoms and lines of the characters sparse ([SparseOnCard]); the manners' shifts a byte a number with a
+ * scale a work — noughts of a work of none, or of another number of them —, the description's trigrams so (2026-11-23:
+ * of halves whole, a pair of the descent read 1 KB of them; the chances the search keeps are of its halves, of the main
+ * memory); the lengths, the facets, the sizes, the values, the authors and their kin, the works answered on; of every
+ * work the language of its manner.
  */
 @OnCard
 internal class AllOnCard(private val all: AllWorks, room: CardRoom) {
@@ -154,12 +154,7 @@ internal class AllOnCard(private val all: AllWorks, room: CardRoom) {
                     sparse { it.authorNames } +
                     sparse { it.letters[LetteredText.FANDOMS.ordinal] } +
                     sparse { it.letters[LetteredText.CHARACTERS.ordinal] } +
-                    n *
-                        (maxOf(1, all.described) +
-                            all.width +
-                            maxOf(1, all.mannered) +
-                            4L * Float.SIZE_BYTES +
-                            Int.SIZE_BYTES)
+                    n * (all.width + maxOf(1, all.mannered) + 4L * Float.SIZE_BYTES + Int.SIZE_BYTES)
             val lists =
                 (all.values.entries.size.toLong() * 2 +
                     all.kin.entries.size +
@@ -179,7 +174,6 @@ internal class AllOnCard(private val all: AllWorks, room: CardRoom) {
     private val authorNames = SparseOnCard.of(all.sites.map { it.authorNames }, room)
     private val fandoms = SparseOnCard.of(all.sites.map { it.letters[LetteredText.FANDOMS.ordinal] }, room)
     private val characters = SparseOnCard.of(all.sites.map { it.letters[LetteredText.CHARACTERS.ordinal] }, room)
-    private val descriptions = BytesOnCard.of(all, { it.descriptions }, all.described, room)
     private val descriptionLetters =
         BytesOnCard.of(all, { it.letters[LetteredText.DESCRIPTION.ordinal] }, all.width, room)
     private val manners = BytesOnCard.of(all, { it.manners }, all.mannered, room)
@@ -187,10 +181,6 @@ internal class AllOnCard(private val all: AllWorks, room: CardRoom) {
 
     private val titleLengths = room.floatsOf(all.sites.flatMap { it.titleLengths.asList() }.toFloatArray())
     private val authorLengths = room.floatsOf(all.sites.flatMap { it.authorLengths.asList() }.toFloatArray())
-    private val described =
-        room.marks(
-            all.sites.flatMap { s -> s.described.map { it && s.descriptions.cols == all.described } }.toBooleanArray()
-        )
     private val letterLengths =
         room.floatsOf(
             (0 until LETTERED).flatMap { k -> all.sites.flatMap { it.letterLengths[k].asList() } }.toFloatArray()
@@ -198,8 +188,6 @@ internal class AllOnCard(private val all: AllWorks, room: CardRoom) {
     private val facets = room.longs(all.sites.flatMap { it.facets.asList() }.toLongArray())
     private val sizes = room.floatsOf(all.sizes)
     private val siteOf = room.ints(all.siteOf)
-    private val comparedDescriptions =
-        room.marks(BooleanArray(all.comparedDescriptions.size) { all.comparedDescriptions[it] != 0.toByte() })
     private val valueAt = room.ints(all.values.at)
     private val values = room.ints(all.values.entries)
     private val valueWeights = room.floatsOf(all.valueWeights)
@@ -230,18 +218,13 @@ internal class AllOnCard(private val all: AllWorks, room: CardRoom) {
             all.count,
             siteOf,
             search.sites.size,
-            comparedDescriptions,
             all.width,
-            maxOf(1, all.described),
             titles.at,
             titles.entries,
             authorNames.at,
             authorNames.entries,
-            descriptions.bytes,
-            descriptions.scales,
             titleLengths,
             authorLengths,
-            described,
             facets,
             search.sizes.size,
             sizes,

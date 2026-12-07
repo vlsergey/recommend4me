@@ -27,8 +27,6 @@ class SearchPlanTest {
                 Logistic.has(Logistic.AUTHORS),
                 Logistic.AUTHORS_WITHIN,
                 Logistic.AUTHORS_HOLDING,
-                Logistic.DESCRIPTION,
-                Logistic.has(Logistic.DESCRIPTION),
                 Logistic.SIZE,
                 Logistic.has(Logistic.SIZE),
                 Logistic.SAME_AUTHOR,

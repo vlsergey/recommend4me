@@ -3,7 +3,6 @@ package io.github.vlsergey.recommend4me.worklist
 import io.github.vlsergey.recommend4me.api.model.WorkScope
 import io.github.vlsergey.recommend4me.cast.WorkCastNameFillEvent
 import io.github.vlsergey.recommend4me.item.EveryItemFacets
-import io.github.vlsergey.recommend4me.plugin.Plugins
 import io.github.vlsergey.recommend4me.setvector.WorkSetVectorFillEvent
 import io.github.vlsergey.recommend4me.source.SourceStore
 import io.github.vlsergey.recommend4me.source.Stores
@@ -56,7 +55,6 @@ class WorkFields(
     private val modelValues: WorkModelValues,
     private val sweeps: StageSweeps,
     private val events: ApplicationEventPublisher,
-    private val plugins: Plugins,
 ) {
     // What the last run of the application left undone of it: planned again by the queue at its start, from where it
     // was to go on
@@ -158,7 +156,7 @@ class WorkFields(
      * made anew, with their stages and dates as written, what the models gave them dated by the stage's horizon
      * ([StageSweeps.dateOf]): the expectation and whatever reads the fields see them — but of a document whose data the
      * databases date otherwise than it was written: the writing of the index makes it anew, telling the stages reading
-     * that data, and this stage does it again after it (as [ListVectors] leaves it). How many.
+     * that data, and this stage does it again after it. How many.
      */
     private fun write(
         s: SourceStore,
@@ -174,7 +172,7 @@ class WorkFields(
             val (predicted, written) =
                 index.written { ListPredictions.of(it, s.id, other) to ListKeptRows.of(it, s.id, other) }
             index.replace(
-                ListRows.read(s, other, clusters, fresh, predicted, plugins.textEncoder()?.id).mapNotNull { r ->
+                ListRows.read(s, other, clusters, fresh, predicted).mapNotNull { r ->
                     // A document whose data changed since it was written is the writing's of the index, which tells
                     // the stages reading that data: written here, its change was in it and told to none
                     val kept = written[r.key.id]?.takeIf { !r.datedOtherThan(it) } ?: return@mapNotNull null

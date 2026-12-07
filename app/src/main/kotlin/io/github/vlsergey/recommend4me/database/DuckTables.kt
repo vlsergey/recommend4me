@@ -7,7 +7,7 @@ import org.duckdb.DuckDBConnection
 /**
  * THE TABLES OF A DUCKDB FILE AS ITS SCRIPT MAKES THEM ([DuckDatabase]): what they are compared by — their columns,
  * their keys, their indexes —, the statements of the script, and what a database of nothing but them holds; a file
- * whose tables lack only columns the script adds is widened in place ([DuckWidening]).
+ * whose tables differ only by columns the script adds or takes away is reshaped in place ([DuckReshaping]).
  */
 internal object DuckTables {
 

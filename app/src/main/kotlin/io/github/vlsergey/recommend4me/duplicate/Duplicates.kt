@@ -5,7 +5,6 @@ import io.github.vlsergey.recommend4me.correction.TypeLinkRepository
 import io.github.vlsergey.recommend4me.database.WholeReads
 import io.github.vlsergey.recommend4me.item.ItemKey
 import io.github.vlsergey.recommend4me.matrix.CardSource
-import io.github.vlsergey.recommend4me.plugin.Plugins
 import io.github.vlsergey.recommend4me.series.SeriesDifferences
 import io.github.vlsergey.recommend4me.source.Stores
 import io.github.vlsergey.recommend4me.source.TypeStore
@@ -28,15 +27,14 @@ private val log = LoggerFactory.getLogger(Duplicates::class.java)
 /**
  * THE WORKS THAT MAY BE ONE WORK, OR ONE SERIES, and the user's word on each pair. A search ([search]), in the queue of
  * the computations, compares every work of every site of the content type with every work of every site, its own too —
- * never with itself — by every field of a work every site has alike, the text itself aside: the vectors of their titles
- * and of their descriptions (the encoder of texts reads many languages: an original on Archive of Our Own and its
- * translation on fanfics.me are near), the values of every facet the sites share, each apart ([SearchSide]), and the
- * numbers of their size — and keeps of every work the one likeliest one work with it and the one likeliest one series
- * with it, of the pairs the user did not answer on (the next likeliest in their place): a pair or two a work, no
- * threshold, none hidden. It runs on start when the type was never searched, and when the user asks. The pairs are
- * answered on as the work's window links the works: one work — their normalized works merged, its grade and interest
- * one — different works, or related ones (a translation, a part: each its own grade), never offered again
- * ([io.github.vlsergey.recommend4me.correction.TypeLinkRepository.distinct],
+ * never with itself — by every field of a work every site has alike, the text itself aside: the letters of their
+ * titles, of their authors' names and of their other texts, how alike they are written, the values of every facet the
+ * sites share, each apart ([SearchSide]), and the numbers of their size — and keeps of every work the one likeliest one
+ * work with it and the one likeliest one series with it, of the pairs the user did not answer on (the next likeliest in
+ * their place): a pair or two a work, no threshold, none hidden. It runs on start when the type was never searched, and
+ * when the user asks. The pairs are answered on as the work's window links the works: one work — their normalized works
+ * merged, its grade and interest one — different works, or related ones (a translation, a part: each its own grade),
+ * never offered again ([io.github.vlsergey.recommend4me.correction.TypeLinkRepository.distinct],
  * [io.github.vlsergey.recommend4me.correction.TypeLinkRepository.relate]).
  *
  * THE ANSWERS TEACH THE COMPARING: how likely a pair is one work, and how likely it is one series of works, are models
@@ -50,7 +48,6 @@ private val log = LoggerFactory.getLogger(Duplicates::class.java)
 @Component
 class Duplicates(
     private val stores: Stores,
-    private val plugins: Plugins,
     private val tasks: Tasks,
     private val workEvents: WorkEvents,
     private val models: PairModels,
@@ -114,11 +111,10 @@ class Duplicates(
      * pairs.
      */
     private fun search(reads: WholeReads, type: TypeStore) {
-        val encoder = plugins.textEncoder()?.id ?: return
         val model = models.model(type.id) ?: return
         val started = System.currentTimeMillis()
         val said = answers.said(reads, type)
-        val search = TypeSearch.read(reads, type, encoder, said, indexes.of(type.id)) { tasks.progress(it * READ) }
+        val search = TypeSearch.read(reads, type, said, indexes.of(type.id)) { tasks.progress(it * READ) }
         val read = System.currentTimeMillis() - started
         tasks.progress(READ)
         // The models the search is led by, as the last fitting kept them with the last search
@@ -140,7 +136,6 @@ class Duplicates(
             scored,
             DuplicateSearch(
                 Instant.now(),
-                encoder,
                 search.works,
                 model.id,
                 last?.same,

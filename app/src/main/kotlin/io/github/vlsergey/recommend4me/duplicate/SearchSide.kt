@@ -31,12 +31,10 @@ internal fun familyOf(facet: String) = if (facet in UniverseFacet.CHARACTER_FACE
 
 /**
  * The works of one site as the search reads them: every work of a title — its letters' rows ([titles], [titleLengths]:
- * [Letters]), its authors' names' ([authorNames], [authorLengths]: nought of a work of no author), and the vectors of
- * their descriptions ([descriptions], a row of noughts and [described] false of a work without one, of no column a site
- * of no vector of a description); the values of the facets the sites share ([values], by their places among every value
- * of the type); the numbers of its size the sites share ([sizes], by the standard number, nought when not known); and
- * every work's normalized authors ([authors]). Handed to the model of pairs as its [works], weighed once every site is
- * read.
+ * [Letters]), its authors' names' ([authorNames], [authorLengths]: nought of a work of no author), and of its other
+ * texts ([texts]); the values of the facets the sites share ([values], by their places among every value of the type);
+ * the numbers of its size the sites share ([sizes], by the standard number, nought when not known); and every work's
+ * normalized authors ([authors]). Handed to the model of pairs as its [works], weighed once every site is read.
  */
 internal class SearchSide(
     val store: SourceStore,
@@ -45,8 +43,6 @@ internal class SearchSide(
     private val titleLengths: FloatArray,
     private val authorNames: Rows,
     private val authorLengths: FloatArray,
-    private val descriptions: Rows,
-    private val described: BooleanArray,
     val values: Array<IntArray>,
     val sizes: Map<String, DoubleArray>,
     val authors: Array<LongArray>,
@@ -90,8 +86,6 @@ internal class SearchSide(
             titleLengths,
             authorNames,
             authorLengths,
-            descriptions,
-            described,
             values,
             weights,
             LongArray(values.size) { i -> values[i].fold(0L) { bits, v -> bits or (1L shl familyOf[v]) } },
@@ -137,13 +131,12 @@ internal class SearchSide(
         private val SITE_ROLES = setOf(NumberRole.APPROVAL, NumberRole.REACH)
 
         /**
-         * The side of the source by the [encoder]'s vectors, read as they go, and its works' values, sizes and authors;
-         * null when it has none. Its values by their names, given their places once every site is read ([ReadSide]):
-         * the sites are read side by side.
+         * The side of the source, read as it goes, and its works' values, sizes and authors; null when it has none. Its
+         * values by their names, given their places once every site is read ([ReadSide]): the sites are read side by
+         * side.
          */
         fun read(
             s: SourceStore,
-            encoder: String,
             model: KeptRatios,
             index: ListIndex,
             /** Every author of the site bound and named, read whole before. */
@@ -166,8 +159,8 @@ internal class SearchSide(
             val (titles, titleLengths) = Letters.rows(compared.titles)
             val (authorNames, authorLengths) = Letters.rows(compared.authorNames)
             val lettered = System.currentTimeMillis()
-            val texts = TextsCompared.read(s, encoder, ids, index, fandomId?.let { compared.apart.getValue(it) })
-            val vectors = System.currentTimeMillis()
+            val texts = TextsCompared.read(s, ids, index, fandomId?.let { compared.apart.getValue(it) })
+            val other = System.currentTimeMillis()
             val manner = manners.of(s.id, ids)
             val mannered = System.currentTimeMillis()
             val sizes =
@@ -179,15 +172,15 @@ internal class SearchSide(
                     compared.numbers[it]
                 }
             log.info(
-                "{}: the search's side of {} works read in {} ms: the index {}, the letters {}, vectors {}, " +
+                "{}: the search's side of {} works read in {} ms: the index {}, the letters {}, other texts {}, " +
                     "manners {}, sizes {}",
                 s.id,
                 ids.size,
                 System.currentTimeMillis() - started,
                 read - started,
                 lettered - read,
-                vectors - lettered,
-                mannered - vectors,
+                other - lettered,
+                mannered - other,
                 System.currentTimeMillis() - mannered,
             )
             return ReadSide(compared.numbered, compared.names) { placed ->
@@ -198,8 +191,6 @@ internal class SearchSide(
                     titleLengths,
                     authorNames,
                     authorLengths,
-                    texts.descriptions,
-                    texts.described,
                     placed,
                     sizes,
                     compared.authors,
@@ -218,7 +209,6 @@ internal class SearchSide(
          */
         fun readOf(
             s: SourceStore,
-            encoder: String,
             ids: List<Long>,
             model: KeptRatios,
             index: ListIndex,
@@ -249,7 +239,7 @@ internal class SearchSide(
                 ) {
                     compared.numbers[it]
                 }
-            val texts = TextsCompared.read(s, encoder, own, index)
+            val texts = TextsCompared.read(s, own, index)
             val manner = manners.of(s.id, own)
             return ReadSide(compared.numbered, compared.names) { placed ->
                 SearchSide(
@@ -259,8 +249,6 @@ internal class SearchSide(
                     titleLengths,
                     authorNames,
                     authorLengths,
-                    texts.descriptions,
-                    texts.described,
                     placed,
                     sizes,
                     compared.authors,

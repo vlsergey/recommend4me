@@ -7,8 +7,8 @@ import org.duckdb.DuckDBConnection
 import org.junit.jupiter.api.Test
 
 /**
- * A file of DuckDB whose tables lack only columns its script adds, of no NOT NULL, is widened in place, its rows kept;
- * of tables other otherwise, not: it is made anew.
+ * A file of DuckDB whose tables differ from its script's only by columns it adds, of no NOT NULL, or takes away, and by
+ * tables it makes no more, is reshaped in place, its rows kept; of tables other otherwise, not: it is made anew.
  */
 class DuckTablesTest {
     private val narrow =
@@ -20,6 +20,8 @@ class DuckTablesTest {
         );
         CREATE INDEX item_data ON item (data_at);
         CREATE TABLE mark (name VARCHAR NOT NULL);
+        CREATE TABLE item_vector (item_key VARCHAR NOT NULL, vec BLOB NOT NULL);
+        CREATE INDEX item_vector_key ON item_vector (item_key);
         """
             .trimIndent()
 
@@ -33,7 +35,7 @@ class DuckTablesTest {
     fun `columns added that may be null widen the table in place, its rows and keys kept`() {
         val wide = narrow.replace("data_at BIGINT,", "data_at BIGINT,\n    groups_at BIGINT,")
         opened().use { c ->
-            assertEquals(listOf("item"), DuckWidening.widened(c, wide))
+            assertEquals(listOf("item"), DuckReshaping.reshaped(c, wide))
             assertEquals(DuckTables.ofScript(wide), DuckTables.of(c))
             val rows =
                 c.createStatement().use { s ->
@@ -50,18 +52,34 @@ class DuckTablesTest {
     }
 
     @Test
-    fun `a column of NOT NULL added, or one taken away, is no widening`() {
+    fun `a column and a table taken away go, the rows of the rest kept`() {
+        val narrower =
+            narrow
+                .replace("    data_at BIGINT,\n", "")
+                .replace("CREATE INDEX item_data ON item (data_at);\n", "")
+                .substringBefore("CREATE TABLE item_vector")
+        opened().use { c ->
+            assertEquals(listOf("item", "item_vector"), DuckReshaping.reshaped(c, narrower))
+            assertEquals(DuckTables.ofScript(narrower), DuckTables.of(c))
+            val rows =
+                c.createStatement().use { s ->
+                    s.executeQuery("SELECT item_key, fields_done FROM item ORDER BY item_key").use {
+                        buildList { while (it.next()) add(listOf(it.getString(1), it.getObject(2))) }
+                    }
+                }
+            assertEquals(listOf(listOf("a", 2L), listOf("b", null)), rows)
+        }
+    }
+
+    @Test
+    fun `a column of NOT NULL added, a table added, or a column of another type, is no reshaping`() {
         opened().use { c ->
             assertNull(
-                DuckWidening.widened(c, narrow.replace("data_at BIGINT,", "data_at BIGINT,\n    w INT NOT NULL,"))
+                DuckReshaping.reshaped(c, narrow.replace("data_at BIGINT,", "data_at BIGINT,\n    w INT NOT NULL,"))
             )
-            assertNull(
-                DuckWidening.widened(
-                    c,
-                    narrow.replace("    fields_done BIGINT\n", "").replace("BIGINT,\n)", "BIGINT\n)"),
-                )
-            )
-            assertNull(DuckWidening.widened(c, narrow), "of the same tables nothing to widen")
+            assertNull(DuckReshaping.reshaped(c, narrow + "\nCREATE TABLE other (name VARCHAR NOT NULL);"))
+            assertNull(DuckReshaping.reshaped(c, narrow.replace("data_at BIGINT,", "data_at VARCHAR,")))
+            assertNull(DuckReshaping.reshaped(c, narrow), "of the same tables nothing to reshape")
             assertEquals(DuckTables.ofScript(narrow), DuckTables.of(c))
         }
     }

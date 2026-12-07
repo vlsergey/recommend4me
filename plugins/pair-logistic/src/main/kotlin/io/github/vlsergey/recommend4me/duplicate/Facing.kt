@@ -8,12 +8,12 @@ import io.github.vlsergey.recommend4me.matrix.OnCard
 /**
  * A RUN OF THE [Tile.a]-TH SITE'S WORKS AGAINST A RUN OF THE [Tile.b]-TH'S ON THE CARD ([CardSearch], [Tiles]): of
  * every work of the first, its authors with their kin as places among the second's authors, and the works the user
- * answered on; the planes of a block of rows against every work of the second — the products of their titles ([t]), of
- * their authors' names ([a]) and of their descriptions ([d]), in half precision, and what the rare values they share
- * add to every model's score ([p], a plane a model, not a facet: a model's score is a sum over its facets) — and every
- * model's likeliest work of every row ([best]) with its score ([scores]); of one site, a work never with itself. The
- * frequent values a pair shares ([Frequent]) and whether it is of one author are the kernel's of the scores, of the two
- * works' lists (user, 2026-11-18: "remove the zeroings and the planes"). Freed with its [CardRoom].
+ * answered on; the planes of a block of rows against every work of the second — the products of their titles ([t]) and
+ * of their authors' names ([a]), in half precision, and what the rare values they share add to every model's score
+ * ([p], a plane a model, not a facet: a model's score is a sum over its facets) — and every model's likeliest work of
+ * every row ([best]) with its score ([scores]); of one site, a work never with itself. The frequent values a pair
+ * shares ([Frequent]) and whether it is of one author are the kernel's of the scores, of the two works' lists (user,
+ * 2026-11-18: "remove the zeroings and the planes"). Freed with its [CardRoom].
  */
 @OnCard
 internal class Facing(
@@ -73,14 +73,9 @@ internal class Facing(
             .coerceIn(1, maxOf(1, own.count))
     private val t = room.bytes(rows.toLong() * n * HALF_BYTES)
     private val a = room.bytes(rows.toLong() * n * HALF_BYTES)
-    private val d = room.bytes(rows.toLong() * n * HALF_BYTES)
     private val dl = room.bytes(LETTERED.toLong() * rows * n * HALF_BYTES)
     private val mv = room.bytes(rows.toLong() * n * HALF_BYTES)
     private val p = room.floats(models.toLong() * rows * n)
-
-    // The descriptions of the two compared: of one encoder's
-    private val descriptions = search.descriptionsCompared(tile.a, tile.b)
-    private val described = own.descriptions.cols
 
     // The manners of the two compared: of as many words
     private val manners = search.mannersCompared(tile.a, tile.b)
@@ -128,9 +123,9 @@ internal class Facing(
     }
 
     /**
-     * The cosines of the trigrams of the titles, of the authors' names and of the descriptions, of the vectors of the
-     * descriptions and of the titles, and of the shifts of the words' shares, of the [m] rows from [from] on with every
-     * work of the second site: halves summed in halves, the tensor cores' full speed.
+     * The cosines of the trigrams of the titles, of the authors' names and of the other texts, and of the shifts of the
+     * words' shares, of the [m] rows from [from] on with every work of the second site: halves summed in halves, the
+     * tensor cores' full speed.
      */
     private fun products(from: Int, m: Int, card: Cublas) {
         val halves = card.halves
@@ -138,7 +133,6 @@ internal class Facing(
             halves.gemmToHalves(false, true, m, n, k, own, from.toLong() * k, k, other, 0, k, into, 0, n)
         product(width, x.titles, y.titles, t)
         product(width, x.authorNames, y.authorNames, a)
-        if (descriptions) product(described, x.descriptions, y.descriptions, d)
         if (manners) product(mannerColumns, x.manners, y.manners, mv)
         // The texts' planes one after another, of the block's rows each
         for (k in 0 until LETTERED) halves.gemmToHalves(
@@ -203,16 +197,12 @@ internal class Facing(
             n,
             own.count,
             t,
-            d,
             a,
             p,
             x.titleLengths,
             y.titleLengths,
             x.authorLengths,
             y.authorLengths,
-            if (descriptions) 1 else 0,
-            x.described,
-            y.described,
             x.facets,
             y.facets,
             search.sizes.size,
@@ -261,10 +251,10 @@ internal class Facing(
         const val LEAST_ROOM = 64L shl 20
 
         /**
-         * The planes of a row's every pair: the titles, the authors' names, the descriptions, the trigrams of every
-         * other text, the manners.
+         * The planes of a row's every pair: the titles, the authors' names, the trigrams of every other text, the
+         * manners.
          */
-        private val PLANES = 4 + LETTERED
+        private val PLANES = 3 + LETTERED
 
         /**
          * The share of the room left a block's planes take: the rest the rows of the scores and the pinned memory's.

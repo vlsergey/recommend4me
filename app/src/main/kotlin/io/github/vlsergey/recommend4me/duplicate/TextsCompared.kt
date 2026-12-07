@@ -1,7 +1,6 @@
 package io.github.vlsergey.recommend4me.duplicate
 
 import io.github.vlsergey.recommend4me.item.ItemKey
-import io.github.vlsergey.recommend4me.matrix.ByteMatrix
 import io.github.vlsergey.recommend4me.matrix.Rows
 import io.github.vlsergey.recommend4me.model.FeatureNames
 import io.github.vlsergey.recommend4me.progress.LoggedProgress
@@ -16,46 +15,37 @@ import org.slf4j.LoggerFactory
 private val log = LoggerFactory.getLogger(TextsCompared::class.java)
 
 /**
- * THE TEXTS OF A SITE'S WORKS COMPARED BOTH WAYS (owner, 2026-11-19: "for every text field both the trigram ones and
- * the vector ones"): of every work of the search the vector of its description and the trigrams of its other texts
+ * THE TEXTS OF A SITE'S WORKS COMPARED LETTER BY LETTER: of every work of the search the trigrams of its other texts
  * ([letters], [letterLengths]: by [LetteredText], [Letters], nought of a work of none) — its description and the site's
  * line of its characters as the user corrected them, the names the site gives its fandoms —, beside the trigrams of the
- * titles. A title has no vector (owner, 2026-12-07: a field's vector is no larger than the field).
+ * titles. No text is compared by its vector (owner, 2026-12-07: a title's vector took 33 times the bytes of the title;
+ * of the description, the search erred no more without its meaning than with it, the letters telling it).
  */
 internal class TextsCompared(
-    /**
-     * The vectors of the descriptions by the encoder, a unit row a byte a number
-     * ([io.github.vlsergey.recommend4me.matrix.ByteMatrix]); [described] false of none, of no column a site of none.
-     */
-    val descriptions: Rows,
-    val described: BooleanArray,
     val letters: List<Rows>,
     val letterLengths: List<FloatArray>,
 ) {
     companion object {
         /**
          * Of the works [ids] of the source [s], ascending, as the [index] of the list holds them (owner, 2026-11-22:
-         * "everything the search of the duplicates needs taken from the index"): the vectors of their descriptions by
-         * the [encoder], their description and their line of the characters as the user corrected them, the names the
-         * site gives their fandoms — of every work of a site in one pass of the index, of a few by their keys —, the
-         * letters. The keys of the fandoms of the works by their places when read already ([fandomKeys]: of the pass of
-         * their values, [fandomFacetId] read apart), else by the works' keys.
+         * "everything the search of the duplicates needs taken from the index"): their description and their line of
+         * the characters as the user corrected them, the names the site gives their fandoms — of every work of a site
+         * in one pass of the index, of a few by their keys —, the letters. The keys of the fandoms of the works by
+         * their places when read already ([fandomKeys]: of the pass of their values, [fandomFacetId] read apart), else
+         * by the works' keys.
          */
         fun read(
             s: SourceStore,
-            encoder: String,
             ids: List<Long>,
             index: ListIndex,
             fandomKeys: List<List<String>>? = null,
         ): TextsCompared {
             val at = HashMap<Long, Int>(ids.size * 2).also { m -> ids.forEachIndexed { i, id -> m[id] = i } }
             val description = ListTexts.descriptionOf(s.schema)
-            val descriptions = UnitRows(ids.size)
             val texts = LetteredText.entries.associateWith { arrayOfNulls<String>(ids.size) }
-            // Every doc value read, by its place: the vectors' rows, the texts' arrays
+            // Every doc value read, by its place: the texts' arrays
             val read: List<Pair<String, (Int, ByteArray) -> Unit>> =
                 listOfNotNull(
-                    description?.let { ListTexts.vectorField(encoder, it) to descriptions::put },
                     description?.let {
                         ListTexts.textField(it) to texts.getValue(LetteredText.DESCRIPTION).putter()
                     },
@@ -77,7 +67,7 @@ internal class TextsCompared(
                 }
             if (ids.size > FEW)
                 log.info(
-                    "{}: the texts compared both ways read of the index in {} ms: the vectors and the texts {}, the " +
+                    "{}: the texts compared read of the index in {} ms: the texts {}, the " +
                         "fandoms {}, their letters {}",
                     s.id,
                     (System.nanoTime() - started) / NANOS_IN_MILLI,
@@ -85,12 +75,7 @@ internal class TextsCompared(
                     (named - streamed) / NANOS_IN_MILLI,
                     (System.nanoTime() - named) / NANOS_IN_MILLI,
                 )
-            return TextsCompared(
-                descriptions.rows(),
-                descriptions.had,
-                rows.map { it.first },
-                rows.map { it.second },
-            )
+            return TextsCompared(rows.map { it.first }, rows.map { it.second })
         }
 
         /**
@@ -168,23 +153,4 @@ internal class TextsCompared(
         /** Of more works than so many, every work's texts streamed and picked from: one pass, not a query a chunk. */
         private const val FEW = 10_000
     }
-}
-
-/**
- * The vectors of one text of [count] works as they come, a unit row a byte a number ([ByteMatrix]) as the index of the
- * list holds them ([ListTexts.packed]), of the numbers of the first one; which have one ([had]). A vector of another
- * number of numbers passed over.
- */
-private class UnitRows(private val count: Int) {
-    private var matrix: ByteMatrix? = null
-    val had = BooleanArray(count)
-
-    /** The vector of the [i]-th work as the index holds it. */
-    fun put(i: Int, packed: ByteArray) {
-        val into = matrix ?: ByteMatrix(count, ByteMatrix.packedCols(packed.size)).also { matrix = it }
-        if (into.putPacked(i, packed)) had[i] = true
-    }
-
-    /** The rows read; of none, rows of no column. */
-    fun rows(): ByteMatrix = matrix ?: ByteMatrix(count, 0)
 }

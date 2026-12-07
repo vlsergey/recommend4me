@@ -11,7 +11,6 @@ CREATE TABLE duplicate_candidate (
     other_source VARCHAR(100) NOT NULL,
     other_item_id BIGINT NOT NULL,
     title REAL NOT NULL,
-    description REAL,
     facets VARCHAR(4000),
     size REAL,
     found_for TINYINT DEFAULT 0 NOT NULL,
@@ -49,7 +48,6 @@ CREATE TABLE duplicate_candidate (
 CREATE TABLE duplicate_search (
     id INTEGER NOT NULL PRIMARY KEY,
     made_at TIMESTAMP WITH TIME ZONE NOT NULL,
-    encoder VARCHAR(100) NOT NULL,
     works INTEGER NOT NULL,
     model VARCHAR(100),
     same_model BLOB,

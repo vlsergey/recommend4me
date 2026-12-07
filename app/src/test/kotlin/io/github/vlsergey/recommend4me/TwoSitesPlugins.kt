@@ -22,6 +22,7 @@ import io.github.vlsergey.recommend4me.source.SourceContext
 import io.github.vlsergey.recommend4me.source.SourceMode
 import io.github.vlsergey.recommend4me.source.SourceSchema
 import io.github.vlsergey.recommend4me.source.TextDef
+import io.github.vlsergey.recommend4me.source.TextRole
 import java.time.Instant
 import org.springframework.boot.test.context.TestConfiguration
 import org.springframework.context.annotation.Bean
@@ -60,7 +61,7 @@ class TwoSitesPlugins {
                         FacetDef("beta", people = true),
                     ),
                 numbers = listOf(StandardNumbers.WORDS.asNumber()),
-                texts = listOf(TextDef("annotation", block = "text:annotation")),
+                texts = listOf(TextDef("annotation", block = "text:annotation", role = TextRole.DESCRIPTION)),
                 reviews = true,
             )
         override val pageDownload: PageDownload? = null
@@ -145,7 +146,7 @@ class TwoSitesPlugins {
             SourceSchema(
                 facets = listOf(Books.TAG.asFacet(), Books.AUTHOR.asFacet(byName = "name:")),
                 numbers = listOf(StandardNumbers.CHARS.asNumber()),
-                texts = listOf(TextDef("annotation", block = "text:annotation")),
+                texts = listOf(TextDef("annotation", block = "text:annotation", role = TextRole.DESCRIPTION)),
             )
         override val pageDownload = PageDownload(::refresh)
 

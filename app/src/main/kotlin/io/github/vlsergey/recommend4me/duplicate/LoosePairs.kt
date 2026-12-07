@@ -10,32 +10,19 @@ import kotlin.math.ln
 
 /**
  * THE LAYERS OF A PAIR NO SEARCH KEPT, worked out as the pair is shown the same as a search works them out
- * ([PairSearch.layers]): its two works read alone ([SearchSide.readOf]) — the vectors of their texts, their values,
+ * ([PairSearch.layers]): its two works read alone ([SearchSide.readOf]) — the letters of their texts, their values,
  * their numbers of size, their authors with every one the dictionary gives as one with them —, their values weighed by
  * how rare the last search found them among every work of the type ([ValueRarities]); a value it did not meet, as rare
  * as a value of one work of them all; of a type never searched, every value alike.
  */
 internal object LoosePairs {
 
-    /**
-     * The pair of [first] and [second] with its layers by the texts' vectors of [encoder]; null when either has none.
-     */
-    fun candidate(
-        type: TypeStore,
-        encoder: String,
-        first: ItemKey,
-        second: ItemKey,
-        index: ListIndex,
-    ): DuplicateCandidate? = sidesOf(type, encoder, first, second, index)?.let { layersOf(type, first, second, it) }
+    /** The pair of [first] and [second] with its layers; null when either is no work of the type. */
+    fun candidate(type: TypeStore, first: ItemKey, second: ItemKey, index: ListIndex): DuplicateCandidate? =
+        sidesOf(type, first, second, index)?.let { layersOf(type, first, second, it) }
 
     /** The two works read alone, each its side; null when either is no work of the type. */
-    private fun sidesOf(
-        type: TypeStore,
-        encoder: String,
-        first: ItemKey,
-        second: ItemKey,
-        index: ListIndex,
-    ): List<ReadSide>? {
+    private fun sidesOf(type: TypeStore, first: ItemKey, second: ItemKey, index: ListIndex): List<ReadSide>? {
         val keys = listOf(first, second)
         val stores = keys.mapNotNull { type.source(it.source) }.takeIf { it.size == keys.size } ?: return null
         val model = type.sizes.model()
@@ -43,7 +30,7 @@ internal object LoosePairs {
         return keys
             .zip(stores)
             .mapNotNull { (k, s) ->
-                SearchSide.readOf(s, encoder, listOf(k.id), model, index, manners) {
+                SearchSide.readOf(s, listOf(k.id), model, index, manners) {
                     type.groupTops.textOf(MannerGroup.AUTHOR, it)
                 }
             }

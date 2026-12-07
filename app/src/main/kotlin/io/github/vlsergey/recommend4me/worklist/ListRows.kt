@@ -66,8 +66,8 @@ class RowValues(
  * the models give it beyond the site's own ([model], by the facet's key): kept in the index alone; the sweeps of the
  * tasks over the works that last did it ([stages]); when every kind of data of its work last changed ([dates],
  * [WorkDatum]) — of the outer ones as the databases date them, of the others as the stages that make them did: what the
- * stages take it by ([StageSweeps]); its texts held whole as the user corrected them ([texts], by their keys) and the
- * vectors of its texts ([vectors]: [ListTexts]).
+ * stages take it by ([StageSweeps]); its texts held whole as the user corrected them ([texts], by their keys:
+ * [ListTexts]).
  */
 class ListRow(
     val key: ItemKey,
@@ -84,7 +84,6 @@ class ListRow(
     val stages: WorkStages = WorkStages.NONE,
     val dates: Map<WorkDatum, Long> = emptyMap(),
     val texts: Map<String, String> = emptyMap(),
-    val vectors: RowVectors? = null,
 ) {
     /**
      * The row with the [stages] of the tasks over its work and the dates of what they made of it ([kept], of the data
@@ -95,7 +94,7 @@ class ListRow(
     /** The row with the [datum] dated [at]. */
     fun dated(datum: WorkDatum, at: Long) = of(stages, dates + (datum to at))
 
-    private fun of(stages: WorkStages, dates: Map<WorkDatum, Long>, vectors: RowVectors? = this.vectors) =
+    private fun of(stages: WorkStages, dates: Map<WorkDatum, Long>) =
         ListRow(
             key,
             work,
@@ -111,34 +110,7 @@ class ListRow(
             stages,
             dates,
             texts,
-            vectors,
         )
-}
-
-/**
- * The vectors of an item's texts by the [encoder], as its document holds them ([ListTexts.packed]), by the texts' keys:
- * [packed] made as the document is; when the vectors its source keeps last changed as they were read ([at], none of
- * never) — what tells whether a document holds the vectors kept, not the vectors themselves ([ListVectors]).
- */
-class RowVectors(val encoder: String, val at: Long?, private val made: () -> Map<String, ByteArray>) {
-    val packed: Map<String, ByteArray>
-        get() = made()
-
-    companion object {
-        /**
-         * The vectors of the texts of the items [ids] by the [encoder] as their documents hold them, read by their
-         * keys: each item's, of none too. Their dates read before them — a vector written between the two readings
-         * makes the document's date older than its vectors, and it is written anew, never the other way round.
-         */
-        fun of(s: SourceStore, ids: Collection<Long>, encoder: String): Map<Long, RowVectors> {
-            val at = s.textVectors.changedOf(ids)
-            val read = s.textVectors.halvesOf(ids, encoder, ListTexts.vectorKeys(s.schema))
-            return ids.associateWith { id ->
-                val packed = read[id].orEmpty().mapValues { ListTexts.packedHalves(it.value) }
-                RowVectors(encoder, at[id]) { packed }
-            }
-        }
-    }
 }
 
 /**
@@ -151,7 +123,7 @@ internal object ListRows {
      * The rows of the items [ids] of the source [s], of the works [clusters] tells; [model]: of every item, by the
      * facet's key, the values the models give it beyond the site's own ([ListModelValues]); [predicted]: of every item,
      * its prediction as the index kept it ([ListPredictions]). The [stages] of every item — when the tasks over the
-     * works did it —, none of an item not told. The vectors of their texts by the [encoder], none without one.
+     * works did it —, none of an item not told.
      */
     fun read(
         s: SourceStore,
@@ -159,7 +131,6 @@ internal object ListRows {
         clusters: WorkClusters,
         model: Map<Long, Map<String, List<String>>>,
         predicted: Map<Long, Predicted>,
-        encoder: String?,
         stages: (Long) -> WorkStages = { WorkStages.NONE },
     ): List<ListRow> {
         val heads = s.items.heads(ids)
@@ -172,7 +143,6 @@ internal object ListRows {
         val numbers = numbersOf(s, ids, fields)
         val titles = heads.mapValues { (id, h) -> Corrected.title(h.title, fields[id].orEmpty()) }
         val texts = textsOf(s, ids, fields)
-        val vectors = if (encoder == null) emptyMap() else RowVectors.of(s, ids, encoder)
         // When every outer kind of data of each changed last: of its item, and of the user's word on its work
         val itemDates = s.changes.of(ids)
         val workDates = s.works.changes.ofItems(s.id, ids)
@@ -201,7 +171,6 @@ internal object ListRows {
                 stages = stages(id),
                 dates = itemDates[id].orEmpty() + workDates[id].orEmpty(),
                 texts = texts[id].orEmpty(),
-                vectors = vectors[id],
             )
         }
     }

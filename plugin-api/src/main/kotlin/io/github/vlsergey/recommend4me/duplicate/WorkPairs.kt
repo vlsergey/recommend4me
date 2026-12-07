@@ -6,7 +6,7 @@ package io.github.vlsergey.recommend4me.duplicate
  * layer how alike the two are and, of a layer one may lack, that both have it ([has]); the title's and the authors'
  * names' shares; one author, fully or in part, by the dictionary; every facet the sites share ([facet]); the two sites
  * ([sites]). How alike the two are as a whole ([PairFeatures.alike]): the mean of the title, the authors' names, the
- * description, the size and the facets' mean, of those both have.
+ * description's letters, the size and the facets' mean, of those both have.
  */
 object WorkPairs {
     const val TITLE = "title"
@@ -19,7 +19,6 @@ object WorkPairs {
     const val AUTHORS = "authors"
     const val AUTHORS_WITHIN = "authorsWithin"
     const val AUTHORS_HOLDING = "authorsHolding"
-    const val DESCRIPTION = "description"
     const val SIZE = "size"
 
     /** The feature of the dictionary of authors giving the two one author. */
@@ -61,8 +60,6 @@ object WorkPairs {
             TITLE,
             TITLE_WITHIN,
             TITLE_HOLDING,
-            DESCRIPTION,
-            has(DESCRIPTION),
             SIZE,
             has(SIZE),
             SAME_AUTHOR,
@@ -111,7 +108,6 @@ class WorkLayout(families: List<String>, sitePairs: List<String>) {
         put(WorkPairs.TITLE, layers.title)
         put(WorkPairs.TITLE_WITHIN, layers.titleWithin)
         put(WorkPairs.TITLE_HOLDING, layers.titleHolding)
-        layer(WorkPairs.DESCRIPTION, layers.description)
         layer(WorkPairs.SIZE, layers.size)
         if (layers.sameAuthor) put(WorkPairs.SAME_AUTHOR, 1f)
         if (layers.partlySameAuthor) put(WorkPairs.PARTLY_SAME_AUTHOR, 1f)
@@ -137,7 +133,7 @@ class WorkLayout(families: List<String>, sitePairs: List<String>) {
         listOfNotNull(
                 layers.title,
                 layers.authors?.alike,
-                layers.description,
+                layers.letters[LetteredText.DESCRIPTION],
                 layers.size,
                 layers.facets.values.takeIf { it.isNotEmpty() }?.average()?.toFloat(),
             )

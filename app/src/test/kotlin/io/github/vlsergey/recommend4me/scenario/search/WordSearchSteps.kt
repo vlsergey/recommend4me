@@ -25,8 +25,15 @@ class WordSearchSteps(private val stores: Stores, private val items: ItemsContro
 
     @After fun languageBack() = LocaleContextHolder.resetLocaleContext()
 
+    /**
+     * The works the search found, by relevance: every one of them, as the user scrolls down the list — the works of the
+     * other scenarios, of the one application of the tests, found by the meaning of the tests' encoder may stand above
+     * a work found by its words alone, a work of no text searched by meaning.
+     */
     private fun found(type: String, line: String) =
-        items.page(type, ItemQuery(search = line, sort = ItemSort.SCORE)).items.map { it.source to it.item }
+        items.page(type, ItemQuery(search = line, sort = ItemSort.SCORE, limit = FOUND)).items.map {
+            it.source to it.item
+        }
 
     /** Among the works found: of the works so named the other scenarios' too, in the one application of the tests. */
     @Then("the works of {string} found by {string} include the work {string} of {string}")
@@ -45,4 +52,9 @@ class WordSearchSteps(private val stores: Stores, private val items: ItemsContro
     @Then("the works of {string} found by {string} begin with the work {string} of {string}")
     fun foundFirst(type: String, line: String, work: String, source: String) =
         assertTrue(found(type, line).firstOrNull() == (source to idOf(source, work)), "found ${found(type, line)}")
+
+    private companion object {
+        /** The most works a page of the list holds (ItemList.MAX_PAGE): as many as the search finds. */
+        const val FOUND = 500
+    }
 }

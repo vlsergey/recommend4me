@@ -63,7 +63,6 @@ class DuplicateRepository(private val store: DuckDatabase) {
         tx.insertInto(DUPLICATE_SEARCH)
             .set(DUPLICATE_SEARCH.ID, 1)
             .set(DUPLICATE_SEARCH.MADE_AT, search.madeAt)
-            .set(DUPLICATE_SEARCH.ENCODER, search.encoder)
             .set(DUPLICATE_SEARCH.WORKS, search.works)
             .set(DUPLICATE_SEARCH.MODEL, search.model)
             .set(DUPLICATE_SEARCH.SAME_MODEL, search.same)
@@ -90,7 +89,6 @@ class DuplicateRepository(private val store: DuckDatabase) {
                 a.append(d.second.source)
                 a.append(d.second.id)
                 a.append(d.title)
-                a.add(d.description)
                 a.add(d.facets.takeIf { it.isNotEmpty() }?.let(::written))
                 a.add(d.size)
                 a.append(d.foundFor.toByte())
@@ -152,7 +150,6 @@ class DuplicateRepository(private val store: DuckDatabase) {
         val c = DUPLICATE_CANDIDATE
         return db.select(
                 c.TITLE,
-                c.DESCRIPTION,
                 c.SIZE,
                 c.FACETS,
                 c.FOUND_FOR,
@@ -181,16 +178,15 @@ class DuplicateRepository(private val store: DuckDatabase) {
                     second,
                     r.value1()!!,
                     r.value2(),
-                    r.value3(),
-                    r.value4()?.let { numbers(it) { s -> s } }.orEmpty(),
-                    r.value5()!!.toInt(),
-                    r.value6()!!,
+                    r.value3()?.let { numbers(it) { s -> s } }.orEmpty(),
+                    r.value4()!!.toInt(),
+                    r.value5()!!,
+                    r.value6() ?: 0f,
                     r.value7() ?: 0f,
-                    r.value8() ?: 0f,
-                    lexical(r.value9(), r.value10(), r.value11()),
-                    letters(r.value12(), r.value13(), r.value14()),
-                    r.value15()!!,
-                    manner = r.value16(),
+                    lexical(r.value8(), r.value9(), r.value10()),
+                    letters(r.value11(), r.value12(), r.value13()),
+                    r.value14()!!,
+                    manner = r.value15(),
                 )
             }
     }
@@ -200,7 +196,6 @@ class DuplicateRepository(private val store: DuckDatabase) {
         db.selectFrom(DUPLICATE_SEARCH).fetchOne()?.let {
             DuplicateSearch(
                 it.madeAt!!,
-                it.encoder!!,
                 it.works!!,
                 it.model,
                 it.sameModel,

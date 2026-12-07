@@ -49,6 +49,12 @@ class RowsTest {
         val made = List(10) { unit(sparse = false) }
         val rows = ByteMatrix(made.size, cols).also { m -> made.forEachIndexed { i, v -> m.put(i, v) } }
         for (i in made.indices) for (j in made.indices) assertEquals(dot(made[i], made[j]), rows.dot(i, rows, j), 5e-3f)
+        // A unit row stays one: of a text whose trigrams are counted 1 and 3 too, its cosine with itself 1
+        val counted = FloatArray(cols) { if (it < 20) 1f else if (it == 20) 3f else 0f }
+        val length = sqrt(counted.sumOf { it.toDouble() * it }).toFloat()
+        val short = ByteMatrix(1, cols).also { it.put(0, FloatArray(cols) { q -> counted[q] / length }) }
+        assertEquals(1f, short.dot(0, short, 0), 1e-5f)
+        for (i in made.indices) assertEquals(1f, rows.dot(i, rows, i), 1e-5f)
         // Their bytes summed as integers: the product of the rows read as single precision, but for the last digits
         val x = FloatArray(cols)
         val y = FloatArray(cols)

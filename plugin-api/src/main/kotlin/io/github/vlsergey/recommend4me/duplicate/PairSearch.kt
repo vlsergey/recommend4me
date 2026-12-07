@@ -6,20 +6,20 @@ import io.github.vlsergey.recommend4me.matrix.Rows
  * THE WORKS OF ONE SITE AS A SEARCH OF PAIRS READS THEM: every work of a title ([ids], ascending) — the unit row of its
  * trigrams' counts ([titles], a row a work, in half precision; [titleLengths] the counts' lengths, nought of a title of
  * none), the same of the names of its authors ([authorNames], [authorLengths]: nought of a work of no author named) —
- * and of the vectors of their descriptions ([descriptions], a row of noughts and [described] false of a work without
- * one; of no column, a site with no vector of a description), the unit rows of the trigrams of the other texts
- * ([letters] and [letterLengths], by [LetteredText]: nought of a work of none), and how its words are chosen against
- * its language's ([manners]: the unit row of the shifts of the shares of its language's most frequent words, of its own
- * top of words from the language's — owner, 2026-12-07: "add the feature, the shifts from the language, 100 words"; of
- * no column, a type of no top of a language — and [mannerLanguages] the number of the language they are against, alike
- * across every site of the search: nought of a work of no top). The rows of any kind ([Rows]): the application keeps
- * those of the short texts sparse, the vectors and the trigrams of the descriptions a byte a number (owner, 2026-11-20:
- * the search ran out of memory). The values of the facets the sites share ([values], by their places among every value
- * of the type, ascending) with the weight of each ([weights]: its rarity among every work of the type, a work's values
- * of each facet of unit length) and the facets it has a value of ([facets], a bit a facet by its place among
- * [PairSearch.families]); the numbers of its size ([sizes], by the places of [PairSearch.sizes], a row a number, nought
- * when not known); its normalized authors ([authors]) and with them every author the dictionary of authors gives as one
- * with them, fully or in part ([kin]).
+ * and the unit rows of the trigrams of the other texts, its description among them ([letters] and [letterLengths], by
+ * [LetteredText]: nought of a work of none), and how its words are chosen against its language's ([manners]: the unit
+ * row of the shifts of the shares of its language's most frequent words, of its own top of words from the language's —
+ * owner, 2026-12-07: "add the feature, the shifts from the language, 100 words"; of no column, a type of no top of a
+ * language — and [mannerLanguages] the number of the language they are against, alike across every site of the search:
+ * nought of a work of no top). The rows of any kind ([Rows]): the application keeps those of the short texts sparse,
+ * the trigrams of the descriptions a byte a number (owner, 2026-11-20: the search ran out of memory). A description is
+ * compared by its letters alone, not by the meaning of its vector (owner, 2026-12-07: of the owner's answers, the
+ * meaning told no pair the letters did not). The values of the facets the sites share ([values], by their places among
+ * every value of the type, ascending) with the weight of each ([weights]: its rarity among every work of the type, a
+ * work's values of each facet of unit length) and the facets it has a value of ([facets], a bit a facet by its place
+ * among [PairSearch.families]); the numbers of its size ([sizes], by the places of [PairSearch.sizes], a row a number,
+ * nought when not known); its normalized authors ([authors]) and with them every author the dictionary of authors gives
+ * as one with them, fully or in part ([kin]).
  */
 class SiteWorks(
     val source: String,
@@ -28,8 +28,6 @@ class SiteWorks(
     val titleLengths: FloatArray,
     val authorNames: Rows,
     val authorLengths: FloatArray,
-    val descriptions: Rows,
-    val described: BooleanArray,
     val values: Array<IntArray>,
     val weights: Array<FloatArray>,
     val facets: LongArray,
@@ -51,16 +49,13 @@ class SiteWorks(
         get() = titles.cols
 
     init {
-        require(titles.rows == count && authorNames.rows == count && descriptions.rows == count) {
-            "$source: ${titles.rows} titles, ${authorNames.rows} authors, ${descriptions.rows} descriptions " +
-                "of $count works"
+        require(titles.rows == count && authorNames.rows == count) {
+            "$source: ${titles.rows} titles, ${authorNames.rows} authors of $count works"
         }
         require(authorNames.cols == width && titleLengths.size == count && authorLengths.size == count) {
             "$source: the authors' trigrams of ${authorNames.cols} numbers, not $width; not a length of every work"
         }
-        require(
-            listOf(described.size, values.size, weights.size, facets.size, authors.size, kin.size).all { it == count }
-        ) {
+        require(listOf(values.size, weights.size, facets.size, authors.size, kin.size).all { it == count }) {
             "$source: not a mark, a value list, an author list of every one of $count works"
         }
         require(sizes.all { it.size == count }) { "$source: not a number of size of every one of $count works" }
@@ -111,12 +106,6 @@ class PairSearch(
     fun compared(a: Int, b: Int): Boolean = sites[a].width == sites[b].width
 
     /**
-     * Whether the descriptions of the [a]-th site's works and of the [b]-th's are compared: of one encoder's vectors.
-     */
-    fun descriptionsCompared(a: Int, b: Int): Boolean =
-        sites[a].descriptions.cols > 0 && sites[a].descriptions.cols == sites[b].descriptions.cols
-
-    /**
      * Whether the manners of the [a]-th site's works and of the [b]-th's are compared: of the shifts of as many words;
      * of a pair, those of one language alone.
      */
@@ -132,9 +121,6 @@ class PairSearch(
         val authored = x.authorLengths[i] > 0f && y.authorLengths[j] > 0f
         return PairLayers(
             title = title.alike,
-            description =
-                if (descriptionsCompared(a, b) && x.described[i] && y.described[j]) dot(x.descriptions, y.descriptions)
-                else null,
             size = size(x, i, y, j),
             facets = facets(x, i, y, j),
             sameAuthor = y.authors[j].any { it in x.authors[i] },

@@ -4,7 +4,6 @@ import io.github.vlsergey.recommend4me.api.model.TaskPriority
 import io.github.vlsergey.recommend4me.database.worklist.tables.references.ITEM
 import io.github.vlsergey.recommend4me.item.ItemKey
 import io.github.vlsergey.recommend4me.item.SiteItemRemoveEvent
-import io.github.vlsergey.recommend4me.plugin.Plugins
 import io.github.vlsergey.recommend4me.progress.LoggedProgress
 import io.github.vlsergey.recommend4me.source.SourceStore
 import io.github.vlsergey.recommend4me.source.Stores
@@ -55,7 +54,6 @@ class ListIndexing(
     private val indexes: ListIndexes,
     private val sweeps: StageSweeps,
     private val events: ApplicationEventPublisher,
-    private val plugins: Plugins,
 ) {
     /**
      * The progress of the writing under way of every content type told in the log (owner, 2026-12-01): what the writing
@@ -213,7 +211,6 @@ class ListIndexing(
                 clusters,
                 index.written { ListModelValues.of(it, s.id, ids) },
                 predicted,
-                plugins.textEncoder()?.id,
             )
         val found = rows.mapTo(HashSet()) { it.key.id }
         val filters = ListRows.filterIds(s)

@@ -41,7 +41,7 @@ internal class PairFields(
                     PairRow.Show.TEXT,
                     text(a.description),
                     text(b.description),
-                    texts(LetteredText.DESCRIPTION, a.description, b.description) + meaning(layers?.description),
+                    texts(LetteredText.DESCRIPTION, a.description, b.description),
                     DESCRIPTION_LINES,
                 ),
                 // How alike the two are written, as the search measured it: the measure alone, of no value of either
@@ -163,11 +163,6 @@ internal class PairFields(
     /** A text compared letter by letter by the search; of a pair never measured, whether they are the same. */
     private fun texts(text: LetteredText, x: String?, y: String?): List<PairMeasure> =
         layers?.let { listOf(it.letters[text]?.let(::letters) ?: NOT_MEASURED) } ?: same(x, y)
-
-    /** A text compared by meaning by the search: none of a pair never measured. */
-    private fun meaning(cosine: Float?): List<PairMeasure> =
-        if (layers == null) emptyList()
-        else listOf(cosine?.let { PairMeasure(PairMeasure.Kind.MEANING, value = it.toBigDecimal()) } ?: NOT_MEASURED)
 
     /** The sizes: of every number both have the smaller over the larger, by the search or by the works' numbers. */
     private fun size(): PairMeasure {

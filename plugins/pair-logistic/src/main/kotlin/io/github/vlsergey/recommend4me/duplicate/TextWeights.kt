@@ -35,9 +35,4 @@ internal class OtherLayers {
     val lettered = BooleanArray(LETTERED)
     var manner = 0f
     var mannered = false
-
-    companion object {
-        /** Of none of them: never filled. */
-        val NONE = OtherLayers()
-    }
 }

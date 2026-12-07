@@ -44,7 +44,7 @@ class PairFieldsTest {
     private val b = work("beta", "Sauron/Thranduil Oropherion", listOf("angst", "drama"), listOf("Drama"))
 
     private fun layers(letters: Map<LetteredText, Float>) =
-        DuplicateCandidate(ItemKey("alpha", 1), ItemKey("beta", 1), 1f, 0.9f, null, emptyMap(), letters = letters)
+        DuplicateCandidate(ItemKey("alpha", 1), ItemKey("beta", 1), 1f, null, emptyMap(), letters = letters)
 
     private fun rows(layers: DuplicateCandidate?) =
         PairFields(a, b, layers, sameAuthor = false, kin = null).rows().associateBy { it.key }
@@ -56,8 +56,8 @@ class PairFieldsTest {
             assertEquals(PairRow.Group.COMPARED, rows.getValue(key).group, key)
             assertEquals(listOf(Kind.NOT_MEASURED), rows.getValue(key).measures.map { it.kind }, key)
         }
-        // The description letter by letter not measured, by meaning measured
-        assertEquals(listOf(Kind.NOT_MEASURED, Kind.MEANING), rows.getValue("description").measures.map { it.kind })
+        // The description letter by letter, not measured
+        assertEquals(listOf(Kind.NOT_MEASURED), rows.getValue("description").measures.map { it.kind })
     }
 
     @Test

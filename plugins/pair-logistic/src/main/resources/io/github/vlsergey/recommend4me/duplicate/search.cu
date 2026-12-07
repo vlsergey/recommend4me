@@ -1,6 +1,5 @@
 // THE SEARCH OF PAIRS ON THE CARD (CardSearch): a block of rows of one site's works against every work of another.
-// The cosines of their titles' and authors' trigrams and of their descriptions are cuBLAS's products, made before in
-// half precision. The facets a pair shares add to a model's score as the sum, over the values shared, of the product of
+// The cosines of their titles' and authors' trigrams are cuBLAS's products, made before in half precision. The facets a pair shares add to a model's score as the sum, over the values shared, of the product of
 // the two weights times the model's weight of the value's facet: of the values few works have (rare), through the
 // other site's works of each value, into a plane a model (facets_onto); of those many works have (frequent), in the
 // kernel of the scores (best), the other work's short list of them looked up by their numbers among the frequent in
@@ -22,7 +21,7 @@
 // The texts compared letter by letter besides the title and the authors' names (LetteredText)
 #define LETTERED 3
 // The numbers of a model before its facets' (Logistic.FLAT_HEAD)
-#define HEAD (17 + 2 * LETTERED)
+#define HEAD (15 + 2 * LETTERED)
 
 // A number of half precision, as cuBLAS wrote it, in single precision
 __device__ __forceinline__ float half_to_float(unsigned short h) {
@@ -89,8 +88,8 @@ __device__ __forceinline__ void keep_higher(float& s, int& j, float t, int k) {
 }
 
 // Of every block of ROWS rows — the works from + block * ROWS + r of this site — of every work j of the other site but
-// those the user answered on (passAt[i] .. passAt[i + 1] of pass), the layers: the cosines of the titles T, of the
-// authors' names A and of the descriptions D (half precision, a row of n a row of the rows); what the rare values they
+// those the user answered on (passAt[i] .. passAt[i + 1] of pass), the layers: the cosines of the titles T and of the
+// authors' names A (half precision, a row of n a row of the rows); what the rare values they
 // share add to every model's score (P, a plane a model, of facets_onto) and the frequent — the rows' weights of every
 // frequent value of the site by its number (rowAt[i] .. rowAt[i + 1] of the numbers rowValues, of weights rowWeights),
 // the other's (otherAt[j] .. otherAt[j + 1] of otherValues, otherWeights) — of the facet frequentFamily[number];
@@ -104,9 +103,8 @@ __device__ __forceinline__ void keep_higher(float& s, int& j, float t, int k) {
 // the highest score, of equal ones the first, written at best[row][model] (-1: none) with its score at
 // scores[row][model]. Of one site against itself (self), a work is never its own pair
 extern "C" __global__ void best(
-    int rows, int from, int n, int nA, const unsigned short* T, const unsigned short* D, const unsigned short* A,
+    int rows, int from, int n, int nA, const unsigned short* T, const unsigned short* A,
     const float* P, const float* titleA, const float* titleB, const float* authorA, const float* authorB,
-    int descriptions, const unsigned char* describedA, const unsigned char* describedB,
     const unsigned long long* facetsA, const unsigned long long* facetsB, int sizes, const float* sizesA,
     const float* sizesB, const int* passAt, const int* pass,
     const int* rowAt, const int* rowValues, const float* rowWeights, const int* kinAt, const int* kin,
@@ -164,7 +162,6 @@ extern "C" __global__ void best(
         float lB[LETTERED];
         #pragma unroll
         for (int k = 0; k < LETTERED; k++) lB[k] = lettersB[(size_t) k * n + j];
-        bool describedOther = descriptions != 0 && describedB[j] != 0;
         unsigned long long facetsOther = facetsB[j];
         float sizeOther[SIZES];
         for (int k = 0; k < sizes; k++) sizeOther[k] = sizesB[(size_t) k * n + j];
@@ -189,7 +186,6 @@ extern "C" __global__ void best(
             }
             bool hasS = known > 0;
             float s = hasS ? sum / known : 0.0f;
-            bool hasD = describedOther && describedA[i] != 0;
             unsigned long long both = facetsA[i] & facetsOther;
             // What the values shared add to every model: the rare of facets_onto, the frequent by their numbers
             float f[MAX_MODELS];
@@ -223,7 +219,6 @@ extern "C" __global__ void best(
             float mv = hasM ? half_to_float(MV[c]) : 0.0f;
             float t = half_to_float(T[c]);
             float a = half_to_float(A[c]);
-            float d = hasD ? half_to_float(D[c]) : 0.0f;
             float tA = titleA[i];
             float aA = authorA[i];
             bool hasA = aA > 0.0f && aB > 0.0f;
@@ -240,20 +235,19 @@ extern "C" __global__ void best(
                     float total = t;
                     int layers = 1;
                     if (hasA) { total += a; layers++; }
-                    if (hasD) { total += d; layers++; }
+                    if (hasDL[0]) { total += dl[0]; layers++; }
                     if (hasS) { total += s; layers++; }
                     if (layersBoth > 0) { total += f[m] / layersBoth; layers++; }
                     z = total / layers;
                 } else {
-                    z = w[1] + w[2] * t + w[8] * tw + w[9] * th + f[m];
-                    if (hasA) z += w[10] * a + w[11] + w[12] * aw + w[13] * ah;
-                    if (hasD) z += w[3] * d + w[4];
-                    if (hasS) z += w[5] * s + w[6];
-                    if (same) z += w[7];
-                    if (partly) z += w[14];
+                    z = w[1] + w[2] * t + w[6] * tw + w[7] * th + f[m];
+                    if (hasA) z += w[8] * a + w[9] + w[10] * aw + w[11] * ah;
+                    if (hasS) z += w[3] * s + w[4];
+                    if (same) z += w[5];
+                    if (partly) z += w[12];
                     #pragma unroll
-                    for (int k = 0; k < LETTERED; k++) if (hasDL[k]) z += w[15 + 2 * k] * dl[k] + w[16 + 2 * k];
-                    if (hasM) z += w[15 + 2 * LETTERED] * mv + w[16 + 2 * LETTERED];
+                    for (int k = 0; k < LETTERED; k++) if (hasDL[k]) z += w[13 + 2 * k] * dl[k] + w[14 + 2 * k];
+                    if (hasM) z += w[13 + 2 * LETTERED] * mv + w[14 + 2 * LETTERED];
                     unsigned long long bits = both;
                     while (bits != 0ULL) {
                         int k = __ffsll((long long) bits) - 1;

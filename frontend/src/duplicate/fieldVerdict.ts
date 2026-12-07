@@ -15,7 +15,6 @@ export interface FieldVerdict {
   shown: string;
   /** The key of the words of the hint, in the namespace "duplicate", and its value. */
   hint:
-    | "PairGrid.textHint"
     | "PairGrid.lettersHint"
     | "PairGrid.partlyAuthorHint"
     | "PairGrid.facetHint"
@@ -58,8 +57,8 @@ const SIZE_PARTLY = 0.1;
 /** How many works two authors are expected to share by the chances of their pairs before they are counted kin. */
 const KIN_EXPECTED = 1;
 
-/** A cosine of two texts — letter by letter, by meaning — told by [hint]. */
-function cosine(value: number | undefined, hint: "PairGrid.lettersHint" | "PairGrid.textHint"): FieldVerdict {
+/** A cosine of two texts letter by letter, told by [hint]. */
+function cosine(value: number | undefined, hint: "PairGrid.lettersHint"): FieldVerdict {
   const c = value ?? 0;
   const tone = c >= TEXT_ALIKE ? "alike" : c >= TEXT_PARTLY ? "partly" : "apart";
   return { tone, shown: percent(c), hint, value: percent(c) };
@@ -110,7 +109,6 @@ function kinVerdict(kin: AuthorKin | undefined): FieldVerdict {
  */
 const VERDICTS: Record<PairMeasure["kind"], (m: PairMeasure, ofSeries: boolean) => FieldVerdict> = {
   LETTERS: (m) => cosine(m.value, "PairGrid.lettersHint"),
-  MEANING: (m) => cosine(m.value, "PairGrid.textHint"),
   FACET: ({ value = 0 }) => ({
     tone: value >= FACET_ALL ? "alike" : value <= FACET_NONE ? "apart" : "partly",
     shown: percent(value),

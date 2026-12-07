@@ -23,10 +23,11 @@ internal object ProcessorSearch {
 
 /**
  * THE [a]-TH SITE'S WORKS AGAINST THE [b]-TH'S IN THE MAIN MEMORY — of one site, against each other, a work never with
- * itself —, every model's likeliest of every work offered to the [likeliest]: the cosines of their titles' and their
- * descriptions' vectors, a block of rows of the first against the whole second ([Blas.gemm]); of the values of the
- * facets the sites share, through the works of the second that have each value ([Inverted]); of their size, of every
- * number both have the smaller over the larger, their mean; whether the dictionary of authors gives them one author.
+ * itself —, every model's likeliest of every work offered to the [likeliest]: the cosines of their titles', authors'
+ * names' and other texts' trigrams, a block of rows of the first against the whole second ([Blas.gemm]); of the values
+ * of the facets the sites share, through the works of the second that have each value ([Inverted]); of their size, of
+ * every number both have the smaller over the larger, their mean; whether the dictionary of authors gives them one
+ * author.
  */
 private class Against(
     private val search: PairSearch,
@@ -44,18 +45,15 @@ private class Against(
     private val passed = BooleanArray(n)
     private val rows = maxOf(1, minOf(x.count, BLOCK / maxOf(1, n)))
 
-    // The cosines of the titles' and the authors' names' trigrams, and of the descriptions — of one encoder's vectors
+    // The cosines of the titles' and the authors' names' trigrams
     private val titles = Products(x.titles, y.titles, rows)
     private val authorNames = Products(x.authorNames, y.authorNames, rows)
-    private val descriptions =
-        if (search.descriptionsCompared(a, b)) Products(x.descriptions, y.descriptions, rows) else null
 
     // The other way: the cosines of the other texts' trigrams
     private val letters = List(LETTERED) { Products(x.letters[it], y.letters[it], rows) }
     private val manners = if (search.mannersCompared(a, b)) Products(x.manners, y.manners, rows) else null
     private val title = FloatArray(n)
     private val author = FloatArray(n)
-    private val description = FloatArray(n)
     private val letter = Array(LETTERED) { FloatArray(n) }
     private val manner = FloatArray(n)
     private val otherLayers = OtherLayers()
@@ -80,7 +78,6 @@ private class Against(
             val m = minOf(rows, x.count - from)
             titles.make(from, m)
             authorNames.make(from, m)
-            descriptions?.make(from, m)
             letters.forEach { it.make(from, m) }
             manners?.make(from, m)
             for (r in 0 until m) row(from + r, r)
@@ -93,7 +90,6 @@ private class Against(
     private fun row(i: Int, r: Int) {
         titles.take(r, title)
         authorNames.take(r, author)
-        descriptions?.take(r, description)
         letters.forEachIndexed { k, p -> p.take(r, letter[k]) }
         manners?.take(r, manner)
         touch(i)
@@ -151,7 +147,6 @@ private class Against(
             if (passed[j] || a == b && j == i) continue
             val sized = size(i, j)
             val both = x.facets[i] and y.facets[j]
-            val hasDescription = descriptions != null && x.described[i] && y.described[j]
             val t = Lexical.of(title[j], x.titleLengths[i], y.titleLengths[j])
             val named = x.authorLengths[i] > 0f && y.authorLengths[j] > 0f
             val n = if (named) Lexical.of(author[j], x.authorLengths[i], y.authorLengths[j]) else null
@@ -161,8 +156,6 @@ private class Against(
                     model.score(
                         t,
                         n,
-                        description[j],
-                        hasDescription,
                         sized ?: 0f,
                         sized != null,
                         both,

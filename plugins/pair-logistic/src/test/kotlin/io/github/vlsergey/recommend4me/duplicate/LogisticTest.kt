@@ -8,6 +8,7 @@ import kotlin.test.assertTrue
 /** What the logistic model of pairs learns of the user's answers, and how a search scores a pair by it. */
 class LogisticTest {
 
+    /** A pair of the cosine of the titles' trigrams [title] and of the descriptions' [description]. */
     private fun pair(
         title: Float,
         description: Float?,
@@ -16,7 +17,23 @@ class LogisticTest {
         sameAuthor: Boolean = false,
         site: String = SITE,
         otherSite: String = OTHER_SITE,
-    ) = PairLayers(title, description, size, facets, sameAuthor, site, otherSite)
+    ) =
+        PairLayers(
+            title,
+            size,
+            facets,
+            sameAuthor,
+            site,
+            otherSite,
+            letters = description?.let { mapOf(LetteredText.DESCRIPTION to it) }.orEmpty(),
+        )
+
+    /** The layers a search compares the other way of a pair of the cosine of the descriptions' trigrams [d]. */
+    private fun described(d: Float) =
+        OtherLayers().also {
+            it.letters[LetteredText.DESCRIPTION.ordinal] = d
+            it.lettered[LetteredText.DESCRIPTION.ordinal] = true
+        }
 
     private fun FittedPairModel.chance(title: Float, description: Float?, facets: Map<String, Float> = emptyMap()) =
         chance(pair(title, description, facets = facets))
@@ -52,7 +69,7 @@ class LogisticTest {
         assertTrue(model.chance(0.4f, 0.95f) > model.chance(0.9f, 0.3f))
         val w = model.weights!!
         assertTrue(
-            w.getValue(Logistic.DESCRIPTION) > w.getValue(Logistic.TITLE),
+            w.getValue(Logistic.letters(LetteredText.DESCRIPTION)) > w.getValue(Logistic.TITLE),
             "the description weighs more than the title: $w",
         )
     }
@@ -93,7 +110,9 @@ class LogisticTest {
         // The search scores two sites' pairs by their weight in its constant, as the chance does
         val laid = model.laid(emptyList())
         val z =
-            laid.between(OTHER_SITE, SITE).score(Lexical(0.7f, 0f, 0f), null, 0.7f, true, 0f, false, 0L, { 0f }, false)
+            laid
+                .between(OTHER_SITE, SITE)
+                .score(Lexical(0.7f, 0f, 0f), null, 0f, false, 0L, { 0f }, false, described(0.7f))
         assertEquals(model.chance(pair(0.7f, 0.7f)), model.calibration.chance(z), 1e-9)
     }
 
@@ -115,8 +134,10 @@ class LogisticTest {
         val laid = model.laid(listOf("characters", "status"))
         val valued = arrayOf(floatArrayOf(0.8f, 0.1f), floatArrayOf(0f, 0f))
         val between = laid.between(SITE, OTHER_SITE)
-        val near = between.score(Lexical(0.5f, 0f, 0f), null, 0.9f, true, 0f, false, 1L, { f -> valued[f][0] }, false)
-        val far = between.score(Lexical(0.5f, 0f, 0f), null, 0.3f, true, 0f, false, 1L, { f -> valued[f][1] }, false)
+        val near =
+            between.score(Lexical(0.5f, 0f, 0f), null, 0f, false, 1L, { f -> valued[f][0] }, false, described(0.9f))
+        val far =
+            between.score(Lexical(0.5f, 0f, 0f), null, 0f, false, 1L, { f -> valued[f][1] }, false, described(0.3f))
         assertTrue(near > far)
         assertEquals(model.chance(0.5f, 0.9f, mapOf("characters" to 0.8f)), model.calibration.chance(near), 1e-9)
         val read = LogisticPairModel().unpack(model.pack())!!
@@ -140,7 +161,7 @@ class LogisticTest {
         val model = Logistic.fit(like + unlike, said)!!
         // The model's own sigmoid of the score: the 200 like ones unanswered taken as not, it is below a half
         val laid = model.laid(emptyList()).between(SITE, OTHER_SITE)
-        val z = laid.score(Lexical(0.5f, 0f, 0f), null, 0.9f, true, 0f, false, 0L, { 0f }, false)
+        val z = laid.score(Lexical(0.5f, 0f, 0f), null, 0f, false, 0L, { 0f }, false, described(0.9f))
         assertTrue(Logistic.sigmoid(z) < 0.5, "the model's own sigmoid ${Logistic.sigmoid(z)}")
         // The answers say a half
         assertEquals(0.5, model.chance(0.5f, 0.9f), 0.1)
@@ -164,7 +185,6 @@ class LogisticTest {
             (0 until 400).map { k ->
                 PairLayers(
                     title = (k % 10) / 10f,
-                    description = if (k % 3 == 0) null else (k % 7) / 7f,
                     size = if (k % 4 == 0) null else (k % 5) / 5f,
                     facets =
                         mapOf("tags" to (k % 6) / 6f, "universe" to (k % 2).toFloat()).filterKeys {
@@ -176,7 +196,12 @@ class LogisticTest {
                     titleWithin = (k % 4) / 4f,
                     titleHolding = (k % 3) / 3f,
                     authors = if (k % 8 == 0) null else Lexical((k % 11) / 11f, 0.5f, 0.25f),
-                    letters = if (k % 2 == 0) mapOf(LetteredText.FANDOMS to (k % 3) / 3f) else emptyMap(),
+                    letters =
+                        listOfNotNull(
+                                if (k % 2 == 0) LetteredText.FANDOMS to (k % 3) / 3f else null,
+                                if (k % 3 == 0) null else LetteredText.DESCRIPTION to (k % 7) / 7f,
+                            )
+                            .toMap(),
                     partlySameAuthor = k % 11 == 0,
                     manner = if (k % 5 == 0) null else (k % 9) / 9f,
                 )

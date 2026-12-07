@@ -6,7 +6,6 @@ import io.github.vlsergey.recommend4me.database.worklist.tables.references.ITEM_
 import io.github.vlsergey.recommend4me.database.worklist.tables.references.ITEM_NUMBER
 import io.github.vlsergey.recommend4me.database.worklist.tables.references.ITEM_TEXT
 import io.github.vlsergey.recommend4me.database.worklist.tables.references.ITEM_VALUE
-import io.github.vlsergey.recommend4me.database.worklist.tables.references.ITEM_VECTOR
 import io.github.vlsergey.recommend4me.database.worklist.tables.references.LIST_MARK
 import io.github.vlsergey.recommend4me.database.worklist.tables.references.PENDING_DATE
 import io.github.vlsergey.recommend4me.database.worklist.tables.references.PENDING_VALUES
@@ -198,7 +197,6 @@ class ListIndex(private val store: DuckDatabase) : AutoCloseable {
                 ITEM_NUMBER to ITEM_NUMBER.ITEM_KEY,
                 ITEM_MODEL to ITEM_MODEL.ITEM_KEY,
                 ITEM_TEXT to ITEM_TEXT.ITEM_KEY,
-                ITEM_VECTOR to ITEM_VECTOR.ITEM_KEY,
             )
     }
 }

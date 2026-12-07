@@ -1,15 +1,14 @@
 -- THE INDEX OF THE LIST OF WORKS OF A CONTENT TYPE (owner, 2026-11-22: "study replacing the index, not the full-text
 -- one, by DuckDB"; "work"), a DuckDB file of its own (worklist.ListIndex), made by this script as it is new, its
--- tables widened in place as this script adds columns that may be null (database.DuckTables), and made anew as its
--- tables are other than this script makes otherwise: everything in it is made of the databases again
+-- tables reshaped in place as this script adds columns that may be null or takes columns or tables away
+-- (database.DuckReshaping), and made anew as its tables are other than this script makes otherwise: everything in it is made of the databases again
 -- (worklist.ListIndexing, from the first item of every source). Read by H2 too, as jOOQ's classes are made of it.
 
 -- Every item: the work it is of and its rank among the work's items, the shown one 0; whether the work is of several;
 -- its dates; what changes of its work without it — graded, marked, the prediction, the chances of interest, their
 -- product, to three digits —; its title as the user corrected it; when every kind of data of its work last changed
 -- (worklist.WorkDatum, `<datum>_at`, milliseconds) and the sweep of every stage that last did it (worklist.WorkStage,
--- `<stage>_done`, milliseconds; none of never); when the vectors its source kept of its texts, as it holds them, last
--- changed (textvector.TextVectorRepository.changedOf, milliseconds; none of never)
+-- `<stage>_done`, milliseconds; none of never)
 CREATE TABLE item (
     item_key VARCHAR(400) NOT NULL PRIMARY KEY,
     source VARCHAR(100) NOT NULL,
@@ -46,8 +45,7 @@ CREATE TABLE item (
     fields_done BIGINT,
     manners_done BIGINT,
     predicted_done BIGINT,
-    texts_done BIGINT,
-    vectors_kept_at BIGINT
+    texts_done BIGINT
 );
 
 -- The values of every filter facet of an item, of its authors and of the site's fandoms, by the facet's filter id, as
@@ -84,15 +82,6 @@ CREATE TABLE item_text (
     content VARCHAR NOT NULL
 );
 CREATE INDEX item_text_key ON item_text (item_key);
-
--- The vectors of an item's title and description by an encoder: of unit length, a byte a number with its scale
-CREATE TABLE item_vector (
-    item_key VARCHAR(400) NOT NULL,
-    encoder VARCHAR(100) NOT NULL,
-    text_key VARCHAR(200) NOT NULL,
-    vec BLOB NOT NULL
-);
-CREATE INDEX item_vector_key ON item_vector (item_key);
 
 -- Where the writing of the index stands and up to when every stage did every change it reads (worklist.StageTimes):
 -- kept with the transaction of what it tells of

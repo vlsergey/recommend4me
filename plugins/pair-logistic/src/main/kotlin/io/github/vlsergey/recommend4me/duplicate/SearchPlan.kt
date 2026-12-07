@@ -1,6 +1,5 @@
 package io.github.vlsergey.recommend4me.duplicate
 
-import kotlin.math.abs
 import kotlin.math.ln
 import kotlin.math.sqrt
 import org.slf4j.LoggerFactory
@@ -9,8 +8,8 @@ private val log = LoggerFactory.getLogger(SearchPlan::class.java)
 
 /**
  * THE MOST EVERY LAYER OF A PAIR CAN ADD TO THE SCORE OF A MODEL ([Logistic.Laid], of two sites): of the title, of the
- * authors' names, of the description, of the size, of one author, of every facet — each at the best value it can take,
- * whatever the pair. What a pair cannot reach, the sum of them all tells.
+ * authors' names, of the size, of one author, of every facet — each at the best value it can take, whatever the pair.
+ * What a pair cannot reach, the sum of them all tells.
  */
 internal class Bound(private val m: Logistic.Laid) {
     /** The most the title adds at the cosine [c] of the two titles' trigrams, its two shares as they can be at it. */
@@ -29,9 +28,6 @@ internal class Bound(private val m: Logistic.Laid) {
                 },
         )
 
-    /** The most the description adds: none when either has none; its cosine anywhere from -1 to 1. */
-    private val description: Double = maxOf(0.0, m.described + abs(m.description))
-
     /** The most the size adds: none when they share no number; its likeness from nought to one. */
     private val size: Double = maxOf(0.0, m.sized + maxOf(0.0, m.size))
 
@@ -45,7 +41,7 @@ internal class Bound(private val m: Logistic.Laid) {
     val facetsUnshared: DoubleArray = DoubleArray(m.facet.size) { maxOf(0.0, m.faceted[it]) }
 
     /** The most a pair can score: every layer at its most. */
-    val most: Double = m.constant + title + authors + description + size + author + facets.sum()
+    val most: Double = m.constant + title + authors + size + author + facets.sum()
 
     private companion object {
         /** The cosines a layer's most is looked for at: a hundredth apart. */

@@ -6,13 +6,15 @@ import java.lang.foreign.ValueLayout
 import java.util.stream.IntStream
 import kotlin.math.abs
 import kotlin.math.roundToInt
+import kotlin.math.sqrt
 
 /**
  * ROWS OF A BYTE A NUMBER, each row with a scale of its own: a number is its byte (-127..127) times its row's scale,
  * the largest of the row 127 bytes (owner, 2026-11-20: the vectors of the texts the search of the duplicates holds, in
- * half the memory of half precision; 2026-11-23, the counts of the trigrams of the descriptions too). A cosine of two
- * unit rows so moves by a few thousandths. The bytes are off the heap, belonging to the garbage collector
- * (`Arena.ofAuto`); the scales on it.
+ * half the memory of half precision; 2026-11-23, the counts of the trigrams of the descriptions too). The scale keeps
+ * the row's length: a unit row stays one, its cosine with itself 1 — of the largest made 127 alone, a short text whose
+ * trigrams are counted 1 and 3 came out 0.984 of itself —, and a cosine of two unit rows moves by a few thousandths.
+ * The bytes are off the heap, belonging to the garbage collector (`Arena.ofAuto`); the scales on it.
  */
 class ByteMatrix
 private constructor(
@@ -30,28 +32,19 @@ private constructor(
     override fun rows(fromRow: Int, count: Int) =
         ByteMatrix(count, cols, slice(fromRow, count), scales, first + fromRow)
 
-    /** Row [i] made of [v]'s [cols] numbers: of its largest, 127. */
+    /** Row [i] made of [v]'s [cols] numbers: of its largest, 127; of its length, its own. */
     fun put(i: Int, v: FloatArray) {
         val scale = scaleOf(v, cols)
-        scales[first + i] = scale
         val at = i.toLong() * cols
-        for (q in 0 until cols) seg.set(ValueLayout.JAVA_BYTE, at + q, byteOf(v[q], scale))
-    }
-
-    /**
-     * Row [i] as [packed] holds it ([pack]): its scale and its bytes as they are; false, the row left, of a row of
-     * another number of numbers.
-     */
-    fun putPacked(i: Int, packed: ByteArray, offset: Int = 0, length: Int = packed.size - offset): Boolean {
-        if (length - SCALE_BYTES != cols) return false
-        scales[first + i] =
-            Float.fromBits(
-                (0 until SCALE_BYTES).fold(0) { bits, k ->
-                    bits or ((packed[offset + k].toInt() and BYTE) shl (k * BYTE_BITS))
-                }
-            )
-        MemorySegment.copy(packed, offset + SCALE_BYTES, seg, ValueLayout.JAVA_BYTE, i.toLong() * cols, cols)
-        return true
+        var length = 0.0
+        var bytes = 0.0
+        for (q in 0 until cols) {
+            val b = byteOf(v[q], scale)
+            seg.set(ValueLayout.JAVA_BYTE, at + q, b)
+            length += v[q].toDouble() * v[q]
+            bytes += b.toDouble() * b
+        }
+        scales[first + i] = if (bytes > 0.0) sqrt(length / bytes).toFloat() else 0f
     }
 
     override fun take(i: Int, into: FloatArray) {
@@ -94,28 +87,6 @@ private constructor(
     companion object {
         /** The byte of the largest number of a row. */
         private const val LARGEST = 127f
-
-        /** The bytes of a row's scale before its numbers' as a row is packed: a float, little-endian. */
-        private const val SCALE_BYTES = Float.SIZE_BYTES
-
-        private const val BYTE = 0xff
-        private const val BYTE_BITS = Byte.SIZE_BITS
-
-        /**
-         * The row [v] as a row of these is kept: its scale (a float, little-endian) and its numbers a byte each — what
-         * a store keeps a row by and [putPacked] takes back as it is.
-         */
-        fun pack(v: FloatArray): ByteArray {
-            val scale = scaleOf(v, v.size)
-            val out = ByteArray(SCALE_BYTES + v.size)
-            val bits = scale.toRawBits()
-            for (k in 0 until SCALE_BYTES) out[k] = (bits ushr (k * BYTE_BITS)).toByte()
-            for (q in v.indices) out[SCALE_BYTES + q] = byteOf(v[q], scale)
-            return out
-        }
-
-        /** The numbers a packed row of [bytes] holds. */
-        fun packedCols(bytes: Int): Int = bytes - SCALE_BYTES
 
         private fun scaleOf(v: FloatArray, cols: Int): Float {
             var largest = 0f

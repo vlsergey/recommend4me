@@ -5,22 +5,20 @@ import io.github.vlsergey.recommend4me.matrix.Cublas
 /**
  * How alike two works are, of two sites or of one, layer by layer — what a model of pairs reads: how alike their titles
  * are letter by letter ([title], the cosine of their trigrams — user, 2026-11-18: the titles and the authors compared
- * as strings, not as vectors of meaning — and how much of either is the other's: [titleWithin], [titleHolding]), the
- * cosine of the vectors of their descriptions (none of a work without one), how near their sizes are — of every number
- * both have, the smaller over the larger, their mean (none when they share none) —, of every facet the sites share both
- * have the cosine of their values weighed by rarity ([facets], by the facet), whether the dictionary of authors gives
- * them one author ([sameAuthor]) or an author in part one with the other's ([partlySameAuthor]), how alike the names of
- * their authors are letter by letter ([authors]: none when either has none), and the sites they are of ([site] the
- * first's, [otherSite] the second's: a site and itself, or two sites). And of every text both by meaning and letter by
- * letter (owner, 2026-11-19: "for every text field both the trigram ones and the vector ones, shown and given to the
- * model of pairs"): of the other texts letter by letter ([letters], by [LetteredText]: of those both have) — a title
- * has no vector (owner, 2026-12-07: a field's vector is no larger than the field itself). And how alike the two are
- * written (owner, 2026-12-07): the cosine of the shifts of their words' shares from their language's ([manner]: none
- * when either has no top of words, or the two are of two languages).
+ * as strings, not as vectors of meaning — and how much of either is the other's: [titleWithin], [titleHolding]), how
+ * near their sizes are — of every number both have, the smaller over the larger, their mean (none when they share none)
+ * —, of every facet the sites share both have the cosine of their values weighed by rarity ([facets], by the facet),
+ * whether the dictionary of authors gives them one author ([sameAuthor]) or an author in part one with the other's
+ * ([partlySameAuthor]), how alike the names of their authors are letter by letter ([authors]: none when either has
+ * none), and the sites they are of ([site] the first's, [otherSite] the second's: a site and itself, or two sites). Of
+ * the other texts letter by letter ([letters], by [LetteredText]: of those both have), the description among them — no
+ * text by the meaning of its vector: a title has none (owner, 2026-12-07: a field's vector is no larger than the field
+ * itself), and of the owner's answers the meaning of the descriptions told no pair their letters did not (2026-12-07).
+ * And how alike the two are written (owner, 2026-12-07): the cosine of the shifts of their words' shares from their
+ * language's ([manner]: none when either has no top of words, or the two are of two languages).
  */
 class PairLayers(
     val title: Float,
-    val description: Float?,
     val size: Float?,
     val facets: Map<String, Float>,
     val sameAuthor: Boolean,

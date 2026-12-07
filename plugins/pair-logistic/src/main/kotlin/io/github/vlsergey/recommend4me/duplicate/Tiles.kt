@@ -35,8 +35,6 @@ internal object Tiles {
             site.titleLengths.copyOfRange(from, until),
             site.authorNames.rows(from, until - from),
             site.authorLengths.copyOfRange(from, until),
-            site.descriptions.rows(from, until - from),
-            site.described.copyOfRange(from, until),
             site.values.copyOfRange(from, until),
             site.weights.copyOfRange(from, until),
             site.facets.copyOfRange(from, until),

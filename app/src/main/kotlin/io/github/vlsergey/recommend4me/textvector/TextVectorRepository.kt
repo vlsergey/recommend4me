@@ -1,10 +1,8 @@
 package io.github.vlsergey.recommend4me.textvector
 
-import io.github.vlsergey.recommend4me.database.source.tables.references.ITEM
 import io.github.vlsergey.recommend4me.database.source.tables.references.TEXT_VECTOR
 import io.github.vlsergey.recommend4me.vector.ByteVectors
 import io.github.vlsergey.recommend4me.vector.Vectors
-import java.time.Instant
 import java.util.concurrent.locks.ReentrantLock
 import kotlin.concurrent.withLock
 import org.jooq.DSLContext
@@ -21,8 +19,7 @@ class KeptText(val hash: String?, val pieces: Boolean, val fullText: Boolean)
  * text and the encoder that made them: a text is encoded again when it or the encoder changed, and vectors of another
  * encoder are never read. What is held of a text's vector to know it made — its encoder, its text's hash, whether its
  * pieces and its full-text vector are made — is read of an index of those alone (`text_vector_kept`), not of the rows
- * of the vectors, a seek of the disk a work (V45). A vector written or dropped dates its item's vectors ([changedOf]).
- * The vectors of short texts — reviews, phrases — by [phrases].
+ * of the vectors, a seek of the disk a work (V45). The vectors of short texts — reviews, phrases — by [phrases].
  */
 class TextVectorRepository(private val db: DSLContext) {
 
@@ -99,39 +96,13 @@ class TextVectorRepository(private val db: DSLContext) {
                 .setNull(TEXT_VECTOR.PIECES)
                 .setNull(TEXT_VECTOR.FULL_TEXT)
                 .execute()
-            dated(itemId)
         }
     }
 
     fun delete(itemId: Long, textKey: String) {
         writing.withLock {
-            db.deleteFrom(TEXT_VECTOR)
-                .where(TEXT_VECTOR.ITEM_ID.eq(itemId), TEXT_VECTOR.TEXT_KEY.eq(textKey))
-                .execute()
-                .takeIf { it > 0 }
-                ?.let { dated(itemId) }
+            db.deleteFrom(TEXT_VECTOR).where(TEXT_VECTOR.ITEM_ID.eq(itemId), TEXT_VECTOR.TEXT_KEY.eq(textKey)).execute()
         }
-    }
-
-    /** The vectors of the item [itemId] changed now. */
-    private fun dated(itemId: Long) {
-        db.update(ITEM).set(ITEM.VECTORS_AT, Instant.now()).where(ITEM.INTERNAL_ID.eq(itemId)).execute()
-    }
-
-    /**
-     * Of the items [ids], when a vector of their texts was last written or dropped, milliseconds (V63, V64): what the
-     * index of the list tells by whether a document holds the vectors kept
-     * ([io.github.vlsergey.recommend4me.worklist.ListVectors]). An item of none left out.
-     */
-    fun changedOf(ids: Collection<Long>): Map<Long, Long> {
-        val out = HashMap<Long, Long>()
-        ids.distinct().chunked(BATCH).forEach { chunk ->
-            db.select(ITEM.INTERNAL_ID, ITEM.VECTORS_AT)
-                .from(ITEM)
-                .where(ITEM.INTERNAL_ID.`in`(chunk), ITEM.VECTORS_AT.isNotNull)
-                .fetch { out[it.value1()!!] = it.value2()!!.toEpochMilli() }
-        }
-        return out
     }
 
     /** Vectors of the items [ids] by [encoder]: item to text key to vector. */
@@ -144,16 +115,12 @@ class TextVectorRepository(private val db: DSLContext) {
 
     /**
      * [ofMany] in half precision, little-endian ([Vectors.fromHalf]), as the passes over the works lay their inputs out
-     * — kept a byte a number ([ByteVectors]) since V54. [keys]: of those texts alone, of every text when null.
+     * — kept a byte a number ([ByteVectors]) since V54.
      */
-    fun halvesOf(
-        ids: Collection<Long>,
-        encoder: String,
-        keys: Collection<String>? = null,
-    ): Map<Long, Map<String, ByteArray>> =
-        keptOf(ids, encoder, keys).mapValues { (_, own) -> own.mapValues { ByteVectors.halves(it.value) } }
+    fun halvesOf(ids: Collection<Long>, encoder: String): Map<Long, Map<String, ByteArray>> =
+        keptOf(ids, encoder, null).mapValues { (_, own) -> own.mapValues { ByteVectors.halves(it.value) } }
 
-    /** The vectors as kept, a byte a number ([ByteVectors]). */
+    /** The vectors as kept, a byte a number ([ByteVectors]); [keys]: of those texts alone, of every text when null. */
     private fun keptOf(
         ids: Collection<Long>,
         encoder: String,

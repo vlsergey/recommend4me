@@ -18,14 +18,15 @@ private val log = LoggerFactory.getLogger(DuckDatabase::class.java)
 /**
  * A DUCKDB FILE OF THE APPLICATION (owner, 2026-11-22: "let us move to DuckDB"): a store of columns, for a table
  * written whole and read by the columns of a filter and a sort, no index kept — of what is made again of the rest,
- * never the only copy of the user's word. Made by its one [script] (a resource) as it is new; of tables lacking only
- * columns the script adds, of no NOT NULL, widened in place, their rows kept ([DuckWidening]); made anew, empty, as its
- * tables — their columns, keys and indexes — are other than the script makes otherwise: what it holds is made again by
- * the work that wrote it; of another storage version than the library makes a new file of, copied into one of it
- * ([DuckStorage]), whose checkpoints vacuum the rows deleted. Opened once and held open till the end; every use a
- * connection of its own made of the one it opened ([DuckDBConnection.duplicate]), and — of a file [refused] to a
- * computation that reads nothing of a database — none on such a computation ([DatabaseRefused]): the index of the list
- * is read by them, as its Lucene index was. Of the memory, at most [memory].
+ * never the only copy of the user's word. Made by its one [script] (a resource) as it is new; of tables differing only
+ * by columns the script adds, of no NOT NULL, or takes away, and by tables it makes no more, reshaped in place, their
+ * rows kept ([DuckReshaping]); made anew, empty, as its tables — their columns, keys and indexes — are other than the
+ * script makes otherwise: what it holds is made again by the work that wrote it; of another storage version than the
+ * library makes a new file of, copied into one of it ([DuckStorage]), whose checkpoints vacuum the rows deleted. Opened
+ * once and held open till the end; every use a connection of its own made of the one it opened
+ * ([DuckDBConnection.duplicate]), and — of a file [refused] to a computation that reads nothing of a database — none on
+ * such a computation ([DatabaseRefused]): the index of the list is read by them, as its Lucene index was. Of the
+ * memory, at most [memory].
  */
 class DuckDatabase(
     /** What the file is named by where it is listed: "<type>/list", "<type>/work_duplicates". */
@@ -83,9 +84,9 @@ class DuckDatabase(
     override fun close() = base.close()
 
     /**
-     * The file opened — made by the script when new; of tables lacking only columns it adds, widened in place
-     * ([DuckWidening.widened]); of other tables than it makes, made anew; of another storage version, copied into one
-     * of the library's ([DuckStorage]).
+     * The file opened — made by the script when new; of tables differing only by columns it adds or takes away and
+     * tables it makes no more, reshaped in place ([DuckReshaping.reshaped]); of other tables than it makes, made anew;
+     * of another storage version, copied into one of the library's ([DuckStorage]).
      */
     private fun opened(): DuckDBConnection {
         Files.createDirectories(file.toAbsolutePath().parent)
@@ -94,12 +95,12 @@ class DuckDatabase(
         var connection = connect()
         val wanted = DuckTables.ofScript(sql)
         if (!empty && DuckTables.of(connection) != wanted) {
-            val widened = DuckWidening.widened(connection, sql)
-            if (widened != null && DuckTables.of(connection) == wanted)
+            val reshaped = DuckReshaping.reshaped(connection, sql)
+            if (reshaped != null && DuckTables.of(connection) == wanted)
                 log.info(
-                    "{}: the tables {} of {} widened as {} makes them, their rows kept",
+                    "{}: the tables {} of {} reshaped as {} makes them, their rows kept",
                     name,
-                    widened,
+                    reshaped,
                     file,
                     script,
                 )

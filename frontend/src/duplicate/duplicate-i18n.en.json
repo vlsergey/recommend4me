@@ -65,7 +65,6 @@
   "PairGrid.sameValueHint": "One value of each work: the same green, another red",
   "PairGrid.size": "Size",
   "PairGrid.sizeHint": "The sizes differ by {{value}} (the smaller over the larger by words, characters and parts, on average): up to 5 % green, up to 10 % yellow, more red",
-  "PairGrid.textHint": "How alike the two texts mean {{value}} (the cosine of their vectors): from 95 % green, from 85 % yellow, below red. Of the pairs said different, the middle ones have about 76 % of titles and 58 % of descriptions",
   "PairGrid.otherSiteHint": "The works are of different sites: one work is often posted on several — green",
   "PairGrid.sameSiteHint": "Both works are of one site: a site seldom has one work twice — yellow",
   "PairGrid.seriesSiteHint": "Works of one series are on one site as well as on several: the site tells nothing of a series",

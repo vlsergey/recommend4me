@@ -5,7 +5,7 @@ import java.time.Instant
 
 /**
  * Two works of different sites that may be one — [first] the smaller key — with how alike each layer of theirs is (none
- * of a layer either has not): the cosines of the vectors of their titles and of their descriptions, the mean of the
+ * of a layer either has not): the cosines of the trigrams of their titles and of their other texts, the mean of the
  * smaller over the larger of the numbers of their size ([size]), and of every facet the sites share both have the
  * cosine of their values weighed by rarity ([facets], by the facet) — its [layers]. How likely they are one work, and
  * one series, is the models' of the user's answers ([PairChances]), made when read. [foundFor]: the works it was found
@@ -18,7 +18,6 @@ class DuplicateCandidate(
     val first: ItemKey,
     val second: ItemKey,
     val title: Float,
-    val description: Float?,
     val size: Float?,
     val facets: Map<String, Float>,
     var foundFor: Int = 0,
@@ -47,7 +46,6 @@ class DuplicateCandidate(
         get() =
             PairLayers(
                 title,
-                description,
                 size,
                 facets,
                 sameAuthor,
@@ -78,7 +76,6 @@ class DuplicateCandidate(
                 first,
                 second,
                 layers.title,
-                layers.description,
                 layers.size,
                 layers.facets,
                 foundFor,
@@ -100,13 +97,12 @@ class DuplicateCandidate(
 }
 
 /**
- * When the candidates were last looked for, by which encoder of texts, of how many works; the models of the user's
- * answers as the plugin of pairs [model] packed them ([PairModel]): of one work ([same]) and of one series ([series]),
- * none of a kind no pair was said to be of.
+ * When the candidates were last looked for, of how many works; the models of the user's answers as the plugin of pairs
+ * [model] packed them ([PairModel]): of one work ([same]) and of one series ([series]), none of a kind no pair was said
+ * to be of.
  */
 class DuplicateSearch(
     val madeAt: Instant,
-    val encoder: String,
     val works: Int,
     val model: String?,
     val same: ByteArray?,

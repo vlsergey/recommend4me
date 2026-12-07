@@ -5,7 +5,6 @@ import io.github.vlsergey.recommend4me.database.worklist.tables.references.ITEM_
 import io.github.vlsergey.recommend4me.database.worklist.tables.references.ITEM_NUMBER
 import io.github.vlsergey.recommend4me.database.worklist.tables.references.ITEM_TEXT
 import io.github.vlsergey.recommend4me.database.worklist.tables.references.ITEM_VALUE
-import io.github.vlsergey.recommend4me.database.worklist.tables.references.ITEM_VECTOR
 import java.math.BigDecimal
 import java.math.MathContext
 import org.duckdb.DuckDBAppender
@@ -16,8 +15,8 @@ import org.duckdb.DuckDBConnection
  * source, the work it is of and its rank among the work's items, whether the work is of several, its dates, what
  * changes of its work without it to its [DIGITS], its title, the dates of what its work is made of ([WorkDatum]) and
  * the sweeps of the stages that did it ([WorkStage]) —; and of the tables beside, a row of every value of a filter
- * facet, of every number, of every value a model gives it, of every text held whole and of every vector of a text:
- * appended, in the order of the columns of the script.
+ * facet, of every number, of every value a model gives it and of every text held whole: appended, in the order of the
+ * columns of the script.
  */
 object ListDocuments {
 
@@ -37,7 +36,6 @@ object ListDocuments {
         private val numbers = of(connection, ITEM_NUMBER)
         private val models = of(connection, ITEM_MODEL)
         private val texts = of(connection, ITEM_TEXT)
-        private val vectors = of(connection, ITEM_VECTOR)
 
         /** The rows of the [row] appended. */
         fun append(row: ListRow) {
@@ -47,19 +45,9 @@ object ListDocuments {
             row.numbers.forEach { (number, value) -> row(numbers, key, number, value) }
             row.model.forEach { (facet, keys) -> listed(models, key, facet, keys) }
             row.texts.forEach { (textKey, text) -> row(texts, key, textKey, text) }
-            row.vectors?.let { v -> v.packed.forEach { (textKey, packed) -> vector(key, v.encoder, textKey, packed) } }
         }
 
-        private fun vector(key: String, encoder: String, textKey: String, packed: ByteArray) {
-            vectors.beginRow()
-            vectors.append(key)
-            vectors.append(encoder)
-            vectors.append(textKey)
-            vectors.append(packed)
-            vectors.endRow()
-        }
-
-        override fun close() = listOf(items, values, numbers, models, texts, vectors).forEach { it.close() }
+        override fun close() = listOf(items, values, numbers, models, texts).forEach { it.close() }
     }
 
     /** Of what changes of a work without its item, the columns of the [values] appended to [a], each to its digits. */
@@ -86,7 +74,6 @@ object ListDocuments {
         a.append(row.title)
         WorkDatum.entries.forEach { a.add(row.dates[it]) }
         WorkStage.entries.forEach { stage -> a.add(row.stages[stage].takeIf { it > 0 }) }
-        a.add(row.vectors?.at)
         a.endRow()
     }
 

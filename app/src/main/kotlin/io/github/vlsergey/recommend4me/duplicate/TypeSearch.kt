@@ -223,14 +223,13 @@ private constructor(
         private const val CHUNK = 4096
 
         /**
-         * The search of the [type] by the [encoder]'s vectors: every site read, every value of the type weighed by how
-         * rare it is among every work of the type, its facet given its place; the pairs answered on ([said]) passed
-         * over both ways. The share of the works read told to [progress] as every site is read.
+         * The search of the [type]: every site read, every value of the type weighed by how rare it is among every work
+         * of the type, its facet given its place; the pairs answered on ([said]) passed over both ways. The share of
+         * the works read told to [progress] as every site is read.
          */
         fun read(
             reads: WholeReads,
             type: TypeStore,
-            encoder: String,
             said: Map<Pair<ItemKey, ItemKey>, DuplicateAnswer>,
             index: ListIndex,
             progress: (Double) -> Unit,
@@ -253,7 +252,7 @@ private constructor(
                 type.sources
                     .parallelStream()
                     .map { s ->
-                        SearchSide.read(s, encoder, model, index, authors.getValue(s.id), authorTexts, manners).also {
+                        SearchSide.read(s, model, index, authors.getValue(s.id), authorTexts, manners).also {
                             progress(read.addAndGet(counts.getValue(s.id)) / total)
                             synchronized(logged) { logged.advance(counts.getValue(s.id)) }
                         }
