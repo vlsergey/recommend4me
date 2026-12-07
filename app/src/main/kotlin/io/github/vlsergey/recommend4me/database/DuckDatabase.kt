@@ -21,10 +21,11 @@ private val log = LoggerFactory.getLogger(DuckDatabase::class.java)
  * never the only copy of the user's word. Made by its one [script] (a resource) as it is new; of tables lacking only
  * columns the script adds, of no NOT NULL, widened in place, their rows kept ([DuckWidening]); made anew, empty, as its
  * tables — their columns, keys and indexes — are other than the script makes otherwise: what it holds is made again by
- * the work that wrote it. Opened once and held open till the end; every use a connection of its own made of the one it
- * opened ([DuckDBConnection.duplicate]), and — of a file [refused] to a computation that reads nothing of a database —
- * none on such a computation ([DatabaseRefused]): the index of the list is read by them, as its Lucene index was. Of
- * the memory, at most [memory].
+ * the work that wrote it; of another storage version than the library makes a new file of, copied into one of it
+ * ([DuckStorage]), whose checkpoints vacuum the rows deleted. Opened once and held open till the end; every use a
+ * connection of its own made of the one it opened ([DuckDBConnection.duplicate]), and — of a file [refused] to a
+ * computation that reads nothing of a database — none on such a computation ([DatabaseRefused]): the index of the list
+ * is read by them, as its Lucene index was. Of the memory, at most [memory].
  */
 class DuckDatabase(
     /** What the file is named by where it is listed: "<type>/list", "<type>/work_duplicates". */
@@ -83,7 +84,8 @@ class DuckDatabase(
 
     /**
      * The file opened — made by the script when new; of tables lacking only columns it adds, widened in place
-     * ([DuckWidening.widened]); of other tables than it makes, made anew.
+     * ([DuckWidening.widened]); of other tables than it makes, made anew; of another storage version, copied into one
+     * of the library's ([DuckStorage]).
      */
     private fun opened(): DuckDBConnection {
         Files.createDirectories(file.toAbsolutePath().parent)
@@ -111,6 +113,10 @@ class DuckDatabase(
             }
         }
         if (empty) DuckTables.run(connection, sql)
+        else if (DuckStorage.other(connection, file)) {
+            DuckStorage.copy(connection, file, name)
+            connection = connect()
+        }
         return connection
     }
 
