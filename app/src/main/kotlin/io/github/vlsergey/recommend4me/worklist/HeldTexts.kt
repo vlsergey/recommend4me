@@ -34,15 +34,25 @@ object HeldTexts {
             of(it, keys, fields)
         }
 
-    /** Of the items [keys], the value of each of the [fields] they have, by the field, as the [db] has it. */
+    /**
+     * Of the items [keys], the value of each of the [fields] they have, by the field, as the [db] has it:
+     * [ListAmong.BY_INDEX] of them at a time, each found by the index of the key. Asked for together, the items of a
+     * turn of the stage of the vectors — a thousand works, more items — were more, and the turn read the vectors of
+     * every item of the books' index, three million rows, 3 GB on the hard disk: 80 s of a turn's 120 (2026-12-07).
+     * Found by the index, a thousand items' rows are read in 5.6 s, the disk's cache cold.
+     */
     fun of(db: DSLContext, keys: Collection<ItemKey>, fields: List<String>): Map<ItemKey, Map<String, ByteArray>> {
-        if (keys.isEmpty()) return emptyMap()
         val out = HashMap<ItemKey, HashMap<String, ByteArray>>()
-        ListAmong.of(db, keys.map { it.toString() }) {
-            read(db, fields, ListAmong::keyIn) { key, k, value ->
-                out.getOrPut(ItemKey.parse(key)) { HashMap() }[fields[k]] = value
+        keys
+            .map { it.toString() }
+            .chunked(ListAmong.BY_INDEX)
+            .forEach { some ->
+                ListAmong.of(db, some) {
+                    read(db, fields, ListAmong::keyIn) { key, k, value ->
+                        out.getOrPut(ItemKey.parse(key)) { HashMap() }[fields[k]] = value
+                    }
+                }
             }
-        }
         return out
     }
 
