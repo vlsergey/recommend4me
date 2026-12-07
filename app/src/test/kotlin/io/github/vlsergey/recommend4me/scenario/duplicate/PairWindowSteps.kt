@@ -145,7 +145,7 @@ class PairWindowSteps(
         assertTrue(was != now, "$field: $was, as before")
     }
 
-    /** The window of the pair has no row of the field [field]: neither work has it, or it is not compared. */
+    /** The work [a] of [aSource] among the pairs of its own window of the duplicates with the work [b] of [bSource]. */
     @Then("the work {string} of {string} is paired with the work {string} of {string}")
     fun pairedWith(a: String, aSource: String, b: String, bSource: String) {
         val own = keyOf(aSource, a)
