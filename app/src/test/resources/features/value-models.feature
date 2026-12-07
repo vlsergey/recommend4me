@@ -47,10 +47,9 @@ Feature: Every value of a facet learnt of its own answers
       | field    | value      | answer |
       | universe | U4 of fake | yes    |
     And the background has run
-    And the work "kept" of "ownsite" is offered its characters:
-      | every one | noted |
-    # The characters' model fitted again on the same answers, three times over
-    When the user answers on the works of "ownsite":
+    # The user's "no" of "all named" on Figure 9 of bram1 is taken back as a "yes" on it is: the answers are the same
+    # from here on
+    And the user answers on the works of "ownsite":
       | work  | field      | value    | answer |
       | bram1 | characters | Figure 9 | yes    |
     And the background has run
@@ -58,7 +57,10 @@ Feature: Every value of a facet learnt of its own answers
       | work  | field      | value    | answer     |
       | bram1 | characters | Figure 9 | taken back |
     And the background has run
-    And the user answers on the works of "ownsite":
+    And the work "kept" of "ownsite" is offered its characters:
+      | every one | noted |
+    # The characters' model fitted again on the same answers, twice over
+    When the user answers on the works of "ownsite":
       | work  | field      | value    | answer |
       | bram1 | characters | Figure 9 | yes    |
     And the background has run

@@ -23,8 +23,6 @@ internal class WholeSearch(
     private val penalties: Penalties,
     private val folds: IntArray,
     private val card: Cublas?,
-    /** Whether the [design] is the last state's: a block of the items it does not know ends it ([UnknownBlock]). */
-    private val layoutCarried: Boolean,
     private val stop: () -> Boolean,
 ) {
     private val m = portions.values.valueCount
@@ -47,14 +45,14 @@ internal class WholeSearch(
     /**
      * Every model searched from its start of [starts] (of [Bilinear]'s layout) over the one portion of the items, its
      * held-out loss added to its sums of [held] — of every pair — and of [unseen] — of the values no item outside its
-     * fold has. A second portion of items ends it ([NotWhole]).
+     * fold has. Of one portion alone ([TaskPortions.most]): a second one fails.
      */
     fun run(starts: List<FloatArray>, held: List<Bilinear.Held>, unseen: List<Bilinear.Held>) {
         var searched = false
         portions.forEach { portion ->
             if (stop()) throw CancellationException("the fitting is given up")
             if (portion.itemCount == 0) return@forEach
-            fitsWhole(portion, searched)
+            check(!searched) { "the items are of more than one portion" }
             assigned = portion.assigned.any { it.isNotEmpty() }
             val problem = Problem(Descent.withHints(portions, portion, 0L), design, BilinearSuggester.FOLDS)
             val seen = Array(BilinearSuggester.FOLDS) { BooleanArray(m) }
@@ -62,16 +60,6 @@ internal class WholeSearch(
             searchAll(problem, starts, held, unseen) { fold -> BooleanArray(m) { !seen[fold][it] } }
             searched = true
         }
-    }
-
-    /**
-     * The [portion] one the search can go on with: the first of items ([searched] none before), of the blocks the
-     * layout carried knows.
-     */
-    private fun fitsWhole(portion: SuggestionTask, searched: Boolean) {
-        if (searched) throw NotWhole()
-        val unknown = if (layoutCarried) design.unknownBlocks(portion) else emptyList()
-        if (unknown.isNotEmpty()) throw UnknownBlock(unknown)
     }
 
     /**
@@ -141,6 +129,3 @@ internal class WholeSearch(
         const val MAX_STEPS = 300
     }
 }
-
-/** The items came in more than one portion ([WholeSearch]): the descent over the portions fits them. */
-internal class NotWhole : IllegalStateException("the items are of more than one portion")

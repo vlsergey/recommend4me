@@ -30,10 +30,16 @@ import io.github.vlsergey.recommend4me.onnx.Onnx
  * ONE VERSION (owner, 2026-11-19: "merge bilinear into one version"): "bilinear-2", the one that searched a portion's
  * works whole beside "bilinear-1", which descended them as any other.
  *
- * A REFIT GOES ON FROM THE STATE FITTED LAST: its weights carried to the facet as it is now, by the keys of the
- * features and the values, its layout's scales kept, and the penalty chosen again beside the last one — three walks
- * where a fitting from scratch takes five to eight. From scratch only the first time, or when the last state does not
- * read the facet.
+ * A REFIT OF MORE ITEMS THAN A PORTION HOLDS GOES ON FROM THE STATE FITTED LAST: its weights carried to the facet as it
+ * is now, by the keys of the features and the values, its layout's scales kept, and the penalty chosen again beside the
+ * last one — three walks where a fitting from scratch takes five to eight. From scratch only the first time, or when
+ * the last state does not read the facet.
+ *
+ * A FACET SEARCHED WHOLE IS FITTED FROM SCRATCH AT EVERY REFIT: its search goes to its minimum (user, 2026-12-07: "a
+ * refit goes to convergence"), and the same answers make the same model. Gone on from the last state, it did not: the
+ * model is of two sides multiplied, of many minima, and the one reached is the one nearest the start — of 60 works of
+ * the characters of the tests, the penalty walked down to 1e-7 where the loss is all but flat, and three refits on the
+ * same answers moved a character's chance from 0.12 to 0.06. Its start and its penalties are then of the data alone.
  */
 class BilinearSuggester
 internal constructor(
@@ -46,9 +52,13 @@ internal constructor(
 
     override fun fit(portions: TaskPortions, previous: FittedSuggester?, stop: () -> Boolean): FittedSuggester? {
         if (portions.values.valueCount == 0 || portions.items == 0) return null
-        // GONE ON FROM THE STATE FITTED LAST: a few answers or works more move the optimum a little, and the walk to it
-        // from the last is short
-        val last = (previous as? FittedBilinear)?.takeIf { it.folds.size == FOLDS && it.rank == RANK }
+        // GONE ON FROM THE STATE FITTED LAST, of more items than a portion holds: a few answers or works more move the
+        // optimum a little, and the walk to it from the last is short. Of fewer, from scratch: the same answers, the
+        // same model
+        val last =
+            (previous as? FittedBilinear)?.takeIf {
+                it.folds.size == FOLDS && it.rank == RANK && portions.items > portions.most
+            }
         return PortionFitting(portions, last, onnx?.cudaLibraries()?.let(Cublas::open), stop).fitted()
     }
 

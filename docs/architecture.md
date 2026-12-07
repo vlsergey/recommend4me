@@ -351,7 +351,9 @@ more than a portion of ten thousand works. A facet of no more works than a porti
 fitted over them whole (`bilinear-2`, the one version of the model since 2026-11-19): every
 model's minimum searched by L-BFGS (`WholeSearch`, every penalty's folds in one product a step);
 of author.today's tags a held-out loss of 0.0007 where the descent over portions held 0.002 at
-its best, in a tenth of the time. A facet of more descends a portion at a time (Adam, every penalty's every fold in one product), walking the portions a few times — from
+its best, in a tenth of the time — from scratch at every refit, so that the same answers make the
+same model: gone on from the last state, the search reached the minimum nearest it, and refits on
+the same answers moved a character's chance by half (2026-12-07). A facet of more descends a portion at a time (Adam, every penalty's every fold in one product), walking the portions a few times — from
 scratch once to see them (the input blocks are the portions' own: the value side has no work and
 tells none), three to six to descend, once to score them by the model kept; gone on from the
 state fitted last, twice and once, unless the works have a block its layout does not know. The

@@ -138,13 +138,9 @@ internal class PortionFitting(
         // Model q: the penalty q / folds, the fold q % folds
         val starts = List(count) { q -> start(penalties[q / folds], q % folds) }
         val models = Models(penalties, starts, layout)
-        // Of no more items than a portion holds — of the survey's one portion, or the last state's — every model
-        // searched over them whole; else the descent over the portions
-        val alone = survey == null || survey.portions == 1
-        if (alone && portions.items <= TaskPortions.MOST)
-            searchedWhole(design, survey, models)?.let {
-                return it.tried
-            }
+        // Of no more items than a portion holds every model searched over them whole; else the descent over the
+        // portions
+        if (portions.items <= portions.most) return searchedWhole(design, models)
         val descent = Descent(portions, design, rank, models.penalties, models.ofFold, card, plan, survey == null, stop)
         descent.run(starts, models.heldOf, models.unseenOf)
         walks += plan.walks
@@ -154,27 +150,17 @@ internal class PortionFitting(
     }
 
     /**
-     * Every one of the [models] searched over the items whole ([WholeSearch]) on the [design]; null when they came in
-     * more than one portion after all, their sums held out back to nought for the descent.
+     * Every one of the [models] searched over the items whole ([WholeSearch]) on the [design]: what every penalty held
+     * out, null when no item has a value.
      */
-    private fun searchedWhole(design: Design, survey: Survey?, models: Models): Searched? =
-        try {
-            val search =
-                WholeSearch(portions, design, rank, models.penalties, models.ofFold, card, survey == null, stop)
-            search.run(models.starts, models.heldOf, models.unseenOf)
-            walks += 1
-            where = search.where
-            timing = search.timing.told()
-            Searched(if (search.assigned) models.tried(search.point) else null)
-        } catch (e: NotWhole) {
-            log.info("{}: descended over the portions", e.message)
-            walks += 1
-            models.cleared()
-            null
-        }
-
-    /** What a search of the items whole made: what every penalty held out, null when no item has a value. */
-    private class Searched(val tried: List<Tried>?)
+    private fun searchedWhole(design: Design, models: Models): List<Tried>? {
+        val search = WholeSearch(portions, design, rank, models.penalties, models.ofFold, card, stop)
+        search.run(models.starts, models.heldOf, models.unseenOf)
+        walks += 1
+        where = search.where
+        timing = search.timing.told()
+        return if (search.assigned) models.tried(search.point) else null
+    }
 
     /**
      * The models of a fitting of [tried] and [starts]: model q of the penalty q / folds and the fold q % folds, every
@@ -193,9 +179,6 @@ internal class PortionFitting(
         private val unseen = List(tried.size) { Bilinear.Held() }
         val heldOf = List(count) { held[it / f] }
         val unseenOf = List(count) { unseen[it / f] }
-
-        /** Every sum held out back to nought. */
-        fun cleared() = (held + unseen).forEach { it.clear() }
 
         /** What every penalty held out and its folds' weights of the [point]. */
         fun tried(point: EnsemblePoint): List<Tried> = tried.mapIndexed { j, penalty ->

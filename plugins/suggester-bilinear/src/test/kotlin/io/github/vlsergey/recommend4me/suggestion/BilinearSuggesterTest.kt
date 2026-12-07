@@ -430,11 +430,11 @@ class BilinearSuggesterTest {
 
     private fun goneOnAsFromScratch(suggester: BilinearSuggester) {
         val small = task(240)
-        val last = assertNotNull(suggester.fit(whole(small)))
+        val last = assertNotNull(suggester.fit(Cut(small, PORTION)))
         // Sixty items more, the same values: the refit starts where the last one stopped
         val task = task(300)
-        val again = assertNotNull(suggester.fit(whole(task), last))
-        val scratch = assertNotNull(suggester.fit(whole(task)))
+        val again = assertNotNull(suggester.fit(Cut(task, PORTION), last))
+        val scratch = assertNotNull(suggester.fit(Cut(task, PORTION)))
         val rows = IntArray(task.itemCount) { it }
         val a = scored(again, task).of(rows)
         val b = scored(scratch, task).of(rows)
@@ -448,6 +448,27 @@ class BilinearSuggesterTest {
             }
         }
         assertTrue(agree >= all * 0.95, "$agree of $all pairs agree")
+    }
+
+    @Test
+    fun `a facet searched whole, fitted again on the same items, is the model fitted of them from scratch`() {
+        val suggester = BilinearSuggester()
+        val task = answered(task(300, wrong = 5))
+        val scratch = scored(assertNotNull(suggester.fit(whole(task))), task)
+        // Fitted last of other items, and of these: the refit no nearer either
+        val other = assertNotNull(suggester.fit(whole(task(240))))
+        val again = assertNotNull(suggester.fit(whole(task), other))
+        val twice = assertNotNull(suggester.fit(whole(task), again))
+        val rows = IntArray(task.itemCount) { it }
+        val expected = scratch.of(rows)
+        for ((what, fit) in listOf("after other items" to again, "after the same" to twice)) {
+            val actual = scored(fit, task).of(rows)
+            rows.forEach { i ->
+                expected[i].indices.forEach { v ->
+                    assertEquals(expected[i][v], actual[i][v], SCORE_32, "$what: item $i, value $v")
+                }
+            }
+        }
     }
 
     @Test
@@ -620,6 +641,7 @@ class BilinearSuggesterTest {
         TaskPortions {
         override val values: SuggestionTask = task.valueSide()
         override val items: Int = task.itemCount
+        override val most: Int = size
 
         var walks = 0
             private set
@@ -683,11 +705,10 @@ class BilinearSuggesterTest {
         const val WALKS_FROM_SCRATCH = 10
 
         /**
-         * The walks of a fitting gone on from the last state: the search of the items whole tried — of no more items
-         * than a portion holds, cut here in several, given up at the second ([NotWhole]) —, descending twice, scoring
-         * once.
+         * The walks of a fitting gone on from the last state, of more items than a portion holds: descending twice,
+         * scoring once.
          */
-        const val WALKS_GONE_ON = 4
+        const val WALKS_GONE_ON = 3
 
         /** The collections of the garbage a portion held by nothing is waited for, and the pause between them. */
         const val COLLECTIONS = 10

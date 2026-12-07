@@ -18,6 +18,13 @@ interface TaskPortions {
     /** How many items in all the portions hold. */
     val items: Int
 
+    /**
+     * The most items a portion of these holds: [MOST] as the application cuts them; of no more [items], one portion
+     * holds them all — what a suggester may search over whole.
+     */
+    val most: Int
+        get() = MOST
+
     fun forEach(action: (SuggestionTask) -> Unit)
 
     companion object {

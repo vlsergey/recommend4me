@@ -60,7 +60,6 @@ class DescentBench {
                 Penalties(floatArrayOf(lambda), floatArrayOf(lambda)),
                 intArrayOf(0),
                 card,
-                layoutCarried = false,
                 stop = { false },
             )
         val held = Bilinear.Held()
