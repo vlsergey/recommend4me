@@ -14,14 +14,20 @@ Feature: The site's pages and the works' tags as the application's interface
     And on the page of the work "x1" of "tagsite" the field "universe" is told by the key "standard:facet.universe"
     And on the page of the work "x1" of "tagsite" the field "pairing" is told by the key "tagsite:facet.pairing"
     And on the page of the work "x1" of "tagsite" the field "tags" is told by the key "standard:facet.tags"
-    And of the work "x1" of "tagsite" the likeliest tag unanswered is one of its "space, ships", its "dragons" but offered
-    And the work "x1" of "tagsite" is given or offered 3 tags at least
-    And the more tags of the work "x1" of "tagsite" hold every one offered and more, the likeliest first
-    And the values suggested for the work "x1" of "tagsite" are of the site's fields, each named, of a chance
-    And the site's tags of the work "w1" of "tagsite" are "space, ships, magic", not to answer on
-    And the work "w1" of "tagsite" likely has its tag "space", its "magic" less likely than it and "ships"
-    And the work "w1" of "tagsite" shows its tag "magic" by its name, with its chance
-    And the work "w1" of "tagsite" shows its tags "space, ships, magic" as the site's, the model's offers after them
+    And the tags of the work "x1" of "tagsite" show:
+      | tags                     | on its | as                                              |
+      | the likeliest unanswered | page   | one of space, ships                             |
+      | dragons                  | page   | offered, if at all                              |
+      | given or offered         | page   | 3 at least                                      |
+      | more, asked for          | page   | every one offered and more, the likeliest first |
+      | suggested                | page   | of the site's fields, each named, of a chance   |
+    And the tags of the work "w1" of "tagsite" show:
+      | tags                | on its | as                                        |
+      | the site's own      | screen | space, ships, magic, not to answer on     |
+      | space               | screen | likely                                    |
+      | magic               | screen | less likely than space and ships          |
+      | magic               | screen | by its name, with its chance              |
+      | space, ships, magic | screen | the site's, the model's offers after them |
 
   @ci
   Scenario: The work's tags answered on and added by their names, the site's word not
@@ -30,7 +36,10 @@ Feature: The site's pages and the works' tags as the application's interface
       | work | field | value | answer |
       | x1   | tags  | space | yes    |
       | x1   | tags  | ships | no     |
-    Then the page of the work "x1" of "tagsite" shows its tag "space" said, its "ships" taken away with its chance
+    Then the tags of the work "x1" of "tagsite" show:
+      | tags  | on its | as                          |
+      | space | page   | said                        |
+      | ships | page   | taken away, with its chance |
     When the user adds to the work "x1" of "tagsite" the tag named "MAGIC", a tag of that name, none made
     And the user answers on the works of "tagsite":
       | work | field | value  | answer |
@@ -50,21 +59,40 @@ Feature: The site's pages and the works' tags as the application's interface
     And the user grades the works "d3, d4, d5, d6, d7, d8" of "tagsite" 1
     And the user has the model of the grades of "books" fitted
     And the user has the worth of every part of the input of "books" measured
-    Then the worth of the parts of "books" is measured of the whole model and of the part "standard:facet.tag"
-    And the screen of the work "x1" of "tagsite" explains it part by part, the strongest first, "standard:facet.tag" among them
-    And the page of the work "x1" of "tagsite" explains it by the parts alone
-    And the model that had not seen the work "s3" of "tagsite" is still being fitted
+    Then the page of the models of "books" shows:
+      | whole model's worth measured        | yes                |
+      | parts' worth measured, among others | standard:facet.tag |
+    And the expectation of the work "x1" of "tagsite" shows:
+      | explained               | part by part, the strongest first |
+      | part standard:facet.tag | by its values                     |
+      | on its site's page      | by the parts alone                |
+    And the expectation of the work "s3" of "tagsite" shows:
+      | the model that had not seen it | being fitted |
     When the background has run
-    Then the model that had not seen the work "s3" of "tagsite" explains it
-    And of the work "x1" of "tagsite", not graded, no model that had not seen it is told
-    When the user compares the scorers of the grades of "books" twice, the second press answered by the first
-    Then the scorers of the grades of "books" were compared as begun, every one measured on its grades and timed
+    Then the expectation of the work "s3" of "tagsite" shows:
+      | the model that had not seen it | explaining it |
+    And the expectation of the work "x1" of "tagsite" shows:
+      | the model that had not seen it | none |
+    # Pressed again while the first is under way: answered as it stands, not begun again
+    When the user presses on the page of the models of "books":
+      | press               | of     |
+      | compare the scorers | grades |
+      | compare the scorers | grades |
+    And the background has run
+    Then the page of the models of "books" shows the comparison of "the scorers of the grades":
+      | begun at the press | yes                                                                                |
+      | ended              | yes                                                                                |
+      | grades measured on | some                                                                               |
+      | plugins            | boosted-trees, factorization-machine, kernel-arccos, knn-cosine, pairwise-logistic |
+      | every one          | measured                                                                           |
     # A tag two graded works now have: a feature the model kept does not know, the work told of as it is now
     When the user answers on the works of "tagsite":
       | work | field | value            | answer |
       | s4   | tags  | Совсем новый тег | yes    |
       | s3   | tags  | Совсем новый тег | yes    |
-    Then the page of the work "s3" of "tagsite" shows its tag named "Совсем новый тег"
+    Then the tags of the work "s3" of "tagsite" show:
+      | tags             | on its | as          |
+      | Совсем новый тег | page   | by its name |
 
   @ci
   Scenario: The series of a work as its works say it and as its page lists it

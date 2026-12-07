@@ -1,18 +1,16 @@
 package io.github.vlsergey.recommend4me.scenario.picture
 
+import io.cucumber.datatable.DataTable
 import io.cucumber.java.en.Given
 import io.cucumber.java.en.Then
 import io.cucumber.java.en.When
 import io.github.vlsergey.recommend4me.FakeSites
-import io.github.vlsergey.recommend4me.api.model.PictureInfo
 import io.github.vlsergey.recommend4me.background.HeldBackground
-import io.github.vlsergey.recommend4me.capture.CaptureController
 import io.github.vlsergey.recommend4me.item.ItemsController
 import io.github.vlsergey.recommend4me.setvector.SetKind
 import io.github.vlsergey.recommend4me.source.Stores
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
-import kotlin.test.assertTrue
 import org.springframework.http.MediaType
 
 /**
@@ -23,7 +21,6 @@ import org.springframework.http.MediaType
 class PictureSteps(
     private val stores: Stores,
     private val sites: FakeSites,
-    private val captures: CaptureController,
     private val items: ItemsController,
     private val background: HeldBackground,
 ) {
@@ -35,20 +32,36 @@ class PictureSteps(
     fun coloured(name: String, rgb: String) =
         sites.answers("${HostedPictures.BASE}/$name", HostedPictures.picture(rgb.toInt(HEX)), PNG)
 
-    /** The host of the pictures gives at [name] the picture kept as [saved] of the tests' resources. */
-    @Given("the host of the pictures gives {string} saved as {string}")
-    fun saved(name: String, saved: String) {
-        val bytes = javaClass.getResource("/$saved")?.readBytes() ?: error("No picture saved as $saved")
-        sites.answers("${HostedPictures.BASE}/$name", bytes, MediaType.parseMediaType("image/avif"))
+    /**
+     * What the host of the pictures gives at the name of every row, "as": "the colour <rgb in hex>", "a colour of its
+     * own", "the file <a picture kept in the tests' resources>", "no picture" (bytes that are none), "nothing the first
+     * time" (refused, as by a host down); of a row of a "count", as many pictures, "#" in the name their number from 1.
+     */
+    @Given("the host of the pictures gives:")
+    fun gives(rows: DataTable) =
+        rows.asMaps().forEachIndexed { r, row ->
+            val count = row["count"]?.takeIf { it.isNotEmpty() }?.toInt() ?: 1
+            (1..count).forEach { k ->
+                give(row["picture"].orEmpty().replace("#", "$k"), row["as"].orEmpty(), k + r * ROW)
+            }
+        }
+
+    private fun give(name: String, what: String, number: Int) {
+        val address = "${HostedPictures.BASE}/$name"
+        when {
+            what.startsWith(COLOUR) -> coloured(name, what.removePrefix(COLOUR))
+            what == "a colour of its own" ->
+                sites.answers(address, HostedPictures.picture(OTHERS[number % OTHERS.size] + number), PNG)
+            what.startsWith(FILE) -> {
+                val saved = what.removePrefix(FILE)
+                val bytes = javaClass.getResource("/$saved")?.readBytes() ?: error("No picture saved as $saved")
+                sites.answers(address, bytes, MediaType.parseMediaType("image/avif"))
+            }
+            what == "no picture" -> sites.answers(address, "no picture at all".toByteArray(), PNG)
+            what == "nothing the first time" -> sites.silentAt(address, 1)
+            else -> error("no picture given as \"$what\"")
+        }
     }
-
-    /** The host of the pictures gives at [name] bytes that are no picture, as if a picture. */
-    @Given("the host of the pictures gives {string} that is no picture")
-    fun broken(name: String) = sites.answers("${HostedPictures.BASE}/$name", "no picture at all".toByteArray(), PNG)
-
-    /** The host of the pictures answers not the first request of [name]: refused, as by a host down. */
-    @Given("the host of the pictures does not answer {string} the first time")
-    fun silentOnce(name: String) = sites.silentAt("${HostedPictures.BASE}/$name", 1)
 
     /**
      * The background runs till the pictures listed are downloaded, and no further: the application stopped before it
@@ -61,30 +74,17 @@ class PictureSteps(
         } while (ran != "pictures")
     }
 
-    private fun picture(work: String, source: String, position: Int): PictureInfo {
+    /**
+     * Every picture of the work, a row a picture in the order of their places — the cover first —: "analysed" (yes,
+     * no), and what it is "told" when it could not be (empty when nothing failed of it).
+     */
+    @Then("the pictures of the work {string} of {string} are:")
+    fun are(work: String, source: String, rows: DataTable) {
         val pictures = items.getItem(source, idOf(source, work)).body!!.pictures
-        return assertNotNull(pictures.singleOrNull { it.position == position }, "the picture $position of $pictures")
-    }
-
-    @Then("the picture {int} of the work {string} of {string} is analysed")
-    fun analysed(position: Int, work: String, source: String) {
-        val picture = picture(work, source, position)
-        assertTrue(picture.analyzed && picture.error == null, "${picture.analyzed}: ${picture.error}")
-    }
-
-    /** The picture is not analysed yet, and nothing failed of it. */
-    @Then("the picture {int} of the work {string} of {string} is not analysed yet")
-    fun notYet(position: Int, work: String, source: String) {
-        val picture = picture(work, source, position)
-        assertTrue(!picture.analyzed && picture.error == null, "${picture.analyzed}: ${picture.error}")
-    }
-
-    /** The picture is not analysed, its error told as the application tells it. */
-    @Then("the picture {int} of the work {string} of {string} is not analysed, told {string}")
-    fun notAnalysed(position: Int, work: String, source: String, error: String) {
-        val picture = picture(work, source, position)
-        assertTrue(!picture.analyzed, "analysed")
-        assertEquals(error, picture.error)
+        assertEquals(
+            rows.asMaps().map { listOf(it["analysed"], it["told"].orEmpty()) },
+            pictures.map { listOf(if (it.analyzed) "yes" else "no", it.error.orEmpty()) },
+        )
     }
 
     /** The work has a vector of the set of its screenshots, by the directions of the sets of its content type now. */
@@ -97,11 +97,16 @@ class PictureSteps(
     }
 
     private companion object {
-        /** The place of the pictures in a page of the sites of the tests ("alpha" and "beta"). */
-        const val PICTURES = 4
-
         const val HEX = 16
+        const val COLOUR = "the colour "
+        const val FILE = "the file "
 
         val PNG: MediaType = MediaType.IMAGE_PNG
+
+        /** The numbers a row of pictures each of a colour of its own adds to its colours: a row apart from another. */
+        const val ROW = 50
+
+        /** The colours of the pictures each of a colour of its own, its number added. */
+        val OTHERS = listOf(0xC03020, 0x20C0B0, 0xB0B020, 0x9030C0, 0xE08040, 0x30E070, 0x7070F0, 0xF070B0, 0x606060)
     }
 }

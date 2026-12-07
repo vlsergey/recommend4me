@@ -1,51 +1,49 @@
 package io.github.vlsergey.recommend4me.scenario.model
 
-import io.cucumber.java.en.Given
 import io.cucumber.java.en.Then
 import io.cucumber.java.en.When
-import io.github.vlsergey.recommend4me.api.model.RatingRequest
 import io.github.vlsergey.recommend4me.api.model.WorkScope
-import io.github.vlsergey.recommend4me.background.HeldBackground
-import io.github.vlsergey.recommend4me.capture.CaptureController
 import io.github.vlsergey.recommend4me.database.worklist.tables.references.ITEM
-import io.github.vlsergey.recommend4me.item.GradesController
 import io.github.vlsergey.recommend4me.item.ItemKey
+import io.github.vlsergey.recommend4me.model.AverageWork
+import io.github.vlsergey.recommend4me.model.Averages
+import io.github.vlsergey.recommend4me.model.NumberSpread
 import io.github.vlsergey.recommend4me.model.Recommendations
 import io.github.vlsergey.recommend4me.model.SweepState
 import io.github.vlsergey.recommend4me.model.WorkPredictions
-import io.github.vlsergey.recommend4me.scenario.site.SiteWorkSteps
+import io.github.vlsergey.recommend4me.plugin.Plugins
 import io.github.vlsergey.recommend4me.source.Stores
 import io.github.vlsergey.recommend4me.task.KeyedKind
 import io.github.vlsergey.recommend4me.task.Task
 import io.github.vlsergey.recommend4me.task.TaskCursor
 import io.github.vlsergey.recommend4me.task.Tasks
 import io.github.vlsergey.recommend4me.task.inBackground
+import io.github.vlsergey.recommend4me.wholly
 import io.github.vlsergey.recommend4me.worklist.ListIndexes
 import io.github.vlsergey.recommend4me.worklist.ListPredictions
 import kotlin.math.abs
 import kotlin.test.assertEquals
 import kotlin.test.assertNotEquals
-import kotlin.test.assertTrue
+import kotlin.test.assertNotNull
 
 /**
- * The expectations of the works: every work scored in turns of the queue — the marked and rated, then the others — the
- * highest predicted first, from where the turn before left, a pass begun anew by a new model, the same model in turns
- * as in one go. The works of a site of their own ([SITE]): the predictions of no other scenario's are forgotten.
+ * The training and the expectations of the works apart, as the queue does them: a training reads the average work kept
+ * — what the model reads of a work's missing — and counts none; the expectations score every work in turns — the marked
+ * and rated, then the others — the highest predicted first, from where the turn before left, count the average work
+ * along and keep it, and begin a pass anew by a new model. The works of a site of their own ([SITE]): the predictions
+ * of no other scenario's are forgotten.
  */
 class PredictionSteps(
-    private val siteWorks: SiteWorkSteps,
     private val stores: Stores,
-    private val captures: CaptureController,
-    private val grades: GradesController,
+    private val plugins: Plugins,
     private val lists: ListIndexes,
     private val recommendations: Recommendations,
     private val workPredictions: WorkPredictions,
     private val tasks: Tasks,
-    private val background: HeldBackground,
 ) {
-    /** The site's works the scenario made, by their numbers, and those of them it graded. */
-    private val works = HashSet<Long>()
-    private val graded = HashSet<Long>()
+    /** The average work kept before the last training, and the one noted before it was given a number of its own. */
+    private var beforeTraining: AverageWork? = null
+    private var noted: AverageWork? = null
 
     /** What the works of the turns scored so far, turn by turn. */
     private val scoredSoFar = ArrayList<Int>()
@@ -54,8 +52,15 @@ class PredictionSteps(
     private var before: SweepState? = null
     private var restarted: SweepState? = null
 
-    private fun idOf(source: String, work: String): Long =
-        stores.source(source)?.items?.idOf(work) ?: error("$source has no work $work")
+    private fun basis(type: String) = AverageWork.basis(plugins, stores.type(type)!!)
+
+    private fun kept(type: String) = stores.type(type)!!.averageWork.load(basis(type))
+
+    /** Every work of the site, by its number. */
+    private fun works(source: String): Set<Long> = wholly {
+        stores.source(source)!!.items.keys(it)
+    }
+        .mapTo(HashSet()) { it.id }
 
     /** The predictions of the site's works as the index of the list holds them, written so far. */
     private fun predicted(source: String) =
@@ -88,32 +93,40 @@ class PredictionSteps(
         workPredictions.predictNow(type)
     }
 
-    /** The works of the sea graded 5, those of the land 1, and others graded not: the background made of them run. */
-    @Given("the site {string} has {int} works of the sea graded 5, as many of the land graded 1 and as many not graded")
-    fun works(source: String, count: Int) {
-        fun work(name: String, page: String, grade: Int?) {
-            val (title, tags, annotation) = page.split('|')
-            siteWorks.send(source, mapOf("work" to name, "title" to title, "tags" to tags, "annotation" to annotation))
-            val id = idOf(source, name)
-            works += id
-            if (grade != null) {
-                grades.rateItem(source, id, RatingRequest(grade))
-                graded += id
+    /**
+     * The works of the queue, one after another, a row a work: "train the model of the grades"; "train the model of the
+     * grades, the average work given a number of its own" — the average work kept noted first —; "make the
+     * expectations", the pass the training began; "make the expectations in one go".
+     */
+    @When("the queue of {string} does:")
+    fun does(type: String, works: List<String>) = works.forEach { work ->
+        when (work) {
+            "train the model of the grades" -> {
+                beforeTraining = kept(type)
+                inBackground { recommendations.retrain(type) }
             }
+            "train the model of the grades, the average work given a number of its own" -> probed(type)
+            "make the expectations" -> inBackground { workPredictions.predictNow(type) }
+            "make the expectations in one go" ->
+                inBackground { tasks.run(Task(KeyedKind.PREDICT_WORKS)) { inOneGo(type) } }
+            else -> error("no work \"$work\" of the queue")
         }
-        (1..count).forEach { k ->
-            work("sea$k", "Sails $k|sea,ships|Ships sail the sea to distant harbours $k||", SEA)
-            work("land$k", "Fields $k|land,farms|Farmers plough the fields by the river $k||", LAND)
-            work("road$k", "Roads $k|land,sea|A road runs from the farms to the harbour $k||", null)
-        }
-        background.run()
     }
 
-    @When("the expectations of the works of {string} are made in one go")
-    fun oneGo(type: String) = inBackground { tasks.run(Task(KeyedKind.PREDICT_WORKS)) { inOneGo(type) } }
-
-    @Then("every work the scenario made of {string} is expected")
-    fun expected(source: String) = assertEquals(works.toSet(), predicted(source).keys)
+    private fun probed(type: String) {
+        val swept = assertNotNull(kept(type), "no average work kept")
+        noted = swept
+        val averages = swept.averages
+        val numbers = averages.numbers + (OWN to PROBE)
+        stores
+            .type(type)!!
+            .averageWork
+            .save(
+                AverageWork(Averages(averages.vectors, numbers, averages.shares), swept.pictureCenter),
+                basis(type),
+            )
+        inBackground { recommendations.retrain(type) }
+    }
 
     /**
      * The pass in turns of one portion of a few works each, every turn going on from where the one before left, the
@@ -127,7 +140,7 @@ class PredictionSteps(
     fun turns(type: String, source: String, portion: Int) = inBackground {
         tasks.run(Task(KeyedKind.PREDICT_WORKS)) {
             val store = stores.type(type)!!
-            forget(source, works)
+            forget(source, works(source))
             workPredictions.begin(store, "asked")
             val model = store.models.trainedAt()!!
             allOf(type, WorkScope.MARKED, portion)
@@ -147,47 +160,111 @@ class PredictionSteps(
         }
     }
 
+    /**
+     * What the expectations of the type are, a row a fact: "works expected of <site>" ("every one"); "the average work
+     * kept" ("as before the training", "as noted before its number of its own"); "its number of its own read by the
+     * model", "its number of its own kept" (yes, no); "the turns" ("each scoring more than the one before, begun anew
+     * by the new model"); "not graded of <site>, in turns of <n> works" ("as in one go").
+     */
+    @Then("the expectations of {string} are:")
+    fun are(type: String, facts: Map<String, String>) = facts.forEach { (fact, expected) ->
+        val told =
+            when {
+                fact.startsWith(EXPECTED) -> expected(fact.removePrefix(EXPECTED))
+                fact == "the average work kept" -> averageKept(type)
+                fact == "its number of its own read by the model" ->
+                    yes(recommendations.summary(type).meta!!.numbers[OWN] == PROBE)
+                fact == "its number of its own kept" -> yes(kept(type)!!.averages.numbers[OWN] != null)
+                fact == "the turns" -> turns(type)
+                fact.startsWith(NOT_GRADED) -> {
+                    val (source, turns) = fact.removePrefix(NOT_GRADED).split(", in turns of ")
+                    inTurns(type, source, turns.removeSuffix(" works").toInt())
+                }
+                else -> error("no fact \"$fact\" of the expectations")
+            }
+        assertEquals(expected, told, fact)
+    }
+
+    private fun expected(source: String): String {
+        val missing = works(source) - predicted(source).keys
+        return if (missing.isEmpty()) "every one" else "but $missing"
+    }
+
+    private fun averageKept(type: String): String {
+        val kept = kept(type)
+        return when {
+            noted != null && alike(noted!!, kept) -> "as noted before its number of its own"
+            alike(beforeTraining, kept) -> "as before the training"
+            else -> "changed"
+        }
+    }
+
     /** A pass anew: of the new model, begun since the one under way, of its first portion alone. */
-    @Then(
-        "every turn of {string} scored more works than the one before, the pass begun anew of the new model by its " +
-            "first portion"
-    )
-    fun anew(type: String) {
-        assertTrue(scoredSoFar.zipWithNext().all { (a, b) -> a > 0 && b > a }, "scored $scoredSoFar")
+    private fun turns(type: String): String {
         val restarted = restarted!!
-        assertEquals(stores.type(type)!!.models.trainedAt(), restarted.model)
-        assertTrue(restarted.began > before!!.began, "a pass anew")
-        assertTrue(restarted.scored in 1..scoredSoFar.first(), "scored ${restarted.scored}")
+        val growing = scoredSoFar.zipWithNext().all { (a, b) -> a > 0 && b > a }
+        val anew =
+            stores.type(type)!!.models.trainedAt() == restarted.model &&
+                restarted.began > before!!.began &&
+                restarted.scored in 1..scoredSoFar.first()
+        return if (growing && anew) "each scoring more than the one before, begun anew by the new model"
+        else "scored $scoredSoFar, ${this.before} then $restarted"
     }
 
     /** Of the works compared the graded are the training's: the others, forgotten, are expected in turns again. */
-    @Then("the expectations of the works of {string} of {string} not graded are in turns of {int} works as in one go")
-    fun asInOneGo(type: String, source: String, portion: Int) {
+    private fun inTurns(type: String, source: String, portion: Int): String {
+        val graded = stores.source(source)!!.ratings.ofItems(works(source)).mapTo(HashSet()) { it.itemId }
         val (again, turned) =
             inBackground {
                 tasks.run(Task(KeyedKind.PREDICT_WORKS)) {
                     inOneGo(type)
-                    val again = predicted(source).filterKeys { it in works && it !in graded }
+                    val again = predicted(source).filterKeys { it !in graded }
                     forget(source, again.keys)
                     workPredictions.begin(stores.type(type)!!, "asked")
                     WorkScope.entries.forEach { allOf(type, it, portion) }
                     again to predicted(source).filterKeys { it in again.keys }
                 }
             }
-        assertEquals(again.keys, turned.keys)
-        again.forEach { (id, p) ->
-            assertTrue(abs(p.score - turned.getValue(id).score) < CLOSE, "$id: ${p.score} ${turned.getValue(id).score}")
-        }
+        val alike =
+            again.isNotEmpty() &&
+                again.keys == turned.keys &&
+                again.all { (id, p) -> abs(p.score - turned.getValue(id).score) < CLOSE }
+        return if (alike) "as in one go" else "$turned, in one go $again"
     }
+
+    private fun yes(fact: Boolean) = if (fact) "yes" else "no"
 
     companion object {
         /** The site of the scenario's works. */
         const val SITE = "predictsite"
 
-        private const val SEA = 5
-        private const val LAND = 1
+        /** The number of the average work's own, no work has. */
+        private const val OWN = "probe"
+        private val PROBE = NumberSpread(42f, 1f)
 
-        /** Two expectations alike, within the last digits of a sum taken in another order. */
+        private const val EXPECTED = "works expected of "
+        private const val NOT_GRADED = "not graded of "
+
+        /** Two numbers alike, within the last digits of a sum taken in another order. */
         private const val CLOSE = 1e-4
+
+        /** The two average works alike, none alike none. */
+        private fun alike(a: AverageWork?, b: AverageWork?): Boolean {
+            if (a == null || b == null) return a == b
+            val vectors =
+                a.averages.vectors.keys == b.averages.vectors.keys &&
+                    a.averages.vectors.all { (block, spread) ->
+                        val other = b.averages.vectors.getValue(block)
+                        abs(spread.spread - other.spread) < CLOSE &&
+                            spread.center.indices.all { abs(spread.center[it] - other.center[it]) < CLOSE }
+                    }
+            val pictures =
+                a.pictureCenter?.size == b.pictureCenter?.size &&
+                    a.pictureCenter?.let { c -> c.indices.all { abs(c[it] - b.pictureCenter!![it]) < CLOSE } } != false
+            return vectors &&
+                pictures &&
+                a.averages.numbers.keys == b.averages.numbers.keys &&
+                a.averages.shares == b.averages.shares
+        }
     }
 }

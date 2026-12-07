@@ -1,13 +1,12 @@
 package io.github.vlsergey.recommend4me.scenario.picture
 
+import io.cucumber.datatable.DataTable
 import io.cucumber.java.en.Given
 import io.cucumber.java.en.Then
 import io.github.vlsergey.recommend4me.FakeSites
-import io.github.vlsergey.recommend4me.capture.CaptureController
 import io.github.vlsergey.recommend4me.item.ItemsController
 import io.github.vlsergey.recommend4me.refusal.Refusal
 import io.github.vlsergey.recommend4me.refusal.assertNotFound
-import io.github.vlsergey.recommend4me.scenario.site.SiteWorkSteps
 import io.github.vlsergey.recommend4me.source.Stores
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -19,10 +18,8 @@ import org.springframework.http.MediaType
  * original, not kept, asked of the site; one the host has not, the browser sent to the host for it.
  */
 class PictureDownloadSteps(
-    private val siteWorks: SiteWorkSteps,
     private val stores: Stores,
     private val sites: FakeSites,
-    private val captures: CaptureController,
     private val items: ItemsController,
 ) {
     /** The requests of the sites made before the scenario listened to the host of the pictures. */
@@ -31,36 +28,9 @@ class PictureDownloadSteps(
     private fun idOf(source: String, work: String): Long =
         stores.source(source)?.items?.idOf(work) ?: error("$source has no work $work")
 
-    private fun picture(source: String, work: String, position: Int, full: Boolean) =
-        items.getPicture(source, idOf(source, work), position, full)
-
-    /** The page of the work naming its picture [name], whatever the host of the pictures gives of it. */
-    @Given("the site {string} has the work {string} of the picture {string}")
-    fun work(source: String, work: String, name: String) {
-        siteWorks.send(
-            source,
-            mapOf(
-                "work" to work,
-                "title" to "Cover",
-                "tags" to "cover",
-                "annotation" to "A work with a cover",
-                "pictures" to name,
-            ),
-        )
-    }
-
     @Given("the requests of the host of the pictures are counted from now")
     fun counted() {
         since = sites.asked.size
-    }
-
-    @Then("the picture {int} of the work {string} of {string} is given of its file, of the colour {string}")
-    fun given(position: Int, work: String, source: String, rgb: String) {
-        val given = picture(source, work, position, false)
-        assertEquals(200, given.statusCode.value())
-        assertEquals(MediaType.IMAGE_PNG, given.headers.contentType)
-        val bytes = (given.body as FileSystemResource).file.readBytes()
-        assertTrue(bytes.contentEquals(HostedPictures.picture(rgb.toInt(HEX))), "the picture the host gave")
     }
 
     @Then("the host of the pictures was asked for {string} alone since counted")
@@ -70,22 +40,43 @@ class PictureDownloadSteps(
         assertEquals(listOf(name), hits)
     }
 
-    @Then("the original of the picture {int} of the work {string} of {string} is asked of the site")
-    fun original(position: Int, work: String, source: String) =
-        assertEquals(302, picture(source, work, position, true).statusCode.value())
-
-    @Then("the browser is sent for the picture {int} of the work {string} of {string} to the host's {string}")
-    fun sentToHost(position: Int, work: String, source: String, name: String) {
-        val sent = picture(source, work, position, false)
-        assertEquals(302, sent.statusCode.value())
-        assertEquals("${HostedPictures.BASE}/$name", sent.headers.location.toString())
-    }
-
-    @Then("there is no picture {int} of the work {string} of {string}")
-    fun none(position: Int, work: String, source: String) =
-        assertNotFound(Refusal.NO_SUCH_PICTURE) { picture(source, work, position, false) }
+    /**
+     * What the browser is given asking for the pictures of the rows, by their places ("picture"), of their size shown
+     * or of their "original": "its file, of the colour <rgb in hex>", "sent to the site", "sent to the host's <name>",
+     * "refused, no such picture".
+     */
+    @Then("the browser asking for the pictures of the work {string} of {string} is given:")
+    fun given(work: String, source: String, rows: DataTable) =
+        rows.asMaps().forEach { row ->
+            val position = row["picture"].orEmpty().toInt()
+            val full = row["size"] == "original"
+            val given = row["given"].orEmpty()
+            val id = idOf(source, work)
+            when {
+                given.startsWith(FILE) -> {
+                    val picture = items.getPicture(source, id, position, full)
+                    assertEquals(200, picture.statusCode.value())
+                    assertEquals(MediaType.IMAGE_PNG, picture.headers.contentType)
+                    val bytes = (picture.body as FileSystemResource).file.readBytes()
+                    val rgb = given.removePrefix(FILE).toInt(HEX)
+                    assertTrue(bytes.contentEquals(HostedPictures.picture(rgb)), "the picture the host gave")
+                }
+                given == "sent to the site" ->
+                    assertEquals(302, items.getPicture(source, id, position, full).statusCode.value())
+                given.startsWith(HOST) -> {
+                    val sent = items.getPicture(source, id, position, full)
+                    assertEquals(302, sent.statusCode.value())
+                    assertEquals("${HostedPictures.BASE}/${given.removePrefix(HOST)}", sent.headers.location.toString())
+                }
+                given == "refused, no such picture" ->
+                    assertNotFound(Refusal.NO_SUCH_PICTURE) { items.getPicture(source, id, position, full) }
+                else -> error("no answer \"$given\" of a picture")
+            }
+        }
 
     private companion object {
         const val HEX = 16
+        const val FILE = "its file, of the colour "
+        const val HOST = "sent to the host's "
     }
 }

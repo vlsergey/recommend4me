@@ -1,12 +1,14 @@
 package io.github.vlsergey.recommend4me.scenario.model
 
+import io.cucumber.datatable.DataTable
 import io.cucumber.java.en.Given
 import io.cucumber.java.en.Then
-import io.cucumber.java.en.When
+import io.github.vlsergey.recommend4me.api.model.FacetComparison
+import io.github.vlsergey.recommend4me.api.model.FandomWayComparison
 import io.github.vlsergey.recommend4me.api.model.MethodQuality
-import io.github.vlsergey.recommend4me.api.model.ScorerQuality
+import io.github.vlsergey.recommend4me.api.model.PairComparison
+import io.github.vlsergey.recommend4me.api.model.ScorerComparison
 import io.github.vlsergey.recommend4me.api.model.TaskPriority
-import io.github.vlsergey.recommend4me.background.HeldBackground
 import io.github.vlsergey.recommend4me.duplicate.PairComparisonsController
 import io.github.vlsergey.recommend4me.model.ModelController
 import io.github.vlsergey.recommend4me.model.ModelsController
@@ -17,67 +19,47 @@ import io.github.vlsergey.recommend4me.task.WholeKind
 import io.github.vlsergey.recommend4me.universe.FandomLikenessController
 import io.github.vlsergey.recommend4me.universe.withUniverses
 import java.time.Instant
+import java.time.OffsetDateTime
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
 /**
- * The comparisons of the plugins on the page of the models — of a field's methods, of the scorers of the grades — begun
- * by the user and measured in the queue, or begun anew at a start after a stop left one under way; and how each ended
- * as the page shows it: every plugin of a comparison — of these, of the pairs of works — failed, or the comparison of
- * the ways a site's fandom is read, telling the database's word.
+ * A comparison on the page of the models as it shows it — of the scorers of the grades or of interest, of the methods
+ * of a field, of the plugins of the pairs of works, of the ways a site's fandom is read —: whether it ended, its
+ * plugins in their order, each measured, waiting or failed telling why; and a comparison a stop left under way. The
+ * ways a site's fandom is read are compared on the page of the type keeping the universes: "the universes' type".
  */
 class ComparisonSteps(
     private val stores: Stores,
-    private val models: ModelsController,
+    private val presses: ModelPressSteps,
     private val model: ModelController,
+    private val models: ModelsController,
     private val pairs: PairComparisonsController,
     private val fandoms: FandomLikenessController,
-    private val background: HeldBackground,
     private val records: QueuedTasks,
 ) {
     /** When the scenario's stop left a comparison under way: the one begun at the start is of after it. */
     private var stopped: Instant? = null
 
-    /** When the comparison the user pressed for began. */
-    private var started: Instant? = null
+    /** A plugin of a comparison as its row shows it. */
+    private data class Plugin(
+        val name: String,
+        val state: String,
+        val error: String?,
+        val millis: Long?,
+        val measure: Any?,
+    )
 
-    /** The content type of a site. */
-    private fun typeOf(source: String): String = stores.source(source)!!.type
-
-    @When("the user compares the methods of the field {string} of {string}")
-    fun comparesField(facet: String, source: String) {
-        assertEquals(200, models.startFacetComparison(typeOf(source), source, facet).statusCode.value())
-        background.run()
-    }
-
-    @When("the user compares the scorers of the grades of {string}")
-    fun comparesScorers(type: String) {
-        assertEquals(200, model.startScorerComparison(type, false).statusCode.value())
-        background.run()
-    }
-
-    /** Pressed again while the first is under way: answered as it stands, not begun again. */
-    @When("the user compares the scorers of the grades of {string} twice, the second press answered by the first")
-    fun comparesTwice(type: String) {
-        val begun = model.startScorerComparison(type, false).body!!
-        assertEquals(begun.startedAt, model.startScorerComparison(type, false).body!!.startedAt)
-        started = begun.startedAt.toInstant()
-        background.run()
-    }
-
-    @Then("the scorers of the grades of {string} were compared as begun, every one measured on its grades and timed")
-    fun compared(type: String) {
-        val comparison = model.getScorerComparison(type, false).body!!
-        assertEquals(started, comparison.startedAt.toInstant())
-        assertNotNull(comparison.finishedAt, "ended")
-        assertTrue(comparison.grades > 0, "measured on ${comparison.grades} grades")
-        assertTrue(comparison.scorers.size > 1, "${comparison.scorers.map { it.scorer }}")
-        comparison.scorers.forEach {
-            assertEquals(ScorerQuality.State.DONE, it.state, "${it.scorer}: ${it.error}")
-            assertTrue(it.chosen != null && it.millis != null, "${it.scorer}: ${it.chosen}")
-        }
-    }
+    /** A comparison as the page shows it, whatever it compares. */
+    private data class Compared(
+        val startedAt: OffsetDateTime,
+        val finishedAt: OffsetDateTime?,
+        val plugins: List<Plugin>,
+        val works: Int? = null,
+        val grades: Int? = null,
+        val error: String? = null,
+    )
 
     /** A comparison of the run before this one, under way as it stopped: kept in the queue, as a stop leaves it. */
     @Given("the comparison of the scorers of the grades of {string} a stop left under way")
@@ -96,54 +78,108 @@ class ComparisonSteps(
         stopped = now
     }
 
-    @Then("the scorers of the grades of {string} were compared anew, every one measured, the comparison kept")
-    fun comparedAnew(type: String) {
-        val comparison = model.getScorerComparison(type, false).body!!
-        assertTrue(comparison.startedAt.toInstant() >= stopped!!, "begun at ${comparison.startedAt}, after the stop")
-        assertNotNull(comparison.finishedAt, "ended")
-        assertTrue(comparison.scorers.isNotEmpty())
-        comparison.scorers.forEach { assertEquals(ScorerQuality.State.DONE, it.state, "${it.scorer}: ${it.error}") }
-    }
-
-    @Then("every method of the field {string} of {string} failed, telling of the table {string}")
-    fun fieldFailed(facet: String, source: String, table: String) {
-        val comparison = models.getFacetComparison(typeOf(source), source, facet).body!!
-        assertNotNull(comparison.finishedAt, "ended")
-        failed(comparison.methods, table)
-    }
-
-    @Then("every scorer of the grades of {string} failed, telling of the table {string}")
-    fun scorersFailed(type: String, table: String) {
-        val comparison = model.getScorerComparison(type, false).body!!
-        assertNotNull(comparison.finishedAt, "ended")
-        assertTrue(comparison.scorers.isNotEmpty())
-        comparison.scorers.forEach {
-            assertEquals(ScorerQuality.State.FAILED, it.state, it.scorer)
-            assertTrue(it.error.orEmpty().contains(table, ignoreCase = true), "${it.scorer}: ${it.error}")
+    /**
+     * The comparison named — "the scorers of the grades", "the scorers of interest", "the methods of <field> of
+     * <site>", "the plugins of the pairs", "the ways a site's fandom is read" — as the page shows it, a row a fact:
+     * "ended" (yes, no), "plugins" (their names in order, none), "works" it measured on, "grades measured on" (some,
+     * none), "begun at the press" and "begun after the stop" (yes), "failure tells of" (a piece of its own failure); of
+     * a plugin by its name, or of "every one", its state: "waiting", "done", "measured" — done, with its quality and
+     * its time —, "done or failed", "failed, telling of <a piece of its failure>".
+     */
+    @Then("the page of the models of {string} shows the comparison of {string}:")
+    fun shows(type: String, name: String, rows: DataTable) {
+        val compared = assertNotNull(compared(typeNamed(type), name), "no comparison of $name")
+        rows.asLists().forEach { (fact, value) ->
+            val expected = value.orEmpty()
+            when (fact) {
+                "ended" -> assertEquals(expected, yes(compared.finishedAt != null), fact)
+                "plugins" ->
+                    assertEquals(expected, compared.plugins.joinToString(", ") { it.name }.ifEmpty { "none" }, fact)
+                "works" -> assertEquals(expected, "${compared.works}", fact)
+                "grades measured on" -> assertEquals(expected, if ((compared.grades ?: 0) > 0) "some" else "none", fact)
+                "begun at the press" -> {
+                    val pressed = presses.started[name].orEmpty()
+                    assertTrue(pressed.isNotEmpty(), "no press of $name")
+                    assertEquals(expected, yes(pressed.all { it == compared.startedAt.toInstant() }), "$pressed")
+                }
+                "begun after the stop" ->
+                    assertEquals(expected, yes(compared.startedAt.toInstant() >= stopped!!), "${compared.startedAt}")
+                "failure tells of" ->
+                    assertTrue(compared.error.orEmpty().contains(expected, ignoreCase = true), "${compared.error}")
+                "every one" -> {
+                    assertTrue(compared.plugins.isNotEmpty(), "no plugin compared")
+                    compared.plugins.forEach { assertTrue(state(expected, it), "$expected: $it") }
+                }
+                else -> {
+                    val plugin =
+                        assertNotNull(compared.plugins.find { it.name == fact }, "$fact of ${compared.plugins}")
+                    assertTrue(state(expected, plugin), "$expected: $plugin")
+                }
+            }
         }
     }
 
-    @Then("every plugin of the pairs of {string} failed, telling of the table {string}")
-    fun pairsFailed(type: String, table: String) {
-        val comparison = pairs.getPairComparison(type).body!!
-        assertNotNull(comparison.finishedAt, "ended")
-        failed(comparison.methods, table)
-    }
+    private fun yes(fact: Boolean) = if (fact) "yes" else "no"
 
-    @Then("the comparison of the ways a site's fandom is read failed, telling of the table {string}")
-    fun waysFailed(table: String) {
-        val comparison = fandoms.getFandomWayComparison(stores.withUniverses().first().type.id).body!!
-        assertNotNull(comparison.finishedAt, "ended")
-        assertTrue(comparison.ways.isEmpty(), "${comparison.ways}")
-        assertTrue(comparison.error.orEmpty().contains(table, ignoreCase = true), "${comparison.error}")
-    }
+    /** The type named, "the universes' type" the one keeping the universes. */
+    private fun typeNamed(type: String): String =
+        if (type == UNIVERSES_TYPE) stores.withUniverses().first().type.id else type
 
-    /** Every method of a comparison failed, its failure telling of the [table]. */
-    private fun failed(methods: List<MethodQuality>, table: String) {
-        assertTrue(methods.isNotEmpty())
-        methods.forEach {
-            assertEquals(MethodQuality.State.FAILED, it.state, it.method)
-            assertTrue(it.error.orEmpty().contains(table, ignoreCase = true), "${it.method}: ${it.error}")
+    /** Whether the [plugin] is in the [state] named. */
+    private fun state(state: String, plugin: Plugin): Boolean {
+        val done = plugin.state == DONE
+        val failed = plugin.state == FAILED && plugin.error != null
+        return when {
+            state == "waiting" -> plugin.state == "WAITING"
+            state == "done" -> done
+            state == "measured" -> done && plugin.millis != null && plugin.measure != null
+            state == "done or failed" -> done || failed
+            state.startsWith(FAILED_TELLING) ->
+                failed && plugin.error!!.contains(state.removePrefix(FAILED_TELLING), ignoreCase = true)
+            else -> error("no state \"$state\" of a plugin compared")
         }
+    }
+
+    private fun compared(type: String, name: String): Compared? =
+        when {
+            name == "the scorers of the grades" -> model.getScorerComparison(type, false).body?.let(::of)
+            name == "the scorers of interest" -> model.getScorerComparison(type, true).body?.let(::of)
+            name.startsWith(METHODS) ->
+                ModelPressSteps.field(name.removePrefix(METHODS)).let { (facet, source) ->
+                    models.getFacetComparison(type, source, facet).body?.let(::of)
+                }
+            name == "the plugins of the pairs" -> pairs.getPairComparison(type).body?.let(::of)
+            name == "the ways a site's fandom is read" -> fandoms.getFandomWayComparison(type).body?.let(::of)
+            else -> error("no comparison of \"$name\" on the page of the models")
+        }
+
+    private fun of(c: ScorerComparison) =
+        Compared(
+            c.startedAt,
+            c.finishedAt,
+            c.scorers.map { Plugin(it.scorer, it.state.name, it.error, it.millis, it.chosen) },
+            grades = c.grades,
+        )
+
+    private fun of(c: FacetComparison) = Compared(c.startedAt, c.finishedAt, c.methods.map(::of), works = c.items)
+
+    private fun of(c: PairComparison) = Compared(c.startedAt, c.finishedAt, c.methods.map(::of), works = c.answered)
+
+    private fun of(c: FandomWayComparison) =
+        Compared(
+            c.startedAt,
+            c.finishedAt,
+            c.ways.map { Plugin(it.way.name, DONE, null, c.millis, it.first) },
+            error = c.error,
+        )
+
+    private fun of(m: MethodQuality) = Plugin(m.method, m.state.name, m.error, m.millis, m.quality)
+
+    private companion object {
+        const val DONE = "DONE"
+        const val FAILED = "FAILED"
+        const val FAILED_TELLING = "failed, telling of "
+        const val METHODS = "the methods of "
+        const val UNIVERSES_TYPE = "the universes' type"
     }
 }

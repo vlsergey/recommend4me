@@ -1,8 +1,8 @@
 package io.github.vlsergey.recommend4me.scenario.manner
 
+import io.cucumber.datatable.DataTable
 import io.cucumber.java.en.Given
 import io.cucumber.java.en.Then
-import io.cucumber.java.en.When
 import io.github.vlsergey.recommend4me.api.model.FacetCorrection
 import io.github.vlsergey.recommend4me.background.HeldBackground
 import io.github.vlsergey.recommend4me.capture.CaptureController
@@ -92,15 +92,40 @@ class MannerSteps(
         background.run()
     }
 
-    /** The text of the work [work] changed to [text]. */
-    @When("the text of the work {string} becomes:")
-    fun rewritten(work: String, text: String) {
-        contexts.of(SITE).items.saveParts(key(work).id, listOf(PartData("p0", 0, "Chapter 0", text)), whole = true)
-        background.run()
-    }
+    /**
+     * The manners kept, a row a manner — "the top of its words", "what its text is made of", "a top as long as a top
+     * is" — of "the work <work>", "the author <author>" or "the language <language>", made of "its own text" or "the
+     * works <works>", a work's top in its language ("in").
+     */
+    @Then("the manners of the texts are:")
+    fun manners(rows: DataTable) =
+        rows.asMaps().forEach { row ->
+            val of = row["of"].orEmpty()
+            val works = row["made of"].orEmpty().removePrefix("the works ")
+            when (row["manner"] to of.substringBeforeLast(' ')) {
+                TOP to "the work" -> ownTop(of.substringAfterLast(' '), row["in"].orEmpty())
+                MADE_OF to "the work" -> ownCounts(of.substringAfterLast(' '))
+                TOP to "the author" -> authorTop(of.substringAfterLast(' '), works)
+                MADE_OF to "the author" -> authorCounts(of.substringAfterLast(' '), works)
+                "a top as long as a top is" to "the author" -> authorTopCut(of.substringAfterLast(' '), works)
+                TOP to "the language" -> languageTop(of.substringAfterLast(' '), works)
+                else -> error("no manner $row")
+            }
+        }
 
-    @Then("the work {string} has the top of the words of its own text in {string}")
-    fun ownTop(work: String, language: String) {
+    /**
+     * What the model reads of every work of the rows: the shifts from the top of its language of its own top and of its
+     * author's; of a work of several authors, of their tops summed.
+     */
+    @Then("the model reads of every work the shifts of its own top and its authors' from its language:")
+    fun reads(rows: DataTable) =
+        rows.asMaps().forEach { row ->
+            val authors = row["authors"].orEmpty()
+            if (", " in authors) readOfAuthors(row["work"].orEmpty(), authors, row["language"].orEmpty())
+            else read(row["work"].orEmpty(), authors, row["language"].orEmpty())
+        }
+
+    private fun ownTop(work: String, language: String) {
         val kept = assertNotNull(type.mannerTops.works.of(listOf(number(work)))[number(work)])
         assertEquals(language, kept.made.language)
         val texts = stores.source(SITE)!!.parts.contentsOf(listOf(key(work).id)).getValue(key(work).id).map { it.third }
@@ -114,8 +139,7 @@ class MannerSteps(
      * What the work [work]'s text is made of, kept with its top: its words and characters as the site item's text is
      * counted apart ([io.github.vlsergey.recommend4me.part.PartCounts]), the characters by their classes.
      */
-    @Then("the work {string} has the counts of what its own text is made of")
-    fun ownCounts(work: String) {
+    private fun ownCounts(work: String) {
         val id = key(work).id
         val parts = stores.source(SITE)!!.parts
         val (words, chars) = parts.counts.counted(listOf(id)).getValue(id)
@@ -132,8 +156,7 @@ class MannerSteps(
     }
 
     /** What the texts of the author [author] are made of: of their works' together, on their top and beside it. */
-    @Then("the author {string} has the counts of what the texts of their works {string} are made of")
-    fun authorCounts(author: String, own: String) {
+    private fun authorCounts(author: String, own: String) {
         val id = author(author)
         val sum = own.split(", ").fold(TextCounts.NONE) { sum, work -> sum.plus(topOf(work).text!!) }
         val kept = assertNotNull(type.groupTops.textOf(MannerGroup.AUTHOR, listOf(id))[id], "the counts of $author")
@@ -141,8 +164,7 @@ class MannerSteps(
         assertContentEquals(sum.pack(), type.groupTops.of(MannerGroup.AUTHOR, listOf(id)).getValue(id).text!!.pack())
     }
 
-    @Then("the author {string} has the top of the words of their works {string}")
-    fun authorTop(author: String, own: String) {
+    private fun authorTop(author: String, own: String) {
         val kept = assertNotNull(type.groupTops.of(MannerGroup.AUTHOR, listOf(author(author)))[author(author)])
         val sum = WordSums().also { sums -> own.split(", ").forEach { sums.add(topOf(it)) } }.top(WordTop.WORDS)
         assertEquals(sum.total, kept.total)
@@ -154,8 +176,7 @@ class MannerSteps(
      * The top of an author of more words than a top keeps: as many as a top keeps, every one a word of their works', of
      * every word of them counted.
      */
-    @Then("the author {string} has a top as long as a top is of the words of their works {string}")
-    fun authorTopCut(author: String, own: String) {
+    private fun authorTopCut(author: String, own: String) {
         val kept = assertNotNull(type.groupTops.of(MannerGroup.AUTHOR, listOf(author(author)))[author(author)])
         val tops = own.split(", ").map(::topOf)
         val words = tops.flatMap { it.hashes.asList() }.toSet()
@@ -165,8 +186,7 @@ class MannerSteps(
         assertEquals(tops.sumOf { it.total }, kept.total)
     }
 
-    @Then("the language {string} has the top of the words of the works {string}")
-    fun languageTop(language: String, own: String) {
+    private fun languageTop(language: String, own: String) {
         val kept = assertNotNull(type.mannerTops.languages.top(language), "the top of $language")
         val sum = WordSums().also { sums -> own.split(", ").forEach { sums.add(topOf(it)) } }.top(WordTop.WORDS)
         assertEquals(sum.total, kept.total)
@@ -175,8 +195,7 @@ class MannerSteps(
     }
 
     /** What the model reads of the work [work]: its own top's and its author's shifts from the language's. */
-    @Then("the model reads of the work {string} the shifts of its top and of its author's {string} from {string}")
-    fun read(work: String, author: String, language: String) {
+    private fun read(work: String, author: String, language: String) {
         val clusters = works.ofKeys(type, listOf(key(work)))
         val blocks =
             TypeManners.of(type, clusters, listOf(key(work)), lists.of(TYPE), LanguageSnapshot.current(type))
@@ -188,8 +207,7 @@ class MannerSteps(
     }
 
     /** What the model reads of the work [work] of several [authors]: the shifts of their tops summed. */
-    @Then("the model reads of the work {string} the shifts of its authors' {string} tops summed from {string}")
-    fun readOfAuthors(work: String, authors: String, language: String) {
+    private fun readOfAuthors(work: String, authors: String, language: String) {
         val clusters = works.ofKeys(type, listOf(key(work)))
         val blocks =
             TypeManners.of(type, clusters, listOf(key(work)), lists.of(TYPE), LanguageSnapshot.current(type))
@@ -225,6 +243,9 @@ class MannerSteps(
     }
 
     companion object {
+        private const val TOP = "the top of its words"
+        private const val MADE_OF = "what its text is made of"
+
         /** The content type of the scenarios of the manners and its site, naming the works' authors. */
         const val TYPE = "worded"
         const val SITE = "wordeda"
