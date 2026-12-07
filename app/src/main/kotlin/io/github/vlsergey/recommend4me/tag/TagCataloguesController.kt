@@ -29,6 +29,7 @@ class TagCataloguesController(
     private val tags: Tags,
     private val entries: TagEntries,
     private val offers: HierarchyOffers,
+    private val renaming: TagRenaming,
     /** The user's languages: of an entry's texts, those of the first that has them are shown. */
     @Value("\${recommend4me.languages:ru,en}") private val languages: List<String>,
 ) : TagCataloguesApi {
@@ -88,6 +89,8 @@ class TagCataloguesController(
         val r = tooGeneralRequest
         return try {
             t.tags.entries.kinds.setTooGeneral(TagEntryRef(r.catalogue, r.entry), r.tooGeneral, Instant.now())
+            // Shown on the offers kept at once; the offers above it worked out anew after the quiet
+            renaming.schedule("tags")
             ResponseEntity.noContent().build()
         } catch (e: IntegrityConstraintViolationException) {
             // An entry never read is none the offers are of

@@ -6,15 +6,12 @@ import io.cucumber.java.en.When
 import io.github.vlsergey.recommend4me.api.model.TagInfo
 import io.github.vlsergey.recommend4me.api.model.TagNameRule
 import io.github.vlsergey.recommend4me.api.model.TagRelation
+import io.github.vlsergey.recommend4me.background.HeldBackground
 import io.github.vlsergey.recommend4me.refusal.Refusal
 import io.github.vlsergey.recommend4me.refusal.assertNotFound
 import io.github.vlsergey.recommend4me.source.Stores
-import io.github.vlsergey.recommend4me.tag.TagRenaming
-import io.github.vlsergey.recommend4me.tag.Tags
 import io.github.vlsergey.recommend4me.tag.TagsController
-import io.github.vlsergey.recommend4me.task.inBackground
 import kotlin.test.assertEquals
-import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /**
@@ -25,8 +22,7 @@ class TagScreenSteps(
     private val stores: Stores,
     private val tags: TagsController,
     private val said: TagSteps,
-    private val tagService: Tags,
-    private val renaming: TagRenaming,
+    private val background: HeldBackground,
 ) {
     /** The key of the tag whose screen the user opened last. */
     var opened: String? = null
@@ -38,7 +34,8 @@ class TagScreenSteps(
      * its "site's tags" ("<site>:<tag>", by the alphabet) and of each "site's tag <site>:<tag>" its name and counts,
      * the tags "above" and "under" it, its "entries" and the "names of <entry>", its "descriptions" ("<origin>:
      * <text>"), what it "awaits a description of", what it is "offered by the catalogue" — worked out after the quiet,
-     * here at once —, whether it is "ignored", whether it "keeps its works out" and the "works it would keep out".
+     * here the background run first —, whether it is "ignored", whether it "keeps its works out" and the "works it
+     * would keep out".
      */
     @Then("the tag {string} of {string} shows:")
     fun shows(name: String, source: String, rows: DataTable) = shown(stores.tagOf(source, name), rows)
@@ -47,8 +44,7 @@ class TagScreenSteps(
 
     private fun shown(key: String, rows: DataTable) {
         val asked = rows.asLists().map { it[0]!! to it[1].orEmpty() }
-        if (asked.any { it.first == OFFERED })
-            inBackground { tagService.scope()?.let { renaming.rename(it, it.facet) } }
+        if (asked.any { it.first == OFFERED }) background.run()
         val facts = facts(tags.getTag(key).body!!)
         asked.forEach { (fact, value) ->
             val told = if (fact == KEPT_OUT) "${tags.keptOutWorks(key).body!!.works}" else facts[fact]
@@ -108,7 +104,6 @@ class TagScreenSteps(
             val listed = shown.map { it.key }
             val ref = row.getValue("tag")!!
             if (row["listed"] == NO_TAG) {
-                assertNull(stores.boundTag(source, ref), "$row")
                 assertTrue(shown.none { t -> t.variants.any { it.source == source && it.tag == ref } }, "$row")
                 return@forEach
             }

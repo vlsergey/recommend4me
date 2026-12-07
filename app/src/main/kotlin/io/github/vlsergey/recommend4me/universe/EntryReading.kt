@@ -3,6 +3,7 @@ package io.github.vlsergey.recommend4me.universe
 import io.github.vlsergey.recommend4me.background.Background
 import io.github.vlsergey.recommend4me.plugin.Plugins
 import io.github.vlsergey.recommend4me.source.Stores
+import java.time.Clock
 import java.time.Duration
 import java.time.Instant
 import org.slf4j.LoggerFactory
@@ -32,6 +33,7 @@ class EntryReading(
     private val plugins: Plugins,
     private val events: ApplicationEventPublisher,
     private val background: Background,
+    private val clock: Clock,
     /** The languages the names of universes and characters are asked in, the user's first. */
     @Value("\${recommend4me.languages:ru,en}") private val languages: List<String>,
 ) {
@@ -125,7 +127,7 @@ class EntryReading(
         val universes = universes()
         // Of the entries the catalogue did not answer of, those it failed on a day ago and more (#16): an entry too
         // large for it fails every time, and was asked again at every start
-        val failedBefore = Instant.now().minus(ASKED_AGAIN)
+        val failedBefore = clock.instant().minus(ASKED_AGAIN)
         val stale =
             plugins.catalogues.flatMap { c ->
                 universes.askedAgain.askedOtherwise(c.id, languages, wantedProperties(c.id), failedBefore)
@@ -140,7 +142,7 @@ class EntryReading(
                     // A BOUNDARY: an entry asked again of its catalogue's plugin and service in the
                     // background may fail in any way; the failure is logged and the next entry asked
                     log.warn("The entry {} was not asked again in {}: {}", key.value, languages, e.message)
-                    universes.askedAgain.failed(key, Instant.now(), e.message ?: e.javaClass.name)
+                    universes.askedAgain.failed(key, clock.instant(), e.message ?: e.javaClass.name)
                 }
             }
         }

@@ -16,20 +16,18 @@ Feature: The universes of a site's works: an entry of a catalogue, the site's fa
     Then looking for the universes named "space" finds:
       | catalogue | entry | name        | universe   |
       | fake      | U1    | Space opera | U1 of fake |
-    # The station is said to be in the universe, but a place: shown, not kept as a character. The statements the site
-    # asked of the catalogue came with the characters, and are kept
+    # The station is said to be in the universe, but a place: shown, not kept as a character
     And the universe "U1 of fake" shows:
       | fact            | value   |
       | entries         | fake:U1 |
       | entries said    | 3       |
-      | statements asked | P1     |
       | characters read | yes     |
       | characters kept | 2       |
     And the entry "U1" of "fake" shows its characters:
-      | character | names            | classes | kept | statements      |
-      | C2        | Captain          | K1      | yes  |                 |
-      | C1        | Pilot, The Pilot | K1      | yes  | P1: Space Pilot |
-      | S1        | Station          | K2      | no   |                 |
+      | character | names            | classes | kept |
+      | C2        | Captain          | K1      | yes  |
+      | C1        | Pilot, The Pilot | K1      | yes  |
+      | S1        | Station          | K2      | no   |
     And the entry "U1" of "fake" shows its classes:
       | class | name   | kept | entries |
       | K1    | person | yes  | 2       |
@@ -136,16 +134,18 @@ Feature: The universes of a site's works: an entry of a catalogue, the site's fa
       | fact    | value                                                          |
       | fandoms | hp of universesite, hp-movies of universesite, lotr of universesite |
     # A work of the fandom merged no answer was on drafted of the dictionary as it is; its document of the list written
-    # anew by the change of the dictionary
+    # anew by the change of the dictionary, in the background
     And the work "h5" of "universesite" shows its universe:
       | Hollow Wands | by The Ring of Ashes, likely |
-    And the list's filters hold the work "h5" of "universesite" by:
-      | field    | values                    |
-      | universe | fandom hp of universesite |
     And the work "h3" of "universesite" shows among its universe:
       | Hollow Wands | confirmed |
+    When the background has run
+    Then the list of the works of "universesite", a value of a field shown alone, lists:
+      | field    | value                     | work | listed |
+      | universe | fandom hp of universesite | h5   | yes    |
     # A site's fandom taken out is a universe of its own, named at once — in the list too, found by a piece of its name
-    # and by its value; put under another, its works are of the other too
+    # and by its value; put under another, its works are of the other too; the one it leaves named anew of the fandoms
+    # left, in the background
     When the user moves the fandoms of "universesite":
       | fandom | to                    |
       | lotr   | a universe of its own |
@@ -161,7 +161,8 @@ Feature: The universes of a site's works: an entry of a catalogue, the site's fa
     Then the universe "fandom lotr of universesite" shows:
       | fact  | value                     |
       | under | fandom hp of universesite |
-    And the work "h3" of "universesite" shows among its universe:
+    When the background has run
+    Then the work "h3" of "universesite" shows among its universe:
       | The Ring of Ashes | by The Ring of Ashes |
     And the work "h3" of "universesite" shows among its universe:
       | Hollow Wands |

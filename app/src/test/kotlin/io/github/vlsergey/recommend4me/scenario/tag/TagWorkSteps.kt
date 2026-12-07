@@ -3,13 +3,14 @@ package io.github.vlsergey.recommend4me.scenario.tag
 import io.cucumber.datatable.DataTable
 import io.cucumber.java.en.Then
 import io.github.vlsergey.recommend4me.api.model.FacetCorrection
+import io.github.vlsergey.recommend4me.api.model.FacetValueInfo
 import io.github.vlsergey.recommend4me.api.model.MarkAnswer
 import io.github.vlsergey.recommend4me.api.model.MarkVerdict
 import io.github.vlsergey.recommend4me.correction.CorrectionsController
-import io.github.vlsergey.recommend4me.item.ItemKey
+import io.github.vlsergey.recommend4me.item.ItemsController
 import io.github.vlsergey.recommend4me.item.SearchController
 import io.github.vlsergey.recommend4me.marking.MarkingController
-import io.github.vlsergey.recommend4me.model.CatalogueReader
+import io.github.vlsergey.recommend4me.page.PagesController
 import io.github.vlsergey.recommend4me.refusal.Refusal
 import io.github.vlsergey.recommend4me.refusal.Refused
 import io.github.vlsergey.recommend4me.refusal.assertNotFound
@@ -24,7 +25,7 @@ import kotlin.test.assertTrue
 /**
  * The tags of a work as the user answers on them: the user's words kept, the answers refused as the tags stand one
  * under another, what an answer tells the page of the other tags, the tags found to add and the more offered, the tags
- * the model of the grades reads of a work.
+ * the expectation of a work is explained by.
  */
 class TagWorkSteps(
     private val stores: Stores,
@@ -32,7 +33,8 @@ class TagWorkSteps(
     private val marking: MarkingController,
     private val search: SearchController,
     private val suggestions: SuggestionsController,
-    private val reader: CatalogueReader,
+    private val items: ItemsController,
+    private val pages: PagesController,
     private val answers: AnswerSteps,
     private val screens: TagScreenSteps,
 ) {
@@ -41,21 +43,18 @@ class TagWorkSteps(
         if (ref == OPENED) screens.opened ?: error("no screen opened") else stores.tagOf(source, ref)
 
     /**
-     * Every word of the user's on the tags of the work, as its site's database keeps them: a row a tag — a site's tag,
-     * "<site>:<tag>", "the tag opened" — and the answer, "yes" or "no".
+     * Every word of the user's on the tags of the work, as its screen shows them: a row a tag — a site's tag,
+     * "<site>:<tag>", "the tag opened" — and the answer, "yes" (added or confirmed) or "no" (crossed out).
      */
     @Then("the user's words on the tags of the work {string} of {string} are:")
-    fun words(work: String, source: String, rows: DataTable) =
+    fun words(work: String, source: String, rows: DataTable) {
+        val screen = items.getItem(source, stores.workOf(source, work)).body!!
+        val shown = screen.allFacets.single { it.facet == TAGS }.propertyValues
         assertEquals(
             rows.asLists().map { (tag, answer) -> keyOf(source, tag!!) to (answer == "yes") }.toSet(),
-            stores
-                .source(source)!!
-                .corrections
-                .facetsOf(stores.workOf(source, work))
-                .filter { it.facet == TAGS }
-                .map { it.key to it.added }
-                .toSet(),
+            shown.mapNotNull { v -> WORDS[v.corrected]?.let { v.key to it } }.toSet(),
         )
+    }
 
     /**
      * The user's answers on the tags refused, a row an answer: the "work", the "tag", the "answer" — "yes" by the field
@@ -104,11 +103,16 @@ class TagWorkSteps(
         }
     }
 
-    /** Whether the model of the grades reads the tag of the work among its features: [reads] "yes" or "no". */
-    @Then("the model of the grades reads of the work {string} of {string} its tag {string}: {word}")
-    fun reads(work: String, source: String, name: String, reads: String) {
-        val item = reader.item(stores.typeOf(source), ItemKey(source, stores.workOf(source, work)))!!
-        assertEquals(reads == "yes", "facet:$TAGS:${stores.tagOf(source, name)}" in item.categorical)
+    /**
+     * Whether the expectation of the work, as its screen explains it, is moved by the tag of the work: [read] "yes" — a
+     * feature of the tag the work has —, or "no".
+     */
+    @Then("the expectation of the work {string} of {string} is explained by its tag {string}: {word}")
+    fun explained(work: String, source: String, name: String, read: String) {
+        val feature = "facet:$TAGS:${stores.tagOf(source, name)}"
+        val explanation = items.getItem(source, stores.workOf(source, work)).body!!.explanation
+        val features = explanation.flatMap { it.features }
+        assertEquals(read == "yes", features.any { it.feature == feature && it.present }, "$explanation")
     }
 
     /** The more tags the field offers the work ("…") are none of the site's tags [names]. */
@@ -147,8 +151,10 @@ class TagWorkSteps(
             row["named"]?.let { assertEquals(it, found[at].name, "$row") }
         }
 
+    /** The page of the work on its site is of no work of the application's. */
     @Then("the site {string} keeps no work {string}")
-    fun none(source: String, work: String) = assertNull(stores.source(source)!!.items.idOf(work))
+    fun none(source: String, work: String) =
+        assertNull(pages.getPage("https://$source.example/work/$work").body!!.itemId, "$source: $work")
 
     private companion object {
         const val TAGS = "tags"
@@ -161,5 +167,13 @@ class TagWorkSteps(
 
         /** The values the field lists of nothing searched for. */
         const val LISTED = 500
+
+        /** The user's word on a value, by how its screen marks it: yes, no; none of one the user said nothing of. */
+        val WORDS =
+            mapOf(
+                FacetValueInfo.Corrected.ADDED to true,
+                FacetValueInfo.Corrected.CONFIRMED to true,
+                FacetValueInfo.Corrected.REMOVED to false,
+            )
     }
 }

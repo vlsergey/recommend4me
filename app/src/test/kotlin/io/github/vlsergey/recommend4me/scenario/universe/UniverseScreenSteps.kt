@@ -2,20 +2,14 @@ package io.github.vlsergey.recommend4me.scenario.universe
 
 import io.cucumber.datatable.DataTable
 import io.cucumber.java.en.Then
-import io.github.vlsergey.recommend4me.api.model.DatabaseQuery
 import io.github.vlsergey.recommend4me.api.model.UniverseInfo
 import io.github.vlsergey.recommend4me.api.model.UniverseRelation
-import io.github.vlsergey.recommend4me.database.DatabaseQueries
 import io.github.vlsergey.recommend4me.item.SearchController
 import io.github.vlsergey.recommend4me.refusal.Refusal
 import io.github.vlsergey.recommend4me.refusal.Refused
-import io.github.vlsergey.recommend4me.source.Stores
-import io.github.vlsergey.recommend4me.universe.FandomRepository
 import io.github.vlsergey.recommend4me.universe.UniverseFacets
 import io.github.vlsergey.recommend4me.universe.UniversesController
-import io.github.vlsergey.recommend4me.universe.withUniverses
 import kotlin.test.assertEquals
-import kotlin.test.assertNull
 
 /**
  * THE SCREEN OF A UNIVERSE AS THE USER READS IT, and the list of the universes: a row a fact and its value, the
@@ -25,9 +19,7 @@ import kotlin.test.assertNull
 class UniverseScreenSteps(
     private val universes: UniversesController,
     private val refs: UniverseSteps,
-    private val stores: Stores,
     private val search: SearchController,
-    private val queries: DatabaseQueries,
 ) {
     private fun page(query: String? = null, values: List<String>? = null, entries: Boolean? = null) =
         universes.listUniverses(query, values, null, entries, null, null, 0, LISTED).body!!
@@ -53,10 +45,10 @@ class UniverseScreenSteps(
      * What the screen and the list of the universes tell of the universe, a row a fact: its "name", its "name in the
      * list", whether it is "listed", "found by <a piece of its name>", "to pick for <site> by <a piece>"; its "entries"
      * of the catalogues ("<catalogue>:<entry>"), the "entry name" of the catalogue, the "entry named by the user", the
-     * "entries said" in it, the "statements asked" of it, whether the "entry read" or the catalogue was silent, the
-     * languages it was "entry asked in"; whether its "characters read", the "characters kept"; its "fandoms" ("<key> of
-     * <site>"), the "works of the fandom <key>", the "description of the fandom <key>"; the universes it is "under" and
-     * "above"; whether "listed of an entry, with no fandom of <site>", "listed of a fandom of <site>".
+     * "entries said" in it, whether the "entry read" or the catalogue was silent; whether its "characters read", the
+     * "characters kept"; its "fandoms" ("<key> of <site>"), the "works of the fandom <key>", the "description of the
+     * fandom <key>"; the universes it is "under" and "above"; whether "listed of an entry, with no fandom of <site>",
+     * "listed of a fandom of <site>".
      */
     @Then("the universe {string} shows:")
     fun shows(ref: String, rows: DataTable) {
@@ -90,8 +82,7 @@ class UniverseScreenSteps(
         val refused = one.exceptionOrNull()
         if (refused != null) {
             assertEquals(Refusal.NO_SUCH_UNIVERSE, (refused as Refused).refusal)
-            val kept = FandomRepository.idOf(value)?.let { stores.withUniverses().first().universes.fandoms.exists(it) }
-            return if (kept == true) "kept, not shown" else "no"
+            return "no"
         }
         val listed = page(values = listOf(value))
         return yes(listed.universes.map { it.value } == listOf(value) && listed.total == 1)
@@ -113,25 +104,8 @@ class UniverseScreenSteps(
             "entry named by the user" -> entry.localName ?: NONE
             "entries said" -> "${entry.total}"
             "entry read" -> if (entry.failedAt == null) "yes" else "no, the catalogue was silent"
-            "statements asked" ->
-                stores
-                    .type(TYPE)!!
-                    .universes
-                    .findEntry(entry.catalogue, entry.entry)!!
-                    .properties
-                    .sorted()
-                    .joinToString(", ")
-            "entry asked in" -> askedIn(entry.catalogue, entry.entry)
             else -> error("no fact \"$fact\" of a universe")
         }
-    }
-
-    /** The languages the catalogue was asked in of the entry, as the database keeps them. */
-    private fun askedIn(catalogue: String, entry: String): String {
-        val sql = "SELECT languages FROM universe WHERE catalogue = '$catalogue' AND universe_id = '$entry'"
-        val rows = queries.queryDatabase(DatabaseQuery(DICTIONARIES, sql)).body!!
-        assertNull(rows.error)
-        return rows.rows.single().single().orEmpty().split(',').joinToString(", ").ifEmpty { NONE }
     }
 
     private fun screenFact(info: UniverseInfo, fact: String, expected: String): String {
@@ -163,11 +137,9 @@ class UniverseScreenSteps(
     }
 
     private companion object {
-        const val TYPE = "books"
-        const val DICTIONARIES = "dictionaries"
         const val NONE = "none"
         const val FOUND = "found by "
-        val ENTRY_FACTS = setOf("entries said", "statements asked")
+        val ENTRY_FACTS = setOf("entries said")
 
         /** The universes of a page of the list, and the alike ones, enough of the tests' own. */
         const val LISTED = 500

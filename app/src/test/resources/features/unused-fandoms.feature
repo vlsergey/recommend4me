@@ -1,9 +1,8 @@
-Feature: A site's fandom no work has any more let go, one of works and no universe bound
+Feature: A site's fandom no work has any more let go
   A site's fandom no work of its site has any more goes with its universe when the two are one to one, alone when the
   universe has a fandom of the same site of the same name that works have; one of a universe with another site's
-  fandom stays, and so does one of a universe the user said anything of. A fandom works have that is bound to no
-  universe — as a migration of a source's file keying the works anew leaves it — is bound in the queue as the fandoms
-  of the works written are, or by the user at once; one of no work is refused.
+  fandom stays, and so does one of a universe the user said anything of — let go in the background after the works are
+  written. A fandom of works is moved by the user at once; one of no work is refused.
 
   Scenario: A fandom no work has goes with its universe of it alone, never one of others or of the user's word
     Given the extension sends the works of "site":
@@ -41,7 +40,7 @@ Feature: A site's fandom no work has any more let go, one of works and no univer
       | uf-shared       | Shared   |
       | uf-shared-too   | Shared   |
       | uf-named        | Named    |
-    When the background lets go of the sites' fandoms no work has
+    When the background has run
     # Two keys of one name of no works, the universe's only: one fandom, gone with it. The twin of no works gone alone,
     # the universe staying with the key the work has. Of a universe with a fandom of another name, and of one the user
     # named: they stay
@@ -61,39 +60,22 @@ Feature: A site's fandom no work has any more let go, one of works and no univer
     And the universe "Pair" shows:
       | fact   | value |
       | listed | no    |
-    When the background lets go of the sites' fandoms no work has
+    # Let go of again after other works are written: those staying stay
+    When the extension sends the works of "site":
+      | work | fandoms              |
+      | uf11 | uf-other:Consectetur |
+    And the background has run
     Then the fandoms of "site" are of the universes:
       | fandom          | universe |
       | uf-shared       | Shared   |
       | uf-named        | Named    |
       | section/uf-twin | Twin     |
 
-  Scenario: A fandom works have that is bound to no universe is bound in the queue, the user binding it after
-    Given the extension sends the works of "site":
-      | work | fandoms               |
-      | uf7  | uf-unbound:Incididunt |
-      | uf8  | uf-target:Magna       |
-    And the site's fandom "uf-unbound" of "site" is left of no universe
-    When the background lets go of the sites' fandoms no work has
-    And the background has run
-    Then the fandoms of "site" are of the universes:
-      | fandom     | universe |
-      | uf-unbound | Unbound  |
-      | uf-target  | Target   |
-    When the user moves the fandoms of "site":
-      | fandom     | to                      |
-      | uf-unbound | fandom uf-target of site |
-    Then the fandoms of "site" are of the universes:
-      | fandom     | universe |
-      | uf-unbound | Target   |
-      | uf-target  | Target   |
-
-  Scenario: A fandom works have that is bound to no universe is bound by the user at once, one of no work refused
+  Scenario: A fandom of works is moved by the user to another universe at once, one of no work refused
     Given the extension sends the works of "site":
       | work | fandoms                |
       | uf9  | uf-unbound-now:Laboris |
       | uf10 | uf-goal:Aliquip        |
-    And the site's fandom "uf-unbound-now" of "site" is left of no universe
     When the user moves the fandoms of "site":
       | fandom            | to                     | refused |
       | uf-unbound-now    | fandom uf-goal of site |         |

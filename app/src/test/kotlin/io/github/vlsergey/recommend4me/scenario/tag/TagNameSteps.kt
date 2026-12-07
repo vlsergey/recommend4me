@@ -13,7 +13,6 @@ import io.github.vlsergey.recommend4me.source.Stores
 import io.github.vlsergey.recommend4me.tag.TagCataloguesController
 import io.github.vlsergey.recommend4me.tag.TagRepository
 import io.github.vlsergey.recommend4me.tag.TagsController
-import io.github.vlsergey.recommend4me.wholly
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
@@ -43,12 +42,13 @@ class TagNameSteps(
     private fun add(source: String, work: String, answer: FacetCorrection) =
         corrections.correctFacet(source, idOf(source, work), answer).body!!
 
+    /** The tag the work is given is one the screen of the tags listed by the name before, of any case. */
     @When("the user adds to the work {string} of {string} the tag named {string}, a tag of that name, none made")
     fun addedExisting(work: String, source: String, name: String) {
-        val type = stores.typeOf(source)
-        val before = wholly { type.tags.ids(it) }
-        add(source, work, FacetCorrection(facet = TAGS, added = true, name = name))
-        assertEquals(before, wholly { type.tags.ids(it) })
+        val listed = tags.listTags(name, null, null, null, 0, LISTED).body!!.tags
+        val named = listed.filter { it.name.equals(name, ignoreCase = true) }
+        val given = add(source, work, FacetCorrection(facet = TAGS, added = true, name = name)).key
+        assertTrue(named.any { it.key == given }, "$given among $named")
     }
 
     /** The tags the work is said to have — added, or confirmed where the model gave them too. */
@@ -103,6 +103,9 @@ class TagNameSteps(
     private companion object {
         const val TAGS = "tags"
         const val PAGE = 10
+
+        /** The tags of a name listed at most: of every scenario of the one application of the tests. */
+        const val LISTED = 100
         val YES = setOf(FacetValueInfo.Corrected.ADDED, FacetValueInfo.Corrected.CONFIRMED)
     }
 }

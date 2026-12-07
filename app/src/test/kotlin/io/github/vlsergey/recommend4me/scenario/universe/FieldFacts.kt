@@ -1,6 +1,7 @@
 package io.github.vlsergey.recommend4me.scenario.universe
 
 import io.github.vlsergey.recommend4me.api.model.FacetValueInfo
+import io.github.vlsergey.recommend4me.api.model.FacetValueInfo.Corrected
 import io.github.vlsergey.recommend4me.scenario.universe.WorkFieldSteps.Field
 import io.github.vlsergey.recommend4me.scenario.universe.WorkFieldSteps.Value
 import io.github.vlsergey.recommend4me.universe.UniverseFacet
@@ -11,21 +12,18 @@ import kotlin.test.assertTrue
 /**
  * WHAT A ROW OF THE FIELD OF A WORK SAYS ([WorkFieldSteps]), by the thing it names:
  * - of the values exactly, by commas — "given" (shown, not offered), "given by the model", "shown, not crossed out",
- *   "shown, not by the model", "offered" by "…", "drafted" of the site's words, "drafted as it is read" by the layer,
- *   "answered" the work has, "answered, the work has not", "answered not clear", "given or offered, not both";
+ *   "shown, not by the model", "offered" by "…", "drafted" of the site's words by the dictionary, "answered" the work
+ *   has (added or confirmed), "answered, the work has not" (crossed out), "given or offered, not both";
  * - of every value named — "shown", "not shown", "shown or offered", "neither shown nor offered", "offered of no
- *   chance", "not likely", "shown or offered first", "shown or offered, else shown of the characters";
+ *   chance", "not likely", "shown or offered first", "shown or offered, else shown of the characters", "answered not
+ *   clear" and "not answered not clear" (as its card to mark by the value says);
  * - of the field — "site says" (the words of the sites above it), "all named" (yes, no, none), "offered in order" (the
  *   likeliest first, then those of no chance), "offered, every one of no chance" (some);
  * - of one value — "name of <value>", "name key of <value>", "offered by its names, unless a main one" ("<value>:
  *   <names>"), "given or offered, if the model gives it the universe <universe>" ("a character of <catalogue>"), "shown
  *   or offered, every pair of the main and the original characters" (a pair among them).
  */
-class FieldFacts(
-    private val steps: WorkFieldSteps,
-    private val drafted: (Field) -> List<Value>,
-    private val unclear: (Field) -> List<Value>,
-) {
+class FieldFacts(private val steps: WorkFieldSteps) {
     fun check(field: Field, what: String, values: String) {
         val tokens = values.split(", ").filter { it.isNotEmpty() && it != NONE }
         val exact = exact[what]
@@ -53,15 +51,13 @@ class FieldFacts(
             "given by the model" to { f -> named(f.shown.filter { it.inferred == true && it.offered != true }) },
             "shown, not crossed out" to
                 { f ->
-                    named(f.shown.filter { it.corrected != FacetValueInfo.Corrected.REMOVED })
+                    named(f.shown.filter { it.corrected != Corrected.REMOVED })
                 },
             "shown, not by the model" to { f -> named(f.shown.filter { it.inferred != true }) },
             "offered" to { f -> f.more.map { Value(it.key, it.name) } },
             "drafted" to { f -> named(f.shown.filter { it.draftedFrom != null }) },
-            "drafted as it is read" to drafted,
-            "answered" to { f -> f.answered(true).map { Value(it.key, null) } },
-            "answered, the work has not" to { f -> f.answered(false).map { Value(it.key, null) } },
-            "answered not clear" to unclear,
+            "answered" to { f -> named(f.shown.filter { it.corrected in HAS }) },
+            "answered, the work has not" to { f -> named(f.shown.filter { it.corrected == Corrected.REMOVED }) },
             "given or offered, not both" to ::givenOrOffered,
         )
 
@@ -79,6 +75,8 @@ class FieldFacts(
             "neither shown nor offered" to { f, t -> !f.shows(t) && !f.offers(t) },
             "offered of no chance" to { f, t -> f.more.any { steps.matches(t, it.key, it.name) && it.chance == null } },
             "not likely" to { f, t -> f.shown.none { steps.matches(t, it.key, it.name) && it.likely == true } },
+            "answered not clear" to { f, t -> f.unclear(t) },
+            "not answered not clear" to { f, t -> !f.unclear(t) },
             "shown or offered first" to
                 { f, t ->
                     f.shows(t) || f.more.firstOrNull()?.let { steps.matches(t, it.key, it.name) } == true
@@ -157,7 +155,7 @@ class FieldFacts(
             field
                 .of(UniverseFacets.CHARACTERS)
                 .shown
-                .filter { it.offered != true && it.corrected != FacetValueInfo.Corrected.REMOVED }
+                .filter { it.offered != true && it.corrected != Corrected.REMOVED }
                 .map { it.key }
         val mains = (had + UniverseFacet.ORIGINAL_CHARACTERS.keys).distinct().sorted()
         val pairs = mains.flatMapIndexed { k, a -> mains.drop(k + 1).map { b -> UniverseFacet.pairing(a, b) } }.toSet()
@@ -168,6 +166,9 @@ class FieldFacts(
 
     private companion object {
         const val NONE = "none"
+
+        /** The marks of a value the user said the work has. */
+        val HAS = setOf(Corrected.ADDED, Corrected.CONFIRMED)
         val OF = Regex("(name|name key) of (.+)")
         val IF_GIVEN = Regex("given or offered, if the model gives it the universe (.+)")
     }

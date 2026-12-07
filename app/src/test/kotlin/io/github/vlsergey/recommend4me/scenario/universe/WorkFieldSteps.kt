@@ -8,8 +8,9 @@ import io.cucumber.java.en.When
 import io.github.vlsergey.recommend4me.api.model.FacetCorrection
 import io.github.vlsergey.recommend4me.api.model.MarkAnswer
 import io.github.vlsergey.recommend4me.api.model.MarkVerdict
+import io.github.vlsergey.recommend4me.api.model.MarkingCardsRequest
+import io.github.vlsergey.recommend4me.api.model.MarkingItem
 import io.github.vlsergey.recommend4me.correction.CorrectionsController
-import io.github.vlsergey.recommend4me.draft.LayerDrafting
 import io.github.vlsergey.recommend4me.item.ItemsController
 import io.github.vlsergey.recommend4me.marking.MarkingController
 import io.github.vlsergey.recommend4me.scenario.correction.AnswerSteps
@@ -54,7 +55,11 @@ class WorkFieldSteps(
         val id = idOf(source, work)
         val screen by lazy { items.getItem(source, id).body!! }
         val field by lazy { screen.allFacets.find { it.facet == facet } }
-        val shown by lazy { field?.propertyValues.orEmpty() }
+
+        /** The values the screen shows of the field: of every field when it is null. */
+        val shown by lazy {
+            if (facet == null) screen.allFacets.flatMap { it.propertyValues } else field?.propertyValues.orEmpty()
+        }
         val more by lazy { candidates.getCandidates(source, id, facet!!, null, null).body!! }
 
         fun shows(token: String) = shown.any { matches(token, it.key, it.name) }
@@ -63,11 +68,12 @@ class WorkFieldSteps(
 
         fun of(other: String) = Field(work, source, other)
 
-        /** The user's answers on the field, by whether the work has the value: of every field when null. */
-        fun answered(has: Boolean) =
-            stores.source(source)!!.corrections.facetsOf(id).filter {
-                (facet == null || it.facet == facet) && it.added == has
-            }
+        /** Whether the user said it is not clear the work has the value [token]: its card to mark by it says so. */
+        fun unclear(token: String): Boolean {
+            val value = refs.valueOrNull(token) ?: token
+            val request = MarkingCardsRequest(facet!!, value, listOf(MarkingItem(source, id)))
+            return marking.readMarkingCards(request).body!!.single().answer == MarkVerdict.UNKNOWN
+        }
     }
 
     /**
@@ -80,25 +86,7 @@ class WorkFieldSteps(
         rows.asLists().drop(1).forEach { (what, values) -> facts.check(field, what!!, values.orEmpty()) }
     }
 
-    private val facts = FieldFacts(this, ::drafted, ::unclear)
-
-    /** What the layer drafts of the work as it is read, of the dictionary as it is now: its fields and values. */
-    private fun drafted(field: Field): List<Value> {
-        val store = stores.source(field.source)!!
-        val drafts = LayerDrafting.of(store, store.items.facetsOf(listOf(field.id)))[field.id].orEmpty()
-        return drafts.filter { field.facet == null || it.facet == field.facet }.map { Value(it.key, null) }
-    }
-
-    /** The values of the field the user said it is not clear the work has. */
-    private fun unclear(field: Field): List<Value> =
-        stores
-            .source(field.source)!!
-            .unknowns
-            .ofFacet(field.facet!!)
-            .filter { it.itemId == field.id }
-            .map {
-                Value(it.key, null)
-            }
+    private val facts = FieldFacts(this)
 
     /**
      * The user's answers on every work of the [works] — by commas, "p1..p9" so many — a row an answer as the shared

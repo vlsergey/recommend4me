@@ -97,7 +97,6 @@ class KeyedKind private constructor(what: TaskKind, input: TaskInput) : QueueKin
         @JvmField val RELATE_TAGS_BY_SITES = keys(TaskKind.RELATE_TAGS_BY_SITES)
         @JvmField val ERASE_DIFFERENT_IN_SERIES = keys(TaskKind.ERASE_DIFFERENT_IN_SERIES)
         @JvmField val KEY_NAMED_VALUES = keys(TaskKind.KEY_NAMED_VALUES)
-        @JvmField val BIND_SITE_FANDOMS = keys(TaskKind.BIND_SITE_FANDOMS)
         @JvmField val NAME_FANDOMS = missing(TaskKind.NAME_FANDOMS)
         @JvmField val ENCODE_TAG_NAMES = missing(TaskKind.ENCODE_TAG_NAMES)
         @JvmField val DROP_OTHER_ENCODER_VECTORS = missing(TaskKind.DROP_OTHER_ENCODER_VECTORS)

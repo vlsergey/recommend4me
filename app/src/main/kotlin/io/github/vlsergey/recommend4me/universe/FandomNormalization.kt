@@ -81,7 +81,7 @@ class FandomNormalization(
      * every site, slower with every work it added (user, 2026-11-17) —, the bindings changed. Nothing of a source with
      * no fandoms.
      */
-    fun bindOf(source: String, keys: Set<String>) {
+    private fun bindOf(source: String, keys: Set<String>) {
         val fandoms = fandoms() ?: return
         val site = sites().firstOrNull { it.first.id == source } ?: return
         val (touched, bound) = bind(fandoms, sites(), site, keys)

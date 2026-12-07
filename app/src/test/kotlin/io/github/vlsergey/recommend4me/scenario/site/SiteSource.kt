@@ -49,6 +49,9 @@ class SiteSource(
     companion object {
         /** The site of every class of the tests but those of a site of their own. */
         const val ID = "site"
+
+        /** What the site asks the catalogues of every character as it is installed. */
+        val STATED = mapOf("fake" to setOf("P1"))
     }
 
     override val homepage = "https://$id.example"
@@ -78,8 +81,11 @@ class SiteSource(
      */
     private val wordsOf = "$homepage/words/"
 
-    /** A character's tag on the site, as the catalogue states it. */
-    override val catalogueProperties = mapOf("fake" to setOf("P1"))
+    /**
+     * A character's tag on the site, as the catalogue states it; what a new version of the plugin asks for besides, as
+     * a scenario says ([io.github.vlsergey.recommend4me.scenario.universe.EntrySteps]).
+     */
+    @Volatile override var catalogueProperties: Map<String, Set<String>> = STATED
     override val schema =
         SourceSchema(
             facets =

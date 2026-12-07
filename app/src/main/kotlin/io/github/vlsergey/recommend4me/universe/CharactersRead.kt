@@ -29,7 +29,7 @@ class CharactersRead(private val universes: UniverseRepository) {
                 else universes.entries.of(universe.catalogue, universe.id).also { read[universe] = it }
         }
 
-    /** The entries of the [universe] kept as characters ([UniverseEntries.characters]). */
+    /** The entries of the [universe] kept as characters. */
     fun of(universe: UniverseKey): List<UniverseCharacter> =
         entries(universe).filter { it.included }.map { it.character }
 

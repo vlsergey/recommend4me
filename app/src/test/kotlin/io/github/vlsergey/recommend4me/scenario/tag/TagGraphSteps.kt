@@ -4,24 +4,19 @@ import io.cucumber.datatable.DataTable
 import io.cucumber.java.en.Then
 import io.github.vlsergey.recommend4me.api.model.HierarchyOffer
 import io.github.vlsergey.recommend4me.api.model.HierarchyOfferKind
+import io.github.vlsergey.recommend4me.background.HeldBackground
 import io.github.vlsergey.recommend4me.tag.TagCataloguesController
-import io.github.vlsergey.recommend4me.tag.TagRenaming
-import io.github.vlsergey.recommend4me.tag.Tags
-import io.github.vlsergey.recommend4me.task.inBackground
 import kotlin.test.assertEquals
 
 /**
  * The page of the tags' graph: the offers the catalogues' entries make, worked out with the names of the tags after the
- * quiet — here at once —, a row an offer; and the entries of the catalogues the user finds to bind a tag to.
+ * quiet — here the background run first —, a row an offer; and the entries of the catalogues the user finds to bind a
+ * tag to.
  */
-class TagGraphSteps(
-    private val catalogues: TagCataloguesController,
-    private val tagService: Tags,
-    private val renaming: TagRenaming,
-) {
-    /** The offers of the page of the tags, worked out with the names of the tags as after the quiet. */
+class TagGraphSteps(private val catalogues: TagCataloguesController, private val background: HeldBackground) {
+    /** The offers of the page of the tags, worked out with the tags' names after the quiet: the background run. */
     fun offers(): List<HierarchyOffer> {
-        inBackground { tagService.scope()?.let { renaming.rename(it, it.facet) } }
+        background.run()
         return catalogues.listHierarchyOffers().body!!.offers
     }
 

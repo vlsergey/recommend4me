@@ -7,17 +7,14 @@ import io.github.vlsergey.recommend4me.api.model.UniverseCharacters
 import io.github.vlsergey.recommend4me.api.model.UniverseEntryBinding
 import io.github.vlsergey.recommend4me.api.model.UniverseKeyRef
 import io.github.vlsergey.recommend4me.api.model.UniverseName
+import io.github.vlsergey.recommend4me.api.model.UniversePage
 import io.github.vlsergey.recommend4me.api.model.UniverseRef
 import io.github.vlsergey.recommend4me.api.model.UniverseRelation
 import io.github.vlsergey.recommend4me.api.model.UniverseRelationRequest
 import io.github.vlsergey.recommend4me.refusal.Refusal
 import io.github.vlsergey.recommend4me.refusal.Refused
-import io.github.vlsergey.recommend4me.source.Stores
 import io.github.vlsergey.recommend4me.universe.EntryBindingsController
-import io.github.vlsergey.recommend4me.universe.FandomRepository
-import io.github.vlsergey.recommend4me.universe.SiteFandomRef
 import io.github.vlsergey.recommend4me.universe.UniversesController
-import io.github.vlsergey.recommend4me.universe.withUniverses
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertNotNull
@@ -29,11 +26,7 @@ import kotlin.test.assertNotNull
  * On its screen the user adds it of its entry, names it, has its characters read or not, asks for it anew, takes it off
  * its entry — told first what goes —, and says what it is to another: merged into it, under it, apart from it.
  */
-class UniverseSteps(
-    private val universes: UniversesController,
-    private val bindings: EntryBindingsController,
-    private val stores: Stores,
-) {
+class UniverseSteps(private val universes: UniversesController, private val bindings: EntryBindingsController) {
     /** The universe each entry was added as: catalogue and entry to the universe's value. */
     private val added = HashMap<Pair<String, String>, String>()
 
@@ -51,11 +44,22 @@ class UniverseSteps(
     /** The value of the universe the [ref] names. */
     fun valueOf(ref: String): String = assertNotNull(valueOrNull(ref), "no universe \"$ref\"")
 
-    /** The universe the site's fandom [key] of [source] is bound to; none of one bound to none. */
-    fun fandomUniverse(source: String, key: String): String? =
-        stores.withUniverses().first().universes.fandoms.sites.fandomOf(SiteFandomRef(source, key))?.let {
-            FandomRepository.value(it)
-        }
+    /**
+     * The universe the site's fandom [key] of [source] is bound to, as the list of the universes with a fandom of the
+     * site shows it, page after page; none of one bound to none.
+     */
+    fun fandomUniverse(source: String, key: String): String? {
+        val first = withFandoms(source, 0)
+        val pages = (first.total + LISTED - 1) / LISTED
+        return (0 until pages)
+            .asSequence()
+            .flatMap { p -> (if (p == 0) first else withFandoms(source, p * LISTED)).universes }
+            .firstOrNull { u -> u.sites.any { it.source == source && it.key == key } }
+            ?.value
+    }
+
+    private fun withFandoms(source: String, offset: Int): UniversePage =
+        universes.listUniverses(null, null, null, null, listOf(source), null, offset, LISTED).body!!
 
     /** The universe [value] noted by the [word]: noted of it before, the same; else noted now. */
     fun note(word: String, value: String) {
@@ -157,6 +161,9 @@ class UniverseSteps(
         }
 
     private companion object {
+        /** The universes of a page of the list. */
+        const val LISTED = 500
+
         val FANDOM = Regex("fandom (.+) of (\\S+)")
         val ENTRY = Regex("(\\S+) of (\\S+)")
     }

@@ -25,7 +25,7 @@ Feature: The site's tags as the application's own
     When the extension sends the page "https://site.example/synonyms/cargo": "Freight, Shipment"
     Then the tag "cargo" of "site" shows:
       | site's tags | site:cargo, site:freight, site:shipment |
-    When the tags of "site" are counted and their vectors made, as the background does
+    When the background has run
     Then the tag "cargo" of "site" shows:
       | site's tag site:cargo    | Cargo, 1 work, 0 graded, 0 liked     |
       | site's tag site:freight  | Freight, 0 works, 0 graded, 0 liked  |
@@ -46,7 +46,6 @@ Feature: The site's tags as the application's own
       | work | field | value     | answer |
       | t3   | tags  | starhulls | yes    |
     And the user grades the work "t2" of "site" 5
-    And the tags of "site" are counted and their vectors made, as the background does
     When the background has run
     # Offered alike, nothing merged by itself
     Then the tags alike the tag "hulls" of "site" show:
@@ -61,7 +60,7 @@ Feature: The site's tags as the application's own
       | starhulls | is under          | cargo  |
       | starhulls | is different from | dories |
       | starhulls | is merged into    | hulls  |
-    And the tags are named and counted, as after the quiet
+    And the background has run
     # Each site's tag with its own works: the work with both counted in both, once in the tag; named by the name of the
     # liked work: t2, graded 5, has "Starhulls"; its names in the order the name is chosen by
     Then the tag "hulls" of "site" shows:
@@ -123,14 +122,19 @@ Feature: The site's tags as the application's own
 
   Scenario: A tag ignored is kept with its work, never read by the model, never offered to mark
     Given the extension sends the works of "site":
-      | work | title       | tags    | annotation           |
-      | t6   | Rigging one | rigging | The ropes of a ship  |
-      | t7   | Rigging two | ropes   | More ropes of a ship |
+      | work | title         | tags    | annotation             |
+      | t6   | Rigging one   | rigging | The ropes of a ship    |
+      | t7   | Rigging two   | ropes   | More ropes of a ship   |
+      | t22  | Rigging three | rigging | The shrouds of a ship  |
     And the user answers on the works of "site":
       | work | field | value   | answer |
       | t6   | tags  | rigging | yes    |
-    And the tags of "site" are counted and their vectors made, as the background does
-    Then the model of the grades reads of the work "t6" of "site" its tag "rigging": yes
+    # The model of the grades reads a tag of two graded works at least
+    And the user grades the works "t6, t22" of "site" 5
+    And the user grades the work "t7" of "site" 1
+    And the background has run
+    And the user has the model of the grades of "books" fitted
+    Then the expectation of the work "t6" of "site" is explained by its tag "rigging": yes
     When the user says on the screens of the tags of "site":
       | tag     | says       |
       | rigging | is ignored |
@@ -140,7 +144,7 @@ Feature: The site's tags as the application's own
       | not ignored | rigging | no     |
     And the tag "rigging" of "site" shows:
       | ignored | yes |
-    And the model of the grades reads of the work "t6" of "site" its tag "rigging": no
+    And the expectation of the work "t6" of "site" is explained by its tag "rigging": no
     And the work "t6" of "site" shows among its tags:
       | Rigging |
     And the more tags of the work "t7" of "site" offer none of:
@@ -156,7 +160,8 @@ Feature: The site's tags as the application's own
     Then the tags to add to a work of "site" are found so:
       | searched | tag     | found |
       | rigging  | rigging | yes   |
-    And the model of the grades reads of the work "t6" of "site" its tag "rigging": yes
+    And the expectation of the work "t6" of "site" is explained by its tag "rigging": yes
+    And the user takes back the grades of the works "t6, t22, t7" of "site"
 
   Scenario: A second entry besides: the first still names the tag, every one describes it; unbound, the sites name it
     Given the extension sends the works of "site":
@@ -263,8 +268,7 @@ Feature: The site's tags as the application's own
       | dinghies | is bound, the catalogue silent, to the entry | E7 of fake |
     Then the tag "dinghies" of "site" shows:
       | offered by the catalogue | none |
-    When the tags start again
-    And the background has run
+    When the application starts again
     Then the tag "dinghies" of "site" shows:
       | offered by the catalogue | under Судно by Шлюпка, Судно |
 
@@ -373,7 +377,7 @@ Feature: The site's tags as the application's own
     When the user says on the screens of the tags of "site":
       | tag       | says           | what  |
       | starmasts | is merged into | masts |
-    And the tags of "site" are counted and their vectors made, as the background does
+    And the background has run
     Then the tags alike the tag "masts" of "site" show:
       | tag              | as               |
       | site's tags      | masts, starmasts |
@@ -382,7 +386,7 @@ Feature: The site's tags as the application's own
     When the user says on the screens of the tags of "site":
       | tag       | says                             |
       | starmasts | is taken out to a tag of its own |
-    And the tags are named and counted, as after the quiet
+    And the background has run
     Then the tag "starmasts" of "site" shows:
       | works  | 2 |
       | graded | 0 |
@@ -400,7 +404,7 @@ Feature: The site's tags as the application's own
       | work | title   | tags    | annotation         |
       | t16  | Oar one | oars    | An oar of a boat   |
       | t17  | Oar two | paddles | A paddle of a boat |
-    And the tags of "site" are counted and their vectors made, as the background does
+    And the background has run
     When the user says on the screens of the tags of "site":
       | tag  | says              | what    |
       | oars | is different from | paddles |
@@ -491,7 +495,7 @@ Feature: The site's tags as the application's own
     And the extension sends the works of "site":
       | work | title       | annotation                  |
       | t20  | Hull adrift | A hull adrift in deep space |
-    When the tags are named and counted, as after the quiet
+    When the background has run
     Then the tag "driftwood" of "site" shows:
       | name  | Driftwood |
       | works | 0         |
@@ -500,7 +504,7 @@ Feature: The site's tags as the application's own
     Given the extension sends the works of "site":
       | work | title       | tags           | annotation                  |
       | t21  | Hull afloat | flotsam,jetsam | A hull afloat in deep space |
-    And the tags are named and counted, as after the quiet
+    And the background has run
     When the user says on the screens of the tags of "site":
       | tag     | says                 | what   |
       | flotsam | is bound to the tag of | jetsam |

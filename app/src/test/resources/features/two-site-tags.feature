@@ -14,7 +14,7 @@ Feature: The tags of two sites
     And the site "beta" has the works:
       | work | title | tags  |
       | r3   | Reefs | reefs |
-    When the tags are named and counted, as after the quiet
+    When the background has run
     Then the tags to add to a work of "alpha" are found so:
       | searched | tag        | found |
       | reefs    | beta:reefs | first |
@@ -35,7 +35,7 @@ Feature: The tags of two sites
     And the user says the work "h1" of "alpha" and the work "h2" of "alpha" of "books" are one work
     And the user says the work "h1" of "alpha" and the work "h3" of "beta" of "books" are one work
     And the user grades the work "h3" of "beta" 5
-    And the tags are named and counted, as after the quiet
+    And the background has run
     Then the tag "harbours" of "alpha" shows:
       | works                     | 2                                    |
       | graded                    | 1                                    |
@@ -62,7 +62,7 @@ Feature: The tags of two sites
       | b3   | tags  | waves | no     |
     And the user opens the screen of the tag "breakers" of "beta"
     And the user merges the tag of the site's "breakers" of "beta" into that of its "waves" of "alpha"
-    And the tags are named and counted, as after the quiet
+    And the background has run
     Then the tag "waves" of "alpha" shows:
       | site's tags | alpha:waves, beta:breakers |
     And the screen of the tag opened says there is no such tag
@@ -83,12 +83,10 @@ Feature: The tags of two sites
       | t5   | tags  | moorings | yes    |
     And the user opens the screen of the tag "moorings" of "beta"
     And the tag of the site's "moorings" of "beta" is merged into that of its "anchors" of "alpha", the application stopping before the answers moved
-    Then the user's words on the tags of the work "t5" of "beta" are:
-      | the tag opened | yes |
-    When the tags start again
+    When the application starts again
     Then the user's words on the tags of the work "t5" of "beta" are:
       | alpha:anchors | yes |
-    And no merge of the tags of "books" waits
+    And the screen of the tag opened says there is no such tag
 
   Scenario: A word on two tags refused leaves what was said of them as it was
     Given the site "alpha" has the works:

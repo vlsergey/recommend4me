@@ -3,6 +3,7 @@ package io.github.vlsergey.recommend4me
 import io.github.vlsergey.recommend4me.background.HeldBackground
 import io.github.vlsergey.recommend4me.card.EndsAsked
 import io.github.vlsergey.recommend4me.card.TestCard
+import io.github.vlsergey.recommend4me.clock.MovingClock
 import io.github.vlsergey.recommend4me.scenario.site.TestSource
 import io.github.vlsergey.recommend4me.source.Source
 import io.github.vlsergey.recommend4me.source.Stores
@@ -100,4 +101,7 @@ class TestPlugins {
 
     /** The end of the application of the tests: the code kept, the application going on ([EndsAsked]). */
     @Bean @Primary fun endsAsked(): EndsAsked = EndsAsked()
+
+    /** The clock of the tests, moved as a scenario says days pass ([MovingClock]), in place of the world's. */
+    @Bean @Primary fun movingClock(): MovingClock = MovingClock()
 }

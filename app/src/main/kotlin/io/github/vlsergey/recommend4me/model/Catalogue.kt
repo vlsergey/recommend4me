@@ -305,7 +305,7 @@ class CatalogueReader(
     }
 
     /** One item as the model reads it, without its vectors; null when there is no such item. */
-    fun item(type: TypeStore, key: ItemKey, made: Map<String, Map<String, Chance>>? = null): CatalogueItem? {
+    fun item(type: TypeStore, key: ItemKey, made: Map<String, Map<String, Chance>>?): CatalogueItem? {
         val s = type.source(key.source) ?: return null
         return s.items.find(key.id)?.let { head ->
             val facetIds =

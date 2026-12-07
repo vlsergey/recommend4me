@@ -1,19 +1,13 @@
 package io.github.vlsergey.recommend4me.scenario.universe
 
 import io.cucumber.datatable.DataTable
-import io.cucumber.java.en.Given
 import io.cucumber.java.en.Then
 import io.cucumber.java.en.When
 import io.github.vlsergey.recommend4me.api.model.CaptureRequest
 import io.github.vlsergey.recommend4me.api.model.SiteFandomBinding
 import io.github.vlsergey.recommend4me.capture.CaptureController
 import io.github.vlsergey.recommend4me.refusal.Refused
-import io.github.vlsergey.recommend4me.source.Stores
-import io.github.vlsergey.recommend4me.universe.SiteFandomRef
 import io.github.vlsergey.recommend4me.universe.UniversesController
-import io.github.vlsergey.recommend4me.universe.UnusedFandoms
-import io.github.vlsergey.recommend4me.universe.withUniverses
-import io.github.vlsergey.recommend4me.wholly
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertNotEquals
@@ -23,20 +17,13 @@ import kotlin.test.assertNull
 /**
  * THE SITES' FANDOMS AND THEIR UNIVERSES: what universe each fandom of a site is of, noted by words of the scenario's
  * own; the user moving a fandom to a universe of its own, under the one it leaves, to another universe, or letting it
- * go; what a site's pages tell of its fandoms — their synonyms, the fandoms above them, what each is of; a fandom works
- * have left of no universe, as a migration of a source's file keying the works anew leaves it; the fandoms no work has
- * let go of in the background.
+ * go; what a site's pages tell of its fandoms — their synonyms, the fandoms above them, what each is of.
  */
 class FandomSteps(
     private val refs: UniverseSteps,
     private val universes: UniversesController,
     private val captures: CaptureController,
-    private val stores: Stores,
-    private val unused: UnusedFandoms,
 ) {
-    private val sites
-        get() = stores.withUniverses().first().universes.fandoms.sites
-
     /**
      * The universe of every fandom of the site, a row a fandom and a word for its universe: the same word, the same
      * universe; two words of one table, two universes; a word of the scenario's noted of the universe the first time,
@@ -116,18 +103,6 @@ class FandomSteps(
         assertEquals(source, captures.capturePage(CaptureRequest(url, html)).body!!.source, "the page $url read")
 
     private fun listed(keys: String?) = keys.orEmpty().split(", ").filter { it.isNotEmpty() }.joinToString(",")
-
-    /** As a migration of a source's file keying the works anew leaves it: the works have it, no universe does. */
-    @Given("the site's fandom {string} of {string} is left of no universe")
-    fun unbound(key: String, source: String) {
-        sites.unbind(SiteFandomRef(source, key))
-        assertNull(refs.fandomUniverse(source, key))
-    }
-
-    @When("the background lets go of the sites' fandoms no work has")
-    fun letGo() {
-        wholly { unused.letGo(it) }
-    }
 
     private companion object {
         const val NONE = "none"

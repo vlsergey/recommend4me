@@ -29,7 +29,7 @@ Feature: An original given a universe has its characters to choose
       | characters |       | all named |
     And the index of the list of "books" written of what changed
     And the texts' vectors of "books" are encoded
-    And the models of the fields of "originalsite" are fitted, as after the quiet
+    And the background has run
 
   @ci
   Scenario: An original given a universe has its characters to choose, by their chances and by their names

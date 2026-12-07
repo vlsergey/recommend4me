@@ -35,10 +35,6 @@ internal constructor(
     private val names: DictionaryNames,
 ) {
 
-    /** The entries of the universe kept as characters; the names the user gave first. */
-    fun characters(catalogue: String, id: String): List<UniverseCharacter> =
-        of(catalogue, id).filter { it.included }.map { it.character }
-
     /** Every entry of the universe, kept or not, by name; the names the user gave first. */
     fun of(catalogue: String, id: String): List<KeptEntry> =
         UniverseKey(catalogue, id).let { key -> ofUniverses(Which.of(listOf(key)))[key].orEmpty() }

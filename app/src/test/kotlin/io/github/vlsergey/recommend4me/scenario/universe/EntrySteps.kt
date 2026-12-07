@@ -1,32 +1,32 @@
 package io.github.vlsergey.recommend4me.scenario.universe
 
 import io.cucumber.datatable.DataTable
+import io.cucumber.java.After
 import io.cucumber.java.en.Given
 import io.cucumber.java.en.Then
 import io.cucumber.java.en.When
 import io.github.vlsergey.recommend4me.api.model.CharacterInfo
-import io.github.vlsergey.recommend4me.api.model.DatabaseStatement
 import io.github.vlsergey.recommend4me.api.model.FoundUniverse
 import io.github.vlsergey.recommend4me.api.model.Inclusion
 import io.github.vlsergey.recommend4me.api.model.LocalName
-import io.github.vlsergey.recommend4me.database.DatabaseQueries
-import io.github.vlsergey.recommend4me.source.Stores
+import io.github.vlsergey.recommend4me.plugin.Plugins
+import io.github.vlsergey.recommend4me.scenario.site.SiteSource
 import io.github.vlsergey.recommend4me.universe.UniverseEntriesController
 import kotlin.test.assertEquals
-import kotlin.test.assertNull
-import kotlin.test.assertTrue
 
 /**
  * THE ENTRIES OF THE CATALOGUES: found by the button of the universes, their characters and the classes of them as the
- * screen of a universe lists them — the statements the site asked of the catalogue kept with them —, the user's word on
- * a class or an entry and the user's own name of an entry; an entry as an older version kept it, or as time left it.
+ * screen of a universe lists them, the user's word on a class or an entry and the user's own name of an entry; what a
+ * new version of a site's plugin asks the catalogue of every character — the site's as installed again after it.
  */
 class EntrySteps(
     private val entries: UniverseEntriesController,
     private val refs: UniverseSteps,
-    private val stores: Stores,
-    private val queries: DatabaseQueries,
+    private val plugins: Plugins,
 ) {
+    /** The site whose plugin a scenario made ask the catalogues of more: what it asks as installed after it. */
+    private var upgraded: SiteSource? = null
+
     /**
      * The entries found by the name, every one a row: its "catalogue", "entry", "name", and the "universe" it is bound
      * to — the columns of the table alone compared.
@@ -64,15 +64,15 @@ class EntrySteps(
 
     /**
      * The characters of the entry, every one a row in the order listed — none of a table of its header alone: its
-     * "character", "names", "classes", whether "kept", the "user's word" on it (kept, left out, none), its "statements"
-     * the site asked of the catalogue ("<property>: <values>"); the columns of the table alone compared.
+     * "character", "names", "classes", whether "kept", the "user's word" on it (kept, left out, none); the columns of
+     * the table alone compared.
      */
     @Then("the entry {string} of {string} shows its characters:")
     fun characters(entry: String, catalogue: String, rows: DataTable) {
         val listed = entries.listCharacters(catalogue, entry).body!!
         val wanted = rows.asMaps()
         assertEquals(wanted.map { it["character"] }, listed.map { it.character }, "$listed")
-        wanted.zip(listed).forEach { (row, character) -> assertCharacter(row, character, catalogue, entry) }
+        wanted.zip(listed).forEach { (row, character) -> assertCharacter(row, character) }
     }
 
     /** The rows among the characters of the entry, each found by its "character" or by one of its "name"s. */
@@ -81,38 +81,23 @@ class EntrySteps(
         val listed = entries.listCharacters(catalogue, entry).body!!
         rows.asMaps().forEach { row ->
             val one = listed.find { c -> c.character == row["character"] || row["name"]?.let { it in c.names } == true }
-            assertCharacter(row, one ?: throw AssertionError("$row among $listed"), catalogue, entry)
+            assertCharacter(row, one ?: throw AssertionError("$row among $listed"))
         }
     }
 
-    private fun assertCharacter(row: Map<String?, String?>, c: CharacterInfo, catalogue: String, entry: String) =
-        row.forEach { (column, value) ->
-            val shown =
-                when (column) {
-                    "character" -> c.character
-                    "name" -> value.takeIf { it in c.names }
-                    "names" -> c.names.joinToString(", ")
-                    "classes" -> c.classes.joinToString(", ")
-                    "kept" -> if (c.included) "yes" else "no"
-                    "user's word" -> WORDS.getValue(c.choice)
-                    "statements" -> statements(catalogue, entry, c.character)
-                    else -> error("no column \"$column\" of a character")
-                }
-            assertEquals(value.orEmpty(), shown, "$column of $c")
-        }
-
-    /** What the catalogue stated of the character, of the statements the site asked: kept with it, none if not kept. */
-    private fun statements(catalogue: String, entry: String, character: String) =
-        stores
-            .type(TYPE)!!
-            .universes
-            .entries
-            .characters(catalogue, entry)
-            .singleOrNull { it.id == character }
-            ?.properties
-            ?.entries
-            ?.joinToString("; ") { (property, values) -> "$property: ${values.joinToString(", ")}" }
-            .orEmpty()
+    private fun assertCharacter(row: Map<String?, String?>, c: CharacterInfo) = row.forEach { (column, value) ->
+        val shown =
+            when (column) {
+                "character" -> c.character
+                "name" -> value.takeIf { it in c.names }
+                "names" -> c.names.joinToString(", ")
+                "classes" -> c.classes.joinToString(", ")
+                "kept" -> if (c.included) "yes" else "no"
+                "user's word" -> WORDS.getValue(c.choice)
+                else -> error("no column \"$column\" of a character")
+            }
+        assertEquals(value.orEmpty(), shown, "$column of $c")
+    }
 
     /** The classes of the entries of the entry, every one a row: "class", "name", whether "kept", "entries" of it. */
     @Then("the entry {string} of {string} shows its classes:")
@@ -148,31 +133,27 @@ class EntrySteps(
         entries.nameUniverseEntry(catalogue, entry, LocalName(name.ifBlank { null }))
     }
 
-    /** As an older version kept it: of no languages it was asked in. */
-    @Given("the universe {string} was kept before the languages it was asked in were kept")
-    fun keptBeforeLanguages(ref: String) {
-        val (catalogue, entry) = refs.entriesOf(ref).single()
-        run("UPDATE universe SET languages = NULL WHERE catalogue = '$catalogue' AND universe_id = '$entry'")
+    /**
+     * An outer change: a new version of the plugin of the site [source] installed, asking the [catalogue] for the
+     * [statement] of every character besides — the entries asked otherwise before asked again at the next start.
+     */
+    @Given(
+        "the plugin of the site {string}, in a new version, asks {string} for the statement {string} of every " +
+            "character"
+    )
+    fun upgraded(source: String, catalogue: String, statement: String) {
+        val site = plugins.sources.first { it.id == source } as SiteSource
+        site.catalogueProperties = SiteSource.STATED + (catalogue to setOf(statement))
+        upgraded = site
     }
 
-    @When("{int} days pass since the catalogue was silent of the universe {string}")
-    fun daysPass(days: Int, ref: String) {
-        val (catalogue, entry) = refs.entriesOf(ref).single()
-        run(
-            "UPDATE universe SET failed_at = DATEADD(DAY, -$days, failed_at) " +
-                "WHERE catalogue = '$catalogue' AND universe_id = '$entry'"
-        )
-    }
-
-    private fun run(sql: String) {
-        val written = queries.executeDatabase(DatabaseStatement(DICTIONARIES, sql)).body!!
-        assertNull(written.error)
-        assertTrue((written.rows ?: 0) > 0, sql)
+    @After
+    fun installedAgain() {
+        upgraded?.catalogueProperties = SiteSource.STATED
+        upgraded = null
     }
 
     private companion object {
-        const val TYPE = "books"
-        const val DICTIONARIES = "dictionaries"
         const val NONE = "none"
         const val KEEP = "keep"
         const val BACK = "taken back"

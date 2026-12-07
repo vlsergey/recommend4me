@@ -6387,7 +6387,6 @@ components:
         words checked as the interface is built
       enum:
           - analyseSiteItemPictures
-          - bindSiteFandoms
           - compareAuthorPairMethods
           - compareFandomWays
           - compareFieldMethods

@@ -34,6 +34,7 @@ flowchart LR
     o_pictures(("pictures"))
     o_reparse(("reparse"))
     o_start(("start"))
+    o_tags_above(("tags-above"))
     o_universes_languages(("universes-languages"))
     e_AuthorMannerChangeEvent["AuthorMannerChangeEvent"]
     e_FandomRelationChangeEvent["FandomRelationChangeEvent"]
@@ -80,7 +81,6 @@ flowchart LR
     e_WorkSetVectorFillEvent["WorkSetVectorFillEvent"]
     e_WorkTextVectorFillEvent["WorkTextVectorFillEvent"]
     w_analyseSiteItemPictures{{"analyseSiteItemPictures"}}
-    w_bindSiteFandoms{{"bindSiteFandoms"}}
     w_compareAuthorPairMethods{{"compareAuthorPairMethods"}}
     w_compareFandomWays{{"compareFandomWays"}}
     w_compareFieldMethods{{"compareFieldMethods"}}
@@ -198,6 +198,7 @@ flowchart LR
     o_start --> w_searchAuthorDuplicates
     o_start --> w_searchDuplicates
     o_start --> w_writeListIndex
+    o_tags_above --> w_nameTags
     o_universes_languages --> e_UniverseChangeEvent
     e_AuthorMannerChangeEvent --> w_measureWorkSizes
     e_FandomRelationChangeEvent --> w_fitFandomLikeness
@@ -219,7 +220,6 @@ flowchart LR
     e_SiteFandomParentChangeEvent --> e_WorkChangeEvent
     e_SiteFandomParentChangeEvent --> w_renameFandoms
     e_SiteFandomSynonymChangeEvent --> e_FandomRelationChangeEvent
-    e_SiteFandomSynonymChangeEvent --> e_SiteFandomBindingChangeEvent
     e_SiteFandomSynonymChangeEvent --> e_UniverseChangeEvent
     e_SiteFandomSynonymChangeEvent --> e_WorkChangeEvent
     e_SiteFandomSynonymChangeEvent --> w_renameFandoms
@@ -306,8 +306,6 @@ flowchart LR
     e_WorkTextVectorFillEvent --> w_fillWorkFields
     e_WorkTextVectorFillEvent --> w_predictWorks
     w_analyseSiteItemPictures --> e_SiteItemPictureAnalysisEvent
-    w_bindSiteFandoms --> e_SiteFandomBindingChangeEvent
-    w_bindSiteFandoms --> w_renameFandoms
     w_compareGradeScorers --> w_readScorerInput
     w_compareInterestScorers --> w_readScorerInput
     w_encodeFandomNames --> e_FandomVectorChangeEvent
@@ -327,7 +325,6 @@ flowchart LR
     w_keepOutWorks --> e_SiteItemRemoveEvent
     w_keepOutWorks --> e_WorkSeriesChangeEvent
     w_keepOutWorks --> w_removeSiteItems
-    w_letGoUnusedFandoms --> w_bindSiteFandoms
     w_makeGroupManners --> e_AuthorMannerChangeEvent
     w_makeGroupManners --> e_WorkMannerChangeEvent
     w_makeSiteItemSetVectors --> e_SiteItemSetVectorChangeEvent
@@ -357,7 +354,7 @@ flowchart LR
 | `answerDuplicate` | WorkGradeChangeEvent, WorkGroupChangeEvent, WorkInterestChangeEvent, WorkRelationChangeEvent | fitDuplicateModel |
 | `answerMarking` | WorkFieldChangeEvent | — |
 | `answerTagByText` | TagTextAnswerEvent, WorkFieldChangeEvent | — |
-| `bindSiteFandom` | FandomRelationChangeEvent, SiteFandomBindingChangeEvent, UniverseChangeEvent | renameFandoms |
+| `bindSiteFandom` | FandomRelationChangeEvent, UniverseChangeEvent | renameFandoms |
 | `bindSiteTag` | TagChangeEvent, WorkChangeEvent | nameTags |
 | `bindTagEntry` | TagChangeEvent, WorkChangeEvent | nameTags |
 | `bindUniverseEntry` | UniverseChangeEvent, WorkChangeEvent | — |
@@ -387,6 +384,7 @@ flowchart LR
 | `giveMatchFeedback` | SiteItemMarkChangeEvent | — |
 | `ignoreTag` | TagChangeEvent | — |
 | `judgeSearch` | SearchJudgmentEvent | — |
+| `judgeTagEntryTooGeneral` | — | nameTags |
 | `keepOutTag` | — | keepOutWorks |
 | `letGoSiteFandom` | UniverseChangeEvent | renameFandoms |
 | `linkItem` | SiteItemTextVectorChangeEvent, WorkChangeEvent, WorkGradeChangeEvent, WorkInterestChangeEvent | fitGradeModels |

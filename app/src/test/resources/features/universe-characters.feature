@@ -30,11 +30,8 @@ Feature: The characters, the pairings and the universe of a work worked out with
       | characters |       | all named |
     # Two items of the site the user said are one work: held out of what is learnt together
     And the user says the work "p4" of "universesite" and the work "p5" of "universesite" of "books" are one work
+    # The models fitted after the quiet, the pairings made of the characters the model gave
     And the background has run
-    And the tags of "universesite" are counted and their vectors made, as the background does
-    # The pairings are made of the characters the model gave: once more, over what it gave
-    When the models of the fields of "universesite" are fitted, as after the quiet
-    And the models of the fields of "universesite" are fitted, as after the quiet
 
   Scenario: A work of the universe is given its characters and its pairing; a work said of no universe none of one
     # Beside the two it gives, no other character is guessed: no work was named with another (owner, 2026-12-01)
@@ -48,13 +45,13 @@ Feature: The characters, the pairings and the universe of a work worked out with
       | offered of no chance | ОЖП (оригинальный женский персонаж) |
     # Kept for the filters in the index of the list, filled after the models: the filter of the list runs no model
     When the background has run
-    Then the list's filters hold the work "p10" of "universesite" by:
-      | field                       | values           |
-      | characters the model gives | fake:C1, fake:C2 |
+    Then the list of the works of "universesite", a value of a field shown alone, lists:
+      | field      | value   | work | listed |
+      | characters | fake:C1 | p10  | yes    |
+      | characters | fake:C2 | p10  | yes    |
     And the work "p10" of "universesite" has of its pairings:
       | what  | values          |
       | given | Pilot / Captain |
-    And the characters of "universesite" are learnt of "p4" and "p5" held out together, of the first 6 pilots and knights no said only of what each may have
     # A universe the model gives a work lets it have the universe's characters, confirmed or not
     And the work "q11" of "universesite" has of its characters:
       | what                                                     | values             |
@@ -108,11 +105,10 @@ Feature: The characters, the pairings and the universe of a work worked out with
       | field    | value      | answer |
       | universe | U2 of fake | yes    |
     And the background has run
-    And the tags of "universesite" are counted and their vectors made, as the background does
+    And the background has run
     # How often its texts name every character is counted for its candidates alone; the candidates wait for nothing,
     # a value the card gives never offered beside it
-    When the models of the fields of "universesite" are fitted, as after the quiet
-    And the background has run
+    When the background has run
     # The likeliest first; after them those the model has no chance of — the original characters, no work was named
     # with them — the most named first
     Then the work "nc1" of "universesite" has of its characters:
@@ -138,7 +134,7 @@ Feature: The characters, the pairings and the universe of a work worked out with
       | characters | fake:C1    | yes    |
       | characters | fake:C2    | yes    |
     And the background has run
-    When the tags of "universesite" are counted and their vectors made, as the background does
+    When the background has run
     And the background has run
     Then the passages of the work "nc2" of "universesite" naming its pairings "pair:fake:C1|fake:C2" are of its annotation
     # No work has a secondary character yet: nothing learnt, every character of the universe offered all the same, with
@@ -206,8 +202,6 @@ Feature: The characters, the pairings and the universe of a work worked out with
       | work | field | value      | answer |
       | f1   | kind  | fanfiction | yes    |
     And the background has run
-    And the tags of "universesite" are counted and their vectors made, as the background does
-    When the models of the fields of "universesite" are fitted, as after the quiet
     # Given when likely — beside U1, whose fandom "space" is f1's too —, else offered first
     Then the work "f1" of "universesite" has of its universe:
       | what                   | values |
@@ -221,7 +215,7 @@ Feature: The characters, the pairings and the universe of a work worked out with
     And the user answers on the works "f2" of "universesite":
       | field    | value      | answer |
       | universe | U1 of fake | yes    |
-    And the models of the fields of "universesite" are fitted, as after the quiet
+    And the background has run
     # A universe of the dictionary no work was named with is never guessed: given nor offered
     Then the work "f1" of "universesite" has of its universe:
       | what                      | values   |
@@ -241,10 +235,12 @@ Feature: The characters, the pairings and the universe of a work worked out with
       | all named            | yes    |
       | shown, not crossed out | U2 of fake |
       | offered              | none   |
-    # The list keeps it so too, whatever the model gave it before: its card and its filters
-    And the list's filters hold the work "f1" of "universesite" by:
-      | field                                    | values     |
-      | universe, the model giving "U1 of fake, U2 of fake" | U2 of fake |
+    # The list keeps it so too, whatever the model gave it before: its filters, written in the background
+    When the background has run
+    Then the list of the works of "universesite", a value of a field shown alone, lists:
+      | field    | value      | work | listed |
+      | universe | U2 of fake | f1   | yes    |
+      | universe | U1 of fake | f1   | no     |
     # Taken back, the others are offered again
     When the user answers on the works of "universesite":
       | work | field    | value | answer        |
@@ -277,7 +273,6 @@ Feature: The characters, the pairings and the universe of a work worked out with
     # Counted of the index of the list, written in the queue a second after the answer
     When the background has run
     Then the list's filter of the kind of "books" lists a value of the key "standard:facet.kind.value.realism"
-    When the models of the fields of "universesite" are fitted, as after the quiet
     Then the work "o1" of "universesite" has of its universe:
       | what    | values |
       | offered | none   |

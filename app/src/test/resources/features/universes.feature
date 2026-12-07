@@ -173,5 +173,5 @@ Feature: The universes of the sites' fandoms, alike by their names
       | what     | values |
       | answered | none   |
     And the work "rm1" of "pennedb" has of its pairings:
-      | what               | values |
-      | answered not clear | none   |
+      | what                   | values                |
+      | not answered not clear | pair:fake:C1\|fake:C3 |

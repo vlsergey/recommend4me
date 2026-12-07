@@ -29,9 +29,12 @@ Feature: Characters and a universe drafted of a site's words by the dictionary, 
       | Fleet | by Space Pilot |
     And the work "g2" of "draftsite" shows among its universe:
       | Fleet | by Space Pilot |
-    And the work "g1" of "draftsite" has of its fields:
-      | what                  | values              |
-      | drafted as it is read | fake:C1, U2 of fake |
+    And the work "g1" of "draftsite" has of its characters:
+      | what    | values  |
+      | drafted | fake:C1 |
+    And the work "g1" of "draftsite" has of its universe:
+      | what    | values     |
+      | drafted | U2 of fake |
     # A pairing of the dictionary's characters, none kept, no work of the index holding it
     And the pairing "pair:fake:C1|fake:C2" shows:
       | fact                     | value                |
@@ -118,9 +121,9 @@ Feature: Characters and a universe drafted of a site's words by the dictionary, 
     Then the work "g3" of "draftsite" has of its characters:
       | what    | values |
       | drafted | none   |
-    And the work "g3" of "draftsite" has of its fields:
-      | what                  | values |
-      | drafted as it is read | none   |
+    And the work "g3" of "draftsite" has of its universe:
+      | what    | values |
+      | drafted | none   |
     # Taken away, the pilot stays so, whatever the dictionary does
     When the user answers on the works of "draftsite":
       | work | field      | value   | answer |
@@ -148,9 +151,12 @@ Feature: Characters and a universe drafted of a site's words by the dictionary, 
     Then the work "g2" of "draftsite" has of its universe:
       | what    | values |
       | drafted | none   |
-    And the work "g1" of "draftsite" has of its fields:
-      | what                  | values |
-      | drafted as it is read | none   |
-    And the work "g2" of "draftsite" has of its fields:
-      | what                  | values |
-      | drafted as it is read | none   |
+    And the work "g1" of "draftsite" has of its universe:
+      | what    | values |
+      | drafted | none   |
+    And the work "g1" of "draftsite" has of its characters:
+      | what    | values |
+      | drafted | none   |
+    And the work "g2" of "draftsite" has of its characters:
+      | what    | values |
+      | drafted | none   |

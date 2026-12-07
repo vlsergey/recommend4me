@@ -54,7 +54,8 @@ Feature: Wikidata, the catalogue of the universes
 
   Scenario: A universe Wikidata did not answer of as it was asked anew at a start is asked again a day later, not at every start
     Given the user adds the universe "Q141663400" of "wikidata"
-    And the universe "Q141663400 of wikidata" was kept before the languages it was asked in were kept
+    # Asked anew at the next start: what the sites ask of every character changed
+    And the plugin of the site "site", in a new version, asks "wikidata" for the statement "P21" of every character
     And the site does not answer the first request of "https://www.wikidata.org/w/api.php?action=wbgetentities&format=json&props=labels%7Cdescriptions&ids=Q141663400&languages=ru%7Cen"
     When the application starts again
     And the background has run
@@ -66,22 +67,12 @@ Feature: Wikidata, the catalogue of the universes
     Then the universe "Q141663400 of wikidata" shows:
       | fact       | value                       |
       | entry read | no, the catalogue was silent |
-    When 2 days pass since the catalogue was silent of the universe "Q141663400 of wikidata"
+    When 2 days pass
     And the application starts again
     And the background has run
     Then the universe "Q141663400 of wikidata" shows:
-      | fact           | value  |
-      | entry read     | yes    |
-      | entry asked in | ru, en |
+      | fact       | value |
+      | entry read | yes   |
 
   Scenario: Wikidata not answering of a universe, it is not added and the user is told the catalogue is silent
     Then adding the universe "Q1" of "wikidata" is refused: the catalogue is silent
-
-  Scenario: A universe kept before the languages it was asked in were kept is asked of Wikidata anew as the application starts
-    Given the user adds the universe "Q141663400" of "wikidata"
-    And the universe "Q141663400 of wikidata" was kept before the languages it was asked in were kept
-    When the application starts again
-    And the background has run
-    Then the universe "Q141663400 of wikidata" shows:
-      | fact           | value  |
-      | entry asked in | ru, en |

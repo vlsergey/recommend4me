@@ -118,8 +118,8 @@ class TagRenaming(
         // The answers of a merge a stop or a failure left unmoved: moved before anything reads them
         moveMergedAnswers(scope, scope.facet)
         // The bindings made before what their entries are a kind of was read: read once, in the background — of the
-        // catalogues' sites, not a computation, out of the queue
-        background.start("tags-above") { above.readAboveOfBound(scope) }
+        // catalogues' sites, not a computation, out of the queue —, the offers of the graph worked out again of them
+        background.start("tags-above") { if (above.readAboveOfBound(scope)) schedule("tags") }
     }
 
     private companion object {

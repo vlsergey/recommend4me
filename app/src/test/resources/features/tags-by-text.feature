@@ -25,7 +25,7 @@ Feature: The tags a work's own text says, and the user's answers on them
       Galleons sailed among the stars, galleons of cosmos with silver hulls, carrying their crews from one star to the next, and the galleons of the fleet kept watch at the edge of the system, waiting for the galleons of the enemy.
       """
     When the projection of the pieces of "pieces" is learnt
-    And the tags of "piecesite" are counted and their vectors made, as the background does
+    And the background has run
     Then the window of the tags by the text of the work "tt3" of "piecesite" shows:
       | tag     | place     | marked  | chance |
       | Wyverns | a chapter | wyverns | none   |

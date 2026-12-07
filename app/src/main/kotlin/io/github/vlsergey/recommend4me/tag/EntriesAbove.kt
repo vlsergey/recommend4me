@@ -88,12 +88,13 @@ class EntriesAbove(
 
     /**
      * What the entries bound to the tags are a kind of, of every entry never read: the bindings made before it was
-     * read.
+     * read. Whether any catalogue was read so.
      */
     // A catalogue is a plugin that asks a site: one that fails any way leaves the others to be read
     @Suppress("TooGenericExceptionCaught")
-    fun readAboveOfBound(scope: TagScope) {
+    fun readAboveOfBound(scope: TagScope): Boolean {
         // Chosen in the database: the bindings of an entry never read, not every binding
+        var read = false
         scope.tags.entries.kinds
             .boundNeverAbove()
             .groupBy { it.catalogue }
@@ -101,10 +102,12 @@ class EntriesAbove(
                 val catalogue = plugins.tagCatalogues.firstOrNull { it.id == id } ?: return@forEach
                 try {
                     readAbove(scope, catalogue, refs.map { it.entry })
+                    read = true
                 } catch (e: Exception) {
                     log.warn("{}: what the entries of {} are a kind of was not read: {}", scope.id, id, e.message)
                 }
             }
+        return read
     }
 
     companion object {

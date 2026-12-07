@@ -120,12 +120,12 @@ class FandomEditing(
      * The site's fandom [site] bound to the universe [universe] — to a new one of its own when null: taken out of the
      * universe it was, and put under it when [under] (a part of a franchise: its works of the franchise too). The
      * user's answers stay with the universes they were given on. The universe it is bound to now; null of a site's
-     * fandom neither bound nor of any work, or of no such universe. Told [bySite] — of what a site says of its fandoms
+     * fandom bound to none — of no work —, or of no such universe. Told [bySite] — of what a site says of its fandoms
      * ([SiteFandomWords]) —, not the user's word.
      */
     fun bind(site: SiteFandomRef, universe: Long?, under: Boolean = false, bySite: Boolean = false): Long? {
         val fandoms = dictionary().fandoms
-        val was = fandoms.sites.fandomOf(site) ?: boundOfWorks(site)
+        val was = fandoms.sites.fandomOf(site)
         if (was == null || (universe != null && !fandoms.exists(universe))) return null
         val now = Instant.now()
         // A new universe of its own named by the site's fandom at once, not by its id till the queue names it (user,
@@ -140,21 +140,6 @@ class FandomEditing(
         log.info("{} of {} bound to universe {}, was {}", site.key, site.source, to, was)
         changed(listOf(was, to), bySite)
         return to
-    }
-
-    /**
-     * The universe the site's fandom [site] is bound to, bound now as the fandoms of the works written are, of a fandom
-     * works have that is bound to none — of works written with no event, as a migration of a source's file keyed them
-     * anew, till the queue binds them ([SiteFandomsLeft]): the user's word waits for no queue (2026-12-01, ficbook's
-     * "movies_and_tv_series/advokat_djjavola" refused for hours as the application was restarted). Null of a fandom no
-     * work has.
-     */
-    private fun boundOfWorks(site: SiteFandomRef): Long? {
-        val s = sources().firstOrNull { it.id == site.source }
-        val facet = s?.let { UniverseFacet.fandomFacet(it.schema) }
-        val works = facet?.let { s.items.valueUsesOf(it, listOf(site.key))[site.key] } ?: 0
-        if (works > 0) normalization.bindOf(site.source, setOf(site.key))
-        return dictionary().fandoms.sites.fandomOf(site)
     }
 
     /** The name the user gives [universe]; null or blank takes it back. False of no such universe. */
