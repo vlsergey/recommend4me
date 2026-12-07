@@ -11,29 +11,48 @@ Feature: What a site says of its fandoms between them
       | sfw2 | sfw-syn:Mo Dao Zu Shi             |
       | sfw3 | sfw-all:Modao Zushi & Related     |
       | sfw4 | sfw-cartoon:Modao Zushi (Cartoon) |
-    Then the site's fandoms "sfw-mdzs" and "sfw-syn" of "site" are of two universes, noted
-    When the site "site" sends the page of its fandom "sfw-mdzs": its synonyms "sfw-syn, sfw-late", above it "sfw-all"
-    Then the site's fandom "sfw-syn" of "site" is of the universe of its "sfw-mdzs"
-    And the universe noted of the site's fandom "sfw-syn" is gone
-    And the universe of the site's fandom "sfw-mdzs" of "site" is under the universe of its "sfw-all" alone
-    When the site "site" sends the page of its fandom "sfw-cartoon": its synonyms "", above it "sfw-all"
-    Then the universe of the site's fandom "sfw-cartoon" of "site" is under the universe of its "sfw-all" alone
+    Then the fandoms of "site" are of the universes:
+      | fandom   | universe |
+      | sfw-mdzs | Modao    |
+      | sfw-syn  | Synonym  |
+    When the site "site" tells of its fandoms:
+      | fandom      | synonyms          | above   |
+      | sfw-mdzs    | sfw-syn, sfw-late | sfw-all |
+      | sfw-cartoon |                   | sfw-all |
+    Then the fandoms of "site" are of the universes:
+      | fandom   | universe |
+      | sfw-mdzs | Modao    |
+      | sfw-syn  | Modao    |
+    And the universe "Synonym" shows:
+      | fact   | value |
+      | listed | no    |
+    And the universe "fandom sfw-mdzs of site" shows:
+      | fact  | value                  |
+      | under | fandom sfw-all of site |
+    And the universe "fandom sfw-cartoon of site" shows:
+      | fact  | value                  |
+      | under | fandom sfw-all of site |
 
   Scenario: What a fandom's page told before a work had the fandom is done as one has it
     Given the extension sends the works of "site":
       | work | fandoms                       |
       | sfw7 | sfw-gk:Guardian               |
       | sfw8 | sfw-gk-all:Guardian & Related |
-    And the site "site" sends the page of its fandom "sfw-gk": its synonyms "sfw-gk-late", above it ""
-    When the site "site" sends the page of its fandom "sfw-gk-drama": its synonyms "", above it "sfw-gk-all"
-    And the extension sends the works of "site":
-      | work | fandoms              |
-      | sfw5 | sfw-gk-late:Zhen Hun |
-    Then the site's fandom "sfw-gk-late" of "site" is of the universe of its "sfw-gk"
+    And the site "site" tells of its fandoms:
+      | fandom       | synonyms    | above      |
+      | sfw-gk       | sfw-gk-late |            |
+      | sfw-gk-drama |             | sfw-gk-all |
     When the extension sends the works of "site":
       | work | fandoms                       |
+      | sfw5 | sfw-gk-late:Zhen Hun          |
       | sfw6 | sfw-gk-drama:Guardian (Drama) |
-    Then the universe of the site's fandom "sfw-gk-drama" of "site" is under the universe of its "sfw-gk-all" alone
+    Then the fandoms of "site" are of the universes:
+      | fandom      | universe |
+      | sfw-gk      | Guardian |
+      | sfw-gk-late | Guardian |
+    And the universe "fandom sfw-gk-drama of site" shows:
+      | fact  | value                     |
+      | under | fandom sfw-gk-all of site |
 
   Scenario: A fandom's page read again undoes nothing the user said of its synonyms and the fandoms above it
     Given the extension sends the works of "site":
@@ -41,9 +60,26 @@ Feature: What a site says of its fandoms between them
       | sfw9  | sfw-tgcf:Tian Guan Ci Fu                |
       | sfw10 | sfw-tgcf-syn:Heaven Official's Blessing |
       | sfw11 | sfw-tgcf-all:TGCF & Related             |
-    And the site "site" sends the page of its fandom "sfw-tgcf": its synonyms "sfw-tgcf-syn", above it "sfw-tgcf-all"
-    When the user takes the site's fandom "sfw-tgcf-syn" of "site" out of its universe
-    And the user takes the universe of the site's fandom "sfw-tgcf" of "site" from under the universe of its "sfw-tgcf-all"
-    And the site "site" sends the page of its fandom "sfw-tgcf": its synonyms "sfw-tgcf-syn", above it "sfw-tgcf-all"
-    Then the site's fandom "sfw-tgcf-syn" of "site" is of the universe noted of it
-    And the universe of the site's fandom "sfw-tgcf" of "site" is under no universe
+    And the site "site" tells of its fandoms:
+      | fandom   | synonyms     | above        |
+      | sfw-tgcf | sfw-tgcf-syn | sfw-tgcf-all |
+    When the user moves the fandoms of "site":
+      | fandom       | to                    |
+      | sfw-tgcf-syn | a universe of its own |
+    And the user relates the universes:
+      | universe                | relation  | other                       |
+      | fandom sfw-tgcf of site | not under | fandom sfw-tgcf-all of site |
+    Then the fandoms of "site" are of the universes:
+      | fandom       | universe |
+      | sfw-tgcf     | Tgcf     |
+      | sfw-tgcf-syn | Synonym  |
+    When the site "site" tells of its fandoms:
+      | fandom   | synonyms     | above        |
+      | sfw-tgcf | sfw-tgcf-syn | sfw-tgcf-all |
+    Then the fandoms of "site" are of the universes:
+      | fandom       | universe |
+      | sfw-tgcf     | Tgcf     |
+      | sfw-tgcf-syn | Synonym  |
+    And the universe "fandom sfw-tgcf of site" shows:
+      | fact  | value |
+      | under | none  |

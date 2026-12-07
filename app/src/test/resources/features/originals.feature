@@ -5,24 +5,85 @@ Feature: An original given a universe has its characters to choose
   characters learnt by the bilinear suggester, as the application's own, of a site of its own ("originalsite"): its
   models of its own works.
 
+  Background:
+    Given the fields of the site "originalsite" are learnt by "bilinear-2"
+    And the user adds the universe "U2" of "fake"
+    And the universe "U2 of fake" shows:
+      | fact            | value |
+      | characters read | yes   |
+    # Works of the universe and as many of none, of half of each the user saying what characters they have and no other
+    And the site "originalsite" has 12 works of each of:
+      | work | title     | tags    | annotation                                   |
+      | p#   | Pilots #  | space   | Pilots fly starships in orbit near planets # |
+      | q#   | Knights # | dragons | A knight guards the princess in the castle # |
+    And the user answers on the works "p1..p12" of "originalsite":
+      | field    | value      | answer |
+      | universe | U2 of fake | yes    |
+    And the user answers on the works "p1..p6" of "originalsite":
+      | field      | value   | answer    |
+      | characters | fake:C1 | yes       |
+      | characters | fake:C2 | yes       |
+      | characters |         | all named |
+    And the user answers on the works "q1..q6" of "originalsite":
+      | field      | value | answer    |
+      | characters |       | all named |
+    And the index of the list of "books" written of what changed
+    And the texts' vectors of "books" are encoded
+    And the models of the fields of "originalsite" are fitted, as after the quiet
+
   @ci
   Scenario: An original given a universe has its characters to choose, by their chances and by their names
-    Given the fields of the site "originalsite" are learnt by "bilinear-2"
-    And the site "originalsite" has 12 works of the universe "U2" of "fake" and as many of none, of half of them the user saying the characters "fake:C1, fake:C2" and no other
-    When the site "originalsite" gives the work "o1" as an original
-    Then the work "o1" of "originalsite" is marked by nothing, an original by its site, not of that universe by the model
-    When the user says the work "o1" of "originalsite" is of that universe
-    Then the characters "fake:C1, fake:C2" of that universe are to choose for the work "o1" of "originalsite", here and there
+    # Of words of neither the universe's works nor the others': the universe is the user's word, not the model's
+    When the extension sends the works of "originalsite":
+      | work | title       | tags    | annotation                                 | fandoms             |
+      | o1   | The courier | letters | A courier carries letters across the desert | originals:Originals |
+    # The site's own value: neither the user's nor the model's
+    Then the work "o1" of "originalsite" has of its fields:
+      | what     | values |
+      | answered | none   |
+    And the work "o1" of "originalsite" has of its kind:
+      | what                    | values   |
+      | shown, not by the model | original |
+    And the work "o1" of "originalsite" has of its universe:
+      | what       | values     |
+      | not likely | U2 of fake |
+    When the user answers on the works "o1" of "originalsite":
+      | field    | value      | answer |
+      | universe | U2 of fake | yes    |
+    Then the work "o1" of "originalsite" has to choose of the universe "U2 of fake" the characters "fake:C1, fake:C2", here and there
     When the background has run
-    Then the characters "fake:C1, fake:C2" of that universe are to choose for the work "o1" of "originalsite", here and there
+    Then the work "o1" of "originalsite" has to choose of the universe "U2 of fake" the characters "fake:C1, fake:C2", here and there
 
   @ci
   Scenario: An original given a universe its characters were merged into has them to choose
-    Given the fields of the site "originalsite" are learnt by "bilinear-2"
-    And the site "originalsite" has 12 works of the universe "U2" of "fake" and as many of none, of half of them the user saying the characters "fake:C1, fake:C2" and no other
-    When the site "originalsite" gives the work "f1" of its fandom "fleet" named "Fleet"
-    And that universe is merged into the universe drafted of the fandom of the work "f1" of "originalsite"
-    And the site "originalsite" gives the work "o2" as an original
-    And the user says the work "o2" of "originalsite" is of that universe
+    # The universe of the site's fandom, reading no characters, has the universe of the entry merged into it
+    # (2026-11-23, of Harry Potter: the universe of the site's fandoms kept, the one of the entry merged)
+    When the extension sends the works of "originalsite":
+      | work | title       | tags  | annotation               | fandoms     |
+      | f1   | The harbour | ships | Boats rest in the harbour | fleet:Fleet |
+    Then the work "f1" of "originalsite" has of its universe:
+      | what    | values                       |
+      | drafted | fandom fleet of originalsite |
+    And the universe "fandom fleet of originalsite" shows:
+      | fact            | value |
+      | characters read | no    |
+    And the fandoms of "originalsite" are of the universes:
+      | fandom | universe |
+      | fleet  | Harbour  |
+    When the user relates the universes:
+      | universe   | relation    | other                        |
+      | U2 of fake | merged into | fandom fleet of originalsite |
+    Then the universe "U2 of fake" shows:
+      | fact   | value |
+      | listed | no    |
+    And the universe "Harbour" shows:
+      | fact            | value |
+      | characters read | yes   |
+    When the extension sends the works of "originalsite":
+      | work | title       | tags    | annotation                                 | fandoms             |
+      | o2   | The courier | letters | A courier carries letters across the desert | originals:Originals |
+    And the user answers on the works "o2" of "originalsite":
+      | field    | value   | answer |
+      | universe | Harbour | yes    |
     And the background has run
-    Then the characters "fake:C1, fake:C2" of that universe are to choose for the work "o2" of "originalsite", here and there
+    Then the work "o2" of "originalsite" has to choose of the universe "Harbour" the characters "fake:C1, fake:C2", here and there

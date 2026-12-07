@@ -1,166 +1,132 @@
 package io.github.vlsergey.recommend4me.scenario.universe
 
-import io.cucumber.java.After
+import io.cucumber.datatable.DataTable
+import io.cucumber.java.en.Given
 import io.cucumber.java.en.Then
 import io.cucumber.java.en.When
-import io.github.vlsergey.recommend4me.api.model.MethodChoice
-import io.github.vlsergey.recommend4me.api.model.ModelState
-import io.github.vlsergey.recommend4me.api.model.UniverseRelation
-import io.github.vlsergey.recommend4me.api.model.UniverseRelationRequest
-import io.github.vlsergey.recommend4me.background.HeldBackground
+import io.github.vlsergey.recommend4me.api.model.CaptureRequest
+import io.github.vlsergey.recommend4me.api.model.SiteFandomBinding
 import io.github.vlsergey.recommend4me.capture.CaptureController
-import io.github.vlsergey.recommend4me.model.ModelsController
 import io.github.vlsergey.recommend4me.refusal.Refused
 import io.github.vlsergey.recommend4me.source.Stores
-import io.github.vlsergey.recommend4me.universe.FandomLikenessController
-import io.github.vlsergey.recommend4me.universe.FandomRepository
 import io.github.vlsergey.recommend4me.universe.SiteFandomRef
 import io.github.vlsergey.recommend4me.universe.UniversesController
+import io.github.vlsergey.recommend4me.universe.UnusedFandoms
 import io.github.vlsergey.recommend4me.universe.withUniverses
+import io.github.vlsergey.recommend4me.wholly
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertNotEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
-import kotlin.test.assertTrue
 
 /**
- * The sites' fandoms as universes: a work of a fandom sent, the universes of two fandoms merged and told apart, the
- * universes alike one, the works of a fandom counted; the likeness of the fandoms' names on the page of the models of
- * the type keeping the universes, the ways a site's fandom is read compared there and one chosen — the one chosen
- * before chosen back after the scenario.
+ * THE SITES' FANDOMS AND THEIR UNIVERSES: what universe each fandom of a site is of, noted by words of the scenario's
+ * own; the user moving a fandom to a universe of its own, under the one it leaves, to another universe, or letting it
+ * go; what a site's pages tell of its fandoms — their synonyms, the fandoms above them, what each is of; a fandom works
+ * have left of no universe, as a migration of a source's file keying the works anew leaves it; the fandoms no work has
+ * let go of in the background.
  */
 class FandomSteps(
-    private val stores: Stores,
-    private val captures: CaptureController,
+    private val refs: UniverseSteps,
     private val universes: UniversesController,
-    private val likeness: FandomLikenessController,
-    private val models: ModelsController,
-    private val background: HeldBackground,
+    private val captures: CaptureController,
+    private val stores: Stores,
+    private val unused: UnusedFandoms,
 ) {
-    /** The way a site's fandom was read before the scenario chose one: what it chooses back. */
-    private var before: String? = null
+    private val sites
+        get() = stores.withUniverses().first().universes.fandoms.sites
 
-    /** The universe the last merge took into another: no more. */
-    var mergedAway: String? = null
-        private set
-
-    /** The type keeping the universes, whose page of the models shows the likeness of the fandoms' names. */
-    private fun keeper(): String = stores.withUniverses().first().type.id
-
-    /** The universe the site's fandom [key] of [source] is bound to, as a value. */
-    fun universeOf(key: String, source: String): String {
-        val id = stores.withUniverses().first().universes.fandoms.sites.fandomOf(SiteFandomRef(source, key))
-        return FandomRepository.value(assertNotNull(id, "the universe of $source's fandom $key"))
+    /**
+     * The universe of every fandom of the site, a row a fandom and a word for its universe: the same word, the same
+     * universe; two words of one table, two universes; a word of the scenario's noted of the universe the first time,
+     * the same universe after; "none" of a fandom of no universe.
+     */
+    @Then("the fandoms of {string} are of the universes:")
+    fun fandomsOf(source: String, rows: DataTable) {
+        val seen = HashMap<String, String>()
+        rows.asMaps().forEach { row ->
+            val fandom = row.getValue("fandom")!!
+            val word = row.getValue("universe")!!
+            val value = refs.fandomUniverse(source, fandom)
+            if (word == NONE) assertNull(value, "the universe of $fandom")
+            else {
+                assertNotNull(value, "the universe of $fandom")
+                refs.note(word, value)
+                assertEquals(seen.getOrPut(word) { value }, value, "$fandom of \"$word\"")
+            }
+        }
+        assertEquals(seen.size, seen.values.toSet().size, "a universe of every word: $seen")
     }
 
-    private fun shown(): ModelState = models.listModels(keeper()).body!!.single { it.kind == ModelState.Kind.FANDOMS }
+    /**
+     * The user moves every fandom of a row "to": "a universe of its own", "a universe of its own, under the one it
+     * leaves", a universe named as [UniverseSteps] names it, or "nowhere" — let go, its universe staying; a row refused
+     * tells the key of the refusal in the column "refused" ("refused" of any).
+     */
+    @When("the user moves the fandoms of {string}:")
+    fun moves(source: String, rows: DataTable) =
+        rows.asMaps().forEach { row ->
+            val fandom = row.getValue("fandom")!!
+            val to = row.getValue("to")!!
+            val refusal = row["refused"].orEmpty()
+            if (refusal.isEmpty()) moved(source, fandom, to)
+            else {
+                val refused = assertFailsWith<Refused> { moved(source, fandom, to) }
+                if (refusal != "refused") assertEquals(refusal, refused.refusal.code, "${refused.message}")
+            }
+        }
 
-    @When(
-        "the user tells the universe of the fandom {string} of {string} apart from the universe of the fandom " +
-            "{string} of {string}"
-    )
-    fun toldApart(key: String, source: String, otherKey: String, otherSource: String) =
-        related(universeOf(key, source), universeOf(otherKey, otherSource), UniverseRelation.DIFFERENT)
-
-    @When(
-        "the user merges the universe of the fandom {string} of {string} into the universe of the fandom {string} of " +
-            "{string}"
-    )
-    fun merged(key: String, source: String, intoKey: String, intoSource: String) {
-        mergedAway = universeOf(key, source)
-        related(universeOf(intoKey, intoSource), universeOf(key, source), UniverseRelation.MERGED)
+    private fun moved(source: String, fandom: String, to: String) {
+        val was = refs.fandomUniverse(source, fandom)
+        when (to) {
+            "nowhere" -> {
+                assertEquals(was, universes.letGoSiteFandom(source, fandom).body!!.value)
+                assertNull(refs.fandomUniverse(source, fandom))
+            }
+            OWN -> assertNotEquals(was, universes.bindSiteFandom(SiteFandomBinding(source, fandom)).body!!.value)
+            "$OWN, under the one it leaves" -> {
+                universes.bindSiteFandom(SiteFandomBinding(source, fandom, under = true))
+            }
+            else -> {
+                universes.bindSiteFandom(SiteFandomBinding(source, fandom, refs.valueOf(to)))
+            }
+        }
     }
 
-    /** What the user says the universe [other] is to [universe], as the screen of a universe says it. */
-    private fun related(universe: String, other: String, relation: UniverseRelation) =
-        assertEquals(
-            universe,
-            universes.relateUniverses(UniverseRelationRequest(universe, other, relation)).body!!.value,
-        )
+    /**
+     * What the site's pages tell of its fandoms, a row a fandom: the page of a fandom its "synonyms" and the fandoms
+     * "above" it (by commas); the page saying what a fandom is of, its "description" (blank, of a page saying nothing).
+     */
+    @When("the site {string} tells of its fandoms:")
+    fun tells(source: String, rows: DataTable) =
+        rows.asMaps().forEach { row ->
+            val fandom = row.getValue("fandom")!!
+            if ("description" in row)
+                stores.source(source)!!.items.describeFacetValues(FANDOM, mapOf(fandom to row["description"].orEmpty()))
+            if ("synonyms" in row || "above" in row) {
+                val page = "${listed(row["synonyms"])}|${listed(row["above"])}|"
+                captures.capturePage(CaptureRequest("https://$source.example/words/fandom/$fandom", page))
+            }
+        }
 
-    @Then("the universe of the fandom {string} of {string} is of the fandom {string} of {string} too")
-    fun ofFandoms(key: String, source: String, otherKey: String, otherSource: String) {
-        val sites = universes.getUniverse(universeOf(key, source)).body!!.sites.map { it.source to it.key }.toSet()
-        assertEquals(setOf(source to key, otherSource to otherKey), sites)
+    private fun listed(keys: String?) = keys.orEmpty().split(", ").filter { it.isNotEmpty() }.joinToString(",")
+
+    /** As a migration of a source's file keying the works anew leaves it: the works have it, no universe does. */
+    @Given("the site's fandom {string} of {string} is left of no universe")
+    fun unbound(key: String, source: String) {
+        sites.unbind(SiteFandomRef(source, key))
+        assertNull(refs.fandomUniverse(source, key))
     }
 
-    @Then("the universe of the fandom {string} of {string} is of that fandom alone")
-    fun ofFandomAlone(key: String, source: String) {
-        val sites = universes.getUniverse(universeOf(key, source)).body!!.sites.map { it.source to it.key }.toSet()
-        assertEquals(setOf(source to key), sites)
-    }
-
-    /** The user lets go of a site's fandom no work has, on the screen of its universe: the universe stays. */
-    @When("the user lets go of the fandom {string} of {string}")
-    fun letGo(key: String, source: String) {
-        val was = universeOf(key, source)
-        assertEquals(was, universes.letGoSiteFandom(source, key).body!!.value)
-        assertNull(stores.withUniverses().first().universes.fandoms.sites.fandomOf(SiteFandomRef(source, key)))
-    }
-
-    @Then("letting go of the fandom {string} of {string} is refused: {string}")
-    fun letGoRefused(key: String, source: String, code: String) {
-        val refused = assertFailsWith<Refused> { universes.letGoSiteFandom(source, key) }
-        assertEquals(code, refused.refusal.code, "${refused.message}")
-        universeOf(key, source)
-    }
-
-    /** The works of a site's fandom, as the screen of its universe tells them: counted in the background, and kept. */
-    @Then("the universe of the fandom {string} of {string} counts {int} work(s) of it")
-    fun counted(key: String, source: String, works: Int) {
-        val sites = universes.getUniverse(universeOf(key, source)).body!!.sites
-        assertEquals(works, sites.single { it.source == source && it.key == key }.works, "$sites")
-    }
-
-    @Then(
-        "the universes alike the universe of the fandom {string} of {string} list the universe of the fandom " +
-            "{string} of {string}, said different"
-    )
-    fun alikeDifferent(key: String, source: String, otherKey: String, otherSource: String) {
-        val other = universeOf(otherKey, otherSource)
-        val alike = universes.listSimilarUniverses(universeOf(key, source), null, null, null, MOST).body!!
-        assertEquals(UniverseRelation.DIFFERENT, alike.single { it.value == other }.relation, "$alike")
-    }
-
-    @Then("the page of the models shows the likeness of the fandoms' names learnt")
-    fun learnt() {
-        val state = shown()
-        assertNotNull(state.fittedAt, "$state")
-        assertTrue((state.items ?: 0) > 0, "learnt of the universes of two names and more: $state")
-    }
-
-    @When("the user compares the ways a site's fandom is read")
-    fun compared() {
-        assertNull(likeness.startFandomWayComparison(keeper()).body!!.finishedAt, "compared in the queue")
-        background.run()
-    }
-
-    /** Every way found where the other fandom of a universe of two stands: a share found first, the mean 1/rank. */
-    @Then("every way found the universes the user made")
-    fun found() {
-        val compared = likeness.getFandomWayComparison(keeper()).body!!
-        assertNull(compared.error)
-        assertNotNull(compared.finishedAt)
-        val ways = compared.ways
-        assertTrue(ways.isNotEmpty() && ways.all { it.first != null && it.reciprocal != null }, "$compared")
-    }
-
-    @When("the user chooses the way {string} a site's fandom is read")
-    fun chosen(way: String) {
-        before = before ?: shown().method
-        assertEquals(204, likeness.chooseFandomWay(keeper(), MethodChoice(way)).statusCode.value())
-        assertEquals(way, shown().method)
-    }
-
-    @After
-    fun chosenBack() {
-        val way = before ?: return
-        likeness.chooseFandomWay(keeper(), MethodChoice(way))
-        before = null
+    @When("the background lets go of the sites' fandoms no work has")
+    fun letGo() {
+        wholly { unused.letGo(it) }
     }
 
     private companion object {
-        /** The universes alike one asked at most: every one of the tests' data. */
-        const val MOST = 500
+        const val NONE = "none"
+        const val FANDOM = "fandom"
+        const val OWN = "a universe of its own"
     }
 }

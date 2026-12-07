@@ -7,26 +7,47 @@ Feature: The likeness of the fandoms' names, learnt again when it is due
 
   Scenario: What changed by no word of the user's is counted, and learnt once it is a hundredth of the universes
     Given the likeness of the fandoms' names kept as learnt of 1000 universes
-    When the names of 9 sites' fandoms are encoded anew
-    Then the likeness of the fandoms' names is not to be learnt, 9 changes counted
-    When a site tells of its fandoms between them
-    Then the likeness of the fandoms' names is to be learnt
+    When the universes change:
+      | change                         | times |
+      | the names of fandoms encoded   | 9     |
+    Then the page of the models shows the likeness of the fandoms' names:
+      | fact            | value |
+      | to be learnt    | no    |
+      | changes counted | 9     |
+    When the universes change:
+      | change                          | times |
+      | a site tells of its fandoms     | 1     |
+    Then the page of the models shows the likeness of the fandoms' names:
+      | fact         | value |
+      | to be learnt | yes   |
     When the background has run
-    Then the likeness of the fandoms' names counts no change
+    Then the page of the models shows the likeness of the fandoms' names:
+      | fact            | value |
+      | changes counted | 0     |
 
   Scenario: The user's word on the universes is learnt at once
     Given the likeness of the fandoms' names kept as learnt of 1000 universes
-    When the user says a word on the universes
-    Then the likeness of the fandoms' names is to be learnt
+    When the universes change:
+      | change         | times |
+      | the user's word | 1    |
+    Then the page of the models shows the likeness of the fandoms' names:
+      | fact         | value |
+      | to be learnt | yes   |
     And the background has run
 
   Scenario: The page of the models shows the likeness, learns it and compares the ways when asked, a way chosen kept
     Given the background has run
     # The synonyms, of none chosen
-    Then the page of the models shows the way "SYNONYMS" a site's fandom is read
+    Then the page of the models shows the likeness of the fandoms' names:
+      | fact | value    |
+      | way  | SYNONYMS |
     When the user has the likeness of the fandoms' names learnt
     And the user compares the ways a site's fandom is read
-    Then the comparison of the ways a site's fandom is read ended, every way measured
+    Then the page of the models shows the likeness of the fandoms' names:
+      | fact          | value     |
+      | ways compared | every way |
     And choosing the way "NONE" a site's fandom is read is refused
     When the user chooses the way "NAMES" a site's fandom is read
-    Then the page of the models shows the way "NAMES" a site's fandom is read
+    Then the page of the models shows the likeness of the fandoms' names:
+      | fact | value |
+      | way  | NAMES |

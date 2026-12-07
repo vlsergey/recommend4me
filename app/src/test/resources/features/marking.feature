@@ -11,4 +11,6 @@ Feature: The marking of the application's values, value by value
       | work | title            | authors           |
       | mk2  | Lanterns at dusk | mk-ira-l:Ira Lamp |
     And the user says the work "mk1" of "penneda" and the work "mk2" of "pennedb" of "penned" are one work
-    Then the card of the work "mk1" of "penneda" to mark by the "tags" "lanterns" links to the work "mk2" of "pennedb"
+    Then the cards to mark by the tags "lanterns" show the works of "penneda":
+      | work | linked to       |
+      | mk1  | mk2 of pennedb  |

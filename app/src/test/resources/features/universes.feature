@@ -14,20 +14,32 @@ Feature: The universes of the sites' fandoms, alike by their names
       | work | fandoms                             |
       | vh1  | named-Vampire Holmes:Vampire Holmes |
       | vh1  | anime/vampire-holmes:Vampire Holmes |
-    Then the universe of the fandom "anime/vampire-holmes" of "penneda" is of the fandom "named-Vampire Holmes" of "penneda" too
+    Then the universe "fandom anime/vampire-holmes of penneda" shows:
+      | fact    | value                                                              |
+      | fandoms | anime/vampire-holmes of penneda, named-Vampire Holmes of penneda |
     When the background has run
-    Then the universe of the fandom "anime/vampire-holmes" of "penneda" is of that fandom alone
+    Then the universe "fandom anime/vampire-holmes of penneda" shows:
+      | fact    | value                           |
+      | fandoms | anime/vampire-holmes of penneda |
 
   Scenario: The user lets go of a fandom no work has, of a name of its own; one works have, or the last, is kept
     Given the extension sends the works of "penneda":
       | work | fandoms           |
       | lg1  | lg-old:Working!!! |
       | lg1  | lg-new:Wagnaria!! |
-    Then letting go of the fandom "lg-old" of "penneda" is refused: "fandomLast"
-    When the user merges the universe of the fandom "lg-old" of "penneda" into the universe of the fandom "lg-new" of "penneda"
-    Then letting go of the fandom "lg-new" of "penneda" is refused: "fandomHasWorks"
-    When the user lets go of the fandom "lg-old" of "penneda"
-    Then the universe of the fandom "lg-new" of "penneda" is of that fandom alone
+    When the user moves the fandoms of "penneda":
+      | fandom | to      | refused    |
+      | lg-old | nowhere | fandomLast |
+    And the user relates the universes:
+      | universe                 | relation    | other                    |
+      | fandom lg-old of penneda | merged into | fandom lg-new of penneda |
+    And the user moves the fandoms of "penneda":
+      | fandom | to      | refused        |
+      | lg-new | nowhere | fandomHasWorks |
+      | lg-old | nowhere |                |
+    Then the universe "fandom lg-new of penneda" shows:
+      | fact    | value             |
+      | fandoms | lg-new of penneda |
 
   Scenario: The user's answers on a universe merged go with it into the one it is merged into, "not clear" too
     Given the extension sends the works of "penneda":
@@ -36,10 +48,21 @@ Feature: The universes of the sites' fandoms, alike by their names
     And the extension sends the works of "pennedb":
       | work | fandoms            |
       | mg2  | mginto:Merged into |
-    And the user says the work "mg1" of "penneda" is of the universe of the fandom "mgaway" of "penneda"
-    And the user says it is not clear whether the work "mg2" of "pennedb" is of the universe of the fandom "mgaway" of "penneda"
-    When the user merges the universe of the fandom "mgaway" of "penneda" into the universe of the fandom "mginto" of "pennedb"
-    Then the work "mg1" of "penneda" is said of the universe of the fandom "mginto" of "pennedb", the work "mg2" of "pennedb" not clear of it
+    And the user answers on the works "mg1" of "penneda":
+      | field    | value                    | answer |
+      | universe | fandom mgaway of penneda | yes    |
+    And the user answers on the works "mg2" of "pennedb":
+      | field    | value                    | answer  |
+      | universe | fandom mgaway of penneda | unclear |
+    When the user relates the universes:
+      | universe                 | relation    | other                    |
+      | fandom mgaway of penneda | merged into | fandom mginto of pennedb |
+    Then the work "mg1" of "penneda" has of its universe:
+      | what     | values                   |
+      | answered | fandom mginto of pennedb |
+    And the work "mg2" of "pennedb" has of its universe:
+      | what              | values                   |
+      | answered not clear | fandom mginto of pennedb |
 
   Scenario: Two fandoms merged teach the likeness of the names, and a universe told apart is alike, said different
     Given the extension sends the works of "penneda":
@@ -53,21 +76,38 @@ Feature: The universes of the sites' fandoms, alike by their names
       | fl3  | cadets:Starfleet cadets |
     # A site's catalogue of its fandoms says what each is of: a description beside a name
     And the extension sends the page "https://ficbook.net/fanfiction/musicals?p=19" saved as "source-ficbook/pages/fandoms-catalogue.html"
-    When the user tells the universe of the fandom "starfleet" of "penneda" apart from the universe of the fandom "cadets" of "penneda"
     # Merged, the universe told apart is told apart from the one it was merged into
-    And the user merges the universe of the fandom "starfleet" of "penneda" into the universe of the fandom "academy" of "pennedb"
-    Then the universe of the fandom "academy" of "pennedb" is of the fandom "starfleet" of "penneda" too
+    When the user relates the universes:
+      | universe                    | relation    | other                       |
+      | fandom starfleet of penneda | apart from  | fandom cadets of penneda    |
+      | fandom starfleet of penneda | merged into | fandom academy of pennedb   |
+    Then the universe "fandom academy of pennedb" shows:
+      | fact    | value                                           |
+      | fandoms | academy of pennedb, starfleet of penneda        |
     When the background has run
-    Then the universes alike the universe of the fandom "academy" of "pennedb" list the universe of the fandom "cadets" of "penneda", said different
-    And the page of the models shows the likeness of the fandoms' names learnt
+    Then among the universes alike "fandom academy of pennedb":
+      | universe                 | relation  |
+      | fandom cadets of penneda | different |
+    And the page of the models shows the likeness of the fandoms' names:
+      | fact   | value |
+      | learnt | yes   |
     When the user compares the ways a site's fandom is read
-    Then every way found the universes the user made
+    Then the page of the models shows the likeness of the fandoms' names:
+      | fact                                        | value     |
+      | ways compared                               | every way |
+      | every way found the universes the user made | yes       |
     When the user chooses the way "NAMES" a site's fandom is read
-    Then the universes alike the universe of the fandom "academy" of "pennedb" list the universe of the fandom "cadets" of "penneda", said different
+    Then among the universes alike "fandom academy of pennedb":
+      | universe                 | relation  |
+      | fandom cadets of penneda | different |
     When the user chooses the way "ADDED" a site's fandom is read
-    Then the universes alike the universe of the fandom "academy" of "pennedb" list the universe of the fandom "cadets" of "penneda", said different
+    Then among the universes alike "fandom academy of pennedb":
+      | universe                 | relation  |
+      | fandom cadets of penneda | different |
     When the user chooses the way "SYNONYMS" a site's fandom is read
-    Then the universes alike the universe of the fandom "academy" of "pennedb" list the universe of the fandom "cadets" of "penneda", said different
+    Then among the universes alike "fandom academy of pennedb":
+      | universe                 | relation  |
+      | fandom cadets of penneda | different |
 
   Scenario: A site's fandom the catalogue states the site's tag of a universe drafts its works that universe
     Given the user adds the universe "U1" of "fake"
@@ -93,7 +133,9 @@ Feature: The universes of the sites' fandoms, alike by their names
       | fl4  | nautilus:Nautilus crew |
     When the application starts again
     And the background has run
-    Then the universe of the fandom "nautilus" of "penneda" counts 1 work of it
+    Then the universe "fandom nautilus of penneda" shows:
+      | fact                        | value |
+      | works of the fandom nautilus | 1    |
 
   Scenario: A character of the universe a work is said of is offered by "…" with its page in the catalogue
     Given the user adds the universe "U3" of "fake"
@@ -103,7 +145,9 @@ Feature: The universes of the sites' fandoms, alike by their names
     When the user answers on the works of "pennedb":
       | work | field    | value    | answer |
       | dv1  | universe | Deep sea | yes    |
-    Then the more "characters" of the work "dv1" of "pennedb" offer "Diver", with its page "https://fake.example/C3"
+    Then the work "dv1" of "pennedb" offers more of its characters:
+      | value   | offered | name  | page                      |
+      | fake:C3 | yes     | Diver | https://fake.example/C3   |
 
   Scenario: An entry taken off its last universe goes only as the user confirmed it, told first what goes with it
     # The deep sea's diver is its own; its pilot, captain and station are the space opera's too
@@ -116,6 +160,18 @@ Feature: The universes of the sites' fandoms, alike by their names
       | work | field      | value                 | answer  |
       | rm1  | characters | fake:C3               | yes     |
       | rm1  | pairings   | pair:fake:C1\|fake:C3 | unclear |
-    Then taking the universe "U3" of "fake" off its entry is refused unconfirmed, told to take 1 character, 2 answers of 1 work, 3 characters staying
-    When the user takes the universe "U3" of "fake" off its entry, confirmed
-    Then the entry "U3" of "fake" is gone with its characters, the work "rm1" of "pennedb" answered on "C3" no more
+    Then taking the universe "U3 of fake" off its entry asks first:
+      | fact               | value |
+      | characters going   | 1     |
+      | answers going      | 2     |
+      | works answered on  | 1     |
+      | characters staying | 3     |
+    When the user takes the universe "U3 of fake" off its entry, confirmed
+    Then the entry "U3" of "fake" shows its characters:
+      | character |
+    And the work "rm1" of "pennedb" has of its characters:
+      | what     | values |
+      | answered | none   |
+    And the work "rm1" of "pennedb" has of its pairings:
+      | what               | values |
+      | answered not clear | none   |

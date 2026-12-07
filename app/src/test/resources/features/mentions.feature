@@ -18,11 +18,11 @@ Feature: The passages of a work's own words naming its values
 
       The Captain slept.
       """
-    When the user says the work "mq1" of "penneda" is of the universe "U1" of "fake"
-    And the user answers on the works of "penneda":
-      | work | field      | value   | answer |
-      | mq1  | characters | fake:C1 | yes    |
-      | mq1  | characters | fake:C2 | yes    |
+    When the user answers on the works "mq1" of "penneda":
+      | field      | value      | answer |
+      | universe   | U1 of fake | yes    |
+      | characters | fake:C1    | yes    |
+      | characters | fake:C2    | yes    |
     And the background has run
     Then the passages of the work "mq1" of "penneda" naming the "pairings" "pair:fake:C1|fake:C2" are, marked:
       | The Pilot and the Captain stood on the bridge.\|The Pilot\|Captain |

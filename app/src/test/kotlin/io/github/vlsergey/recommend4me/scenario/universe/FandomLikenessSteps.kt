@@ -1,5 +1,7 @@
 package io.github.vlsergey.recommend4me.scenario.universe
 
+import io.cucumber.datatable.DataTable
+import io.cucumber.java.After
 import io.cucumber.java.en.Given
 import io.cucumber.java.en.Then
 import io.cucumber.java.en.When
@@ -23,19 +25,18 @@ import io.github.vlsergey.recommend4me.universe.withUniverses
 import java.time.Instant
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
-import kotlin.test.assertFalse
-import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import org.springframework.context.ApplicationEventPublisher
 import org.springframework.http.HttpStatus
 
 /**
- * When the likeness of the fandoms' names is learnt again: at once of the user's word on the universes; of what changed
- * by no word of the user's — the names of the sites' fandoms encoded, what a site tells of its fandoms — counted beside
- * the likeness, and learnt again once they come to a hundredth of the universes it was learnt of, the count let go
- * then; told as the application tells it, by its events. On the page of the models: learnt when the user asks, the ways
- * a site's fandom is read compared, an unknown way refused.
+ * THE LIKENESS OF THE FANDOMS' NAMES ON THE PAGE OF THE MODELS of the type keeping the universes: learnt again at once
+ * of the user's word on the universes; of what changed by no word of the user's — the names of the sites' fandoms
+ * encoded, what a site tells of its fandoms — counted beside the likeness and learnt again once they come to a
+ * hundredth of the universes it was learnt of, the count let go then — the changes told as the application tells them,
+ * by its events. Learnt when the user asks, the ways a site's fandom is read compared, one chosen — the one chosen
+ * before chosen back after the scenario —, an unknown way refused.
  */
 class FandomLikenessSteps(
     private val stores: Stores,
@@ -45,49 +46,73 @@ class FandomLikenessSteps(
     private val page: FandomLikenessController,
     private val background: HeldBackground,
 ) {
+    /** The way a site's fandom was read before the scenario chose one: what it chooses back. */
+    private var before: String? = null
+
     private val keeper
         get() = stores.withUniverses().first()
 
-    private val likeness
-        get() = keeper.fandomLikeness
-
-    private fun planned() = tasks.planned.any { it.work == LEARNING }
+    private fun shown(): ModelState =
+        models.listModels(keeper.type.id).body!!.single { it.kind == ModelState.Kind.FANDOMS }
 
     @Given("the likeness of the fandoms' names kept as learnt of {int} universes")
     fun learntOf(universes: Int) {
         background.run()
-        likeness.keep(
+        keeper.fandomLikeness.keep(
             FandomLikeness(floatArrayOf(1f, 1f)),
             FandomLikenessFit(TRIED, universes, null, null),
             Instant.now(),
         )
     }
 
-    @When("the names of {int} sites' fandoms are encoded anew")
-    fun encoded(count: Int) = events.publishEvent(FandomVectorChangeEvent(count))
+    /**
+     * What changed of the universes, a row a change and how many "times": "the names of fandoms encoded" (so many
+     * names), "a site tells of its fandoms", "the user's word".
+     */
+    @When("the universes change:")
+    fun change(rows: DataTable) =
+        rows.asMaps().forEach { row ->
+            val times = row.getValue("times")!!.toInt()
+            when (val change = row.getValue("change")) {
+                "the names of fandoms encoded" -> events.publishEvent(FandomVectorChangeEvent(times))
+                "a site tells of its fandoms" ->
+                    repeat(times) { events.publishEvent(FandomRelationChangeEvent(bySite = true)) }
+                "the user's word" -> repeat(times) { events.publishEvent(FandomRelationChangeEvent(bySite = false)) }
+                else -> error("no change \"$change\"")
+            }
+        }
 
-    @When("a site tells of its fandoms between them")
-    fun siteTold() = events.publishEvent(FandomRelationChangeEvent(bySite = true))
+    /**
+     * What the page of the models shows of the likeness of the fandoms' names, a row a fact: whether "learnt" (of the
+     * universes of two names and more), whether "to be learnt", the "changes counted" since, the "way" a site's fandom
+     * is read, the "ways compared" ("every way" of a comparison ended, every way measured).
+     */
+    @Then("the page of the models shows the likeness of the fandoms' names:")
+    fun shows(rows: DataTable) =
+        rows.asLists().drop(1).forEach { (fact, value) -> assertEquals(value, told(fact!!), fact) }
 
-    @When("the user says a word on the universes")
-    fun userSaid() = events.publishEvent(FandomRelationChangeEvent(bySite = false))
+    private fun told(fact: String): String =
+        when (fact) {
+            "learnt" -> shown().let { yes(it.fittedAt != null && (it.items ?: 0) > 0) }
+            "to be learnt" -> yes(tasks.planned.any { it.work == LEARNING })
+            "changes counted" -> "${keeper.fandomLikeness.autoChanges()}"
+            "way" -> shown().method.orEmpty()
+            "ways compared" -> comparison()
+            "every way found the universes the user made" ->
+                yes(ways().all { it.first != null && it.reciprocal != null })
+            else -> error("no fact \"$fact\" of the likeness of the fandoms' names")
+        }
 
-    @Then("the likeness of the fandoms' names is not to be learnt, {int} changes counted")
-    fun waits(changes: Int) {
-        assertFalse(planned())
-        assertEquals(changes, likeness.autoChanges())
+    private fun ways() = page.getFandomWayComparison(keeper.type.id).body!!.ways
+
+    private fun comparison(): String {
+        val compared = page.getFandomWayComparison(keeper.type.id).body!!
+        val every =
+            compared.finishedAt != null &&
+                compared.error == null &&
+                compared.ways.map { it.way.name } == FandomWay.entries.map { it.name }
+        return if (every) "every way" else "$compared"
     }
-
-    @Then("the likeness of the fandoms' names is to be learnt") fun due() = assertTrue(planned())
-
-    @Then("the likeness of the fandoms' names counts no change") fun letGo() = assertEquals(0, likeness.autoChanges())
-
-    @Then("the page of the models shows the way {string} a site's fandom is read")
-    fun shown(way: String) =
-        assertEquals(
-            way,
-            models.listModels(keeper.type.id).body!!.single { it.kind == ModelState.Kind.FANDOMS }.method,
-        )
 
     @When("the user has the likeness of the fandoms' names learnt")
     fun learnt() {
@@ -96,12 +121,17 @@ class FandomLikenessSteps(
         background.run()
     }
 
-    @Then("the comparison of the ways a site's fandom is read ended, every way measured")
+    @When("the user compares the ways a site's fandom is read")
     fun compared() {
-        val compared = page.getFandomWayComparison(keeper.type.id).body!!
-        assertNotNull(compared.finishedAt)
-        assertNull(compared.error)
-        assertEquals(FandomWay.entries.map { it.name }, compared.ways.map { it.way.name })
+        assertNull(page.startFandomWayComparison(keeper.type.id).body!!.finishedAt, "compared in the queue")
+        background.run()
+    }
+
+    @When("the user chooses the way {string} a site's fandom is read")
+    fun chosen(way: String) {
+        before = before ?: shown().method
+        assertEquals(204, page.chooseFandomWay(keeper.type.id, MethodChoice(way)).statusCode.value())
+        assertEquals(way, shown().method)
     }
 
     @Then("choosing the way {string} a site's fandom is read is refused")
@@ -110,10 +140,19 @@ class FandomLikenessSteps(
         assertEquals(HttpStatus.BAD_REQUEST to Refusal.NO_SCORER, refused.status to refused.refusal)
     }
 
+    @After
+    fun chosenBack() {
+        val way = before ?: return
+        page.chooseFandomWay(keeper.type.id, MethodChoice(way))
+        before = null
+    }
+
     private companion object {
         val LEARNING = Task(FandomLikenessLearning.LEARNING)
 
         /** The settings the likeness kept tried. */
         const val TRIED = 10
+
+        fun yes(it: Boolean) = if (it) "yes" else "no"
     }
 }

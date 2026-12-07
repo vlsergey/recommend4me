@@ -9,63 +9,118 @@ Feature: Characters and a universe drafted of a site's words by the dictionary, 
   its own ("draftsite").
 
   Scenario: The pilot drafted of the site's line by the dictionary, a pairing of the dictionary marked, the user's word over the drafts
-    Given the dictionary has no universe of an entry of "fake"
+    Given no universe is of an entry of the catalogue "fake"
     And the extension sends the works of "draftsite":
       | work | title   | tags  | pairings              |
       | g1   | Wingmen | space | Space Pilot & Captain |
-    Then the work "g1" of "draftsite" has no character "fake:C1"
-    # The universe added: its pilot is stated to be the site's "Space Pilot"
+    Then the work "g1" of "draftsite" shows none of its characters:
+      | Pilot |
+    # The universe added: its pilot is stated to be the site's "Space Pilot"; the captain has no tag of the site in the
+    # catalogue
     When the user adds the universe "U2" of "fake"
     And the extension sends the works of "draftsite":
       | work | title         | tags  | pairings              |
       | g2   | Wingmen again | space | Space Pilot & Captain |
-    Then the works "g1, g2" of "draftsite" are drafted the character "fake:C1" and the universe "U2" of "fake", of the site's "Space Pilot"
-    # The captain has no tag of the site in the catalogue
-    And the character "fake:C2" of the work "g1" of "draftsite" is not drafted
-    And the layer drafts the work "g1" of "draftsite" the character "fake:C1" and the universe "U2" of "fake"
+    Then the work "g1" of "draftsite" shows its characters:
+      | Pilot | by Space Pilot, likely |
+    And the work "g2" of "draftsite" shows its characters:
+      | Pilot | by Space Pilot, likely |
+    And the work "g1" of "draftsite" shows among its universe:
+      | Fleet | by Space Pilot |
+    And the work "g2" of "draftsite" shows among its universe:
+      | Fleet | by Space Pilot |
+    And the work "g1" of "draftsite" has of its fields:
+      | what                  | values              |
+      | drafted as it is read | fake:C1, U2 of fake |
     # A pairing of the dictionary's characters, none kept, no work of the index holding it
-    And the pairing of the characters "fake:C1" and "fake:C2" is told by its key alone, of the characters "Pilot, Captain"
+    And the pairing "pair:fake:C1|fake:C2" shows:
+      | fact                     | value                |
+      | key                      | pair:fake:C1\|fake:C2 |
+      | characters               | Captain, Pilot       |
     When the background has run
-    Then none of the works "g1, g2" of "draftsite" is to mark by that pairing
-    And the cards of the works "g2, g1" of "draftsite" by that pairing come in that order, the last of the line "Space Pilot & Captain", answered by none
+    Then the works of "draftsite" to mark by the pairing "pair:fake:C1|fake:C2" are, in every order:
+      | work | listed     |
+      | g1   | not listed |
+      | g2   | not listed |
+    And the cards to mark by the pairings "pair:fake:C1|fake:C2" show the works of "draftsite":
+      | work | answer | site's line           |
+      | g2   | none   |                       |
+      | g1   | none   | Space Pilot & Captain |
     # Yes: the pairing the work's, its two characters its main ones; not clear: nothing written, asked no more
-    When the user answers yes on the work "g1" of "draftsite" by that pairing
-    And the user answers unknown on the work "g2" of "draftsite" by that pairing
-    Then the user said the work "g1" of "draftsite" has that pairing and the characters "fake:C1, fake:C2"
+    When the user marks the works of "draftsite" by the pairing "pair:fake:C1|fake:C2":
+      | work | answer  |
+      | g1   | yes     |
+      | g2   | unclear |
+    Then the work "g1" of "draftsite" has of its pairings:
+      | what     | values                |
+      | answered | pair:fake:C1\|fake:C2 |
+    And the work "g1" of "draftsite" has of its characters:
+      | what     | values           |
+      | answered | fake:C1, fake:C2 |
     And the user said nothing of the "pairings" of the work "g2" of "draftsite"
-    And none of the works "g1, g2" of "draftsite" is to mark by that pairing
-    And in every order the works "g1, g2" of "draftsite" are answered "yes, unknown" by that pairing
-    And that pairing counts 1 yes, 0 no and 1 not clear more
-    And that pairing is listed among every pairing as it is told alone
-    And the cards of the works "g1, g2" of "draftsite" by that pairing are answered "yes, unknown"
+    And the works of "draftsite" to mark by the pairing "pair:fake:C1|fake:C2" are, in every order:
+      | work | listed           |
+      | g1   | answered yes     |
+      | g2   | answered unclear |
+    And the pairing "pair:fake:C1|fake:C2" shows:
+      | fact                     | value    |
+      | yes since                | 1        |
+      | no since                 | 0        |
+      | not clear since          | 1        |
+      | in the list of pairings  | the same |
+    And the cards to mark by the pairings "pair:fake:C1|fake:C2" show the works of "draftsite":
+      | work | answer  |
+      | g1   | yes     |
+      | g2   | unclear |
     # No: answered so, the characters as they were
-    When the user answers no on the work "g2" of "draftsite" by that pairing
-    Then the user said the work "g2" of "draftsite" has not that pairing
+    When the user marks the works of "draftsite" by the pairing "pair:fake:C1|fake:C2":
+      | work | answer |
+      | g2   | no     |
+    Then the work "g2" of "draftsite" has of its pairings:
+      | what                    | values                |
+      | answered, the work has not | pair:fake:C1\|fake:C2 |
     And the user said nothing of the "characters" of the work "g2" of "draftsite"
     # The model of the pairings learnt of the user's words
     When the index of the list of "books" written of what changed
     And the texts' vectors of "books" are encoded
     And the background has run
-    Then the cards of the works "g1, g2" of "draftsite" by that pairing tell a chance each
-    And in every order the works "g1, g2" of "draftsite" are answered "yes, no" by that pairing
+    Then the cards to mark by the pairings "pair:fake:C1|fake:C2" show the works of "draftsite":
+      | work | chance |
+      | g1   | some   |
+      | g2   | some   |
+    And the works of "draftsite" to mark by the pairing "pair:fake:C1|fake:C2" are, in every order:
+      | work | listed       |
+      | g1   | answered yes |
+      | g2   | answered no  |
     # Taken back: neither answered, nor to mark once the index is written again
-    When the user takes back the answers on the works "g1, g2" of "draftsite" by that pairing
+    When the user marks the works of "draftsite" by the pairing "pair:fake:C1|fake:C2":
+      | work | answer     |
+      | g1   | taken back |
+      | g2   | taken back |
     And the user answers on the works of "draftsite":
       | work | field      | value   | answer     |
       | g1   | characters | fake:C1 | taken back |
       | g1   | characters | fake:C2 | taken back |
     And the background has run
-    Then none of the works "g1, g2" of "draftsite" is to mark nor answered on by that pairing
+    Then the works of "draftsite" to mark by the pairing "pair:fake:C1|fake:C2" are, in every order:
+      | work | listed     |
+      | g1   | not listed |
+      | g2   | not listed |
     # The drafts follow the site's page
     Given the extension sends the works of "draftsite":
       | work | title         | tags  | pairings              |
       | g3   | Wingmen third | space | Space Pilot & Captain |
-    Then the work "g3" of "draftsite" is drafted the character "fake:C1" of the site's "Space Pilot"
+    Then the work "g3" of "draftsite" shows among its characters:
+      | Pilot | by Space Pilot |
     When the extension sends the works of "draftsite":
       | work | title         | tags  | pairings            |
       | g3   | Wingmen third | space | Captain & Navigator |
-    Then the character "fake:C1" of the work "g3" of "draftsite" is not drafted
-    And the layer drafts the works "g3" of "draftsite" nothing
+    Then the work "g3" of "draftsite" has of its characters:
+      | what    | values |
+      | drafted | none   |
+    And the work "g3" of "draftsite" has of its fields:
+      | what                  | values |
+      | drafted as it is read | none   |
     # Taken away, the pilot stays so, whatever the dictionary does
     When the user answers on the works of "draftsite":
       | work | field      | value   | answer |
@@ -73,14 +128,29 @@ Feature: Characters and a universe drafted of a site's words by the dictionary, 
     And the background has run
     And the user adds the universe "U2" of "fake"
     And the background has run
-    Then the character "fake:C1" of the work "g1" of "draftsite" is shown removed, not drafted
+    Then the work "g1" of "draftsite" shows among its characters:
+      | Pilot | crossed out |
+    And the work "g1" of "draftsite" has of its characters:
+      | what    | values |
+      | drafted | none   |
     # The user's yes is the user's word
     When the user answers on the works of "draftsite":
       | work | field      | value   | answer |
       | g2   | characters | fake:C1 | yes    |
     And the background has run
-    Then the character "fake:C1" of the work "g2" of "draftsite" is shown confirmed, not drafted
+    Then the work "g2" of "draftsite" shows among its characters:
+      | Pilot | confirmed |
+    And the work "g2" of "draftsite" has of its characters:
+      | what    | values |
+      | drafted | none   |
     # The entry gone, its drafts go too
-    When the user takes the universe "U2" of "fake" off its entry, confirmed
-    Then the work "g2" of "draftsite" is drafted of the universe "U2" of "fake" no more
-    And the layer drafts the works "g1, g2" of "draftsite" nothing
+    When the user takes the universe "U2 of fake" off its entry, confirmed
+    Then the work "g2" of "draftsite" has of its universe:
+      | what    | values |
+      | drafted | none   |
+    And the work "g1" of "draftsite" has of its fields:
+      | what                  | values |
+      | drafted as it is read | none   |
+    And the work "g2" of "draftsite" has of its fields:
+      | what                  | values |
+      | drafted as it is read | none   |

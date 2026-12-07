@@ -9,47 +9,97 @@ Feature: The universes of a site's works: an entry of a catalogue, the site's fa
     Given the extension sends the works of "universesite":
       | work | title      | tags  | annotation             |
       | u1   | Lone pilot | space | A pilot alone in orbit |
-    Then the universes found by "Space" are the entry "U1" alone
+    Then looking for the universes named "Space" finds:
+      | catalogue | entry | name        |
+      | fake      | U1    | Space opera |
     When the user adds the universe "U1" of "fake"
-    Then the universe "U1" of "fake" is of its entry alone, its characters read, 2 kept
-    And the universes found by "space" are the entry "U1" of "fake" bound to the universe added of it
-    And adding the universe "U1" of "fake" again gives the same universe
-    And the character "C1" of the universe "U1" of "fake" is named "Pilot, The Pilot"
-    # The statements the site asked of the catalogue came with the characters, and are kept
-    And the character "C1" of the universe "U1" of "fake" is kept with its statement "P1": "Space Pilot", the universe with the property asked
-    # The station is said to be in the universe, but a place: shown, not kept as a character
-    And the universe "U1" of "fake" is said of 3 entries, its "S1" not kept, of the class "K2"
-    And the class "K2" of the universe "U1" of "fake" is "place", not kept, of 1 entry
+    Then looking for the universes named "space" finds:
+      | catalogue | entry | name        | universe   |
+      | fake      | U1    | Space opera | U1 of fake |
+    # The station is said to be in the universe, but a place: shown, not kept as a character. The statements the site
+    # asked of the catalogue came with the characters, and are kept
+    And the universe "U1 of fake" shows:
+      | fact            | value   |
+      | entries         | fake:U1 |
+      | entries said    | 3       |
+      | statements asked | P1     |
+      | characters read | yes     |
+      | characters kept | 2       |
+    And the entry "U1" of "fake" shows its characters:
+      | character | names            | classes | kept | statements      |
+      | C2        | Captain          | K1      | yes  |                 |
+      | C1        | Pilot, The Pilot | K1      | yes  | P1: Space Pilot |
+      | S1        | Station          | K2      | no   |                 |
+    And the entry "U1" of "fake" shows its classes:
+      | class | name   | kept | entries |
+      | K1    | person | yes  | 2       |
+      | K2    | place  | no   | 1       |
+    # Added again: the same universe
+    When the user adds the universe "U1" of "fake"
     # The user keeps the places of the universe, then leaves this one out by itself, then takes both words back
-    When the user keeps the class "K2" of the universe "U1" of "fake"
-    Then the universe "U1" of "fake" keeps 3 characters
-    When the user leaves out the entry "S1" of the universe "U1" of "fake"
-    Then the entry "S1" of the universe "U1" of "fake" is left out by the user's word
-    And the universe "U1" of "fake" keeps 2 characters
-    When the user takes back the word on the entry "S1" of the universe "U1" of "fake"
-    And the user takes back the word on the class "K2" of the universe "U1" of "fake"
+    And the user answers on the entry "U1" of "fake":
+      | class | character | answer |
+      | K2    |           | keep   |
+    Then the universe "U1 of fake" shows:
+      | fact            | value |
+      | characters kept | 3     |
+    When the user answers on the entry "U1" of "fake":
+      | class | character | answer    |
+      |       | S1        | leave out |
+    Then the entry "U1" of "fake" shows among its characters:
+      | character | kept | user's word |
+      | S1        | no   | left out    |
+    And the universe "U1 of fake" shows:
+      | fact            | value |
+      | characters kept | 2     |
     # The words stay over a refresh of the universe
-    And the user keeps the entry "S1" of the universe "U1" of "fake"
+    When the user answers on the entry "U1" of "fake":
+      | class | character | answer     |
+      |       | S1        | taken back |
+      | K2    |           | taken back |
+      |       | S1        | keep       |
     And the user adds the universe "U1" of "fake"
-    Then the entry "S1" of the universe "U1" of "fake" is kept
-    When the user takes back the word on the entry "S1" of the universe "U1" of "fake"
+    Then the entry "U1" of "fake" shows among its characters:
+      | character | kept | user's word |
+      | S1        | yes  | kept        |
     # Read again of its catalogue as the user presses for it: the universe as it is now
-    And the user asks for the universe "U1" of "fake" anew
-    Then the universe "U1" of "fake" keeps 2 characters
-    And the universes like the universe "U1" of "fake" are other than it
+    When the user answers on the entry "U1" of "fake":
+      | class | character | answer     |
+      |       | S1        | taken back |
+    And the user asks for the universe "U1 of fake" anew
     # A value to pick for any work, linked to none yet; linked, it names itself by its entry
-    And the universe "U1" of "fake" is found by "space" to pick for a work of "universesite"
-    When the user says the work "u1" of "universesite" is of the universe "U1" of "fake"
-    Then the work "u1" of "universesite" has the universe "U1" of "fake" named "Space opera"
+    Then the universe "U1 of fake" shows:
+      | fact                                  | value |
+      | characters kept                       | 2     |
+      | to pick for universesite by space     | yes   |
+    And among the universes alike "U1 of fake":
+      | universe   | relation   |
+      | U1 of fake | not listed |
+    When the user answers on the works "u1" of "universesite":
+      | field    | value      | answer |
+      | universe | U1 of fake | yes    |
+    Then the work "u1" of "universesite" shows among its universe:
+      | Space opera |
     # Its characters no more read: none kept is given to its works; read again, they are
-    When the user reads the characters of the universe "U1" of "fake" no more
-    Then the universe "U1" of "fake" reads no characters, keeps none
-    When the user reads the characters of the universe "U1" of "fake" again
-    Then the universe "U1" of "fake" keeps 2 characters
-    # Unbound from its entry, the entry goes with its characters; the universe and its works' links stay
-    When the user takes the universe "U1" of "fake" off its entry, confirmed
-    Then the universe "U1" of "fake" is of no entry, the entry's characters gone
-    And the work "u1" of "universesite" has the universe "U1" of "fake"
+    When the user turns the characters of the universe "U1 of fake" off
+    Then the universe "U1 of fake" shows:
+      | fact            | value |
+      | characters read | no    |
+      | characters kept | 0     |
+    When the user turns the characters of the universe "U1 of fake" on
+    Then the universe "U1 of fake" shows:
+      | fact            | value |
+      | characters kept | 2     |
+    # Unbound from its entry, the entry goes with its characters; the universe and its works' links stay, nameless
+    When the user takes the universe "U1 of fake" off its entry, confirmed
+    Then the universe "U1 of fake" shows:
+      | fact    | value |
+      | entries | none  |
+    And the entry "U1" of "fake" shows its characters:
+      | character |
+    And the work "u1" of "universesite" has of its universe:
+      | what  | values     |
+      | shown | U1 of fake |
 
   Scenario: The site's fandoms are universes of their own, bound by name, merged and taken out by the user
     Given the extension sends the works of "universesite":
@@ -59,47 +109,108 @@ Feature: The universes of a site's works: an entry of a catalogue, the site's fa
       | h3   | lotr:The Ring of Ashes |
       | h5   | lotr:The Ring of Ashes |
     # Two fandoms of one name, any case, are one universe; drafted to their works at once, named by the fandom
-    Then the universe of the fandom "hp-movies" of "universesite" is of the fandom "hp" of "universesite" too
-    And the universe of the fandom "lotr" of "universesite" is not that of its fandom "hp"
-    And the work "h1" of "universesite" is drafted the universe of the fandom "hp" by "Hollow Wands"
-    And the work "h2" of "universesite" is drafted the universe of the fandom "hp" by "hollow wands"
-    And the universe of the fandom "hp" of "universesite" is named "Hollow Wands"
+    Then the fandoms of "universesite" are of the universes:
+      | fandom    | universe |
+      | hp        | Wands    |
+      | hp-movies | Wands    |
+      | lotr      | Ashes    |
+    And the universe "Wands" shows:
+      | fact    | value                                     |
+      | name    | Hollow Wands                              |
+      | fandoms | hp of universesite, hp-movies of universesite |
+    And the work "h1" of "universesite" shows its universe:
+      | Hollow Wands | by Hollow Wands, likely |
+    And the work "h2" of "universesite" shows its universe:
+      | Hollow Wands | by hollow wands, likely |
     # The user's answer on one; merged into another, its fandoms and the answer are the other's
-    When the user says the work "h3" of "universesite" is of the universe of the fandom "lotr" of "universesite"
-    And the user merges the universe of the fandom "lotr" of "universesite" into the universe of the fandom "hp" of "universesite"
-    Then the universe merged is listed no more
-    And the universe of the fandom "lotr" of "universesite" is of its fandoms "hp, hp-movies, lotr"
+    When the user answers on the works "h3" of "universesite":
+      | field    | value                       | answer |
+      | universe | fandom lotr of universesite | yes    |
+    And the user relates the universes:
+      | universe                    | relation    | other                     |
+      | fandom lotr of universesite | merged into | fandom hp of universesite |
+    Then the universe "Ashes" shows:
+      | fact   | value |
+      | listed | no    |
+    And the universe "fandom lotr of universesite" shows:
+      | fact    | value                                                          |
+      | fandoms | hp of universesite, hp-movies of universesite, lotr of universesite |
     # A work of the fandom merged no answer was on drafted of the dictionary as it is; its document of the list written
     # anew by the change of the dictionary
-    And the work "h5" of "universesite" is drafted the universe of the fandom "hp" by "The Ring of Ashes", not the one merged
-    And the work "h5" of "universesite" is listed of the universe of the fandom "hp", not of the one merged
-    And the work "h3" of "universesite" is said of the universe of the fandom "hp"
-    # A site's fandom taken out is a universe of its own; put under another, its works are of the other too
-    When the user takes the fandom "lotr" of "universesite" out to a universe of its own
-    Then the universe taken out is named "The Ring of Ashes" at once, in the list too, found by a piece of its name and its value
-    When the user puts the universe taken out under the universe of the fandom "hp" of "universesite"
-    Then the universe taken out is under the universe of the fandom "hp" of "universesite" alone
-    And the work "h3" of "universesite" is drafted the universe taken out and has the universe of the fandom "hp"
+    And the work "h5" of "universesite" shows its universe:
+      | Hollow Wands | by The Ring of Ashes, likely |
+    And the list's filters hold the work "h5" of "universesite" by:
+      | field    | values                    |
+      | universe | fandom hp of universesite |
+    And the work "h3" of "universesite" shows among its universe:
+      | Hollow Wands | confirmed |
+    # A site's fandom taken out is a universe of its own, named at once — in the list too, found by a piece of its name
+    # and by its value; put under another, its works are of the other too
+    When the user moves the fandoms of "universesite":
+      | fandom | to                    |
+      | lotr   | a universe of its own |
+    Then the universe "fandom lotr of universesite" shows:
+      | fact                     | value             |
+      | name                     | The Ring of Ashes |
+      | name in the list         | The Ring of Ashes |
+      | found by HE RING OF ASHES | yes              |
+      | listed                   | yes               |
+    When the user relates the universes:
+      | universe                    | relation | other                     |
+      | fandom lotr of universesite | under    | fandom hp of universesite |
+    Then the universe "fandom lotr of universesite" shows:
+      | fact  | value                     |
+      | under | fandom hp of universesite |
+    And the work "h3" of "universesite" shows among its universe:
+      | The Ring of Ashes | by The Ring of Ashes |
+    And the work "h3" of "universesite" shows among its universe:
+      | Hollow Wands |
     # A word on the two in place of the word before
-    When the user puts the universe of the fandom "hp" of "universesite" under the universe taken out
-    Then the universe taken out is above the universe of the fandom "hp" of "universesite", under none
+    When the user relates the universes:
+      | universe                  | relation | other                       |
+      | fandom hp of universesite | under    | fandom lotr of universesite |
+    Then the universe "fandom lotr of universesite" shows:
+      | fact  | value                     |
+      | above | fandom hp of universesite |
+      | under | none                      |
     # A site's fandom put down: a universe of its own under the one it leaves; one under its own descendants refused
-    When the user takes the fandom "hp-movies" of "universesite" down to a universe of its own
-    Then the universe of the fandom "hp-movies" of "universesite" is under the universe of the fandom "hp"
-    And putting the universe taken out under the universe of the fandom "hp-movies" of "universesite" is refused: "universeAbove"
-    When the user merges the universe of the fandom "hp-movies" of "universesite" into the universe of the fandom "hp" of "universesite"
-    Then the universe of the fandom "hp-movies" of "universesite" is of the fandom "hp" of "universesite" too
+    When the user moves the fandoms of "universesite":
+      | fandom    | to                                         |
+      | hp-movies | a universe of its own, under the one it leaves |
+    Then the universe "fandom hp-movies of universesite" shows:
+      | fact  | value                     |
+      | under | fandom hp of universesite |
+    When the user relates the universes:
+      | universe                    | relation | other                            | refused       |
+      | fandom lotr of universesite | under    | fandom hp-movies of universesite | universeAbove |
+    And the user relates the universes:
+      | universe                         | relation    | other                     |
+      | fandom hp-movies of universesite | merged into | fandom hp of universesite |
+    Then the universe "fandom hp-movies of universesite" shows:
+      | fact    | value                                     |
+      | fandoms | hp of universesite, hp-movies of universesite |
     # A name of the user's over the site's
-    When the user names the universe of the fandom "hp" of "universesite" "Мир Полых палочек"
-    Then the universe of the fandom "hp" of "universesite" is named "Мир Полых палочек"
-    When the user takes back the name of the universe of the fandom "hp" of "universesite"
-    Then the universe of the fandom "hp" of "universesite" is named "Hollow Wands"
+    When the user names the universe "fandom hp of universesite" "Мир Полых палочек"
+    Then the universe "fandom hp of universesite" shows:
+      | fact | value             |
+      | name | Мир Полых палочек |
+    When the user names the universe "fandom hp of universesite" ""
+    Then the universe "fandom hp of universesite" shows:
+      | fact | value        |
+      | name | Hollow Wands |
     # What the site says each fandom is of: none of a page that said nothing
-    When the site "universesite" describes its fandom "hp" as "By the books of the hollow wands"
-    And the site "universesite" describes its fandom "hp-movies" as ""
-    Then the universe of the fandom "hp" of "universesite" tells its fandom "hp" "By the books of the hollow wands", its "hp-movies" nothing
+    When the site "universesite" tells of its fandoms:
+      | fandom    | description                      |
+      | hp        | By the books of the hollow wands |
+      | hp-movies |                                  |
+    Then the universe "fandom hp of universesite" shows:
+      | fact                            | value                            |
+      | description of the fandom hp        | By the books of the hollow wands |
+      | description of the fandom hp-movies | none                             |
     # An original work has no universe of its fandom
     When the extension sends the works of "universesite":
       | work | fandoms             |
       | h4   | originals:Originals |
-    Then the work "h4" of "universesite" is drafted no universe
+    Then the work "h4" of "universesite" has of its universe:
+      | what    | values |
+      | drafted | none   |
