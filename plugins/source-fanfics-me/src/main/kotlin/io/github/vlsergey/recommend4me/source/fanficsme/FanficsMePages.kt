@@ -169,7 +169,7 @@ class FanficsMePages(context: SourceContext) {
                         ?.let { PageText.of(it, ".small_link, script, style") },
             ),
         )
-        contents(doc, id)
+        contents(doc, id, site)
         return id
     }
 
@@ -224,9 +224,11 @@ class FanficsMePages(context: SourceContext) {
     /**
      * The table of contents: every chapter by its number in the reader, with its date — the page lists the first and
      * the last chapters apart from the rest, some of them twice. A work without one is of one chapter, read whole by
-     * the link "ЧИТАТЬ". The table names every chapter the work has on the site.
+     * the link "ЧИТАТЬ". The table names every chapter the work has on the site. A work of no chapter at all — its
+     * block of reading empty, with no link and no word of who may read it, its reader sending back to its page — has
+     * its whole text in its description, as an author of a poem writes it: the description is its one part.
      */
-    private fun contents(doc: Document, id: Long) {
+    private fun contents(doc: Document, id: Long, site: String) {
         val parts =
             doc.select("ul.FicContents li")
                 .mapNotNull { li ->
@@ -239,6 +241,12 @@ class FanficsMePages(context: SourceContext) {
                 }
                 .distinctBy { it.id }
         val whole = doc.selectFirst("#FicReadLink a[href^=/read.php]")?.attr("href")?.let { "chapter=" !in it } ?: false
+        val described =
+            doc.selectFirst("div.FicHead_Actions div.read_download")
+                ?.takeIf { it.childrenSize() == 0 && it.text().isBlank() }
+                ?.let { doc.selectFirst("div[id=summary_$site]") }
+                ?.let(PageText::of)
+                ?.ifBlank { null }
         when {
             parts.isNotEmpty() -> {
                 items.saveParts(id, parts, whole = true)
@@ -246,6 +254,10 @@ class FanficsMePages(context: SourceContext) {
             }
             whole -> {
                 items.saveParts(id, listOf(PartData(ONLY_CHAPTER, 0, null, null)))
+                items.setNumbers(id, mapOf(PARTS to 1.0))
+            }
+            described != null -> {
+                items.saveParts(id, listOf(PartData(ONLY_CHAPTER, 0, null, described)), whole = true)
                 items.setNumbers(id, mapOf(PARTS to 1.0))
             }
         }

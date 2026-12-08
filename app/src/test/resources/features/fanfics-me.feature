@@ -33,6 +33,12 @@ Feature: fanfics.me read by its job and a work read anew
     And the work "252474" of "fanfics.me" shows:
       | title | Гарри Поттер и Миррина из Слизерина |
 
+  Scenario: A work of no chapter has its whole text in its description, its one part
+    # A poem whose author wrote it in the description: the page offers nothing to read, the reader sends back to it
+    Given the extension sends the page "https://fanfics.me/fic195754" saved as "source-fanfics-me/pages/fic-poem.html"
+    Then the work "195754" of "fanfics.me" has the texts of its chapters:
+      | 0 | yes |
+
   Scenario: The whole catalogue gives every work of its pages, the fandoms of the works and their events read after it
     Given the site answers "https://fanfics.me/find?reit1=0&page=1" with the page saved as "source-fanfics-me/pages/find.html"
     And the site answers "https://fanfics.me/fandoms_rating?page=1" with the page saved as "source-fanfics-me/pages/fandoms-rating.html"
