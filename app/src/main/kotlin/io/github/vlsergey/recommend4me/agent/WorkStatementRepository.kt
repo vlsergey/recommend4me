@@ -14,7 +14,6 @@ import org.jooq.impl.DSL
  */
 class StatementRow(
     val id: Long,
-    val work: Long,
     val facet: String,
     val group: String?,
     val role: String?,
@@ -72,7 +71,6 @@ class WorkStatementRepository(private val db: DSLContext) {
         return rows.map { r ->
             StatementRow(
                 r.id!!,
-                r.work!!,
                 r.facet!!,
                 r.tagGroup,
                 r.role,
