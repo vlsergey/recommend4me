@@ -5,6 +5,7 @@ import io.cucumber.java.en.Then
 import io.cucumber.java.en.When
 import io.github.vlsergey.recommend4me.api.model.TagGroupKey
 import io.github.vlsergey.recommend4me.api.model.TagGroupRequest
+import io.github.vlsergey.recommend4me.api.model.TagPage
 import io.github.vlsergey.recommend4me.api.model.TagUniverseRequest
 import io.github.vlsergey.recommend4me.item.ItemsController
 import io.github.vlsergey.recommend4me.item.SearchController
@@ -17,6 +18,11 @@ import io.github.vlsergey.recommend4me.tag.TagsController
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertNotNull
+import org.springframework.test.web.servlet.MockMvc
+import org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get
+import org.springframework.test.web.servlet.setup.MockMvcBuilders
+import org.springframework.web.context.WebApplicationContext
+import tools.jackson.databind.json.JsonMapper
 
 /**
  * The groups of the tags and the universes they are of (docs/tagging.md): the groups listed in their order, a tag put
@@ -31,7 +37,12 @@ class TagSortSteps(
     private val items: ItemsController,
     private val suggestions: SuggestionsController,
     private val search: SearchController,
+    private val json: JsonMapper,
+    context: WebApplicationContext,
 ) {
+    /** The application asked over HTTP, as the interface asks it. */
+    private val screen: MockMvc = MockMvcBuilders.webAppContextSetup(context).build()
+
     /** The groups of the tags in the order listed, a row a group: its key and whether it is a spoiler ("yes"). */
     @Then("the groups of the tags are, in order:")
     fun groups(rows: DataTable) {
@@ -67,9 +78,13 @@ class TagSortSteps(
     @Then("the screen of the tags lists by groups and universes of {string}:")
     fun listed(source: String, rows: DataTable) =
         rows.asMaps().forEach { row ->
-            val group = row["group"]?.takeIf { it.isNotEmpty() }?.let(TagGroupKey::forValue)
-            val universe = row["universe"]?.takeIf { it.isNotEmpty() }?.let(universes::valueOf)
-            val page = tags.listTags(null, null, null, null, group, universe, 0, PAGE).body!!.tags
+            // Asked over HTTP as the interface asks, the group by its value of the API
+            val asked = get("/api/tags").param("offset", "0").param("limit", "$PAGE")
+            row["group"]?.takeIf { it.isNotEmpty() }?.let { asked.param("group", it) }
+            row["universe"]?.takeIf { it.isNotEmpty() }?.let { asked.param("universe", universes.valueOf(it)) }
+            val answer = screen.perform(asked).andReturn().response
+            assertEquals(200, answer.status, answer.contentAsString)
+            val page = json.readValue(answer.contentAsString, TagPage::class.java).tags
             val tag = stores.tagOf(source, row.getValue("tag")!!)
             assertEquals(row["listed"] == "yes", page.any { it.key == tag }, "$row: ${page.map { it.key }}")
         }

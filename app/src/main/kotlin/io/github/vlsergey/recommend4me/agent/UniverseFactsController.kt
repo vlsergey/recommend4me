@@ -32,8 +32,9 @@ class UniverseFactsController(private val stores: Stores, private val noting: Wo
         val written = newUniverseFact.map {
             NewFact(it.group.value, it.name, it.text, it.ordinal, it.whenSaid, it.source, it.quote, it.reader)
         }
-        facts.add(id, written, Instant.now())
-        return ResponseEntity.ok(shown(id))
+        val ids = facts.add(id, written, Instant.now())
+        val byId = shown(id).associateBy { it.id }
+        return ResponseEntity.ok(ids.map(byId::getValue))
     }
 
     override fun bindUniverseFact(id: Long, factTagRequest: FactTagRequest): ResponseEntity<UniverseFact> {

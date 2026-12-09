@@ -56,7 +56,8 @@ class AgentNoteSteps(
                     url = cell("part")?.let { "https://$source.example/work/$work#:~:text=$it" },
                 )
             }
-        statements.addWorkStatements(source, stores.workOf(source, work), said)
+        val written = statements.addWorkStatements(source, stores.workOf(source, work), said).body!!
+        assertEquals(said.map { it.text }, written.map { it.text }, "the statements written, in the order sent")
     }
 
     /**
@@ -122,7 +123,8 @@ class AgentNoteSteps(
             rows.asMaps().map {
                 NewWorkDigest(it.getValue("first")!!, it.getValue("last")!!, it.getValue("text")!!, READER)
             }
-        digests.addWorkDigests(source, stores.workOf(source, work), written)
+        val answered = digests.addWorkDigests(source, stores.workOf(source, work), written).body!!
+        assertEquals(written.map { it.text }, answered.map { it.text }, "the digests written, in the order sent")
     }
 
     /** The digest [text] of the work gone. */
@@ -161,7 +163,8 @@ class AgentNoteSteps(
                     source = "https://canon.example/${it.getValue("name")}",
                 )
             }
-        facts.addUniverseFacts(universes.valueOf(universe), written)
+        val answered = facts.addUniverseFacts(universes.valueOf(universe), written).body!!
+        assertEquals(written.map { it.name }, answered.map { it.name }, "the facts written, in the order sent")
     }
 
     /** The tag made of the fact [name] of the [universe]: the site's tag [tag] of [source]; none of "nothing". */

@@ -42,10 +42,10 @@ class WorkDigestRepository(private val db: DSLContext) {
         }
     }
 
-    /** The [digests] of the item [item] of the work [work] written. */
-    fun add(work: Long, item: ItemKey, digests: List<NewDigest>, now: Instant) {
+    /** The [digests] of the item [item] of the work [work] written; their ids, in their order. */
+    fun add(work: Long, item: ItemKey, digests: List<NewDigest>, now: Instant): List<Long> {
         val d = WORK_DIGEST
-        digests.forEach { n ->
+        return digests.map { n ->
             db.insertInto(d)
                 .set(d.WORK, work)
                 .set(d.SOURCE, item.source)
@@ -55,7 +55,9 @@ class WorkDigestRepository(private val db: DSLContext) {
                 .set(d.TEXT, n.text)
                 .set(d.READER, n.reader)
                 .set(d.SAID_AT, now)
-                .execute()
+                .returningResult(d.ID)
+                .fetchOne()!!
+                .value1()!!
         }
     }
 

@@ -14,6 +14,7 @@ Feature: The notes and the decisions of the AI agents
     And the user answers on the works "an1" of "notesite":
       | field    | value      | answer |
       | universe | U2 of fake | yes    |
+    # Written, they are answered in the order they were sent, whatever the order they are listed in
     When a reader says of the work "an1" of "notesite":
       | field                | group | role   | text                       | quote             | part |
       | characters           |       | central | The Pilot flies the wing  | The Pilot flies.  | p0   |

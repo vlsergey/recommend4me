@@ -6,6 +6,7 @@ import io.cucumber.java.en.When
 import io.github.vlsergey.recommend4me.agent.AgentDecisionsController
 import io.github.vlsergey.recommend4me.api.model.AgentDecision
 import io.github.vlsergey.recommend4me.api.model.AgentDecisionKind
+import io.github.vlsergey.recommend4me.api.model.AgentDecisionPage
 import io.github.vlsergey.recommend4me.api.model.AgentReview
 import io.github.vlsergey.recommend4me.api.model.DecisionSubject
 import io.github.vlsergey.recommend4me.api.model.NewAgentDecision
@@ -16,6 +17,7 @@ import io.github.vlsergey.recommend4me.source.Stores
 import kotlin.test.assertEquals
 import org.springframework.http.MediaType
 import org.springframework.test.web.servlet.MockMvc
+import org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post
 import org.springframework.test.web.servlet.setup.MockMvcBuilders
 import org.springframework.web.context.WebApplicationContext
@@ -85,10 +87,17 @@ class AgentDecisionSteps(
 
     /** The decisions of the [kind], the newest first. */
     @Then("the decisions of the kind {string} are:")
-    fun ofKind(kind: String, rows: DataTable) = check(listed(null, null, AgentDecisionKind.forValue(kind)), rows)
+    fun ofKind(kind: String, rows: DataTable) = check(listed(null, null, kind), rows)
 
-    private fun listed(rule: String?, tag: String?, kind: AgentDecisionKind?): List<AgentDecision> {
-        val page = decisions.listAgentDecisions(rule, tag, kind, 0, PAGE).body!!
+    /** A page of the decisions asked over HTTP as the agents ask, every filter by its value of the API. */
+    private fun listed(rule: String?, tag: String?, kind: String?): List<AgentDecision> {
+        val asked = get("/api/agents/decisions").param("offset", "0").param("limit", "$PAGE")
+        rule?.let { asked.param("rule", it) }
+        tag?.let { asked.param("tag", it) }
+        kind?.let { asked.param("kind", it) }
+        val answer = agents.perform(asked).andReturn().response
+        assertEquals(200, answer.status, answer.contentAsString)
+        val page = json.readValue(answer.contentAsString, AgentDecisionPage::class.java)
         assertEquals(page.total, page.decisions.size, "every decision on one page")
         return page.decisions
     }

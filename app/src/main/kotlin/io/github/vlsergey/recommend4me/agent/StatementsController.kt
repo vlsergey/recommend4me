@@ -46,8 +46,9 @@ class StatementsController(
             val group = it.group?.value?.takeIf { _ -> it.facet in w.store.tagFacets }
             NewStatement(it.facet, group, it.role?.value, it.text, it.quote, it.part, it.place, it.url, it.reader)
         }
-        statements.add(w.work, w.item, written, Instant.now())
-        return ResponseEntity.ok(shown(w.work, w.store))
+        val ids = statements.add(w.work, w.item, written, Instant.now())
+        val byId = shown(w.work, w.store).associateBy { it.id }
+        return ResponseEntity.ok(ids.map(byId::getValue))
     }
 
     override fun deleteWorkStatement(source: String, item: Long, id: Long): ResponseEntity<List<WorkStatement>> {

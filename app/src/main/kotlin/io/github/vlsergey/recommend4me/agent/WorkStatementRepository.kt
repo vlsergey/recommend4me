@@ -90,10 +90,10 @@ class WorkStatementRepository(private val db: DSLContext) {
         }
     }
 
-    /** The [statements] of the work [work] written, those quoting the item [item]. */
-    fun add(work: Long, item: ItemKey, statements: List<NewStatement>, now: Instant) {
+    /** The [statements] of the work [work] written, those quoting the item [item]; their ids, in their order. */
+    fun add(work: Long, item: ItemKey, statements: List<NewStatement>, now: Instant): List<Long> {
         val s = WORK_STATEMENT
-        statements.forEach { n ->
+        return statements.map { n ->
             val quoted = n.quote != null
             db.insertInto(s)
                 .set(s.WORK, work)
@@ -109,7 +109,9 @@ class WorkStatementRepository(private val db: DSLContext) {
                 .set(s.URL, n.url)
                 .set(s.READER, n.reader)
                 .set(s.SAID_AT, now)
-                .execute()
+                .returningResult(s.ID)
+                .fetchOne()!!
+                .value1()!!
         }
     }
 

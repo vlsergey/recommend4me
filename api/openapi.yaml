@@ -3457,7 +3457,7 @@ paths:
         default:
           $ref: '#/components/responses/Problem'
         '200':
-          description: The work's statements, those written among them
+          description: The statements written, in the order they were sent
           content:
             application/json:
               schema:
@@ -3558,7 +3558,7 @@ paths:
         default:
           $ref: '#/components/responses/Problem'
         '200':
-          description: The work's digests, those written among them
+          description: The digests written, in the order they were sent
           content:
             application/json:
               schema:
@@ -3633,7 +3633,7 @@ paths:
         default:
           $ref: '#/components/responses/Problem'
         '200':
-          description: The universe's facts, those written among them
+          description: The facts written, in the order they were sent
           content:
             application/json:
               schema:

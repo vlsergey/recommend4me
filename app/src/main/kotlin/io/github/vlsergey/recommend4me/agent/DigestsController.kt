@@ -25,13 +25,10 @@ class DigestsController(private val stores: Stores, private val noting: WorkNoti
         newWorkDigest: List<NewWorkDigest>,
     ): ResponseEntity<List<WorkDigest>> {
         val w = noting.workOf(source, item)
-        digests.add(
-            w.work,
-            w.item,
-            newWorkDigest.map { NewDigest(it.firstPart, it.lastPart, it.text, it.reader) },
-            Instant.now(),
-        )
-        return ResponseEntity.ok(shown(w.work))
+        val written = newWorkDigest.map { NewDigest(it.firstPart, it.lastPart, it.text, it.reader) }
+        val ids = digests.add(w.work, w.item, written, Instant.now())
+        val byId = shown(w.work).associateBy { it.id }
+        return ResponseEntity.ok(ids.map(byId::getValue))
     }
 
     override fun deleteWorkDigest(source: String, item: Long, id: Long): ResponseEntity<List<WorkDigest>> {

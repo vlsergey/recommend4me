@@ -63,10 +63,10 @@ class UniverseFactRepository(private val db: DSLContext) {
     fun universeOf(id: Long): Long? =
         db.select(UNIVERSE_FACT.FANDOM).from(UNIVERSE_FACT).where(UNIVERSE_FACT.ID.eq(id)).fetchOne()?.value1()
 
-    /** The [facts] of the universe [universe] written. */
-    fun add(universe: Long, facts: List<NewFact>, now: Instant) {
+    /** The [facts] of the universe [universe] written; their ids, in their order. */
+    fun add(universe: Long, facts: List<NewFact>, now: Instant): List<Long> {
         val f = UNIVERSE_FACT
-        facts.forEach { n ->
+        return facts.map { n ->
             db.insertInto(f)
                 .set(f.FANDOM, universe)
                 .set(f.TAG_GROUP, n.group)
@@ -78,7 +78,9 @@ class UniverseFactRepository(private val db: DSLContext) {
                 .set(f.QUOTE, n.quote)
                 .set(f.READER, n.reader)
                 .set(f.SAID_AT, now)
-                .execute()
+                .returningResult(f.ID)
+                .fetchOne()!!
+                .value1()!!
         }
     }
 
