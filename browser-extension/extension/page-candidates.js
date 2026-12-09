@@ -87,6 +87,9 @@
     const restNamed = named.filter((c) => !shown.has(c.key));
     const show = (c, byCount) => ({
       key: c.key,
+      // Of a tag, the group it stands in and the universe it is of
+      group: c.group,
+      tagUniverse: c.tagUniverse,
       chip: () => {
         const chip = suggestedChip(item, facet, c);
         const count = mentionsText(c.mentions);

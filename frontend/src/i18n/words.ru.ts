@@ -1,3 +1,4 @@
+import agent from "../agent/agent-i18n.ru.json";
 import author from "../author/author-i18n.ru.json";
 import capture from "../capture/capture-i18n.ru.json";
 import correction from "../correction/correction-i18n.ru.json";
@@ -28,6 +29,7 @@ import common from "./common-i18n.ru.json";
 
 /** The application's own words in Russian, every namespace (`resources.ts`): read only when the interface speaks it. */
 export default {
+  agent,
   author,
   capture,
   common,

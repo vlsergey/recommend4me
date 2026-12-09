@@ -1,0 +1,10 @@
+{
+  "Digests.parts": "{{first}} – {{last}}",
+  "Digests.title": "Delo po poglavljima ({{n, number}})",
+  "Statements.place": "mesto",
+  "Statements.proposed": "predložen tag: {{name}}",
+  "Statements.reader": "Pročitao {{reader}}",
+  "Statements.role.active": "deluje",
+  "Statements.role.central": "u središtu",
+  "Statements.title": "Šta je VI pročitala u delu"
+}

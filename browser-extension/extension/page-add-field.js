@@ -89,9 +89,10 @@
 
     /**
      * Adds a value: a hint by its key, a name typed ([key] none) by its name; a hint of an entry of a
-     * catalogue ([entry]) by it — the tag made of it, shown by the key the answer tells.
+     * catalogue ([entry]) by it — the tag made of it, shown by the key the answer tells. A tag found is shown in its
+     * group ([sort]: its group and universe) once kept.
      */
-    function add(name, key, nameKey, entry) {
+    function add(name, key, nameKey, entry, sort) {
       if (!name) return;
       form.r4mStale();
       if (entry) {
@@ -106,7 +107,7 @@
         );
         return;
       }
-      act(() => correct(item, facet, key ? { key } : { name }, true), answeredShown(facet, { key: key || name, name, nameKey, offered: true }, true), about(facet, key || name));
+      act(() => correct(item, facet, key ? { key } : { name }, true), answeredShown(facet, { key: key || name, name, nameKey, ...sort, offered: true }, true), about(facet, key || name));
     }
 
     function close() {
@@ -137,7 +138,7 @@
       r.addEventListener("click", () => {
         close();
         input.value = "";
-        add(h.name, h.key, h.nameKey, h.entry);
+        add(h.name, h.key, h.nameKey, h.entry, h.sort);
       });
       return r;
     }
@@ -252,13 +253,17 @@
             const query = input.value.trim() ? `query=${enc(input.value)}&` : "";
             const values = await api("GET", `/api/sources/${enc(s.source)}/facets/${enc(facet)}/values?${query}limit=${OFFERED}`);
             // By its key: a value of the application's own is shown by words the name typed would not match.
-            // An entry of a catalogue no tag is bound to, of a facet of tags none of the name typed: a new tag, told so
+            // An entry of a catalogue no tag is bound to, of a facet of tags none of the name typed: a new tag, told so;
+            // a tag of a universe none of the work's, that universe told
             hints = values.map((v) => ({
               name: nameOf(v),
               key: v.key,
               nameKey: v.nameKey,
-              note: v.entry ? [t("facet.newTag"), v.entry.description].filter(Boolean).join(" · ") : t("facet.works", { count: v.items }),
+              note: v.entry
+                ? [t("facet.newTag"), v.entry.description].filter(Boolean).join(" · ")
+                : [t("facet.works", { count: v.items }), r4m.otherUniverse(item, v)].filter(Boolean).join(" · "),
               entry: v.entry && { catalogue: v.entry.catalogue, entry: v.entry.entry },
+              sort: { group: v.group, tagUniverse: v.tagUniverse?.value },
             }));
             narrow();
           } catch {
@@ -299,7 +304,7 @@
       }
       close();
       input.value = "";
-      if (h) add(h.name, h.key, h.nameKey, h.entry);
+      if (h) add(h.name, h.key, h.nameKey, h.entry, h.sort);
       else add(typed, null);
     });
     // Said under the field, not in a title: a finger sees no title

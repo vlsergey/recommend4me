@@ -190,3 +190,11 @@ What the server words in the user's language — the list found by a search of w
 (`api/worded.ts`), and a change of language reads again those alone (#84); everything else is words of keys the
 interface translates itself. The interface's own words come in a chunk of each language (`i18n/words.<lng>.ts`), the
 screens and the dialogs in chunks of their own as they are first opened (#83).
+
+## 16. A spoiler is hidden before it is drawn, and opened by a press
+
+What would spoil a work not yet graded (docs/tagging.md, section 4: the tags of a spoiler group that are of a universe,
+and the AI's statements of such a group) stands behind an eye that tells how many it hides; a press opens that group
+for the work while it is open, never for good. The line of the tags waits for the groups to be read before it is drawn
+(`correction/TagGroups.tsx`; the extension: `readTagNotes` before the page is drawn): a spoiler never shows for a
+moment and goes. What is hidden counts nowhere it would tell itself — "✓ all", the sites' words reaching it.

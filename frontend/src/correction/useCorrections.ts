@@ -58,13 +58,17 @@ function settleLater(queryClient: QueryClient, item: ItemRef, typeId: string) {
   );
 }
 
-type Shown = Pick<FacetValueInfo, "name" | "nameKey">;
+/** What a value answered on is shown by: its name, and of a tag the group it stands in and the universe it is of. */
+type Shown = Partial<Pick<FacetValueInfo, "name" | "nameKey" | "group" | "tagUniverse">>;
+
+/** Of a tag found by its name and added, the group it stands in and the universe it is of, as the search told them. */
+export type TagSort = Pick<FacetValueInfo, "group" | "tagUniverse">;
 
 /** What a value answered on is shown by, of what the page shows already: the work's values, its suggestions, its candidates. */
 function shownName(queryClient: QueryClient, item: ItemRef, facet: string, key: string): Shown | undefined {
   const details = queryClient.getQueryData<ItemDetails>(itemKey(item));
   const own = details?.allFacets.find((f) => f.facet === facet)?.values.find((v) => v.key === key);
-  if (own) return { name: own.name, nameKey: own.nameKey };
+  if (own) return { name: own.name, nameKey: own.nameKey, group: own.group, tagUniverse: own.tagUniverse };
   const suggested = queryClient.getQueryData<FacetSuggestions[]>(suggestionsKey(item))?.find((s) => s.facet === facet)?.suggested.find((v) => v.key === key);
   if (suggested) return { name: suggested.name, nameKey: suggested.nameKey };
   // Of every reading of the facet's candidates: all of them, or the likeliest few
@@ -72,7 +76,7 @@ function shownName(queryClient: QueryClient, item: ItemRef, facet: string, key: 
     .getQueriesData<Candidate[]>({ queryKey: candidatesKey(item, facet).slice(0, -1) })
     .flatMap(([, data]) => data ?? [])
     .find((c) => c.key === key);
-  return candidate && { name: candidate.name, nameKey: candidate.nameKey };
+  return candidate && { name: candidate.name, nameKey: candidate.nameKey, group: candidate.group, tagUniverse: candidate.tagUniverse };
 }
 
 /** Given by the site, the model or a draft before any answer: confirmed by a yes, not added. */
@@ -112,7 +116,14 @@ function withAnswers(f: ItemDetails["allFacets"][number], answered: AnsweredFace
       .filter((a) => !known.has(a.key))
       .map((a): FacetValueInfo => {
         const shown = named(a.key);
-        return { key: a.key, name: shown?.name ?? a.name ?? a.key, nameKey: shown?.nameKey, corrected: a.added ? "ADDED" : "REMOVED" };
+        return {
+          key: a.key,
+          name: shown?.name ?? a.name ?? a.key,
+          nameKey: shown?.nameKey,
+          group: shown?.group,
+          tagUniverse: shown?.tagUniverse,
+          corrected: a.added ? "ADDED" : "REMOVED",
+        };
       }),
     ...answered.implied.filter((v) => !known.has(v.key) && !answers.has(v.key)).map((v): FacetValueInfo => ({ key: v.key, name: v.name, nameKey: v.nameKey, implied: true, impliedByAnswer: true })),
   ];
@@ -170,8 +181,12 @@ export function useCorrections(item: ItemRef, typeId: string) {
   };
 
   /** Answers kept: the facets they touched shown as the application says the answers make them ([withAnswers]). */
-  const shownAnswers = (answered: AnsweredFacet[], name?: { key: string; name: string }) => {
-    const named = (facet: string) => (key: string) => (name?.key === key ? { name: name.name } : shownName(queryClient, item, facet, key));
+  const shownAnswers = (answered: AnsweredFacet[], name?: { key: string; name?: string } & TagSort) => {
+    const named = (facet: string) => (key: string) => {
+      const shown = shownName(queryClient, item, facet, key);
+      if (name?.key !== key) return shown;
+      return { name: name.name ?? shown?.name, nameKey: name.name ? undefined : shown?.nameKey, group: name.group ?? shown?.group, tagUniverse: name.tagUniverse ?? shown?.tagUniverse };
+    };
     shownKept(
       (d) => ({
         ...d,
@@ -194,11 +209,12 @@ export function useCorrections(item: ItemRef, typeId: string) {
     /**
      * Adds a value of a facet ([added]) or takes away one the site gives. A value is named by its
      * key, or by its name alone: the backend finds it among the facet's values or makes it up; or,
-     * of a facet of tags, by an entry of a catalogue: the tag bound to it, made of it when none is.
+     * of a facet of tags, by an entry of a catalogue: the tag bound to it, made of it when none is. A tag found by the
+     * search is shown in its group ([sort]) as soon as it is kept.
      */
-    setFacet: async (facet: string, value: { key?: string; name?: string; entry?: CatalogueEntryRef }, added: boolean) => {
+    setFacet: async (facet: string, value: { key?: string; name?: string; entry?: CatalogueEntryRef }, added: boolean, sort?: TagSort) => {
       const answer = unwrap(await api.PUT("/api/items/{source}/{item}/corrections/facets", { params: { path }, body: { facet, ...value, added } }));
-      shownAnswers(answer.facets, answer.name ? { key: answer.key, name: answer.name } : undefined);
+      shownAnswers(answer.facets, answer.name || sort ? { key: answer.key, name: answer.name, ...sort } : undefined);
     },
 
     resetFacet: async (facet: string, key: string) => {

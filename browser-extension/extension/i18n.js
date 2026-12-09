@@ -3,6 +3,8 @@
  * script (page.js and its parts), the popup, the options page and the userscript for Safari, which the
  * application puts together of these files.
  *
+ * The words of a work's tags are in i18n-tags.js, given right after this file: the parts of page.js alone speak them.
+ *
  * Keys are flat, "area.purpose", every language the same keys; a word of a count has a key of every
  * plural form, "_one", "_few", "_many", "_other", and is asked with { count }. Params are written
  * {{name}}, as in the server's words (/i18n/<namespace>/<language>.json), which page-application.js
@@ -76,33 +78,6 @@ var R4M_WORDS = {
     "candidate.title": "Candidate: {{mentions}}",
     "candidate.more": "Show {{count}} more candidates",
     "candidate.moreByText": "Show more candidates: the {{likeliest}} likeliest and the {{named}} the work's texts name most (3 times at least)",
-    "byText.toggle": "By the text",
-    "byText.title": "Tags by the text of the work",
-    "byText.close": "Close",
-    "byText.unfold": "Press to show the whole passage",
-    "byText.fold": "Press to fold the passage",
-    "byText.refresh": "Refresh",
-    "byText.refreshOff": "off",
-    "byText.refreshSeconds": "{{value}} s",
-    "byText.refreshMinutes": "{{value}} min",
-    "byText.absent": "Not in the work",
-    "byText.absentHint": "The work has not this tag at all: answered on the work as absent, every passage of the tag offered no more; the model of the closeness learns nothing from it",
-    "byText.ignore": "Ignore the tag",
-    "byText.ignoreHint": "The tag is ignored altogether: offered nowhere, read by no model; taken back on the tag's page",
-    "byText.toggleHint": "The tags the passages of this work's chapters are closest to, each with its passage",
-    "byText.loading": "Comparing the passages with the tags…",
-    "byText.pending": "Some chapters are still being encoded: the list comes once they are",
-    "byText.none": "No chapters with text: nothing to compare with",
-    "byText.notFitted": "Ordered by closeness; chances appear once you have answered \"yes\" and \"wrong\"",
-    "byText.closeness": "closeness {{value}}",
-    "byText.chapter": "the chapter on the site",
-    "byText.failed": "Not read: {{error}}",
-    "byText.yes": "Yes",
-    "byText.yesHint": "The work has this tag by this passage: the tag is marked on the work",
-    "byText.enoughNot": "Not enough",
-    "byText.enoughNotHint": "The passage is about this tag, but that is not enough for the work to have it: this pair is offered no more, and the model learns nothing from it",
-    "byText.wrong": "Wrong",
-    "byText.wrongHint": "The text and the tag are about different things: the model learns from it",
     "candidate.notMentioned": "not mentioned",
     "candidate.mentions_one": "mentioned {{count}} time",
     "candidate.mentions_few": "mentioned {{count}} times",
@@ -252,33 +227,6 @@ var R4M_WORDS = {
     "candidate.title": "Кандидат: {{mentions}}",
     "candidate.more": "Показать ещё {{count}} кандидатов",
     "candidate.moreByText": "Показать ещё кандидатов: {{likeliest}} самых вероятных и {{named}} чаще всего упомянутых в текстах работы (не меньше 3 раз)",
-    "byText.toggle": "По тексту",
-    "byText.title": "Теги по тексту работы",
-    "byText.close": "Закрыть",
-    "byText.unfold": "Щелчок — показать фрагмент целиком",
-    "byText.fold": "Щелчок — свернуть фрагмент",
-    "byText.refresh": "Обновлять",
-    "byText.refreshOff": "вручную",
-    "byText.refreshSeconds": "{{value}} с",
-    "byText.refreshMinutes": "{{value}} мин",
-    "byText.absent": "Нет в работе",
-    "byText.absentHint": "Этого тега у работы точно нет: отмечается у работы как отсутствующий, его фрагменты больше не предлагаются; модель близости на этом не учится",
-    "byText.ignore": "Игнорировать тег",
-    "byText.ignoreHint": "Тег помечается игнорируемым вообще: больше нигде не предлагается и не читается моделями; вернуть можно на странице тега",
-    "byText.toggleHint": "Теги, к которым ближе всего фрагменты глав этой работы, — у каждого его фрагмент",
-    "byText.loading": "Фрагменты сравниваются с тегами…",
-    "byText.pending": "Главы ещё кодируются: список появится, когда они будут готовы",
-    "byText.none": "Нет глав с текстом — сравнивать не с чем",
-    "byText.notFitted": "Порядок — по близости; вероятности появятся после ваших ответов «да» и «неверно»",
-    "byText.closeness": "близость {{value}}",
-    "byText.chapter": "глава на сайте",
-    "byText.failed": "Не удалось прочитать: {{error}}",
-    "byText.yes": "Да",
-    "byText.yesHint": "У работы есть этот тег по этому фрагменту: тег отмечается у работы",
-    "byText.enoughNot": "Недостаточно",
-    "byText.enoughNotHint": "Фрагмент про этот тег, но для тега у работы этого мало: эта пара больше не предлагается, модель на ней не учится",
-    "byText.wrong": "Неверно",
-    "byText.wrongHint": "Текст и тег про разное: модель учится на этом",
     "candidate.notMentioned": "не упоминается",
     "candidate.mentions_one": "упоминается {{count}} раз",
     "candidate.mentions_few": "упоминается {{count}} раза",
@@ -428,33 +376,6 @@ var R4M_WORDS = {
     "candidate.title": "Kandidat: {{mentions}}",
     "candidate.more": "Prikaži još {{count}} kandidata",
     "candidate.moreByText": "Prikaži još kandidata: {{likeliest}} najverovatnija i {{named}} najčešće pomenuta u tekstovima dela (bar 3 puta)",
-    "byText.toggle": "Po tekstu",
-    "byText.title": "Oznake po tekstu dela",
-    "byText.close": "Zatvori",
-    "byText.unfold": "Klik — prikaži ceo odlomak",
-    "byText.fold": "Klik — skupi odlomak",
-    "byText.refresh": "Osvežavaj",
-    "byText.refreshOff": "ručno",
-    "byText.refreshSeconds": "{{value}} s",
-    "byText.refreshMinutes": "{{value}} min",
-    "byText.absent": "Nema u delu",
-    "byText.absentHint": "Delo sigurno nema ovu oznaku: označava se na delu kao odsutna, njeni odlomci se više ne nude; model bliskosti iz toga ne uči",
-    "byText.ignore": "Zanemari oznaku",
-    "byText.ignoreHint": "Oznaka se zanemaruje potpuno: nigde se ne nudi i nijedan model je ne čita; vraća se na stranici oznake",
-    "byText.toggleHint": "Oznake kojima su odlomci poglavlja ovog dela najbliži, svaka sa svojim odlomkom",
-    "byText.loading": "Odlomci se porede sa oznakama…",
-    "byText.pending": "Poglavlja se još kodiraju: spisak dolazi kad budu gotova",
-    "byText.none": "Nema poglavlja sa tekstom: nema s čim da se poredi",
-    "byText.notFitted": "Poređano po bliskosti; verovatnoće se pojavljuju posle vaših odgovora „da” i „pogrešno”",
-    "byText.closeness": "bliskost {{value}}",
-    "byText.chapter": "poglavlje na sajtu",
-    "byText.failed": "Nije pročitano: {{error}}",
-    "byText.yes": "Da",
-    "byText.yesHint": "Delo ima ovu oznaku po ovom odlomku: oznaka se označava na delu",
-    "byText.enoughNot": "Nedovoljno",
-    "byText.enoughNotHint": "Odlomak je o ovoj oznaci, ali to nije dovoljno da je delo ima: ovaj par se više ne nudi, a model iz njega ne uči",
-    "byText.wrong": "Pogrešno",
-    "byText.wrongHint": "Tekst i oznaka su o različitim stvarima: model uči iz toga",
     "candidate.notMentioned": "ne pominje se",
     "candidate.mentions_one": "pominje se {{count}} put",
     "candidate.mentions_few": "pominje se {{count}} puta",
@@ -583,6 +504,17 @@ function t(key, params) {
     if (words[at] === undefined) at = `${key}_other`;
   }
   return fill(words[at] !== undefined ? words[at] : key, params);
+}
+
+/**
+ * Joins [more] — { language: { key: word } } — to the words of every language: the words of one area kept in a file of
+ * their own (i18n-tags.js), given after this one. Given again, the same words are put in again.
+ */
+// biome-ignore lint/correctness/noUnusedVariables: called by i18n-tags.js, loaded after this file
+function r4mAddWords(more) {
+  Object.entries(more).forEach(([language, words]) => {
+    Object.assign(R4M_WORDS[language], words);
+  });
 }
 
 /** The words of an extension's page put in: the text of every [data-i18n] element, its key the attribute's value. */

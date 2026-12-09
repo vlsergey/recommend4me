@@ -40,9 +40,11 @@ class UserScriptTest {
             }
         assertEquals(at.sorted(), at, "the parts of page.js are not in their order")
         assertEquals("page.js", UserScriptController.PAGE_PARTS.last())
-        // The extension's words before the parts, which call them
+        // The extension's words before the parts, which call them, those of a work's tags joining the rest
         val words = Files.readString(folder.resolve("i18n.js")).trim()
-        assertTrue(words in script && script.indexOf(words) < run)
+        val tagWords = Files.readString(folder.resolve("i18n-tags.js")).trim()
+        assertTrue(words in script && script.indexOf(words) < script.indexOf(tagWords))
+        assertTrue(script.indexOf(tagWords) < run)
     }
 
     @Test

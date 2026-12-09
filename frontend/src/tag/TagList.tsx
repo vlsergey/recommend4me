@@ -1,19 +1,23 @@
 import { useState } from "react";
 import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-query";
-import { CombineIcon, Loader2Icon, SearchIcon } from "lucide-react";
+import { CombineIcon, Loader2Icon, SearchIcon, XIcon } from "lucide-react";
 import { useTranslation } from "react-i18next";
-import { api, unwrap } from "@/api/client";
+import { api, unwrap, type TagGroupKey, type TagUniverse } from "@/api/client";
 import { AsyncButton } from "@/components/AsyncButton";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { sourceShort, sourceTitle } from "@/i18n/label";
 import { useCalmUpdates } from "@/lib/useCalmUpdates";
+import { usePref } from "@/lib/usePref";
 import { useSettled } from "@/lib/useSettled";
 import { cn } from "@/lib/utils";
 import { followLink, screenHref } from "@/screen/screens";
 import { IgnoreButton, type IgnoredFilter, IgnoredSelect, ignoredParam } from "./IgnoreTag";
 import { KeepOutButton } from "./KeepOutTag";
+import { UNSORTED } from "./tagGroups";
 import { TAGS } from "./tagQueries";
+import { GroupSelect, TagSortBar, UniversePicker } from "./TagSort";
 import { SiteNames, TagNames } from "./TagNames";
 
 /** How many tags a page of the list shows, and adds by "more". */
@@ -24,8 +28,9 @@ const SOURCE_FILTERS = ["any", "with", "without"] as const;
 type SourceFilter = (typeof SOURCE_FILTERS)[number];
 
 /**
- * The list of the tags, searched by their names and filtered by their sites and by being ignored, a page at a
- * time; every row with its marks the user says — keeping its works out, ignored — and the buttons that say them.
+ * The list of the tags, searched by their names and filtered by their sites, by being ignored, by their group and
+ * their universe, a page at a time; every row with its marks the user says — keeping its works out, ignored, its group
+ * and universe — and the buttons that say them; the tags chosen in it given a group or a universe at once.
  */
 export function TagList({ selected }: { selected?: string }) {
   const { t } = useTranslation("tag");
@@ -40,16 +45,31 @@ export function TagList({ selected }: { selected?: string }) {
   }
   const [bySource, setBySource] = useState<Record<string, SourceFilter>>({});
   const [ignored, setIgnored] = useState<IgnoredFilter>("any");
+  // The group and the universe filtered by, kept in the browser (docs/ui.md, section 8)
+  const [group, setGroup] = usePref<TagGroupKey | null>("tags.group", null);
+  const [universe, setUniverse] = usePref<TagUniverse | null>("tags.universe", null);
+  // The tags marked for the tools of many at once, by their keys
+  const [marked, setMarked] = useState<ReadonlySet<string>>(new Set());
   const chosen = (filter: SourceFilter) => Object.keys(bySource).filter((s) => bySource[s] === filter).sort();
   const withSources = chosen("with");
   const withoutSources = chosen("without");
   const queryClient = useQueryClient();
   const listOf = (count: number) => ({
-    queryKey: [TAGS, "list", query, withSources, withoutSources, ignored, count],
+    queryKey: [TAGS, "list", query, withSources, withoutSources, ignored, group, universe?.value, count],
     queryFn: async () =>
       unwrap(
         await api.GET("/api/tags", {
-          params: { query: { query: query || undefined, with: withSources, without: withoutSources, ignored: ignoredParam(ignored), limit: count } },
+          params: {
+            query: {
+              query: query || undefined,
+              with: withSources,
+              without: withoutSources,
+              ignored: ignoredParam(ignored),
+              group: group ?? undefined,
+              universe: universe?.value,
+              limit: count,
+            },
+          },
         }),
       ),
   });
@@ -62,6 +82,8 @@ export function TagList({ selected }: { selected?: string }) {
     setBySource((was) => ({ ...was, [source]: filter }));
     setLimit(PAGE);
   };
+  const toggle = (key: string) => setMarked((was) => (was.has(key) ? new Set([...was].filter((k) => k !== key)) : new Set([...was, key])));
+  const allMarked = rows.length > 0 && rows.every((r) => marked.has(r.key));
   return (
     <section className="flex flex-col gap-2">
       <div className="relative">
@@ -74,6 +96,15 @@ export function TagList({ selected }: { selected?: string }) {
             value={ignored}
             onChange={(f) => {
               setIgnored(f);
+              setLimit(PAGE);
+            }}
+          />
+          <GroupSelect
+            value={group}
+            any={t("TagList.anyGroup")}
+            title={t("TagList.groupFilter")}
+            onChange={(g) => {
+              setGroup(g);
               setLimit(PAGE);
             }}
           />
@@ -98,7 +129,35 @@ export function TagList({ selected }: { selected?: string }) {
           ))}
         </div>
       )}
+      {universe ? (
+        <span className="flex items-center gap-1 self-start text-xs">
+          {t("TagList.universeShown", { name: universe.name })}
+          <Button variant="ghost" size="icon-xs" onClick={() => setUniverse(null)} title={t("TagList.universeClear")} aria-label={t("TagList.universeClear")}>
+            <XIcon />
+          </Button>
+        </span>
+      ) : (
+        <UniversePicker
+          label={t("TagList.universeFilter")}
+          onPick={async (u) => {
+            setUniverse(u);
+            setLimit(PAGE);
+          }}
+        />
+      )}
+      {marked.size > 0 && <TagSortBar chosen={[...marked]} onClear={() => setMarked(new Set())} disabled={calm.locked} />}
       <div className="flex items-center gap-2 text-xs text-muted-foreground">
+        {rows.length > 0 && (
+          <input
+            type="checkbox"
+            checked={allMarked}
+            disabled={calm.locked}
+            onChange={() => setMarked(allMarked ? new Set() : new Set([...marked, ...rows.map((r) => r.key)]))}
+            title={t("TagList.chooseAll")}
+            aria-label={t("TagList.chooseAll")}
+            className="ml-3 size-3.5"
+          />
+        )}
         {page && <span>{t("TagList.total", { count: page.total })}</span>}
         {(tags.isFetching || calm.locked) && <Loader2Icon className="size-3.5 animate-spin" />}
       </div>
@@ -106,6 +165,15 @@ export function TagList({ selected }: { selected?: string }) {
       <ul className={cn("flex flex-col divide-y rounded-lg border", calm.locked && "pointer-events-none")} aria-busy={calm.locked}>
         {rows.map((row) => (
           <li key={row.key} ref={calm.rowRef(row.key)} className="flex items-center pr-1.5">
+            <input
+              type="checkbox"
+              checked={marked.has(row.key)}
+              disabled={calm.locked}
+              onChange={() => toggle(row.key)}
+              title={t("TagList.choose")}
+              aria-label={t("TagList.choose")}
+              className="ml-3 size-3.5 shrink-0"
+            />
             <a
               href={screenHref({ kind: "tags", tag: row.key })}
               onClick={(e) => followLink(e, { kind: "tags", tag: row.key })}
@@ -120,6 +188,10 @@ export function TagList({ selected }: { selected?: string }) {
                 </Badge>
               )}
               <SiteNames tag={row} className="min-w-0" />
+              {/* Its group, once sorted, and the universe it is of */}
+              {(row.group !== UNSORTED || row.universe) && (
+                <span className="shrink-0 text-[11px] text-muted-foreground">{[row.group !== UNSORTED && t(`Group.${row.group}`), row.universe?.name].filter(Boolean).join(" · ")}</span>
+              )}
               <span className="w-10 text-right text-xs tabular-nums text-muted-foreground" title={t("TagList.works")}>
                 {row.works}
               </span>

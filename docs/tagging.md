@@ -154,6 +154,12 @@ works themselves not read:
 
 Three steps — a reader, a matcher, the normalization — never one agent reading and matching.
 
+**The models** (owner, 2026-12-09: the reading and the marking go to a cheap model): the readers of portions, the
+composers and the matchers run on the cheapest model (Haiku); the normalization of the dictionary, the sorting of the
+tags and their reviewers on a middle one (Sonnet); the strongest only corrects the rules when the owner points at an
+error. A step a cheap model does badly — seen by the reviewers' changes or the owner's errors — moves up one model,
+said in §9 with the reason.
+
 1. **The reader** reads the work (its texts in the application, its annotation, the sites' tags as hints only) and
    answers the questionnaire of every group (§8) in free words, each statement with its place: a quote and a chapter.
    It is never shown the tag dictionary: it says what the work has, not which tag is closest, and what has no tag yet
@@ -245,7 +251,8 @@ Asked of the reader for every work; every answer with its quote and chapter, "no
   - **central** — the portion is about them: its point of view is theirs, or their aims and choices move what happens;
   - **active** — they act or speak, but the portion is not about them.
 
-  A character only mentioned, remembered or listed is none. The composer makes the work's cast of the portions':
+  A character only mentioned, remembered or listed is none — one who "bought the tickets" or "let him go" off the page
+  included. The composer makes the work's cast of the portions':
   **main** — a narrator of the work, or central in at least a quarter of its portions (in a work of one portion:
   central in it); **secondary** — every other active one. **Pairings** (owner, 2026-12-09) are read too: the reader
   names every romantic or sexual relationship the portion shows, its members and a quote; the composer keeps those of
@@ -259,7 +266,7 @@ Asked of the reader for every work; every answer with its quote and chapter, "no
 
   The matcher takes each to the characters of the work's universes (`CharacterVocabulary`'s `allowed`, found by the
   names and spellings as the screen's search finds them) and answers the work's main and secondary characters and its pairings
-  with them; the owner's own answers stay (rule 8 of §9), a disagreement with them reported. A canon character the universe
+  with them; the owner's own answers stay (rule 9 of §9), a disagreement with them reported. A canon character the universe
   lacks is proposed for Wikidata (by the skill's rules); an original character of the work is said so and not proposed.
 
 ## 9. The rules of the dictionary (for the AI)
@@ -284,7 +291,11 @@ The agents decide by these alone; every decision quotes the rule it follows.
 7. **A new tag** is made when a statement has no tag saying it, and either two works read so far state it, or it is
    a canon event, a canon place or a canon era of the universe (named by the canon itself). Otherwise the statement
    waits, kept, for a second work.
-8. **What the owner set stays.** A tag the owner named, merged, told apart, bound, ignored or set a group or a universe
+8. **A site's variant meaning something else is unbound, never ignored** (owner, 2026-12-09): a variant bound to a
+   tag it does not mean — an abbreviation of several meanings ("mc" bound to "Мэри Сью") — is bound to a tag of its
+   own, left in `misc` and not ignored: the models read it and learn what it goes with (an ignored tag the models do
+   not read). No mark of ambiguity is kept.
+9. **What the owner set stays.** A tag the owner named, merged, told apart, bound, ignored or set a group or a universe
    of is not changed by a rule; a rule that would change it is reported instead.
 
 ## 10. Open points

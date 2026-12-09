@@ -7,6 +7,8 @@
   "AddFacetValue.newValue": "Nova vrednost: nijedno delo je još nema",
   "AddFacetValue.newTag": "novi",
   "AddFacetValue.newOfEntry": "Novi tag od stavke kataloga:",
+  "AddFacetValue.ofUniverse": "iz univerzuma {{name}}",
+  "AddFacetValue.ofUniverseTitle": "Tag univerzuma kome delo ne pripada: nudi se samo delima tog univerzuma",
   "AddFacetValue.placeholder": "Počnite da kucate…",
   "CorrectedMark.hint": "Ispravili ste ovu vrednost; sajt navodi drugu",
   "CorrectedMark.label": "ispravljeno",

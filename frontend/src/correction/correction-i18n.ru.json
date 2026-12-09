@@ -7,6 +7,8 @@
   "AddFacetValue.newValue": "Новое значение: такого ещё нет ни у одной работы",
   "AddFacetValue.newTag": "новый",
   "AddFacetValue.newOfEntry": "Новый тег из элемента каталога:",
+  "AddFacetValue.ofUniverse": "из вселенной {{name}}",
+  "AddFacetValue.ofUniverseTitle": "Тег вселенной, к которой работа не относится: предлагается только работам этой вселенной",
   "AddFacetValue.placeholder": "Начните вводить…",
   "CorrectedMark.hint": "Значение исправлено вами; сайт даёт другое",
   "CorrectedMark.label": "исправлено",

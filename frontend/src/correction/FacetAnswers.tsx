@@ -11,6 +11,9 @@ const BUTTON = "size-4 rounded-sm pointer-coarse:size-11";
 /** A chip the buttons are in: as high as they are on a touch screen, a long name wrapped within the room, never cut. */
 export const CHIP_TOUCH = "h-auto min-h-5 max-w-full whitespace-normal pointer-coarse:min-h-11 pointer-coarse:text-sm";
 
+/** A button by a line of values — "✓ all", 🔍, "…", the eye of the spoilers: as high as a chip, a finger's size on a touch screen. */
+export const SMALL_BUTTON = "h-5 px-1.5 pointer-coarse:h-11 pointer-coarse:px-2.5 pointer-coarse:text-sm";
+
 /**
  * The user's word on a value of a facet, inside its chip: ✓ the work has it, ✕ it has it not — for
  * a value the user has not answered on, and a suggested one ([corrected] undefined). A value the

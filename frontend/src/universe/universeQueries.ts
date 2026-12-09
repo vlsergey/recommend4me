@@ -39,6 +39,15 @@ export function useUniverses(typeId: string, ask: UniverseAsk, enabled = true) {
   });
 }
 
+/** The first page of the universes [ask] asks for, of every type: where no type is chosen — the screen of the tags. */
+export function useUniversesOfEveryType(ask: UniverseAsk, enabled = true) {
+  return useQuery({
+    queryKey: [UNIVERSES, "every type", "page", ask],
+    enabled,
+    queryFn: async () => readUniverses(ask, 0),
+  });
+}
+
 /** The universes [ask] asks for, page after page from the first, the next asked for by a press. */
 export function useUniversePages(typeId: string, ask: UniverseAsk) {
   return useInfiniteQuery({

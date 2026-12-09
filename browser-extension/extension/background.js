@@ -57,12 +57,13 @@ async function wanted(url) {
 
 /**
  * The scripts of the site as the application's interface, in the order given to a page: the
- * extension's words, the parts of page.js — each taking what those before it give — and page.js,
+ * extension's words (those of a work's tags after the rest), the parts of page.js — each taking what those before it give — and page.js,
  * which starts it, last. The userscript for Safari puts them together in the same order
  * (UserScriptController.PAGE_PARTS).
  */
 const PAGE_SCRIPTS = [
   "i18n.js",
+  "i18n-tags.js",
   "page-application.js",
   "page-view.js",
   "page-changes.js",
@@ -72,6 +73,7 @@ const PAGE_SCRIPTS = [
   "page-add-field.js",
   "page-site-words.js",
   "page-tags-by-text.js",
+  "page-tag-groups.js",
   "page-facets.js",
   "page-panel.js",
   "page-marks.js",

@@ -28,11 +28,13 @@ export function useStableOrder<T extends { key: string }>(values: T[]): T[] {
 }
 
 /**
- * The first of the offers that came after the values were first shown: the server refills them as
- * they are answered on, and they stand after a quiet line, not among the first.
+ * The offers that came after the values were first shown: the server refills them as they are
+ * answered on, and they stand after a quiet line, not among the first — in a line of groups, the
+ * first of them in each group.
  */
-export function useLaterOffer(values: FacetValueInfo[]): string | undefined {
+export function useLaterOffers(values: FacetValueInfo[]): ReadonlySet<string> {
   const first = useRef<Set<string> | null>(null);
   if (first.current === null && values.length > 0) first.current = new Set(values.map((v) => v.key));
-  return values.find((v) => v.offered && first.current !== null && !first.current.has(v.key))?.key;
+  const seen = first.current;
+  return new Set(values.filter((v) => v.offered && seen !== null && !seen.has(v.key)).map((v) => v.key));
 }

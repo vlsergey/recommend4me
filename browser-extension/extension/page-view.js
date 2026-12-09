@@ -53,6 +53,11 @@
       r4m.server = await browser.runtime.sendMessage({ type: "server" });
       const before = r4m.kept;
       const view = await api("GET", `/api/pages?url=${enc(location.href)}`);
+      // The groups of the tags and what the AI read, before the work is drawn: a spoiler is never shown before it is
+      // known to be one; unread, the tags are drawn as one line
+      await r4m.readTagNotes(view.item).catch(() => {
+        r4m.tagNotes = null;
+      });
       const shown = r4m.view?.item;
       if (r4m.kept !== before && shown && view.item && keyOf(view.item) === keyOf(shown)) {
         render();

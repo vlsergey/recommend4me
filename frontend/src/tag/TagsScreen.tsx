@@ -16,6 +16,7 @@ import type { Said } from "./relations";
 import { Similar } from "./SimilarTags";
 import { TagEntry } from "./TagEntry";
 import { TagList } from "./TagList";
+import { TagSortFields } from "./TagSort";
 import { TAGS, useTagsChanged } from "./tagQueries";
 
 /** What a change of the tags is read anew by — the screens that change tags take it from the screen of the tags. */
@@ -88,6 +89,7 @@ function TagDetails({ tag }: { tag: string }) {
               {t("TagDetails.liked", { liked: found.liked })}
             </p>
           </header>
+          <TagSortFields tag={found} />
           <TagDescriptions tag={found} />
           <TagName tag={found} />
           <TagEntry tag={found} />

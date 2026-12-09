@@ -1,29 +1,29 @@
-import { Fragment, useContext, useEffect, useId, useRef, useState, type ReactNode } from "react";
-import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-query";
-import { CheckIcon, PlusIcon, SearchIcon, XIcon } from "lucide-react";
+import { Fragment, useContext, useState, type ReactNode } from "react";
+import { useQueryClient } from "@tanstack/react-query";
+import { CheckIcon, Loader2Icon, SearchIcon } from "lucide-react";
 import { useTranslation } from "react-i18next";
-import { api, unwrap, type FacetValueInfo, type ItemFacet, type ItemRef, type SourceInfo, type SuggestedValue } from "@/api/client";
+import type { FacetValueInfo, ItemFacet, ItemRef, SourceInfo, SuggestedValue } from "@/api/client";
+import { FieldStatements, WorkStatements } from "@/agent/WorkStatements";
 import { AsyncButton } from "@/components/AsyncButton";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { ChanceMark, unlikely } from "@/facet/FacetValueMarks";
-import { decided, useLaterOffer, useStableOrder } from "@/facet/valueOrder";
+import { decided, useLaterOffers, useStableOrder } from "@/facet/valueOrder";
 import { label, sourceShort, valueName } from "@/i18n/label";
 import { cn } from "@/lib/utils";
 import { SuggestedChip } from "@/suggestion/Suggestions";
 import { candidatesQuery, useCandidates } from "@/suggestion/useSuggestions";
+import { useTagGroups } from "@/tag/tagGroups";
 import { TagNameLink } from "@/tag/TagNameLink";
 import { TagsByText } from "@/tagtext/TagsByText";
-import { CHIP_TOUCH, FacetAnswers } from "./FacetAnswers";
+import { AddFacetValue } from "./AddFacetValue";
+import { CHIP_TOUCH, FacetAnswers, SMALL_BUTTON } from "./FacetAnswers";
 import { ScaleChoice } from "./ScaleChoice";
 import { SiteWords } from "./SiteWords";
+import { GroupedChips, type GroupedChip, type TagGrouping, useTagGrouping } from "./TagGroups";
 import type { Corrections } from "./useCorrections";
 import { chipKey, ValueActions } from "./valueActions";
 import { ValueMenu, ValueName } from "./ValueMenu";
-
-/** How many values of a facet the line of a new value offers. */
-const OFFERED = 30;
 
 /** How many more candidates a press of "…" shows. */
 const MORE_STEP = 5;
@@ -85,6 +85,8 @@ export function FieldBlock({
         {tools}
       </div>
       {sources === undefined ? facet && <SiteWords facet={facet} /> : sources}
+      {/* What the AI read of the field, a source of it too; of the tags, each group's above its values */}
+      {!facet?.tags && <FieldStatements field={field} />}
       {children}
     </section>
   );
@@ -108,7 +110,9 @@ export function SiteFacet({ facet: f }: { facet: ItemFacet }) {
 /**
  * A field of a facet of the work, in the order first shown: the sites' words, the values with their
  * answers, the suggestions, "…" for more candidates of the [item], the search of a value. A press on
- * a site's word opens the search with it typed. A scale is answered on as one, its words no presses.
+ * a site's word opens the search with it typed. A scale is answered on as one, its words no presses. The tags by
+ * their groups, the AI's statements of each above it, the spoilers hidden on a work not [graded] ([useTagGrouping]):
+ * from its values, from the sites' words reaching them, from "✓ all".
  */
 export function FacetLine({
   facet: f,
@@ -116,15 +120,34 @@ export function FacetLine({
   source,
   corrections,
   suggested = [],
+  graded,
+  universes,
 }: {
   facet: ItemFacet;
   item: ItemRef;
   source: SourceInfo;
   corrections: Corrections;
   suggested?: SuggestedValue[];
+  /** The user graded the work: its spoilers are shown as any other tag. */
+  graded: boolean;
+  /** The work's universes: a tag of another found by its name is said so. */
+  universes: string[];
 }) {
   const { t } = useTranslation("correction");
   const [search, setSearch] = useState<{ word: string } | null>(null);
+  const groups = useTagGroups(f.tags === true);
+  const statements = useContext(WorkStatements).filter((s) => s.facet === f.facet);
+  const grouping = useTagGrouping(f.tags ? groups.data : undefined, graded, statements);
+  // What is hidden behind the eyes leaves the sources and "✓ all" too: the sites' word of a death tells it as well
+  const hidden = new Set(grouping ? f.values.filter(grouping.hidden).map((v) => v.key) : []);
+  const seen: ItemFacet =
+    hidden.size === 0
+      ? f
+      : {
+          ...f,
+          values: f.values.filter((v) => !hidden.has(v.key)),
+          said: f.said?.map((row) => ({ ...row, words: row.words.filter((w) => !w.reaches?.some((k) => hidden.has(k))) })),
+        };
   // A value of this facet alone found by its name, when the facet takes values the user adds
   const own = source.facets.filter((d) => d.key === f.facet && d.editable);
   const addable = own.length > 0 ? { ...source, facets: own } : undefined;
@@ -142,9 +165,9 @@ export function FacetLine({
     <FieldBlock
       field={f.facet}
       label={name}
-      facet={f}
+      facet={seen}
       corrections={corrections}
-      sources={<SiteWords facet={f} targets={addable ? [{ label: name, onWord: (word) => setSearch({ word }) }] : []} />}
+      sources={<SiteWords facet={seen} targets={addable ? [{ label: name, onWord: (word) => setSearch({ word }) }] : []} />}
       tools={
         // "No other values": the work's values of it all named — the others not offered, rejected for the model; pressed again, taken back
         f.completable && (
@@ -164,11 +187,18 @@ export function FacetLine({
     >
       {/* The tags the work's own text is closest to: a source of the field too, above its values */}
       {f.tags && <TagsByText item={item} facet={f.facet} corrections={corrections} />}
-      {/* A facet of one value that has it offers no other: one chosen in its place replaces it */}
-      <ValueLine item={item} facet={f.facet} values={f.values} suggested={suggested} corrections={corrections} tagLink={f.tags === true} offers={!held}>
-        {addable && <SearchButton onClick={() => setSearch(search ? null : { word: "" })} title={t(held ? "FacetLine.change" : "FacetLine.search")} />}
-      </ValueLine>
-      {search && addable && <AddFacetValue key={search.word} source={addable} corrections={corrections} word={search.word} onClose={() => setSearch(null)} />}
+      {/* A facet of one value that has it offers no other: one chosen in its place replaces it. The tags wait for
+          their groups: a spoiler is never shown before it is known to be one */}
+      {f.tags && groups.isPending ? (
+        <Loader2Icon className="size-4 animate-spin text-muted-foreground" />
+      ) : (
+        <ValueLine item={item} facet={f.facet} values={f.values} suggested={suggested} corrections={corrections} tagLink={f.tags === true} offers={!held} grouping={grouping}>
+          {addable && <SearchButton onClick={() => setSearch(search ? null : { word: "" })} title={t(held ? "FacetLine.change" : "FacetLine.search")} />}
+        </ValueLine>
+      )}
+      {search && addable && (
+        <AddFacetValue key={search.word} source={addable} corrections={corrections} word={search.word} universes={universes} onClose={() => setSearch(null)} />
+      )}
     </FieldBlock>
   );
 }
@@ -179,9 +209,6 @@ export function LaterOffers() {
   return <hr className="mx-0.5 h-4 w-px self-center border-0 bg-border" title={t("LaterOffers.title")} aria-label={t("LaterOffers.title")} aria-orientation="vertical" />;
 }
 
-/** A button by a line of values — "✓ all", 🔍, "…": as high as a chip, a finger's size on a touch screen. */
-const SMALL_BUTTON = "h-5 px-1.5 pointer-coarse:h-11 pointer-coarse:px-2.5 pointer-coarse:text-sm";
-
 /** A small 🔍 after a line of values, beside "…": a value found by its name and added. */
 export function SearchButton({ onClick, title }: { onClick: () => void; title: string }) {
   return (
@@ -191,8 +218,8 @@ export function SearchButton({ onClick, title }: { onClick: () => void; title: s
   );
 }
 
-/** A chip of a line of values, by its value's key: the work's value, a suggestion, a candidate "…" showed. */
-type LineChip = { key: string; chip: ReactNode; value?: FacetValueInfo };
+/** A chip of a line of values, by its value's key: the work's value, a suggestion, a candidate "…" showed; of a tag, its group and universe. */
+type LineChip = GroupedChip & { value?: FacetValueInfo };
 
 type LineProps = {
   facet: string;
@@ -201,6 +228,8 @@ type LineProps = {
   corrections: Corrections;
   /** The values are normalized tags: their names link to their pages. */
   tagLink?: boolean;
+  /** Of the tags, the line shown by their groups, the spoilers behind an eye. */
+  grouping?: TagGrouping;
   /** How often the work's texts name a value, when they were counted. */
   mentions?: (key: string) => number | null | undefined;
   /** After the chips: 🔍. */
@@ -226,17 +255,32 @@ function OrderedLine({
   corrections,
   tagLink,
   mentions,
+  grouping,
   candidates,
   more,
   children,
 }: LineProps & { candidates: LineChip[]; more?: ReactNode }) {
   const chips: LineChip[] = [
-    ...values.map((v) => ({ key: v.key, value: v, chip: <FacetValue facet={facet} value={v} corrections={corrections} tagLink={tagLink} mentions={mentions?.(v.key)} /> })),
+    ...values.map((v) => ({
+      key: v.key,
+      value: v,
+      group: v.group,
+      tagUniverse: v.tagUniverse,
+      chip: <FacetValue facet={facet} value={v} corrections={corrections} tagLink={tagLink} mentions={mentions?.(v.key)} />,
+    })),
     ...suggested.map((v) => ({ key: v.key, chip: <SuggestedChip facet={facet} value={v} corrections={corrections} tagLink={tagLink} /> })),
     ...candidates,
   ];
+  // In the order first shown, of the whole line: a value keeps its place in its group as it is answered on
   const ordered = useStableOrder(chips);
-  const later = useLaterOffer(ordered.flatMap((c) => (c.value ? [c.value] : [])));
+  const laterOffers = useLaterOffers(ordered.flatMap((c) => (c.value ? [c.value] : [])));
+  if (grouping)
+    return (
+      <GroupedChips grouping={grouping} ordered={ordered} later={laterOffers} laterMark={<LaterOffers />} more={more}>
+        {children}
+      </GroupedChips>
+    );
+  const later = ordered.find((c) => laterOffers.has(c.key))?.key;
   return (
     <div className="flex flex-wrap items-center gap-1">
       {ordered.map((c) => (
@@ -299,6 +343,8 @@ function LineWithCandidates({ item, byText, offers, ...line }: LineProps & { ite
   };
   const chipOf = (c: (typeof read)[number], mentions?: number | null): LineChip => ({
     key: c.key,
+    group: c.group,
+    tagUniverse: c.tagUniverse,
     chip: (
       <FacetValue
         facet={facet}
@@ -401,129 +447,5 @@ export function FacetValue({
       {corrections && <FacetAnswers facet={facet} value={value} corrections={corrections} />}
       {actions && corrections && <ValueMenu asked={asked} corrections={corrections} tag={tagLink === true} />}
     </Badge>
-  );
-}
-
-/**
- * Adding a value: the facet from the source's facets, the value typed — the facet's values the
- * site or the user gave are offered as it is typed and one picked is taken with its key; a new
- * one is sent by its name alone, and the backend makes its key. Of a facet of tags no tag of the
- * name typed, the entries of the catalogues are offered after the tags, each marked new: picked,
- * the tag is made of the entry. Of one facet alone, no choice of it; with [onClose], closed by its
- * ✕ or Escape. With [word], a site's word it is opened by: typed, but not the user's typing, so
- * it adds only what it finds till the user changes it.
- */
-function AddFacetValue({ source, corrections, word = "", onClose }: { source: SourceInfo; corrections: Corrections; word?: string; onClose?: () => void }) {
-  const { t } = useTranslation("correction");
-  const facets = source.facets;
-  const [facetKey, setFacetKey] = useState(facets[0]?.key ?? "");
-  const [name, setName] = useState(word);
-  const [query, setQuery] = useState(word);
-  useEffect(() => {
-    const timer = setTimeout(() => setQuery(name.trim()), 250);
-    return () => clearTimeout(timer);
-  }, [name]);
-  const listId = useId();
-  const facet = facets.find((f) => f.key === facetKey) ?? facets[0];
-  const known = useQuery({
-    queryKey: ["facet-values", source.id, facet?.key, query],
-    enabled: facet !== undefined,
-    // Run only with a facet ([enabled]): no facet reads none
-    queryFn: async () =>
-      facet
-        ? unwrap(
-            await api.GET("/api/sources/{source}/facets/{facet}/values", {
-              params: { path: { source: source.id, facet: facet.key }, query: { query: query || undefined, limit: OFFERED } },
-            }),
-          )
-        : [],
-    // The offers do not blink away at every letter
-    placeholderData: keepPreviousData,
-  });
-  // Enter presses the button of adding: busy, and its failure shown, as when pressed
-  const addButton = useRef<HTMLButtonElement>(null);
-  if (!facet) return null;
-  const values = known.data ?? [];
-  const typed = name.trim();
-  // The values kept from another facet only stand in while its own come: never taken by key
-  // Found by the name shown as well as by the data's own: of a value of the application's, they differ
-  const existing = known.isPlaceholderData
-    ? undefined
-    : values.find((v) => [v.name, valueName(v)].some((n) => n.toLowerCase() === typed.toLowerCase()));
-  const isNew = typed !== "" && query === typed && known.isSuccess && !known.isPlaceholderData && !known.isFetching && !existing;
-  const asTyped = word === "" || name !== word;
-
-  const add = async () => {
-    await corrections.setFacet(facet.key, existing?.entry ? { entry: existing.entry } : existing ? { key: existing.key } : { name: typed }, true);
-    setName("");
-  };
-
-  return (
-    // biome-ignore lint/a11y/noStaticElementInteractions: not a control itself; it only keeps the keys typed in its fields from reaching the screen around it
-    <div className="mt-1 flex flex-col gap-2 rounded-lg border border-dashed p-2" onKeyDown={(e) => e.stopPropagation()}>
-      <div className="flex items-center justify-between text-xs text-muted-foreground">
-        {facets.length === 1 ? t("AddFacetValue.headingOf", { facet: label(facet.labelKey) }) : t("AddFacetValue.heading")}
-        {onClose && (
-          <Button variant="ghost" size="icon-xs" onClick={onClose} title={t("AddFacetValue.close")}>
-            <XIcon />
-          </Button>
-        )}
-      </div>
-      {facets.length > 1 && (
-        <select
-          value={facet.key}
-          onChange={(e) => setFacetKey(e.target.value)}
-          className="h-8 rounded-lg border border-input bg-transparent px-2 text-sm outline-none focus-visible:border-ring dark:bg-input/30"
-        >
-          {facets.map((f) => (
-            <option key={f.key} value={f.key}>
-              {label(f.labelKey)}
-            </option>
-          ))}
-        </select>
-      )}
-      <div className="flex gap-1">
-        <Input
-          autoFocus={onClose !== undefined}
-          value={name}
-          onChange={(e) => setName(e.target.value)}
-          onKeyDown={(e) => {
-            if (e.key === "Enter") addButton.current?.click();
-            if (e.key === "Escape") onClose?.();
-          }}
-          list={listId}
-          placeholder={t("AddFacetValue.placeholder")}
-          className="h-8"
-        />
-        <datalist id={listId}>
-          {values.map((v) => (
-            // An entry of a catalogue no tag is bound to: a new tag, told so beside its name
-            <option key={v.key} value={valueName(v)} label={v.entry ? [t("AddFacetValue.newTag"), v.entry.description].filter(Boolean).join(" · ") : undefined} />
-          ))}
-        </datalist>
-        <AsyncButton ref={addButton} size="icon" variant="outline" onClick={add} disabled={!typed || (!existing && !asTyped)} title={existing ? t("AddFacetValue.add") : t("AddFacetValue.addNew")} icon={<PlusIcon />} />
-      </div>
-      {/* The values of the facet the word finds, to pick by a press: a datalist opens only as one types */}
-      {word !== "" && !asTyped && values.length > 0 && (
-        <div className="flex flex-wrap gap-1">
-          {values.map((v) => (
-            <AsyncButton key={v.key} size="xs" variant="outline" className="h-auto whitespace-normal" onClick={() => corrections.setFacet(facet.key, v.entry ? { entry: v.entry } : { key: v.key }, true).then(onClose)}>
-              {valueName(v)}
-            </AsyncButton>
-          ))}
-        </div>
-      )}
-      {isNew && asTyped && <div className="text-xs text-muted-foreground">{t("AddFacetValue.newValue")}</div>}
-      {existing?.entry && (
-        <div className="text-xs text-muted-foreground">
-          {t("AddFacetValue.newOfEntry")}{" "}
-          {existing.entry.url && (
-            <a href={existing.entry.url} target="_blank" rel="noreferrer" className="underline-offset-2 hover:underline">
-              {existing.entry.description ?? existing.entry.entry}
-            </a>
-          )}
-        </div>
-      )}
-    </div>
   );
 }

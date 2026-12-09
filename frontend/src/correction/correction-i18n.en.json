@@ -7,6 +7,8 @@
   "AddFacetValue.newValue": "New value: no work has it yet",
   "AddFacetValue.newTag": "new",
   "AddFacetValue.newOfEntry": "A new tag, made of the catalogue's entry:",
+  "AddFacetValue.ofUniverse": "of the universe {{name}}",
+  "AddFacetValue.ofUniverseTitle": "A tag of a universe the work is not of: offered to the works of that universe alone",
   "AddFacetValue.placeholder": "Start typing…",
   "CorrectedMark.hint": "You corrected this value; the site has a different one",
   "CorrectedMark.label": "corrected",

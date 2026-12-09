@@ -16,6 +16,7 @@ import {
   type SearchFit,
   type SourceInfo,
 } from "@/api/client";
+import { WorkDigests } from "@/agent/WorkDigests";
 import { Button } from "@/components/ui/button";
 import { DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -470,6 +471,8 @@ function LeftPage({
           <Part title={t("ItemDialog.texts")}>
             <ItemTexts texts={d.texts} source={source} corrections={corrections} />
           </Part>
+          {/* The work told chapter by chapter by the AI's readers: folded, a press opens it */}
+          <WorkDigests item={ref} parts={d.parts} />
           {facts.length > 0 && (
             <Part title={t("WorkScreen.facts")}>
               <section className="flex flex-col gap-2">

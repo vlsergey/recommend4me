@@ -1,6 +1,7 @@
 import { useTranslation } from "react-i18next";
 import { CheckIcon } from "lucide-react";
 import type { ContentTypeInfo, ItemDetails, ItemFacet, ItemRef, SourceInfo } from "@/api/client";
+import { useWorkStatements, WorkStatements } from "@/agent/WorkStatements";
 import { Button } from "@/components/ui/button";
 import { FacetLine } from "@/correction/FacetCorrections";
 import type { Corrections } from "@/correction/useCorrections";
@@ -9,7 +10,7 @@ import { label } from "@/i18n/label";
 import { cn } from "@/lib/utils";
 import { useSuggestions } from "@/suggestion/useSuggestions";
 import { FANFIC_FACETS, FanficSection, FieldGroup, NAMED_FACETS } from "@/universe/FanficSection";
-import { has, universeless } from "@/universe/fanficFields";
+import { has, UNIVERSE, universeless } from "@/universe/fanficFields";
 import { WorkFields } from "./WorkFields";
 
 /** The facets the user closes by "No other …": others are done when nothing is left to answer. */
@@ -31,7 +32,8 @@ const rank = (f: ItemFacet) => (f.tags ? 0 : f.steps?.length ? 1 : 2);
 /**
  * THE FORM OF A WORK (docs/work-screen.md): every field in the order the answers depend on each
  * other, each under what every site says of it, and over them a line telling at a look what is
- * closed and what is left. It is of the work: the site read on the left does not change it.
+ * closed and what is left. It is of the work: the site read on the left does not change it. What the AI read of the
+ * work stands above the field it is of ([WorkStatements]).
  */
 export function WorkForm({
   type,
@@ -48,13 +50,16 @@ export function WorkForm({
 }) {
   const { t } = useTranslation("item");
   const suggestions = useSuggestions(item, source);
+  const statements = useWorkStatements(item);
   const layer = d.allFacets.filter((f) => f.editable);
+  const universes = (layer.find((f) => f.facet === UNIVERSE)?.values.filter(has) ?? []).map((v) => v.key);
   const rest = layer.filter((f) => !type.universes || !FANFIC_FACETS.includes(f.facet));
   const ordered = [...rest].sort((a, b) => rank(a) - rank(b));
   const fanfic = type.universes ? FANFIC_FACETS.map((key) => layer.find((f) => f.facet === key)).filter((f): f is ItemFacet => f !== undefined) : [];
   const hidden = universeless(layer.find((f) => f.facet === "kind")?.values.filter(has) ?? []);
   const fields = [...fanfic.filter((f) => !(hidden && f.facet === "universe")), ...ordered];
   return (
+    <WorkStatements.Provider value={statements.data ?? []}>
     <div className="flex flex-col gap-4">
       <nav
         className="sticky -top-3 z-10 -mx-3 -mt-3 flex items-center gap-1 overflow-x-auto border-b bg-background px-3 py-1 whitespace-nowrap [scrollbar-width:none] min-[56rem]:flex-wrap"
@@ -83,11 +88,21 @@ export function WorkForm({
       {ordered.length > 0 && (
         <FieldGroup title={t("WorkForm.content")}>
           {ordered.map((f) => (
-            <FacetLine key={f.facet} facet={f} item={item} source={source} corrections={corrections} suggested={suggestions.data?.find((s) => s.facet === f.facet)?.suggested} />
+            <FacetLine
+              key={f.facet}
+              facet={f}
+              item={item}
+              source={source}
+              corrections={corrections}
+              suggested={suggestions.data?.find((s) => s.facet === f.facet)?.suggested}
+              graded={d.summary.grade != null}
+              universes={universes}
+            />
           ))}
         </FieldGroup>
       )}
       <WorkFields type={type} details={d} corrections={corrections} />
     </div>
+    </WorkStatements.Provider>
   );
 }

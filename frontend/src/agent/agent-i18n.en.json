@@ -1,0 +1,10 @@
+{
+  "Digests.parts": "{{first}} – {{last}}",
+  "Digests.title": "The work told chapter by chapter ({{n, number}})",
+  "Statements.place": "the place",
+  "Statements.proposed": "a tag proposed: {{name}}",
+  "Statements.reader": "Read by {{reader}}",
+  "Statements.role.active": "acts",
+  "Statements.role.central": "central",
+  "Statements.title": "What the AI read in the work"
+}

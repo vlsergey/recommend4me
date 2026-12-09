@@ -10,8 +10,8 @@
   const r4m = window.__recommend4mePage;
   if (r4m.started) return;
   const { api, enc, nameOf, labelOf, el, saving, failed, ownButton, withFailure } = r4m;
-  const { UNIVERSE, about, answeredShown, correct, answers, stableOrder, laterOffer, valueChip, suggestedChip } = r4m;
-  const { moreOf, shownKeys, scaleBlock, lower, addField, saidBlock, byTextBlock } = r4m;
+  const { UNIVERSE, about, answeredShown, correct, answers, stableOrder, laterOffer, laterOffers, valueChip, suggestedChip } = r4m;
+  const { moreOf, shownKeys, scaleBlock, lower, addField, saidBlock, byTextBlock, spoilerHidden, groupedTags } = r4m;
 
   /** The facets the user may say are all named, with the keys of how the button and its hints name them. */
   const ALL_NAMED = {
@@ -78,8 +78,24 @@
   }
 
   /**
+   * The facet as its sources and "✓ all" see it: of the tags, without what is hidden behind the eyes now — its values,
+   * and the sites' words reaching them, which tell it as well (page-tag-groups.js).
+   */
+  function seenOf(item, facet) {
+    const hidden = spoilerHidden(item, facet);
+    const keys = new Set(hidden ? (facet.values || []).filter(hidden).map((v) => v.key) : []);
+    if (!keys.size) return facet;
+    return {
+      ...facet,
+      values: facet.values.filter((v) => !keys.has(v.key)),
+      said: facet.said?.map((row) => ({ ...row, words: row.words.filter((w) => !w.reaches?.some((k) => keys.has(k))) })),
+    };
+  }
+
+  /**
    * A facet as a block: its label, what the sites say of it, its values with the user's answers, the
-   * suggestions, the field to add one.
+   * suggestions, the field to add one. The tags by their groups, the spoilers behind an eye, the AI's
+   * statements of each group folded to a line (page-tag-groups.js).
    */
   function facetBlock(item, facet, suggestions, inPanel) {
     const block = el("r4m-facet");
@@ -89,7 +105,8 @@
     // A facet of the site is its word: shown, never answered on
     const editable = facet.editable !== false;
     const values = facet.values || [];
-    const all = editable ? confirmAll(item, facet) : null;
+    const seen = seenOf(item, facet);
+    const all = editable ? confirmAll(item, seen) : null;
     if (all) label.appendChild(all);
     // A scale — the age rating — answered on as one
     if (editable && facet.steps?.length) {
@@ -99,12 +116,12 @@
       return block;
     }
     const field = editable ? addField(item, facet.facet, labelOf(facet), held(facet)) : null;
-    const words = saidBlock(item, facet, inPanel, field);
+    const words = saidBlock(item, seen, inPanel, field);
     if (words) block.appendChild(words);
     const allNamed = completeButton(item, facet);
     if (allNamed) label.appendChild(allNamed);
     // The work's values, the suggested ones and the candidates "…" showed, in the order first shown, whichever they were then
-    const chips = values.map((v) => ({ key: v.key, value: v, chip: () => valueChip(item, facet.facet, v, editable) }));
+    const chips = values.map((v) => ({ key: v.key, value: v, group: v.group, tagUniverse: v.tagUniverse, chip: () => valueChip(item, facet.facet, v, editable) }));
     let more = null;
     if (editable) {
       (suggestions?.suggested || []).forEach((v) => {
@@ -117,16 +134,22 @@
       }
     }
     const ordered = stableOrder(item, facet.facet, chips);
-    const later = laterOffer(item, facet.facet, ordered.filter((c) => c.value).map((c) => c.value));
-    ordered.forEach((c) => {
-      if (c.value && c.value === later) line.appendChild(Object.assign(el("r4m-later"), { title: t("facet.laterOffers") }));
-      line.appendChild(c.chip());
-    });
+    const offered = ordered.filter((c) => c.value).map((c) => c.value);
+    // Of the tags, by their groups once these are read: the line then holds "…" and the field alone
+    const groups = facet.tags ? groupedTags(item, facet, ordered, laterOffers(item, facet.facet, offered)) : null;
+    if (!groups) {
+      const later = laterOffer(item, facet.facet, offered);
+      ordered.forEach((c) => {
+        if (c.value && c.value === later) line.appendChild(Object.assign(el("r4m-later"), { title: t("facet.laterOffers") }));
+        line.appendChild(c.chip());
+      });
+    }
     if (more?.button) line.appendChild(more.button);
     if (editable) line.appendChild(field);
     // The tags by the text above the values: a source of the field too, as the web interface puts it
     const text = byTextBlock(item, facet);
     if (text) block.appendChild(text);
+    if (groups) block.appendChild(groups);
     block.appendChild(line);
     return block;
   }

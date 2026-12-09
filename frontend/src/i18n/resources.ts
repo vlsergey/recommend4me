@@ -46,6 +46,7 @@ export type Translations = [
 
 /** The namespaces of the application's own words: asked of i18next at its start, the language's words read for them. */
 export const NAMESPACE_NAMES = [
+  "agent",
   "author",
   "capture",
   "common",

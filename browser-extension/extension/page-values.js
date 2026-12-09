@@ -73,7 +73,8 @@
       const known = new Set(f.values.map((v) => v.key));
       a.answers.filter((x) => !known.has(x.key)).forEach((x) => {
         const name = named?.key === x.key ? named : null;
-        f.values.push({ key: x.key, name: name?.name || x.name || x.key, nameKey: name?.nameKey, corrected: x.added ? "ADDED" : "REMOVED" });
+        // Of a tag, in the group it stood in as it was answered on
+        f.values.push({ key: x.key, name: name?.name || x.name || x.key, nameKey: name?.nameKey, group: name?.group, tagUniverse: name?.tagUniverse, corrected: x.added ? "ADDED" : "REMOVED" });
       });
       a.implied.filter((x) => !known.has(x.key) && !answers.has(x.key)).forEach((x) => {
         f.values.push({ key: x.key, name: x.name, nameKey: x.nameKey, implied: true, impliedByAnswer: true });
@@ -227,8 +228,14 @@
    * as they are answered on, and they stand after a quiet line, not among the first.
    */
   function laterOffer(item, facet, values) {
+    const later = laterOffers(item, facet, values);
+    return values.find((v) => later.has(v.key));
+  }
+
+  /** The keys of every offer that came after the values were first shown: in a line of groups, the first of each group stands after the quiet line. */
+  function laterOffers(item, facet, values) {
     const first = firstShown.get(`${keyOf(item)}/${facet}`);
-    return first && values.find((v) => v.offered && !first.has(v.key));
+    return new Set(first ? values.filter((v) => v.offered && !first.has(v.key)).map((v) => v.key) : []);
   }
 
   /**
@@ -278,7 +285,7 @@
     if (v.chance !== undefined && v.chance !== null) chip.appendChild(el("r4m-chance", null, percent(v.chance)));
     const on = about(facet, v.key);
     // Answered, it stops being a suggestion: shown as the work's value the user added or rejected
-    const offered = { key: v.key, name: v.name, nameKey: v.nameKey, offered: true };
+    const offered = { key: v.key, name: v.name, nameKey: v.nameKey, group: v.group, tagUniverse: v.tagUniverse, offered: true };
     chip.appendChild(ownButton("✓", t("value.yes"), () => correct(item, facet, { key: v.key }, true), "r4m-yes", answeredShown(facet, offered, true), on));
     chip.appendChild(ownButton("✕", t("value.no"), () => correct(item, facet, { key: v.key }, false), "r4m-no", answeredShown(facet, offered, false), on));
     return withFailure(chip, on);
@@ -296,6 +303,7 @@
     answers,
     stableOrder,
     laterOffer,
+    laterOffers,
     valueChip,
     suggestedChip,
   });

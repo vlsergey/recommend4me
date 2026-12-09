@@ -102,6 +102,7 @@ class UserScriptController(
                 "page-add-field.js",
                 "page-site-words.js",
                 "page-tags-by-text.js",
+                "page-tag-groups.js",
                 "page-facets.js",
                 "page-panel.js",
                 "page-marks.js",
@@ -138,6 +139,7 @@ class UserScriptController(
                 appendLine("const R4M_CSS = ${json.writeValueAsString(read("page.css"))};")
                 // The extension's words and t(): the parts of page.js call them
                 appendLine(read("i18n.js"))
+                appendLine(read("i18n-tags.js"))
                 appendLine("function runPage() {")
                 PAGE_PARTS.forEach { appendLine(read(it)) }
                 appendLine("}")

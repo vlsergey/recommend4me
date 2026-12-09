@@ -9,8 +9,8 @@ The user answers on a work's values in two places with the same behaviour:
   `page-*.js`, one per thing: the values and answers in `page-values.js`, "…" in `page-candidates.js`,
   the field to add a value in `page-add-field.js`, the sites' words in `page-site-words.js`, the facet's
   block in `page-facets.js`, the scale in `page-scale.js`, the changes in `page-changes.js`, the panel in
-  `page-panel.js`, the tags by text in `page-tags-by-text.js`, reviews and pictures in `page-marks.js`,
-  the cards of a list in `page-cards.js`, the counts of an author's works in `page-counts.js` (plain JavaScript, its words in `i18n.js`; how the parts share
+  `page-panel.js`, the tags by text in `page-tags-by-text.js`, a work's tags by their groups in `page-tag-groups.js`, reviews and pictures in `page-marks.js`,
+  the cards of a list in `page-cards.js`, the counts of an author's works in `page-counts.js` (plain JavaScript, its words in `i18n.js`, those of a work's tags in `i18n-tags.js`; how the parts share
   one namespace is said at the top of `page.js`).
 
 **Every change of how answering looks or behaves is made in both, in the same commit**, and the
@@ -41,6 +41,7 @@ and tell the user to update the extension.
 | Grades and interest, each the user's own word: a grade says nothing of interest, interest with no mark the model's chance; on the screen of a work one pressed again taken back, no toast (the cards of a list, which the extension has not, offer one) | `item/useRateItem.ts`, `item/pieces.tsx`, `item/ItemDialog.tsx` | `grades`, `interest` |
 | The offers that came after the work was opened stand after a quiet line | `facet/valueOrder.ts` `useLaterOffer`, `correction/FacetCorrections.tsx` `LaterOffers` | `laterOffer` |
 | The tags by the work's own text: a button opening a window of its own — under the facet of tags, and in the head of the screen of a work (`item/WorkScreen.tsx`; the extension: in its panel's head) — read again as often as chosen and shown calmly (another list: locked, the rows moved, free after 2 s; a row answered on fades, the rest move up), a row a tag with its place quoted, the words matching its name marked — its name a link to its page, its place a link to the site's chapter — ✓ / not enough / ✕ / not in the work / the red bin of the tag (ignored, as on the screen of the tags) | `tagtext/TagsByText.tsx`, `correction/useCorrections.ts` `answerTagByText` | `byTextBlock`, `byTextRow` |
+| A work's tags by their groups (docs/tagging.md, sections 2, 4, 5): under the groups' words in their order, a group of no value and no statement not shown, the order of each as above; on a work not graded, the tags of a spoiler group that are of a universe (answers, sites' tags, offers) and the group's statements behind an eye telling how many, opened for the work while it is open; the AI's statements of a group above its tags (the web interface: open; the extension: folded to a line, opened by a press); a tag found to add of a universe none of the work's told so | `correction/TagGroups.tsx`, `agent/WorkStatements.tsx`, `correction/AddFacetValue.tsx` | `groupedTags`, `spoilerHidden`, `readTagNotes`, `otherUniverse` |
 | Marks of reviews and pictures | `review/Reviews.tsx`, `picture/Pictures.tsx` | `marks`, `reviews`, `pictures` |
 | A list's cards: grade, prediction, interest | `item/ItemBoard.tsx`, `item/pieces.tsx` | `cards`, `fillBadge` |
 
