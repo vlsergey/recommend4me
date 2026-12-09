@@ -291,7 +291,9 @@ A reader never holds a long work whole; a work is read in portions and composed.
    tokens and a part of one of 3 million are read by the same measure. The sizes: a work up to one window is read in
    one portion by one reader (no composer but the reader itself); above, by portions as above.
 6. **Order.** The universes' facts first, for a universe of many works (the matchers tell its canon by them); then the
-   works by the lists' order.
+   works by the lists' order. The dictionary is not sorted as a whole (owner, 2026-12-09):
+   a tag is normalized — its group, its universes, its place in the hierarchy, merged or put away — when a work being
+   marked meets it.
 
 ## 8. The questionnaires
 
