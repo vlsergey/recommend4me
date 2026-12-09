@@ -183,7 +183,7 @@ class FacetDef(
  */
 class Told
 private constructor(
-    val by: String?,
+    private val by: String?,
     private val means: Map<String, List<String>>,
     private val always: List<String>,
 ) {
