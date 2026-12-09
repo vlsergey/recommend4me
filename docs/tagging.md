@@ -132,6 +132,25 @@ is in `agents` alone; a decision undone there is undone in the dictionaries by t
   models of the tags read, and a model learns of the works answered that a female mark on a male character goes with
   "смена пола". The matcher makes marks of what the reader says of a main character; the owner sets them by
   a chip's menu on the screen of a work; the extension shows them only.
+- **Built** (2026-12-09): the author is `work_facet_correction.said_by`, the marks `work_character_mark` (the work, the
+  character's facet and key, the tag, `said_by`), bound to the answer: a mark goes when its character is answered "has
+  not" or taken back, moves with it between the main and the secondary characters, goes with the work's answers when
+  two works are one, follows its tag merged into another. The owner's ✓ or ✕ on an agent's answer writes the owner's;
+  the owner's answers of the work's characters — in either field of the characters — are never written by an agent,
+  nor the value of a field of one value the owner chose. The marks' tags stand in the work's tags as a tag under them
+  answered would make them, and the models read of every mark its tag and its tag with the character's sex
+  (`<tag>@<sex>`), a place of the context of their own (`WorksRead`).
+- **The agents' API** (plugin `ai-notes`, `plugins/ai-notes/api/openapi.yaml`): `PUT /api/plugins/ai-notes/items/
+  {source}/{item}/statements/{id}/values` takes `{values, matcher, proposed}`, the values answered as said by
+  `ai-notes/<matcher>`; `PUT /api/plugins/ai-notes/items/{source}/{item}/marks` takes `{character, tags, matcher}` — the
+  character by its key, answered on the work already, the tags of the group `characters` by their keys: the matcher's
+  marks of the character are those tags after it, the owner's untouched — and answers the character's marks
+  (`[{tag, name, saidBy}]`), 409 `markOfNoCharacter` or `markNotOfCharacters`. The plugins' API: `PluginWorks.answer`
+  takes `saidBy`, `PluginWorks.mark` sets an agent's marks.
+- **The owner's** (core API): `PUT /api/items/{source}/{item}/corrections/marks` `{facet, character, tag, marked}` —
+  a character the work has not by an answer answered first —, answering the facet as every answer does; `FacetValueInfo`
+  and `ValueAnswer` carry `saidBy` and `marks` (`[{character, characterName, tag, name, saidBy}]`, of a pairing its
+  members').
 
 ## 3. A tag of a universe is offered to the works of its universe alone
 
@@ -194,7 +213,15 @@ directly through the API); a step moves down to a cheaper model only when a tria
 2. **The matcher** takes each statement to the tags of its group (general ones and those of the work's universes): a
    tag that says it; a tag that is wider (the statement also proposes a narrower one under it); none (it proposes a
    tag, named as the statement says it). It answers on the work with the tags that say it, as the owner would; what it
-   proposes is kept apart, with the statements and the works it came from.
+   proposes is kept apart, with the statements and the works it came from. **Every thing a statement names gets its
+   own value** (owner, 2026-12-09, of a city where most of a work happens left with its country alone): each place,
+   character, being, era and term the statement names is a tag or character answered, a proposal, or a line saying why
+   none — a statement matched to a wider tag only ("Япония" for "город Такамия") is not matched. Whether a name is of
+   the canon or the work's own the matcher finds out itself (the universe's characters, Wikidata, the encyclopedias,
+   its knowledge of the canon), never asking the owner: a canon place is a tag of the universe, a real one a general
+   tag under its country, the work's own waits by rule 7; a canon character missing from the catalogue is listed for
+   the catalogue's editors and answered once it is there. The checker of the normalization (below) rejects a work
+   with a name left so.
 3. **Normalization of the proposals**, a step of its own once a portion of works is read: the proposed tags of all
    those works, side by side with the existing tags of their group and universes, each proposal decided as one of
    - **the same as an existing tag** — the works get that tag, the proposal goes;
