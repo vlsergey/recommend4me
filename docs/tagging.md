@@ -224,6 +224,10 @@ directly through the API); a step moves down to a cheaper model only when a tria
    tag under its country, the work's own waits by rule 7; a canon character missing from the catalogue is listed for
    the catalogue's editors and answered once it is there. The checker of the normalization (below) rejects a work
    with a name left so.
+   **A normative tag never repeats a character or a pairing** (owner, 2026-12-09, of a tag "Квами" in a universe
+   whose kwami are its characters): who is in a work and who is with whom are the fields of the characters and the
+   pairings; a tag says what they do not — a kind of being in general, a relation's course, a deviation of a
+   character.
 3. **Normalization of the proposals**, a step of its own once a portion of works is read: the proposed tags of all
    those works, side by side with the existing tags of their group and universes, each proposal decided as one of
    - **the same as an existing tag** — the works get that tag, the proposal goes;
