@@ -22,7 +22,7 @@ Feature: One character in two entries of Wikidata
     And the site answers the query to "https://query.wikidata.org/sparql" holding "SELECT ?c ?sex WHERE" with the answer saved as "catalogue-wikidata/answers/nothing.json"
     And the site answers the query to "https://query.wikidata.org/sparql" holding "SELECT ?c ?original WHERE" with the answer saved as "catalogue-wikidata/answers/nothing.json"
     And the site answers the query to "https://query.wikidata.org/sparql" holding "SELECT ?c ?same WHERE" with the answer saved as "catalogue-wikidata/answers/same/same-as.json"
-    And the site answers the query to "https://query.wikidata.org/sparql" holding "SELECT ?c ?name ?label WHERE" with the answer saved as "catalogue-wikidata/answers/same/given-and-family-names.json"
+    And the site answers the query to "https://query.wikidata.org/sparql" holding "SELECT ?c ?prop ?name ?label WHERE" with the answer saved as "catalogue-wikidata/answers/same/given-and-family-names.json"
     # What is left of either universe's queries, every entry a fictional human, is of the names of its entries, the
     # first of them named
     And the site answers the query to "https://query.wikidata.org/sparql" holding "VALUES ?c { wd:Q79037 " with the answer saved as "catalogue-wikidata/answers/same/marvel-names.json"

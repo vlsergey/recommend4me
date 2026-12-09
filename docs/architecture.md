@@ -687,7 +687,7 @@ A catalogue may keep one character in two entries: Wikidata a hero and the perso
 a pseudonym and its bearer, said the same as each other (P460). The plugin tells of every character
 the entries it is said the same as (`UniverseCharacter.sameAs`) and how much its entry is the real
 name of the character (`realName`: Wikidata's label made of the item's own given and family names,
-some given names left out or not, first, then a class of another name — a pseudonym, an alter ego — telling the other one, a class of a
+the family name whole, some given names left out or not, first, then a class of another name — a pseudonym, an alter ego — telling the other one, a class of a
 secret identity, an item named at all). Two entries of an entry of the dictionary, each the other's
 only such one there and both kept as characters, are one character (#158, `CharacterSameness`): the
 one of the greater real name, or the one the user chose, is the character, the other merged into it

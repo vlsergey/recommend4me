@@ -2,6 +2,7 @@
   "head": {
     "vars": [
       "c",
+      "prop",
       "name",
       "label"
     ]
@@ -12,6 +13,10 @@
         "c": {
           "type": "uri",
           "value": "http://www.wikidata.org/entity/Q135186181"
+        },
+        "prop": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/prop/direct/P735"
         },
         "name": {
           "type": "uri",
@@ -28,6 +33,10 @@
           "type": "uri",
           "value": "http://www.wikidata.org/entity/Q135186181"
         },
+        "prop": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/prop/direct/P735"
+        },
         "name": {
           "type": "uri",
           "value": "http://www.wikidata.org/entity/Q2793400"
@@ -43,6 +52,10 @@
           "type": "uri",
           "value": "http://www.wikidata.org/entity/Q135186181"
         },
+        "prop": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/prop/direct/P734"
+        },
         "name": {
           "type": "uri",
           "value": "http://www.wikidata.org/entity/Q16870134"
@@ -57,6 +70,10 @@
         "c": {
           "type": "uri",
           "value": "http://www.wikidata.org/entity/Q135186181"
+        },
+        "prop": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/prop/direct/P734"
         },
         "name": {
           "type": "uri",
@@ -73,6 +90,10 @@
           "type": "uri",
           "value": "http://www.wikidata.org/entity/Q135186181"
         },
+        "prop": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/prop/direct/P735"
+        },
         "name": {
           "type": "uri",
           "value": "http://www.wikidata.org/entity/Q2424149"
@@ -88,6 +109,10 @@
           "type": "uri",
           "value": "http://www.wikidata.org/entity/Q135186181"
         },
+        "prop": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/prop/direct/P735"
+        },
         "name": {
           "type": "uri",
           "value": "http://www.wikidata.org/entity/Q2424149"
@@ -102,6 +127,10 @@
         "c": {
           "type": "uri",
           "value": "http://www.wikidata.org/entity/Q79037"
+        },
+        "prop": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/prop/direct/P735"
         },
         "name": {
           "type": "uri",
@@ -118,6 +147,10 @@
           "type": "uri",
           "value": "http://www.wikidata.org/entity/Q79037"
         },
+        "prop": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/prop/direct/P735"
+        },
         "name": {
           "type": "uri",
           "value": "http://www.wikidata.org/entity/Q2793400"
@@ -132,6 +165,10 @@
         "c": {
           "type": "uri",
           "value": "http://www.wikidata.org/entity/Q79037"
+        },
+        "prop": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/prop/direct/P735"
         },
         "name": {
           "type": "uri",
@@ -148,6 +185,10 @@
           "type": "uri",
           "value": "http://www.wikidata.org/entity/Q79037"
         },
+        "prop": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/prop/direct/P735"
+        },
         "name": {
           "type": "uri",
           "value": "http://www.wikidata.org/entity/Q2424149"
@@ -163,6 +204,10 @@
           "type": "uri",
           "value": "http://www.wikidata.org/entity/Q79037"
         },
+        "prop": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/prop/direct/P734"
+        },
         "name": {
           "type": "uri",
           "value": "http://www.wikidata.org/entity/Q16870134"
@@ -177,6 +222,10 @@
         "c": {
           "type": "uri",
           "value": "http://www.wikidata.org/entity/Q79037"
+        },
+        "prop": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/prop/direct/P734"
         },
         "name": {
           "type": "uri",
