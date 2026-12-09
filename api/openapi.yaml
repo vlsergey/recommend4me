@@ -8450,6 +8450,14 @@ components:
           description: |
             Every name the catalogue knows a character by in the user's languages, the shown one first -
             a search by its name finds it by any of them; of any other value, none
+        spellings:
+          type: array
+          items:
+            type: string
+          description: |
+            Of a character and a pairing, its names as else spelled, lower case, never shown: a Japanese name written
+            in Russian by Polivanov's system and as the fans spell it ("Наруто Удзумаки", "Наруто Узумаки") - a search
+            by its name finds it by any of them as by its names (NameSpellings); of any other value, none
 
     MentionQuote:
       type: object
@@ -9216,7 +9224,7 @@ components:
 
     CharacterInfo:
       type: object
-      required: [character, value, names, url, classes, included]
+      required: [character, value, names, spellings, url, classes, included]
       properties:
         classes:
           type: array
@@ -9239,6 +9247,13 @@ components:
         names:
           type: array
           description: Every name it goes by, the main one first - the user's name, when given
+          items:
+            type: string
+        spellings:
+          type: array
+          description: |
+            Its names as else spelled, lower case, never shown: a Japanese name written in Russian by Polivanov's
+            system and as the fans spell it - a search by its name finds it by any of them as by its names
           items:
             type: string
         localName:

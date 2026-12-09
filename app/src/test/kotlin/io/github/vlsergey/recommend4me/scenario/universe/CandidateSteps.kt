@@ -19,7 +19,7 @@ import kotlin.test.assertTrue
  * WHAT "…" OF A FIELD OF A WORK OFFERS — the candidates of the field beyond its line: each with its chance, its names,
  * how often the work's texts name it, its page in the catalogue; the likeliest and the most named; the passages of the
  * work's own words naming a value; the characters of a work's universe to choose on its screen and on the site's page
- * alike.
+ * alike, found by their names as the sites spell them.
  */
 class CandidateSteps(
     private val stores: Stores,
@@ -137,6 +137,47 @@ class CandidateSteps(
             }
     }
 
+    /**
+     * The search of a field of the characters of a work, a line "typed" — by the user, or a site's word pressed —
+     * "offered", by their names, the characters it finds: of the screen, among the characters of the entries of the
+     * work's universes; of the page, among the candidates of the work. Narrowed as both narrow it: every word typed, in
+     * any case, "ё" as "е", in any of a character's names or of their spellings.
+     */
+    @Then("the search of the {word} of the work {string} of {string} offers, here and there:")
+    fun searched(facet: String, work: String, source: String, rows: DataTable) {
+        val id = idOf(source, work)
+        val given =
+            items.getItem(source, id).body!!.allFacets.single { it.facet == UniverseFacets.UNIVERSE }.propertyValues
+        val linked = given.filter { it.corrected in USERS }.map { it.key }.toSet()
+        val screen =
+            universes
+                .listUniverses(null, null, null, null, null, null, 0, LISTED)
+                .body!!
+                .universes
+                .filter { it.value in linked }
+                .flatMap { u -> u.propertyEntries.flatMap { e -> entries.listCharacters(e.catalogue, e.entry).body!! } }
+                .filter { it.included }
+                .map { (it.names.firstOrNull() ?: it.character) to it.names + it.spellings }
+        val page =
+            offered(work, source, facet).map {
+                it.name to listOf(it.name) + it.names.orEmpty() + it.spellings.orEmpty()
+            }
+        rows.asMaps().forEach { row ->
+            val typed = row.getValue("typed")!!
+            val expected = row.getValue("offered")!!.split(", ").toSet()
+            listOf("the screen" to screen, "the page" to page).forEach { (where, all) ->
+                val found = all.filter { (_, names) -> finds(typed, names) }.map { it.first }.toSet()
+                assertEquals(expected, found, "$where, \"$typed\" among $all")
+            }
+        }
+    }
+
+    /** Whether the line [typed] finds a value of the [names]: every word of it in one of them, as the search tells. */
+    private fun finds(typed: String, names: List<String>): Boolean {
+        fun folded(text: String) = text.lowercase().replace('ё', 'е')
+        return folded(typed).split(WORDS).filter { it.isNotEmpty() }.all { w -> names.any { w in folded(it) } }
+    }
+
     private fun characterValues(facets: List<ItemFacet>) =
         facets.single { it.facet == UniverseFacets.CHARACTERS }.propertyValues
 
@@ -163,6 +204,9 @@ class CandidateSteps(
         const val PILOT = "fake:C1"
 
         const val LISTED = 500
+
+        /** What parts the words of a line typed into a search: spaces, the slash and the ampersand of a pair. */
+        val WORDS = Regex("""[\s/&]+""")
 
         /**
          * The most named first: a comparator of Java's factory, not Kotlin's inlined one, whose class beside the glue

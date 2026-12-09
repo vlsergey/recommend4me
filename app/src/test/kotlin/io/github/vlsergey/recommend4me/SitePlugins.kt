@@ -314,6 +314,7 @@ class SitePlugins {
                 UniverseEntry("U2", en("Fleet"), en("More ships"), "https://fake.example/U2", languages),
                 UniverseEntry("U3", en("Deep sea"), en("Submarines"), "https://fake.example/U3", languages),
                 UniverseEntry("U4", en("Saga of figures"), en("Many people"), "https://fake.example/U4", languages),
+                UniverseEntry("U5", en("Hidden village"), en("Ninjas"), "https://fake.example/U5", languages),
             )
 
         override fun findUniverses(name: String, languages: List<String>) =
@@ -323,7 +324,28 @@ class SitePlugins {
             entries(languages, properties).firstOrNull { it.id == id }
 
         override fun characters(id: String, languages: List<String>, properties: Set<String>) =
-            if (id == FIGURES) figures(languages) else spaceCharacters(id, languages, properties)
+            when (id) {
+                FIGURES -> figures(languages)
+                NINJAS -> ninjas(languages)
+                else -> spaceCharacters(id, languages, properties)
+            }
+
+        /**
+         * The ninjas of the hidden village (U5), named in Russian as Wikidata names the Japanese, by Polivanov's
+         * system: the scenarios of a character found by a site's spelling of the name.
+         */
+        private fun ninjas(languages: List<String>) =
+            listOf("N1" to "Наруто Удзумаки", "N2" to "Оротимару", "N3" to "Сакура Харуно").map { (id, name) ->
+                UniverseCharacter(
+                    id,
+                    mapOf("ru" to name),
+                    emptyMap(),
+                    emptyMap(),
+                    "https://fake.example/$id",
+                    languages,
+                    listOf("K1"),
+                )
+            }
 
         /**
          * The people of the saga of figures (U4), of the scenarios of every value learnt of its own answers: two named,
@@ -395,6 +417,9 @@ class SitePlugins {
 
             /** The universe of many people: the saga of figures. */
             const val FIGURES = "U4"
+
+            /** The universe of the ninjas, named as Wikidata names the Japanese. */
+            const val NINJAS = "U5"
 
             /** The people of the saga of figures numbered, besides the two named. */
             private const val FIGURES_NUMBERED = 10

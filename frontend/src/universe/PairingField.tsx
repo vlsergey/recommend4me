@@ -113,7 +113,8 @@ function OpenPairings({
   const ready = known(a) && known(b) && a !== b;
   // Every pair of them the work lacks, the likeliest first: the backend pairs a work's characters once it has one
   const candidates = useCandidates(item, PAIRINGS, characters.length > 0);
-  const pairs: Option[] = (candidates.data ?? []).map((c) => ({ key: c.key, name: valueName(c), names: [valueName(c)], taken: false }));
+  // Found by its name and by how else its characters' names are spelled ("Наруто Узумаки" of "Наруто Удзумаки")
+  const pairs: Option[] = (candidates.data ?? []).map((c) => ({ key: c.key, name: valueName(c), names: [valueName(c), ...(c.spellings ?? [])], taken: false }));
 
   const add = async () => {
     await corrections.setFacet(PAIRINGS, { key: pairingKey(a, b) }, true);

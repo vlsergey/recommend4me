@@ -133,7 +133,7 @@ function OpenCharacters({
   const moving = t(facet === CHARACTERS ? "OpenCharacters.fromSecondary" : "OpenCharacters.fromMain");
   // A character of several of the work's universes is offered once, with every universe it is of;
   // the entries the user left out of a universe (its places, its spells) are not offered
-  const byKey = new Map<string, Option & { universes: string[] }>();
+  const byKey = new Map<string, Option & { universes: string[]; aliases: string[] }>();
   read.forEach(({ u }, i) => {
     for (const c of (characters[i].data ?? []).filter((c) => c.included)) {
       const key = c.value;
@@ -146,7 +146,9 @@ function OpenCharacters({
           key,
           name: c.names[0] ?? c.character,
           description: c.description ?? undefined,
-          names: c.names.length > 0 ? c.names : [c.character],
+          // Found by its names and by how else they are spelled ("Наруто Узумаки" of "Наруто Удзумаки"); shown by its names alone
+          names: [...(c.names.length > 0 ? c.names : [c.character]), ...c.spellings],
+          aliases: c.names.slice(1),
           universes: [u.name],
           taken: taken(key),
         });
@@ -155,9 +157,9 @@ function OpenCharacters({
   // One of the other facet no linked universe has — named by the user, of a universe since unlinked — offered too
   const unlinked = elsewhere.filter((v) => !byKey.has(v.key) && !ORIGINAL_CHARACTERS.some((c) => c.key === v.key));
   const options: Option[] = [
-    ...[...byKey.values()].map((o) => ({
+    ...[...byKey.values()].map(({ aliases, ...o }) => ({
       ...o,
-      note: [o.names.slice(1).join(", "), o.universes.join(", "), other.has(o.key) ? moving : ""].filter((x) => x !== "").join(" — "),
+      note: [aliases.join(", "), o.universes.join(", "), other.has(o.key) ? moving : ""].filter((x) => x !== "").join(" — "),
     })),
     ...unlinked.map((v) => ({ key: v.key, name: valueName(v), names: [valueName(v)], note: moving, taken: false })),
     ...ORIGINAL_CHARACTERS.map((c) => ({ key: c.key, name: t(c.label), names: [t(c.label)], taken: taken(c.key) })),

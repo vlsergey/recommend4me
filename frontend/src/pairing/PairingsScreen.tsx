@@ -152,7 +152,7 @@ function NewPairing({ type, onChosen }: { type: ContentTypeInfo; onChosen: (key:
   const read = universes.flatMap((u) => characterEntries(u).map((e) => ({ u, e })));
   const characters = useQueries({ queries: open ? read.map(({ e }) => charactersQuery(type.id, entryRef(e))) : [] });
   // A character of several universes offered once, with every universe it is of
-  const byKey = new Map<string, Option & { universes: string[] }>();
+  const byKey = new Map<string, Option & { universes: string[]; aliases: string[] }>();
   read.forEach(({ u }, i) => {
     for (const c of (characters[i]?.data ?? []).filter((c) => c.included)) {
       const known = byKey.get(c.value);
@@ -164,14 +164,16 @@ function NewPairing({ type, onChosen }: { type: ContentTypeInfo; onChosen: (key:
           key: c.value,
           name: c.names[0] ?? c.character,
           description: c.description ?? undefined,
-          names: c.names.length > 0 ? c.names : [c.character],
+          // Found by its names and by how else they are spelled ("Наруто Узумаки" of "Наруто Удзумаки"); shown by its names alone
+          names: [...(c.names.length > 0 ? c.names : [c.character]), ...c.spellings],
+          aliases: c.names.slice(1),
           universes: [u.name],
           taken: false,
         });
     }
   });
   const options: Option[] = [
-    ...[...byKey.values()].map((o) => ({ ...o, note: [o.names.slice(1).join(", "), o.universes.join(", ")].filter((x) => x !== "").join(" — ") })),
+    ...[...byKey.values()].map(({ aliases, ...o }) => ({ ...o, note: [aliases.join(", "), o.universes.join(", ")].filter((x) => x !== "").join(" — ") })),
     ...ORIGINAL_CHARACTERS.map((c) => ({ key: c.key, name: tu(c.label), names: [tu(c.label)], taken: false })),
   ];
   const loading = dictionary.isLoading || characters.some((q) => q.isLoading);

@@ -11,6 +11,7 @@ import io.github.vlsergey.recommend4me.refusal.Refusal
 import io.github.vlsergey.recommend4me.search.Search
 import io.github.vlsergey.recommend4me.source.SourceStore
 import io.github.vlsergey.recommend4me.source.Stores
+import io.github.vlsergey.recommend4me.universe.NameSpellings
 import io.github.vlsergey.recommend4me.universe.UniverseFacet
 import io.github.vlsergey.recommend4me.universe.UniverseFacets
 import org.springframework.http.HttpStatus
@@ -89,8 +90,11 @@ class SuggestionsController(
         val described = store.descriptions(facet, found.candidates.map { it.key })
         // And every name it goes by: found by any of them, as the work may name it
         val named = store.allNames(facet, found.candidates.map { it.key })
+        // And how else they are spelled: a character, a pairing found as a site spells its Japanese names
+        val spelled = facet in SPELLED
         return found.candidates.map {
             val name = found.names[it.key] ?: it.key
+            val names = named[it.key]?.let { all -> (listOf(name) + all).distinct() }
             Candidate(
                 key = it.key,
                 name = name,
@@ -100,7 +104,8 @@ class SuggestionsController(
                 named = it.named.takeIf { n -> n },
                 url = pages[it.key],
                 description = described[it.key],
-                names = named[it.key]?.let { all -> (listOf(name) + all).distinct() },
+                names = names,
+                spellings = if (spelled) NameSpellings.of(names ?: listOf(name)) else null,
             )
         }
     }
@@ -139,5 +144,8 @@ class SuggestionsController(
         /** The facets whose values are entries of a catalogue of universes. */
         private val PAGED =
             setOf(UniverseFacets.UNIVERSE, UniverseFacets.CHARACTERS, UniverseFacets.SECONDARY_CHARACTERS)
+
+        /** The facets whose values are named as the sites spell them: the characters and the pairings of them. */
+        private val SPELLED = UniverseFacet.CHARACTER_FACETS + UniverseFacets.PAIRINGS
     }
 }

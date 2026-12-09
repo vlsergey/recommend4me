@@ -68,6 +68,7 @@ class UniverseEntriesController(
                     character = c.id,
                     value = UniverseFacet.valueOf(catalogue, c.id),
                     names = c.names,
+                    spellings = NameSpellings.of(c.names),
                     url = c.url,
                     classes = c.classes,
                     included = e.included,

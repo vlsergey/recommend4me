@@ -197,8 +197,8 @@
             (candidates) => {
               hints = candidates.map((c) => ({
                 name: nameOf(c),
-                // Every name a character goes by: found by any of them
-                names: c.names,
+                // Every name a character goes by, and how else they are spelled ("Наруто Узумаки" of "Наруто Удзумаки"): found by any of them
+                names: [...(c.names || []), ...(c.spellings || [])],
                 key: c.key,
                 nameKey: c.nameKey,
                 description: c.description,
