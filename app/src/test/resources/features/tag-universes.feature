@@ -2,7 +2,7 @@ Feature: The groups of the tags and the tags of a universe
   Every tag is of a group, one list of them for the whole application in the order a work's tags are shown, the
   spoilers among them; a tag is general or of one universe, offered to the works of that universe alone - a crossover
   taking the tags of each of its universes - and a general tag is never under a tag of a universe (docs/tagging.md).
-  Of a site of its own ("tagverse"), its models of its own works.
+  Of a site of its own ("tagverse") of a kind of books of its own ("agentbooks"), its models of its own works.
 
   Scenario: The groups listed in their order, a tag put in a group and made of a universe, the list filtered by them
     Then the groups of the tags are, in order:

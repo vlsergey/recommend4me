@@ -9919,8 +9919,9 @@ components:
           $ref: '#/components/schemas/DecisionSubject'
         decision:
           type: object
-          additionalProperties: true
-          description: What was decided, as the agent wrote it
+          description: What was decided, as the agent wrote it - a value of it may be null ("universe" of a general tag)
+          additionalProperties:
+            nullable: true
         rule:
           type: string
           description: The rule of the dictionary it follows (docs/tagging.md, section 9), its number
@@ -9954,7 +9955,9 @@ components:
           $ref: '#/components/schemas/DecisionSubject'
         decision:
           type: object
-          additionalProperties: true
+          description: What was decided, as the agent wrote it - a value of it may be null ("universe" of a general tag)
+          additionalProperties:
+            nullable: true
         rule:
           type: string
         ruleVersion:

@@ -9,6 +9,7 @@ import io.github.vlsergey.recommend4me.encoder.PieceEncoder
 import io.github.vlsergey.recommend4me.encoder.PieceProjection
 import io.github.vlsergey.recommend4me.encoder.TextEncoder
 import io.github.vlsergey.recommend4me.encoder.TextKind
+import io.github.vlsergey.recommend4me.scenario.agent.AgentNoteSteps
 import io.github.vlsergey.recommend4me.scenario.author.AuthorSteps
 import io.github.vlsergey.recommend4me.scenario.draft.DraftSteps
 import io.github.vlsergey.recommend4me.scenario.item.ListSteps
@@ -66,8 +67,25 @@ class SitePlugins {
 
     @Bean fun universeSite(): Source = SiteSource("universesite")
 
-    /** The site of the scenarios of the tags of universes (`tag-universes.feature`). */
-    @Bean fun tagUniverseSite(): Source = SiteSource(TagSortSteps.SITE)
+    /** The site of the scenarios of the tags of universes (`tag-universes.feature`), of the agents' books. */
+    @Bean fun tagUniverseSite(): Source = SiteSource(TagSortSteps.SITE, AgentNoteSteps.TYPE)
+
+    /** The site of the scenarios of the AI agents' notes (`agent-notes.feature`), of the agents' books. */
+    @Bean fun noteSite(): Source = SiteSource(AgentNoteSteps.SITE, AgentNoteSteps.TYPE)
+
+    /**
+     * The content type of the scenarios of the agents and of the tags of universes ([AgentNoteSteps.TYPE]), a kind of
+     * books of its own: their works and answers move no model nor pair of works of the other scenarios' books.
+     */
+    @Bean
+    fun agentType(): ContentType =
+        ContentType(
+            AgentNoteSteps.TYPE,
+            universes = true,
+            facets = Books.TYPE.facets,
+            layer = Books.TYPE.layer,
+            numbers = Books.TYPE.numbers,
+        )
 
     @Bean fun originalSite(): Source = SiteSource(OriginalSteps.SITE)
 

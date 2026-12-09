@@ -3,149 +3,150 @@ Feature: The notes and the decisions of the AI agents
   matcher finds saying it answered on the work as the user's are, the digests of the portions of its items, what the
   agents know of a universe's canon, every decision they make by the rules of the dictionary: kept in a database of
   their own, the dictionaries keeping the results alone, and moved as the works, the tags and the universes they name
-  are merged (docs/tagging.md).
+  are merged (docs/tagging.md). Of a site of its own ("notesite") of a kind of books of its own ("agentbooks").
 
   Scenario: Statements written, read, matched and answered on the work, kept as its works are merged and split
     Given the user adds the universe "U2" of "fake"
-    And the extension sends the works of "universesite":
+    And the extension sends the works of "notesite":
       | work | title         | tags            | annotation                                |
       | an1  | The wing      | anspace,anstorm | The Pilot flies. The Captain waits below. |
       | an2  | The wing, too | anspace         | The Pilot flies again. The Captain waits. |
-    And the user answers on the works "an1" of "universesite":
+    And the user answers on the works "an1" of "notesite":
       | field    | value      | answer |
       | universe | U2 of fake | yes    |
-    When a reader says of the work "an1" of "universesite":
+    When a reader says of the work "an1" of "notesite":
       | field                | group | role   | text                       | quote             | part |
       | characters           |       | central | The Pilot flies the wing  | The Pilot flies.  | p0   |
       | pairings             |       |        | The Pilot and the Captain are together |   |      |
       | tags                 | place |        | It happens in open space   | The Pilot flies.  | p0   |
       | tags                 | harm  |        | Someone is lost in a storm |                   |      |
       | secondary-characters |       | active | The Captain waits below    | The Captain waits | p0   |
-    And the matcher finds the statement "It happens in open space" of the work "an1" of "universesite" said by:
+    And the matcher finds the statement "It happens in open space" of the work "an1" of "notesite" said by:
       | anspace |
-    And the matcher finds the statement "Someone is lost in a storm" of the work "an1" of "universesite" said by:
+    And the matcher finds the statement "Someone is lost in a storm" of the work "an1" of "notesite" said by:
       | proposed | Lost in a storm |
-    And the matcher finds the statement "The Captain waits below" of the work "an1" of "universesite" said by:
+    And the matcher finds the statement "The Captain waits below" of the work "an1" of "notesite" said by:
       | fake:C2 |
-    And the matcher finds the statement "The Pilot flies the wing" of the work "an1" of "universesite" said by:
+    And the matcher finds the statement "The Pilot flies the wing" of the work "an1" of "notesite" said by:
       | fake:C1 |
-    And the matcher finds the statement "The Pilot and the Captain are together" of the work "an1" of "universesite" said by:
+    And the matcher finds the statement "The Pilot and the Captain are together" of the work "an1" of "notesite" said by:
       | pair:fake:C1\|fake:C2 |
-    Then the statements of the work "an1" of "universesite" are:
+    Then the statements of the work "an1" of "notesite" are:
       | field                | group | role   | text                       | item                | values  | proposed        |
-      | characters           |       | central | The Pilot flies the wing | an1 of universesite | Pilot | |
+      | characters           |       | central | The Pilot flies the wing | an1 of notesite | Pilot | |
       | pairings             |       |        | The Pilot and the Captain are together | | Pilot / Captain | |
-      | secondary-characters |       | active | The Captain waits below    | an1 of universesite | Captain |                 |
-      | tags                 | place |        | It happens in open space   | an1 of universesite | Anspace |                 |
+      | secondary-characters |       | active | The Captain waits below    | an1 of notesite | Captain |                 |
+      | tags                 | place |        | It happens in open space   | an1 of notesite | Anspace |                 |
       | tags                 | harm  |        | Someone is lost in a storm |                     |         | Lost in a storm |
-    And the work "an1" of "universesite" has of its secondary-characters:
+    And the work "an1" of "notesite" has of its secondary-characters:
       | what  | values  |
       | shown | fake:C2 |
-    And the work "an1" of "universesite" has of its characters:
+    And the work "an1" of "notesite" has of its characters:
       | what  | values  |
       | shown | fake:C1 |
-    And the work "an1" of "universesite" has of its pairings:
+    And the work "an1" of "notesite" has of its pairings:
       | what  | values          |
       | given | Pilot / Captain |
-    And the user's words on the tags of the work "an1" of "universesite" are:
+    And the user's words on the tags of the work "an1" of "notesite" are:
       | anspace | yes |
     # Two works one: the statements of both are of the one kept; told apart, those quoting the item taken out go with it
-    When the user says the work "an1" of "universesite" and the work "an2" of "universesite" of "books" are one work
-    Then the statements of the work "an2" of "universesite" are:
+    When the user says the work "an1" of "notesite" and the work "an2" of "notesite" of "agentbooks" are one work
+    Then the statements of the work "an2" of "notesite" are:
       | text                       | item                |
-      | The Pilot flies the wing | an1 of universesite |
+      | The Pilot flies the wing | an1 of notesite |
       | The Pilot and the Captain are together | |
-      | The Captain waits below    | an1 of universesite |
-      | It happens in open space   | an1 of universesite |
+      | The Captain waits below    | an1 of notesite |
+      | It happens in open space   | an1 of notesite |
       | Someone is lost in a storm |                     |
-    When the user says of the pairs of works of "books":
+    When the user says of the pairs of works of "agentbooks":
       | first               | second              | word      |
-      | an2 of universesite | an1 of universesite | DIFFERENT |
-    Then the statements of the work "an2" of "universesite" are:
+      | an2 of notesite | an1 of notesite | DIFFERENT |
+    Then the statements of the work "an2" of "notesite" are:
       | text                       |
       | The Pilot and the Captain are together |
       | Someone is lost in a storm |
-    And the statements of the work "an1" of "universesite" are:
+    And the statements of the work "an1" of "notesite" are:
       | text                     |
       | The Pilot flies the wing |
       | The Captain waits below  |
       | It happens in open space |
     # Two tags merged: the statement found said by the one merged is said by the one kept
-    When the user says on the screens of the tags of "universesite":
+    When the user says on the screens of the tags of "notesite":
       | tag     | says           | what    |
       | anspace | is merged into | anstorm |
-    Then the statements of the work "an1" of "universesite" are:
+    Then the statements of the work "an1" of "notesite" are:
       | text                     | values  |
       | The Pilot flies the wing | Pilot |
       | The Captain waits below  | Captain |
       | It happens in open space | Anstorm |
-    When the statement "The Captain waits below" of the work "an1" of "universesite" is deleted
-    Then the statements of the work "an1" of "universesite" are:
+    When the statement "The Captain waits below" of the work "an1" of "notesite" is deleted
+    Then the statements of the work "an1" of "notesite" are:
       | text                     |
       | The Pilot flies the wing |
       | It happens in open space |
 
   Scenario: Digests written, read, kept as the works are merged, deleted
-    Given the extension sends the works of "universesite":
+    Given the extension sends the works of "notesite":
       | work | title     | tags    | annotation        |
       | ad1  | The march | adtrail | A march begins    |
       | ad2  | The march | adtrail | The march goes on |
-    When a reader digests the work "ad1" of "universesite":
+    When a reader digests the work "ad1" of "notesite":
       | first | last | text                          |
       | p0    | p2   | The march begins at the river |
       | p3    | p3   | The river is crossed by night |
-    And a reader digests the work "ad2" of "universesite":
+    And a reader digests the work "ad2" of "notesite":
       | first | last | text                    |
       | p0    | p0   | The march goes on alone |
-    When the user says the work "ad1" of "universesite" and the work "ad2" of "universesite" of "books" are one work
-    Then the digests of the work "ad2" of "universesite" are:
+    When the user says the work "ad1" of "notesite" and the work "ad2" of "notesite" of "agentbooks" are one work
+    Then the digests of the work "ad2" of "notesite" are:
       | item                | first | last | text                          |
-      | ad1 of universesite | p0    | p2   | The march begins at the river |
-      | ad1 of universesite | p3    | p3   | The river is crossed by night |
-      | ad2 of universesite | p0    | p0   | The march goes on alone       |
-    When the digest "The river is crossed by night" of the work "ad1" of "universesite" is deleted
-    Then the digests of the work "ad1" of "universesite" are:
+      | ad1 of notesite | p0    | p2   | The march begins at the river |
+      | ad1 of notesite | p3    | p3   | The river is crossed by night |
+      | ad2 of notesite | p0    | p0   | The march goes on alone       |
+    When the digest "The river is crossed by night" of the work "ad1" of "notesite" is deleted
+    Then the digests of the work "ad1" of "notesite" are:
       | item                | first | last | text                          |
-      | ad1 of universesite | p0    | p2   | The march begins at the river |
-      | ad2 of universesite | p0    | p0   | The march goes on alone       |
+      | ad1 of notesite | p0    | p2   | The march begins at the river |
+      | ad2 of notesite | p0    | p0   | The march goes on alone       |
 
   Scenario: A universe's facts written, read, made a tag, kept as the universe is merged into another, deleted
-    Given the extension sends the works of "universesite":
+    Given the extension sends the works of "notesite":
       | work | title      | tags     | annotation          | fandoms     |
       | af1  | The siege  | afsiege  | The walls fall      | afelm:Afelm |
       | af2  | The relief | afrelief | The walls are saved | afoak:Afoak |
     And the background has run
-    When an agent knows of the universe "fandom afelm of universesite":
+    When an agent knows of the universe "fandom afelm of notesite":
       | group        | name               | ordinal | when         |
       | canon-events | The siege of walls | 2       | the 2nd year |
       | place        | The walls          |         |              |
       | canon-events | The founding       | 1       | the 1st year |
-    And the fact "The siege of walls" of the universe "fandom afelm of universesite" is made the tag "afsiege" of "universesite"
-    Then the facts of the universe "fandom afelm of universesite" are:
+    And the fact "The siege of walls" of the universe "fandom afelm of notesite" is made the tag "afsiege" of "notesite"
+    Then the facts of the universe "fandom afelm of notesite" are:
       | group        | name               | ordinal | tag     |
       | place        | The walls          |         |         |
       | canon-events | The founding       | 1       |         |
       | canon-events | The siege of walls | 2       | Afsiege |
     When the user relates the universes:
       | universe                     | relation    | other                        |
-      | fandom afelm of universesite | merged into | fandom afoak of universesite |
-    Then the facts of the universe "fandom afoak of universesite" are:
+      | fandom afelm of notesite | merged into | fandom afoak of notesite |
+    Then the facts of the universe "fandom afoak of notesite" are:
       | group        | name               | ordinal | tag     |
       | place        | The walls          |         |         |
       | canon-events | The founding       | 1       |         |
       | canon-events | The siege of walls | 2       | Afsiege |
-    When the fact "The siege of walls" of the universe "fandom afoak of universesite" is made the tag "nothing" of "universesite"
-    And the fact "The walls" of the universe "fandom afoak of universesite" is deleted
-    Then the facts of the universe "fandom afoak of universesite" are:
+    When the fact "The siege of walls" of the universe "fandom afoak of notesite" is made the tag "nothing" of "notesite"
+    And the fact "The walls" of the universe "fandom afoak of notesite" is deleted
+    Then the facts of the universe "fandom afoak of notesite" are:
       | group        | name               | ordinal | tag |
       | canon-events | The founding       | 1       |     |
       | canon-events | The siege of walls | 2       |     |
 
   Scenario: Decisions written, listed by their rule, their tag and their kind, one undone
-    Given the extension sends the works of "universesite":
+    # Sent as the agents send them, what each decided holding a value of none - the universe of a general tag
+    Given the extension sends the works of "notesite":
       | work | title    | tags          | annotation      |
       | dc1  | The lake | dclake,dcpond | A lake and pond |
-    When the agents decide of the tags of "universesite":
+    When the agents decide of the tags of "notesite":
       | kind       | tags          | rule  | version | why                     | verdict |
       | tagGroup   | dclake        | dc-r1 | 3       | A lake is a place       | agreed  |
       | tagGroup   | dcpond        | dc-r1 | 3       | A pond is a place       |         |
@@ -155,7 +156,7 @@ Feature: The notes and the decisions of the AI agents
       | kind     | why               | undone | verdict |
       | tagGroup | A pond is a place | yes    |         |
       | tagGroup | A lake is a place | no     | agreed  |
-    And the decisions of the tag "dcpond" of "universesite" are:
+    And the decisions of the tag "dcpond" of "notesite" are:
       | kind       | why                     | undone | verdict |
       | tagsMerged | A pond is a little lake | no     |         |
       | tagGroup   | A pond is a place       | yes    |         |

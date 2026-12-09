@@ -87,6 +87,6 @@ class AgentDecisionsController(private val stores: Stores, private val json: Jso
         const val MAX_PAGE = 1000
 
         /** What a decision decided, as the agent wrote it. */
-        val DECISION = object : TypeReference<Map<String, Any>>() {}
+        val DECISION = object : TypeReference<Map<String, Any?>>() {}
     }
 }

@@ -194,10 +194,16 @@ class AgentNoteSteps(
         assertEquals(rows.asLists().drop(1).map { r -> r.map { it.orEmpty() } }, shown)
     }
 
-    private companion object {
-        const val READER = "a reader of the tests"
-        const val TAGS = "tags"
-        const val PROPOSED = "proposed"
-        const val NOTHING = "nothing"
+    companion object {
+        /** The site of the scenarios of the agents' notes: its models and its pairs of works of its own works alone. */
+        const val SITE = "notesite"
+
+        /** Its content type, a kind of books of its own, shared with the scenarios of the tags of universes. */
+        const val TYPE = "agentbooks"
+
+        private const val READER = "a reader of the tests"
+        private const val TAGS = "tags"
+        private const val PROPOSED = "proposed"
+        private const val NOTHING = "nothing"
     }
 }

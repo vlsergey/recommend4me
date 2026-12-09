@@ -14,15 +14,31 @@ import io.github.vlsergey.recommend4me.refusal.assertNotFound
 import io.github.vlsergey.recommend4me.scenario.tag.tagOf
 import io.github.vlsergey.recommend4me.source.Stores
 import kotlin.test.assertEquals
+import org.springframework.http.MediaType
+import org.springframework.test.web.servlet.MockMvc
+import org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post
+import org.springframework.test.web.servlet.setup.MockMvcBuilders
+import org.springframework.web.context.WebApplicationContext
+import tools.jackson.core.type.TypeReference
+import tools.jackson.databind.json.JsonMapper
 
 /**
  * The decisions the AI agents make by the rules of the dictionary (docs/tagging.md): written many at once, a page of
  * them asked by a rule, a tag decided of, a kind, one undone as a later one replaces it.
  */
-class AgentDecisionSteps(private val stores: Stores, private val decisions: AgentDecisionsController) {
+class AgentDecisionSteps(
+    private val stores: Stores,
+    private val decisions: AgentDecisionsController,
+    private val json: JsonMapper,
+    context: WebApplicationContext,
+) {
+    /** The application asked over HTTP, as the agents ask it: the JSON they send read as the application reads it. */
+    private val agents: MockMvc = MockMvcBuilders.webAppContextSetup(context).build()
+
     /**
      * Decisions made, a row one: its "kind", the site's "tags" of [source] decided of (comma-separated), the "rule" and
-     * its "version", "why"; the "verdict" of a reviewer.
+     * its "version", "why"; the "verdict" of a reviewer. What each decided holds a value of none - the universe of a
+     * general tag -, kept as it was sent.
      */
     @When("the agents decide of the tags of {string}:")
     fun decide(source: String, rows: DataTable) {
@@ -31,7 +47,7 @@ class AgentDecisionSteps(private val stores: Stores, private val decisions: Agen
                 NewAgentDecision(
                     kind = AgentDecisionKind.forValue(row.getValue("kind")!!),
                     subject = DecisionSubject(tags = tagsOf(source, row.getValue("tags")!!)),
-                    decision = mapOf("said" to row.getValue("why")!!),
+                    decision = mapOf("said" to row.getValue("why")!!, "universe" to null),
                     rule = row.getValue("rule")!!,
                     ruleVersion = row.getValue("version")!!,
                     agent = AGENT,
@@ -40,7 +56,12 @@ class AgentDecisionSteps(private val stores: Stores, private val decisions: Agen
                     reviewer = row["verdict"]?.takeIf { it.isNotEmpty() }?.let { REVIEWER },
                 )
             }
-        assertEquals(made.map { it.why }, decisions.addAgentDecisions(made).body!!.map { it.why })
+        val sent =
+            post("/api/agents/decisions").contentType(MediaType.APPLICATION_JSON).content(json.writeValueAsString(made))
+        val answer = agents.perform(sent).andReturn().response
+        assertEquals(200, answer.status, answer.contentAsString)
+        val written = json.readValue(answer.contentAsString, WRITTEN)
+        assertEquals(made.map { it.why to it.decision }, written.map { it.why to it.decision })
     }
 
     private fun tagsOf(source: String, names: String): List<String> =
@@ -88,5 +109,8 @@ class AgentDecisionSteps(private val stores: Stores, private val decisions: Agen
         const val AGENT = "an agent of the tests"
         const val REVIEWER = "a reviewer of the tests"
         const val PAGE = 1000
+
+        /** The decisions written, as the application answers them. */
+        val WRITTEN = object : TypeReference<List<AgentDecision>>() {}
     }
 }
