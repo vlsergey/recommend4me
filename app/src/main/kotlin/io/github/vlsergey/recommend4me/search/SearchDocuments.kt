@@ -195,7 +195,8 @@ class SearchDocuments(private val suggestions: FacetSuggestions, private val lis
 
         /**
          * What the document of the item [id] is made of: the fields but its chapters ([own]) whole, the [language]; of
-         * its chapters, their titles and their texts' hashes; and the version of how documents are made ([DOCUMENTS]).
+         * its chapters, their titles, their texts' hashes and the form their texts are read in; and the version of how
+         * documents are made ([DOCUMENTS]).
          */
         private fun printOf(id: Long, own: List<SearchField>, language: String?): Long {
             val text = StringBuilder()
@@ -218,6 +219,8 @@ class SearchDocuments(private val suggestions: FacetSuggestions, private val lis
                 put(p.title)
                 put(p.hash)
             }
+            // The form the chapters are read in: their hashes are of the texts as the site gave them
+            put(TextForm.NORMALIZED)
             return Vectors.keyOf(text.toString())
         }
 
