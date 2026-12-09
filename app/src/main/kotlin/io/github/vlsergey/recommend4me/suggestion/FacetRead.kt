@@ -104,7 +104,7 @@ internal class FacetRead(
         owned.corrected.values.forEach { values += it[facet.key].orEmpty() }
         owned.answers.values.forEach { list -> list.forEach { if (it.facet == facet.key) values += it.key } }
         val (rows, _) = contextOf(emptyList())
-        return PortionCount(values, rows)
+        return PortionCount(values, rows, asked.cast?.vectors?.keys.orEmpty())
     }
 
     /**
@@ -303,9 +303,10 @@ internal class FacetRead(
 
 /**
  * What a portion of the works of a pass tells of the value side of a facet ([FacetRead.counted]): the [values] its
- * works have or were answered of, the keys of every work's [context], in its order.
+ * works have or were answered of, the keys of every work's [context], in its order, the [castTexts] of their lines with
+ * vectors.
  */
-internal class PortionCount(val values: Set<String>, val context: List<List<String>>)
+internal class PortionCount(val values: Set<String>, val context: List<List<String>>, val castTexts: Set<String>)
 
 /**
  * EVERY WORK'S ARRAY MADE SIDE BY SIDE ON EVERY CORE: each of its own work alone, of what is read already — of

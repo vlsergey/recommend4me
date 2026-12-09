@@ -46,8 +46,8 @@ class EveryWork(
         val average = averageOf(type)
         tasks.progress(0.0, TaskStep.READ_GRADED)
         val interest = interestOf(type)
-        return reader.gradedWorks(type, average.averages, interest.keys, ratingsOf(type), interest) {
-            if (withLikeness) likenesses.forTraining(type, average.pictureCenter) else likenesses.stored(type)
+        return reader.gradedWorks(type, average.averages, interest.keys, ratingsOf(type), interest) { graded ->
+            if (withLikeness) likenesses.forTraining(type, average.pictureCenter, graded) else likenesses.stored(type)
         }
     }
 

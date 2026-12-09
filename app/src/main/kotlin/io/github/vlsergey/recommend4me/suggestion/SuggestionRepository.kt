@@ -10,8 +10,17 @@ import org.jooq.DSLContext
 import tools.jackson.databind.JsonNode
 import tools.jackson.databind.json.JsonMapper
 
-/** The fitted state of a facet's suggester: its [content] fitted on from the next time. */
-class StoredSuggester(val suggester: String, val content: ByteArray)
+/**
+ * The fitted state of a facet's suggester, the fingerprint of the whole facet it was fitted on, and the values it
+ * chooses from ([values]: empty of a state fitted before they were kept).
+ */
+class StoredSuggester(
+    val suggester: String,
+    private val fittedAt: Instant,
+    val basis: Long,
+    val content: ByteArray,
+    val values: List<String>,
+)
 
 /**
  * A facet's model as a work read is scored by ([FittedSuggester.model]): of the [suggester], of the values [values] in
@@ -70,15 +79,25 @@ class SuggestionRepository(private val db: DSLContext, private val source: Strin
     /** The facet's suggester as fitted: its columns alone, not its scoring and its report read for nothing. */
     fun suggester(facet: String): StoredSuggester? {
         val s = FACET_SUGGESTER
-        return db.select(s.SUGGESTER, s.CONTENT).from(s).where(s.SOURCE.eq(source), s.FACET.eq(facet)).fetchOne {
-            StoredSuggester(it.value1()!!, it.value2()!!)
-        }
+        return db.select(s.SUGGESTER, s.FITTED_AT, s.BASIS, s.CONTENT, s.VALUE_KEYS)
+            .from(s)
+            .where(s.SOURCE.eq(source), s.FACET.eq(facet))
+            .fetchOne {
+                StoredSuggester(
+                    it.value1()!!,
+                    it.value2()!!,
+                    it.value3()!!,
+                    it.value4()!!,
+                    it.value5()?.split(LINE)?.filter { k -> k.isNotEmpty() }.orEmpty(),
+                )
+            }
     }
 
     fun saveSuggester(
         facet: String,
         suggester: String,
         fittedAt: Instant,
+        basis: Long,
         content: ByteArray,
         values: List<String>,
         scoring: ByteArray?,
@@ -94,6 +113,7 @@ class SuggestionRepository(private val db: DSLContext, private val source: Strin
             .set(s.FACET, facet)
             .set(s.SUGGESTER, suggester)
             .set(s.FITTED_AT, fittedAt)
+            .set(s.BASIS, basis)
             .set(s.CONTENT, content)
             .set(s.VALUE_KEYS, keys)
             .set(s.SCORING, scoring)
@@ -105,6 +125,7 @@ class SuggestionRepository(private val db: DSLContext, private val source: Strin
             .onDuplicateKeyUpdate()
             .set(s.SUGGESTER, suggester)
             .set(s.FITTED_AT, fittedAt)
+            .set(s.BASIS, basis)
             .set(s.CONTENT, content)
             .set(s.VALUE_KEYS, keys)
             .set(s.SCORING, scoring)
@@ -120,6 +141,17 @@ class SuggestionRepository(private val db: DSLContext, private val source: Strin
     fun keepCalibration(facet: String, calibration: Calibration) {
         db.update(FACET_SUGGESTER)
             .set(FACET_SUGGESTER.CALIBRATION, calibration.pack())
+            .where(FACET_SUGGESTER.SOURCE.eq(source), FACET_SUGGESTER.FACET.eq(facet))
+            .execute()
+    }
+
+    /**
+     * The values the facet's model chooses from, and its scoring of them, kept beside a state fitted before they were.
+     */
+    fun keepValues(facet: String, values: List<String>, scoring: ByteArray?) {
+        db.update(FACET_SUGGESTER)
+            .set(FACET_SUGGESTER.VALUE_KEYS, values.joinToString(LINE))
+            .set(FACET_SUGGESTER.SCORING, scoring)
             .where(FACET_SUGGESTER.SOURCE.eq(source), FACET_SUGGESTER.FACET.eq(facet))
             .execute()
     }

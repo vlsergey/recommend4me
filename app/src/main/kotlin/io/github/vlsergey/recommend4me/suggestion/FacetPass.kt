@@ -80,13 +80,13 @@ internal class FacetPass(
      * THE WALK OF THE WORKS' VALUES ALONE: what the works [only] tell of the value side of the facet ([ValueCount]).
      */
     fun counted(only: Collection<Long>): ValueCount {
-        val count = ValueCount()
+        val count = ValueCount(facet.key)
         forEach(inputs = false, only = only) { p ->
             val told =
                 DatabaseRefused.during(FacetChain.computation(store, facet)) {
                     FacetData.count(store, facet, encoder, p.read, p.made, p.vocabulary, p.lines)
                 }
-            count.add(p.read, told, p.vocabulary)
+            count.add(p.read, told, p.vocabulary, p.lines?.asked?.reader?.id)
         }
         return count
     }
@@ -97,7 +97,15 @@ internal class FacetPass(
      */
     fun side(counted: ValueCount, answers: List<FacetCorrection>): ValueSide {
         val vocabulary = once.type.valueSide(store, facet, counted)
-        return ValueSide.of(store, facet, encoder, counted, vocabulary, answers)
+        return ValueSide.of(
+            store,
+            facet,
+            encoder,
+            counted,
+            vocabulary,
+            answers,
+            store.wholeLinks(once.type.reads)[facet.key],
+        )
     }
 
     /** The task of the portion [p] of the value [side], made with the database refused. */

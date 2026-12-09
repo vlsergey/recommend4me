@@ -5,14 +5,16 @@ import io.github.vlsergey.recommend4me.encoder.TextEncoder
 import io.github.vlsergey.recommend4me.matrix.Matrix
 import io.github.vlsergey.recommend4me.source.FacetDef
 import io.github.vlsergey.recommend4me.source.SourceStore
+import io.github.vlsergey.recommend4me.tag.WholeLinks
 import java.util.IdentityHashMap
 
 /**
  * THE VALUE SIDE OF A PASS OVER A FACET ([TaskPortions.values]), alike for every portion of its works: the [values]
  * chosen from — every value the site, the drafts, the site's examples or the user give any work, and every value the
  * dictionary knows besides — with the vectors of their names ([names]), their [groupings], the names they go by as
- * texts ([hints], [hintTexts]); the columns of the context ([contextKeys]: of a value more than one work has alone).
- * Made of a walk over every work ([ValueCount]) before the portions are read for the fitting.
+ * texts ([hints], [hintTexts]); the columns of the context ([contextKeys]: of a value more than one work has alone);
+ * the fingerprint of the whole facet ([basis]). Made of a walk over every work ([ValueCount]) before the portions are
+ * read for the fitting.
  */
 internal class ValueSide(
     val values: List<String>,
@@ -21,6 +23,7 @@ internal class ValueSide(
     val hints: List<NameHint>,
     val hintTexts: Matrix,
     val contextKeys: List<String>,
+    val basis: Long,
 ) {
     val index = ValueIndex(values)
 
@@ -57,7 +60,8 @@ internal class ValueSide(
          * The value side of the [facet] of what the walk over every work [counted], of the dictionary's word on its
          * values — those known with the text of their names, their groups, the names they go by ([vocabulary], of the
          * value side alone) — and of every answer of the source ([answers]): the names the user gave values among them.
-         * The names encoded where missing.
+         * The names encoded where missing; [hierarchy]: the links of the facet's tags under others, every one, part of
+         * its basis.
          */
         fun of(
             store: SourceStore,
@@ -66,14 +70,24 @@ internal class ValueSide(
             counted: ValueCount,
             vocabulary: Vocabulary?,
             answers: List<FacetCorrection>,
+            hierarchy: WholeLinks?,
         ): ValueSide {
             val known = vocabulary?.values.orEmpty()
             val values = (counted.values + known.keys).distinct().sorted()
             val index = ValueIndex(values)
             val names = ValueNames.matrix(store, facet.key, values, index, answers, known, encoder, asKept = false)
             val groupings = vocabulary?.groupings?.invoke(values).orEmpty()
+            val hintNames = vocabulary?.hints?.names.orEmpty()
             val (hints, hintTexts) = hints(store, facet, encoder, index, vocabulary)
-            return ValueSide(values, names, groupings, hints, hintTexts, counted.contextKeys())
+            return ValueSide(
+                values,
+                names,
+                groupings,
+                hints,
+                hintTexts,
+                counted.contextKeys(),
+                FacetBasis.of(counted.print, values, groupings, hintNames, hierarchy, counted.castSignature()),
+            )
         }
 
         /**
@@ -109,30 +123,46 @@ internal class ValueSide(
 /**
  * WHAT A WALK OVER EVERY WORK OF A SOURCE TELLS OF THE VALUE SIDE OF A FACET ([ValueSide]), a portion after another in
  * the order of the works' ids ([add]), no work kept: the values the works have or were answered of ([values]); how many
- * works have each key of the context, in the order the works first have them; the pairs of characters every work may
- * have, of a facet of pairings — its values; how many works there are. Its size is of the values, never of the works.
+ * works have each key of the context, in the order the works first have them; the texts of the lines with vectors; the
+ * pairs of characters every work may have, of a facet of pairings — its values; how many works there are; the works'
+ * fingerprints ([print]). Its size is of the values, never of the works.
  */
-internal class ValueCount {
+internal class ValueCount(facet: String) {
     val values = HashSet<String>()
     private val context = ContextCount()
+    private val castTexts = HashSet<String>()
+
+    /** The reader of the lines, by its id, of a facet that reads them. */
+    private var castReader: String? = null
 
     /** The values every work may have of a facet of pairings ([Vocabulary.paired]): of every work, its pairs. */
     val pairings = HashSet<String>()
+
+    val print = WorksPrint(facet)
 
     var works = 0
         private set
 
     /** The works of a portion [read], what they tell of the facet [counted], the dictionary's word on them. */
-    fun add(read: WorksRead, counted: PortionCount, vocabulary: Vocabulary?) {
+    fun add(read: WorksRead, counted: PortionCount, vocabulary: Vocabulary?, castReader: String?) {
         works += read.ids.size
         values += counted.values
         context.add(counted.context)
+        castTexts += counted.castTexts
+        this.castReader = castReader
         if (vocabulary?.paired == true)
             vocabulary.allowed?.let { of -> read.ids.forEach { pairings += of(it).orEmpty() } }
+        print.add(read)
     }
 
     /** The columns of the context ([ContextCount.keys]). */
     fun contextKeys(): List<String> = context.keys()
+
+    /**
+     * How the site's line was read ([TaskCast.signature][io.github.vlsergey.recommend4me.cast.TaskCast.signature]): the
+     * way, and how many texts of every work's line it read with vectors; null of a facet that reads none.
+     */
+    fun castSignature(): String? = castReader?.let { "$it:${castTexts.size}" }
 }
 
 /**

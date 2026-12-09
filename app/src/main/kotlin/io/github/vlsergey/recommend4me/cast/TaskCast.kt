@@ -6,9 +6,15 @@ import io.github.vlsergey.recommend4me.suggestion.InputBlock
  * WHAT THE WORKS' LINES OF CHARACTERS AND PAIRINGS MAKE OF A FACET'S TASK, BY THE WAY CHOSEN ([CastAsked]): its
  * [inputs] — the line encoded whole taken out, the way's blocks in its place — of every work the columns of its context
  * ([context]: the entries of the line as the site keeps them taken out, the way's columns in their place), the values
- * its line names ([named]).
+ * its line names ([named]), and the [signature] of the reading, for the basis of the facet's model: another way, more
+ * names encoded, is another task.
  */
-internal class TaskCast(val inputs: List<InputBlock>, val context: List<List<String>>, val named: List<List<String>>) {
+internal class TaskCast(
+    val inputs: List<InputBlock>,
+    val context: List<List<String>>,
+    val named: List<List<String>>,
+    val signature: String,
+) {
     companion object {
         /**
          * The task of the works [ids] — of each what its line says ([SaidLines.casts]), its [inputs] and the columns of
@@ -32,6 +38,7 @@ internal class TaskCast(val inputs: List<InputBlock>, val context: List<List<Str
                 inputs.filter { it !== line } + read.inputs,
                 context.mapIndexed { i, row -> row.filterNot { it.startsWith(ofEntries) } + read.context[i] },
                 read.named,
+                "${asked.reader.id}:${vectors.size}",
             )
         }
     }

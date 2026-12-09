@@ -481,13 +481,14 @@ through (`WorkPasses.worksRead`). A facet after another down the chain (`FacetFi
 the works:
 - once, of their values alone (no vector read): what its value side is made of (`ValueCount`) — the
   values the works have or were answered of, the keys of their context and how many works have each
-  (a key of one work alone no column), the pairs of characters the works may have. The value side
-  (`ValueSide`): those values and every one the dictionary knows, their names, groups and texts, the
-  columns of the context — of the values, never of the works;
-- as often as its suggester's fitting needs, of the same value side (`FacetPortions`): a facet walked
-  is fitted again, from the state kept — what it learns of changed, as its dates say
-  (`FacetInputDates`), and nothing keeps a fingerprint of what it learnt of; the calibration of
-  what the folds said of the works the user answered on, by their ids;
+  (a key of one work alone no column), the pairs of characters the works may have, the texts of
+  their lines read, the fingerprints of the works, streamed in the order of their ids whatever the
+  portions (`WorksPrint`). The value side (`ValueSide`): those values and every one the dictionary
+  knows, their names, groups and texts, the columns of the context, the basis of the facet — of the
+  values, never of the works;
+- as often as its suggester's fitting needs, of the same value side (`FacetPortions`), unless the
+  model kept was fitted on the same basis; the calibration of what the folds said of the works the
+  user answered on, by their ids;
 - of a calibrated facet, once to make the chances of the works rated and answered on by the model
   kept (`FacetScoring`): the chances of the values open to the model counted into a bounded
   histogram, of which the facet's cutoff is worked out for the next pass (`OpenChances`).

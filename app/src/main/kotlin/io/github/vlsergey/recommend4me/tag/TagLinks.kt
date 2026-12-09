@@ -16,7 +16,10 @@ interface TagLinks {
     fun childrenOf(tags: Collection<String>): Map<String, Set<String>>
 }
 
-/** EVERY LINK READ AT ONCE ([parents]: child to its parents): what a work reading every tag reads. */
+/**
+ * EVERY LINK READ AT ONCE ([parents]: child to its parents): what a model fitted on every work reads, the one kind of
+ * the links a fingerprint of what is learnt from them is made of ([signature]).
+ */
 class WholeLinks(private val parents: Map<String, Set<String>>) : TagLinks {
     private val children: Map<String, Set<String>> =
         parents
@@ -30,6 +33,10 @@ class WholeLinks(private val parents: Map<String, Set<String>>) : TagLinks {
     override fun parentsOf(tags: Collection<String>) = tags.mapNotNull { t -> parents[t]?.let { t to it } }.toMap()
 
     override fun childrenOf(tags: Collection<String>) = tags.mapNotNull { t -> children[t]?.let { t to it } }.toMap()
+
+    /** What the links are, for a fingerprint of what is learnt from them: of every link. */
+    fun signature(): String =
+        parents.entries.sortedBy { it.key }.joinToString(";") { (c, ps) -> c + ">" + ps.sorted().joinToString(",") }
 }
 
 /**

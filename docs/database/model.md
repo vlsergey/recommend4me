@@ -55,6 +55,7 @@ erDiagram
         VARCHAR suggester
         TIMESTAMPTZ fitted_at
         BLOB content
+        BIGINT basis
         CLOB report "null"
         BIGINT fit_millis "null"
         INTEGER items "null"
@@ -99,6 +100,8 @@ erDiagram
     mark_likeness {
         VARCHAR mark_kind PK
         TIMESTAMPTZ made_at
+        BIGINT fingerprint
+        BIGINT items
         BLOB calibration
     }
     mark_likeness_axes {
