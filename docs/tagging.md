@@ -224,10 +224,10 @@ directly through the API); a step moves down to a cheaper model only when a tria
    tag under its country, the work's own waits by rule 7; a canon character missing from the catalogue is listed for
    the catalogue's editors and answered once it is there. The checker of the normalization (below) rejects a work
    with a name left so.
-   **A normative tag never repeats a character or a pairing** (owner, 2026-12-09, of a tag "Квами" in a universe
+   **A normative tag never repeats a character, a pairing or a universe** (owner, 2026-12-09, of a tag "Квами" in a universe
    whose kwami are its characters): who is in a work and who is with whom are the fields of the characters and the
    pairings; a tag says what they do not — a kind of being in general, a relation's course, a deviation of a
-   character. A site's tag that only names a character or a couple is no normative tag at all: it is put away from the
+   character. A site's tag that only names a character, a couple or a universe («марвел») is no normative tag at all: it is put away from the
    tags (ignored, as the red bin does), its children placed under the general tags saying what they add ("Bisexual
    Harry Potter" under the bisexuality's tag, of the universe).
 3. **Normalization of the proposals**, a step of its own once a portion of works is read: the proposed tags of all
