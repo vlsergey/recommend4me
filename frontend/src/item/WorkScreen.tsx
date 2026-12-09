@@ -432,7 +432,7 @@ function LeftPage({
         {d.canRefresh && <RefreshButton item={ref} />}
       </div>
       <Tabs value={view} onValueChange={(v) => onView(v as View)}>
-        <TabsList className="h-auto flex-wrap">
+        <TabsList className="h-auto flex-wrap justify-start group-data-horizontal/tabs:h-auto">
           <TabsTrigger value="work">{t("WorkScreen.work")}</TabsTrigger>
           <TabsTrigger value="chapters">
             {partsLabel} {d.parts.length}
