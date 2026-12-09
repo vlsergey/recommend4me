@@ -39,6 +39,7 @@
   "error.tagSelf": "A tag cannot be linked with itself",
   "error.tagGeneralUnderUniverse": "A general tag cannot be under a tag of a universe",
   "error.tagThrough": "These tags are related through others — the link is changed on the tags between",
+  "error.tagUnderOtherUniverse": "«{{tag}}», under this tag, is of another universe — «{{universe}}»: take it from under the tag or bind it otherwise first",
   "error.tagUnderRejected": "This tag is under «{{tag}}», which you said the work has not: take that answer back first",
   "error.universeAbove": "This universe is above already: under it, it would be its own parent",
   "error.universeBelow": "This universe is below already: above it, it would be its own child",

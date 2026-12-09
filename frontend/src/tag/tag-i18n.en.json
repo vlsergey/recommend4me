@@ -178,6 +178,8 @@
   "TagSort.makeGeneral": "Make general",
   "TagSort.makeGeneralTitle": "The tag is offered to the works of every universe",
   "TagSort.placeholder": "A universe's name",
+  "TagSort.underToo_one": "With it, {{count, number}} general tag under it was bound to the universe",
+  "TagSort.underToo_other": "With it, {{count, number}} general tags under it were bound to the universe",
   "TagSort.universe": "Universe:",
   "TagSort.universeTitle": "A tag of a universe is offered to the works of that universe alone, and of the universes under it",
   "Spoiler.open": "Show the hidden ({{n, number}})",

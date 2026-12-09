@@ -1,6 +1,5 @@
 package io.github.vlsergey.recommend4me.tag
 
-import io.github.vlsergey.recommend4me.database.Which
 import io.github.vlsergey.recommend4me.refusal.Refusal
 import java.time.Instant
 import org.slf4j.LoggerFactory
@@ -74,45 +73,6 @@ class TagEditing(
         scope.tags.sorts.setGroup(ids, group)
         log.info("{}: {} tags put in the group {}", scope.id, ids.size, group)
         return tags.namingOf(scope, ids).inOrder(ids)
-    }
-
-    /**
-     * The tags [keys] made of the [universe] — general of none (docs/tagging.md, section 3): offered to the works of
-     * that universe alone, a crossover taking the tags of each of its universes. A general tag is never under a tag of
-     * a universe: refused so, as a whole. The models of the tags learn anew of the works they are offered to. Null when
-     * one of them is no tag, or the universe is none.
-     */
-    fun place(scope: TagScope, keys: List<String>, universe: Long?): List<NamedTag>? {
-        val known = universe == null || scope.tags.sorts.universeExists(universe)
-        val ids = keys.mapNotNull(scope::existing).takeIf { known && it.size == keys.size } ?: return null
-        scope.tags.transaction { t ->
-            t.sorts.setUniverse(ids, universe)
-            refuseGeneralUnderUniverse(t, ids)
-        }
-        log.info("{}: {} tags made of the universe {}", scope.id, ids.size, universe)
-        scope.types.forEach { events.publishEvent(TagChangeEvent(it)) }
-        return tags.namingOf(scope, ids).inOrder(ids)
-    }
-
-    /**
-     * A general tag right under a tag of a universe refused (docs/tagging.md, section 3): of the tags [ids] and those
-     * right above and under them, by the keys of the links — every link kept so, none is anywhere.
-     */
-    private fun refuseGeneralUnderUniverse(t: TagRepository, ids: Collection<Long>) {
-        val keys = ids.map(TagRepository::key)
-        val links = t.relations.keyed()
-        val pairs =
-            links.parentsOf(keys).flatMap { (child, parents) -> parents.map { child to it } } +
-                links.childrenOf(keys).flatMap { (parent, children) -> children.map { it to parent } }
-        if (pairs.isEmpty()) return
-        val sorts = t.sorts.of(Which.of(pairs.flatMap { it.toList() }.mapNotNull(TagRepository::idOf).distinct()))
-        fun universeOf(key: String) = TagRepository.idOf(key)?.let(sorts::get)?.universe
-        val wrong = pairs.firstOrNull { (child, parent) -> universeOf(child) == null && universeOf(parent) != null }
-        if (wrong != null)
-            throw Refusal.TAG_GENERAL_UNDER_UNIVERSE.refuse(
-                HttpStatus.BAD_REQUEST,
-                "The general tag ${wrong.first} would be under ${wrong.second}, a tag of a universe",
-            )
     }
 
     /** A word that is never said refused: of a tag to itself, of one through others — said of the tags between. */

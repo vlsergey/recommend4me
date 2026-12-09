@@ -27,9 +27,38 @@ function useTagSorting() {
   };
   return {
     group: async (tags: string[], group: TagGroupKey) => shown(unwrap(await api.PUT("/api/tags/group", { body: { tags, group } }))),
-    /** The universe of the tags; none makes them general. */
-    place: async (tags: string[], universe?: string) => shown(unwrap(await api.PUT("/api/tags/universe", { body: { tags, universe } }))),
+    /**
+     * The universe of the tags; none makes them general. Made of a universe, they take the general tags under them with
+     * them (docs/tagging.md, section 3): how many, the answer.
+     */
+    place: async (tags: string[], universe?: string) => {
+      const placed = unwrap(await api.PUT("/api/tags/universe", { body: { tags, universe } }));
+      shown(placed.tags);
+      return placed.under;
+    },
   };
+}
+
+/**
+ * How many general tags under the tags made of a universe went with them, as the last press was answered: said under
+ * the tools till the next press, nothing when none did.
+ */
+function useTakenUnder() {
+  const [under, setUnder] = useState(0);
+  return {
+    /** The press [placing] of the universe, its answer kept. */
+    placed: async (placing: Promise<number>) => {
+      setUnder(0);
+      setUnder(await placing);
+    },
+    line: under > 0 ? <TakenUnder n={under} /> : null,
+  };
+}
+
+/** The line telling that [n] general tags under the tags went with them to the universe. */
+function TakenUnder({ n }: { n: number }) {
+  const { t } = useTranslation("tag");
+  return <span className="text-xs text-muted-foreground">{t("TagSort.underToo", { count: n })}</span>;
 }
 
 /** A choice of a group of the tags, in the groups' order, by their words; with [any], the choice of none first. */
@@ -102,6 +131,7 @@ export function UniversePicker({ label, current, onPick }: { label: string; curr
 export function TagSortFields({ tag }: { tag: TagInfo }) {
   const { t } = useTranslation("tag");
   const sorting = useTagSorting();
+  const under = useTakenUnder();
   // A choice is its own press: disabled while it is kept, its failure said under it
   const group = useMutation({ mutationFn: (g: TagGroupKey) => sorting.group([tag.key], g) });
   return (
@@ -115,11 +145,12 @@ export function TagSortFields({ tag }: { tag: TagInfo }) {
         <span className="text-muted-foreground">{t("TagSort.universe")}</span>
         <span>{tag.universe ? tag.universe.name : t("TagSort.general")}</span>
         {tag.universe && (
-          <AsyncButton variant="ghost" size="sm" onClick={() => sorting.place([tag.key])} title={t("TagSort.makeGeneralTitle")}>
+          <AsyncButton variant="ghost" size="sm" onClick={() => under.placed(sorting.place([tag.key]))} title={t("TagSort.makeGeneralTitle")}>
             {t("TagSort.makeGeneral")}
           </AsyncButton>
         )}
-        <UniversePicker label={t("TagSort.choose")} current={tag.universe?.value} onPick={(u) => sorting.place([tag.key], u.value)} />
+        <UniversePicker label={t("TagSort.choose")} current={tag.universe?.value} onPick={(u) => under.placed(sorting.place([tag.key], u.value))} />
+        {under.line}
       </div>
     </div>
   );
@@ -132,6 +163,7 @@ export function TagSortFields({ tag }: { tag: TagInfo }) {
 export function TagSortBar({ chosen, onClear, disabled }: { chosen: string[]; onClear: () => void; disabled?: boolean }) {
   const { t } = useTranslation("tag");
   const sorting = useTagSorting();
+  const under = useTakenUnder();
   const [group, setGroup] = useState<TagGroupKey>(UNSORTED);
   return (
     <div className="flex flex-wrap items-center gap-2 rounded-lg border bg-muted/40 p-2 text-xs">
@@ -140,13 +172,14 @@ export function TagSortBar({ chosen, onClear, disabled }: { chosen: string[]; on
       <AsyncButton size="xs" variant="outline" disabled={disabled} onClick={() => sorting.group(chosen, group)} title={t("TagList.setGroupTitle")}>
         {t("TagList.setGroup")}
       </AsyncButton>
-      <AsyncButton size="xs" variant="outline" disabled={disabled} onClick={() => sorting.place(chosen)} title={t("TagSort.makeGeneralTitle")}>
+      <AsyncButton size="xs" variant="outline" disabled={disabled} onClick={() => under.placed(sorting.place(chosen))} title={t("TagSort.makeGeneralTitle")}>
         {t("TagSort.makeGeneral")}
       </AsyncButton>
       <Button size="xs" variant="ghost" onClick={onClear}>
         {t("TagList.unchoose")}
       </Button>
-      <UniversePicker label={t("TagSort.choose")} onPick={(u) => sorting.place(chosen, u.value)} />
+      <UniversePicker label={t("TagSort.choose")} onPick={(u) => under.placed(sorting.place(chosen, u.value))} />
+      {under.line}
     </div>
   );
 }

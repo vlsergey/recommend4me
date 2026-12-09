@@ -163,6 +163,13 @@ above it (`fandom_parent`). A crossover takes the tags of any of its universes. 
 for the characters: the suggester's task, the chances shown, the candidates of "…", and also the tags by text
 (`TextTags.leftOut`). The search of a tag to add finds every tag, a tag of another universe told so beside its name.
 
+A tag under a tag of a universe is of that universe by the hierarchy, and a general tag never stands under one
+(`tagGeneralUnderUniverse`). So a tag made of a universe takes with it, in the same write, every general tag under it,
+however far (`TagUniverses.place`): «Сильный Гарри» made of Harry Potter makes «Magically Powerful Harry Potter» under it
+of Harry Potter too, and the answer tells how many went with it (`TagsPlaced.under`), the screen of the tags saying so.
+A tag under it already of that universe, or of a universe under it, stays as it is; one of another universe refuses the
+whole write (`tagUnderOtherUniverse`, naming that tag and its universe). Made general, a tag takes nothing with it.
+
 ## 4. Spoilers
 
 A work the user has not graded shows behind an eye the tags of a spoiler group that are of a universe (owner,
@@ -182,8 +189,10 @@ work while it is open. A graded work shows them as any other. In the web interfa
   fields: a plugin declares its tabs (`WorkTab`), the application lists them (`GET /api/plugins`), and the web interface
   shows those whose module it holds (`frontend/src/plugins/<id>`).
 - API: `TagInfo.group`, `TagInfo.universe`; `GET /api/tags/groups`; `PUT /api/tags/group`, `PUT /api/tags/universe`
-  (one tag or many). Scenarios: a tag of a universe not offered to a work of another; offered to a crossover; a spoiler
-  hidden on an ungraded work and open on a graded one.
+  (one tag or many, answering `TagsPlaced`: the tags and how many general tags under them went with them). Scenarios: a
+  tag of a universe not offered to a work of another; offered to a crossover; a tag made of a universe taking the
+  general tags under it, one of another universe under it refused; a spoiler hidden on an ungraded work and open on a
+  graded one.
 
 ## 6. Sorting the existing tags (first)
 

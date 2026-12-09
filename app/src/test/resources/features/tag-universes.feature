@@ -54,13 +54,50 @@ Feature: The groups of the tags and the tags of a universe
       | tvgrove    | place | fandom alder of tagverse |
       | tvhearth   | time  | general                  |
       | tvwildwood | misc  | general                  |
-    # A general tag is never under a tag of a universe, and a tag with a general one under it is made of none
+    # A general tag is never under a tag of a universe, and a tag with one of another universe under it is made of none
     When the user says on the screens of the tags of "tagverse":
       | tag        | says     | what     | refused                 |
       | tvhearth   | is under | tvgrove  | tagGeneralUnderUniverse |
       | tvgrove    | is under | tvhearth |                         |
       | tvwildwood | is under | tvhearth |                         |
-    Then making the tag "tvhearth" of "tagverse" of the universe "fandom birch of tagverse" is refused: tagGeneralUnderUniverse
+    Then making the tag "tvhearth" of "tagverse" of the universe "fandom birch of tagverse" is refused: tagUnderOtherUniverse
+
+  Scenario: A tag made of a universe takes the general tags under it; one of another universe under it is refused
+    Given the extension sends the works of "tagverse":
+      | work | title        | tags                                          | annotation             | fandoms                   |
+      | tw1  | Willow one   | twstrong,twmighty,twtitanic,twgentle,twsoftly | Under the willow       | twwillow:Twwillow         |
+      | tw2  | Willow shoot | twsapling                                     | Under the young willow | twwillowling:Twwillowling |
+      | tw3  | Rowan one    | twrowanish                                    | Under the rowan        | twrowan:Twrowan           |
+    When the background has run
+    And the user relates the universes:
+      | universe                        | relation | other                       |
+      | fandom twwillowling of tagverse | under    | fandom twwillow of tagverse |
+    And the user sorts the tags of "tagverse":
+      | tag        | universe                        |
+      | twsapling  | fandom twwillowling of tagverse |
+      | twrowanish | fandom twrowan of tagverse      |
+    And the user says on the screens of the tags of "tagverse":
+      | tag        | says     | what     |
+      | twmighty   | is under | twstrong |
+      | twtitanic  | is under | twmighty |
+      | twsapling  | is under | twstrong |
+      | twsoftly   | is under | twgentle |
+      | twrowanish | is under | twgentle |
+    # The general tags under it, however far, go with it; one of a universe under its universe stays as it is
+    And the user makes the tag "twstrong" of "tagverse" of the universe "fandom twwillow of tagverse": 2 tags under it go with it
+    Then the tags of "tagverse" are shown of their groups and universes on the work "tw1":
+      | tag       | group | universe                        |
+      | twstrong  | misc  | fandom twwillow of tagverse     |
+      | twmighty  | misc  | fandom twwillow of tagverse     |
+      | twtitanic | misc  | fandom twwillow of tagverse     |
+      | twsapling | misc  | fandom twwillowling of tagverse |
+    # One of another universe under it: refused as a whole, the general one under it left general
+    And making the tag "twgentle" of "tagverse" of the universe "fandom twwillow of tagverse" is refused: tagUnderOtherUniverse
+    And the tags of "tagverse" are shown of their groups and universes on the work "tw1":
+      | tag        | group | universe                   |
+      | twgentle   | misc  | general                    |
+      | twsoftly   | misc  | general                    |
+      | twrowanish | misc  | fandom twrowan of tagverse |
 
   @ci
   Scenario: A tag of a universe is offered to the works of its universe and to a crossover, never to a work of another

@@ -39,6 +39,7 @@
   "error.tagSelf": "Tag ne može da se poveže sam sa sobom",
   "error.tagGeneralUnderUniverse": "Opšti tag ne može biti ispod taga univerzuma",
   "error.tagThrough": "Ovi tagovi su povezani preko drugih — veza se menja na tagovima između",
+  "error.tagUnderOtherUniverse": "Ispod ovog taga stoji „{{tag}}“ drugog univerzuma — „{{universe}}“: prvo ga uklonite ispod taga ili ga vežite drugačije",
   "error.tagUnderRejected": "Ovaj tag je ispod „{{tag}}“, za koji ste rekli da ga delo nema: prvo povucite taj odgovor",
   "error.universeAbove": "Ovaj univerzum je već iznad — ispod njega bio bi svoj roditelj",
   "error.universeBelow": "Ovaj univerzum je već ispod — iznad njega bio bi svoje dete",

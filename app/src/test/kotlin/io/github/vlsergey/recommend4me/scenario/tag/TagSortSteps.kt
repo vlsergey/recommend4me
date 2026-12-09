@@ -121,6 +121,18 @@ class TagSortSteps(
     }
 
     /**
+     * The user makes the site's tag [tag] of [source] of the universe [universe] on the screens of the tags, the answer
+     * telling that [under] general tags under it went with it.
+     */
+    @When("the user makes the tag {string} of {string} of the universe {string}: {int} tags under it go with it")
+    fun place(tag: String, source: String, universe: String, under: Int) {
+        val request = TagUniverseRequest(listOf(stores.tagOf(source, tag)), universes.valueOf(universe))
+        val placed = sorts.placeTagsInUniverse(request).body!!
+        assertEquals(listOf(request.universe), placed.tags.map { it.universe?.value })
+        assertEquals(under, placed.under)
+    }
+
+    /**
      * Making the site's tag [tag] of [source] of the universe [universe] is refused, the words of the refusal [code].
      */
     @Then("making the tag {string} of {string} of the universe {string} is refused: {word}")

@@ -117,6 +117,13 @@ enum class Refusal(val code: String, private val params: List<String> = emptyLis
     TAG_GENERAL_UNDER_UNIVERSE("tagGeneralUnderUniverse"),
 
     /**
+     * A tag made of a universe with a tag of another universe under it, not of a universe under it (docs/tagging.md,
+     * section 3): the tags under a tag of a universe are of that universe; [params] "tag" — the name of the tag under
+     * it, "universe" — the name of the universe that tag is of.
+     */
+    TAG_UNDER_OTHER_UNIVERSE("tagUnderOtherUniverse", listOf("tag", "universe")),
+
+    /**
      * A name typed for a facet of the dictionary's entries alone — a universe, a pairing — that is no entry of it;
      * [params] "value".
      */

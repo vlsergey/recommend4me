@@ -3414,8 +3414,10 @@ paths:
       summary: |
         The universe of one tag or of many, set at once - none makes them general: a tag of a universe is offered to
         the works of that universe alone (and of the universes under it), a crossover taking the tags of each of its
-        universes. A general tag is never under a tag of a universe: a tag of a universe with a general tag under it,
-        and a general one under a tag of a universe, are refused
+        universes. A tag under a tag of a universe is of that universe by the hierarchy: made of a universe, a tag takes
+        every general tag under it, however far, in the same write - one of the universe or of a universe under it stays
+        as it is, one of another universe is refused (tagUnderOtherUniverse). A general tag is never under a tag of a
+        universe: made general, a tag under a tag of a universe is refused (tagGeneralUnderUniverse)
       requestBody:
         required: true
         content:
@@ -3426,15 +3428,15 @@ paths:
         default:
           $ref: '#/components/responses/Problem'
         '200':
-          description: The tags as they are now, in the order asked
+          description: The tags as they are now, in the order asked, and how many tags under them went with them
           content:
             application/json:
               schema:
-                type: array
-                items:
-                  $ref: '#/components/schemas/TagInfo'
+                $ref: '#/components/schemas/TagsPlaced'
         '400':
-          description: A general tag would be under a tag of a universe
+          description: |
+            A general tag would be under a tag of a universe (tagGeneralUnderUniverse), or a tag of another universe
+            would be under the tags made of the universe (tagUnderOtherUniverse)
           content:
             application/problem+json:
               schema:
@@ -9361,6 +9363,21 @@ components:
           type: string
         name:
           type: string
+
+    TagsPlaced:
+      type: object
+      required: [tags, under]
+      description: The tags made of a universe or general, and how many general tags under them were made of it too
+      properties:
+        tags:
+          type: array
+          description: The tags asked, as they are now, in the order asked
+          items:
+            $ref: '#/components/schemas/TagInfo'
+        under:
+          type: integer
+          description: |
+            How many general tags under them, however far, were made of the universe with them; none when made general
 
     TagGroupRequest:
       type: object

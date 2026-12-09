@@ -6,6 +6,7 @@ import io.github.vlsergey.recommend4me.api.model.TagGroupKey
 import io.github.vlsergey.recommend4me.api.model.TagGroupRequest
 import io.github.vlsergey.recommend4me.api.model.TagInfo
 import io.github.vlsergey.recommend4me.api.model.TagUniverseRequest
+import io.github.vlsergey.recommend4me.api.model.TagsPlaced as ApiTagsPlaced
 import io.github.vlsergey.recommend4me.refusal.Refusal
 import io.github.vlsergey.recommend4me.universe.FandomRepository
 import org.springframework.http.ResponseEntity
@@ -16,8 +17,12 @@ import org.springframework.web.bind.annotation.RestController
  * put in one, made of a universe or general.
  */
 @RestController
-class TagSortsController(private val tags: Tags, private val editing: TagEditing, private val showing: TagShowing) :
-    TagSortsApi {
+class TagSortsController(
+    private val tags: Tags,
+    private val editing: TagEditing,
+    private val universes: TagUniverses,
+    private val showing: TagShowing,
+) : TagSortsApi {
 
     override fun listTagGroups(): ResponseEntity<List<TagGroup>> =
         ResponseEntity.ok(
@@ -33,12 +38,13 @@ class TagSortsController(private val tags: Tags, private val editing: TagEditing
             ?: Refusal.NO_SUCH_TAG.notFound("No tag of ${r.tags}")
     }
 
-    override fun placeTagsInUniverse(tagUniverseRequest: TagUniverseRequest): ResponseEntity<List<TagInfo>> {
+    override fun placeTagsInUniverse(tagUniverseRequest: TagUniverseRequest): ResponseEntity<ApiTagsPlaced> {
         val t = tags.requiredScope()
         val r = tagUniverseRequest
         val universe =
             r.universe?.let { FandomRepository.idOf(it) ?: Refusal.NO_SUCH_UNIVERSE.notFound("No universe $it") }
-        return editing.place(t, r.tags, universe)?.let { ResponseEntity.ok(showing.of(it)) }
-            ?: Refusal.NO_SUCH_TAG.notFound("No tag of ${r.tags}, or no universe ${r.universe}")
+        return universes.place(t, r.tags, universe)?.let {
+            ResponseEntity.ok(ApiTagsPlaced(showing.of(it.tags), it.under))
+        } ?: Refusal.NO_SUCH_TAG.notFound("No tag of ${r.tags}, or no universe ${r.universe}")
     }
 }
