@@ -181,6 +181,10 @@ tasks
     .configureEach {
         inputs.dir(migrations)
         duckStores.values.forEach { inputs.file(it) }
+        // The classes of every schema were made in one folder before they were split by schema (1a95e4a0): what a
+        // build made then is left there, the compiler of a build made since it finds the same classes twice and fails
+        // once. Gone with the first generation after it.
+        doFirst { delete(layout.buildDirectory.dir("generated/jooq/io")) }
     }
 
 // --- OpenAPI: the contract in api/openapi.yaml is the single source of truth ---
