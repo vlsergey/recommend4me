@@ -224,10 +224,6 @@ directly through the API); a step moves down to a cheaper model only when a tria
    tag under its country, the work's own waits by rule 7; a canon character missing from the catalogue is listed for
    the catalogue's editors and answered once it is there. The checker of the normalization (below) rejects a work
    with a name left so.
-   **A tag says what is there, not how much it matters** (owner, 2026-12-09, of "Underage Drinking" for one bottle of
-   champagne shared by seven children): it keeps the meaning of the site it came from, and an element the text shows is
-   answered however small; how much it weighs is the models' to learn. A tag meaning something narrower (a problem with
-   alcohol) is another tag.
 3. **Normalization of the proposals**, a step of its own once a portion of works is read: the proposed tags of all
    those works, side by side with the existing tags of their group and universes, each proposal decided as one of
    - **the same as an existing tag** — the works get that tag, the proposal goes;
