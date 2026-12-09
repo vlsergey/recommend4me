@@ -19,9 +19,6 @@ class F95Pages(private val client: SourceClient, private val reading: ReviewRead
             Regex("https://f95zone\\.to/sam/latest_alpha/.*"),
         )
 
-    /** Raised from the thread parser's own version: a kept page is read again when either changes. */
-    override val parserVersion = ThreadPageParser.VERSION
-
     override fun capture(page: CapturedPage, context: SourceContext): List<Long> {
         val path = runCatching { URI(page.url).path }.getOrDefault("")
         val match = if (path.startsWith(LATEST_UPDATES)) null else F95Zone.THREAD.find(path)

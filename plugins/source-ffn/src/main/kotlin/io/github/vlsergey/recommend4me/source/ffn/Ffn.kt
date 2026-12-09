@@ -80,17 +80,6 @@ class Ffn : Source {
             kindFrom = FANDOM,
         )
 
-    /**
-     * 2: a card's summary read whole, the words a search marked bold in it among its words. 3: a fandom is known by its
-     * archive's path, "anime/Naruto", as the pages link it ([FfnFandoms]). 4: a crossover's line split where the
-     * fandoms kept allow ([FfnFandoms.crossover]). 5: a page naming a fandom of two sections keeps the one the work's
-     * archive told before ([FfnFandoms.keysOf]). 6: the texts in a Cyrillic alphabet the site keeps misread as
-     * windows-1252 read back ([FfnMisread]). 7: a work's texts read back in two steps, whether the work is in a
-     * Cyrillic alphabet by all its texts, then each text with more misread letters than Cyrillic ones. 8: the rating in
-     * the site's own word, K and K+ told apart.
-     */
-    override val parserVersion = 8
-
     /** A work's pages and reviews, an author's page, the lists of the sections, the crossovers and the search. */
     override val capturePatterns =
         listOf(

@@ -13,7 +13,6 @@ import io.github.vlsergey.recommend4me.source.Job
 import io.github.vlsergey.recommend4me.source.JobCancelled
 import io.github.vlsergey.recommend4me.source.PageDecor
 import io.github.vlsergey.recommend4me.source.PageDownload
-import io.github.vlsergey.recommend4me.source.PageParser
 import io.github.vlsergey.recommend4me.source.ReviewData
 import io.github.vlsergey.recommend4me.source.ScrapeProgress
 import io.github.vlsergey.recommend4me.source.SettingDef
@@ -74,13 +73,6 @@ class TwoSitesPlugins {
         /** An author's page on the site: the author's key after it in the address. */
         private val authorPage = "https://alpha.example/author/"
 
-        override val parserVersion: Int
-            get() = version
-
-        /** Of the ways set ([ways]), those; else the one way of its [version]. */
-        override val parsers: List<PageParser>
-            get() = ways ?: listOf(PageParser(null, version))
-
         override fun capture(page: CapturedPage, context: SourceContext): List<Long> {
             if (page.url.startsWith(authorPage)) {
                 val places = SitePage.read(page.html).only("places").list("places")
@@ -99,7 +91,7 @@ class TwoSitesPlugins {
                         ItemHead(
                             site,
                             itemUrl(site),
-                            if (PageParser.of(parsers, page.capturedAt).version >= 2) title.uppercase() else title,
+                            if (capitalsFrom?.isAfter(page.capturedAt) == false) title.uppercase() else title,
                             updatedAt = Instant.parse("2026-01-01T00:00:00Z"),
                         ),
                         page.capturedAt,
@@ -121,12 +113,11 @@ class TwoSitesPlugins {
             else FacetValue(written, written)
 
         companion object {
-            @Volatile var version = 1
-
             /**
-             * The ways of reading of the site by the date of a page, when set: the site changed the form of its pages.
+             * The day from which the pages downloaded are read anew, their titles in capitals — the site changed the
+             * form of its pages then, a page read by the way of the day it was downloaded; none: every page as before.
              */
-            @Volatile var ways: List<PageParser>? = null
+            @Volatile var capitalsFrom: Instant? = null
         }
     }
 

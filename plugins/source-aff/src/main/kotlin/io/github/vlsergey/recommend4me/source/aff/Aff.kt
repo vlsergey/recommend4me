@@ -85,15 +85,6 @@ class Aff(http: RestClient) : Source {
             kindFrom = ARCHIVE,
         )
 
-    /**
-     * 2: a work's page reads its place in the archive's tree too — its fandom of it — as a card of the archive does.
-     *
-     * 3: a fandom is known by its archive and its name, "hp/Harry Potter" — its page is its archive's.
-     *
-     * 4: the pages of the categories a page links are kept — a fandom's page is its category's ([AffCategories]).
-     */
-    override val parserVersion = 4
-
     override val capturePatterns =
         listOf(
             Regex("https://(?!www\\.|www2\\.|members\\.|adsys\\.)[a-z0-9]+\\.adult-fanfiction\\.org(/.*)?"),

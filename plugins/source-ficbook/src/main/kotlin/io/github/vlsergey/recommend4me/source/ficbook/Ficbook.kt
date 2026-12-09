@@ -102,27 +102,6 @@ class Ficbook : Source {
             )
         )
 
-    /**
-     * 2: the line of pairings and characters kept as the site writes it; a pairing is one whatever the order of its
-     * names. 3: whether a work is fan fiction, by its fandom. 4: the promotion of another work the site puts among the
-     * paragraphs of a part is not its text. 5: the standard statuses; the user's marks of a work — liked, read,
-     * followed. 6: the pairings and the characters alone in one field, every entry of the line as written; the fandom a
-     * standard one. 7: what a tag's own page says the tag means. 8: the direction a standard one, with AO3's category.
-     * 9: the covers as the site draws them now: of a work's own page, and of a card of a list as a picture. 10: the
-     * covers of the cards of a list, a picture of a source for every width. 11: a tag's synonyms, of its own page and
-     * of the search of tags — each a tag of its own of the same thing. 12: the series' own pages and an author's list
-     * of them. 13: what a fandom's own page says it is of. 14: the co-authors of a work's header, authors of it as its
-     * author is. 15: its betas and gammas, facets of their own. 16: the betas and the gammas written anew, people of
-     * the site bound as they are written (V3). 17: a tag by its id, its name and description bound to it (V4). 18: a
-     * synonym of a tag by its name, its id counting the synonyms, not the tags (V5). 19: the translators of a
-     * translation its authors, as the site marks them. 20: the co-authors a facet of their own, a part of the authors:
-     * a list's card writes the author alone, the work's header the co-authors; a profile's list of the works an author
-     * co-wrote or beta-read adds them. 21: the menu of an author's profile, how many works the site gives the author of
-     * every role. 22: a profile's list of the works an author gamma-read adds them to the gammas. 23: whether the
-     * author closed the comments of the work, of its header.
-     */
-    override val parserVersion = 23
-
     override val signals =
         listOf(
             Books.READ.asSignal(),

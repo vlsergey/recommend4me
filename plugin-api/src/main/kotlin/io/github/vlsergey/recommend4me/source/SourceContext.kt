@@ -22,8 +22,9 @@ interface SourceContext {
     val signals: SiteSignals
 
     /**
-     * Keeps a page — a captured one, or one the source downloaded — so it can be read again when the parser changes
-     * ([Source.parserVersion]); a page kept again under the same address replaces it.
+     * Keeps a page — a captured one, or one the source downloaded — read: read again when it is marked unread, as the
+     * source comes to read it otherwise ([BrowserTracking.capture]); a page kept again under the same address replaces
+     * it.
      */
     fun keepPage(url: String, html: String, itemId: Long?)
 

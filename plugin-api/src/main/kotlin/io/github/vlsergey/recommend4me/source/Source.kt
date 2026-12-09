@@ -109,8 +109,8 @@ interface CatalogueJobs {
  * - **Its items**: an id stable, of the site's own number, fit to stand in an address's path (no "/"); written as
  *   [ItemStore] tells — a page says only what it shows. WHAT THE SCREEN DOES NOT SHOW IS NOT WRITTEN, NOR DOWNLOADED
  *   (user, 2026-11-13): no page fetched on its own, the one download [pageDownload] the user presses for; what the
- *   site's own words mean that the code knows — a legend of its codes — may name what a page shows. What a page reads
- *   differently raises [parserVersion]: the pages kept are read again.
+ *   site's own words mean that the code knows — a legend of its codes — may name what a page shows. The pages kept are
+ *   read again when they are marked unread, not by a version of the way of reading them ([BrowserTracking.capture]).
  * - **No value picked out of a free text** (user, 2026-11-13): what the authors and the readers write as they please —
  *   a description, a note, a chapter, a review — is kept whole as a text, never parsed for values by captions, words or
  *   separators found in it, of any site. The choice of tags and marks out of the descriptions is made by the models

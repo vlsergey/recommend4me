@@ -5,17 +5,15 @@ import io.cucumber.java.en.When
 import io.github.vlsergey.recommend4me.TwoSitesPlugins.Alpha
 import io.github.vlsergey.recommend4me.scenario.application.ApplicationSteps
 import io.github.vlsergey.recommend4me.scenario.site.SiteSource
-import io.github.vlsergey.recommend4me.source.PageParser
 import io.github.vlsergey.recommend4me.source.Stores
 import java.time.Duration
 import java.time.Instant
 
 /**
- * A site's plugin changed as an update of it changes it: reading the pages a new way — the application started again
- * with it, the pages it keeps read again; when the site changed the form of its pages, a page read by the way of the
- * day it was downloaded, again only when that way is another than the one that read it —, or failing on every page. The
- * site "alpha" reads its pages in upper case by its way 2; after the scenario every plugin reads them as before, the
- * application started again so.
+ * A site's plugin changed as an update of it changes it — the application started again with it: reading the pages a
+ * new way, the pages it keeps read again only once they are marked unread; when the site changed the form of its pages,
+ * a page read by the way of the day it was downloaded —, or failing on every page. The site "alpha" reads its pages in
+ * capitals by its new way; after the scenario every plugin reads them as before.
  */
 class RereadSteps(private val stores: Stores, private val application: ApplicationSteps) {
     /** Whether the scenario changed how "alpha" reads its pages. */
@@ -30,25 +28,22 @@ class RereadSteps(private val stores: Stores, private val application: Applicati
         when (how) {
             "to fail on every page" -> site(source).failing = true
             "back" -> site(source).failing = false
-            "to read its pages a new way" -> alpha(source) { Alpha.version = 2 }
+            "to read its pages a new way" -> alpha(source, Instant.EPOCH)
             "to read the pages downloaded from tomorrow a new way" ->
-                alpha(source) { Alpha.ways = waysFrom(Instant.now().plus(Duration.ofDays(1))) }
+                alpha(source, Instant.now().plus(Duration.ofDays(1)))
             "to read the pages downloaded since yesterday a new way" ->
-                alpha(source) { Alpha.ways = waysFrom(Instant.now().minus(Duration.ofDays(1))) }
+                alpha(source, Instant.now().minus(Duration.ofDays(1)))
             else -> error("no change \"$how\" of a plugin")
         }
     }
 
     private fun site(source: String) = stores.source(source)!!.source as SiteSource
 
-    /** The pages read by the way 2 from the [day] on, by the way 1 before. */
-    private fun waysFrom(day: Instant) = listOf(PageParser(null, 1), PageParser(day, 2))
-
-    /** The way of reading of "alpha" changed by [change], as an update of its plugin: the application started again. */
-    private fun alpha(source: String, change: () -> Unit) {
+    /** "alpha" reading the pages downloaded [from] on in capitals, as an update of its plugin: started again. */
+    private fun alpha(source: String, from: Instant) {
         check(source == "alpha") { "the way of reading of $source is not the scenario's" }
         changed = true
-        change()
+        Alpha.capitalsFrom = from
         application.startsAgain()
     }
 
@@ -57,8 +52,7 @@ class RereadSteps(private val stores: Stores, private val application: Applicati
     fun readAsBefore() {
         stores.sources.forEach { (it.source as? SiteSource)?.failing = false }
         if (!changed) return
-        Alpha.version = 1
-        Alpha.ways = null
-        application.startsAgain()
+        Alpha.capitalsFrom = null
+        changed = false
     }
 }

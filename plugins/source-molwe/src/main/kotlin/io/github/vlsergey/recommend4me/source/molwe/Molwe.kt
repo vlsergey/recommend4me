@@ -92,9 +92,6 @@ class Molwe(http: RestClient) : Source {
             kindFrom = FANDOM,
         )
 
-    /** 2: the rating in the site's own word, 0+ and 6+ told apart. */
-    override val parserVersion = 2
-
     /** The catalogues and their lists, a work's pages, an author's page; the main page with its cards. */
     override val capturePatterns =
         listOf(Regex("https://molwe\\.ru/(fanfics|originals|author)([/?#].*)?"), Regex("https://molwe\\.ru/?([?#].*)?"))

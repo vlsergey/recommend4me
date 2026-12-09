@@ -118,13 +118,6 @@ class FanficsMe(http: RestClient) : Source, SitePictures by FanficsMePictures {
     override val settings
         get() = listOf(pacedSite.setting)
 
-    /**
-     * 2: the series' own pages and the lists of them, the number of a work in its series. 3: what a fandom is of, of
-     * its pages and the rating of the fandoms. 4: the places on the web a member's page lists as theirs. 5: whether the
-     * author or the translator closed the comments of the work.
-     */
-    override val parserVersion = 5
-
     override val capturePatterns =
         listOf(
             Regex(

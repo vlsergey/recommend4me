@@ -10,17 +10,6 @@ Feature: What a start does of what the last run left
     When the application starts again
     Then the copy is zipped among the backups, its plain copy gone
 
-  Scenario: The pages kept are read again by the way of reading the site has now
-    When the extension sends the works of "alpha":
-      | work | pictures |
-      | ps1  |          |
-    Then the work "ps1" of "alpha" shows:
-      | title | A tale of ps1 |
-    Given the site "alpha" of the tests reads its pages in another way since they were kept
-    When the application starts again
-    Then the work "ps1" of "alpha" shows:
-      | title | A TALE OF PS1 |
-
   Scenario: The vectors an encoder no longer in use made are dropped by a work of the background
     Given the extension sends the page "https://author.today/work/216859" saved as "source-author-today/pages/work-216859.html"
     And the extension sends the page "https://author.today/work/216859/reviews" saved as "source-author-today/pages/work-216859-reviews.html"

@@ -94,20 +94,6 @@ class AuthorToday : Source {
     /** The block of a work's comments, loaded after the page: whether they are closed is read of it. */
     override val lateBlocks = listOf("#commentsAsync")
 
-    /**
-     * 2: whether a work is fan fiction, by its genres. 3: the standard statuses; the shelf of the finished as the
-     * standard "read". 4: the shelf as the standard one. 5: the pages that failed when several pages of one work were
-     * read at once read again. 6: the alternative history as a kind of its own, the erotic fan fiction as fan fiction.
-     * 7: the age ratings a card lets the work have, by its "18+". 8: of a work without it, G to R. 9: the genres the
-     * site's tags. 10: the series' own pages and an author's list of them, the number of a work in its series. 11:
-     * whether a work's comments are closed to the public, by its block of comments. 12: whether the work's full text is
-     * paid for, by its card and its page, and whether the user bought it, by the page of the user logged in; the user
-     * logged in told by the header's link to their own page, the scripts never coming: the user's marks read again. 13:
-     * the count of an author's works of the menu of their page. 14: the "18+" a flag of its own, and a work told free
-     * or not bought by its card or page told so, not left without a word.
-     */
-    override val parserVersion = 14
-
     /** The genres kept before as a facet of their own moved among the site's tags. */
     override val migrations = listOf("classpath:db/author.today")
 

@@ -60,9 +60,8 @@ class SourceContexts(
 
         override fun keepPage(url: String, html: String, itemId: Long?) =
             store.writing.withLock {
-                Instant.now().let { now ->
-                    store.pages.keep(url, html, itemId, now, PageParser.of(store.source.parsers, now).version)
-                }
+                // Kept by the source as it read it
+                Instant.now().let { now -> store.pages.keep(url, html, itemId, now, now) }
             }
 
         override fun authorPlaces(author: String, urls: List<String>) =
