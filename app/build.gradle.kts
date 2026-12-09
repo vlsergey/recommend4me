@@ -164,7 +164,10 @@ jooq {
                         }
                         target {
                             packageName = "io.github.vlsergey.recommend4me.database.$kind"
-                            directory = layout.buildDirectory.dir("generated/jooq").get().asFile.absolutePath
+                            // A folder of its own: the classes of a schema no longer generated here are compiled no
+                            // more (2026-12-09: the agents' schema, moved to its plugin, left its old classes in the
+                            // application's jar, ahead of the plugin's own)
+                            directory = layout.buildDirectory.dir("generated/jooq/$kind").get().asFile.absolutePath
                         }
                     }
                 }
@@ -218,7 +221,7 @@ val generateApi =
 sourceSets {
     main {
         kotlin.srcDir(generatedApiDir.map { it.dir("src/main/kotlin") })
-        kotlin.srcDir(layout.buildDirectory.dir("generated/jooq"))
+        generated.keys.forEach { kotlin.srcDir(layout.buildDirectory.dir("generated/jooq/$it")) }
     }
 }
 
