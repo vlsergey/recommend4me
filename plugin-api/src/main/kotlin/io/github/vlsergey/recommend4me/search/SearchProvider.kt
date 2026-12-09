@@ -58,7 +58,7 @@ class SearchField(
  * until [to] in the field's [text][SearchField.text]: a work is found by meaning by the piece of it nearest to the
  * line, a scene of a chapter as well as its description.
  */
-class SearchPassage(val field: String, val from: Int, val to: Int) {
+class SearchPassage(val field: String, private val from: Int, private val to: Int) {
     /** The piece's text, of the document it is of. */
     fun text(doc: SearchDocument): String? = within(doc.fields.firstOrNull { it.key == field }?.text)
 
