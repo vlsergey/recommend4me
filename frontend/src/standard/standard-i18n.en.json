@@ -36,7 +36,6 @@
   "error.tagImplied": "The work has this tag through «{{tag}}», which you confirmed: remove «{{tag}}» first",
   "error.tagSelf": "A tag cannot be linked with itself",
   "error.tagGeneralUnderUniverse": "A general tag cannot be under a tag of a universe",
-  "error.noSuchNote": "This note is no more",
   "error.tagThrough": "These tags are related through others — the link is changed on the tags between",
   "error.tagUnderRejected": "This tag is under «{{tag}}», which you said the work has not: take that answer back first",
   "error.universeAbove": "This universe is above already: under it, it would be its own parent",

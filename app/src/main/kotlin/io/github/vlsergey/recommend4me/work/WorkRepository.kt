@@ -7,6 +7,7 @@ import io.github.vlsergey.recommend4me.item.ItemKey
 import java.time.Instant
 import org.jooq.DSLContext
 import org.jooq.impl.DSL
+import org.springframework.context.ApplicationEventPublisher
 
 /**
  * The normalized works, in the dictionaries: every item of every site bound to one, at first of its own, merged when
@@ -15,12 +16,15 @@ import org.jooq.impl.DSL
  */
 class WorkRepository(
     private val db: DSLContext,
-    /** What is kept of the works outside the dictionaries ([WorkMembership]); none where no work changes its items. */
-    notes: WorkNotes? = null,
+    /**
+     * Told of the items of a work changed, for what the plugins keep of the works ([WorkMembership]); none where no
+     * work changes its items.
+     */
+    events: ApplicationEventPublisher? = null,
 ) {
 
     /** The items a work is made of, changed, and what goes with the work as it is. */
-    val membership = WorkMembership(db, notes)
+    val membership = WorkMembership(db, events)
 
     /** The user's word on two works that stay two. */
     val relations = WorkRelations(db)

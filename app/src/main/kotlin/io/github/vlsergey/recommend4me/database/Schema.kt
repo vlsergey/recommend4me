@@ -15,7 +15,7 @@ import org.jooq.impl.DSL
  */
 object Schema {
     /** Every kind of database of the application: the folders of its migrations, `db/<kind>`. */
-    val KINDS = listOf("app", "source", "corrections", "ratings", "model", "dictionaries", "preferences", "agents")
+    val KINDS = listOf("app", "source", "corrections", "ratings", "model", "dictionaries", "preferences")
 
     /** The script of the [kind], its placeholders written with their values; null when the kind has none. */
     fun of(kind: String, classLoader: ClassLoader, placeholders: Map<String, String>): String? =

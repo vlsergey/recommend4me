@@ -69,13 +69,13 @@ class FandomEditing(
     /**
      * The merged universe [from] gone: the user's answers on it — ✓, ✕ and "not clear" — moved to [into] in every
      * source — of a work answered on both the newest standing — and it removed; the works whose answers moved told.
-     * Their drafts are made as they are read, of the dictionary as it is: none names a universe that is no more; the
-     * facts the AI agents know of its canon are [into]'s. An answer left on it would be a universe of its own to the
-     * model of the universes, offered with no name (owner, 2026-12-04, of 4131).
+     * Their drafts are made as they are read, of the dictionary as it is: none names a universe that is no more; what
+     * the plugins keep of it is [into]'s ([UniverseMergeEvent]). An answer left on it would be a universe of its own to
+     * the model of the universes, offered with no name (owner, 2026-12-04, of 4131).
      */
     private fun merged(from: Long, into: Long) {
-        // What the agents know of its canon is of [into] (docs/tagging.md): no key across the databases moves it
-        stores.agents.universeMerged(from, into)
+        // What the plugins keep of it by its number is of [into]: no key across the databases moves it
+        events.publishEvent(UniverseMergeEvent(from, into))
         val gone = listOf(FandomRepository.value(from))
         val kept = FandomRepository.value(into)
         sources().forEach { s ->

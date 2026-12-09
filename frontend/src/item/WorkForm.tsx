@@ -1,7 +1,6 @@
 import { useTranslation } from "react-i18next";
 import { CheckIcon } from "lucide-react";
 import type { ContentTypeInfo, ItemDetails, ItemFacet, ItemRef, SourceInfo } from "@/api/client";
-import { useWorkStatements, WorkStatements } from "@/agent/WorkStatements";
 import { Button } from "@/components/ui/button";
 import { FacetLine } from "@/correction/FacetCorrections";
 import type { Corrections } from "@/correction/useCorrections";
@@ -32,8 +31,7 @@ const rank = (f: ItemFacet) => (f.tags ? 0 : f.steps?.length ? 1 : 2);
 /**
  * THE FORM OF A WORK (docs/work-screen.md): every field in the order the answers depend on each
  * other, each under what every site says of it, and over them a line telling at a look what is
- * closed and what is left. It is of the work: the site read on the left does not change it. What the AI read of the
- * work stands above the field it is of ([WorkStatements]).
+ * closed and what is left. It is of the work: the site read on the left does not change it.
  */
 export function WorkForm({
   type,
@@ -50,7 +48,6 @@ export function WorkForm({
 }) {
   const { t } = useTranslation("item");
   const suggestions = useSuggestions(item, source);
-  const statements = useWorkStatements(item);
   const layer = d.allFacets.filter((f) => f.editable);
   const universes = (layer.find((f) => f.facet === UNIVERSE)?.values.filter(has) ?? []).map((v) => v.key);
   const rest = layer.filter((f) => !type.universes || !FANFIC_FACETS.includes(f.facet));
@@ -59,7 +56,6 @@ export function WorkForm({
   const hidden = universeless(layer.find((f) => f.facet === "kind")?.values.filter(has) ?? []);
   const fields = [...fanfic.filter((f) => !(hidden && f.facet === "universe")), ...ordered];
   return (
-    <WorkStatements.Provider value={statements.data ?? []}>
     <div className="flex flex-col gap-4">
       <nav
         className="sticky -top-3 z-10 -mx-3 -mt-3 flex items-center gap-1 overflow-x-auto border-b bg-background px-3 py-1 whitespace-nowrap [scrollbar-width:none] min-[56rem]:flex-wrap"
@@ -103,6 +99,5 @@ export function WorkForm({
       )}
       <WorkFields type={type} details={d} corrections={corrections} />
     </div>
-    </WorkStatements.Provider>
   );
 }

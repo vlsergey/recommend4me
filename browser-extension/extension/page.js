@@ -24,7 +24,7 @@
  *   page-add-field.js    — a value found by its name and added;
  *   page-site-words.js   — what every site of the work says of a field;
  *   page-tags-by-text.js — the tags by the work's own text;
- *   page-tag-groups.js   — a work's tags by their groups, the spoilers, the AI's statements;
+ *   page-tag-groups.js   — a work's tags by their groups, the spoilers;
  *   page-facets.js       — a facet as a block or on the site's own values;
  *   page-panel.js        — the panel: the prediction and what moves it, the grade, the interest;
  *   page-marks.js        — the marks of reviews and pictures;

@@ -2,7 +2,6 @@ package io.github.vlsergey.recommend4me.tag
 
 import io.github.vlsergey.recommend4me.database.Which
 import io.github.vlsergey.recommend4me.refusal.Refusal
-import io.github.vlsergey.recommend4me.source.Stores
 import java.time.Instant
 import org.slf4j.LoggerFactory
 import org.springframework.context.ApplicationEventPublisher
@@ -23,7 +22,6 @@ class TagEditing(
     private val renaming: TagRenaming,
     private val events: ApplicationEventPublisher,
     private val keptOut: KeptOutWorks,
-    private val stores: Stores,
 ) {
 
     /**
@@ -58,8 +56,8 @@ class TagEditing(
             refuseGeneralUnderUniverse(t, listOf(a, b))
         }
         if (relation == TagRelation.MERGED) {
-            // What the agents found saying it and made it of is [tag]'s (docs/tagging.md): no key across the databases
-            stores.agents.tagMerged(facet, b, a)
+            // What the plugins keep of it by its number is [tag]'s: no key across the databases moves it
+            events.publishEvent(TagMergeEvent(facet, b, a))
             moveMergedAnswers(scope, facet)
         }
         log.info("{}: tag {} is {} to {}", scope.id, other, relation, tag)

@@ -61,6 +61,9 @@ dependencies {
     testImplementation(testFixtures(project(":plugins:catalogue-wikidata")))
     // The ways of reading the sites' lines of characters and pairings, as the application is installed with them
     testImplementation(project(":plugins:cast-reading"))
+    // The notes and the decisions of the AI agents, a plugin of a database, an API and a work's tab of its own, as the
+    // application is installed with it
+    testImplementation(project(":plugins:ai-notes"))
     // The sites read of the pages the extension sends, as the application is installed with them: their scenarios read
     // the pages each keeps saved (its test fixtures)
     listOf(
@@ -92,7 +95,7 @@ dependencies {
 val migrations = layout.projectDirectory.dir("src/main/resources/db")
 
 /** Every kind of database file, by the folder of its migrations: the package of its classes. */
-val schemas = listOf("app", "source", "corrections", "ratings", "model", "dictionaries", "preferences", "agents")
+val schemas = listOf("app", "source", "corrections", "ratings", "model", "dictionaries", "preferences")
 
 /**
  * H2 ITSELF READS THE SCHEMA: the generator is given an empty database in memory that runs every migration of the kind
@@ -268,6 +271,8 @@ val buildFrontend =
         inputs.file(frontendDir.file("package.json"))
         inputs.file(frontendDir.file("vite.config.ts"))
         inputs.file(openApiSpec)
+        // And the APIs of the plugins whose modules the web interface holds (frontend/src/plugins/<id>)
+        inputs.files(fileTree(rootProject.layout.projectDirectory.dir("plugins")) { include("*/api/openapi.yaml") })
         outputs.dir(frontendDir.dir("dist"))
     }
 

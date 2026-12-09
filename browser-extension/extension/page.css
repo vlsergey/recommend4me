@@ -393,8 +393,8 @@ r4m-mentions {
   font-variant-numeric: tabular-nums;
 }
 
-/* A work's tags by their groups (page-tag-groups.js): a line a group, its word first; the AI's statements under it */
-r4m-groups, r4m-group, r4m-statements, r4m-statement {
+/* A work's tags by their groups (page-tag-groups.js): a line a group, its word first */
+r4m-groups, r4m-group {
   display: block;
 }
 
@@ -406,26 +406,6 @@ r4m-group-name {
   margin-right: 6px;
   color: var(--r4m-muted);
   font: 11px/20px system-ui, sans-serif;
-}
-
-r4m-statements {
-  margin: 2px 0 4px 8px;
-  padding-left: 6px;
-  border-left: 2px solid var(--r4m-border);
-  font: 12px/1.4 system-ui, sans-serif;
-}
-
-r4m-statement > * + * {
-  margin-left: 4px;
-}
-
-r4m-statement .r4m-muted, r4m-statement q {
-  color: var(--r4m-muted);
-}
-
-r4m-statement a.r4m-statement-place {
-  color: var(--r4m-link);
-  text-decoration: underline;
 }
 
 /* What the sites say of a field, right above the place of answering on it */

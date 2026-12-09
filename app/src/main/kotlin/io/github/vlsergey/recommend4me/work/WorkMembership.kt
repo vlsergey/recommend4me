@@ -15,6 +15,7 @@ import io.github.vlsergey.recommend4me.worklist.WorkDatum
 import java.time.Instant
 import org.jooq.DSLContext
 import org.jooq.impl.DSL
+import org.springframework.context.ApplicationEventPublisher
 
 /**
  * The items a normalized work is made of, changed — two works merged into one, an item taken out to a work of its own,
@@ -23,8 +24,11 @@ import org.jooq.impl.DSL
  */
 class WorkMembership(
     private val db: DSLContext,
-    /** What is kept of the works outside the dictionaries, moved after them; none where no work changes its items. */
-    private val notes: WorkNotes?,
+    /**
+     * Told of the items of a work changed once the dictionaries keep it, for what the plugins keep of the works outside
+     * them ([WorkMergeEvent], [WorkItemTakeOutEvent], [WorkItemRemoveEvent]); none where no work changes its items.
+     */
+    private val events: ApplicationEventPublisher?,
 ) {
 
     /**
@@ -55,7 +59,7 @@ class WorkMembership(
                 WorkChanges.changed(tx, listOf(into), WorkDatum.MEMBERS, now)
                 tx.deleteFrom(NORMALIZED_WORK).where(NORMALIZED_WORK.ID.eq(from)).execute()
             }
-            .also { notes?.merged(from, into) }
+            .also { events?.publishEvent(WorkMergeEvent(from, into)) }
 
     /**
      * The words on the pairs of the work [from] given to [into], a word [into] has kept, none of [into] with itself.
@@ -204,7 +208,7 @@ class WorkMembership(
                 WorkChanges.changed(tx, listOf(old, id), WorkDatum.MEMBERS, now)
                 id
             }
-            .also { notes?.takenOut(key, it) }
+            .also { events?.publishEvent(WorkItemTakeOutEvent(key, it)) }
 
     /**
      * The item gone from the library: its work with it, of no other item, with all the user said; else what was given
@@ -232,7 +236,7 @@ class WorkMembership(
             }
             left == null
         }
-        notes?.forgotten(key, work, gone)
+        events?.publishEvent(WorkItemRemoveEvent(key, work, gone))
     }
 
     /** A grade of a work: what is kept of it whatever item it stands through. */

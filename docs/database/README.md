@@ -15,4 +15,7 @@ The schema of every one, as its migrations (`app/src/main/resources/db/<kind>`) 
 | [The store of a content type's authors' duplicates](authors_duplicates.md) (DuckDB) | `types/<type>/authors_duplicates.duckdb` |
 | [The dictionaries](dictionaries.md) | `dictionaries.mv.db` |
 | [The user's preferences](preferences.md) | `preferences.mv.db` |
-| [The notes and decisions of the AI agents](agents.md) | `agents.mv.db` |
+
+A plugin may keep a database of its own (`PluginDatabase`), `<name>.mv.db` beside these, documented with the plugin
+(`plugins/<plugin>/docs/database/<name>.md`) and kept so by `PluginDatabaseTest`: the notes and decisions of the AI
+agents, `agents.mv.db`, are the plugin `ai-notes`'s ([its tables](../../plugins/ai-notes/docs/database/agents.md)).

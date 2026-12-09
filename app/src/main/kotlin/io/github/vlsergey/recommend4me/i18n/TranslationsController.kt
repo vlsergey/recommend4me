@@ -43,8 +43,8 @@ class TranslationsController(private val plugins: Plugins) {
         }
 
     /**
-     * The plugin whose id is [namespace]: a source, a scorer, a catalogue of universes, or any other kind with words of
-     * its own.
+     * The plugin whose id is [namespace]: a source, a scorer, a catalogue of universes, a plugin of a feature of its
+     * own, or any other kind with words of its own.
      */
     private fun pluginOf(namespace: String): Any? =
         plugins.sources.firstOrNull { it.id == namespace }
@@ -58,6 +58,7 @@ class TranslationsController(private val plugins: Plugins) {
             ?: plugins.pairModels.firstOrNull { it.id == namespace }
             ?: plugins.castReaders.firstOrNull { it.id == namespace }
             ?: plugins.tagCatalogues.firstOrNull { it.id == namespace }
+            ?: plugins.features.firstOrNull { it.id == namespace }
 
     companion object {
         /** A namespace is an id — "author.today" among them: dots between its words, no path within it. */

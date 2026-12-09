@@ -3,7 +3,6 @@ import { useQueryClient } from "@tanstack/react-query";
 import { CheckIcon, Loader2Icon, SearchIcon } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import type { FacetValueInfo, ItemFacet, ItemRef, SourceInfo, SuggestedValue } from "@/api/client";
-import { FieldStatements, WorkStatements } from "@/agent/WorkStatements";
 import { AsyncButton } from "@/components/AsyncButton";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -85,8 +84,6 @@ export function FieldBlock({
         {tools}
       </div>
       {sources === undefined ? facet && <SiteWords facet={facet} /> : sources}
-      {/* What the AI read of the field, a source of it too; of the tags, each group's above its values */}
-      {!facet?.tags && <FieldStatements field={field} />}
       {children}
     </section>
   );
@@ -111,7 +108,7 @@ export function SiteFacet({ facet: f }: { facet: ItemFacet }) {
  * A field of a facet of the work, in the order first shown: the sites' words, the values with their
  * answers, the suggestions, "…" for more candidates of the [item], the search of a value. A press on
  * a site's word opens the search with it typed. A scale is answered on as one, its words no presses. The tags by
- * their groups, the AI's statements of each above it, the spoilers hidden on a work not [graded] ([useTagGrouping]):
+ * their groups, the spoilers hidden on a work not [graded] ([useTagGrouping]):
  * from its values, from the sites' words reaching them, from "✓ all".
  */
 export function FacetLine({
@@ -136,8 +133,7 @@ export function FacetLine({
   const { t } = useTranslation("correction");
   const [search, setSearch] = useState<{ word: string } | null>(null);
   const groups = useTagGroups(f.tags === true);
-  const statements = useContext(WorkStatements).filter((s) => s.facet === f.facet);
-  const grouping = useTagGrouping(f.tags ? groups.data : undefined, graded, statements);
+  const grouping = useTagGrouping(f.tags ? groups.data : undefined, graded);
   // What is hidden behind the eyes leaves the sources and "✓ all" too: the sites' word of a death tells it as well
   const hidden = new Set(grouping ? f.values.filter(grouping.hidden).map((v) => v.key) : []);
   const seen: ItemFacet =

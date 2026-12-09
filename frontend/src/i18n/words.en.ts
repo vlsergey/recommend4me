@@ -1,4 +1,3 @@
-import agent from "../agent/agent-i18n.en.json";
 import author from "../author/author-i18n.en.json";
 import capture from "../capture/capture-i18n.en.json";
 import correction from "../correction/correction-i18n.en.json";
@@ -32,7 +31,6 @@ import common from "./common-i18n.en.json";
  * when the interface speaks English or falls back to it. The shape of the keys every other language is checked against.
  */
 export default {
-  agent,
   author,
   capture,
   common,

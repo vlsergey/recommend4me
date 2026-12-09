@@ -41,7 +41,7 @@ and tell the user to update the extension.
 | Grades and interest, each the user's own word: a grade says nothing of interest, interest with no mark the model's chance; on the screen of a work one pressed again taken back, no toast (the cards of a list, which the extension has not, offer one) | `item/useRateItem.ts`, `item/pieces.tsx`, `item/ItemDialog.tsx` | `grades`, `interest` |
 | The offers that came after the work was opened stand after a quiet line | `facet/valueOrder.ts` `useLaterOffer`, `correction/FacetCorrections.tsx` `LaterOffers` | `laterOffer` |
 | The tags by the work's own text: a button opening a window of its own — under the facet of tags, and in the head of the screen of a work (`item/WorkScreen.tsx`; the extension: in its panel's head) — read again as often as chosen and shown calmly (another list: locked, the rows moved, free after 2 s; a row answered on fades, the rest move up), a row a tag with its place quoted, the words matching its name marked — its name a link to its page, its place a link to the site's chapter — ✓ / not enough / ✕ / not in the work / the red bin of the tag (ignored, as on the screen of the tags) | `tagtext/TagsByText.tsx`, `correction/useCorrections.ts` `answerTagByText` | `byTextBlock`, `byTextRow` |
-| A work's tags by their groups (docs/tagging.md, sections 2, 4, 5): under the groups' words in their order, a group of no value and no statement not shown, the order of each as above; on a work not graded, the tags of a spoiler group that are of a universe (answers, sites' tags, offers) and the group's statements behind an eye telling how many, opened for the work while it is open; the AI's statements of a group above its tags (the web interface: open; the extension: folded to a line, opened by a press); a tag found to add of a universe none of the work's told so | `correction/TagGroups.tsx`, `agent/WorkStatements.tsx`, `correction/AddFacetValue.tsx` | `groupedTags`, `spoilerHidden`, `readTagNotes`, `otherUniverse` |
+| A work's tags by their groups (docs/tagging.md, sections 2, 4, 5): under the groups' words in their order, a group of no value not shown, the order of each as above; on a work not graded, the tags of a spoiler group that are of a universe (answers, sites' tags, offers) behind an eye telling how many, opened for the work while it is open; a tag found to add of a universe none of the work's told so. The AI's notes are no part of it: a tab of the plugin `ai-notes`, the extension showing none | `correction/TagGroups.tsx`, `correction/AddFacetValue.tsx` | `groupedTags`, `spoilerHidden`, `readTagNotes`, `otherUniverse` |
 | Marks of reviews and pictures | `review/Reviews.tsx`, `picture/Pictures.tsx` | `marks`, `reviews`, `pictures` |
 | A list's cards: grade, prediction, interest | `item/ItemBoard.tsx`, `item/pieces.tsx` | `cards`, `fillBadge` |
 
@@ -64,6 +64,21 @@ core keeps those bytes and scores every work by them (`FacetSuggester.scoring`),
 alone is planned by that engine: it listens to the application's events and puts its work in the queue
 (`Tasks.plan`). Branching on data — a null of "every work", an empty list — is not branching on a
 plugin.
+
+## An optional feature is a plugin
+
+A feature not every user needs — the notes and the decisions of the AI agents (`plugins/ai-notes`; owner, 2026-12-09:
+"not the core") — is a plugin, and the core has no trace of it: it declares itself (`PluginFeature`, its id the namespace
+of its words, `i18n/<id>.<language>.json`), keeps its own database (`PluginDatabase`: `data/<name>.mv.db`, its
+migrations `db/<name>` and schema `schema/<name>.sql` among its resources, backed up with the user's data, checked by
+`PluginDatabaseTest`), serves its own API under `/api/plugins/<id>/…` described by its own OpenAPI (`plugins/<id>/api/
+openapi.yaml`, its controllers' interfaces generated in the plugin, its typed client in the web interface), adds tabs to
+the screen of a work (`WorkTab`, listed by `GET /api/plugins`; its module `frontend/src/plugins/<id>/` registers their
+components by key), and reaches the core's data through the plugins' API alone (`PluginWorks`, `PluginTags`,
+`PluginUniverses`): what it keeps by the core's numbers it moves itself by the core's events (`WorkMergeEvent`,
+`WorkItemTakeOutEvent`, `WorkItemRemoveEvent`, `TagMergeEvent`, `UniverseMergeEvent`), and what it holds of a universe
+it tells (`UniversesHeld`). Nothing of it stands in the work's fields nor in the extension. Its scenarios run with it in
+the tests' application (`app/build.gradle.kts`).
 
 ## A facet is scored by its model kept, with the database refused
 

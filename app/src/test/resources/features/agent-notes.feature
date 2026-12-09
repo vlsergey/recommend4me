@@ -1,9 +1,20 @@
 Feature: The notes and the decisions of the AI agents
   What the AI readers say a work has - of its tags, its main and secondary characters, its pairings -, the values a
   matcher finds saying it answered on the work as the user's are, the digests of the portions of its items, what the
-  agents know of a universe's canon, every decision they make by the rules of the dictionary: kept in a database of
-  their own, the dictionaries keeping the results alone, and moved as the works, the tags and the universes they name
-  are merged (docs/tagging.md). Of a site of its own ("notesite") of a kind of books of its own ("agentbooks").
+  agents know of a universe's canon, every decision they make by the rules of the dictionary: the plugin "ai-notes", of
+  a database of its own, the dictionaries keeping the results alone, moved as the works, the tags and the universes they
+  name are merged, asked by its own API and shown in a tab of the screen of a work (docs/tagging.md). Of a site of its
+  own ("notesite") of a kind of books of its own ("agentbooks").
+
+  Scenario: The plugin listed with its tab of the screen of a work and its words
+    Then the application lists the plugins:
+      | plugin   | tabs            |
+      | ai-notes | notes: Tab.notes |
+    And the words of the namespaces are:
+      | namespace | language | words                 |
+      | ai-notes  | en       | Tab.notes: AI notes   |
+      | ai-notes  | ru       | Tab.notes: Заметки ИИ |
+      | ai-notes  | sr       | Tab.notes: Beleške VI |
 
   Scenario: Statements written, read, matched and answered on the work, kept as its works are merged and split
     Given the user adds the universe "U2" of "fake"
@@ -50,6 +61,11 @@ Feature: The notes and the decisions of the AI agents
       | given | Pilot / Captain |
     And the user's words on the tags of the work "an1" of "notesite" are:
       | anspace | yes |
+    # A decision of the matcher of its statements, shown in the work's tab of the notes
+    When the agents decide of the statements "It happens in open space" of the work "an1" of "notesite": "Open space is a place"
+    Then the decisions of the work "an1" of "notesite" are:
+      | kind             | why                   | undone | verdict |
+      | statementMatched | Open space is a place | no     |         |
     # Two works one: the statements of both are of the one kept; told apart, those quoting the item taken out go with it
     When the user says the work "an1" of "notesite" and the work "an2" of "notesite" of "agentbooks" are one work
     Then the statements of the work "an2" of "notesite" are:

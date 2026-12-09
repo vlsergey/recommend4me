@@ -28,6 +28,8 @@ import db.source.V65__title_vectors_dropped
 import io.github.vlsergey.recommend4me.folder.DataFolder
 import io.github.vlsergey.recommend4me.manner.MannerTops
 import io.github.vlsergey.recommend4me.part.PartStore
+import io.github.vlsergey.recommend4me.plugin.PluginDatabase
+import io.github.vlsergey.recommend4me.plugin.PluginDatabases
 import io.github.vlsergey.recommend4me.plugin.Plugins
 import io.github.vlsergey.recommend4me.source.FacetRole
 import io.github.vlsergey.recommend4me.task.Tasks
@@ -36,6 +38,7 @@ import io.github.vlsergey.recommend4me.textvector.TextVectors
 import io.github.vlsergey.recommend4me.universe.UniverseFacets
 import org.jooq.DSLContext
 import org.springframework.beans.factory.DisposableBean
+import org.springframework.beans.factory.ObjectProvider
 import org.springframework.stereotype.Component
 
 /**
@@ -57,11 +60,17 @@ class TypeDatabases(
 )
 
 /**
- * Every database file of every source and content type, opened and migrated on start and held open until the end: an
- * open file is a pool of connections, not a copy of its data.
+ * Every database file of every source and content type, and of every plugin that keeps one of its own
+ * ([PluginDatabases]), opened and migrated on start and held open until the end: an open file is a pool of connections,
+ * not a copy of its data.
  */
 @Component
-class Databases(folder: DataFolder, plugins: Plugins, private val tasks: Tasks) : DisposableBean {
+class Databases(
+    folder: DataFolder,
+    plugins: Plugins,
+    pluginDatabases: ObjectProvider<PluginDatabase>,
+    private val tasks: Tasks,
+) : DisposableBean, PluginDatabases {
 
     /**
      * The user's preferences, every content type's: the names the user gives the entities of a catalogue, the user's
@@ -134,12 +143,14 @@ class Databases(folder: DataFolder, plugins: Plugins, private val tasks: Tasks) 
         }
 
     /**
-     * The notes and the decisions of the AI agents (docs/tagging.md): what a reader said a work has, the digests of its
-     * portions, what is known of a universe's canon, every decision made by the rules — how the dictionaries' tags and
-     * answers came to be, the dictionaries keeping the results alone. Its rows name the works, the tags and the
-     * universes by their numbers in the dictionaries, no key across the files.
+     * The database files of the plugins' own ([PluginDatabase]), by their names: each made by the plugin's schema and
+     * migrated by its migrations, as the application's own of a kind ([Schema]).
      */
-    val agents = Database("agents", DataFolder.database(folder.root, "agents"), "agents")
+    private val plugins: Map<String, Database> =
+        pluginDatabases.orderedStream().toList().associate { d ->
+            require(d.name !in Schema.KINDS) { "A plugin's database named as the application's own: ${d.name}" }
+            d.name to Database(d.name, DataFolder.database(folder.root, d.name), d.name)
+        }
 
     private val sources: Map<String, SourceDatabases> =
         plugins.sources.associate { s ->
@@ -221,13 +232,15 @@ class Databases(folder: DataFolder, plugins: Plugins, private val tasks: Tasks) 
 
     fun model(typeId: String): DSLContext = type(typeId).model.dsl
 
+    override fun dsl(name: String): DSLContext = plugins[name]?.dsl ?: error("No database of a plugin named $name")
+
     /** Every database file. */
     fun all(): List<Database> =
         sources.values.flatMap { listOf(it.source, it.corrections, it.ratings) } +
             types.values.map { it.model } +
             dictionaries +
             preferences +
-            agents
+            plugins.values
 
     override fun destroy() {
         // No work begun any more, the one running waited for — closed in the stop of the lifecycle before already
@@ -245,7 +258,7 @@ class Databases(folder: DataFolder, plugins: Plugins, private val tasks: Tasks) 
         }
         dictionaries.close()
         preferences.close()
-        agents.close()
+        plugins.values.forEach(Database::close)
     }
 
     private companion object {

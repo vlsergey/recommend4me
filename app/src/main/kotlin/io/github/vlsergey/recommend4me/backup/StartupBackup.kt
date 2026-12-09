@@ -11,6 +11,7 @@ import java.util.zip.ZipOutputStream
 import kotlin.io.path.exists
 import kotlin.io.path.fileSize
 import kotlin.io.path.isDirectory
+import kotlin.io.path.isRegularFile
 import kotlin.io.path.listDirectoryEntries
 import kotlin.io.path.name
 import org.slf4j.LoggerFactory
@@ -19,9 +20,9 @@ import org.springframework.context.ApplicationListener
 
 /**
  * A rolling backup of what nothing could make good — the user's grades, marks and corrections, the dictionaries of tags
- * and universes, the user's preferences, the notes and decisions of the AI agents and the settings — taken on every
- * start before anything opens the databases. The scrape and the model are left out: a scrape is downloaded again, a
- * model trained again.
+ * and universes, the user's preferences, the databases of the plugins' own and the settings — taken on every start
+ * before anything opens the databases. The scrape and the model are left out: a scrape is downloaded again, a model
+ * trained again.
  *
  * The start waits only for plain copies of the files; they are zipped into one archive (`backups/backup-<time>.zip`)
  * while the application runs, by the background once it is ready ([BackupArchives]). Copies left unzipped by a stop are
@@ -51,16 +52,22 @@ class StartupBackup : ApplicationListener<ApplicationEnvironmentPreparedEvent> {
         private const val ZIP = ".zip"
         private const val TMP = ".tmp"
 
+        /** The ending of an H2 file: what a database of the data folder is. */
+        private const val DATABASE = ".mv.db"
+
         /** The buffer of an archive being written, a megabyte: memory, not meaning. */
         private const val ZIP_BUFFER = 1 shl 20
 
-        /** The files to keep, by their path inside the data folder. */
+        /**
+         * The files to keep, by their path inside the data folder: every database file of the folder itself — the
+         * application's, the dictionaries, the preferences, every plugin's own (`PluginDatabase`), none of which is
+         * known before the start — and the user's answers and grades of every source.
+         */
         fun personalFiles(dataDir: Path): List<Path> {
             val out = ArrayList<Path>()
-            listOf("app.mv.db", "dictionaries.mv.db", "preferences.mv.db", "agents.mv.db")
-                .map(dataDir::resolve)
-                .filter { it.exists() }
-                .forEach(out::add)
+            if (dataDir.isDirectory()) {
+                out += dataDir.listDirectoryEntries("*$DATABASE").filter { it.isRegularFile() }.sortedBy { it.name }
+            }
             val dir = dataDir.resolve("sources")
             if (!dir.isDirectory()) return out
             dir.listDirectoryEntries()

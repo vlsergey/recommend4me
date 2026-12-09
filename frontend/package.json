@@ -4,7 +4,7 @@
   "version": "0.1.0",
   "type": "module",
   "scripts": {
-    "generate-api": "openapi-typescript ../api/openapi.yaml -o src/api/schema.d.ts",
+    "generate-api": "openapi-typescript ../api/openapi.yaml -o src/api/schema.d.ts && openapi-typescript ../plugins/ai-notes/api/openapi.yaml -o src/plugins/ai-notes/schema.d.ts",
     "dev": "npm run generate-api && vite",
     "build": "npm run generate-api && tsc --noEmit && vite build",
     "typecheck": "tsc --noEmit",

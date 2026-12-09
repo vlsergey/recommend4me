@@ -3,38 +3,39 @@ package io.github.vlsergey.recommend4me.scenario.agent
 import io.cucumber.datatable.DataTable
 import io.cucumber.java.en.Then
 import io.cucumber.java.en.When
-import io.github.vlsergey.recommend4me.agent.DigestsController
-import io.github.vlsergey.recommend4me.agent.StatementsController
-import io.github.vlsergey.recommend4me.agent.UniverseFactsController
-import io.github.vlsergey.recommend4me.api.model.FactTagRequest
-import io.github.vlsergey.recommend4me.api.model.NewUniverseFact
-import io.github.vlsergey.recommend4me.api.model.NewWorkDigest
-import io.github.vlsergey.recommend4me.api.model.NewWorkStatement
-import io.github.vlsergey.recommend4me.api.model.StatementRole
-import io.github.vlsergey.recommend4me.api.model.StatementValuesRequest
-import io.github.vlsergey.recommend4me.api.model.TagGroupKey
-import io.github.vlsergey.recommend4me.api.model.WorkStatement
-import io.github.vlsergey.recommend4me.refusal.Refusal
-import io.github.vlsergey.recommend4me.refusal.assertNotFound
+import io.github.vlsergey.recommend4me.api.ainotes.model.FactTagRequest
+import io.github.vlsergey.recommend4me.api.ainotes.model.NewUniverseFact
+import io.github.vlsergey.recommend4me.api.ainotes.model.NewWorkDigest
+import io.github.vlsergey.recommend4me.api.ainotes.model.NewWorkStatement
+import io.github.vlsergey.recommend4me.api.ainotes.model.StatementRole
+import io.github.vlsergey.recommend4me.api.ainotes.model.StatementValuesRequest
+import io.github.vlsergey.recommend4me.api.ainotes.model.UniverseFact
+import io.github.vlsergey.recommend4me.api.ainotes.model.WorkDigest
+import io.github.vlsergey.recommend4me.api.ainotes.model.WorkStatement
 import io.github.vlsergey.recommend4me.scenario.tag.tagOf
 import io.github.vlsergey.recommend4me.scenario.tag.workOf
 import io.github.vlsergey.recommend4me.scenario.universe.UniverseSteps
 import io.github.vlsergey.recommend4me.source.Stores
 import kotlin.test.assertEquals
+import org.springframework.http.HttpMethod
+import org.springframework.web.context.WebApplicationContext
+import tools.jackson.core.type.TypeReference
+import tools.jackson.databind.json.JsonMapper
 
 /**
  * What the AI agents note of the works and the universes (docs/tagging.md): what a reader says a work has and the
  * values of its field a matcher finds saying it — answered on the work as the user's are —, the digests of the portions
  * of a work's items, what an agent knows of a universe's canon and the tag made of it; written, read, deleted as the
- * agents do through the API.
+ * agents do through the plugin's API, over HTTP.
  */
 class AgentNoteSteps(
     private val stores: Stores,
-    private val statements: StatementsController,
-    private val digests: DigestsController,
-    private val facts: UniverseFactsController,
     private val universes: UniverseSteps,
+    json: JsonMapper,
+    context: WebApplicationContext,
 ) {
+    private val ask = AgentsAsk(json, context)
+
     /**
      * A reader's statements of the work, a row a statement: its "field", the "group" of one of the tags, the "role" of
      * a character, its "text", the "quote" it rests on, the "part" quoted.
@@ -48,7 +49,7 @@ class AgentNoteSteps(
                     facet = row.getValue("field")!!,
                     text = row.getValue("text")!!,
                     reader = READER,
-                    group = cell("group")?.let(TagGroupKey::forValue),
+                    group = cell("group"),
                     role = cell("role")?.let(StatementRole::forValue),
                     quote = cell("quote"),
                     part = cell("part"),
@@ -56,7 +57,7 @@ class AgentNoteSteps(
                     url = cell("part")?.let { "https://$source.example/work/$work#:~:text=$it" },
                 )
             }
-        val written = statements.addWorkStatements(source, stores.workOf(source, work), said).body!!
+        val written = ask.answer(HttpMethod.POST, statementsOf(source, stores.workOf(source, work)), STATEMENTS, said)
         assertEquals(said.map { it.text }, written.map { it.text }, "the statements written, in the order sent")
     }
 
@@ -71,15 +72,16 @@ class AgentNoteSteps(
         val cells = rows.asLists().map { it[0]!! to it.getOrNull(1) }
         val proposed = cells.firstOrNull { it.first == PROPOSED }?.second
         val values = cells.filter { it.first != PROPOSED }.map { (value, _) -> keyOf(source, statement.facet, value) }
-        statements.matchWorkStatement(source, id, statement.id, StatementValuesRequest(values, proposed))
+        val asked = StatementValuesRequest(values, proposed)
+        ask.answer(HttpMethod.PUT, "${statementsOf(source, id)}/${statement.id}/values", STATEMENT, asked)
     }
 
     /** The statement [text] of the work gone. */
     @When("the statement {string} of the work {string} of {string} is deleted")
     fun deletes(text: String, work: String, source: String) {
         val id = stores.workOf(source, work)
-        statements.deleteWorkStatement(source, id, statementOf(source, id, text).id)
-        assertNotFound(Refusal.NO_SUCH_NOTE) { statements.deleteWorkStatement(source, id, Long.MAX_VALUE) }
+        ask.answer(HttpMethod.DELETE, "${statementsOf(source, id)}/${statementOf(source, id, text).id}", STATEMENTS)
+        ask.assertNotFound(HttpMethod.DELETE, "${statementsOf(source, id)}/${Long.MAX_VALUE}")
     }
 
     /**
@@ -89,11 +91,11 @@ class AgentNoteSteps(
      */
     @Then("the statements of the work {string} of {string} are:")
     fun statements(work: String, source: String, rows: DataTable) {
-        val listed = statements.listWorkStatements(source, stores.workOf(source, work)).body!!
+        val listed = listedStatements(source, stores.workOf(source, work))
         val shown = listed.map { s ->
             mapOf(
                 "field" to s.facet,
-                "group" to s.group?.value.orEmpty(),
+                "group" to s.group.orEmpty(),
                 "role" to s.role?.value.orEmpty(),
                 "text" to s.text,
                 "item" to s.item?.let { itemName(s) }.orEmpty(),
@@ -110,7 +112,14 @@ class AgentNoteSteps(
         stores.source(s.source!!)!!.items.find(s.item!!)?.let { "${it.siteId} of ${s.source}" }.orEmpty()
 
     private fun statementOf(source: String, id: Long, text: String): WorkStatement =
-        statements.listWorkStatements(source, id).body!!.first { it.text == text }
+        listedStatements(source, id).first { it.text == text }
+
+    private fun listedStatements(source: String, id: Long): List<WorkStatement> =
+        ask.answer(HttpMethod.GET, statementsOf(source, id), STATEMENTS)
+
+    private fun statementsOf(source: String, id: Long) = "/items/$source/$id/statements"
+
+    private fun digestsOf(source: String, id: Long) = "/items/$source/$id/digests"
 
     /** The key of the [value] of the [facet]: of the tags a site's tag of [source], of any other field as it is. */
     private fun keyOf(source: String, facet: String, value: String): String =
@@ -123,7 +132,7 @@ class AgentNoteSteps(
             rows.asMaps().map {
                 NewWorkDigest(it.getValue("first")!!, it.getValue("last")!!, it.getValue("text")!!, READER)
             }
-        val answered = digests.addWorkDigests(source, stores.workOf(source, work), written).body!!
+        val answered = ask.answer(HttpMethod.POST, digestsOf(source, stores.workOf(source, work)), DIGESTS, written)
         assertEquals(written.map { it.text }, answered.map { it.text }, "the digests written, in the order sent")
     }
 
@@ -131,9 +140,9 @@ class AgentNoteSteps(
     @When("the digest {string} of the work {string} of {string} is deleted")
     fun deletesDigest(text: String, work: String, source: String) {
         val id = stores.workOf(source, work)
-        val digest = digests.listWorkDigests(source, id).body!!.first { it.text == text }
-        digests.deleteWorkDigest(source, id, digest.id)
-        assertNotFound(Refusal.NO_SUCH_NOTE) { digests.deleteWorkDigest(source, id, digest.id) }
+        val digest = ask.answer(HttpMethod.GET, digestsOf(source, id), DIGESTS).first { it.text == text }
+        ask.answer(HttpMethod.DELETE, "${digestsOf(source, id)}/${digest.id}", DIGESTS)
+        ask.assertNotFound(HttpMethod.DELETE, "${digestsOf(source, id)}/${digest.id}")
     }
 
     /**
@@ -141,7 +150,7 @@ class AgentNoteSteps(
      */
     @Then("the digests of the work {string} of {string} are:")
     fun digestsAre(work: String, source: String, rows: DataTable) {
-        val listed = digests.listWorkDigests(source, stores.workOf(source, work)).body!!
+        val listed = ask.answer(HttpMethod.GET, digestsOf(source, stores.workOf(source, work)), DIGESTS)
         val shown = listed.map { d ->
             val item = stores.source(d.source)!!.items.find(d.item)!!.siteId
             listOf("$item of ${d.source}", d.firstPart, d.lastPart, d.text)
@@ -155,7 +164,7 @@ class AgentNoteSteps(
         val written =
             rows.asMaps().map {
                 NewUniverseFact(
-                    TagGroupKey.forValue(it.getValue("group")!!),
+                    it.getValue("group")!!,
                     it.getValue("name")!!,
                     READER,
                     ordinal = it["ordinal"]?.toIntOrNull(),
@@ -163,7 +172,7 @@ class AgentNoteSteps(
                     source = "https://canon.example/${it.getValue("name")}",
                 )
             }
-        val answered = facts.addUniverseFacts(universes.valueOf(universe), written).body!!
+        val answered = ask.answer(HttpMethod.POST, FACTS, LISTED_FACTS, written, of(universe))
         assertEquals(written.map { it.name }, answered.map { it.name }, "the facts written, in the order sent")
     }
 
@@ -171,29 +180,35 @@ class AgentNoteSteps(
     @When("the fact {string} of the universe {string} is made the tag {string} of {string}")
     fun binds(name: String, universe: String, tag: String, source: String) {
         val fact = factOf(universe, name)
-        facts.bindUniverseFact(fact, FactTagRequest(if (tag == NOTHING) null else stores.tagOf(source, tag)))
+        val asked = FactTagRequest(if (tag == NOTHING) null else stores.tagOf(source, tag))
+        ask.answer(HttpMethod.PUT, "$FACTS/$fact/tag", FACT, asked)
     }
 
     /** The fact [name] of the [universe] gone. */
     @When("the fact {string} of the universe {string} is deleted")
     fun deletesFact(name: String, universe: String) {
         val fact = factOf(universe, name)
-        facts.deleteUniverseFact(fact)
-        assertNotFound(Refusal.NO_SUCH_NOTE) { facts.deleteUniverseFact(fact) }
+        ask.answer(HttpMethod.DELETE, "$FACTS/$fact", LISTED_FACTS)
+        ask.assertNotFound(HttpMethod.DELETE, "$FACTS/$fact")
     }
 
-    private fun factOf(universe: String, name: String): Long =
-        facts.listUniverseFacts(universes.valueOf(universe)).body!!.first { it.name == name }.id
+    private fun factOf(universe: String, name: String): Long = listedFacts(universe).first { it.name == name }.id
+
+    private fun listedFacts(universe: String): List<UniverseFact> =
+        ask.answer(HttpMethod.GET, FACTS, LISTED_FACTS, params = of(universe))
+
+    /** The universe named in a scenario as the API asks it: by its value. */
+    private fun of(universe: String) = mapOf("universe" to universes.valueOf(universe))
 
     /**
      * The facts of the [universe] in their order, a row a fact: its "group", "name", "ordinal", the "tag" made of it.
      */
     @Then("the facts of the universe {string} are:")
     fun factsAre(universe: String, rows: DataTable) {
-        val listed = facts.listUniverseFacts(universes.valueOf(universe)).body!!
-        val shown = listed.map {
-            listOf(it.group.value, it.name, it.ordinal?.toString().orEmpty(), it.tag?.name.orEmpty())
-        }
+        val shown =
+            listedFacts(universe).map {
+                listOf(it.group, it.name, it.ordinal?.toString().orEmpty(), it.tag?.name.orEmpty())
+            }
         assertEquals(rows.asLists().drop(1).map { r -> r.map { it.orEmpty() } }, shown)
     }
 
@@ -208,5 +223,13 @@ class AgentNoteSteps(
         private const val TAGS = "tags"
         private const val PROPOSED = "proposed"
         private const val NOTHING = "nothing"
+        private const val FACTS = "/universes/facts"
+
+        /** The statements of a work, as the API lists them. */
+        val STATEMENTS = object : TypeReference<List<WorkStatement>>() {}
+        private val STATEMENT = object : TypeReference<WorkStatement>() {}
+        private val DIGESTS = object : TypeReference<List<WorkDigest>>() {}
+        private val LISTED_FACTS = object : TypeReference<List<UniverseFact>>() {}
+        private val FACT = object : TypeReference<UniverseFact>() {}
     }
 }

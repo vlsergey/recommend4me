@@ -66,7 +66,7 @@ class SchemaTest {
     /** The migrations of the [kind] written in code, as the application gives them ([Databases]). */
     private fun code(kind: String) = if (kind == "source") listOf(V19__parts_out_of_database(parts)) else emptyList()
 
-    private companion object {
+    internal companion object {
         /** The placeholders kept as they are: the script writes them with their values when a file is made. */
         val PLACEHOLDERS = mapOf("source" to "\${source}")
 

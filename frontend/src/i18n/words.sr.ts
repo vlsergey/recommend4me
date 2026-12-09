@@ -1,4 +1,3 @@
-import agent from "../agent/agent-i18n.sr.json";
 import author from "../author/author-i18n.sr.json";
 import capture from "../capture/capture-i18n.sr.json";
 import correction from "../correction/correction-i18n.sr.json";
@@ -29,7 +28,6 @@ import common from "./common-i18n.sr.json";
 
 /** The application's own words in Serbian, every namespace (`resources.ts`): read only when the interface speaks it. */
 export default {
-  agent,
   author,
   capture,
   common,

@@ -16,7 +16,6 @@ import {
   type SearchFit,
   type SourceInfo,
 } from "@/api/client";
-import { WorkDigests } from "@/agent/WorkDigests";
 import { Button } from "@/components/ui/button";
 import { DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -36,6 +35,7 @@ import { Explanation } from "@/model/Explanation";
 import { type ModelScale, useModelScale } from "@/model/useModel";
 import { Parts } from "@/part/Parts";
 import { PictureMatches, Pictures } from "@/picture/Pictures";
+import { PluginTabTriggers, PluginTabView, type PluginView } from "@/plugins/workTabs";
 import { ReviewMatches, Reviews } from "@/review/Reviews";
 import { SearchJudge } from "@/search/SearchJudge";
 import { TagsByText } from "@/tagtext/TagsByText";
@@ -60,7 +60,7 @@ import { SitesTable } from "./WorkSites";
 const MENTIONED: readonly string[] = ["universe", "characters", "secondary-characters", "pairings"];
 
 /** What the left page shows, one at a time. */
-type View = "work" | "chapters" | "reviews" | "pictures" | "why" | "sites" | "duplicates" | "evidence";
+type View = "work" | "chapters" | "reviews" | "pictures" | "why" | "sites" | "duplicates" | "evidence" | PluginView;
 
 /**
  * THE SCREEN OF A WORK (docs/work-screen.md): the form of the work on the right, every field under
@@ -449,6 +449,7 @@ function LeftPage({
           </TabsTrigger>
           <TabsTrigger value="duplicates">{t("WorkScreen.possibleDuplicates")}</TabsTrigger>
           {asked && <TabsTrigger value="evidence">{t("WorkScreen.evidence", { name: asked.name })}</TabsTrigger>}
+          <PluginTabTriggers />
         </TabsList>
       </Tabs>
       {view === "work" && (
@@ -471,8 +472,6 @@ function LeftPage({
           <Part title={t("ItemDialog.texts")}>
             <ItemTexts texts={d.texts} source={source} corrections={corrections} />
           </Part>
-          {/* The work told chapter by chapter by the AI's readers: folded, a press opens it */}
-          <WorkDigests item={ref} parts={d.parts} />
           {facts.length > 0 && (
             <Part title={t("WorkScreen.facts")}>
               <section className="flex flex-col gap-2">
@@ -548,6 +547,7 @@ function LeftPage({
           </div>
         </>
       )}
+      <PluginTabView view={view} item={ref} details={d} />
       {view === "evidence" && asked && (
         <Part title={asked.name}>
           <div className="flex items-center gap-2">

@@ -94,8 +94,8 @@
 
   /**
    * A facet as a block: its label, what the sites say of it, its values with the user's answers, the
-   * suggestions, the field to add one. The tags by their groups, the spoilers behind an eye, the AI's
-   * statements of each group folded to a line (page-tag-groups.js).
+   * suggestions, the field to add one. The tags by their groups, the spoilers behind an eye
+   * (page-tag-groups.js).
    */
   function facetBlock(item, facet, suggestions, inPanel) {
     const block = el("r4m-facet");
@@ -136,7 +136,7 @@
     const ordered = stableOrder(item, facet.facet, chips);
     const offered = ordered.filter((c) => c.value).map((c) => c.value);
     // Of the tags, by their groups once these are read: the line then holds "…" and the field alone
-    const groups = facet.tags ? groupedTags(item, facet, ordered, laterOffers(item, facet.facet, offered)) : null;
+    const groups = facet.tags ? groupedTags(item, ordered, laterOffers(item, facet.facet, offered)) : null;
     if (!groups) {
       const later = laterOffer(item, facet.facet, offered);
       ordered.forEach((c) => {

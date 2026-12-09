@@ -393,7 +393,6 @@ flowchart LR
 | `markInterest` | WorkInterestChangeEvent | — |
 | `markPicture` | SiteItemMarkChangeEvent | — |
 | `markReview` | SiteItemMarkChangeEvent | — |
-| `matchWorkStatement` | WorkFieldChangeEvent | — |
 | `measurePartWorth` | — | measurePartWorth |
 | `measureWeighing` | — | weighParts |
 | `nameTag` | TagChangeEvent, WorkChangeEvent | — |

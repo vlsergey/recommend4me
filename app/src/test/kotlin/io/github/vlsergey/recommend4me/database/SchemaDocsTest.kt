@@ -60,7 +60,7 @@ class SchemaDocsTest {
     private class Column(val name: String, val type: String, val nullable: Boolean)
 
     /** The diagram of the database's tables: their columns in order, keys, and the references between them. */
-    private fun diagram(db: DSLContext): String {
+    internal fun diagram(db: DSLContext): String {
         val tables = tables(db)
         val columns = columns(db)
         val primary = keyColumns(db, "PRIMARY KEY")

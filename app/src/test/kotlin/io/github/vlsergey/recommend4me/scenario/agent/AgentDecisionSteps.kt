@@ -3,39 +3,28 @@ package io.github.vlsergey.recommend4me.scenario.agent
 import io.cucumber.datatable.DataTable
 import io.cucumber.java.en.Then
 import io.cucumber.java.en.When
-import io.github.vlsergey.recommend4me.agent.AgentDecisionsController
-import io.github.vlsergey.recommend4me.api.model.AgentDecision
-import io.github.vlsergey.recommend4me.api.model.AgentDecisionKind
-import io.github.vlsergey.recommend4me.api.model.AgentDecisionPage
-import io.github.vlsergey.recommend4me.api.model.AgentReview
-import io.github.vlsergey.recommend4me.api.model.DecisionSubject
-import io.github.vlsergey.recommend4me.api.model.NewAgentDecision
-import io.github.vlsergey.recommend4me.refusal.Refusal
-import io.github.vlsergey.recommend4me.refusal.assertNotFound
+import io.github.vlsergey.recommend4me.api.ainotes.model.AgentDecision
+import io.github.vlsergey.recommend4me.api.ainotes.model.AgentDecisionKind
+import io.github.vlsergey.recommend4me.api.ainotes.model.AgentDecisionPage
+import io.github.vlsergey.recommend4me.api.ainotes.model.AgentReview
+import io.github.vlsergey.recommend4me.api.ainotes.model.DecisionSubject
+import io.github.vlsergey.recommend4me.api.ainotes.model.NewAgentDecision
 import io.github.vlsergey.recommend4me.scenario.tag.tagOf
+import io.github.vlsergey.recommend4me.scenario.tag.workOf
 import io.github.vlsergey.recommend4me.source.Stores
 import kotlin.test.assertEquals
-import org.springframework.http.MediaType
-import org.springframework.test.web.servlet.MockMvc
-import org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get
-import org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post
-import org.springframework.test.web.servlet.setup.MockMvcBuilders
+import org.springframework.http.HttpMethod
 import org.springframework.web.context.WebApplicationContext
 import tools.jackson.core.type.TypeReference
 import tools.jackson.databind.json.JsonMapper
 
 /**
  * The decisions the AI agents make by the rules of the dictionary (docs/tagging.md): written many at once, a page of
- * them asked by a rule, a tag decided of, a kind, one undone as a later one replaces it.
+ * them asked by a rule, a tag decided of, a kind, those of a work's statements, one undone as a later one replaces it —
+ * over HTTP, as the agents and the tab of the notes of a work ask the plugin's API.
  */
-class AgentDecisionSteps(
-    private val stores: Stores,
-    private val decisions: AgentDecisionsController,
-    private val json: JsonMapper,
-    context: WebApplicationContext,
-) {
-    /** The application asked over HTTP, as the agents ask it: the JSON they send read as the application reads it. */
-    private val agents: MockMvc = MockMvcBuilders.webAppContextSetup(context).build()
+class AgentDecisionSteps(private val stores: Stores, json: JsonMapper, context: WebApplicationContext) {
+    private val ask = AgentsAsk(json, context)
 
     /**
      * Decisions made, a row one: its "kind", the site's "tags" of [source] decided of (comma-separated), the "rule" and
@@ -58,11 +47,7 @@ class AgentDecisionSteps(
                     reviewer = row["verdict"]?.takeIf { it.isNotEmpty() }?.let { REVIEWER },
                 )
             }
-        val sent =
-            post("/api/agents/decisions").contentType(MediaType.APPLICATION_JSON).content(json.writeValueAsString(made))
-        val answer = agents.perform(sent).andReturn().response
-        assertEquals(200, answer.status, answer.contentAsString)
-        val written = json.readValue(answer.contentAsString, WRITTEN)
+        val written = ask.answer(HttpMethod.POST, DECISIONS, LISTED, made)
         assertEquals(made.map { it.why to it.decision }, written.map { it.why to it.decision })
     }
 
@@ -73,9 +58,36 @@ class AgentDecisionSteps(
     @When("the decision {string} is undone")
     fun undo(why: String) {
         val decision = listed(null, null, null).first { it.why == why }
-        assertEquals(why, decisions.undoAgentDecision(decision.id).body!!.why)
-        assertNotFound(Refusal.NO_SUCH_NOTE) { decisions.undoAgentDecision(Long.MAX_VALUE) }
+        assertEquals(why, ask.answer(HttpMethod.PUT, "$DECISIONS/${decision.id}/undone", ONE).why)
+        ask.assertNotFound(HttpMethod.PUT, "$DECISIONS/${Long.MAX_VALUE}/undone")
     }
+
+    /**
+     * A decision of the matcher of the statements [texts] of the work (comma-separated), for the reason [why]: of the
+     * statements by their numbers, as the agents write it.
+     */
+    @When("the agents decide of the statements {string} of the work {string} of {string}: {string}")
+    fun decideOfStatements(texts: String, work: String, source: String, why: String) {
+        val id = stores.workOf(source, work)
+        val asked = texts.split(",").map { it.trim() }
+        val statements = ask.answer(HttpMethod.GET, "/items/$source/$id/statements", AgentNoteSteps.STATEMENTS)
+        val made =
+            NewAgentDecision(
+                kind = AgentDecisionKind.STATEMENT_MATCHED,
+                subject = DecisionSubject(statements = statements.filter { it.text in asked }.map { it.id }),
+                decision = mapOf("said" to why),
+                rule = MATCHING,
+                ruleVersion = "1",
+                agent = AGENT,
+                why = why,
+            )
+        ask.answer(HttpMethod.POST, DECISIONS, LISTED, listOf(made))
+    }
+
+    /** The decisions of the work's statements, as its tab of the notes shows them: the newest first. */
+    @Then("the decisions of the work {string} of {string} are:")
+    fun ofWork(work: String, source: String, rows: DataTable) =
+        check(ask.answer(HttpMethod.GET, "/items/$source/${stores.workOf(source, work)}/decisions", LISTED), rows)
 
     /** The decisions of the [rule], the newest first, a row one: its "kind", "why", whether "undone". */
     @Then("the decisions of the rule {string} are:")
@@ -91,13 +103,11 @@ class AgentDecisionSteps(
 
     /** A page of the decisions asked over HTTP as the agents ask, every filter by its value of the API. */
     private fun listed(rule: String?, tag: String?, kind: String?): List<AgentDecision> {
-        val asked = get("/api/agents/decisions").param("offset", "0").param("limit", "$PAGE")
-        rule?.let { asked.param("rule", it) }
-        tag?.let { asked.param("tag", it) }
-        kind?.let { asked.param("kind", it) }
-        val answer = agents.perform(asked).andReturn().response
-        assertEquals(200, answer.status, answer.contentAsString)
-        val page = json.readValue(answer.contentAsString, AgentDecisionPage::class.java)
+        val params =
+            mapOf("offset" to "0", "limit" to "$PAGE", "rule" to rule, "tag" to tag, "kind" to kind)
+                .filterValues { it != null }
+                .mapValues { it.value!! }
+        val page = ask.answer(HttpMethod.GET, DECISIONS, PAGE_OF, params = params)
         assertEquals(page.total, page.decisions.size, "every decision on one page")
         return page.decisions
     }
@@ -118,8 +128,13 @@ class AgentDecisionSteps(
         const val AGENT = "an agent of the tests"
         const val REVIEWER = "a reviewer of the tests"
         const val PAGE = 1000
+        const val DECISIONS = "/decisions"
 
-        /** The decisions written, as the application answers them. */
-        val WRITTEN = object : TypeReference<List<AgentDecision>>() {}
+        /** The rule of matching the statements (docs/tagging.md, section 9). */
+        const val MATCHING = "9.4"
+
+        val LISTED = object : TypeReference<List<AgentDecision>>() {}
+        val ONE = object : TypeReference<AgentDecision>() {}
+        val PAGE_OF = object : TypeReference<AgentDecisionPage>() {}
     }
 }

@@ -1,7 +1,7 @@
 /*
  * THE EXTENSION'S WORDS OF A WORK'S TAGS, in English, Russian and Serbian (Latin script): of the window of the tags by
- * the work's own text (page-tags-by-text.js) and of the tags by their groups — the groups' names, the spoilers, the
- * AI's statements (page-tag-groups.js). Given to the page right after i18n.js, whose words they join
+ * the work's own text (page-tags-by-text.js) and of the tags by their groups — the groups' names, the spoilers
+ * (page-tag-groups.js). Given to the page right after i18n.js, whose words they join
  * ([r4mAddWords]); the keys and their params as there.
  */
 r4mAddWords({
@@ -27,11 +27,6 @@ r4mAddWords({
     "group.tone": "Tone",
     "group.universe-deviations": "The world unlike the canon",
     "spoiler.title": "Spoilers: the tags of the work's universe in this group, hidden till you grade the work. Press to show them while the page is open",
-    "statements.folded": "AI: {{count}}",
-    "statements.title": "What the AI read in the work: press to unfold",
-    "statements.reader": "Read by {{reader}}",
-    "statements.place": "the place",
-    "statements.proposed": "a tag proposed: {{name}}",
     "facet.ofUniverse": "of the universe {{name}}",
     "byText.toggle": "By the text",
     "byText.title": "Tags by the text of the work",
@@ -83,11 +78,6 @@ r4mAddWords({
     "group.tone": "Настроение",
     "group.universe-deviations": "Мир не как в каноне",
     "spoiler.title": "Спойлеры: теги вселенной работы в этой группе скрыты, пока вы не оценили работу. Нажмите, чтобы показать их, пока страница открыта",
-    "statements.folded": "ИИ: {{count}}",
-    "statements.title": "Что ИИ прочитал в работе: нажмите, чтобы развернуть",
-    "statements.reader": "Прочитал {{reader}}",
-    "statements.place": "место",
-    "statements.proposed": "предложен тег: {{name}}",
     "facet.ofUniverse": "из вселенной {{name}}",
     "byText.toggle": "По тексту",
     "byText.title": "Теги по тексту работы",
@@ -139,11 +129,6 @@ r4mAddWords({
     "group.tone": "Raspoloženje",
     "group.universe-deviations": "Svet drugačiji nego u kanonu",
     "spoiler.title": "Spojleri: tagovi univerzuma dela u ovoj grupi skriveni su dok ne ocenite delo. Pritisnite da ih prikažete dok je stranica otvorena",
-    "statements.folded": "VI: {{count}}",
-    "statements.title": "Šta je VI pročitala u delu: pritisnite da razvijete",
-    "statements.reader": "Pročitao {{reader}}",
-    "statements.place": "mesto",
-    "statements.proposed": "predložen tag: {{name}}",
     "facet.ofUniverse": "iz univerzuma {{name}}",
     "byText.toggle": "Po tekstu",
     "byText.title": "Oznake po tekstu dela",

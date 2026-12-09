@@ -39,6 +39,8 @@ class Plugins(
     catalogues: ObjectProvider<UniverseCatalogue>,
     tagCatalogues: ObjectProvider<TagCatalogue>,
     types: ObjectProvider<ContentType>,
+    features: ObjectProvider<PluginFeature>,
+    workTabs: ObjectProvider<WorkTab>,
     private val settings: Settings,
     /**
      * The suggester a facet learns with when none is named for it ([suggester]): the bilinear one, unless the launch
@@ -70,6 +72,12 @@ class Plugins(
 
     /** The catalogues the tags are bound to entries of ([TagCatalogue]). */
     val tagCatalogues: List<TagCatalogue> = tagCatalogues.orderedStream().toList()
+
+    /** The plugins of features of their own ([PluginFeature]), listed to the web interface. */
+    val features: List<PluginFeature> = features.orderedStream().toList()
+
+    /** The tabs of the screen of a work the plugins add ([WorkTab]). */
+    val workTabs: List<WorkTab> = workTabs.orderedStream().toList()
     private val allTypes = types.orderedStream().toList()
 
     init {
@@ -81,9 +89,12 @@ class Plugins(
         require(this.sources.map { it.id }.distinct().size == this.sources.size) {
             "Two sources of one id: ${this.sources.map { it.id }}"
         }
+        for (t in this.workTabs) {
+            require(this.features.any { it.id == t.plugin }) { "A tab ${t.key} of no plugin ${t.plugin}" }
+        }
         log.info(
             "sources {}, text encoders {}, picture encoders {}, rerankers {}, scorers {}, search {}, suggesters {}, " +
-                "ways of reading the casts {}, catalogues {}, tag catalogues {}",
+                "ways of reading the casts {}, catalogues {}, tag catalogues {}, features {}",
             this.sources.map { it.id },
             this.textEncoders.map { it.id },
             this.imageEncoders.map { it.id },
@@ -94,6 +105,7 @@ class Plugins(
             this.castReaders.map { it.id },
             this.catalogues.map { it.id },
             this.tagCatalogues.map { it.id },
+            this.features.map { it.id },
         )
     }
 

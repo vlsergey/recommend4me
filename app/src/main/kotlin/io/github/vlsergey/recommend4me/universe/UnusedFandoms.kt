@@ -10,6 +10,7 @@ import io.github.vlsergey.recommend4me.task.WholeKind
 import java.time.Duration
 import java.time.Instant
 import org.slf4j.LoggerFactory
+import org.springframework.beans.factory.ObjectProvider
 import org.springframework.context.event.EventListener
 import org.springframework.stereotype.Component
 
@@ -21,14 +22,20 @@ private val log = LoggerFactory.getLogger(UnusedFandoms::class.java)
  * - goes with its universe when the two are one to one: the universe of no other site's fandom and of no entry of a
  *   catalogue (Wikidata) — two keys of one site of one name, both of no works, one fandom seen ("Mandy" and
  *   "book/Mandy"). Never a universe the user said anything of: named it, put it under or above another, told it apart,
- *   read its characters, answered a work with it, made a tag of it — nor one the AI agents know the canon of;
+ *   read its characters, answered a work with it, made a tag of it — nor one a plugin keeps something of
+ *   ([UniversesHeld]);
  * - goes alone, its universe staying, when the universe has another fandom of the same site of the same name that works
  *   have: the one the works have now ("Supergirl" and "tv/Supergirl" of fanfiction.net — two of one seen).
  *
  * A site's fandom of no works in a universe with others of other names stays.
  */
 @Component
-class UnusedFandoms(private val stores: Stores, private val tasks: Tasks) {
+class UnusedFandoms(
+    private val stores: Stores,
+    private val tasks: Tasks,
+    /** What the plugins keep of the universes: such a universe is never unused. */
+    private val held: ObjectProvider<UniversesHeld>,
+) {
 
     // What the last run of the application left undone of it: planned again by the queue at its start
     init {
@@ -72,9 +79,10 @@ class UnusedFandoms(private val stores: Stores, private val tasks: Tasks) {
         val unused = byUniverse.filter { (id, refs) ->
             id !in kept && refs.all { it in seen.unused } && seen.oneFandom(refs)
         }
-        // Never a universe a tag is of, nor one the agents know the canon of: read of those alone, by their keys
+        // Never a universe a tag is of, nor one a plugin keeps something of: read of those alone, by their keys
         val known =
-            stores.withUniverses().first().tags.sorts.tagged(unused.keys) + stores.agents.facts.known(unused.keys)
+            stores.withUniverses().first().tags.sorts.tagged(unused.keys) +
+                held.orderedStream().toList().flatMap { it.held(unused.keys) }
         val alone = unused.filterKeys { it !in known }
         val twins = byUniverse.values.flatMap { refs -> refs.filter { seen.twin(it, refs) } }
         if (alone.isEmpty() && twins.isEmpty()) return 0

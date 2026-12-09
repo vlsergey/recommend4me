@@ -1,0 +1,66 @@
+package io.github.vlsergey.recommend4me.agent
+
+import io.github.vlsergey.recommend4me.plugin.PluginDatabase
+import io.github.vlsergey.recommend4me.plugin.PluginDatabases
+import io.github.vlsergey.recommend4me.plugin.PluginFeature
+import io.github.vlsergey.recommend4me.plugin.WorkTab
+import io.github.vlsergey.recommend4me.tag.PluginTags
+import io.github.vlsergey.recommend4me.universe.PluginUniverses
+import io.github.vlsergey.recommend4me.work.PluginWorks
+import org.springframework.boot.autoconfigure.AutoConfiguration
+import org.springframework.context.annotation.Bean
+import tools.jackson.databind.json.JsonMapper
+
+/**
+ * THE NOTES AND THE DECISIONS OF THE AI AGENTS, a plugin (docs/tagging.md): its database of its own (`agents.mv.db`,
+ * the name it has had since the notes were the application's, the owner's rows kept), its API under
+ * `/api/plugins/ai-notes`, its tab of the screen of a work.
+ */
+@AutoConfiguration
+class AiNotesAutoConfiguration {
+    @Bean fun aiNotes(): PluginFeature = AiNotes
+
+    @Bean fun aiNotesDatabase(): PluginDatabase = PluginDatabase(DATABASE)
+
+    /** The tab of the screen of a work: the statements by group, the digests, the work's decisions. */
+    @Bean fun aiNotesTab(): WorkTab = WorkTab(ID, "notes", "Tab.notes")
+
+    @Bean
+    fun agentNotes(databases: PluginDatabases, tags: PluginTags): AgentNotes = AgentNotes(databases.dsl(DATABASE), tags)
+
+    @Bean
+    fun statementsController(notes: AgentNotes, works: PluginWorks, tags: PluginTags): StatementsController =
+        StatementsController(notes, works, tags)
+
+    @Bean
+    fun digestsController(notes: AgentNotes, works: PluginWorks): DigestsController = DigestsController(notes, works)
+
+    @Bean
+    fun universeFactsController(
+        notes: AgentNotes,
+        tags: PluginTags,
+        universes: PluginUniverses,
+    ): UniverseFactsController = UniverseFactsController(notes, tags, universes)
+
+    @Bean
+    fun agentDecisionsController(
+        notes: AgentNotes,
+        works: PluginWorks,
+        tags: PluginTags,
+        json: JsonMapper,
+    ): AgentDecisionsController = AgentDecisionsController(notes, works, tags, json)
+
+    @Bean fun agentDecisionKindParameter(): AgentDecisionKindParameter = AgentDecisionKindParameter()
+
+    /** The plugin: its id the namespace of its words, the paths of its API, its module of the web interface. */
+    private object AiNotes : PluginFeature {
+        override val id = ID
+    }
+
+    private companion object {
+        const val ID = "ai-notes"
+
+        /** Its database's name: `agents.mv.db`. */
+        const val DATABASE = "agents"
+    }
+}

@@ -35,6 +35,8 @@ class StartupBackupTest {
     @Test
     fun `the user's own files are copied — the answers and the grades — never what is made again from them`() {
         file("app.mv.db")
+        // A plugin's database of its own, of a name the application does not know before the start
+        file("notes.mv.db", "notes")
         file("sources/site/corrections.mv.db", "answers")
         file("sources/site/ratings.mv.db", "grades")
         file("sources/site/source.mv.db")
@@ -43,7 +45,10 @@ class StartupBackupTest {
         file("sources/other/ratings.mv.db", "")
 
         val kept = StartupBackup.personalFiles(data).map { data.relativize(it).toString().replace('\\', '/') }.toSet()
-        assertEquals(setOf("app.mv.db", "sources/site/corrections.mv.db", "sources/site/ratings.mv.db"), kept)
+        assertEquals(
+            setOf("app.mv.db", "notes.mv.db", "sources/site/corrections.mv.db", "sources/site/ratings.mv.db"),
+            kept,
+        )
 
         val copy = StartupBackup.copy(data, LocalDateTime.of(2026, 10, 14, 9, 30, 5))!!
         assertEquals("backup-20261014-093005", copy.name)

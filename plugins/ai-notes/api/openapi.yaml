@@ -1,0 +1,793 @@
+openapi: 3.0.3
+info:
+  title: recommend4me - the notes of the AI agents
+  version: 0.1.0
+  description: |
+    The API of the plugin "ai-notes" (docs/tagging.md): what the AI readers said the works have, the digests of the
+    portions of the works, what the agents know of the universes' canons, every decision they made by the rules of the
+    dictionary - kept in a database of the plugin's own, the dictionaries of the application keeping the results alone.
+    Served by the application under /api/plugins/ai-notes. An error is answered as the application answers it:
+    application/problem+json, the key of its words in "code" - a work, a field, a tag or a universe not there by the
+    application's words, a note not there by "standard:error.notFound".
+
+tags:
+  - name: statements
+  - name: digests
+  - name: universeFacts
+  - name: agentDecisions
+
+paths:
+  /api/plugins/ai-notes/items/{source}/{item}/statements:
+    get:
+      tags: [statements]
+      operationId: listWorkStatements
+      summary: |
+        What the AI readers said the work has (of every item of it), each with its quote, its place, the values the
+        matcher found saying it or its proposal: by their fields, the tags by the groups' order, then as said
+      parameters:
+        - $ref: '#/components/parameters/Source'
+        - $ref: '#/components/parameters/Item'
+      responses:
+        default:
+          $ref: '#/components/responses/Problem'
+        '200':
+          description: The work's statements
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/WorkStatement'
+    post:
+      tags: [statements]
+      operationId: addWorkStatements
+      summary: A reader's statements of the work, many at once; a statement with a quote quotes this item
+      parameters:
+        - $ref: '#/components/parameters/Source'
+        - $ref: '#/components/parameters/Item'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: array
+              items:
+                $ref: '#/components/schemas/NewWorkStatement'
+      responses:
+        default:
+          $ref: '#/components/responses/Problem'
+        '200':
+          description: The statements written, in the order they were sent
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/WorkStatement'
+
+  /api/plugins/ai-notes/items/{source}/{item}/statements/{id}:
+    delete:
+      tags: [statements]
+      operationId: deleteWorkStatement
+      summary: The statement gone, with the values found saying it; the answers on the work stay
+      parameters:
+        - $ref: '#/components/parameters/Source'
+        - $ref: '#/components/parameters/Item'
+        - $ref: '#/components/parameters/Id'
+      responses:
+        default:
+          $ref: '#/components/responses/Problem'
+        '200':
+          description: The work's statements left
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/WorkStatement'
+
+  /api/plugins/ai-notes/items/{source}/{item}/statements/{id}/values:
+    put:
+      tags: [statements]
+      operationId: matchWorkStatement
+      summary: |
+        The values of the statement's field the matcher found saying it - tags, characters - in place of those found
+        before, and its proposal when none does: each answered on the work in the field as the user's are, unless the
+        user answered on it already
+      parameters:
+        - $ref: '#/components/parameters/Source'
+        - $ref: '#/components/parameters/Item'
+        - $ref: '#/components/parameters/Id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StatementValuesRequest'
+      responses:
+        default:
+          $ref: '#/components/responses/Problem'
+        '200':
+          description: The statement as it is now
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WorkStatement'
+        '404':
+          description: No such statement of the work, no such field of its source, or no such tag
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+
+  /api/plugins/ai-notes/items/{source}/{item}/digests:
+    get:
+      tags: [digests]
+      operationId: listWorkDigests
+      summary: The digests of the portions of the work's items, item by item in the order of their parts
+      parameters:
+        - $ref: '#/components/parameters/Source'
+        - $ref: '#/components/parameters/Item'
+      responses:
+        default:
+          $ref: '#/components/responses/Problem'
+        '200':
+          description: The work's digests
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/WorkDigest'
+    post:
+      tags: [digests]
+      operationId: addWorkDigests
+      summary: The digests of portions of this item, many at once
+      parameters:
+        - $ref: '#/components/parameters/Source'
+        - $ref: '#/components/parameters/Item'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: array
+              items:
+                $ref: '#/components/schemas/NewWorkDigest'
+      responses:
+        default:
+          $ref: '#/components/responses/Problem'
+        '200':
+          description: The digests written, in the order they were sent
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/WorkDigest'
+
+  /api/plugins/ai-notes/items/{source}/{item}/digests/{id}:
+    delete:
+      tags: [digests]
+      operationId: deleteWorkDigest
+      parameters:
+        - $ref: '#/components/parameters/Source'
+        - $ref: '#/components/parameters/Item'
+        - $ref: '#/components/parameters/Id'
+      responses:
+        default:
+          $ref: '#/components/responses/Problem'
+        '200':
+          description: The work's digests left
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/WorkDigest'
+
+  /api/plugins/ai-notes/items/{source}/{item}/decisions:
+    get:
+      tags: [agentDecisions]
+      operationId: listWorkDecisions
+      summary: The decisions made of the work's statements, the newest first
+      parameters:
+        - $ref: '#/components/parameters/Source'
+        - $ref: '#/components/parameters/Item'
+      responses:
+        default:
+          $ref: '#/components/responses/Problem'
+        '200':
+          description: The work's decisions
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/AgentDecision'
+
+  /api/plugins/ai-notes/universes/facts:
+    get:
+      tags: [universeFacts]
+      operationId: listUniverseFacts
+      summary: What the AI agents know of the universe's canon, by the groups' order, then in the canon's time line
+      parameters:
+        - $ref: '#/components/parameters/UniverseValue'
+      responses:
+        default:
+          $ref: '#/components/responses/Problem'
+        '200':
+          description: The universe's facts
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/UniverseFact'
+        '404':
+          description: No such universe
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+    post:
+      tags: [universeFacts]
+      operationId: addUniverseFacts
+      summary: Facts of the universe's canon, many at once
+      parameters:
+        - $ref: '#/components/parameters/UniverseValue'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: array
+              items:
+                $ref: '#/components/schemas/NewUniverseFact'
+      responses:
+        default:
+          $ref: '#/components/responses/Problem'
+        '200':
+          description: The facts written, in the order they were sent
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/UniverseFact'
+        '404':
+          description: No such universe
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+
+  /api/plugins/ai-notes/universes/facts/{id}:
+    delete:
+      tags: [universeFacts]
+      operationId: deleteUniverseFact
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      responses:
+        default:
+          $ref: '#/components/responses/Problem'
+        '200':
+          description: The facts of its universe left
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/UniverseFact'
+        '404':
+          description: No such fact
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+
+  /api/plugins/ai-notes/universes/facts/{id}/tag:
+    put:
+      tags: [universeFacts]
+      operationId: bindUniverseFact
+      summary: The tag made of the fact; none takes it back
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/FactTagRequest'
+      responses:
+        default:
+          $ref: '#/components/responses/Problem'
+        '200':
+          description: The fact as it is now
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UniverseFact'
+        '404':
+          description: No such fact or tag
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+
+  /api/plugins/ai-notes/decisions:
+    get:
+      tags: [agentDecisions]
+      operationId: listAgentDecisions
+      summary: |
+        A page of the decisions the AI agents made by the rules of the dictionary, the newest first: of a rule, of a
+        tag decided of, of a kind - every one given
+      parameters:
+        - name: rule
+          in: query
+          description: The rule of the dictionary followed (docs/tagging.md, section 9), its number
+          schema:
+            type: string
+        - name: tag
+          in: query
+          description: A tag decided of (its key)
+          schema:
+            type: string
+        - name: kind
+          in: query
+          schema:
+            $ref: '#/components/schemas/AgentDecisionKind'
+        - name: offset
+          in: query
+          schema:
+            type: integer
+            default: 0
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            default: 100
+      responses:
+        default:
+          $ref: '#/components/responses/Problem'
+        '200':
+          description: A page of the decisions
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AgentDecisionPage'
+    post:
+      tags: [agentDecisions]
+      operationId: addAgentDecisions
+      summary: Decisions made, many at once
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: array
+              items:
+                $ref: '#/components/schemas/NewAgentDecision'
+      responses:
+        default:
+          $ref: '#/components/responses/Problem'
+        '200':
+          description: The decisions written, in the order given
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/AgentDecision'
+
+  /api/plugins/ai-notes/decisions/{id}/undone:
+    put:
+      tags: [agentDecisions]
+      operationId: undoAgentDecision
+      summary: The decision replaced by a later one, now; one undone already stays as it was
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      responses:
+        default:
+          $ref: '#/components/responses/Problem'
+        '200':
+          description: The decision as it is now
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AgentDecision'
+        '404':
+          description: No such decision
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+
+components:
+  responses:
+    Problem:
+      description: |
+        Whatever else failed (500, "standard:error.failed"), or the request itself is wrong (400,
+        "standard:error.badRequest"): the problem by the key of its words
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+
+  parameters:
+    Source:
+      name: source
+      in: path
+      required: true
+      schema:
+        type: string
+    Item:
+      name: item
+      in: path
+      required: true
+      description: The application's own number of the work's item in its source, never the site's id of it
+      schema:
+        type: integer
+        format: int64
+    Id:
+      name: id
+      in: path
+      required: true
+      description: The number of a note - a statement, a digest, a fact, a decision
+      schema:
+        type: integer
+        format: int64
+    UniverseValue:
+      name: universe
+      in: query
+      required: true
+      description: The universe's value (UniverseInfo.value of the application's API)
+      schema:
+        type: string
+
+  schemas:
+    Problem:
+      type: object
+      description: An error (RFC 9457), as the application answers it, by the key of its words
+      required: [code, params]
+      properties:
+        title:
+          type: string
+        status:
+          type: integer
+        detail:
+          type: string
+          description: What went wrong, in English, for the log
+        code:
+          type: string
+          description: The key of the words of what went wrong - "standard:error.noField"
+        params:
+          type: object
+          description: The values the words are filled with, by their names
+          additionalProperties:
+            type: string
+        instance:
+          type: string
+
+    TagGroup:
+      type: string
+      description: >
+        A group of the tags (docs/tagging.md, section 2) by its key - TagGroupKey of the application's API, the
+        interface wording it by the application's words of the groups
+
+    WorkStatement:
+      type: object
+      required: [id, facet, text, reader, saidAt, values]
+      description: What an AI reader said the work has, in its own words
+      properties:
+        id:
+          type: integer
+          format: int64
+        facet:
+          type: string
+          description: The field it is of - the tags, the main or the secondary characters, the pairings
+        group:
+          $ref: '#/components/schemas/TagGroup'
+        role:
+          $ref: '#/components/schemas/StatementRole'
+        text:
+          type: string
+        quote:
+          type: string
+          description: The words of the work it rests on, verbatim; none of a statement of the whole work
+        source:
+          type: string
+          description: The site of the item quoted
+        item:
+          type: integer
+          format: int64
+          description: The item quoted
+        part:
+          type: string
+          description: The part (chapter) quoted, as the source keeps it
+        place:
+          type: string
+          description: The part's title as shown ("Глава 3. Турнир", "аннотация")
+        url:
+          type: string
+          description: The part's address opening it at the quote (a text fragment)
+        reader:
+          type: string
+          description: The model that read
+        saidAt:
+          type: string
+          format: date-time
+        values:
+          type: array
+          description: The values of its field the matcher found saying it - one, two at once, or none - named
+          items:
+            $ref: '#/components/schemas/StatementValue'
+        proposed:
+          type: string
+          description: The value the matcher proposed, named as the statement says it, when no value says it
+
+    StatementRole:
+      type: string
+      description: Of a statement of a character in a portion of the work, its role there
+      enum: [central, active]
+
+    StatementValue:
+      type: object
+      required: [key, name]
+      properties:
+        key:
+          type: string
+        name:
+          type: string
+
+    NewWorkStatement:
+      type: object
+      required: [facet, text, reader]
+      properties:
+        facet:
+          type: string
+          description: The field it is of - the tags, the main or the secondary characters, the pairings
+        group:
+          $ref: '#/components/schemas/TagGroup'
+        role:
+          $ref: '#/components/schemas/StatementRole'
+        text:
+          type: string
+        quote:
+          type: string
+          description: The words of the item it rests on, verbatim; none of a statement of the whole work
+        part:
+          type: string
+        place:
+          type: string
+        url:
+          type: string
+        reader:
+          type: string
+
+    StatementValuesRequest:
+      type: object
+      required: [values]
+      properties:
+        values:
+          type: array
+          description: The keys of the values of the statement's field saying it
+          items:
+            type: string
+        proposed:
+          type: string
+
+    WorkDigest:
+      type: object
+      required: [id, source, item, firstPart, lastPart, text, reader, saidAt]
+      description: The digest of a portion of an item of the work - who acts, where, what happens, what is left open
+      properties:
+        id:
+          type: integer
+          format: int64
+        source:
+          type: string
+        item:
+          type: integer
+          format: int64
+        firstPart:
+          type: string
+          description: The first part (chapter) it covers, as the source keeps it
+        lastPart:
+          type: string
+        text:
+          type: string
+        reader:
+          type: string
+        saidAt:
+          type: string
+          format: date-time
+
+    NewWorkDigest:
+      type: object
+      required: [firstPart, lastPart, text, reader]
+      properties:
+        firstPart:
+          type: string
+        lastPart:
+          type: string
+        text:
+          type: string
+        reader:
+          type: string
+
+    FactTag:
+      type: object
+      required: [key, name]
+      description: The tag made of a fact, by its key and its name
+      properties:
+        key:
+          type: string
+        name:
+          type: string
+
+    UniverseFact:
+      type: object
+      required: [id, universe, group, name, reader, saidAt]
+      description: What an AI knows of a universe's canon - an event, a place, an era, a term by its canon name
+      properties:
+        id:
+          type: integer
+          format: int64
+        universe:
+          type: string
+        group:
+          $ref: '#/components/schemas/TagGroup'
+        name:
+          type: string
+          description: The canon's name (the published translation's)
+        text:
+          type: string
+        ordinal:
+          type: integer
+          description: Its place in the canon's time line; none of what has none
+        whenSaid:
+          type: string
+          description: The canon's own dating ("1994–1995, четвёртый курс")
+        source:
+          type: string
+          description: The address it rests on - the canon's chapter, a wiki's page, a reference
+        quote:
+          type: string
+        tag:
+          $ref: '#/components/schemas/FactTag'
+        reader:
+          type: string
+        saidAt:
+          type: string
+          format: date-time
+
+    NewUniverseFact:
+      type: object
+      required: [group, name, reader]
+      properties:
+        group:
+          $ref: '#/components/schemas/TagGroup'
+        name:
+          type: string
+        text:
+          type: string
+        ordinal:
+          type: integer
+        whenSaid:
+          type: string
+        source:
+          type: string
+        quote:
+          type: string
+        reader:
+          type: string
+
+    FactTagRequest:
+      type: object
+      properties:
+        tag:
+          type: string
+          description: The key of the tag made of the fact; none takes it back
+
+    AgentDecisionKind:
+      type: string
+      description: What an agent decided, a key the interface words
+      enum: [tagGroup, tagUniverse, tagMade, tagsMerged, tagSplit, tagPlaced, statementMatched, proposalDecided]
+
+    AgentReview:
+      type: string
+      description: The reviewer's verdict on a decision
+      enum: [agreed, changed, secondReviewer]
+
+    DecisionSubject:
+      type: object
+      description: The keys decided of
+      properties:
+        tags:
+          type: array
+          items:
+            type: string
+        statements:
+          type: array
+          items:
+            type: integer
+            format: int64
+        universe:
+          type: string
+
+    AgentDecision:
+      type: object
+      required: [id, kind, subject, decision, rule, ruleVersion, agent, decidedAt]
+      properties:
+        id:
+          type: integer
+          format: int64
+        kind:
+          $ref: '#/components/schemas/AgentDecisionKind'
+        subject:
+          $ref: '#/components/schemas/DecisionSubject'
+        decision:
+          type: object
+          description: What was decided, as the agent wrote it - a value of it may be null ("universe" of a general tag)
+          additionalProperties:
+            nullable: true
+        rule:
+          type: string
+          description: The rule of the dictionary it follows (docs/tagging.md, section 9), its number
+        ruleVersion:
+          type: string
+          description: The version of the instruction the rule was of
+        why:
+          type: string
+        agent:
+          type: string
+          description: The model that decided
+        reviewed:
+          $ref: '#/components/schemas/AgentReview'
+        reviewer:
+          type: string
+        decidedAt:
+          type: string
+          format: date-time
+        undoneAt:
+          type: string
+          format: date-time
+          description: When a later decision replaced it
+
+    NewAgentDecision:
+      type: object
+      required: [kind, subject, decision, rule, ruleVersion, agent]
+      properties:
+        kind:
+          $ref: '#/components/schemas/AgentDecisionKind'
+        subject:
+          $ref: '#/components/schemas/DecisionSubject'
+        decision:
+          type: object
+          description: What was decided, as the agent wrote it - a value of it may be null ("universe" of a general tag)
+          additionalProperties:
+            nullable: true
+        rule:
+          type: string
+        ruleVersion:
+          type: string
+        why:
+          type: string
+        agent:
+          type: string
+        reviewed:
+          $ref: '#/components/schemas/AgentReview'
+        reviewer:
+          type: string
+
+    AgentDecisionPage:
+      type: object
+      required: [total, decisions]
+      properties:
+        total:
+          type: integer
+        decisions:
+          type: array
+          items:
+            $ref: '#/components/schemas/AgentDecision'

@@ -13,12 +13,16 @@ not). Only the two groups of deviations are told against the canon, by their mea
 ## 2. The data
 
 The groups and the tags' new columns are in the dictionaries database. What the AI agents note and decide — `work_statement`,
-`work_statement_tag`, `work_digest`, `universe_fact`, `agent_decision` — is a database of its own, `agents` — the notes and decisions of the AI agents (owner, 2026-12-09: "make it a separate
-database", "a database of the AI agents' notes and decisions"), with its own migrations (`db/agents`) and schema
-(`schema/agents.sql`): its references
-to works, tags, groups and universes are numbers and keys of the dictionaries, no foreign keys across the two; the code
-keeping them (a work merged or taken out, a tag merged, a universe merged, a tag or a universe removed) moves or
-refuses as a foreign key would. Each its own migration, its schema written with it.
+`work_statement_tag`, `work_digest`, `universe_fact`, `agent_decision` — is the plugin `ai-notes`'s (owner, 2026-12-09:
+not the core, an optional feature not every user needs — AGENTS.md), a database of its own, `agents` — the notes and
+decisions of the AI agents (owner, 2026-12-09: "make it a separate database", "a database of the AI agents' notes and
+decisions"), with its own migrations (`plugins/ai-notes`, `db/agents`) and schema (`schema/agents.sql`): its references
+to works, tags, groups and universes are numbers and keys of the dictionaries, no foreign keys across the two; the
+plugin keeping them moves them as a foreign key would, as the application tells it of the dictionaries changed — a work
+merged, an item taken out or removed (`WorkMergeEvent`, `WorkItemTakeOutEvent`, `WorkItemRemoveEvent`), tags merged
+(`TagMergeEvent`), universes merged (`UniverseMergeEvent`) — and a universe it knows facts of is never let go of as
+unused (`UniversesHeld`). Each its own migration, its schema written with it. The dictionaries know nothing of it: a
+value the matcher found is answered on the work through the plugins' API (`PluginWorks.answer`) as the user's are.
 
 **The dictionaries keep only what was decided** (owner, 2026-12-09): the tags made, their names, groups, universes and
 hierarchy, and the tags answered on works (`work_facet_correction`) — the same rows the owner's own work makes. How it
@@ -93,8 +97,8 @@ is in `agents` alone; a decision undone there is undone in the dictionaries by t
 - **`work_digest`** — the digest of a portion (§7a; owner, 2026-12-09): `id`; `work` (the normalized work, no
   cascade); `item` — the item read (`item.internal_id`); `first_part`, `last_part` — the parts it covers, as the source
   keeps them; `text`; `reader`; `said_at`. Of the normalized work as `work_statement` is (merge, takeOut by item). A
-  work grown is composed again over the digests kept, its old portions never read again. Shown on the screen of a work
-  as the work told chapter by chapter, folded by default.
+  work grown is composed again over the digests kept, its old portions never read again. Shown in the tab of the AI's
+  notes of a work as the work told chapter by chapter.
 - **`agent_decision`** — every decision an agent made by the rules of §9 (a tag's group or universe, a tag made,
   merged, split, a statement matched), so that a rule corrected re-decides exactly what it decided: `id`; `kind`; `subject`
   — the keys decided of (tags, statements, a universe) as JSON; `decision` — what was decided, as JSON; `rule` — the
@@ -102,12 +106,16 @@ is in `agents` alone; a decision undone there is undone in the dictionaries by t
   reviewer's verdict (agreed, changed, sent to a second reviewer) and `reviewer`; `decided_at`; `undone_at` — when a
   later decision replaced it. Shown on the tags screen as a tag's history of decisions, and as the list of a rule's
   decisions.
-- **Shown** on the screen of a work right above its tags (the source data of the field stands above it): the
-  statements by group, each with its quote, its place as a link opening the chapter at the quote, its tags or its
-  proposal; a spoiler group's behind the eye as its tags are. The extension's page shows them above the tags as well,
-  compactly (a group's statements folded to a line, opened by a press).
-- API: `GET /api/items/{source}/{item}/statements`; `POST` the same (a reader's statements of the work, many at once);
-  `PUT /api/items/{source}/{item}/statements/{id}/tags` (the matcher's tags and proposal); `DELETE` a statement.
+- **Shown** in a tab of the screen of a work of its own, "AI notes" (owner, 2026-12-09: nothing of it in the work's
+  fields, nor in the extension): the statements field by field, the tags' by group in the groups' order, each with its
+  quote, its place as a link opening the chapter at the quote, its values or its proposal, a spoiler group's behind the
+  eye on a work not graded as its tags are (§4); the digests; the decisions made of the work's statements.
+- API, the plugin's own (`plugins/ai-notes/api/openapi.yaml`), under `/api/plugins/ai-notes`:
+  `GET`/`POST items/{source}/{item}/statements` (a reader's statements of the work, many at once), `PUT
+  …/statements/{id}/values` (the matcher's values and proposal), `DELETE …/statements/{id}`; `GET`/`POST
+  items/{source}/{item}/digests`, `DELETE …/digests/{id}`; `GET items/{source}/{item}/decisions`; `GET`/`POST
+  universes/facts?universe=`, `PUT universes/facts/{id}/tag`, `DELETE universes/facts/{id}`; `GET`/`POST decisions`
+  (a page by a rule, a tag, a kind), `PUT decisions/{id}/undone`.
 
 ## 3. A tag of a universe is offered to the works of its universe alone
 
@@ -133,6 +141,9 @@ work while it is open. A graded work shows them as any other. In the web interfa
 - **A work's tags** (screen of a work, the extension's page): the tags shown by groups, each group under its word, in
   the groups' order; the values carry their group (`Candidate`, the facet's values). A group with no
   value on the work — no answer, no site's tag, no offer — is not shown (owner, 2026-12-09).
+- **The AI's notes of a work** — the plugin `ai-notes` — are a tab of the screen of a work (§2), never beside its
+  fields: a plugin declares its tabs (`WorkTab`), the application lists them (`GET /api/plugins`), and the web interface
+  shows those whose module it holds (`frontend/src/plugins/<id>`).
 - API: `TagInfo.group`, `TagInfo.universe`; `GET /api/tags/groups`; `PUT /api/tags/group`, `PUT /api/tags/universe`
   (one tag or many). Scenarios: a tag of a universe not offered to a work of another; offered to a crossover; a spoiler
   hidden on an ungraded work and open on a graded one.
