@@ -4863,6 +4863,11 @@ components:
           enum: [LOG, LINEAR]
         role:
           $ref: '#/components/schemas/NumberRole'
+        yesNo:
+          type: boolean
+          description: >-
+            The number is a yes (1) or a no (0) - whether the author closed the comments -, of a work between where its
+            sites disagree: a card shows its yes by the label alone, its no not at all
 
     TextInfo:
       type: object
@@ -5744,7 +5749,7 @@ components:
 
     NumberValue:
       type: object
-      required: [key, labelKey, value, corrected]
+      required: [key, labelKey, value, corrected, yesNo]
       properties:
         key:
           type: string
@@ -5755,6 +5760,11 @@ components:
           format: double
         corrected:
           type: boolean
+        yesNo:
+          type: boolean
+          description: >-
+            The number is a yes (1) or a no (0) - whether the author closed the comments -, of a work 1 where every site
+            says yes, 0 where none, between where some: shown so, never as a number
         siteValue:
           type: number
           format: double

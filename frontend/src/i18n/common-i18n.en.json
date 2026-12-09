@@ -86,5 +86,8 @@
   "App.failed.authors": "The authors are not shown",
   "App.failed.series": "The series are not shown",
   "App.failed.duplicates": "The duplicates are not shown",
-  "App.failed.tasks": "The background works cannot be shown"
+  "App.failed.tasks": "The background works cannot be shown",
+  "YesNo.yes": "yes",
+  "YesNo.no": "no",
+  "YesNo.some": "on some sites"
 }

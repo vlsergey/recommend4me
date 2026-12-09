@@ -5,7 +5,7 @@ import type { NumberValue, SourceInfo } from "@/api/client";
 import { Button } from "@/components/ui/button";
 import { CorrectedMark, EditButton, FieldEditor } from "@/correction/FieldEditor";
 import { numberField, type Corrections } from "@/correction/useCorrections";
-import { number } from "@/i18n/format";
+import { numberShown } from "@/i18n/format";
 import { label } from "@/i18n/label";
 
 /** The numbers of the item, to read; in the marking ([source], [corrections] given) each correctable, and a number the source declares but the item lacks can be given. */
@@ -35,7 +35,7 @@ export function ItemNumbers({ numbers, source, corrections }: { numbers: NumberV
                 />
               ) : (
                 <>
-                  <span className="tabular-nums">{number(n.value)}</span>
+                  <span className="tabular-nums">{numberShown(n.value, n.yesNo)}</span>
                   {n.corrected && <CorrectedMark />}
                   {corrections && (
                     <EditButton

@@ -7,7 +7,7 @@ import { CorrectedMark, EditButton, FieldEditor } from "@/correction/FieldEditor
 import { FieldBlock } from "@/correction/FacetCorrections";
 import { SiteRow } from "@/correction/SiteWords";
 import { numberField, textField, titleField, type Corrections } from "@/correction/useCorrections";
-import { number } from "@/i18n/format";
+import { numberShown } from "@/i18n/format";
 import { label } from "@/i18n/label";
 
 /**
@@ -20,6 +20,7 @@ function PlainField({
   name,
   rows,
   value,
+  shown,
   corrected,
   multiline,
   numeric,
@@ -30,6 +31,8 @@ function PlainField({
   name: string;
   rows: { site: WorkSite; said?: string }[];
   value?: string;
+  /** The value as shown, where it is not as edited: a yes or a no in words. */
+  shown?: string;
   corrected: boolean;
   multiline?: boolean;
   numeric?: boolean;
@@ -59,7 +62,7 @@ function PlainField({
       ) : (
         <div className="flex items-center gap-1 text-sm">
           {corrected && <CorrectedMark />}
-          {corrected && <span className="min-w-0 line-clamp-3 whitespace-pre-line">{value}</span>}
+          {corrected && <span className="min-w-0 line-clamp-3 whitespace-pre-line">{shown ?? value}</span>}
           {value === undefined ? (
             <Button variant="ghost" size="xs" className="text-muted-foreground pointer-coarse:h-11" onClick={() => setEditing(true)}>
               <PlusIcon /> {t("WorkFields.give")}
@@ -136,10 +139,12 @@ export function WorkFields({ type, details: d, corrections }: { type: ContentTyp
             field={`number:${key}`}
             name={label(labelKey)}
             rows={d.sites.map((site) => {
-              const said = site.numbers.find((x) => x.key === key)?.siteValue;
-              return { site, said: said === undefined || said === null ? undefined : number(said) };
+              const n = site.numbers.find((x) => x.key === key);
+              const said = n?.siteValue;
+              return { site, said: n === undefined || said === undefined || said === null ? undefined : numberShown(said, n.yesNo) };
             })}
             value={held?.value?.toString()}
+            shown={held && numberShown(held.value, held.yesNo)}
             corrected={held?.corrected ?? false}
             numeric
             onSave={(content) => corrections.setField(numberField(key), content)}

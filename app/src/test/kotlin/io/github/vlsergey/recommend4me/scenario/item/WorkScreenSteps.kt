@@ -33,7 +33,8 @@ class WorkScreenSteps(private val stores: Stores, private val items: ItemsContro
 
     /**
      * What the work's site says of it on its tab of the screen, a row a field and its value: a field of values their
-     * names by commas, a number, a text; "none" of one it says nothing of.
+     * names by commas, a number — of a yes or a no ("commentsClosed") "yes" or "no", as the screen words it —, a text;
+     * "none" of one it says nothing of.
      */
     @Then("the site of the work {string} of {string} says:")
     fun siteSays(work: String, source: String, rows: DataTable) {
@@ -86,7 +87,15 @@ class WorkScreenSteps(private val stores: Stores, private val items: ItemsContro
     private fun said(work: String, source: String): Map<String, String> {
         val site = items.getItem(source, idOf(source, work)).body!!.sites.single { it.source == source }
         return site.facets.associate { it.key to it.names.joinToString(", ").ifEmpty { NONE } } +
-            site.numbers.associate { it.key to it.value.toString() } +
+            site.numbers.associate {
+                it.key to
+                    when {
+                        !it.yesNo -> it.value.toString()
+                        it.value >= 1 -> "yes"
+                        it.value <= 0 -> "no"
+                        else -> "some"
+                    }
+            } +
             site.texts.associate { it.key to (it.siteContent ?: it.content) }
     }
 

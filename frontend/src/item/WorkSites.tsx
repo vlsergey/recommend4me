@@ -5,7 +5,7 @@ import type { ContentTypeInfo, ItemRef, WorkSite } from "@/api/client";
 import { refKey, sameItem } from "@/api/client";
 import { AsyncButton } from "@/components/AsyncButton";
 import { Button } from "@/components/ui/button";
-import { number } from "@/i18n/format";
+import { numberShown } from "@/i18n/format";
 import { label, sourceShort, sourceTitle } from "@/i18n/label";
 import { cn } from "@/lib/utils";
 import { seriesHref } from "@/series/seriesHash";
@@ -74,15 +74,12 @@ export function SitesTable({
       };
     }),
     ...numbers.map(([key, labelKey]) => {
-      const of = (s: WorkSite) => s.numbers.find((n) => n.key === key)?.siteValue ?? undefined;
-      return {
-        label: label(labelKey),
-        plain: (s: WorkSite) => of(s)?.toString(),
-        cell: (s: WorkSite) => {
-          const n = of(s);
-          return n === undefined ? null : number(n);
-        },
+      const of = (s: WorkSite) => {
+        const n = s.numbers.find((x) => x.key === key);
+        const said = n?.siteValue ?? undefined;
+        return n === undefined || said === undefined ? undefined : numberShown(said, n.yesNo);
       };
+      return { label: label(labelKey), plain: of };
     }),
     { label: t("ItemDialog.reviews"), plain: (s) => (s.reviewCount > 0 ? s.reviewCount.toString() : undefined) },
     { label: t("ItemDialog.pictures"), plain: (s) => (s.pictureCount > 0 ? s.pictureCount.toString() : undefined) },

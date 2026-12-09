@@ -52,7 +52,7 @@ Feature: fanfics.me read by its job and a work read anew
       | commentsClosed | none |
     When the extension sends the page "https://fanfics.me/fic252474" saved as "source-fanfics-me/pages/fic-comments-open.html"
     Then the site of the work "252474" of "fanfics.me" says:
-      | commentsClosed | 0 |
+      | commentsClosed | no  |
     When the extension sends the page "https://fanfics.me/fic252474" saved as "source-fanfics-me/pages/fic-comments-closed.html"
     Then the site of the work "252474" of "fanfics.me" says:
-      | commentsClosed | 1 |
+      | commentsClosed | yes |

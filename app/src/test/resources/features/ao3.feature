@@ -26,7 +26,7 @@ Feature: An AO3 work read anew
   Scenario: A work only the archive's users may comment on has its comments open, one no one may comment on closed
     Given the extension sends the page "https://archiveofourown.org/works/93948516/chapters/250718281" saved as "source-ao3/pages/work.html"
     Then the site of the work "93948516" of "ao3" says:
-      | commentsClosed | 0 |
+      | commentsClosed | no  |
     When the extension sends the page "https://archiveofourown.org/works/93948516/chapters/250718281" saved as "source-ao3/pages/work-comments-closed.html"
     Then the site of the work "93948516" of "ao3" says:
-      | commentsClosed | 1 |
+      | commentsClosed | yes |

@@ -15,6 +15,7 @@ import io.github.vlsergey.recommend4me.i18n.I18nKeys
 import io.github.vlsergey.recommend4me.model.FeatureNames
 import io.github.vlsergey.recommend4me.source.FacetDef
 import io.github.vlsergey.recommend4me.source.NumberDef
+import io.github.vlsergey.recommend4me.source.NumberJoin
 import io.github.vlsergey.recommend4me.source.Source
 import io.github.vlsergey.recommend4me.source.SourceStore
 import io.github.vlsergey.recommend4me.source.Stores
@@ -79,6 +80,7 @@ class TypesController(private val stores: Stores) : TypesApi {
                         I18nKeys.numberLabel(s.id, it),
                         NumberInfo.Scale.valueOf(it.scale.name),
                         it.role?.let { r -> ApiNumberRole.valueOf(r.name) },
+                        it.join == NumberJoin.AGREEMENT,
                     )
                 },
             versioned = schema.versioned,

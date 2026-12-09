@@ -30,6 +30,7 @@ import io.github.vlsergey.recommend4me.plugin.Plugins
 import io.github.vlsergey.recommend4me.series.SeriesViews
 import io.github.vlsergey.recommend4me.series.seriesFacetOf
 import io.github.vlsergey.recommend4me.source.FacetRole
+import io.github.vlsergey.recommend4me.source.NumberJoin
 import io.github.vlsergey.recommend4me.source.SourceStore
 import io.github.vlsergey.recommend4me.source.Stores
 import io.github.vlsergey.recommend4me.source.TypeStore
@@ -90,7 +91,7 @@ private fun textValues(
 
 /**
  * The numbers of an item of the [store] as shown, as the user corrected them; [withSite], each with the site's own of
- * [siteNumbers] too.
+ * [siteNumbers] too. A number its sites join by their agreement is a yes or a no ([NumberJoin.AGREEMENT]), told so.
  */
 private fun numberValues(
     store: SourceStore,
@@ -106,6 +107,7 @@ private fun numberValues(
                 I18nKeys.numberLabel(store.id, def),
                 it,
                 Corrected.numberField(def.key) in fields,
+                def.join == NumberJoin.AGREEMENT,
                 siteNumbers[def.key]?.takeIf { withSite },
             )
         }

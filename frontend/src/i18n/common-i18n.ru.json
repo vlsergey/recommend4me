@@ -86,5 +86,8 @@
   "App.failed.authors": "Авторы не показываются",
   "App.failed.series": "Циклы не показываются",
   "App.failed.duplicates": "Дубли не показываются",
-  "App.failed.tasks": "Фоновые работы не показываются"
+  "App.failed.tasks": "Фоновые работы не показываются",
+  "YesNo.yes": "да",
+  "YesNo.no": "нет",
+  "YesNo.some": "на части сайтов"
 }

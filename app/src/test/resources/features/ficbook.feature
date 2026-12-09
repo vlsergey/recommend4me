@@ -100,9 +100,9 @@ Feature: Ficbook read of the pages the extension sends
   Scenario: A work's header tells whether its author closed its comments, and how many there are either way
     When the extension sends the page "https://ficbook.net/readfic/019fc2ac-ce89-7afa-aab8-b51d74fc50f7" saved as "source-ficbook/pages/readfic.html"
     Then the site of the work "019fc2ac-ce89-7afa-aab8-b51d74fc50f7" of "ficbook" says:
-      | commentsClosed | 0 |
+      | commentsClosed | no  |
       | comments       | 2 |
     When the extension sends the page "https://ficbook.net/readfic/019fc2ac-ce89-7afa-aab8-b51d74fc50f7" saved as "source-ficbook/pages/readfic-comments-closed.html"
     Then the site of the work "019fc2ac-ce89-7afa-aab8-b51d74fc50f7" of "ficbook" says:
-      | commentsClosed | 1 |
+      | commentsClosed | yes |
       | comments       | 7 |

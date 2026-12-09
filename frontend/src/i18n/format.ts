@@ -60,6 +60,15 @@ export function number(n: number): string {
   return n.toLocaleString(intlTag(), { maximumFractionDigits: 2 });
 }
 
+/**
+ * A number of a work or of a site as shown: a yes or a no (`yesNo`: whether the author closed the comments) in words —
+ * of a work some of whose sites say yes and some no, "on some sites" —, any other as the language writes it.
+ */
+export function numberShown(n: number, yesNo: boolean): string {
+  if (!yesNo) return number(n);
+  return i18n.t(n >= 1 ? "YesNo.yes" : n <= 0 ? "YesNo.no" : "YesNo.some");
+}
+
 /** A duration in seconds as people say it: "2 h 15 min", "40 min", "less than a minute". */
 export function duration(seconds: number): string {
   if (!Number.isFinite(seconds) || seconds <= 0) return "";

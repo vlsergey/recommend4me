@@ -21,7 +21,7 @@ import { AsyncButton } from "@/components/AsyncButton";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { ALL_GRADES, gradeLabel, typeIcon } from "@/contenttype/types";
 import { shownChance, unlikely } from "@/facet/FacetValueMarks";
-import { compact, number, percent, score } from "@/i18n/format";
+import { compact, numberShown, percent, score } from "@/i18n/format";
 import { label, sourceShort, sourceTitle, valueName } from "@/i18n/label";
 import { placeName } from "@/part/place";
 import type { ModelScale } from "@/model/useModel";
@@ -461,21 +461,32 @@ export function SiteLinks({
   );
 }
 
-/** The numbers of a card with the labels its source gives them: "likes 1.2K". */
+/**
+ * The numbers of a card with the labels its source gives them: "likes 1.2K". A yes or a no (`yesNo`) is told by its
+ * yes alone, its label without a number ("comments closed"), of a work some of whose sites say yes with how many: its
+ * no, the rule, is not shown (owner, 2026-12-09: "too rare a case").
+ */
 export function NumberLine({ type, summary, limit = 3 }: { type: ContentTypeInfo; summary: ItemSummary; limit?: number }) {
   const declared = type.sources.find((s) => s.id === summary.source)?.numbers ?? [];
+  const infoOf = (key: string) => declared.find((n) => n.key === key);
   const numberLabel = (key: string) => {
-    const labelKey = declared.find((n) => n.key === key)?.labelKey;
+    const labelKey = infoOf(key)?.labelKey;
     return labelKey ? label(labelKey) : key;
   };
-  const entries = Object.entries(summary.numbers).slice(0, limit);
+  const entries = Object.entries(summary.numbers)
+    .filter(([key, value]) => !(infoOf(key)?.yesNo && value <= 0))
+    .slice(0, limit);
   return (
     <>
-      {entries.map(([key, value]) => (
-        <span key={key} className="whitespace-nowrap" title={`${numberLabel(key)}: ${number(value)}`}>
-          <span className="text-muted-foreground/80">{numberLabel(key)}</span> {compact(value)}
-        </span>
-      ))}
+      {entries.map(([key, value]) => {
+        const yesNo = infoOf(key)?.yesNo ?? false;
+        return (
+          <span key={key} className="whitespace-nowrap" title={`${numberLabel(key)}: ${numberShown(value, yesNo)}`}>
+            <span className="text-muted-foreground/80">{numberLabel(key)}</span>
+            {!yesNo ? ` ${compact(value)}` : value < 1 && ` ${numberShown(value, yesNo)}`}
+          </span>
+        );
+      })}
     </>
   );
 }
