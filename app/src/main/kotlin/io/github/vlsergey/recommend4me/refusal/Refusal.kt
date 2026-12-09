@@ -134,6 +134,12 @@ enum class Refusal(val code: String, private val params: List<String> = emptyLis
      */
     TAG_UNDER_REJECTED("tagUnderRejected", listOf("tag")),
 
+    /** A mark of a character that is no tag of the group of the characters; [params] "tag" — the tag's name. */
+    MARK_NOT_OF_CHARACTERS("markNotOfCharacters", listOf("tag")),
+
+    /** A mark of a character the work has not by an answer: a mark stands beside the answer (docs/tagging.md, 2a). */
+    MARK_OF_NO_CHARACTER("markOfNoCharacter"),
+
     /** Two authors said to be different or partly one who are one normalized author by now. */
     AUTHORS_ONE("authorsOne"),
 

@@ -779,7 +779,7 @@ The keys of the standard namespace the server sends:
   `badMark`, `badAnswer`, `noUniverses` (type), `notInCatalogue` (universe), `catalogueSilent`
   (error), `noSuchUniverse`, `noFandoms`, `universeSelf`, `universeAbove`, `universeBelow`,
   `universeThrough`, `noSiteTags`, `tagSelf`, `tagAbove`, `tagBelow`, `tagThrough`, `tagImplied` (tag),
-  `notInDictionary` (value), `seriesHolds`, `authorsOne`, `notUndoable`, `noSetting` (setting),
+  `markNotOfCharacters` (tag), `markOfNoCharacter`, `notInDictionary` (value), `seriesHolds`, `authorsOne`, `notUndoable`, `noSetting` (setting),
   `noScorer` (scorer), `accessRefused`, `noExtensionFolder`; what a request names and is not
   there, 404 (#65): `noSuchType`, `noSuchSource`, `noSuchItem`, `noSuchAuthor`, `noSuchSeries`,
   `noSuchTag`, `noSuchCatalogue`, `noSuchEntry`, `noSuchPicture`, `noSuchPart`, `noSuchReview`,

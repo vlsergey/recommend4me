@@ -52,6 +52,7 @@ export type ItemView = Schemas["ItemView"];
 export type ItemSort = Schemas["ItemSort"];
 export type ItemFacet = Schemas["ItemFacet"];
 export type FacetValueInfo = Schemas["FacetValueInfo"];
+export type CharacterMark = Schemas["CharacterMark"];
 export type ItemSummary = Schemas["ItemSummary"];
 export type ItemDetails = Schemas["ItemDetails"];
 export type ItemPage = Schemas["ItemPage"];

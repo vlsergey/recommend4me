@@ -20,12 +20,21 @@ private val log = LoggerFactory.getLogger(Answering::class.java)
 class Answering(private val events: ApplicationEventPublisher) {
 
     /**
-     * The answer [added] on the value [key] of the [facet] written; [name] kept of a value the site does not name. Of a
-     * facet of one value a value added takes the place of the user's others; a character said one of the work's main
-     * ones is its secondary one no more, and the other way round.
+     * The answer [added] on the value [key] of the [facet] written, given by [saidBy] — an AI agent, none of the owner;
+     * [name] kept of a value the site does not name. Of a facet of one value a value added takes the place of the
+     * user's others; a character said one of the work's main ones is its secondary one no more, and the other way round
+     * — its marks going with it.
      */
-    fun write(store: SourceStore, item: Long, facet: String, key: String, added: Boolean, name: String? = null) {
-        store.corrections.setFacet(item, facet, key, added, name, Instant.now())
+    fun write(
+        store: SourceStore,
+        item: Long,
+        facet: String,
+        key: String,
+        added: Boolean,
+        name: String? = null,
+        saidBy: String? = null,
+    ) {
+        store.corrections.setFacet(item, facet, key, added, name, Instant.now(), saidBy)
         if (added && store.schema.facet(facet)?.single == true) {
             store.corrections
                 .facetsOf(item)
@@ -35,8 +44,10 @@ class Answering(private val events: ApplicationEventPublisher) {
         UniverseFacet.otherCharacters(facet)
             ?.takeIf { added && key !in UniverseFacet.ORIGINAL_CHARACTERS }
             ?.let { other ->
-                if (store.corrections.facetsOf(item).any { it.facet == other && it.key == key && it.added })
+                if (store.corrections.facetsOf(item).any { it.facet == other && it.key == key && it.added }) {
+                    store.corrections.marks.move(item, other, facet, key)
                     store.corrections.unsetFacet(item, other, key)
+                }
             }
     }
 

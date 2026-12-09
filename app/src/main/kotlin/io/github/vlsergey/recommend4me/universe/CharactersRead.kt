@@ -59,6 +59,22 @@ class CharactersRead(private val universes: UniverseRepository) {
             out
         }
 
+    /**
+     * The sex the catalogue says of every one of the characters [values] ("<catalogue>:<id>") that it says one of, of
+     * the original characters their own: read by their keys, whichever universe has them, none read whole.
+     */
+    fun sexesOf(values: Collection<String>): Map<String, CharacterSex> {
+        val wanted = values.filter { it !in UniverseFacet.ORIGINAL_SEXES }.distinct()
+        val read =
+            if (wanted.isEmpty()) emptyMap()
+            else
+                universes.names
+                    .characterNames(Which.of(wanted))
+                    .mapNotNull { (v, n) -> n.second?.let { v to it } }
+                    .toMap()
+        return read + UniverseFacet.ORIGINAL_SEXES.filterKeys { it in values }
+    }
+
     /** Every universe of the dictionary read at once. */
     fun every(reads: WholeReads) =
         synchronized(read) {

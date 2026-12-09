@@ -89,7 +89,8 @@ const given = (v: FacetValueInfo) => (v.corrected == null && !v.offered && !v.im
  * crossed out in its place; one whose answer was taken back is the site's and the model's again, or
  * goes when only the user gave it; one shown no more ([AnsweredFacet.hidden]) goes, and so does
  * every other of a facet of one value a value was added to; a tag the work has by a tag under it
- * the user confirmed is marked so — not one the work has of itself — and shown if it was not.
+ * the user confirmed or a mark of a character brings is marked so — not one the work has of itself — and shown if it
+ * was not; an answer carries who gave it and the marks of a character.
  */
 function withAnswers(f: ItemDetails["allFacets"][number], answered: AnsweredFacet, named: (key: string) => Shown | undefined) {
   const answers = new Map(answered.answers.map((a) => [a.key, a]));
@@ -99,12 +100,14 @@ function withAnswers(f: ItemDetails["allFacets"][number], answered: AnsweredFace
   const values = f.values.flatMap((v): FacetValueInfo[] => {
     const a = answers.get(v.key);
     if (a) {
-      if (!a.added) return [{ ...v, corrected: "REMOVED", offered: undefined, implied: undefined, impliedByAnswer: undefined }];
+      // Who gave it and the marks of a character, as the answer is kept
+      const kept = { saidBy: a.saidBy, marks: a.marks, offered: undefined, implied: undefined, impliedByAnswer: undefined };
+      if (!a.added) return [{ ...v, ...kept, corrected: "REMOVED" }];
       const corrected = v.corrected === "CONFIRMED" || v.corrected === "ADDED" ? v.corrected : given(v) ? "CONFIRMED" : "ADDED";
-      return [{ ...v, corrected, offered: undefined, implied: undefined, impliedByAnswer: undefined }];
+      return [{ ...v, ...kept, corrected }];
     }
     if (hidden.has(v.key) || replaced) return [];
-    if (v.corrected) return v.corrected === "ADDED" && !given(v) ? [] : [{ ...v, corrected: undefined }];
+    if (v.corrected) return v.corrected === "ADDED" && !given(v) ? [] : [{ ...v, corrected: undefined, saidBy: undefined, marks: undefined }];
     if (implied.has(v.key) && (v.offered || v.implied)) return [{ ...v, implied: true, impliedByAnswer: true, offered: undefined }];
     // Held by the user's answer on a tag under it no more: its own yes and no, till the work is read anew
     if (v.impliedByAnswer) return [{ ...v, impliedByAnswer: undefined }];
@@ -123,6 +126,8 @@ function withAnswers(f: ItemDetails["allFacets"][number], answered: AnsweredFace
           group: shown?.group,
           tagUniverse: shown?.tagUniverse,
           corrected: a.added ? "ADDED" : "REMOVED",
+          saidBy: a.saidBy,
+          marks: a.marks,
         };
       }),
     ...answered.implied.filter((v) => !known.has(v.key) && !answers.has(v.key)).map((v): FacetValueInfo => ({ key: v.key, name: v.name, nameKey: v.nameKey, implied: true, impliedByAnswer: true })),
@@ -215,6 +220,14 @@ export function useCorrections(item: ItemRef, typeId: string) {
     setFacet: async (facet: string, value: { key?: string; name?: string; entry?: CatalogueEntryRef }, added: boolean, sort?: TagSort) => {
       const answer = unwrap(await api.PUT("/api/items/{source}/{item}/corrections/facets", { params: { path }, body: { facet, ...value, added } }));
       shownAnswers(answer.facets, answer.name || sort ? { key: answer.key, name: answer.name, ...sort } : undefined);
+    },
+
+    /**
+     * The owner's mark [tag] of the character [key] of the [facet] set ([marked]) or taken back: a character the work
+     * has not by an answer answered as the work's first; shown as any answer is, the tags it brings with it.
+     */
+    markCharacter: async (facet: string, key: string, tag: string, marked: boolean) => {
+      shownAnswers(unwrap(await api.PUT("/api/items/{source}/{item}/corrections/marks", { params: { path }, body: { facet, character: key, tag, marked } })).facets);
     },
 
     resetFacet: async (facet: string, key: string) => {

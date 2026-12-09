@@ -21,9 +21,23 @@ interface PluginWorks {
     fun names(source: String, field: String, keys: Collection<String>): Map<String, String>
 
     /**
-     * The [values] of the field [field] answered on the work of the item [item] as the user's answers are — those the
-     * user answered on already left as they are: the user's word is never said again; the work's models told. Of a
-     * field of tags, refused when one of them is no tag, nothing answered then.
+     * The [values] of the field [field] answered on the work of the item [item] as the user's answers are, said by
+     * [saidBy] — the agent answering, "<plugin>/<model>" (docs/tagging.md, section 2a): an agent's answer on one of
+     * them said anew by it, the owner's left as they are — the owner's word is never said again nor taken back, of a
+     * character in either field of the characters, of a field of one value on any of its values —; the work's models
+     * told. Of a field of tags, refused when one of them is no tag, nothing answered then.
      */
-    fun answer(item: ItemKey, field: String, values: Collection<String>)
+    fun answer(item: ItemKey, field: String, values: Collection<String>, saidBy: String)
+
+    /**
+     * The marks of the [character] on the work of the item [item] the agents set made the [tags] — normative tags of
+     * the group of the characters: how the character is in this work, its sex, its omegaverse role, its age, its being
+     * —, said by [saidBy]: an agent's mark not among them taken back, the owner's left as they are. Refused of a
+     * character the work has not by an answer, and of a tag not of the group of the characters, nothing changed then.
+     * The marks of the character after, every one's.
+     */
+    fun mark(item: ItemKey, character: String, tags: Collection<String>, saidBy: String): List<WorkMark>
 }
+
+/** A mark of a character on a work: the key of its tag, and the agent that set it — none of the owner. */
+class WorkMark(val tag: String, val saidBy: String?)

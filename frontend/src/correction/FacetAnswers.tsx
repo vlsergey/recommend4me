@@ -15,12 +15,26 @@ export const CHIP_TOUCH = "h-auto min-h-5 max-w-full whitespace-normal pointer-c
 export const SMALL_BUTTON = "h-5 px-1.5 pointer-coarse:h-11 pointer-coarse:px-2.5 pointer-coarse:text-sm";
 
 /**
+ * "AI" in small print by a value an AI agent answered on, not the owner — quiet, the agent in its title: the owner's ✓
+ * or ✕ on it makes the answer theirs (docs/tagging.md, section 2a).
+ */
+export function AnsweredBy({ agent }: { agent: string }) {
+  const { t } = useTranslation("correction");
+  return (
+    <span className="cursor-help text-[10px] text-muted-foreground" title={t("FacetAnswers.byAgent", { agent })}>
+      {t("FacetAnswers.agent")}
+    </span>
+  );
+}
+
+/**
  * The user's word on a value of a facet, inside its chip: ✓ the work has it, ✕ it has it not — for
  * a value the user has not answered on, and a suggested one ([corrected] undefined). A value the
  * user confirmed or added says so by its look; the one button it keeps takes the word back, shown
  * when the chip is pointed at — always on a touch screen. One the user took away is crossed out and ↺ brings it back. A tag
  * the work has only by a tag under it the user said it has ([impliedByAnswer]) takes no answer: it is the work's while
- * that answer is. One shown only by a tag under it the site or the model gives takes a yes and a no of its own.
+ * that answer is. One shown only by a tag under it the site or the model gives takes a yes and a no of its own. An answer
+ * an AI agent gave ([saidBy]) takes the owner's ✓ and ✕, either making the answer the owner's.
  */
 export function FacetAnswers({
   facet,
@@ -28,13 +42,15 @@ export function FacetAnswers({
   corrections,
 }: {
   facet: string;
-  value: { key: string; corrected?: FacetValueInfo["corrected"]; impliedByAnswer?: boolean };
+  value: { key: string; corrected?: FacetValueInfo["corrected"]; impliedByAnswer?: boolean; saidBy?: string };
   corrections: Corrections;
 }) {
   const { t } = useTranslation("correction");
   const answer = (added: boolean) => corrections.setFacet(facet, { key: value.key }, added);
   const takeBack = () => corrections.resetFacet(facet, value.key);
 
+  // An agent's answer: the owner's yes or no in its place
+  if (value.corrected && value.saidBy) return <YesNo answer={answer} />;
   if (value.corrected === "REMOVED")
     return <AsyncButton variant="ghost" size="icon-xs" className={BUTTON} title={t("FacetAnswers.restore")} onClick={takeBack} icon={<Undo2Icon className="size-3 pointer-coarse:size-4" />} />;
   if (value.corrected === "ADDED" || value.corrected === "CONFIRMED")
@@ -49,7 +65,12 @@ export function FacetAnswers({
       />
     );
   if (value.impliedByAnswer) return null;
+  return <YesNo answer={answer} />;
+}
 
+/** ✓ the work has the value, ✕ it has it not: the owner's word. */
+function YesNo({ answer }: { answer: (added: boolean) => Promise<void> }) {
+  const { t } = useTranslation("correction");
   return (
     <>
       <AsyncButton

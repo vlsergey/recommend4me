@@ -40,7 +40,8 @@ class ValueAnswers(private val db: DSLContext, private val source: String) {
         val f = WORK_FACET_CORRECTION
         // The answers by the index of the values, then the source's items of their works: joined in one query, every
         // item of the source was walked to find them
-        val answers = db.select(f.WORK, f.FACET, f.VALUE_KEY, f.ADDED, f.NAME).from(f).where(condition).fetch()
+        val answers =
+            db.select(f.WORK, f.FACET, f.VALUE_KEY, f.ADDED, f.NAME, f.SAID_BY).from(f).where(condition).fetch()
         if (answers.isEmpty()) return emptyList()
         // By the index of the works alone: with the source beside it, H2 walks the source's items ([SourceItems])
         val items =
@@ -52,7 +53,7 @@ class ValueAnswers(private val db: DSLContext, private val source: String) {
                 .groupBy({ it.value1() }, { it.value2() })
         return answers.flatMap { a ->
             items[a.value1()].orEmpty().map { item ->
-                FacetCorrection(item!!, a.value2()!!, a.value3()!!, a.value4()!!, a.value5())
+                FacetCorrection(item!!, a.value2()!!, a.value3()!!, a.value4()!!, a.value5(), a.value6())
             }
         }
     }

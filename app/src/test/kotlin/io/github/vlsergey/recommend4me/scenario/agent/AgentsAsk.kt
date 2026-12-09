@@ -38,6 +38,13 @@ class AgentsAsk(private val json: JsonMapper, context: WebApplicationContext) {
         assertEquals(NOT_FOUND, json.readTree(answer.contentAsString).get("code").asString())
     }
 
+    /** [method] of [path] sending [body] refused as a conflict: 409 of the refusal [code], the application's words. */
+    fun assertRefused(method: HttpMethod, path: String, body: Any, code: String) {
+        val answer = http.perform(asked(method, path, body, emptyMap())).andReturn().response
+        assertEquals(409, answer.status, answer.contentAsString)
+        assertEquals("standard:error.$code", json.readTree(answer.contentAsString).get("code").asString())
+    }
+
     private fun asked(
         method: HttpMethod,
         path: String,

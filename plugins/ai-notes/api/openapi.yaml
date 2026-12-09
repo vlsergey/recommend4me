@@ -92,8 +92,9 @@ paths:
       operationId: matchWorkStatement
       summary: |
         The values of the statement's field the matcher found saying it - tags, characters - in place of those found
-        before, and its proposal when none does: each answered on the work in the field as the user's are, unless the
-        user answered on it already
+        before, and its proposal when none does: each answered on the work in the field as the user's are, said by
+        "ai-notes/<matcher>" - an answer of an agent on it said anew, the owner's left as it is (docs/tagging.md,
+        section 2a)
       parameters:
         - $ref: '#/components/parameters/Source'
         - $ref: '#/components/parameters/Item'
@@ -115,6 +116,44 @@ paths:
                 $ref: '#/components/schemas/WorkStatement'
         '404':
           description: No such statement of the work, no such field of its source, or no such tag
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+
+  /api/plugins/ai-notes/items/{source}/{item}/marks:
+    put:
+      tags: [statements]
+      operationId: markWorkCharacter
+      summary: |
+        The marks the agents set on a character of the work made those given - normative tags of the group of the
+        characters: how it is in this work, its sex, its omegaverse role, its age, its being (docs/tagging.md, section
+        2a) -, said by "ai-notes/<matcher>": an agent's mark not among them taken back, the owner's left as they are. A
+        mark brings its tag to the work by the hierarchy
+      parameters:
+        - $ref: '#/components/parameters/Source'
+        - $ref: '#/components/parameters/Item'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CharacterMarksRequest'
+      responses:
+        default:
+          $ref: '#/components/responses/Problem'
+        '200':
+          description: The character's marks on the work, every one's
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/CharacterMark'
+        '409':
+          description: |
+            The work has not the character by an answer - "standard:error.markOfNoCharacter" -, or a tag is not of the
+            group of the characters - "standard:error.markNotOfCharacters"
           content:
             application/problem+json:
               schema:
@@ -567,7 +606,7 @@ components:
 
     StatementValuesRequest:
       type: object
-      required: [values]
+      required: [values, matcher]
       properties:
         values:
           type: array
@@ -576,6 +615,39 @@ components:
             type: string
         proposed:
           type: string
+        matcher:
+          type: string
+          description: The model that matched (its id) - the answers it gives are said by "ai-notes/<matcher>"
+
+    CharacterMarksRequest:
+      type: object
+      required: [character, tags, matcher]
+      properties:
+        character:
+          type: string
+          description: The character, its value ("wikidata:Q3244512") - one the work has by an answer
+        tags:
+          type: array
+          description: The keys of the tags of its marks, of the group of the characters; none - every agent mark taken back
+          items:
+            type: string
+        matcher:
+          type: string
+          description: The model that matched (its id) - the marks are said by "ai-notes/<matcher>"
+
+    CharacterMark:
+      type: object
+      required: [tag, name]
+      properties:
+        tag:
+          type: string
+          description: The key of the tag of the mark
+        name:
+          type: string
+          description: The tag's name
+        saidBy:
+          type: string
+          description: The agent that set the mark; none of the owner's
 
     WorkDigest:
       type: object

@@ -386,6 +386,11 @@ r4m-chance.r4m-unlikely {
   font-weight: 700;
 }
 
+/* A mark of a character an AI agent set: a dotted line under it, the agent in its title */
+r4m-chance .r4m-agent-mark {
+  text-decoration: underline dotted;
+}
+
 /* How many times the work's texts name a candidate offered for it, after its chance */
 r4m-mentions {
   color: var(--r4m-muted);

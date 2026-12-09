@@ -59,12 +59,14 @@
       f.values = (f.values || []).flatMap((v) => {
         const word = answers.get(v.key);
         if (word) {
-          if (!word.added) return [{ ...v, corrected: "REMOVED", offered: null, implied: null, impliedByAnswer: null }];
+          // Who gave it and the marks of a character, as the answer is kept
+          const kept = { saidBy: word.saidBy, marks: word.marks, offered: null, implied: null, impliedByAnswer: null };
+          if (!word.added) return [{ ...v, ...kept, corrected: "REMOVED" }];
           const corrected = v.corrected === "CONFIRMED" || v.corrected === "ADDED" ? v.corrected : given(v) ? "CONFIRMED" : "ADDED";
-          return [{ ...v, corrected, offered: null, implied: null, impliedByAnswer: null }];
+          return [{ ...v, ...kept, corrected }];
         }
         if (hidden.has(v.key) || replaced) return [];
-        if (v.corrected) return v.corrected === "ADDED" && !given(v) ? [] : [{ ...v, corrected: null }];
+        if (v.corrected) return v.corrected === "ADDED" && !given(v) ? [] : [{ ...v, corrected: null, saidBy: null, marks: null }];
         if (implied.has(v.key) && (v.offered || v.implied)) return [{ ...v, implied: true, impliedByAnswer: true, offered: null }];
         // Held by the user's answer on a tag under it no more: its own yes and no, till the work is read anew
         if (v.impliedByAnswer) return [{ ...v, impliedByAnswer: null }];
@@ -74,7 +76,16 @@
       a.answers.filter((x) => !known.has(x.key)).forEach((x) => {
         const name = named?.key === x.key ? named : null;
         // Of a tag, in the group it stood in as it was answered on
-        f.values.push({ key: x.key, name: name?.name || x.name || x.key, nameKey: name?.nameKey, group: name?.group, tagUniverse: name?.tagUniverse, corrected: x.added ? "ADDED" : "REMOVED" });
+        f.values.push({
+          key: x.key,
+          name: name?.name || x.name || x.key,
+          nameKey: name?.nameKey,
+          group: name?.group,
+          tagUniverse: name?.tagUniverse,
+          corrected: x.added ? "ADDED" : "REMOVED",
+          saidBy: x.saidBy,
+          marks: x.marks,
+        });
       });
       a.implied.filter((x) => !known.has(x.key) && !answers.has(x.key)).forEach((x) => {
         f.values.push({ key: x.key, name: x.name, nameKey: x.nameKey, implied: true, impliedByAnswer: true });
@@ -142,11 +153,18 @@
    * What goes beside a value the user has not answered on: "site" by one the site gives, the model's
    * chance in small print — amber when the work more likely has it not — and the user's ✓ (it has it) and ✕ (it has it
    * not). A value the user confirmed or added keeps one button that takes the word back, shown
-   * when the chip is pointed at; one the user took away has ↺.
+   * when the chip is pointed at; one the user took away has ↺. An answer an AI agent gave says so quietly ("AI", the
+   * agent in its title) and takes the owner's ✓ and ✕, either making it the owner's (docs/tagging.md, section 2a).
    */
   function answers(item, facet, v) {
     const out = [];
     const on = about(facet, v.key);
+    if (v.corrected && v.saidBy) {
+      out.push(Object.assign(el("r4m-chance", null, t("value.agent")), { title: t("value.byAgent", { agent: v.saidBy }) }));
+      out.push(ownButton("✓", t("value.yes"), () => correct(item, facet, { key: v.key }, true), "r4m-yes", answeredShown(facet, v, true), on));
+      out.push(ownButton("✕", t("value.no"), () => correct(item, facet, { key: v.key }, false), "r4m-no", answeredShown(facet, v, false), on));
+      return out;
+    }
     if (v.corrected === "REMOVED") {
       out.push(ownButton("↺", t("value.restore"), () => uncorrect(item, facet, v.key), "r4m-yes", unansweredShown(facet, v.key), on));
       return out;
@@ -250,6 +268,8 @@
     if (saving.has(about(facet, v.key))) chip.classList.add("r4m-saving");
     if (mine) chip.appendChild(Object.assign(el("r4m-check", null, "✓"), { title: t("value.mine") }));
     chip.appendChild(el("span", null, nameOf(v)));
+    const marked = marksShown(facet, v);
+    if (marked) chip.appendChild(marked);
     // What the catalogue says of a universe or a character: the name alone may be of several
     if (v.description) chip.title = v.description;
     if (editable) {
@@ -274,6 +294,32 @@
       chip.appendChild(b);
     }
     return withFailure(chip, refreshed && failed.has(refreshed) ? refreshed : about(facet, v.key));
+  }
+
+  /**
+   * The marks of a character in the work by its chip — "(омега, девушка)" —, quiet, each an agent's with a dotted line
+   * under it and the agent in its title; of a pairing, its members' — "Драко: омега". Shown only: they are set on the
+   * screen of a work (docs/tagging.md, section 2a). None of a value of no marks.
+   */
+  function marksShown(facet, v) {
+    const marks = v.marks || [];
+    if (marks.length === 0) return null;
+    const out = el("r4m-chance", "r4m-marks", "(");
+    const members = [...new Set(marks.map((m) => m.character))];
+    members.forEach((c, i) => {
+      const own = marks.filter((m) => m.character === c);
+      if (i > 0) out.appendChild(document.createTextNode("; "));
+      if (facet === "pairings") out.appendChild(document.createTextNode(`${own[0].characterName}: `));
+      own.forEach((m, k) => {
+        if (k > 0) out.appendChild(document.createTextNode(", "));
+        const mark = Object.assign(el("span", m.saidBy ? "r4m-agent-mark" : null, m.name), {
+          title: m.saidBy ? t("value.markByAgent", { agent: m.saidBy }) : t("value.markMine"),
+        });
+        out.appendChild(mark);
+      });
+    });
+    out.appendChild(document.createTextNode(")"));
+    return out;
   }
 
   /** A suggested value: a dashed chip with its chance, ✓ to add it and ✕ to say the work has it not. */

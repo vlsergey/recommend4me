@@ -57,7 +57,8 @@ class AiNotesAutoConfiguration {
         override val id = ID
     }
 
-    private companion object {
+    internal companion object {
+        /** The plugin's id: the namespace of its words, and what an answer of its agents is said by begins with. */
         const val ID = "ai-notes"
 
         /** Its database's name: `agents.mv.db`. */

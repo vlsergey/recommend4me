@@ -12,13 +12,17 @@ import org.jooq.Condition
 import org.jooq.DSLContext
 import org.jooq.impl.DSL
 
-/** A value of a facet the user added to an item or took from it. */
+/**
+ * A value of a facet the user added to an item or took from it; [saidBy] the AI agent that answered so, none of the
+ * owner (docs/tagging.md, section 2a).
+ */
 data class FacetCorrection(
     val itemId: Long,
     val facet: String,
     val key: String,
     val added: Boolean,
     val name: String?,
+    val saidBy: String? = null,
 )
 
 /**
@@ -35,36 +39,66 @@ class CorrectionRepository(private val db: DSLContext, private val source: Strin
     /** The answers of the source's items found by the values and the facets they are on. */
     val onValues = ValueAnswers(db, source)
 
-    /** The works of the source's items: what a word on a value of the source reaches. */
-    fun setFacet(itemId: Long, facet: String, key: String, added: Boolean, name: String?, now: Instant) {
+    /** The marks of the characters answered on the source's works ([CharacterMarks]). */
+    val marks = CharacterMarks(db, source, works)
+
+    /**
+     * The answer [added] on the value [key] of the [facet] of the work of the item [itemId], given by [saidBy] — an AI
+     * agent, none of the owner: in place of the one there. A value said not the work's carries no marks of a character
+     * any more.
+     */
+    fun setFacet(
+        itemId: Long,
+        facet: String,
+        key: String,
+        added: Boolean,
+        name: String?,
+        now: Instant,
+        saidBy: String?,
+    ) {
         val f = WORK_FACET_CORRECTION
-        db.insertInto(f)
-            .set(f.WORK, workOf(itemId, now))
-            .set(f.FACET, facet)
-            .set(f.VALUE_KEY, key.take(KEY_WIDTH))
-            .set(f.ADDED, added)
-            .set(f.NAME, name?.take(NAME_WIDTH))
-            .set(f.CORRECTED_AT, now)
-            .onDuplicateKeyUpdate()
-            .set(f.ADDED, added)
-            .set(f.NAME, name?.take(NAME_WIDTH))
-            .set(f.CORRECTED_AT, now)
-            .execute()
+        val work = workOf(itemId, now)
+        db.transaction { c ->
+            val tx = DSL.using(c)
+            if (!added) CharacterMarks.dropOf(tx, work, facet, key.take(KEY_WIDTH))
+            tx.insertInto(f)
+                .set(f.WORK, work)
+                .set(f.FACET, facet)
+                .set(f.VALUE_KEY, key.take(KEY_WIDTH))
+                .set(f.ADDED, added)
+                .set(f.NAME, name?.take(NAME_WIDTH))
+                .set(f.CORRECTED_AT, now)
+                .set(f.SAID_BY, saidBy)
+                .onDuplicateKeyUpdate()
+                .set(f.ADDED, added)
+                .set(f.NAME, name?.take(NAME_WIDTH))
+                .set(f.CORRECTED_AT, now)
+                .set(f.SAID_BY, saidBy)
+                .execute()
+        }
     }
 
+    /** The answer on the value [key] of the [facet] taken back, with the marks of a character standing on it. */
     fun unsetFacet(itemId: Long, facet: String, key: String) {
         val f = WORK_FACET_CORRECTION
-        db.deleteFrom(f).where(f.WORK.eq(workOf(itemId)), f.FACET.eq(facet), f.VALUE_KEY.eq(key)).execute()
+        val work = workOf(itemId)
+        db.transaction { c ->
+            val tx = DSL.using(c)
+            CharacterMarks.dropOf(tx, work, facet, key)
+            tx.deleteFrom(f).where(f.WORK.eq(work), f.FACET.eq(facet), f.VALUE_KEY.eq(key)).execute()
+        }
     }
 
     private fun seenFacets(condition: Condition): List<FacetCorrection> {
         val f = WORK_FACET_CORRECTION
-        return db.select(SITE_WORK.ITEM, f.FACET, f.VALUE_KEY, f.ADDED, f.NAME)
+        return db.select(SITE_WORK.ITEM, f.FACET, f.VALUE_KEY, f.ADDED, f.NAME, f.SAID_BY)
             .from(SITE_WORK)
             .join(f)
             .on(f.WORK.eq(SITE_WORK.NORMALIZED))
             .where(condition)
-            .fetch { FacetCorrection(it.value1()!!, it.value2()!!, it.value3()!!, it.value4()!!, it.value5()) }
+            .fetch {
+                FacetCorrection(it.value1()!!, it.value2()!!, it.value3()!!, it.value4()!!, it.value5(), it.value6())
+            }
     }
 
     fun facetsOf(itemId: Long): List<FacetCorrection> = facetsOf(listOf(itemId))[itemId].orEmpty()
@@ -108,6 +142,7 @@ class CorrectionRepository(private val db: DSLContext, private val source: Strin
                         .set(f.ADDED, newest.added)
                         .set(f.NAME, newest.name)
                         .set(f.CORRECTED_AT, newest.correctedAt)
+                        .set(f.SAID_BY, newest.saidBy)
                         .execute()
                     moved += work
                 }

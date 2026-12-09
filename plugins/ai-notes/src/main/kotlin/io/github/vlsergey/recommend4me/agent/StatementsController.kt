@@ -1,6 +1,8 @@
 package io.github.vlsergey.recommend4me.agent
 
 import io.github.vlsergey.recommend4me.api.ainotes.StatementsApi
+import io.github.vlsergey.recommend4me.api.ainotes.model.CharacterMark
+import io.github.vlsergey.recommend4me.api.ainotes.model.CharacterMarksRequest
 import io.github.vlsergey.recommend4me.api.ainotes.model.NewWorkStatement
 import io.github.vlsergey.recommend4me.api.ainotes.model.StatementRole
 import io.github.vlsergey.recommend4me.api.ainotes.model.StatementValue
@@ -58,8 +60,8 @@ class StatementsController(
 
     /**
      * The values of the statement's field found saying it, in place of those before — of the tags, tags that are —:
-     * each answered on the work in the field as the user's are, unless the user answered on it already — the user's
-     * word is never said again.
+     * each answered on the work in the field as the user's are, said by the matcher ([saidBy]) — an agent's answer on
+     * it said anew, the owner's never said again nor taken back.
      */
     override fun matchWorkStatement(
         source: String,
@@ -72,10 +74,28 @@ class StatementsController(
         val statement = statements.find(work, id) ?: throw NoSuchElementException("No statement $id of the work $work")
         val values = statementValuesRequest.propertyValues.distinct()
         // Answered first: a value that is not there refuses it all, nothing kept of the match
-        works.answer(key, statement.facet, values)
+        works.answer(key, statement.facet, values, saidBy(statementValuesRequest.matcher))
         statements.match(id, values, statementValuesRequest.proposed, Instant.now())
         return ResponseEntity.ok(shown(source, work).first { it.id == id })
     }
+
+    /**
+     * The marks the agents set on the character made those asked, said by the matcher ([saidBy]): the owner's left as
+     * they are; the character's marks after, every one's, by the names of their tags.
+     */
+    override fun markWorkCharacter(
+        source: String,
+        item: Long,
+        characterMarksRequest: CharacterMarksRequest,
+    ): ResponseEntity<List<CharacterMark>> {
+        val r = characterMarksRequest
+        val marks = works.mark(ItemKey(source, item), r.character, r.tags, saidBy(r.matcher))
+        val names = tags.names(marks.map { tags.idOf(it.tag) })
+        return ResponseEntity.ok(marks.map { CharacterMark(it.tag, names[tags.idOf(it.tag)] ?: it.tag, it.saidBy) })
+    }
+
+    /** Who an answer or a mark of the [matcher] is said by: the plugin and the model, "ai-notes/<model>". */
+    private fun saidBy(matcher: String) = "${AiNotesAutoConfiguration.ID}/$matcher"
 
     /**
      * The statements of the work [work] as the API shows them, their values named as the fields of the [source] name

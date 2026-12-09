@@ -1,11 +1,13 @@
 import { useContext, useState, type ReactNode } from "react";
 import { EllipsisIcon, ExternalLinkIcon, FileSearchIcon, ListChecksIcon, MoveRightIcon, Trash2Icon } from "lucide-react";
 import { useTranslation } from "react-i18next";
+import type { FacetValueInfo } from "@/api/client";
 import { AsyncButton } from "@/components/AsyncButton";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { followLink, navigate, screenHref, type Screen } from "@/screen/screens";
+import { MARKED_FACETS, MarksMenu, MarksSheet } from "./CharacterMarks";
 import type { Corrections } from "./useCorrections";
 import { ValueActions, type AskedValue } from "./valueActions";
 
@@ -34,8 +36,11 @@ function useChoices(asked: AskedValue, corrections: Corrections, tag: boolean): 
   return choices;
 }
 
-/** ⋯ on a chip, shown when it is pointed at: a finger has the sheet of the name instead. */
-export function ValueMenu({ asked, corrections, tag }: { asked: AskedValue; corrections: Corrections; tag: boolean }) {
+/**
+ * ⋯ on a chip, shown when it is pointed at: a finger has the sheet of the name instead. Of a character ([shown]), its
+ * marks besides (docs/tagging.md, section 2a).
+ */
+export function ValueMenu({ asked, corrections, tag, shown }: { asked: AskedValue; corrections: Corrections; tag: boolean; shown?: FacetValueInfo }) {
   const { t } = useTranslation("correction");
   const actions = useContext(ValueActions);
   const choices = useChoices(asked, corrections, tag);
@@ -65,6 +70,7 @@ export function ValueMenu({ asked, corrections, tag }: { asked: AskedValue; corr
             {c.icon} {c.label}
           </DropdownMenuItem>
         ))}
+        {shown && MARKED_FACETS.has(asked.facet) && <MarksMenu facet={asked.facet} value={shown} corrections={corrections} />}
       </DropdownMenuContent>
     </DropdownMenu>
   );
@@ -74,7 +80,20 @@ export function ValueMenu({ asked, corrections, tag }: { asked: AskedValue; corr
  * A chip's name to a finger: a press opens a sheet from the bottom of the screen with the evidence
  * and what a pointer finds in ⋯. To a pointer it is the [children] as they are.
  */
-export function ValueName({ asked, corrections, tag, children }: { asked: AskedValue; corrections: Corrections; tag: boolean; children: ReactNode }) {
+export function ValueName({
+  asked,
+  corrections,
+  tag,
+  shown,
+  children,
+}: {
+  asked: AskedValue;
+  corrections: Corrections;
+  tag: boolean;
+  /** The value as the chip shows it: of a character, its marks set from the sheet. */
+  shown?: FacetValueInfo;
+  children: ReactNode;
+}) {
   const [open, setOpen] = useState(false);
   const actions = useContext(ValueActions);
   const choices = useChoices(asked, corrections, tag);
@@ -103,6 +122,7 @@ export function ValueName({ asked, corrections, tag, children }: { asked: AskedV
               ),
             )}
           </div>
+          {open && shown && MARKED_FACETS.has(asked.facet) && <MarksSheet facet={asked.facet} value={shown} corrections={corrections} />}
           {open && actions?.evidenceBody(asked)}
         </DialogContent>
       </Dialog>

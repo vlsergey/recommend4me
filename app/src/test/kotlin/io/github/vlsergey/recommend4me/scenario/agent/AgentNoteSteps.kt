@@ -63,7 +63,8 @@ class AgentNoteSteps(
 
     /**
      * The matcher finds the statement [text] of the work said by the [values] of its field — a site's tag of the tags,
-     * a value as it is of any other field —, or by none, proposing the one named in the row "proposed".
+     * a value as it is of any other field —, or by none, proposing the one named in the row "proposed": the values
+     * answered on the work as the matcher's ([MATCHER]).
      */
     @When("the matcher finds the statement {string} of the work {string} of {string} said by:")
     fun matches(text: String, work: String, source: String, rows: DataTable) {
@@ -72,7 +73,7 @@ class AgentNoteSteps(
         val cells = rows.asLists().map { it[0]!! to it.getOrNull(1) }
         val proposed = cells.firstOrNull { it.first == PROPOSED }?.second
         val values = cells.filter { it.first != PROPOSED }.map { (value, _) -> keyOf(source, statement.facet, value) }
-        val asked = StatementValuesRequest(values, proposed)
+        val asked = StatementValuesRequest(values, MATCHER, proposed)
         ask.answer(HttpMethod.PUT, "${statementsOf(source, id)}/${statement.id}/values", STATEMENT, asked)
     }
 
@@ -220,6 +221,9 @@ class AgentNoteSteps(
         const val TYPE = "agentbooks"
 
         private const val READER = "a reader of the tests"
+
+        /** The matcher of the tests, its answers said by "ai-notes/matcher-of-tests". */
+        const val MATCHER = "matcher-of-tests"
         private const val TAGS = "tags"
         private const val PROPOSED = "proposed"
         private const val NOTHING = "nothing"

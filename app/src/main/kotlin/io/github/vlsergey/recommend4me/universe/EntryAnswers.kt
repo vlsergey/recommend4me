@@ -1,6 +1,7 @@
 package io.github.vlsergey.recommend4me.universe
 
 import io.github.vlsergey.recommend4me.database.WholeKeys
+import io.github.vlsergey.recommend4me.database.dictionaries.tables.references.WORK_CHARACTER_MARK
 import io.github.vlsergey.recommend4me.database.dictionaries.tables.references.WORK_FACET_CORRECTION
 import io.github.vlsergey.recommend4me.database.dictionaries.tables.references.WORK_FACET_UNKNOWN
 import org.jooq.Condition
@@ -25,7 +26,8 @@ internal object EntryAnswers {
 
     /** The answers on the characters [going] of the [catalogue] and on their pairings taken back; their works. */
     fun drop(t: DSLContext, catalogue: String, going: List<String>): Set<Long> =
-        TABLES.flatMapTo(HashSet()) { table ->
+        // The marks of the characters going first: they stand on the answers on them
+        (listOf(MARKS) + TABLES).flatMapTo(HashSet()) { table ->
             conditionsOf(table, catalogue, going).flatMap { on ->
                 t.select(table.work)
                     .from(table.table)
@@ -64,6 +66,9 @@ internal object EntryAnswers {
             WORK_FACET_CORRECTION.let { AnswerTable(it, it.WORK, it.FACET, it.VALUE_KEY) },
             WORK_FACET_UNKNOWN.let { AnswerTable(it, it.WORK, it.FACET, it.VALUE_KEY) },
         )
+
+    /** The marks of the characters, kept beside the answers on them. */
+    private val MARKS = WORK_CHARACTER_MARK.let { AnswerTable(it, it.WORK, it.FACET, it.VALUE_KEY) }
 
     /** The characters a query asks of at most. */
     private const val CHUNK = 200

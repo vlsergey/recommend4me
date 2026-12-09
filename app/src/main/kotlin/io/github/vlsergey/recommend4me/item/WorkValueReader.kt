@@ -2,6 +2,7 @@ package io.github.vlsergey.recommend4me.item
 
 import io.github.vlsergey.recommend4me.api.model.ItemFacet
 import io.github.vlsergey.recommend4me.api.model.SiteSaid
+import io.github.vlsergey.recommend4me.correction.CharacterMark
 import io.github.vlsergey.recommend4me.correction.FacetCorrection
 import io.github.vlsergey.recommend4me.laps.Laps
 import io.github.vlsergey.recommend4me.source.FacetDef
@@ -49,10 +50,12 @@ class WorkValueReader(private val suggestions: FacetSuggestions) {
          * Of values read already, what the catalogue says of them, null of one it says nothing of: facet to key to it.
          */
         described: Map<String, Map<String, String?>> = emptyMap(),
+        /** The marks of the work's characters ([CharacterMark]): none read of a card. */
+        marks: List<CharacterMark> = emptyList(),
         only: (String) -> Boolean,
     ): List<ItemFacet> {
         val ofTags = store.schema.facets.any { only(it.key) && it.key in store.tagFacets }
-        val shown = ShownFacets(store, work, corrections, names, sources, empty, complete, ofTags, described)
+        val shown = ShownFacets(store, work, corrections, names, sources, empty, complete, ofTags, described, marks)
         return store.schema.facets.filter { only(it.key) }.mapNotNull(shown::of)
     }
 

@@ -2,7 +2,9 @@ package io.github.vlsergey.recommend4me.suggestion
 
 import io.github.vlsergey.recommend4me.cast.CastAsked
 import io.github.vlsergey.recommend4me.cast.SaidCast
+import io.github.vlsergey.recommend4me.correction.CharacterMark
 import io.github.vlsergey.recommend4me.correction.FacetCorrection
+import io.github.vlsergey.recommend4me.correction.MarkedTags
 import io.github.vlsergey.recommend4me.draft.WorkDrafts
 import io.github.vlsergey.recommend4me.encoder.TextEncoder
 import io.github.vlsergey.recommend4me.item.EveryItemFacets
@@ -11,13 +13,21 @@ import io.github.vlsergey.recommend4me.setvector.SetKind
 import io.github.vlsergey.recommend4me.source.SourceStore
 import io.github.vlsergey.recommend4me.source.hierarchiesOf
 import io.github.vlsergey.recommend4me.tag.TagHierarchy
+import io.github.vlsergey.recommend4me.tag.TagRepository
 import io.github.vlsergey.recommend4me.textvector.TextVectors
+import io.github.vlsergey.recommend4me.universe.CharacterSex
 import io.github.vlsergey.recommend4me.universe.CharactersRead
 import io.github.vlsergey.recommend4me.universe.LayerDraft
 import java.util.stream.IntStream
 import org.slf4j.LoggerFactory
 
 private val log = LoggerFactory.getLogger(WorksRead::class.java)
+
+/**
+ * The place of the context of the works the marks of their characters stand in, as a facet of their own: no facet of a
+ * source is named so.
+ */
+private const val MARK_FEATURES = "character-mark"
 
 /**
  * WHAT EVERY FACET OF THE WORKS [ids] READS ALIKE — a portion of a pass, or the few works of a request
@@ -51,6 +61,16 @@ internal class WorksRead(
     val site: Map<Long, Map<String, List<String>>> = known?.site ?: store.items.facetsOf(this.ids)
     val corrections: Map<Long, List<FacetCorrection>> = known?.corrections ?: store.corrections.facetsOf(this.ids)
     val complete: Map<Long, Set<String>> = store.corrections.completeOf(this.ids)
+
+    /**
+     * The marks of the works' characters (docs/tagging.md, section 2a): their tags the works' by the hierarchy, as a
+     * tag under them answered would make them ([MarkedTags]), and features of the context of every facet ([context]) —
+     * a mark's tag, and its tag with the sex the catalogue says of the character marked.
+     */
+    private val marks: Map<Long, List<CharacterMark>> = store.corrections.marks.of(this.ids)
+    private val byMarks: Map<Long, List<FacetCorrection>> = marks.mapValues { MarkedTags.answers(store, it.value) }
+    private val markedSexes: Map<String, CharacterSex> =
+        if (marks.isEmpty()) emptyMap() else characters.sexesOf(marks.values.flatten().map { it.character })
 
     /** The normalized work of every item read: the items of one work are held out of what is learnt together. */
     val workOf: Map<Long, Long> = store.works.ofItems(store.id, this.ids)
@@ -89,6 +109,7 @@ internal class WorksRead(
         store.tagFacets.flatMapTo(HashSet()) { f ->
             site.values.flatMap { it[f].orEmpty() } +
                 corrections.values.flatten().filter { it.facet == f && it.added }.map { it.key } +
+                byMarks.values.flatten().filter { it.facet == f }.map { it.key } +
                 drafts.values.flatten().filter { it.facet == f }.map { it.key }
         }
 
@@ -189,7 +210,9 @@ internal class WorksRead(
             return it
         }
         val schema = store.schema
-        val places = schema.facets.withIndex().associate { (k, f) -> f.key to k }
+        // The marks of the works' characters after the facets, a place of their own
+        val places =
+            schema.facets.withIndex().associate { (k, f) -> f.key to k } + (MARK_FEATURES to schema.facets.size)
         val of = arrayOfNulls<Array<IntArray?>>(ids.size)
         // Every work's values made side by side on every core; numbered after, a work after another, as they were
         val valuesOf = arrayOfNulls<Map<String, List<String>>>(ids.size)
@@ -198,10 +221,10 @@ internal class WorksRead(
             valuesOf[i] =
                 TagHierarchy.corrected(
                     ModelValues.of(schema, site[id].orEmpty(), modelled[id]),
-                    corrections[id].orEmpty(),
+                    corrections[id].orEmpty() + byMarks[id].orEmpty(),
                     hierarchies,
                     store.singleFacets,
-                )
+                ) + markFeatures(id)
         }
         ids.indices.forEach { i ->
             valuesOf[i]!!.forEach { (f, keys) ->
@@ -214,6 +237,19 @@ internal class WorksRead(
             context = it
             contextOf = modelled
         }
+    }
+
+    /**
+     * The features of the marks of the characters of the work [id]: of every mark its tag, and its tag with the sex the
+     * catalogue says of the character — a female mark of a male character told apart; none of a work of no mark.
+     */
+    private fun markFeatures(id: Long): Map<String, List<String>> {
+        val own = marks[id] ?: return emptyMap()
+        val features = own.flatMap { m ->
+            val tag = TagRepository.key(m.tag)
+            listOfNotNull(tag, markedSexes[m.character]?.let { "$tag@$it" })
+        }
+        return mapOf(MARK_FEATURES to features)
     }
 
     /**
@@ -232,7 +268,7 @@ internal class WorksRead(
             val id = ids[i]
             val values = site[id]?.get(facet)?.let { mapOf(facet to it) }.orEmpty()
             val chances = modelled[id]?.get(facet)?.let { mapOf(facet to it) }
-            val answers = corrections[id].orEmpty().filter { it.facet == facet }
+            val answers = (corrections[id].orEmpty() + byMarks[id].orEmpty()).filter { it.facet == facet }
             keysOf[i] =
                 TagHierarchy.corrected(
                         ModelValues.of(schema, values, chances),

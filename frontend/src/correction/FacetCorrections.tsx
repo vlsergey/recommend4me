@@ -16,7 +16,8 @@ import { useTagGroups } from "@/tag/tagGroups";
 import { TagNameLink } from "@/tag/TagNameLink";
 import { TagsByText } from "@/tagtext/TagsByText";
 import { AddFacetValue } from "./AddFacetValue";
-import { CHIP_TOUCH, FacetAnswers, SMALL_BUTTON } from "./FacetAnswers";
+import { CharacterMarks } from "./CharacterMarks";
+import { AnsweredBy, CHIP_TOUCH, FacetAnswers, SMALL_BUTTON } from "./FacetAnswers";
 import { ScaleChoice } from "./ScaleChoice";
 import { SiteWords } from "./SiteWords";
 import { GroupedChips, type GroupedChip, type TagGrouping, useTagGrouping } from "./TagGroups";
@@ -427,13 +428,15 @@ export function FacetValue({
       {value.implied && !value.corrected && <span className="text-muted-foreground" role="img" aria-label={t("FacetValue.fromSubtag")}>↑</span>}
       <span className={cn(removed && "line-through")}>
         {actions && corrections ? (
-          <ValueName asked={asked} corrections={corrections} tag={tagLink === true}>
+          <ValueName asked={asked} corrections={corrections} tag={tagLink === true} shown={value}>
             {name}
           </ValueName>
         ) : (
           name
         )}
       </span>
+      <CharacterMarks facet={facet} value={value} />
+      {value.corrected && value.saidBy && <AnsweredBy agent={value.saidBy} />}
       <ChanceMark value={value} facet={facet} />
       {mentions != null && mentions > 0 && (
         <span className="text-[10px] text-muted-foreground tabular-nums" title={t("FacetValue.mentions", { n: mentions })}>
@@ -441,7 +444,7 @@ export function FacetValue({
         </span>
       )}
       {corrections && <FacetAnswers facet={facet} value={value} corrections={corrections} />}
-      {actions && corrections && <ValueMenu asked={asked} corrections={corrections} tag={tagLink === true} />}
+      {actions && corrections && <ValueMenu asked={asked} corrections={corrections} tag={tagLink === true} shown={value} />}
     </Badge>
   );
 }

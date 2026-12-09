@@ -1,5 +1,6 @@
 package io.github.vlsergey.recommend4me.tag
 
+import io.github.vlsergey.recommend4me.correction.CharacterMarks
 import io.github.vlsergey.recommend4me.database.Which
 import io.github.vlsergey.recommend4me.database.WholeReads
 import io.github.vlsergey.recommend4me.database.dictionaries.tables.references.NORMALIZED_TAG
@@ -49,6 +50,8 @@ class TagRelationRepository(private val db: DSLContext) {
         val told = pairsMoved(tx, from, into)
         // Its entries of the catalogues go to [into] besides its own, bound when they were: the user's word kept
         entriesMoved(tx, from, into)
+        // The marks of the characters by it are marks by [into]: they hold it of being deleted
+        CharacterMarks.tagMerged(tx, from, into)
         // [from]'s links and pairs go with it, as it goes; the ones moved to [into] come back
         tx.deleteFrom(NORMALIZED_TAG).where(NORMALIZED_TAG.ID.eq(from)).execute()
         val moved = TagRelationRepository(tx)

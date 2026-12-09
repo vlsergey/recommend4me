@@ -33,6 +33,8 @@
   "error.siteSilent": "The site did not answer: {{error}}",
   "error.tagAbove": "This tag is above already — as a child tag it would be its own parent",
   "error.tagBelow": "This tag is below already — as a parent tag it would be its own child",
+  "error.markNotOfCharacters": "«{{tag}}» is no tag of the group of the characters: it cannot mark a character",
+  "error.markOfNoCharacter": "The work has not this character by an answer: confirm the character first",
   "error.tagImplied": "The work has this tag through «{{tag}}», which you confirmed: remove «{{tag}}» first",
   "error.tagSelf": "A tag cannot be linked with itself",
   "error.tagGeneralUnderUniverse": "A general tag cannot be under a tag of a universe",

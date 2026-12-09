@@ -5,8 +5,11 @@ import io.github.vlsergey.recommend4me.api.model.ItemFacet
 import io.github.vlsergey.recommend4me.api.model.ScaleStep
 import io.github.vlsergey.recommend4me.api.model.SiteSaid
 import io.github.vlsergey.recommend4me.api.model.TagGroupKey
+import io.github.vlsergey.recommend4me.correction.CharacterMark
+import io.github.vlsergey.recommend4me.correction.CharacterMarking
 import io.github.vlsergey.recommend4me.correction.Corrected
 import io.github.vlsergey.recommend4me.correction.FacetCorrection
+import io.github.vlsergey.recommend4me.correction.MarkedTags
 import io.github.vlsergey.recommend4me.database.Which
 import io.github.vlsergey.recommend4me.i18n.I18nKeys
 import io.github.vlsergey.recommend4me.source.FacetDef
@@ -37,7 +40,12 @@ internal class ShownFacets(
     ofTags: Boolean,
     /** Of values read already, what the catalogue says of them, null of one it says nothing of: facet to key to it. */
     private val described: Map<String, Map<String, String?>>,
+    /** The marks of the work's characters: shown by them, their tags the work's by the hierarchy ([MarkedTags]). */
+    marks: List<CharacterMark>,
 ) {
+    private val shownMarks = CharacterMarking.shown(store, marks)
+    // The tags the marks bring, as the hierarchy reads the answers: never answers of their own
+    private val byMarks = MarkedTags.answers(store, marks)
     private val base = withGiven(ModelValues.of(store.schema, work.site, work.chances))
     // A tag under another gives the work the other too, shown as such; a tag the user said it has
     // not hides every tag under it ([TagHierarchy]) — read only of the facets of tags asked for
@@ -46,7 +54,7 @@ internal class ShownFacets(
     private val ignoredTags = if (!ofTags) emptyMap() else store.ignoredTags()
     private val single = store.schema.facets.filter { it.single }.map { it.key }.toSet()
     private val plain = Corrected.facets(base, corrections, single)
-    private val corrected = TagHierarchy.corrected(base, corrections, hierarchies, single)
+    private val corrected = TagHierarchy.corrected(base, corrections + byMarks, hierarchies, single)
     private val said = corrections.filter { it.added }.groupBy({ it.facet }, { it.key })
 
     /**
@@ -90,7 +98,7 @@ internal class ShownFacets(
         // answer is, no answer of their own; one above only the site's or the model's tag takes the user's yes and no
         private val impliedByAnswer =
             hierarchy
-                ?.expand(def.key, corrections.filter { it.facet == def.key })
+                ?.expand(def.key, (corrections + byMarks).filter { it.facet == def.key })
                 ?.filter { it.added && it.key !in answered }
                 ?.map { it.key }
                 ?.toSet()
@@ -101,6 +109,8 @@ internal class ShownFacets(
         // Every value the user rejected is shown crossed out — offered or given, it stays in its place
         private val removed = corrections.filter { it.facet == def.key && !it.added && it.key !in out }.map { it.key }
         private val added = corrections.filter { it.facet == def.key && it.added }.associate { it.key to it.name }
+        // Who answered on a value: an AI agent's name, none of the owner's
+        private val saidBy = corrections.filter { it.facet == def.key }.associate { it.key to it.saidBy }
         // The chances of a facet the model works on now: none of one it no longer does
         private val own = if (def.suggest || def.infer) work.chances?.get(def.key).orEmpty() else emptyMap()
         private val offered = if (offers()) offeredValues() else emptyList()
@@ -225,6 +235,8 @@ internal class ShownFacets(
                 implied = (key in implied).takeIf { it },
                 impliedByAnswer = (key in implied && key in impliedByAnswer).takeIf { it },
                 description = description,
+                saidBy = saidBy[key].takeIf { corrected != null },
+                marks = shownMarks.of(def.key, key),
             )
         }
 

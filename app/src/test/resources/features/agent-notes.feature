@@ -180,3 +180,96 @@ Feature: The notes and the decisions of the AI agents
     And the decisions of the kind "tagsMerged" are:
       | kind       | why                     | undone | verdict |
       | tagsMerged | A pond is a little lake | no     |         |
+
+  Scenario: An agent's answers said by it, never over the user's; the marks of a character, the agent's and the user's
+    Given the user adds the universe "U2" of "fake"
+    And the extension sends the works of "notesite":
+      | work | title         | tags                        | annotation                            |
+      | am1  | The crossing  | amsea                       | The Pilot crosses. The Captain stays. |
+      | am2  | The crossing  | amsea                       | The Pilot crosses the sea again.      |
+      | am3  | The far shore | amomega,amabo,amgirl,amkind | Another shore                         |
+    And the background has run
+    And the user sorts the tags of "notesite":
+      | tag     | group      |
+      | amomega | characters |
+      | amabo   | characters |
+      | amgirl  | characters |
+      | amkind  | characters |
+    And the user says on the screens of the tags of "notesite":
+      | tag     | says     | what  |
+      | amomega | is under | amabo |
+    And the user answers on the works "am1" of "notesite":
+      | field    | value      | answer |
+      | universe | U2 of fake | yes    |
+    And the user answers on the works of "notesite":
+      | work | field                | value   | answer |
+      | am1  | secondary-characters | fake:C2 | yes    |
+    # The matcher's answers are its own; one on a character the user answered on is not written
+    When a reader says of the work "am1" of "notesite":
+      | field      | group | role    | text                      | quote              | part |
+      | characters |       | central | The Pilot crosses         | The Pilot crosses. | p0   |
+      | characters |       | central | The Captain leads         | The Captain stays. | p0   |
+      | pairings   |       |         | The Pilot and the Captain |                    |      |
+    And the matcher finds the statement "The Pilot crosses" of the work "am1" of "notesite" said by:
+      | fake:C1 |
+    And the matcher finds the statement "The Captain leads" of the work "am1" of "notesite" said by:
+      | fake:C2 |
+    And the matcher finds the statement "The Pilot and the Captain" of the work "am1" of "notesite" said by:
+      | pair:fake:C1\|fake:C2 |
+    Then the answers on the work "am1" of "notesite" are said by:
+      | field                | value                 | by                        |
+      | characters           | fake:C1               | ai-notes/matcher-of-tests |
+      | secondary-characters | fake:C2               | the user                  |
+      | pairings             | pair:fake:C1\|fake:C2 | ai-notes/matcher-of-tests |
+    And the work "am1" of "notesite" has of its characters:
+      | what     | values  |
+      | answered | fake:C1 |
+    # The agent's marks of a character; a tag of another group and a character the work has not are refused
+    When an agent marks the character "fake:C1" of the work "am1" of "notesite" with the tags "amomega, amgirl"
+    Then an agent's marking the character "fake:C1" of the work "am1" of "notesite" with "amsea" is refused: markNotOfCharacters
+    And an agent's marking the character "fake:S1" of the work "am1" of "notesite" with "amgirl" is refused: markOfNoCharacter
+    And the marks of the characters of the work "am1" of "notesite" are:
+      | field      | value                 | marks                                                                                    |
+      | characters | fake:C1               | Pilot: Amgirl by ai-notes/matcher-of-tests, Pilot: Amomega by ai-notes/matcher-of-tests |
+      | pairings   | pair:fake:C1\|fake:C2 | Pilot: Amgirl by ai-notes/matcher-of-tests, Pilot: Amomega by ai-notes/matcher-of-tests |
+    # The marks bring their tags to the work by the hierarchy, as a tag under another answered on would
+    And the work "am1" of "notesite" has of its tags:
+      | what  | values                 |
+      | shown | amomega, amabo, amgirl |
+    # The user's marks from a character's chip, an agent's taken back; the agent marking again leaves the user's alone
+    When the user marks the characters of the work "am1" of "notesite":
+      | field                | value   | tag    | marked |
+      | characters           | fake:C1 | amkind | yes    |
+      | characters           | fake:C1 | amgirl | no     |
+      | secondary-characters | fake:C2 | amgirl | yes    |
+    And an agent marks the character "fake:C1" of the work "am1" of "notesite" with the tags "amomega"
+    Then the user's marks of the characters of the work "am1" of "notesite" are refused:
+      | field      | value   | tag    | marked | refused             |
+      | characters | fake:C1 | amsea  | yes    | markNotOfCharacters |
+      | tags       | fake:C1 | amkind | yes    | markOfNoCharacter   |
+    And the marks of the characters of the work "am1" of "notesite" are:
+      | field                | value                 | marks                                                                                                |
+      | characters           | fake:C1               | Pilot: Amkind by the user, Pilot: Amomega by ai-notes/matcher-of-tests                               |
+      | secondary-characters | fake:C2               | Captain: Amgirl by the user                                                                          |
+      | pairings             | pair:fake:C1\|fake:C2 | Captain: Amgirl by the user, Pilot: Amkind by the user, Pilot: Amomega by ai-notes/matcher-of-tests |
+    # The user's yes on the matcher's answer makes it the user's; a character moved to the secondary keeps its marks
+    When the user answers on the works of "notesite":
+      | work | field                | value                 | answer |
+      | am1  | pairings             | pair:fake:C1\|fake:C2 | yes    |
+      | am1  | secondary-characters | fake:C1               | yes    |
+    Then the answers on the work "am1" of "notesite" are said by:
+      | field                | value                 | by       |
+      | pairings             | pair:fake:C1\|fake:C2 | the user |
+      | secondary-characters | fake:C1               | the user |
+    # Two works one, two tags one: the marks are of the work kept and of the tag kept - named by the first of its sites'
+    # tags -, read by the models as they learn
+    When the user says the work "am1" of "notesite" and the work "am2" of "notesite" of "agentbooks" are one work
+    And the user says on the screens of the tags of "notesite":
+      | tag    | says           | what   |
+      | amgirl | is merged into | amkind |
+    And the background has run
+    Then the marks of the characters of the work "am2" of "notesite" are:
+      | field                | value                 | marks                                                                                                |
+      | secondary-characters | fake:C1               | Pilot: Amgirl by the user, Pilot: Amomega by ai-notes/matcher-of-tests                               |
+      | secondary-characters | fake:C2               | Captain: Amgirl by the user                                                                          |
+      | pairings             | pair:fake:C1\|fake:C2 | Captain: Amgirl by the user, Pilot: Amgirl by the user, Pilot: Amomega by ai-notes/matcher-of-tests |

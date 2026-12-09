@@ -2024,6 +2024,38 @@ paths:
               schema:
                 $ref: '#/components/schemas/FacetAnswer'
 
+  /api/items/{source}/{item}/corrections/marks:
+    put:
+      tags: [corrections]
+      operationId: markCharacter
+      summary: The owner's mark of a character of the work - how it is in this work - set or taken back
+      description: |
+        A mark is a normative tag of the group of the characters (its sex, its omegaverse role, its age, its being),
+        kept beside the answer that the work has the character (docs/tagging.md, section 2a): a character the work has
+        not by an answer is answered as the work's first, as the owner's; an agent's mark set by the owner is the
+        owner's. A mark brings its tag to the work by the hierarchy, as a tag under it answered would. Refused
+        (markNotOfCharacters) of a tag not of the group of the characters, (markOfNoCharacter) of a value of no field
+        of the characters. Only written: what the answers make of the field of the character and of the tags
+        answered with.
+      parameters:
+        - $ref: '#/components/parameters/Source'
+        - $ref: '#/components/parameters/Item'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CharacterMarkRequest'
+      responses:
+        default:
+          $ref: '#/components/responses/Problem'
+        '200':
+          description: The character marked, what the answers now make of its field and of the tags
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FacetAnswer'
+
   /api/items/{source}/{item}/corrections/complete:
     put:
       tags: [corrections]
@@ -4825,6 +4857,18 @@ components:
             The user's word on the value: ADDED - the user gave it; CONFIRMED - the user said the
             work has it (the site or the model gave it); REMOVED - the user said the work has it
             not (shown crossed out)
+        saidBy:
+          type: string
+          description: |
+            Of a value answered on by an AI agent, not by the owner: the agent's name ("ai-notes/<model>"), the answer
+            shown with a quiet mark; the owner's answer on it makes it the owner's. None of the owner's answer and of a
+            value not answered on (docs/tagging.md, section 2a)
+        marks:
+          type: array
+          description: |
+            Of a character answered on the work, its marks in this work; of a pairing, the marks of its two members
+          items:
+            $ref: '#/components/schemas/CharacterMark'
         chance:
           type: number
           format: double
@@ -6190,6 +6234,54 @@ components:
         name:
           type: string
           description: The value's name
+        saidBy:
+          type: string
+          description: The AI agent that gave the answer; none of the owner's
+        marks:
+          type: array
+          description: Of a character, its marks in this work
+          items:
+            $ref: '#/components/schemas/CharacterMark'
+
+    CharacterMark:
+      type: object
+      required: [character, characterName, tag, name]
+      description: |
+        A mark of a character in a work: how it is in this work - a normative tag of the group of the characters
+        (docs/tagging.md, section 2a)
+      properties:
+        character:
+          type: string
+          description: The character marked, its value ("wikidata:Q3244512")
+        characterName:
+          type: string
+          description: The character's name, as the work's characters are named
+        tag:
+          type: string
+          description: The tag of the mark, its key
+        name:
+          type: string
+          description: The tag's name
+        saidBy:
+          type: string
+          description: The AI agent that set the mark; none of the owner's
+
+    CharacterMarkRequest:
+      type: object
+      required: [facet, character, tag, marked]
+      properties:
+        facet:
+          type: string
+          description: The field of the characters the character is in (the main or the secondary characters)
+        character:
+          type: string
+          description: The character, its value
+        tag:
+          type: string
+          description: The tag of the mark, its key - of the group of the characters
+        marked:
+          type: boolean
+          description: true - the mark set, as the owner's; false - taken back, whoever set it
 
     NamedValue:
       type: object

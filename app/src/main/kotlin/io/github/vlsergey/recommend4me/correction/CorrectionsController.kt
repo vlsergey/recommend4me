@@ -1,6 +1,7 @@
 package io.github.vlsergey.recommend4me.correction
 
 import io.github.vlsergey.recommend4me.api.CorrectionsApi
+import io.github.vlsergey.recommend4me.api.model.CharacterMarkRequest
 import io.github.vlsergey.recommend4me.api.model.FacetAnswer
 import io.github.vlsergey.recommend4me.api.model.FacetCorrection as ApiFacetCorrection
 import io.github.vlsergey.recommend4me.api.model.FieldCorrection
@@ -114,6 +115,7 @@ class CorrectionsController(
     private val tagEntries: TagEntries,
     private val answering: Answering,
     private val indexes: ListIndexes,
+    private val marking: CharacterMarking,
 ) : CorrectionsApi {
 
     private fun corrected(store: SourceStore, item: Long): ResponseEntity<ItemDetails> {
@@ -178,6 +180,21 @@ class CorrectionsController(
         val store = stores.withItem(source, item) ?: Refusal.NO_SUCH_ITEM.notFound("No item $item of $source")
         answering.answered(store, item, listOf(facet)) { store.corrections.unsetFacet(item, facet, key) }
         return ResponseEntity.ok(FacetAnswer(facet, key, AnsweredFacets.of(store, item, facet)))
+    }
+
+    override fun markCharacter(
+        source: String,
+        item: Long,
+        characterMarkRequest: CharacterMarkRequest,
+    ): ResponseEntity<FacetAnswer> {
+        val store = stores.withItem(source, item) ?: Refusal.NO_SUCH_ITEM.notFound("No item $item of $source")
+        val r = characterMarkRequest
+        // The tags the work has by the marks change with the character's field
+        val tagFacets = store.tagFacets.toList()
+        answering.answered(store, item, listOf(r.facet) + tagFacets) {
+            marking.markByOwner(store, item, r.facet, r.character, r.tag, r.marked)
+        }
+        return ResponseEntity.ok(FacetAnswer(r.facet, r.character, AnsweredFacets.of(store, item, r.facet, tagFacets)))
     }
 
     override fun completeFacet(source: String, item: Long, facet: String): ResponseEntity<Unit> =

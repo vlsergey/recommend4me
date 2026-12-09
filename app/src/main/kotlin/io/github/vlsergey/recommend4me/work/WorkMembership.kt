@@ -1,5 +1,6 @@
 package io.github.vlsergey.recommend4me.work
 
+import io.github.vlsergey.recommend4me.correction.CharacterMarks
 import io.github.vlsergey.recommend4me.database.dictionaries.tables.references.NORMALIZED_WORK
 import io.github.vlsergey.recommend4me.database.dictionaries.tables.references.NORMALIZED_WORK_RELATION
 import io.github.vlsergey.recommend4me.database.dictionaries.tables.references.SITE_WORK
@@ -57,6 +58,8 @@ class WorkMembership(
                 keepOneOfSingle(tx, into, single)
                 SeriesGroups.merged(tx, from, into)
                 WorkChanges.changed(tx, listOf(into), WorkDatum.MEMBERS, now)
+                // Given to [into]: the answers they stand on go with [from]
+                CharacterMarks.dropOfWork(tx, from)
                 tx.deleteFrom(NORMALIZED_WORK).where(NORMALIZED_WORK.ID.eq(from)).execute()
             }
             .also { events?.publishEvent(WorkMergeEvent(from, into)) }
@@ -107,12 +110,15 @@ class WorkMembership(
                 .set(f.ADDED, it.added)
                 .set(f.NAME, it.name)
                 .set(f.CORRECTED_AT, it.correctedAt)
+                .set(f.SAID_BY, it.saidBy)
                 .onDuplicateKeyUpdate()
                 .set(f.ADDED, it.added)
                 .set(f.NAME, it.name)
                 .set(f.CORRECTED_AT, it.correctedAt)
+                .set(f.SAID_BY, it.saidBy)
                 .execute()
         }
+        CharacterMarks.give(tx, from, to)
         val d = WORK_FIELD_CORRECTION
         tx.selectFrom(d).where(d.WORK.eq(from)).fetch().forEach {
             val kept = tx.select(d.CORRECTED_AT).from(d).where(d.WORK.eq(to), d.FIELD.eq(it.field)).fetchOne()?.value1()
@@ -229,8 +235,11 @@ class WorkMembership(
                 .where(WORK_RATING.WORK.eq(work), WORK_RATING.SOURCE.eq(key.source), WORK_RATING.ITEM.eq(key.id))
                 .execute()
             val left = members(tx, work).firstOrNull()
-            if (left == null) tx.deleteFrom(NORMALIZED_WORK).where(NORMALIZED_WORK.ID.eq(work)).execute()
-            else {
+            if (left == null) {
+                // The answers they stand on go with the work
+                CharacterMarks.dropOfWork(tx, work)
+                tx.deleteFrom(NORMALIZED_WORK).where(NORMALIZED_WORK.ID.eq(work)).execute()
+            } else {
                 if (current != null) giveGrade(tx, work, left, current)
                 WorkChanges.changed(tx, listOf(work), WorkDatum.MEMBERS, Instant.now())
             }

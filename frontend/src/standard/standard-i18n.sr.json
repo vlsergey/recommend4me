@@ -33,6 +33,8 @@
   "error.siteSilent": "Sajt nije odgovorio: {{error}}",
   "error.tagAbove": "Ovaj tag je već iznad — kao podređeni bio bi sopstveni nadređeni",
   "error.tagBelow": "Ovaj tag je već ispod — kao nadređeni bio bi sopstveni podređeni",
+  "error.markNotOfCharacters": "„{{tag}}“ nije tag grupe likova: njime se ne može označiti lik",
+  "error.markOfNoCharacter": "Delo nema ovog lika po odgovoru: prvo potvrdite lika",
   "error.tagImplied": "Delo ima ovaj tag preko „{{tag}}“, koji ste potvrdili: prvo uklonite „{{tag}}“",
   "error.tagSelf": "Tag ne može da se poveže sam sa sobom",
   "error.tagGeneralUnderUniverse": "Opšti tag ne može biti ispod taga univerzuma",

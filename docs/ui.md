@@ -198,3 +198,14 @@ in the tab of the AI's notes, the statements of such a group) stands behind an e
 for the work while it is open, never for good. The line of the tags waits for the groups to be read before it is drawn
 (`correction/TagGroups.tsx`; the extension: `readTagNotes` before the page is drawn): a spoiler never shows for a
 moment and goes. What is hidden counts nowhere it would tell itself — "✓ all", the sites' words reaching it.
+
+## 17. Who answered is told quietly; the owner's press makes an answer the owner's
+
+An answer an AI agent gave (docs/tagging.md, section 2a) is shown as an answer is, with "AI" in small print by its chip,
+the agent named in its title; it takes the owner's ✓ and ✕ — not the one button taking an answer back the owner's
+answers have —, either writing the owner's answer in its place (`correction/FacetAnswers.tsx` `AnsweredBy`; the
+extension: `answers`). The marks of a character in the work stand by its chip in small print, "(омега, девушка)", an
+agent's underlined with dots and named in its title; a pairing shows its members' ("Драко: омега"). The owner sets and
+takes back marks from the chip's menu — "Marks of the character", the tags of the group of the characters checked —
+or the finger's sheet of the name, each press an answer kept, then shown (section 4; `correction/CharacterMarks.tsx`).
+The extension shows the marks only (`marksShown`), by the owner's choice of a compact page.
