@@ -37,7 +37,7 @@ internal class MannersOfType(private val tops: ItemTops, private val snapshot: L
         tops.forEachOf(ids.map { ItemKey(source, it) }) { portion ->
             portion.entries.parallelStream().forEach { (item, kept) ->
                 val i = at.getValue(item.id)
-                val language = kept.made.language ?: snapshot.likeliest(kept.top) ?: return@forEach
+                val language = kept.language ?: snapshot.likeliest(kept.top) ?: return@forEach
                 val shifts = shiftsOf[language]?.of(kept.top) ?: return@forEach
                 val length = sqrt(shifts.sumOf { it.toDouble() * it })
                 if (length == 0.0) return@forEach

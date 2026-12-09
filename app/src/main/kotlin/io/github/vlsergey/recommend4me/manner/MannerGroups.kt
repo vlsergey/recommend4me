@@ -4,7 +4,6 @@ import io.github.vlsergey.recommend4me.author.authorFacetOf
 import io.github.vlsergey.recommend4me.item.ItemKey
 import io.github.vlsergey.recommend4me.series.ItemSeries
 import io.github.vlsergey.recommend4me.source.TypeStore
-import io.github.vlsergey.recommend4me.vector.Vectors
 import io.github.vlsergey.recommend4me.work.WorkClusters
 
 /** The groups of works a manner is of: a normalized author's works, a normalized series' works. */
@@ -25,9 +24,9 @@ data class GroupRef(val kind: MannerGroup, val id: Long)
  * its works, in whatever language. Made of the groups asked — of the works whose own tops changed ([Manners]), of the
  * groups whose lists of works changed ([GroupMannerChanges]) — each of what it holds now ([membersOf]): an author's
  * items found by the authors of the sites bound to them, a series' by the works kept of it
- * ([io.github.vlsergey.recommend4me.series.NormalizedSeriesRepository]); written where what it is made of changed (its
- * works, their texts, their languages), taken away of no work with a top. Everything read by keys, a work's top its
- * item's it is read by ([ItemTops.ofWorks]), in the order of their keys.
+ * ([io.github.vlsergey.recommend4me.series.NormalizedSeriesRepository]); written where it came out other than it was,
+ * taken away of no work with a top. Everything read by keys, a work's top its item's it is read by
+ * ([ItemTops.ofWorks]), in the order of their keys.
  */
 internal object MannerGroups {
     /**
@@ -40,7 +39,10 @@ internal object MannerGroups {
         }
     }
 
-    /** The tops of the [groups] of the [type] made anew where what they hold changed. */
+    /**
+     * The tops of the [groups] of the [type] made anew of what they hold now, written where they came out other than
+     * they were.
+     */
     fun refresh(type: TypeStore, groups: Set<GroupRef>): Made {
         if (groups.isEmpty()) return Made.NONE
         val members = membersOf(type, groups)
@@ -48,22 +50,18 @@ internal object MannerGroups {
         val stored =
             groups
                 .groupBy({ it.kind }, { it.id })
-                .flatMap { (kind, ids) ->
-                    type.groupTops.madeOf(kind, ids).map { (id, made) -> GroupRef(kind, id) to made }
-                }
+                .flatMap { (kind, ids) -> type.groupTops.of(kind, ids).map { (id, top) -> GroupRef(kind, id) to top } }
                 .toMap()
         val changed = HashSet<GroupRef>()
         members.entries.chunked(PORTION).forEach { portion ->
             val works = portion.associate { (group, items) -> group to items.map(clusters::representative).distinct() }
             val tops = type.mannerTops.items.ofWorks(clusters, works.values.flatten().distinct())
             works.forEach { (group, own) ->
-                val kept = own.mapNotNull(tops::get).sortedWith(compareBy({ it.first.source }, { it.first.id }))
-                val madeOf = madeOf(kept)
-                if (madeOf == stored[group]) return@forEach
-                val sum = madeOf?.let {
-                    WordSums().also { sums -> kept.forEach { sums.add(it.second.top) } }.top(WordTop.WORDS)
-                }
-                type.groupTops.save(group.kind, group.id, madeOf, sum)
+                // In the order of the items: the same works summed alike, a top of the same words written as it was
+                val sum = sumOf(own.mapNotNull(tops::get).sortedWith(compareBy({ it.first.source }, { it.first.id })))
+                val before = stored[group]
+                if (sum?.pack()?.contentEquals(before?.pack()) ?: (before == null)) return@forEach
+                type.groupTops.save(group.kind, group.id, sum)
                 changed += group
             }
         }
@@ -74,23 +72,11 @@ internal object MannerGroups {
         )
     }
 
-    /**
-     * What a group's top is made of, of the tops its works are read by [kept] — the items' they are of, in the order of
-     * the items: a hash of how many words a group's top keeps, the items, their languages, texts and how many words
-     * their tops keep — a top of the same text cut to fewer words is another — none of no top. A group whose top was
-     * made of other is made again.
-     */
-    fun madeOf(kept: List<Pair<ItemKey, KeptTop>>): String? =
+    /** The top of a group of the tops its works are read by [kept]: their sum; none of none. */
+    private fun sumOf(kept: List<Pair<ItemKey, KeptTop>>): WordTop? =
         kept
             .takeIf { it.isNotEmpty() }
-            ?.let { found ->
-                Vectors.hash(
-                    "${WordTop.WORDS}|" +
-                        found.joinToString(";") { (item, top) ->
-                            "$item=${top.made.language}:${top.made.textHash}:${top.top.size}"
-                        }
-                )
-            }
+            ?.let { WordSums().also { sums -> kept.forEach { sums.add(it.second.top) } }.top(WordTop.WORDS) }
 
     /** The groups of the works of the [items] of the [type]: the authors every item of them names, their series. */
     fun ofItems(type: TypeStore, items: Collection<ItemKey>): Set<GroupRef> {

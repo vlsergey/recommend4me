@@ -2,7 +2,6 @@ package io.github.vlsergey.recommend4me.manner
 
 import io.github.vlsergey.recommend4me.api.model.TaskPriority
 import io.github.vlsergey.recommend4me.api.model.WorkScope
-import io.github.vlsergey.recommend4me.item.ItemKey
 import io.github.vlsergey.recommend4me.source.Stores
 import io.github.vlsergey.recommend4me.source.TypeStore
 import io.github.vlsergey.recommend4me.task.KeyedKind
@@ -13,6 +12,7 @@ import io.github.vlsergey.recommend4me.task.WholeKind
 import io.github.vlsergey.recommend4me.worklist.ListIndexes
 import io.github.vlsergey.recommend4me.worklist.NextWorks
 import io.github.vlsergey.recommend4me.worklist.StageSweeps
+import io.github.vlsergey.recommend4me.worklist.TakenWork
 import io.github.vlsergey.recommend4me.worklist.WorkDatum
 import io.github.vlsergey.recommend4me.worklist.WorkDocumentWriteEvent
 import io.github.vlsergey.recommend4me.worklist.WorkStage
@@ -72,20 +72,10 @@ class Manners(
         tasks.resumption.resumes(LANGUAGES) { left, reason -> left.work.type?.let { planLanguages(it, reason) } }
     }
 
-    /**
-     * The start: of a type whose items' tops are not made as this version makes them — what the data say —, the stage
-     * marked at nought, every item's top made again; of a language counted of no top made, its top.
-     */
+    /** The start: of a language counted of no top made, its top. */
     @EventListener(ApplicationReadyEvent::class)
     fun started() =
-        stores.types.forEach { type ->
-            if (!type.mannerTops.made(MannerTops.ITEMS)) {
-                sweeps.reset(STAGE, type.id, type.sources.map { it.id })
-                type.mannerTops.markMade(MannerTops.ITEMS)
-                WorkScope.entries.forEach { plan(type.id, it, "start", TaskCursor.FIRST) }
-            }
-            if (type.mannerTops.languages.unmade()) planLanguages(type.id, "start")
-        }
+        stores.types.forEach { type -> if (type.mannerTops.languages.unmade()) planLanguages(type.id, "start") }
 
     /** The documents of works written anew, of what their manners are made of changed: their manners made. */
     @EventListener
@@ -134,7 +124,7 @@ class Manners(
         val taken = sweeps.next(STAGE, typeId, type.sources.map { it.id }, scope, cursor, portion)
         if (taken.isNotEmpty()) {
             val keys = taken.map { it.key }
-            made(type, scope, keys)
+            made(type, scope, taken)
             sweeps.done(STAGE, typeId, scope, keys)
             lists.of(typeId).commit()
         }
@@ -144,12 +134,12 @@ class Manners(
     }
 
     /**
-     * The tops of the works of the items [keys] made, and those changed dated with their authors' and series' works.
+     * The tops of the works of the items [taken] made, and those changed dated with their authors' and series' works.
      */
-    private fun made(type: TypeStore, scope: WorkScope, keys: List<ItemKey>) {
+    private fun made(type: TypeStore, scope: WorkScope, taken: List<TakenWork>) {
         val started = System.currentTimeMillis()
         val index = lists.of(type.id)
-        val items = WorkManners.made(type, index, keys)
+        val items = WorkManners.made(type, index, taken)
         sweeps.made(STAGE, type.id, scope, items)
         if (items.isEmpty()) return
         // The authors and the series of the works whose tops changed: theirs made anew, their works dated so
@@ -164,7 +154,7 @@ class Manners(
         log.info(
             "{}: of {} works the tops of {} items and of {} authors and series made or taken away, in {} ms",
             type.id,
-            keys.size,
+            taken.size,
             items.size,
             groups.groups,
             System.currentTimeMillis() - started,

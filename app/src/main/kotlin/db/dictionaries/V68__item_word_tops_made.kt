@@ -22,9 +22,8 @@ private val log = LoggerFactory.getLogger(V68__item_word_tops_made::class.java)
  * count anew"): of every content type [types], the tops of its normalized works taken away — their family of the store
  * of the manners dropped, the counts of the words of every language they were summed into deleted, the tops of the
  * languages made of them kept till the application makes them anew —, then every item's own text counted
- * ([ItemTopsCount]) and the type's tops told kept as this version keeps them, so that the stage of the manners does not
- * make them all again. Broken off, it goes on: the old tops are taken away once, an item counted is not counted again.
- * A migration of the application's own code, given the files it reads, each opened by it and closed before the
+ * ([ItemTopsCount]). Broken off, it goes on: the old tops are taken away once, an item counted is not counted again. A
+ * migration of the application's own code, given the files it reads, each opened by it and closed before the
  * application opens it.
  */
 @Suppress("ClassName")
@@ -35,7 +34,7 @@ class V68__item_word_tops_made(private val types: List<TypeTexts>) : BaseJavaMig
     override fun migrate(context: Context) = types.forEach { type ->
         val folder = type.folder.resolve(MannerTops.FOLDER)
         if (Files.isDirectory(folder)) workTopsTaken(type.id, folder)
-        ItemTopsCount.count(type) { tops -> tops.markMade(MannerTops.ITEMS) }
+        ItemTopsCount.count(type)
     }
 
     /**

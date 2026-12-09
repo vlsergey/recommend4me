@@ -279,8 +279,10 @@ type's folder (`MannerTops`, `types/<type>/manners`) by the item's source and nu
 — an item of a language not known yet has its top all the same, of no language; beside them, in a
 family of their own, every word's count over the tops of a language's items, changed by RocksDB's
 own addition as an item's top is, nothing read, and the language's own top made of them by the
-queue (`LanguageTops`, `makeLanguageTops`). A top is made again in the stage of the manners when
-the item's text or language changes (`Manners`, `WorkManners`). A work is read by the top of the
+queue (`LanguageTops`, `makeLanguageTops`). A top is counted again in the stage of the manners when
+the item's chapters are dated as changed in the range the sweep does (`TakenWork.changed`), and kept
+with the work's language now (`Manners`, `WorkManners`): what is made anew is told by dates, never
+by a hash of what it was made of (owner, 2026-12-09). A work is read by the top of the
 first of its items in the order it is shown by them that has one (`ItemTops.ofWorks`). A word is a
 run of letters and no more: no forms of a word, no grammar. The tops kept before by the normalized
 work were taken away and every item's counted by a migration of the dictionaries, every source's
@@ -291,10 +293,10 @@ language's, which every other is read against, a thousand (`LanguageTops.WORDS`)
 
 The top of every normalized author — the sum of the tops of their works — and of every normalized
 series is a property of each (`normalized_author.word_top`, `normalized_series.word_top`,
-`GroupTopRepository`, `MannerGroups`), with the hash of what it was summed of: how many words it
-keeps, the works, their texts and languages, and how many words their tops keep. It is made again
-when that changes — an item's top made, an item written (its authors, its series), the user's word
-that puts works, series or authors together or apart (`WorkGroupChangeEvent`).
+`GroupTopRepository`, `MannerGroups`), made again of what it holds now — when an item's top came
+out other than it was, an item written (its authors, its series), the user's word that puts works,
+series or authors together or apart (`WorkGroupChangeEvent`) — and written where it comes out other
+than it was.
 
 The model reads three blocks of it (`TypeManners`), of the first hundred words of the top of the
 work's language, in its order: the shift of the work's own top from the language's

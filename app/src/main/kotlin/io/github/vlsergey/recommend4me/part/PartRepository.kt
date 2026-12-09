@@ -44,9 +44,6 @@ class PartRepository(private val db: DSLContext, private val store: PartStore) {
     val pieces = PieceRepository(db, store)
     val fullText = FullTextVectorRepository(db, store)
 
-    /** What every part is made of, its text not read. */
-    val marks = PartMarks(db)
-
     /** The characters and the words of the items' texts, as they lie. */
     val counts = PartCounts(db, store)
 

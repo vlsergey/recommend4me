@@ -71,8 +71,8 @@ private constructor(
             val authorTops = type.groupTops.of(MannerGroup.AUTHOR, authorsOf.values.flatten().map { it.id })
             val seriesTops = type.groupTops.of(MannerGroup.SERIES, seriesOf.values)
             val own = type.mannerTops.items.ofWorks(clusters, works).mapValues { it.value.second }
-            val listed = WorkManners.languagesOf(type, index, works.filter { own[it]?.made?.language == null })
-            val languageOf = works.mapNotNull { w -> (own[w]?.made?.language ?: listed[w])?.let { w to it } }.toMap()
+            val listed = WorkManners.languagesOf(type, index, works.filter { own[it]?.language == null })
+            val languageOf = works.mapNotNull { w -> (own[w]?.language ?: listed[w])?.let { w to it } }.toMap()
             val first =
                 languageOf.values.distinct().mapNotNull { l -> snapshot.shifts(l, WORDS)?.let { l to it } }.toMap()
             val ofWork = HashMap<ItemKey, Map<String, FloatArray>>()

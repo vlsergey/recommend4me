@@ -9,8 +9,11 @@ import org.jooq.Condition
 import org.jooq.DSLContext
 import org.jooq.impl.DSL
 
-/** An item a task over the works takes, and its expected grade: none of no expectation. */
-class TakenWork(val key: ItemKey, private val grade: Double) {
+/**
+ * An item a task over the works takes, its expected grade — none of no expectation —, and of the kinds of data its
+ * stage reads, those that changed in the range the sweep does ([StageDue.changed]).
+ */
+class TakenWork(val key: ItemKey, private val grade: Double, val changed: Set<WorkDatum>) {
     /** Where a task goes on from at this item, it among the next. */
     fun cursor() = TaskCursor(grade, key.toString())
 }
@@ -43,13 +46,22 @@ object NextWorks {
         db.fetchCount(due.items, ITEM.MARKED.eq(scope == WorkScope.MARKED), due.condition, after(cursor)).toLong()
     }
 
-    private fun next(db: DSLContext, scope: WorkScope, due: StageDue, cursor: TaskCursor, n: Int): List<TakenWork> =
-        db.select(ITEM.ITEM_KEY, ITEM.PREDICTION)
+    private fun next(db: DSLContext, scope: WorkScope, due: StageDue, cursor: TaskCursor, n: Int): List<TakenWork> {
+        val data = due.changed.keys.toList()
+        val changed = data.map { DSL.field(due.changed.getValue(it)) }
+        return db.select(listOf(ITEM.ITEM_KEY, ITEM.PREDICTION) + changed)
             .from(due.items)
             .where(ITEM.MARKED.eq(scope == WorkScope.MARKED), due.condition, after(cursor))
             .orderBy(ITEM.PREDICTION.desc().nullsLast(), ITEM.ITEM_KEY.asc())
             .limit(n)
-            .fetch { r -> TakenWork(ItemKey.parse(r.value1()!!), r.value2() ?: Double.NEGATIVE_INFINITY) }
+            .fetch { r ->
+                TakenWork(
+                    ItemKey.parse(r[ITEM.ITEM_KEY]!!),
+                    r[ITEM.PREDICTION] ?: Double.NEGATIVE_INFINITY,
+                    data.filterIndexedTo(HashSet()) { i, _ -> r[changed[i]] == true },
+                )
+            }
+    }
 
     /**
      * The items after the [cursor] in the order of the tasks: of a lower expectation, or of the same and a greater key

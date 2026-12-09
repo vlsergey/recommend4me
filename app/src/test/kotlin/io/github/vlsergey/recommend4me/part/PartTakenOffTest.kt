@@ -51,7 +51,6 @@ class PartTakenOffTest {
                 assertEquals(2.0, parts.counts.counted(listOf(w1)).getValue(w1).first)
                 assertEquals(listOf("c1"), parts.titlesOf(listOf(w1)).getValue(w1).map { it.first })
                 assertNull(parts.windows.windowCountsOf(listOf(w1), "enc")[w1])
-                assertEquals(listOf("c1"), parts.marks.of(listOf(w1)).getValue(w1).map { it.partId })
                 // The same table read again changes nothing
                 assertFalse(parts.save(w1, listOf(PartData("c1", 0, "One", null)), whole = true))
 

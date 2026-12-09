@@ -13,22 +13,16 @@ import org.rocksdb.RocksDB
 import org.rocksdb.WriteBatch
 import org.rocksdb.WriteOptions
 
-/**
- * What an item's top was made of: the [language] the item is in — none of one not known yet —, and the [textHash] of
- * the texts it was counted of.
- */
-data class TopMade(val language: String?, val textHash: String)
-
-/** An item's top as kept: what it was made of, and the top. */
-class KeptTop(val made: TopMade, val top: WordTop)
+/** An item's top as kept: the [language] the item is in — none of one not known yet —, and the top. */
+class KeptTop(val language: String?, val top: WordTop)
 
 /**
  * THE TOPS OF THE SITES' ITEMS ([MannerTops]) (owner, 2026-12-07: "the tops are kept of the original work, not of the
  * normalized one": two versions of one work on two sites are two texts; "without the language"): every one by the
- * item's source and its number — `[source] 0 [item]` → the hash of the texts it was counted of, the item's language,
- * and the top —, whatever its language, of one not known yet too; the tops of a set of items read in the order of their
- * keys; the counts of the [languages] changed as a top of a language is. A work's top is its items' first in the order
- * the work is shown by them that has one ([ofWorks]).
+ * item's source and its number — `[source] 0 [item]` → the item's language and the top —, whatever its language, of one
+ * not known yet too; the tops of a set of items read in the order of their keys; the counts of the [languages] changed
+ * as a top of a language is. A work's top is its items' first in the order the work is shown by them that has one
+ * ([ofWorks]).
  */
 class ItemTops
 internal constructor(
@@ -78,19 +72,18 @@ internal constructor(
     }
 
     /**
-     * The top of the [item] kept as made of [made] — none of both: taken away —, the counts of the languages it was and
-     * is of changed by it.
+     * The top of the [item] kept as [kept] — none: taken away —, it [before], the counts of the languages it was and is
+     * of changed by it.
      */
-    fun write(item: ItemKey, made: TopMade?, top: WordTop?) {
-        val before = of(listOf(item))[item]
+    fun write(item: ItemKey, before: KeptTop?, kept: KeptTop?) {
         WriteBatch().use { batch ->
             if (before != null) {
                 batch.delete(family, key(item))
-                before.made.language?.let { languages.count(batch, it, before.top, -1) }
+                before.language?.let { languages.count(batch, it, before.top, -1) }
             }
-            if (made != null && top != null) {
-                batch.put(family, key(item), pack(made, top))
-                made.language?.let { languages.count(batch, it, top, 1) }
+            if (kept != null) {
+                batch.put(family, key(item), pack(kept))
+                kept.language?.let { languages.count(batch, it, kept.top, 1) }
             }
             WriteOptions().use { db.write(it, batch) }
         }
@@ -107,14 +100,18 @@ internal constructor(
         fun key(item: ItemKey): ByteArray =
             item.source.toByteArray() + SEPARATOR + ByteBuffer.allocate(Long.SIZE_BYTES).putLong(item.id).array()
 
-        /** A top as kept: the hash of its texts, its language — empty of none —, the top. */
-        fun pack(made: TopMade, top: WordTop): ByteArray =
+        /**
+         * A top as kept: a word left empty — where the tops written before 2026-12-09 kept a hash of the texts they
+         * were counted of, read by nothing since (owner: whether anything is made anew is told by dates) —, its
+         * language — empty of none —, the top.
+         */
+        fun pack(kept: KeptTop): ByteArray =
             ByteArrayOutputStream()
                 .also { out ->
                     DataOutputStream(out).use {
-                        it.writeUTF(made.textHash)
-                        it.writeUTF(made.language.orEmpty())
-                        it.write(top.pack())
+                        it.writeUTF("")
+                        it.writeUTF(kept.language.orEmpty())
+                        it.write(kept.top.pack())
                     }
                 }
                 .toByteArray()
@@ -122,9 +119,9 @@ internal constructor(
         fun unpack(bytes: ByteArray): KeptTop {
             val input = ByteArrayInputStream(bytes)
             val data = DataInputStream(input)
-            val hash = data.readUTF()
+            data.readUTF()
             val language = data.readUTF().takeIf { it.isNotEmpty() }
-            return KeptTop(TopMade(language, hash), WordTop.unpack(bytes, bytes.size - input.available()))
+            return KeptTop(language, WordTop.unpack(bytes, bytes.size - input.available()))
         }
     }
 }

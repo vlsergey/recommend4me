@@ -48,12 +48,6 @@ class GroupMannerChanges(
     fun started() =
         stores.types.forEach { type ->
             val index = lists.of(type.id)
-            // Of tops of the groups not made as this version makes them, every group's list read from the first
-            if (!type.mannerTops.made(MannerTops.GROUPS)) {
-                index.stages.forget(AUTHORS, SERIES)
-                index.commit()
-                type.mannerTops.markMade(MannerTops.GROUPS)
-            }
             val left =
                 type.authors.works.changedAfter(GroupCursor.parse(index.stages.text(AUTHORS)), 1).isNotEmpty() ||
                     type.series.worksChangedAfter(GroupCursor.parse(index.stages.text(SERIES)), 1).isNotEmpty()

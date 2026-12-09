@@ -54,15 +54,6 @@ class MannerTops(folder: Path) : AutoCloseable {
     /** The tops of the sites' items, each with its language. */
     val items = ItemTops(db, handles[1], languages)
 
-    /**
-     * Whether what the [mark] tells of was made as this version makes it — the tops of every item ([ITEMS]), of every
-     * author and series ([GROUPS]): of none, it is to be made.
-     */
-    fun made(mark: String): Boolean = db.get(MARKS.toByteArray() + mark.toByteArray()) != null
-
-    /** What the [mark] tells of told made as this version makes it, or planned to be over everything. */
-    fun markMade(mark: String) = db.put(MARKS.toByteArray() + mark.toByteArray(), byteArrayOf())
-
     override fun close() {
         handles.forEach(ColumnFamilyHandle::close)
         db.close()
@@ -79,12 +70,7 @@ class MannerTops(folder: Path) : AutoCloseable {
         /** The store's folder, in the content type's. */
         const val FOLDER = "manners"
 
-        /** The marks of what was made as this version makes it: the tops of every item, of every group. */
-        const val ITEMS = "items:1"
-        const val GROUPS = "groups:2"
-
         private const val ITEM_FAMILY = "items"
         private const val LANGUAGE_FAMILY = "languages"
-        private const val MARKS = "made:"
     }
 }

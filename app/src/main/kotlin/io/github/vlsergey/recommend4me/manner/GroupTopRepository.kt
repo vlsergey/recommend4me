@@ -10,17 +10,16 @@ import org.jooq.Table
 /**
  * THE TOPS OF THE WORDS OF THE NORMALIZED AUTHORS AND SERIES, a property of each (owner, 2026-12-01: "the tops of the
  * author and the series are kept in the database as properties of the normalized authors and series"): of every one the
- * sum of its works' tops ([WordTop], as packed) and the hash of what it was summed of, read and written by their ids;
- * what the group's texts are made of beside it ([TextCounts]), what a reader of every group's reads of it.
+ * sum of its works' tops ([WordTop], as packed), read and written by their ids; what the group's texts are made of
+ * beside it ([TextCounts]), what a reader of every group's reads of it.
  */
 class GroupTopRepository(private val db: DSLContext) {
 
-    /** The table, its key, its top and what it was made of, of the groups of the [kind]. */
+    /** The table, its key, its top and what its texts are made of, of the groups of the [kind]. */
     private class Columns(
         val table: Table<*>,
         val id: Field<Long?>,
         val top: Field<ByteArray?>,
-        val made: Field<String?>,
         val text: Field<ByteArray?>,
     )
 
@@ -31,7 +30,6 @@ class GroupTopRepository(private val db: DSLContext) {
                     NORMALIZED_AUTHOR,
                     NORMALIZED_AUTHOR.ID,
                     NORMALIZED_AUTHOR.WORD_TOP,
-                    NORMALIZED_AUTHOR.WORD_TOP_MADE,
                     NORMALIZED_AUTHOR.TEXT_COUNTS,
                 )
             MannerGroup.SERIES ->
@@ -39,22 +37,9 @@ class GroupTopRepository(private val db: DSLContext) {
                     NORMALIZED_SERIES,
                     NORMALIZED_SERIES.ID,
                     NORMALIZED_SERIES.WORD_TOP,
-                    NORMALIZED_SERIES.WORD_TOP_MADE,
                     NORMALIZED_SERIES.TEXT_COUNTS,
                 )
         }
-
-    /** What the tops of the groups [ids] of the [kind] that have one were made of: id to it. */
-    fun madeOf(kind: MannerGroup, ids: Collection<Long>): Map<Long, String> {
-        val c = columnsOf(kind)
-        val out = HashMap<Long, String>()
-        ids.distinct().chunked(BATCH).forEach { chunk ->
-            db.select(c.id, c.made).from(c.table).where(c.id.`in`(chunk), c.made.isNotNull).fetch {
-                out[it.value1()!!] = it.value2()!!
-            }
-        }
-        return out
-    }
 
     /** The tops of the groups [ids] of the [kind] that have one: id to top. */
     fun of(kind: MannerGroup, ids: Collection<Long>): Map<Long, WordTop> {
@@ -95,15 +80,10 @@ class GroupTopRepository(private val db: DSLContext) {
             )
     }
 
-    /** The top of the group [id] of the [kind], made of what [made] tells; none of both: taken away. */
-    fun save(kind: MannerGroup, id: Long, made: String?, top: WordTop?) {
+    /** The top of the group [id] of the [kind]; none: taken away. */
+    fun save(kind: MannerGroup, id: Long, top: WordTop?) {
         val c = columnsOf(kind)
-        db.update(c.table)
-            .set(c.top, top?.pack())
-            .set(c.made, made)
-            .set(c.text, top?.text?.pack())
-            .where(c.id.eq(id))
-            .execute()
+        db.update(c.table).set(c.top, top?.pack()).set(c.text, top?.text?.pack()).where(c.id.eq(id)).execute()
     }
 
     private companion object {

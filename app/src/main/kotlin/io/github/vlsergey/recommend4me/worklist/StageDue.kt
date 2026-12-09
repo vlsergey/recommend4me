@@ -24,6 +24,8 @@ private constructor(
     val items: Table<*>,
     /** Of an item of [items], whether the sweep is to do it. */
     val condition: Condition,
+    /** Of every kind of data the stage reads, whether the item's changed in the range of its source. */
+    val changed: Map<WorkDatum, Condition> = emptyMap(),
 ) {
     companion object {
         /** Every item, of no stage: the order the works are taken in, whatever is to be done of them. */
@@ -50,10 +52,12 @@ private constructor(
             val range = DSL.values(*ranges.toTypedArray()).`as`(RANGE, SOURCE, AFTER, UP_TO)
             val after = range.field(AFTER, Long::class.java)!!
             val upTo = range.field(UP_TO, Long::class.java)!!
-            val changed = DSL.or(stage.reads.map { it.column.gt(after).and(it.column.le(upTo)) })
+            // Of a source of a mark at nought, everything it reads is to be done
+            val changed = stage.reads.associateWith { after.isNull.or(it.column.gt(after).and(it.column.le(upTo))) }
             return StageDue(
                 ITEM.join(range).on(ITEM.SOURCE.eq(range.field(SOURCE, String::class.java))),
-                after.isNull.or(changed).and(notDone(stage.column, began)),
+                DSL.or(changed.values).and(notDone(stage.column, began)),
+                changed,
             )
         }
 

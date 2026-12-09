@@ -195,7 +195,6 @@ flowchart LR
     o_start --> w_makeGroupManners
     o_start --> w_makeLanguageTops
     o_start --> w_makeSiteItemSetVectors
-    o_start --> w_makeWorkManners
     o_start --> w_measureWorkSizes
     o_start --> w_removeSiteItems
     o_start --> w_searchAuthorDuplicates

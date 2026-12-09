@@ -1,13 +1,12 @@
 package db.dictionaries
 
 import io.github.vlsergey.recommend4me.item.ItemKey
+import io.github.vlsergey.recommend4me.manner.KeptTop
 import io.github.vlsergey.recommend4me.manner.MannerTops
-import io.github.vlsergey.recommend4me.manner.TopMade
 import io.github.vlsergey.recommend4me.manner.WordTop
 import io.github.vlsergey.recommend4me.part.PartStore
 import io.github.vlsergey.recommend4me.progress.LoggedProgress
 import io.github.vlsergey.recommend4me.text.TextForm
-import io.github.vlsergey.recommend4me.vector.Vectors
 import java.nio.file.Files
 import java.nio.file.Path
 import java.sql.Connection
@@ -24,22 +23,22 @@ class SourceTexts(val id: String, val file: Path, val folder: Path)
 /** A content type a migration makes the tops of: its id, its folder, its sources. */
 class TypeTexts(val id: String, val folder: Path, val sources: List<SourceTexts>)
 
-/** What an item's text is made of: the hash of its parts on the site, and its parts not taken off, in their order. */
-private class TextMade(val hash: String, val parts: List<String>)
+/** What an item's text is made of: its parts on the site not taken off, in their order. */
+private class TextMade(val parts: List<String>)
 
 /**
  * THE TOPS OF THE WORDS OF THE SITES' ITEMS COUNTED OF THE TEXTS OF THEIR SOURCES' STORES, what a migration counts
  * ([V68__item_word_tops_made]): of a content type, every item's own text counted as the stage of the manners counts it
  * ([io.github.vlsergey.recommend4me.manner.WorkManners]) and kept with the language of its work as the index of the
  * list holds it — none of one not known yet ([MannerTops]) —, the texts of every source's items read of its store in
- * the order of its keys, the counts of the languages with them; an item whose top was made of the same text and
- * language not counted again — broken off, it goes on where it was. Every file opened by it and closed before the
- * application opens it; its progress told in the log once a minute ([LoggedProgress]).
+ * the order of its keys, the counts of the languages with them; an item whose top is made already not counted again —
+ * broken off, it goes on where it was. Every file opened by it and closed before the application opens it; its progress
+ * told in the log once a minute ([LoggedProgress]).
  */
 internal object ItemTopsCount {
 
-    /** The tops of the items of the [type] counted; then [after] with the tops. */
-    fun count(type: TypeTexts, after: (MannerTops) -> Unit) {
+    /** The tops of the items of the [type] counted. */
+    fun count(type: TypeTexts) {
         val sources = type.sources.filter { Files.exists(Path.of("${it.file}.mv.db")) }
         val index = type.folder.resolve(LIST_INDEX)
         // Of no index of the list, no language of any item: the stage of the manners makes them all
@@ -63,17 +62,15 @@ internal object ItemTopsCount {
                 }
             }
             progress.ended()
-            after(tops)
         }
     }
 
-    /** The top of the item [key] counted of its texts in the [store], unless it was made of the same already. */
+    /** The top of the item [key] counted of its texts in the [store], unless it is made already. */
     private fun counted(store: PartStore, key: ItemKey, text: TextMade, language: String?, tops: MannerTops) {
-        val made = TopMade(language, text.hash)
-        if (tops.items.of(listOf(key))[key]?.made == made) return
+        if (tops.items.of(listOf(key))[key] != null) return
         val read = store.texts(key.id.toString(), text.parts, TextForm.ORIGINAL)
         val top = WordTop.of(text.parts.mapNotNull { read[it] })
-        tops.items.write(key, top?.let { made }, top)
+        tops.items.write(key, null, top?.let { KeptTop(language, it) })
     }
 
     /** The file of the index of the list in a content type's folder. */
@@ -95,25 +92,17 @@ internal object ItemTopsCount {
         return out
     }
 
-    /**
-     * Of every item of the [source] that has a text on its site, the hash of its parts as the stage of the manners
-     * makes it ([io.github.vlsergey.recommend4me.manner.WorkManners.hashOf]) and its parts not taken off, into [out].
-     */
+    /** Of every item of the [source] that has a text on its site, its parts not taken off, into [out]. */
     private fun texts(c: Connection, source: String, out: MutableMap<ItemKey, TextMade>) {
         var item: Long? = null
-        val own = ArrayList<String>()
         val parts = ArrayList<String>()
         fun flush() {
-            item?.let {
-                if (own.isNotEmpty())
-                    out[ItemKey(source, it)] = TextMade(Vectors.hash(own.joinToString("\n")), parts.toList())
-            }
-            own.clear()
+            item?.let { if (parts.isNotEmpty()) out[ItemKey(source, it)] = TextMade(parts.toList()) }
             parts.clear()
         }
         streamed(
             c,
-            "SELECT item_id, part_id, content_hash, taken_off_at FROM part WHERE content_hash IS NOT NULL " +
+            "SELECT item_id, part_id, taken_off_at FROM part WHERE content_hash IS NOT NULL " +
                 "ORDER BY item_id, position",
         ) { rs ->
             val id = rs.getLong("item_id")
@@ -122,10 +111,7 @@ internal object ItemTopsCount {
                 item = id
             }
             val part = rs.getString("part_id")
-            if (rs.getTimestamp("taken_off_at") == null) {
-                own += "$part:${rs.getString("content_hash")}"
-                parts += part
-            }
+            if (rs.getTimestamp("taken_off_at") == null) parts += part
         }
         flush()
     }
