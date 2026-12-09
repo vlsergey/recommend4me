@@ -1,13 +1,13 @@
 {
   "manifest_version": 3,
   "name": "recommend4me",
-  "version": "0.3.80",
+  "version": "0.3.81",
   "description": "__MSG_extensionDescription__",
   "default_locale": "en",
   "browser_specific_settings": {
     "gecko": {
       "id": "recommend4me@vlsergey",
-      "strict_min_version": "128.0",
+      "strict_min_version": "142.0",
       "data_collection_permissions": { "required": ["none"] }
     }
   },
