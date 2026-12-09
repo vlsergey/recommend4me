@@ -19,6 +19,9 @@ javacpp = "1.5.14"
 openblas = "0.3.34-1.5.14"
 openapi-generator = "7.28.0"
 rocksdb = "11.14.0"
+# H2 stays on 2.4: 2.5.252, of Spring Boot 4.2.0, panicked on a file 2.4 wrote, compacting it as it opened
+# (fanfics.me's source, 2026-12-09: a page of a map dropped long before, unreadable), every request of the source failing
+h2 = { strictly = "2.4.240" }
 asm = "9.10.1"
 
 [libraries]
@@ -43,7 +46,7 @@ jooq = { module = "org.jooq:jooq", version.ref = "jooq" }
 jooq-meta-extensions = { module = "org.jooq:jooq-meta-extensions", version.ref = "jooq" }
 flyway-core = { module = "org.flywaydb:flyway-core" }
 hikari = { module = "com.zaxxer:HikariCP" }
-h2 = { module = "com.h2database:h2" }
+h2 = { module = "com.h2database:h2", version.ref = "h2" }
 duckdb-jdbc = { module = "org.duckdb:duckdb_jdbc", version.ref = "duckdb" }
 jsoup = { module = "org.jsoup:jsoup", version.ref = "jsoup" }
 lucene-core = { module = "org.apache.lucene:lucene-core", version.ref = "lucene" }
