@@ -4,8 +4,9 @@ Feature: One character in two entries of Wikidata
   one there, are one character (#158; owner, 2026-12-09), shown by its real name — the item whose label is made of its
   own given and family names —, going by the other's names too; the answers on works given on the other count as it,
   nothing moved. The user parts them, makes the other one the character, or lets Wikidata decide again. Wikidata answers
-  as it would of the universe of Marvel — Spider-Man and Peter Parker said the same, Peter named Peter Parker — and of
-  the Norse mythology, a universe of its own whose Loki is said the same as Loki of Marvel.
+  as it would of the universe of Marvel — Spider-Man and Peter Parker said the same, both of the names Peter, Benjamin
+  and Parker, Peter named Peter Parker, of some of them — and of the Norse mythology, a universe of its own whose Loki is
+  said the same as Loki of Marvel.
 
   Background:
     Given the site answers "https://www.wikidata.org/w/api.php?action=wbgetentities&format=json&props=labels%7Cdescriptions&ids=Q931597&languages=ru%7Cen%7Cmul" with the page saved as "catalogue-wikidata/answers/same/marvel.json"

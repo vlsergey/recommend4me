@@ -8,7 +8,8 @@ import io.github.vlsergey.recommend4me.universe.WikidataClient.Companion.idOf
  * the one taking it (Nightmare Moon, Princess Luna), said "the same as" each other (P460, either way). Of two such
  * items, the real name is told by these, each before the next ([UniverseCharacter.realName], their digits):
  * 1. its label, in a language of its own, is made of its own given names (P735) and family name (P734), as those items
- *    are named in that language: Bruce Wayne, Peter Parker, Gwen Stacy — a hero's name is none of its names;
+ *    are named in that language, some of its given names left out or not: Bruce Wayne, Peter Parker (Peter Benjamin),
+ *    Gwen Stacy (Gwendolyn, Gwen) — a hero's name is none of its names;
  * 2. it is no pseudonym, pen name, alter ego or persona in a work of fiction: such an item is the other name;
  * 3. it is a secret identity: the civilian, under the mask;
  * 4. it has a given or a family name at all.
@@ -55,12 +56,14 @@ internal class WikidataRealNames(private val client: WikidataClient) {
     /** The given and family names of an entry: of each, its label by language. */
     class PersonalNames(private val names: List<Map<String, String>>) {
         /**
-         * Whether the [label] of the language [lang] is made of these names, every word of them and nothing else, in
-         * any order: a name with no label of the language nor of every language makes none.
+         * Whether the [label] of the language [lang] is made of these names, in any order: every word of it a word of
+         * one of them as named in the language or of every language — some of the names left out (Peter Parker of
+         * Peter, Benjamin and Parker; Gwen Stacy of Gwendolyn, Gwen and Stacy), nothing else in it.
          */
         fun make(lang: String, label: String): Boolean {
-            val words = names.map { it[lang] ?: it[EVERY_LANGUAGE] ?: return false }.flatMap(::wordsOf)
-            return words.isNotEmpty() && words.sorted() == wordsOf(label).sorted()
+            val words = names.mapNotNull { it[lang] ?: it[EVERY_LANGUAGE] }.flatMap(::wordsOf).toSet()
+            val said = wordsOf(label)
+            return said.isNotEmpty() && words.containsAll(said)
         }
     }
 
