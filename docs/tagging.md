@@ -181,11 +181,11 @@ works themselves not read:
 
 Three steps — a reader, a matcher, the normalization — never one agent reading and matching.
 
-**The models** (owner, 2026-12-09: the reading and the marking go to a cheap model): the readers of portions, the
-composers and the matchers run on the cheapest model (Haiku); the normalization of the dictionary, the sorting of the
-tags and their reviewers on a middle one (Sonnet); the strongest only corrects the rules when the owner points at an
-error. A step a cheap model does badly — seen by the reviewers' changes or the owner's errors — moves up one model,
-said in §9 with the reason.
+**The models** (owner, 2026-12-09, after a trial of four works by three models, each read and matched, judged
+blind: the strongest scored 7.5 of 10, the middle 6.6, the cheapest 4.6 — the cheapest misread facts, the middle read
+thin and knew the canon little): every step — the readers, the composers, the matchers, the normalization and its
+reviewers — runs on the strongest model (Opus). The cost is the price of a work's marking (about $1 a work read
+directly through the API); a step moves down to a cheaper model only when a trial like that one shows it holds.
 
 1. **The reader** reads the work (its texts in the application, its annotation, the sites' tags as hints only) and
    answers the questionnaire of every group (§8) in free words, each statement with its place: a quote and a chapter.
