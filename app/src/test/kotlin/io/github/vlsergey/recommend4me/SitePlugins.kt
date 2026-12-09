@@ -22,6 +22,7 @@ import io.github.vlsergey.recommend4me.scenario.size.SizeSteps
 import io.github.vlsergey.recommend4me.scenario.size.WordsPerCharSteps
 import io.github.vlsergey.recommend4me.scenario.suggestion.LayerSteps
 import io.github.vlsergey.recommend4me.scenario.suggestion.SuggesterSteps
+import io.github.vlsergey.recommend4me.scenario.suggestion.TagOfferSteps
 import io.github.vlsergey.recommend4me.scenario.suggestion.ValueModelSteps
 import io.github.vlsergey.recommend4me.scenario.tag.TagDescriptionSteps
 import io.github.vlsergey.recommend4me.scenario.universe.OriginalSteps
@@ -49,7 +50,18 @@ class SitePlugins {
      * `site-universes.feature` and `universe-characters.feature`, `originals.feature`, `universe-drafts.feature`; and
      * of the descriptions of the tags ([TagDescriptionSteps]), whose requests of the site are its own alone.
      */
-    @Bean fun tagSite(): Source = SiteSource("tagsite")
+    @Bean fun tagSite(): Source = SiteSource(TagOfferSteps.SITE, TagOfferSteps.TYPE)
+
+    /** The content type of the site of the tags ([TagOfferSteps.TYPE]), a kind of books of its own. */
+    @Bean
+    fun tagType(): ContentType =
+        ContentType(
+            TagOfferSteps.TYPE,
+            universes = true,
+            facets = Books.TYPE.facets,
+            layer = Books.TYPE.layer,
+            numbers = Books.TYPE.numbers,
+        )
 
     @Bean fun universeSite(): Source = SiteSource("universesite")
 

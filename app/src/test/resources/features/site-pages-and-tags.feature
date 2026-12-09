@@ -57,9 +57,9 @@ Feature: The site's pages and the works' tags as the application's interface
   Scenario: The expectation of a work explained part by part, the scorers compared
     When the user grades the works "s3, s4, s5, s6, s7, s8" of "tagsite" 5
     And the user grades the works "d3, d4, d5, d6, d7, d8" of "tagsite" 1
-    And the user has the model of the grades of "books" fitted
-    And the user has the worth of every part of the input of "books" measured
-    Then the page of the models of "books" shows:
+    And the user has the model of the grades of "tagbooks" fitted
+    And the user has the worth of every part of the input of "tagbooks" measured
+    Then the page of the models of "tagbooks" shows:
       | whole model's worth measured        | yes                |
       | parts' worth measured, among others | standard:facet.tag |
     And the expectation of the work "x1" of "tagsite" shows:
@@ -74,12 +74,12 @@ Feature: The site's pages and the works' tags as the application's interface
     And the expectation of the work "x1" of "tagsite" shows:
       | the model that had not seen it | none |
     # Pressed again while the first is under way: answered as it stands, not begun again
-    When the user presses on the page of the models of "books":
+    When the user presses on the page of the models of "tagbooks":
       | press               | of     |
       | compare the scorers | grades |
       | compare the scorers | grades |
     And the background has run
-    Then the page of the models of "books" shows the comparison of "the scorers of the grades":
+    Then the page of the models of "tagbooks" shows the comparison of "the scorers of the grades":
       | begun at the press | yes                                                                                |
       | ended              | yes                                                                                |
       | grades measured on | some                                                                               |
@@ -123,15 +123,15 @@ Feature: The site's pages and the works' tags as the application's interface
   Scenario: The cards of a list graded, a work found by the address of its page, a page of no work, a field of none
     When the user grades the work "s1" of "tagsite" 4
     Then the cards of the list "https://tagsite.example/list" of the links "/work/s1, /work/unknown, https://elsewhere.example/work/s2" are of "/work/s1" alone, graded 4
-    And the works of "books" found for the link "https://tagsite.example/work/d3" are the work "d3" of "tagsite"
-    And no work of "books" is found for "lost fl"
+    And the works of "tagbooks" found for the link "https://tagsite.example/work/d3" are the work "d3" of "tagsite"
+    And no work of "tagbooks" is found for "lost fl"
     And the page "https://tagsite.example/about" is of no work
     And the page "https://nowhere.example/" is of no site
     And saying the work "x1" of "tagsite" has the "nope" "x" is refused by the words "standard:error.noField"
 
   @ci
   Scenario: A work captured just now has its texts encoded and its chances and expectation made as its page is opened
-    Given the user has the model of the grades of "books" fitted
+    Given the user has the model of the grades of "tagbooks" fitted
     And the extension sends the works of "tagsite":
       | work | title   | tags  | annotation                                                     | pairings      |
       | n1   | New one | space | Starships cross the galaxy, pilots fight in orbit near planets | Pilot/Captain |

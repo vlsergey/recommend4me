@@ -5,6 +5,7 @@ import io.cucumber.java.en.Then
 import io.github.vlsergey.recommend4me.api.model.QueuedTask
 import io.github.vlsergey.recommend4me.api.model.TaskPriority
 import io.github.vlsergey.recommend4me.api.model.WorkScope
+import io.github.vlsergey.recommend4me.scenario.suggestion.TagOfferSteps
 import io.github.vlsergey.recommend4me.task.QueueKind
 import io.github.vlsergey.recommend4me.task.QueuedTasks
 import io.github.vlsergey.recommend4me.task.Task
@@ -26,7 +27,7 @@ class ResumptionSteps(private val tasks: Tasks, private val records: QueuedTasks
         assertTrue(kinds.isNotEmpty())
         val now = Instant.now()
         kinds.forEach { what ->
-            val left = Task(QueueKind.of(what), "books", SITE, "tags", null, WorkScope.MARKED)
+            val left = Task(QueueKind.of(what), TagOfferSteps.TYPE, TagOfferSteps.SITE, "tags", null, WorkScope.MARKED)
             // Of a run before this one: of a number of plan below this run's first
             records.planned(left, 0, now, now, mapOf("start" to 1), TaskPriority.BACKGROUND, null)
         }
@@ -44,8 +45,6 @@ class ResumptionSteps(private val tasks: Tasks, private val records: QueuedTasks
     private fun toBeDone() = page.listTasks().body!!.works.filter { it.state in TO_BE_DONE }.map { it.what }.toSet()
 
     private companion object {
-        /** The site of the works left: a site of the tests' plugins. */
-        const val SITE = "tagsite"
 
         /** The states of a work to be done. */
         val TO_BE_DONE = setOf(QueuedTask.State.PLANNED, QueuedTask.State.WAITING)

@@ -18,7 +18,7 @@ import kotlin.test.assertTrue
  * its kind, the likeliest others offered beside, more asked for the likeliest first; the site's tags its word, shown as
  * they are — the mistaken one the least likely, never hidden — and marked as the site's before the model's own offers;
  * a tag answered on shown so, one taken away crossed out with its chance. How far a chance reaches is the model's of
- * the works of the type, of the other scenarios' too, in the one application of the tests.
+ * the works of the site's own type ([TYPE]).
  */
 class TagOfferSteps(
     private val stores: Stores,
@@ -152,9 +152,22 @@ class TagOfferSteps(
         }
     }
 
-    private companion object {
-        const val TAGS = "tags"
-        const val EVEN = 0.5
-        const val LESS = "less likely than "
+    companion object {
+        /**
+         * The site of the scenarios of the tags worked out of the site's (`site-pages-and-tags.feature`), its models of
+         * its own works alone.
+         */
+        const val SITE = "tagsite"
+
+        /**
+         * Its content type, a kind of books of its own: the values its fields are learnt over are the ones its own
+         * scenarios made, not the tags every other scenario added to the books (CI of 990ee6d8: of 38 works, 773 tags
+         * of the books, the likeliest of a work a toss of the processor's digits).
+         */
+        const val TYPE = "tagbooks"
+
+        private const val TAGS = "tags"
+        private const val EVEN = 0.5
+        private const val LESS = "less likely than "
     }
 }
