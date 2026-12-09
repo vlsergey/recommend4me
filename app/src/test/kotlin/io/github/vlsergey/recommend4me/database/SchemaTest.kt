@@ -71,11 +71,11 @@ class SchemaTest {
         val PLACEHOLDERS = mapOf("source" to "\${source}")
 
         /**
-         * The schema of a database as H2 writes it: its tables, keys, indexes and sequences, no data, no user, no
-         * history of the migrations.
+         * The schema of a database as H2 writes it: its tables, keys, indexes and sequences, the rows its migrations
+         * seed a new file with (the groups of the tags, `tag_group`), no user, no history of the migrations.
          */
         fun script(db: DSLContext): String =
-            db.fetch("SCRIPT NODATA NOPASSWORDS NOSETTINGS")
+            db.fetch("SCRIPT NOPASSWORDS NOSETTINGS")
                 .map { it.get(0, String::class.java).replace("\r\n", "\n") }
                 .filter { !it.startsWith("--") && !it.startsWith("CREATE USER") && "schema_history" !in it }
                 .joinToString("\n", postfix = "\n")

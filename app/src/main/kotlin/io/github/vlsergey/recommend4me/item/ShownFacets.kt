@@ -4,13 +4,18 @@ import io.github.vlsergey.recommend4me.api.model.FacetValueInfo
 import io.github.vlsergey.recommend4me.api.model.ItemFacet
 import io.github.vlsergey.recommend4me.api.model.ScaleStep
 import io.github.vlsergey.recommend4me.api.model.SiteSaid
+import io.github.vlsergey.recommend4me.api.model.TagGroupKey
 import io.github.vlsergey.recommend4me.correction.Corrected
 import io.github.vlsergey.recommend4me.correction.FacetCorrection
+import io.github.vlsergey.recommend4me.database.Which
 import io.github.vlsergey.recommend4me.i18n.I18nKeys
 import io.github.vlsergey.recommend4me.source.FacetDef
 import io.github.vlsergey.recommend4me.source.SourceStore
 import io.github.vlsergey.recommend4me.suggestion.ModelValues
 import io.github.vlsergey.recommend4me.tag.TagHierarchy
+import io.github.vlsergey.recommend4me.tag.TagRepository
+import io.github.vlsergey.recommend4me.tag.TagSort
+import io.github.vlsergey.recommend4me.universe.FandomRepository
 import io.github.vlsergey.recommend4me.universe.UniverseFacet
 
 /**
@@ -155,8 +160,13 @@ internal class ShownFacets(
             // facet's
             val given = described[def.key].orEmpty()
             val read = store.descriptions(def.key, (keys + offered + removed).filter { it !in given })
+            // Of a facet of tags, the group of every tag shown and the universe it is of, by their keys
+            val sorts =
+                if (def.key !in store.tagFacets) emptyMap()
+                else store.tags.sorts.of(Which.of((keys + offered + removed).mapNotNull(TagRepository::idOf)))
             fun info(key: String, corrected: FacetValueInfo.Corrected?, offer: Boolean = false) =
                 valueInfo(key, name(key), given[key] ?: read[key], corrected, offer)
+                    .withSort(TagRepository.idOf(key)?.let(sorts::get))
             return ItemFacet(
                 facet = def.key,
                 labelKey = I18nKeys.facetLabel(store.id, def),
@@ -217,6 +227,15 @@ internal class ShownFacets(
                 description = description,
             )
         }
+
+        /** The value with the group of its tag and the universe the tag is of ([sort]); as it is of no tag. */
+        private fun FacetValueInfo.withSort(sort: TagSort?): FacetValueInfo =
+            if (sort == null) this
+            else
+                copy(
+                    group = TagGroupKey.forValue(sort.group),
+                    tagUniverse = sort.universe?.let(FandomRepository::value),
+                )
 
         /**
          * In the order shown: the work's values and those rejected, then the site's values only offered, then the

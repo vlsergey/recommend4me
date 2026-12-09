@@ -13,10 +13,14 @@ import org.jooq.impl.DSL
  * the user says two are one work ([membership], with what goes with a work as it is merged, split or left by an item:
  * its grades, its mark of interest, the user's word); the user's word on two works that stay two ([relations]).
  */
-class WorkRepository(private val db: DSLContext) {
+class WorkRepository(
+    private val db: DSLContext,
+    /** What is kept of the works outside the dictionaries ([WorkMembership]); none where no work changes its items. */
+    notes: WorkNotes? = null,
+) {
 
     /** The items a work is made of, changed, and what goes with the work as it is. */
-    val membership = WorkMembership(db)
+    val membership = WorkMembership(db, notes)
 
     /** The user's word on two works that stay two. */
     val relations = WorkRelations(db)

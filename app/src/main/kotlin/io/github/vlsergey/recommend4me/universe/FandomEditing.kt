@@ -69,11 +69,13 @@ class FandomEditing(
     /**
      * The merged universe [from] gone: the user's answers on it — ✓, ✕ and "not clear" — moved to [into] in every
      * source — of a work answered on both the newest standing — and it removed; the works whose answers moved told.
-     * Their drafts are made as they are read, of the dictionary as it is: none names a universe that is no more. An
-     * answer left on it would be a universe of its own to the model of the universes, offered with no name (owner,
-     * 2026-12-04, of 4131).
+     * Their drafts are made as they are read, of the dictionary as it is: none names a universe that is no more; the
+     * facts the AI agents know of its canon are [into]'s. An answer left on it would be a universe of its own to the
+     * model of the universes, offered with no name (owner, 2026-12-04, of 4131).
      */
     private fun merged(from: Long, into: Long) {
+        // What the agents know of its canon is of [into] (docs/tagging.md): no key across the databases moves it
+        stores.agents.universeMerged(from, into)
         val gone = listOf(FandomRepository.value(from))
         val kept = FandomRepository.value(into)
         sources().forEach { s ->
@@ -101,14 +103,14 @@ class FandomEditing(
 
     /** A universe put under one of its own descendants or above one of its ancestors refused: it would loop. */
     private fun refuseLoop(relations: FandomRelations, universe: Long, other: Long, relation: UniverseRelation) {
-        if (relation == UniverseRelation.CHILD && other in relations.ancestors(universe)) {
+        if (relation == UniverseRelation.CHILD && other in relations.ancestorsOf(listOf(universe)).getValue(universe)) {
             throw Refusal.UNIVERSE_ABOVE.refuse(
                 HttpStatus.BAD_REQUEST,
                 "The universe $other is above $universe already: as its child it would be its own parent",
             )
         }
         // Below it: the universe is above the other
-        if (relation == UniverseRelation.PARENT && universe in relations.ancestors(other)) {
+        if (relation == UniverseRelation.PARENT && universe in relations.ancestorsOf(listOf(other)).getValue(other)) {
             throw Refusal.UNIVERSE_BELOW.refuse(
                 HttpStatus.BAD_REQUEST,
                 "The universe $other is below $universe already: as its parent it would be its own child",

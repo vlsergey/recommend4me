@@ -30,6 +30,7 @@ class TagCataloguesController(
     private val entries: TagEntries,
     private val offers: HierarchyOffers,
     private val renaming: TagRenaming,
+    private val showing: TagShowing,
     /** The user's languages: of an entry's texts, those of the first that has them are shown. */
     @Value("\${recommend4me.languages:ru,en}") private val languages: List<String>,
 ) : TagCataloguesApi {
@@ -112,7 +113,7 @@ class TagCataloguesController(
 
     /** The tag [act] gives back; refused when it gives none — no such tag —, or as [asking] refuses. */
     private fun orNotFound(act: () -> NamedTag?): ResponseEntity<TagInfo> =
-        asking(act)?.let { ResponseEntity.ok(it.toApi(languages)) } ?: Refusal.NO_SUCH_TAG.notFound("No such tag")
+        asking(act)?.let { ResponseEntity.ok(showing.of(it)) } ?: Refusal.NO_SUCH_TAG.notFound("No such tag")
 
     /**
      * What [act] gives, asking the catalogues of tags: refused as it refuses — no such catalogue or entry —, and as the

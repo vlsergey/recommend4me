@@ -19,8 +19,9 @@ import org.springframework.context.ApplicationListener
 
 /**
  * A rolling backup of what nothing could make good — the user's grades, marks and corrections, the dictionaries of tags
- * and universes, the user's preferences and the settings — taken on every start before anything opens the databases.
- * The scrape and the model are left out: a scrape is downloaded again, a model trained again.
+ * and universes, the user's preferences, the notes and decisions of the AI agents and the settings — taken on every
+ * start before anything opens the databases. The scrape and the model are left out: a scrape is downloaded again, a
+ * model trained again.
  *
  * The start waits only for plain copies of the files; they are zipped into one archive (`backups/backup-<time>.zip`)
  * while the application runs, by the background once it is ready ([BackupArchives]). Copies left unzipped by a stop are
@@ -56,7 +57,7 @@ class StartupBackup : ApplicationListener<ApplicationEnvironmentPreparedEvent> {
         /** The files to keep, by their path inside the data folder. */
         fun personalFiles(dataDir: Path): List<Path> {
             val out = ArrayList<Path>()
-            listOf("app.mv.db", "dictionaries.mv.db", "preferences.mv.db")
+            listOf("app.mv.db", "dictionaries.mv.db", "preferences.mv.db", "agents.mv.db")
                 .map(dataDir::resolve)
                 .filter { it.exists() }
                 .forEach(out::add)

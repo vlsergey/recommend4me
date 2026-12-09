@@ -3,6 +3,7 @@ package io.github.vlsergey.recommend4me.suggestion
 import io.github.vlsergey.recommend4me.cast.SaidLines
 import io.github.vlsergey.recommend4me.correction.FacetCorrection
 import io.github.vlsergey.recommend4me.database.DatabaseRefused
+import io.github.vlsergey.recommend4me.database.Which
 import io.github.vlsergey.recommend4me.encoder.TextEncoder
 import io.github.vlsergey.recommend4me.source.FacetDef
 import io.github.vlsergey.recommend4me.source.SourceStore
@@ -71,6 +72,7 @@ internal class FacetPass(
                     made,
                     characters,
                     read.answers,
+                    Which.every(once.type.reads),
                     site = read.site,
                 )
             action(Portion(read, made, vocabulary, reading.chain.linesOf(store, facet, vocabulary, read)))

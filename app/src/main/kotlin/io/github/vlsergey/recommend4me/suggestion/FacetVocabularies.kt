@@ -26,7 +26,8 @@ internal class FacetVocabularies(private val stores: Stores, private val univers
      * over every work reads them of the value side ([valueSide]). [made]: the chances of the facets made before it.
      * [site]: the site's values of the works read already: not read again. [characters]: the dictionary's characters as
      * the operation reads them, every universe once; [answers] the user's answers on the works, as the operation read
-     * them.
+     * them. [tags]: of a facet of tags, the tags whose universes bar them from the works of others (the model's values,
+     * or every tag) ([TagVocabulary]).
      */
     fun vocabularyOf(
         store: SourceStore,
@@ -35,11 +36,14 @@ internal class FacetVocabularies(private val stores: Stores, private val univers
         made: WorkChances,
         characters: CharactersRead,
         answers: Answers,
+        tags: Which<Long>,
         site: Map<Long, Map<String, List<String>>>? = null,
     ): Vocabulary? =
         universes.of(store, facet, ids, made, characters, answers, site)
             ?: AgeRatingVocabulary.of(store, facet, ids, site)
-            ?: examplesFrom(store, facet)?.let { worksExamples(store, it, ids, site) }
+            ?: examplesFrom(store, facet)?.let {
+                worksExamples(store, it, ids, site, TagVocabulary.barred(stores, store, tags, { made }, answers))
+            }
 
     /**
      * THE VALUE SIDE OF THE FACET'S DICTIONARY of a pass over every work ([ValueSide]): the values known with the text
@@ -70,13 +74,15 @@ internal class FacetVocabularies(private val stores: Stores, private val univers
 
     /**
      * The examples of the works [ids] — of their values read already when [site] is given — each work's values of the
-     * sites' facet [from] as the normalized tags they are bound to; no value named.
+     * sites' facet [from] as the normalized tags they are bound to; no value named. [barred]: the tags of the universes
+     * each work may not have.
      */
     private fun worksExamples(
         store: SourceStore,
         from: FacetDef,
         ids: Collection<Long>,
         site: Map<Long, Map<String, List<String>>>?,
+        barred: ((Long) -> Set<String>)?,
     ): Vocabulary {
         val own = HashMap<Long, List<String>>()
         val values = site ?: store.items.facetsOf(ids)
@@ -84,7 +90,7 @@ internal class FacetVocabularies(private val stores: Stores, private val univers
         ids.forEach { id ->
             own[id] = values[id]?.get(from.key).orEmpty().mapNotNull { bound[it]?.let(TagRepository::key) }.distinct()
         }
-        return Vocabulary(emptyMap(), allowed = null, examples = { id -> own[id].orEmpty() })
+        return Vocabulary(emptyMap(), allowed = null, examples = { id -> own[id].orEmpty() }, barred = barred)
     }
 
     /**

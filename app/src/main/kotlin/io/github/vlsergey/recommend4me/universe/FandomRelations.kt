@@ -41,14 +41,23 @@ class FandomRelations(private val db: DSLContext) {
         db.select(FANDOM_PARENT.CHILD).from(FANDOM_PARENT).where(FANDOM_PARENT.PARENT.eq(id)).fetchSet { it.value1()!! }
 
     /**
-     * Every fandom above [id], its parents' parents too, never itself: read up a level at a time by the keys — not the
-     * whole dictionary of the fandoms for one pair.
+     * Every fandom above each of [ids], its parents' parents too, never itself: read up a level at a time by the keys —
+     * not the whole dictionary of the fandoms for one pair.
      */
-    fun ancestors(id: Long): Set<Long> {
-        val out = LinkedHashSet<Long>()
-        var level = setOf(id)
+    fun ancestorsOf(ids: Collection<Long>): Map<Long, Set<Long>> {
+        val out = ids.associateWith { LinkedHashSet<Long>() }
+        // Of every fandom read, its parents: each level read once for every fandom asked
+        val parents = HashMap<Long, Set<Long>>()
+        var level = ids.toSet()
         while (level.isNotEmpty()) {
-            level = parentsOf(level).values.flatten().filter { it != id && out.add(it) }.toSet()
+            val read = parentsOf(level - parents.keys)
+            level.forEach { parents.putIfAbsent(it, read[it].orEmpty()) }
+            level = read.values.flatten().filterTo(HashSet()) { it !in parents }
+        }
+        out.forEach { (id, above) ->
+            var next = parents[id].orEmpty()
+            while (next.isNotEmpty()) next = next.filter { above.add(it) }.flatMap { parents[it].orEmpty() }.toSet()
+            above.remove(id)
         }
         return out
     }

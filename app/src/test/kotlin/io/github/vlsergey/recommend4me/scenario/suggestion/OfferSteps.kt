@@ -44,8 +44,8 @@ class OfferSteps(
     /**
      * The values of the field offered the work, a row a value — by its name or its key; "the one given" the model gives
      * the work; "every one" offered — and its chance: "above <another's name>", "below even odds" (or not offered at
-     * all), "some" (offered with a chance), "unlikely" (given, not likely), "noted" (noting them), "as noted" (each
-     * within the hundredth of the chance noted).
+     * all), "some" (offered with a chance), "none" (not offered at all), "unlikely" (given, not likely), "noted"
+     * (noting them), "as noted" (each within the hundredth of the chance noted).
      */
     @Then("the work {string} of {string} is offered its {word}:")
     fun offers(work: String, source: String, field: String, rows: DataTable) {
@@ -75,6 +75,8 @@ class OfferSteps(
             }
             chance == "below even odds" -> assertTrue(of == null || of < EVEN, "$value at $of of $offered")
             chance == "some" -> assertNotNull(of, "the chance of $value among $offered")
+            chance == "none" ->
+                assertTrue(offered.none { it.key == value || it.name.equals(value, ignoreCase = true) }, "$offered")
             else -> error("no chance \"$chance\" of a value offered")
         }
     }

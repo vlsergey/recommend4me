@@ -21,7 +21,7 @@ private val log = LoggerFactory.getLogger(UnusedFandoms::class.java)
  * - goes with its universe when the two are one to one: the universe of no other site's fandom and of no entry of a
  *   catalogue (Wikidata) — two keys of one site of one name, both of no works, one fandom seen ("Mandy" and
  *   "book/Mandy"). Never a universe the user said anything of: named it, put it under or above another, told it apart,
- *   read its characters, answered a work with it;
+ *   read its characters, answered a work with it, made a tag of it — nor one the AI agents know the canon of;
  * - goes alone, its universe staying, when the universe has another fandom of the same site of the same name that works
  *   have: the one the works have now ("Supergirl" and "tv/Supergirl" of fanfiction.net — two of one seen).
  *
@@ -69,9 +69,13 @@ class UnusedFandoms(private val stores: Stores, private val tasks: Tasks) {
         val seen = Seen.of(reads, sources, bindings.keys)
         val byUniverse = bindings.entries.groupBy({ it.value }, { it.key })
         val kept = said(reads, fandoms) + answered(reads, sources) + fandoms.entries.every(reads).keys
-        val alone = byUniverse.filter { (id, refs) ->
+        val unused = byUniverse.filter { (id, refs) ->
             id !in kept && refs.all { it in seen.unused } && seen.oneFandom(refs)
         }
+        // Never a universe a tag is of, nor one the agents know the canon of: read of those alone, by their keys
+        val known =
+            stores.withUniverses().first().tags.sorts.tagged(unused.keys) + stores.agents.facts.known(unused.keys)
+        val alone = unused.filterKeys { it !in known }
         val twins = byUniverse.values.flatMap { refs -> refs.filter { seen.twin(it, refs) } }
         if (alone.isEmpty() && twins.isEmpty()) return 0
         fandoms.transaction { f ->

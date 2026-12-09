@@ -69,6 +69,8 @@ class NamedTag(
     val ignored: Boolean,
     /** It keeps its works out of the library ([KeptOutWorks]). */
     val keepsOut: Boolean,
+    /** Its group and the universe it is of ([TagSorts]). */
+    val sort: TagSort,
 )
 
 /** The entry of a catalogue a tag is bound to, as the catalogue gave it when last asked. */
@@ -221,6 +223,7 @@ class Tags(
             TagHierarchy(scope.tags.relations.parents(Which.every(reads))),
             scope.tags.ignoring.tags(),
             scope.tags.keepOut.tags(),
+            scope.tags.sorts.of(Which.every(reads)),
             languages,
         )
 
@@ -240,6 +243,7 @@ class Tags(
             // Of the tags named alone: not every tag the user ignores or keeps works out by
             scope.tags.ignoring.tagsOf(all),
             scope.tags.keepOut.tagsOf(all),
+            scope.tags.sorts.of(Which.of(all)),
             languages,
         )
     }
@@ -272,25 +276,10 @@ class Tags(
         )
     }
 
-    /**
-     * The tags of a type with their names, the most used first; [query] — of a name of theirs on a site, the user's or
-     * its entry's, any case; [with] — the sites a tag is used on and the catalogues it is bound to an entry of, every
-     * one; [without] — none of them ([sources]); [ignored] — the tags the user ignores alone, or those not; either when
-     * null.
-     */
-    fun list(
-        scope: TagScope,
-        query: String?,
-        with: Set<String> = emptySet(),
-        without: Set<String> = emptySet(),
-        ignored: Boolean? = null,
-        offset: Int,
-        limit: Int,
-    ): Pair<Int, List<NamedTag>> {
-        val filter = TagFilter(query, with, without, ignored)
+    /** The tags of a type the [filter] asks for with their names, the most used first ([TagList]). */
+    fun list(scope: TagScope, filter: TagFilter, offset: Int, limit: Int): Pair<Int, List<NamedTag>> {
         val ids = scope.tags.list.page(filter, offset, limit)
-        val n = namingOf(scope, ids)
-        return scope.tags.list.count(filter) to ids.mapNotNull { n.stats[TagRepository.key(it)]?.let(n::named) }
+        return scope.tags.list.count(filter) to namingOf(scope, ids).inOrder(ids)
     }
 
     /**

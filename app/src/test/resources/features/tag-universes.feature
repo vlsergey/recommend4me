@@ -1,0 +1,105 @@
+Feature: The groups of the tags and the tags of a universe
+  Every tag is of a group, one list of them for the whole application in the order a work's tags are shown, the
+  spoilers among them; a tag is general or of one universe, offered to the works of that universe alone - a crossover
+  taking the tags of each of its universes - and a general tag is never under a tag of a universe (docs/tagging.md).
+  Of a site of its own ("tagverse"), its models of its own works.
+
+  Scenario: The groups listed in their order, a tag put in a group and made of a universe, the list filtered by them
+    Then the groups of the tags are, in order:
+      | key                  | spoiler |
+      | direction            | no      |
+      | genre                | no      |
+      | tone                 | no      |
+      | canon-relation       | no      |
+      | narration            | no      |
+      | place                | no      |
+      | time                 | no      |
+      | characters           | no      |
+      | relationships        | no      |
+      | premises             | no      |
+      | themes               | no      |
+      | canon-events         | yes     |
+      | character-deviations | no      |
+      | universe-deviations  | no      |
+      | harm                 | yes     |
+      | ending               | yes     |
+      | sex                  | no      |
+      | game                 | no      |
+      | service              | no      |
+      | misc                 | no      |
+    Given the extension sends the works of "tagverse":
+      | work | title     | tags                | annotation           | fandoms     |
+      | tv1  | Grove one | tvgrove,tvhearth    | A grove of old alder | alder:Alder |
+      | tv2  | Hearth    | tvhearth,tvwildwood | A hearth of birch    | birch:Birch |
+    When the background has run
+    Then the screen of the tags lists by groups and universes of "tagverse":
+      | group | universe | tag     | listed |
+      | misc  |          | tvgrove | yes    |
+      | place |          | tvgrove | no     |
+    When the user sorts the tags of "tagverse":
+      | tag        | group | universe                 |
+      | tvgrove    | place | fandom alder of tagverse |
+      | tvhearth   | time  |                          |
+      | tvwildwood |       | fandom birch of tagverse |
+      | tvwildwood |       | general                  |
+    Then the screen of the tags lists by groups and universes of "tagverse":
+      | group | universe                 | tag      | listed |
+      | place |                          | tvgrove  | yes    |
+      | misc  |                          | tvgrove  | no     |
+      |       | fandom alder of tagverse | tvgrove  | yes    |
+      |       | fandom birch of tagverse | tvgrove  | no     |
+      | time  |                          | tvhearth | yes    |
+    And the tags of "tagverse" are shown of their groups and universes on the work "tv1":
+      | tag        | group | universe                 |
+      | tvgrove    | place | fandom alder of tagverse |
+      | tvhearth   | time  | general                  |
+      | tvwildwood | misc  | general                  |
+    # A general tag is never under a tag of a universe, and a tag with a general one under it is made of none
+    When the user says on the screens of the tags of "tagverse":
+      | tag        | says     | what     | refused                 |
+      | tvhearth   | is under | tvgrove  | tagGeneralUnderUniverse |
+      | tvgrove    | is under | tvhearth |                         |
+      | tvwildwood | is under | tvhearth |                         |
+    Then making the tag "tvhearth" of "tagverse" of the universe "fandom birch of tagverse" is refused: tagGeneralUnderUniverse
+
+  @ci
+  Scenario: A tag of a universe is offered to the works of its universe and to a crossover, never to a work of another
+    Given the extension sends the works of "tagverse":
+      | work | title       | tags         | annotation                   | fandoms                         |
+      | tu1  | Alder one   | tuoak,tuhome | Under the alder of the vale  | tualder:Tualder                 |
+      | tu2  | Alder two   | tuoak,tuhome | Under the alder of the hill  | tualder:Tualder                 |
+      | tu3  | Alder three | tuoak        | Under the alder of the brook | tualder:Tualder                 |
+      | tu4  | Birch one   | tuhome       | Under the birch of the vale  | tubirch:Tubirch                 |
+      | tu5  | Birch two   | tuhome       | Under the birch of the hill  | tubirch:Tubirch                 |
+      | tus  | Stray       |              | Under the birch alone        | tubirch:Tubirch                 |
+      | tux  | Cross       |              | Under the alder and birch    | tualder:Tualder,tubirch:Tubirch |
+    # A tag is learnt of the user's answers on it
+    And the user answers on the works of "tagverse":
+      | work | field    | value   | answer    |
+      | tu1  | tags     | tuoak   | yes       |
+      | tu2  | tags     | tuoak   | yes       |
+      | tu3  | tags     | tuoak   | yes       |
+      | tu4  | tags     | tuoak   | no        |
+      | tu1  | tags     | tuhome  | yes       |
+      | tu2  | tags     | tuhome  | yes       |
+      | tu4  | tags     | tuhome  | yes       |
+      | tu5  | tags     | tuhome  | yes       |
+      | tu3  | tags     | tuhome  | no        |
+      | tus  | universe | Tubirch | yes       |
+      | tus  | universe |         | all named |
+      | tux  | universe | Tualder | yes       |
+      | tux  | universe | Tubirch | yes       |
+      | tux  | universe |         | all named |
+    And the background has run
+    And the background has run
+    Then the work "tus" of "tagverse" is offered its tags:
+      | tuoak | some |
+    When the user sorts the tags of "tagverse":
+      | tag   | universe                   |
+      | tuoak | fandom tualder of tagverse |
+    And the background has run
+    Then the work "tus" of "tagverse" is offered its tags:
+      | tuoak  | none |
+      | tuhome | some |
+    And the work "tux" of "tagverse" is offered its tags:
+      | tuoak | some |

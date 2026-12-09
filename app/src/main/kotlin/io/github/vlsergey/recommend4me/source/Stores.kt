@@ -1,5 +1,6 @@
 package io.github.vlsergey.recommend4me.source
 
+import io.github.vlsergey.recommend4me.agent.AgentNotes
 import io.github.vlsergey.recommend4me.author.AuthorCandidateRepository
 import io.github.vlsergey.recommend4me.author.AuthorListingRepository
 import io.github.vlsergey.recommend4me.author.AuthorRepository
@@ -353,6 +354,8 @@ class TypeStore(
     databases: Databases,
     languages: List<String>,
     events: ApplicationEventPublisher,
+    /** The notes of the AI agents on the works: moved as the works' items change. */
+    agents: AgentNotes,
 ) {
     val id: String
         get() = type.id
@@ -363,7 +366,7 @@ class TypeStore(
     }
 
     /** The normalized works of the type's items. */
-    val works = TypeWorks(WorkRepository(databases.dictionaries.dsl), sources.map { it.id })
+    val works = TypeWorks(WorkRepository(databases.dictionaries.dsl, agents), sources.map { it.id })
 
     /** The normalized series of the type's works. */
     val series = NormalizedSeriesRepository(databases.dictionaries.dsl, type.id)
@@ -376,7 +379,7 @@ class TypeStore(
 
     val links =
         TypeLinkRepository(
-            WorkRepository(databases.dictionaries.dsl),
+            WorkRepository(databases.dictionaries.dsl, agents),
             WorkPairJournal(databases.dictionaries.dsl),
             sources.map { it.id },
             sources.flatMapTo(HashSet()) { it.singleFacets },
@@ -459,8 +462,16 @@ class Stores(
             SourceStore(it, plugins.type(it.contentType)!!, folder.source(it.id), databases, events, languages)
         }
 
+    /**
+     * The notes and the decisions of the AI agents, of every type ([AgentNotes]): what the dictionaries' results came
+     * of.
+     */
+    val agents = AgentNotes(databases.agents.dsl)
+
     val types: List<TypeStore> =
-        plugins.types.map { t -> TypeStore(t, sources.filter { it.type == t.id }, databases, languages, events) }
+        plugins.types.map { t ->
+            TypeStore(t, sources.filter { it.type == t.id }, databases, languages, events, agents)
+        }
 
     fun source(id: String): SourceStore? = sources.firstOrNull { it.id == id }
 

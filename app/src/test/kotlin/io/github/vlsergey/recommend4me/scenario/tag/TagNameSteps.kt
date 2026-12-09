@@ -45,7 +45,7 @@ class TagNameSteps(
     /** The tag the work is given is one the screen of the tags listed by the name before, of any case. */
     @When("the user adds to the work {string} of {string} the tag named {string}, a tag of that name, none made")
     fun addedExisting(work: String, source: String, name: String) {
-        val listed = tags.listTags(name, null, null, null, 0, LISTED).body!!.tags
+        val listed = tags.listTags(name, null, null, null, null, null, 0, LISTED).body!!.tags
         val named = listed.filter { it.name.equals(name, ignoreCase = true) }
         val given = add(source, work, FacetCorrection(facet = TAGS, added = true, name = name)).key
         assertTrue(named.any { it.key == given }, "$given among $named")

@@ -133,6 +133,14 @@ class Databases(folder: DataFolder, plugins: Plugins, private val tasks: Tasks) 
             RenamesBeforeV6.copy(db, preferences.dsl)
         }
 
+    /**
+     * The notes and the decisions of the AI agents (docs/tagging.md): what a reader said a work has, the digests of its
+     * portions, what is known of a universe's canon, every decision made by the rules — how the dictionaries' tags and
+     * answers came to be, the dictionaries keeping the results alone. Its rows name the works, the tags and the
+     * universes by their numbers in the dictionaries, no key across the files.
+     */
+    val agents = Database("agents", DataFolder.database(folder.root, "agents"), "agents")
+
     private val sources: Map<String, SourceDatabases> =
         plugins.sources.associate { s ->
             val dir = folder.source(s.id)
@@ -218,7 +226,8 @@ class Databases(folder: DataFolder, plugins: Plugins, private val tasks: Tasks) 
         sources.values.flatMap { listOf(it.source, it.corrections, it.ratings) } +
             types.values.map { it.model } +
             dictionaries +
-            preferences
+            preferences +
+            agents
 
     override fun destroy() {
         // No work begun any more, the one running waited for — closed in the stop of the lifecycle before already
@@ -236,6 +245,7 @@ class Databases(folder: DataFolder, plugins: Plugins, private val tasks: Tasks) 
         }
         dictionaries.close()
         preferences.close()
+        agents.close()
     }
 
     private companion object {

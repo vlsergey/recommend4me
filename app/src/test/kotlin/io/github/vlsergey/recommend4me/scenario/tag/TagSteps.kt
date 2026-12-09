@@ -56,7 +56,7 @@ class TagSteps(
     @When("the user ignores the tag {string}")
     fun ignores(name: String) {
         val tag =
-            tags.listTags(name, null, null, null, 0, LISTED).body!!.tags.single {
+            tags.listTags(name, null, null, null, null, null, 0, LISTED).body!!.tags.single {
                 it.name.equals(name, ignoreCase = true)
             }
         tags.ignoreTag(TagIgnoredRequest(tag.key, true))

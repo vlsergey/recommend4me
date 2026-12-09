@@ -1,6 +1,7 @@
 package io.github.vlsergey.recommend4me.suggestion
 
 import io.github.vlsergey.recommend4me.database.DatabaseRefused
+import io.github.vlsergey.recommend4me.database.Which
 import io.github.vlsergey.recommend4me.plugin.Plugins
 import io.github.vlsergey.recommend4me.source.FacetDef
 import io.github.vlsergey.recommend4me.source.SourceStore
@@ -163,11 +164,17 @@ internal constructor(
         val characters = passes.charactersRead(store)
         val ofModel = scoredOne(store, def, itemId, made, characters)
         val answers = Answers.of(store, ids)
-        val vocabulary = ofModel?.vocabulary ?: vocabularies.vocabularyOf(store, def, ids, made, characters, answers)
+        // Of no model, no tag is offered: none barred
+        val vocabulary =
+            ofModel?.vocabulary
+                ?: vocabularies.vocabularyOf(store, def, ids, made, characters, answers, Which.of(emptyList()))
         // Of the one work: what it may have but its barred, a set of its own
-        val may = vocabulary?.allowed?.invoke(itemId)?.let { it - vocabulary.barred?.invoke(itemId).orEmpty() }
+        val barred = vocabulary?.barred?.invoke(itemId).orEmpty()
+        val may = vocabulary?.allowed?.invoke(itemId)?.let { it - barred }
         val chances =
-            ofModel?.let { everyChance(def, itemId, it, made) }?.filter { may == null || it.key in may || it.had }
+            ofModel
+                ?.let { everyChance(def, itemId, it, made) }
+                ?.filter { (may == null || it.key in may) && it.key !in barred || it.had }
                 ?: made[itemId].orEmpty()[facet].orEmpty().values
         // All named by the user's word: the work has its own values and is offered no other, as on its card
         val complete = facet in store.corrections.completeOf(itemId)

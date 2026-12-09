@@ -92,7 +92,7 @@ dependencies {
 val migrations = layout.projectDirectory.dir("src/main/resources/db")
 
 /** Every kind of database file, by the folder of its migrations: the package of its classes. */
-val schemas = listOf("app", "source", "corrections", "ratings", "model", "dictionaries", "preferences")
+val schemas = listOf("app", "source", "corrections", "ratings", "model", "dictionaries", "preferences", "agents")
 
 /**
  * H2 ITSELF READS THE SCHEMA: the generator is given an empty database in memory that runs every migration of the kind

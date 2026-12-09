@@ -393,11 +393,13 @@ flowchart LR
 | `markInterest` | WorkInterestChangeEvent | — |
 | `markPicture` | SiteItemMarkChangeEvent | — |
 | `markReview` | SiteItemMarkChangeEvent | — |
+| `matchWorkStatement` | WorkFieldChangeEvent | — |
 | `measurePartWorth` | — | measurePartWorth |
 | `measureWeighing` | — | weighParts |
 | `nameTag` | TagChangeEvent, WorkChangeEvent | — |
 | `nameUniverse` | FandomRelationChangeEvent, UniverseChangeEvent | renameFandoms |
 | `nameUniverseEntry` | UniverseChangeEvent | — |
+| `placeTagsInUniverse` | TagChangeEvent | — |
 | `rateItem` | WorkGradeChangeEvent | — |
 | `refreshItem` | SiteFandomParentChangeEvent, SiteFandomSynonymChangeEvent, SiteItemChapterChangeEvent, SiteItemPictureListEvent, SiteItemRemoveEvent, SiteItemTextVectorChangeEvent, SiteItemWriteEvent, SiteSeriesPageChangeEvent, SiteTagParentChangeEvent, SiteTagSynonymChangeEvent, WorkGroupChangeEvent, WorkSeriesChangeEvent | removeSiteItems |
 | `refreshTagEntries` | TagChangeEvent, WorkChangeEvent | nameTags |

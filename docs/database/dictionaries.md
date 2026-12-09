@@ -5,7 +5,8 @@
 | Table | What it holds |
 |---|---|
 | `dictionary_change` | a change of a dictionary the works are drafted by, as it was written: a universe or a tag whose meaning to its works changed, or a site's fandom or tag bound anew (`source`, its key on the site); the index of the list writes anew the documents having it, from the last change it took |
-| `normalized_tag` | a tag of the user's: its id, the name the user gave it, whether it is ignored, whether it keeps its works out of the library (`keeps_out`: a work any site tags with it, or with a tag under it, is not kept) |
+| `normalized_tag` | a tag of the user's: its id, the name the user gave it, whether it is ignored, whether it keeps its works out of the library (`keeps_out`: a work any site tags with it, or with a tag under it, is not kept), its group (`tag_group`, "misc" till sorted), the one universe it is of (`fandom`, none of a general tag: offered to the works of that universe alone, [tagging](../tagging.md)) |
+| `tag_group` | the groups of the tags, one list for the whole application, seeded by its migration: the key the interface words, its place in the order shown, whether a work not graded hides its tags of a universe behind an eye (`spoiler`) |
 | `site_tag` | a site's tag bound to a normalized tag, with its name and works as last counted |
 | `tag_stat` | a tag's works, graded and liked among them, as last counted (its sites are those of its bindings, `site_tag`); the name worked out of its entry or its sites' tags (`calculated_name`) and the rule it was worked out by |
 | `tag_vector` | the vectors of every name of a tag by a text encoder's plugin and model; of the model `pieces:<projection>`, of every name the vectors of its pieces one after another, by the projection of the pieces of a type — what the tags by a work's text find their places by |
@@ -140,6 +141,8 @@ erDiagram
         VARCHAR name "null"
         BOOLEAN ignored
         BOOLEAN keeps_out
+        VARCHAR tag_group FK
+        BIGINT fandom FK "null"
     }
     normalized_tag_distinct {
         BIGINT first_tag PK, FK
@@ -256,6 +259,11 @@ erDiagram
         VARCHAR catalogue PK, FK
         VARCHAR entry PK, FK
         TIMESTAMPTZ said_at
+    }
+    tag_group {
+        VARCHAR key PK
+        INTEGER position
+        BOOLEAN spoiler
     }
     tag_offers {
         INTEGER id PK
@@ -407,6 +415,7 @@ erDiagram
     fandom ||--o{ fandom_parent : "child"
     fandom ||--o{ fandom_parent : "parent"
     fandom ||--o{ fandom_site : "fandom"
+    fandom ||--o{ normalized_tag : "fandom"
     normalized_author ||--o{ normalized_author_distinct : "first_author"
     normalized_author ||--o{ normalized_author_distinct : "other_author"
     normalized_author ||--o{ normalized_author_entry : "author"
@@ -439,6 +448,7 @@ erDiagram
     tag_entry ||--o{ tag_entry_above : "catalogue, entry"
     tag_entry ||--o{ tag_entry_text : "catalogue, entry"
     tag_entry ||--o{ tag_entry_too_general : "catalogue, entry"
+    tag_group ||--o{ normalized_tag : "tag_group"
     universe ||--o{ fandom_entry : "catalogue, entry"
     universe ||--o{ universe_character : "catalogue, universe_id"
     universe ||--o{ universe_character_choice : "catalogue, universe_id"

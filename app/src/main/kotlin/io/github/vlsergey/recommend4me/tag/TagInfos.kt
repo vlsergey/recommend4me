@@ -3,12 +3,15 @@ package io.github.vlsergey.recommend4me.tag
 import io.github.vlsergey.recommend4me.api.model.CatalogueOffer as ApiCatalogueOffer
 import io.github.vlsergey.recommend4me.api.model.TagDescription
 import io.github.vlsergey.recommend4me.api.model.TagEntryInfo
+import io.github.vlsergey.recommend4me.api.model.TagGroupKey
 import io.github.vlsergey.recommend4me.api.model.TagInfo
 import io.github.vlsergey.recommend4me.api.model.TagNameRule
 import io.github.vlsergey.recommend4me.api.model.TagRef
 import io.github.vlsergey.recommend4me.api.model.TagRelation as ApiTagRelation
+import io.github.vlsergey.recommend4me.api.model.TagUniverse
 import io.github.vlsergey.recommend4me.api.model.TagVariantInfo
 import io.github.vlsergey.recommend4me.refusal.Refusal
+import io.github.vlsergey.recommend4me.universe.FandomRepository
 import org.springframework.http.HttpStatus
 
 /* A TAG AS THE API SHOWS IT, to the screens of the tags and of the catalogues alike. */
@@ -20,8 +23,11 @@ fun Tags.requiredScope(): TagScope =
 /** The text of the first of the user's [languages] that has one. */
 fun Map<String, String>.inFirstOf(languages: List<String>): String? = languages.firstNotNullOfOrNull { this[it] }
 
-/** The tag as the API shows it, its entries' texts in the first of the user's [languages] that has them. */
-fun NamedTag.toApi(languages: List<String>) =
+/**
+ * The tag as the API shows it, its entries' texts in the first of the user's [languages] that has them, the universe it
+ * is of named by the names of the [universes] read ([TagShowing]).
+ */
+fun NamedTag.toApi(languages: List<String>, universes: Map<String, String>) =
     TagInfo(
         key = stats.key,
         name = name.name,
@@ -60,7 +66,15 @@ fun NamedTag.toApi(languages: List<String>) =
             offers.map { o ->
                 ApiCatalogueOffer(o.catalogue, TagRef(o.tag, o.name), ApiTagRelation.valueOf(o.relation.name), o.path)
             },
+        group = TagGroupKey.forValue(sort.group),
+        universe = sort.universe?.let { tagUniverse(it, universes) },
     )
+
+/** The universe [id] a tag is of as the API shows it, named by the names of the [universes] read. */
+fun tagUniverse(id: Long, universes: Map<String, String>): TagUniverse {
+    val value = FandomRepository.value(id)
+    return TagUniverse(value, universes[value] ?: value)
+}
 
 /** A site's tag of a tag as the API shows it. */
 fun TagVariant.toApi() = TagVariantInfo(site.source, site.tag, name, uses.works, uses.graded, uses.liked)

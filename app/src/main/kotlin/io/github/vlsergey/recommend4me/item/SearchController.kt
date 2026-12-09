@@ -6,6 +6,7 @@ import io.github.vlsergey.recommend4me.api.model.FacetValueUse
 import io.github.vlsergey.recommend4me.api.model.LinkedItem
 import io.github.vlsergey.recommend4me.api.model.SearchJudgment
 import io.github.vlsergey.recommend4me.api.model.SearchQuality
+import io.github.vlsergey.recommend4me.api.model.TagGroupKey
 import io.github.vlsergey.recommend4me.correction.Corrected
 import io.github.vlsergey.recommend4me.correction.FacetValues
 import io.github.vlsergey.recommend4me.refusal.Refusal
@@ -18,8 +19,11 @@ import io.github.vlsergey.recommend4me.source.Stores
 import io.github.vlsergey.recommend4me.source.TypeStore
 import io.github.vlsergey.recommend4me.tag.FoundEntry
 import io.github.vlsergey.recommend4me.tag.NamedTag
+import io.github.vlsergey.recommend4me.tag.TagFilter
 import io.github.vlsergey.recommend4me.tag.TagFinding
+import io.github.vlsergey.recommend4me.tag.TagShowing
 import io.github.vlsergey.recommend4me.tag.Tags
+import io.github.vlsergey.recommend4me.tag.tagUniverse
 import io.github.vlsergey.recommend4me.worklist.ListIndexes
 import java.time.Instant
 import org.springframework.beans.factory.annotation.Value
@@ -40,6 +44,7 @@ class SearchController(
     private val json: JsonMapper,
     private val tags: Tags,
     private val tagFinding: TagFinding,
+    private val showing: TagShowing,
     private val events: ApplicationEventPublisher,
     private val indexes: ListIndexes,
     /** The user's languages: of an entry of a catalogue, its label and description in the first that has them. */
@@ -99,14 +104,31 @@ class SearchController(
      */
     private fun tagValues(store: SourceStore, piece: String, wanted: Int): List<FacetValueUse>? {
         val scope = tags.scope() ?: return null
-        fun use(t: NamedTag) = FacetValueUse(t.stats.key, t.name.name, t.stats.counts.works, null)
         // A tag the user ignores is not offered to add
-        return if (piece.isEmpty())
-            tags.list(scope, null, ignored = false, offset = 0, limit = wanted).second.map(::use)
-        else
-            tagFinding.findOrNew(scope, store.id, piece, wanted).mapNotNull { f ->
-                f.tag?.let(::use) ?: f.entry?.let(::newTag)
-            }
+        return if (piece.isEmpty()) uses(tags.list(scope, TagFilter(ignored = false), 0, wanted).second)
+        else {
+            val found = tagFinding.findOrNew(scope, store.id, piece, wanted)
+            val used = uses(found.mapNotNull { it.tag }).associateBy { it.key }
+            found.mapNotNull { f -> f.tag?.let { used[it.stats.key] } ?: f.entry?.let(::newTag) }
+        }
+    }
+
+    /**
+     * The tags [found] as values to add, each with its group and the universe it is of — the interface marking a tag of
+     * a universe none of the work's.
+     */
+    private fun uses(found: List<NamedTag>): List<FacetValueUse> {
+        val universes = showing.universeNames(found.mapNotNull { it.sort.universe })
+        return found.map { t ->
+            FacetValueUse(
+                t.stats.key,
+                t.name.name,
+                t.stats.counts.works,
+                null,
+                group = TagGroupKey.forValue(t.sort.group),
+                tagUniverse = t.sort.universe?.let { tagUniverse(it, universes) },
+            )
+        }
     }
 
     /** An entry [e] of a catalogue offered as a new tag. */

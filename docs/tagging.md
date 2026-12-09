@@ -1,0 +1,293 @@
+# Tagging works by norm: groups, universes, and how an AI marks works
+
+A design to be agreed (owner, 2026-12-09), not built yet. It makes the normative tags a vocabulary a reader — the
+owner or an AI agent — can mark a work with by fixed rules, and lets a large number of works be marked so.
+
+## 1. What a tag is
+
+A tag says what IS in the work — its genre, who tells it, where and when it happens, what happens in it, how its
+characters and its world stand against the canon, who is hurt or dies. It is not a difference from the canon: a
+canon event the work retells is tagged as any other ("Турнир трёх волшебников" whether it goes as in the canon or
+not). Only the two groups of deviations are told against the canon, by their meaning.
+
+## 2. The data
+
+The groups and the tags' new columns are in the dictionaries database. What the AI agents note and decide — `work_statement`,
+`work_statement_tag`, `work_digest`, `universe_fact`, `agent_decision` — is a database of its own, `agents` — the notes and decisions of the AI agents (owner, 2026-12-09: "make it a separate
+database", "a database of the AI agents' notes and decisions"), with its own migrations (`db/agents`) and schema
+(`schema/agents.sql`): its references
+to works, tags, groups and universes are numbers and keys of the dictionaries, no foreign keys across the two; the code
+keeping them (a work merged or taken out, a tag merged, a universe merged, a tag or a universe removed) moves or
+refuses as a foreign key would. Each its own migration, its schema written with it.
+
+**The dictionaries keep only what was decided** (owner, 2026-12-09): the tags made, their names, groups, universes and
+hierarchy, and the tags answered on works (`work_facet_correction`) — the same rows the owner's own work makes. How it
+was arrived at — the statements, the digests, the facts, the proposals, the decisions with their rules and reviews —
+is in `agents` alone; a decision undone there is undone in the dictionaries by the code applying it.
+
+- **`tag_group`** — the groups, one list for the whole application (owner): `key` VARCHAR primary key, `position`
+  INT (the order shown), `spoiler` BOOLEAN. Their names are words of the interface, by the key (web interface and the
+  extension's `i18n.js`; a key with no word fails the build, as the task kinds do) — never in the table or the
+  backend. Rows made by the migration:
+
+  | key | what | spoiler |
+  |---|---|---|
+  | `direction` | джен, гет, слэш, фемслэш, смешанная; "элементы гета/слэша" | no |
+  | `genre` | фэнтези, фантастика, детектив, ужасы, мистика, приключения, романтика, юмор, драма, поэзия… | no |
+  | `tone` | the mood: ангст, флафф, дарк, стёб, Hurt/Comfort, уют, чёрный юмор | no |
+  | `canon-relation` | how the work stands to its canon: AU, ООС, постканон, преканон, пропущенная сцена, согласование с каноном, fix-it, ретеллинг, кроссовер, "читать без знания канона можно" | no |
+  | `narration` | person and form: first, second, third person, several voices; tense; an unreliable narrator; non-linear; letters, diaries, chats; a collection of drabbles; songfic; obscene language | no |
+  | `place` | where, and its milieu: the universe's places, the real world's countries and cities, a school, a hospital, the aristocracy, the underworld, the army | no |
+  | `time` | centuries, decades, years, eras of the universe, a year of school, seasons and holidays | no |
+  | `characters` | who is in it, not against the canon: OC, Mary Sue, the protagonist's sex, races and beings (vampire, elf, demon), ages, trades, orientation | no |
+  | `relationships` | how relations go: slow burn, friends to lovers, enemies to lovers, arranged marriage, soulmates, a love triangle, an unhealthy relationship | no |
+  | `premises` | the plot's device: попаданцы of every kind, time travel, a time loop, reincarnation, omegaverse, genderswap, LitRPG, "back to the USSR" | no |
+  | `themes` | philosophy, psychology, friendship, family, religion, politics, loneliness, growing up, moral dilemmas, drugs, alcohol, smoking | no |
+  | `canon-events` | the universe's canon events that take place in the work | yes |
+  | `character-deviations` | a character or a relation of characters other than in the canon (Гарри — девушка, Снейп — опекун Гарри, Снейп жив, Дамбигад) | no |
+  | `universe-deviations` | the world itself other than in the canon (Волдеморт победил, родители Гарри живы) | no |
+  | `harm` | violence and what befalls characters: violence, torture, self-harm, accidents, grave injuries, deaths (a temporary death among them), named or general | yes |
+  | `ending` | happy, unhappy, open, several endings | yes |
+  | `sex` | the sexual content: the kinds of sex, BDSM, kinks, PWP, rape, dub-con, underage, incest | no |
+  | `game` | of games: 2D/3D CG, animation, voice, platform, the game's genre, censorship, AI CG | no |
+  | `service` | the sites' service marks: a fandom battle, "don't copy", "edited by AI", a part of a series — never offered by the model | no |
+  | `misc` | everything not sorted yet — every existing tag at first | no |
+
+  There is no group of warnings (owner, 2026-12-09): a warning is a tag of the group it is about — sexual violence
+  of `sex`, violence and death of `harm`, drugs of `themes`, obscene language of `narration`. `characters` says who is in
+  the work; `character-deviations` how one differs from the canon; `canon-relation` is the work's kind against its canon
+  as a whole, `universe-deviations` what in the world is other.
+
+  A group holds any number of a work's tags: one narration is usual, many times and deaths are usual too — no rule of
+  "one value" in the data; the questionnaire says what is usual.
+- **`normalized_tag.tag_group`** VARCHAR NOT NULL, `'misc'` by default, a foreign key to `tag_group` (no cascade: a
+  group with tags is not deleted).
+- **`normalized_tag.fandom`** BIGINT NULL, a foreign key to `fandom` (the application's normative universe; no
+  cascade): the one universe the tag is of, none for a general tag. A tag of a universe is offered only to a work of
+  that universe (§3). Universes merged (`MERGED`) move their tags to the one kept, in the same write.
+- The hierarchy stays as it is (`normalized_tag_parent`). A tag of a universe may sit under a general tag ("Смерть
+  Сириуса Блэка" under "Смерть персонажа"); a general tag under a tag of a universe is refused.
+
+- **`work_statement`** — what an AI reader says a work has (owner, 2026-12-09: "a table of the AI's statements about
+  the work"), kept so that a dictionary changed is matched again without reading the work again:
+  `id` identity; `work` — the normalized work (`normalized_work`, no cascade); `facet` — the field it is of (the tags,
+  the main or the secondary characters, the pairings); `tag_group` — of a statement of the tags, null else; `text` — the statement in
+  the reader's words; `quote` — the words of the work it rests on, verbatim, null for a statement of the whole work;
+  `item` — the site's item quoted (`item.internal_id`), `part` — its chapter as the source keeps it, `place` — the
+  chapter's title as shown ("Глава 3. Турнир", "аннотация"), `url` — the chapter's address with a text fragment
+  (`#:~:text=`) opening it at the quote, as the tags by text make it; `reader` — the model that read (its id);
+  `said_at`; `proposed` — the tag the matcher proposed when no tag says it, null else. Of the normalized work: it
+  travels in `WorkMembership.merge` (all to the work kept) and `takeOut` (those quoting the item taken out go with it).
+- **`work_statement_tag`** — the tags the matcher found saying a statement (`statement`, `tag`, `matched_at`; one, two
+  "at once", or none), no cascade; tags merged move their rows to the tag kept. A tag answered on a work by the matcher
+  is answered as the owner's are (`work_facet_correction`); these rows say which statements it rests on.
+- **`universe_fact`** — what an AI knows of a universe's canon (owner, 2026-12-09: "a table of the AI's knowledge of
+  universes"): its events, places, eras and terms by their canon names, in the canon's order, so that readers and
+  matchers of every work name them alike and a deviation is told against what the canon says: `id`; `fandom` (no
+  cascade); `tag_group` (canon-events, place, time, …); `name` — the canon's name (the published translation's);
+  `text` — what it is, briefly; `ordinal` — its place in the canon's time line, null for what has none; `when_said` —
+  the canon's own dating ("1994–1995, четвёртый курс"), null if none; `source` — the address it rests on (the
+  canon's chapter, a Fandom wiki page, a reliable reference) and `quote`; `tag` — the tag made of it, null till one is;
+  `reader`, `said_at`. Facts of universes merged move to the one kept. Shown on the screen of a universe, by group and
+  in the time line's order, each with its source and its tag.
+- **`work_digest`** — the digest of a portion (§7a; owner, 2026-12-09): `id`; `work` (the normalized work, no
+  cascade); `item` — the item read (`item.internal_id`); `first_part`, `last_part` — the parts it covers, as the source
+  keeps them; `text`; `reader`; `said_at`. Of the normalized work as `work_statement` is (merge, takeOut by item). A
+  work grown is composed again over the digests kept, its old portions never read again. Shown on the screen of a work
+  as the work told chapter by chapter, folded by default.
+- **`agent_decision`** — every decision an agent made by the rules of §9 (a tag's group or universe, a tag made,
+  merged, split, a statement matched), so that a rule corrected re-decides exactly what it decided: `id`; `kind`; `subject`
+  — the keys decided of (tags, statements, a universe) as JSON; `decision` — what was decided, as JSON; `rule` — the
+  rule of §9 it follows (its number and the instruction's version); `why`; `agent` (the model); `reviewed` — the
+  reviewer's verdict (agreed, changed, sent to a second reviewer) and `reviewer`; `decided_at`; `undone_at` — when a
+  later decision replaced it. Shown on the tags screen as a tag's history of decisions, and as the list of a rule's
+  decisions.
+- **Shown** on the screen of a work right above its tags (the source data of the field stands above it): the
+  statements by group, each with its quote, its place as a link opening the chapter at the quote, its tags or its
+  proposal; a spoiler group's behind the eye as its tags are. The extension's page shows them above the tags as well,
+  compactly (a group's statements folded to a line, opened by a press).
+- API: `GET /api/items/{source}/{item}/statements`; `POST` the same (a reader's statements of the work, many at once);
+  `PUT /api/items/{source}/{item}/statements/{id}/tags` (the matcher's tags and proposal); `DELETE` a statement.
+
+## 3. A tag of a universe is offered to the works of its universe alone
+
+The pattern is the characters' (`CharacterVocabulary`): the vocabulary of the tags facet gets `allowed` — the general
+tags and the tags of the work's universes, `WorkUniverses.universesOf` (the confirmed ones, and those the model gives
+more likely than not, unless rejected; only the confirmed once the universe is complete), each with the universes
+above it (`fandom_parent`). A crossover takes the tags of any of its universes. `allowed` then holds where it holds
+for the characters: the suggester's task, the chances shown, the candidates of "…", and also the tags by text
+(`TextTags.leftOut`). The search of a tag to add finds every tag, a tag of another universe told so beside its name.
+
+## 4. Spoilers
+
+A work the user has not graded shows behind an eye the tags of a spoiler group that are of a universe (owner,
+2026-12-09: "hide only the tags bound to a universe") — "Смерть Сириуса Блэка" hidden, "Насилие" and "Смерть
+основных персонажей" shown, a reader wanting them before reading; its answers, the sites' tags and the
+model's offers alike (an offer "смерть Сириуса, 80 %" tells what the eye hides). Pressed, the eye opens them for that
+work while it is open. A graded work shows them as any other. In the web interface and the extension alike.
+
+## 5. The screens
+
+- **Tags screen:** a tag's group (a choice) and its universe (the universes' picker), the list filtered by both; the
+  group and the universe of many tags set at once from the list.
+- **A work's tags** (screen of a work, the extension's page): the tags shown by groups, each group under its word, in
+  the groups' order; the values carry their group (`Candidate`, the facet's values). A group with no
+  value on the work — no answer, no site's tag, no offer — is not shown (owner, 2026-12-09).
+- API: `TagInfo.group`, `TagInfo.universe`; `GET /api/tags/groups`; `PUT /api/tags/group`, `PUT /api/tags/universe`
+  (one tag or many). Scenarios: a tag of a universe not offered to a work of another; offered to a crossover; a spoiler
+  hidden on an ungraded work and open on a graded one.
+
+## 6. Sorting the existing tags (first)
+
+Every tag is in `misc` after the migration. The tags most used — the first 1000 by works — are sorted by agents, the
+works themselves not read:
+
+1. **What a tag is told by:** its names (its own, the sites' variants, the entry's labels), the sites' descriptions,
+   the tags above and under it, the site it comes from (fanfics.me's events are of a fandom's encyclopedia), and the
+   universes of the works it is on: a tag whose works are nearly all of one universe is of it.
+2. **An agent per portion of 50** gives each tag a group, a universe or none, and a word why; **a reviewer per
+   portion** checks it; a disagreement goes to a second reviewer. What is decided is written; the owner gets the
+   summary.
+3. A tag that is in fact two (a genre and a time at once) is split by the rules of §9, its works answered by both.
+
+## 7. Marking a work (after)
+
+Three steps — a reader, a matcher, the normalization — never one agent reading and matching.
+
+1. **The reader** reads the work (its texts in the application, its annotation, the sites' tags as hints only) and
+   answers the questionnaire of every group (§8) in free words, each statement with its place: a quote and a chapter.
+   It is never shown the tag dictionary: it says what the work has, not which tag is closest, and what has no tag yet
+   is not lost. Its statements are kept — they are matched again when the dictionary grows, never read again.
+2. **The matcher** takes each statement to the tags of its group (general ones and those of the work's universes): a
+   tag that says it; a tag that is wider (the statement also proposes a narrower one under it); none (it proposes a
+   tag, named as the statement says it). It answers on the work with the tags that say it, as the owner would; what it
+   proposes is kept apart, with the statements and the works it came from.
+3. **Normalization of the proposals**, a step of its own once a portion of works is read: the proposed tags of all
+   those works, side by side with the existing tags of their group and universes, each proposal decided as one of
+   - **the same as an existing tag** — the works get that tag, the proposal goes;
+   - **two existing tags at once** ("Снейп — опекун и отчим") — the works get both;
+   - **narrower than an existing tag** — a new tag under it, or the wider one alone when the difference says nothing a
+     reader would choose by;
+   - **new** — a new tag, its group, its universe, its place in the hierarchy;
+   - **the same as another proposal** — one tag for them;
+
+   and the existing tags seen so are decided too: two that mean one thing merged, one that means two things split
+   (its works answered anew by the statements kept). A new tag's name is the canon's — the published translation's —
+   never one work's wording. **The decisions are the AI's, by the rules of §9** (owner: the owner does not tag books,
+   least of all unread ones): a normalizer decides a portion, an independent reviewer checks every decision against
+   the rules and the statements, a disagreement goes to a second reviewer, and the owner gets a summary of what was
+   made, merged and split — to point at errors afterwards, never to decide beforehand. An error the owner points at is
+   fixed through the instruction, never by hand alone: the rule that let it through is corrected or a new one written
+   into §9, then every decision that rule made is decided again by it. The works then get the tags decided, from the statements kept — the reader is not asked
+   again.
+
+A first run over the top 100 works tries the questionnaires and shows what the dictionary lacks; the owner's
+corrections of it make the rules of the large runs.
+
+## 7a. A work larger than a reader's context
+
+A reader never holds a long work whole; a work is read in portions and composed.
+
+1. **Portions.** The text is the work's fullest item's (the card's item), its parts in order
+   (`GET /api/items/{source}/{item}` lists them, `…/parts/{partId}` gives each). Parts are joined in order into
+   portions of about 60 000 tokens of text; a part longer than that is cut at a paragraph, the next piece beginning
+   two paragraphs before the cut. A work of no kept text is read by its annotation and the sites' words alone, its
+   statements saying so.
+2. **Readers of portions, side by side.** Each gets its portion, the work's annotation, the sites' words (as hints),
+   the facts of the work's universes (§2, the canon's names) and where the portion stands ("chapters 12–18 of 40") —
+   never the other portions. It answers the questionnaires for what its portion shows, each statement with its quote
+   and place, and writes the portion's **digest** (kept in `work_digest`): who acts, where and when, what happens, how things stand at its
+   end, and what is left open ("Сириус ранен — выживет ли, не сказано").
+3. **The composer**, one per work, reads the digests in order (40 portions are some 16 000 words) and the portions'
+   statements, and makes the work's statements: of the whole (the narration throughout, the span of time, the main
+   places), the fates as the whole work tells them (a death undone later is a temporary death — said so, not dropped; an injury healed is said so), a statement repeated
+   by portions kept once with its first clear quote. A question the digests cannot settle sends it to the parts the
+   digests point at — those alone, never the work again.
+4. **A work that grows** (chapters added on a site) is read from its first part not read yet: the portions after it,
+   then the composer again over all the digests. A statement keeps the part it quotes, a digest the parts it covers,
+   so what was read is known.
+5. **What is important enough to say is measured by a window, never by the whole work** (owner, 2026-12-09: what is
+   important for a size — 10k, 100k tokens — is taken as important a priori). A statement is made of what matters
+   within the stretch of text of its window — a portion, about 60 000 tokens (owner: "60k tokens is fine too") — as it would in a work of that
+   length: an event that fills a chapter of a long work is said as it would be of a midi wholly about it. So every
+   portion's reader judges alone, the composer never drops a statement as minor for the whole, and a work of 30 000
+   tokens and a part of one of 3 million are read by the same measure. The sizes: a work up to one window is read in
+   one portion by one reader (no composer but the reader itself); above, by portions as above.
+6. **Order.** The universes' facts first, for a universe of many works (its canon names are what the portions'
+   readers name things by); then the works by the lists' order.
+
+## 8. The questionnaires
+
+Asked of the reader for every work; every answer with its quote and chapter, "nothing" a valid answer.
+
+- **genre:** What is the work's direction (джен, гет, слэш, фемслэш, смешанная)? Its genres, as a reader would name
+  them — romance, adventure, detective, horror, humour, drama, angst, fluff, PWP? Is it an alternative universe, a
+  crossover, a fix-it, a retelling, a missing scene, a sequel?
+- **narration:** Whose voice tells it — first person (whose), second, third (limited to whom, or omniscient)? Does it
+  change — several first persons, chapters by other characters? Letters, diaries, documents?
+- **place:** Where does it happen — the places of the universe (Хогвартс, Нора, Министерство магии) and of the real
+  world (Лондон, Россия), a fictional world of the work's own? Where most of it happens, and which places are passing.
+- **time:** When — a century, a decade, a year, an era of the universe (the Marauders' time, after the war), a year of
+  school, a time travel (from when to when)? How long does it last?
+- **canon-events:** Which events of the universe's canon take place in the work, as they are named in the canon
+  (Турнир трёх волшебников, Битва за Хогвартс, Чунин-экзамен), retold or changed? Which are only remembered?
+- **character-deviations:** For each main character: what in them differs from the canon — sex, age, origin, family,
+  powers, character, side, title, fate? Which relations differ — guardian, parent, sibling, mentor, enemy, lover?
+- **universe-deviations:** What in the world differs from the canon — its laws, history, politics, magic, a
+  character's absence or presence that changes the world?
+- **harm:** Who is gravely hurt, falls ill, is maimed, dies, is killed — by whom, by accident or by intent? Is a death
+  undone later — a temporary death (resurrection, a time loop, a return)? Torture, violence (only as the work states it)?
+
+- **characters, main and secondary** (owner, 2026-12-09: the main ones too, checked against the sites; some sites —
+  author.today — name none; the author's naming "important, but not the most important sign"). The reader of a
+  portion names every character who acts or speaks in it, by the canon name, each with a quote of an action or a line,
+  and their role in the portion:
+  - **central** — the portion is about them: its point of view is theirs, or their aims and choices move what happens;
+  - **active** — they act or speak, but the portion is not about them.
+
+  A character only mentioned, remembered or listed is none. The composer makes the work's cast of the portions':
+  **main** — a narrator of the work, or central in at least a quarter of its portions (in a work of one portion:
+  central in it); **secondary** — every other active one. **Pairings** (owner, 2026-12-09) are read too: the reader
+  names every romantic or sexual relationship the portion shows, its members and a quote; the composer keeps those of
+  the work as its pairings, and **both members of a pairing with a main character are main** — a pairing is of the
+  main characters. What the sites say is weighed after the text, not before:
+  - a character a site names whom the text makes main — main, the site agreeing;
+  - one a site names whom the text makes only active — secondary, the statement saying the site names them main;
+  - one a site names who never acts or speaks — none, the statement saying so (a site naming a character only
+    mentioned, a crossover's other half never come);
+  - a main one no site names — main, the statement saying the sites are silent.
+
+  The matcher takes each to the characters of the work's universes (`CharacterVocabulary`'s `allowed`, found by the
+  names and spellings as the screen's search finds them) and answers the work's main and secondary characters and its pairings
+  with them; the owner's own answers stay (rule 8 of §9), a disagreement with them reported. A canon character the universe
+  lacks is proposed for Wikidata (by the skill's rules); an original character of the work is said so and not proposed.
+
+## 9. The rules of the dictionary (for the AI)
+
+The agents decide by these alone; every decision quotes the rule it follows.
+
+1. **One meaning, one tag.** Two tags a reader would choose a work by alike are one: merged, the more common name kept
+   (the canon's, the published translation's). Tags that differ in what a reader would choose by stay two, told apart.
+2. **A tag means one thing.** A tag that says two things a work may have apart ("драма и ангст", "Гарри — девушка и
+   лорд") is split into the two; its works get both; it is kept only if it is a fixed name of its own (a site's genre
+   that means one thing as a whole).
+3. **Wider and narrower.** A narrower tag goes under the wider one; a work gets the narrowest that says what it has,
+   the wider ones follow from the hierarchy. A narrower tag is made only when it is something a reader chooses by
+   (a canon event, a named death, a particular deviation), never for a shade one work alone has.
+4. **The universe of a tag.** A tag that names anything of one universe (its people, places, events, terms, years of
+   its school) is of that universe; a tag that would fit any work is general. A general idea of one universe
+   ("Гарри — девушка") is of the universe; its general form ("смена пола персонажа") is a general tag above it.
+5. **The group of a tag** is what the tag says, by §2's table; a tag of two groups is split (rule 2).
+6. **A name.** In Russian, a noun phrase, as the canon names it (the published translation; a Fandom wiki's title
+   when there is none); a deviation as "<who> — <what>" ("Снейп — опекун Гарри"); a time as the century, decade,
+   year or the universe's era by its canon name; no site's format, no work's wording.
+7. **A new tag** is made when a statement has no tag saying it, and either two works read so far state it, or it is
+   a canon event, a canon place or a canon era of the universe (named by the canon itself). Otherwise the statement
+   waits, kept, for a second work.
+8. **What the owner set stays.** A tag the owner named, merged, told apart, bound, ignored or set a group or a universe
+   of is not changed by a rule; a rule that would change it is reported instead.
+
+## 10. Open points
+
+- Which groups are spoilers beyond `canon-events`, `harm` and `ending`.
+- The first portion's 50 tags as a trial before the 1000.

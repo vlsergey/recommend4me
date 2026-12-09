@@ -112,6 +112,14 @@ enum class Refusal(val code: String, private val params: List<String> = emptyLis
     TAG_THROUGH("tagThrough"),
 
     /**
+     * A general tag under a tag of a universe (docs/tagging.md, section 3): its works of every universe would not be.
+     */
+    TAG_GENERAL_UNDER_UNIVERSE("tagGeneralUnderUniverse"),
+
+    /** No such statement of the work, no such digest of it, no such fact of a universe, no such decision. */
+    NO_SUCH_NOTE("noSuchNote"),
+
+    /**
      * A name typed for a facet of the dictionary's entries alone — a universe, a pairing — that is no entry of it;
      * [params] "value".
      */

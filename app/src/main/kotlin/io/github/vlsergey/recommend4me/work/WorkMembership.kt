@@ -21,7 +21,11 @@ import org.jooq.impl.DSL
  * an item gone from the library — and what goes with a work as it is: the user's word on it and on its pairs, its
  * grades, its mark of interest. Nothing the user said is lost.
  */
-class WorkMembership(private val db: DSLContext) {
+class WorkMembership(
+    private val db: DSLContext,
+    /** What is kept of the works outside the dictionaries, moved after them; none where no work changes its items. */
+    private val notes: WorkNotes?,
+) {
 
     /**
      * The normalized work [from] merged into [into]: every item of it bound to [into], the words on it moved to [into]
@@ -29,27 +33,29 @@ class WorkMembership(private val db: DSLContext) {
      * newest of the two the one that stands — of the [single] facets one value — its series said the series of [into]
      * ([SeriesGroups.merged]), and [from] gone.
      */
-    fun merge(from: Long, into: Long, now: Instant, single: Set<String> = emptySet()) = db.transaction { c ->
-        val tx = DSL.using(c)
-        tx.update(SITE_WORK)
-            .set(SITE_WORK.NORMALIZED, into)
-            .set(SITE_WORK.BOUND_AT, now)
-            .where(SITE_WORK.NORMALIZED.eq(from))
-            .execute()
-        moveRelations(tx, from, into, now)
-        tx.update(WORK_RATING).set(WORK_RATING.WORK, into).where(WORK_RATING.WORK.eq(from)).execute()
-        keepNewestGrade(tx, into)
-        val i = WORK_INTEREST
-        val marks = tx.selectFrom(i).where(i.WORK.`in`(from, into)).fetch()
-        marks
-            .maxByOrNull { it.markedAt!! }
-            ?.let { newest -> putInterest(tx, into, newest.interesting!!, newest.markedAt!!) }
-        giveWord(tx, from, into, newestOnly = true)
-        keepOneOfSingle(tx, into, single)
-        SeriesGroups.merged(tx, from, into)
-        WorkChanges.changed(tx, listOf(into), WorkDatum.MEMBERS, now)
-        tx.deleteFrom(NORMALIZED_WORK).where(NORMALIZED_WORK.ID.eq(from)).execute()
-    }
+    fun merge(from: Long, into: Long, now: Instant, single: Set<String> = emptySet()) =
+        db.transaction { c ->
+                val tx = DSL.using(c)
+                tx.update(SITE_WORK)
+                    .set(SITE_WORK.NORMALIZED, into)
+                    .set(SITE_WORK.BOUND_AT, now)
+                    .where(SITE_WORK.NORMALIZED.eq(from))
+                    .execute()
+                moveRelations(tx, from, into, now)
+                tx.update(WORK_RATING).set(WORK_RATING.WORK, into).where(WORK_RATING.WORK.eq(from)).execute()
+                keepNewestGrade(tx, into)
+                val i = WORK_INTEREST
+                val marks = tx.selectFrom(i).where(i.WORK.`in`(from, into)).fetch()
+                marks
+                    .maxByOrNull { it.markedAt!! }
+                    ?.let { newest -> putInterest(tx, into, newest.interesting!!, newest.markedAt!!) }
+                giveWord(tx, from, into, newestOnly = true)
+                keepOneOfSingle(tx, into, single)
+                SeriesGroups.merged(tx, from, into)
+                WorkChanges.changed(tx, listOf(into), WorkDatum.MEMBERS, now)
+                tx.deleteFrom(NORMALIZED_WORK).where(NORMALIZED_WORK.ID.eq(from)).execute()
+            }
+            .also { notes?.merged(from, into) }
 
     /**
      * The words on the pairs of the work [from] given to [into], a word [into] has kept, none of [into] with itself.
@@ -163,60 +169,70 @@ class WorkMembership(private val db: DSLContext) {
      * the grades given through the item go with it, the work's current grade, its mark and its corrections stand on
      * both after.
      */
-    fun takeOut(key: ItemKey, now: Instant): Long = db.transactionResult { c ->
-        val tx = DSL.using(c)
-        val old =
-            tx.select(SITE_WORK.NORMALIZED)
-                .from(SITE_WORK)
-                .where(SITE_WORK.SOURCE.eq(key.source), SITE_WORK.ITEM.eq(key.id))
-                .fetchOne()!!
-                .value1()!!
-        val current = currentGrades(tx, old).firstOrNull()
-        val mark = tx.selectFrom(WORK_INTEREST).where(WORK_INTEREST.WORK.eq(old)).fetchOne()
-        val id =
-            tx.insertInto(NORMALIZED_WORK).defaultValues().returningResult(NORMALIZED_WORK.ID).fetchOne()!!.value1()!!
-        tx.update(SITE_WORK)
-            .set(SITE_WORK.NORMALIZED, id)
-            .set(SITE_WORK.BOUND_AT, now)
-            .where(SITE_WORK.SOURCE.eq(key.source), SITE_WORK.ITEM.eq(key.id))
-            .execute()
-        tx.update(WORK_RATING)
-            .set(WORK_RATING.WORK, id)
-            .where(WORK_RATING.WORK.eq(old), WORK_RATING.SOURCE.eq(key.source), WORK_RATING.ITEM.eq(key.id))
-            .execute()
-        if (current != null) {
-            giveGrade(tx, id, key, current)
-            members(tx, old).firstOrNull()?.let { giveGrade(tx, old, it, current) }
-        }
-        if (mark != null) putInterest(tx, id, mark.interesting!!, mark.markedAt!!)
-        giveWord(tx, old, id, newestOnly = false)
-        WorkChanges.changed(tx, listOf(old, id), WorkDatum.MEMBERS, now)
-        id
-    }
+    fun takeOut(key: ItemKey, now: Instant): Long =
+        db.transactionResult { c ->
+                val tx = DSL.using(c)
+                val old =
+                    tx.select(SITE_WORK.NORMALIZED)
+                        .from(SITE_WORK)
+                        .where(SITE_WORK.SOURCE.eq(key.source), SITE_WORK.ITEM.eq(key.id))
+                        .fetchOne()!!
+                        .value1()!!
+                val current = currentGrades(tx, old).firstOrNull()
+                val mark = tx.selectFrom(WORK_INTEREST).where(WORK_INTEREST.WORK.eq(old)).fetchOne()
+                val id =
+                    tx.insertInto(NORMALIZED_WORK)
+                        .defaultValues()
+                        .returningResult(NORMALIZED_WORK.ID)
+                        .fetchOne()!!
+                        .value1()!!
+                tx.update(SITE_WORK)
+                    .set(SITE_WORK.NORMALIZED, id)
+                    .set(SITE_WORK.BOUND_AT, now)
+                    .where(SITE_WORK.SOURCE.eq(key.source), SITE_WORK.ITEM.eq(key.id))
+                    .execute()
+                tx.update(WORK_RATING)
+                    .set(WORK_RATING.WORK, id)
+                    .where(WORK_RATING.WORK.eq(old), WORK_RATING.SOURCE.eq(key.source), WORK_RATING.ITEM.eq(key.id))
+                    .execute()
+                if (current != null) {
+                    giveGrade(tx, id, key, current)
+                    members(tx, old).firstOrNull()?.let { giveGrade(tx, old, it, current) }
+                }
+                if (mark != null) putInterest(tx, id, mark.interesting!!, mark.markedAt!!)
+                giveWord(tx, old, id, newestOnly = false)
+                WorkChanges.changed(tx, listOf(old, id), WorkDatum.MEMBERS, now)
+                id
+            }
+            .also { notes?.takenOut(key, it) }
 
     /**
      * The item gone from the library: its work with it, of no other item, with all the user said; else what was given
      * through it stays, through another item.
      */
-    fun forget(key: ItemKey) = db.transaction { c ->
-        val tx = DSL.using(c)
-        val id =
-            tx.select(SITE_WORK.NORMALIZED)
+    fun forget(key: ItemKey) {
+        val work =
+            db.select(SITE_WORK.NORMALIZED)
                 .from(SITE_WORK)
                 .where(SITE_WORK.SOURCE.eq(key.source), SITE_WORK.ITEM.eq(key.id))
                 .fetchOne()
-                ?.value1() ?: return@transaction
-        val current = currentGrades(tx, id).firstOrNull()
-        tx.deleteFrom(SITE_WORK).where(SITE_WORK.SOURCE.eq(key.source), SITE_WORK.ITEM.eq(key.id)).execute()
-        tx.deleteFrom(WORK_RATING)
-            .where(WORK_RATING.WORK.eq(id), WORK_RATING.SOURCE.eq(key.source), WORK_RATING.ITEM.eq(key.id))
-            .execute()
-        val left = members(tx, id).firstOrNull()
-        if (left == null) tx.deleteFrom(NORMALIZED_WORK).where(NORMALIZED_WORK.ID.eq(id)).execute()
-        else {
-            if (current != null) giveGrade(tx, id, left, current)
-            WorkChanges.changed(tx, listOf(id), WorkDatum.MEMBERS, Instant.now())
+                ?.value1() ?: return
+        val gone = db.transactionResult { c ->
+            val tx = DSL.using(c)
+            val current = currentGrades(tx, work).firstOrNull()
+            tx.deleteFrom(SITE_WORK).where(SITE_WORK.SOURCE.eq(key.source), SITE_WORK.ITEM.eq(key.id)).execute()
+            tx.deleteFrom(WORK_RATING)
+                .where(WORK_RATING.WORK.eq(work), WORK_RATING.SOURCE.eq(key.source), WORK_RATING.ITEM.eq(key.id))
+                .execute()
+            val left = members(tx, work).firstOrNull()
+            if (left == null) tx.deleteFrom(NORMALIZED_WORK).where(NORMALIZED_WORK.ID.eq(work)).execute()
+            else {
+                if (current != null) giveGrade(tx, work, left, current)
+                WorkChanges.changed(tx, listOf(work), WorkDatum.MEMBERS, Instant.now())
+            }
+            left == null
         }
+        notes?.forgotten(key, work, gone)
     }
 
     /** A grade of a work: what is kept of it whatever item it stands through. */

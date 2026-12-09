@@ -6,6 +6,7 @@ import io.github.vlsergey.recommend4me.piece.PieceProjections
 import io.github.vlsergey.recommend4me.plugin.Plugins
 import io.github.vlsergey.recommend4me.source.SourceStore
 import io.github.vlsergey.recommend4me.source.Stores
+import io.github.vlsergey.recommend4me.suggestion.WorkTagUniverses
 import io.github.vlsergey.recommend4me.tag.TagRepository
 import io.github.vlsergey.recommend4me.task.Task
 import io.github.vlsergey.recommend4me.task.Tasks
@@ -54,6 +55,7 @@ class TextTags(
     private val events: ApplicationEventPublisher,
     private val tasks: Tasks,
     private val projections: PieceProjections,
+    private val universes: WorkTagUniverses,
 ) {
     private val models = TagTextModelRepository(databases.dictionaries.dsl)
 
@@ -69,7 +71,10 @@ class TextTags(
         val model = models.read()
         val started = System.currentTimeMillis()
         val left = leftOut(store, facet, itemId)
-        val vectors = store.tags.vectors.vectors(reading.plugin, reading.encoder.id).filterKeys { it !in left }
+        val held = store.tags.vectors.vectors(reading.plugin, reading.encoder.id).filterKeys { it !in left }
+        // A tag of a universe the work is not of, never offered
+        val barred = universes.barred(store, itemId, held.keys)
+        val vectors = held.filterKeys { it !in barred }
         var windows = 0
         val tags =
             TagPlaces(store, itemId, reading, store.tagTextAnswers.ofItem(itemId)).found(vectors, model) {

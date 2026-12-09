@@ -3,6 +3,7 @@ package io.github.vlsergey.recommend4me.suggestion
 import io.github.vlsergey.recommend4me.cast.CastReading
 import io.github.vlsergey.recommend4me.cast.SaidLines
 import io.github.vlsergey.recommend4me.database.DatabaseRefused
+import io.github.vlsergey.recommend4me.database.Which
 import io.github.vlsergey.recommend4me.draft.WorkDrafts
 import io.github.vlsergey.recommend4me.encoder.TextEncoder
 import io.github.vlsergey.recommend4me.item.EveryItemFacets
@@ -10,6 +11,7 @@ import io.github.vlsergey.recommend4me.laps.Laps
 import io.github.vlsergey.recommend4me.plugin.Plugins
 import io.github.vlsergey.recommend4me.source.FacetDef
 import io.github.vlsergey.recommend4me.source.SourceStore
+import io.github.vlsergey.recommend4me.tag.TagRepository
 import io.github.vlsergey.recommend4me.universe.LayerDraft
 import org.springframework.stereotype.Component
 
@@ -166,6 +168,7 @@ internal class FacetChain(
                 made,
                 read.characters,
                 read.answers,
+                Which.of(kept.values.mapNotNull(TagRepository::idOf)),
                 site = read.site,
             )
         val lines = linesOf(store, facet, vocabulary, read)

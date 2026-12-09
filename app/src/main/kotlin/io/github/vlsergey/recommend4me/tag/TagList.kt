@@ -12,13 +12,16 @@ import org.jooq.impl.DSL
 /**
  * What the list of the tags is asked for: [query] — of a name of theirs on a site, the user's, the one worked out or of
  * an entry's, any case; [with] — the sites a tag is used on and the catalogues it is bound to an entry of, every one;
- * [without] — none of them; [ignored] — the tags the user ignores alone, or those not; either when null.
+ * [without] — none of them; [ignored] — the tags the user ignores alone, or those not; either when null; [group] — the
+ * tags of the group alone; [universe] — of the universe alone.
  */
 data class TagFilter(
     val query: String? = null,
     val with: Set<String> = emptySet(),
     val without: Set<String> = emptySet(),
     val ignored: Boolean? = null,
+    val group: String? = null,
+    val universe: Long? = null,
 )
 
 /**
@@ -71,7 +74,9 @@ class TagList(private val db: DSLContext) {
         val with = filter.with.map(::from).fold(DSL.noCondition(), Condition::and)
         val without = filter.without.map { from(it).not() }.fold(DSL.noCondition(), Condition::and)
         val wanted = filter.query?.trim()?.takeIf { it.isNotEmpty() }?.let(::named) ?: DSL.noCondition()
-        return ignored.and(with).and(without).and(wanted)
+        val group = filter.group?.let { NORMALIZED_TAG.TAG_GROUP.eq(it) } ?: DSL.noCondition()
+        val universe = filter.universe?.let { NORMALIZED_TAG.FANDOM.eq(it) } ?: DSL.noCondition()
+        return ignored.and(with).and(without).and(wanted).and(group).and(universe)
     }
 
     /** A tag used on the site [source] or bound to an entry of the catalogue of that id. */

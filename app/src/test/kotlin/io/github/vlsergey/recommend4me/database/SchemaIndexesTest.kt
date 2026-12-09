@@ -1,5 +1,6 @@
 package io.github.vlsergey.recommend4me.database
 
+import io.github.vlsergey.recommend4me.database.agents.Public as AgentsSchema
 import io.github.vlsergey.recommend4me.database.app.Public as AppSchema
 import io.github.vlsergey.recommend4me.database.authorduplicates.Public as AuthorDuplicatesSchema
 import io.github.vlsergey.recommend4me.database.corrections.Public as CorrectionsSchema
@@ -24,6 +25,7 @@ class SchemaIndexesTest {
 
     private val schemas: List<Schema> =
         listOf(
+            AgentsSchema.PUBLIC,
             AppSchema.PUBLIC,
             AuthorDuplicatesSchema.PUBLIC,
             CorrectionsSchema.PUBLIC,

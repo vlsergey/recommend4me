@@ -121,7 +121,7 @@ class TagScreenSteps(
     /** The sources the screen of the tags filters by: [sources] among them. */
     @Then("the screen of the tags filters by the sources {string}, among others")
     fun sources(sources: String) {
-        val offered = tags.listTags(null, null, null, null, 0, 1).body!!.sources
+        val offered = tags.listTags(null, null, null, null, null, null, 0, 1).body!!.sources
         assertTrue(offered.containsAll(sources.split(", ")), "$offered")
     }
 
@@ -132,7 +132,7 @@ class TagScreenSteps(
             if (filter.startsWith("of "))
                 filter.removePrefix("of ").split(", not of ").let { it[0].split(", ") to it.getOrNull(1)?.split(", ") }
             else null to null
-        return tags.listTags(query, with, without, ignored, 0, PAGE).body!!.tags
+        return tags.listTags(query, with, without, ignored, null, null, 0, PAGE).body!!.tags
     }
 
     private companion object {

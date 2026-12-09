@@ -5,12 +5,16 @@ import io.github.vlsergey.recommend4me.api.model.Candidate
 import io.github.vlsergey.recommend4me.api.model.FacetSuggestions as ApiFacetSuggestions
 import io.github.vlsergey.recommend4me.api.model.MentionQuote
 import io.github.vlsergey.recommend4me.api.model.SuggestedValue
+import io.github.vlsergey.recommend4me.api.model.TagGroupKey
 import io.github.vlsergey.recommend4me.api.model.TextRange
+import io.github.vlsergey.recommend4me.database.Which
 import io.github.vlsergey.recommend4me.i18n.I18nKeys
 import io.github.vlsergey.recommend4me.refusal.Refusal
 import io.github.vlsergey.recommend4me.search.Search
 import io.github.vlsergey.recommend4me.source.SourceStore
 import io.github.vlsergey.recommend4me.source.Stores
+import io.github.vlsergey.recommend4me.tag.TagRepository
+import io.github.vlsergey.recommend4me.universe.FandomRepository
 import io.github.vlsergey.recommend4me.universe.NameSpellings
 import io.github.vlsergey.recommend4me.universe.UniverseFacet
 import io.github.vlsergey.recommend4me.universe.UniverseFacets
@@ -92,7 +96,12 @@ class SuggestionsController(
         val named = store.allNames(facet, found.candidates.map { it.key })
         // And how else they are spelled: a character, a pairing found as a site spells its Japanese names
         val spelled = facet in SPELLED
+        // Of the tags, the group of each and the universe it is of, by their keys
+        val sorts =
+            if (facet !in store.tagFacets) emptyMap()
+            else store.tags.sorts.of(Which.of(found.candidates.mapNotNull { TagRepository.idOf(it.key) }))
         return found.candidates.map {
+            val sort = TagRepository.idOf(it.key)?.let(sorts::get)
             val name = found.names[it.key] ?: it.key
             val names = named[it.key]?.let { all -> (listOf(name) + all).distinct() }
             Candidate(
@@ -106,6 +115,8 @@ class SuggestionsController(
                 description = described[it.key],
                 names = names,
                 spellings = if (spelled) NameSpellings.of(names ?: listOf(name)) else null,
+                group = sort?.let { s -> TagGroupKey.forValue(s.group) },
+                tagUniverse = sort?.universe?.let(FandomRepository::value),
             )
         }
     }

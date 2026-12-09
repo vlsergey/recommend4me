@@ -14,6 +14,8 @@ class Naming(
     val ignored: Set<String>,
     /** The tags that keep their works out of the library. */
     private val keepingOut: Set<String>,
+    /** The groups of the tags and the universes they are of, by their ids; a tag of none read: in "misc", general. */
+    private val sorts: Map<Long, TagSort>,
     private val languages: List<String>,
 ) {
     fun explicitOf(key: String): String? = TagRepository.idOf(key)?.let(explicit::get)
@@ -43,6 +45,11 @@ class Naming(
     fun allNames(t: TagStats): List<String> =
         t.variants.values.map { it.name } + listOfNotNull(explicitOf(t.key)) + entriesOf(t.key).flatMap { it.names }
 
+    /** The tags [ids] with their names, in their order: of a tag that is no more, none. */
+    fun inOrder(ids: List<Long>): List<NamedTag> = ids.mapNotNull {
+        stats[TagRepository.key(it)]?.let { t -> named(t) }
+    }
+
     fun named(
         t: TagStats,
         descriptions: SiteDescriptions = SiteDescriptions(),
@@ -60,5 +67,11 @@ class Naming(
             offers = offers,
             ignored = t.key in ignored,
             keepsOut = t.key in keepingOut,
+            sort = sorts[t.id] ?: TagSort(UNSORTED, null),
         )
+
+    private companion object {
+        /** The group of a tag not sorted yet. */
+        const val UNSORTED = "misc"
+    }
 }
