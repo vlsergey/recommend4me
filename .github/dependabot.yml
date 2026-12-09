@@ -15,6 +15,14 @@ updates:
     groups:
       frontend:
         patterns: ["*"]
+    ignore:
+      # openapi-typescript, which writes the API's types, asks for TypeScript 5 (a peer of ^5.x): TypeScript stays on 5
+      # till it asks for more (2026-12-09: TypeScript 7 failed the install of the frontend group's update)
+      - dependency-name: typescript
+        update-types: ["version-update:semver-major"]
+      # The types of the Node.js the build runs on: node-version 24 of the workflows
+      - dependency-name: "@types/node"
+        update-types: ["version-update:semver-major"]
 
   - package-ecosystem: npm
     directory: /browser-extension
