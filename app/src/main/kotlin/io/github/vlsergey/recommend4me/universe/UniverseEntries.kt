@@ -71,7 +71,7 @@ internal constructor(
             val own = ofEntry[key]?.get(r.characterId!!).orEmpty()
             val stated = statements[key]?.get(r.characterId!!).orEmpty()
             val given = local[UniverseFacet.valueOf(key.catalogue, r.characterId!!)]
-            val choice = choices[key]?.get(r.characterId!!)
+            val (choice, chosenMain) = choices[key]?.get(r.characterId!!) ?: (null to null)
             val kept = classes[key]
             out.getOrPut(key) { ArrayList() } +=
                 KeptEntry(
@@ -79,9 +79,12 @@ internal constructor(
                     choice ?: (own.isEmpty() || own.any { kept?.get(it)?.included == true }),
                     choice,
                     given,
+                    SameEntry(r.sameAs, r.realName!!, r.mainId, chosenMain),
                 )
         }
-        return out.mapValues { (_, entries) -> entries.sortedBy { it.character.names.first().lowercase() } }
+        return out.mapValues { (_, entries) ->
+            CharacterSameness.withMergedNames(entries).sortedBy { it.character.names.first().lowercase() }
+        }
     }
 
     /**
@@ -141,14 +144,20 @@ internal constructor(
         return ofEntry
     }
 
-    /** Of each of the [universes] — of every universe when null — the user's word on each entry it has one on. */
-    private fun entryChoices(universes: Collection<UniverseKey>?): Map<UniverseKey, Map<String, Boolean>> {
+    /**
+     * Of each of the [universes] — of every universe when null — the user's words on each entry it has one on: whether
+     * it is kept, and the entry it is of a pair of one character ([SameEntry.chosen]), each null when not said.
+     */
+    private fun entryChoices(
+        universes: Collection<UniverseKey>?
+    ): Map<UniverseKey, Map<String, Pair<Boolean?, String?>>> {
         val ch = UNIVERSE_CHARACTER_CHOICE
-        val choices = HashMap<UniverseKey, HashMap<String, Boolean>>()
-        db.select(ch.CATALOGUE, ch.UNIVERSE_ID, ch.CHARACTER_ID, ch.INCLUDED)
+        val choices = HashMap<UniverseKey, HashMap<String, Pair<Boolean?, String?>>>()
+        db.select(ch.CATALOGUE, ch.UNIVERSE_ID, ch.CHARACTER_ID, ch.INCLUDED, ch.MAIN_ID)
             .from(within(universes, ch, ch.CATALOGUE, ch.UNIVERSE_ID))
             .fetch {
-                choices.getOrPut(UniverseKey(it.value1()!!, it.value2()!!)) { HashMap() }[it.value3()!!] = it.value4()!!
+                choices.getOrPut(UniverseKey(it.value1()!!, it.value2()!!)) { HashMap() }[it.value3()!!] =
+                    it.value4() to it.value5()
             }
         return choices
     }
@@ -237,21 +246,38 @@ internal constructor(
         }
     }
 
-    /** The user's word on one entry of the universe, over its classes; null takes it back. */
+    /**
+     * The user's word on one entry of the universe, over its classes; null takes it back — its word on the entry's pair
+     * of one character staying ([CharacterSameness.choose]).
+     */
     fun chooseEntry(catalogue: String, id: String, character: String, included: Boolean?) {
-        db.deleteFrom(UNIVERSE_CHARACTER_CHOICE)
-            .where(
-                UNIVERSE_CHARACTER_CHOICE.CATALOGUE.eq(catalogue),
-                UNIVERSE_CHARACTER_CHOICE.UNIVERSE_ID.eq(id),
-                UNIVERSE_CHARACTER_CHOICE.CHARACTER_ID.eq(character),
-            )
-            .execute()
-        if (included != null) {
-            db.insertInto(UNIVERSE_CHARACTER_CHOICE)
-                .set(UNIVERSE_CHARACTER_CHOICE.CATALOGUE, catalogue)
-                .set(UNIVERSE_CHARACTER_CHOICE.UNIVERSE_ID, id)
-                .set(UNIVERSE_CHARACTER_CHOICE.CHARACTER_ID, character)
-                .set(UNIVERSE_CHARACTER_CHOICE.INCLUDED, included)
+        val ch = UNIVERSE_CHARACTER_CHOICE
+        db.transaction { tx ->
+            val t = tx.dsl()
+            t.insertInto(ch)
+                .set(ch.CATALOGUE, catalogue)
+                .set(ch.UNIVERSE_ID, id)
+                .set(ch.CHARACTER_ID, character)
+                .set(ch.INCLUDED, included)
+                .onDuplicateKeyUpdate()
+                .set(ch.INCLUDED, included)
+                .execute()
+            unsaid(t, UniverseKey(catalogue, id), listOf(character))
+        }
+    }
+
+    internal companion object {
+        /** Of the [characters] of the universe [key], the rows of the user's words that say nothing any more gone. */
+        fun unsaid(t: DSLContext, key: UniverseKey, characters: Collection<String>) {
+            val ch = UNIVERSE_CHARACTER_CHOICE
+            t.deleteFrom(ch)
+                .where(
+                    ch.CATALOGUE.eq(key.catalogue),
+                    ch.UNIVERSE_ID.eq(key.id),
+                    ch.CHARACTER_ID.`in`(characters),
+                    ch.INCLUDED.isNull,
+                    ch.MAIN_ID.isNull,
+                )
                 .execute()
         }
     }

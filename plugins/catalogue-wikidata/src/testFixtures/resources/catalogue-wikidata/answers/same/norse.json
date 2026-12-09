@@ -1,0 +1,29 @@
+{
+  "entities": {
+    "Q128285": {
+      "type": "item",
+      "id": "Q128285",
+      "labels": {
+        "en": {
+          "language": "en",
+          "value": "Norse mythology"
+        },
+        "ru": {
+          "language": "ru",
+          "value": "германо-скандинавская мифология"
+        }
+      },
+      "descriptions": {
+        "en": {
+          "language": "en",
+          "value": "body of mythology of the North Germanic people"
+        },
+        "ru": {
+          "language": "ru",
+          "value": "мифология северных германцев"
+        }
+      }
+    }
+  },
+  "success": 1
+}

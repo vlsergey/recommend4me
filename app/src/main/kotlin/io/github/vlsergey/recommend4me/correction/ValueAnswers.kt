@@ -3,6 +3,7 @@ package io.github.vlsergey.recommend4me.correction
 import io.github.vlsergey.recommend4me.database.WholeKeys
 import io.github.vlsergey.recommend4me.database.dictionaries.tables.references.SITE_WORK
 import io.github.vlsergey.recommend4me.database.dictionaries.tables.references.WORK_FACET_CORRECTION
+import io.github.vlsergey.recommend4me.universe.CharacterMains
 import org.jooq.Condition
 import org.jooq.DSLContext
 import org.jooq.impl.DSL
@@ -16,18 +17,36 @@ class ValueAnswers(private val db: DSLContext, private val source: String) {
      * The answers of every item of the source on the values [keys] of the [facet]: what holds those values; [named]
      * alone, those that name a value the user made up.
      */
-    fun facetsWith(facet: String, keys: Collection<String>, named: Boolean = false): List<FacetCorrection> =
+    fun facetsWith(facet: String, keys: Collection<String>, named: Boolean = false): List<FacetCorrection> {
+        // Of a character, the answers given on the entries merged into it as well: they count as it (#158)
+        val standing = mains.standingFor(facet, keys)
+        val asked = keys + standing.values.flatten()
         // By the index of the values asked whole: of the facet and a list of keys, H2 walks every answer on the facet
-        answersWhere(
-            WholeKeys.of(WORK_FACET_CORRECTION.FACET, WORK_FACET_CORRECTION.VALUE_KEY, facet, keys)
-                .and(if (named) WORK_FACET_CORRECTION.NAME.isNotNull else DSL.noCondition())
+        return counted(
+            answersWhere(
+                WholeKeys.of(WORK_FACET_CORRECTION.FACET, WORK_FACET_CORRECTION.VALUE_KEY, facet, asked.distinct())
+                    .and(if (named) WORK_FACET_CORRECTION.NAME.isNotNull else DSL.noCondition())
+            )
         )
+    }
 
     /**
      * The answers of every item of the source on the [facet], by the index of the values: the user's answers, by hand,
      * of one facet — never every answer of the source.
      */
-    fun ofFacet(facet: String): List<FacetCorrection> = answersWhere(WORK_FACET_CORRECTION.FACET.eq(facet))
+    fun ofFacet(facet: String): List<FacetCorrection> = counted(answersWhere(WORK_FACET_CORRECTION.FACET.eq(facet)))
+
+    /**
+     * The [answers] as the values they count as: of a character of an entry merged into another, or a pairing of one,
+     * as that one ([CharacterMains]), the value given on kept.
+     */
+    private fun counted(answers: List<FacetCorrection>): List<FacetCorrection> {
+        val mains = answers.groupBy({ it.facet }, { it.key }).mapValues { (facet, keys) -> mains.of(facet, keys) }
+        return answers.map { a -> mains[a.facet]?.get(a.key)?.let { a.copy(key = it, stored = a.key) } ?: a }
+    }
+
+    /** The character an entry merged into another is, as the answers are read. */
+    private val mains = CharacterMains(db)
 
     /** The values of the [facet] the user made up — named by an answer — named holding [query], any case. */
     fun keysNamedHolding(facet: String, query: String): Set<String> =

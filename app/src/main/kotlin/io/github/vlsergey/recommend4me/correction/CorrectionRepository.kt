@@ -6,6 +6,7 @@ import io.github.vlsergey.recommend4me.database.WholeReads
 import io.github.vlsergey.recommend4me.database.dictionaries.tables.references.SITE_WORK
 import io.github.vlsergey.recommend4me.database.dictionaries.tables.references.WORK_FACET_CORRECTION
 import io.github.vlsergey.recommend4me.item.ItemKey
+import io.github.vlsergey.recommend4me.universe.CharacterMains
 import io.github.vlsergey.recommend4me.work.WorkRepository
 import java.time.Instant
 import org.jooq.Condition
@@ -14,7 +15,8 @@ import org.jooq.impl.DSL
 
 /**
  * A value of a facet the user added to an item or took from it; [saidBy] the AI agent that answered so, none of the
- * owner (docs/tagging.md, section 2a).
+ * owner (docs/tagging.md, section 2a). Of a character of an entry merged into another, or a pairing of one, [key] is
+ * the value it counts as and [stored] the value it was given on (#158, [CharacterMains]).
  */
 data class FacetCorrection(
     val itemId: Long,
@@ -23,6 +25,7 @@ data class FacetCorrection(
     val added: Boolean,
     val name: String?,
     val saidBy: String? = null,
+    val stored: String = key,
 )
 
 /**
@@ -44,8 +47,8 @@ class CorrectionRepository(private val db: DSLContext, private val source: Strin
 
     /**
      * The answer [added] on the value [key] of the [facet] of the work of the item [itemId], given by [saidBy] — an AI
-     * agent, none of the owner: in place of the one there. A value said not the work's carries no marks of a character
-     * any more.
+     * agent, none of the owner: in place of the one there — of a character, of the one given on an entry merged into
+     * it, where that stands. A value said not the work's carries no marks of a character any more.
      */
     fun setFacet(
         itemId: Long,
@@ -58,13 +61,14 @@ class CorrectionRepository(private val db: DSLContext, private val source: Strin
     ) {
         val f = WORK_FACET_CORRECTION
         val work = workOf(itemId, now)
+        val stored = storedOf(work, facet, key).sortedBy { it != key }.firstOrNull() ?: key.take(KEY_WIDTH)
         db.transaction { c ->
             val tx = DSL.using(c)
-            if (!added) CharacterMarks.dropOf(tx, work, facet, key.take(KEY_WIDTH))
+            if (!added) CharacterMarks.dropOf(tx, work, facet, stored)
             tx.insertInto(f)
                 .set(f.WORK, work)
                 .set(f.FACET, facet)
-                .set(f.VALUE_KEY, key.take(KEY_WIDTH))
+                .set(f.VALUE_KEY, stored)
                 .set(f.ADDED, added)
                 .set(f.NAME, name?.take(NAME_WIDTH))
                 .set(f.CORRECTED_AT, now)
@@ -78,28 +82,65 @@ class CorrectionRepository(private val db: DSLContext, private val source: Strin
         }
     }
 
-    /** The answer on the value [key] of the [facet] taken back, with the marks of a character standing on it. */
+    /**
+     * The answer on the value [key] of the [facet] taken back, with the marks of a character standing on it — of a
+     * character, the answers given on the entries merged into it too: the work shows them as one.
+     */
     fun unsetFacet(itemId: Long, facet: String, key: String) {
         val f = WORK_FACET_CORRECTION
         val work = workOf(itemId)
+        val stored = storedOf(work, facet, key) + key
         db.transaction { c ->
             val tx = DSL.using(c)
-            CharacterMarks.dropOf(tx, work, facet, key)
-            tx.deleteFrom(f).where(f.WORK.eq(work), f.FACET.eq(facet), f.VALUE_KEY.eq(key)).execute()
+            stored.distinct().forEach { CharacterMarks.dropOf(tx, work, facet, it) }
+            tx.deleteFrom(f).where(f.WORK.eq(work), f.FACET.eq(facet), f.VALUE_KEY.`in`(stored)).execute()
         }
     }
 
+    /**
+     * Of the answers on the [facet] of the [work], the values they were given on that count as [key]: itself, and of a
+     * character those of the entries merged into it.
+     */
+    private fun storedOf(work: Long, facet: String, key: String): List<String> {
+        val f = WORK_FACET_CORRECTION
+        val given = db.select(f.VALUE_KEY).from(f).where(f.WORK.eq(work), f.FACET.eq(facet)).fetch { it.value1()!! }
+        val mains = this.mains.of(facet, given)
+        return given.filter { (mains[it] ?: it) == key }
+    }
+
+    /**
+     * The answers [condition] chooses: of a character of an entry merged into another, or a pairing of one, as the
+     * value it counts as ([CharacterMains]) — of a work answered on both, the newest answer.
+     */
     private fun seenFacets(condition: Condition): List<FacetCorrection> {
         val f = WORK_FACET_CORRECTION
-        return db.select(SITE_WORK.ITEM, f.FACET, f.VALUE_KEY, f.ADDED, f.NAME, f.SAID_BY)
-            .from(SITE_WORK)
-            .join(f)
-            .on(f.WORK.eq(SITE_WORK.NORMALIZED))
-            .where(condition)
-            .fetch {
-                FacetCorrection(it.value1()!!, it.value2()!!, it.value3()!!, it.value4()!!, it.value5(), it.value6())
-            }
+        val read =
+            db.select(SITE_WORK.ITEM, f.FACET, f.VALUE_KEY, f.ADDED, f.NAME, f.SAID_BY, f.CORRECTED_AT)
+                .from(SITE_WORK)
+                .join(f)
+                .on(f.WORK.eq(SITE_WORK.NORMALIZED))
+                .where(condition)
+                .fetch {
+                    FacetCorrection(
+                        it.value1()!!,
+                        it.value2()!!,
+                        it.value3()!!,
+                        it.value4()!!,
+                        it.value5(),
+                        it.value6(),
+                    ) to it.value7()!!
+                }
+        val mains =
+            read.groupBy({ it.first.facet }, { it.first.key }).mapValues { (facet, keys) -> mains.of(facet, keys) }
+        if (mains.values.all { it.isEmpty() }) return read.map { it.first }
+        return read
+            .map { (a, at) -> (mains[a.facet]?.get(a.key)?.let { a.copy(key = it, stored = a.key) } ?: a) to at }
+            .groupBy { (a, _) -> Triple(a.itemId, a.facet, a.key) }
+            .map { (_, answers) -> answers.maxBy { it.second }.first }
     }
+
+    /** The character an entry merged into another is, as the answers are read. */
+    private val mains = CharacterMains(db)
 
     fun facetsOf(itemId: Long): List<FacetCorrection> = facetsOf(listOf(itemId))[itemId].orEmpty()
 

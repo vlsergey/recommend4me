@@ -2872,6 +2872,62 @@ paths:
               schema:
                 $ref: '#/components/schemas/Problem'
 
+  /api/universes/{catalogue}/{universe}/characters/{character}/same:
+    put:
+      tags: [universeEntries]
+      operationId: chooseSameCharacter
+      summary: |
+        The user's word on the pair of one character the entry is of (CharacterInfo.sameAs, #158) - which of the two is
+        the character, the other merged into it, or that they are two characters - over the catalogue's
+      parameters:
+        - $ref: '#/components/parameters/Catalogue'
+        - $ref: '#/components/parameters/Universe'
+        - name: character
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SameCharacter'
+      responses:
+        default:
+          $ref: '#/components/responses/Problem'
+        '204':
+          description: Saved, the pair merged or parted
+        '404':
+          description: No such universe, or the entry is of no pair
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+    delete:
+      tags: [universeEntries]
+      operationId: resetSameCharacter
+      summary: Takes the user's word on the pair of the entry back - the catalogue decides again
+      parameters:
+        - $ref: '#/components/parameters/Catalogue'
+        - $ref: '#/components/parameters/Universe'
+        - name: character
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        default:
+          $ref: '#/components/responses/Problem'
+        '204':
+          description: Taken back
+        '404':
+          description: No such universe, or the entry is of no pair
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+
   /api/universes/{catalogue}/{universe}/characters:
     get:
       tags: [universeEntries]
@@ -9584,10 +9640,34 @@ components:
           type: boolean
           description: Kept as characters, or left out
 
+    SameCharacter:
+      type: object
+      properties:
+        main:
+          type: string
+          nullable: true
+          description: |
+            The entry (CharacterInfo.character) of the pair that is the character, the other merged into it; none,
+            the two are two characters
+
     CharacterInfo:
       type: object
       required: [character, value, names, spellings, url, classes, included]
       properties:
+        sameAs:
+          type: string
+          description: |
+            The other entry of the universe the catalogue says is the same character (#158), each the other's only
+            one there; none of an entry of no such pair
+        main:
+          type: string
+          description: |
+            The entry it is merged into (its character): a work's answers on it count as that one's, and that one has
+            its names; none of a main one and of an entry merged into none
+        sameChosen:
+          type: boolean
+          description: |
+            Of an entry of a pair, the pair is merged or parted by the user's word, not by the catalogue's
         classes:
           type: array
           description: The ids of the classes it is of

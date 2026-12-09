@@ -1,0 +1,163 @@
+{
+  "head": {
+    "vars": [
+      "c",
+      "kind",
+      "text"
+    ]
+  },
+  "results": {
+    "bindings": [
+      {
+        "c": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q79037"
+        },
+        "kind": {
+          "type": "literal",
+          "value": "label"
+        },
+        "text": {
+          "type": "literal",
+          "value": "Spider-Man",
+          "xml:lang": "en"
+        }
+      },
+      {
+        "c": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q79037"
+        },
+        "kind": {
+          "type": "literal",
+          "value": "label"
+        },
+        "text": {
+          "type": "literal",
+          "value": "Человек-паук",
+          "xml:lang": "ru"
+        }
+      },
+      {
+        "c": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q79037"
+        },
+        "kind": {
+          "type": "literal",
+          "value": "alias"
+        },
+        "text": {
+          "type": "literal",
+          "value": "Spidey",
+          "xml:lang": "en"
+        }
+      },
+      {
+        "c": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q79037"
+        },
+        "kind": {
+          "type": "literal",
+          "value": "description"
+        },
+        "text": {
+          "type": "literal",
+          "value": "Marvel Comics superhero",
+          "xml:lang": "en"
+        }
+      },
+      {
+        "c": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q135186181"
+        },
+        "kind": {
+          "type": "literal",
+          "value": "label"
+        },
+        "text": {
+          "type": "literal",
+          "value": "Peter Parker",
+          "xml:lang": "en"
+        }
+      },
+      {
+        "c": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q135186181"
+        },
+        "kind": {
+          "type": "literal",
+          "value": "label"
+        },
+        "text": {
+          "type": "literal",
+          "value": "Питер Паркер",
+          "xml:lang": "ru"
+        }
+      },
+      {
+        "c": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q135186181"
+        },
+        "kind": {
+          "type": "literal",
+          "value": "description"
+        },
+        "text": {
+          "type": "literal",
+          "value": "fictional character of Marvel Comics, the person behind the mask of Spider-Man",
+          "xml:lang": "en"
+        }
+      },
+      {
+        "c": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q1748604"
+        },
+        "kind": {
+          "type": "literal",
+          "value": "label"
+        },
+        "text": {
+          "type": "literal",
+          "value": "Loki",
+          "xml:lang": "en"
+        }
+      },
+      {
+        "c": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q1748604"
+        },
+        "kind": {
+          "type": "literal",
+          "value": "label"
+        },
+        "text": {
+          "type": "literal",
+          "value": "Локи",
+          "xml:lang": "ru"
+        }
+      },
+      {
+        "c": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q1748604"
+        },
+        "kind": {
+          "type": "literal",
+          "value": "description"
+        },
+        "text": {
+          "type": "literal",
+          "value": "Marvel Comics character",
+          "xml:lang": "en"
+        }
+      }
+    ]
+  }
+}

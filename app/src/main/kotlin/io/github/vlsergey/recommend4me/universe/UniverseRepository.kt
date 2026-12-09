@@ -45,14 +45,27 @@ class StoredUniverse(
 /**
  * An entry of a universe of the dictionary, whether it is kept as a character ([included]), and the user's word on it
  * alone ([choice]; null when its classes decide). Its [character]'s names begin with the name the user gave it
- * ([localName]), when given.
+ * ([localName]), when given; of a main one, the names of the entries merged into it follow its own.
  */
 class KeptEntry(
     val character: UniverseCharacter,
     val included: Boolean,
     val choice: Boolean?,
     val localName: String?,
-)
+    /** What the catalogue says of it beside the other entries of the universe, and how it is shown. */
+    val same: SameEntry,
+) {
+    /** A character of the universe: kept, and merged into no other entry. */
+    val shown: Boolean
+        get() = included && same.main == null
+}
+
+/**
+ * Of an entry of a universe, its other entry of one character (#158): the entry of the universe it is one to one the
+ * same as ([sameAs]), how much it is the real name ([realName]), both as the catalogue said; the entry it is merged
+ * into ([main]), and the user's word on the pair ([chosen]: the entry this one is, its own id when it is a main one).
+ */
+class SameEntry(val sameAs: String?, val realName: Int, val main: String?, val chosen: String?)
 
 /**
  * A class the entries of a universe are of: whether its entries are characters, how many of the universe's entries are
@@ -86,6 +99,9 @@ class UniverseRepository(
 
     /** The entries of the universes, which of them are kept as characters, and the user's words on them. */
     val entries = UniverseEntries(db, languages, names)
+
+    /** The entries of a universe that are one character, merged as the catalogue and the user say. */
+    val sameness = CharacterSameness(db, entries)
 
     /** The universes: the normalized fandoms, the sites' fandoms and the entries bound to them. */
     val fandoms = FandomRepository(db)
@@ -171,7 +187,8 @@ class UniverseRepository(
     /**
      * Adds the universe, or refreshes it: its name and every entry replaced by what the catalogue says now, with the
      * [classes] of the entries and their statements of [properties], the ones asked for; the user's words on its
-     * classes and entries stay.
+     * classes and entries stay. Its entries of one character merged as the catalogue and the user say
+     * ([CharacterSameness]).
      */
     fun save(
         catalogue: String,
@@ -180,7 +197,10 @@ class UniverseRepository(
         classes: List<UniverseClass>,
         properties: Set<String>,
         now: Instant,
-    ) = fromCatalogue.write(catalogue, entry, characters, classes, properties, now)
+    ) {
+        fromCatalogue.write(catalogue, entry, characters, classes, properties, now)
+        sameness.decide(UniverseKey(catalogue, entry.id))
+    }
 
     /** Adds the entry, or refreshes it, its characters not read: those kept before stay as they are. */
     fun saveEntry(catalogue: String, entry: UniverseEntry, properties: Set<String>, now: Instant) =

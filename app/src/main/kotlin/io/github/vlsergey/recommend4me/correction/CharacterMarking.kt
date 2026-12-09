@@ -30,13 +30,15 @@ class CharacterMarking {
         if (facet !in UniverseFacet.CHARACTER_FACETS) throw noCharacter(item, character)
         val id = tagOf(store, tag)
         val answer = store.corrections.facetsOf(item).firstOrNull { it.facet == facet && it.key == character }
+        // Of the answer as it was given: on an entry merged into the character, maybe (#158)
+        val given = answer?.stored ?: character
         if (!marked) {
-            store.corrections.marks.unset(item, facet, character, id)
+            store.corrections.marks.unset(item, facet, given, id)
             return
         }
         if (answer?.added != true)
             store.corrections.setFacet(item, facet, character, true, answer?.name, Instant.now(), null)
-        store.corrections.marks.set(item, facet, character, id, null, Instant.now())
+        store.corrections.marks.set(item, facet, given, id, null, Instant.now())
     }
 
     /**
@@ -52,18 +54,20 @@ class CharacterMarking {
         tags: Collection<String>,
         saidBy: String,
     ): Marked {
-        val facet =
-            store.corrections
-                .facetsOf(item)
-                .firstOrNull { it.facet in UniverseFacet.CHARACTER_FACETS && it.key == character && it.added }
-                ?.facet ?: throw noCharacter(item, character)
+        val answer =
+            store.corrections.facetsOf(item).firstOrNull {
+                it.facet in UniverseFacet.CHARACTER_FACETS && it.key == character && it.added
+            } ?: throw noCharacter(item, character)
+        val facet = answer.facet
         val ids = tags.distinct().map { tagOf(store, it) }
         val now = Instant.now()
         val own = store.corrections.marks.of(item).filter { it.facet == facet && it.character == character }
         val owners = own.filter { it.saidBy == null }.map { it.tag }.toSet()
         own.filter { it.saidBy != null && it.tag !in ids }
-            .forEach { store.corrections.marks.unset(item, facet, character, it.tag) }
-        ids.filter { it !in owners }.forEach { store.corrections.marks.set(item, facet, character, it, saidBy, now) }
+            .forEach { store.corrections.marks.unset(item, facet, it.stored, it.tag) }
+        // Set on the answer as it was given: on an entry merged into the character, maybe (#158)
+        ids.filter { it !in owners }
+            .forEach { store.corrections.marks.set(item, facet, answer.stored, it, saidBy, now) }
         return Marked(facet, store.corrections.marks.of(item).filter { it.character == character })
     }
 

@@ -29,7 +29,7 @@ Every row is given `rowRef` of its key. The extension's lists do the same (the w
 Where: `item/ItemBoard.tsx` (the list of the works: a card of a grid moves across as well as down),
 `marking/MarkingTable.tsx`, `duplicate/DuplicatesScreen.tsx`, `duplicate/PairJournal.tsx`, `author/AuthorOffers.tsx`,
 `author/AuthorsScreen.tsx`, `series/SeriesScreen.tsx`, `tag/TagList.tsx`, `tag/HierarchyOfferList.tsx`,
-`tagtext/TagsByText.tsx`, `universe/SimilarUniverses.tsx`; `tag/SimilarTags.tsx` does the same by
+`tagtext/TagsByText.tsx`, `universe/SimilarUniverses.tsx`, `universe/SameCharacters.tsx`; `tag/SimilarTags.tsx` does the same by
 itself, made before the hook.
 
 ## 2. A locked list shows that it is locked

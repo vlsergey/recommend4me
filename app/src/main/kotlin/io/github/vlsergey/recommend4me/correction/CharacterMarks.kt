@@ -5,6 +5,8 @@ import io.github.vlsergey.recommend4me.database.dictionaries.tables.references.S
 import io.github.vlsergey.recommend4me.database.dictionaries.tables.references.WORK_CHARACTER_MARK
 import io.github.vlsergey.recommend4me.database.dictionaries.tables.references.WORK_FACET_CORRECTION
 import io.github.vlsergey.recommend4me.item.ItemKey
+import io.github.vlsergey.recommend4me.universe.CharacterMains
+import io.github.vlsergey.recommend4me.universe.UniverseFacets
 import io.github.vlsergey.recommend4me.work.WorkRepository
 import java.time.Instant
 import org.jooq.Condition
@@ -14,7 +16,8 @@ import org.jooq.impl.DSL
 /**
  * A mark of a character answered on the work of the item [itemId] in the [facet] of the characters: how the [character]
  * is in this work — its sex, its omegaverse role, its age, its being — the normative tag [tag] of the group of the
- * characters; [saidBy] the agent that set it, none of the owner (docs/tagging.md, section 2a).
+ * characters; [saidBy] the agent that set it, none of the owner (docs/tagging.md, section 2a). Of a character of an
+ * entry merged into another, [character] is the one it counts as, [stored] the one its answer was given on (#158).
  */
 data class CharacterMark(
     val itemId: Long,
@@ -22,6 +25,7 @@ data class CharacterMark(
     val character: String,
     val tag: Long,
     val saidBy: String?,
+    val stored: String = character,
 )
 
 /**
@@ -70,39 +74,46 @@ class CharacterMarks(private val db: DSLContext, private val source: String, pri
             .flatMap { chunk -> seen(SourceItems.of(SITE_WORK.SOURCE, SITE_WORK.ITEM, source, chunk)) }
             .groupBy { it.itemId }
 
+    /** The marks [condition] chooses, of a character of an entry merged into another as the one it counts as. */
     private fun seen(condition: Condition): List<CharacterMark> {
         val m = WORK_CHARACTER_MARK
-        return db.select(SITE_WORK.ITEM, m.FACET, m.VALUE_KEY, m.TAG, m.SAID_BY)
-            .from(SITE_WORK)
-            .join(m)
-            .on(m.WORK.eq(SITE_WORK.NORMALIZED))
-            .where(condition)
-            .orderBy(m.MARKED_AT)
-            .fetch { CharacterMark(it.value1()!!, it.value2()!!, it.value3()!!, it.value4()!!, it.value5()) }
+        val read =
+            db.select(SITE_WORK.ITEM, m.FACET, m.VALUE_KEY, m.TAG, m.SAID_BY)
+                .from(SITE_WORK)
+                .join(m)
+                .on(m.WORK.eq(SITE_WORK.NORMALIZED))
+                .where(condition)
+                .orderBy(m.MARKED_AT)
+                .fetch { CharacterMark(it.value1()!!, it.value2()!!, it.value3()!!, it.value4()!!, it.value5()) }
+        val mains = mains.of(UniverseFacets.CHARACTERS, read.map { it.character })
+        return read.map { k -> mains[k.character]?.let { k.copy(character = it, stored = k.character) } ?: k }
     }
 
+    /** The character an entry merged into another is, as the marks are read. */
+    private val mains = CharacterMains(db)
+
     /**
-     * The marks of the [character] on the work of the item [itemId] moved from the facet [from] to the facet [to]: the
-     * character said one of the work's main ones from a secondary one, or the other way round; the answer of [to] is
-     * there already.
+     * The marks of a character on the work of the item [itemId] moved from the facet [from], its answer given on
+     * [fromKey] there, to the facet [to], given on [toKey] there: the character said one of the work's main ones from a
+     * secondary one, or the other way round; the answer of [to] is there already.
      */
-    fun move(itemId: Long, from: String, to: String, character: String) {
+    fun move(itemId: Long, from: String, fromKey: String, to: String, toKey: String) {
         val m = WORK_CHARACTER_MARK
         val work = works.of(ItemKey(source, itemId), Instant.now())
         db.transaction { c ->
             val tx = DSL.using(c)
-            tx.selectFrom(m).where(m.WORK.eq(work), m.FACET.eq(from), m.VALUE_KEY.eq(character)).fetch().forEach {
+            tx.selectFrom(m).where(m.WORK.eq(work), m.FACET.eq(from), m.VALUE_KEY.eq(fromKey)).fetch().forEach {
                 tx.insertInto(m)
                     .set(m.WORK, work)
                     .set(m.FACET, to)
-                    .set(m.VALUE_KEY, character)
+                    .set(m.VALUE_KEY, toKey)
                     .set(m.TAG, it.tag)
                     .set(m.SAID_BY, it.saidBy)
                     .set(m.MARKED_AT, it.markedAt)
                     .onDuplicateKeyIgnore()
                     .execute()
             }
-            dropOf(tx, work, from, character)
+            dropOf(tx, work, from, fromKey)
         }
     }
 

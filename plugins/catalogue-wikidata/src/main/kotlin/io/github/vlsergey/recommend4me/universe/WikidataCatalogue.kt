@@ -301,6 +301,8 @@ class WikidataCatalogue(
                 c.classes,
                 c.sex,
                 c.properties,
+                c.sameAs,
+                c.realName,
             )
         }
     }

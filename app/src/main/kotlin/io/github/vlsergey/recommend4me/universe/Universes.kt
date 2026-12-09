@@ -100,6 +100,7 @@ class Universes(
         val scope = scope()
         scope.universes.findEntry(catalogueId, id) ?: throw NoSuchElementException("No entry $catalogueId:$id")
         scope.universes.entries.chooseClass(catalogueId, id, cls, included)
+        scope.universes.sameness.decide(UniverseKey(catalogueId, id))
         dictionaryChanged()
     }
 
@@ -108,6 +109,27 @@ class Universes(
         val scope = scope()
         scope.universes.findEntry(catalogueId, id) ?: throw NoSuchElementException("No entry $catalogueId:$id")
         scope.universes.entries.chooseEntry(catalogueId, id, character, included)
+        scope.universes.sameness.decide(UniverseKey(catalogueId, id))
+        dictionaryChanged()
+    }
+
+    /**
+     * The user's word on the pair of one character the entry [character] of the entry is of (#158): [main] — either of
+     * the two — is the character, the other merged into it; null, they are two characters.
+     */
+    fun chooseSame(catalogueId: String, id: String, character: String, main: String?) {
+        val scope = scope()
+        scope.universes.findEntry(catalogueId, id) ?: throw NoSuchElementException("No entry $catalogueId:$id")
+        scope.universes.sameness.choose(UniverseKey(catalogueId, id), character, main)
+        log.info("{}: {} said {}", UniverseKey(catalogueId, id).value, character, main?.let { "one with $it" } ?: "two")
+        dictionaryChanged()
+    }
+
+    /** The user's word on the pair of the entry [character] of the entry taken back: as the catalogue says. */
+    fun resetSame(catalogueId: String, id: String, character: String) {
+        val scope = scope()
+        scope.universes.findEntry(catalogueId, id) ?: throw NoSuchElementException("No entry $catalogueId:$id")
+        scope.universes.sameness.reset(UniverseKey(catalogueId, id), character)
         dictionaryChanged()
     }
 

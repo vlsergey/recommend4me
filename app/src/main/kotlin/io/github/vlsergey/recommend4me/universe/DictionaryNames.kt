@@ -110,9 +110,35 @@ internal constructor(
 
     /**
      * Every name each character of [values] ("<catalogue>:<id>") goes by in the user's languages — the name the user
-     * gave it, then the labels and aliases language by language — for a search by any of them; one read of the table.
+     * gave it, then the labels and aliases language by language, then those of the entries merged into it (#158) — for
+     * a search by any of them; one read of the table for the characters, one for the entries merged into them.
      */
     fun characterAllNames(values: Collection<String>): Map<String, List<String>> {
+        val wanted =
+            byCatalogue(values).ifEmpty {
+                return emptyMap()
+            }
+        val c = UNIVERSE_CHARACTER
+        val merged =
+            db.selectDistinct(c.CATALOGUE, c.CHARACTER_ID, c.MAIN_ID)
+                .from(c)
+                .where(WholeKeys.of(c.CATALOGUE, c.MAIN_ID, wanted))
+                .fetch()
+                .groupBy(
+                    { UniverseFacet.valueOf(it.value1()!!, it.value3()!!) },
+                    { UniverseFacet.valueOf(it.value1()!!, it.value2()!!) },
+                )
+        val own = ownNames(values + merged.values.flatten())
+        return values
+            .filter { it in own }
+            .associateWith { v -> (own.getValue(v) + merged[v].orEmpty().flatMap { own[it].orEmpty() }).distinct() }
+    }
+
+    /**
+     * Every name each character of [values] goes by in the user's languages, its own alone: the name the user gave it,
+     * then the labels and aliases language by language.
+     */
+    private fun ownNames(values: Collection<String>): Map<String, List<String>> {
         val wanted =
             byCatalogue(values).ifEmpty {
                 return emptyMap()

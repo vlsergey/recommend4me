@@ -13,6 +13,8 @@ Feature: Wikidata's names of every language
     And the site answers the query to "https://query.wikidata.org/sparql" holding "SELECT ?c ?class WHERE" with the answer saved as "catalogue-wikidata/answers/nothing.json"
     And the site answers the query to "https://query.wikidata.org/sparql" holding "SELECT ?c ?sex WHERE" with the answer saved as "catalogue-wikidata/answers/nothing.json"
     And the site answers the query to "https://query.wikidata.org/sparql" holding "SELECT ?c ?original WHERE" with the answer saved as "catalogue-wikidata/answers/nothing.json"
+    And the site answers the query to "https://query.wikidata.org/sparql" holding "SELECT ?c ?same WHERE" with the answer saved as "catalogue-wikidata/answers/nothing.json"
+    And the site answers the query to "https://query.wikidata.org/sparql" holding "SELECT ?c ?name ?label WHERE" with the answer saved as "catalogue-wikidata/answers/nothing.json"
     And the site answers the query to "https://query.wikidata.org/sparql" holding "SELECT ?c ?kind ?text WHERE" with the answer saved as "catalogue-wikidata/answers/names-of-every-language.json"
     And the site answers the query to "https://query.wikidata.org/sparql" holding "?p ?v WHERE { VALUES ?c" with the answer saved as "catalogue-wikidata/answers/nothing.json"
     And the site answers the query to "https://query.wikidata.org/sparql" holding "SELECT ?class ?super WHERE" with the answer saved as "catalogue-wikidata/answers/nothing.json"

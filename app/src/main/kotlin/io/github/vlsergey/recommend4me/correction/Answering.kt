@@ -44,10 +44,15 @@ class Answering(private val events: ApplicationEventPublisher) {
         UniverseFacet.otherCharacters(facet)
             ?.takeIf { added && key !in UniverseFacet.ORIGINAL_CHARACTERS }
             ?.let { other ->
-                if (store.corrections.facetsOf(item).any { it.facet == other && it.key == key && it.added }) {
-                    store.corrections.marks.move(item, other, facet, key)
-                    store.corrections.unsetFacet(item, other, key)
-                }
+                val answers = store.corrections.facetsOf(item)
+                answers
+                    .firstOrNull { it.facet == other && it.key == key && it.added }
+                    ?.let { there ->
+                        // Each answer as it was given: on an entry merged into the character, maybe (#158)
+                        val here = answers.firstOrNull { it.facet == facet && it.key == key }?.stored ?: key
+                        store.corrections.marks.move(item, other, there.stored, facet, here)
+                        store.corrections.unsetFacet(item, other, key)
+                    }
             }
     }
 

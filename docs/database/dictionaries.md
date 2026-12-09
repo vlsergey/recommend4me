@@ -50,12 +50,12 @@
 | `fandom_distinct` | two universes the user told apart: never offered as one again |
 | `universe` | an entry of a catalogue a universe is bound to, as the catalogue gave it — with its characters when a universe bound to it reads them; when and why the catalogue last did not answer of it, asked again after a start (`failed_at`, `failure`): asked again a day later, cleared as it is read |
 | `universe_property` | what else the catalogue says of an entry |
-| `universe_character` | a character of an entry |
+| `universe_character` | a character of an entry; the one entry of its universe the catalogue says is the same character (`same_as`, of a pair one-to-one there), how much its item is the real name of the character (`real_name`, the larger the main one), and the entry it is merged into (`main_id`, none of one shown as itself): decided at every reading of the universe and at the user's word, the user's word first |
 | `universe_character_property` | what else the catalogue says of a character |
 | `universe_character_class` | the classes a character is an instance of |
 | `universe_class` | a class of the catalogue, and whether its instances are characters |
 | `universe_class_choice` | the user's word on a class of an entry |
-| `universe_character_choice` | the user's word on one character of an entry |
+| `universe_character_choice` | the user's word on one character of an entry: kept or left out (`included`, none of no word), and of a pair of one character the entry it is (`main_id`: itself, or the other — the pair one character; itself on both — two characters; none of no word) |
 
 The diagram is made of the migrations by `SchemaDocsTest`: change it with them.
 
@@ -329,12 +329,16 @@ erDiagram
         CLOB labels "null"
         CLOB aliases "null"
         CLOB descriptions "null"
+        VARCHAR same_as "null"
+        INTEGER real_name
+        VARCHAR main_id "null"
     }
     universe_character_choice {
         VARCHAR catalogue PK, FK
         VARCHAR universe_id PK, FK
         VARCHAR character_id PK
-        BOOLEAN included
+        BOOLEAN included "null"
+        VARCHAR main_id "null"
     }
     universe_character_class {
         VARCHAR catalogue PK, FK

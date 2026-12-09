@@ -3,6 +3,7 @@ package io.github.vlsergey.recommend4me.draft
 import io.github.vlsergey.recommend4me.source.FacetValue
 import io.github.vlsergey.recommend4me.source.SourceStore
 import io.github.vlsergey.recommend4me.universe.CatalogueLookup
+import io.github.vlsergey.recommend4me.universe.CharacterMains
 import io.github.vlsergey.recommend4me.universe.LayerDraft
 import io.github.vlsergey.recommend4me.universe.UniverseFacet
 import io.github.vlsergey.recommend4me.universe.UniverseFacets
@@ -35,14 +36,33 @@ internal object LayerDrafting {
         }
         val universes = fandom?.let { dictionary.universesOfSites(store.id, keys[it].orEmpty()) }.orEmpty()
         val catalogue = ofCatalogue(store, dictionary, values)
-        val made = values.mapValues { (id, own) ->
-            (catalogue[id].orEmpty() + ofFandoms(fandom, own, universes)).distinct()
-        }
+        val made =
+            counted(
+                dictionary,
+                values.mapValues { (id, own) ->
+                    (catalogue[id].orEmpty() + ofFandoms(fandom, own, universes)).distinct()
+                },
+            )
         val characters =
             dictionary.universesOfCharacters(
                 made.values.flatten().filter { it.facet == UniverseFacets.CHARACTERS }.map { it.key }.distinct()
             )
         return made.mapValues { (_, drafts) -> withUniverses(drafts, characters) }.filterValues { it.isNotEmpty() }
+    }
+
+    /**
+     * The [drafts] of every work as the values they count as: a character of an entry merged into another as that one,
+     * a pairing of one as the pairing of the main ones (#158, [CharacterMains]).
+     */
+    private fun counted(dictionary: DraftDictionary, drafts: Map<Long, List<LayerDraft>>): Map<Long, List<LayerDraft>> {
+        val mains =
+            drafts.values.flatten().groupBy({ it.facet }, { it.key }).mapValues { (facet, keys) ->
+                dictionary.mains.of(facet, keys)
+            }
+        if (mains.values.all { it.isEmpty() }) return drafts
+        return drafts.mapValues { (_, of) ->
+            of.map { d -> mains[d.facet]?.get(d.key)?.let { LayerDraft(d.facet, it, d.from) } ?: d }.distinct()
+        }
     }
 
     /**

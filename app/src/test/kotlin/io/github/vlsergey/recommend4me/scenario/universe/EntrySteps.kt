@@ -9,6 +9,7 @@ import io.github.vlsergey.recommend4me.api.model.CharacterInfo
 import io.github.vlsergey.recommend4me.api.model.FoundUniverse
 import io.github.vlsergey.recommend4me.api.model.Inclusion
 import io.github.vlsergey.recommend4me.api.model.LocalName
+import io.github.vlsergey.recommend4me.api.model.SameCharacter
 import io.github.vlsergey.recommend4me.plugin.Plugins
 import io.github.vlsergey.recommend4me.scenario.site.SiteSource
 import io.github.vlsergey.recommend4me.universe.UniverseEntriesController
@@ -64,8 +65,9 @@ class EntrySteps(
 
     /**
      * The characters of the entry, every one a row in the order listed — none of a table of its header alone: its
-     * "character", "names", "classes", whether "kept", the "user's word" on it (kept, left out, none); the columns of
-     * the table alone compared.
+     * "character", "names", "classes", whether "kept", the "user's word" on it (kept, left out, none), the entry it is
+     * "the same as" (none), the one it is "shown as" (none), the pair "parted or merged by" the user or the catalogue
+     * (none of no pair); the columns of the table alone compared.
      */
     @Then("the entry {string} of {string} shows its characters:")
     fun characters(entry: String, catalogue: String, rows: DataTable) {
@@ -87,15 +89,8 @@ class EntrySteps(
 
     private fun assertCharacter(row: Map<String?, String?>, c: CharacterInfo) = row.forEach { (column, value) ->
         val shown =
-            when (column) {
-                "character" -> c.character
-                "name" -> value.takeIf { it in c.names }
-                "names" -> c.names.joinToString(", ")
-                "classes" -> c.classes.joinToString(", ")
-                "kept" -> if (c.included) "yes" else "no"
-                "user's word" -> WORDS.getValue(c.choice)
-                else -> error("no column \"$column\" of a character")
-            }
+            if (column == "name") value.takeIf { it in c.names }
+            else COLUMNS[column]?.invoke(c) ?: error("no column \"$column\" of a character")
         assertEquals(value.orEmpty(), shown, "$column of $c")
     }
 
@@ -126,6 +121,20 @@ class EntrySteps(
                 else -> entries.chooseUniverseEntry(catalogue, entry, character, Inclusion(answer == KEEP))
             }
         }
+
+    /**
+     * The user's word on the pair of one character the entry [character] of the entry is of: "is the character" — the
+     * other merged into it —, "and its pair are two", "taken back" (the catalogue decides).
+     */
+    @When("the user says the character {string} of the entry {string} of {string} {}")
+    fun same(character: String, entry: String, catalogue: String, word: String) {
+        when (word) {
+            "is the character" -> entries.chooseSameCharacter(catalogue, entry, character, SameCharacter(character))
+            "and its pair are two" -> entries.chooseSameCharacter(catalogue, entry, character, SameCharacter(null))
+            "taken back" -> entries.resetSameCharacter(catalogue, entry, character)
+            else -> error("no word \"$word\" on a pair of one character")
+        }
+    }
 
     /** The user's own name of an entry — a character's, a universe's — over the catalogue's; blank, taken back. */
     @When("the user names the entry {string} of {string} {string}")
@@ -159,5 +168,19 @@ class EntrySteps(
         const val BACK = "taken back"
 
         val WORDS = mapOf(true to "kept", false to "left out", null to NONE)
+        val SAID_BY = mapOf(true to "the user", false to "the catalogue", null to NONE)
+
+        /** What a column of a character but its name shows of it. */
+        val COLUMNS: Map<String, (CharacterInfo) -> String> =
+            mapOf(
+                "character" to { c -> c.character },
+                "names" to { c -> c.names.joinToString(", ") },
+                "classes" to { c -> c.classes.joinToString(", ") },
+                "kept" to { c -> if (c.included) "yes" else "no" },
+                "user's word" to { c -> WORDS.getValue(c.choice) },
+                "the same as" to { c -> c.sameAs ?: NONE },
+                "shown as" to { c -> c.main ?: NONE },
+                "parted or merged by" to { c -> SAID_BY.getValue(c.sameChosen) },
+            )
     }
 }

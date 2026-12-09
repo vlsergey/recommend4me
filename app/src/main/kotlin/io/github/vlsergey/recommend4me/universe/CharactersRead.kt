@@ -29,9 +29,11 @@ class CharactersRead(private val universes: UniverseRepository) {
                 else universes.entries.of(universe.catalogue, universe.id).also { read[universe] = it }
         }
 
-    /** The entries of the [universe] kept as characters. */
-    fun of(universe: UniverseKey): List<UniverseCharacter> =
-        entries(universe).filter { it.included }.map { it.character }
+    /**
+     * The entries of the [universe] kept as characters, an entry merged into another not among them: that one has its
+     * names ([CharacterSameness]).
+     */
+    fun of(universe: UniverseKey): List<UniverseCharacter> = entries(universe).filter { it.shown }.map { it.character }
 
     /** The [wanted] universes not read yet read at once, before they are asked for one by one. */
     fun read(wanted: Collection<UniverseKey>) =
@@ -53,7 +55,7 @@ class CharactersRead(private val universes: UniverseRepository) {
             read.forEach { (u, entries) ->
                 entries.forEach { e ->
                     val value = UniverseFacet.valueOf(u.catalogue, e.character.id)
-                    if (e.included && value in values) out[value] = e.character
+                    if (e.shown && value in values) out[value] = e.character
                 }
             }
             out

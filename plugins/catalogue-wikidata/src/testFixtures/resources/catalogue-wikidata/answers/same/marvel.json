@@ -1,0 +1,29 @@
+{
+  "entities": {
+    "Q931597": {
+      "type": "item",
+      "id": "Q931597",
+      "labels": {
+        "en": {
+          "language": "en",
+          "value": "Marvel Universe"
+        },
+        "ru": {
+          "language": "ru",
+          "value": "Вселенная Marvel"
+        }
+      },
+      "descriptions": {
+        "en": {
+          "language": "en",
+          "value": "shared universe of Marvel Comics"
+        },
+        "ru": {
+          "language": "ru",
+          "value": "общая вселенная комиксов Marvel"
+        }
+      }
+    }
+  },
+  "success": 1
+}

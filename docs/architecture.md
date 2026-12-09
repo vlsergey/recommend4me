@@ -682,6 +682,22 @@ site's own strings stay its facets as they are, for the model and as what the mo
 universes, the characters of either kind and the pairings can each be said to be all named: the
 work keeps its own and is offered no other.
 
+### One character in two entries
+
+A catalogue may keep one character in two entries: Wikidata a hero and the person behind the mask,
+a pseudonym and its bearer, said the same as each other (P460). The plugin tells of every character
+the entries it is said the same as (`UniverseCharacter.sameAs`) and how much its entry is the real
+name of the character (`realName`: Wikidata's label made of the item's own given and family names
+first, then a class of another name — a pseudonym, an alter ego — telling the other one, a class of a
+secret identity, an item named at all). Two entries of an entry of the dictionary, each the other's
+only such one there and both kept as characters, are one character (#158, `CharacterSameness`): the
+one of the greater real name, or the one the user chose, is the character, the other merged into it
+(`universe_character.main_id`, decided at every reading of the universe and at the user's word); of
+equal ones the user decides on the universe's screen, and may part any pair. An entry merged into
+another is that one wherever a work's characters are read — an answer on it, a mark, a draft, a
+pairing of it (`CharacterMains`) — its names the other's too, nothing moved: the user's word on the
+pair can part them again.
+
 ### Statements of the catalogue and drafts
 
 A source plugin names the catalogue's statements it wants of the universes and their characters

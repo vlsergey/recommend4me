@@ -135,7 +135,8 @@ function OpenCharacters({
   // the entries the user left out of a universe (its places, its spells) are not offered
   const byKey = new Map<string, Option & { universes: string[]; aliases: string[] }>();
   read.forEach(({ u }, i) => {
-    for (const c of (characters[i].data ?? []).filter((c) => c.included)) {
+    // An entry merged into another is that one, which goes by its names too (#158)
+    for (const c of (characters[i].data ?? []).filter((c) => c.included && !c.main)) {
       const key = c.value;
       const known = byKey.get(key);
       if (known) {

@@ -5,6 +5,7 @@ import io.github.vlsergey.recommend4me.database.dictionaries.tables.references.F
 import io.github.vlsergey.recommend4me.database.dictionaries.tables.references.UNIVERSE
 import io.github.vlsergey.recommend4me.database.dictionaries.tables.references.UNIVERSE_CHARACTER
 import org.jooq.DSLContext
+import org.jooq.impl.DSL
 
 /**
  * THE UNIVERSES AND THE CHARACTERS OF THE DICTIONARY FOUND BY A PIECE OF THEIR NAMES, any case: chosen in the database,
@@ -37,11 +38,12 @@ class UniverseSearch(private val db: DSLContext) {
     }
 
     /**
-     * The characters ("<catalogue>:<id>") named holding [query]: of their names, labels and aliases in any language.
+     * The characters ("<catalogue>:<id>") named holding [query]: of their names, labels and aliases in any language —
+     * of an entry merged into another, that one, which goes by its names too (#158).
      */
     fun charactersHolding(query: String): Set<String> {
         val c = UNIVERSE_CHARACTER
-        return db.selectDistinct(c.CATALOGUE, c.CHARACTER_ID)
+        return db.selectDistinct(c.CATALOGUE, DSL.coalesce(c.MAIN_ID, c.CHARACTER_ID))
             .from(c)
             .where(
                 c.NAMES.containsIgnoreCase(query)

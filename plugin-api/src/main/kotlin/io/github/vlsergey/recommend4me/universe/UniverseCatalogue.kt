@@ -56,6 +56,19 @@ class UniverseCharacter(
      * value as its text.
      */
     val properties: Map<String, List<String>> = emptyMap(),
+    /**
+     * The ids of the entries the catalogue says are the same character as this one under another name — a hero and the
+     * person behind the mask, a pseudonym and its bearer, a form and the one taking it —, of this universe or not; none
+     * when it says none. The application makes one character of two entries of a universe that are each other's only
+     * such entry there.
+     */
+    val sameAs: List<String> = emptyList(),
+    /**
+     * How much the entry is the character's real name rather than another name it goes by, as the catalogue tells it:
+     * of two entries of one character ([sameAs]) the one of the greater is shown, the other's names becoming its names
+     * too; of equal ones the catalogue cannot tell, and the user is asked which.
+     */
+    val realName: Int = 0,
 ) {
     /** Every name in [languages]: the labels, the user's language first, then the other names. */
     val names: List<String> =

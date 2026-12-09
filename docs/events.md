@@ -367,6 +367,7 @@ flowchart LR
 | `chooseFacetMethod` | — | searchFieldModelAnew |
 | `chooseInterestScorer` | — | fitGradeModels |
 | `choosePairMethod` | — | fitDuplicateModel, searchDuplicates |
+| `chooseSameCharacter` | UniverseChangeEvent | — |
 | `chooseScorer` | — | fitGradeModels |
 | `chooseUniverseCharacters` | UniverseChangeEvent | — |
 | `chooseUniverseClass` | UniverseChangeEvent | — |
@@ -410,6 +411,7 @@ flowchart LR
 | `relateTags` | TagChangeEvent, WorkChangeEvent | nameTags |
 | `relateUniverses` | FandomRelationChangeEvent, UniverseChangeEvent, WorkChangeEvent | renameFandoms |
 | `removeItem` | SiteItemRemoveEvent, WorkSeriesChangeEvent | removeSiteItems |
+| `resetSameCharacter` | UniverseChangeEvent | — |
 | `resetUniverseClass` | UniverseChangeEvent | — |
 | `resetUniverseEntry` | UniverseChangeEvent | — |
 | `searchAuthorDuplicates` | — | searchAuthorDuplicates |

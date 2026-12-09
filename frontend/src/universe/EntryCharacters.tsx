@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
 import { LocalNameEdit } from "./LocalName";
+import { SameCharacters } from "./SameCharacters";
 import { charactersQuery, classesQuery, type EntryRef, keptByClasses, useDictionaryChanged, useInclusion } from "./universeQueries";
 
 /** Which entries the list shows. */
@@ -44,6 +45,7 @@ export function EntryCharacters({ type, entry }: { type: ContentTypeInfo; entry:
   return (
     <div className="flex flex-col gap-3">
       <Classes classes={classes.data ?? []} onToggle={inclusion.setClass} />
+      <SameCharacters entry={entry} characters={all} onChanged={() => changed(false)} />
       <div className="flex flex-wrap items-center gap-2">
         <Input value={filter} onChange={(e) => setFilter(e.target.value)} placeholder={t("Characters.filterPlaceholder")} className="max-w-xs" type="search" />
         <fieldset className="flex gap-1" aria-label={t("Characters.shown")}>
@@ -67,6 +69,7 @@ export function EntryCharacters({ type, entry }: { type: ContentTypeInfo; entry:
             key={c.character}
             character={c}
             classNames={c.classes.map((id) => byId.get(id)?.name ?? id)}
+            mainName={c.main ? (all.find((m) => m.character === c.main)?.names[0] ?? c.main) : undefined}
             onToggle={() => inclusion.setEntry(c, byClasses(c))}
             naming={
               <LocalNameEdit
@@ -135,11 +138,14 @@ function Classes({ classes, onToggle }: { classes: UniverseClassInfo[]; onToggle
 function CharacterRow({
   character: c,
   classNames,
+  mainName,
   onToggle,
   naming,
 }: {
   character: CharacterInfo;
   classNames: string[];
+  /** Of an entry merged into another, the name of that one: the character it is shown as. */
+  mainName?: string;
   onToggle: () => Promise<unknown>;
   /** The user's own name of the character over the catalogue's, to give or take back. */
   naming?: ReactNode;
@@ -166,6 +172,7 @@ function CharacterRow({
         {naming}
         {others.length > 0 && <span className="text-muted-foreground"> · {others.join(", ")}</span>}
         {c.choice != null && <span className="ml-1 text-xs text-primary">{t("CharacterRow.yourChoice")}</span>}
+        {mainName && <span className="ml-1 text-xs text-muted-foreground">{t("CharacterRow.shownAs", { name: mainName })}</span>}
         {(classNames.length > 0 || c.description) && (
           <div className="text-xs text-muted-foreground">{[classNames.join(", "), c.description].filter(Boolean).join(" — ")}</div>
         )}

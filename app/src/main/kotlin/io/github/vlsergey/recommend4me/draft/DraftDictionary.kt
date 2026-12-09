@@ -9,6 +9,7 @@ import io.github.vlsergey.recommend4me.database.dictionaries.tables.references.F
 import io.github.vlsergey.recommend4me.database.dictionaries.tables.references.UNIVERSE_CHARACTER
 import io.github.vlsergey.recommend4me.database.dictionaries.tables.references.UNIVERSE_CHARACTER_PROPERTY
 import io.github.vlsergey.recommend4me.database.dictionaries.tables.references.UNIVERSE_PROPERTY
+import io.github.vlsergey.recommend4me.universe.CharacterMains
 import io.github.vlsergey.recommend4me.universe.FandomRepository
 import io.github.vlsergey.recommend4me.universe.UniverseFacet
 import io.github.vlsergey.recommend4me.universe.UniverseKey
@@ -27,6 +28,9 @@ data class Asked(val character: Boolean, val catalogue: String, val property: St
  * values asked of their entries, the universes the characters drafted are of.
  */
 class DraftDictionary(private val db: DSLContext) {
+
+    /** The character an entry merged into another is, as the drafts are made ([CharacterMains]). */
+    val mains = CharacterMains(db)
 
     /**
      * Of the site's fandoms [keys] of the [source], the universes each is bound to and every universe above it, as

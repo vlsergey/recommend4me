@@ -177,7 +177,11 @@ internal class UniverseFromCatalogue(private val db: DSLContext) {
                 UNIVERSE_CHARACTER.LABELS,
                 UNIVERSE_CHARACTER.ALIASES,
                 UNIVERSE_CHARACTER.DESCRIPTIONS,
+                UNIVERSE_CHARACTER.SAME_AS,
+                UNIVERSE_CHARACTER.REAL_NAME,
             )
+        // The entry of the universe each is one character with, by the catalogue's word: merged as it is decided after
+        val same = CharacterSameness.pairs(characters)
         bound(
             t,
             t.insertInto(UNIVERSE_CHARACTER, fields).values(fields.map { null }),
@@ -193,6 +197,8 @@ internal class UniverseFromCatalogue(private val db: DSLContext) {
                     encode(c.labels),
                     encodeAll(c.aliases),
                     encode(c.descriptions),
+                    same[c.id],
+                    c.realName,
                 )
             },
         )

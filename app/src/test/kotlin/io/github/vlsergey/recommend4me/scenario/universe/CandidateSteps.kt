@@ -156,7 +156,7 @@ class CandidateSteps(
                 .universes
                 .filter { it.value in linked }
                 .flatMap { u -> u.propertyEntries.flatMap { e -> entries.listCharacters(e.catalogue, e.entry).body!! } }
-                .filter { it.included }
+                .filter { it.included && it.main == null }
                 .map { (it.names.firstOrNull() ?: it.character) to it.names + it.spellings }
         val page =
             offered(work, source, facet).map {
@@ -191,7 +191,7 @@ class CandidateSteps(
         val found =
             linked.propertyEntries
                 .flatMap { e -> entries.listCharacters(e.catalogue, e.entry).body!! }
-                .filter { it.included }
+                .filter { it.included && it.main == null }
         assertTrue(found.map { it.value }.containsAll(characters), "the screen's search among $found")
         assertTrue(found.any { c -> c.value == PILOT && c.names.any { "pilot" in it.lowercase() } })
     }

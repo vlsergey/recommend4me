@@ -154,7 +154,8 @@ function NewPairing({ type, onChosen }: { type: ContentTypeInfo; onChosen: (key:
   // A character of several universes offered once, with every universe it is of
   const byKey = new Map<string, Option & { universes: string[]; aliases: string[] }>();
   read.forEach(({ u }, i) => {
-    for (const c of (characters[i]?.data ?? []).filter((c) => c.included)) {
+    // An entry merged into another is that one, which goes by its names too (#158)
+    for (const c of (characters[i]?.data ?? []).filter((c) => c.included && !c.main)) {
       const known = byKey.get(c.value);
       if (known) {
         if (!known.universes.includes(u.name)) known.universes.push(u.name);

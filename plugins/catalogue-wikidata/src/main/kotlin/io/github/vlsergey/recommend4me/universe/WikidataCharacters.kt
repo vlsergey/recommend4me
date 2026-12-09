@@ -5,7 +5,8 @@ import io.github.vlsergey.recommend4me.universe.WikidataClient.Companion.idOf
 /**
  * The characters of a universe as Wikidata says them — whatever is said to be in it or in any part of it — each with
  * its names and descriptions in the user's languages, its classes, its sex, the statements asked and what it is based
- * on; the versions of a character not entries of their own ([WikidataCatalogue.withoutVersions]).
+ * on; the versions of a character not entries of their own ([WikidataCatalogue.withoutVersions]); the items said the
+ * same as it, and how much it is the real name of the character ([WikidataRealNames]).
  */
 internal class WikidataCharacters(private val client: WikidataClient) {
 
@@ -25,8 +26,13 @@ internal class WikidataCharacters(private val client: WikidataClient) {
         // musical
         val basedOn =
             itemsOf("SELECT ?c ?original WHERE { $entries ?c wdt:P144 ?original . }", "original") { HashSet() }
-        val byCharacter = names(entries, languages)
+        // Asked in English too, whatever the user's languages: of two items of one character, the real name is told
+        // by its label made of its given and family names, English the language most items are named in
+        val byCharacter = names(entries, (languages + ENGLISH).distinct())
         val stated = client.statements(entries, properties)
+        val realNames = WikidataRealNames(client)
+        val same = realNames.sameAs(entries)
+        val personal = realNames.personalNames(entries, asked((languages + ENGLISH).distinct()))
         val read =
             byCharacter
                 .map { (character, n) ->
@@ -40,6 +46,12 @@ internal class WikidataCharacters(private val client: WikidataClient) {
                         classes[character].orEmpty(),
                         sexes[character]?.let(::sexOf),
                         stated[character].orEmpty(),
+                        same[character].orEmpty().sorted(),
+                        WikidataRealNames.realName(
+                            n.labels,
+                            classes[character].orEmpty(),
+                            personal[character],
+                        ),
                     )
                 }
                 .filter { it.names.isNotEmpty() }
@@ -128,6 +140,9 @@ internal class WikidataCharacters(private val client: WikidataClient) {
 
     private companion object {
         private const val PAGE = "https://www.wikidata.org/wiki/"
+
+        /** The language most items are named in: the labels are asked in it too, whatever the user's. */
+        private const val ENGLISH = "en"
         private val ITEM = Regex("Q\\d+")
 
         /** The values of P21 that say male or female: of a person, and of an organism. */

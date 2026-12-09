@@ -1,0 +1,73 @@
+{
+  "head": {
+    "vars": [
+      "c",
+      "name",
+      "label"
+    ]
+  },
+  "results": {
+    "bindings": [
+      {
+        "c": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q135186181"
+        },
+        "name": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q2793400"
+        },
+        "label": {
+          "type": "literal",
+          "value": "Peter",
+          "xml:lang": "en"
+        }
+      },
+      {
+        "c": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q135186181"
+        },
+        "name": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q2793400"
+        },
+        "label": {
+          "type": "literal",
+          "value": "Питер",
+          "xml:lang": "ru"
+        }
+      },
+      {
+        "c": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q135186181"
+        },
+        "name": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q16870134"
+        },
+        "label": {
+          "type": "literal",
+          "value": "Parker",
+          "xml:lang": "en"
+        }
+      },
+      {
+        "c": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q135186181"
+        },
+        "name": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q16870134"
+        },
+        "label": {
+          "type": "literal",
+          "value": "Паркер",
+          "xml:lang": "ru"
+        }
+      }
+    ]
+  }
+}

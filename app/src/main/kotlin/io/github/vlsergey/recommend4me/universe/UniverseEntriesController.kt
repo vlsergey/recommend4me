@@ -5,6 +5,7 @@ import io.github.vlsergey.recommend4me.api.model.CharacterInfo
 import io.github.vlsergey.recommend4me.api.model.FoundUniverse as ApiFoundUniverse
 import io.github.vlsergey.recommend4me.api.model.Inclusion
 import io.github.vlsergey.recommend4me.api.model.LocalName
+import io.github.vlsergey.recommend4me.api.model.SameCharacter
 import io.github.vlsergey.recommend4me.api.model.UniverseClassInfo
 import io.github.vlsergey.recommend4me.refusal.Refusal
 import io.github.vlsergey.recommend4me.source.Stores
@@ -75,6 +76,9 @@ class UniverseEntriesController(
                     description = c.description,
                     choice = e.choice,
                     localName = e.localName,
+                    sameAs = e.same.sameAs,
+                    main = e.same.main,
+                    sameChosen = e.same.sameAs?.let { e.same.chosen != null },
                 )
             }
         )
@@ -121,5 +125,17 @@ class UniverseEntriesController(
     override fun resetUniverseEntry(catalogue: String, universe: String, character: String): ResponseEntity<Unit> =
         chosen {
             universes.chooseEntry(catalogue, universe, character, null)
+        }
+
+    override fun chooseSameCharacter(
+        catalogue: String,
+        universe: String,
+        character: String,
+        sameCharacter: SameCharacter,
+    ): ResponseEntity<Unit> = chosen { universes.chooseSame(catalogue, universe, character, sameCharacter.main) }
+
+    override fun resetSameCharacter(catalogue: String, universe: String, character: String): ResponseEntity<Unit> =
+        chosen {
+            universes.resetSame(catalogue, universe, character)
         }
 }

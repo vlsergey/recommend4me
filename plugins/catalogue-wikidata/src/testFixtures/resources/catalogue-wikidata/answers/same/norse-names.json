@@ -1,0 +1,58 @@
+{
+  "head": {
+    "vars": [
+      "c",
+      "kind",
+      "text"
+    ]
+  },
+  "results": {
+    "bindings": [
+      {
+        "c": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q133147"
+        },
+        "kind": {
+          "type": "literal",
+          "value": "label"
+        },
+        "text": {
+          "type": "literal",
+          "value": "Loki",
+          "xml:lang": "en"
+        }
+      },
+      {
+        "c": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q133147"
+        },
+        "kind": {
+          "type": "literal",
+          "value": "label"
+        },
+        "text": {
+          "type": "literal",
+          "value": "Локи",
+          "xml:lang": "ru"
+        }
+      },
+      {
+        "c": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q133147"
+        },
+        "kind": {
+          "type": "literal",
+          "value": "description"
+        },
+        "text": {
+          "type": "literal",
+          "value": "god in Norse mythology",
+          "xml:lang": "en"
+        }
+      }
+    ]
+  }
+}
