@@ -10,7 +10,7 @@ import io.github.vlsergey.recommend4me.item.ItemKey
  * [language]: the language its description is written in (ISO 639-1) — what a text of it too short to tell its own is
  * stemmed as; null when it is not known.
  */
-class SearchDocument(val key: ItemKey, val fields: List<SearchField>, val language: String? = null)
+class SearchDocument(val key: ItemKey, val fields: List<SearchField>, val language: String?)
 
 /**
  * A field of a document. [list]: several short values (tags), shown joined by commas; otherwise one or more texts.
