@@ -295,6 +295,10 @@ A reader never holds a long work whole; a work is read in portions and composed.
    a tag is normalized — its group, its universes, its place in the hierarchy, merged or put away — when a work being
    marked meets it. What a tag means is read of the works that have it (the list filtered by it: their universes,
    their other tags, their annotations), never guessed of its name alone (owner, 2026-12-09).
+   **The questionnaire learns of the offers** (owner, 2026-12-09): before a work's offers are answered, each is told
+   covered — a question of §5 asks for it, and the reader's not saying it is the reader's miss —, a gap — no question
+   would bring it, and the question to add or widen is proposed —, or refused by choice (the acts of sexual content);
+   the gaps of a portion of works widen the questionnaire.
 
 ## 8. The questionnaires
 
