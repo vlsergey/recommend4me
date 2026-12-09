@@ -15,9 +15,10 @@ chapter — of the index's documents the site's and the user's word, of a card's
 the list keeps it); of none said, a long text tells its own of its first 1 000 characters, a short one is the
 description's.
 
-The index keeps the fingerprint of what every item's document was made of and is written again only of the items whose
-fingerprint changed (`DocumentPrints`, `IndexKept`, `SourceCatchUp`); the documents are brought in by the stage of the
-search of the tasks over the works (`WorkStage.TEXTS`, `indexWorkTexts`). It knows nothing of the models, nor of the
+The documents are brought in by the stage of the search of the tasks over the works (`WorkStage.TEXTS`,
+`indexWorkTexts`): every work whose data, answers or chapters are dated past the stage's mark has its document made and
+written again (`SourceCatchUp`) — what is to be written again is told by the dates alone, never by what a document is
+made of (owner, 2026-12-09) —, and the index keeps when every document was written (`IndexKept.written`). It knows nothing of the models, nor of the
 vectors: no passage and no vector is in it (its format 4).
 
 ## The full-text vectors of the windows
@@ -74,8 +75,8 @@ centre they were made by kept with the part (`part.full_text`) and with the text
    first: every portion but the last a version of the order — the works read by their scores, then the rest as found.
    About 2.7 ms a window on the card; the chapters a window is cut of are read of the disk of the data, a seek a
    chapter, and they are most of the wait (the log tells the two apart). What was read for a line is kept by what it
-   was read of (`SearchScoreRepository`): of a work read by its windows, the fingerprint of its document — the hashes
-   of its chapters' texts in it — and where every window is, the line searched again reading nothing anew. Measured on
+   was read (`SearchScoreRepository.read_at`): a score read no earlier than the work's document was last written into
+   the index (`SearchResult.written`) is the work's as it is, the line searched again reading nothing anew. Measured on
    85 retellings among the 7.5 million windows of 48 966 works (2026-11-25): the work of the scene first 4 times by the
    windows' vectors and 26 by the first 1 000 windows read so; among the first ten 14 and 38 (300 windows: 33; 2 000:
    40; 5 000: 43); a fusion of the two orders by their ranks is worse than the reranker's alone. Qwen3-Embedding-0.6B

@@ -62,7 +62,7 @@ class SearchPieces(private val stores: Stores, private val projections: PiecePro
             found.keys.associateWith { key ->
                 found.features[key].orEmpty() + scores[key]?.let { mapOf(PIECES to it) }.orEmpty()
             }
-        return SearchResult(found.line, found.keys, found.state, found.nearest, found.prints, features, places)
+        return SearchResult(found.line, found.keys, found.state, found.nearest, found.written, features, places)
     }
 
     companion object {

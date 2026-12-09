@@ -41,11 +41,10 @@ import org.apache.lucene.store.FSDirectory
  * MADE ANEW BESIDE THE OLD ONE: a rebuild writes into a folder of its own while the searches use the index as it was,
  * then takes its place; what is updated meanwhile goes into both.
  *
- * KEPT BETWEEN THE RUNS (user, 2026-10-17): every item's document carries the fingerprint of what it was made of — the
- * application's ([SearchDocument.fingerprint]), else its own ([DocumentPrints]) — the index the version of how its
- * documents are made ([FORMAT]); on a start the fingerprints are held against those kept and only the documents of the
- * items whose fingerprint changed made and written again ([sync]): not every document made, its chapters read, only to
- * be found the same. An index of another version is made anew.
+ * KEPT BETWEEN THE RUNS (user, 2026-10-17): the index the version of how its documents are made ([FORMAT]); the
+ * documents of the items whose data changed since are written again as the application tells them ([update]) — what
+ * changed told by its dates, never by what a document is made of (owner, 2026-12-09) —, every item's document with when
+ * it was written ([WRITTEN]). An index of another version is made anew.
  */
 class LuceneIndex(private val dir: Path) : AutoCloseable {
 
@@ -79,7 +78,7 @@ class LuceneIndex(private val dir: Path) : AutoCloseable {
         var built = false
         try {
             documents.forEach {
-                next.updateDocuments(idTerm(it.key), documents(it, DocumentPrints.of(it)))
+                next.updateDocuments(idTerm(it.key), documents(it, System.currentTimeMillis()))
                 count++
             }
             commit(next, whole = true)
@@ -104,25 +103,8 @@ class LuceneIndex(private val dir: Path) : AutoCloseable {
         return count
     }
 
-    /**
-     * The items of [fingerprints] brought into the index, those [removed] taken out: the documents made ([documents])
-     * of those whose fingerprint is not the one the index keeps alone — a chance or an answer that changed nothing a
-     * document is made of makes none —, every one while a rebuild is under way, which may hold them older. The
-     * fingerprints read and the documents made out of the lock: a search meanwhile reads the index as it is. How many
-     * documents were written.
-     */
-    fun update(
-        fingerprints: Map<ItemKey, Long>,
-        documents: (Collection<ItemKey>) -> List<SearchDocument>,
-        removed: Collection<ItemKey>,
-    ): Int {
-        val rebuilding = lock.withLock { building != null }
-        val kept =
-            if (rebuilding) emptyMap()
-            else search { IndexKept.fingerprints(it, fingerprints.keys.map { k -> k.toString() }) }
-        val changed = fingerprints.filter { (key, print) -> kept[key.toString()] != print }.keys
-        return write(if (changed.isEmpty()) emptyList() else documents(changed), removed)
-    }
+    /** The [documents] written, every one, those [removed] taken out. */
+    fun update(documents: List<SearchDocument>, removed: Collection<ItemKey>) = write(documents, removed)
 
     /** The documents of the items [removed] taken out, of the index being built too. */
     fun remove(removed: Collection<ItemKey>) {
@@ -130,18 +112,12 @@ class LuceneIndex(private val dir: Path) : AutoCloseable {
     }
 
     /**
-     * The [documents] written, those [removed] taken out. A document of the fingerprint the index keeps is not written
-     * again, save while a rebuild is under way. Each written one made once, for the index and the one being built
-     * alike. How many were written.
+     * The [documents] written, those [removed] taken out, into the index and the one being built alike: each made once,
+     * dated as it is written.
      */
-    private fun write(documents: List<SearchDocument>, removed: Collection<ItemKey>): Int = lock.withLock {
-        val kept =
-            if (building == null) search { IndexKept.fingerprints(it, documents.map { d -> d.key.toString() }) }
-            else emptyMap()
-        val written = documents.mapNotNull { doc ->
-            val fingerprint = DocumentPrints.of(doc)
-            if (kept[doc.key.toString()] == fingerprint) null else doc.key to documents(doc, fingerprint)
-        }
+    private fun write(documents: List<SearchDocument>, removed: Collection<ItemKey>) = lock.withLock {
+        val now = System.currentTimeMillis()
+        val written = documents.map { doc -> doc.key to documents(doc, now) }
         listOfNotNull(writer, building).forEach { w ->
             written.forEach { (key, docs) -> w.updateDocuments(idTerm(key), docs) }
             removed.forEach { w.deleteDocuments(idTerm(it)) }
@@ -150,7 +126,6 @@ class LuceneIndex(private val dir: Path) : AutoCloseable {
             commit(writer)
             searchers.maybeRefresh()
         }
-        written.size
     }
 
     /** Runs [action] with a searcher of the index as it is now. */
@@ -205,10 +180,8 @@ class LuceneIndex(private val dir: Path) : AutoCloseable {
         /** The languages an item's texts were stemmed as, by a comma. */
         const val LANGUAGES = "languages"
 
-        /** What an item's document was made of ([DocumentPrints]): written again when it changes. */
-        const val FINGERPRINT = "fingerprint"
-
-        /** The stored fields an item's fingerprint is read with. */
+        /** When an item's document was written into the index, milliseconds. */
+        const val WRITTEN = "written"
 
         /**
          * The version of how the documents are made — the fields, the stemming, the marks — kept with every commit: an
@@ -223,7 +196,7 @@ class LuceneIndex(private val dir: Path) : AutoCloseable {
 
         /**
          * Commits [w] with the version of the index ([FORMAT]) and whether it was brought to every item: [whole] of the
-         * end of a [sync] or a [rebuild]; else as the commit before it said.
+         * end of a [rebuild]; else as the commit before it said.
          */
         private fun commit(w: IndexWriter, whole: Boolean? = null) {
             val before = w.liveCommitData?.associate { it.key to it.value }.orEmpty()
@@ -303,8 +276,8 @@ class LuceneIndex(private val dir: Path) : AutoCloseable {
             )
         }
 
-        /** The documents of an item: of its fields; [print] — the item's fingerprint ([DocumentPrints]), made once. */
-        private fun documents(doc: SearchDocument, print: Long): List<Document> {
+        /** The documents of an item: of its fields, [written] when. */
+        private fun documents(doc: SearchDocument, written: Long): List<Document> {
             val id = doc.key.toString()
             // Every value stemmed as its language: a stream of its own each, of an analyzer that reuses none
             val stemmers = HashMap<String, Analyzer>()
@@ -330,7 +303,7 @@ class LuceneIndex(private val dir: Path) : AutoCloseable {
                     }
                     // The languages its texts were stemmed as: what a name looked for in them is read as
                     add(StoredField(LANGUAGES, used.joinToString(",")))
-                    add(StoredField(FINGERPRINT, print))
+                    add(StoredField(WRITTEN, written))
                 }
             return listOf(fields)
         }

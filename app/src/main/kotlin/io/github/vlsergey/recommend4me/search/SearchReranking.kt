@@ -5,7 +5,7 @@ import io.github.vlsergey.recommend4me.fulltext.NearWindow
 import io.github.vlsergey.recommend4me.item.ItemKey
 import io.github.vlsergey.recommend4me.plugin.Plugins
 import io.github.vlsergey.recommend4me.source.TypeStore
-import io.github.vlsergey.recommend4me.vector.Vectors
+import java.time.Instant
 import org.slf4j.LoggerFactory
 import org.springframework.stereotype.Component
 
@@ -37,10 +37,10 @@ class SearchReranking(
      * last, the order so far given to [shown] — the works read in the order of their scores, then those not read yet in
      * the order they were found.
      *
-     * A work read for the line before of the same texts is not read again ([SearchScoreRepository]): of the same
-     * windows of the same document, or of the same document and passage nearest to the line. A document is known the
-     * same by its fingerprint the index keeps ([SearchResult.prints]), which holds the hashes of its chapters' texts;
-     * of a work the index keeps none of, read by its document, by the text itself, and read by its windows, not at all.
+     * A work read for the line since its document of the search was last written is not read again
+     * ([SearchScoreRepository]): its texts are as they were read — what changes of a work is told by its dates, its
+     * document written anew as they change, and the index tells when it was ([SearchResult.written]). A document
+     * written before the index kept when, as of before every score.
      */
     fun reranked(
         type: TypeStore,
@@ -78,17 +78,11 @@ class SearchReranking(
         /** The position of the last window of every work among those read: once it is read, the work is read whole. */
         private val lastWindow = windows.withIndex().associate { (i, w) -> w.key to i }
 
-        /** What every work is read by: its windows and its document's fingerprint, else its document and passage. */
-        private val printed =
-            keys
-                .mapNotNull { key ->
-                    (if (key in ofWindows) printOf(found, key, ofWindows.getValue(key)) else printOf(found, key))?.let {
-                        key to it
-                    }
-                }
-                .toMap()
+        /** The scores of the works read no earlier than their documents were written. */
         private val kept =
-            type.searchScores.of(reranker.id, found.line).filter { (key, s) -> printed[key] == s.textsHash }
+            type.searchScores.of(reranker.id, found.line).filter { (key, s) ->
+                s.readAt.toEpochMilli() >= (found.written[key] ?: 0L)
+            }
 
         /** The best score of every work read so far, of those kept too. */
         private val best = HashMap<ItemKey, Float>(kept.mapValues { it.value.score })
@@ -118,16 +112,11 @@ class SearchReranking(
             // The works whose last window is of this portion, and the documents: read whole, their scores kept
             val upTo = from + portion.size
             val whole = readings.map { it.first }.distinct().filter { key -> (lastWindow[key] ?: -1) < upTo }
+            val read = Instant.ofEpochMilli(readFrom)
             type.searchScores.save(
                 reranker.id,
                 found.line,
-                whole
-                    .mapNotNull { key ->
-                        val score = best[key] ?: return@mapNotNull null
-                        val hash = printed[key] ?: docs[key]?.let { Vectors.keyOf(it) } ?: return@mapNotNull null
-                        key to StoredScore(hash, score)
-                    }
-                    .toMap(),
+                whole.mapNotNull { key -> best[key]?.let { key to StoredScore(read, it) } }.toMap(),
             )
         }
 
@@ -156,7 +145,7 @@ class SearchReranking(
             val features = keys.associateWith { key ->
                 found.features[key].orEmpty() + best[key]?.let { mapOf(RERANKER to it.toDouble()) }.orEmpty()
             }
-            return SearchResult(found.line, order, found.state, found.nearest, found.prints, features, found.places)
+            return SearchResult(found.line, order, found.state, found.nearest, found.written, features, found.places)
         }
 
         fun logged() =
@@ -174,30 +163,6 @@ class SearchReranking(
                 rankMs,
             )
     }
-
-    /**
-     * What the work [key] is read by of its [windows]: the fingerprint of its document the index keeps
-     * ([SearchResult.prints]: the hashes of its chapters' texts with it), and where every window is; null of a work the
-     * index named no fingerprint of — read again at every search, its windows' texts read a portion at a time.
-     */
-    private fun printOf(found: SearchResult, key: ItemKey, windows: List<NearWindow>): Long? =
-        found.prints[key]?.let { print ->
-            Vectors.keyOf(
-                (listOf(WINDOWS_READ, "$print") + windows.map { "${it.text} ${it.from} ${it.to}" }).joinToString(
-                    WINDOW_SEPARATOR
-                )
-            )
-        }
-
-    /**
-     * What the reranker reads of the work [key] known by what it is made of: the fingerprint of its document the index
-     * keeps and the passage of it nearest to the line; null of a work the index keeps none of.
-     */
-    private fun printOf(found: SearchResult, key: ItemKey): Long? =
-        found.prints[key]?.let { print ->
-            val p = found.nearest[key]
-            Vectors.keyOf("$print ${p?.field} ${p?.from} ${p?.to}")
-        }
 
     /**
      * A work as the reranker reads it, as far as it reads: its title; the passage of it nearest to the line — a window
@@ -234,11 +199,5 @@ class SearchReranking(
          * shown to the user as the rest is read.
          */
         private val PORTIONS = listOf(100, 300, WINDOWS)
-
-        /** What the texts of a work's windows are joined by as their hash is made. */
-        private const val WINDOW_SEPARATOR = "\u0000"
-
-        /** The version of what a work read by its windows is known the same by, in its hash. */
-        private const val WINDOWS_READ = "windows 2"
     }
 }

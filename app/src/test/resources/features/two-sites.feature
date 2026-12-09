@@ -1,9 +1,8 @@
 Feature: One work on two sites, and the works found by their words
   A work on two sites is one work: its cover its own item's, else another site's; a grade of either of both; its form
   one through either of its items, what every site says standing above the field. An item written at once by several
-  writers is whole by one of them. A search finds the works by their words, a tag the user gave one at once; the
-  fingerprint of a work's document read of a portion of works is the one made one work at a time. Of the sites "alpha"
-  and "beta", the books.
+  writers is whole by one of them. A search finds the works by their words, a tag the user gave one at once, a text
+  changed by its new words. Of the sites "alpha" and "beta", the books.
 
   @ci
   Scenario: The cover of a work is its own item's, else another site's

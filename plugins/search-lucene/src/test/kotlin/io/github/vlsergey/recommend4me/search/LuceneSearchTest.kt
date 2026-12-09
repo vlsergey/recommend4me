@@ -154,41 +154,17 @@ class LuceneSearchTest {
         }
     }
 
-    /**
-     * The index brought to [docs] as the tasks over the works bring it, of their fingerprints, those [removed] taken
-     * out; the keys of the documents it asked to be made added to [asked].
-     */
-    private fun update(
-        index: LuceneIndex,
-        docs: List<SearchDocument>,
-        asked: MutableList<ItemKey> = ArrayList(),
-        removed: Collection<ItemKey> = emptyList(),
-    ): Int =
-        index.update(
-            docs.associate { it.key to DocumentPrints.of(it) },
-            { keys ->
-                asked += keys
-                docs.filter { it.key in keys }
-            },
-            removed,
-        )
-
     @Test
-    fun `the index is kept between the runs, only what changed made and written again`() {
+    fun `the index is kept between the runs, the documents written again opened as they were left`() {
         val dir = Files.createTempDirectory("search")
         LuceneIndex(dir.resolve("types").resolve("books").resolve("search-index")).use { index ->
-            assertEquals(3, update(index, documents))
-            // Nothing changed: nothing made, nothing written
-            val asked = ArrayList<ItemKey>()
-            assertEquals(0, update(index, documents, asked))
-            assertTrue(asked.isEmpty())
+            index.update(documents, emptyList())
+            index.search { searcher -> assertEquals(3, index.items(searcher)) }
         }
-        // Another run: the index opened again as it was left
+        // Another run: the index opened again as it was left, a changed work written again, the others taken out
         LuceneIndex(dir.resolve("types").resolve("books").resolve("search-index")).use { index ->
             val changed = listOf(documents[0], doc(2, "Beach Night", "Somebody", "The night at the beach."))
-            val asked = ArrayList<ItemKey>()
-            assertEquals(1, update(index, changed, asked, documents.map { it.key } - changed.map { it.key }.toSet()))
-            assertEquals(listOf(ItemKey("test", 2)), asked)
+            index.update(changed, documents.map { it.key } - changed.map { it.key }.toSet())
             index.search { searcher -> assertEquals(2, index.items(searcher)) }
         }
         LuceneSearch(dir).use { search ->
@@ -198,22 +174,16 @@ class LuceneSearchTest {
     }
 
     @Test
-    fun `an update is found without a rebuild`() {
+    fun `an update is found without a rebuild, and tells when the document was written`() {
         LuceneSearch(Files.createTempDirectory("search")).use { search ->
             search.rebuild("books", documents.take(1).asSequence())
             val added = doc(9, "Lighthouse Keeper", "Nobody", "A quiet game about a lighthouse.")
-            val asked = mutableListOf<Collection<ItemKey>>()
-            val made = { keys: Collection<ItemKey> ->
-                asked += keys
-                listOf(added).filter { it.key in keys }
-            }
-            val prints = mapOf(added.key to DocumentPrints.of(added))
-            assertEquals(1, search.update("books", prints, made, emptyList()))
-            assertEquals(listOf(9L), search.search("books", "lighthouse", "en", context).keys.map { it.id })
-            // Of the same fingerprint again, no document is made: nothing it is made of changed
-            assertEquals(0, search.update("books", prints, made, emptyList()))
-            assertEquals(listOf(listOf(added.key)), asked.map { it.toList() })
-            search.update("books", emptyMap(), { emptyList() }, listOf(ItemKey("test", 9)))
+            val before = System.currentTimeMillis()
+            search.update("books", listOf(added), emptyList())
+            val found = search.search("books", "lighthouse", "en", context)
+            assertEquals(listOf(9L), found.keys.map { it.id })
+            assertTrue(found.written.getValue(added.key) >= before)
+            search.update("books", emptyList(), listOf(ItemKey("test", 9)))
             assertTrue(search.search("books", "lighthouse", "en", context).keys.isEmpty())
         }
     }

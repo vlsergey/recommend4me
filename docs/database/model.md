@@ -167,8 +167,8 @@ erDiagram
         VARCHAR query PK
         VARCHAR source PK
         BIGINT item_id PK
-        BIGINT texts_hash
         REAL score
+        TIMESTAMPTZ read_at
     }
     search_weight {
         VARCHAR feature PK

@@ -7,15 +7,18 @@ import org.apache.lucene.search.DocIdSetIterator
 import org.apache.lucene.search.IndexSearcher
 
 /**
- * WHAT THE INDEX KEEPS OF THE ITEMS' DOCUMENTS, read by their ids: the fingerprint of what a document was made of
- * ([LuceneIndex.FINGERPRINT]) and the languages its texts were stemmed as ([LuceneIndex.LANGUAGES]) — of the items'
- * documents alone, a passage keeps neither.
+ * WHAT THE INDEX KEEPS OF THE ITEMS' DOCUMENTS, read by their ids: when a document was written ([LuceneIndex.WRITTEN])
+ * and the languages its texts were stemmed as ([LuceneIndex.LANGUAGES]) — of the items' documents alone, a passage
+ * keeps neither.
  */
 internal object IndexKept {
 
-    /** The fingerprints of the items' documents of [ids], by id, as the [searcher] reads them. */
-    fun fingerprints(searcher: IndexSearcher, ids: List<String>): Map<String, Long> =
-        kept(searcher, ids, PRINT_FIELDS) { it.getField(LuceneIndex.FINGERPRINT)?.numericValue()?.toLong() }
+    /**
+     * When the items' documents of [ids] were written, milliseconds, by id, as the [searcher] reads them; of a document
+     * written before the index kept when, nothing.
+     */
+    fun written(searcher: IndexSearcher, ids: List<String>): Map<String, Long> =
+        kept(searcher, ids, WRITTEN_FIELDS) { it.getField(LuceneIndex.WRITTEN)?.numericValue()?.toLong() }
 
     /** The languages the texts of the items' documents of [ids] were stemmed as ([TextLanguages]), by id. */
     fun languages(searcher: IndexSearcher, ids: List<String>): Map<String, List<String>> =
@@ -54,6 +57,6 @@ internal object IndexKept {
         return kept
     }
 
-    private val PRINT_FIELDS = setOf(LuceneIndex.ID, LuceneIndex.FINGERPRINT)
+    private val WRITTEN_FIELDS = setOf(LuceneIndex.ID, LuceneIndex.WRITTEN)
     private val LANGUAGE_FIELDS = setOf(LuceneIndex.LANGUAGES)
 }

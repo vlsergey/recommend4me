@@ -33,12 +33,8 @@ class LuceneSearch private constructor(private val indexes: LuceneIndexes) :
 
     override fun current(contentType: String): Boolean = indexes.of(contentType).current()
 
-    override fun update(
-        contentType: String,
-        fingerprints: Map<ItemKey, Long>,
-        documents: (Collection<ItemKey>) -> List<SearchDocument>,
-        removed: Collection<ItemKey>,
-    ): Int = indexes.of(contentType).update(fingerprints, documents, removed)
+    override fun update(contentType: String, documents: List<SearchDocument>, removed: Collection<ItemKey>) =
+        indexes.of(contentType).update(documents, removed)
 
     override fun remove(contentType: String, removed: Collection<ItemKey>) = indexes.of(contentType).remove(removed)
 
@@ -81,14 +77,14 @@ class LuceneSearch private constructor(private val indexes: LuceneIndexes) :
         val ranked = scores.entries.sortedByDescending { it.value }.take(MAX_RESULTS).map { it.key }
         log.info("'{}' in {}: {} items in {} ms", line, contentType, ranked.size, System.currentTimeMillis() - started)
         val passages = nearest.mapValues { it.value.passage }
-        val kept = index.search { IndexKept.fingerprints(it, ranked.map { k -> k.toString() }) }
-        val prints = ranked.mapNotNull { key -> kept[key.toString()]?.let { key to it } }.toMap()
+        val kept = index.search { IndexKept.written(it, ranked.map { k -> k.toString() }) }
+        val written = ranked.mapNotNull { key -> kept[key.toString()]?.let { key to it } }.toMap()
         return SearchResult(
             q,
             ranked,
             State(terms, read, passages),
             passages,
-            prints,
+            written,
             ranked.associateWith { features[it].orEmpty() },
         )
     }

@@ -15,9 +15,9 @@ data class PartMark(
 )
 
 /**
- * WHAT THE PARTS OF ONE SOURCE'S WORKS ARE MADE OF, their texts not read ([PartMark]): what the search's fingerprint of
- * a work reads of its chapters. Every part with a text has the hash of it ([PART.CONTENT_HASH]): it is what says the
- * part has one.
+ * WHAT THE PARTS OF ONE SOURCE'S WORKS ARE MADE OF, their texts not read ([PartMark]): what the tops of a work's words
+ * read of its chapters. Every part with a text has the hash of it ([PART.CONTENT_HASH]): it is what says the part has
+ * one.
  */
 class PartMarks(private val db: DSLContext) {
 

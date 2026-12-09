@@ -13,7 +13,6 @@ import io.github.vlsergey.recommend4me.suggestion.ModelValues
 import io.github.vlsergey.recommend4me.suggestion.WorkChances
 import io.github.vlsergey.recommend4me.tag.TagHierarchy
 import io.github.vlsergey.recommend4me.text.TextForm
-import io.github.vlsergey.recommend4me.vector.Vectors
 import io.github.vlsergey.recommend4me.worklist.ListIndexes
 import io.github.vlsergey.recommend4me.worklist.ListModelValues
 import org.springframework.stereotype.Component
@@ -45,16 +44,6 @@ class SearchDocuments(private val suggestions: FacetSuggestions, private val lis
                 documents(s, ids, models = false, given = given, chapters = read).entries
             }
             .associate { it.key to it.value }
-
-    /**
-     * What the documents of the items [ids] of a source are made of ([SearchDocument.fingerprint]) in the index of the
-     * search — the values the site and the user give them alone —, their chapters not read: the documents of those
-     * whose fingerprint changed are made of the same ([documents] of no [models]).
-     */
-    fun printsOf(s: SourceStore, ids: List<Long>, hierarchies: Map<String, TagHierarchy>): Map<ItemKey, Long> {
-        val read = Read(s, ids, null, hierarchies, null)
-        return read.heads.map { (id, head) -> ItemKey(s.id, id) to read.printOf(id, head) }.toMap()
-    }
 
     /**
      * The documents of the items [ids] of a source, read in one batch per table: their fields — the chapters read among
@@ -93,8 +82,8 @@ class SearchDocuments(private val suggestions: FacetSuggestions, private val lis
 
     /**
      * What the documents of the items [ids] of [s] are made of, read in one batch per table. The chapters' texts read
-     * only for a document made ([documentOf]); the fingerprint ([printOf]) reads their hashes alone. The values the
-     * model gives them of their [chances], else the [given] ones; null of both — none: the site's and the user's alone.
+     * only for a document made ([documentOf]). The values the model gives them of their [chances], else the [given]
+     * ones; null of both — none: the site's and the user's alone.
      */
     private inner class Read(
         private val s: SourceStore,
@@ -153,9 +142,6 @@ class SearchDocuments(private val suggestions: FacetSuggestions, private val lis
         /** Every chapter of every item, no text read: of a document of a card. */
         private val titles by lazy { s.parts.titlesOf(ids) }
 
-        /** Of the chapters, what they are made of, no text read. */
-        private val partMarks by lazy { s.parts.marks.of(ids) }
-
         /** A word in a chapter says the least of what the work is about: its weight the least of the texts'. */
         private val partWeight = schema.texts.minOfOrNull { it.searchWeight } ?: 0f
 
@@ -189,38 +175,6 @@ class SearchDocuments(private val suggestions: FacetSuggestions, private val lis
                 ?.takeIf { it.single }
                 ?.let { corrected[id]?.get(it.key)?.singleOrNull() }
 
-        /** What the document of the item [id] of the [head] is made of ([SearchDocument.fingerprint]). */
-        fun printOf(id: Long, head: StoredItem): Long =
-            ownFields(id, head).let { (own, language) -> printOf(id, own, language) }
-
-        /**
-         * What the document of the item [id] is made of: the fields but its chapters ([own]) whole, the [language]; of
-         * its chapters, their titles and their texts' hashes; and the version of how documents are made ([DOCUMENTS]).
-         */
-        private fun printOf(id: Long, own: List<SearchField>, language: String?): Long {
-            val text = StringBuilder()
-            fun put(value: Any?) {
-                text.append(value).append('\u0000')
-            }
-            put(DOCUMENTS)
-            put(language)
-            own.forEach { f ->
-                put(f.key)
-                put(f.name)
-                put(f.group)
-                put(f.weight)
-                put("" + f.list + f.naming + f.counted)
-                // In order: the values of every work read at once come in the table's, those of a few by their places
-                f.values.sorted().forEach(::put)
-            }
-            partMarks[id]?.forEach { p ->
-                put(p.partId)
-                put(p.title)
-                put(p.hash)
-            }
-            return Vectors.keyOf(text.toString())
-        }
-
         /**
          * The document of the item [id] of the [head]: of its chapters the texts of [read] alone, the others named; of
          * null, every chapter's text.
@@ -229,7 +183,7 @@ class SearchDocuments(private val suggestions: FacetSuggestions, private val lis
             val (own, language) = ownFields(id, head)
             val docFields = ArrayList(own)
             if (read == null) chapters(id, docFields) else named(id, read, docFields)
-            return SearchDocument(ItemKey(s.id, id), docFields, language, printOf(id, own, language))
+            return SearchDocument(ItemKey(s.id, id), docFields, language)
         }
 
         /**
@@ -317,12 +271,6 @@ class SearchDocuments(private val suggestions: FacetSuggestions, private val lis
 
         /** The items read and indexed at once: memory, not meaning. */
         private const val CHUNK = 500
-
-        /**
-         * The version of how a document is made of what it is made of, in its fingerprint ([Read.printOf]): a change of
-         * the making makes every document again.
-         */
-        private const val DOCUMENTS = 2
 
         /** The field of the title. */
         const val TITLE = "title"

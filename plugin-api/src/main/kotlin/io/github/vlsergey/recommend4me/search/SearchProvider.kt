@@ -8,15 +8,9 @@ import io.github.vlsergey.recommend4me.item.ItemKey
  * ([SearchContext.nearest]).
  *
  * [language]: the language its description is written in (ISO 639-1) — what a text of it too short to tell its own is
- * stemmed as; null when it is not known. [fingerprint]: what the document is made of, as the application tells it
- * without making it ([SearchProvider.sync]); null — the provider's own of the document.
+ * stemmed as; null when it is not known.
  */
-class SearchDocument(
-    val key: ItemKey,
-    val fields: List<SearchField>,
-    val language: String? = null,
-    val fingerprint: Long? = null,
-)
+class SearchDocument(val key: ItemKey, val fields: List<SearchField>, val language: String? = null)
 
 /**
  * A field of a document. [list]: several short values (tags), shown joined by commas; otherwise one or more texts.
@@ -77,16 +71,16 @@ class SearchPassage(val field: String, val from: Int, val to: Int) {
 
 /**
  * What a search found: the items, most relevant first, what the provider needs to explain them, of every item found by
- * meaning the passage of it nearest to the line ([SearchPassage], no vector), and of every item the fingerprint of its
- * document as the index keeps it ([SearchDocument.fingerprint]): what the reranker read of it before is known by it, no
- * document made again.
+ * meaning the passage of it nearest to the line ([SearchPassage], no vector), and of every item when its document was
+ * written into the index, milliseconds ([written]): what the reranker read of it after that is read of what it is now,
+ * no document made again. An item of a document written before the index kept when has none.
  */
 class SearchResult(
     val line: String,
     val keys: List<ItemKey>,
     val state: Any?,
     val nearest: Map<ItemKey, SearchPassage> = emptyMap(),
-    val prints: Map<ItemKey, Long> = emptyMap(),
+    val written: Map<ItemKey, Long> = emptyMap(),
     /**
      * Of every item, what the provider found it by, as numbers of its own naming — how close by meaning, how its words
      * matched: the features the application weighs the items found by, the weights learnt from the user's word on what
@@ -212,17 +206,10 @@ interface SearchProvider : NameCounting {
     fun current(contentType: String): Boolean
 
     /**
-     * The items written since brought into the index: [fingerprints] tells what each one's document is made of now
-     * ([SearchDocument.fingerprint]), [documents] makes the documents of the items asked for — of a provider that keeps
-     * the fingerprints, of those whose fingerprint is not the one kept alone: a chance that moved nothing a document is
-     * made of makes none —, [removed] taken out. How many documents were written.
+     * The [documents] of the items whose data changed since they were written brought into the index, every one written
+     * — what changed is told by its dates, the application's —, [removed] taken out.
      */
-    fun update(
-        contentType: String,
-        fingerprints: Map<ItemKey, Long>,
-        documents: (Collection<ItemKey>) -> List<SearchDocument>,
-        removed: Collection<ItemKey>,
-    ): Int
+    fun update(contentType: String, documents: List<SearchDocument>, removed: Collection<ItemKey>)
 
     /** The documents of the items [removed] taken out of the index: nothing is written. */
     fun remove(contentType: String, removed: Collection<ItemKey>)

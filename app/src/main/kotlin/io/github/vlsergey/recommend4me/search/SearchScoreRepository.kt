@@ -2,10 +2,11 @@ package io.github.vlsergey.recommend4me.search
 
 import io.github.vlsergey.recommend4me.database.model.tables.references.SEARCH_SCORE
 import io.github.vlsergey.recommend4me.item.ItemKey
+import java.time.Instant
 import org.jooq.DSLContext
 
-/** A score of the reranker for a line and a work, and the hash of the text of the work it read. */
-class StoredScore(val textsHash: Long, val score: Float)
+/** A score of the reranker for a line and a work, and when it was read. */
+class StoredScore(val readAt: Instant, val score: Float)
 
 /**
  * What the reranker said of the works found for a line, in the model database of the content type: read once, whatever
@@ -15,7 +16,7 @@ class SearchScoreRepository(private val db: DSLContext) {
 
     /** The scores of the line by the [reranker], of every work read for it. */
     fun of(reranker: String, query: String): Map<ItemKey, StoredScore> =
-        db.select(SEARCH_SCORE.SOURCE, SEARCH_SCORE.ITEM_ID, SEARCH_SCORE.TEXTS_HASH, SEARCH_SCORE.SCORE)
+        db.select(SEARCH_SCORE.SOURCE, SEARCH_SCORE.ITEM_ID, SEARCH_SCORE.READ_AT, SEARCH_SCORE.SCORE)
             .from(SEARCH_SCORE)
             .where(SEARCH_SCORE.RERANKER.eq(reranker), SEARCH_SCORE.QUERY.eq(query))
             .fetch()
@@ -33,7 +34,7 @@ class SearchScoreRepository(private val db: DSLContext) {
                     SEARCH_SCORE.QUERY,
                     SEARCH_SCORE.SOURCE,
                     SEARCH_SCORE.ITEM_ID,
-                    SEARCH_SCORE.TEXTS_HASH,
+                    SEARCH_SCORE.READ_AT,
                     SEARCH_SCORE.SCORE,
                 )
             val batch =
@@ -42,7 +43,7 @@ class SearchScoreRepository(private val db: DSLContext) {
                         .key(SEARCH_SCORE.RERANKER, SEARCH_SCORE.QUERY, SEARCH_SCORE.SOURCE, SEARCH_SCORE.ITEM_ID)
                         .values(fields.map { null })
                 )
-            scores.forEach { (key, s) -> batch.bind(reranker, query, key.source, key.id, s.textsHash, s.score) }
+            scores.forEach { (key, s) -> batch.bind(reranker, query, key.source, key.id, s.readAt, s.score) }
             batch.execute()
         }
     }

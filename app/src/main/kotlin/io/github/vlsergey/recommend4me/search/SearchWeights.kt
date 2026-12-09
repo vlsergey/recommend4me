@@ -50,7 +50,7 @@ class SearchWeights(val features: Map<String, FeatureWeight>) {
             byScore.filter { it in leaders } + byScore.filter { it !in leaders },
             found.state,
             found.nearest,
-            found.prints,
+            found.written,
             found.features,
             found.places,
         )
