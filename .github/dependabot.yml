@@ -7,6 +7,10 @@ updates:
     groups:
       gradle:
         patterns: ["*"]
+    ignore:
+      # Another ONNX Runtime is work on the card: every graph's memory measured again, the CUDA libraries it loads
+      # (#156)
+      - dependency-name: com.microsoft.onnxruntime:*
 
   - package-ecosystem: npm
     directory: /frontend
