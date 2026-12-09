@@ -176,9 +176,10 @@ internal class FacetFitting(
     }
 
     /**
-     * The facet's model of the value [side]: the one kept when it was fitted on the same and its calibration is read,
-     * else fitted again on the [portions] — from the state fitted last unless [anew]. Null when the suggester fits
-     * none.
+     * The facet's model of the value [side], fitted again on the [portions] — from the state fitted last unless [anew]:
+     * a facet is walked only when its dates say what it learns of changed ([FacetInputDates]; owner, 2026-12-09: "a tag
+     * merged — the works of that tag with grades change the model of the grades"), never kept by a fingerprint of what
+     * it learnt of. Null when the suggester fits none; changed when it came out other than the one kept.
      */
     private fun modelOf(
         store: SourceStore,
@@ -189,39 +190,21 @@ internal class FacetFitting(
         stop: () -> Boolean,
         anew: Boolean,
     ): MadeModel? {
-        val stored = store.suggestions.suggester(facet.key)?.takeIf { it.suggester == suggester.id }
         val before = store.suggestions.scoring(facet.key)?.takeIf { it.suggester == suggester.id }
-        val kept = stored?.let { suggester.unpack(it.content, portions.values) }
-        val current = !anew && kept != null && stored.basis == side.basis
-        return if (current) keepValues(store, facet, suggester, side, stored, before, kept)
-        else refit(store, facet, suggester, portions, side, if (anew) null else kept, stop)?.let { MadeModel(it, true) }
+        val kept =
+            if (anew) null
+            else
+                store.suggestions
+                    .suggester(facet.key)
+                    ?.takeIf { it.suggester == suggester.id }
+                    ?.let { suggester.unpack(it.content, portions.values) }
+        return refit(store, facet, suggester, portions, side, kept, stop)?.let { made ->
+            MadeModel(made, before == null || before.values != side.values || !before.bytes.contentEquals(made))
+        }
     }
 
     /** A facet's scoring as [modelOf] made it ([bytes]), and whether it is other than kept before ([changed]). */
     private class MadeModel(val bytes: ByteArray, val changed: Boolean)
-
-    /**
-     * Of a model kept current: its model as it is kept ([before]); or, fitted before the values it chooses from or its
-     * model as it is now were kept — the model of another suggester's making, the values' weights not in it — made of
-     * the state kept and kept now, not fitted again.
-     */
-    private fun keepValues(
-        store: SourceStore,
-        facet: FacetDef,
-        suggester: FacetSuggester,
-        side: ValueSide,
-        stored: StoredSuggester,
-        before: KeptScoring?,
-        kept: FittedSuggester,
-    ): MadeModel {
-        if (stored.values == side.values && before != null && suggester.weights(before.bytes) != null) {
-            return MadeModel(before.bytes, false)
-        }
-        return MadeModel(
-            kept.model(side.task()).also { store.suggestions.keepValues(facet.key, side.values, it) },
-            true,
-        )
-    }
 
     /**
      * The model fitted again on the [portions] and kept, from the state fitted last when there is one ([previous]): the
@@ -254,7 +237,6 @@ internal class FacetFitting(
             facet.key,
             suggester.id,
             Instant.now(),
-            side.basis,
             fresh.pack(),
             side.values,
             model,

@@ -21,35 +21,28 @@ class SuggestionRepositoryTest {
         Database("model", folder.resolve("model"), "model").use { db ->
             val repository = SuggestionRepository(db.dsl, "site")
             assertNull(repository.suggester("tags"))
+            // No scoring kept of it: a page scores the works on the whole task till the next refresh keeps one
             repository.saveSuggester(
                 "tags",
                 "bilinear-1",
                 now,
-                7L,
                 byteArrayOf(1, 2),
                 listOf("space", "magic:old", "a b"),
                 null,
                 SuggesterFit(null, 10, 3, 3),
             )
-            val kept = repository.suggester("tags")!!
-            assertEquals(listOf("space", "magic:old", "a b"), kept.values)
-            assertEquals(7L, kept.basis)
-            assertContentEquals(byteArrayOf(1, 2), kept.content)
+            assertContentEquals(byteArrayOf(1, 2), repository.suggester("tags")!!.content)
+            assertNull(repository.scoring("tags"))
             // Fitted again: the new values in place of the old
             repository.saveSuggester(
                 "tags",
                 "bilinear-1",
                 now,
-                8L,
                 byteArrayOf(3),
                 listOf("space"),
-                null,
+                byteArrayOf(9, 8),
                 SuggesterFit(null, 10, 3, 1),
             )
-            assertEquals(listOf("space"), repository.suggester("tags")!!.values)
-            // No scoring kept of it: a page scores the works on the whole task till the next refresh keeps one
-            assertNull(repository.scoring("tags"))
-            repository.keepValues("tags", listOf("space"), byteArrayOf(9, 8))
             val scoring = repository.scoring("tags")!!
             assertEquals("bilinear-1" to listOf("space"), scoring.suggester to scoring.values)
             assertContentEquals(byteArrayOf(9, 8), scoring.bytes)

@@ -14,13 +14,6 @@ class TypeWorks(private val works: WorkRepository, private val sources: Collecti
     /** The [datum] of the works of the [items] changed by the user's word [at] ([WorkChanges]). */
     fun changed(items: Collection<ItemKey>, datum: WorkDatum, at: Instant) = works.changes.changed(items, datum, at)
 
-    /**
-     * Of the items [ids] of the [source], the date every kind of the user's word on its work last changed
-     * ([WorkChanges.ofItems]), milliseconds.
-     */
-    fun datesOf(source: String, ids: Collection<Long>): Map<Long, Map<WorkDatum, Long>> =
-        works.changes.ofItems(source, ids)
-
     /** The [datum] of the normalized [works] changed [at] ([WorkChanges]). */
     fun worksChanged(works: Collection<Long>, datum: WorkDatum, at: Instant) =
         this.works.changes.worksChanged(works, datum, at)

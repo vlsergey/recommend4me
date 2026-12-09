@@ -55,7 +55,6 @@ erDiagram
         VARCHAR suggester
         TIMESTAMPTZ fitted_at
         BLOB content
-        BIGINT basis
         CLOB report "null"
         BIGINT fit_millis "null"
         INTEGER items "null"

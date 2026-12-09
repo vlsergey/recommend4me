@@ -7,9 +7,6 @@ import io.github.vlsergey.recommend4me.plugin.Plugins
 import io.github.vlsergey.recommend4me.source.SourceStore
 import io.github.vlsergey.recommend4me.source.Stores
 import io.github.vlsergey.recommend4me.universe.CharactersRead
-import io.github.vlsergey.recommend4me.worklist.ListIndexes
-import io.github.vlsergey.recommend4me.worklist.ListWorkDates
-import io.github.vlsergey.recommend4me.worklist.WorkDatum
 import org.springframework.beans.factory.ObjectProvider
 import org.springframework.stereotype.Component
 
@@ -25,7 +22,6 @@ internal class WorkPasses(
     private val plugins: Plugins,
     /** The card, when the launch asks for it: the inputs of a portion put there for its facets ([WorksRead]). */
     private val cards: ObjectProvider<CardSource>,
-    private val lists: ListIndexes,
 ) {
 
     /**
@@ -56,38 +52,7 @@ internal class WorkPasses(
             if (card && inputs) cards.getIfAvailable()?.cublas() else null,
             inputs,
             known,
-        ) { read ->
-            changedOf(store, read)
-        }
-    }
-
-    /**
-     * Of the works of the items [ids] of the [store], when what their chances are made of last changed, milliseconds:
-     * what the site says of them and their chapters (the source's dates), the user's word on them and which items are
-     * one work (the dictionaries'), the vectors of their texts and the windows of their chapters (the index of the
-     * list's) — the latest of them; none of a work never dated.
-     */
-    private fun changedOf(store: SourceStore, ids: List<Long>): Map<Long, Long> {
-        val out = HashMap<Long, Long>()
-        fun at(id: Long, date: Long?) {
-            if (date != null) out.merge(id, date, ::maxOf)
-        }
-        store.changes.of(ids).forEach { (id, dates) -> OWN.forEach { at(id, dates[it]) } }
-        val type = stores.typeOf(store.id)
-        type.works.datesOf(store.id, ids).forEach { (id, dates) -> WORDS.forEach { at(id, dates[it]) } }
-        ListWorkDates.of(lists.of(type.id), store.id, ids, MADE).forEach { (id, date) -> at(id, date) }
-        return out
-    }
-
-    private companion object {
-        /** What the site says of a work, and its chapters. */
-        private val OWN = listOf(WorkDatum.DATA, WorkDatum.CHAPTERS)
-
-        /** The user's word on a work, and which items are one work. */
-        private val WORDS = listOf(WorkDatum.ANSWERS, WorkDatum.MEMBERS)
-
-        /** What the stages make of a work: the vectors of its texts, the windows of its chapters. */
-        private val MADE = listOf(WorkDatum.VECTORS, WorkDatum.WINDOWS)
+        )
     }
 
     /**
