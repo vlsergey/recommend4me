@@ -56,6 +56,12 @@ class TagRepository(private val db: DSLContext) {
     /** The groups of the tags and the universes they are of. */
     val sorts = TagSorts(db)
 
+    /** The universes the tags are bound to by hand. */
+    val handUniverses = TagHandUniverses(db)
+
+    /** The fandoms the sites say their tags are of. */
+    val siteFandoms = SiteTagFandoms(db)
+
     /**
      * The writes of one action of the user on the tags — every one of them, or, failed, none: the repository [block] is
      * given writes in one transaction of the database of the user's word. A write of a repository's own transaction

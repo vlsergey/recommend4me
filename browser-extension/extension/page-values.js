@@ -81,7 +81,7 @@
           name: name?.name || x.name || x.key,
           nameKey: name?.nameKey,
           group: name?.group,
-          tagUniverse: name?.tagUniverse,
+          tagUniverses: name?.tagUniverses,
           corrected: x.added ? "ADDED" : "REMOVED",
           saidBy: x.saidBy,
           marks: x.marks,
@@ -331,7 +331,7 @@
     if (v.chance !== undefined && v.chance !== null) chip.appendChild(el("r4m-chance", null, percent(v.chance)));
     const on = about(facet, v.key);
     // Answered, it stops being a suggestion: shown as the work's value the user added or rejected
-    const offered = { key: v.key, name: v.name, nameKey: v.nameKey, group: v.group, tagUniverse: v.tagUniverse, offered: true };
+    const offered = { key: v.key, name: v.name, nameKey: v.nameKey, group: v.group, tagUniverses: v.tagUniverses, offered: true };
     chip.appendChild(ownButton("✓", t("value.yes"), () => correct(item, facet, { key: v.key }, true), "r4m-yes", answeredShown(facet, offered, true), on));
     chip.appendChild(ownButton("✕", t("value.no"), () => correct(item, facet, { key: v.key }, false), "r4m-no", answeredShown(facet, offered, false), on));
     return withFailure(chip, on);

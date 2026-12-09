@@ -2,7 +2,7 @@ import { useState } from "react";
 import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-query";
 import { CombineIcon, Loader2Icon, SearchIcon, XIcon } from "lucide-react";
 import { useTranslation } from "react-i18next";
-import { api, unwrap, type TagGroupKey, type TagUniverse } from "@/api/client";
+import { api, unwrap, type TagGroupKey } from "@/api/client";
 import { AsyncButton } from "@/components/AsyncButton";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -47,7 +47,7 @@ export function TagList({ selected }: { selected?: string }) {
   const [ignored, setIgnored] = useState<IgnoredFilter>("any");
   // The group and the universe filtered by, kept in the browser (docs/ui.md, section 8)
   const [group, setGroup] = usePref<TagGroupKey | null>("tags.group", null);
-  const [universe, setUniverse] = usePref<TagUniverse | null>("tags.universe", null);
+  const [universe, setUniverse] = usePref<{ value: string; name: string } | null>("tags.universe", null);
   // The tags marked for the tools of many at once, by their keys
   const [marked, setMarked] = useState<ReadonlySet<string>>(new Set());
   const chosen = (filter: SourceFilter) => Object.keys(bySource).filter((s) => bySource[s] === filter).sort();
@@ -188,9 +188,9 @@ export function TagList({ selected }: { selected?: string }) {
                 </Badge>
               )}
               <SiteNames tag={row} className="min-w-0" />
-              {/* Its group, once sorted, and the universe it is of */}
-              {(row.group !== UNSORTED || row.universe) && (
-                <span className="shrink-0 text-[11px] text-muted-foreground">{[row.group !== UNSORTED && t(`Group.${row.group}`), row.universe?.name].filter(Boolean).join(" · ")}</span>
+              {/* Its group, once sorted, and the universes it is of */}
+              {(row.group !== UNSORTED || row.universes.length > 0) && (
+                <span className="shrink-0 text-[11px] text-muted-foreground">{[row.group !== UNSORTED && t(`Group.${row.group}`), ...row.universes.map((u) => u.name)].filter(Boolean).join(" · ")}</span>
               )}
               <span className="w-10 text-right text-xs tabular-nums text-muted-foreground" title={t("TagList.works")}>
                 {row.works}

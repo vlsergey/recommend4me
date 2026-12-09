@@ -260,6 +260,8 @@ class Ao3PagesTest {
         val character = page("fandom.html").replace("the Fandom Category", "the Character Category")
         source.capture(CapturedPage(url, character, now), other)
         assertTrue(other.facetDescriptions.isEmpty() && other.facetSynonyms.isEmpty() && other.facetParents.isEmpty())
+        // A fandom's parents are the categories of the fandoms: no fandoms of a tag
+        assertTrue(context.tagFandoms.isEmpty())
     }
 
     @Test
@@ -294,6 +296,8 @@ class Ao3PagesTest {
             context.facetParents["tag"].orEmpty(),
         )
         assertEquals("Hurt/Comfort", context.facetNames["tag"]?.get("hurt/comfort"))
+        // A general tag: of no fandom
+        assertEquals(mapOf("angst" to emptySet<String>()), context.tagFandoms)
 
         // A synonym's page: the tag it was merged into, besides the synonyms the tag's own page named
         source.capture(

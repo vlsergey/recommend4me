@@ -6,7 +6,7 @@ import io.github.vlsergey.recommend4me.database.dictionaries.tables.references.F
 import io.github.vlsergey.recommend4me.database.dictionaries.tables.references.FANDOM_SITE
 import io.github.vlsergey.recommend4me.draft.DictionaryChanges
 import io.github.vlsergey.recommend4me.draft.DictionaryKind
-import io.github.vlsergey.recommend4me.tag.TagSorts
+import io.github.vlsergey.recommend4me.tag.TagHandUniverses
 import java.time.Instant
 import org.jooq.DSLContext
 import org.jooq.impl.DSL
@@ -132,7 +132,7 @@ class FandomRepository(private val db: DSLContext) {
         entries.of(from).forEach { entries.bind(into, it, now) }
         relations.move(from, into, now)
         // Its tags are of [into]: a tag of a universe is never of one that is no more
-        TagSorts(db).universeMerged(from, into)
+        TagHandUniverses(db).universeMerged(from, into)
         db.deleteFrom(FANDOM_ENTRY).where(FANDOM_ENTRY.FANDOM.eq(from)).execute()
         db.deleteFrom(FANDOM).where(FANDOM.ID.eq(from)).execute()
         // The works of either drafted otherwise: of [from] by [into], of [into] by what it took of [from] above it

@@ -2,6 +2,7 @@ package io.github.vlsergey.recommend4me.source
 
 import io.github.vlsergey.recommend4me.item.SiteTagParentChangeEvent
 import io.github.vlsergey.recommend4me.item.SiteTagSynonymChangeEvent
+import io.github.vlsergey.recommend4me.tag.TagChangeEvent
 import io.github.vlsergey.recommend4me.universe.SiteFandomParentChangeEvent
 import io.github.vlsergey.recommend4me.universe.SiteFandomSynonymChangeEvent
 import io.github.vlsergey.recommend4me.universe.UniverseFacet
@@ -18,8 +19,6 @@ private val log = LoggerFactory.getLogger(SourceItemFacets::class.java)
  */
 internal class SourceItemFacets(private val store: SourceStore, private val events: ApplicationEventPublisher) :
     ItemFacetStore {
-    private fun <T> write(block: () -> T): T = store.writing.withLock(block)
-
     /** The parts of the plugin's facets joined to the facets they are parts of. */
     private val parts = FacetParts(store)
 
@@ -28,7 +27,7 @@ internal class SourceItemFacets(private val store: SourceStore, private val even
      * co-authors a work's page gave stay when a list's card gives its author alone.
      */
     override fun setFacet(itemId: Long, facet: String, values: List<FacetValue>) {
-        write {
+        store.writing.withLock {
             val (written, joined) = parts.joined(itemId, facet, values)
             // A work met as a work of a series it was not of: the series' page, read before, did not list it
             val before =
@@ -53,18 +52,20 @@ internal class SourceItemFacets(private val store: SourceStore, private val even
     /** The source's facet of the authors; none of a source without authors. */
     private val authorFacet = store.schema.facets.firstOrNull { it.role == FacetRole.AUTHOR }?.key
 
-    override fun nameFacetValues(facet: String, names: Map<String, String>) = write {
-        val standard = store.schema.facet(facet)?.standard
-        store.items.nameFacetValues(
-            facet,
-            if (standard?.values == null) names
-            else names.mapValues { (key, name) -> standard.value(key)?.modelName ?: name },
-        )
-    }
+    override fun nameFacetValues(facet: String, names: Map<String, String>) =
+        store.writing.withLock {
+            val standard = store.schema.facet(facet)?.standard
+            store.items.nameFacetValues(
+                facet,
+                if (standard?.values == null) names
+                else names.mapValues { (key, name) -> standard.value(key)?.modelName ?: name },
+            )
+        }
 
-    override fun describeFacetValues(facet: String, descriptions: Map<String, String>) = write {
-        store.items.describeFacetValues(facet, descriptions)
-    }
+    override fun describeFacetValues(facet: String, descriptions: Map<String, String>) =
+        store.writing.withLock {
+            store.items.describeFacetValues(facet, descriptions)
+        }
 
     override fun facetDescriptions(facet: String, keys: Collection<String>): Map<String, String> =
         store.items.facetDescriptions(facet, keys)
@@ -75,7 +76,7 @@ internal class SourceItemFacets(private val store: SourceStore, private val even
      */
     override fun setFacetValueSynonyms(facet: String, synonyms: Map<String, Map<String, String>>, whole: Boolean) {
         if (synonyms.isEmpty()) return
-        val told = write { store.items.setFacetValueSynonyms(facet, synonyms, whole) }
+        val told = store.writing.withLock { store.items.setFacetValueSynonyms(facet, synonyms, whole) }
         if (facet != fandomFacet) events.publishEvent(SiteTagSynonymChangeEvent(store.id, facet, told))
         else if (told.isNotEmpty()) events.publishEvent(SiteFandomSynonymChangeEvent(store.id, told))
     }
@@ -83,12 +84,22 @@ internal class SourceItemFacets(private val store: SourceStore, private val even
     /** The parents written; those told anew told on: of the fandoms their universes, of the tags their tags related. */
     override fun setFacetValueParents(facet: String, parents: Map<String, Collection<String>>, whole: Boolean) {
         if (parents.isEmpty()) return
-        val told = write { store.items.setFacetValueParents(facet, parents, whole) }
+        val told = store.writing.withLock { store.items.setFacetValueParents(facet, parents, whole) }
         if (told.isEmpty()) return
         events.publishEvent(
             if (facet == fandomFacet) SiteFandomParentChangeEvent(store.id, told)
             else SiteTagParentChangeEvent(store.id, facet, told)
         )
+    }
+
+    /**
+     * The fandoms the site says its tags are of, kept in the dictionaries; changed, the tags of the content type told
+     * changed — the universes they are of follow those fandoms'.
+     */
+    override fun setTagFandoms(fandoms: Map<String, Collection<String>>) {
+        if (fandoms.isEmpty()) return
+        if (store.tags.siteFandoms.set(store.id, fandoms, Instant.now()))
+            events.publishEvent(TagChangeEvent(store.type))
     }
 
     /** The source's facet of the sites' fandoms; none of a source without one. */

@@ -67,13 +67,13 @@ fun NamedTag.toApi(languages: List<String>, universes: Map<String, String>) =
                 ApiCatalogueOffer(o.catalogue, TagRef(o.tag, o.name), ApiTagRelation.valueOf(o.relation.name), o.path)
             },
         group = TagGroupKey.forValue(sort.group),
-        universe = sort.universe?.let { tagUniverse(it, universes) },
+        universes = sort.universes.map { tagUniverse(it, universes) },
     )
 
-/** The universe [id] a tag is of as the API shows it, named by the names of the [universes] read. */
-fun tagUniverse(id: Long, universes: Map<String, String>): TagUniverse {
-    val value = FandomRepository.value(id)
-    return TagUniverse(value, universes[value] ?: value)
+/** A universe a tag is of as the API shows it, with who said it, named by the names of the [universes] read. */
+fun tagUniverse(said: TagUniverseSaid, universes: Map<String, String>): TagUniverse {
+    val value = FandomRepository.value(said.universe)
+    return TagUniverse(value, universes[value] ?: value, said.byHand, said.sites, said.agent)
 }
 
 /** A site's tag of a tag as the API shows it. */

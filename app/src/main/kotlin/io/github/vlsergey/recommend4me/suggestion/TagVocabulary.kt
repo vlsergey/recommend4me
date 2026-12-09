@@ -39,7 +39,7 @@ internal object TagVocabulary {
             sets.computeIfAbsent(universes[id].orEmpty().toSet()) { us ->
                 val ids = us.mapNotNullTo(HashSet(), FandomRepository::idOf)
                 val may = ids + ids.flatMap { above[it].orEmpty() }
-                ofUniverse.filterValues { it !in may }.keys.mapTo(HashSet(), TagRepository::key)
+                ofUniverse.filterValues { its -> its.none(may::contains) }.keys.mapTo(HashSet(), TagRepository::key)
             }
         }
     }

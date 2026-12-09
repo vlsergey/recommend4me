@@ -66,9 +66,12 @@ is in `agents` alone; a decision undone there is undone in the dictionaries by t
   "one value" in the data; the questionnaire says what is usual.
 - **`normalized_tag.tag_group`** VARCHAR NOT NULL, `'misc'` by default, a foreign key to `tag_group` (no cascade: a
   group with tags is not deleted).
-- **`normalized_tag.fandom`** BIGINT NULL, a foreign key to `fandom` (the application's normative universe; no
-  cascade): the one universe the tag is of, none for a general tag. A tag of a universe is offered only to a work of
-  that universe (§3). Universes merged (`MERGED`) move their tags to the one kept, in the same write.
+- **`normalized_tag_universe`** (tag, universe, said_by: none of the owner, else the AI agent), foreign keys to `normalized_tag` and `fandom` (the application's
+  normative universe; no cascade): a universe the tag is bound to by hand, several of them (owner, 2026-12-09); those
+  the sites say are read of **`site_tag_fandom`** (source, tag, fandom: the site's fandoms of its tag) through the
+  fandoms' universes, never copied (§3). A tag of no universe is general. A tag of universes is offered only to a work
+  of one of them (§3). Universes merged (`MERGED`) move their tags to the one kept, tags merged their universes, in the
+  same write.
 - The hierarchy stays as it is (`normalized_tag_parent`). A tag of a universe may sit under a general tag ("Смерть
   Сириуса Блэка" under "Смерть персонажа"); a general tag under a tag of a universe is refused.
 
@@ -154,21 +157,37 @@ is in `agents` alone; a decision undone there is undone in the dictionaries by t
   and `ValueAnswer` carry `saidBy` and `marks` (`[{character, characterName, tag, name, saidBy}]`, of a pairing its
   members').
 
-## 3. A tag of a universe is offered to the works of its universe alone
+## 3. A tag of universes is offered to the works of its universes alone
 
 The pattern is the characters' (`CharacterVocabulary`): the vocabulary of the tags facet gets `allowed` — the general
 tags and the tags of the work's universes, `WorkUniverses.universesOf` (the confirmed ones, and those the model gives
 more likely than not, unless rejected; only the confirmed once the universe is complete), each with the universes
-above it (`fandom_parent`). A crossover takes the tags of any of its universes. `allowed` then holds where it holds
-for the characters: the suggester's task, the chances shown, the candidates of "…", and also the tags by text
-(`TextTags.leftOut`). The search of a tag to add finds every tag, a tag of another universe told so beside its name.
+above it (`fandom_parent`). A crossover takes the tags of any of its universes, and a tag of several universes goes to
+the works of any of them. `allowed` then holds where it holds for the characters: the suggester's task, the chances
+shown, the candidates of "…", and also the tags by text (`TextTags.leftOut`). The search of a tag to add finds every
+tag, a tag of universes none of which is the work's told so beside its name.
+
+A tag is of several universes (owner, 2026-12-09: "many to many"), each said by someone — the mark every link has:
+
+- **By a site.** A site says which of its fandoms its tag is in — AO3's page of a tag lists them among its "Parent
+  tags (more general)", set by its wranglers: «Ishbal | Ishval Civil War (Fullmetal Alchemist)» is in three fandoms of
+  Fullmetal Alchemist. The plugin tells it (`ItemFacetStore.setTagFandoms`), every one, on every reading of the tag's
+  page, kept as the site's word (`site_tag_fandom`). A tag is of the universe each such fandom of its sites' tags is
+  bound to, said by that site: read so (`TagSorts`), never copied — a fandom bound anew or universes merged take the
+  tag with them, nothing to confirm. A fandom bound to no universe yet says nothing.
+- **By hand** — the owner's word, or an AI agent's, kept with who said it (`normalized_tag_universe.said_by`: none of
+  the owner's, else the agent's name, as `saidBy` of the answers), bound and taken back on the screen of the tags
+  (`PUT /api/tags/universe`, `bound`, `saidBy`); every one bound so taken back at once leaves what the sites say. An
+  agent changes only the links of agents; the owner's word on a link makes it the owner's, the screen marking an
+  agent's quietly ("AI", the agent in its title).
 
 A tag under a tag of a universe is of that universe by the hierarchy, and a general tag never stands under one
-(`tagGeneralUnderUniverse`). So a tag made of a universe takes with it, in the same write, every general tag under it,
-however far (`TagUniverses.place`): «Сильный Гарри» made of Harry Potter makes «Magically Powerful Harry Potter» under it
-of Harry Potter too, and the answer tells how many went with it (`TagsPlaced.under`), the screen of the tags saying so.
-A tag under it already of that universe, or of a universe under it, stays as it is; one of another universe refuses the
-whole write (`tagUnderOtherUniverse`, naming that tag and its universe). Made general, a tag takes nothing with it.
+(`tagGeneralUnderUniverse`). So a tag bound to a universe takes with it, in the same write, every general tag under it,
+however far (`TagUniverses.bind`): «Сильный Гарри» bound to Harry Potter binds «Magically Powerful Harry Potter» under it
+to Harry Potter too, and the answer tells how many went with it (`TagsPlaced.under`), the screen of the tags saying so.
+A tag under it already of that universe, of one the tags are of, or of a universe under either, stays as it is; one of
+none of them refuses the whole write (`tagUnderOtherUniverse`, naming that tag and its universes). Unbound, a tag takes
+nothing with it; left of no universe under a tag of one, it is refused.
 
 ## 4. Spoilers
 

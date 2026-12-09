@@ -11,8 +11,9 @@ import org.jsoup.nodes.Document
  * the synonyms its wranglers merged into it — its three hundred most used —, the metatags right above it and the
  * subtags right under it; a synonym's page names the tag it was merged into. Each is the site's word on the values of
  * the facet of the tag's category: synonyms added to those the tag had, the tags above it all of them, the subtags each
- * under it besides what else. The page of a fandom tells nothing of what it is of: it is described blank, read. The
- * page of another category — a character, a relationship —, or one without the heading, changes nothing.
+ * under it besides what else. A tag's page lists the fandoms it is of among its parents (owner, 2026-12-09): the site's
+ * word on what the tag is of, every one. The page of a fandom tells nothing of what it is of: it is described blank,
+ * read. The page of another category — a character, a relationship —, or one without the heading, changes nothing.
  */
 internal class Ao3TagPage(private val items: ItemStore) {
 
@@ -41,6 +42,8 @@ internal class Ao3TagPage(private val items: ItemStore) {
         items.setFacetValueParents(facet, mapOf(tag to metatags.map(::key)))
         if (subtags.isNotEmpty())
             items.setFacetValueParents(facet, subtags.associate { key(it) to listOf(tag) }, whole = false)
+        // Of a tag, the fandoms its wranglers put it in, "Parent tags (more general)": every one, none of a general tag
+        if (facet == TAG) items.setTagFandoms(mapOf(tag to names("div.parent > ul > li > a.tag")))
     }
 
     private companion object {

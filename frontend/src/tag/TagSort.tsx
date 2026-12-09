@@ -1,9 +1,11 @@
 import { useState } from "react";
 import { useMutation } from "@tanstack/react-query";
+import { XIcon } from "lucide-react";
 import { useTranslation } from "react-i18next";
-import { api, unwrap, type TagGroupKey, type TagInfo } from "@/api/client";
+import { api, unwrap, type TagGroupKey, type TagInfo, type TagUniverse } from "@/api/client";
 import { AsyncButton } from "@/components/AsyncButton";
 import { Button } from "@/components/ui/button";
+import { sourceShort, sourceTitle } from "@/i18n/label";
 import { useSettled } from "@/lib/useSettled";
 import { type Option, Picker } from "@/universe/Picker";
 import { useUniversesOfEveryType } from "@/universe/universeQueries";
@@ -17,8 +19,9 @@ const PICKED = 30;
 const SELECT = "h-7 rounded-md border border-input bg-transparent px-1.5 text-xs text-foreground outline-none focus-visible:border-ring disabled:opacity-50 dark:bg-input/30";
 
 /**
- * WHAT A TAG IS SORTED BY (docs/tagging.md, section 5): its group and its universe, set of one tag or of many at once —
- * each tag as the application kept it shown at once in every list of the tags, the lists read anew after the quiet.
+ * WHAT A TAG IS SORTED BY (docs/tagging.md, sections 3 and 5): its group and the universes it is bound to by hand, set
+ * of one tag or of many at once — each tag as the application kept it shown at once in every list of the tags, the
+ * lists read anew after the quiet.
  */
 function useTagSorting() {
   const changed = useTagsChanged();
@@ -28,11 +31,11 @@ function useTagSorting() {
   return {
     group: async (tags: string[], group: TagGroupKey) => shown(unwrap(await api.PUT("/api/tags/group", { body: { tags, group } }))),
     /**
-     * The universe of the tags; none makes them general. Made of a universe, they take the general tags under them with
-     * them (docs/tagging.md, section 3): how many, the answer.
+     * The tags bound by hand to the [universe], or bound to it so no more ([bound] false) — of none, to any. Bound to a
+     * universe, they take the general tags under them with them (docs/tagging.md, section 3): how many, the answer.
      */
-    place: async (tags: string[], universe?: string) => {
-      const placed = unwrap(await api.PUT("/api/tags/universe", { body: { tags, universe } }));
+    place: async (tags: string[], universe: string | undefined, bound: boolean) => {
+      const placed = unwrap(await api.PUT("/api/tags/universe", { body: { tags, universe, bound } }));
       shown(placed.tags);
       return placed.under;
     },
@@ -98,9 +101,9 @@ export function GroupSelect({
 
 /**
  * The universes' picker of the tags: the universes the server finds by the line typed, by any of their names — the
- * likeliest thirty, never every universe; [current] shown taken.
+ * likeliest thirty, never every universe; those [current] shown taken.
  */
-export function UniversePicker({ label, current, onPick }: { label: string; current?: string; onPick: (universe: { value: string; name: string }) => Promise<unknown> }) {
+export function UniversePicker({ label, current, onPick }: { label: string; current?: string[]; onPick: (universe: { value: string; name: string }) => Promise<unknown> }) {
   const { t } = useTranslation("tag");
   const [line, setLine] = useState<string | null>(null);
   const settled = useSettled(line);
@@ -111,7 +114,7 @@ export function UniversePicker({ label, current, onPick }: { label: string; curr
     name: u.name,
     note: u.description,
     names: [...new Set([u.name, ...u.sites.map((s) => s.name), ...u.entries.map((e) => e.name)])],
-    taken: u.value === current,
+    taken: current?.includes(u.value) ?? false,
   }));
   return (
     <Picker
@@ -127,13 +130,18 @@ export function UniversePicker({ label, current, onPick }: { label: string; curr
   );
 }
 
-/** The group and the universe of one tag, on its page: the group chosen, the universe picked or the tag made general. */
+/**
+ * The group and the universes of one tag, on its page: the group chosen; every universe the tag is of with who said it
+ * — by hand, taken back by its ✕, or the sites by their fandoms, as they say —, another picked, every one bound by hand
+ * taken back at once.
+ */
 export function TagSortFields({ tag }: { tag: TagInfo }) {
   const { t } = useTranslation("tag");
   const sorting = useTagSorting();
   const under = useTakenUnder();
   // A choice is its own press: disabled while it is kept, its failure said under it
   const group = useMutation({ mutationFn: (g: TagGroupKey) => sorting.group([tag.key], g) });
+  const byHand = tag.universes.some((u) => u.byHand);
   return (
     <div className="flex flex-col gap-1.5 text-sm">
       <div className="flex flex-wrap items-center gap-2">
@@ -143,13 +151,16 @@ export function TagSortFields({ tag }: { tag: TagInfo }) {
       </div>
       <div className="flex flex-wrap items-center gap-2" title={t("TagSort.universeTitle")}>
         <span className="text-muted-foreground">{t("TagSort.universe")}</span>
-        <span>{tag.universe ? tag.universe.name : t("TagSort.general")}</span>
-        {tag.universe && (
-          <AsyncButton variant="ghost" size="sm" onClick={() => under.placed(sorting.place([tag.key]))} title={t("TagSort.makeGeneralTitle")}>
+        {tag.universes.length === 0 && <span>{t("TagSort.general")}</span>}
+        {tag.universes.map((u) => (
+          <UniverseSaid key={u.value} universe={u} onUnbind={() => under.placed(sorting.place([tag.key], u.value, false))} />
+        ))}
+        {byHand && (
+          <AsyncButton variant="ghost" size="sm" onClick={() => under.placed(sorting.place([tag.key], undefined, false))} title={t("TagSort.makeGeneralTitle")}>
             {t("TagSort.makeGeneral")}
           </AsyncButton>
         )}
-        <UniversePicker label={t("TagSort.choose")} current={tag.universe?.value} onPick={(u) => under.placed(sorting.place([tag.key], u.value))} />
+        <UniversePicker label={t("TagSort.choose")} current={tag.universes.map((u) => u.value)} onPick={(u) => under.placed(sorting.place([tag.key], u.value, true))} />
         {under.line}
       </div>
     </div>
@@ -157,8 +168,30 @@ export function TagSortFields({ tag }: { tag: TagInfo }) {
 }
 
 /**
- * The tools of the tags [chosen] in the list: the group of all of them set at once, their universe picked or all of
- * them made general, the choice cleared.
+ * A universe a tag is of, with who said it: bound by hand — by the owner, or by an AI agent, quietly marked —, its ✕
+ * taking it back; the sites saying it, by their short titles.
+ */
+function UniverseSaid({ universe: u, onUnbind }: { universe: TagUniverse; onUnbind: () => Promise<unknown> }) {
+  const { t } = useTranslation("tag");
+  const hand = u.byHand && (u.saidBy ? t("TagSort.byAgent") : t("TagSort.byHand"));
+  const said = [hand, u.sites.length > 0 && t("TagSort.bySites", { sites: u.sites.map(sourceShort).join(", ") })].filter(Boolean).join(", ");
+  const titles = [u.saidBy && t("TagSort.byAgentTitle", { agent: u.saidBy }), u.sites.length > 0 && t("TagSort.bySitesTitle", { sites: u.sites.map(sourceTitle).join(", ") })].filter(Boolean);
+  return (
+    <span className="inline-flex items-center gap-1 rounded-md border px-1.5 py-0.5" title={titles.length > 0 ? titles.join("; ") : undefined}>
+      <span>{u.name}</span>
+      <span className="text-xs text-muted-foreground">{said}</span>
+      {u.byHand && (
+        <AsyncButton variant="ghost" size="icon-xs" onClick={onUnbind} title={t("TagSort.unbindTitle")} aria-label={t("TagSort.unbindTitle")}>
+          <XIcon />
+        </AsyncButton>
+      )}
+    </span>
+  );
+}
+
+/**
+ * The tools of the tags [chosen] in the list: the group of all of them set at once, a universe they are bound to by
+ * hand picked or every one bound so taken back, the choice cleared.
  */
 export function TagSortBar({ chosen, onClear, disabled }: { chosen: string[]; onClear: () => void; disabled?: boolean }) {
   const { t } = useTranslation("tag");
@@ -172,13 +205,13 @@ export function TagSortBar({ chosen, onClear, disabled }: { chosen: string[]; on
       <AsyncButton size="xs" variant="outline" disabled={disabled} onClick={() => sorting.group(chosen, group)} title={t("TagList.setGroupTitle")}>
         {t("TagList.setGroup")}
       </AsyncButton>
-      <AsyncButton size="xs" variant="outline" disabled={disabled} onClick={() => under.placed(sorting.place(chosen))} title={t("TagSort.makeGeneralTitle")}>
+      <AsyncButton size="xs" variant="outline" disabled={disabled} onClick={() => under.placed(sorting.place(chosen, undefined, false))} title={t("TagSort.makeGeneralTitle")}>
         {t("TagSort.makeGeneral")}
       </AsyncButton>
       <Button size="xs" variant="ghost" onClick={onClear}>
         {t("TagList.unchoose")}
       </Button>
-      <UniversePicker label={t("TagSort.choose")} onPick={(u) => under.placed(sorting.place(chosen, u.value))} />
+      <UniversePicker label={t("TagSort.choose")} onPick={(u) => under.placed(sorting.place(chosen, u.value, true))} />
       {under.line}
     </div>
   );

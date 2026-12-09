@@ -6,10 +6,10 @@ import { Button } from "@/components/ui/button";
 import { groupOf, spoilerGroups } from "@/tag/tagGroups";
 import { SMALL_BUTTON } from "./FacetAnswers";
 
-/** What a value or a candidate of the tags is told by: the group it stands in, the universe it is of. */
-type Sorted = { group?: TagGroupKey | null; tagUniverse?: string | null };
+/** What a value or a candidate of the tags is told by: the group it stands in, the universes it is of. */
+type Sorted = { group?: TagGroupKey | null; tagUniverses?: string[] | null };
 
-/** A chip of a line of tags, by its value's key, with the group it stands in and the universe it is of. */
+/** A chip of a line of tags, by its value's key, with the group it stands in and the universes it is of. */
 export type GroupedChip = Sorted & { key: string; chip: ReactNode };
 
 /**
@@ -34,7 +34,7 @@ export function useTagGrouping(groups: TagGroup[] | undefined, graded: boolean):
   const closed = (group: TagGroupKey) => !graded && spoilers.has(group) && !opened.has(group);
   return {
     groups,
-    hidden: (v) => v.tagUniverse != null && closed(groupOf(v)),
+    hidden: (v) => (v.tagUniverses?.length ?? 0) > 0 && closed(groupOf(v)),
     open: (group) => setOpened(new Set([...opened, group])),
   };
 }

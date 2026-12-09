@@ -81,7 +81,7 @@ class UnusedFandoms(
         }
         // Never a universe a tag is of, nor one a plugin keeps something of: read of those alone, by their keys
         val known =
-            stores.withUniverses().first().tags.sorts.tagged(unused.keys) +
+            stores.withUniverses().first().tags.handUniverses.tagged(unused.keys) +
                 held.orderedStream().toList().flatMap { it.held(unused.keys) }
         val alone = unused.filterKeys { it !in known }
         val twins = byUniverse.values.flatMap { refs -> refs.filter { seen.twin(it, refs) } }

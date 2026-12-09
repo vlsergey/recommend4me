@@ -33,6 +33,8 @@ class MemorySourceContext : SourceContext {
     val facetSynonyms = HashMap<String, MutableMap<String, String>>()
     /** Of every facet, the values its values are under: a value's key to the keys above it. */
     val facetParents = HashMap<String, MutableMap<String, Set<String>>>()
+    /** The fandoms the site says its tags are of: a tag's key to the keys of its fandoms. */
+    val tagFandoms = HashMap<String, Set<String>>()
     val numbers = HashMap<String, MutableMap<String, Double>>()
     val texts = HashMap<String, MutableMap<String, String>>()
     val pictures = HashMap<String, List<String?>>()
@@ -128,6 +130,10 @@ class MemorySourceContext : SourceContext {
                 parents.forEach { (key, above) ->
                     own[key] = above.filter { it != key }.toSet() + (if (whole) emptySet() else own[key].orEmpty())
                 }
+            }
+
+            override fun setTagFandoms(fandoms: Map<String, Collection<String>>) {
+                fandoms.forEach { (tag, its) -> tagFandoms[tag] = its.toSet() }
             }
 
             override fun facets(itemId: Long): Map<String, List<String>> = facets[siteOf(itemId)].orEmpty()

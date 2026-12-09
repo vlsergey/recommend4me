@@ -24,9 +24,9 @@ class TagRelationRepository(private val db: DSLContext) {
 
     /**
      * The normalized tag [from] merged into [into]: every site's tag of it bound to [into], its links of the graph, its
-     * pairs told apart and its entries of the catalogues moved to [into] — none of [into] with itself — and [from]
-     * gone. The user's answers on it are in the sources' databases: the merge is kept as one whose answers are still to
-     * be moved ([pendingMerges]) till the caller has moved them ([answersMoved]).
+     * pairs told apart and its entries of the catalogues and the universes it was bound to moved to [into] — none of
+     * [into] with itself — and [from] gone. The user's answers on it are in the sources' databases: the merge is kept
+     * as one whose answers are still to be moved ([pendingMerges]) till the caller has moved them ([answersMoved]).
      */
     fun merge(from: Long, into: Long, now: Instant) = db.transaction { c ->
         val tx = DSL.using(c)
@@ -52,6 +52,8 @@ class TagRelationRepository(private val db: DSLContext) {
         entriesMoved(tx, from, into)
         // The marks of the characters by it are marks by [into]: they hold it of being deleted
         CharacterMarks.tagMerged(tx, from, into)
+        // The universes it was bound to by hand [into]'s too: they hold it of being deleted
+        TagHandUniverses(tx).tagMerged(from, into)
         // [from]'s links and pairs go with it, as it goes; the ones moved to [into] come back
         tx.deleteFrom(NORMALIZED_TAG).where(NORMALIZED_TAG.ID.eq(from)).execute()
         val moved = TagRelationRepository(tx)

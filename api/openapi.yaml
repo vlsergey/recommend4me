@@ -3412,12 +3412,14 @@ paths:
       tags: [tagSorts]
       operationId: placeTagsInUniverse
       summary: |
-        The universe of one tag or of many, set at once - none makes them general: a tag of a universe is offered to
-        the works of that universe alone (and of the universes under it), a crossover taking the tags of each of its
-        universes. A tag under a tag of a universe is of that universe by the hierarchy: made of a universe, a tag takes
-        every general tag under it, however far, in the same write - one of the universe or of a universe under it stays
-        as it is, one of another universe is refused (tagUnderOtherUniverse). A general tag is never under a tag of a
-        universe: made general, a tag under a tag of a universe is refused (tagGeneralUnderUniverse)
+        One tag or many bound by hand to a universe, or bound to it so no more - with no universe, to any: a tag is of
+        several universes, each said by hand or by the sites (their tags' fandoms bound to it), and is offered to the
+        works of those universes alone (and of the universes under them), a crossover taking the tags of each of its
+        universes. A tag under a tag of a universe is of that universe by the hierarchy: bound to a universe, a tag takes
+        every general tag under it, however far, in the same write - one of the universe, of one the tags are of or of a
+        universe under either stays as it is, one of none of them is refused (tagUnderOtherUniverse). A general tag is
+        never under a tag of a universe: left of none, a tag under a tag of a universe is refused
+        (tagGeneralUnderUniverse). What the sites say stays as they say it
       requestBody:
         required: true
         content:
@@ -4924,11 +4926,13 @@ components:
           description: What the catalogue says of a universe or a character, in the first of the user's languages that has it - shown beside its name
         group:
           $ref: '#/components/schemas/TagGroupKey'
-        tagUniverse:
-          type: string
+        tagUniverses:
+          type: array
+          items:
+            type: string
           description: >
-            Of a tag of a universe, the universe (its value): of a spoiler group, hidden behind the eye on a work not
-            graded; a general tag of a spoiler group is shown
+            Of a tag of universes, the universes (their values), whoever said them: of a spoiler group, hidden behind
+            the eye on a work not graded; a general tag of a spoiler group is shown
 
     ItemFacet:
       type: object
@@ -5644,8 +5648,10 @@ components:
             a new tag, made of the entry when it is answered with (FacetCorrection.entry); its key is no tag's
         group:
           $ref: '#/components/schemas/TagGroupKey'
-        tagUniverse:
-          $ref: '#/components/schemas/TagUniverse'
+        tagUniverses:
+          type: array
+          items:
+            $ref: '#/components/schemas/TagUniverse'
 
     CatalogueEntryRef:
       type: object
@@ -8685,9 +8691,11 @@ components:
             by its name finds it by any of them as by its names (NameSpellings); of any other value, none
         group:
           $ref: '#/components/schemas/TagGroupKey'
-        tagUniverse:
-          type: string
-          description: Of a tag of a universe, the universe (its value) - FacetValueInfo.tagUniverse
+        tagUniverses:
+          type: array
+          items:
+            type: string
+          description: Of a tag of universes, the universes (their values) - FacetValueInfo.tagUniverses
 
     MentionQuote:
       type: object
@@ -9055,12 +9063,15 @@ components:
 
     TagInfo:
       type: object
-      required: [key, name, rule, works, graded, liked, variants, names, parents, children, catalogueEntries, descriptions, catalogueOffers, ignored, keepsOut, group]
+      required: [key, name, rule, works, graded, liked, variants, names, parents, children, catalogueEntries, descriptions, catalogueOffers, ignored, keepsOut, group, universes]
       properties:
         group:
           $ref: '#/components/schemas/TagGroupKey'
-        universe:
-          $ref: '#/components/schemas/TagUniverse'
+        universes:
+          type: array
+          description: The universes the tag is of, each with who said it; none of a general tag
+          items:
+            $ref: '#/components/schemas/TagUniverse'
         ignored:
           type: boolean
           description: The user ignores the tag - kept with its works, not read by the model of the grades
@@ -9356,13 +9367,26 @@ components:
 
     TagUniverse:
       type: object
-      required: [value, name]
-      description: The universe a tag is of - offered to the works of that universe alone
+      required: [value, name, byHand, sites]
+      description: >
+        A universe a tag is of - offered to the works of its universes alone -, and who said so: bound by hand (the
+        user's or an agent's word), and the sites whose tags of it the site says are of a fandom bound to it
       properties:
         value:
           type: string
         name:
           type: string
+        byHand:
+          type: boolean
+          description: Bound by hand, to be taken back so; one the sites alone say goes as they say otherwise
+        saidBy:
+          type: string
+          description: Of one bound by hand by an AI agent, the agent; none of the owner's
+        sites:
+          type: array
+          items:
+            type: string
+          description: The sites saying it, by their ids
 
     TagsPlaced:
       type: object
@@ -9400,7 +9424,17 @@ components:
             type: string
         universe:
           type: string
-          description: The universe's value; none makes the tags general
+          description: The universe's value; none, with bound false, takes back every universe bound by hand
+        bound:
+          type: boolean
+          default: true
+          description: Bound to the universe by hand, or bound to it so no more
+        saidBy:
+          type: string
+          maxLength: 100
+          description: >
+            The AI agent binding or unbinding, by its name ("ai-notes/<model>"); none - the owner. An agent changes only
+            the links of agents, the owner's word on a link makes it the owner's
 
     PluginInfo:
       type: object

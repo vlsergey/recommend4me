@@ -246,7 +246,7 @@ internal class ShownFacets(
             else
                 copy(
                     group = TagGroupKey.forValue(sort.group),
-                    tagUniverse = sort.universe?.let(FandomRepository::value),
+                    tagUniverses = sort.universeIds.map(FandomRepository::value).takeIf { it.isNotEmpty() },
                 )
 
         /**

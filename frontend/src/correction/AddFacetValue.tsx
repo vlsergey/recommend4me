@@ -36,10 +36,13 @@ export function AddFacetValue({
   onClose?: () => void;
 }) {
   const { t } = useTranslation("correction");
-  /** Of a tag of a universe the work is not of, that universe told; else nothing. */
-  const otherUniverse = (v: FacetValueUse) => (v.tagUniverse && !universes.includes(v.tagUniverse.value) ? t("AddFacetValue.ofUniverse", { name: v.tagUniverse.name }) : undefined);
-  /** Of a tag found, its group and universe, to show it in its group once kept. */
-  const sortOf = (v: FacetValueUse) => ({ group: v.group, tagUniverse: v.tagUniverse?.value });
+  /** Of a tag of universes none of which the work is of, those universes told; else nothing. */
+  const otherUniverse = (v: FacetValueUse) => {
+    const its = v.tagUniverses ?? [];
+    return its.length > 0 && !its.some((u) => universes.includes(u.value)) ? t("AddFacetValue.ofUniverse", { name: its.map((u) => u.name).join(", ") }) : undefined;
+  };
+  /** Of a tag found, its group and universes, to show it in its group once kept. */
+  const sortOf = (v: FacetValueUse) => ({ group: v.group, tagUniverses: v.tagUniverses?.map((u) => u.value) });
   const facets = source.facets;
   const [facetKey, setFacetKey] = useState(facets[0]?.key ?? "");
   const [name, setName] = useState(word);

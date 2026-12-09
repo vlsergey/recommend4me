@@ -26,8 +26,9 @@ import tools.jackson.databind.json.JsonMapper
 
 /**
  * The groups of the tags and the universes they are of (docs/tagging.md): the groups listed in their order, a tag put
- * in a group and made of a universe or general on the screens of the tags, the list of the tags filtered by them, and a
- * tag's group and universe where the tags are shown — its screen, a work's field, its "…", the search of a tag to add.
+ * in a group and bound to a universe by hand or unbound on the screens of the tags, the universes the sites say it is
+ * of, the list of the tags filtered by them, and a tag's group and universes where the tags are shown — its screen, a
+ * work's field, its "…", the search of a tag to add.
  */
 class TagSortSteps(
     private val tags: TagsController,
@@ -52,7 +53,8 @@ class TagSortSteps(
 
     /**
      * The user sorts the site's tags of [source] on the screens of the tags, a row a tag: its "group" (none: as it is),
-     * its "universe" (a universe as the scenarios name it; "general": of none; none: as it is).
+     * a "universe" it is bound to by hand (a universe as the scenarios name it; "general": bound by hand to none; none:
+     * as it is), "said by" an AI agent of that name (none: the owner).
      */
     @When("the user sorts the tags of {string}:")
     fun sorts(source: String, rows: DataTable) =
@@ -67,7 +69,8 @@ class TagSortSteps(
                 ?.takeIf { it.isNotEmpty() }
                 ?.let {
                     val universe = if (it == GENERAL) null else universes.valueOf(it)
-                    sorts.placeTagsInUniverse(TagUniverseRequest(listOf(tag), universe))
+                    val agent = row["said by"]?.takeIf { a -> a.isNotEmpty() }
+                    sorts.placeTagsInUniverse(TagUniverseRequest(listOf(tag), universe, universe != null, agent))
                 }
         }
 
@@ -90,8 +93,9 @@ class TagSortSteps(
         }
 
     /**
-     * Of each site's tag of [source], its group and its universe ("general" of none) where it is shown: its screen, the
-     * field of the work [work], its "…" when offered there, and the search of a tag to add by its name.
+     * Of each site's tag of [source], its group and its universe — the one it is of, "general" of none — where it is
+     * shown: its screen, the field of the work [work], its "…" when offered there, and the search of a tag to add by
+     * its name.
      */
     @Then("the tags of {string} are shown of their groups and universes on the work {string}:")
     fun shown(source: String, work: String, rows: DataTable) {
@@ -102,34 +106,79 @@ class TagSortSteps(
             val name = row.getValue("tag")!!
             val key = stores.tagOf(source, name)
             val group = row.getValue("group")
-            val universe = row.getValue("universe")!!.let { if (it == GENERAL) null else universes.valueOf(it) }
+            val universe =
+                row.getValue("universe")!!.let { if (it == GENERAL) emptySet() else setOf(universes.valueOf(it)) }
             val info = tags.getTag(key).body!!
-            assertEquals(group to universe, info.group.value to info.universe?.value, "the screen of $name")
+            assertEquals(
+                group to universe,
+                info.group.value to info.universes.map { it.value }.toSet(),
+                "the screen of $name",
+            )
             val found = search.listFacetValues(source, TAGS, name, FOUND).body!!.first { it.key == key }
-            assertEquals(group to universe, found.group?.value to found.tagUniverse?.value, "$name found to add")
+            val foundOf = found.tagUniverses.orEmpty().map { it.value }.toSet()
+            assertEquals(group to universe, found.group?.value to foundOf, "$name found to add")
             field
                 .find { it.key == key }
                 ?.let {
-                    assertEquals(group to universe, it.group?.value to it.tagUniverse, "$name on the work")
+                    assertEquals(
+                        group to universe,
+                        it.group?.value to it.tagUniverses.orEmpty().toSet(),
+                        "$name on the work",
+                    )
                 }
             more
                 .find { it.key == key }
                 ?.let {
-                    assertEquals(group to universe, it.group?.value to it.tagUniverse, "$name offered by …")
+                    assertEquals(
+                        group to universe,
+                        it.group?.value to it.tagUniverses.orEmpty().toSet(),
+                        "$name offered by …",
+                    )
                 }
         }
     }
 
     /**
-     * The user makes the site's tag [tag] of [source] of the universe [universe] on the screens of the tags, the answer
+     * The user binds the site's tag [tag] of [source] to the universe [universe] on the screens of the tags, the answer
      * telling that [under] general tags under it went with it.
      */
     @When("the user makes the tag {string} of {string} of the universe {string}: {int} tags under it go with it")
     fun place(tag: String, source: String, universe: String, under: Int) {
-        val request = TagUniverseRequest(listOf(stores.tagOf(source, tag)), universes.valueOf(universe))
+        val request = TagUniverseRequest(listOf(stores.tagOf(source, tag)), universes.valueOf(universe), true)
         val placed = sorts.placeTagsInUniverse(request).body!!
-        assertEquals(listOf(request.universe), placed.tags.map { it.universe?.value })
+        assertEquals(listOf(true), placed.tags.map { t -> t.universes.any { it.value == request.universe } })
         assertEquals(under, placed.under)
+    }
+
+    /** The user takes back the binding by hand of the site's tag [tag] of [source] to the universe [universe]. */
+    @When("the user unbinds the tag {string} of {string} from the universe {string}")
+    fun unbind(tag: String, source: String, universe: String) {
+        val request = TagUniverseRequest(listOf(stores.tagOf(source, tag)), universes.valueOf(universe), false)
+        val placed = sorts.placeTagsInUniverse(request).body!!
+        assertEquals(
+            listOf(false),
+            placed.tags.map { t -> t.universes.any { it.value == request.universe && it.byHand } },
+        )
+    }
+
+    /**
+     * The universes the site's tag [tag] of [source] is of as its screen shows them, a row a universe: its "universe"
+     * and who "said" it — "by hand" of the owner, "agent <name>" of an AI agent, the sites by their ids, those
+     * together.
+     */
+    @Then("the tag {string} of {string} is of the universes:")
+    fun universesOf(tag: String, source: String, rows: DataTable) {
+        val info = tags.getTag(stores.tagOf(source, tag)).body!!
+        val expected =
+            rows.asMaps().associate { row ->
+                universes.valueOf(row.getValue("universe")!!) to row.getValue("said")!!.split(", ").toSet()
+            }
+        val shown =
+            info.universes.associate { u ->
+                val hand = if (!u.byHand) null else u.saidBy?.let { "agent $it" } ?: BY_HAND
+                u.value to (u.sites + listOfNotNull(hand)).toSet()
+            }
+        assertEquals(expected, shown)
     }
 
     /**
@@ -137,7 +186,7 @@ class TagSortSteps(
      */
     @Then("making the tag {string} of {string} of the universe {string} is refused: {word}")
     fun placeRefused(tag: String, source: String, universe: String, code: String) {
-        val request = TagUniverseRequest(listOf(stores.tagOf(source, tag)), universes.valueOf(universe))
+        val request = TagUniverseRequest(listOf(stores.tagOf(source, tag)), universes.valueOf(universe), true)
         val refused = assertFailsWith<Refused> { sorts.placeTagsInUniverse(request) }
         assertEquals(code, refused.refusal.code)
         assertNotNull(refused.message)
@@ -149,6 +198,7 @@ class TagSortSteps(
 
         private const val TAGS = "tags"
         private const val GENERAL = "general"
+        private const val BY_HAND = "by hand"
         private const val PAGE = 1000
         private const val FOUND = 10
     }

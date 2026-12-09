@@ -43,7 +43,10 @@ class TagSortsController(
         val r = tagUniverseRequest
         val universe =
             r.universe?.let { FandomRepository.idOf(it) ?: Refusal.NO_SUCH_UNIVERSE.notFound("No universe $it") }
-        return universes.place(t, r.tags, universe)?.let {
+        val placed =
+            if (universe != null && r.bound != false) universes.bind(t, r.tags, universe, r.saidBy)
+            else universes.unbind(t, r.tags, universe, r.saidBy)
+        return placed?.let {
             ResponseEntity.ok(ApiTagsPlaced(showing.of(it.tags), it.under))
         } ?: Refusal.NO_SUCH_TAG.notFound("No tag of ${r.tags}, or no universe ${r.universe}")
     }

@@ -48,11 +48,11 @@
 
   /**
    * Of the facet of tags of the work [item] whose groups are read, whether a value is hidden behind the eye now — a tag
-   * of a universe in a group that hides its spoilers; null of any other facet, or before the groups are read.
+   * of universes in a group that hides its spoilers; null of any other facet, or before the groups are read.
    */
   function spoilerHidden(item, facet) {
     if (!facet.tags || !notesOf(item)) return null;
-    return (v) => !!v.tagUniverse && closed(item, groupOf(v));
+    return (v) => ofUniverse(v) && closed(item, groupOf(v));
   }
 
   /** A small button of a group's line that changes what the page shows, drawn anew at once: nothing is sent. */
@@ -71,7 +71,7 @@
 
   /**
    * The chips of the facet of tags of the work [item] by their groups — [ordered] as first shown, each { key,
-   * value?, group?, tagUniverse?, chip() } — the first offer that came after the work was opened in each group after a
+   * value?, group?, tagUniverses?, chip() } — the first offer that came after the work was opened in each group after a
    * quiet line ([later], their keys); null before the groups are read, the line then drawn whole as before.
    */
   function groupedTags(item, ordered, later) {
@@ -83,7 +83,7 @@
       if (!chips.length) return;
       const id = `${keyOf(item)}|${g.key}`;
       const shut = closed(item, g.key);
-      const shown = chips.filter((c) => !(shut && c.tagUniverse));
+      const shown = chips.filter((c) => !(shut && ofUniverse(c)));
       const hidden = chips.length - shown.length;
       const row = el("r4m-group");
       row.appendChild(el("r4m-group-name", null, t(`group.${g.key}`)));
@@ -100,16 +100,21 @@
     return box;
   }
 
+  /** Whether a value or a candidate of the tags is of any universe, whoever said it. */
+  function ofUniverse(v) {
+    return (v.tagUniverses || []).length > 0;
+  }
+
   /**
-   * Of the work [item]'s facet of tags, a tag found to add of a universe none of the work's: that universe told, as the
-   * web interface tells it beside its name; else nothing.
+   * Of the work [item]'s facet of tags, a tag found to add of universes none of which is the work's: those universes
+   * told, as the web interface tells them beside its name; else nothing.
    */
   function otherUniverse(item, value) {
-    const universe = value.tagUniverse;
-    if (!universe) return "";
+    const universes = value.tagUniverses || [];
+    if (!universes.length) return "";
     const work = r4m.view?.item || item;
     const own = ((work.facets || []).find((f) => f.facet === "universe")?.values || []).filter((v) => v.corrected !== "REMOVED" && !v.offered);
-    return own.some((v) => v.key === universe.value) ? "" : t("facet.ofUniverse", { name: universe.name });
+    return universes.some((u) => own.some((v) => v.key === u.value)) ? "" : t("facet.ofUniverse", { name: universes.map((u) => u.name).join(", ") });
   }
 
   Object.assign(r4m, { readTagNotes, spoilerHidden, groupedTags, otherUniverse });

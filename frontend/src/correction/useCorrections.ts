@@ -59,16 +59,16 @@ function settleLater(queryClient: QueryClient, item: ItemRef, typeId: string) {
 }
 
 /** What a value answered on is shown by: its name, and of a tag the group it stands in and the universe it is of. */
-type Shown = Partial<Pick<FacetValueInfo, "name" | "nameKey" | "group" | "tagUniverse">>;
+type Shown = Partial<Pick<FacetValueInfo, "name" | "nameKey" | "group" | "tagUniverses">>;
 
 /** Of a tag found by its name and added, the group it stands in and the universe it is of, as the search told them. */
-export type TagSort = Pick<FacetValueInfo, "group" | "tagUniverse">;
+export type TagSort = Pick<FacetValueInfo, "group" | "tagUniverses">;
 
 /** What a value answered on is shown by, of what the page shows already: the work's values, its suggestions, its candidates. */
 function shownName(queryClient: QueryClient, item: ItemRef, facet: string, key: string): Shown | undefined {
   const details = queryClient.getQueryData<ItemDetails>(itemKey(item));
   const own = details?.allFacets.find((f) => f.facet === facet)?.values.find((v) => v.key === key);
-  if (own) return { name: own.name, nameKey: own.nameKey, group: own.group, tagUniverse: own.tagUniverse };
+  if (own) return { name: own.name, nameKey: own.nameKey, group: own.group, tagUniverses: own.tagUniverses };
   const suggested = queryClient.getQueryData<FacetSuggestions[]>(suggestionsKey(item))?.find((s) => s.facet === facet)?.suggested.find((v) => v.key === key);
   if (suggested) return { name: suggested.name, nameKey: suggested.nameKey };
   // Of every reading of the facet's candidates: all of them, or the likeliest few
@@ -76,7 +76,7 @@ function shownName(queryClient: QueryClient, item: ItemRef, facet: string, key: 
     .getQueriesData<Candidate[]>({ queryKey: candidatesKey(item, facet).slice(0, -1) })
     .flatMap(([, data]) => data ?? [])
     .find((c) => c.key === key);
-  return candidate && { name: candidate.name, nameKey: candidate.nameKey, group: candidate.group, tagUniverse: candidate.tagUniverse };
+  return candidate && { name: candidate.name, nameKey: candidate.nameKey, group: candidate.group, tagUniverses: candidate.tagUniverses };
 }
 
 /** Given by the site, the model or a draft before any answer: confirmed by a yes, not added. */
@@ -124,7 +124,7 @@ function withAnswers(f: ItemDetails["allFacets"][number], answered: AnsweredFace
           name: shown?.name ?? a.name ?? a.key,
           nameKey: shown?.nameKey,
           group: shown?.group,
-          tagUniverse: shown?.tagUniverse,
+          tagUniverses: shown?.tagUniverses,
           corrected: a.added ? "ADDED" : "REMOVED",
           saidBy: a.saidBy,
           marks: a.marks,
@@ -190,7 +190,7 @@ export function useCorrections(item: ItemRef, typeId: string) {
     const named = (facet: string) => (key: string) => {
       const shown = shownName(queryClient, item, facet, key);
       if (name?.key !== key) return shown;
-      return { name: name.name ?? shown?.name, nameKey: name.name ? undefined : shown?.nameKey, group: name.group ?? shown?.group, tagUniverse: name.tagUniverse ?? shown?.tagUniverse };
+      return { name: name.name ?? shown?.name, nameKey: name.name ? undefined : shown?.nameKey, group: name.group ?? shown?.group, tagUniverses: name.tagUniverses ?? shown?.tagUniverses };
     };
     shownKept(
       (d) => ({

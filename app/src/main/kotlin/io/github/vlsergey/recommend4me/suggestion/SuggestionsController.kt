@@ -116,7 +116,7 @@ class SuggestionsController(
                 names = names,
                 spellings = if (spelled) NameSpellings.of(names ?: listOf(name)) else null,
                 group = sort?.let { s -> TagGroupKey.forValue(s.group) },
-                tagUniverse = sort?.universe?.let(FandomRepository::value),
+                tagUniverses = sort?.universeIds?.map(FandomRepository::value)?.takeIf { it.isNotEmpty() },
             )
         }
     }

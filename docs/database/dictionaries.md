@@ -5,9 +5,11 @@
 | Table | What it holds |
 |---|---|
 | `dictionary_change` | a change of a dictionary the works are drafted by, as it was written: a universe or a tag whose meaning to its works changed, or a site's fandom or tag bound anew (`source`, its key on the site); the index of the list writes anew the documents having it, from the last change it took |
-| `normalized_tag` | a tag of the user's: its id, the name the user gave it, whether it is ignored, whether it keeps its works out of the library (`keeps_out`: a work any site tags with it, or with a tag under it, is not kept), its group (`tag_group`, "misc" till sorted), the one universe it is of (`fandom`, none of a general tag: offered to the works of that universe alone, [tagging](../tagging.md)) |
+| `normalized_tag` | a tag of the user's: its id, the name the user gave it, whether it is ignored, whether it keeps its works out of the library (`keeps_out`: a work any site tags with it, or with a tag under it, is not kept), its group (`tag_group`, "misc" till sorted) |
+| `normalized_tag_universe` | a universe a tag is bound to by hand, a row each, with who bound it (`said_by`: none of the owner, else the AI agent's name; an agent changes only the links of agents): a tag of universes is offered to the works of those universes alone ([tagging](../tagging.md), section 3); those the sites say are read of `site_tag_fandom`, never copied here |
 | `tag_group` | the groups of the tags, one list for the whole application, seeded by its migration: the key the interface words, its place in the order shown, whether a work not graded hides its tags of a universe behind an eye (`spoiler`) |
 | `site_tag` | a site's tag bound to a normalized tag, with its name and works as last counted |
+| `site_tag_fandom` | the site's own fandoms of its tag, as the site says them (AO3's "Parent tags"), by the site's keys, every one: a tag is of the universes the fandoms of its sites' tags are bound to (`fandom_site`), said by the site |
 | `tag_stat` | a tag's works, graded and liked among them, as last counted (its sites are those of its bindings, `site_tag`); the name worked out of its entry or its sites' tags (`calculated_name`) and the rule it was worked out by |
 | `tag_vector` | the vectors of every name of a tag by a text encoder's plugin and model; of the model `pieces:<projection>`, of every name the vectors of its pieces one after another, by the projection of the pieces of a type — what the tags by a work's text find their places by |
 | `normalized_tag_parent` | a tag under another |
@@ -143,7 +145,6 @@ erDiagram
         BOOLEAN ignored
         BOOLEAN keeps_out
         VARCHAR tag_group FK
-        BIGINT fandom FK "null"
     }
     normalized_tag_distinct {
         BIGINT first_tag PK, FK
@@ -165,6 +166,12 @@ erDiagram
         BIGINT child PK, FK
         BIGINT parent PK, FK
         TIMESTAMPTZ linked_at
+    }
+    normalized_tag_universe {
+        BIGINT tag PK, FK
+        BIGINT universe PK, FK
+        VARCHAR said_by "null"
+        TIMESTAMPTZ said_at
     }
     normalized_work {
         BIGINT id PK
@@ -226,6 +233,12 @@ erDiagram
         INTEGER works
         INTEGER graded
         INTEGER liked
+    }
+    site_tag_fandom {
+        VARCHAR source PK
+        VARCHAR tag PK
+        VARCHAR fandom PK
+        TIMESTAMPTZ said_at
     }
     site_work {
         VARCHAR source PK
@@ -425,7 +438,7 @@ erDiagram
     fandom ||--o{ fandom_parent : "child"
     fandom ||--o{ fandom_parent : "parent"
     fandom ||--o{ fandom_site : "fandom"
-    fandom ||--o{ normalized_tag : "fandom"
+    fandom ||--o{ normalized_tag_universe : "universe"
     normalized_author ||--o{ normalized_author_distinct : "first_author"
     normalized_author ||--o{ normalized_author_distinct : "other_author"
     normalized_author ||--o{ normalized_author_entry : "author"
@@ -437,6 +450,7 @@ erDiagram
     normalized_tag ||--o{ normalized_tag_entry : "tag"
     normalized_tag ||--o{ normalized_tag_parent : "child"
     normalized_tag ||--o{ normalized_tag_parent : "parent"
+    normalized_tag ||--o{ normalized_tag_universe : "tag"
     normalized_tag ||--o{ site_tag : "normalized"
     normalized_tag ||--o{ tag_stat : "tag"
     normalized_tag ||--o{ tag_vector : "tag"

@@ -118,7 +118,7 @@ class SearchController(
      * a universe none of the work's.
      */
     private fun uses(found: List<NamedTag>): List<FacetValueUse> {
-        val universes = showing.universeNames(found.mapNotNull { it.sort.universe })
+        val universes = showing.universeNames(found.flatMap { it.sort.universeIds })
         return found.map { t ->
             FacetValueUse(
                 t.stats.key,
@@ -126,7 +126,7 @@ class SearchController(
                 t.stats.counts.works,
                 null,
                 group = TagGroupKey.forValue(t.sort.group),
-                tagUniverse = t.sort.universe?.let { tagUniverse(it, universes) },
+                tagUniverses = t.sort.universes.map { tagUniverse(it, universes) }.takeIf { it.isNotEmpty() },
             )
         }
     }

@@ -1,8 +1,10 @@
 Feature: The groups of the tags and the tags of a universe
   Every tag is of a group, one list of them for the whole application in the order a work's tags are shown, the
-  spoilers among them; a tag is general or of one universe, offered to the works of that universe alone - a crossover
+  spoilers among them; a tag is general or of universes, offered to the works of those universes alone - a crossover
   taking the tags of each of its universes - and a general tag is never under a tag of a universe (docs/tagging.md).
-  Of a site of its own ("tagverse") of a kind of books of its own ("agentbooks"), its models of its own works.
+  A tag is of several universes, each said by hand or by a site: of the fandoms the site puts its tag in, bound to
+  universes. Of a site of its own ("tagverse") of a kind of books of its own ("agentbooks"), its models of its own
+  works; AO3's tags of its pages saved.
 
   Scenario: The groups listed in their order, a tag put in a group and made of a universe, the list filtered by them
     Then the groups of the tags are, in order:
@@ -98,6 +100,63 @@ Feature: The groups of the tags and the tags of a universe
       | twgentle   | misc  | general                    |
       | twsoftly   | misc  | general                    |
       | twrowanish | misc  | fandom twrowan of tagverse |
+
+  Scenario: A tag of AO3 is of the universes of the fandoms the site puts it in, as the site says; bound by hand besides
+    Given the extension sends the page "https://archiveofourown.org/works/94558111" saved as "source-ao3/pages/oneshot.html"
+    And the extension sends the works of "tagverse":
+      | work | title       | tags      | annotation          | fandoms             |
+      | tw9  | Ishval told | twishvala | The war in the east | twishval:Twishval   |
+    When the background has run
+    And the extension sends the page "https://archiveofourown.org/tags/Ishbal%20%7C%20Ishval%20Civil%20War%20(Fullmetal%20Alchemist)" saved as "source-ao3/pages/tag-fandoms.html"
+    # Of the three fandoms the site puts it in, the two of the work read are bound to universes: those, said by AO3
+    Then the tag "ishbal | ishval civil war (fullmetal alchemist)" of "ao3" is of the universes:
+      | universe                                               | said |
+      | fandom Fullmetal Alchemist - All Media Types of ao3    | ao3  |
+      | fandom Fullmetal Alchemist: Brotherhood & Manga of ao3 | ao3  |
+    And the screen of the tags lists by groups and universes of "ao3":
+      | universe                                               | tag                                             | listed |
+      | fandom Fullmetal Alchemist: Brotherhood & Manga of ao3 | ishbal \| ishval civil war (fullmetal alchemist) | yes    |
+      | fandom twishval of tagverse                            | ishbal \| ishval civil war (fullmetal alchemist) | no     |
+    # Bound by hand to one of them by the owner and to another universe by an agent: every word kept, with who said it
+    When the user sorts the tags of "ao3":
+      | tag                                             | universe                                            | said by          |
+      | ishbal \| ishval civil war (fullmetal alchemist) | fandom Fullmetal Alchemist - All Media Types of ao3 |                  |
+      | ishbal \| ishval civil war (fullmetal alchemist) | fandom twishval of tagverse                         | ai-notes/tagger |
+    Then the tag "ishbal | ishval civil war (fullmetal alchemist)" of "ao3" is of the universes:
+      | universe                                               | said                  |
+      | fandom Fullmetal Alchemist - All Media Types of ao3    | ao3, by hand          |
+      | fandom Fullmetal Alchemist: Brotherhood & Manga of ao3 | ao3                   |
+      | fandom twishval of tagverse                            | agent ai-notes/tagger |
+    # An agent takes back the links of agents alone: the owner's stays
+    When the user sorts the tags of "ao3":
+      | tag                                             | universe | said by          |
+      | ishbal \| ishval civil war (fullmetal alchemist) | general  | ai-notes/tagger |
+    Then the tag "ishbal | ishval civil war (fullmetal alchemist)" of "ao3" is of the universes:
+      | universe                                               | said         |
+      | fandom Fullmetal Alchemist - All Media Types of ao3    | ao3, by hand |
+      | fandom Fullmetal Alchemist: Brotherhood & Manga of ao3 | ao3          |
+    # The owner's word on an agent's link makes it the owner's
+    When the user sorts the tags of "ao3":
+      | tag                                             | universe                    | said by          |
+      | ishbal \| ishval civil war (fullmetal alchemist) | fandom twishval of tagverse | ai-notes/tagger |
+      | ishbal \| ishval civil war (fullmetal alchemist) | fandom twishval of tagverse |                  |
+    Then the tag "ishbal | ishval civil war (fullmetal alchemist)" of "ao3" is of the universes:
+      | universe                                               | said         |
+      | fandom Fullmetal Alchemist - All Media Types of ao3    | ao3, by hand |
+      | fandom Fullmetal Alchemist: Brotherhood & Manga of ao3 | ao3          |
+      | fandom twishval of tagverse                            | by hand      |
+    And the screen of the tags lists by groups and universes of "ao3":
+      | universe                    | tag                                             | listed |
+      | fandom twishval of tagverse | ishbal \| ishval civil war (fullmetal alchemist) | yes    |
+    # Taken back by hand, one and then every one: the site's word stays
+    When the user unbinds the tag "ishbal | ishval civil war (fullmetal alchemist)" of "ao3" from the universe "fandom twishval of tagverse"
+    And the user sorts the tags of "ao3":
+      | tag                                             | universe |
+      | ishbal \| ishval civil war (fullmetal alchemist) | general  |
+    Then the tag "ishbal | ishval civil war (fullmetal alchemist)" of "ao3" is of the universes:
+      | universe                                               | said |
+      | fandom Fullmetal Alchemist - All Media Types of ao3    | ao3  |
+      | fandom Fullmetal Alchemist: Brotherhood & Manga of ao3 | ao3  |
 
   @ci
   Scenario: A tag of a universe is offered to the works of its universe and to a crossover, never to a work of another

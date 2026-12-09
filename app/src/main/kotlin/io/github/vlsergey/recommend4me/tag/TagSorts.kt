@@ -3,20 +3,40 @@ package io.github.vlsergey.recommend4me.tag
 import io.github.vlsergey.recommend4me.database.AskedKeys
 import io.github.vlsergey.recommend4me.database.Which
 import io.github.vlsergey.recommend4me.database.dictionaries.tables.references.FANDOM
+import io.github.vlsergey.recommend4me.database.dictionaries.tables.references.FANDOM_SITE
 import io.github.vlsergey.recommend4me.database.dictionaries.tables.references.NORMALIZED_TAG
+import io.github.vlsergey.recommend4me.database.dictionaries.tables.references.NORMALIZED_TAG_UNIVERSE
+import io.github.vlsergey.recommend4me.database.dictionaries.tables.references.SITE_TAG
+import io.github.vlsergey.recommend4me.database.dictionaries.tables.references.SITE_TAG_FANDOM
 import io.github.vlsergey.recommend4me.database.dictionaries.tables.references.TAG_GROUP
 import org.jooq.DSLContext
+import org.jooq.Record1
+import org.jooq.Select
+import org.jooq.impl.DSL
 
 /** A group of the tags: its key, its place in the order shown, whether a work not graded hides its tags. */
 class TagGroupRow(val key: String, val position: Int, val spoiler: Boolean)
 
-/** What sort a tag is: its group, and the universe it is of — none of a general tag. */
-class TagSort(val group: String, val universe: Long?)
+/**
+ * A universe a tag is of, and who said so: bound by hand ([byHand]) — by the owner, or by the AI agent [agent] —, the
+ * [sites] by the fandoms of their tags.
+ */
+class TagUniverseSaid(val universe: Long, val byHand: Boolean, val agent: String?, val sites: List<String>)
+
+/** What sort a tag is: its group, and the universes it is of — none of a general tag. */
+class TagSort(val group: String, val universes: List<TagUniverseSaid>) {
+    /** The universes it is of, whoever said them. */
+    val universeIds: List<Long>
+        get() = universes.map { it.universe }
+}
 
 /**
- * THE GROUP AND THE UNIVERSE OF EVERY TAG, in the user's dictionaries ([db]) (docs/tagging.md, section 2): the groups
- * one list for the whole application, a tag in "misc" till it is sorted; a tag of a universe offered to the works of
- * that universe alone.
+ * THE GROUP AND THE UNIVERSES OF EVERY TAG, in the user's dictionaries ([db]) (docs/tagging.md, sections 2 and 3): the
+ * groups one list for the whole application, a tag in "misc" till it is sorted; a tag of universes offered to the works
+ * of those universes alone. A tag is of several universes (owner, 2026-12-09), each said by someone: by hand — the
+ * owner's or an AI agent's word, kept with who said it ([TagHandUniverses]) — or by a site — of the fandoms the site
+ * says a site's tag of it is of ([SiteTagFandoms]), bound to the universe: read so, never copied, a fandom bound anew
+ * taking its tags with it.
  */
 class TagSorts(private val db: DSLContext) {
 
@@ -29,37 +49,74 @@ class TagSorts(private val db: DSLContext) {
             .fetch { TagGroupRow(it.value1()!!, it.value2()!!, it.value3()!!) }
 
     /**
-     * The group and the universe of the tags [which] asks for: of some by their keys, joined to them by the index; of
+     * The group and the universes of the tags [which] asks for: of some by their keys, joined to them by the index; of
      * every one, read whole.
      */
     fun of(which: Which<Long>): Map<Long, TagSort> {
         val t = NORMALIZED_TAG
-        val keys = which.keysOr("the group and the universe of every tag")
+        val keys = which.keysOr("the group and the universes of every tag")
         val query =
-            if (keys == null) db.select(t.ID, t.TAG_GROUP, t.FANDOM).from(t)
+            if (keys == null) db.select(t.ID, t.TAG_GROUP).from(t)
             else {
                 if (keys.isEmpty()) return emptyMap()
                 val asked = AskedKeys.numbers(keys)
-                db.select(t.ID, t.TAG_GROUP, t.FANDOM).from(asked.table).join(t).on(t.ID.eq(asked.key))
+                db.select(t.ID, t.TAG_GROUP).from(asked.table).join(t).on(t.ID.eq(asked.key))
             }
-        return query.fetch().associate { it.value1()!! to TagSort(it.value2()!!, it.value3()) }
+        val said = saidOf(keys)
+        return query.fetch().associate { r ->
+            val id = r.value1()!!
+            id to TagSort(r.value2()!!, said[id].orEmpty())
+        }
     }
 
     /**
-     * Of the tags [which] asks for, the universe of each that is of one — by their keys, or every tag of a universe by
-     * the index of the tags' universes: tag to its universe.
+     * Of the tags [which] asks for, the universes of each that is of any, whoever said them — by their keys, or of
+     * every tag of a universe: tag to its universes.
      */
-    fun universesOf(which: Which<Long>): Map<Long, Long> {
-        val t = NORMALIZED_TAG
-        val keys = which.keysOr("the universe of every tag of one")
-        val query =
-            if (keys == null) db.select(t.ID, t.FANDOM).from(t).where(t.FANDOM.isNotNull)
-            else {
-                if (keys.isEmpty()) return emptyMap()
-                val asked = AskedKeys.numbers(keys)
-                db.select(t.ID, t.FANDOM).from(asked.table).join(t).on(t.ID.eq(asked.key)).where(t.FANDOM.isNotNull)
+    fun universesOf(which: Which<Long>): Map<Long, Set<Long>> =
+        saidOf(which.keysOr("the universes of every tag of one")).mapValues { (_, said) ->
+            said.mapTo(HashSet()) { it.universe }
+        }
+
+    /** Of the tags [keys] — of every one, null —, the universes said of each that is of any, and who said them. */
+    private fun saidOf(keys: Collection<Long>?): Map<Long, List<TagUniverseSaid>> {
+        if (keys != null && keys.isEmpty()) return emptyMap()
+        // Bound by hand: its universe and who bound it, of every tag
+        val hand =
+            TagHandUniverses(db)
+                .of(keys)
+                .groupBy { it.tag }
+                .mapValues { (_, its) -> its.associate { it.universe to it.agent } }
+        val sites = bySites(keys).groupBy { it.first }
+        return (hand.keys + sites.keys).associateWith { tag ->
+            val its = hand[tag].orEmpty()
+            val said = sites[tag].orEmpty().groupBy({ it.second }, { it.third })
+            (its.keys + said.keys).sorted().map { u ->
+                TagUniverseSaid(u, u in its, its[u], said[u].orEmpty().distinct())
             }
-        return query.fetch().associate { it.value1()!! to it.value2()!! }
+        }
+    }
+
+    /**
+     * The universes the tags [keys] — every one, null — are of by the sites: of each site's tag bound to one, the
+     * fandoms the site says it is of, bound to a universe: tag, universe, site.
+     */
+    private fun bySites(keys: Collection<Long>?): List<Triple<Long, Long, String>> {
+        val s = SITE_TAG
+        val f = SITE_TAG_FANDOM
+        val b = FANDOM_SITE
+        val from =
+            if (keys == null) db.select(s.NORMALIZED, b.FANDOM, s.SOURCE).from(s)
+            else {
+                val asked = AskedKeys.numbers(keys)
+                db.select(s.NORMALIZED, b.FANDOM, s.SOURCE).from(asked.table).join(s).on(s.NORMALIZED.eq(asked.key))
+            }
+        return from
+            .join(f)
+            .on(f.SOURCE.eq(s.SOURCE), f.TAG.eq(s.TAG))
+            .join(b)
+            .on(b.SOURCE.eq(f.SOURCE), b.SITE_KEY.eq(f.FANDOM))
+            .fetch { Triple(it.value1()!!, it.value2()!!, it.value3()!!) }
     }
 
     /** The tags [ids] put in the [group]. */
@@ -72,34 +129,8 @@ class TagSorts(private val db: DSLContext) {
         }
     }
 
-    /** The tags [ids] made of the [universe]; general of none. */
-    fun setUniverse(ids: Collection<Long>, universe: Long?) {
-        ids.distinct().chunked(BATCH).forEach { chunk ->
-            db.update(NORMALIZED_TAG)
-                .set(NORMALIZED_TAG.FANDOM, universe)
-                .where(NORMALIZED_TAG.ID.`in`(chunk))
-                .execute()
-        }
-    }
-
     /** Whether the universe [id] is. */
     fun universeExists(id: Long): Boolean = db.fetchExists(FANDOM, FANDOM.ID.eq(id))
-
-    /** Of the universes [ids], those some tag is of: by the index of the tags' universes. */
-    fun tagged(ids: Collection<Long>): Set<Long> =
-        ids.distinct().chunked(BATCH).flatMapTo(HashSet()) { chunk ->
-            db.selectDistinct(NORMALIZED_TAG.FANDOM)
-                .from(NORMALIZED_TAG)
-                .where(NORMALIZED_TAG.FANDOM.`in`(chunk))
-                .fetch {
-                    it.value1()!!
-                }
-        }
-
-    /** The tags of the universe [from], merged into [into], made of it. */
-    fun universeMerged(from: Long, into: Long) {
-        db.update(NORMALIZED_TAG).set(NORMALIZED_TAG.FANDOM, into).where(NORMALIZED_TAG.FANDOM.eq(from)).execute()
-    }
 
     private companion object {
         /** The groups read at most: the whole list, a few dozen. */
@@ -108,4 +139,27 @@ class TagSorts(private val db: DSLContext) {
         /** The tags written by one statement at most: a list of keys in a query, not a meaning. */
         const val BATCH = 1000
     }
+}
+
+/**
+ * The tags of the [universe], whoever said it — bound to it by hand, or of a site's tag of a fandom bound to it —: by
+ * the index of the tags' universes and of the sites' fandoms, for a filter of the database.
+ */
+internal fun tagsOfUniverse(universe: Long): Select<Record1<Long?>> {
+    val s = SITE_TAG
+    val f = SITE_TAG_FANDOM
+    val b = FANDOM_SITE
+    val u = NORMALIZED_TAG_UNIVERSE
+    return DSL.select(u.TAG)
+        .from(u)
+        .where(u.UNIVERSE.eq(universe))
+        .union(
+            DSL.select(s.NORMALIZED)
+                .from(b)
+                .join(f)
+                .on(f.SOURCE.eq(b.SOURCE), f.FANDOM.eq(b.SITE_KEY))
+                .join(s)
+                .on(s.SOURCE.eq(f.SOURCE), s.TAG.eq(f.TAG))
+                .where(b.FANDOM.eq(universe))
+        )
 }

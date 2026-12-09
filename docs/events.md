@@ -139,6 +139,7 @@ flowchart LR
     o_job__ --> e_SiteSeriesPageChangeEvent
     o_job__ --> e_SiteTagParentChangeEvent
     o_job__ --> e_SiteTagSynonymChangeEvent
+    o_job__ --> e_TagChangeEvent
     o_job__ --> e_WorkGroupChangeEvent
     o_job__ --> e_WorkSeriesChangeEvent
     o_job__ --> w_fitGradeModels
@@ -153,6 +154,7 @@ flowchart LR
     o_pictures --> e_SiteSeriesPageChangeEvent
     o_pictures --> e_SiteTagParentChangeEvent
     o_pictures --> e_SiteTagSynonymChangeEvent
+    o_pictures --> e_TagChangeEvent
     o_pictures --> e_WorkGroupChangeEvent
     o_pictures --> e_WorkSeriesChangeEvent
     o_pictures --> w_removeSiteItems
@@ -165,6 +167,7 @@ flowchart LR
     o_reparse --> e_SiteSeriesPageChangeEvent
     o_reparse --> e_SiteTagParentChangeEvent
     o_reparse --> e_SiteTagSynonymChangeEvent
+    o_reparse --> e_TagChangeEvent
     o_reparse --> e_WorkGroupChangeEvent
     o_reparse --> e_WorkSeriesChangeEvent
     o_reparse --> w_removeSiteItems
@@ -177,6 +180,7 @@ flowchart LR
     o_start --> e_SiteSeriesPageChangeEvent
     o_start --> e_SiteTagParentChangeEvent
     o_start --> e_SiteTagSynonymChangeEvent
+    o_start --> e_TagChangeEvent
     o_start --> e_WorkGroupChangeEvent
     o_start --> e_WorkSeriesChangeEvent
     o_start --> w_analyseSiteItemPictures
@@ -357,8 +361,8 @@ flowchart LR
 | `bindSiteTag` | TagChangeEvent, WorkChangeEvent | nameTags |
 | `bindTagEntry` | TagChangeEvent, WorkChangeEvent | nameTags |
 | `bindUniverseEntry` | UniverseChangeEvent, WorkChangeEvent | — |
-| `cancelJob` | SiteFandomParentChangeEvent, SiteFandomSynonymChangeEvent, SiteItemChapterChangeEvent, SiteItemPictureListEvent, SiteItemRemoveEvent, SiteItemWriteEvent, SiteSeriesPageChangeEvent, SiteTagParentChangeEvent, SiteTagSynonymChangeEvent, WorkGroupChangeEvent, WorkSeriesChangeEvent | removeSiteItems |
-| `capturePage` | SiteFandomParentChangeEvent, SiteFandomSynonymChangeEvent, SiteItemChapterChangeEvent, SiteItemPictureListEvent, SiteItemRemoveEvent, SiteItemWriteEvent, SiteSeriesPageChangeEvent, SiteTagParentChangeEvent, SiteTagSynonymChangeEvent, WorkGroupChangeEvent, WorkSeriesChangeEvent | removeSiteItems |
+| `cancelJob` | SiteFandomParentChangeEvent, SiteFandomSynonymChangeEvent, SiteItemChapterChangeEvent, SiteItemPictureListEvent, SiteItemRemoveEvent, SiteItemWriteEvent, SiteSeriesPageChangeEvent, SiteTagParentChangeEvent, SiteTagSynonymChangeEvent, TagChangeEvent, WorkGroupChangeEvent, WorkSeriesChangeEvent | removeSiteItems |
+| `capturePage` | SiteFandomParentChangeEvent, SiteFandomSynonymChangeEvent, SiteItemChapterChangeEvent, SiteItemPictureListEvent, SiteItemRemoveEvent, SiteItemWriteEvent, SiteSeriesPageChangeEvent, SiteTagParentChangeEvent, SiteTagSynonymChangeEvent, TagChangeEvent, WorkGroupChangeEvent, WorkSeriesChangeEvent | removeSiteItems |
 | `chooseAuthorPairMethod` | — | searchAuthorDuplicates |
 | `chooseFacetCast` | — | searchFieldModelAnew |
 | `chooseFacetMethod` | — | searchFieldModelAnew |
@@ -379,7 +383,7 @@ flowchart LR
 | `getHeldOut` | — | fitHeldOutModel |
 | `getItem` | SiteItemTextVectorChangeEvent | — |
 | `getPage` | SiteItemTextVectorChangeEvent | — |
-| `getPicture` | SiteFandomParentChangeEvent, SiteFandomSynonymChangeEvent, SiteItemChapterChangeEvent, SiteItemPictureListEvent, SiteItemRemoveEvent, SiteItemWriteEvent, SiteSeriesPageChangeEvent, SiteTagParentChangeEvent, SiteTagSynonymChangeEvent, WorkGroupChangeEvent, WorkSeriesChangeEvent | removeSiteItems |
+| `getPicture` | SiteFandomParentChangeEvent, SiteFandomSynonymChangeEvent, SiteItemChapterChangeEvent, SiteItemPictureListEvent, SiteItemRemoveEvent, SiteItemWriteEvent, SiteSeriesPageChangeEvent, SiteTagParentChangeEvent, SiteTagSynonymChangeEvent, TagChangeEvent, WorkGroupChangeEvent, WorkSeriesChangeEvent | removeSiteItems |
 | `giveMatchFeedback` | SiteItemMarkChangeEvent | — |
 | `ignoreTag` | TagChangeEvent | — |
 | `judgeSearch` | SearchJudgmentEvent | — |
@@ -389,7 +393,7 @@ flowchart LR
 | `linkItem` | SiteItemTextVectorChangeEvent, WorkChangeEvent, WorkGradeChangeEvent, WorkInterestChangeEvent | fitGradeModels |
 | `listHierarchyOffers` | — | nameTags |
 | `listItems` | — | fitFullTextCentre |
-| `listJobs` | SiteFandomParentChangeEvent, SiteFandomSynonymChangeEvent, SiteItemChapterChangeEvent, SiteItemPictureListEvent, SiteItemRemoveEvent, SiteItemWriteEvent, SiteSeriesPageChangeEvent, SiteTagParentChangeEvent, SiteTagSynonymChangeEvent, WorkGroupChangeEvent, WorkSeriesChangeEvent | removeSiteItems |
+| `listJobs` | SiteFandomParentChangeEvent, SiteFandomSynonymChangeEvent, SiteItemChapterChangeEvent, SiteItemPictureListEvent, SiteItemRemoveEvent, SiteItemWriteEvent, SiteSeriesPageChangeEvent, SiteTagParentChangeEvent, SiteTagSynonymChangeEvent, TagChangeEvent, WorkGroupChangeEvent, WorkSeriesChangeEvent | removeSiteItems |
 | `markCharacter` | WorkFieldChangeEvent | — |
 | `markInterest` | WorkInterestChangeEvent | — |
 | `markPicture` | SiteItemMarkChangeEvent | — |
@@ -401,7 +405,7 @@ flowchart LR
 | `nameUniverseEntry` | UniverseChangeEvent | — |
 | `placeTagsInUniverse` | TagChangeEvent | — |
 | `rateItem` | WorkGradeChangeEvent | — |
-| `refreshItem` | SiteFandomParentChangeEvent, SiteFandomSynonymChangeEvent, SiteItemChapterChangeEvent, SiteItemPictureListEvent, SiteItemRemoveEvent, SiteItemTextVectorChangeEvent, SiteItemWriteEvent, SiteSeriesPageChangeEvent, SiteTagParentChangeEvent, SiteTagSynonymChangeEvent, WorkGroupChangeEvent, WorkSeriesChangeEvent | removeSiteItems |
+| `refreshItem` | SiteFandomParentChangeEvent, SiteFandomSynonymChangeEvent, SiteItemChapterChangeEvent, SiteItemPictureListEvent, SiteItemRemoveEvent, SiteItemTextVectorChangeEvent, SiteItemWriteEvent, SiteSeriesPageChangeEvent, SiteTagParentChangeEvent, SiteTagSynonymChangeEvent, TagChangeEvent, WorkGroupChangeEvent, WorkSeriesChangeEvent | removeSiteItems |
 | `refreshTagEntries` | TagChangeEvent, WorkChangeEvent | nameTags |
 | `refreshUniverse` | UniverseChangeEvent | — |
 | `relateTags` | TagChangeEvent, WorkChangeEvent | nameTags |
@@ -415,7 +419,7 @@ flowchart LR
 | `startAuthorPairComparison` | — | compareAuthorPairMethods |
 | `startFacetComparison` | — | compareFieldMethods |
 | `startFandomWayComparison` | — | compareFandomWays |
-| `startJob` | SiteFandomParentChangeEvent, SiteFandomSynonymChangeEvent, SiteItemChapterChangeEvent, SiteItemPictureListEvent, SiteItemRemoveEvent, SiteItemWriteEvent, SiteSeriesPageChangeEvent, SiteTagParentChangeEvent, SiteTagSynonymChangeEvent, WorkGroupChangeEvent, WorkSeriesChangeEvent | removeSiteItems |
+| `startJob` | SiteFandomParentChangeEvent, SiteFandomSynonymChangeEvent, SiteItemChapterChangeEvent, SiteItemPictureListEvent, SiteItemRemoveEvent, SiteItemWriteEvent, SiteSeriesPageChangeEvent, SiteTagParentChangeEvent, SiteTagSynonymChangeEvent, TagChangeEvent, WorkGroupChangeEvent, WorkSeriesChangeEvent | removeSiteItems |
 | `startPairComparison` | — | comparePairMethods |
 | `startScorerComparison` | — | compareGradeScorers, compareInterestScorers |
 | `takeOutOfSeries` | WorkGroupChangeEvent | — |

@@ -18,7 +18,7 @@ class TagShowing(
 ) {
     /** The [tags] as the API shows them, in their order. */
     fun of(tags: List<NamedTag>): List<TagInfo> {
-        val names = universeNames(tags.mapNotNull { it.sort.universe })
+        val names = universeNames(tags.flatMap { it.sort.universeIds })
         return tags.map { it.toApi(languages, names) }
     }
 

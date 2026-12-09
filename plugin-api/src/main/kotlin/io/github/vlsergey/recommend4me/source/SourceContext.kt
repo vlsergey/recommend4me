@@ -176,6 +176,14 @@ interface ItemFacetStore {
      */
     fun setFacetValueParents(facet: String, parents: Map<String, Collection<String>>, whole: Boolean = true)
 
+    /**
+     * The site's fandoms its tags are of, as the site says them — AO3's page of a tag lists them among its "Parent
+     * tags": of each tag (a key of the source's facet of tags) every fandom it is of (keys of its facet of fandoms),
+     * those given before replaced, a tag given none of none. A tag of the application is of the universes the fandoms
+     * of its sites' tags are bound to, each said by its site.
+     */
+    fun setTagFandoms(fandoms: Map<String, Collection<String>>)
+
     /** The keys of the item's values of every facet. */
     fun facets(itemId: Long): Map<String, List<String>>
 

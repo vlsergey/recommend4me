@@ -75,7 +75,7 @@ class TagList(private val db: DSLContext) {
         val without = filter.without.map { from(it).not() }.fold(DSL.noCondition(), Condition::and)
         val wanted = filter.query?.trim()?.takeIf { it.isNotEmpty() }?.let(::named) ?: DSL.noCondition()
         val group = filter.group?.let { NORMALIZED_TAG.TAG_GROUP.eq(it) } ?: DSL.noCondition()
-        val universe = filter.universe?.let { NORMALIZED_TAG.FANDOM.eq(it) } ?: DSL.noCondition()
+        val universe = filter.universe?.let { NORMALIZED_TAG.ID.`in`(tagsOfUniverse(it)) } ?: DSL.noCondition()
         return ignored.and(with).and(without).and(wanted).and(group).and(universe)
     }
 

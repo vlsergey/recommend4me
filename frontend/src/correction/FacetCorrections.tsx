@@ -262,7 +262,7 @@ function OrderedLine({
       key: v.key,
       value: v,
       group: v.group,
-      tagUniverse: v.tagUniverse,
+      tagUniverses: v.tagUniverses,
       chip: <FacetValue facet={facet} value={v} corrections={corrections} tagLink={tagLink} mentions={mentions?.(v.key)} />,
     })),
     ...suggested.map((v) => ({ key: v.key, chip: <SuggestedChip facet={facet} value={v} corrections={corrections} tagLink={tagLink} /> })),
@@ -341,7 +341,7 @@ function LineWithCandidates({ item, byText, offers, ...line }: LineProps & { ite
   const chipOf = (c: (typeof read)[number], mentions?: number | null): LineChip => ({
     key: c.key,
     group: c.group,
-    tagUniverse: c.tagUniverse,
+    tagUniverses: c.tagUniverses,
     chip: (
       <FacetValue
         facet={facet}

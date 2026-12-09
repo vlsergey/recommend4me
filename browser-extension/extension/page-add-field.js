@@ -254,7 +254,7 @@
             const values = await api("GET", `/api/sources/${enc(s.source)}/facets/${enc(facet)}/values?${query}limit=${OFFERED}`);
             // By its key: a value of the application's own is shown by words the name typed would not match.
             // An entry of a catalogue no tag is bound to, of a facet of tags none of the name typed: a new tag, told so;
-            // a tag of a universe none of the work's, that universe told
+            // a tag of universes none of which is the work's, those universes told
             hints = values.map((v) => ({
               name: nameOf(v),
               key: v.key,
@@ -263,7 +263,7 @@
                 ? [t("facet.newTag"), v.entry.description].filter(Boolean).join(" · ")
                 : [t("facet.works", { count: v.items }), r4m.otherUniverse(item, v)].filter(Boolean).join(" · "),
               entry: v.entry && { catalogue: v.entry.catalogue, entry: v.entry.entry },
-              sort: { group: v.group, tagUniverse: v.tagUniverse?.value },
+              sort: { group: v.group, tagUniverses: (v.tagUniverses || []).map((u) => u.value) },
             }));
             narrow();
           } catch {

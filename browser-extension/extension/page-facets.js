@@ -121,7 +121,7 @@
     const allNamed = completeButton(item, facet);
     if (allNamed) label.appendChild(allNamed);
     // The work's values, the suggested ones and the candidates "…" showed, in the order first shown, whichever they were then
-    const chips = values.map((v) => ({ key: v.key, value: v, group: v.group, tagUniverse: v.tagUniverse, chip: () => valueChip(item, facet.facet, v, editable) }));
+    const chips = values.map((v) => ({ key: v.key, value: v, group: v.group, tagUniverses: v.tagUniverses, chip: () => valueChip(item, facet.facet, v, editable) }));
     let more = null;
     if (editable) {
       (suggestions?.suggested || []).forEach((v) => {
