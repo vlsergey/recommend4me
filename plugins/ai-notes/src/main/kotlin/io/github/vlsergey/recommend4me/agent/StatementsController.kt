@@ -78,7 +78,13 @@ class StatementsController(
         val values = r.propertyValues.distinct()
         val rejected = r.rejected.orEmpty().map { Rejection(it.key, it.why) }
         // Answered first: a value that is not there, or one said and ruled out at once, refuses it all, nothing kept
-        works.answer(key, statement.facet, values, rejected.map { it.value }, saidBy(r.matcher))
+        works.answer(
+            key,
+            statement.facet,
+            values,
+            rejected.map { it.value },
+            AiNotesAutoConfiguration.saidBy(r.matcher),
+        )
         statements.match(id, values, rejected, r.proposed, Instant.now())
         return ResponseEntity.ok(shown(source, work).first { it.id == id })
     }
@@ -93,13 +99,10 @@ class StatementsController(
         characterMarksRequest: CharacterMarksRequest,
     ): ResponseEntity<List<CharacterMark>> {
         val r = characterMarksRequest
-        val marks = works.mark(ItemKey(source, item), r.character, r.tags, saidBy(r.matcher))
+        val marks = works.mark(ItemKey(source, item), r.character, r.tags, AiNotesAutoConfiguration.saidBy(r.matcher))
         val names = tags.names(marks.map { tags.idOf(it.tag) })
         return ResponseEntity.ok(marks.map { CharacterMark(it.tag, names[tags.idOf(it.tag)] ?: it.tag, it.saidBy) })
     }
-
-    /** Who an answer or a mark of the [matcher] is said by: the plugin and the model, "ai-notes/<model>". */
-    private fun saidBy(matcher: String) = "${AiNotesAutoConfiguration.ID}/$matcher"
 
     /**
      * The statements of the work [work] as the API shows them, their values named as the fields of the [source] name

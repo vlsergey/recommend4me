@@ -5,7 +5,7 @@
 | Table | What it holds |
 |---|---|
 | `dictionary_change` | a change of a dictionary the works are drafted by, as it was written: a universe or a tag whose meaning to its works changed, or a site's fandom or tag bound anew (`source`, its key on the site); the index of the list writes anew the documents having it, from the last change it took |
-| `normalized_tag` | a tag of the user's: its id, the name the user gave it, whether it is ignored, whether it keeps its works out of the library (`keeps_out`: a work any site tags with it, or with a tag under it, is not kept), its group (`tag_group`, "misc" till sorted) |
+| `normalized_tag` | a tag of the user's: its id, the name the user gave it, whether it is ignored, whether it keeps its works out of the library (`keeps_out`: a work any site tags with it, or with a tag under it, is not kept), its group (`tag_group`, "misc" till sorted), the AI agent that made it (`said_by`, "ai-notes/<model>"; none of the owner's or a site's, the owner's word on it clearing it) |
 | `normalized_tag_universe` | a universe a tag is bound to by hand, a row each, with who bound it (`said_by`: none of the owner, else the AI agent's name; an agent changes only the links of agents): a tag of universes is offered to the works of those universes alone ([tagging](../tagging.md), section 3); those the sites say are read of `site_tag_fandom`, never copied here |
 | `tag_group` | the groups of the tags, one list for the whole application, seeded by the migrations (V70, and `form` and `situations` by V82): the key the interface words, its place in the order shown, whether a work not graded hides its tags of a universe behind an eye (`spoiler`) |
 | `site_tag` | a site's tag bound to a normalized tag, with its name and works as last counted |
@@ -143,6 +143,7 @@ erDiagram
         BOOLEAN ignored
         BOOLEAN keeps_out
         VARCHAR tag_group FK
+        VARCHAR said_by "null"
     }
     normalized_tag_distinct {
         BIGINT first_tag PK, FK

@@ -326,3 +326,93 @@ Feature: The notes and the decisions of the AI agents
     Then the answers on the work "ar1" of "notesite" are said by:
       | field | value   | by       | answer |
       | tags  | arstorm | the user | no     |
+
+  Scenario: An agent makes a tag of its group, its universes and the tags above it, the agent's till the user's word on it
+    Given the user adds the universe "U2" of "fake"
+    And the extension sends the works of "notesite":
+      | work | title       | tags             | annotation                     |
+      | ak1  | The harbour | akport,akweather | The ships wait in the harbour. |
+    And the background has run
+    And the user sorts the tags of "notesite":
+      | tag       | group |
+      | akport    | place |
+      | akweather | place |
+    And the user makes the tag "akport" of "notesite" of the universe "U2 of fake": 0 tags under it go with it
+    # Made whole, with who made it: its universes bound by the agent; one under a tag of a universe of that universe
+    When an agent makes the tags of "notesite":
+      | name          | group | universes  | above     |
+      | Ak east dock  | place | U2 of fake | akport    |
+      | Ak calm water | place |            | akweather |
+    Then the tags made are shown:
+      | name          | group | universes                               | above     | made                      |
+      | Ak east dock  | place | U2 of fake by ai-notes/matcher-of-tests | Akport    | ai-notes/matcher-of-tests |
+      | Ak calm water | place |                                         | Akweather | ai-notes/matcher-of-tests |
+    # Refused, nothing made: a name there is already, any case; a general tag under a tag of a universe; a universe or
+    # a group that is none
+    And an agent's making the tags of "notesite" is refused:
+      | name         | group   | universes  | above  | refused                     |
+      | ak EAST dock | place   |            |        | 409 tagNamed                |
+      | Ak quay      | place   |            | akport | 400 tagGeneralUnderUniverse |
+      | Ak quay      | place   | u:999999   |        | 404 noSuchUniverse          |
+      | Ak quay      | nowhere | U2 of fake |        | 400 badRequest              |
+    When an agent makes the tags of "notesite":
+      | name    | group | universes  | above  |
+      | Ak quay | place | U2 of fake | akport |
+    # The work answered on a tag made by a statement, as on any tag
+    And a reader says of the work "ak1" of "notesite":
+      | field | group | role | text                            | quote                          | part |
+      | tags  | place |      | The ships wait at the east dock | The ships wait in the harbour. | p0   |
+    And the matcher finds the statement "The ships wait at the east dock" of the work "ak1" of "notesite" said by:
+      | Ak east dock |
+    Then the work "ak1" of "notesite" has of its tags:
+      | what     | values       |
+      | answered | Ak east dock |
+      | shown    | Akport       |
+    # The user's word on a tag made makes it the user's
+    When the user names the tag made "Ak calm water" "Ak still water"
+    Then the tags made are shown:
+      | name           | group | universes                               | above     | made                      |
+      | Ak still water | place |                                         | Akweather | the user                  |
+      | Ak east dock   | place | U2 of fake by ai-notes/matcher-of-tests | Akport    | ai-notes/matcher-of-tests |
+      | Ak quay        | place | U2 of fake by ai-notes/matcher-of-tests | Akport    | ai-notes/matcher-of-tests |
+
+  Scenario: An agent sets a work's universes, a crossover's second one beside the first, never over the user's word
+    Given the user adds the universe "U2" of "fake"
+    And the user adds the universe "U3" of "fake"
+    And the extension sends the works of "notesite":
+      | work | title      | tags  | annotation                         |
+      | au1  | Two waters | ausea | The fleet sails into the deep sea. |
+    And the user answers on the works "au1" of "notesite":
+      | field    | value      | answer |
+      | universe | U2 of fake | yes    |
+    When a reader says of the work "au1" of "notesite":
+      | field    | group | role | text                       | quote | part |
+      | universe |       |      | The fleet of ships sails   |       |      |
+      | universe |       |      | The divers of the deep sea |       |      |
+    And the matcher finds the statement "The fleet of ships sails" of the work "au1" of "notesite" said by:
+      | U2 of fake |
+    And the matcher finds the statement "The divers of the deep sea" of the work "au1" of "notesite" said by:
+      | U3 of fake |
+    Then the statements of the work "au1" of "notesite" are:
+      | field    | text                       | values   |
+      | universe | The fleet of ships sails   | Fleet    |
+      | universe | The divers of the deep sea | Deep sea |
+    And the answers on the work "au1" of "notesite" are said by:
+      | field    | value      | by                        | answer |
+      | universe | U2 of fake | the user                  | yes    |
+      | universe | U3 of fake | ai-notes/matcher-of-tests | yes    |
+    And the work "au1" of "notesite" has of its universe:
+      | what     | values                 |
+      | answered | U2 of fake, U3 of fake |
+    # A universe that is none refused, nothing answered nor kept
+    And the matcher's finding the statement "The divers of the deep sea" of the work "au1" of "notesite" is refused as of none: noSuchUniverse
+      | u:999999 |
+    # The user's no makes it the user's, and the agent says nothing over it
+    When the user answers on the works "au1" of "notesite":
+      | field    | value      | answer |
+      | universe | U3 of fake | no     |
+    And the matcher finds the statement "The divers of the deep sea" of the work "au1" of "notesite" said by:
+      | U3 of fake |
+    Then the answers on the work "au1" of "notesite" are said by:
+      | field    | value      | by       | answer |
+      | universe | U3 of fake | the user | no     |

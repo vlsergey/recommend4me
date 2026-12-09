@@ -150,6 +150,23 @@ class TagRepository(private val db: DSLContext) {
             .execute()
     }
 
+    // --- Who made a tag ---
+
+    /** The tag [id] said made by the AI agent [agent] (docs/tagging.md, section 2a). */
+    fun madeBy(id: Long, agent: String) {
+        db.update(NORMALIZED_TAG).set(NORMALIZED_TAG.SAID_BY, agent).where(NORMALIZED_TAG.ID.eq(id)).execute()
+    }
+
+    /** The tags [ids] the owner's, by the owner's word on them: the agent that made one made it no more. */
+    fun owners(ids: Collection<Long>) {
+        ids.distinct().chunked(BATCH).forEach { chunk ->
+            db.update(NORMALIZED_TAG)
+                .setNull(NORMALIZED_TAG.SAID_BY)
+                .where(NORMALIZED_TAG.ID.`in`(chunk), NORMALIZED_TAG.SAID_BY.isNotNull)
+                .execute()
+        }
+    }
+
     companion object {
         /** A normalized tag as a value of the works' tags: its id written out. */
         fun key(id: Long): String = id.toString()

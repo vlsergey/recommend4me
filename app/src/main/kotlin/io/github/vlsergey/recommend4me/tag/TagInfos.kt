@@ -68,6 +68,7 @@ fun NamedTag.toApi(languages: List<String>, universes: Map<String, String>) =
             },
         group = TagGroupKey.forValue(sort.group),
         universes = sort.universes.map { tagUniverse(it, universes) },
+        saidBy = sort.agent,
     )
 
 /** A universe a tag is of as the API shows it, with who said it, named by the names of the [universes] read. */

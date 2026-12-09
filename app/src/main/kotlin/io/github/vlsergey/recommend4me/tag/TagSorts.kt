@@ -23,8 +23,11 @@ class TagGroupRow(val key: String, val position: Int, val spoiler: Boolean)
  */
 class TagUniverseSaid(val universe: Long, val byHand: Boolean, val agent: String?, val sites: List<String>)
 
-/** What sort a tag is: its group, and the universes it is of — none of a general tag. */
-class TagSort(val group: String, val universes: List<TagUniverseSaid>) {
+/**
+ * What sort a tag is: its group, the universes it is of — none of a general tag —, and the AI agent that made it
+ * ([agent]), while the owner has said nothing of it — none of the owner's or a site's.
+ */
+class TagSort(val group: String, val universes: List<TagUniverseSaid>, val agent: String?) {
     /** The universes it is of, whoever said them. */
     val universeIds: List<Long>
         get() = universes.map { it.universe }
@@ -49,23 +52,23 @@ class TagSorts(private val db: DSLContext) {
             .fetch { TagGroupRow(it.value1()!!, it.value2()!!, it.value3()!!) }
 
     /**
-     * The group and the universes of the tags [which] asks for: of some by their keys, joined to them by the index; of
-     * every one, read whole.
+     * The group, the universes and the agent that made each of the tags [which] asks for: of some by their keys, joined
+     * to them by the index; of every one, read whole.
      */
     fun of(which: Which<Long>): Map<Long, TagSort> {
         val t = NORMALIZED_TAG
         val keys = which.keysOr("the group and the universes of every tag")
         val query =
-            if (keys == null) db.select(t.ID, t.TAG_GROUP).from(t)
+            if (keys == null) db.select(t.ID, t.TAG_GROUP, t.SAID_BY).from(t)
             else {
                 if (keys.isEmpty()) return emptyMap()
                 val asked = AskedKeys.numbers(keys)
-                db.select(t.ID, t.TAG_GROUP).from(asked.table).join(t).on(t.ID.eq(asked.key))
+                db.select(t.ID, t.TAG_GROUP, t.SAID_BY).from(asked.table).join(t).on(t.ID.eq(asked.key))
             }
         val said = saidOf(keys)
         return query.fetch().associate { r ->
             val id = r.value1()!!
-            id to TagSort(r.value2()!!, said[id].orEmpty())
+            id to TagSort(r.value2()!!, said[id].orEmpty(), r.value3())
         }
     }
 

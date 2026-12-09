@@ -51,6 +51,7 @@
   "error.noSuchAuthor": "Nema takvog autora",
   "error.noSuchSeries": "Nema takvog serijala",
   "error.noSuchTag": "Nema takvog taga",
+  "error.tagNamed": "Tag „{{tag}}“ već postoji",
   "error.noSuchCatalogue": "Nema takvog kataloga",
   "error.noSuchEntry": "Katalog nema takav unos",
   "error.noSuchPicture": "Delo nema takvu sliku",

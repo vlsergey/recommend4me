@@ -51,6 +51,7 @@
   "error.noSuchAuthor": "Нет такого автора",
   "error.noSuchSeries": "Нет такого цикла",
   "error.noSuchTag": "Нет такого тега",
+  "error.tagNamed": "Тег «{{tag}}» уже есть",
   "error.noSuchCatalogue": "Нет такого справочника",
   "error.noSuchEntry": "В справочнике нет такой записи",
   "error.noSuchPicture": "У работы нет такой картинки",

@@ -79,6 +79,12 @@ function TagDetails({ tag }: { tag: string }) {
           <header className="flex flex-col gap-1">
             <h1 className="flex items-center gap-2 text-xl font-semibold">
               {found.name}
+              {/* Made by an AI agent, quietly: the owner's word on the tag makes it the owner's */}
+              {found.saidBy && (
+                <span className="text-sm font-normal text-muted-foreground" title={t("TagDetails.byAgentTitle", { agent: found.saidBy })}>
+                  {t("TagSort.byAgent")}
+                </span>
+              )}
               <IgnoreButton tag={found} />
               <KeepOutButton tag={found} />
               {found.ignored && <span className="text-sm font-normal text-muted-foreground">{t("Ignore.ignored")}</span>}

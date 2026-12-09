@@ -14,6 +14,7 @@ import io.github.vlsergey.recommend4me.page.PagesController
 import io.github.vlsergey.recommend4me.refusal.Refused
 import io.github.vlsergey.recommend4me.scenario.tag.tagOf
 import io.github.vlsergey.recommend4me.scenario.tag.workOf
+import io.github.vlsergey.recommend4me.scenario.universe.UniverseSteps
 import io.github.vlsergey.recommend4me.source.Stores
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -33,6 +34,7 @@ class AgentAnswerSteps(
     private val items: ItemsController,
     private val pages: PagesController,
     private val corrections: CorrectionsController,
+    private val universes: UniverseSteps,
     json: JsonMapper,
     context: WebApplicationContext,
 ) {
@@ -40,15 +42,23 @@ class AgentAnswerSteps(
 
     /**
      * Who answered on the values of the work, a row a value: its "field", the "value" by its key — of the tags a site's
-     * tag of [source] —, "by" whom — "the user", or the agent's name —, and the "answer" when given: "yes" the work has
-     * it, "no" it has it not (crossed out); alike on the screen of the work and on the site's page.
+     * tag of [source], of the universes as [UniverseSteps] names them —, "by" whom — "the user", or the agent's name —,
+     * and the "answer" when given: "yes" the work has it, "no" it has it not (crossed out); alike on the screen of the
+     * work and on the site's page.
      */
     @Then("the answers on the work {string} of {string} are said by:")
     fun saidBy(work: String, source: String, rows: DataTable) =
         rows.asMaps().forEach { row ->
             shown(source, work).forEach { (where, facets) ->
                 val field = row.getValue("field")
-                val key = row.getValue("value")!!.let { if (field == TAGS) stores.tagOf(source, it) else it }
+                val key =
+                    row.getValue("value")!!.let {
+                        when (field) {
+                            TAGS -> stores.tagOf(source, it)
+                            UNIVERSE -> universes.valueOf(it)
+                            else -> it
+                        }
+                    }
                 val value = facets.single { it.facet == field }.propertyValues.single { it.key == key }
                 assertEquals(row.getValue("by"), value.saidBy ?: USER, "$row on $where")
                 row["answer"]?.let { answer ->
@@ -150,6 +160,7 @@ class AgentAnswerSteps(
         const val USER = "the user"
         const val NONE = "none"
         const val TAGS = "tags"
+        const val UNIVERSE = "universe"
         const val YES = "yes"
         const val NO = "no"
         val REMOVED = FacetValueInfo.Corrected.REMOVED

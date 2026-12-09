@@ -67,7 +67,7 @@ class Naming(
             offers = offers,
             ignored = t.key in ignored,
             keepsOut = t.key in keepingOut,
-            sort = sorts[t.id] ?: TagSort(UNSORTED, emptyList()),
+            sort = sorts[t.id] ?: TagSort(UNSORTED, emptyList(), null),
         )
 
     private companion object {

@@ -13,7 +13,8 @@ private val log = LoggerFactory.getLogger(TagEditing::class.java)
  * THE USER'S WORD ON THE NORMALIZED TAGS: the user merges normalized tags — binds the sites' tags of one to another —
  * takes a site's tag out to a tag of its own, puts tags under others, tells two apart, names a tag, ignores one, says
  * one keeps its works out of the library. The word is written and answered at once; what follows of it is worked out in
- * the background ([TagRenaming.changed]).
+ * the background ([TagRenaming.changed]). A tag an AI agent made the owner's word makes the owner's
+ * ([TagRepository.owners]): a rule changes it no more (docs/tagging.md, section 9, rule 9).
  */
 @Service
 class TagEditing(
@@ -53,6 +54,7 @@ class TagEditing(
                 TagRelation.ANCESTOR -> Unit
             }
             refuseGeneralUnderUniverse(t, listOf(a, b))
+            t.owners(listOf(a, b))
         }
         if (relation == TagRelation.MERGED) {
             // What the plugins keep of it by its number is [tag]'s: no key across the databases moves it
@@ -70,7 +72,10 @@ class TagEditing(
      */
     fun group(scope: TagScope, keys: List<String>, group: String): List<NamedTag>? {
         val ids = keys.mapNotNull(scope::existing).takeIf { it.size == keys.size } ?: return null
-        scope.tags.sorts.setGroup(ids, group)
+        scope.tags.transaction { t ->
+            t.sorts.setGroup(ids, group)
+            t.owners(ids)
+        }
         log.info("{}: {} tags put in the group {}", scope.id, ids.size, group)
         return tags.namingOf(scope, ids).inOrder(ids)
     }
@@ -111,7 +116,13 @@ class TagEditing(
         val known = tag?.let(scope::existing)
         if (was == null || (tag != null && known == null)) return null
         // A new tag of its own and the site's tag bound to it, both or neither
-        val to = scope.tags.transaction { t -> (known ?: t.create()).also { t.bind(site, it, Instant.now()) } }
+        val to =
+            scope.tags.transaction { t ->
+                (known ?: t.create()).also {
+                    t.bind(site, it, Instant.now())
+                    t.owners(listOf(it))
+                }
+            }
         log.info("{}: {} of {} bound to tag {}, was {}", scope.id, site.tag, site.source, to, was)
         renaming.changed(scope)
         return tags.one(scope, facet, TagRepository.key(to))
@@ -124,7 +135,10 @@ class TagEditing(
      */
     fun name(scope: TagScope, facet: String, tag: String, name: String?): NamedTag? {
         val id = scope.existing(tag) ?: return null
-        scope.tags.name(id, name?.trim()?.takeIf { it.isNotEmpty() })
+        scope.tags.transaction { t ->
+            t.name(id, name?.trim()?.takeIf { it.isNotEmpty() })
+            t.owners(listOf(id))
+        }
         tags.told(scope, tags.itemsOf(scope, facet, listOf(tag)))
         return tags.one(scope, facet, tag)
     }
@@ -135,7 +149,10 @@ class TagEditing(
      */
     fun ignore(scope: TagScope, facet: String, tag: String, ignored: Boolean): NamedTag? {
         val id = scope.existing(tag) ?: return null
-        scope.tags.ignoring.set(id, ignored)
+        scope.tags.transaction { t ->
+            t.ignoring.set(id, ignored)
+            t.owners(listOf(id))
+        }
         log.info("{}: tag {} {}", scope.id, id, if (ignored) "ignored" else "no longer ignored")
         // The model alone reads it otherwise: the works, their names and the search are as they were
         scope.types.forEach { events.publishEvent(TagChangeEvent(it)) }
@@ -149,7 +166,10 @@ class TagEditing(
      */
     fun keepOut(scope: TagScope, facet: String, tag: String, keeps: Boolean): NamedTag? {
         val id = scope.existing(tag) ?: return null
-        scope.tags.keepOut.set(id, keeps)
+        scope.tags.transaction { t ->
+            t.keepOut.set(id, keeps)
+            t.owners(listOf(id))
+        }
         log.info("{}: tag {} {}", scope.id, id, if (keeps) "keeps its works out" else "keeps its works out no more")
         if (keeps) keptOut.removeKept(scope, tag)
         return tags.one(scope, facet, tag)

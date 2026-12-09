@@ -9138,6 +9138,12 @@ components:
           description: The universes the tag is of, each with who said it; none of a general tag
           items:
             $ref: '#/components/schemas/TagUniverse'
+        saidBy:
+          type: string
+          description: >
+            The AI agent that made the tag ("ai-notes/<model>"), while the owner has said no word on it - its name, its
+            group, a universe, its place among the others, a site's tag or an entry bound to it, ignored or keeping its
+            works out -, which makes it the owner's; none of the owner's or a site's
         ignored:
           type: boolean
           description: The user ignores the tag - kept with its works, not read by the model of the grades

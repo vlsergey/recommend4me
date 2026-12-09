@@ -26,8 +26,10 @@ interface PluginWorks {
      * (the user's ✓) and has not the values [hasNot] (the user's ✕). An agent's answer on one of them said anew by it,
      * the owner's left as they are — the owner's word is never said again nor taken back, of a character in either
      * field of the characters (one the owner marked among them), of a field of one value on any of its values —; the
-     * work's models told. Refused, nothing answered then: a value both had and not; of a field of tags, one that is no
-     * tag, and a tag said not the work's above one it would have by an answer (`tagImplied`).
+     * work's models told. Of the universes of a work, a universe by its value — a crossover's second universe beside
+     * the first. Refused, nothing answered then: a value both had and not; of a field of tags, one that is no tag, and
+     * a tag said not the work's above one it would have by an answer (`tagImplied`); of the universes, one that is
+     * none.
      */
     fun answer(item: ItemKey, field: String, has: Collection<String>, hasNot: Collection<String>, saidBy: String)
 

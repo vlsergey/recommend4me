@@ -157,6 +157,7 @@
   "Similar.works": "Работ с тегом",
   "TagDetails.allTags": "Все теги",
   "TagDetails.awaitedDescription": "Описание метки запрошено у сайта ({{site}}): оно придёт, когда в браузере с расширением будет открыта любая страница сайта",
+  "TagDetails.byAgentTitle": "Создал агент {{agent}}; ваше слово о теге сделает его вашим",
   "TagDetails.graded": "оценено {{graded, number}}",
   "TagDetails.liked": "понравилось {{liked, number}}",
   "TagDetails.loadError": "Тег не загрузился: {{error}}",

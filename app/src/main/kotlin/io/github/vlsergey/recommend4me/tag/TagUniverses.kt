@@ -36,8 +36,8 @@ class TagUniverses(
      * The tags [keys] bound by hand to the [universe], the universes they are of besides kept. Bound to one, a tag
      * takes every general tag under it, however far, in the same write; one under it of a universe — that one, one the
      * tags are of, or one under either — stays as it is, one of none of them is refused. Said by the AI agent [agent] —
-     * none: the owner ([TagSorts.bind]). The models of the tags learn anew of the works they are offered to. Null when
-     * one of them is no tag, or the universe is none.
+     * none: the owner, whose word makes a tag an agent made the owner's ([TagRepository.owners]). The models of the
+     * tags learn anew of the works they are offered to. Null when one of them is no tag, or the universe is none.
      */
     fun bind(scope: TagScope, keys: List<String>, universe: Long, agent: String?): TagsPlaced? {
         val ids = idsOf(scope, keys)?.takeIf { scope.tags.sorts.universeExists(universe) } ?: return null
@@ -46,6 +46,7 @@ class TagUniverses(
                 val under = generalUnder(t, ids, universe)
                 t.handUniverses.bind(ids + under, universe, agent, Instant.now())
                 refuseGeneralUnderUniverse(t, ids + under)
+                if (agent == null) t.owners(ids)
                 under
             }
         log.info(
@@ -69,6 +70,7 @@ class TagUniverses(
         scope.tags.transaction { t ->
             t.handUniverses.unbind(ids, universe, agent)
             refuseGeneralUnderUniverse(t, ids)
+            if (agent == null) t.owners(ids)
         }
         log.info("{}: {} tags bound by hand to the universe {} no more (none: to any)", scope.id, ids.size, universe)
         return placed(scope, ids, 0)

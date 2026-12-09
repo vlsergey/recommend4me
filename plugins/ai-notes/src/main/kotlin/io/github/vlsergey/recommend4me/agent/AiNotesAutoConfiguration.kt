@@ -50,6 +50,10 @@ class AiNotesAutoConfiguration {
         json: JsonMapper,
     ): AgentDecisionsController = AgentDecisionsController(notes, works, tags, json)
 
+    @Bean
+    fun agentTagsController(tags: PluginTags, universes: PluginUniverses): AgentTagsController =
+        AgentTagsController(tags, universes)
+
     @Bean fun agentDecisionKindParameter(): AgentDecisionKindParameter = AgentDecisionKindParameter()
 
     /** The plugin: its id the namespace of its words, the paths of its API, its module of the web interface. */
@@ -63,5 +67,11 @@ class AiNotesAutoConfiguration {
 
         /** Its database's name: `agents.mv.db`. */
         const val DATABASE = "agents"
+
+        /**
+         * Who an answer, a mark or a tag of the agent [matcher] is said by: the plugin and the model,
+         * "ai-notes/<model>".
+         */
+        fun saidBy(matcher: String) = "$ID/$matcher"
     }
 }

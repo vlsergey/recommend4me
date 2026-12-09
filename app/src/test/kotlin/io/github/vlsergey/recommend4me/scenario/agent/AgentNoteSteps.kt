@@ -13,7 +13,6 @@ import io.github.vlsergey.recommend4me.api.ainotes.model.StatementValuesRequest
 import io.github.vlsergey.recommend4me.api.ainotes.model.UniverseFact
 import io.github.vlsergey.recommend4me.api.ainotes.model.WorkDigest
 import io.github.vlsergey.recommend4me.api.ainotes.model.WorkStatement
-import io.github.vlsergey.recommend4me.scenario.tag.tagOf
 import io.github.vlsergey.recommend4me.scenario.tag.workOf
 import io.github.vlsergey.recommend4me.scenario.universe.UniverseSteps
 import io.github.vlsergey.recommend4me.source.Stores
@@ -32,6 +31,7 @@ import tools.jackson.databind.json.JsonMapper
 class AgentNoteSteps(
     private val stores: Stores,
     private val universes: UniverseSteps,
+    private val made: AgentTagSteps,
     json: JsonMapper,
     context: WebApplicationContext,
 ) {
@@ -83,6 +83,18 @@ class AgentNoteSteps(
         val id = stores.workOf(source, work)
         val statement = statementOf(source, id, text)
         ask.assertRefused(HttpMethod.PUT, valuesOf(source, id, statement), matched(source, statement, rows), code)
+    }
+
+    /**
+     * The matcher's finding of the statement [text] of the work, as [matches] takes it, refused as of a value that is
+     * not there (404), of the refusal [code].
+     */
+    @Then("the matcher's finding the statement {string} of the work {string} of {string} is refused as of none: {word}")
+    fun matchOfNone(text: String, work: String, source: String, code: String, rows: DataTable) {
+        val id = stores.workOf(source, work)
+        val statement = statementOf(source, id, text)
+        val asked = matched(source, statement, rows)
+        ask.assertRefusedAs(HttpMethod.PUT, valuesOf(source, id, statement), asked, NOT_THERE, code)
     }
 
     private fun matched(source: String, statement: WorkStatement, rows: DataTable): StatementValuesRequest {
@@ -151,9 +163,16 @@ class AgentNoteSteps(
 
     private fun digestsOf(source: String, id: Long) = "/items/$source/$id/digests"
 
-    /** The key of the [value] of the [facet]: of the tags a site's tag of [source], of any other field as it is. */
+    /**
+     * The key of the [value] of the [facet]: of the tags one an agent made or a site's tag of [source], of the
+     * universes as [UniverseSteps] names them, of any other field as it is.
+     */
     private fun keyOf(source: String, facet: String, value: String): String =
-        if (facet == TAGS) stores.tagOf(source, value) else value
+        when (facet) {
+            TAGS -> made.keyOf(source, value)
+            UNIVERSE -> universes.valueOrNull(value) ?: value
+            else -> value
+        }
 
     /** A reader's digests of portions of the work's item, a row a digest: its "first" and "last" part, its "text". */
     @When("a reader digests the work {string} of {string}:")
@@ -210,7 +229,7 @@ class AgentNoteSteps(
     @When("the fact {string} of the universe {string} is made the tag {string} of {string}")
     fun binds(name: String, universe: String, tag: String, source: String) {
         val fact = factOf(universe, name)
-        val asked = FactTagRequest(if (tag == NOTHING) null else stores.tagOf(source, tag))
+        val asked = FactTagRequest(if (tag == NOTHING) null else made.keyOf(source, tag))
         ask.answer(HttpMethod.PUT, "$FACTS/$fact/tag", FACT, asked)
     }
 
@@ -254,6 +273,8 @@ class AgentNoteSteps(
         /** The matcher of the tests, its answers said by "ai-notes/matcher-of-tests". */
         const val MATCHER = "matcher-of-tests"
         private const val TAGS = "tags"
+        private const val UNIVERSE = "universe"
+        private const val NOT_THERE = 404
         private const val PROPOSED = "proposed"
         private const val RULES_OUT = "rules out"
         private const val NOTHING = "nothing"

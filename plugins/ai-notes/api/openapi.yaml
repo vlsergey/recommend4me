@@ -14,6 +14,7 @@ tags:
   - name: statements
   - name: digests
   - name: universeFacts
+  - name: agentTags
   - name: agentDecisions
 
 paths:
@@ -91,9 +92,10 @@ paths:
       tags: [statements]
       operationId: matchWorkStatement
       summary: |
-        The values of the statement's field the matcher found saying it - tags, characters - and those it rules out,
-        each with why, in place of those found before, and its proposal when none says it: each answered on the work in
-        the field as the user's are - the work has the first (the user's yes), has not the others (the user's no) -,
+        The values of the statement's field the matcher found saying it - tags, universes, characters - and those it
+        rules out, each with why, in place of those found before, and its proposal when none says it: each answered on
+        the work in the field as the user's are - the work has the first (the user's yes), has not the others (the
+        user's no) -,
         said by "ai-notes/<matcher>": an answer of an agent on it said anew, the owner's left as it is (docs/tagging.md,
         section 2a). Nothing answered nor kept when a value is both said and ruled out (400,
         "standard:error.badRequest") or a tag ruled out is above one the work has by an answer (409)
@@ -117,7 +119,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/WorkStatement'
         '404':
-          description: No such statement of the work, no such field of its source, or no such tag
+          description: No such statement of the work, no such field of its source, no such tag, or no such universe
           content:
             application/problem+json:
               schema:
@@ -364,6 +366,47 @@ paths:
               schema:
                 $ref: '#/components/schemas/Problem'
 
+  /api/plugins/ai-notes/tags:
+    post:
+      tags: [agentTags]
+      operationId: makeTag
+      summary: |
+        A new normative tag the agent makes (docs/tagging.md, sections 2a and 9, rule 7): its name, its group, the
+        universes it is of - none of a general tag - and the tags right above it, made by "ai-notes/<matcher>" and its
+        universes bound by it, all or nothing. The agent's till the owner says a word on it (its name, its group, a
+        universe, its place among the others, a site's tag or an entry bound to it, ignored, keeping its works out),
+        then the owner's; the work then gets it by a statement matched to it, as any tag. Refused, nothing made: a
+        blank name or no such group (400, "standard:error.badRequest"), a tag of that name there already, any case (409,
+        "standard:error.tagNamed", its name and key told), a general tag under a tag of a universe (400,
+        "standard:error.tagGeneralUnderUniverse")
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NewAgentTag'
+      responses:
+        default:
+          $ref: '#/components/responses/Problem'
+        '200':
+          description: The tag made
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AgentTag'
+        '404':
+          description: No such universe, or no such tag above
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '409':
+          description: A tag of that name is there already - "standard:error.tagNamed"
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+
   /api/plugins/ai-notes/decisions:
     get:
       tags: [agentDecisions]
@@ -534,7 +577,7 @@ components:
           format: int64
         facet:
           type: string
-          description: The field it is of - the tags, the main or the secondary characters, the pairings
+          description: The field it is of - the tags, the universes, the main or the secondary characters, the pairings
         group:
           $ref: '#/components/schemas/TagGroup'
         role:
@@ -627,7 +670,7 @@ components:
       properties:
         facet:
           type: string
-          description: The field it is of - the tags, the main or the secondary characters, the pairings
+          description: The field it is of - the tags, the universes, the main or the secondary characters, the pairings
         group:
           $ref: '#/components/schemas/TagGroup'
         role:
@@ -652,7 +695,9 @@ components:
       properties:
         values:
           type: array
-          description: The keys of the values of the statement's field saying it
+          description: |
+            The keys of the values of the statement's field saying it - of the universes a universe's value
+            (UniverseInfo.value of the application's API), a crossover's every universe by a statement of its own
           items:
             type: string
         rejected:
@@ -801,6 +846,42 @@ components:
           type: string
         reader:
           type: string
+
+    NewAgentTag:
+      type: object
+      required: [name, group, matcher]
+      properties:
+        name:
+          type: string
+          description: The canon's name of it, in Russian (docs/tagging.md, section 9, rule 6)
+        group:
+          $ref: '#/components/schemas/TagGroup'
+        universes:
+          type: array
+          description: The universes it is of by their values (UniverseInfo.value of the application's API); none of a general tag
+          items:
+            type: string
+        above:
+          type: array
+          description: The keys of the tags right above it; none of a tag at the top
+          items:
+            type: string
+        matcher:
+          type: string
+          description: The model that made it (its id) - the tag is made by "ai-notes/<matcher>"
+
+    AgentTag:
+      type: object
+      required: [key, name, saidBy]
+      description: A tag an agent made, by its key - the value of the works' tags - and its name
+      properties:
+        key:
+          type: string
+        name:
+          type: string
+        saidBy:
+          type: string
+          description: The agent that made it, "ai-notes/<matcher>"
 
     FactTagRequest:
       type: object

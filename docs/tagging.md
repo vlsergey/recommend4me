@@ -120,7 +120,8 @@ is in `agents` alone; a decision undone there is undone in the dictionaries by t
   …/statements/{id}/values` (the matcher's values, those it rules out with why, and its proposal), `DELETE
   …/statements/{id}`; `GET`/`POST
   items/{source}/{item}/digests`, `DELETE …/digests/{id}`; `GET items/{source}/{item}/decisions`; `GET`/`POST
-  universes/facts?universe=`, `PUT universes/facts/{id}/tag`, `DELETE universes/facts/{id}`; `GET`/`POST decisions`
+  universes/facts?universe=`, `PUT universes/facts/{id}/tag`, `DELETE universes/facts/{id}`; `POST tags` (a tag an
+  agent makes, §2a); `GET`/`POST decisions`
   (a page by a rule, a tag, a kind), `PUT decisions/{id}/undone`.
 
 ## 2a. Who answered, and the marks of a character
@@ -166,6 +167,27 @@ is in `agents` alone; a decision undone there is undone in the dictionaries by t
   (`[{tag, name, saidBy}]`), 409 `markOfNoCharacter` or `markNotOfCharacters`. The plugins' API: `PluginWorks.answer`
   takes the values the work `has` and `hasNot` and `saidBy` — a character the owner marked is the owner's too, never
   ruled out by an agent —, `PluginWorks.mark` sets an agent's marks.
+- **A work's universes by an agent** (owner, 2026-12-09: "an API to set a universe"): the universes are a field of
+  statements as the tags and the characters are — `POST …/statements` `{facet: "universe", text, reader}`, a crossover's
+  every universe a statement of its own ("the Imperium's inquisitors come to Hogwarts" beside Harry Potter's), and `PUT
+  …/statements/{id}/values` `{values: ["<universe's value>"], matcher}`, the value `UniverseInfo.value` of the core
+  API (`GET /api/universes?query=`): answered on the work by the same rules as every answer of an agent — said by
+  `ai-notes/<matcher>`, the owner's ✓ or ✕ never said again and making an agent's the owner's —; a universe that is
+  none refused, nothing answered nor kept (404 `noSuchUniverse`). `PluginWorks.answer` of the field `universe` takes a
+  universe by its value, refusing one that is not there. A universe missing from the dictionary is added of its entry
+  of the catalogue first (`POST /api/universes` `{catalogue, universe}`).
+- **A tag made by an agent** (owner, 2026-12-09: "an API to create a tag"; rule 7 of §9 says when): `POST
+  /api/plugins/ai-notes/tags` `{name, group, universes: ["<universe's value>"], above: ["<tag's key>"], matcher}`
+  makes a normative tag, its group, the universes it is of (none: a general tag) bound by the agent, the tags right
+  above it, all or nothing, and answers `{key, name, saidBy}`; the work then gets it by a statement matched to it, as
+  any tag. Refused, nothing made: a blank name or no such group (400), a tag of that name there already, any case (409
+  `tagNamed`, its name and key told: that one is answered), a universe or a tag above that is none (404), a general tag
+  under a tag of a universe (400 `tagGeneralUnderUniverse`). The maker is `normalized_tag.said_by`, shown as
+  `TagInfo.saidBy` and quietly on the tag's screen ("AI", the agent in its title); the owner's word on the tag — its
+  name, its group, a universe, its place among the others, a site's tag or an entry bound to it, ignored, keeping its
+  works out — makes it the owner's (rule 9 of §9). The plugins' API: `PluginTags.make`. A tag is never made by an
+  answer naming it on a work taken back at once, as the matcher did while there was no way of its own: that answer was
+  the owner's.
 - **The owner's** (core API): `PUT /api/items/{source}/{item}/corrections/marks` `{facet, character, tag, marked}` —
   a character the work has not by an answer answered first —, answering the facet as every answer does; `FacetValueInfo`
   and `ValueAnswer` carry `saidBy` and `marks` (`[{character, characterName, tag, name, saidBy}]`, of a pairing its

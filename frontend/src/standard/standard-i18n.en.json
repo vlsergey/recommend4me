@@ -51,6 +51,7 @@
   "error.noSuchAuthor": "There is no such author",
   "error.noSuchSeries": "There is no such series",
   "error.noSuchTag": "There is no such tag",
+  "error.tagNamed": "There is a tag «{{tag}}» already",
   "error.noSuchCatalogue": "There is no such catalogue",
   "error.noSuchEntry": "The catalogue has no such entry",
   "error.noSuchPicture": "The work has no such picture",

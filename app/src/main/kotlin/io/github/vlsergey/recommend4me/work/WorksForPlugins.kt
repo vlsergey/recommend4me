@@ -11,6 +11,7 @@ import io.github.vlsergey.recommend4me.source.SourceStore
 import io.github.vlsergey.recommend4me.source.Stores
 import io.github.vlsergey.recommend4me.tag.PluginTags
 import io.github.vlsergey.recommend4me.tag.TagRepository
+import io.github.vlsergey.recommend4me.universe.PluginUniverses
 import io.github.vlsergey.recommend4me.universe.UniverseFacet
 import java.time.Instant
 import org.springframework.context.ApplicationEventPublisher
@@ -25,6 +26,7 @@ import org.springframework.stereotype.Component
 class WorksForPlugins(
     private val stores: Stores,
     private val tags: PluginTags,
+    private val universes: PluginUniverses,
     private val events: ApplicationEventPublisher,
     private val answering: Answering,
     private val marking: CharacterMarking,
@@ -54,8 +56,9 @@ class WorksForPlugins(
         val asked = field(item.source, field)
         val both = has.toSet() intersect hasNot.toSet()
         require(both.isEmpty()) { "The work of $item is said to have and not to have $both of $field at once" }
-        // Every tag there before anything is answered
+        // Every tag there before anything is answered, every universe of the universes alike
         if (asked.tags) (has + hasNot).forEach(tags::idOf)
+        if (asked.key == UniverseFacet.KEY) (has + hasNot).forEach(universes::idOf)
         val own = store.corrections.facetsOf(item.id)
         // The owner's word on a value — of a character in either field of the characters, a mark of the owner's on it
         // among them — is never said again, nor taken back: of a field of one value, none answered where the owner

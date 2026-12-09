@@ -39,9 +39,13 @@ class AgentsAsk(private val json: JsonMapper, context: WebApplicationContext) {
     }
 
     /** [method] of [path] sending [body] refused as a conflict: 409 of the refusal [code], the application's words. */
-    fun assertRefused(method: HttpMethod, path: String, body: Any, code: String) {
+    fun assertRefused(method: HttpMethod, path: String, body: Any, code: String) =
+        assertRefusedAs(method, path, body, CONFLICT, code)
+
+    /** [method] of [path] sending [body] refused with the [status] of the refusal [code], the application's words. */
+    fun assertRefusedAs(method: HttpMethod, path: String, body: Any, status: Int, code: String) {
         val answer = http.perform(asked(method, path, body, emptyMap())).andReturn().response
-        assertEquals(409, answer.status, answer.contentAsString)
+        assertEquals(status, answer.status, answer.contentAsString)
         assertEquals("standard:error.$code", json.readTree(answer.contentAsString).get("code").asString())
     }
 
@@ -60,5 +64,6 @@ class AgentsAsk(private val json: JsonMapper, context: WebApplicationContext) {
     private companion object {
         const val ROOT = "/api/plugins/ai-notes"
         const val NOT_FOUND = "standard:error.notFound"
+        const val CONFLICT = 409
     }
 }

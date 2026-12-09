@@ -40,6 +40,12 @@ enum class Refusal(val code: String, private val params: List<String> = emptyLis
     NO_SUCH_SERIES("noSuchSeries"),
     NO_SUCH_TAG("noSuchTag"),
 
+    /**
+     * A tag an AI agent makes named as one there is, any case: that one is answered instead; [params] "tag" — its name,
+     * "key" — its key.
+     */
+    TAG_NAMED("tagNamed", listOf("tag", "key")),
+
     /** No catalogue (of the universes, of the tags, of the authors) by the id. */
     NO_SUCH_CATALOGUE("noSuchCatalogue"),
 
