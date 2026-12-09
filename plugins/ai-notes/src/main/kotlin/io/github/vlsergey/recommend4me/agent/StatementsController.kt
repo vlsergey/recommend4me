@@ -4,6 +4,7 @@ import io.github.vlsergey.recommend4me.api.ainotes.StatementsApi
 import io.github.vlsergey.recommend4me.api.ainotes.model.CharacterMark
 import io.github.vlsergey.recommend4me.api.ainotes.model.CharacterMarksRequest
 import io.github.vlsergey.recommend4me.api.ainotes.model.NewWorkStatement
+import io.github.vlsergey.recommend4me.api.ainotes.model.StatementRejection
 import io.github.vlsergey.recommend4me.api.ainotes.model.StatementRole
 import io.github.vlsergey.recommend4me.api.ainotes.model.StatementValue
 import io.github.vlsergey.recommend4me.api.ainotes.model.StatementValuesRequest
@@ -59,9 +60,10 @@ class StatementsController(
     }
 
     /**
-     * The values of the statement's field found saying it, in place of those before — of the tags, tags that are —:
-     * each answered on the work in the field as the user's are, said by the matcher ([saidBy]) — an agent's answer on
-     * it said anew, the owner's never said again nor taken back.
+     * The values of the statement's field found saying it and those found ruled out by it, each with why, in place of
+     * those before — of the tags, tags that are —: each answered on the work in the field as the user's are, the work
+     * having the first and not the others, said by the matcher ([saidBy]) — an agent's answer on it said anew, the
+     * owner's never said again nor taken back.
      */
     override fun matchWorkStatement(
         source: String,
@@ -72,10 +74,12 @@ class StatementsController(
         val key = ItemKey(source, item)
         val work = works.workOf(key)
         val statement = statements.find(work, id) ?: throw NoSuchElementException("No statement $id of the work $work")
-        val values = statementValuesRequest.propertyValues.distinct()
-        // Answered first: a value that is not there refuses it all, nothing kept of the match
-        works.answer(key, statement.facet, values, saidBy(statementValuesRequest.matcher))
-        statements.match(id, values, statementValuesRequest.proposed, Instant.now())
+        val r = statementValuesRequest
+        val values = r.propertyValues.distinct()
+        val rejected = r.rejected.orEmpty().map { Rejection(it.key, it.why) }
+        // Answered first: a value that is not there, or one said and ruled out at once, refuses it all, nothing kept
+        works.answer(key, statement.facet, values, rejected.map { it.value }, saidBy(r.matcher))
+        statements.match(id, values, rejected, r.proposed, Instant.now())
         return ResponseEntity.ok(shown(source, work).first { it.id == id })
     }
 
@@ -106,7 +110,7 @@ class StatementsController(
         val order = tags.groups().withIndex().associate { (at, group) -> group to at }
         // The values named as their fields name them, a field's at once
         val names =
-            rows.groupBy({ it.facet }, { it.values }).mapValues { (facet, values) ->
+            rows.groupBy({ it.facet }, { it.values + it.rejected.map { r -> r.value } }).mapValues { (facet, values) ->
                 works.names(source, facet, values.flatten().distinct())
             }
         return rows.sortedWith(compareBy({ it.facet }, { order[it.group] ?: Int.MAX_VALUE })).map { r ->
@@ -119,6 +123,8 @@ class StatementsController(
                 reader = r.reader,
                 saidAt = r.saidAt.atOffset(ZoneOffset.UTC),
                 propertyValues = r.values.map { StatementValue(it, names[r.facet]?.get(it) ?: it) },
+                rejected =
+                    r.rejected.map { StatementRejection(it.value, names[r.facet]?.get(it.value) ?: it.value, it.why) },
                 quote = r.quote,
                 source = r.item?.source,
                 item = r.item?.id,

@@ -6,6 +6,7 @@ import io.cucumber.java.en.When
 import io.github.vlsergey.recommend4me.api.ainotes.model.CharacterMark as AgentMark
 import io.github.vlsergey.recommend4me.api.ainotes.model.CharacterMarksRequest
 import io.github.vlsergey.recommend4me.api.model.CharacterMarkRequest
+import io.github.vlsergey.recommend4me.api.model.FacetValueInfo
 import io.github.vlsergey.recommend4me.api.model.ItemFacet
 import io.github.vlsergey.recommend4me.correction.CorrectionsController
 import io.github.vlsergey.recommend4me.item.ItemsController
@@ -38,19 +39,21 @@ class AgentAnswerSteps(
     private val ask = AgentsAsk(json, context)
 
     /**
-     * Who answered on the values of the work, a row a value: its "field", the "value" by its key, "by" whom — "the
-     * user", or the agent's name —, alike on the screen of the work and on the site's page.
+     * Who answered on the values of the work, a row a value: its "field", the "value" by its key — of the tags a site's
+     * tag of [source] —, "by" whom — "the user", or the agent's name —, and the "answer" when given: "yes" the work has
+     * it, "no" it has it not (crossed out); alike on the screen of the work and on the site's page.
      */
     @Then("the answers on the work {string} of {string} are said by:")
     fun saidBy(work: String, source: String, rows: DataTable) =
         rows.asMaps().forEach { row ->
             shown(source, work).forEach { (where, facets) ->
-                val value =
-                    facets
-                        .single { it.facet == row.getValue("field") }
-                        .propertyValues
-                        .single { it.key == row.getValue("value") }
+                val field = row.getValue("field")
+                val key = row.getValue("value")!!.let { if (field == TAGS) stores.tagOf(source, it) else it }
+                val value = facets.single { it.facet == field }.propertyValues.single { it.key == key }
                 assertEquals(row.getValue("by"), value.saidBy ?: USER, "$row on $where")
+                row["answer"]?.let { answer ->
+                    assertEquals(answer, if (value.corrected == REMOVED) NO else YES, "$row on $where")
+                }
             }
         }
 
@@ -146,6 +149,10 @@ class AgentAnswerSteps(
         /** Who answered, of the owner's answers and marks. */
         const val USER = "the user"
         const val NONE = "none"
+        const val TAGS = "tags"
+        const val YES = "yes"
+        const val NO = "no"
+        val REMOVED = FacetValueInfo.Corrected.REMOVED
 
         /** The fields of the characters, whose values carry marks: a pairing its members'. */
         val MARKED = setOf("characters", "secondary-characters", "pairings")

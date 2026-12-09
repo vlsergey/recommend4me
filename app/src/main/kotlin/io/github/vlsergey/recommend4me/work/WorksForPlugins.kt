@@ -2,7 +2,9 @@ package io.github.vlsergey.recommend4me.work
 
 import io.github.vlsergey.recommend4me.correction.Answering
 import io.github.vlsergey.recommend4me.correction.CharacterMarking
+import io.github.vlsergey.recommend4me.correction.FacetCorrection
 import io.github.vlsergey.recommend4me.correction.WorkFieldChangeEvent
+import io.github.vlsergey.recommend4me.database.Which
 import io.github.vlsergey.recommend4me.item.ItemKey
 import io.github.vlsergey.recommend4me.refusal.Refusal
 import io.github.vlsergey.recommend4me.source.SourceStore
@@ -41,22 +43,67 @@ class WorksForPlugins(
     override fun names(source: String, field: String, keys: Collection<String>): Map<String, String> =
         sourceOf(source).names(field, keys)
 
-    override fun answer(item: ItemKey, field: String, values: Collection<String>, saidBy: String) {
+    override fun answer(
+        item: ItemKey,
+        field: String,
+        has: Collection<String>,
+        hasNot: Collection<String>,
+        saidBy: String,
+    ) {
         val store = storeOf(item)
         val asked = field(item.source, field)
+        val both = has.toSet() intersect hasNot.toSet()
+        require(both.isEmpty()) { "The work of $item is said to have and not to have $both of $field at once" }
         // Every tag there before anything is answered
-        if (asked.tags) values.forEach(tags::idOf)
+        if (asked.tags) (has + hasNot).forEach(tags::idOf)
         val own = store.corrections.facetsOf(item.id)
-        // The owner's word on a value — of a character in either field of the characters — is never said again, nor
-        // taken back: of a field of one value, none answered where the owner gave it one
+        // The owner's word on a value — of a character in either field of the characters, a mark of the owner's on it
+        // among them — is never said again, nor taken back: of a field of one value, none answered where the owner
+        // gave it one
         val fields = setOfNotNull(asked.key, UniverseFacet.otherCharacters(asked.key))
-        val owners = own.filter { it.saidBy == null && it.facet in fields }
-        val held = store.schema.facet(asked.key)?.single == true && owners.any { it.facet == asked.key && it.added }
-        val said = own.filter { it.facet == asked.key && it.added && it.saidBy == saidBy }.map { it.key }.toSet()
+        val owners =
+            own.filter { it.saidBy == null && it.facet in fields }.map { it.key }.toSet() +
+                store.corrections.marks.of(item.id).filter { it.saidBy == null }.map { it.character }
+        val held =
+            store.schema.facet(asked.key)?.single == true &&
+                own.any { it.saidBy == null && it.facet == asked.key && it.added }
+        // What the agent said already, as it says it now, is not said again
+        val said = own.filter { it.facet == asked.key && it.saidBy == saidBy }.associate { it.key to it.added }
+        val answers = has.distinct().associateWith { true } + hasNot.distinct().associateWith { false }
         val writing =
-            if (held) emptyList() else values.distinct().filter { v -> v !in said && owners.none { it.key == v } }
-        writing.forEach { answering.write(store, item.id, asked.key, it, true, saidBy = saidBy) }
+            if (held) emptyMap() else answers.filter { (value, added) -> said[value] != added && value !in owners }
+        refuseAboveHeld(store, item.id, asked.key, own, writing)
+        writing.forEach { (value, added) -> answering.write(store, item.id, asked.key, value, added, saidBy = saidBy) }
         if (writing.isNotEmpty()) events.publishEvent(WorkFieldChangeEvent(store.type, item.source, item.id, asked.key))
+    }
+
+    /**
+     * Refused, nothing written, when a tag of the [facet] said not the work's is above one the work has by an answer
+     * once the [writing] are written over the work's answers [own] — the owner's or an agent's: it would have that tag
+     * by this one and not have it at once, as the owner's ✕ is refused so (`tagImplied`).
+     */
+    private fun refuseAboveHeld(
+        store: SourceStore,
+        item: Long,
+        facet: String,
+        own: List<FacetCorrection>,
+        writing: Map<String, Boolean>,
+    ) {
+        val rejected = writing.filterValues { !it }.keys
+        val hierarchy = store.hierarchies()[facet]?.takeIf { rejected.isNotEmpty() } ?: return
+        val after = own.filter { it.facet == facet }.associate { it.key to it.added } + writing
+        rejected.forEach { key ->
+            hierarchy
+                .descendants(key)
+                .firstOrNull { after[it] == true }
+                ?.let { held ->
+                    throw Refusal.TAG_IMPLIED.refuse(
+                        HttpStatus.CONFLICT,
+                        "$key is above $held, which the work of $item has by an answer",
+                        "tag" to (store.tags.stats.shown(Which.of(listOf(held)))[held] ?: held),
+                    )
+                }
+        }
     }
 
     override fun mark(item: ItemKey, character: String, tags: Collection<String>, saidBy: String): List<WorkMark> {

@@ -12,7 +12,7 @@ every start with the user's own data.
 | Table | What it holds |
 |---|---|
 | `work_statement` | what an AI reader said a work has, in its words: of the normalized work, of a field of it (the tags, the main or the secondary characters, the pairings), of a group of the tags, the role of a character in a portion of the work; the words quoted, the item, its part, the place as shown and the address opening it at the quote; the reader; what the matcher proposed when no value says it |
-| `work_statement_value` | the values of the statement's field the matcher found saying it — a tag by its number, a character by its value —: each answered on the work as the user's are, in the dictionaries |
+| `work_statement_value` | the values of the statement's field the matcher found saying it (`has`) or ruled out by it (not `has`, with `why`) — a tag by its number, a character by its value —: each answered on the work as the user's are, in the dictionaries, the work having it or not |
 | `work_digest` | the digest of a portion of an item of a work: the parts it covers, as the source keeps them |
 | `universe_fact` | what an AI knows of a universe's canon — an event, a place, an era, a term by its canon name — in the canon's order, the address it rests on, the tag made of it |
 | `agent_decision` | every decision an agent made by the rules of the dictionary: its kind, the keys decided of and what was decided (JSON), the rule and the version of the instruction, why, the reviewer's verdict, when a later one undid it |
@@ -81,6 +81,8 @@ erDiagram
         BIGINT statement PK, FK
         VARCHAR value PK
         TIMESTAMPTZ matched_at
+        BOOLEAN has
+        VARCHAR why "null"
     }
     work_statement ||--o{ work_statement_value : "statement"
 ```

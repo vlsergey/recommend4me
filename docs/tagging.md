@@ -115,7 +115,8 @@ is in `agents` alone; a decision undone there is undone in the dictionaries by t
   eye on a work not graded as its tags are (§4); the digests; the decisions made of the work's statements.
 - API, the plugin's own (`plugins/ai-notes/api/openapi.yaml`), under `/api/plugins/ai-notes`:
   `GET`/`POST items/{source}/{item}/statements` (a reader's statements of the work, many at once), `PUT
-  …/statements/{id}/values` (the matcher's values and proposal), `DELETE …/statements/{id}`; `GET`/`POST
+  …/statements/{id}/values` (the matcher's values, those it rules out with why, and its proposal), `DELETE
+  …/statements/{id}`; `GET`/`POST
   items/{source}/{item}/digests`, `DELETE …/digests/{id}`; `GET items/{source}/{item}/decisions`; `GET`/`POST
   universes/facts?universe=`, `PUT universes/facts/{id}/tag`, `DELETE universes/facts/{id}`; `GET`/`POST decisions`
   (a page by a rule, a tag, a kind), `PUT decisions/{id}/undone`.
@@ -124,7 +125,15 @@ is in `agents` alone; a decision undone there is undone in the dictionaries by t
 
 - **The author of an answer** (owner, 2026-12-09): every answer on a work's value keeps who gave it — none for the
   owner, else the agent's name (`ai-notes/<model>`, a campaign's). An agent changes only answers of agents; the owner's
-  stay (rule 9 of §9). An agent's answer is shown with a quiet mark; the owner pressing it makes it theirs.
+  stay (rule 9 of §9). An agent's answer is shown with a quiet mark; the owner pressing it makes it theirs. An agent
+  says that a work has a value and that it has it not (the owner's ✓ and ✕) alike, by the same rules — its "has not"
+  crossed out with the same mark.
+- **A "has not" rests on a statement** (2026-12-09): a value is ruled out by the statement that shows the work has it
+  not — "the sea is calm all along" ruling out a storm —, kept on the statement with the matcher's word why. An offer
+  no reader's statement rules out ("is Sirius's death in it?" of a work whose harm the readers told without it) is
+  ruled out by a statement the matcher writes itself: of the whole work, of no quote, its reader the matcher, saying
+  what the work has instead ("Сириус жив до конца") — so every "has not" of an agent is read where every "has" is, in
+  the work's notes.
 - **Marks of a character in a work** (owner, 2026-12-09: "a mark-subtag for a character: male/female/alpha/omega/…"):
   a character answered on a work may carry marks of how it is in this work, and only two kinds (owner, 2026-12-09:
   "no other marks"): its sex, female or male, where it differs from the canon or the canon leaves it open (a Mass
@@ -146,12 +155,15 @@ is in `agents` alone; a decision undone there is undone in the dictionaries by t
   answered would make them, and the models read of every mark its tag and its tag with the character's sex
   (`<tag>@<sex>`), a place of the context of their own (`WorksRead`).
 - **The agents' API** (plugin `ai-notes`, `plugins/ai-notes/api/openapi.yaml`): `PUT /api/plugins/ai-notes/items/
-  {source}/{item}/statements/{id}/values` takes `{values, matcher, proposed}`, the values answered as said by
-  `ai-notes/<matcher>`; `PUT /api/plugins/ai-notes/items/{source}/{item}/marks` takes `{character, tags, matcher}` — the
+  {source}/{item}/statements/{id}/values` takes `{values, rejected: [{key, why}], matcher, proposed}`, the work having
+  the `values` and not the `rejected` as said by `ai-notes/<matcher>` — refused, nothing answered nor kept, of a value
+  both said and ruled out (400) and of a tag ruled out above one the work has by an answer (409 `tagImplied`); the
+  statement shows them as `values` and `rejected` (`[{key, name, why}]`); `PUT /api/plugins/ai-notes/items/{source}/{item}/marks` takes `{character, tags, matcher}` — the
   character by its key, answered on the work already, the tags of the group `characters` by their keys: the matcher's
   marks of the character are those tags after it, the owner's untouched — and answers the character's marks
   (`[{tag, name, saidBy}]`), 409 `markOfNoCharacter` or `markNotOfCharacters`. The plugins' API: `PluginWorks.answer`
-  takes `saidBy`, `PluginWorks.mark` sets an agent's marks.
+  takes the values the work `has` and `hasNot` and `saidBy` — a character the owner marked is the owner's too, never
+  ruled out by an agent —, `PluginWorks.mark` sets an agent's marks.
 - **The owner's** (core API): `PUT /api/items/{source}/{item}/corrections/marks` `{facet, character, tag, marked}` —
   a character the work has not by an answer answered first —, answering the facet as every answer does; `FacetValueInfo`
   and `ValueAnswer` carry `saidBy` and `marks` (`[{character, characterName, tag, name, saidBy}]`, of a pairing its

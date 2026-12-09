@@ -5,6 +5,7 @@
   "Statements.title": "Что ИИ прочитал в работе ({{n, number}})",
   "Statements.place": "место",
   "Statements.proposed": "предложен тег: {{name}}",
+  "Statements.rejected": "В работе нет: {{why}}",
   "Statements.reader": "Прочитал {{reader}}",
   "Statements.role.active": "действует",
   "Statements.role.central": "в центре",

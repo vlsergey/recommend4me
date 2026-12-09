@@ -91,10 +91,12 @@ paths:
       tags: [statements]
       operationId: matchWorkStatement
       summary: |
-        The values of the statement's field the matcher found saying it - tags, characters - in place of those found
-        before, and its proposal when none does: each answered on the work in the field as the user's are, said by
-        "ai-notes/<matcher>" - an answer of an agent on it said anew, the owner's left as it is (docs/tagging.md,
-        section 2a)
+        The values of the statement's field the matcher found saying it - tags, characters - and those it rules out,
+        each with why, in place of those found before, and its proposal when none says it: each answered on the work in
+        the field as the user's are - the work has the first (the user's yes), has not the others (the user's no) -,
+        said by "ai-notes/<matcher>": an answer of an agent on it said anew, the owner's left as it is (docs/tagging.md,
+        section 2a). Nothing answered nor kept when a value is both said and ruled out (400,
+        "standard:error.badRequest") or a tag ruled out is above one the work has by an answer (409)
       parameters:
         - $ref: '#/components/parameters/Source'
         - $ref: '#/components/parameters/Item'
@@ -116,6 +118,14 @@ paths:
                 $ref: '#/components/schemas/WorkStatement'
         '404':
           description: No such statement of the work, no such field of its source, or no such tag
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '409':
+          description: |
+            A tag ruled out is above a tag the work has by an answer, the owner's or an agent's -
+            "standard:error.tagImplied"
           content:
             application/problem+json:
               schema:
@@ -516,7 +526,7 @@ components:
 
     WorkStatement:
       type: object
-      required: [id, facet, text, reader, saidAt, values]
+      required: [id, facet, text, reader, saidAt, values, rejected]
       description: What an AI reader said the work has, in its own words
       properties:
         id:
@@ -561,6 +571,11 @@ components:
           description: The values of its field the matcher found saying it - one, two at once, or none - named
           items:
             $ref: '#/components/schemas/StatementValue'
+        rejected:
+          type: array
+          description: The values of its field the matcher found it rules out - the work has them not -, named, each with why
+          items:
+            $ref: '#/components/schemas/StatementRejection'
         proposed:
           type: string
           description: The value the matcher proposed, named as the statement says it, when no value says it
@@ -578,6 +593,33 @@ components:
           type: string
         name:
           type: string
+
+    StatementRejection:
+      type: object
+      required: [key, name, why]
+      description: A value a statement rules out, answered on the work as the user's no
+      properties:
+        key:
+          type: string
+        name:
+          type: string
+        why:
+          type: string
+          description: The matcher's word how the statement rules it out
+
+    NewStatementRejection:
+      type: object
+      required: [key, why]
+      properties:
+        key:
+          type: string
+          description: The key of a value of the statement's field the statement rules out
+        why:
+          type: string
+          description: |
+            How the statement rules it out ("the ending is happy: no one of the main characters dies"); a rejection
+            resting on no statement of the reader rests on one the matcher writes itself - a statement of the whole
+            work, of no quote, its reader the matcher - saying what the work has instead
 
     NewWorkStatement:
       type: object
@@ -613,6 +655,11 @@ components:
           description: The keys of the values of the statement's field saying it
           items:
             type: string
+        rejected:
+          type: array
+          description: The values of the statement's field it rules out, each with why; none of none
+          items:
+            $ref: '#/components/schemas/NewStatementRejection'
         proposed:
           type: string
         matcher:

@@ -10,7 +10,8 @@ import org.jooq.impl.DSL
 
 /**
  * What a reader said a work has, as kept: its field, the group of a statement of the tags, the role of a character in a
- * portion of the work; the item quoted, of a statement with a quote; the values of its field found saying it.
+ * portion of the work; the item quoted, of a statement with a quote; the values of its field found saying it, and those
+ * found ruled out by it.
  */
 class StatementRow(
     val id: Long,
@@ -26,8 +27,12 @@ class StatementRow(
     val reader: String,
     val saidAt: Instant,
     val values: List<String>,
+    val rejected: List<Rejection>,
     val proposed: String?,
 )
+
+/** A value of a statement's field the statement rules out — the work has it not —, and [why]. */
+class Rejection(val value: String, val why: String)
 
 /** A statement to write: of the work's field [facet], quoting its item when [quote] is given. */
 class NewStatement(
@@ -61,13 +66,15 @@ class WorkStatementRepository(private val db: DSLContext) {
         val rows = db.selectFrom(s).where(where).orderBy(s.SAID_AT, s.ID).fetch()
         if (rows.isEmpty()) return emptyList()
         val t = WORK_STATEMENT_VALUE
-        val values =
-            db.select(t.STATEMENT, t.VALUE)
+        val matched =
+            db.select(t.STATEMENT, t.VALUE, t.HAS, t.WHY)
                 .from(t)
                 .where(t.STATEMENT.`in`(rows.map { it.id }))
                 .orderBy(t.STATEMENT, t.VALUE)
                 .fetch()
-                .groupBy({ it.value1()!! }, { it.value2()!! })
+        val values = matched.filter { it.value3()!! }.groupBy({ it.value1()!! }, { it.value2()!! })
+        val rejected =
+            matched.filter { !it.value3()!! }.groupBy({ it.value1()!! }, { Rejection(it.value2()!!, it.value4()!!) })
         return rows.map { r ->
             StatementRow(
                 r.id!!,
@@ -83,6 +90,7 @@ class WorkStatementRepository(private val db: DSLContext) {
                 r.reader!!,
                 r.saidAt!!,
                 values[r.id].orEmpty(),
+                rejected[r.id].orEmpty(),
                 r.proposed,
             )
         }
@@ -113,14 +121,34 @@ class WorkStatementRepository(private val db: DSLContext) {
         }
     }
 
-    /** The values [values] found saying the statement [id], in place of those before, and the [proposed] one. */
-    fun match(id: Long, values: Collection<String>, proposed: String?, now: Instant) = db.transaction { c ->
+    /**
+     * The values [values] found saying the statement [id] and those [rejected] found ruled out by it, in place of those
+     * before, and the [proposed] one.
+     */
+    fun match(
+        id: Long,
+        values: Collection<String>,
+        rejected: Collection<Rejection>,
+        proposed: String?,
+        now: Instant,
+    ) = db.transaction { c ->
         val tx = DSL.using(c)
         val t = WORK_STATEMENT_VALUE
         tx.deleteFrom(t).where(t.STATEMENT.eq(id)).execute()
         values.distinct().forEach {
-            tx.insertInto(t).set(t.STATEMENT, id).set(t.VALUE, it).set(t.MATCHED_AT, now).execute()
+            tx.insertInto(t).set(t.STATEMENT, id).set(t.VALUE, it).set(t.HAS, true).set(t.MATCHED_AT, now).execute()
         }
+        rejected
+            .distinctBy { it.value }
+            .forEach {
+                tx.insertInto(t)
+                    .set(t.STATEMENT, id)
+                    .set(t.VALUE, it.value)
+                    .set(t.HAS, false)
+                    .set(t.WHY, it.why)
+                    .set(t.MATCHED_AT, now)
+                    .execute()
+            }
         tx.update(WORK_STATEMENT).set(WORK_STATEMENT.PROPOSED, proposed).where(WORK_STATEMENT.ID.eq(id)).execute()
     }
 
@@ -155,8 +183,8 @@ class WorkStatementRepository(private val db: DSLContext) {
     }
 
     /**
-     * The statements of the field [facet] found said by its value [from], merged into [into], said by [into]: once of
-     * each.
+     * The statements of the field [facet] found said or ruled out by its value [from], merged into [into], said or
+     * ruled out by [into]: once of each, as [into] was found.
      */
     fun valueMerged(facet: String, from: String, into: String) = db.transaction { c ->
         val tx = DSL.using(c)

@@ -4,6 +4,7 @@ import io.cucumber.datatable.DataTable
 import io.cucumber.java.en.Then
 import io.cucumber.java.en.When
 import io.github.vlsergey.recommend4me.api.ainotes.model.FactTagRequest
+import io.github.vlsergey.recommend4me.api.ainotes.model.NewStatementRejection
 import io.github.vlsergey.recommend4me.api.ainotes.model.NewUniverseFact
 import io.github.vlsergey.recommend4me.api.ainotes.model.NewWorkDigest
 import io.github.vlsergey.recommend4me.api.ainotes.model.NewWorkStatement
@@ -63,19 +64,46 @@ class AgentNoteSteps(
 
     /**
      * The matcher finds the statement [text] of the work said by the [values] of its field — a site's tag of the tags,
-     * a value as it is of any other field —, or by none, proposing the one named in the row "proposed": the values
-     * answered on the work as the matcher's ([MATCHER]).
+     * a value as it is of any other field —, or by none, proposing the one named in the row "proposed"; a row "rules
+     * out" a value it rules out and why: the values answered on the work as the matcher's ([MATCHER]), the work having
+     * the first and not those ruled out.
      */
     @When("the matcher finds the statement {string} of the work {string} of {string} said by:")
     fun matches(text: String, work: String, source: String, rows: DataTable) {
         val id = stores.workOf(source, work)
         val statement = statementOf(source, id, text)
-        val cells = rows.asLists().map { it[0]!! to it.getOrNull(1) }
-        val proposed = cells.firstOrNull { it.first == PROPOSED }?.second
-        val values = cells.filter { it.first != PROPOSED }.map { (value, _) -> keyOf(source, statement.facet, value) }
-        val asked = StatementValuesRequest(values, MATCHER, proposed)
-        ask.answer(HttpMethod.PUT, "${statementsOf(source, id)}/${statement.id}/values", STATEMENT, asked)
+        ask.answer(HttpMethod.PUT, valuesOf(source, id, statement), STATEMENT, matched(source, statement, rows))
     }
+
+    /**
+     * The matcher's finding of the statement [text] of the work, as [matches] takes it, refused of the refusal [code].
+     */
+    @Then("the matcher's finding the statement {string} of the work {string} of {string} is refused: {word}")
+    fun matchRefused(text: String, work: String, source: String, code: String, rows: DataTable) {
+        val id = stores.workOf(source, work)
+        val statement = statementOf(source, id, text)
+        ask.assertRefused(HttpMethod.PUT, valuesOf(source, id, statement), matched(source, statement, rows), code)
+    }
+
+    private fun matched(source: String, statement: WorkStatement, rows: DataTable): StatementValuesRequest {
+        val cells = rows.asLists()
+        val proposed = cells.firstOrNull { it[0] == PROPOSED }?.get(1)
+        val rejected =
+            cells
+                .filter { it[0] == RULES_OUT }
+                .map { NewStatementRejection(keyOf(source, statement.facet, it[1]!!), it[2]!!) }
+        val values =
+            cells.filter { it[0] != PROPOSED && it[0] != RULES_OUT }.map { keyOf(source, statement.facet, it[0]!!) }
+        return StatementValuesRequest(
+            propertyValues = values,
+            matcher = MATCHER,
+            proposed = proposed,
+            rejected = rejected,
+        )
+    }
+
+    private fun valuesOf(source: String, id: Long, statement: WorkStatement) =
+        "${statementsOf(source, id)}/${statement.id}/values"
 
     /** The statement [text] of the work gone. */
     @When("the statement {string} of the work {string} of {string} is deleted")
@@ -88,7 +116,7 @@ class AgentNoteSteps(
     /**
      * The statements of the work as the agents read them, in their order, a row a statement: its "field", "group",
      * "role", "text", the "item" quoted (none of the whole work), the names of the "values" found saying it, the
-     * "proposed" one.
+     * "proposed" one, those it "rules out" by their names, each with why ("<name>: <why>").
      */
     @Then("the statements of the work {string} of {string} are:")
     fun statements(work: String, source: String, rows: DataTable) {
@@ -102,6 +130,7 @@ class AgentNoteSteps(
                 "item" to s.item?.let { itemName(s) }.orEmpty(),
                 "values" to s.propertyValues.joinToString(", ") { it.name },
                 "proposed" to s.proposed.orEmpty(),
+                RULES_OUT to s.rejected.joinToString(", ") { "${it.name}: ${it.why}" },
             )
         }
         val columns = rows.asLists().first().map { it.orEmpty() }
@@ -226,6 +255,7 @@ class AgentNoteSteps(
         const val MATCHER = "matcher-of-tests"
         private const val TAGS = "tags"
         private const val PROPOSED = "proposed"
+        private const val RULES_OUT = "rules out"
         private const val NOTHING = "nothing"
         private const val FACTS = "/universes/facts"
 

@@ -5,6 +5,7 @@
   "Statements.title": "What the AI read in the work ({{n, number}})",
   "Statements.place": "the place",
   "Statements.proposed": "a tag proposed: {{name}}",
+  "Statements.rejected": "Not in the work: {{why}}",
   "Statements.reader": "Read by {{reader}}",
   "Statements.role.active": "acts",
   "Statements.role.central": "central",

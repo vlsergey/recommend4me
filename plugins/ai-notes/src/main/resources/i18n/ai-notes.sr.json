@@ -5,6 +5,7 @@
   "Statements.title": "Šta je VI pročitala u delu ({{n, number}})",
   "Statements.place": "mesto",
   "Statements.proposed": "predložen tag: {{name}}",
+  "Statements.rejected": "Nema u delu: {{why}}",
   "Statements.reader": "Pročitao {{reader}}",
   "Statements.role.active": "deluje",
   "Statements.role.central": "u središtu",

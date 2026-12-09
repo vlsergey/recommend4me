@@ -124,7 +124,8 @@ function ByGroups({ statements, graded }: { statements: WorkStatement[]; graded:
 
 /**
  * Statements, each its text, the role of a character, the quote it rests on and its place as a link opening the chapter
- * at the quote, the values found saying it or the tag it proposes.
+ * at the quote, the values found saying it or the tag it proposes, the values it rules out crossed out — why in their
+ * title.
  */
 function Statements({ statements }: { statements: WorkStatement[] }) {
   return (
@@ -151,6 +152,12 @@ function Statements({ statements }: { statements: WorkStatement[] }) {
             s.place && <span className="text-muted-foreground"> — {s.place}</span>
           )}
           {s.values.length > 0 && <span className="text-muted-foreground"> → {s.values.map((v) => v.name).join(", ")}</span>}
+          {s.rejected.map((r) => (
+            <span key={r.key} className="text-muted-foreground" title={w("Statements.rejected", { why: r.why })}>
+              {" ✕ "}
+              <s>{r.name}</s>
+            </span>
+          ))}
           {s.proposed && <span className="text-muted-foreground"> · {w("Statements.proposed", { name: s.proposed })}</span>}
         </li>
       ))}

@@ -273,3 +273,56 @@ Feature: The notes and the decisions of the AI agents
       | secondary-characters | fake:C1               | Pilot: Amgirl by the user, Pilot: Amomega by ai-notes/matcher-of-tests                               |
       | secondary-characters | fake:C2               | Captain: Amgirl by the user                                                                          |
       | pairings             | pair:fake:C1\|fake:C2 | Captain: Amgirl by the user, Pilot: Amgirl by the user, Pilot: Amomega by ai-notes/matcher-of-tests |
+
+  Scenario: An agent's word that a work has not a value, ruled out by a statement with why, never over the user's
+    Given the extension sends the works of "notesite":
+      | work | title    | tags                              | annotation                                   |
+      | ar1  | The calm | arsea,arstorm,arcalm,arwave,arfog | The sea is calm all along. Waves roll softly. |
+    And the background has run
+    And the user says on the screens of the tags of "notesite":
+      | tag    | says     | what  |
+      | arwave | is under | arsea |
+    And the user answers on the works of "notesite":
+      | work | field | value | answer |
+      | ar1  | tags  | arfog | yes    |
+    When a reader says of the work "ar1" of "notesite":
+      | field | group | role | text                     | quote                      | part |
+      | tags  | place |      | The sea is calm          | The sea is calm all along. | p0   |
+      | tags  | place |      | Waves roll               | Waves roll softly.         | p0   |
+      | tags  | harm  |      | A storm rises at the end |                            |      |
+    # A statement rules values out, each with why: the work has them not by the matcher's word, crossed out on the
+    # screen of the work and on the site's page with the quiet mark of an agent; one the user answered on stays the user's
+    And the matcher finds the statement "The sea is calm" of the work "ar1" of "notesite" said by:
+      | arcalm    |         |                                     |
+      | rules out | arstorm | No storm: the sea is calm all along |
+      | rules out | arfog   | The air is clear                    |
+    And the matcher finds the statement "Waves roll" of the work "ar1" of "notesite" said by:
+      | arwave |
+    Then the statements of the work "ar1" of "notesite" are:
+      | text                     | values | rules out                                                             |
+      | The sea is calm          | Arcalm | Arstorm: No storm: the sea is calm all along, Arfog: The air is clear |
+      | Waves roll               | Arwave |                                                                       |
+      | A storm rises at the end |        |                                                                       |
+    And the answers on the work "ar1" of "notesite" are said by:
+      | field | value   | by                        | answer |
+      | tags  | arcalm  | ai-notes/matcher-of-tests | yes    |
+      | tags  | arstorm | ai-notes/matcher-of-tests | no     |
+      | tags  | arfog   | the user                  | yes    |
+    # A tag ruled out above one the work has by an answer is refused, nothing answered nor kept
+    And the matcher's finding the statement "The sea is calm" of the work "ar1" of "notesite" is refused: tagImplied
+      | arcalm    |       |                    |
+      | rules out | arsea | No sea in the work |
+    # The agent changes its own word; the user's yes or no makes it the user's, and the agent says nothing over it
+    When the matcher finds the statement "A storm rises at the end" of the work "ar1" of "notesite" said by:
+      | arstorm |
+    Then the answers on the work "ar1" of "notesite" are said by:
+      | field | value   | by                        | answer |
+      | tags  | arstorm | ai-notes/matcher-of-tests | yes    |
+    When the user answers on the works of "notesite":
+      | work | field | value   | answer |
+      | ar1  | tags  | arstorm | no     |
+    And the matcher finds the statement "A storm rises at the end" of the work "ar1" of "notesite" said by:
+      | arstorm |
+    Then the answers on the work "ar1" of "notesite" are said by:
+      | field | value   | by       | answer |
+      | tags  | arstorm | the user | no     |
