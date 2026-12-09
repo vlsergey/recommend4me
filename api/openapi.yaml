@@ -9350,7 +9350,7 @@ components:
         A group of the tags (docs/tagging.md, section 2), a key the interface words - every one listed, its words
         checked as the interface is built. Of a value of a facet of tags, the group of the tag: the work's tags are
         shown by groups
-      enum: [direction, genre, tone, canon-relation, narration, place, time, characters, relationships, premises, themes, canon-events, character-deviations, universe-deviations, harm, ending, sex, game, service, misc]
+      enum: [direction, genre, tone, canon-relation, narration, form, place, time, characters, relationships, situations, premises, themes, canon-events, character-deviations, universe-deviations, harm, ending, sex, game, service, misc]
 
     TagGroup:
       type: object

@@ -40,11 +40,13 @@ is in `agents` alone; a decision undone there is undone in the dictionaries by t
   | `genre` | фэнтези, фантастика, детектив, ужасы, мистика, приключения, романтика, юмор, драма, поэзия… | no |
   | `tone` | the mood: ангст, флафф, дарк, стёб, Hurt/Comfort, уют, чёрный юмор | no |
   | `canon-relation` | how the work stands to its canon: AU, ООС, постканон, преканон, пропущенная сцена, согласование с каноном, fix-it, ретеллинг, кроссовер, "читать без знания канона можно" | no |
-  | `narration` | person and form: first, second, third person, several voices; tense; an unreliable narrator; non-linear; letters, diaries, chats; a collection of drabbles; songfic; obscene language | no |
+  | `narration` | the voice: first, second, third person, several voices; tense; an unreliable narrator; non-linear; obscene language | no |
+  | `form` | what the text is as a text (owner, 2026-12-09): a drabble, a sketch, a novel, a collection of drabbles, songfic, letters, diaries or a chat, a parody, crack, wordplay and puns, quotes and references, the author inserting himself (self-insert) | no |
   | `place` | where, and its milieu: the universe's places, the real world's countries and cities, a school, a hospital, the aristocracy, the underworld, the army | no |
   | `time` | centuries, decades, years, eras of the universe, a year of school, seasons and holidays | no |
   | `characters` | who is in it, not against the canon: OC, Mary Sue, the protagonist's sex, races and beings (vampire, elf, demon), ages, trades, orientation | no |
   | `relationships` | how relations go: slow burn, friends to lovers, enemies to lovers, arranged marriage, soulmates, a love triangle, an unhealthy relationship | no |
+  | `situations` | the recurring situations the scenes are made of (owner, 2026-12-09): who lives with whom, sharing a room or a bed (Only One Bed), bathing, cooking, shopping, a massage, sitting on a lap, falling asleep together, dancing, a party, a hike, a road trip, a hospital | no |
   | `premises` | the plot's device: попаданцы of every kind, time travel, a time loop, reincarnation, omegaverse, genderswap, LitRPG, "back to the USSR" | no |
   | `themes` | philosophy, psychology, friendship, family, religion, politics, loneliness, growing up, moral dilemmas, drugs, alcohol, smoking | no |
   | `canon-events` | the universe's canon events that take place in the work | yes |
@@ -344,13 +346,18 @@ of what it says of the plot, the characters, the world and the time.
 - **direction:** джен, гет, слэш, фемслэш, смешанная — or only elements of one?
 - **genre:** its genres as a reader names them — romance, adventure, detective, horror, humour, drama, fantasy?
 - **tone:** its mood — angst, fluff, dark, banter, hurt/comfort, cosy?
-- **narration:** whose voice, which person, which tense; does it change; letters, chats, drabbles, songfic; swearing?
+- **narration:** whose voice, which person, which tense; does it change; swearing?
+- **form:** what the text is as a text — a drabble, a sketch, a novel; a songfic, letters or a chat; a parody, crack,
+  wordplay and puns; quotes of and references to other works; does the author put himself in it?
 - **place:** where it happens — most of it, and the passing places, as the text names them.
 - **time:** when — century, decade, year, an era as the text names it, a year of school, a season, a holiday; how long it
   lasts.
 - **characters:** who is in it as a kind — the hero's sex, ages, races and beings, trades; each main one as the text
   shows them (sex, age, family, powers, side, fate).
 - **relationships:** how the relations go — slow burn, friends or partners to lovers, enemies to lovers, established.
+- **situations:** what situations its scenes are made of — who lives with whom, a shared room or one bed, bathing,
+  cooking, shopping, a massage, sitting on a lap, falling asleep together, dancing, a party, a hike, a road trip, a
+  hospital?
 - **premises:** what devices the plot runs on — secret identities, transformations, magic, a reveal, time travel, a
   body swap, an arranged marriage.
 - **themes:** what it is about beyond its plot — fear, family, growing up, health, guilt, politics.

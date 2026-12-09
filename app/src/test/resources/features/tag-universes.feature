@@ -14,10 +14,12 @@ Feature: The groups of the tags and the tags of a universe
       | tone                 | no      |
       | canon-relation       | no      |
       | narration            | no      |
+      | form                 | no      |
       | place                | no      |
       | time                 | no      |
       | characters           | no      |
       | relationships        | no      |
+      | situations           | no      |
       | premises             | no      |
       | themes               | no      |
       | canon-events         | yes     |
