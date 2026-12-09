@@ -172,7 +172,6 @@ internal class FacetChain(
                 site = read.site,
             )
         val lines = linesOf(store, facet, vocabulary, read)
-        val siteGives = siteGives(store, facet)
         // The model's values and those of the works it was not made of, their names read now
         val values = KeptValues.of(store, facet, kept.values, read, vocabulary, encoder)
         laps.lap("vocabulary")
@@ -187,7 +186,6 @@ internal class FacetChain(
                     vocabulary,
                     kept = values,
                     cast = lines,
-                    siteGives = siteGives,
                     laps = laps,
                 )
             if (data.values.isEmpty()) null
@@ -235,9 +233,6 @@ internal class FacetChain(
     /** The works' lines of characters and pairings read for the [facet]; null of a facet that reads none. */
     fun linesOf(store: SourceStore, facet: FacetDef, vocabulary: Vocabulary?, read: WorksRead): SaidLines? =
         casts.asked(store, facet, vocabulary)?.let { it.said(read.casts(it)) }
-
-    /** Whether the site gives values of the [facet], told of every work of the source as the model was fitted. */
-    fun siteGives(store: SourceStore, facet: FacetDef): Boolean = store.items.anyOf(facet.key)
 
     companion object {
         /** Bytes in a kilobyte: the size of the model kept, as the laps tell it. */

@@ -33,9 +33,6 @@ internal class FacetPass(
     /** What the user said of the works of the source, read once for the pass over its facets. */
     val said: UserWord = once.said
 
-    /** Whether the site gives values of the facet, told of every work of the source as the model was fitted. */
-    private val siteGives = reading.chain.siteGives(store, facet)
-
     /**
      * A portion of the pass as the facet reads it: its works [read], the chances before the facet [made] — those the
      * facet's own are put among —, the dictionary's word on the values each work may have [vocabulary], the works'
@@ -115,7 +112,6 @@ internal class FacetPass(
                 p.vocabulary,
                 side = side,
                 cast = p.lines,
-                siteGives = siteGives,
             )
         }
 }

@@ -18,10 +18,6 @@ internal class ToldFacets(schema: SourceSchema) {
     /** Whether the facet's values are read so: none of it is written. */
     fun has(facet: String): Boolean = facet in told || given.any { it.first == facet }
 
-    /** The facets the values of the facet are read of: none of one every work has alike. */
-    fun from(facet: String): List<String> =
-        told[facet]?.let { listOfNotNull(it.by) } ?: given.filter { it.first == facet }.map { it.second }
-
     /** The values of an item whose own are [own]: its own, and those read of them. */
     fun with(own: Map<String, List<String>>): Map<String, List<String>> {
         if (told.isEmpty() && given.isEmpty()) return own

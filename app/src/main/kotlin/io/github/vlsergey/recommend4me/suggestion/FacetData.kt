@@ -49,9 +49,8 @@ internal class FacetData(
          * [allowed], [barred], [examples]: the dictionary's word on the values each work may have, may not after all,
          * is given by the site as examples ([Vocabulary]).
          *
-         * [siteGives]: whether the site gives values of the facet, told of every work as the model was fitted; [cast]:
-         * the works' lines read for the facet. Both read before, as everything the task is made of besides the works:
-         * the task of the chances is made with the database refused
+         * [cast]: the works' lines read for the facet, read before, as everything the task is made of besides the
+         * works: the task of the chances is made with the database refused
          * ([DatabaseRefused][io.github.vlsergey.recommend4me.database.DatabaseRefused]).
          */
         fun load(
@@ -64,7 +63,6 @@ internal class FacetData(
             side: ValueSide? = null,
             kept: KeptValues? = null,
             cast: SaidLines? = null,
-            siteGives: Boolean = false,
             laps: Laps = Laps(),
         ): FacetData =
             FacetRead(
@@ -72,7 +70,7 @@ internal class FacetData(
                     facet,
                     encoder,
                     read,
-                    FacetAsked(modelled, vocabulary, side, kept, cast, siteGives),
+                    FacetAsked(modelled, vocabulary, side, kept, cast),
                     laps,
                 )
                 .data()
@@ -91,8 +89,7 @@ internal class FacetData(
             vocabulary: Vocabulary?,
             cast: SaidLines?,
         ): PortionCount =
-            FacetRead(store, facet, encoder, read, FacetAsked(modelled, vocabulary, null, null, cast, false), Laps())
-                .counted()
+            FacetRead(store, facet, encoder, read, FacetAsked(modelled, vocabulary, null, null, cast), Laps()).counted()
     }
 }
 
@@ -108,8 +105,6 @@ internal class FacetAsked(
     val kept: KeptValues?,
     /** The site's lines of characters and pairings read for the facet; null of a facet that reads none. */
     val cast: SaidLines?,
-    /** Whether the site gives values of the facet, told of every work, as the model was fitted. */
-    val siteGives: Boolean,
 ) {
     val allowed: ((Long) -> Set<String>?)?
         get() = vocabulary?.allowed

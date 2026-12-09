@@ -177,13 +177,14 @@ internal class FacetRead(
     )
 
     /**
-     * The inputs of the works. A facet the site gives values of has them as its labels: its own line on the site is
-     * those values written out, no input of it — as the facet is none of its own context — whether the site gives
-     * values of it told of every work, as the model was fitted, not of the works read ([FacetAsked.siteGives]).
+     * The inputs of the works. A facet of the site's own ([FacetDef.editable] not) has the site's values as its labels:
+     * its own line on the site is those values written out, no input of it — as the facet is none of its own context.
+     * Whose the values are the facet's definition tells, never the database (owner, 2026-12-09): a facet of the layer
+     * the site gives no values of, its line an input as any other.
      */
     private fun inputs(): List<InputBlock> {
         val ownLine =
-            facet.original?.takeIf { asked.siteGives }?.let { TextVectors.blocks(store.id, store.schema)[it]?.first }
+            facet.original?.takeIf { !facet.editable }?.let { TextVectors.blocks(store.id, store.schema)[it]?.first }
         return read.inputs.filter { it.name != ownLine }
     }
 
