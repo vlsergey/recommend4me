@@ -17,7 +17,7 @@ import org.jooq.impl.DSL
  * A mark of a character answered on the work of the item [itemId] in the [facet] of the characters: how the [character]
  * is in this work — its sex, its omegaverse role, its age, its being — the normative tag [tag] of the group of the
  * characters; [saidBy] the agent that set it, none of the owner (docs/tagging.md, section 2a). Of a character of an
- * entry merged into another, [character] is the one it counts as, [stored] the one its answer was given on (#158).
+ * entry merged into another, [character] is the one it counts as (#158).
  */
 data class CharacterMark(
     val itemId: Long,
@@ -25,7 +25,6 @@ data class CharacterMark(
     val character: String,
     val tag: Long,
     val saidBy: String?,
-    val stored: String = character,
 )
 
 /**
@@ -86,7 +85,7 @@ class CharacterMarks(private val db: DSLContext, private val source: String, pri
                 .orderBy(m.MARKED_AT)
                 .fetch { CharacterMark(it.value1()!!, it.value2()!!, it.value3()!!, it.value4()!!, it.value5()) }
         val mains = mains.of(UniverseFacets.CHARACTERS, read.map { it.character })
-        return read.map { k -> mains[k.character]?.let { k.copy(character = it, stored = k.character) } ?: k }
+        return read.map { k -> mains[k.character]?.let { k.copy(character = it) } ?: k }
     }
 
     /** The character an entry merged into another is, as the marks are read. */

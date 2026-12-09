@@ -63,9 +63,9 @@ class CharacterMarking {
         val now = Instant.now()
         val own = store.corrections.marks.of(item).filter { it.facet == facet && it.character == character }
         val owners = own.filter { it.saidBy == null }.map { it.tag }.toSet()
+        // Set and taken back on the answer as it was given: on an entry merged into the character, maybe (#158)
         own.filter { it.saidBy != null && it.tag !in ids }
-            .forEach { store.corrections.marks.unset(item, facet, it.stored, it.tag) }
-        // Set on the answer as it was given: on an entry merged into the character, maybe (#158)
+            .forEach { store.corrections.marks.unset(item, facet, answer.stored, it.tag) }
         ids.filter { it !in owners }
             .forEach { store.corrections.marks.set(item, facet, answer.stored, it, saidBy, now) }
         return Marked(facet, store.corrections.marks.of(item).filter { it.character == character })
