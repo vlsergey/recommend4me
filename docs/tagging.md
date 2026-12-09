@@ -126,7 +126,8 @@ is in `agents` alone; a decision undone there is undone in the dictionaries by t
   a character answered on a work may carry marks of how it is in this work, and only two kinds (owner, 2026-12-09:
   "no other marks"): its sex, female or male, where it differs from the canon or the canon leaves it open (a Mass
   Effect Shepard) — "Гарри (девушка)"; and alpha, beta or omega in an omegaverse — "Драко (омега)". Age, being,
-  fate and the rest are no marks: they are the work's tags. A mark is a normative tag of the group `characters`, no dictionary of its own; kept beside the answer, with its author. A pairing
+  fate and the rest are no marks: they are the work's tags. A попаданец is aged by his mind, not by the body he came
+  into (owner, 2026-12-09, of an adult scientist in an eleven-year-old heir). A mark is a normative tag of the group `characters`, no dictionary of its own; kept beside the answer, with its author. A pairing
   shows its members with their marks of the work. A mark brings its tag to the work by the hierarchy ("омега" under
   "Омегаверс"). Nothing more is computed of marks by a rule (owner, 2026-12-09: "the model must compute it from the
   data"): the marks and what the catalogue says of the characters (their sex on Wikidata, P21) are features the
