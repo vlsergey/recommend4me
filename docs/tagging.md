@@ -86,7 +86,7 @@ is in `agents` alone; a decision undone there is undone in the dictionaries by t
   "at once", or none), no cascade; tags merged move their rows to the tag kept. A tag answered on a work by the matcher
   is answered as the owner's are (`work_facet_correction`); these rows say which statements it rests on.
 - **`universe_fact`** — what an AI knows of a universe's canon (owner, 2026-12-09: "a table of the AI's knowledge of
-  universes"): its events, places, eras and terms by their canon names, in the canon's order, so that readers and
+  universes"): its events, places, eras and terms by their canon names, in the canon's order, so that matchers and
   matchers of every work name them alike and a deviation is told against what the canon says: `id`; `fandom` (no
   cascade); `tag_group` (canon-events, place, time, …); `name` — the canon's name (the published translation's);
   `text` — what it is, briefly; `ordinal` — its place in the canon's time line, null for what has none; `when_said` —
@@ -116,6 +116,22 @@ is in `agents` alone; a decision undone there is undone in the dictionaries by t
   items/{source}/{item}/digests`, `DELETE …/digests/{id}`; `GET items/{source}/{item}/decisions`; `GET`/`POST
   universes/facts?universe=`, `PUT universes/facts/{id}/tag`, `DELETE universes/facts/{id}`; `GET`/`POST decisions`
   (a page by a rule, a tag, a kind), `PUT decisions/{id}/undone`.
+
+## 2a. Who answered, and the marks of a character
+
+- **The author of an answer** (owner, 2026-12-09): every answer on a work's value keeps who gave it — none for the
+  owner, else the agent's name (`ai-notes/<model>`, a campaign's). An agent changes only answers of agents; the owner's
+  stay (rule 9 of §9). An agent's answer is shown with a quiet mark; the owner pressing it makes it theirs.
+- **Marks of a character in a work** (owner, 2026-12-09: "a mark-subtag for a character: male/female/alpha/omega/…"):
+  a character answered on a work may carry marks of how it is in this work — "Гарри (девушка)", "Драко (омега)",
+  "Сириус (жив)", "Тедди (взрослый)". A mark is a normative tag of the group `characters` (sex, the omegaverse's
+  alpha/beta/omega, age, race or being), no dictionary of its own; kept beside the answer, with its author. A pairing
+  shows its members with their marks of the work. A mark brings its tag to the work by the hierarchy ("омега" under
+  "Омегаверс"). Nothing more is computed of marks by a rule (owner, 2026-12-09: "the model must compute it from the
+  data"): the marks and what the catalogue says of the characters (their sex on Wikidata, P21) are features the
+  models of the tags read, and a model learns of the works answered that a female mark on a male character goes with
+  "смена пола". The matcher makes marks of what the reader says of a main character; the owner sets them by
+  a chip's menu on the screen of a work; the extension shows them only.
 
 ## 3. A tag of a universe is offered to the works of its universe alone
 
@@ -211,7 +227,7 @@ A reader never holds a long work whole; a work is read in portions and composed.
    two paragraphs before the cut. A work of no kept text is read by its annotation and the sites' words alone, its
    statements saying so.
 2. **Readers of portions, side by side.** Each gets its portion, the work's annotation, the sites' words (as hints),
-   the facts of the work's universes (§2, the canon's names) and where the portion stands ("chapters 12–18 of 40") —
+   and where the portion stands ("chapters 12–18 of 40") —
    never the other portions. It answers the questionnaires for what its portion shows, each statement with its quote
    and place, and writes the portion's **digest** (kept in `work_digest`): who acts, where and when, what happens, how things stand at its
    end, and what is left open ("Сириус ранен — выживет ли, не сказано").
@@ -230,34 +246,42 @@ A reader never holds a long work whole; a work is read in portions and composed.
    portion's reader judges alone, the composer never drops a statement as minor for the whole, and a work of 30 000
    tokens and a part of one of 3 million are read by the same measure. The sizes: a work up to one window is read in
    one portion by one reader (no composer but the reader itself); above, by portions as above.
-6. **Order.** The universes' facts first, for a universe of many works (its canon names are what the portions'
-   readers name things by); then the works by the lists' order.
+6. **Order.** The universes' facts first, for a universe of many works (the matchers tell its canon by them); then the
+   works by the lists' order.
 
 ## 8. The questionnaires
 
-Asked of the reader for every work; every answer with its quote and chapter, "nothing" a valid answer.
+Asked of the reader for every work, one question a group; every answer with its quote and chapter, "nothing" a valid
+answer. **The reader knows nothing of the canon** (owner, 2026-12-09): it says what the text shows, in the text's own
+names — "Алья давно знает, кто Леди Баг", "турнир трёх школ проходит в Хогвартсе" — never whether that is canon or a
+deviation. The matcher, who has the universe's facts and its characters, tells a canon event, a deviation of a
+character or of the world, the work's relation to its canon, and the canonical name of a place or a character. So the
+reader is asked nothing of canon-events, character-deviations, universe-deviations or canon-relation: their tags come
+of what it says of the plot, the characters, the world and the time.
 
-- **genre:** What is the work's direction (джен, гет, слэш, фемслэш, смешанная)? Its genres, as a reader would name
-  them — romance, adventure, detective, horror, humour, drama, angst, fluff, PWP? Is it an alternative universe, a
-  crossover, a fix-it, a retelling, a missing scene, a sequel?
-- **narration:** Whose voice tells it — first person (whose), second, third (limited to whom, or omniscient)? Does it
-  change — several first persons, chapters by other characters? Letters, diaries, documents?
-- **place:** Where does it happen — the places of the universe (Хогвартс, Нора, Министерство магии) and of the real
-  world (Лондон, Россия), a fictional world of the work's own? Where most of it happens, and which places are passing.
-- **time:** When — a century, a decade, a year, an era of the universe (the Marauders' time, after the war), a year of
-  school, a time travel (from when to when)? How long does it last?
-- **canon-events:** Which events of the universe's canon take place in the work, as they are named in the canon
-  (Турнир трёх волшебников, Битва за Хогвартс, Чунин-экзамен), retold or changed? Which are only remembered?
-- **character-deviations:** For each main character: what in them differs from the canon — sex, age, origin, family,
-  powers, character, side, title, fate? Which relations differ — guardian, parent, sibling, mentor, enemy, lover?
-- **universe-deviations:** What in the world differs from the canon — its laws, history, politics, magic, a
-  character's absence or presence that changes the world?
-- **harm:** Who is gravely hurt, falls ill, is maimed, dies, is killed — by whom, by accident or by intent? Is a death
-  undone later — a temporary death (resurrection, a time loop, a return)? Torture, violence (only as the work states it)?
+- **direction:** джен, гет, слэш, фемслэш, смешанная — or only elements of one?
+- **genre:** its genres as a reader names them — romance, adventure, detective, horror, humour, drama, fantasy?
+- **tone:** its mood — angst, fluff, dark, banter, hurt/comfort, cosy?
+- **narration:** whose voice, which person, which tense; does it change; letters, chats, drabbles, songfic; swearing?
+- **place:** where it happens — most of it, and the passing places, as the text names them.
+- **time:** when — century, decade, year, an era as the text names it, a year of school, a season, a holiday; how long it
+  lasts.
+- **characters:** who is in it as a kind — the hero's sex, ages, races and beings, trades; each main one as the text
+  shows them (sex, age, family, powers, side, fate).
+- **relationships:** how the relations go — slow burn, friends or partners to lovers, enemies to lovers, established.
+- **premises:** what devices the plot runs on — secret identities, transformations, magic, a reveal, time travel, a
+  body swap, an arranged marriage.
+- **themes:** what it is about beyond its plot — fear, family, growing up, health, guilt, politics.
+- **world:** how the world works — its magic, its laws, its powers, who rules; what happened in it before the work.
+- **events:** the work's events in order, each in a line — what happens, to whom, where; what is only remembered.
+  (The statements of the world and the events carry no group: the matcher gives each the group of the tag it finds.)
+- **harm:** who is hurt, ill, maimed, dies, is killed; a temporary death; violence, torture.
+- **ending:** happy, unhappy, open, bittersweet?
+- **sex:** what sexual content it shows, and how explicitly; consent as the text states it.
 
 - **characters, main and secondary** (owner, 2026-12-09: the main ones too, checked against the sites; some sites —
   author.today — name none; the author's naming "important, but not the most important sign"). The reader of a
-  portion names every character who acts or speaks in it, by the canon name, each with a quote of an action or a line,
+  portion names every character who acts or speaks in it, as the text names them, each with a quote of an action or a line,
   and their role in the portion:
   - **central** — the portion is about them: its point of view is theirs, or their aims and choices move what happens;
   - **active** — they act or speak, but the portion is not about them.
@@ -276,7 +300,7 @@ Asked of the reader for every work; every answer with its quote and chapter, "no
   - a main one no site names — main, the statement saying the sites are silent.
 
   The matcher takes each to the characters of the work's universes (`CharacterVocabulary`'s `allowed`, found by the
-  names and spellings as the screen's search finds them) and answers the work's main and secondary characters and its pairings
+  names and spellings as the screen's search finds them; the reader names them as the text does) and answers the work's main and secondary characters and its pairings
   with them; the owner's own answers stay (rule 9 of §9), a disagreement with them reported. A canon character the universe
   lacks is proposed for Wikidata (by the skill's rules); an original character of the work is said so and not proposed.
 
@@ -286,6 +310,8 @@ The agents decide by these alone; every decision quotes the rule it follows.
 
 1. **One meaning, one tag.** Two tags a reader would choose a work by alike are one: merged, the more common name kept
    (the canon's, the published translation's). Tags that differ in what a reader would choose by stay two, told apart.
+   Before merging, ask whether one is a kind of the other ("Ранение" — a wound — is one kind of "Ранения/травмы",
+   beside fractures and burns): then it is a child under its parent (rule 3), not a merge.
 2. **A tag means one thing.** A tag that says two things a work may have apart ("драма и ангст", "Гарри — девушка и
    лорд") is split into the two; its works get both; it is kept only if it is a fixed name of its own (a site's genre
    that means one thing as a whole).
@@ -301,7 +327,10 @@ The agents decide by these alone; every decision quotes the rule it follows.
    year or the universe's era by its canon name; no site's format, no work's wording.
 7. **A new tag** is made when a statement has no tag saying it, and either two works read so far state it, or it is
    a canon event, a canon place or a canon era of the universe (named by the canon itself). Otherwise the statement
-   waits, kept, for a second work.
+   waits, kept, for a second work. **Every tag added is generalized** (owner, 2026-12-09): the piece of the hierarchy around
+   it is looked at — its parents, its siblings — and, where it has no parent, a wider tag saying it is searched for
+   ("Париж" under "Франция", "Супергерои" under "Фантастика"?); a wider tag that is not there is proposed by this
+   rule. A tag made also gets its children among the existing tags.
 8. **A site's variant meaning something else is unbound, never ignored** (owner, 2026-12-09): a variant bound to a
    tag it does not mean — an abbreviation of several meanings ("mc" bound to "Мэри Сью") — is bound to a tag of its
    own, left in `misc` and not ignored: the models read it and learn what it goes with (an ignored tag the models do
