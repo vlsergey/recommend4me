@@ -32,9 +32,9 @@ internal class WikidataCharacters(private val client: WikidataClient) {
                 .map { (character, n) ->
                     UniverseCharacter(
                         character,
-                        n.labels,
-                        n.aliases.groupBy({ it.first }, { it.second }),
-                        n.descriptions,
+                        n.labels.inLanguages(languages),
+                        n.aliases.groupBy({ it.first }, { it.second }).aliasesIn(languages),
+                        n.descriptions.inLanguages(languages),
                         "$PAGE$character",
                         languages,
                         classes[character].orEmpty(),
@@ -87,9 +87,11 @@ internal class WikidataCharacters(private val client: WikidataClient) {
         return out
     }
 
-    /** The labels, the aliases and the descriptions of the entries [entries] in [languages], by entry. */
+    /**
+     * The labels, the aliases and the descriptions of the entries [entries] in [languages] and of every one, by entry.
+     */
     private fun names(entries: String, languages: List<String>): Map<String, Names> {
-        val langs = languages.joinToString(",") { "\"$it\"" }
+        val langs = asked(languages).joinToString(",") { "\"$it\"" }
         val query =
             """
             SELECT ?c ?kind ?text WHERE {

@@ -192,6 +192,26 @@ internal class WikidataClient(http: RestClient) {
     }
 }
 
-/** The texts of [languages] of these, of an item's labels or descriptions, by language. */
+/**
+ * Wikidata's language of a name good in every language ("mul", "default for all languages"): an item named in it alone
+ * — "Ace Attorney" (Q339944) — is named so in every language that has no name of its own, as Wikidata shows it.
+ */
+internal const val EVERY_LANGUAGE = "mul"
+
+/** The languages asked of Wikidata for the user's [languages]: they, and the one of every language. */
+internal fun asked(languages: List<String>): List<String> = (languages + EVERY_LANGUAGE).distinct()
+
+/** The texts of [languages] of these, of an item's labels or descriptions, by language; of every language else. */
+@JvmName("textsInLanguages")
 internal fun Map<String, Text>?.inLanguages(languages: List<String>): Map<String, String> =
-    languages.mapNotNull { lang -> this?.get(lang)?.value?.let { lang to it } }.toMap()
+    this.orEmpty().mapNotNull { (lang, text) -> text.value?.let { lang to it } }.toMap().inLanguages(languages)
+
+/** The names of [languages] of these, by language; a language with none given the one of every language. */
+internal fun Map<String, String>.inLanguages(languages: List<String>): Map<String, String> =
+    languages.mapNotNull { lang -> (this[lang] ?: this[EVERY_LANGUAGE])?.let { lang to it } }.toMap()
+
+/** The aliases of [languages] of these, by language: its own, then those of every language; none left out. */
+internal fun Map<String, List<String>>.aliasesIn(languages: List<String>): Map<String, List<String>> =
+    languages
+        .associateWith { lang -> (this[lang].orEmpty() + this[EVERY_LANGUAGE].orEmpty()).distinct() }
+        .filterValues { it.isNotEmpty() }

@@ -52,13 +52,10 @@ class WikidataCatalogue(
     override fun entries(ids: Collection<String>, languages: List<String>): List<TagEntry> {
         val items = ids.filter { ITEM.matches(it) }.distinct()
         return items.chunked(ENTITIES_ASKED).flatMap { chunk ->
-            val entities = client.entities(chunk, listOf("labels", "aliases", "descriptions"), languages)
+            val entities = client.entities(chunk, listOf("labels", "aliases", "descriptions"), asked(languages))
             chunk.mapNotNull { id ->
                 val e = entities[id]?.takeIf { it.missing == null } ?: return@mapNotNull null
-                val aliases =
-                    languages
-                        .associateWith { lang -> e.aliases?.get(lang).orEmpty().mapNotNull { it.value } }
-                        .filterValues { it.isNotEmpty() }
+                val aliases = e.aliases.orEmpty().mapValues { (_, a) -> a.mapNotNull { it.value } }.aliasesIn(languages)
                 TagEntry(
                     id,
                     e.labels.inLanguages(languages),
@@ -148,7 +145,7 @@ class WikidataCatalogue(
     override fun classes(ids: Collection<String>, languages: List<String>): List<UniverseClass> {
         val items = ids.filter { ITEM.matches(it) }.distinct()
         if (items.isEmpty()) return emptyList()
-        val langs = languages.joinToString(",") { "\"$it\"" }
+        val langs = asked(languages).joinToString(",") { "\"$it\"" }
         val characters = HashSet<String>()
         val names = HashMap<String, MutableMap<String, String>>()
         items.chunked(CLASSES_ASKED).forEach { chunk ->
@@ -168,7 +165,9 @@ class WikidataCatalogue(
                     names.getOrPut(idOf(row["class"])) { HashMap() }[name?.xmlLang.orEmpty()] = name?.value.orEmpty()
                 }
         }
-        return items.map { id -> UniverseClass(id, names[id].orEmpty(), id in characters, languages) }
+        return items.map { id ->
+            UniverseClass(id, names[id].orEmpty().inLanguages(languages), id in characters, languages)
+        }
     }
 
     /**
@@ -180,7 +179,7 @@ class WikidataCatalogue(
         // Fifty at a time, the API's limit (#32): a search in five languages finds more
         val entities =
             items.chunked(ENTITIES_ASKED).fold(emptyMap<String, Entity>()) { all, chunk ->
-                all + client.entities(chunk, listOf("labels", "descriptions"), languages)
+                all + client.entities(chunk, listOf("labels", "descriptions"), asked(languages))
             }
         return items.mapNotNull { id ->
             val e = entities[id]?.takeIf { it.missing == null } ?: return@mapNotNull null

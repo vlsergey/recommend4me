@@ -1,0 +1,36 @@
+{
+  "head" : {
+    "vars" : [ "c", "kind", "text" ]
+  },
+  "results" : {
+    "bindings" : [ {
+      "c" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q10319871"
+      },
+      "text" : {
+        "xml:lang" : "en",
+        "type" : "literal",
+        "value" : "Ace Attorney character"
+      },
+      "kind" : {
+        "type" : "literal",
+        "value" : "description"
+      }
+    }, {
+      "c" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q10319871"
+      },
+      "text" : {
+        "xml:lang" : "mul",
+        "type" : "literal",
+        "value" : "Lotta Hart"
+      },
+      "kind" : {
+        "type" : "literal",
+        "value" : "label"
+      }
+    } ]
+  }
+}
