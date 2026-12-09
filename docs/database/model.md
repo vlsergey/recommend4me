@@ -99,8 +99,6 @@ erDiagram
     mark_likeness {
         VARCHAR mark_kind PK
         TIMESTAMPTZ made_at
-        BIGINT fingerprint
-        BIGINT items
         BLOB calibration
     }
     mark_likeness_axes {

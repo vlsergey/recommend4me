@@ -10,20 +10,8 @@ import java.time.Instant
 import org.jooq.DSLContext
 import org.jooq.impl.DSL
 
-/**
- * What the stored likeness of a kind was made of: the marks and the words on them, and how many items the catalogue
- * had.
- */
-data class LikenessMade(val fingerprint: Long, val items: Long)
-
 /** The likeness of the items of a content type to the user's marks, kept in its model database. */
 class MarkLikenessRepository(private val db: DSLContext) {
-
-    fun made(kind: MarkKind): LikenessMade? =
-        db.select(MARK_LIKENESS.FINGERPRINT, MARK_LIKENESS.ITEMS)
-            .from(MARK_LIKENESS)
-            .where(MARK_LIKENESS.MARK_KIND.eq(kind.name))
-            .fetchOne { LikenessMade(it.value1()!!, it.value2()!!) }
 
     /**
      * The stored likeness of a kind for a training: the strengths to every mark of the items [whole] — the graded ones,
@@ -75,7 +63,7 @@ class MarkLikenessRepository(private val db: DSLContext) {
         }
 
     /** Replaces the stored likeness of a kind, in one transaction. */
-    fun save(kind: MarkKind, likeness: MarkLikeness, made: LikenessMade, now: Instant) {
+    fun save(kind: MarkKind, likeness: MarkLikeness, now: Instant) {
         val calibration = likeness.pack()
         val strengths = likeness.strengths()
         val axes = likeness.axes()
@@ -85,8 +73,6 @@ class MarkLikenessRepository(private val db: DSLContext) {
             tx.insertInto(MARK_LIKENESS)
                 .set(MARK_LIKENESS.MARK_KIND, kind.name)
                 .set(MARK_LIKENESS.MADE_AT, now)
-                .set(MARK_LIKENESS.FINGERPRINT, made.fingerprint)
-                .set(MARK_LIKENESS.ITEMS, made.items)
                 .set(MARK_LIKENESS.CALIBRATION, calibration)
                 .execute()
             tx.deleteFrom(MARK_LIKENESS_STRENGTH).where(MARK_LIKENESS_STRENGTH.MARK_KIND.eq(kind.name)).execute()

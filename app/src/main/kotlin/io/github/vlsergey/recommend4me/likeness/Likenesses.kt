@@ -8,7 +8,6 @@ import io.github.vlsergey.recommend4me.plugin.Plugins
 import io.github.vlsergey.recommend4me.progress.LoggedProgress
 import io.github.vlsergey.recommend4me.review.ReviewVectors
 import io.github.vlsergey.recommend4me.source.TypeStore
-import io.github.vlsergey.recommend4me.vector.Vectors
 import java.time.Instant
 import org.slf4j.LoggerFactory
 import org.springframework.stereotype.Component
@@ -29,14 +28,16 @@ class TypeLikeness(val pictures: MarkLikeness, val reviews: MarkLikeness) {
 
 /**
  * Makes and keeps the likeness of the items of a content type to what the user marked: see [MarkLikeness]. It is made
- * again — a pass over every analysed picture and every review with a vector — only when the marks or the user's words
- * on their matches change, or the catalogue has grown by [REMAKE_GROWTH]; a grade changes nothing in it.
+ * again at every training — a pass over every analysed picture and every review with a vector: what it is made of, the
+ * marks, the words on their matches, the pictures analysed and the reviews encoded, changes all the time, and a mark or
+ * a word taken back leaves no date (owner, 2026-12-09: no fingerprints, no versions; "fitting again all the time looks
+ * right") —, the model then kept trained on it.
  */
 @Component
 class Likenesses(private val plugins: Plugins, private val reviewVectors: ReviewVectors) {
 
-    /** The likeness for a training, made again if it must be; [pictureCenter] the catalogue's mean picture. */
-    fun forTraining(type: TypeStore, pictureCenter: FloatArray?, graded: Collection<ItemKey>): TypeLikeness {
+    /** The likeness for a training, made anew; [pictureCenter] the catalogue's mean picture. */
+    fun forTraining(type: TypeStore, pictureCenter: FloatArray?): TypeLikeness {
         val imageEncoder = plugins.imageEncoder()
         val textEncoder = plugins.textEncoder()
         val pictures =
@@ -46,8 +47,6 @@ class Likenesses(private val plugins: Plugins, private val reviewVectors: Review
                     type,
                     MarkKind.PICTURE,
                     type.sources.sumOf { it.pictures.countAnalyzed(imageEncoder.id) }.toLong(),
-                    fingerprint(type, MarkKind.PICTURE, imageEncoder.id),
-                    graded,
                     passes = 1,
                 ) { progress ->
                     makePictures(type, imageEncoder.id, pictureCenter, progress)
@@ -59,8 +58,6 @@ class Likenesses(private val plugins: Plugins, private val reviewVectors: Review
                     type,
                     MarkKind.REVIEW,
                     type.sources.sumOf { it.reviewVectors.countEncoded(textEncoder.id) }.toLong(),
-                    fingerprint(type, MarkKind.REVIEW, textEncoder.id),
-                    graded,
                     passes = 2,
                 ) { progress ->
                     makeReviews(type, textEncoder.id, progress)
@@ -105,30 +102,22 @@ class Likenesses(private val plugins: Plugins, private val reviewVectors: Review
     }
 
     /**
-     * The likeness of the [kind] as made last, unless what it is made of changed: else made anew ([make]) by [passes]
-     * over the [items] — the things of the kind kept —, their progress told as it is made.
+     * The likeness of the [kind] made anew ([make]) by [passes] over the [items] — the things of the kind kept —, their
+     * progress told as it is made, and kept.
      */
     private fun likenessOf(
         type: TypeStore,
         kind: MarkKind,
         items: Long,
-        fingerprint: Long,
-        graded: Collection<ItemKey>,
         passes: Int,
         make: (LoggedProgress) -> MarkLikeness,
     ): MarkLikeness {
-        val made = type.likeness.made(kind)
-        if (made != null && made.fingerprint == fingerprint && items <= made.items * (1 + REMAKE_GROWTH)) {
-            type.likeness.load(kind, graded)?.let {
-                return it
-            }
-        }
         val started = System.currentTimeMillis()
         val progress =
             LoggedProgress(log, "${type.id}: the things of the kind $kind passed for the likeness", items * passes)
         val likeness = make(progress)
         progress.endedIfLong()
-        type.likeness.save(kind, likeness, LikenessMade(fingerprint, items), Instant.now())
+        type.likeness.save(kind, likeness, Instant.now())
         log.info(
             "{}: likeness to {} marked {} made over {} items in {} ms",
             type.id,
@@ -142,26 +131,6 @@ class Likenesses(private val plugins: Plugins, private val reviewVectors: Review
 
     private fun feedback(type: TypeStore, kind: MarkKind): List<MatchFeedback> =
         type.sources.flatMap { it.marks.feedback(kind) }
-
-    /**
-     * What the likeness of a kind is made of: the marks, the words on their matches, the encoder, the way it is made.
-     */
-    private fun fingerprint(type: TypeStore, kind: MarkKind, encoder: String): Long {
-        val marks =
-            when (kind) {
-                MarkKind.PICTURE ->
-                    type.sources.flatMap { s ->
-                        s.marks.pictureMarks().map { "${s.id}/${it.itemId}:${it.position}:${it.url}:${it.mark}" }
-                    }
-                MarkKind.REVIEW ->
-                    type.sources.flatMap { s ->
-                        s.marks.reviewMarks().map { "${s.id}/${it.itemId}:${it.reviewId}:${it.mark}" }
-                    }
-            }
-        val words =
-            feedback(type, kind).map { "${it.mark.item}:${it.mark.ref}:${it.match.item}:${it.match.ref}:${it.verdict}" }
-        return Vectors.keyOf((listOf("v$VERSION", encoder) + marks.sorted() + words.sorted()).joinToString("|"))
-    }
 
     private fun makePictures(
         type: TypeStore,
@@ -273,13 +242,5 @@ class Likenesses(private val plugins: Plugins, private val reviewVectors: Review
             awayFrom = own.filter { it.verdict < 0 }.mapNotNull { vectorOf(it.match) },
             rejected = own.filter { it.verdict < 0 }.map { it.match.item to it.match.ref }.toSet(),
         )
-    }
-
-    companion object {
-        /** The catalogue's growth since the likeness was made from which it is made again. */
-        private const val REMAKE_GROWTH = 0.02
-
-        /** Raised when the way the likeness is made changes: the stored one is made again. */
-        private const val VERSION = 1
     }
 }
