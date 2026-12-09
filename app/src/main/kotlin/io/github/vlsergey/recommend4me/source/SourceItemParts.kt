@@ -18,4 +18,7 @@ internal class SourceItemParts(private val store: SourceStore, private val event
 
     override fun parts(itemId: Long): Map<String, Boolean> =
         store.parts.ofItem(itemId).associate { it.partId to it.hasText }
+
+    override fun contents(itemId: Long): List<PartHead> =
+        store.parts.ofItem(itemId).filter { it.takenOffAt == null }.map { PartHead(it.partId, it.position, it.title) }
 }

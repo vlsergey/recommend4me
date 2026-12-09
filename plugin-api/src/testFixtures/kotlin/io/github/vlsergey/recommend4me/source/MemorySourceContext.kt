@@ -200,6 +200,18 @@ class MemorySourceContext : SourceContext {
             override fun parts(itemId: Long): Map<String, Boolean> =
                 parts[siteOf(itemId)].orEmpty().mapValues { it.value.content != null }
 
+            override fun contents(itemId: Long): List<PartHead> {
+                val off = partsTakenOff[siteOf(itemId)].orEmpty()
+                return parts[siteOf(itemId)]
+                    .orEmpty()
+                    .values
+                    .filter { it.id !in off }
+                    .sortedBy { it.position }
+                    .map {
+                        PartHead(it.id, it.position, it.title)
+                    }
+            }
+
             override fun keepSeries(series: SeriesData) {
                 this@MemorySourceContext.series[series.key] = series
             }

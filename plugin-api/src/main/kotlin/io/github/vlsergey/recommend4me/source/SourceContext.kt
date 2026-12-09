@@ -224,6 +224,12 @@ interface ItemPartStore {
 
     /** The parts of the item: id to whether its text is kept. */
     fun parts(itemId: Long): Map<String, Boolean>
+
+    /**
+     * The table of contents of the item as kept: the parts its site names now, in their order, a part taken off the
+     * site left out — what a text of the whole work, a book downloaded, is split by into its parts.
+     */
+    fun contents(itemId: Long): List<PartHead>
 }
 
 /**
@@ -308,6 +314,9 @@ data class ReviewData(
     val content: String,
     val postedAt: Instant?,
 )
+
+/** A part of an item's table of contents: its id, its place in the order, its title as kept. */
+data class PartHead(val id: String, val position: Int, val title: String?)
 
 /** A part of the item's text: a chapter. */
 data class PartData(

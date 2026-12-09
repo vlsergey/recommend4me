@@ -150,6 +150,29 @@ class AuthorTodayPagesTest {
     }
 
     @Test
+    fun `a work downloaded whole gives its chapters their texts when its sections are the work's chapters`() {
+        val context = MemorySourceContext()
+        val download = "https://author.today/work/download?id=216859&type=fb2&trial=False&withoutImages=False"
+        // A book of a work not known: nothing
+        assertEquals(emptyList(), capture(context, download, page("download-216859.fb2")))
+        capture(context, "https://author.today/work/216859", page("work-216859.html"))
+        // One section's title not its chapter's: nothing is guessed
+        assertEquals(emptyList(), capture(context, download, page("download-216859-other.fb2")))
+        assertTrue(context.parts.getValue("216859").values.all { it.content == null })
+        // Another format: not read
+        assertEquals(emptyList(), capture(context, download.replace("fb2", "epub"), page("download-216859.fb2")))
+        assertEquals(listOf("216859"), capture(context, download, page("download-216859.fb2")))
+        val parts = context.parts.getValue("216859")
+        assertEquals(11, parts.values.count { it.content != null })
+        assertEquals(
+            "Первая строка главы «Глава 2».\n\nВторая строка: выделено, и дальше.\n\nСтрока стиха",
+            parts.getValue("1943436").content,
+        )
+        // The notes' body is no chapter
+        assertFalse(parts.values.any { it.content.orEmpty().contains("Примечание") })
+    }
+
+    @Test
     fun `a logged-in page gives the user's own marks`() {
         val context = MemorySourceContext()
         val html =

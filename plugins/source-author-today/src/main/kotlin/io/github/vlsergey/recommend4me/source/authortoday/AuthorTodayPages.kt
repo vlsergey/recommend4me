@@ -30,8 +30,9 @@ import org.jsoup.nodes.Element
 /**
  * Reads the pages of author.today and writes what they say. Every page with cards of works — a genre, a search, a
  * library, a series, an author's works — gives those works as the cards show them; a work's page gives the rest of the
- * work; a page of reviews its reviews ([AuthorTodayReviews]); the reader the text of a chapter ([AuthorTodayReader]). A
- * page the parser does not know gives the cards it has, if any.
+ * work; a page of reviews its reviews ([AuthorTodayReviews]); the reader the text of a chapter ([AuthorTodayReader]); a
+ * work downloaded whole the texts of its chapters ([AuthorTodayDownload]). A page the parser does not know gives the
+ * cards it has, if any.
  */
 class AuthorTodayPages(context: SourceContext) {
 
@@ -40,6 +41,7 @@ class AuthorTodayPages(context: SourceContext) {
     private val marks = AuthorTodayMarks(context)
     private val reviews = AuthorTodayReviews(items)
     private val reader = AuthorTodayReader(items)
+    private val download = AuthorTodayDownload(items)
     private val series = AuthorTodaySeries(items)
     private val access = AuthorTodayAccess(items)
     private val menu = AuthorTodayProfileMenu(context)
@@ -61,6 +63,7 @@ class AuthorTodayPages(context: SourceContext) {
         if (path.startsWith(PROFILE)) menu.read(doc)
         WORK.matchEntire(path)?.let { m -> workPage(doc, page, m, loggedIn)?.let { touched += it } }
         REVIEW.matchEntire(path)?.let { m -> reviews.review(doc, m.groupValues[1])?.let { touched += it } }
+        if (path == AuthorTodayDownload.PATH) download.page(page)?.let { touched += it }
         READER.matchEntire(path)?.let { m ->
             // "Read" opens the reader at the work alone, "/reader/676118": the chapter it shows is the page's
             // canonical address

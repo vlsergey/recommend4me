@@ -19,6 +19,17 @@ Feature: Author.Today read of the pages the extension sends
     When the extension sends the page "https://author.today/review/913603" saved as "source-author-today/pages/review-913603.html"
     Then the review "913603" of the work "216859" of "author.today" is shown whole
 
+  Scenario: A work downloaded whole gives each chapter of its table of contents its text, a book of other chapters none
+    Given the extension sends the page "https://author.today/work/216859" saved as "source-author-today/pages/work-216859.html"
+    When the extension sends the page "https://author.today/work/download?id=216859&type=fb2&trial=False&withoutImages=False" saved as "source-author-today/pages/download-216859-other.fb2"
+    Then the work "216859" of "author.today" has the texts of its chapters:
+      | 1943429 | no |
+      | 1960857 | no |
+    When the extension sends the page "https://author.today/work/download?id=216859&type=fb2&trial=False&withoutImages=False" saved as "source-author-today/pages/download-216859.fb2"
+    Then the work "216859" of "author.today" has the texts of its chapters:
+      | 1943429 | yes |
+      | 1960857 | yes |
+
   Scenario: A list's cards tell whether the full text of a work is paid for
     When the extension sends the page "https://author.today/work/genre/fantasy" saved as "source-author-today/pages/genre-fantasy.html"
     Then the site of the work "661269" of "author.today" says:

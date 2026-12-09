@@ -1,0 +1,156 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The shape of a book author.today gives to download ("/work/download?id=216859&type=fb2"), unpacked: its chapters
+     the sections of its body, their titles those of the work's table of contents; the text of each written for the
+     test. -->
+<FictionBook xmlns:l="http://www.w3.org/1999/xlink" xmlns="http://www.gribuser.ru/xml/fictionbook/2.0">
+  <description>
+    <title-info>
+      <genre>fantasy</genre>
+      <book-title>Книга для проверки</book-title>
+      <lang>ru</lang>
+    </title-info>
+  </description>
+  <body>
+    <title>Книга для проверки</title>
+    <section>
+      <title>
+        <p>Глава 1</p>
+      </title>
+      <p> Первая строка главы «Глава 1». </p>
+      <p> Вторая строка: <emphasis>выделено</emphasis>, и дальше. </p>
+      <poem>
+        <stanza>
+          <v>Строка стиха</v>
+        </stanza>
+      </poem>
+    </section>
+    <section>
+      <title>
+        <p>Глава 2</p>
+      </title>
+      <p> Первая строка главы «Глава 2». </p>
+      <p> Вторая строка: <emphasis>выделено</emphasis>, и дальше. </p>
+      <poem>
+        <stanza>
+          <v>Строка стиха</v>
+        </stanza>
+      </poem>
+    </section>
+    <section>
+      <title>
+        <p>Глава 3</p>
+      </title>
+      <p> Первая строка главы «Глава 3». </p>
+      <p> Вторая строка: <emphasis>выделено</emphasis>, и дальше. </p>
+      <poem>
+        <stanza>
+          <v>Строка стиха</v>
+        </stanza>
+      </poem>
+    </section>
+    <section>
+      <title>
+        <p>Глава 4</p>
+      </title>
+      <p> Первая строка главы «Глава 4». </p>
+      <p> Вторая строка: <emphasis>выделено</emphasis>, и дальше. </p>
+      <poem>
+        <stanza>
+          <v>Строка стиха</v>
+        </stanza>
+      </poem>
+    </section>
+    <section>
+      <title>
+        <p>Глава 5</p>
+      </title>
+      <p> Первая строка главы «Глава 5». </p>
+      <p> Вторая строка: <emphasis>выделено</emphasis>, и дальше. </p>
+      <poem>
+        <stanza>
+          <v>Строка стиха</v>
+        </stanza>
+      </poem>
+    </section>
+    <section>
+      <title>
+        <p>Глава 6</p>
+      </title>
+      <p> Первая строка главы «Глава 6». </p>
+      <p> Вторая строка: <emphasis>выделено</emphasis>, и дальше. </p>
+      <poem>
+        <stanza>
+          <v>Строка стиха</v>
+        </stanza>
+      </poem>
+    </section>
+    <section>
+      <title>
+        <p>Глава 7</p>
+      </title>
+      <p> Первая строка главы «Глава 7». </p>
+      <p> Вторая строка: <emphasis>выделено</emphasis>, и дальше. </p>
+      <poem>
+        <stanza>
+          <v>Строка стиха</v>
+        </stanza>
+      </poem>
+    </section>
+    <section>
+      <title>
+        <p>Глава 8</p>
+      </title>
+      <p> Первая строка главы «Глава 8». </p>
+      <p> Вторая строка: <emphasis>выделено</emphasis>, и дальше. </p>
+      <poem>
+        <stanza>
+          <v>Строка стиха</v>
+        </stanza>
+      </poem>
+    </section>
+    <section>
+      <title>
+        <p>Глава 9</p>
+      </title>
+      <p> Первая строка главы «Глава 9». </p>
+      <p> Вторая строка: <emphasis>выделено</emphasis>, и дальше. </p>
+      <poem>
+        <stanza>
+          <v>Строка стиха</v>
+        </stanza>
+      </poem>
+    </section>
+    <section>
+      <title>
+        <p>Глава 10</p>
+      </title>
+      <p> Первая строка главы «Глава 10». </p>
+      <p> Вторая строка: <emphasis>выделено</emphasis>, и дальше. </p>
+      <poem>
+        <stanza>
+          <v>Строка стиха</v>
+        </stanza>
+      </poem>
+    </section>
+    <section>
+      <title>
+        <p>Глава 11</p>
+      </title>
+      <p> Первая строка главы «Глава 11». </p>
+      <p> Вторая строка: <emphasis>выделено</emphasis>, и дальше. </p>
+      <poem>
+        <stanza>
+          <v>Строка стиха</v>
+        </stanza>
+      </poem>
+    </section>
+  </body>
+  <body name="notes">
+    <section id="n1">
+      <title>
+        <p>1</p>
+      </title>
+      <p>Примечание, не глава.</p>
+    </section>
+  </body>
+</FictionBook>
