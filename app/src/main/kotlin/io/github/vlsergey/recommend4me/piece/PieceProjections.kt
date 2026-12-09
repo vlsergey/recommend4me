@@ -8,6 +8,7 @@ import io.github.vlsergey.recommend4me.source.TypeStore
 import io.github.vlsergey.recommend4me.task.Task
 import io.github.vlsergey.recommend4me.task.Tasks
 import io.github.vlsergey.recommend4me.task.WholeKind
+import io.github.vlsergey.recommend4me.text.TextForm
 import io.github.vlsergey.recommend4me.worklist.WorkDocumentWriteEvent
 import io.github.vlsergey.recommend4me.worklist.WorkStage
 import java.time.Instant
@@ -84,7 +85,8 @@ class PieceProjections(
      */
     private fun sample(type: TypeStore, encoder: PieceEncoder): List<FloatArray> {
         val draw = Random(type.id.hashCode())
-        val texts = type.sources.map { it.parts.windows.sampleTexts(TEXTS) }.filter { it.isNotEmpty() }
+        val texts =
+            type.sources.map { it.parts.windows.sampleTexts(TEXTS, TextForm.ORIGINAL) }.filter { it.isNotEmpty() }
         val share = PIECES / texts.size.coerceAtLeast(1)
         return texts.flatMap { own ->
             val vectors = ArrayList<FloatArray>()

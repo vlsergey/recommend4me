@@ -14,6 +14,7 @@ import io.github.vlsergey.recommend4me.source.SourceContexts
 import io.github.vlsergey.recommend4me.source.SourceStore
 import io.github.vlsergey.recommend4me.source.StoredItem
 import io.github.vlsergey.recommend4me.source.Stores
+import io.github.vlsergey.recommend4me.text.TextForm
 import jakarta.servlet.http.HttpServletResponse
 import java.net.URI
 import java.time.Duration
@@ -195,7 +196,7 @@ class ItemsController(
         }
 
     override fun getPart(source: String, item: Long, partId: String): ResponseEntity<PartText> =
-        stores.source(source)?.parts?.text(item, partId)?.let { (part, content) ->
+        stores.source(source)?.parts?.text(item, partId, TextForm.ORIGINAL)?.let { (part, content) ->
             ResponseEntity.ok(PartText(part.partId, part.position, content, part.title))
         } ?: Refusal.NO_SUCH_PART.notFound("No part $partId of $item of $source")
 }

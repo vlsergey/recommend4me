@@ -5,6 +5,7 @@ import io.github.vlsergey.recommend4me.fulltext.NearWindow
 import io.github.vlsergey.recommend4me.part.PieceRepository
 import io.github.vlsergey.recommend4me.source.SourceStore
 import io.github.vlsergey.recommend4me.source.Stores
+import io.github.vlsergey.recommend4me.text.TextForm
 import org.springframework.stereotype.Component
 
 /**
@@ -27,7 +28,8 @@ class WindowTexts(private val stores: Stores) {
                 val s = stores.source(source) ?: return@forEach
                 val (ofTexts, ofParts) = list.partition { it.text.startsWith(TEXT) }
                 // Every chapter of every work at once, one MultiGet in the order of the store's keys
-                val texts = s.parts.textsOf(ofParts.map { it.key.id to it.text })
+                // A window is where the encoder cut it of the text as the site gave it
+                val texts = s.parts.textsOf(ofParts.map { it.key.id to it.text }, TextForm.ORIGINAL)
                 ofParts.forEach { w -> cut(texts[w.key.id to w.text], w)?.let { out[w] = it } }
                 textsOf(s, ofTexts).forEach { (w, text) -> cut(text, w)?.let { out[w] = it } }
             }
@@ -39,7 +41,7 @@ class WindowTexts(private val stores: Stores) {
         if (windows.isEmpty()) return emptyMap()
         val ids = windows.map { it.key.id }.distinct()
         val keys = windows.map { it.text.removePrefix(TEXT) }.distinct()
-        val site = s.items.textsOf(ids, keys)
+        val site = s.items.textsOf(ids, keys, TextForm.ORIGINAL)
         val own = s.corrections.fieldsOf(ids)
         val texts = ids.associateWith { Corrected.texts(site[it].orEmpty(), own[it].orEmpty()) }
         return windows.mapNotNull { w -> texts[w.key.id]?.get(w.text.removePrefix(TEXT))?.let { w to it } }.toMap()

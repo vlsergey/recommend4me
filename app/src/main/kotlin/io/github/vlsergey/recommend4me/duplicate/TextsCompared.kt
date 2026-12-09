@@ -5,6 +5,7 @@ import io.github.vlsergey.recommend4me.matrix.Rows
 import io.github.vlsergey.recommend4me.model.FeatureNames
 import io.github.vlsergey.recommend4me.progress.LoggedProgress
 import io.github.vlsergey.recommend4me.source.SourceStore
+import io.github.vlsergey.recommend4me.text.TextForm
 import io.github.vlsergey.recommend4me.universe.UniverseFacet
 import io.github.vlsergey.recommend4me.worklist.HeldTexts
 import io.github.vlsergey.recommend4me.worklist.ListFacetValues
@@ -111,9 +112,12 @@ internal class TextsCompared(
                 }
         }
 
-        /** The texts of the works by their places as a doc value of the index holds them: its UTF-8, a blank none. */
+        /**
+         * The texts of the works by their places as a doc value of the index holds them: its UTF-8, a blank none —
+         * compared letter by letter, in their [TextForm.NORMALIZED] form.
+         */
         private fun Array<String?>.putter(): (Int, ByteArray) -> Unit = { i, b ->
-            this[i] = String(b, Charsets.UTF_8).takeIf { it.isNotBlank() }
+            this[i] = TextForm.NORMALIZED.of(String(b, Charsets.UTF_8)).takeIf { it.isNotBlank() }
         }
 
         /** The id the index of the list keeps the site's own fandoms by; none of a site of no fandoms. */

@@ -2,6 +2,7 @@ package io.github.vlsergey.recommend4me.part
 
 import io.github.vlsergey.recommend4me.database.source.tables.references.ITEM
 import io.github.vlsergey.recommend4me.database.source.tables.references.PART
+import io.github.vlsergey.recommend4me.text.TextForm
 import java.time.Instant
 import org.jooq.DSLContext
 import org.jooq.impl.DSL
@@ -41,7 +42,8 @@ class PartCounts(private val db: DSLContext, private val store: PartStore) {
                     .where(PART.ITEM_ID.eq(itemId), PART.CONTENT_HASH.isNotNull, onSite)
                     .fetch(PART.PART_ID)
         val classes = IntArray(CharClasses.NAMES.size)
-        store.texts(itemId.toString(), parts.filterNotNull()).values.forEach { text ->
+        // Counted as the site counts them: of the text as the site gave it
+        store.texts(itemId.toString(), parts.filterNotNull(), TextForm.ORIGINAL).values.forEach { text ->
             CharClasses.of(text).forEachIndexed { k, v -> classes[k] += v }
         }
         val some = parts.isNotEmpty()

@@ -1,6 +1,7 @@
 package io.github.vlsergey.recommend4me.part
 
 import io.github.vlsergey.recommend4me.database.source.tables.references.PART
+import io.github.vlsergey.recommend4me.text.TextForm
 import org.jooq.DSLContext
 import org.jooq.impl.DSL
 
@@ -73,9 +74,9 @@ class PartVectorRepository(private val db: DSLContext, private val store: PartSt
             .flatMap { (item, own) -> store.windows(item.toString(), own).map { (part, w) -> (item to part) to w } }
             .toMap()
 
-    /** The texts of the [parts], of the store; a part whose text the store lost left out. */
-    fun texts(parts: List<PartWaiting>): List<PartToEncode> = parts.mapNotNull { p ->
-        store.text(p.itemId.toString(), p.partId)?.let { PartToEncode(p.itemId, p.partId, it, p.hash) }
+    /** The texts of the [parts] in the [form] asked, of the store; a part whose text the store lost left out. */
+    fun texts(parts: List<PartWaiting>, form: TextForm): List<PartToEncode> = parts.mapNotNull { p ->
+        store.text(p.itemId.toString(), p.partId, form)?.let { PartToEncode(p.itemId, p.partId, it, p.hash) }
     }
 
     /** Replaces the vectors of the windows of a part, made by [encoder] of the text of [hash]: kept, then told. */
@@ -126,15 +127,18 @@ class PartVectorRepository(private val db: DSLContext, private val store: PartSt
         return out
     }
 
-    /** The texts of [n] parts of the source drawn at random: what the projection of the pieces is learnt of. */
-    fun sampleTexts(n: Int): List<String> =
+    /**
+     * The texts of [n] parts of the source drawn at random, in the [form] asked: what the projection of the pieces is
+     * learnt of.
+     */
+    fun sampleTexts(n: Int, form: TextForm): List<String> =
         db.select(PART.ITEM_ID, PART.PART_ID)
             .from(PART)
             .where(PART.CONTENT_HASH.isNotNull, onSite)
             .orderBy(DSL.rand())
             .limit(n)
             .fetch()
-            .mapNotNull { r -> store.text(r.value1()!!.toString(), r.value2()!!) }
+            .mapNotNull { r -> store.text(r.value1()!!.toString(), r.value2()!!, form) }
 
     /** [n] window vectors of the catalogue drawn at random: a window of each of [n] parts drawn at random. */
     fun sample(n: Int, encoder: String): List<FloatArray> =

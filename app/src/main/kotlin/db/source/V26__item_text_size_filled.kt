@@ -3,6 +3,7 @@ package db.source
 import io.github.vlsergey.recommend4me.part.PartStore
 import io.github.vlsergey.recommend4me.part.WordCount
 import io.github.vlsergey.recommend4me.progress.LoggedProgress
+import io.github.vlsergey.recommend4me.text.TextForm
 import java.sql.Connection
 import java.sql.ResultSet
 import org.flywaydb.core.api.migration.BaseJavaMigration
@@ -55,7 +56,7 @@ class V26__item_text_size_filled(private val store: PartStore) : BaseJavaMigrati
         c.prepareStatement("UPDATE part SET chars = ?, words = ? WHERE item_id = ? AND part_id = ?").use { u ->
             todo.chunked(PORTION).forEach { portion ->
                 portion.forEach { (item, part) ->
-                    val text = store.text(item, part) ?: return@forEach
+                    val text = store.text(item, part, TextForm.ORIGINAL) ?: return@forEach
                     listOf(text.length, WordCount.of(text), item, part).forEachIndexed { k, v -> u.setObject(k + 1, v) }
                     u.addBatch()
                     done++

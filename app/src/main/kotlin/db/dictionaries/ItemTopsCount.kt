@@ -6,6 +6,7 @@ import io.github.vlsergey.recommend4me.manner.TopMade
 import io.github.vlsergey.recommend4me.manner.WordTop
 import io.github.vlsergey.recommend4me.part.PartStore
 import io.github.vlsergey.recommend4me.progress.LoggedProgress
+import io.github.vlsergey.recommend4me.text.TextForm
 import io.github.vlsergey.recommend4me.vector.Vectors
 import java.nio.file.Files
 import java.nio.file.Path
@@ -70,7 +71,7 @@ internal object ItemTopsCount {
     private fun counted(store: PartStore, key: ItemKey, text: TextMade, language: String?, tops: MannerTops) {
         val made = TopMade(language, text.hash)
         if (tops.items.of(listOf(key))[key]?.made == made) return
-        val read = store.texts(key.id.toString(), text.parts)
+        val read = store.texts(key.id.toString(), text.parts, TextForm.ORIGINAL)
         val top = WordTop.of(text.parts.mapNotNull { read[it] })
         tops.items.write(key, top?.let { made }, top)
     }

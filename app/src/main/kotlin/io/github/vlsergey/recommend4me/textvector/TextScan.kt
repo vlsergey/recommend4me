@@ -2,6 +2,7 @@ package io.github.vlsergey.recommend4me.textvector
 
 import io.github.vlsergey.recommend4me.correction.Corrected
 import io.github.vlsergey.recommend4me.source.SourceStore
+import io.github.vlsergey.recommend4me.text.TextForm
 import io.github.vlsergey.recommend4me.vector.Vectors
 
 /**
@@ -48,7 +49,7 @@ class TextScan(
     private val present = HashSet<Pair<Long, String>>()
 
     init {
-        val all = store.items.textsOf(only, keys)
+        val all = store.items.textsOf(only, keys, TextForm.ORIGINAL)
         only.forEach { id -> consider(id, all[id].orEmpty()) }
     }
 

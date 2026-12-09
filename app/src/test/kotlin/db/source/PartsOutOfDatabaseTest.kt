@@ -3,6 +3,7 @@ package db.source
 import io.github.vlsergey.recommend4me.database.Database
 import io.github.vlsergey.recommend4me.part.PartRepository
 import io.github.vlsergey.recommend4me.part.PartStore
+import io.github.vlsergey.recommend4me.text.TextForm
 import io.github.vlsergey.recommend4me.vector.Vectors
 import java.nio.file.Files
 import kotlin.test.assertContentEquals
@@ -57,7 +58,7 @@ class PartsOutOfDatabaseTest {
 
         PartStore(folder).use { store ->
             Database("test/source", file, "source", code = listOf(V19__parts_out_of_database(store))).use { db ->
-                assertEquals("Lorem ipsum", store.text("w1", "p1"))
+                assertEquals("Lorem ipsum", store.text("w1", "p1", TextForm.ORIGINAL))
                 assertContentEquals(floatArrayOf(3f, 4f), store.windows("w1", listOf("p1")).getValue("p1")[1])
                 val repository = PartRepository(db.dsl, store)
                 // The works kept by their numbers since (V37-V42); the store of the parts named so by the tool of

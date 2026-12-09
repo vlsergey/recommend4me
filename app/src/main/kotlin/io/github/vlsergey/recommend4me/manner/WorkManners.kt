@@ -5,6 +5,7 @@ import io.github.vlsergey.recommend4me.item.ItemKey
 import io.github.vlsergey.recommend4me.item.filterId
 import io.github.vlsergey.recommend4me.part.PartMark
 import io.github.vlsergey.recommend4me.source.TypeStore
+import io.github.vlsergey.recommend4me.text.TextForm
 import io.github.vlsergey.recommend4me.vector.Vectors
 import io.github.vlsergey.recommend4me.work.WorkClusters
 import io.github.vlsergey.recommend4me.worklist.ListFacetValues
@@ -41,7 +42,7 @@ internal object WorkManners {
         todo.entries.groupBy({ it.key.source }, { it.key to it.value }).forEach { (source, mine) ->
             val s = type.source(source) ?: return@forEach
             mine.chunked(CHUNK).forEach { chunk ->
-                val contents = s.parts.contentsOf(chunk.map { it.first.id })
+                val contents = s.parts.contentsOf(chunk.map { it.first.id }, TextForm.NORMALIZED)
                 chunk.forEach { (item, made) ->
                     val top = contents[item.id]?.let { parts -> WordTop.of(parts.map { it.third }) }
                     // A text of no word: no top, as of no text

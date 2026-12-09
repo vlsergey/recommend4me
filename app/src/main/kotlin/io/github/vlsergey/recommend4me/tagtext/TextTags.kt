@@ -11,6 +11,7 @@ import io.github.vlsergey.recommend4me.tag.TagRepository
 import io.github.vlsergey.recommend4me.task.Task
 import io.github.vlsergey.recommend4me.task.Tasks
 import io.github.vlsergey.recommend4me.task.WholeKind
+import io.github.vlsergey.recommend4me.text.TextForm
 import io.github.vlsergey.recommend4me.vector.Vectors
 import java.time.Instant
 import org.slf4j.LoggerFactory
@@ -158,7 +159,7 @@ class TextTags(
     private fun heldAgainst(store: SourceStore, itemId: Long, tag: Long, place: TagPlace): Pair<String, Double>? {
         val reading = readingOf(store) ?: return null
         val own = store.parts.pieces.ofParts(itemId, listOf(place.partId), reading.fitted.projection.key)[place.partId]
-        val text = own?.let { store.parts.text(itemId, place.partId)?.second }
+        val text = own?.let { store.parts.text(itemId, place.partId, TextForm.ORIGINAL)?.second }
         // The text as its pieces were made of it: as many pieces
         val said = text?.let { t ->
             reading.pieces

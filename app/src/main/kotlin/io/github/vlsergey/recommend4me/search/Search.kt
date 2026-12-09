@@ -14,6 +14,7 @@ import io.github.vlsergey.recommend4me.search.SearchDocuments.Companion.TITLE
 import io.github.vlsergey.recommend4me.source.SourceStore
 import io.github.vlsergey.recommend4me.source.Stores
 import io.github.vlsergey.recommend4me.source.TypeStore
+import io.github.vlsergey.recommend4me.text.TextForm
 import io.github.vlsergey.recommend4me.textvector.TextVectors
 import io.github.vlsergey.recommend4me.universe.Quote
 import io.github.vlsergey.recommend4me.universe.Quotes
@@ -90,7 +91,9 @@ class Search(
 
         override fun texts(key: ItemKey, fields: Collection<String>): Map<String, String> {
             val parts = fields.filter { it.startsWith(PART) }.map { it.removePrefix(PART) }
-            return type.source(key.source)?.parts?.textsOf(key.id, parts).orEmpty().mapKeys { PART + it.key }
+            // As the documents give them: cut into words by the index
+            val texts = type.source(key.source)?.parts?.textsOf(key.id, parts, TextForm.NORMALIZED).orEmpty()
+            return texts.mapKeys { PART + it.key }
         }
     }
 

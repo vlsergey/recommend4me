@@ -16,6 +16,7 @@ import io.github.vlsergey.recommend4me.source.FacetRole
 import io.github.vlsergey.recommend4me.source.SourceStore
 import io.github.vlsergey.recommend4me.source.TextRole
 import io.github.vlsergey.recommend4me.source.TypeStore
+import io.github.vlsergey.recommend4me.text.TextForm
 import io.github.vlsergey.recommend4me.universe.UniverseFacet
 import io.github.vlsergey.recommend4me.worklist.ListIndexes
 import org.springframework.stereotype.Component
@@ -111,7 +112,7 @@ private class ShownWorks(
     private val universeLine = s.schema.universeLine
     private val texts =
         listOfNotNull(description, universeLine).let { wanted ->
-            if (wanted.isEmpty()) emptyMap() else s.items.textsOf(ids, wanted)
+            if (wanted.isEmpty()) emptyMap() else s.items.textsOf(ids, wanted, TextForm.ORIGINAL)
         }
     private val authorFacet = s.schema.facets.firstOrNull { it.role == FacetRole.AUTHOR }?.key
     private val fandomFacet = UniverseFacet.fandomFacet(s.schema)

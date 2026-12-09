@@ -2,6 +2,7 @@ package io.github.vlsergey.recommend4me.part
 
 import io.github.vlsergey.recommend4me.database.Database
 import io.github.vlsergey.recommend4me.source.PartData
+import io.github.vlsergey.recommend4me.text.TextForm
 import java.nio.file.Files
 import java.time.Instant
 import kotlin.test.Test
@@ -46,7 +47,7 @@ class PartTakenOffTest {
                 val two = parts.ofItem(w1).single { it.partId == "c2" }
                 assertEquals(at, two.takenOffAt)
                 assertTrue(two.hasText)
-                assertEquals("три", parts.text(w1, "c2")!!.second)
+                assertEquals("три", parts.text(w1, "c2", TextForm.ORIGINAL)!!.second)
                 assertEquals(2.0, parts.counts.counted(listOf(w1)).getValue(w1).first)
                 assertEquals(listOf("c1"), parts.titlesOf(listOf(w1)).getValue(w1).map { it.first })
                 assertNull(parts.windows.windowCountsOf(listOf(w1), "enc")[w1])

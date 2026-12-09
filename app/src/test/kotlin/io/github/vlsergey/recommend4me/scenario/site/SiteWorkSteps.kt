@@ -61,6 +61,14 @@ class SiteWorkSteps(
     }
 
     /**
+     * The same, the [mark] standing for a soft hyphen of the site's text: a character nobody sees, written so it is
+     * seen in the scenario.
+     */
+    @Given("the work {string} of {string} has the chapters, {string} standing for a soft hyphen:")
+    fun hyphenatedChapters(work: String, source: String, mark: String, text: String) =
+        chapters(work, source, text.replace(mark, "­"))
+
+    /**
      * The page of the chapters [parts] of the work [work] of the site [source], sent as the extension sends it: read,
      * nothing after it done yet.
      */

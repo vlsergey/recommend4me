@@ -12,6 +12,7 @@ import io.github.vlsergey.recommend4me.suggestion.FacetSuggestions
 import io.github.vlsergey.recommend4me.suggestion.ModelValues
 import io.github.vlsergey.recommend4me.suggestion.WorkChances
 import io.github.vlsergey.recommend4me.tag.TagHierarchy
+import io.github.vlsergey.recommend4me.text.TextForm
 import io.github.vlsergey.recommend4me.vector.Vectors
 import io.github.vlsergey.recommend4me.worklist.ListIndexes
 import io.github.vlsergey.recommend4me.worklist.ListModelValues
@@ -114,7 +115,8 @@ class SearchDocuments(private val suggestions: FacetSuggestions, private val lis
 
         private val facetCorrections = s.corrections.facetsOf(ids)
         private val fields = s.corrections.fieldsOf(ids)
-        private val texts = s.items.textsOf(ids)
+        // The texts of a document are cut into words by the index: in their normalized form, as the chapters
+        private val texts = s.items.textsOf(ids, null, TextForm.NORMALIZED)
 
         /** The values of every item as the user says, the user's own among them: what is indexed — and named. */
         private val corrected = ids.associateWith { id ->
@@ -146,7 +148,7 @@ class SearchDocuments(private val suggestions: FacetSuggestions, private val lis
             }
         }
         /** Every chapter of every item with its text: of a document of the index. */
-        private val parts by lazy { s.parts.contentsOf(ids) }
+        private val parts by lazy { s.parts.contentsOf(ids, TextForm.NORMALIZED) }
 
         /** Every chapter of every item, no text read: of a document of a card. */
         private val titles by lazy { s.parts.titlesOf(ids) }
@@ -278,7 +280,7 @@ class SearchDocuments(private val suggestions: FacetSuggestions, private val lis
         private fun named(id: Long, read: Set<String>, docFields: MutableList<SearchField>) {
             val language = textLanguage(id)
             val listed = titles[id].orEmpty()
-            val texts = s.parts.textsOf(id, listed.map { it.first }.filter { it in read })
+            val texts = s.parts.textsOf(id, listed.map { it.first }.filter { it in read }, TextForm.NORMALIZED)
             listed.forEachIndexed { n, (partId, title) ->
                 docFields += chapter(partId, title, n, listOfNotNull(texts[partId]), language, partId in texts)
             }

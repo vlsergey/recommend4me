@@ -8,6 +8,7 @@ import io.github.vlsergey.recommend4me.source.FacetDef
 import io.github.vlsergey.recommend4me.source.SourceStore
 import io.github.vlsergey.recommend4me.source.TypeStore
 import io.github.vlsergey.recommend4me.tag.TagRepository
+import io.github.vlsergey.recommend4me.text.TextForm
 import io.github.vlsergey.recommend4me.universe.FandomRepository
 import io.github.vlsergey.recommend4me.universe.UniverseFacet
 import io.github.vlsergey.recommend4me.universe.UniverseFacetDefs
@@ -38,7 +39,7 @@ class SitesSay(private val plugins: Plugins) {
                 s,
                 head.url,
                 facets,
-                s.items.texts(m.id),
+                s.items.texts(m.id, TextForm.ORIGINAL),
                 LayerDrafting.of(s, mapOf(m.id to facets))[m.id].orEmpty(),
             )
         }

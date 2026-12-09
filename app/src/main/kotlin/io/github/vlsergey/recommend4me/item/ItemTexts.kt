@@ -2,6 +2,7 @@ package io.github.vlsergey.recommend4me.item
 
 import io.github.vlsergey.recommend4me.database.source.tables.references.ITEM
 import io.github.vlsergey.recommend4me.source.SourceSchema
+import io.github.vlsergey.recommend4me.text.TextForm
 import org.jooq.Condition
 import org.jooq.DSLContext
 import org.jooq.Field
@@ -13,14 +14,14 @@ interface ItemTexts {
     /** The texts of the item written where changed, a blank one removed; the item told changed when any was. */
     fun setTexts(itemId: Long, texts: Map<String, String?>)
 
-    /** The texts of one item: key to text. */
-    fun texts(itemId: Long): Map<String, String>
+    /** The texts of one item in the [form] asked: key to text. */
+    fun texts(itemId: Long, form: TextForm): Map<String, String>
 
-    /** The texts of the items [ids] — of the [keys] alone when given: item to key to text. */
-    fun textsOf(ids: Collection<Long>, keys: Collection<String>? = null): Map<Long, Map<String, String>>
+    /** The texts of the items [ids] in the [form] asked — of the [keys] alone when given: item to key to text. */
+    fun textsOf(ids: Collection<Long>, keys: Collection<String>?, form: TextForm): Map<Long, Map<String, String>>
 
-    /** [n] texts of the [keys] of items drawn at random. */
-    fun sampleTexts(n: Int, keys: Collection<String>): List<String>
+    /** [n] texts of the [keys] of items drawn at random, in the [form] asked. */
+    fun sampleTexts(n: Int, keys: Collection<String>, form: TextForm): List<String>
 }
 
 /**
@@ -54,7 +55,7 @@ internal class ItemTextRepository(
     /** The column of every text the source's works have, by its key. */
     private val columns: Map<String, Field<String?>> = columnsOf(db, keys)
 
-    override fun sampleTexts(n: Int, keys: Collection<String>): List<String> {
+    override fun sampleTexts(n: Int, keys: Collection<String>, form: TextForm): List<String> {
         val asked = fieldsOf(keys)
         if (asked.isEmpty()) return emptyList()
         return db.select(asked)
@@ -63,7 +64,7 @@ internal class ItemTextRepository(
             .orderBy(DSL.rand())
             .limit(n)
             .fetch()
-            .flatMap { r -> asked.mapNotNull { r.get(it) } }
+            .flatMap { r -> asked.mapNotNull { f -> r.get(f)?.let(form::of) } }
             .take(n)
     }
 
@@ -73,7 +74,7 @@ internal class ItemTextRepository(
         require(unknown.isEmpty()) {
             "the texts $unknown of $itemId have no column: no migration of the source made one"
         }
-        val before = texts(itemId)
+        val before = texts(itemId, TextForm.ORIGINAL)
         val written =
             texts.mapValues { it.value?.trim()?.takeIf { t -> t.isNotEmpty() } }.filter { before[it.key] != it.value }
         if (written.isEmpty()) return
@@ -81,17 +82,21 @@ internal class ItemTextRepository(
         changed(listOf(itemId))
     }
 
-    override fun texts(itemId: Long): Map<String, String> {
+    override fun texts(itemId: Long, form: TextForm): Map<String, String> {
         if (columns.isEmpty()) return emptyMap()
         return db.select(columns.values)
             .from(ITEM)
             .where(ITEM.INTERNAL_ID.eq(itemId))
             .fetchOne()
-            ?.let(::textsOf)
+            ?.let { textsOf(it, form) }
             .orEmpty()
     }
 
-    override fun textsOf(ids: Collection<Long>, keys: Collection<String>?): Map<Long, Map<String, String>> {
+    override fun textsOf(
+        ids: Collection<Long>,
+        keys: Collection<String>?,
+        form: TextForm,
+    ): Map<Long, Map<String, String>> {
         val asked = keys?.let(::fieldsOf) ?: columns.values.toList()
         if (asked.isEmpty() || ids.isEmpty()) return emptyMap()
         val out = HashMap<Long, Map<String, String>>()
@@ -101,7 +106,7 @@ internal class ItemTextRepository(
                 .where(ITEM.INTERNAL_ID.`in`(chunk))
                 .and(anyOf(asked))
                 .fetch {
-                    out[it.get(ITEM.INTERNAL_ID)!!] = textsOf(it)
+                    out[it.get(ITEM.INTERNAL_ID)!!] = textsOf(it, form)
                 }
         }
         return out
@@ -110,10 +115,12 @@ internal class ItemTextRepository(
     /** The columns of the [keys] the source's works have. */
     private fun fieldsOf(keys: Collection<String>): List<Field<String?>> = keys.distinct().mapNotNull { columns[it] }
 
-    /** The texts a row read holds, by their keys. */
-    private fun textsOf(r: org.jooq.Record): Map<String, String> =
+    /** The texts a row read holds in the [form] asked, by their keys. */
+    private fun textsOf(r: org.jooq.Record, form: TextForm): Map<String, String> =
         columns.entries
-            .mapNotNull { (key, f) -> r.indexOf(f).takeIf { it >= 0 }?.let { r.get(it) as String? }?.let { key to it } }
+            .mapNotNull { (key, f) ->
+                r.indexOf(f).takeIf { it >= 0 }?.let { r.get(it) as String? }?.let { key to form.of(it) }
+            }
             .toMap()
 
     private companion object {

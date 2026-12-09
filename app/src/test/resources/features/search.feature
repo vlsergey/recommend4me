@@ -56,6 +56,24 @@ Feature: The search of the works by their words and their meaning
       | work | found in | by    | marked                 |
       | sl1  | part:p1  | words | lantern by the harbour |
 
+  Scenario: A word the site hyphenated by soft hyphens is found by the word as it is read, and marked whole
+    The sites hyphenate their texts by soft hyphens, which nobody sees. The texts are kept as the site gave them, and
+    the search reads them normalized: the letters around one a word, the place found marked from its first letter to
+    its last.
+    Given the site "penneda" has the works:
+      | work | title  | authors        |
+      | sh1  | Письмо | sh-ann:Ann Owl |
+    And the user answers on the works of "penneda":
+      | work | field     | value | answer |
+      | sh1  | languages | ru    | yes    |
+    And the work "sh1" of "penneda" has the chapters, "¦" standing for a soft hyphen:
+      """
+      Гел¦лерт Грин¦де¦вальд пишет письмо из Нур¦мен¦гарда.
+      """
+    Then the search of "penned" by "Нурменгарда" finds:
+      | work | by    | marked      |
+      | sh1  | words | Нурменгарда |
+
   Scenario: The order of the works found is learnt of the user's word on the snippets they were shown with
     Both works hold every word of the line, found by them whatever the closeness by meaning learnt of the words on
     them: of a work found by its meaning alone, a snippet judged not to answer is pushed below the floor of the meaning

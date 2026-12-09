@@ -7,6 +7,7 @@ import io.github.vlsergey.recommend4me.search.PlaceShown
 import io.github.vlsergey.recommend4me.search.SearchPlace
 import io.github.vlsergey.recommend4me.source.SourceStore
 import io.github.vlsergey.recommend4me.tag.TagVectorRepository
+import io.github.vlsergey.recommend4me.text.TextForm
 import io.github.vlsergey.recommend4me.vector.Vectors
 import java.net.URLEncoder
 import java.nio.charset.StandardCharsets
@@ -132,7 +133,7 @@ internal class TagPlaces(
     /** The text of the part [partId] and where its pieces lie in it; null of a part of no text kept. */
     private fun textOf(partId: String): PartText? =
         texts.getOrPut(partId) {
-            store.parts.text(itemId, partId)?.let { (part, text) ->
+            store.parts.text(itemId, partId, TextForm.ORIGINAL)?.let { (part, text) ->
                 PartText(part.title, text, reading.pieces.pieceSpans(text))
             }
         }

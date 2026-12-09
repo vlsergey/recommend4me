@@ -7,6 +7,7 @@ import io.github.vlsergey.recommend4me.fulltext.TextWindow
 import io.github.vlsergey.recommend4me.item.ItemKey
 import io.github.vlsergey.recommend4me.piece.FittedPieces
 import io.github.vlsergey.recommend4me.source.SourceStore
+import io.github.vlsergey.recommend4me.text.TextForm
 import org.springframework.context.ApplicationEventPublisher
 
 /**
@@ -86,7 +87,7 @@ internal class ChapterEncoding(private val with: Encoding, private val events: A
 
     /** The parts of the [batch] encoded, the works of windows changed kept in [encoded]. */
     fun encode(batch: Batch, encoded: MutableSet<ItemKey>) {
-        val todo = timed("texts read") { batch.source.parts.windows.texts(batch.parts) }
+        val todo = timed("texts read") { batch.source.parts.windows.texts(batch.parts, TextForm.ORIGINAL) }
         if (todo.isEmpty()) return
         parts += todo.size
         chars += todo.sumOf { it.content.length.toLong() }

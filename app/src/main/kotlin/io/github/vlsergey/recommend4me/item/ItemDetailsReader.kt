@@ -36,6 +36,7 @@ import io.github.vlsergey.recommend4me.source.TypeStore
 import io.github.vlsergey.recommend4me.source.downloadsPages
 import io.github.vlsergey.recommend4me.suggestion.FacetSuggestions
 import io.github.vlsergey.recommend4me.suggestion.ModelValues
+import io.github.vlsergey.recommend4me.text.TextForm
 import io.github.vlsergey.recommend4me.textvector.TextVectors
 import io.github.vlsergey.recommend4me.work.WorkClusters
 import io.github.vlsergey.recommend4me.work.Works
@@ -196,7 +197,7 @@ class ItemDetailsReader(
                 ) {
                     true
                 },
-            texts = textValues(store, store.items.texts(key.id), fields),
+            texts = textValues(store, store.items.texts(key.id, TextForm.ORIGINAL), fields),
             allNumbers = numberValues(store, store.items.numbers(key.id), fields, withSite = false),
             // Of a graded work, what a model that had not seen it says is read apart (heldOut): it is
             // fitted for the asking, and every correction would wait a second or more for it
@@ -315,7 +316,7 @@ class ItemDetailsReader(
                 url = head.url,
                 authors = authors,
                 facets = siteFacets(s, had),
-                texts = textValues(s, s.items.texts(m.id), fields),
+                texts = textValues(s, s.items.texts(m.id, TextForm.ORIGINAL), fields),
                 numbers = numberValues(s, s.items.numbers(m.id), fields, withSite = true),
                 reviewCount = s.reviews.countOf(m.id),
                 pictureCount = s.pictures.ofItem(m.id, encoder).size,

@@ -2,6 +2,7 @@ package io.github.vlsergey.recommend4me.part
 
 import io.github.vlsergey.recommend4me.capture.CapturedHtml
 import io.github.vlsergey.recommend4me.review.ReviewStore
+import io.github.vlsergey.recommend4me.text.TextForm
 import io.github.vlsergey.recommend4me.vector.Vectors
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
@@ -138,21 +139,26 @@ class PartStore(folder: Path) : AutoCloseable {
     /** The HTML of the pages the source keeps ([CapturedHtml]). */
     val pages = CapturedHtml(db, handles[8])
 
-    fun text(itemId: String, partId: String): String? = db.get(texts, key(itemId, partId))?.toString(Charsets.UTF_8)
+    /** The text of the part [partId] of the item in the [form] asked; none of a part of none. */
+    fun text(itemId: String, partId: String, form: TextForm): String? =
+        db.get(texts, key(itemId, partId))?.let { form.of(it.toString(Charsets.UTF_8)) }
 
-    /** The texts of the parts [partIds] of the item, by part; a part of none left out. */
-    fun texts(itemId: String, partIds: Collection<String>): Map<String, String> =
-        multiGet(db, texts, itemId, partIds) { it.toString(Charsets.UTF_8) }
+    /** The texts of the parts [partIds] of the item in the [form] asked, by part; a part of none left out. */
+    fun texts(itemId: String, partIds: Collection<String>, form: TextForm): Map<String, String> =
+        multiGet(db, texts, itemId, partIds) { form.of(it.toString(Charsets.UTF_8)) }
 
     /**
      * The texts of the [parts] of many items — item and part — read by one MultiGet in the order of their keys: the
-     * store's files read one way along the disk, not a seek back and forth an item. A part of none left out.
+     * store's files read one way along the disk, not a seek back and forth an item. In the [form] asked; a part of none
+     * left out.
      */
-    fun texts(parts: Collection<Pair<String, String>>): Map<Pair<String, String>, String> {
+    fun texts(parts: Collection<Pair<String, String>>, form: TextForm): Map<Pair<String, String>, String> {
         val asked = parts.distinct().sortedWith(compareBy({ it.first }, { it.second }))
         if (asked.isEmpty()) return emptyMap()
         val values = db.multiGetAsList(List(asked.size) { texts }, asked.map { (item, part) -> key(item, part) })
-        return asked.indices.mapNotNull { i -> values[i]?.let { asked[i] to it.toString(Charsets.UTF_8) } }.toMap()
+        return asked.indices
+            .mapNotNull { i -> values[i]?.let { asked[i] to form.of(it.toString(Charsets.UTF_8)) } }
+            .toMap()
     }
 
     fun putText(itemId: String, partId: String, text: String) =

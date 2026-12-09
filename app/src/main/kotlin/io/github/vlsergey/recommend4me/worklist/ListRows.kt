@@ -13,6 +13,7 @@ import io.github.vlsergey.recommend4me.rating.Rating
 import io.github.vlsergey.recommend4me.source.FacetDef
 import io.github.vlsergey.recommend4me.source.FacetRole
 import io.github.vlsergey.recommend4me.source.SourceStore
+import io.github.vlsergey.recommend4me.text.TextForm
 import io.github.vlsergey.recommend4me.universe.UniverseFacet
 import io.github.vlsergey.recommend4me.work.WorkClusters
 import java.time.Instant
@@ -183,7 +184,7 @@ internal object ListRows {
     ): Map<Long, Map<String, String>> {
         val keys = ListTexts.textKeys(s.schema)
         if (keys.isEmpty()) return emptyMap()
-        val site = s.items.textsOf(ids, keys)
+        val site = s.items.textsOf(ids, keys, TextForm.ORIGINAL)
         val wanted = keys.toSet()
         val out = HashMap<Long, Map<String, String>>()
         (site.keys + fields.keys).forEach { id ->

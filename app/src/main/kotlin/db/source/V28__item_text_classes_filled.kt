@@ -3,6 +3,7 @@ package db.source
 import io.github.vlsergey.recommend4me.part.CharClasses
 import io.github.vlsergey.recommend4me.part.PartStore
 import io.github.vlsergey.recommend4me.progress.LoggedProgress
+import io.github.vlsergey.recommend4me.text.TextForm
 import java.sql.Connection
 import org.flywaydb.core.api.migration.BaseJavaMigration
 import org.flywaydb.core.api.migration.Context
@@ -35,7 +36,7 @@ class V28__item_text_classes_filled(private val store: PartStore) : BaseJavaMigr
                     c,
                     portion.map { (item, parts) ->
                         val sum = IntArray(CharClasses.NAMES.size)
-                        store.texts(item, parts).values.forEach { text ->
+                        store.texts(item, parts, TextForm.ORIGINAL).values.forEach { text ->
                             val own = text.toByteArray(Charsets.UTF_8)
                             val classes = CharClasses.of(own)
                             for (k in sum.indices) sum[k] += classes[k]

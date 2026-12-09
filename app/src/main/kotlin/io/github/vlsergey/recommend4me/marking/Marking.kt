@@ -18,6 +18,7 @@ import io.github.vlsergey.recommend4me.source.SourceStore
 import io.github.vlsergey.recommend4me.source.Stores
 import io.github.vlsergey.recommend4me.source.TextRole
 import io.github.vlsergey.recommend4me.suggestion.FacetSuggestions
+import io.github.vlsergey.recommend4me.text.TextForm
 import io.github.vlsergey.recommend4me.universe.UniverseFacet
 import io.github.vlsergey.recommend4me.universe.UniverseFacets
 import io.github.vlsergey.recommend4me.work.Works
@@ -171,7 +172,7 @@ class Marking(
                 val fields = s.corrections.fieldsOf(ids)
                 val description = s.schema.texts.firstOrNull { it.role == TextRole.DESCRIPTION }?.key
                 val line = s.schema.universeLine
-                val texts = s.items.textsOf(ids, listOfNotNull(description, line))
+                val texts = s.items.textsOf(ids, listOfNotNull(description, line), TextForm.ORIGINAL)
                 // The site's own tags: the facet the layer's tags are learnt from
                 val siteTags = s.schema.facets.firstOrNull { it.editable && it.examplesFrom != null }?.examplesFrom
                 val facets = if (siteTags == null) emptyMap() else s.items.facetsOf(ids)
@@ -225,7 +226,7 @@ class Marking(
             val s = stores.source(source) ?: return@forEach
             val fields = s.corrections.fieldsOf(ids)
             val line = s.schema.universeLine
-            val texts = if (line == null) emptyMap() else s.items.textsOf(ids, listOf(line))
+            val texts = if (line == null) emptyMap() else s.items.textsOf(ids, listOf(line), TextForm.ORIGINAL)
             s.items.heads(ids).forEach { (id, head) ->
                 val written = fields[id].orEmpty()
                 val said = line?.let { Corrected.texts(texts[id].orEmpty(), written)[it] }?.takeIf { it.isNotBlank() }

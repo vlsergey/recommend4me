@@ -4,6 +4,7 @@ import io.github.vlsergey.recommend4me.database.Database
 import io.github.vlsergey.recommend4me.database.source.tables.references.ITEM
 import io.github.vlsergey.recommend4me.database.source.tables.references.ITEM_FACET
 import io.github.vlsergey.recommend4me.source.SourceSchema
+import io.github.vlsergey.recommend4me.text.TextForm
 import java.nio.file.Files
 import java.sql.DriverManager
 import kotlin.test.assertEquals
@@ -48,10 +49,10 @@ class ItemsByInternalIdTest {
                 ItemRepository(db.dsl, listOf("annotation", "pairingsLine", "pairings"), emptyList(), SourceSchema()) {}
             val w1 = items.idOf("w1")!!
             val w2 = items.idOf("w2")!!
-            assertEquals(mapOf("annotation" to "A dragon", "pairingsLine" to "A/B"), items.texts(w1))
-            assertEquals(mapOf("annotation" to "A knight"), items.texts(w2))
+            assertEquals(mapOf("annotation" to "A dragon", "pairingsLine" to "A/B"), items.texts(w1, TextForm.ORIGINAL))
+            assertEquals(mapOf("annotation" to "A knight"), items.texts(w2, TextForm.ORIGINAL))
             items.setTexts(w2, mapOf("pairings" to "C/D"))
-            assertEquals(mapOf("annotation" to "A knight", "pairings" to "C/D"), items.texts(w2))
+            assertEquals(mapOf("annotation" to "A knight", "pairings" to "C/D"), items.texts(w2, TextForm.ORIGINAL))
             // A work's values bound to it by its number
             assertEquals(listOf("x"), items.facets(w1)["tag"])
 

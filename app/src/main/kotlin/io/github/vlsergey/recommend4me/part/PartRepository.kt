@@ -2,6 +2,7 @@ package io.github.vlsergey.recommend4me.part
 
 import io.github.vlsergey.recommend4me.database.source.tables.references.PART
 import io.github.vlsergey.recommend4me.source.PartData
+import io.github.vlsergey.recommend4me.text.TextForm
 import io.github.vlsergey.recommend4me.vector.Vectors
 import java.time.Instant
 import org.jooq.Condition
@@ -145,28 +146,38 @@ class PartRepository(private val db: DSLContext, private val store: PartStore) {
                 StoredPart(it.value1()!!, it.value2()!!, it.value3(), it.value4() == true, it.value5(), it.value6())
             }
 
-    fun text(itemId: Long, partId: String): Pair<StoredPart, String>? =
+    /** The part [partId] of the item and its text in the [form] asked; none of a part of no text. */
+    fun text(itemId: Long, partId: String, form: TextForm): Pair<StoredPart, String>? =
         db.selectFrom(PART).where(PART.ITEM_ID.eq(itemId), PART.PART_ID.eq(partId)).fetchOne()?.let {
             if (it.contentHash == null) return null
-            val content = store.text(itemId.toString(), partId) ?: return null
+            val content = store.text(itemId.toString(), partId, form) ?: return null
             StoredPart(it.partId!!, it.position!!, it.title, true, it.publishedAt, it.takenOffAt) to content
         }
 
-    /** The texts of the parts [partIds] of the item, by part, read of the store alone; a part of none left out. */
-    fun textsOf(itemId: Long, partIds: Collection<String>): Map<String, String> =
-        store.texts(itemId.toString(), partIds)
+    /**
+     * The texts of the parts [partIds] of the item in the [form] asked, by part, read of the store alone; a part of
+     * none left out.
+     */
+    fun textsOf(itemId: Long, partIds: Collection<String>, form: TextForm): Map<String, String> =
+        store.texts(itemId.toString(), partIds, form)
 
-    /** The texts of the [parts] of many items — item and part —, read of the store at once ([PartStore.texts]). */
-    fun textsOf(parts: Collection<Pair<Long, String>>): Map<Pair<Long, String>, String> =
-        store.texts(parts.map { (item, part) -> item.toString() to part }).mapKeys { (key, _) ->
+    /**
+     * The texts of the [parts] of many items — item and part — in the [form] asked, read of the store at once
+     * ([PartStore.texts]).
+     */
+    fun textsOf(parts: Collection<Pair<Long, String>>, form: TextForm): Map<Pair<Long, String>, String> =
+        store.texts(parts.map { (item, part) -> item.toString() to part }, form).mapKeys { (key, _) ->
             key.first.toLong() to key.second
         }
 
-    /** The texts of every part of the items [ids] that has one, in their order: item to (part, title, text). */
-    fun contentsOf(ids: Collection<Long>): Map<Long, List<Triple<String, String?, String>>> =
+    /**
+     * The texts of every part of the items [ids] that has one in the [form] asked, in their order: item to (part,
+     * title, text).
+     */
+    fun contentsOf(ids: Collection<Long>, form: TextForm): Map<Long, List<Triple<String, String?, String>>> =
         titlesOf(ids)
             .mapValues { (item, parts) ->
-                val texts = store.texts(item.toString(), parts.map { it.first })
+                val texts = store.texts(item.toString(), parts.map { it.first }, form)
                 parts.mapNotNull { (part, title) -> texts[part]?.let { Triple(part, title, it) } }
             }
             .filterValues { it.isNotEmpty() }

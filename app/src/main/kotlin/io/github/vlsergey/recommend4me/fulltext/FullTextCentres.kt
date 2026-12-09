@@ -6,6 +6,7 @@ import io.github.vlsergey.recommend4me.source.TypeStore
 import io.github.vlsergey.recommend4me.task.Task
 import io.github.vlsergey.recommend4me.task.Tasks
 import io.github.vlsergey.recommend4me.task.WholeKind
+import io.github.vlsergey.recommend4me.text.TextForm
 import io.github.vlsergey.recommend4me.worklist.WorkDocumentWriteEvent
 import io.github.vlsergey.recommend4me.worklist.WorkStage
 import java.time.Instant
@@ -91,8 +92,8 @@ class FullTextCentres(
         val texts =
             type.sources.flatMap { s ->
                 val meaningful = s.schema.texts.filter { it.searchByMeaning }.map { it.key }
-                s.parts.windows.sampleTexts(CHAPTERS) +
-                    if (meaningful.isEmpty()) emptyList() else s.items.sampleTexts(TEXTS, meaningful)
+                s.parts.windows.sampleTexts(CHAPTERS, TextForm.ORIGINAL) +
+                    if (meaningful.isEmpty()) emptyList() else s.items.sampleTexts(TEXTS, meaningful, TextForm.ORIGINAL)
             }
         val vectors = texts.chunked(BATCH).flatMap { encoder.encodeWindows(it).flatten() }
         if (vectors.size < LEAST) {
