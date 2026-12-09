@@ -3,8 +3,12 @@ package io.github.vlsergey.recommend4me.suggestion
 import io.github.vlsergey.recommend4me.matrix.Blas
 import io.github.vlsergey.recommend4me.matrix.Cublas
 import io.github.vlsergey.recommend4me.matrix.Floats
+import io.github.vlsergey.recommend4me.matrix.NoCardRoom
 import io.github.vlsergey.recommend4me.matrix.Simd
 import kotlin.concurrent.withLock
+import org.slf4j.LoggerFactory
+
+private val log = LoggerFactory.getLogger(Ensemble::class.java)
 
 /**
  * EVERY MODEL OF A FITTING IN ONE PRODUCT ([Bilinear], the same model and the same loss), OF THE ITEMS OF ONE PORTION
@@ -111,6 +115,7 @@ internal class Ensemble(
         get() = pairsOnCard != null
 
     override fun close() {
+        space?.close()
         pairsOnCard?.close()
         products.close()
     }
@@ -125,6 +130,41 @@ internal class Ensemble(
     }
 
     /**
+     * Whether the point and the gradient of every slot stay on the card: so while the search of the minima runs
+     * ([searchSpace] there), never while the descent walks the portions.
+     */
+    private var pointThere = false
+
+    private var space: SearchSpace<*>? = null
+
+    /**
+     * WHERE THE VECTORS OF THE SEARCHES OF THE MINIMA LIE ([WholeSearch]): on the card beside the point and the
+     * gradient already there, else in the main memory — the card without room for them refused ([NoCardRoom]). Made at
+     * the first asking and no sooner: a descent over the portions ([Descent]) asks for none and takes no room.
+     */
+    val searchSpace: SearchSpace<*>
+        get() = space ?: spaceMade().also { space = it }
+
+    private fun spaceMade(): SearchSpace<*> {
+        val step = stepOnCard
+        if (step != null) {
+            try {
+                val made = SearchOnCard(onCard!!.cublas, step.slots, points)
+                pointThere = true
+                return made
+            } catch (e: NoCardRoom) {
+                log.info("the vectors of the searches stay in the main memory: {}", e.message)
+            }
+        }
+        return SearchInMemory(size, points, grads)
+    }
+
+    /** The point of every slot in the main memory, where the processor's own work reads it. */
+    private fun pointToHost() {
+        if (pointThere) for (slot in 0 until count) space?.brought(slot)
+    }
+
+    /**
      * The loss of every model at its point into [losses], its gradient into the gradient of the point ([at]):
      * [Bilinear.lossAndGradient] of every model at once, of the items of the portion.
      */
@@ -133,13 +173,14 @@ internal class Ensemble(
     private fun evaluate(losses: FloatArray) {
         val onCardStep = stepOnCard
         if (onCardStep != null) {
-            onCardStep.step(count, losses, points, grads, gA)
+            onCardStep.step(count, losses, points, grads, gA, pointThere)
             return
         }
+        pointToHost()
         val kr = count * r
         // Uᵀ = Aᵀ Xᵀ and Vᵀ = Bᵀ Zᵀ + Eᵀ of every model, one product each
         var started = System.nanoTime()
-        products.coordinates(kr)
+        products.coordinates(kr, keep = false, pointThere = false)
         spent.features += System.nanoTime() - started
         started = System.nanoTime()
         values()
@@ -213,10 +254,11 @@ internal class Ensemble(
         Blas.wide {
             val card = stepOnCard?.takeIf { pairsThere }
             if (card != null) {
-                card.heldOut(m, count, points, into, unseen, unseenOf)
+                card.heldOut(m, count, points, into, unseen, unseenOf, pointThere)
                 return@wide
             }
-            products.coordinates(count * r)
+            pointToHost()
+            products.coordinates(count * r, keep = false, pointThere = false)
             values()
             for (model in 0 until count) heldOutOf(model, into[model], unseen[model], unseenOf(heldOut[model]))
         }

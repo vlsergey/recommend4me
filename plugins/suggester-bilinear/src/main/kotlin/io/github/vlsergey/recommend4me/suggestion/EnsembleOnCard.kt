@@ -23,19 +23,26 @@ internal class EnsembleOnCard(
     private val penalties: Penalties,
     private val timing: FitTiming,
 ) {
-    /** The point and the gradient of every slot on the card. */
-    private val slots = pairs.slots(onCard.aT, onCard.gA)
+    /** The point and the gradient of every slot on the card: where the search keeps them too ([SearchOnCard]). */
+    val slots = pairs.slots(onCard.aT, onCard.gA)
 
     /**
      * The loss of the first [k] slots into [losses], of their points in the main memory ([points], every slot's,
      * [Ensemble]'s — A sent by the items' features' product), every number of the step on the card, the gradients taken
      * back into [grads] and the slopes of A into [gA].
      */
-    fun step(k: Int, losses: FloatArray, points: Array<Pieces>, grads: Array<Pieces>, gA: Floats) {
-        slots.send(k, points)
+    fun step(
+        k: Int,
+        losses: FloatArray,
+        points: Array<Pieces>,
+        grads: Array<Pieces>,
+        gA: Floats,
+        pointThere: Boolean,
+    ) {
+        if (!pointThere) slots.send(k, points)
         val kr = k * r
         var at = System.nanoTime()
-        products.coordinates(kr, keep = true)
+        products.coordinates(kr, keep = true, pointThere = pointThere)
         at = timed(at) { timing.features += it }
         pairs.coordinates(k, onCard.aT)
         at = timed(at) { timing.rest += it }
@@ -47,8 +54,11 @@ internal class EnsembleOnCard(
         at = timed(at) { timing.features += it }
         pairs.finish(k, slotModel, penalties, slots, losses)
         timed(at) { timing.rest += it }
-        slots.bring(k, grads)
-        onCard.gA.download(gA, 0, 0, k * slots.sizes[0])
+        // Left here when the search reads the gradient here ([pointThere]): nothing of it crosses the bus
+        if (!pointThere) {
+            slots.bring(k, grads)
+            onCard.gA.download(gA, 0, 0, k * slots.sizes[0])
+        }
     }
 
     /**
@@ -65,14 +75,15 @@ internal class EnsembleOnCard(
         into: List<Bilinear.Held>,
         unseen: List<Bilinear.Held>,
         unseenOf: (Int) -> BooleanArray,
+        pointThere: Boolean,
     ) {
         val marks = IntArray(k * m)
         for (slot in 0 until k) {
             val of = unseenOf(heldOut[slotModel[slot]])
             for (v in 0 until m) if (of[v]) marks[slot * m + v] = 1
         }
-        slots.send(k, points)
-        products.coordinates(k * r, keep = true)
+        if (!pointThere) slots.send(k, points)
+        products.coordinates(k * r, keep = true, pointThere = pointThere)
         pairs.coordinates(k, onCard.aT)
         val sums = pairs.heldOut(k, slotModel, heldOut, marks, onCard.uT)
         for (slot in 0 until k) {

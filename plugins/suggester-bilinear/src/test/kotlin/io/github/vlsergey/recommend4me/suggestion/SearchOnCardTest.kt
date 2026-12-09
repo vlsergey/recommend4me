@@ -1,0 +1,110 @@
+package io.github.vlsergey.recommend4me.suggestion
+
+import io.github.vlsergey.recommend4me.matrix.Cublas
+import io.github.vlsergey.recommend4me.matrix.Floats
+import io.github.vlsergey.recommend4me.onnx.Onnx
+import io.github.vlsergey.recommend4me.onnx.defaultModelsDir
+import java.util.Random
+import kotlin.math.abs
+import kotlin.math.max
+import kotlin.test.Test
+import kotlin.test.assertTrue
+import org.junit.jupiter.api.Assumptions.assumeTrue
+
+/**
+ * The vectors of a search on the card ([SearchOnCard]) against those in the main memory ([SearchInMemory]): of the same
+ * point and gradient of the same slots, every operation the search takes of them gives the same numbers — within the
+ * digits a float tells of sums taken in another order on the card.
+ */
+class SearchOnCardTest {
+
+    /** The pieces of a model, as [EnsemblePoint.sizes] has them: of no meaning here but their lengths. */
+    private val sizes = intArrayOf(48, 32, 80, 5, Bilinear.PAIR)
+
+    private val slots = 3
+
+    @Test
+    fun `the vectors of the searches on the card do of a slot's point what those in memory do`() {
+        val dir = Onnx(defaultModelsDir(), gpu = true).cudaLibraries()
+        assumeTrue(dir != null, "no CUDA libraries")
+        val cublas = Cublas.open(dir!!)
+        assumeTrue(cublas != null, "no cuBLAS to run on")
+        val size = sizes.sum()
+        val inMemory = Sides()
+        val onCard = Sides()
+        CardRoom(cublas!!).use { room ->
+            val point = sizes.map { room.floats(slots.toLong() * it) }
+            val gradient = sizes.map { room.floats(slots.toLong() * it) }
+            point.forEachIndexed { q, piece -> piece.upload(onCard.point[q], 0, 0, slots * sizes[q]) }
+            gradient.forEachIndexed { q, piece -> piece.upload(onCard.gradient[q], 0, 0, slots * sizes[q]) }
+            val slotsOnCard = SlotsOnCard(point, gradient, sizes)
+            SearchInMemory(size, inMemory.pieces(inMemory.point), inMemory.pieces(inMemory.gradient)).use { memory ->
+                SearchOnCard(cublas, slotsOnCard, onCard.pieces(onCard.point)).use { card ->
+                    val told = walked(memory)
+                    val there = walked(card)
+                    told.forEachIndexed { k, number ->
+                        assertTrue(near(number, there[k]), "the number $k is ${there[k]} for $number")
+                    }
+                    for (slot in 0 until slots) card.brought(slot)
+                }
+            }
+        }
+        for (q in sizes.indices) {
+            val told = inMemory.point[q].toArray()
+            val there = onCard.point[q].toArray()
+            told.forEachIndexed { k, number ->
+                assertTrue(near(number, there[k]), "the point's piece $q, number $k, is ${there[k]} for $number")
+            }
+        }
+    }
+
+    /**
+     * Every operation of a search taken of the [space]'s vectors, of every slot: the dots they give, in their order —
+     * the point of a slot left written as the search leaves it.
+     */
+    private fun <V : SearchVector<V>> walked(space: SearchSpace<V>): List<Float> {
+        val told = mutableListOf<Float>()
+        val random = Random(11)
+        for (slot in 0 until slots) {
+            val x = space.vector()
+            val g = space.vector()
+            val d = space.vector()
+            x.readPoint(slot)
+            g.readGradient(slot)
+            told += x.dot(g)
+            d.copyFrom(g)
+            d.add(-0.5f, x)
+            told += d.dot(d)
+            d.scale(-2f)
+            told += x.dot(d)
+            x.put(FloatArray(space.size) { random.nextGaussian().toFloat() })
+            told += x.dot(d)
+            x.add(0.25f, d)
+            told += x.dot(x)
+            x.writePoint(slot)
+        }
+        return told
+    }
+
+    /** Whether [told] and [there] are the same within the digits a float tells of a sum taken in another order. */
+    private fun near(told: Float, there: Float) = abs(told - there) <= SIXTEEN_BITS * max(1f, abs(told))
+
+    /** The point and the gradient of every slot, piece by piece: one set of them, of random numbers. */
+    private inner class Sides {
+        private val random = Random(7)
+        val point = sizes.map { pieceOf(it) }
+        val gradient = sizes.map { pieceOf(it) }
+
+        /** The pieces of every slot over the [of] pieces of them all. */
+        fun pieces(of: List<Floats>) =
+            Array(slots) { slot -> Pieces(of.toTypedArray(), IntArray(sizes.size) { slot * sizes[it] }, sizes) }
+
+        private fun pieceOf(n: Int) =
+            Floats(slots * n).also { f -> for (k in 0 until slots * n) f[k] = random.nextGaussian().toFloat() }
+    }
+
+    private companion object {
+        /** What a float of sixteen bits tells: the card's sums are taken in another order than the processor's. */
+        const val SIXTEEN_BITS = 1e-3f
+    }
+}

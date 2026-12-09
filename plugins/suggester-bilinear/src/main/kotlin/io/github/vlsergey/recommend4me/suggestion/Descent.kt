@@ -162,6 +162,12 @@ internal class Descent(
             val features = if (ensemble.featuresOnCard) ON_CARD else ON_PROCESSOR
             return features + if (ensemble.pairsOnCardUsed) ", the pairs and names on the card" else ""
         }
+
+        /** [placeOf] with where the vectors of the searches of the minima lie ([SearchSpace]). */
+        fun placeOfSearch(ensemble: Ensemble): String {
+            val vectors = if (ensemble.searchSpace.onCard) "on the card" else "in the main memory"
+            return placeOf(ensemble) + ", the searches' vectors $vectors"
+        }
     }
 }
 

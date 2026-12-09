@@ -19,9 +19,10 @@ internal interface ItemProducts : AutoCloseable {
 
     /**
      * Uᵀ = Aᵀ Xᵀ of the first [kr] rows of Aᵀ — every model; of the card, left there when the pairs are worked out
-     * there ([keep]).
+     * there ([keep]), and Aᵀ read there when the point is kept there too ([pointThere], [SearchOnCard]) rather than
+     * sent from the main memory.
      */
-    fun coordinates(kr: Int, keep: Boolean = false)
+    fun coordinates(kr: Int, keep: Boolean, pointThere: Boolean)
 
     /**
      * dAᵀ = dUᵀ X of the first [kr] rows; of the card, dU written there by the pairs there ([duOnCard]), taken back
@@ -67,7 +68,8 @@ internal class ProductsInMemory(
     /** A block's part of the products. */
     private val blockPart: ItemFeatures.Scratch = p.x.scratchOf(count * r)
 
-    override fun coordinates(kr: Int, keep: Boolean) = p.x.transposedCoordinates(aT, kr, uT, blockPart)
+    override fun coordinates(kr: Int, keep: Boolean, pointThere: Boolean) =
+        p.x.transposedCoordinates(aT, kr, uT, blockPart)
 
     override fun gradient(kr: Int, duOnCard: Boolean, bringBack: Boolean) =
         p.x.transposedGradient(duT, kr, gA, blockPart)
@@ -116,9 +118,10 @@ internal class ProductsOnCard(
      * Uᵀ = Aᵀ Xᵀ of the first [kr] rows of Aᵀ — every model: the vectors' part on the card when they are there, onto
      * the ones' part made there; Aᵀ sent there first.
      */
-    override fun coordinates(kr: Int, keep: Boolean) {
+    override fun coordinates(kr: Int, keep: Boolean, pointThere: Boolean) {
         val c = this
-        c.aT.upload(host.aT, 0, 0, kr * dx)
+        // Aᵀ is already here when the search keeps the point here ([pointThere]): nothing of it crosses the bus
+        if (!pointThere) c.aT.upload(host.aT, 0, 0, kr * dx)
         // The weights as brain floating point, for the tensor cores' products
         c.kernels.launch("floats_to_bf16", kr.toLong() * dx, kr.toLong() * dx, c.aT, c.halves.a)
         c.kernels.launch("ones_coordinates", kr.toLong() * n, kr, n, dx, c.ones.at, c.ones.features, c.aT, c.uT)

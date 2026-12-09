@@ -1,7 +1,6 @@
 package io.github.vlsergey.recommend4me.suggestion
 
 import io.github.vlsergey.recommend4me.matrix.Cublas
-import io.github.vlsergey.recommend4me.matrix.Floats
 import java.util.concurrent.CancellationException
 
 /**
@@ -82,46 +81,50 @@ internal class WholeSearch(
         val own = EnsemblePoint(width, rank, design.itemWidth, design.valueWidth, m)
         val ofGroup = IntArray(width) { folds[groups[0][it]] }
         Ensemble(problem, rank, slots, ofGroup, card, own, timing).use { ensemble ->
-            where = Descent.placeOf(ensemble)
+            where = Descent.placeOfSearch(ensemble)
             groups.forEach { models ->
                 models.forEachIndexed { k, q ->
                     slots.shared[k] = penalties.shared[q]
                     slots.own[k] = penalties.own[q]
                 }
-                search(ensemble, own, models, starts)
+                searched(ensemble.searchSpace, ensemble, own, models, starts)
                 ensemble.heldOut(models.map { held[it] }, models.map { unseen[it] }, unseenOf)
-                models.forEachIndexed { k, q -> point.put(q, own.take(k)) }
+                models.forEachIndexed { k, q ->
+                    ensemble.searchSpace.brought(k)
+                    point.put(q, own.take(k))
+                }
             }
         }
     }
 
     /**
-     * The [models]' searches from their [starts] in the [ensemble] of the point [own], a slot each, till every one is
-     * done: their minima left in their slots.
+     * The [models]' searches from their [starts] in the [ensemble] of the point [own], a slot each, their vectors of
+     * the [space], till every one is done: their minima left in their slots.
      */
-    private fun search(ensemble: Ensemble, own: EnsemblePoint, models: List<Int>, starts: List<FloatArray>) {
-        val size = own.layout.size
-        val points = Array(models.size) { own.pieces(it, gradient = false) }
-        val grads = Array(models.size) { own.pieces(it, gradient = true) }
-        val searches = models.map { q ->
-            ModelSearch(size, MAX_STEPS).also { s ->
-                s.begin(Floats(size).also { it.put(own.layout.ordered(starts[q]), 0, 0, size) })
-            }
+    private fun <V : SearchVector<V>> searched(
+        space: SearchSpace<V>,
+        ensemble: Ensemble,
+        own: EnsemblePoint,
+        models: List<Int>,
+        starts: List<FloatArray>,
+    ) {
+        val searches = models.mapIndexed { k, q ->
+            ModelSearch(space, k, MAX_STEPS).also { it.begin(own.layout.ordered(starts[q])) }
         }
         val losses = FloatArray(ensemble.count)
         while (searches.any { !it.done }) {
             if (stop()) throw CancellationException("the fitting is given up")
             var at = System.nanoTime()
-            searches.forEachIndexed { k, s -> s.propose(points[k]) }
+            space.holding { searches.forEach { it.propose() } }
             timing.moves += System.nanoTime() - at
             ensemble.step(losses)
             at = System.nanoTime()
-            searches.forEachIndexed { k, s -> s.answer(losses[k], points[k], grads[k]) }
+            space.holding { searches.forEachIndexed { k, s -> s.answer(losses[k]) } }
             timing.moves += System.nanoTime() - at
             timing.rounds++
         }
         // The minima written back: the last points proposed were the searches' trials
-        searches.forEachIndexed { k, s -> s.propose(points[k]) }
+        space.holding { searches.forEach { it.propose() } }
     }
 
     private companion object {

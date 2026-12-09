@@ -1,7 +1,5 @@
 package io.github.vlsergey.recommend4me.suggestion
 
-import io.github.vlsergey.recommend4me.matrix.Floats
-import io.github.vlsergey.recommend4me.matrix.Simd
 import kotlin.math.abs
 import kotlin.math.sqrt
 
@@ -10,24 +8,32 @@ import kotlin.math.sqrt
  * 7.4 and 7.5), A POINT AT A TIME: it names the point it wants the function at ([propose]) and is told what the
  * function is there ([answer]) — so that every model's point of a fitting is worked out in one product of them all
  * ([Ensemble]). The last [MEMORY] steps and changes of the gradient stand for the inverse Hessian; each step is
- * searched back from the full one until the function falls enough (Armijo). In single precision, as the model is, its
- * numbers off the heap, made once for the whole search — not the scorers' search of `libs/optim`, of doubles on the
- * heap: of a model of 700 thousand numbers, every fold's history of ten steps, half a gigabyte of the heap and every
- * point copied between the two precisions a step.
+ * searched back from the full one until the function falls enough (Armijo). In single precision, as the model is — not
+ * the scorers' search of `libs/optim`, of doubles on the heap: of a model of 700 thousand numbers, every fold's history
+ * of ten steps, half a gigabyte of the heap and every point copied between the two precisions a step.
+ *
+ * The vectors of the search lie where the fitting's [space] keeps them — on the card beside the point whose loss and
+ * gradient are made there, else in the main memory ([SearchSpace]) —, and the point and the gradient of its [slot] of
+ * the ensemble are read and written through them: this holds the rule of the search alone, nothing of where its numbers
+ * are.
  *
  * It ends when the value falls by less than a float can tell of the value itself, when the gradient is nought, or after
  * [maxSteps] steps — of the value itself, not of one, as the search of a whole problem ended before it was fitted a
  * portion at a time: of a loss of 0.005, as of most facets, that ended it at its sixth step, of author.today's tags at
  * λ = 0.1 a held-out loss of 0.0046 for 0.0035.
  */
-internal class ModelSearch(private val size: Int, private val maxSteps: Int) {
+internal class ModelSearch<V : SearchVector<V>>(
+    private val space: SearchSpace<V>,
+    private val slot: Int,
+    private val maxSteps: Int,
+) {
     /** The point reached: the minimum once [done]. */
-    private val x = Floats(size)
-    private val g = Floats(size)
-    private val d = Floats(size)
-    private val trial = Floats(size)
-    private val steps = List(MEMORY) { Floats(size) }
-    private val changes = List(MEMORY) { Floats(size) }
+    private val x = space.vector()
+    private val g = space.vector()
+    private val d = space.vector()
+    private val trial = space.vector()
+    private val steps = List(MEMORY) { space.vector() }
+    private val changes = List(MEMORY) { space.vector() }
     private val rhos = FloatArray(MEMORY)
     private val alphas = FloatArray(MEMORY)
 
@@ -45,68 +51,62 @@ internal class ModelSearch(private val size: Int, private val maxSteps: Int) {
         private set
 
     /** The search begun at [start], of the order of the model's pieces ([Pieces]). */
-    fun begin(start: Floats) = x.copy(start, 0, 0, size)
+    fun begin(start: FloatArray) = x.put(start)
 
-    /** The point the search wants the function at — the point reached once it is [done] — written into [point]. */
-    fun propose(point: Pieces) {
+    /** The point the search wants the function at — the point reached once it is [done] — written as its slot's. */
+    fun propose() {
         if (!started || done) {
-            point.write(x)
+            x.writePoint(slot)
             return
         }
-        trial.copy(x, 0, 0, size)
-        Simd.axpy(t, d, 0, trial, 0, size)
-        point.write(trial)
+        trial.copyFrom(x)
+        trial.add(t, d)
+        trial.writePoint(slot)
     }
 
-    /** The function at the point proposed: [loss], its gradient in [grad]; the [point] still holding it. */
-    fun answer(loss: Float, point: Pieces, grad: Pieces) {
+    /** The function at the point proposed: [loss], its gradient where the ensemble's step left the slot's. */
+    fun answer(loss: Float) {
         when {
             done -> {}
-            !started -> first(loss, grad)
+            !started -> first(loss)
             // A step too short to move the point by what a float can tell is the last one tried; a value no float
             // holds is no fall, and of the shortest step it ends the search where it is
             loss > fx + SUFFICIENT * t * slope || !loss.isFinite() ->
                 if (t >= RESOLUTION && loss.isFinite()) t *= BACKTRACK else done = true
-            else -> taken(loss, point, grad)
+            else -> taken(loss)
         }
     }
 
-    /** The function at the start: [loss], its gradient in [grad]. */
-    private fun first(loss: Float, grad: Pieces) {
+    /** The function at the start: [loss], its gradient the slot's. */
+    private fun first(loss: Float) {
         started = true
         fx = loss
-        grad.read(g)
+        g.readGradient(slot)
         if (!loss.isFinite() || !direction()) done = true
     }
 
-    /** The step to the [point] taken, the function there [loss], its gradient in [grad]. */
-    private fun taken(loss: Float, point: Pieces, grad: Pieces) {
+    /** The step to the point proposed taken, the function there [loss], its gradient the slot's. */
+    private fun taken(loss: Float) {
         // The step taken and the change of the gradient, into the ring's next place: only a step of positive curvature
         // stands for the Hessian
         val at = (oldest + remembered) % MEMORY
         val s = steps[at]
         val y = changes[at]
-        point.read(s)
-        Simd.axpy(-1f, x, 0, s, 0, size)
-        grad.read(y)
-        Simd.axpy(-1f, g, 0, y, 0, size)
-        val sy = dot(s, y)
+        s.readPoint(slot)
+        s.add(-1f, x)
+        y.readGradient(slot)
+        y.add(-1f, g)
+        val sy = s.dot(y)
         if (sy > 0f) {
             rhos[at] = 1f / sy
             if (remembered < MEMORY) remembered++ else oldest = (oldest + 1) % MEMORY
         }
-        point.read(x)
-        grad.read(g)
+        x.readPoint(slot)
+        g.readGradient(slot)
         val fell = fx - loss
         fx = loss
         step++
         done = (step > 1 && abs(fell) <= RESOLUTION * abs(fx)) || step >= maxSteps || !direction()
-    }
-
-    private fun dot(a: Floats, b: Floats) = Simd.dot(a, 0, b, 0, size)
-
-    private fun scale(c: Float, v: Floats) {
-        for (k in 0 until size) v[k] = v[k] * c
     }
 
     /**
@@ -114,51 +114,54 @@ internal class ModelSearch(private val size: Int, private val maxSteps: Int) {
      * algorithm 7.4), the step back to one; false when the gradient is nought.
      */
     private fun direction(): Boolean {
-        val gNorm = sqrt(dot(g, g))
+        val gNorm = sqrt(g.dot(g))
         if (gNorm == 0f || !gNorm.isFinite()) return false
-        d.copy(g, 0, 0, size)
+        d.copyFrom(g)
         for (r in remembered - 1 downTo 0) {
             val k = (oldest + r) % MEMORY
-            alphas[r] = rhos[k] * dot(steps[k], d)
-            Simd.axpy(-alphas[r], changes[k], 0, d, 0, size)
+            alphas[r] = rhos[k] * steps[k].dot(d)
+            d.add(-alphas[r], changes[k])
         }
         val gamma =
             if (remembered == 0) 1f / gNorm
             else {
                 val k = (oldest + remembered - 1) % MEMORY
-                dot(steps[k], changes[k]) / dot(changes[k], changes[k])
+                steps[k].dot(changes[k]) / changes[k].dot(changes[k])
             }
-        scale(gamma, d)
+        d.scale(gamma)
         for (r in 0 until remembered) {
             val k = (oldest + r) % MEMORY
-            val beta = rhos[k] * dot(changes[k], d)
-            Simd.axpy(alphas[r] - beta, steps[k], 0, d, 0, size)
+            val beta = rhos[k] * changes[k].dot(d)
+            d.add(alphas[r] - beta, steps[k])
         }
-        scale(-1f, d)
-        slope = dot(g, d)
+        d.scale(-1f)
+        slope = g.dot(d)
         if (slope >= 0) {
             // Not a descent: the history is forgotten, the gradient followed
             remembered = 0
             oldest = 0
-            d.copy(g, 0, 0, size)
-            scale(-1f / gNorm, d)
-            slope = dot(g, d)
+            d.copyFrom(g)
+            d.scale(-1f / gNorm)
+            slope = g.dot(d)
         }
         t = 1f
         return true
     }
 
-    private companion object {
+    companion object {
         /** The steps remembered: Nocedal and Wright advise 3 to 20; the middle of it. */
         const val MEMORY = 10
 
+        /** The vectors of one search: the point, the gradient, the direction, the trial, and the steps remembered. */
+        const val VECTORS = 4 + 2 * MEMORY
+
         /** The sufficient fall of the Armijo condition, c₁ of Nocedal and Wright (3.4). */
-        const val SUFFICIENT = 1e-4f
+        private const val SUFFICIENT = 1e-4f
 
         /** The least relative difference of two floats: a fall below it of the value is no fall a float can tell. */
         private val RESOLUTION = Math.ulp(1f)
 
         /** Backtracking by halves: ρ = ½ of Nocedal and Wright, algorithm 3.1. */
-        const val BACKTRACK = 0.5f
+        private const val BACKTRACK = 0.5f
     }
 }

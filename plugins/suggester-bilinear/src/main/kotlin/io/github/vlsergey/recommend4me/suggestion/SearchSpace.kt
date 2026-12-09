@@ -1,0 +1,113 @@
+package io.github.vlsergey.recommend4me.suggestion
+
+import io.github.vlsergey.recommend4me.matrix.Floats
+import io.github.vlsergey.recommend4me.matrix.Simd
+
+/**
+ * ONE VECTOR OF ONE MODEL'S SEARCH ([ModelSearch]) — as many numbers as a model's point has, wherever the vectors of a
+ * fitting's searches lie: in the main memory ([SearchInMemory]) or on the card ([SearchOnCard]). Its operations are
+ * those the search takes of them — a copy, an axpy, a dot, a scaling — and the point and the gradient of its slot of
+ * the ensemble, read and written where that ensemble's step wants them, not where this vector lies.
+ *
+ * The type is its own ([V]): the two kinds of vector are never mixed, and no operation casts one to the other.
+ */
+internal interface SearchVector<V : SearchVector<V>> {
+    /** The numbers of [other] copied here. */
+    fun copyFrom(other: V)
+
+    /** `this += c · other`. */
+    fun add(c: Float, other: V)
+
+    /** `Σ this[q] · other[q]`. */
+    fun dot(other: V): Float
+
+    /** `this *= c`. */
+    fun scale(c: Float)
+
+    /** The numbers [from] written here, in the order of the pieces ([TransposedLayout]). */
+    fun put(from: FloatArray)
+
+    /** The point of the [slot] of the ensemble read here. */
+    fun readPoint(slot: Int)
+
+    /** The gradient of the [slot] of the ensemble read here. */
+    fun readGradient(slot: Int)
+
+    /** Written as the point of the [slot] of the ensemble, where its step reads it. */
+    fun writePoint(slot: Int)
+}
+
+/**
+ * WHERE THE VECTORS OF THE SEARCHES OF ONE FITTING LIE: every search asks for its own ([vector]) and reads and writes
+ * the point and the gradient of its slot through them. On the card the point does not cross the bus while the search
+ * runs — the ensemble's step finds it there and leaves its gradient there — and is brought to the main memory once the
+ * search is done ([brought]); in the main memory the point and the gradient are the ensemble's own pieces
+ * ([EnsemblePoint]) and there is nothing to bring. Freed by [close].
+ */
+internal interface SearchSpace<V : SearchVector<V>> : AutoCloseable {
+    /** The numbers of one model. */
+    val size: Int
+
+    /** Whether the point and the gradient are on the card: the ensemble's step neither sends nor brings them. */
+    val onCard: Boolean
+
+    /** A vector of a search's own, nought: [ModelSearch.VECTORS] of them a search, no more. */
+    fun vector(): V
+
+    /** The point of the [slot] brought to the main memory, where the fitting reads it once the search is done. */
+    fun brought(slot: Int)
+
+    /** [body] while nothing else works on the card; of the main memory's vectors, [body] itself. */
+    fun <T> holding(body: () -> T): T
+}
+
+/**
+ * THE VECTORS OF THE SEARCHES IN THE MAIN MEMORY, beside the ensemble's point there ([EnsemblePoint]): a vector of its
+ * own numbers ([MemoryVector]), the point and the gradient of a slot the pieces of that point — already where the
+ * ensemble's step wants them, so [brought] does nothing.
+ */
+internal class SearchInMemory(
+    override val size: Int,
+    private val points: Array<Pieces>,
+    private val grads: Array<Pieces>,
+) : SearchSpace<MemoryVector> {
+    override val onCard = false
+
+    override fun vector() = MemoryVector(this, Floats(size))
+
+    override fun brought(slot: Int) = Unit
+
+    override fun <T> holding(body: () -> T): T = body()
+
+    override fun close() = Unit
+
+    /** The pieces of the point of the [slot]. */
+    internal fun point(slot: Int) = points[slot]
+
+    /** The pieces of the gradient of the [slot]. */
+    internal fun gradient(slot: Int) = grads[slot]
+}
+
+/** One vector of a search in the main memory: as many numbers off the heap, the operations SIMD's ([Simd]). */
+internal class MemoryVector(private val space: SearchInMemory, private val floats: Floats) :
+    SearchVector<MemoryVector> {
+    private val size = space.size
+
+    override fun copyFrom(other: MemoryVector) = floats.copy(other.floats, 0, 0, size)
+
+    override fun add(c: Float, other: MemoryVector) = Simd.axpy(c, other.floats, 0, floats, 0, size)
+
+    override fun dot(other: MemoryVector) = Simd.dot(floats, 0, other.floats, 0, size)
+
+    override fun scale(c: Float) {
+        for (k in 0 until size) floats[k] = floats[k] * c
+    }
+
+    override fun put(from: FloatArray) = floats.put(from, 0, 0, size)
+
+    override fun readPoint(slot: Int) = space.point(slot).read(floats)
+
+    override fun readGradient(slot: Int) = space.gradient(slot).read(floats)
+
+    override fun writePoint(slot: Int) = space.point(slot).write(floats)
+}

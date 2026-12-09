@@ -34,6 +34,16 @@ internal class SlotsOnCard(
     fun bring(k: Int, grads: Array<Pieces>) =
         moved(k, grads, gradient = true) { device, at, host, hostAt, n -> device.download(host, hostAt, at, n) }
 
+    /**
+     * Every piece of the point of the [slot], A among them, taken into [into]: what the search on the card leaves there
+     * ([SearchOnCard]), where the fitting reads the minimum.
+     */
+    fun bringPoint(slot: Int, into: Pieces) {
+        for (q in 0 until PIECES) {
+            point[q].download(into.floats[q], into.at[q], slot.toLong() * sizes[q], sizes[q])
+        }
+    }
+
     private inline fun moved(
         k: Int,
         pieces: Array<Pieces>,
