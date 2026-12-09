@@ -293,7 +293,8 @@ A reader never holds a long work whole; a work is read in portions and composed.
 6. **Order.** The universes' facts first, for a universe of many works (the matchers tell its canon by them); then the
    works by the lists' order. The dictionary is not sorted as a whole (owner, 2026-12-09):
    a tag is normalized — its group, its universes, its place in the hierarchy, merged or put away — when a work being
-   marked meets it.
+   marked meets it. What a tag means is read of the works that have it (the list filtered by it: their universes,
+   their other tags, their annotations), never guessed of its name alone (owner, 2026-12-09).
 
 ## 8. The questionnaires
 
