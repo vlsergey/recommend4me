@@ -19,8 +19,11 @@ javacpp = "1.5.14"
 openblas = "0.3.34-1.5.14"
 openapi-generator = "7.28.0"
 rocksdb = "11.14.0"
-# H2 stays on 2.4: 2.5.252, of Spring Boot 4.2.0, panicked on a file 2.4 wrote, compacting it as it opened
-# (fanfics.me's source, 2026-12-09: a page of a map dropped long before, unreadable), every request of the source failing
+# H2 stays on 2.4 till the release after 2.5.252: 2.5 reads a value of a transaction 2.4 wrote unfinished in another
+# layout, and its compaction, which reads the pages of a chunk 2.4 still counts live, failed on such a page left of an
+# old version (fanfics.me's source, 2026-12-09: "type: 244"; every live row of every file reads alike under both).
+# Fixed by H2's 57541a3 (2026-09-26, "Fix reading pre-2.5 transaction values during MVStore compaction and recovery"),
+# unreleased in 2.5.252
 h2 = { strictly = "2.4.240" }
 asm = "9.10.1"
 

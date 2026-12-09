@@ -11,9 +11,10 @@ updates:
       # Another ONNX Runtime is work on the card: every graph's memory measured again, the CUDA libraries it loads
       # (#156)
       - dependency-name: com.microsoft.onnxruntime:*
-      # H2 2.5 panicked compacting a file 2.4 wrote (2026-12-09): H2 stays on 2.4 till a file of every user is shown
-      # to open and compact under the next one
+      # H2 2.5.252 fails on pages of unfinished transactions 2.4 wrote (fixed by H2's 57541a3, after it): the next
+      # release is proposed
       - dependency-name: com.h2database:*
+        versions: ["2.5.252"]
 
   - package-ecosystem: npm
     directory: /frontend
