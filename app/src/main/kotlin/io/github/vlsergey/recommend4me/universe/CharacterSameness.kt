@@ -1,5 +1,6 @@
 package io.github.vlsergey.recommend4me.universe
 
+import io.github.vlsergey.recommend4me.character.CharacterEntries
 import io.github.vlsergey.recommend4me.database.dictionaries.tables.references.UNIVERSE_CHARACTER
 import io.github.vlsergey.recommend4me.database.dictionaries.tables.references.UNIVERSE_CHARACTER_CHOICE
 import io.github.vlsergey.recommend4me.draft.DictionaryChanges
@@ -42,6 +43,7 @@ class CharacterSameness(private val db: DSLContext, private val entries: Univers
                     .where(c.CATALOGUE.eq(key.catalogue), c.UNIVERSE_ID.eq(key.id), c.CHARACTER_ID.eq(other))
                     .execute()
             }
+            joined(t, key.catalogue, mains, was)
             // The works of the universes bound to the entry written anew in the index of the list: their characters
             DictionaryChanges(t)
                 .values(
@@ -49,6 +51,28 @@ class CharacterSameness(private val db: DSLContext, private val entries: Univers
                     FandomEntries(t).fandomsOf(key).map(FandomRepository::value),
                     Instant.now(),
                 )
+        }
+    }
+
+    /**
+     * The normalized characters of the entries of the [catalogue] joined as their entries are merged now ([mains]: the
+     * entry to the one it is merged into) — of two, the one of the entry merged into kept — and parted as they were and
+     * are no more ([was]), an entry merged in another universe still one character: the entry merged gets a character
+     * of its own, what was said of the two staying with the one it was merged into.
+     */
+    private fun joined(t: DSLContext, catalogue: String, mains: Map<String, String>, was: Map<String, String>) {
+        val entries = CharacterEntries(t)
+        entries.bind(catalogue, mains.keys + mains.values + was.keys + was.values)
+        val c = UNIVERSE_CHARACTER
+        was.filter { (other, main) -> mains[other] != main }
+            .keys
+            .filter { other ->
+                !t.fetchExists(c, c.CATALOGUE.eq(catalogue), c.CHARACTER_ID.eq(other), c.MAIN_ID.isNotNull)
+            }
+            .forEach { entries.part(catalogue, it) }
+        mains.forEach { (other, main) ->
+            val bound = entries.of(catalogue, listOf(other, main))
+            entries.merge(bound.getValue(other), bound.getValue(main))
         }
     }
 

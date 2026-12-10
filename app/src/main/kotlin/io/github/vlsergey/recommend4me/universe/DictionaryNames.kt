@@ -1,7 +1,10 @@
 package io.github.vlsergey.recommend4me.universe
 
+import io.github.vlsergey.recommend4me.character.CharacterEntries
 import io.github.vlsergey.recommend4me.database.Which
 import io.github.vlsergey.recommend4me.database.WholeKeys
+import io.github.vlsergey.recommend4me.database.dictionaries.tables.references.CHARACTER_ENTRY
+import io.github.vlsergey.recommend4me.database.dictionaries.tables.references.NORMALIZED_CHARACTER
 import io.github.vlsergey.recommend4me.database.dictionaries.tables.references.UNIVERSE
 import io.github.vlsergey.recommend4me.database.dictionaries.tables.references.UNIVERSE_CHARACTER
 import io.github.vlsergey.recommend4me.preferences.CatalogueEntity
@@ -26,8 +29,8 @@ internal constructor(
 ) {
 
     /**
-     * The names the user gave the universes and the characters [which] names ("<catalogue>:<id>") over the catalogue's,
-     * by their keys — every one only with what the queue gave: value to name.
+     * The names the user gave the universes [which] names ("<catalogue>:<id>") over the catalogue's, by their keys —
+     * every one only with what the queue gave: value to name.
      */
     fun localNames(which: Which<String>): Map<String, String> {
         val entities: Which<CatalogueEntity> =
@@ -40,11 +43,44 @@ internal constructor(
     }
 
     /**
-     * The name the user gives a universe or a character of [catalogue] over the catalogue's; null or blank takes it
-     * back.
+     * The names the user gave the characters of the entries [which] names ("<catalogue>:<id>") over the catalogue's —
+     * the names of their normalized characters —, by their keys; of every character only with what the queue gave:
+     * value to name.
      */
-    fun setLocalName(catalogue: String, id: String, name: String?, now: Instant) =
-        renames.rename(CatalogueEntity(catalogue, id), name, now)
+    fun characterLocalNames(which: Which<String>): Map<String, String> {
+        val e = CHARACTER_ENTRY
+        val n = NORMALIZED_CHARACTER
+        val values =
+            which.keysOr("every name the user gave a character")
+                ?: return db.select(e.SOURCE, e.ENTRY, n.NAME)
+                    .from(e)
+                    .join(n)
+                    .on(n.ID.eq(e.NORMALIZED))
+                    .where(n.NAME.isNotNull)
+                    .fetch()
+                    .associate { UniverseFacet.valueOf(it.value1()!!, it.value2()!!) to it.value3()!! }
+        val entries = CharacterEntries(db)
+        val bound =
+            byCatalogue(values).flatMap { (catalogue, ids) ->
+                entries.of(catalogue, ids).map { (id, character) -> UniverseFacet.valueOf(catalogue, id) to character }
+            }
+        val named = entries.localNames(bound.map { it.second })
+        return bound.mapNotNull { (value, character) -> named[character]?.let { value to it } }.toMap()
+    }
+
+    /**
+     * The name the user gives a universe or a character of [catalogue] over the catalogue's — of a character, its
+     * normalized character's; null or blank takes it back.
+     */
+    fun setLocalName(catalogue: String, id: String, name: String?, now: Instant) {
+        val entries = CharacterEntries(db)
+        val character =
+            entries.of(catalogue, listOf(id))[id]?.takeUnless {
+                db.fetchExists(UNIVERSE, UNIVERSE.CATALOGUE.eq(catalogue), UNIVERSE.UNIVERSE_ID.eq(id))
+            }
+        if (character != null) entries.setLocalName(character, name, now)
+        else renames.rename(CatalogueEntity(catalogue, id), name, now)
+    }
 
     /**
      * The name of every entry of [values] ("<catalogue>:<id>") the dictionary keeps — what a universe bound to it is
@@ -89,7 +125,7 @@ internal constructor(
                     }
                 query.where(WholeKeys.of(c.CATALOGUE, c.CHARACTER_ID, wanted)).fetch()
             }
-        val local = localNames(which)
+        val local = characterLocalNames(which)
         return rows.associate { r ->
             val id = r.value2()!!
             val name =
@@ -144,7 +180,7 @@ internal constructor(
                 return emptyMap()
             }
         val c = UNIVERSE_CHARACTER
-        val local = localNames(Which.of(values))
+        val local = characterLocalNames(Which.of(values))
         val out = HashMap<String, List<String>>()
         db.select(c.CATALOGUE, c.CHARACTER_ID, c.LABELS, c.ALIASES, c.NAMES)
             .from(c)

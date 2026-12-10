@@ -1,5 +1,6 @@
 package io.github.vlsergey.recommend4me.universe
 
+import io.github.vlsergey.recommend4me.character.CharacterEntries
 import io.github.vlsergey.recommend4me.database.Which
 import io.github.vlsergey.recommend4me.database.dictionaries.tables.references.SITE_WORK
 import io.github.vlsergey.recommend4me.database.dictionaries.tables.references.UNIVERSE_CHARACTER
@@ -55,12 +56,14 @@ class EntryRemoval(private val db: DSLContext, private val names: DictionaryName
         val going = goingOf(key, charactersOf(key))
         val works = db.transactionResult { c ->
             val t = c.dsl()
-            EntryAnswers.drop(t, key.catalogue, going).also { EntryRows.drop(t, key) }
+            EntryAnswers.drop(t, key.catalogue, going).also {
+                EntryRows.drop(t, key)
+                // Their characters with them, and the names the user gave those
+                CharacterEntries(t).drop(key.catalogue, going)
+            }
         }
-        val now = Instant.now()
-        namedOf(key, going).forEach { v ->
-            UniverseFacet.parse(v)?.let { (catalogue, id) -> names.setLocalName(catalogue, id, null, now) }
-        }
+        if (names.localNames(Which.of(listOf(key.value))).isNotEmpty())
+            names.setLocalName(key.catalogue, key.id, null, Instant.now())
         return itemsOf(works)
     }
 
@@ -86,7 +89,8 @@ class EntryRemoval(private val db: DSLContext, private val names: DictionaryName
 
     /** Of the entry [key] and its characters [going], the values of those the user gave a name. */
     private fun namedOf(key: UniverseKey, going: List<String>): Set<String> =
-        names.localNames(Which.of((listOf(key.id) + going).map { UniverseFacet.valueOf(key.catalogue, it) })).keys
+        names.localNames(Which.of(listOf(key.value))).keys +
+            names.characterLocalNames(Which.of(going.map { UniverseFacet.valueOf(key.catalogue, it) })).keys
 
     /** The items of the normalized [works], by their sources: by the index of the works. */
     private fun itemsOf(works: Set<Long>): Map<String, List<Long>> =

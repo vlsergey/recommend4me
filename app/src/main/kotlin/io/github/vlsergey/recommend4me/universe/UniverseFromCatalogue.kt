@@ -1,5 +1,6 @@
 package io.github.vlsergey.recommend4me.universe
 
+import io.github.vlsergey.recommend4me.character.CharacterEntries
 import io.github.vlsergey.recommend4me.database.dictionaries.tables.references.UNIVERSE
 import io.github.vlsergey.recommend4me.database.dictionaries.tables.references.UNIVERSE_CHARACTER
 import io.github.vlsergey.recommend4me.database.dictionaries.tables.references.UNIVERSE_CHARACTER_CLASS
@@ -145,7 +146,8 @@ internal class UniverseFromCatalogue(private val db: DSLContext) {
 
     /**
      * Every entry of the universe [universe] replaced by the [characters]; their statements and classes go before them
-     * — the database deletes nothing by itself (#38) —, written after.
+     * — the database deletes nothing by itself (#38) —, written after; an entry new to the dictionary given its
+     * normalized character.
      */
     private fun writeCharacters(
         t: DSLContext,
@@ -202,6 +204,9 @@ internal class UniverseFromCatalogue(private val db: DSLContext) {
                 )
             },
         )
+        // Every entry read is a character of its own, by its number, from the moment it is read: one read before is
+        // the character it was
+        CharacterEntries(t).bind(catalogue, characters.map { it.id })
     }
 
     /** The statements of every entry of the universe [universe]: an entry given twice states them once. */

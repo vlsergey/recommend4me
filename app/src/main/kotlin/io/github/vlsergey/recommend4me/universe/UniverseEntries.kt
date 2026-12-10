@@ -62,9 +62,11 @@ internal constructor(
         // The names the user gave the entries read alone, by their keys; of every universe, every one
         val local =
             when (which) {
-                is Which.Every -> names.localNames(which)
+                is Which.Every -> names.characterLocalNames(which)
                 is Which.Keys ->
-                    names.localNames(Which.of(rows.map { UniverseFacet.valueOf(it.catalogue!!, it.characterId!!) }))
+                    names.characterLocalNames(
+                        Which.of(rows.map { UniverseFacet.valueOf(it.catalogue!!, it.characterId!!) })
+                    )
             }
         rows.forEach { r ->
             val key = UniverseKey(r.catalogue!!, r.universeId!!)
