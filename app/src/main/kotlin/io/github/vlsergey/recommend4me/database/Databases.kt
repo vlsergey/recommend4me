@@ -170,7 +170,7 @@ class Databases(
                     d.name,
                     DataFolder.database(folder.root, d.name),
                     d.name,
-                    code = d.migrations.map { PluginCodeMigration(it, dictionaries.dsl) },
+                    code = d.migrations.map { PluginCodeMigration(it, dictionaries.dsl, folder.root) },
                 )
         }
 

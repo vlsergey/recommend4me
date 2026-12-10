@@ -30,13 +30,24 @@ interface PluginMigration {
     fun migrate(connection: Connection, dictionaries: DictionariesBefore)
 }
 
-/** What a migration of a plugin's database reads of the application's dictionaries, migrated before it. */
-fun interface DictionariesBefore {
+/**
+ * What a migration of a plugin's database reads of the application's dictionaries, migrated before it, and of the
+ * backups of the data the starts took.
+ */
+interface DictionariesBefore {
     /**
      * The number of the normalized character a value kept before the characters were numbers named (2026-12-10): an
      * entry of a catalogue ("wikidata:Q42"), an original character ("oc:female"), a name the user typed; null of none.
      */
     fun characterOfOldKey(key: String): Long?
+
+    /**
+     * What [read] reads of the plugin's database file [name] as the start backed it up right before the dictionaries'
+     * migration [version] ran, by a connection that writes nothing: null when that migration did not run on the
+     * dictionaries, made after it; refused when it ran and no backup taken before it is found. The characters V88 of
+     * the dictionaries merged by what they are based on, the plugin moved by their merges, are moved back so.
+     */
+    fun <T> backedUpBefore(version: String, name: String, read: (Connection) -> T): T?
 }
 
 /** The database files of the plugins ([PluginDatabase]), open, given by the application. */

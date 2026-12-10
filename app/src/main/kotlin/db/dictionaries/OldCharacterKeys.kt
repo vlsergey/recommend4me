@@ -1,6 +1,5 @@
 package db.dictionaries
 
-import io.github.vlsergey.recommend4me.plugin.DictionariesBefore
 import java.sql.Connection
 
 /**
@@ -9,7 +8,7 @@ import java.sql.Connection
  * original characters' "oc:female" and "oc:male" among them — is the character of that entry; any other, a word the
  * user typed, the character the user named so, any case — of several, the first made.
  */
-class OldCharacterKeys(private val c: Connection) : DictionariesBefore {
+class OldCharacterKeys(private val c: Connection) {
     /** The sources the dictionaries keep entries of the characters of: "wikidata", "oc". */
     private val sources: Set<String> =
         c.createStatement().use { s ->
@@ -24,7 +23,8 @@ class OldCharacterKeys(private val c: Connection) : DictionariesBefore {
         return if (source in sources || source == CATALOGUE) source to key.substringAfter(':') else null
     }
 
-    override fun characterOfOldKey(key: String): Long? {
+    /** The number of the character the old [key] names; null of none. */
+    fun characterOfOldKey(key: String): Long? {
         val entry = ofEntry(key)
         return if (entry != null)
             first("SELECT normalized FROM character_entry WHERE source = ? AND entry = ?", entry.first, entry.second)

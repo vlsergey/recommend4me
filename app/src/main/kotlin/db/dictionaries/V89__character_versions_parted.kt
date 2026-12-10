@@ -1,8 +1,6 @@
 package db.dictionaries
 
 import java.nio.file.Path
-import java.sql.Connection
-import java.time.LocalDateTime
 import java.time.ZoneId
 import org.flywaydb.core.api.migration.BaseJavaMigration
 import org.flywaydb.core.api.migration.Context
@@ -27,9 +25,16 @@ class V89__character_versions_parted(private val data: Path) : BaseJavaMigration
 
     override fun migrate(context: Context) {
         val c = context.connection
-        val ran = ranAt(c)
+        val ran = BackupBefore.ranAt(c, V88)
         c.createStatement().use { s ->
-            s.execute("UPDATE universe_character SET main_id = NULL WHERE main_id = original_id")
+            // A version's merge into its original goes; a pair's (#158) stays, of the user's word or the catalogue's
+            s.execute(
+                "UPDATE universe_character u SET main_id = NULL WHERE main_id = original_id " +
+                    "AND (same_as IS NULL OR same_as <> main_id) AND NOT EXISTS (SELECT 1 FROM " +
+                    "universe_character_choice ch WHERE ch.catalogue = u.catalogue " +
+                    "AND ch.universe_id = u.universe_id AND ch.character_id = u.character_id " +
+                    "AND ch.main_id IS NOT NULL)"
+            )
             s.execute(
                 "UPDATE universe_character SET version_of = NULL, original_id = NULL " +
                     "WHERE version_of IS NOT NULL OR original_id IS NOT NULL"
@@ -37,24 +42,14 @@ class V89__character_versions_parted(private val data: Path) : BaseJavaMigration
             s.execute("UPDATE universe SET languages = NULL")
         }
         if (ran == null) return
-        val backups = BackupBefore(data, ran)
-        val (taken, place) =
-            backups.newest() ?: error("No backup of the data before V88 ran at $ran: the characters it merged unknown")
-        val opened = backups.open(place, DICTIONARIES) ?: error("No dictionaries in the backup $place")
-        log.info("The characters merged since {} parted as the backup {} keeps them", taken, place)
-        opened.use { CharactersParted(c, it.connection, ran.atZone(ZoneId.systemDefault()).toOffsetDateTime()).part() }
+        log.info("The characters merged since V88 ran at {} parted as the backup before it keeps them", ran)
+        BackupBefore(data, ran).read(DICTIONARIES) { before ->
+            CharactersParted(c, before, ran.atZone(ZoneId.systemDefault()).toOffsetDateTime()).part()
+        }
     }
-
-    /** When V88 ran on this file; null of a file made after it. */
-    private fun ranAt(c: Connection): LocalDateTime? =
-        c.prepareStatement(
-                "SELECT \"installed_on\" FROM \"flyway_schema_history\" WHERE \"version\" = '88' AND \"type\" = 'SQL'"
-            )
-            .use { s ->
-                s.executeQuery().use { r -> if (r.next()) r.getTimestamp(1).toLocalDateTime() else null }
-            }
 
     private companion object {
         const val DICTIONARIES = "dictionaries"
+        const val V88 = "88"
     }
 }
