@@ -24,14 +24,14 @@ object ValueSearch {
     /**
      * The keys of the values of the [facet] of the source [store] named holding [query] — of the dictionary of
      * [universes], of a type that has them —; [holding] gives the keys of the facet's values holding any of some pieces
-     * of keys — of a pairing, its characters.
+     * of keys — of a pairing, its characters —, null where no pairing is searched for: a pairing found by none.
      */
     fun keysOf(
         store: SourceStore,
         universes: UniverseRepository?,
         facet: String,
         query: String,
-        holding: (Collection<String>) -> Set<String>,
+        holding: ((Collection<String>) -> Set<String>)?,
     ): Set<String> {
         val q = query.trim()
         if (q.isEmpty()) return emptySet()
@@ -44,7 +44,8 @@ object ValueSearch {
                 universes != null && facet == UniverseFacet.KEY ->
                     universes.search.universesHolding(q).map(FandomRepository::value).toSet()
                 universes != null && facet in UniverseFacet.CHARACTER_FACETS -> universes.search.charactersHolding(q)
-                universes != null && facet == UniverseFacets.PAIRINGS -> holding(universes.search.charactersHolding(q))
+                universes != null && facet == UniverseFacets.PAIRINGS ->
+                    holding?.invoke(universes.search.charactersHolding(q)).orEmpty()
                 else -> siteNamed(store, facet, q)
             }
         return named + made

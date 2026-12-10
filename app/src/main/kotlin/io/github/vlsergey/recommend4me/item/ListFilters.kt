@@ -137,7 +137,10 @@ class ListFilters(private val stores: Stores, private val indexes: ListIndexes) 
                 val nameKeys = HashMap<String, String>()
                 having.forEach { (s, def) ->
                     names += s.names(def.key, keys)
-                    keys.forEach { key -> s.nameKey(def.key, key)?.let { nameKeys.putIfAbsent(key, it) } }
+                    keys.forEach { key ->
+                        val nameKey = s.kinds.read(def.key, key)?.let { s.nameKey(def.key, it) }
+                        nameKey?.let { nameKeys.putIfAbsent(key, it) }
+                    }
                 }
                 having.forEach { (s, def) ->
                     val unnamed = keys.filter { it !in names }

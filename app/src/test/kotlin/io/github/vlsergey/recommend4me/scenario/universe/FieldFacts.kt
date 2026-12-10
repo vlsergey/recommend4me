@@ -19,9 +19,10 @@ import kotlin.test.assertTrue
  *   clear" and "not answered not clear" (as its card to mark by the value says);
  * - of the field — "site says" (the words of the sites above it), "all named" (yes, no, none), "offered in order" (the
  *   likeliest first, then those of no chance), "offered, every one of no chance" (some);
- * - of one value — "name of <value>", "name key of <value>", "offered by its names, unless a main one" ("<value>:
- *   <names>"), "given or offered, if the model gives it the universe <universe>" ("a character of <catalogue>"), "shown
- *   or offered, every pair of the main and the original characters" (a pair among them).
+ * - of one value — "name of <value>", "name key of <value>" ("none" of a value shown by its name), "offered by its
+ *   names, unless a main one" ("<value>: <names>"), "given or offered, if the model gives it the universe <universe>"
+ *   ("a character of <catalogue>"), "shown or offered, every pair of the main and the original characters" (a pair
+ *   among them).
  */
 class FieldFacts(private val steps: WorkFieldSteps) {
     fun check(field: Field, what: String, values: String) {
@@ -123,8 +124,10 @@ class FieldFacts(private val steps: WorkFieldSteps) {
         when {
             of != null -> {
                 val (property, token) = of.destructured
-                val value = field.shown.single { steps.matches(token, it.key, it.name) }
-                assertEquals(values, if (property == "name") value.name else value.nameKey, what)
+                val value =
+                    field.shown.singleOrNull { steps.matches(token, it.key, it.name) }
+                        ?: error("no one value $token among ${field.shown.map { "${it.key} (${it.name})" }}")
+                assertEquals(values, if (property == "name") value.name else value.nameKey ?: NONE, what)
             }
             ifGiven != null -> ifGiven(field, ifGiven.groupValues[1], values.removePrefix("a character of "))
             what == "offered by its names, unless a main one" -> byNames(field, values)

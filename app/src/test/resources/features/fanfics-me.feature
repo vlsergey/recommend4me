@@ -56,3 +56,13 @@ Feature: fanfics.me read by its job and a work read anew
     When the extension sends the page "https://fanfics.me/fic252474" saved as "source-fanfics-me/pages/fic-comments-closed.html"
     Then the site of the work "252474" of "fanfics.me" says:
       | commentsClosed | yes |
+
+  Scenario: The site's own characters by their ids are its own, of their names: its 1 and 2 no original characters
+    # Harry is the site's 1 and Hermione its 2; the original characters are the application's normalized 1 and 2
+    Given the extension sends the page "https://fanfics.me/fic252474" saved as "source-fanfics-me/pages/fic-characters.html"
+    Then the work "252474" of "fanfics.me" has of its pairing:
+      | what          | values             |
+      | name of 1     | Гарри Поттер       |
+      | name key of 1 | none               |
+      | name of 2     | Гермиона Грейнджер |
+      | name key of 2 | none               |

@@ -68,11 +68,11 @@ internal object CharacterAnswersMerge {
     /** A table of the user's answers on the works' values, its moment of the answer [said]; [marked]: of ✓ and ✕. */
     private class AnswerTable(
         val table: Table<*>,
-        val work: TableField<*, Long?>,
+        private val work: TableField<*, Long?>,
         val facet: TableField<*, String?>,
         val value: TableField<*, String?>,
-        val said: Field<*>,
-        val marked: Boolean,
+        private val said: Field<*>,
+        private val marked: Boolean,
     ) {
         /**
          * The answers on the [values] of the [facet] moved to the values [to] gives them: of a work answered on the new

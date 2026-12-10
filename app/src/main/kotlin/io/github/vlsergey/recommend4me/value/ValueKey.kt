@@ -94,8 +94,6 @@ sealed interface ValueKey {
     data class Word(private val key: String) : ValueKey {
         override val text: String
             get() = key
-
-        override fun toString() = text
     }
 }
 

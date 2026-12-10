@@ -11,7 +11,6 @@ import io.github.vlsergey.recommend4me.universe.UniverseFacet
 import io.github.vlsergey.recommend4me.universe.UniverseFacets
 import io.github.vlsergey.recommend4me.value.ValueKey
 import io.github.vlsergey.recommend4me.value.ValueKind
-import io.github.vlsergey.recommend4me.worklist.ListIndexes
 import java.time.Instant
 import org.springframework.http.HttpStatus
 import org.springframework.http.ResponseEntity
@@ -26,7 +25,6 @@ import org.springframework.web.bind.annotation.RestController
 @RestController
 class CharacterAnswersController(
     private val stores: Stores,
-    private val indexes: ListIndexes,
     private val answering: Answering,
 ) : CharacterAnswersApi {
 
@@ -101,7 +99,7 @@ class CharacterAnswersController(
     private fun ofName(store: SourceStore, facet: String, name: String): Long {
         val type = stores.typeOf(store.id)
         val universes = type.takeIf { it.type.universes }?.universes
-        val found = FacetValues.keyOf(store, universes, indexes.of(type.id), facet, name).toLongOrNull()
+        val found = FacetValues.keyOf(store, universes, facet, name).toLongOrNull()
         return found ?: store.characterNames.namedByUser(name) ?: store.characterNames.madeUp(name, Instant.now())
     }
 

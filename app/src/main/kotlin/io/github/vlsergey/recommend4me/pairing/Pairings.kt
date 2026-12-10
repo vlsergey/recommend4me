@@ -116,7 +116,7 @@ class Pairings(
                     PairingCharacter(
                         c.toLong(),
                         named[c]?.first ?: UniverseFacet.ORIGINAL_CHARACTERS[c] ?: c,
-                        UniverseFacet.originalCharacterKey(c),
+                        UniverseFacet.originalCharacterKey(ValueKey.Character(c.toLong())),
                     )
                 }
             Pairing(

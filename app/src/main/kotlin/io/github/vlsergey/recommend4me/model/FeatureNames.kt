@@ -203,7 +203,9 @@ private class ValueNames(features: Collection<String>, sources: List<SourceStore
      */
     private fun read(s: SourceStore, def: FacetDef, facetId: String, keys: List<String>, named: List<FacetCorrection>) {
         s.names(def.key, keys).forEach { (key, name) -> names.putIfAbsent(facetId to key, name) }
-        keys.forEach { key -> s.nameKey(def.key, key)?.let { nameKeys.putIfAbsent(facetId to key, it) } }
+        keys.forEach { key ->
+            s.kinds.read(def.key, key)?.let { s.nameKey(def.key, it) }?.let { nameKeys.putIfAbsent(facetId to key, it) }
+        }
         named.forEach { names.putIfAbsent(facetId to it.key.text, it.name!!) }
     }
 }

@@ -223,7 +223,7 @@ private class ShownWorks(
                         .map { k ->
                             DuplicateValue(
                                 valueNames[family]?.get(k) ?: given["$family:$k"] ?: k,
-                                s.nameKey(def.key, k),
+                                s.kinds.read(def.key, k)?.let { s.nameKey(def.key, it) },
                             )
                         }
                         .sortedBy { it.name },

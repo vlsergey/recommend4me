@@ -377,11 +377,10 @@ class SitePlugins {
 
         /**
          * The night city's hero and the person behind the mask (U6), each said the same as the other and neither the
-         * real name more than the other: one character, of the two the user chooses.
+         * real name more than the other: one character, of the two the user chooses; and a woman of the city besides.
          */
         private fun masks(languages: List<String>) =
-            listOf("M1" to "Night Owl", "M2" to "Owen Hart").map { (id, name) ->
-                val other = if (id == "M1") "M2" else "M1"
+            listOf("M1" to "Night Owl", "M2" to "Owen Hart", "M3" to "Nora Vale").map { (id, name) ->
                 val page = "https://fake.example/$id"
                 UniverseCharacter(
                     id,
@@ -391,7 +390,7 @@ class SitePlugins {
                     page,
                     languages,
                     listOf("K1"),
-                    sameAs = listOf(other),
+                    sameAs = MASKED[id].orEmpty(),
                 )
             }
 
@@ -426,6 +425,7 @@ class SitePlugins {
                     "https://fake.example/C2",
                     languages,
                     listOf("K1"),
+                    properties = if ("P1" in properties) mapOf("P1" to listOf("Space Captain")) else emptyMap(),
                 ),
                 UniverseCharacter(
                     "S1",
@@ -471,6 +471,9 @@ class SitePlugins {
 
             /** The universe of a hero and the person behind the mask, one character of two entries. */
             const val MASKS = "U6"
+
+            /** Of the night city, the hero and the person behind the mask each said the same as the other. */
+            val MASKED = mapOf("M1" to listOf("M2"), "M2" to listOf("M1"))
 
             /** The people of the saga of figures numbered, besides the two named. */
             private const val FIGURES_NUMBERED = 10

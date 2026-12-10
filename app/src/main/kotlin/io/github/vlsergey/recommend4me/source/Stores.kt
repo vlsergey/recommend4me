@@ -289,29 +289,29 @@ class SourceStore(
     }
 
     /**
-     * What the catalogue says of the values [keys] of a facet of universes or characters: key to description; none of
+     * What the catalogue says of the values [keys] of a facet of universes or characters: value to description; none of
      * any other.
      */
-    fun descriptions(facet: String, keys: Collection<String>): Map<String, String> =
-        if (keys.isEmpty()) emptyMap() else dictionaryNames?.descriptions(facet, keys).orEmpty()
+    fun descriptions(facet: String, keys: Collection<ValueKey>): Map<ValueKey, String> =
+        if (keys.isEmpty()) emptyMap() else byValues(keys, dictionaryNames?.descriptions(facet, keys.map { it.text }))
 
     /**
      * Every name the catalogue knows the values [keys] of a facet of characters by, for a search by any of them: key to
      * names; none of any other facet.
      */
-    fun allNames(facet: String, keys: Collection<String>): Map<String, List<String>> =
-        if (keys.isEmpty()) emptyMap() else dictionaryNames?.allNames(facet, keys).orEmpty()
+    fun allNames(facet: String, keys: Collection<ValueKey>): Map<ValueKey, List<String>> =
+        if (keys.isEmpty()) emptyMap() else byValues(keys, dictionaryNames?.allNames(facet, keys.map { it.text }))
 
     /**
      * The key of the words the value [key] of a facet is SHOWN by, when it is a value of the application's own — a
-     * standard value ("standard:facet.status.value.finished"), an original character ("standard:character.oc-female");
-     * null of any other, shown by its name. Its name ([names]) keeps one language all the same: the model and the
-     * search read it.
+     * standard value ("standard:facet.status.value.finished"), an original character ("standard:character.oc-female": a
+     * normalized character, by its type — a site's own value "1" is its word, shown by its name); null of any other,
+     * shown by its name. Its name ([names]) keeps one language all the same: the model and the search read it.
      */
-    fun nameKey(facet: String, key: String): String? =
-        schema.facet(facet)?.let { I18nKeys.standardValue(it, key) }
-            ?: UniverseFacet.originalCharacterKey(key)
-            ?: languageKey(facet, key)
+    fun nameKey(facet: String, key: ValueKey): String? =
+        schema.facet(facet)?.let { I18nKeys.standardValue(it, key.text) }
+            ?: (key as? ValueKey.Character)?.let(UniverseFacet::originalCharacterKey)
+            ?: languageKey(facet, key.text)
 
     /**
      * Of a language of the layer or of a site, the key it is shown by in the interface's language
@@ -496,3 +496,7 @@ class Stores(
 /** One tree of tags for every one of the facets of tags [tagFacets]; none when no tag is under another. */
 internal fun hierarchiesOf(tagFacets: Set<String>, tree: TagHierarchy): Map<String, TagHierarchy> =
     if (tagFacets.isEmpty() || tree.empty) emptyMap() else tagFacets.associateWith { tree }
+
+/** What [said] of the values [keys] by their texts, by the values. */
+private fun <T> byValues(keys: Collection<ValueKey>, said: Map<String, T>?): Map<ValueKey, T> =
+    if (said.isNullOrEmpty()) emptyMap() else keys.mapNotNull { k -> said[k.text]?.let { k to it } }.toMap()

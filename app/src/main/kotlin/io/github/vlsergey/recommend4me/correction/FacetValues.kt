@@ -79,8 +79,9 @@ object FacetValues {
         }
         // A value named but on no item yet — a universe of the dictionary — is a value all the same
         asked.forEach { if (it in names) uses.putIfAbsent(it, 0) }
+        val byText = values.associateBy { it.text }
         return uses.map { (key, n) ->
-            FacetValueUse(key, names[key] ?: key, n.coerceAtLeast(0), store.nameKey(facet, key))
+            FacetValueUse(key, names[key] ?: key, n.coerceAtLeast(0), byText[key]?.let { store.nameKey(facet, it) })
         }
     }
 
@@ -88,18 +89,12 @@ object FacetValues {
      * The key of a value the user names: a value of the facet with that name or key, any case — or a new one, its name
      * in lower case; of a facet of tags, none: a tag is named by [tagOfName]. Of a facet of the dictionary's entries
      * alone ([ENTRIES_ONLY]), an entry of that name, or a refusal: a name made up is a value no dictionary knows. The
-     * values of the name found by it ([ValueSearch]) — of a pairing, among those the works of the [index] of the list
-     * have —, not every value read.
+     * values of the name found by it ([ValueSearch]), not every value read; never a pairing, answered on by the numbers
+     * of its two characters alone.
      */
-    fun keyOf(
-        store: SourceStore,
-        universes: UniverseRepository?,
-        index: ListIndex,
-        facet: String,
-        name: String,
-    ): String {
+    fun keyOf(store: SourceStore, universes: UniverseRepository?, facet: String, name: String): String {
         val wanted = name.trim().lowercase()
-        val found = ValueSearch.keysOf(store, universes, facet, name.trim()) { pairingsOf(store, index, facet, it) }
+        val found = ValueSearch.keysOf(store, universes, facet, name.trim(), holding = null)
         val known =
             used(store, facet, found + wanted)
                 .filter { facet !in ENTRIES_ONLY || ofDictionary(facet, it.key) }

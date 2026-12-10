@@ -27,14 +27,14 @@ fun ItemFacetSuggestions.toApi(store: SourceStore) =
         facet = facet.key,
         labelKey = I18nKeys.facetLabel(store.id, facet),
         suggested =
-            store.descriptions(facet.key, suggested.map { it.key.text }).let { described ->
+            store.descriptions(facet.key, suggested.map { it.key }).let { described ->
                 suggested.map {
                     SuggestedValue(
                         key = it.key.text,
                         name = names[it.key] ?: it.key.text,
                         chance = it.chance,
-                        nameKey = store.nameKey(facet.key, it.key.text),
-                        description = described[it.key.text],
+                        nameKey = store.nameKey(facet.key, it.key),
+                        description = described[it.key],
                         // Of the tags, the number an answer names the tag by
                         tag = it.key.tag,
                         // Of the universes, the number an answer names the universe by
@@ -96,9 +96,9 @@ class SuggestionsController(
         val keys = found.candidates.map { it.key.text }
         val pages = if (type.type.universes) CataloguePages.pages(type.universes, facet, keys) else emptyMap()
         // And what it says of them: told apart by it when the names are alike
-        val described = store.descriptions(facet, keys)
+        val described = store.descriptions(facet, found.candidates.map { it.key })
         // And every name it goes by: found by any of them, as the work may name it
-        val named = store.allNames(facet, keys)
+        val named = store.allNames(facet, found.candidates.map { it.key })
         // And how else they are spelled: a character, a pairing found as a site spells its Japanese names
         val spelled = facet in SPELLED
         // Of the tags, the group of each and the universe it is of, by their keys: a tag not in the dictionary — merged
@@ -111,7 +111,7 @@ class SuggestionsController(
             val key = it.key.text
             val sort = it.key.tag?.let(sorts::get)
             val name = found.names[it.key] ?: key
-            val names = named[key]?.let { all -> (listOf(name) + all).distinct() }
+            val names = named[it.key]?.let { all -> (listOf(name) + all).distinct() }
             Candidate(
                 key = key,
                 // Of the tags, the number an answer names the tag by
@@ -122,12 +122,12 @@ class SuggestionsController(
                 character = it.key.character,
                 pairing = it.key.pairing?.toList(),
                 name = name,
-                nameKey = store.nameKey(facet, key),
+                nameKey = store.nameKey(facet, it.key),
                 chance = it.chance,
                 mentions = it.mentions,
                 named = it.named.takeIf { n -> n },
                 url = pages[key],
-                description = described[key],
+                description = described[it.key],
                 names = names,
                 spellings = if (spelled) NameSpellings.of(names ?: listOf(name)) else null,
                 group = sort?.let { s -> TagGroupKey.forValue(s.group) },

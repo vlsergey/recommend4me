@@ -39,7 +39,7 @@ internal class ShownFacets(
     /** Whether a facet of tags is among those asked for. */
     ofTags: Boolean,
     /** Of values read already, what the catalogue says of them, null of one it says nothing of: facet to key to it. */
-    private val described: Map<String, Map<String, String?>>,
+    private val described: Map<String, Map<ValueKey, String?>>,
     /** The marks of the work's characters: shown by them, their tags the work's by the hierarchy ([MarkedTags]). */
     marks: List<CharacterMark>,
 ) {
@@ -192,11 +192,10 @@ internal class ShownFacets(
             // What the catalogue says of a universe or a character shown: of those not read already, one read of the
             // facet's
             val given = described[def.key].orEmpty()
-            val read = store.descriptions(def.key, (keys + offered + removed).map { it.text }.filter { it !in given })
+            val read = store.descriptions(def.key, (keys + offered + removed).filter { it !in given })
             // Of a facet of tags, the group of every tag shown and the universe it is of ([sorts])
             fun info(key: ValueKey, corrected: FacetValueInfo.Corrected?, offer: Boolean = false) =
-                valueInfo(key, name(key), given[key.text] ?: read[key.text], corrected, offer)
-                    .withSort(key.tag?.let(sorts::get))
+                valueInfo(key, name(key), given[key] ?: read[key], corrected, offer).withSort(key.tag?.let(sorts::get))
             return ItemFacet(
                 facet = def.key,
                 labelKey = I18nKeys.facetLabel(store.id, def),
@@ -250,7 +249,7 @@ internal class ShownFacets(
                 character = key.character,
                 pairing = key.pairing?.toList(),
                 name = name,
-                nameKey = store.nameKey(def.key, key.text),
+                nameKey = store.nameKey(def.key, key),
                 corrected = corrected,
                 chance = own[key]?.chance,
                 likely = own[key]?.likely,

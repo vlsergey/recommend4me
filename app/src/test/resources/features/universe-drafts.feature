@@ -15,8 +15,8 @@ Feature: Characters and a universe drafted of a site's words by the dictionary, 
       | g1   | Wingmen | space | Space Pilot & Captain |
     Then the work "g1" of "draftsite" shows none of its characters:
       | Pilot |
-    # The universe added: its pilot is stated to be the site's "Space Pilot"; the captain has no tag of the site in the
-    # catalogue
+    # The universe added: its pilot is stated to be the site's "Space Pilot"; the captain's tag of the site, "Space
+    # Captain", the line names not
     When the user adds the universe "U2" of "fake"
     And the extension sends the works of "draftsite":
       | work | title         | tags  | pairings              |
@@ -160,3 +160,30 @@ Feature: Characters and a universe drafted of a site's words by the dictionary, 
     And the work "g2" of "draftsite" has of its characters:
       | what    | values |
       | drafted | none   |
+
+  Scenario: A romantic line of two characters of the dictionary drafts their pairing, the user's word over it
+    Given no universe is of an entry of the catalogue "fake"
+    And the user adds the universe "U2" of "fake"
+    And the extension sends the works of "draftsite":
+      | work | title         | tags  | pairings                  |
+      | g4   | Wing and wing | space | Space Pilot/Space Captain |
+    Then the work "g4" of "draftsite" has of its pairings:
+      | what    | values                |
+      | drafted | pair:fake:C1\|fake:C2 |
+    And the work "g4" of "draftsite" has of its characters:
+      | what    | values           |
+      | drafted | fake:C1, fake:C2 |
+    # Said and taken back: the draft as it was
+    When the user answers on the works of "draftsite":
+      | work | field    | value                 | answer |
+      | g4   | pairings | pair:fake:C1\|fake:C2 | yes    |
+    Then the work "g4" of "draftsite" has of its pairings:
+      | what     | values                |
+      | answered | pair:fake:C1\|fake:C2 |
+    When the user answers on the works of "draftsite":
+      | work | field    | value                 | answer     |
+      | g4   | pairings | pair:fake:C1\|fake:C2 | taken back |
+    Then the user said nothing of the "pairings" of the work "g4" of "draftsite"
+    And the work "g4" of "draftsite" has of its pairings:
+      | what    | values                |
+      | drafted | pair:fake:C1\|fake:C2 |

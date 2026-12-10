@@ -7,6 +7,7 @@ import io.github.vlsergey.recommend4me.refusal.Refusal
 import io.github.vlsergey.recommend4me.source.SourceSchema
 import io.github.vlsergey.recommend4me.universe.UniverseFacet
 import io.github.vlsergey.recommend4me.universe.UniverseFacetDefs
+import io.github.vlsergey.recommend4me.value.ValueKey
 import java.nio.file.Files
 import java.nio.file.Path
 import kotlin.test.Test
@@ -46,7 +47,9 @@ class StandardKeysTest {
             add(I18nKeys.facetLabel(SOURCE, def))
             def.standard?.values.orEmpty().forEach { v -> add(I18nKeys.standardValue(def, v.key)!!) }
         }
-        UniverseFacet.ORIGINAL_CHARACTERS.keys.forEach { add(UniverseFacet.originalCharacterKey(it)!!) }
+        listOf(UniverseFacet.ORIGINAL_FEMALE, UniverseFacet.ORIGINAL_MALE).forEach {
+            add(UniverseFacet.originalCharacterKey(ValueKey.Character(it))!!)
+        }
         addAll(FeatureNames.STANDARD_KEYS)
         Refusal.entries.forEach { add(it.key) }
     }

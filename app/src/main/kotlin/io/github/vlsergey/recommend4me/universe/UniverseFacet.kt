@@ -59,12 +59,15 @@ object UniverseFacet {
             ORIGINAL_MALE.toString() to "ОМП (оригинальный мужской персонаж)",
         )
 
-    /** The words of the original characters' names, by their values. */
-    private val ORIGINAL_WORDS = mapOf(ORIGINAL_FEMALE.toString() to "oc-female", ORIGINAL_MALE.toString() to "oc-male")
+    /** The words of the original characters' names, by their numbers. */
+    private val ORIGINAL_WORDS = mapOf(ORIGINAL_FEMALE to "oc-female", ORIGINAL_MALE to "oc-male")
 
-    /** The key of the name of an original character ("1" — "standard:character.oc-female"); null of any other value. */
-    fun originalCharacterKey(value: String): String? =
-        ORIGINAL_WORDS[value]?.let { I18nKeys.qualified(I18nKeys.STANDARD, "character.$it") }
+    /**
+     * The key of the name of an original character (1 — "standard:character.oc-female"); null of any other character. A
+     * normalized character alone: a site's own value of the same digits is no character of the application's.
+     */
+    fun originalCharacterKey(character: ValueKey.Character): String? =
+        ORIGINAL_WORDS[character.character]?.let { I18nKeys.qualified(I18nKeys.STANDARD, "character.$it") }
 
     /** The two facets of a work's characters: a character is in one of them, never in both. */
     val CHARACTER_FACETS = listOf(UniverseFacets.CHARACTERS, UniverseFacets.SECONDARY_CHARACTERS)

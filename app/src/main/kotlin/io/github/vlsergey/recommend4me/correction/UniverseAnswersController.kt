@@ -10,7 +10,6 @@ import io.github.vlsergey.recommend4me.universe.FandomRepository
 import io.github.vlsergey.recommend4me.universe.UniverseFacet
 import io.github.vlsergey.recommend4me.value.ValueKey
 import io.github.vlsergey.recommend4me.value.ValueKind
-import io.github.vlsergey.recommend4me.worklist.ListIndexes
 import org.springframework.http.HttpStatus
 import org.springframework.http.ResponseEntity
 import org.springframework.web.bind.annotation.RestController
@@ -24,7 +23,6 @@ import org.springframework.web.bind.annotation.RestController
 @RestController
 class UniverseAnswersController(
     private val stores: Stores,
-    private val indexes: ListIndexes,
     private val answering: Answering,
 ) : UniverseAnswersApi {
 
@@ -65,7 +63,7 @@ class UniverseAnswersController(
     private fun ofName(store: SourceStore, name: String): ValueKey {
         val type = stores.typeOf(store.id)
         val universes = type.takeIf { it.type.universes }?.universes
-        val key = FacetValues.keyOf(store, universes, indexes.of(type.id), FACET, name)
+        val key = FacetValues.keyOf(store, universes, FACET, name)
         return FandomRepository.idOf(key)?.let(ValueKey::Universe)
             ?: throw Refusal.NOT_IN_DICTIONARY.refuse(
                 HttpStatus.BAD_REQUEST,

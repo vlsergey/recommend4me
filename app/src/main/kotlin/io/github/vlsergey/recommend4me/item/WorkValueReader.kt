@@ -50,7 +50,7 @@ class WorkValueReader(private val suggestions: FacetSuggestions) {
         /**
          * Of values read already, what the catalogue says of them, null of one it says nothing of: facet to key to it.
          */
-        described: Map<String, Map<String, String?>> = emptyMap(),
+        described: Map<String, Map<ValueKey, String?>> = emptyMap(),
         /** The marks of the work's characters ([CharacterMark]): none read of a card. */
         marks: List<CharacterMark> = emptyList(),
         only: (String) -> Boolean,

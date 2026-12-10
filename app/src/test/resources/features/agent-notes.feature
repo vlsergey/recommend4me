@@ -423,18 +423,38 @@ Feature: The notes and the decisions of the AI agents
       | work | title     | tags   | annotation                    |
       | mk1  | The owl   | mkcity | The Night Owl leaps at night. |
     And the user answers on the works "mk1" of "notesite":
-      | field    | value      | answer |
-      | universe | U6 of fake | yes    |
+      | field      | value      | answer |
+      | universe   | U6 of fake | yes    |
+      | characters | fake:M2    | no     |
     When a reader says of the work "mk1" of "notesite":
-      | field      | group | role    | text                | quote                         | part |
-      | characters |       | central | The Night Owl leaps | The Night Owl leaps at night. | p0   |
+      | field      | group | role    | text                    | quote                         | part |
+      | characters |       | central | The Night Owl leaps     | The Night Owl leaps at night. | p0   |
+      | pairings   |       |         | The Night Owl and Nora  |                               |      |
     And the matcher finds the statement "The Night Owl leaps" of the work "mk1" of "notesite" said by:
       | fake:M1 |
-    # The hero and the person behind the mask one, the user saying which: the statement and the answer of the one kept
+    And the matcher finds the statement "The Night Owl and Nora" of the work "mk1" of "notesite" said by:
+      | pair:fake:M1\|fake:M3 |
+    # The hero and the person behind the mask one, the user saying which: the statements and the answers of the one
+    # kept, of a work answered on both the newest standing - the matcher's yes after the user's no
     When the user says the character "M2" of the entry "U6" of "fake" is the character
     Then the statements of the work "mk1" of "notesite" are:
-      | field      | text                | values    |
-      | characters | The Night Owl leaps | Owen Hart |
+      | field      | text                   | values                |
+      | characters | The Night Owl leaps    | Owen Hart             |
+      | pairings   | The Night Owl and Nora | Owen Hart / Nora Vale |
     And the answers on the work "mk1" of "notesite" are said by:
-      | field      | value   | by                        | answer |
-      | characters | fake:M2 | ai-notes/matcher-of-tests | yes    |
+      | field      | value                 | by                        | answer |
+      | characters | fake:M2               | ai-notes/matcher-of-tests | yes    |
+      | pairings   | pair:fake:M2\|fake:M3 | ai-notes/matcher-of-tests | yes    |
+
+  Scenario: A statement of a field of words matched: the work answered on by the value's word
+    Given the extension sends the works of "notesite":
+      | work | title     | tags   | annotation          |
+      | kw1  | The world | kwtale | A world of its own. |
+    When a reader says of the work "kw1" of "notesite":
+      | field | group | role | text                  | quote | part |
+      | kind  |       |      | A world of its own    |       |      |
+    And the matcher finds the statement "A world of its own" of the work "kw1" of "notesite" said by:
+      | original |
+    Then the answers on the work "kw1" of "notesite" are said by:
+      | field | value    | by                        | answer |
+      | kind  | original | ai-notes/matcher-of-tests | yes    |

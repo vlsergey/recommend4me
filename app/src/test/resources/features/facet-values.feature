@@ -19,3 +19,12 @@ Feature: The values of a facet found by a piece of their names
     And the values of the "pairings" of "penneda" found by "pilo" to add to a work include "pair:fake:C1|fake:C2"
     And the filter of the "pairings" of "penned" found by "capt" lists "pair:fake:C1|fake:C2"
     And the screen of the pairings lists "pair:fake:C1|fake:C2" named "Pilot / Captain", the user saying a work has it
+
+  Scenario: A value the user made up by its name is found by a piece of it
+    Given the extension sends the works of "penneda":
+      | work |
+      | fv9  |
+    When the user answers on the works of "penneda":
+      | work | field     | value   | answer |
+      | fv9  | languages | Klingon | yes    |
+    Then the values of the "languages" of "penneda" found by "kling" to add to a work include "klingon"

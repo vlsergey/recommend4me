@@ -24,6 +24,7 @@ import io.github.vlsergey.recommend4me.source.WantedPage
 import io.github.vlsergey.recommend4me.universe.CatalogueLookup
 import io.github.vlsergey.recommend4me.universe.CharacterDraft
 import io.github.vlsergey.recommend4me.universe.LayerDraft
+import io.github.vlsergey.recommend4me.universe.PairingDraft
 import io.github.vlsergey.recommend4me.universe.UniverseDraft
 import io.github.vlsergey.recommend4me.universe.UniverseFacets
 import java.time.Instant
@@ -292,23 +293,26 @@ class SiteSource(
     }
 
     /**
-     * Of a line of friends ("Space Pilot & Captain"), every name the catalogue states as its tag of one character
-     * alone: a main character. Of a fandom, the universe the catalogue states its name the tag of, one alone.
+     * Of a line of friends ("Space Pilot & Captain") or of a romantic one ("Space Pilot/Space Captain"), every name the
+     * catalogue states as its tag of one character alone: a main character; of a romantic line of two so found, their
+     * pairing. Of a fandom, the universe the catalogue states its name the tag of, one alone.
      */
     override fun draft(facets: Map<String, List<FacetValue>>, lookup: CatalogueLookup): List<LayerDraft> =
-        facets["pairing"]
-            .orEmpty()
-            .mapNotNull { it.name }
-            .filter { " & " in it }
-            .flatMap { line ->
-                line.split(" & ").mapNotNull { name ->
-                    lookup.characters("fake", "P1", name).singleOrNull()?.let {
-                        CharacterDraft(it, name)
-                    }
-                }
-            } +
+        facets["pairing"].orEmpty().mapNotNull { it.name }.flatMap { lineDrafts(it, lookup) } +
             facets["fandom"].orEmpty().mapNotNull { f ->
                 val name = f.name ?: f.key
                 lookup.universes("fake", "P1", name).singleOrNull()?.let { UniverseDraft(it, name) }
             }
+
+    private fun lineDrafts(line: String, lookup: CatalogueLookup): List<LayerDraft> {
+        val romantic = '/' in line
+        if (!romantic && " & " !in line) return emptyList()
+        val found =
+            line.split(if (romantic) "/" else " & ").mapNotNull { name ->
+                lookup.characters("fake", "P1", name).singleOrNull()?.let { name to it }
+            }
+        val characters = found.map { (name, character) -> CharacterDraft(character, name) }
+        return if (romantic && found.size == 2) characters + PairingDraft(found[0].second, found[1].second, line)
+        else characters
+    }
 }

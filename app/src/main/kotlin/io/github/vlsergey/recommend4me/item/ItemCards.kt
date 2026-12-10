@@ -274,8 +274,7 @@ class ItemCards(
         // What the catalogue says of them, read once for every card: a value it says nothing of told so, not asked
         // again
         private val described = shownKeys.mapValues { (facet, keys) ->
-            val texts = keys.map { it.text }
-            store.descriptions(facet, texts).let { d -> texts.associateWith { d[it] } }
+            store.descriptions(facet, keys).let { d -> keys.associateWith { d[it] } }
         }
 
         /** The facets on the card of every item, by its key. */
