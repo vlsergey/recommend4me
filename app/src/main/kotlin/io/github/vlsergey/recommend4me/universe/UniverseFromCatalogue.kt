@@ -1,6 +1,7 @@
 package io.github.vlsergey.recommend4me.universe
 
 import io.github.vlsergey.recommend4me.character.CharacterEntries
+import io.github.vlsergey.recommend4me.character.CharacterNames
 import io.github.vlsergey.recommend4me.database.dictionaries.tables.references.UNIVERSE
 import io.github.vlsergey.recommend4me.database.dictionaries.tables.references.UNIVERSE_CHARACTER
 import io.github.vlsergey.recommend4me.database.dictionaries.tables.references.UNIVERSE_CHARACTER_CLASS
@@ -20,7 +21,7 @@ import org.jooq.Query
  * catalogue says, with the classes of the entries and their statements of the properties asked for; the user's words on
  * its classes and entries are kept apart and stay.
  */
-internal class UniverseFromCatalogue(private val db: DSLContext) {
+internal class UniverseFromCatalogue(private val db: DSLContext, private val names: DictionaryNames) {
 
     /**
      * Adds the universe, or refreshes it: its name and every entry replaced by what the catalogue says now, with the
@@ -38,6 +39,7 @@ internal class UniverseFromCatalogue(private val db: DSLContext) {
             val t = tx.dsl()
             writeUniverse(t, catalogue, entry, properties, now)
             writeStatements(t, catalogue, entry)
+            keepNamesOfLeft(t, catalogue, entry.id, characters.mapTo(HashSet()) { it.id }, now)
             writeCharacters(t, catalogue, entry.id, characters)
             writeCharacterStatements(t, catalogue, entry.id, characters)
             writeCharacterClasses(t, catalogue, entry.id, characters)
@@ -109,6 +111,43 @@ internal class UniverseFromCatalogue(private val db: DSLContext) {
             .set(UNIVERSE.URL, entry.url.take(TEXT_WIDTH))
             .set(UNIVERSE.REFRESHED_AT, now)
             .execute()
+    }
+
+    /**
+     * THE CHARACTERS THE CATALOGUE LISTS NO MORE KEEP THE NAMES THEY WERE SHOWN BY: of the entries of the universe
+     * [universe] not among those [listed] now and of no other universe, the characters of no other entry are named so
+     * (their own names, [CharacterNames]) — the user's answers on them stay, and a character is never shown by its
+     * number. One the user named keeps that name.
+     */
+    private fun keepNamesOfLeft(t: DSLContext, catalogue: String, universe: String, listed: Set<String>, now: Instant) {
+        val c = UNIVERSE_CHARACTER
+        val left =
+            t.select(c.CHARACTER_ID)
+                .from(c)
+                .where(c.CATALOGUE.eq(catalogue), c.UNIVERSE_ID.eq(universe))
+                .fetch(c.CHARACTER_ID)
+                .filterNotNull()
+                .filter { it !in listed }
+        // By the index of the characters: those another universe has are named by it
+        val elsewhere =
+            left.chunked(BATCH).flatMapTo(HashSet()) { chunk ->
+                t.selectDistinct(c.CHARACTER_ID)
+                    .from(c)
+                    .where(c.CATALOGUE.eq(catalogue), c.CHARACTER_ID.`in`(chunk), c.UNIVERSE_ID.ne(universe))
+                    .fetch(c.CHARACTER_ID)
+            }
+        val gone = left.filter { it !in elsewhere }
+        if (gone.isEmpty()) return
+        val entries = CharacterEntries(t)
+        val alone = entries.orphanedBy(catalogue, gone)
+        val shown = names.entryNamesOf(gone.map { UniverseKey(catalogue, it) })
+        val named =
+            entries
+                .of(catalogue, gone)
+                .filterValues { it in alone }
+                .mapNotNull { (entry, id) -> shown[UniverseKey(catalogue, entry)]?.let { id to it.first } }
+                .toMap()
+        CharacterNames(t).keepNames(named, now)
     }
 
     /** The statements of the universe and of the works within it, replaced. */

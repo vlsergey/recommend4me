@@ -8,8 +8,8 @@ import org.jooq.impl.DSL
 /**
  * THE NAMES THE USER GIVES THE NORMALIZED CHARACTERS over the catalogues' ([CharacterEntries]), the character's own,
  * not an entry's: shown everywhere in their places, read in the works' texts as one more name of each; and a character
- * the user made up, of no entry, by the name typed. Read by the keys asked alone; written within the transaction [db]
- * is of, when it is one.
+ * the user made up, of no entry, by the name typed; and one its catalogue lists no more, by the name it was shown by.
+ * Read by the keys asked alone; written within the transaction [db] is of, when it is one.
  */
 class CharacterNames(private val db: DSLContext) {
 
@@ -37,6 +37,21 @@ class CharacterNames(private val db: DSLContext) {
                 }
             }
             .toMap()
+    }
+
+    /**
+     * The characters of [names], by their numbers, named so where nothing names them yet: those their catalogue lists
+     * no more, by the names they were shown by. One the user named keeps that name.
+     */
+    fun keepNames(names: Map<Long, String>, now: Instant) {
+        val n = NORMALIZED_CHARACTER
+        names.forEach { (id, name) ->
+            db.update(n)
+                .set(n.NAME, name.take(NAME_WIDTH))
+                .set(n.NAMED_AT, now)
+                .where(n.ID.eq(id), n.NAME.isNull)
+                .execute()
+        }
     }
 
     /** The name the user gives the character [id] over the catalogues'; null or blank takes it back. */

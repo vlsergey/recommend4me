@@ -3,6 +3,7 @@ package io.github.vlsergey.recommend4me.scenario.universe
 import io.cucumber.datatable.DataTable
 import io.cucumber.java.en.Then
 import io.cucumber.java.en.When
+import io.github.vlsergey.recommend4me.SitePlugins
 import io.github.vlsergey.recommend4me.api.model.UniverseCharacters
 import io.github.vlsergey.recommend4me.api.model.UniverseEntryBinding
 import io.github.vlsergey.recommend4me.api.model.UniverseKeyRef
@@ -26,7 +27,11 @@ import kotlin.test.assertNotNull
  * On its screen the user adds it of its entry, names it, has its characters read or not, asks for it anew, takes it off
  * its entry — told first what goes —, and says what it is to another: merged into it, under it, apart from it.
  */
-class UniverseSteps(private val universes: UniversesController, private val bindings: EntryBindingsController) {
+class UniverseSteps(
+    private val universes: UniversesController,
+    private val bindings: EntryBindingsController,
+    private val catalogue: SitePlugins.FakeCatalogue,
+) {
     /** The universe each entry was added as: catalogue and entry to the universe's value. */
     private val added = HashMap<Pair<String, String>, String>()
 
@@ -71,6 +76,20 @@ class UniverseSteps(private val universes: UniversesController, private val bind
     fun adds(universe: String, catalogue: String) {
         val value = universes.addUniverse(UniverseRef(catalogue, universe)).body!!.value
         added.put(catalogue to universe, value)?.let { assertEquals(it, value, "$universe of $catalogue added again") }
+    }
+
+    /**
+     * The universe of the catalogue read again while the catalogue lists the [character] of it no more, as an entry
+     * Wikidata takes out of a universe; listed again after.
+     */
+    @When("the user adds the universe {string} of {string} again, its character {string} no more listed")
+    fun addsWithout(universe: String, catalogue: String, character: String) {
+        this.catalogue.unlisted = setOf(character)
+        try {
+            adds(universe, catalogue)
+        } finally {
+            this.catalogue.unlisted = emptySet()
+        }
     }
 
     /** The catalogue does not answer of the universe: not added, the user told the catalogue is silent (502). */

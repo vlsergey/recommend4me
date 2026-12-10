@@ -279,3 +279,19 @@ Feature: The characters, the pairings and the universe of a work worked out with
     And the work "o2" of "universesite" has of its universe:
       | what    | values |
       | offered | none   |
+
+  Scenario: A character the catalogue lists no more keeps the name it was shown by, answered on as it was
+    Given the user adds the universe "U6" of "fake"
+    And the extension sends the works of "universesite":
+      | work | title    | tags  |
+      | nv1  | The vale | space |
+    And the user answers on the works of "universesite":
+      | work | field      | value   | answer |
+      | nv1  | characters | fake:M3 | yes    |
+    When the user adds the universe "U6" of "fake" again, its character "M3" no more listed
+    Then the work "nv1" of "universesite" shows among its characters:
+      | Nora Vale |
+    # Listed again: the same character, of the same name
+    When the user adds the universe "U6" of "fake"
+    Then the work "nv1" of "universesite" shows among its characters:
+      | Nora Vale |

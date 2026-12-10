@@ -134,7 +134,7 @@ class UniverseRepository(
     val characterPages = CharacterPages(db)
 
     /** What a catalogue answers of a universe, written into the dictionary, and how each was asked of it. */
-    private val fromCatalogue = UniverseFromCatalogue(db)
+    private val fromCatalogue = UniverseFromCatalogue(db, names)
 
     /** The entries asked of their catalogue again after a start. */
     internal val askedAgain = EntriesAskedAgain(db)

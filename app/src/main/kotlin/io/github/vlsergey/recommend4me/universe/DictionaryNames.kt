@@ -111,8 +111,9 @@ internal constructor(
     /**
      * The name every character of [values] (the numbers of their normalized characters) is shown by — the name the user
      * gave it, else the first of the names of the entry it goes by ([CharacterEntries.entriesOf]), as
-     * [UniverseCharacter.names] orders them — and its sex, of whichever universe of the dictionary has it; a character
-     * of no name known left out.
+     * [UniverseCharacter.names] orders them —, an original character by its word, and its sex, of whichever universe of
+     * the dictionary has it. A character of none of these — answered on as an entry the dictionary has no universe of —
+     * shown by the key of its entry ("wikidata:Q42"), never by its number; a number of no character left out.
      */
     fun characterNames(values: Collection<String>): Map<String, Pair<String, CharacterSex?>> {
         val numbers = values.mapNotNull { it.toLongOrNull() }.distinct()
@@ -125,7 +126,12 @@ internal constructor(
             .mapNotNull { n ->
                 val own = ofCharacter[n].orEmpty().mapNotNull { byEntry[it] }
                 val sex = own.firstNotNullOfOrNull { it.second }
-                val name = local[n] ?: own.firstOrNull()?.first ?: return@mapNotNull null
+                val name =
+                    local[n]
+                        ?: own.firstOrNull()?.first
+                        ?: UniverseFacet.ORIGINAL_CHARACTERS[n.toString()]
+                        ?: ofCharacter[n]?.firstOrNull()?.value
+                        ?: return@mapNotNull null
                 n.toString() to (name to sex)
             }
             .toMap()
@@ -134,7 +140,7 @@ internal constructor(
     /**
      * The name every entry of [keys] the dictionary keeps as a character is shown by, by the catalogue, and its sex.
      */
-    private fun entryNamesOf(keys: Collection<UniverseKey>): Map<UniverseKey, Pair<String, CharacterSex?>> {
+    fun entryNamesOf(keys: Collection<UniverseKey>): Map<UniverseKey, Pair<String, CharacterSex?>> {
         val wanted =
             keys
                 .groupBy({ it.catalogue }, { it.id })

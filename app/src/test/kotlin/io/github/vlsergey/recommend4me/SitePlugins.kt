@@ -310,6 +310,9 @@ class SitePlugins {
          */
         @Volatile var silent = false
 
+        /** The characters it lists no more, as a test says, and takes back. */
+        @Volatile var unlisted: Set<String> = emptySet()
+
         /**
          * A hull is a kind of vessel, a vessel a kind of craft; a sail a kind of craft too; a keel and a dinghy kinds
          * of vessel. Nothing while [silent].
@@ -356,7 +359,7 @@ class SitePlugins {
                 NINJAS -> ninjas(languages)
                 MASKS -> masks(languages)
                 else -> spaceCharacters(id, languages, properties)
-            }
+            }.filter { it.id !in unlisted }
 
         /**
          * The ninjas of the hidden village (U5), named in Russian as Wikidata names the Japanese, by Polivanov's
