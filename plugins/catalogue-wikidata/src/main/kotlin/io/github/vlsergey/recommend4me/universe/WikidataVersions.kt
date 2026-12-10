@@ -2,6 +2,12 @@ package io.github.vlsergey.recommend4me.universe
 
 import io.github.vlsergey.recommend4me.universe.WikidataClient.Companion.idOf
 
+/** The characters of an adaptation: of a film, a series, an animation, a game. */
+private val ADAPTED = setOf("Q15773347", "Q15773317", "Q15711870", "Q1569167")
+
+/** The characters of print: of comics, of literature. */
+private val PRINTED = setOf("Q1114461", "Q3658341")
+
 /**
  * WHICH CHARACTER AN ENTRY IS A VERSION OF: the same character adapted to another medium (owner, 2026-12-10) — Gwen
  * Stacy of the films of Gwen Stacy of the comics, Peter Maximoff of the X-Men films of Quicksilver. "Based on" (P144)
@@ -66,12 +72,6 @@ internal class WikidataVersions(private val client: WikidataClient) {
     }
 
     private companion object {
-        /** The characters of an adaptation: of a film, a series, an animation, a game. */
-        val ADAPTED = setOf("Q15773347", "Q15773317", "Q15711870", "Q1569167")
-
-        /** The characters of print: of comics, of literature. */
-        val PRINTED = setOf("Q1114461", "Q3658341")
-
         /** The items one query asks the names of at most: the length of its list, not a meaning. */
         const val BATCH = 500
     }
