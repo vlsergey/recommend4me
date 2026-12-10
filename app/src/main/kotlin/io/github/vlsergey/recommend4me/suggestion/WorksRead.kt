@@ -13,7 +13,6 @@ import io.github.vlsergey.recommend4me.setvector.SetKind
 import io.github.vlsergey.recommend4me.source.SourceStore
 import io.github.vlsergey.recommend4me.source.hierarchiesOf
 import io.github.vlsergey.recommend4me.tag.TagHierarchy
-import io.github.vlsergey.recommend4me.tag.TagRepository
 import io.github.vlsergey.recommend4me.textvector.TextVectors
 import io.github.vlsergey.recommend4me.universe.CharacterSex
 import io.github.vlsergey.recommend4me.universe.CharactersRead
@@ -246,7 +245,7 @@ internal class WorksRead(
     private fun markFeatures(id: Long): Map<String, List<String>> {
         val own = marks[id] ?: return emptyMap()
         val features = own.flatMap { m ->
-            val tag = TagRepository.key(m.tag)
+            val tag = TagKeys.key(m.tag)
             listOfNotNull(tag, markedSexes[m.character]?.let { "$tag@$it" })
         }
         return mapOf(MARK_FEATURES to features)

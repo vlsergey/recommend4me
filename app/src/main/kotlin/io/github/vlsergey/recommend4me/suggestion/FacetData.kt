@@ -36,7 +36,16 @@ internal class FacetData(
      */
     val saidYes: List<IntArray>,
     val saidNo: List<IntArray>,
+    /**
+     * Of every value, whether a chance of it is given back: of a facet of tags, of the suggester's keys those that are
+     * tags ([TagKeys]) — a word a model fitted before the tags were numbers chooses from is none, never offered; null:
+     * every value.
+     */
+    private val chanced: BooleanArray?,
 ) {
+    /** Whether a chance of the value [v] is given back ([chanced]). */
+    fun chanced(v: Int): Boolean = chanced?.get(v) ?: true
+
     companion object {
         /**
          * THE TASK OF THE WORKS OF [read] — their inputs, values, context are read of them alone — judged among the

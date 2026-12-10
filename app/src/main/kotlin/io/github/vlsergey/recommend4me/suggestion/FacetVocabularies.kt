@@ -42,7 +42,10 @@ internal class FacetVocabularies(private val stores: Stores, private val univers
         universes.of(store, facet, ids, made, characters, answers, site)
             ?: AgeRatingVocabulary.of(store, facet, ids, site)
             ?: examplesFrom(store, facet)?.let {
-                worksExamples(store, it, ids, site, TagVocabulary.barred(stores, store, tags, { made }, answers))
+                TagKeys.vocabulary(
+                    worksExamples(store, it, ids, site),
+                    TagVocabulary.barred(stores, store, tags, { made }, answers),
+                )
             }
 
     /**
@@ -74,23 +77,19 @@ internal class FacetVocabularies(private val stores: Stores, private val univers
 
     /**
      * The examples of the works [ids] — of their values read already when [site] is given — each work's values of the
-     * sites' facet [from] as the normalized tags they are bound to; no value named. [barred]: the tags of the universes
-     * each work may not have.
+     * sites' facet [from] as the normalized tags they are bound to, each once; no value named.
      */
     private fun worksExamples(
         store: SourceStore,
         from: FacetDef,
         ids: Collection<Long>,
         site: Map<Long, Map<String, List<String>>>?,
-        barred: ((Long) -> Set<String>)?,
-    ): Vocabulary {
-        val own = HashMap<Long, List<String>>()
+    ): Map<Long, LongArray> {
         val values = site ?: store.items.facetsOf(ids)
         val bound = store.tags.bindingsOf(store.id, ids.flatMap { values[it]?.get(from.key).orEmpty() })
-        ids.forEach { id ->
-            own[id] = values[id]?.get(from.key).orEmpty().mapNotNull { bound[it]?.let(TagRepository::key) }.distinct()
+        return ids.associateWith { id ->
+            values[id]?.get(from.key).orEmpty().mapNotNullTo(LinkedHashSet()) { bound[it] }.toLongArray()
         }
-        return Vocabulary(emptyMap(), allowed = null, examples = { id -> own[id].orEmpty() }, barred = barred)
     }
 
     /**
@@ -98,7 +97,7 @@ internal class FacetVocabularies(private val stores: Stores, private val univers
      * of the type with its name.
      */
     private fun everyExample(reads: WholeReads, store: SourceStore, from: FacetDef): Vocabulary =
-        Vocabulary(tagsOf(reads, store, from, store.tags.bindings(reads)), allowed = null)
+        TagKeys.named(tagsOf(reads, store, from, store.tags.bindings(reads)))
 
     /**
      * Every normalized tag a site's tag of the type is bound to, of every source of the type, with its name: a tag is
@@ -109,20 +108,20 @@ internal class FacetVocabularies(private val stores: Stores, private val univers
         store: SourceStore,
         from: FacetDef,
         bindings: Map<SiteTagRef, Long>,
-    ): Map<String, String> {
-        val values = HashMap<String, String>()
+    ): Map<Long, String> {
+        val values = HashMap<Long, String>()
         stores.typeOf(store.id).sources.forEach { s ->
             val theirs =
                 s.schema.facets.firstOrNull { it.standard != null && it.standard === from.standard } ?: return@forEach
             val names = s.items.facetNames(reads, theirs.key)
             s.items.valueUses(reads, theirs.key).keys.forEach { key ->
-                bindings[SiteTagRef(s.id, key)]?.let {
-                    values.putIfAbsent(TagRepository.key(it), (names[key] ?: key).trim())
-                }
+                bindings[SiteTagRef(s.id, key)]?.let { values.putIfAbsent(it, (names[key] ?: key).trim()) }
             }
         }
         // Every tag's name read whole: of tens of thousands, not a thousand at a time
-        store.tags.stats.shown(Which.every(reads)).forEach { (key, name) -> if (key in values) values[key] = name }
+        store.tags.stats.shown(Which.every(reads)).forEach { (key, name) ->
+            TagRepository.idOf(key)?.takeIf { it in values }?.let { values[it] = name }
+        }
         return values
     }
 }

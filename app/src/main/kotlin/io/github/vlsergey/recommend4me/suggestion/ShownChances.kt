@@ -145,7 +145,10 @@ internal object ShownChances {
         // All named by the user's word: the item has its own values and is offered no other.
         // The site's own are shown to answer on, unlikely as they may be; a value the user rejected keeps its
         // chance: it is shown crossed out, in its place by it
-        if (data.complete[i]) return FewChances(Array(told.size) { chance(told[it], own[it]) })
+        if (data.complete[i]) {
+            val given = told.indices.filter { data.chanced(told[it]) }
+            return FewChances(Array(given.size) { chance(told[given[it]], own[given[it]]) })
+        }
         val allowed = data.task.allowed[i]
         val places = open.places
         // In the order of the values: those told, then the open ones among them
@@ -159,8 +162,9 @@ internal object ShownChances {
             values[told.size + k] = allowed?.get(p) ?: p
             of[told.size + k] = open.scores[k]
         }
-        val order = values.indices.sortedBy { values[it] }
-        return FewChances(Array(values.size) { chance(values[order[it]], of[order[it]]) })
+        // A value no chance of which is given back ([FacetData.chanced]) left out
+        val order = values.indices.filter { data.chanced(values[it]) }.sortedBy { values[it] }
+        return FewChances(Array(order.size) { chance(values[order[it]], of[order[it]]) })
     }
 
     /**

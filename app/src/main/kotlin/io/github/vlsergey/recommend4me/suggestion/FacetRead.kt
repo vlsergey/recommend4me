@@ -90,6 +90,8 @@ internal class FacetRead(
             read.encoded,
             said(index, owned, task, added = true),
             said(index, owned, task, added = false),
+            // The suggester's keys of a facet of tags come back as tags: a key that is no number, none
+            if (facet.key in store.tagFacets) TagKeys.areTags(values) else null,
         )
     }
 

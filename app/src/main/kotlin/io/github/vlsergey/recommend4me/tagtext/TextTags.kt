@@ -74,8 +74,8 @@ class TextTags(
         val left = leftOut(store, facet, itemId)
         val held = store.tags.vectors.vectors(reading.plugin, reading.encoder.id).filterKeys { it !in left }
         // A tag of a universe the work is not of, never offered
-        val barred = universes.barred(store, itemId, held.keys)
-        val vectors = held.filterKeys { it !in barred }
+        val barred = universes.barred(store, itemId, held.keys.mapNotNull(TagRepository::idOf))
+        val vectors = held.filterKeys { TagRepository.idOf(it) !in barred }
         var windows = 0
         val tags =
             TagPlaces(store, itemId, reading, store.tagTextAnswers.ofItem(itemId)).found(vectors, model) {

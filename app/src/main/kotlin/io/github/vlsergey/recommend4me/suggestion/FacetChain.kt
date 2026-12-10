@@ -11,7 +11,6 @@ import io.github.vlsergey.recommend4me.laps.Laps
 import io.github.vlsergey.recommend4me.plugin.Plugins
 import io.github.vlsergey.recommend4me.source.FacetDef
 import io.github.vlsergey.recommend4me.source.SourceStore
-import io.github.vlsergey.recommend4me.tag.TagRepository
 import io.github.vlsergey.recommend4me.universe.LayerDraft
 import org.springframework.stereotype.Component
 
@@ -168,7 +167,7 @@ internal class FacetChain(
                 made,
                 read.characters,
                 read.answers,
-                Which.of(kept.values.mapNotNull(TagRepository::idOf)),
+                Which.of(TagKeys.tags(kept.values).asList()),
                 site = read.site,
             )
         val lines = linesOf(store, facet, vocabulary, read)

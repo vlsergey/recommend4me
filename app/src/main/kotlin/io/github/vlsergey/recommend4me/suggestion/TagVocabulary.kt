@@ -3,7 +3,6 @@ package io.github.vlsergey.recommend4me.suggestion
 import io.github.vlsergey.recommend4me.database.Which
 import io.github.vlsergey.recommend4me.source.SourceStore
 import io.github.vlsergey.recommend4me.source.Stores
-import io.github.vlsergey.recommend4me.tag.TagRepository
 import io.github.vlsergey.recommend4me.universe.FandomRepository
 import io.github.vlsergey.recommend4me.universe.UniverseFacets
 import java.util.concurrent.ConcurrentHashMap
@@ -27,19 +26,19 @@ internal object TagVocabulary {
         tags: Which<Long>,
         made: () -> WorkChances,
         answers: Answers,
-    ): ((Long) -> Set<String>)? {
+    ): ((Long) -> Set<Long>)? {
         val ofUniverse = store.tags.sorts.universesOf(tags)
         if (ofUniverse.isEmpty()) return null
         val universes = WorkUniverses.universesOf(answers, made())
         val own = universes.values.flatten().mapNotNullTo(HashSet(), FandomRepository::idOf)
         val above = stores.typeOf(store.id).universes.fandoms.relations.ancestorsOf(own)
         // One set for every work of the same universes, the works asked side by side
-        val sets = ConcurrentHashMap<Set<String>, Set<String>>()
+        val sets = ConcurrentHashMap<Set<String>, Set<Long>>()
         return { id ->
             sets.computeIfAbsent(universes[id].orEmpty().toSet()) { us ->
                 val ids = us.mapNotNullTo(HashSet(), FandomRepository::idOf)
                 val may = ids + ids.flatMap { above[it].orEmpty() }
-                ofUniverse.filterValues { its -> its.none(may::contains) }.keys.mapTo(HashSet(), TagRepository::key)
+                ofUniverse.filterValues { its -> its.none(may::contains) }.keys
             }
         }
     }
@@ -51,11 +50,12 @@ internal object TagVocabulary {
  */
 @Component
 class WorkTagUniverses internal constructor(private val stores: Stores, private val chain: FacetChain) {
-    /** Of the tags [keys], those of universes the work [itemId] may not have. */
-    fun barred(store: SourceStore, itemId: Long, keys: Collection<String>): Set<String> {
+    /** Of the [tags], those of universes the work [itemId] may not have. */
+    fun barred(store: SourceStore, itemId: Long, tags: Collection<Long>): Set<Long> {
         val ids = listOf(itemId)
         val made by lazy { chain.chances(store, ids, through = UniverseFacets.UNIVERSE) }
-        val tags = Which.of(keys.mapNotNull(TagRepository::idOf))
-        return TagVocabulary.barred(stores, store, tags, { made }, Answers.of(store, ids))?.invoke(itemId).orEmpty()
+        return TagVocabulary.barred(stores, store, Which.of(tags), { made }, Answers.of(store, ids))
+            ?.invoke(itemId)
+            .orEmpty()
     }
 }
