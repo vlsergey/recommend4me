@@ -40,10 +40,13 @@ class SearchOnCardTest {
             val slotsOnCard = SlotsOnCard(point, gradient, sizes)
             SearchInMemory(size, inMemory.pieces(inMemory.point), inMemory.pieces(inMemory.gradient)).use { memory ->
                 SearchOnCard(cublas, slotsOnCard, onCard.pieces(onCard.point)).use { card ->
-                    val told = walked(memory)
-                    val there = walked(card)
-                    told.forEachIndexed { k, number ->
-                        assertTrue(near(number, there[k]), "the number $k is ${there[k]} for $number")
+                    // Two rounds: the searches of the penalty after the first have the vectors of the first again
+                    for (round in 1..2) {
+                        val told = walked(memory)
+                        val there = walked(card)
+                        told.forEachIndexed { k, number ->
+                            assertTrue(near(number, there[k]), "round $round, the number $k is ${there[k]} for $number")
+                        }
                     }
                     for (slot in 0 until slots) card.brought(slot)
                 }
@@ -62,13 +65,15 @@ class SearchOnCardTest {
      * Every operation of a search taken of the [space]'s vectors, of every slot: the dots they give, in their order —
      * the point of a slot left written as the search leaves it.
      */
-    private fun <V : SearchVector<V>> walked(space: SearchSpace<V>): List<Float> {
+    private fun <V : SearchVector<V>> walked(space: SearchSpace<V>): List<Float> = space.round {
         val told = mutableListOf<Float>()
         val random = Random(11)
         for (slot in 0 until slots) {
             val x = space.vector()
             val g = space.vector()
             val d = space.vector()
+            // As a search of a model takes them: every vector of its own, the ring of its remembered steps among them
+            repeat(ModelSearch.VECTORS - USED) { space.vector() }
             x.readPoint(slot)
             g.readGradient(slot)
             told += x.dot(g)
@@ -83,7 +88,7 @@ class SearchOnCardTest {
             told += x.dot(x)
             x.writePoint(slot)
         }
-        return told
+        told
     }
 
     /** Whether [told] and [there] are the same within the digits a float tells of a sum taken in another order. */
@@ -106,5 +111,11 @@ class SearchOnCardTest {
     private companion object {
         /** What a float of sixteen bits tells: the card's sums are taken in another order than the processor's. */
         const val SIXTEEN_BITS = 1e-3f
+
+        /**
+         * The vectors of a search this walk uses of the [ModelSearch.VECTORS] it takes: the point, its gradient, the
+         * direction.
+         */
+        const val USED = 3
     }
 }

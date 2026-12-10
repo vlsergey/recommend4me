@@ -99,7 +99,8 @@ internal class WholeSearch(
 
     /**
      * The [models]' searches from their [starts] in the [ensemble] of the point [own], a slot each, their vectors of
-     * the [space], till every one is done: their minima left in their slots.
+     * the [space] — one round of it: the next penalty's searches have the same ([SearchSpace.round]) — till every one
+     * is done: their minima left in their slots.
      */
     private fun <V : SearchVector<V>> searched(
         space: SearchSpace<V>,
@@ -107,7 +108,7 @@ internal class WholeSearch(
         own: EnsemblePoint,
         models: List<Int>,
         starts: List<FloatArray>,
-    ) {
+    ) = space.round {
         val searches = models.mapIndexed { k, q ->
             ModelSearch(space, k, MAX_STEPS).also { it.begin(own.layout.ordered(starts[q])) }
         }

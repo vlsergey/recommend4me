@@ -44,8 +44,15 @@ internal class SearchOnCard(
 
     private var made = 0L
 
+    override fun <T> round(body: () -> T): T {
+        made = 0
+        return body()
+    }
+
     override fun vector(): CardVector {
-        check(made < hosts.size.toLong() * ModelSearch.VECTORS) { "more vectors than the searches were given" }
+        check(made < hosts.size.toLong() * ModelSearch.VECTORS) {
+            "more vectors than the searches of a round were given"
+        }
         val at = made * size
         made++
         all.zero(at, size.toLong())

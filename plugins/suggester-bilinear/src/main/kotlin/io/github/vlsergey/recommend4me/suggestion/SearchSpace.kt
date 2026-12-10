@@ -54,6 +54,13 @@ internal interface SearchSpace<V : SearchVector<V>> : AutoCloseable {
     /** A vector of a search's own, nought: [ModelSearch.VECTORS] of them a search, no more. */
     fun vector(): V
 
+    /**
+     * ONE ROUND OF SEARCHES: the vectors every search of [body] asks for are its own while it runs, and are the next
+     * round's again once it ends — a fitting searches the models of one penalty after another in the same space
+     * ([WholeSearch]), and the searches of a round are let go with it.
+     */
+    fun <T> round(body: () -> T): T
+
     /** The point of the [slot] brought to the main memory, where the fitting reads it once the search is done. */
     fun brought(slot: Int)
 
@@ -74,6 +81,9 @@ internal class SearchInMemory(
     override val onCard = false
 
     override fun vector() = MemoryVector(this, Floats(size))
+
+    /** A round takes nothing of its own: every vector of it is its own memory, let go with it. */
+    override fun <T> round(body: () -> T): T = body()
 
     override fun brought(slot: Int) = Unit
 
