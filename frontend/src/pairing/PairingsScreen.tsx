@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
 import { PlusIcon, XIcon } from "lucide-react";
 import { useTranslation } from "react-i18next";
@@ -11,7 +11,7 @@ import { label as labelOfKey } from "@/i18n/label";
 import { usePref } from "@/lib/usePref";
 import { cn } from "@/lib/utils";
 import { MarkingTable } from "@/marking/MarkingTable";
-import { followLink, navigate, screenHref } from "@/screen/screens";
+import { followLink, navigate, replaceScreen, screenHref } from "@/screen/screens";
 import { ORIGINAL_CHARACTERS } from "@/universe/fanficFields";
 import { type Option, Picker } from "@/universe/Picker";
 import { characterEntries, charactersQuery, entryRef, useUniverses } from "@/universe/universeQueries";
@@ -68,6 +68,12 @@ export function PairingsScreen({ type, selected }: { type: ContentTypeInfo; sele
     queryFn: async () => (selected === undefined ? null : unwrap(await api.GET("/api/pairings/one", { params: { query: { pairing: selected } } }))),
   });
   const chosen = one.data;
+  // The pairing as the server reads it: of a character merged into another, the pairing of the main ones — its key put
+  // in place of the address, so an old link lands on its row of the list
+  const shownKey = chosen?.key ?? selected;
+  useEffect(() => {
+    if (chosen && chosen.key !== selected) replaceScreen({ kind: "pairings", pairing: chosen.key });
+  }, [chosen, selected]);
   return (
     <div className="mx-auto grid max-w-[1800px] gap-4 px-4 py-4 md:grid-cols-[minmax(16rem,22rem)_1fr]">
       <aside className="flex min-w-0 flex-col gap-2">
@@ -100,7 +106,7 @@ export function PairingsScreen({ type, selected }: { type: ContentTypeInfo; sele
               <a
                 href={screenHref({ kind: "pairings", pairing: p.key })}
                 onClick={(e) => followLink(e, { kind: "pairings", pairing: p.key })}
-                className={cn("flex flex-col gap-0.5 px-3 py-2 hover:bg-muted/50", p.key === selected && "bg-muted")}
+                className={cn("flex flex-col gap-0.5 px-3 py-2 hover:bg-muted/50", p.key === shownKey && "bg-muted")}
               >
                 <span className="font-medium">{p.name}</span>
                 <span className="text-xs text-muted-foreground">{p.universes.join(", ")}</span>
