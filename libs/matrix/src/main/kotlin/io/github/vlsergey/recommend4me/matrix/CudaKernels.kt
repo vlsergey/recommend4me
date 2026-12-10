@@ -40,7 +40,13 @@ private constructor(
      * [Cublas.DeviceFloats] or [Cublas.DeviceBytes] as the address of its first number, a [MemorySegment] as the
      * address it is, an [Int], a [Long], a [Float] or a [Double] as itself.
      */
-    fun launch(name: String, threads: Long, vararg args: Any) {
+    fun launch(name: String, threads: Long, vararg args: Any) = launch(name, threads, args.asList())
+
+    /**
+     * The kernel [name] over [threads] threads, of the [args] a caller holds as a list of its own: of the kernels whose
+     * arguments are many and made anew for every launch, nothing allocated by the launch itself.
+     */
+    fun launch(name: String, threads: Long, args: List<Any>) {
         if (threads <= 0) return
         val function = functions[name] ?: error("no kernel $name")
         val blocks = (threads + BLOCK - 1) / BLOCK

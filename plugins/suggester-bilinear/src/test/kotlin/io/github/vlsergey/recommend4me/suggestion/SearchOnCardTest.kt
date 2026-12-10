@@ -12,8 +12,9 @@ import kotlin.test.assertTrue
 import org.junit.jupiter.api.Assumptions.assumeTrue
 
 /**
- * The vectors of a search on the card ([SearchOnCard]) against those in the main memory ([SearchInMemory]): of the same
- * point and gradient of the same slots, every operation the search takes of them gives the same numbers — within the
+ * The vectors and the numbers of the searches on the card ([SearchOnCard]) against those in the main memory
+ * ([SearchInMemory]): of the same points and gradients of the same slots, every operation the searches take of them —
+ * one launch of a kernel there of every slot of the round, a slot at a time here — leaves the same numbers, within the
  * digits a float tells of sums taken in another order on the card.
  */
 class SearchOnCardTest {
@@ -24,7 +25,7 @@ class SearchOnCardTest {
     private val slots = 3
 
     @Test
-    fun `the vectors of the searches on the card do of a slot's point what those in memory do`() {
+    fun `the operations of the searches on the card do of the slots what those in memory do`() {
         val dir = Onnx(defaultModelsDir(), gpu = true).cudaLibraries()
         assumeTrue(dir != null, "no CUDA libraries")
         val cublas = Cublas.open(dir!!)
@@ -42,7 +43,7 @@ class SearchOnCardTest {
             val slotsOnCard = SlotsOnCard(point, gradient, sizes)
             SearchInMemory(size, inMemory.pieces(inMemory.point), inMemory.pieces(inMemory.gradient)).use { memory ->
                 SearchOnCard(cublas, kernels!!, slotsOnCard, onCard.pieces(onCard.point)).use { card ->
-                    // Two rounds: the searches of the penalty after the first have the vectors of the first again
+                    // Twice over: the searches of the penalty after the first have the same vectors again
                     for (round in 1..2) {
                         val told = walked(memory)
                         val there = walked(card)
@@ -50,7 +51,7 @@ class SearchOnCardTest {
                             assertTrue(near(number, there[k]), "round $round, the number $k is ${there[k]} for $number")
                         }
                     }
-                    for (slot in 0 until slots) card.brought(slot)
+                    for (slot in 0 until slots) card.bring(slot)
                 }
             }
         }
@@ -64,52 +65,94 @@ class SearchOnCardTest {
     }
 
     /**
-     * Every operation of a search taken of the [space]'s vectors, of every slot: the dots they give, in their order —
-     * the point of a slot left written as the search leaves it.
+     * Every operation of the searches taken of the [space]'s vectors, of every slot at once: the numbers they leave, in
+     * their order — of different vectors and numbers a slot, as the ring of the remembered steps of a search stands at
+     * a place of its own, and with a slot taking no part in some of them. The point of a slot is left written as a
+     * search leaves it.
      */
-    private fun <V : SearchVector<V, S>, S : SearchScalar> walked(space: SearchSpace<V, S>): List<Float> = space.round {
-        val told = mutableListOf<Float>()
-        val random = Random(11)
-        for (slot in 0 until slots) {
-            val x = space.vector()
-            val g = space.vector()
-            val d = space.vector()
-            // As a search of a model takes them: every vector of its own, the ring of its remembered steps among them
-            repeat(ModelSearch.VECTORS - USED) { space.vector() }
-            x.readPoint(slot)
-            g.readGradient(slot)
-            told += x.dot(g)
-            d.copyFrom(g)
-            d.add(-0.5f, x)
-            told += d.dot(d)
-            d.scale(-2f)
-            told += x.dot(d)
-            x.put(FloatArray(space.size) { random.nextGaussian().toFloat() })
-            told += x.dot(d)
-            x.add(0.25f, d)
-            told += x.dot(x)
-            // The numbers of the recursion, where the vectors are: made by a dot there, read by what follows there —
-            // seen only through the vectors they move
-            val rho = space.scalar()
-            val alpha = space.scalar()
-            val beta = space.scalar()
-            rho.set(0.75f)
-            x.dotInto(g, times = rho, into = alpha)
-            d.addTimes(alpha, null, -1f, g)
-            told += d.dot(d)
-            g.dotInto(d, times = rho, into = beta)
-            d.addTimes(alpha, beta, 1f, x)
-            told += d.dot(d)
-            x.dotInto(x, times = null, into = beta)
-            d.scaleByRatio(alpha, beta)
-            told += d.dot(d)
-            x.writePoint(slot)
-        }
-        told
-    }
+    private fun walked(space: SearchSpace): List<Float> = Walk(space).told()
 
     /** Whether [told] and [there] are the same within the digits a float tells of a sum taken in another order. */
     private fun near(told: Float, there: Float) = abs(told - there) <= SIXTEEN_BITS * max(1f, abs(told))
+
+    /** One walk over the operations of a [space], of the same numbers whichever space it is. */
+    private inner class Walk(private val space: SearchSpace) {
+        private val asked = Asked(slots)
+        private val random = Random(11)
+        private val numbers = mutableListOf<Float>()
+
+        fun told(): List<Float> {
+            every { asked.of(it, Searches.X) }
+            space.movesPieces(asked, gradient = false, out = false)
+            every { asked.of(it, Searches.G) }
+            space.movesPieces(asked, gradient = true, out = false)
+            every { asked.of(it, Searches.X, Searches.G, into = Searches.SY) }
+            dotted(Searches.SY)
+            // A point of its own put into every slot, and the ring of a slot filled at a place of its own
+            for (slot in 0 until slots) space.put(slot, Searches.X, FloatArray(space.size) { gauss() })
+            every { asked.of(it, Searches.STEPS + it, Searches.G) }
+            space.adds(asked, 1f, keep = false)
+            every { asked.of(it, Searches.STEPS + it, Searches.X) }
+            space.adds(asked, -0.5f, keep = true)
+            every { asked.of(it, Searches.STEPS + it, Searches.STEPS + it, into = Searches.GG) }
+            dotted(Searches.GG)
+            recursed()
+            every { asked.of(it, Searches.X) }
+            space.movesPieces(asked, gradient = false, out = true)
+            return numbers
+        }
+
+        /**
+         * The numbers of the recursion: made by a dot where the vectors are, read by the axpys and the scalings there.
+         */
+        private fun recursed() {
+            for (slot in 0 until slots) {
+                space.tell(slot, Searches.RHO + slot, 0.75f + slot)
+                space.tell(slot, Searches.UNIT, 1f)
+            }
+            every { asked.of(it, Searches.X, Searches.G, Searches.RHO + it, Searches.ALPHA) }
+            dotted(Searches.ALPHA)
+            every { asked.of(it, Searches.D, Searches.STEPS + it) }
+            space.adds(asked, 1f, keep = false)
+            every { asked.of(it, Searches.D, Searches.G, Searches.ALPHA) }
+            space.adds(asked, -1f, keep = true)
+            every { asked.of(it, Searches.D, Searches.D, into = Searches.BETA) }
+            dotted(Searches.BETA)
+            // One slot takes no part: what the others leave is the same as if it never asked
+            some { asked.of(it, Searches.G, Searches.D, Searches.RHO + it, Searches.GAMMA) }
+            dotted(Searches.GAMMA)
+            some { asked.of(it, Searches.D, Searches.X, Searches.ALPHA, Searches.GAMMA) }
+            space.adds(asked, 1f, keep = true)
+            every { asked.of(it, Searches.D, times = Searches.ALPHA, into = Searches.UNIT) }
+            space.scalesByRatio(asked)
+            every { asked.of(it, Searches.D, Searches.D, into = Searches.SLOPE) }
+            dotted(Searches.SLOPE)
+            every { asked.of(it, Searches.D, times = Searches.SLOPE, into = Searches.BETA) }
+            space.scalesByRatio(asked)
+            every { asked.of(it, Searches.G, Searches.D, into = Searches.SY) }
+            dotted(Searches.SY)
+        }
+
+        /** The number [which] of every slot, as the processor reads them: one copy of them all. */
+        private fun dotted(which: Int) {
+            space.dots(asked)
+            val told = space.numbers()
+            for (slot in 0 until slots) numbers += told[slot * Searches.SCALARS + which]
+        }
+
+        private fun every(body: (Int) -> Unit) {
+            asked.none()
+            for (slot in 0 until slots) body(slot)
+        }
+
+        /** Every slot but the last: an operation no slot of a search done takes part in. */
+        private fun some(body: (Int) -> Unit) {
+            asked.none()
+            for (slot in 0 until slots - 1) body(slot)
+        }
+
+        private fun gauss() = random.nextGaussian().toFloat()
+    }
 
     /** The point and the gradient of every slot, piece by piece: one set of them, of random numbers. */
     private inner class Sides {
@@ -128,11 +171,5 @@ class SearchOnCardTest {
     private companion object {
         /** What a float of sixteen bits tells: the card's sums are taken in another order than the processor's. */
         const val SIXTEEN_BITS = 1e-3f
-
-        /**
-         * The vectors of a search this walk uses of the [ModelSearch.VECTORS] it takes: the point, its gradient, the
-         * direction.
-         */
-        const val USED = 3
     }
 }

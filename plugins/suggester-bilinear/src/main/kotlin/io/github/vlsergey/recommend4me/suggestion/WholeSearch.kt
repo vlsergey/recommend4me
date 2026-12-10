@@ -5,7 +5,7 @@ import java.util.concurrent.CancellationException
 
 /**
  * THE FITTING OF EVERY MODEL OVER THE ITEMS OF A FACET HELD WHOLE — of no more items than a portion holds, handed over
- * as one ([TaskPortions]): every model's minimum searched by L-BFGS ([ModelSearch]) on the loss of every item, as the
+ * as one ([TaskPortions]): every model's minimum searched by L-BFGS ([Searches]) on the loss of every item, as the
  * bilinear suggester fitted before it was fitted a portion at a time (2026-11-19). The descent over the portions
  * ([Descent]) — Adam, a step a portion — reached no optimum of a source of one portion: of author.today's tags a
  * held-out loss of 0.0276 at λ = 0.1 where this search held 0.0046 out, of 0.846 at λ = 1e-5 where it held 0.00087, ten
@@ -90,7 +90,7 @@ internal class WholeSearch(
                 searched(ensemble.searchSpace, ensemble, own, models, starts)
                 ensemble.heldOut(models.map { held[it] }, models.map { unseen[it] }, unseenOf)
                 models.forEachIndexed { k, q ->
-                    ensemble.searchSpace.brought(k)
+                    ensemble.searchSpace.bring(k)
                     point.put(q, own.take(k))
                 }
             }
@@ -99,33 +99,32 @@ internal class WholeSearch(
 
     /**
      * The [models]' searches from their [starts] in the [ensemble] of the point [own], a slot each, their vectors of
-     * the [space] — one round of it: the next penalty's searches have the same ([SearchSpace.round]) — till every one
-     * is done: their minima left in their slots.
+     * the [space] and their phases taken by every slot at once ([Searches]) — till every one is done: their minima left
+     * in their slots.
      */
-    private fun <V : SearchVector<V, S>, S : SearchScalar> searched(
-        space: SearchSpace<V, S>,
+    private fun searched(
+        space: SearchSpace,
         ensemble: Ensemble,
         own: EnsemblePoint,
         models: List<Int>,
         starts: List<FloatArray>,
-    ) = space.round {
-        val searches = models.mapIndexed { k, q ->
-            ModelSearch(space, k, MAX_STEPS).also { it.begin(own.layout.ordered(starts[q])) }
-        }
+    ) {
+        val searches = Searches(space, models.size, MAX_STEPS)
+        searches.begin(models.map { own.layout.ordered(starts[it]) })
         val losses = FloatArray(ensemble.count)
-        while (searches.any { !it.done }) {
+        while (!searches.allDone) {
             if (stop()) throw CancellationException("the fitting is given up")
             var at = System.nanoTime()
-            space.holding { searches.forEach { it.propose() } }
+            space.holding { searches.propose() }
             timing.moves += System.nanoTime() - at
             ensemble.step(losses)
             at = System.nanoTime()
-            space.holding { searches.forEachIndexed { k, s -> s.answer(losses[k]) } }
+            space.holding { searches.answer(losses) }
             timing.moves += System.nanoTime() - at
             timing.rounds++
         }
         // The minima written back: the last points proposed were the searches' trials
-        space.holding { searches.forEach { it.propose() } }
+        space.holding { searches.propose() }
     }
 
     private companion object {

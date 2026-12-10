@@ -4,176 +4,222 @@ import io.github.vlsergey.recommend4me.matrix.Floats
 import io.github.vlsergey.recommend4me.matrix.Simd
 
 /**
- * ONE NUMBER OF A SEARCH WHERE ITS VECTORS ARE ([SearchSpace]): in the main memory, or in the card's own memory — the ρ
- * and the α of the two-loop recursion of limited-memory BFGS, made there by a dot and read there by an axpy, so that no
- * step of the recursion waits for the processor. Nothing reads it back: a number the search itself decides by it asks
- * for as a [SearchVector.dot], which does wait.
+ * WHAT EVERY SLOT OF A ROUND DOES IN ONE OPERATION OF THE SEARCHES ([SearchSpace]): which of its vectors the two sides
+ * are, which of its numbers the multiplier and the place of the sum, and whether it takes part at all — a slot whose
+ * search is done, or which has fewer remembered steps than the step of the recursion asks for, takes none.
  *
- * The type is its own ([SearchSpace]'s [S]): the two kinds are never mixed, and no operation casts one to the other.
+ * One of these an operation of a step, filled anew for every one of them: the searches of a round move in step, so what
+ * would be a launch of a slot each is one launch of them all, and nothing is allocated a step.
  */
-internal interface SearchScalar {
-    /** Its number, told by the processor. */
-    fun set(value: Float)
+internal class Asked(private val slots: Int) {
+    private val parts = IntArray(slots)
+
+    /** No slot takes part, till one is told to. */
+    fun none() = parts.fill(0)
+
+    /**
+     * The [slot] takes part: of its vectors [a] and [b], of its numbers [times] — the multiplier, or [NONE] — and
+     * [into] — where the sum goes, or what is taken away from the multiplier, or [NONE].
+     */
+    fun of(slot: Int, a: Int, b: Int = 0, times: Int = NONE, into: Int = NONE) {
+        parts[slot] = a or (b shl SIDE_B) or ((times + 1) shl TIMES) or ((into + 1) shl INTO) or (1 shl TAKES_PART)
+    }
+
+    /**
+     * Filled anew: what every slot of [which] does in the operation at hand, told by [body] — nothing of the rest, and
+     * nothing allocated.
+     */
+    inline fun told(which: BooleanArray, body: (Int) -> Unit) {
+        none()
+        which.forEachIndexed { slot, takes -> if (takes) body(slot) }
+    }
+
+    /** What the [slot] does, as the kernels of the card read it (`search.cu`). */
+    fun part(slot: Int) = parts[slot]
+
+    /** Whether the [slot] takes part. */
+    fun takesPart(slot: Int) = (parts[slot] shr TAKES_PART) and 1 == 1
+
+    /** The vector of the first side of the [slot]. */
+    fun a(slot: Int) = parts[slot] and FIVE_BITS
+
+    /** The vector of the other side of the [slot]. */
+    fun b(slot: Int) = (parts[slot] shr SIDE_B) and FIVE_BITS
+
+    /** The number of the multiplier of the [slot], or [NONE]. */
+    fun times(slot: Int) = ((parts[slot] shr TIMES) and SIX_BITS) - 1
+
+    /** The number of the sum of the [slot], or of what is taken away, or [NONE]. */
+    fun into(slot: Int) = ((parts[slot] shr INTO) and SIX_BITS) - 1
+
+    /** Whether any slot takes part: an operation of none is not launched at all. */
+    val any: Boolean
+        get() = parts.any { (it shr TAKES_PART) and 1 == 1 }
+
+    companion object {
+        /** A number of nowhere: no multiplier of a dot, nothing taken away from an axpy's own. */
+        const val NONE = -1
+
+        private const val FIVE_BITS = 31
+        private const val SIX_BITS = 63
+        private const val SIDE_B = 5
+        private const val TIMES = 10
+        private const val INTO = 16
+        private const val TAKES_PART = 22
+    }
 }
 
 /**
- * ONE VECTOR OF ONE MODEL'S SEARCH ([ModelSearch]) — as many numbers as a model's point has, wherever the vectors of a
- * fitting's searches lie: in the main memory ([SearchInMemory]) or on the card ([SearchOnCard]). Its operations are
- * those the search takes of them — a copy, an axpy, a dot, a scaling, and those of the numbers of the recursion where
- * they are ([SearchScalar]) — and the point and the gradient of its slot of the ensemble, read and written where that
- * ensemble's step wants them, not where this vector lies.
+ * WHERE THE VECTORS AND THE NUMBERS OF THE SEARCHES OF ONE FITTING LIE: in the main memory ([SearchInMemory]) or in the
+ * card's own ([SearchOnCard]) — of every slot of the round [Searches.VECTORS] vectors of [size] numbers and
+ * [Searches.SCALARS] numbers, each named by its place among them ([Searches]). Every operation is of every slot at once
+ * ([Asked]): on the card one launch of a kernel does them all, and the numbers of them all are brought to the processor
+ * by one copy ([numbers]) — twice a step of the searches, where their rule decides ([Searches]).
  *
- * The type is its own ([V]), as is that of the numbers ([S]): the two kinds of vector are never mixed, and no operation
- * casts one to the other.
+ * On the card the point does not cross the bus while the searches run — the ensemble's step finds it there and leaves
+ * its gradient there — and is brought to the main memory once a search is done ([bring]); in the main memory the point
+ * and the gradient are the ensemble's own pieces ([EnsemblePoint]) and there is nothing to bring. Freed by [close].
  */
-internal interface SearchVector<V : SearchVector<V, S>, S : SearchScalar> {
-    /** The numbers of [other] copied here. */
-    fun copyFrom(other: V)
-
-    /** `this += c · other`. */
-    fun add(c: Float, other: V)
-
-    /**
-     * `Σ this[q] · other[q]`, brought to the processor — which waits for the card where the vectors are there. The
-     * search asks for it only where it decides by it: whether a step is of positive curvature, whether the gradient is
-     * nought, whether the direction descends.
-     */
-    fun dot(other: V): Float
-
-    /**
-     * `Σ this[q] · other[q]`, times [times] where there is one, left in [into] — where the vectors are, so that nothing
-     * waits for the card: every dot of the two-loop recursion is taken and used there.
-     */
-    fun dotInto(other: V, times: S?, into: S)
-
-    /** `this *= c`. */
-    fun scale(c: Float)
-
-    /** `this += sign · (times - minus) · other`, of the numbers where they are; [minus] left out is nought. */
-    fun addTimes(times: S, minus: S?, sign: Float, other: V)
-
-    /** `this *= over / by`, of the numbers where they are. */
-    fun scaleByRatio(over: S, by: S)
-
-    /** The numbers [from] written here, in the order of the pieces ([TransposedLayout]). */
-    fun put(from: FloatArray)
-
-    /** The point of the [slot] of the ensemble read here. */
-    fun readPoint(slot: Int)
-
-    /** The gradient of the [slot] of the ensemble read here. */
-    fun readGradient(slot: Int)
-
-    /** Written as the point of the [slot] of the ensemble, where its step reads it. */
-    fun writePoint(slot: Int)
-}
-
-/**
- * WHERE THE VECTORS AND THE NUMBERS OF THE SEARCHES OF ONE FITTING LIE: every search asks for its own ([vector],
- * [scalar]) and reads and writes the point and the gradient of its slot through them. On the card the point does not
- * cross the bus while the search runs — the ensemble's step finds it there and leaves its gradient there — and is
- * brought to the main memory once the search is done ([brought]); in the main memory the point and the gradient are the
- * ensemble's own pieces ([EnsemblePoint]) and there is nothing to bring. Freed by [close].
- */
-internal interface SearchSpace<V : SearchVector<V, S>, S : SearchScalar> : AutoCloseable {
+internal interface SearchSpace : AutoCloseable {
     /** The numbers of one model. */
     val size: Int
+
+    /** The slots of the round: a search each. */
+    val slots: Int
 
     /** Whether the point and the gradient are on the card: the ensemble's step neither sends nor brings them. */
     val onCard: Boolean
 
-    /** A vector of a search's own, nought: [ModelSearch.VECTORS] of them a search, no more. */
-    fun vector(): V
-
-    /** A number of a search's own, where its vectors are: [ModelSearch.SCALARS] of them a search, no more. */
-    fun scalar(): S
+    /** Of every slot of [asked]: `Σ a·b`, times its multiplier where it has one, into its number. */
+    fun dots(asked: Asked)
 
     /**
-     * ONE ROUND OF SEARCHES: the vectors and the numbers every search of [body] asks for are its own while it runs, and
-     * are the next round's again once it ends — a fitting searches the models of one penalty after another in the same
-     * space ([WholeSearch]), and the searches of a round are let go with it.
+     * Of every slot of [asked]: `a = (keep ? a : 0) + c · b`, times its own `times − into` where it has them — the
+     * multipliers of the axpys of the recursion, which the dots left where the vectors are.
      */
-    fun <T> round(body: () -> T): T
+    fun adds(asked: Asked, c: Float, keep: Boolean)
+
+    /** Of every slot of [asked]: `a *= times / into`, the numbers read where they are. */
+    fun scalesByRatio(asked: Asked)
+
+    /**
+     * Of every slot of [asked]: its vector `a` read from the point of that slot of the ensemble — or from its
+     * [gradient] — or, [out], written as that point, where the ensemble's step reads it.
+     */
+    fun movesPieces(asked: Asked, gradient: Boolean, out: Boolean)
+
+    /**
+     * The numbers of every slot, brought to the processor as they are: the one place where it waits for the card. The
+     * array is the space's own and holds till it is asked again.
+     */
+    fun numbers(): FloatArray
+
+    /** The number [which] of the [slot] told by the processor. */
+    fun tell(slot: Int, which: Int, value: Float)
+
+    /** The numbers [from] written as the vector [which] of the [slot], in the order of the pieces. */
+    fun put(slot: Int, which: Int, from: FloatArray)
 
     /** The point of the [slot] brought to the main memory, where the fitting reads it once the search is done. */
-    fun brought(slot: Int)
+    fun bring(slot: Int)
 
     /** [body] while nothing else works on the card; of the main memory's vectors, [body] itself. */
     fun <T> holding(body: () -> T): T
 }
 
 /**
- * THE VECTORS OF THE SEARCHES IN THE MAIN MEMORY, beside the ensemble's point there ([EnsemblePoint]): a vector of its
- * own numbers ([MemoryVector]), the point and the gradient of a slot the pieces of that point — already where the
- * ensemble's step wants them, so [brought] does nothing.
+ * THE VECTORS OF THE SEARCHES IN THE MAIN MEMORY, beside the ensemble's point there ([EnsemblePoint]): every vector of
+ * every slot in one array off the heap, as on the card, the operations SIMD's ([Simd]) over every slot that takes part;
+ * the point and the gradient of a slot are the pieces of the ensemble's own, so [bring] does nothing.
  */
 internal class SearchInMemory(
     override val size: Int,
     private val points: Array<Pieces>,
     private val grads: Array<Pieces>,
-) : SearchSpace<MemoryVector, MemoryScalar> {
+) : SearchSpace {
+    override val slots = points.size
+
     override val onCard = false
 
-    override fun vector() = MemoryVector(this, Floats(size))
+    private val all = Floats(slots * Searches.VECTORS * size)
 
-    override fun scalar() = MemoryScalar()
+    private val scalars = FloatArray(slots * Searches.SCALARS)
 
-    /** A round takes nothing of its own: every vector of it is its own memory, let go with it. */
-    override fun <T> round(body: () -> T): T = body()
+    /** What a vector of a slot is moved through, the pieces of the point being of their own places in it. */
+    private val through = Floats(size)
 
-    override fun brought(slot: Int) = Unit
+    private fun at(slot: Int, which: Int) = (slot * Searches.VECTORS + which) * size
+
+    override fun dots(asked: Asked) {
+        for (slot in 0 until slots) {
+            if (!asked.takesPart(slot)) continue
+            val dot = Simd.dot(all, at(slot, asked.a(slot)), all, at(slot, asked.b(slot)), size)
+            val times = asked.times(slot)
+            scalars[numberOf(slot, asked.into(slot))] =
+                if (times == Asked.NONE) dot else dot * scalars[numberOf(slot, times)]
+        }
+    }
+
+    override fun adds(asked: Asked, c: Float, keep: Boolean) {
+        for (slot in 0 until slots) {
+            if (!asked.takesPart(slot)) continue
+            val coef = c * multiplierOf(asked, slot, scalars)
+            val onto = at(slot, asked.a(slot))
+            val of = at(slot, asked.b(slot))
+            if (keep) Simd.axpy(coef, all, of, all, onto, size)
+            else for (k in 0 until size) all[onto + k] = coef * all[of + k]
+        }
+    }
+
+    override fun scalesByRatio(asked: Asked) {
+        for (slot in 0 until slots) {
+            if (!asked.takesPart(slot)) continue
+            val c = scalars[numberOf(slot, asked.times(slot))] / scalars[numberOf(slot, asked.into(slot))]
+            val onto = at(slot, asked.a(slot))
+            for (k in 0 until size) all[onto + k] = all[onto + k] * c
+        }
+    }
+
+    override fun movesPieces(asked: Asked, gradient: Boolean, out: Boolean) {
+        for (slot in 0 until slots) {
+            if (!asked.takesPart(slot)) continue
+            val pieces = if (gradient) grads[slot] else points[slot]
+            val at = at(slot, asked.a(slot))
+            if (out) {
+                through.copy(all, at, 0, size)
+                pieces.write(through)
+            } else {
+                pieces.read(through)
+                all.copy(through, 0, at, size)
+            }
+        }
+    }
+
+    override fun numbers() = scalars
+
+    override fun tell(slot: Int, which: Int, value: Float) {
+        scalars[numberOf(slot, which)] = value
+    }
+
+    override fun put(slot: Int, which: Int, from: FloatArray) = all.put(from, 0, at(slot, which), size)
+
+    override fun bring(slot: Int) = Unit
 
     override fun <T> holding(body: () -> T): T = body()
 
     override fun close() = Unit
-
-    /** The pieces of the point of the [slot]. */
-    internal fun point(slot: Int) = points[slot]
-
-    /** The pieces of the gradient of the [slot]. */
-    internal fun gradient(slot: Int) = grads[slot]
 }
 
-/** One number of a search in the main memory: the heap's own, where the processor reads and writes it. */
-internal class MemoryScalar : SearchScalar {
-    var value = 0f
-        private set
+/** Where the number [which] of the [slot] lies among the numbers of every search ([Searches.SCALARS] a slot). */
+private fun numberOf(slot: Int, which: Int) = slot * Searches.SCALARS + which
 
-    override fun set(value: Float) {
-        this.value = value
-    }
-}
-
-/** One vector of a search in the main memory: as many numbers off the heap, the operations SIMD's ([Simd]). */
-internal class MemoryVector(private val space: SearchInMemory, private val floats: Floats) :
-    SearchVector<MemoryVector, MemoryScalar> {
-    private val size = space.size
-
-    override fun copyFrom(other: MemoryVector) = floats.copy(other.floats, 0, 0, size)
-
-    override fun add(c: Float, other: MemoryVector) = Simd.axpy(c, other.floats, 0, floats, 0, size)
-
-    override fun dot(other: MemoryVector) = Simd.dot(floats, 0, other.floats, 0, size)
-
-    override fun dotInto(other: MemoryVector, times: MemoryScalar?, into: MemoryScalar) {
-        val dot = dot(other)
-        into.set(if (times == null) dot else times.value * dot)
-    }
-
-    override fun addTimes(times: MemoryScalar, minus: MemoryScalar?, sign: Float, other: MemoryVector) =
-        add(sign * (times.value - (minus?.value ?: 0f)), other)
-
-    override fun scaleByRatio(over: MemoryScalar, by: MemoryScalar) = scale(over.value / by.value)
-
-    override fun scale(c: Float) {
-        for (k in 0 until size) floats[k] = floats[k] * c
-    }
-
-    override fun put(from: FloatArray) = floats.put(from, 0, 0, size)
-
-    override fun readPoint(slot: Int) = space.point(slot).read(floats)
-
-    override fun readGradient(slot: Int) = space.gradient(slot).read(floats)
-
-    override fun writePoint(slot: Int) = space.point(slot).write(floats)
+/**
+ * What the [slot] of [asked] multiplies by besides in an adding: its own number of [scalars] less another, or one where
+ * it has none.
+ */
+private fun multiplierOf(asked: Asked, slot: Int, scalars: FloatArray): Float {
+    val times = asked.times(slot)
+    if (times == Asked.NONE) return 1f
+    val minus = asked.into(slot)
+    return scalars[numberOf(slot, times)] - if (minus == Asked.NONE) 0f else scalars[numberOf(slot, minus)]
 }

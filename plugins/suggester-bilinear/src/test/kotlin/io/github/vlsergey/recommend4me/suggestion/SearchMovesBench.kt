@@ -79,25 +79,25 @@ class SearchMovesBench {
      * A search of every slot walked in the [space] till every one is done, the function of a slot's point told by [at]:
      * the steps, the milliseconds of the moves of them all and of one step told, with the losses reached.
      */
-    private fun <V : SearchVector<V, S>, S : SearchScalar> walk(
+    private fun walk(
         where: String,
-        space: SearchSpace<V, S>,
+        space: SearchSpace,
         shape: Shape,
         problem: Quadratic,
         at: (Int) -> Float,
-    ) = space.round {
-        val searches =
-            List(shape.slots) { slot -> ModelSearch(space, slot, shape.steps).also { it.begin(problem.start(slot)) } }
+    ) {
+        val searches = Searches(space, shape.slots, shape.steps)
+        searches.begin(List(shape.slots) { problem.start(it) })
         val losses = FloatArray(shape.slots)
         var moves = 0L
         var steps = 0
-        while (searches.any { !it.done }) {
+        while (!searches.allDone) {
             var began = System.nanoTime()
-            space.holding { searches.forEach { it.propose() } }
+            space.holding { searches.propose() }
             moves += System.nanoTime() - began
             for (slot in 0 until shape.slots) losses[slot] = at(slot)
             began = System.nanoTime()
-            space.holding { searches.forEachIndexed { slot, s -> s.answer(losses[slot]) } }
+            space.holding { searches.answer(losses) }
             moves += System.nanoTime() - began
             steps++
         }

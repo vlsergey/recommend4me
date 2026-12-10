@@ -7,190 +7,148 @@ import io.github.vlsergey.recommend4me.matrix.OnCard
 import kotlin.concurrent.withLock
 
 /**
- * THE VECTORS OF THE SEARCHES OF A FITTING ON THE CARD, beside the point and the gradient of every slot already there
- * ([SlotsOnCard]): every vector of every search in one block of the card's memory of their own, freed with it
- * ([close]); the dots, the axpys and the scalings cuBLAS's, the point and the gradient gathered and scattered on the
- * card, never over the bus. The point crosses it once a group of models, brought to the main memory where the fitting
- * reads the minimum ([brought]).
+ * THE VECTORS AND THE NUMBERS OF THE SEARCHES OF A FITTING ON THE CARD, beside the point and the gradient of every slot
+ * already there ([SlotsOnCard]): every vector of every search in one block of the card's memory of their own, freed
+ * with it ([close]), and every number of the two-loop recursion beside them. One launch of a kernel of ours
+ * (`search.cu`) does an operation of every slot of the round, and the numbers of them all are brought to the processor
+ * by one copy ([numbers]) — twice a step of the searches, where their rule decides.
  *
  * The search of a model's minimum was on the processor while its loss and its gradient were made here (2026-12-09, of a
  * fitting of every field of the books that took 15 minutes): of ficbook's pairings, 38 of its 121 seconds went on the
  * moves of the points — the two-loop recursion over ten remembered steps, every one of them a vector of the model's own
- * 434 thousand numbers — and the point and its gradient crossed the bus twice a step besides.
+ * 434 thousand numbers — and the point and its gradient crossed the bus twice a step besides. Taking them here was no
+ * gain until the waits for the processor went with them ([Searches], SearchMovesBench).
  *
- * A model of [size] numbers takes [ModelSearch.VECTORS] vectors of them a slot: 42 MB of the card a slot of ficbook's
+ * A model of [size] numbers takes [Searches.VECTORS] vectors of them a slot: 42 MB of the card a slot of ficbook's
  * pairings, 208 MB of its five folds. A card without room for them refuses the block
  * ([NoCardRoom][io.github.vlsergey.recommend4me.matrix.NoCardRoom]) and the vectors stay in the main memory
  * ([SearchInMemory]).
  */
 @OnCard
 internal class SearchOnCard(
-    internal val cublas: Cublas,
-    /** The kernels of the moves there ([SearchKernels]): the dots and the axpys of the numbers of the card. */
-    internal val kernels: CudaKernels,
+    private val cublas: Cublas,
+    /** The kernels of the moves there ([SearchKernels]): without them the card is slower than the processor. */
+    private val kernels: CudaKernels,
     /** The point and the gradient of every slot on the card, where the ensemble's step reads and leaves them. */
-    internal val slots: SlotsOnCard,
+    private val onCardSlots: SlotsOnCard,
     /** Where a slot's point is brought: the pieces of the ensemble's point in the main memory. */
     private val hosts: Array<Pieces>,
-) : SearchSpace<CardVector, CardScalar> {
-    override val size = slots.size
+) : SearchSpace {
+    override val size = onCardSlots.size
+
+    override val slots = hosts.size
 
     override val onCard = true
 
+    init {
+        require(onCardSlots.sizes.size == PIECES) { "a model of ${onCardSlots.sizes.size} pieces, not $PIECES" }
+    }
+
     private val room = CardRoom(cublas)
 
-    /** Every vector of every search, one after another: the room for them taken at once, or refused at once. */
-    internal val all = room.floats(hosts.size.toLong() * ModelSearch.VECTORS * size)
+    /** How many numbers every vector of every search takes: the room for them taken at once, or refused at once. */
+    private val whole = slots.toLong() * Searches.VECTORS * size
 
-    /** Every number of every search, one after another: the ρ and the α of the recursions of a round. */
-    internal val scalars = room.floats(hosts.size.toLong() * ModelSearch.SCALARS)
+    /** Every vector of every search, one after another. */
+    private val all = room.floats(whole).also { it.zero(0, whole) }
 
-    /**
-     * The partial sums of a dot, one of every block of its numbers: one place for them all, the searches of a round
-     * taking their dots one after another on the one stream of the card.
-     */
-    internal val partials = room.floats(SearchKernels.partsOf(size).toLong())
+    /** Every number of every search, one after another: the ρ and the α of the recursions, and what the rule reads. */
+    private val scalars =
+        room.floats(slots.toLong() * Searches.SCALARS).also { it.zero(0, slots.toLong() * Searches.SCALARS) }
 
-    /** How many partial sums a dot of a model's numbers writes. */
-    internal val parts = SearchKernels.partsOf(size)
+    /** The blocks of threads a vector of a model takes: as many partial sums of a dot a slot. */
+    private val blocksEach = SearchKernels.partsOf(size)
 
-    /** What the numbers of [CardVector.put] are sent through: one thread at a time on the card. */
+    /** The partial sums of the dots of a round, a slot's own one after another. */
+    private val partials = room.floats(slots.toLong() * blocksEach)
+
+    /** Where the numbers of them all are brought: the one place the processor waits for the card. */
+    private val brought = Floats(slots * Searches.SCALARS)
+
+    private val told = FloatArray(slots * Searches.SCALARS)
+
+    /** What the numbers of [put] are sent through. */
     private val through = Floats(size)
 
-    private var made = 0L
-    private var told = 0L
+    /** The threads of an operation over every slot: a thread every number of every slot's vector. */
+    private val threads = slots.toLong() * blocksEach * CudaKernels.BLOCK
 
-    override fun <T> round(body: () -> T): T {
-        made = 0
-        told = 0
-        return body()
+    /** The arguments of the launch at hand, this one list of them for every launch there is. */
+    private val args = ArrayList<Any>(ARGS_AT_MOST)
+
+    override fun dots(asked: Asked) {
+        if (!asked.any) return
+        args.of(all, size.toLong(), Searches.VECTORS, blocksEach, partials)
+        launched(SearchKernels.PARTIALS, threads, asked)
+        args.of(partials, blocksEach, scalars, Searches.SCALARS)
+        launched(SearchKernels.TOLD, slots.toLong() * CudaKernels.BLOCK, asked)
     }
 
-    override fun vector(): CardVector {
-        check(made < hosts.size.toLong() * ModelSearch.VECTORS) {
-            "more vectors than the searches of a round were given"
-        }
-        val at = made * size
-        made++
-        all.zero(at, size.toLong())
-        return CardVector(this, at)
+    override fun adds(asked: Asked, c: Float, keep: Boolean) {
+        if (!asked.any) return
+        args.of(all, size.toLong(), Searches.VECTORS, blocksEach, scalars, Searches.SCALARS, c, if (keep) 1 else 0)
+        launched(SearchKernels.ADD, threads, asked)
     }
 
-    override fun scalar(): CardScalar {
-        check(told < hosts.size.toLong() * ModelSearch.SCALARS) {
-            "more numbers than the searches of a round were given"
-        }
-        val at = told.toInt()
-        told++
-        return CardScalar(this, at)
+    override fun scalesByRatio(asked: Asked) {
+        if (!asked.any) return
+        args.of(all, size.toLong(), Searches.VECTORS, blocksEach, scalars, Searches.SCALARS)
+        launched(SearchKernels.RATIO, threads, asked)
     }
 
-    override fun brought(slot: Int) = slots.bringPoint(slot, hosts[slot])
+    override fun movesPieces(asked: Asked, gradient: Boolean, out: Boolean) {
+        if (!asked.any) return
+        val pieces = if (gradient) onCardSlots.gradient else onCardSlots.point
+        args.of(all, size.toLong(), Searches.VECTORS, blocksEach)
+        pieces.forEach { args.add(it) }
+        for (q in 0 until onCardSlots.sizes.size - 1) args.add(onCardSlots.sizes[q])
+        args.add(if (out) 1 else 0)
+        launched(SearchKernels.PIECES, threads, asked)
+    }
+
+    override fun numbers(): FloatArray {
+        scalars.download(brought, 0, 0, slots * Searches.SCALARS)
+        for (k in told.indices) told[k] = brought[k]
+        return told
+    }
+
+    override fun tell(slot: Int, which: Int, value: Float) =
+        kernels.launch(SearchKernels.SET, 1, scalars, slot * Searches.SCALARS + which, value)
+
+    override fun put(slot: Int, which: Int, from: FloatArray) {
+        through.put(from, 0, 0, size)
+        all.upload(through, 0, (slot.toLong() * Searches.VECTORS + which) * size, size)
+    }
+
+    override fun bring(slot: Int) = onCardSlots.bringPoint(slot, hosts[slot])
 
     override fun <T> holding(body: () -> T): T = cublas.lock.withLock(body)
 
     override fun close() = room.close()
 
-    /** The numbers [from] sent to [at]. */
-    internal fun sent(from: FloatArray, at: Long) {
-        through.put(from, 0, 0, size)
-        all.upload(through, 0, at, size)
+    /**
+     * The kernel [name] over [threads] threads launched of the arguments put in [args] and of what every slot of
+     * [asked] does, last: of every slot the kernels are compiled for, nothing of those the round has not.
+     */
+    private fun launched(name: String, threads: Long, asked: Asked) {
+        for (slot in 0 until SLOTS_AT_MOST) args.add(if (slot < slots) asked.part(slot) else 0)
+        kernels.launch(name, threads, args)
     }
-
-    /** The [pieces] of the [slot] — of the point or of the gradient — gathered at [at], one after another. */
-    internal fun gathered(pieces: List<Cublas.DeviceFloats>, slot: Int, at: Long) {
-        var k = at
-        pieces.forEachIndexed { q, piece ->
-            val n = slots.sizes[q]
-            all.copyFrom(piece, slot.toLong() * n, k, n)
-            k += n
-        }
-    }
-
-    /** The numbers at [at] scattered over the pieces of the point of the [slot]. */
-    internal fun scattered(slot: Int, at: Long) {
-        var k = at
-        slots.point.forEachIndexed { q, piece ->
-            val n = slots.sizes[q]
-            piece.copyFrom(all, k, slot.toLong() * n, n)
-            k += n
-        }
-    }
-}
-
-/**
- * One number of a search in the card's own memory, at [at] of the block of them all ([SearchOnCard]): a dot of the
- * recursion leaves its sum there and the axpy that follows reads it there, so neither waits for the processor. Set by a
- * kernel of one thread, so that a number the processor tells takes no copy of its own either.
- */
-@OnCard
-internal class CardScalar(private val space: SearchOnCard, internal val at: Int) : SearchScalar {
-    override fun set(value: Float) = space.kernels.launch(SearchKernels.SET, 1, space.scalars, at, value)
-}
-
-/** One vector of a search on the card: the numbers of a model at [at] of the block of them all ([SearchOnCard]). */
-@OnCard
-internal class CardVector(private val space: SearchOnCard, private val at: Long) :
-    SearchVector<CardVector, CardScalar> {
-    private val all = space.all
-    private val size = space.size
-
-    override fun copyFrom(other: CardVector) = all.copyFrom(all, other.at, at, size)
-
-    override fun add(c: Float, other: CardVector) = space.cublas.axpy(c, all, other.at, all, at, size)
-
-    override fun dot(other: CardVector) = space.cublas.dot(all, at, all, other.at, size)
-
-    override fun dotInto(other: CardVector, times: CardScalar?, into: CardScalar) {
-        space.kernels.launch(
-            SearchKernels.PARTIALS,
-            size.toLong(),
-            all.at(at),
-            all.at(other.at),
-            size.toLong(),
-            space.partials,
-        )
-        space.kernels.launch(
-            SearchKernels.TOLD,
-            1,
-            space.partials,
-            space.parts,
-            space.scalars,
-            times?.at ?: NOWHERE,
-            into.at,
-        )
-    }
-
-    override fun addTimes(times: CardScalar, minus: CardScalar?, sign: Float, other: CardVector) =
-        space.kernels.launch(
-            SearchKernels.ADD,
-            size.toLong(),
-            all.at(at),
-            all.at(other.at),
-            size.toLong(),
-            space.scalars,
-            times.at,
-            minus?.at ?: NOWHERE,
-            sign,
-        )
-
-    override fun scaleByRatio(over: CardScalar, by: CardScalar) {
-        val n = size.toLong()
-        space.kernels.launch(SearchKernels.RATIO, n, all.at(at), n, space.scalars, over.at, by.at)
-    }
-
-    override fun scale(c: Float) = space.cublas.scale(c, all, at, size)
-
-    override fun put(from: FloatArray) = space.sent(from, at)
-
-    override fun readPoint(slot: Int) = space.gathered(space.slots.point, slot, at)
-
-    override fun readGradient(slot: Int) = space.gathered(space.slots.gradient, slot, at)
-
-    override fun writePoint(slot: Int) = space.scattered(slot, at)
 
     private companion object {
-        /** A number of nowhere, as the kernels read it: no multiplier of a dot, nothing taken from an axpy's own. */
-        const val NOWHERE = -1
+        /** The pieces of a model's point, as the kernel of their moves takes them (`moves_pieces`). */
+        const val PIECES = 5
+
+        /** The slots of a round the kernels are compiled for (`SLOTS` of `search.cu`). */
+        const val SLOTS_AT_MOST = 8
+
+        /** The arguments of the longest launch: of the pieces moved, ten of its own and the slots. */
+        const val ARGS_AT_MOST = 24
     }
+}
+
+/** The arguments of a launch: the list of them emptied and filled anew, nothing of it allocated. */
+private fun MutableList<Any>.of(vararg args: Any) {
+    clear()
+    args.forEach { add(it) }
 }
