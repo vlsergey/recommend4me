@@ -16,7 +16,7 @@ private val log = LoggerFactory.getLogger(CudaKernels::class.java)
 
 /**
  * KERNELS OF ONE'S OWN ON THE CARD, beside the products of [Cublas]: CUDA C compiled at the start by NVRTC
- * (`nvrtc64_120_0`, beside the runtime's libraries) for the card's own architecture, loaded by the runtime
+ * (`nvrtc64_130_0`, beside the runtime's libraries) for the card's own architecture, loaded by the runtime
  * (`cudaLibraryLoadData`) and launched on its default stream — after the products asked for before them, before those
  * asked for after. Called through the foreign function interface of the JDK, as cuBLAS is. Made by [Cublas.kernels];
  * one thread at a time, as the products. The source is given `BLOCKS_A_MULTIPROCESSOR`, the [blocks] of the card: a
@@ -135,7 +135,7 @@ private constructor(
         /** The kernels [names] of [source], compiled for the card the runtime of [runtime] (in [dir]) works with. */
         internal fun compile(dir: Path, runtime: SymbolLookup, source: String, names: List<String>): CudaKernels {
             loadBuiltins(dir)
-            val nvrtc = Nvrtc(SymbolLookup.libraryLookup(dir.resolve("nvrtc64_120_0.dll"), Arena.global()), runtime)
+            val nvrtc = Nvrtc(SymbolLookup.libraryLookup(dir.resolve("nvrtc64_130_0.dll"), Arena.global()), runtime)
             return Arena.ofConfined().use { a ->
                 val (major, minor) = nvrtc.capability(a)
                 val target = nvrtc.target(a, major * TENS + minor)

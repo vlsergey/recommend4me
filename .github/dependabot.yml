@@ -8,9 +8,6 @@ updates:
       gradle:
         patterns: ["*"]
     ignore:
-      # Another ONNX Runtime is work on the card: every graph's memory measured again, the CUDA libraries it loads
-      # (#156)
-      - dependency-name: com.microsoft.onnxruntime:*
       # H2 2.5.252 fails on pages of unfinished transactions 2.4 wrote (fixed by H2's 57541a3, after it): the next
       # release is proposed
       - dependency-name: com.h2database:*

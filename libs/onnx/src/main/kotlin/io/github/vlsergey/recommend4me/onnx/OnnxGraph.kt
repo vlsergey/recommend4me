@@ -290,7 +290,7 @@ class OnnxGraph(private val name: String) {
         const val FLOAT16 = 10
         const val DOUBLE = 11
 
-        /** The version of the format written: the one of the operator sets ONNX Runtime 1.20 reads. */
+        /** The version of the format written: an older one than the runtime reads, which reads every older one. */
         private const val IR_VERSION = 8L
 
         /** AttributeProto.AttributeType */

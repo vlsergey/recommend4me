@@ -7,8 +7,8 @@ plugins {
 
 dependencies {
     // The nets on the CPU or, asked for at launch, on an NVIDIA card: the GPU build runs on the CPU
-    // too. 1.20 and not the newest: Windows builds from 1.22 on fail at DLL initialisation inside
-    // the JVM, and the graphs need opset 18 at most
+    // too. The CUDA libraries its provider asks for are fetched by tools/fetch-cuda.ps1: a change of
+    // this version may ask for another CUDA, named in that script
     api(libs.onnxruntime.gpu)
     // The products' library on the card, opened of the runtime's CUDA libraries ([CardSource])
     api(project(":libs:matrix"))

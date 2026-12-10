@@ -412,7 +412,7 @@ private constructor(
         private var tried = false
 
         /**
-         * cuBLAS of the libraries in [dir] — cudart64_12 and cublas64_12 — opened once for the process and checked by a
+         * cuBLAS of the libraries in [dir] — cudart64_13 and cublas64_13 — opened once for the process and checked by a
          * product of its own against the processor's; null when it cannot be, said once in the log.
          */
         @Synchronized
@@ -446,8 +446,8 @@ private constructor(
 
         /** The libraries in [dir] loaded, the functions called bound, and cuBLAS's handle made. */
         private fun bind(dir: Path): Cublas {
-            val runtime = SymbolLookup.libraryLookup(dir.resolve("cudart64_12.dll"), Arena.global())
-            val blas = SymbolLookup.libraryLookup(dir.resolve("cublas64_12.dll"), Arena.global())
+            val runtime = SymbolLookup.libraryLookup(dir.resolve("cudart64_13.dll"), Arena.global())
+            val blas = SymbolLookup.libraryLookup(dir.resolve("cublas64_13.dll"), Arena.global())
             val int = ValueLayout.JAVA_INT
             val address = ValueLayout.ADDRESS
             val handle = createHandle(blas)

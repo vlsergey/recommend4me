@@ -35,7 +35,7 @@ class CardResetTest {
     fun `an illegal access loses the card to the process, a reset does not bring ONNX Runtime back`() {
         val data = Path.of(System.getProperty("recommend4me.local-data-dir") ?: "data")
         val cuda = data.resolve("cuda")
-        assumeTrue(Files.exists(cuda.resolve("nvrtc64_120_0.dll")), "no CUDA libraries with NVRTC")
+        assumeTrue(Files.exists(cuda.resolve("nvrtc64_130_0.dll")), "no CUDA libraries with NVRTC")
         val onnx = Onnx(data.resolve("models"), gpu = true)
         val graph =
             OnnxGraph("double")
@@ -81,7 +81,7 @@ class CardResetTest {
     private fun deviceReset(cuda: Path): Int =
         Linker.nativeLinker()
             .downcallHandle(
-                SymbolLookup.libraryLookup(cuda.resolve("cudart64_12.dll"), Arena.global())
+                SymbolLookup.libraryLookup(cuda.resolve("cudart64_13.dll"), Arena.global())
                     .find("cudaDeviceReset")
                     .orElseThrow(),
                 FunctionDescriptor.of(ValueLayout.JAVA_INT),
