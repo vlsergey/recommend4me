@@ -5,8 +5,8 @@ import io.github.vlsergey.recommend4me.universe.WikidataClient.Companion.idOf
 /**
  * The characters of a universe as Wikidata says them — whatever is said to be in it or in any part of it — each with
  * its names and descriptions in the user's languages, its classes, its sex, the statements asked and what it is based
- * on — the characters a version is of ([UniverseCharacter.versionOf]) —; the items said the same as it, and how much it
- * is the real name of the character ([WikidataRealNames]).
+ * on — the character an adaptation is a version of ([WikidataVersions]) —; the items said the same as it, and how much
+ * it is the real name of the character ([WikidataRealNames]).
  */
 internal class WikidataCharacters(private val client: WikidataClient) {
 
@@ -22,8 +22,8 @@ internal class WikidataCharacters(private val client: WikidataClient) {
             itemsOf("SELECT ?c ?class WHERE { $entries OPTIONAL { ?c wdt:P31 ?class . } }", "class") { ArrayList() }
         // The sex or gender of each entry (P21), asked by itself the same way
         val sexes = itemsOf("SELECT ?c ?sex WHERE { $entries OPTIONAL { ?c wdt:P21 ?sex . } }", "sex") { HashSet() }
-        // What each entry is based on (P144), asked by itself the same way: a character's version in a film or a
-        // musical
+        // What each entry is based on (P144), asked by itself the same way: what a character's version in a film or a
+        // series is of ([WikidataVersions])
         val basedOn =
             itemsOf("SELECT ?c ?original WHERE { $entries ?c wdt:P144 ?original . }", "original") { HashSet() }
         // Asked in English too, whatever the user's languages: of two items of one character, the real name is told
@@ -33,6 +33,17 @@ internal class WikidataCharacters(private val client: WikidataClient) {
         val realNames = WikidataRealNames(client)
         val same = realNames.sameAs(entries)
         val personal = realNames.personalNames(entries, asked((languages + ENGLISH).distinct()))
+        val versionOf =
+            WikidataVersions(client)
+                .of(
+                    basedOn,
+                    classes,
+                    byCharacter.mapValues { (_, n) -> n.labels.values.mapTo(HashSet()) { it.lowercase() } },
+                    byCharacter.mapValues { (_, n) ->
+                        (n.labels.values + n.aliases.map { it.second }).mapTo(HashSet()) { it.lowercase() }
+                    },
+                    asked((languages + ENGLISH).distinct()),
+                )
         return byCharacter
             .map { (character, n) ->
                 UniverseCharacter(
@@ -51,7 +62,7 @@ internal class WikidataCharacters(private val client: WikidataClient) {
                         classes[character].orEmpty(),
                         personal[character],
                     ),
-                    basedOn[character].orEmpty().sorted(),
+                    listOfNotNull(versionOf[character]),
                 )
             }
             .filter { it.names.isNotEmpty() }

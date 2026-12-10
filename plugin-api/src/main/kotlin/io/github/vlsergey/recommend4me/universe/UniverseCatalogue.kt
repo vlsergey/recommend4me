@@ -70,10 +70,11 @@ class UniverseCharacter(
      */
     val realName: Int = 0,
     /**
-     * The ids of the entries the catalogue says this character is a version of — the character of a film or a series
-     * based on the one of the original work (Gwen Stacy of the films of the comics' Gwen Stacy) —, of this universe or
-     * not; none when it says none. The application makes a version one character with the one entry of them that is a
-     * character of the same universe of its dictionary, many versions of one.
+     * The id of the entry the catalogue says this character is a version of — the same character adapted to another
+     * medium, the character of a film or a series of the one of the original work (Gwen Stacy of the films of the
+     * comics' Gwen Stacy) —, of this universe or not: one at most, none when unsure; a character of its own based on
+     * another (Bizarro of Superman) is no version. The application makes a version one character with that entry when
+     * it is a character of the same universe of its dictionary and a version of none, many versions of one.
      */
     val versionOf: List<String> = emptyList(),
 ) {

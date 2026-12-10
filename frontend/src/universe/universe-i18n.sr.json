@@ -245,7 +245,7 @@
   "UniversesScreen.addFromWikidataHint": "Za dela sajtova bez fandoma (author.today): nađeni unos postaje univerzum, njegovi likovi se učitavaju.",
   "UniversesScreen.description": "Univerzum je normalizovani fandom: svaki fandom svakog sajta vezan je za jedan, isprva za univerzum svog naziva. Delo sa fandomom na sajtu samo dobija njegov univerzum, bez potvrde; grešku sajta ispravljate na delu. Univerzume koji su zapravo jedan spajate na njegovoj kartici; tamo ih i stavljate jedan pod drugi, vezujete za Vikipodatke i uključujete učitavanje likova.",
   "UniversesScreen.title": "Univerzumi svih sajtova",
-  "VersionCharacters.hint": "Vikipodaci kažu da su ovi likovi verzije lika iste vaseljene: iz filma ili serije po izvornom delu. Verzija je taj isti lik: odgovori na nju računaju se kao odgovori na izvornog, njena imena su njegova; ako su to dva lika, recite.",
+  "VersionCharacters.hint": "Vikipodaci kažu da su ovi likovi verzije lika iste vaseljene: iz filma ili serije po izvornom delu. Dok ne kažete da je to jedan lik, to su dva lika; kad kažete, odgovori na verziju računaju se kao odgovori na izvornog, njena imena su njegova.",
   "VersionCharacters.one": "Jedan lik",
   "VersionCharacters.oneHint": "Jedan lik pod imenom {{name}}: odgovori na verziju računaju se kao odgovori na njega, njena imena su imena ovog",
   "VersionCharacters.title": "Verzije lika"

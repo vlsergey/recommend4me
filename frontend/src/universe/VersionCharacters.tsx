@@ -17,8 +17,9 @@ const sameRow = (a: CharacterInfo, b: CharacterInfo) =>
 /**
  * THE VERSIONS OF A CHARACTER (owner, 2026-12-10): of an entry's characters, those the catalogue says are
  * a version of a character of the same universe — of a film or a series, based on the one of the
- * original work. A version is that character, merged into it, the answers on it counting as the
- * original's; the user may say they are two. Every row has the user's two words — one character, or
+ * original work. They stay two characters until the user says they are one (2026-12-10: "based on"
+ * alone merged different characters); then the version is merged into it, the answers on it counting as
+ * the original's. Every row has the user's two words — one character, or
  * two —, the pressed one telling how it stands; the user's own word pressed again is taken back, the
  * catalogue deciding again. A word is sent at once and shown once kept (docs/ui.md, section 4): the
  * entry's characters read anew, the list shown calmly (section 1).

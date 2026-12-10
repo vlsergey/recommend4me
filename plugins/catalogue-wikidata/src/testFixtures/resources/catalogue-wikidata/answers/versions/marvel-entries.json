@@ -36,6 +36,66 @@
           "type": "literal",
           "value": "said"
         }
+      },
+      {
+        "c": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q27810"
+        },
+        "way": {
+          "type": "literal",
+          "value": "said"
+        }
+      },
+      {
+        "c": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q23894605"
+        },
+        "way": {
+          "type": "literal",
+          "value": "said"
+        }
+      },
+      {
+        "c": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q190679"
+        },
+        "way": {
+          "type": "literal",
+          "value": "said"
+        }
+      },
+      {
+        "c": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q3977627"
+        },
+        "way": {
+          "type": "literal",
+          "value": "said"
+        }
+      },
+      {
+        "c": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q900000001"
+        },
+        "way": {
+          "type": "literal",
+          "value": "said"
+        }
+      },
+      {
+        "c": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q900000002"
+        },
+        "way": {
+          "type": "literal",
+          "value": "said"
+        }
       }
     ]
   }

@@ -472,6 +472,126 @@
           "type": "literal",
           "value": "label"
         }
+      },
+      {
+        "c": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q27810"
+        },
+        "text": {
+          "type": "literal",
+          "value": "Mary Jane Watson",
+          "xml:lang": "en"
+        },
+        "kind": {
+          "type": "literal",
+          "value": "label"
+        }
+      },
+      {
+        "c": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q27810"
+        },
+        "text": {
+          "type": "literal",
+          "value": "MJ",
+          "xml:lang": "en"
+        },
+        "kind": {
+          "type": "literal",
+          "value": "alias"
+        }
+      },
+      {
+        "c": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q23894605"
+        },
+        "text": {
+          "type": "literal",
+          "value": "Michelle Jones",
+          "xml:lang": "en"
+        },
+        "kind": {
+          "type": "literal",
+          "value": "label"
+        }
+      },
+      {
+        "c": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q23894605"
+        },
+        "text": {
+          "type": "literal",
+          "value": "MJ",
+          "xml:lang": "en"
+        },
+        "kind": {
+          "type": "literal",
+          "value": "alias"
+        }
+      },
+      {
+        "c": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q190679"
+        },
+        "text": {
+          "type": "literal",
+          "value": "Captain America",
+          "xml:lang": "en"
+        },
+        "kind": {
+          "type": "literal",
+          "value": "label"
+        }
+      },
+      {
+        "c": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q3977627"
+        },
+        "text": {
+          "type": "literal",
+          "value": "Super-Soldier",
+          "xml:lang": "en"
+        },
+        "kind": {
+          "type": "literal",
+          "value": "label"
+        }
+      },
+      {
+        "c": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q900000001"
+        },
+        "text": {
+          "type": "literal",
+          "value": "Gwen Stacy",
+          "xml:lang": "en"
+        },
+        "kind": {
+          "type": "literal",
+          "value": "label"
+        }
+      },
+      {
+        "c": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q900000002"
+        },
+        "text": {
+          "type": "literal",
+          "value": "Gwen Stacy",
+          "xml:lang": "en"
+        },
+        "kind": {
+          "type": "literal",
+          "value": "label"
+        }
       }
     ]
   }

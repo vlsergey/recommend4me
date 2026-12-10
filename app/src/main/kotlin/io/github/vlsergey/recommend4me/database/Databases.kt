@@ -20,6 +20,7 @@ import db.dictionaries.V69__item_word_tops_cut
 import db.dictionaries.V84__tag_answers_on_words_moved
 import db.dictionaries.V86__normalized_characters_made
 import db.dictionaries.V87__character_answers_numbered
+import db.dictionaries.V89__character_versions_parted
 import db.plugin.PluginCodeMigration
 import db.source.V19__parts_out_of_database
 import db.source.V26__item_text_size_filled
@@ -148,6 +149,9 @@ class Databases(
                     V86__normalized_characters_made(preferences.dsl),
                     // The user's answers on the characters and the pairings by the numbers of the normalized characters
                     V87__character_answers_numbered(),
+                    // The characters V88 merged by what they are based on parted again, as the backup before it has
+                    // them, read of the data folder
+                    V89__character_versions_parted(folder.root),
                 ),
         ) { db ->
             RenamesBeforeV6.copy(db, preferences.dsl)

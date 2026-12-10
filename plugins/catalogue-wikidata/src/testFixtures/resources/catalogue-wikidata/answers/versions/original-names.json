@@ -1,0 +1,45 @@
+{
+  "head": {
+    "vars": [
+      "c",
+      "text"
+    ]
+  },
+  "results": {
+    "bindings": [
+      {
+        "c": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q929273"
+        },
+        "text": {
+          "type": "literal",
+          "value": "Quicksilver",
+          "xml:lang": "en"
+        }
+      },
+      {
+        "c": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q929273"
+        },
+        "text": {
+          "type": "literal",
+          "value": "Peter Maximoff",
+          "xml:lang": "mul"
+        }
+      },
+      {
+        "c": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q929273"
+        },
+        "text": {
+          "type": "literal",
+          "value": "Ртуть",
+          "xml:lang": "ru"
+        }
+      }
+    ]
+  }
+}

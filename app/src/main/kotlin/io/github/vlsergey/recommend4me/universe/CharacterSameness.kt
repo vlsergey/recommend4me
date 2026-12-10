@@ -23,8 +23,9 @@ import org.jooq.DSLContext
  *
  * A VERSION OF A CHARACTER IS THAT CHARACTER (owner, 2026-12-10): of a film or a series, based on the character of the
  * original work ([UniverseCharacter.versionOf]) — merged into its original, the one entry it is a version of kept as a
- * character of the universes of the dictionary the entry is bound to, of this entry or another ([originalsOf]), many
- * versions into one; the user's word parts them or makes them one. Decided anew as an entry is bound or taken off too.
+ * character of the universes of the dictionary the entry is bound to, of this entry or another, itself a version of
+ * none ([originalsOf]), many versions into one, never a chain — merged on the user's word that they are one alone, the
+ * catalogue's shown. Decided anew as an entry is bound or taken off too.
  */
 class CharacterSameness(private val db: DSLContext, private val entries: UniverseEntries) {
 
@@ -279,25 +280,29 @@ class CharacterSameness(private val db: DSLContext, private val entries: Univers
         /**
          * Of the [entries] of a universe kept as characters, each version of a character (owner, 2026-12-10: the
          * character of a film or a series based on the one of the original work is that character) to its original: the
-         * one entry it is a version of ([SameEntry.versionOf]) kept as a character among the entries of its universes
-         * of the dictionary [scope] — none of several, nor of two each the other's version.
+         * one entry the catalogue says it is a version of ([SameEntry.versionOf]), kept as a character among the
+         * entries of its universes of the dictionary [scope] and itself a version of none — never a chain: a version of
+         * two is of none, and a version of a version merges into neither, each a character of its own. Before this rule
+         * an item based on two characters (Amalgam's Super-Soldier, of Superman and of Captain America) made the two
+         * one.
          */
         fun originalsOf(entries: List<KeptEntry>, scope: List<KeptEntry>): Map<String, String> {
             val kept = scope.filter { it.included }.associateBy { it.character.id }
-            fun originalOf(e: KeptEntry): String? =
-                e.same.versionOf.filter { it != e.character.id && it in kept }.distinct().singleOrNull()
+            fun originalOf(e: KeptEntry): String? = e.same.versionOf.singleOrNull()?.takeIf { it != e.character.id }
             return entries
                 .filter { it.included }
                 .mapNotNull { e ->
-                    val original = originalOf(e) ?: return@mapNotNull null
-                    original.takeIf { kept[it]?.let(::originalOf) != e.character.id }?.let { e.character.id to it }
+                    val original = originalOf(e)?.let(kept::get) ?: return@mapNotNull null
+                    if (originalOf(original) != null) null else e.character.id to original.character.id
                 }
                 .toMap()
         }
 
         /**
-         * Of the [entries] of a universe, each version merged into its original ([originals]) — but the user said the
-         * two are two, or the version is one of a pair of one character merged into its other entry ([paired]).
+         * Of the [entries] of a universe, each version merged into its original ([originals]) the user said is one with
+         * it — never by the catalogue's word alone (2026-12-10: "based on" made Superman, Captain America and Bizarro
+         * one; the relation keeping each its own answers is to come) — but the version one of a pair of one character
+         * merged into its other entry ([paired]).
          */
         fun versionMains(
             entries: List<KeptEntry>,
@@ -305,8 +310,8 @@ class CharacterSameness(private val db: DSLContext, private val entries: Univers
             paired: Set<String>,
         ): Map<String, String> {
             val byId = entries.associateBy { it.character.id }
-            return originals.filter { (version, _) ->
-                version !in paired && byId[version]?.same?.originalChosen != version
+            return originals.filter { (version, original) ->
+                version !in paired && byId[version]?.same?.originalChosen == original
             }
         }
 

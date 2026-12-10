@@ -70,8 +70,8 @@ class KeptEntry(
  * Of an entry of a universe, its other entry of one character (#158): the entry of the universe it is one to one the
  * same as ([sameAs]), how much it is the real name ([realName]), both as the catalogue said; the entry it is merged
  * into ([main]), and the user's word on the pair ([chosen]: the entry this one is, its own id when it is a main one).
- * Of a version of a character (owner, 2026-12-10): the entries the catalogue says it is a version of ([versionOf]), the
- * one of them a character of its universes of the dictionary ([original]), and the user's word on the two
+ * Of a version of a character (owner, 2026-12-10): the entry the catalogue says it is a version of ([versionOf], one at
+ * most), it when a character of its universes of the dictionary ([original]), and the user's word on the two
  * ([originalChosen]: the original, one character; its own id, two).
  */
 class SameEntry(

@@ -26,6 +26,56 @@
           "type": "uri",
           "value": "http://www.wikidata.org/entity/Q929273"
         }
+      },
+      {
+        "c": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q23894605"
+        },
+        "original": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q27810"
+        }
+      },
+      {
+        "c": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q3977627"
+        },
+        "original": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q190679"
+        }
+      },
+      {
+        "c": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q3977627"
+        },
+        "original": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q79015"
+        }
+      },
+      {
+        "c": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q900000001"
+        },
+        "original": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q98454800"
+        }
+      },
+      {
+        "c": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q900000002"
+        },
+        "original": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q945817"
+        }
       }
     ]
   }
