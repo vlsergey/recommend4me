@@ -112,15 +112,9 @@ function WorkRow({ w, paused }: { w: QueuedTask; paused: boolean }) {
     // A task over a scope of works goes over them a portion at a time; one of the works the user waits for, at once
     w.works && t("TaskQueue.inPortions"),
   ].filter(Boolean);
-  // Of a task over the works, the work it goes on after and its expected grade; left out going on from the first
-  const cursorGrade = w.cursorGrade ?? undefined;
-  const from =
-    w.cursorWork || cursorGrade !== undefined
-      ? t("TaskQueue.from", {
-          work: w.cursorWork ? `#${w.cursorWork}` : "",
-          grade: cursorGrade === undefined || !Number.isFinite(cursorGrade) ? t("TaskQueue.noGrade") : number(cursorGrade),
-        })
-      : undefined;
+  // Of a task over the works, where it went: the place it goes on from, and of one done the place it left for the
+  // run planned again — a sweep that never reaches the works it was planned for is seen by them
+  const where = w.works ? places(w, t) : undefined;
   return (
     <li className={cn("flex flex-wrap items-baseline gap-x-3 gap-y-1 py-1.5", w.state === "FINISHED" && "opacity-70")}>
       <State w={w} />
@@ -135,7 +129,7 @@ function WorkRow({ w, paused }: { w: QueuedTask; paused: boolean }) {
       )}
       <span className="font-medium">{t(`What.${w.what}`)}</span>
       {of.length > 0 && <span className="text-muted-foreground">{of.join(" · ")}</span>}
-      {from && <span className="text-muted-foreground">{from}</span>}
+      {where && <span className="text-muted-foreground">{where}</span>}
       {w.reasons.length > 0 && (
         <span className="text-muted-foreground">
           {t("TaskQueue.because")} {w.reasons.map((r) => `${t(`Reason.${r.key}`)}${r.count > 1 ? ` ×${number(r.count)}` : ""}`).join(", ")}
@@ -147,6 +141,34 @@ function WorkRow({ w, paused }: { w: QueuedTask; paused: boolean }) {
     </li>
   );
 }
+
+/**
+ * WHERE A TASK OVER THE WORKS WENT: the place it goes on from — the first work, or the work of the expected grade the
+ * last run stopped after — and, of one done, where it stopped: at a place it left to the run planned again, or at the
+ * end of the works it was to do. A run after run beginning and stopping at the same place is a sweep that never gets
+ * to the works it was planned for (owner, 2026-12-10).
+ */
+function places(w: QueuedTask, t: PlaceWords): string {
+  const from = place(w.fromGrade ?? undefined, w.fromWork ?? undefined, t);
+  if (w.state !== "FINISHED") return t("TaskQueue.from", { from });
+  const to = w.wentOn ? place(w.toGrade ?? undefined, w.toWork ?? undefined, t) : t("TaskQueue.theEnd", {});
+  return t("TaskQueue.fromTo", { from, to });
+}
+
+/** A place of the works: the work and its expected grade; the first work of all when there is neither. */
+function place(grade: number | undefined, work: string | undefined, t: PlaceWords): string {
+  if (grade === undefined && work === undefined) return t("TaskQueue.theFirst", {});
+  return t("TaskQueue.place", {
+    work: work ? `#${work}` : "",
+    grade: grade === undefined || !Number.isFinite(grade) ? t("TaskQueue.noGrade", {}) : number(grade),
+  });
+}
+
+/** The words the places are told by. */
+type PlaceWords = (
+  key: "TaskQueue.from" | "TaskQueue.fromTo" | "TaskQueue.place" | "TaskQueue.theFirst" | "TaskQueue.theEnd" | "TaskQueue.noGrade",
+  options: Record<string, unknown>,
+) => string;
 
 /**
  * The times of a work. Done: when it ended and how long it took. Running: when it began and when

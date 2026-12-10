@@ -62,23 +62,32 @@ class TasksController(
 
     private fun FinishedTask.toApi() =
         queued(work, QueuedTask.State.FINISHED, began, reasons)
-            .copy(ended = ended.atOffset(ZoneOffset.UTC), failed = failed, givenUp = givenUp)
+            .copy(
+                ended = ended.atOffset(ZoneOffset.UTC),
+                failed = failed,
+                givenUp = givenUp,
+                fromGrade = from?.grade,
+                fromWork = from?.work,
+                wentOn = wentOn,
+                toGrade = to?.grade,
+                toWork = to?.work,
+            )
 
     private fun PlannedTask.toApi() =
         queued(work, QueuedTask.State.PLANNED, since, reasons)
             .copy(
                 due = due.atOffset(ZoneOffset.UTC),
                 priority = priority,
-                cursorGrade = cursor?.grade,
-                cursorWork = cursor?.work,
+                fromGrade = cursor?.grade,
+                fromWork = cursor?.work,
             )
 
     private fun RunningTask.toApi(state: QueuedTask.State) =
         queued(work, state, since, reasons)
             .copy(
                 priority = priority,
-                cursorGrade = cursor?.grade,
-                cursorWork = cursor?.work,
+                fromGrade = cursor?.grade,
+                fromWork = cursor?.work,
                 progress = progress,
                 step = step?.first,
                 stepOf = step?.second,

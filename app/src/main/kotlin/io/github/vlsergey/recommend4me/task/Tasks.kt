@@ -76,7 +76,9 @@ class PlannedTask(
 
 /**
  * A work done: when it began and ended, why it ran, whether it failed — or was [givenUp]: newer data came while it ran,
- * and it is done again on them (a [CancellationException]), no failure.
+ * and it is done again on them (a [CancellationException]), no failure. And where it went: of a task over the works,
+ * the place it went on [from] — none, the first work — and whether it [wentOn], leaving the rest to the run planned
+ * again ([Tasks.again]) from the place [to]; one that did not went to the end of its works.
  */
 class FinishedTask(
     val work: Task<*>,
@@ -85,6 +87,9 @@ class FinishedTask(
     val reasons: Map<String, Int>,
     val failed: Boolean,
     val givenUp: Boolean,
+    val from: TaskCursor?,
+    val wentOn: Boolean,
+    val to: TaskCursor?,
 )
 
 /**
@@ -242,7 +247,20 @@ class Tasks(background: Background, private val records: TaskRecords) {
                 entry.result.completeExceptionally(e)
                 throw e
             } finally {
-                records.ran(FinishedTask(running.work, running.since, Instant.now(), running.reasons, failed, givenUp))
+                val again = running.again
+                records.ran(
+                    FinishedTask(
+                        running.work,
+                        running.since,
+                        Instant.now(),
+                        running.reasons,
+                        failed,
+                        givenUp,
+                        from = running.cursor,
+                        wentOn = again != null,
+                        to = again?.cursor,
+                    )
+                )
             }
         } finally {
             current = null

@@ -45,6 +45,11 @@ internal class TaskRunRepository(private val db: DSLContext) : TaskRuns {
             .set(TASK_RUN.REASONS, told(run.reasons))
             .set(TASK_RUN.FAILED, run.failed)
             .set(TASK_RUN.GIVEN_UP, run.givenUp)
+            .set(TASK_RUN.FROM_GRADE, run.from?.grade)
+            .set(TASK_RUN.FROM_WORK, run.from?.work)
+            .set(TASK_RUN.WENT_ON, run.wentOn)
+            .set(TASK_RUN.TO_GRADE, run.to?.grade)
+            .set(TASK_RUN.TO_WORK, run.to?.work)
             .execute()
         // Of the kind, its last runs alone
         val kept =
@@ -95,8 +100,18 @@ internal class TaskRunRepository(private val db: DSLContext) : TaskRuns {
             parsed(r.reasons!!),
             r.failed!!,
             r.givenUp!!,
+            place(r.fromGrade, r.fromWork),
+            r.wentOn!!,
+            place(r.toGrade, r.toWork),
         )
     }
+
+    /**
+     * The place a run went on from or stopped at, as the row kept it: none of a run of a work that is not over the
+     * works, which has no place, and none of the first work of all — the place of no grade and no work.
+     */
+    private fun place(grade: Double?, work: String?) =
+        if (grade == null && work == null) null else TaskCursor(grade, work)
 
     private companion object {
         /** The runs kept of every kind of work, and those whose mean a work to come is expected to take. */

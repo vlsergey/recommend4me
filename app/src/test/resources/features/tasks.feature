@@ -75,3 +75,13 @@ Feature: The queue of the background works
     Then the page of the background works lists a work of every kind the run before this one left, to be done
     When the background has run
     Then the page of the background works lists none of the kinds the run before this one left to be done
+
+  Scenario: A run of a work over the works tells where it began and where it stopped
+    Given the site "penneda" has the works:
+      | work |
+      | tq5  |
+    When the user grades the work "tq5" of "penneda" 5
+    And the background has run
+    Then the page of the background works lists:
+      | work         | of     | state | from           | to      |
+      | predictWorks | penned | done  | the first work | the end |

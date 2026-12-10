@@ -6643,15 +6643,33 @@ components:
           $ref: '#/components/schemas/TaskPriority'
         works:
           $ref: '#/components/schemas/WorkScope'
-        cursorGrade:
+        fromGrade:
           type: number
           format: double
           description: >
             Of a task over the works in the order of their expected grade, the grade of the work it goes on after;
-            left out when it begins with the highest
-        cursorWork:
+            left out when it goes on from the first work, the highest expected
+        fromWork:
           type: string
-          description: Of a task over the works, the work it goes on after, of those of the same expected grade
+          description: >
+            Of a task over the works, the work it goes on after, of those of the same expected grade; left out when it
+            goes on from the first work
+        wentOn:
+          type: boolean
+          description: >
+            Of a work done, whether it left the rest of its works to a run planned again - at "toGrade" and "toWork";
+            false of one that went to the end of the works it was to do
+        toGrade:
+          type: number
+          format: double
+          description: >
+            Of a work done that went on ("wentOn"), the expected grade of the work the run planned again goes on after;
+            left out when that run begins with the first work again
+        toWork:
+          type: string
+          description: >
+            Of a work done that went on ("wentOn"), the work the run planned again goes on after; left out when that
+            run begins with the first work again
         expectedMillis:
           type: integer
           format: int64
