@@ -59,7 +59,7 @@ internal object WorkDrafts {
      */
     private fun ofLayer(store: SourceStore, drafts: Map<Long, List<LayerDraft>>): Map<Long, List<WorkDraft>> =
         drafts.mapValues { (_, list) ->
-            list.mapNotNull { d -> store.kinds.read(d.facet, d.key)?.let { WorkDraft(d.facet, it, d.from) } }
+            list.mapNotNull { d -> d.valueOf(store.kinds)?.let { WorkDraft(d.facet, it, d.from) } }
         }
 
     private fun merged(

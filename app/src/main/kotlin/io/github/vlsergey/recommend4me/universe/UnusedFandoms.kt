@@ -140,10 +140,7 @@ class UnusedFandoms(
     /** The universes a work was answered with — ✓, ✕ or "not clear" —, of every source. */
     private fun answered(reads: WholeReads, sources: List<SourceStore>): Set<Long> =
         sources.flatMapTo(HashSet()) { s ->
-            s.corrections
-                .allFacets(reads)
-                .filter { it.facet == UniverseFacet.KEY }
-                .mapNotNull { FandomRepository.idOf(it.key.text) } +
+            s.corrections.allFacets(reads).filter { it.facet == UniverseFacet.KEY }.mapNotNull { it.key.universe } +
                 s.unknowns.ofFacet(UniverseFacet.KEY).mapNotNull { FandomRepository.idOf(it.key) }
         }
 }

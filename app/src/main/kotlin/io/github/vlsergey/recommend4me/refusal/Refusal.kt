@@ -28,6 +28,9 @@ enum class Refusal(val code: String, private val params: List<String> = emptyLis
 
     /** A field of tags answered on by the generic answer: a tag is answered on by its number. */
     TAG_FIELD("tagField"),
+
+    /** The field of the universes answered on by the generic answer: a universe is answered on by its number. */
+    UNIVERSE_FIELD("universeField"),
     NO_VALUE("noValue"),
     NO_SUCH_WORK("noSuchWork"),
 

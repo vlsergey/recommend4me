@@ -213,8 +213,8 @@ export function useCorrections(item: ItemRef, typeId: string) {
 
     /**
      * Adds a value of a facet ([added]) or takes away one the site gives. A value is named by its
-     * key, or by its name alone: the backend finds it among the facet's values or makes it up. Not of a facet of tags:
-     * a tag is answered on by its number ([answerTag]).
+     * key, or by its name alone: the backend finds it among the facet's values or makes it up. Not of a facet of tags
+     * nor of the universes: a tag is answered on by its number ([answerTag]), a universe by its ([answerUniverse]).
      */
     setFacet: async (facet: string, value: { key?: string; name?: string }, added: boolean) => {
       const answer = unwrap(await api.PUT("/api/items/{source}/{item}/corrections/facets", { params: { path }, body: { facet, ...value, added } }));
@@ -234,6 +234,16 @@ export function useCorrections(item: ItemRef, typeId: string) {
     /** The user's word on the tag, by its number, taken back. */
     takeBackTag: async (tag: number) => {
       shownAnswers(unwrap(await api.DELETE("/api/items/{source}/{item}/corrections/tags", { params: { path, query: { tag } } })).facets);
+    },
+
+    /** The work is of the universe ([added]) or is not: the universe named by the number of its normalized fandom. */
+    answerUniverse: async (universe: number, added: boolean) => {
+      shownAnswers(unwrap(await api.PUT("/api/items/{source}/{item}/corrections/universes", { params: { path }, body: { universe, added } })).facets);
+    },
+
+    /** The user's word on the universe, by its number, taken back. */
+    takeBackUniverse: async (universe: number) => {
+      shownAnswers(unwrap(await api.DELETE("/api/items/{source}/{item}/corrections/universes", { params: { path, query: { universe } } })).facets);
     },
 
     /**

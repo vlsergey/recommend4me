@@ -6,7 +6,6 @@ import io.github.vlsergey.recommend4me.database.WholeReads
 import io.github.vlsergey.recommend4me.database.dictionaries.tables.references.SITE_WORK
 import io.github.vlsergey.recommend4me.database.dictionaries.tables.references.WORK_FACET_CORRECTION
 import io.github.vlsergey.recommend4me.item.ItemKey
-import io.github.vlsergey.recommend4me.tag.TagRepository
 import io.github.vlsergey.recommend4me.universe.CharacterMains
 import io.github.vlsergey.recommend4me.value.ValueKey
 import io.github.vlsergey.recommend4me.value.ValueKind
@@ -36,10 +35,11 @@ data class FacetCorrection(
 /**
  * The user's corrections of the normalized works (in the dictionaries), as the items of one source see them — every
  * item of a work has them alike: facet values added and taken away here; facets whose values are all named
- * ([CompleteFacets]) and fields overridden ([FieldCorrections]) each of its own. An answer on a facet of the tags is of
- * a tag, written by its number ([setTag]); a row is read as a value of its facet's kind ([kinds]), one whose key is no
- * value of it — of a facet of tags, no number — no answer, skipped (owner, 2026-12-10: "an attempt to read a non-number
- * of the database as a tag's line is simply ignored").
+ * ([CompleteFacets]) and fields overridden ([FieldCorrections]) each of its own. An answer on a facet of the tags or of
+ * the universes is of a tag or a universe, written by its number ([setNormative]); a row is read as a value of its
+ * facet's kind ([kinds]), one whose key is no value of it — of a facet of tags or of the universes, no number — no
+ * answer, skipped (owner, 2026-12-10: "an attempt to read a non-number of the database as a tag's line is simply
+ * ignored").
  */
 class CorrectionRepository(
     private val db: DSLContext,
@@ -65,7 +65,7 @@ class CorrectionRepository(
      * The answer [added] on the value [key] of the [facet] of the work of the item [itemId], given by [saidBy] — an AI
      * agent, none of the owner: in place of the one there — of a character, of the one given on an entry merged into
      * it, where that stands. A value said not the work's carries no marks of a character any more. Not of a facet of
-     * tags: a tag is answered on by its number ([setTag]).
+     * normative values: a tag or a universe is answered on by its number ([setNormative]).
      */
     fun setFacet(
         itemId: Long,
@@ -80,26 +80,29 @@ class CorrectionRepository(
         rows.write(workOf(itemId, now), facet, key, added, name, now, saidBy)
     }
 
-    /** The answer [added] on the [tag] of the [facet] of tags of the work of the item [itemId], given by [saidBy]. */
-    fun setTag(itemId: Long, facet: String, tag: Long, added: Boolean, now: Instant, saidBy: String?) {
-        require(kinds.of(facet) == ValueKind.TAG) { "$facet is no facet of tags of $source" }
-        rows.write(workOf(itemId, now), facet, TagRepository.key(tag), added, null, now, saidBy)
+    /**
+     * The answer [added] on the normative [value] — a tag, a universe, by its number — of the [facet] of the work of
+     * the item [itemId], given by [saidBy].
+     */
+    fun setNormative(itemId: Long, facet: String, value: ValueKey, added: Boolean, now: Instant, saidBy: String?) {
+        require(kinds.normative(facet, value)) { "$value is no normative value of $facet of $source" }
+        rows.write(workOf(itemId, now), facet, value.text, added, null, now, saidBy)
     }
 
     /**
      * The answer on the value [key] of the [facet] taken back, with the marks of a character standing on it — of a
      * character, the answers given on the entries merged into it too: the work shows them as one. Not of a facet of
-     * tags ([unsetTag]).
+     * normative values ([unsetNormative]).
      */
     fun unsetFacet(itemId: Long, facet: String, key: String) {
         require(kinds.of(facet) == ValueKind.WORD) { "A value of $facet is taken back typed, not by the key $key" }
         rows.unset(workOf(itemId), facet, key)
     }
 
-    /** The answer on the [tag] of the [facet] of tags taken back. */
-    fun unsetTag(itemId: Long, facet: String, tag: Long) {
-        require(kinds.of(facet) == ValueKind.TAG) { "$facet is no facet of tags of $source" }
-        rows.unset(workOf(itemId), facet, TagRepository.key(tag))
+    /** The answer on the normative [value] of the [facet] — a tag, a universe — taken back. */
+    fun unsetNormative(itemId: Long, facet: String, value: ValueKey) {
+        require(kinds.normative(facet, value)) { "$value is no normative value of $facet of $source" }
+        rows.unset(workOf(itemId), facet, value.text)
     }
 
     /**

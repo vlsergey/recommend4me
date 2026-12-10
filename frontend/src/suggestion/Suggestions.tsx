@@ -25,7 +25,7 @@ export function SuggestedChip({ facet, value, corrections, tagLink }: { facet: s
     >
       {tagLink ? <TagNameLink tag={value.key}>{valueName(value)}</TagNameLink> : valueName(value)}
       {chance !== undefined && <span className="text-[10px] text-muted-foreground tabular-nums">{percent(chance)}</span>}
-      <FacetAnswers facet={facet} value={{ key: value.key, tag: value.tag }} corrections={corrections} />
+      <FacetAnswers facet={facet} value={{ key: value.key, tag: value.tag, universe: value.universe }} corrections={corrections} />
       {actions && <ValueMenu asked={{ facet, value: value.key, name: valueName(value), summary: value.description ?? undefined }} corrections={corrections} tag={tagLink === true} />}
     </Badge>
   );

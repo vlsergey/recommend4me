@@ -244,6 +244,8 @@ internal class ShownFacets(
                 key = key.text,
                 // Of the tags, the number an answer names the tag by
                 tag = key.tag,
+                // Of the universes, the number an answer names the universe by
+                universe = key.universe,
                 name = name,
                 nameKey = store.nameKey(def.key, key.text),
                 corrected = corrected,

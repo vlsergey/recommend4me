@@ -7,14 +7,17 @@ import io.github.vlsergey.recommend4me.api.model.FacetCorrection
 import io.github.vlsergey.recommend4me.api.model.MarkAnswer
 import io.github.vlsergey.recommend4me.api.model.MarkVerdict
 import io.github.vlsergey.recommend4me.api.model.TagAnswer
+import io.github.vlsergey.recommend4me.api.model.UniverseAnswer
 import io.github.vlsergey.recommend4me.contenttype.Books
 import io.github.vlsergey.recommend4me.correction.CorrectionsController
 import io.github.vlsergey.recommend4me.correction.TagAnswersController
+import io.github.vlsergey.recommend4me.correction.UniverseAnswersController
 import io.github.vlsergey.recommend4me.item.ItemsController
 import io.github.vlsergey.recommend4me.item.SearchController
 import io.github.vlsergey.recommend4me.marking.MarkingController
 import io.github.vlsergey.recommend4me.source.Stores
 import io.github.vlsergey.recommend4me.tag.TagRepository
+import io.github.vlsergey.recommend4me.universe.UniverseFacets
 
 /**
  * The user's word on the fields of a site's works, as the screen of a work takes it: a row of a table an answer — the
@@ -22,12 +25,14 @@ import io.github.vlsergey.recommend4me.tag.TagRepository
  * and added as it is), "unclear", "taken back", and of the field itself "all named" and "not all named". A value is, of
  * the tags, the one the site's tag of that name is bound to; else the one of that key or name the work's screen shows;
  * else the one the field's search finds by it. One found nowhere, said "yes", is added by its key when given as one
- * ("pair:a|b"), else by its name. A tag is answered on and taken back by its number, as the screen of a work answers.
+ * ("pair:a|b"), else by its name. A tag and a universe are answered on and taken back by their numbers, as the screen
+ * of a work answers.
  */
 class AnswerSteps(
     private val stores: Stores,
     private val corrections: CorrectionsController,
     private val tagAnswers: TagAnswersController,
+    private val universeAnswers: UniverseAnswersController,
     private val marking: MarkingController,
     private val items: ItemsController,
     private val search: SearchController,
@@ -52,9 +57,12 @@ class AnswerSteps(
             "no" -> correct(source, id, field, value, false)
             // Typed in the field and added as it is, none of the values found picked
             "typed" ->
-                if (ofTags(source, field))
-                    tagAnswers.answerTag(source, id, TagAnswer(added = true, name = value)).body!!
-                else corrections.correctFacet(source, id, FacetCorrection(field, added = true, name = value)).body!!
+                when {
+                    ofTags(source, field) -> tagAnswers.answerTag(source, id, TagAnswer(added = true, name = value))
+                    field == UniverseFacets.UNIVERSE ->
+                        universeAnswers.answerUniverse(source, id, UniverseAnswer(added = true, name = value))
+                    else -> corrections.correctFacet(source, id, FacetCorrection(field, added = true, name = value))
+                }.body!!
             else -> {
                 otherwise(source, id, field, value, answer)
                 null
@@ -68,9 +76,14 @@ class AnswerSteps(
                 marking.answerMarking(
                     MarkAnswer(source, id, field, found(source, id, field, value), MarkVerdict.UNKNOWN)
                 )
-            "taken back" ->
-                if (ofTags(source, field)) tagAnswers.unanswerTag(source, id, found(source, id, field, value).toLong())
-                else corrections.uncorrectFacet(source, id, field, found(source, id, field, value))
+            "taken back" -> {
+                val key = found(source, id, field, value)
+                when {
+                    ofTags(source, field) -> tagAnswers.unanswerTag(source, id, key.toLong())
+                    field == UniverseFacets.UNIVERSE -> universeAnswers.unanswerUniverse(source, id, key.toLong())
+                    else -> corrections.uncorrectFacet(source, id, field, key)
+                }
+            }
             "all named" -> corrections.completeFacet(source, id, field)
             "not all named" -> corrections.uncompleteFacet(source, id, field)
             else -> error("no answer \"$answer\"")
@@ -80,17 +93,27 @@ class AnswerSteps(
     private fun correct(source: String, id: Long, field: String, value: String, has: Boolean): FacetAnswer {
         val key = keyOf(source, id, field, value)
         check(has || key != null) { "no value \"$value\" of the field $field to say a work has not" }
-        if (ofTags(source, field)) {
-            val tag = if (key != null) TagAnswer(added = has, tag = key.toLong()) else TagAnswer(true, name = value)
-            return tagAnswers.answerTag(source, id, tag).body!!
-        }
-        val correction =
-            when {
-                key != null -> FacetCorrection(field, added = has, key = key)
-                KEYED.matches(value) -> FacetCorrection(field, added = true, key = value)
-                else -> FacetCorrection(field, added = true, name = value)
+        return when {
+            ofTags(source, field) -> {
+                val tag = if (key != null) TagAnswer(added = has, tag = key.toLong()) else TagAnswer(true, name = value)
+                tagAnswers.answerTag(source, id, tag)
             }
-        return corrections.correctFacet(source, id, correction).body!!
+            field == UniverseFacets.UNIVERSE -> {
+                val universe =
+                    if (key != null) UniverseAnswer(added = has, universe = key.toLong())
+                    else UniverseAnswer(true, name = value)
+                universeAnswers.answerUniverse(source, id, universe)
+            }
+            else -> {
+                val correction =
+                    when {
+                        key != null -> FacetCorrection(field, added = has, key = key)
+                        KEYED.matches(value) -> FacetCorrection(field, added = true, key = value)
+                        else -> FacetCorrection(field, added = true, name = value)
+                    }
+                corrections.correctFacet(source, id, correction)
+            }
+        }.body!!
     }
 
     private fun found(source: String, id: Long, field: String, value: String) =
@@ -107,7 +130,9 @@ class AnswerSteps(
         val facet = items.getItem(source, id).body!!.allFacets.find { it.facet == field }
         val shown =
             facet?.propertyValues.orEmpty().map { it.key to it.name } + facet?.steps.orEmpty().map { it.key to it.name }
+        // A universe is named by its name in a scenario: its number is the application's
         return shown.firstOrNull { it.first == value }?.first
+            ?: shown.firstOrNull { field == UniverseFacets.UNIVERSE && it.second == value }?.first
             ?: shown.firstOrNull { it.second.equals(value, ignoreCase = true) }?.first
             ?: search
                 .listFacetValues(source, field, value, SEARCHED)

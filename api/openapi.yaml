@@ -22,6 +22,7 @@ tags:
   - name: marks
   - name: corrections
   - name: tagAnswers
+  - name: universeAnswers
   - name: jobs
   - name: model
   - name: settings
@@ -1981,7 +1982,8 @@ paths:
         over any chance of the model; taking the correction back (uncorrectFacet) leaves the value
         to the site and the model again. Only written, nothing read back: the page shows the answer
         once it is kept, and reads the work anew once the answers have settled. A field of tags is
-        refused (400, tagField): a tag is answered on by its number (answerTag).
+        refused (400, tagField): a tag is answered on by its number (answerTag); the field of the
+        universes (400, universeField): a universe is answered on by its number (answerUniverse).
       parameters:
         - $ref: '#/components/parameters/Source'
         - $ref: '#/components/parameters/Item'
@@ -2004,7 +2006,9 @@ paths:
       tags: [corrections]
       operationId: uncorrectFacet
       summary: Takes back a correction of a facet value
-      description: A field of tags is refused (400, tagField) - a tag's answer is taken back by its number (unanswerTag)
+      description: >
+        A field of tags is refused (400, tagField) - a tag's answer is taken back by its number (unanswerTag); the field
+        of the universes (400, universeField) - a universe's answer is taken back by its number (unanswerUniverse)
       parameters:
         - $ref: '#/components/parameters/Source'
         - $ref: '#/components/parameters/Item'
@@ -2075,6 +2079,58 @@ paths:
           $ref: '#/components/responses/Problem'
         '200':
           description: Taken back; what the answers now make of the field of the tags
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FacetAnswer'
+
+  /api/items/{source}/{item}/corrections/universes:
+    put:
+      tags: [universeAnswers]
+      operationId: answerUniverse
+      summary: The user's word on a universe of the work - it is of it (added) or is not - the universe by its number
+      description: |
+        The answer on the source's field of the universes, as correctFacet answers on any other field: the universe
+        named by the number of its normalized fandom, or by a name - the universe of the dictionary of that name, a
+        name of none refused (400, notInDictionary). A number that is no universe of the dictionary is refused (404,
+        noSuchUniverse); a source with no field of the universes (400, noField). Only written: what the answers now
+        make of the field of the universes.
+      parameters:
+        - $ref: '#/components/parameters/Source'
+        - $ref: '#/components/parameters/Item'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UniverseAnswer'
+      responses:
+        default:
+          $ref: '#/components/responses/Problem'
+        '200':
+          description: The universe answered on - of one named, the universe found for it
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FacetAnswer'
+    delete:
+      tags: [universeAnswers]
+      operationId: unanswerUniverse
+      summary: Takes back the user's word on a universe of the work, the universe by its number
+      parameters:
+        - $ref: '#/components/parameters/Source'
+        - $ref: '#/components/parameters/Item'
+        - name: universe
+          in: query
+          required: true
+          schema:
+            type: integer
+            format: int64
+      responses:
+        default:
+          $ref: '#/components/responses/Problem'
+        '200':
+          description: Taken back; what the answers now make of the field of the universes
           content:
             application/json:
               schema:
@@ -4967,6 +5023,10 @@ components:
           type: integer
           format: int64
           description: Of a value of a field of tags, the tag's number - what an answer on it names (answerTag)
+        universe:
+          type: integer
+          format: int64
+          description: Of a value of the field of the universes, the universe's number - what an answer on it names (answerUniverse)
         name:
           type: string
           description: The value's name as the data has it - the site's, the catalogue's, the user's
@@ -5759,6 +5819,10 @@ components:
           type: integer
           format: int64
           description: Of a tag of the dictionary found, its number - what an answer on it names (answerTag)
+        universe:
+          type: integer
+          format: int64
+          description: Of a universe of the dictionary found, its number - what an answer on it names (answerUniverse)
         name:
           type: string
         nameKey:
@@ -6306,6 +6370,22 @@ components:
         added:
           type: boolean
           description: true - the value is added; false - the site's value is taken away
+
+    UniverseAnswer:
+      type: object
+      required: [added]
+      description: An answer on a universe of a work, the universe named by one of its number and a name of the dictionary
+      properties:
+        universe:
+          type: integer
+          format: int64
+          description: The number of the universe's normalized fandom (FacetValueInfo.universe)
+        name:
+          type: string
+          description: In place of the number, the universe's name - the universe of the dictionary of that name
+        added:
+          type: boolean
+          description: true - the work is of the universe; false - it is not
 
     TagAnswer:
       type: object
@@ -7586,6 +7666,10 @@ components:
           type: integer
           format: int64
           description: Of a value of a field of tags, the tag's number - what an answer on it names (answerTag)
+        universe:
+          type: integer
+          format: int64
+          description: Of a value of the field of the universes, the universe's number - what an answer on it names (answerUniverse)
         name:
           type: string
         nameKey:
@@ -8824,6 +8908,10 @@ components:
           type: integer
           format: int64
           description: Of a candidate of a field of tags, the tag's number - what an answer on it names (answerTag)
+        universe:
+          type: integer
+          format: int64
+          description: Of a candidate of the field of the universes, the universe's number - what an answer on it names (answerUniverse)
         name:
           type: string
         nameKey:

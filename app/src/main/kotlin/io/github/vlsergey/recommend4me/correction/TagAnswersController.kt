@@ -9,6 +9,7 @@ import io.github.vlsergey.recommend4me.source.Stores
 import io.github.vlsergey.recommend4me.tag.TagEntries
 import io.github.vlsergey.recommend4me.tag.TagRepository
 import io.github.vlsergey.recommend4me.tag.Tags
+import io.github.vlsergey.recommend4me.value.ValueKey
 import org.springframework.http.HttpStatus
 import org.springframework.http.ResponseEntity
 import org.springframework.web.bind.annotation.RestController
@@ -39,7 +40,7 @@ class TagAnswersController(
         val a = tagAnswer
         val name = a.name?.trim()?.takeIf { it.isNotEmpty() }
         val tag =
-            a.tag?.also { answering.refuseNoTag(store, it) }
+            a.tag?.also { answering.refuseNoValue(store, ValueKey.Tag(it)) }
                 ?: a.entry?.let { e ->
                     val scope =
                         tags.scope()
@@ -55,7 +56,9 @@ class TagAnswersController(
         val key = TagRepository.key(tag)
         if (a.added) answering.refuseUnderRejected(store, item, facet, tag)
         else answering.refuseImplied(store, item, facet, tag)
-        answering.answered(store, item, listOf(facet)) { answering.writeTag(store, item, facet, tag, a.added) }
+        answering.answered(store, item, listOf(facet)) {
+            answering.writeNormative(store, item, facet, ValueKey.Tag(tag), a.added)
+        }
         val named = name ?: a.entry?.let { store.names(facet, listOf(key))[key] }
         return ResponseEntity.ok(FacetAnswer(facet, key, AnsweredFacets.of(store, item, facet), named))
     }
@@ -63,7 +66,9 @@ class TagAnswersController(
     override fun unanswerTag(source: String, item: Long, tag: Long): ResponseEntity<FacetAnswer> {
         val store = stores.withItem(source, item) ?: Refusal.NO_SUCH_ITEM.notFound("No item $item of $source")
         val facet = tagFacetOf(store)
-        answering.answered(store, item, listOf(facet)) { store.corrections.unsetTag(item, facet, tag) }
+        answering.answered(store, item, listOf(facet)) {
+            store.corrections.unsetNormative(item, facet, ValueKey.Tag(tag))
+        }
         return ResponseEntity.ok(FacetAnswer(facet, TagRepository.key(tag), AnsweredFacets.of(store, item, facet)))
     }
 }

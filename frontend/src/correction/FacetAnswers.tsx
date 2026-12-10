@@ -42,14 +42,20 @@ export function FacetAnswers({
   corrections,
 }: {
   facet: string;
-  value: { key: string; tag?: number; corrected?: FacetValueInfo["corrected"]; impliedByAnswer?: boolean; saidBy?: string };
+  value: { key: string; tag?: number; universe?: number; corrected?: FacetValueInfo["corrected"]; impliedByAnswer?: boolean; saidBy?: string };
   corrections: Corrections;
 }) {
   const { t } = useTranslation("correction");
-  // A tag is answered on by its number
-  const { tag } = value;
-  const answer = (added: boolean) => (tag !== undefined ? corrections.answerTag({ tag }, added) : corrections.setFacet(facet, { key: value.key }, added));
-  const takeBack = () => (tag !== undefined ? corrections.takeBackTag(tag) : corrections.resetFacet(facet, value.key));
+  // A tag and a universe are answered on by their numbers
+  const { tag, universe } = value;
+  const answer = (added: boolean) =>
+    tag !== undefined
+      ? corrections.answerTag({ tag }, added)
+      : universe !== undefined
+        ? corrections.answerUniverse(universe, added)
+        : corrections.setFacet(facet, { key: value.key }, added);
+  const takeBack = () =>
+    tag !== undefined ? corrections.takeBackTag(tag) : universe !== undefined ? corrections.takeBackUniverse(universe) : corrections.resetFacet(facet, value.key);
 
   // An agent's answer: the owner's yes or no in its place
   if (value.corrected && value.saidBy) return <YesNo answer={answer} />;

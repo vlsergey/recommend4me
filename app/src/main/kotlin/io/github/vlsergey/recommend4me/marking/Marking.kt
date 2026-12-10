@@ -18,7 +18,6 @@ import io.github.vlsergey.recommend4me.source.SourceStore
 import io.github.vlsergey.recommend4me.source.Stores
 import io.github.vlsergey.recommend4me.source.TextRole
 import io.github.vlsergey.recommend4me.suggestion.FacetSuggestions
-import io.github.vlsergey.recommend4me.tag.TagRepository
 import io.github.vlsergey.recommend4me.text.TextForm
 import io.github.vlsergey.recommend4me.universe.UniverseFacet
 import io.github.vlsergey.recommend4me.universe.UniverseFacets
@@ -261,9 +260,10 @@ class Marking(
      */
     fun answer(source: String, item: Long, facet: String, value: String, verdict: MarkVerdict): Boolean {
         val store = storeOf(source, item, facet, value) ?: return false
-        // A value of the tags is a tag's number: refused when it is none
-        val tag = if (facet in store.tagFacets) answering.tagOf(store, value) else null
-        val key = store.kinds.read(facet, value)
+        // A value of the tags or of the universes is a tag's or a universe's number: refused when it is none
+        val normative = answering.normativeOf(store, facet, value)
+        val tag = normative?.tag
+        val key = normative ?: store.kinds.read(facet, value)
         val had = store.corrections.facetsOf(item).any { it.facet == facet && it.key == key }
         when (verdict) {
             MarkVerdict.YES -> {
@@ -275,7 +275,7 @@ class Marking(
                     item,
                     listOf(facet) + (if (characters.isEmpty()) emptyList() else listOf(UniverseFacets.CHARACTERS)),
                 ) {
-                    answering.writeMarked(store, item, facet, value, tag, true)
+                    answering.writeMarked(store, item, facet, value, normative, true)
                     characters.forEach { answering.write(store, item, UniverseFacets.CHARACTERS, it, true) }
                     store.unknowns.forget(item, facet, value)
                 }
@@ -283,14 +283,14 @@ class Marking(
             MarkVerdict.NO -> {
                 tag?.let { answering.refuseImplied(store, item, facet, it) }
                 answering.answered(store, item, listOf(facet)) {
-                    answering.writeMarked(store, item, facet, value, tag, false)
+                    answering.writeMarked(store, item, facet, value, normative, false)
                     store.unknowns.forget(item, facet, value)
                 }
             }
             // Nothing learnt: told only when an answer the models read is taken back
             MarkVerdict.UNKNOWN ->
                 answering.answered(store, item, if (had) listOf(facet) else emptyList()) {
-                    answering.unsetMarked(store, item, facet, value, tag)
+                    answering.unsetMarked(store, item, facet, value, normative)
                     store.unknowns.say(item, facet, value, Instant.now())
                 }
         }
@@ -302,14 +302,15 @@ class Marking(
      */
     fun unanswer(source: String, item: Long, facet: String, value: String): Boolean {
         val store = storeOf(source, item, facet, value) ?: return false
-        // A value of the tags is a tag's number, of a tag there is or was
-        val tag =
-            if (facet in store.tagFacets) TagRepository.idOf(value) ?: Refusal.NO_SUCH_TAG.notFound("No tag $value")
-            else null
-        val key = store.kinds.read(facet, value)
+        // A value of the tags or of the universes is a number, of a tag or a universe there is or was
+        val key =
+            store.kinds.read(facet, value)
+                ?: if (facet in store.tagFacets) Refusal.NO_SUCH_TAG.notFound("No tag $value")
+                else Refusal.NO_SUCH_UNIVERSE.notFound("No universe $value")
+        val normative = key.takeIf { store.kinds.normative(facet, it) }
         val had = store.corrections.facetsOf(item).any { it.facet == facet && it.key == key }
         answering.answered(store, item, if (had) listOf(facet) else emptyList()) {
-            answering.unsetMarked(store, item, facet, value, tag)
+            answering.unsetMarked(store, item, facet, value, normative)
             store.unknowns.forget(item, facet, value)
         }
         return true

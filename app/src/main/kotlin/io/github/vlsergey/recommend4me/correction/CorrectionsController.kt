@@ -17,6 +17,7 @@ import io.github.vlsergey.recommend4me.source.FacetDef
 import io.github.vlsergey.recommend4me.source.SourceStore
 import io.github.vlsergey.recommend4me.source.Stores
 import io.github.vlsergey.recommend4me.suggestion.FacetSuggestions
+import io.github.vlsergey.recommend4me.value.ValueKind
 import io.github.vlsergey.recommend4me.work.WorkEvents
 import io.github.vlsergey.recommend4me.worklist.ListIndexes
 import java.time.Instant
@@ -50,10 +51,21 @@ private fun editableFacet(store: SourceStore, facet: String): FacetDef {
     return def
 }
 
-/** A tag answered on by the generic answer, refused: a tag is answered on by its number (`answerTag`). */
-private fun refuseTagField(store: SourceStore, facet: String) {
-    if (facet in store.tagFacets)
-        throw Refusal.TAG_FIELD.refuse(HttpStatus.BAD_REQUEST, "The tags of ${store.id} are answered by numbers")
+/**
+ * A normative value answered on by the generic answer, refused: a tag is answered on by its number (`answerTag`), a
+ * universe by its number (`answerUniverse`).
+ */
+private fun refuseNormativeField(store: SourceStore, facet: String) {
+    when (store.kinds.of(facet)) {
+        ValueKind.TAG ->
+            throw Refusal.TAG_FIELD.refuse(HttpStatus.BAD_REQUEST, "The tags of ${store.id} are answered by numbers")
+        ValueKind.UNIVERSE ->
+            throw Refusal.UNIVERSE_FIELD.refuse(
+                HttpStatus.BAD_REQUEST,
+                "The universes of ${store.id} are answered by numbers",
+            )
+        ValueKind.WORD -> Unit
+    }
 }
 
 /** "title", "text:<a text of the source>", "number:<a number of the source>". */
@@ -118,7 +130,7 @@ class CorrectionsController(
         val store = stores.withItem(source, item) ?: Refusal.NO_SUCH_ITEM.notFound("No item $item of $source")
         val c = facetCorrection
         editableFacet(store, c.facet)
-        refuseTagField(store, c.facet)
+        refuseNormativeField(store, c.facet)
         val name = c.name?.trim()?.takeIf { it.isNotEmpty() }
         val key =
             c.key?.trim()?.takeIf { it.isNotEmpty() }
@@ -151,7 +163,7 @@ class CorrectionsController(
         key: String,
     ): ResponseEntity<FacetAnswer> {
         val store = stores.withItem(source, item) ?: Refusal.NO_SUCH_ITEM.notFound("No item $item of $source")
-        refuseTagField(store, facet)
+        refuseNormativeField(store, facet)
         answering.answered(store, item, listOf(facet)) { store.corrections.unsetFacet(item, facet, key) }
         return ResponseEntity.ok(FacetAnswer(facet, key, AnsweredFacets.of(store, item, facet)))
     }

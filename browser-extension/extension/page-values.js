@@ -135,7 +135,7 @@
 
   const about = (facet, key) => `${facet}|${key}`;
 
-  /** An answer on a value of a field by its key or its name; not of the tags, answered on by their numbers ([answerTag]). */
+  /** An answer on a value of a field by its key or its name; not of the tags nor the universes, answered on by their numbers ([answerTag], [answerUniverse]). */
   function correct(item, facet, value, added) {
     const s = item.summary;
     return api("PUT", `/api/items/${enc(s.source)}/${enc(s.item)}/corrections/facets`, { facet, ...value, added });
@@ -158,14 +158,32 @@
     return api("DELETE", `/api/items/${enc(s.source)}/${enc(s.item)}/corrections/tags?tag=${enc(tag)}`);
   }
 
-  /** The answer on a value shown [v] given: a tag — a value with its number — by its number, any other by its key. */
-  function answerValue(item, facet, v, added) {
-    return v.tag !== undefined && v.tag !== null ? answerTag(item, { tag: v.tag }, added) : correct(item, facet, { key: v.key }, added);
+  /** An answer on a universe of the work: by the number of its normalized fandom ({ universe }), or by a name of the dictionary. */
+  function answerUniverse(item, universe, added) {
+    const s = item.summary;
+    return api("PUT", `/api/items/${enc(s.source)}/${enc(s.item)}/corrections/universes`, { ...universe, added });
   }
 
-  /** The answer on a value shown [v] taken back: a tag by its number, any other by its key. */
+  /** The answer on a universe of the work, by its number, taken back. */
+  function takeBackUniverse(item, universe) {
+    const s = item.summary;
+    return api("DELETE", `/api/items/${enc(s.source)}/${enc(s.item)}/corrections/universes?universe=${enc(universe)}`);
+  }
+
+  const isNumber = (n) => n !== undefined && n !== null;
+
+  /** The answer on a value shown [v] given: a tag and a universe — a value with its number — by their numbers, any other by its key. */
+  function answerValue(item, facet, v, added) {
+    if (isNumber(v.tag)) return answerTag(item, { tag: v.tag }, added);
+    if (isNumber(v.universe)) return answerUniverse(item, { universe: v.universe }, added);
+    return correct(item, facet, { key: v.key }, added);
+  }
+
+  /** The answer on a value shown [v] taken back: a tag and a universe by their numbers, any other by its key. */
   function unanswerValue(item, facet, v) {
-    return v.tag !== undefined && v.tag !== null ? takeBackTag(item, v.tag) : uncorrect(item, facet, v.key);
+    if (isNumber(v.tag)) return takeBackTag(item, v.tag);
+    if (isNumber(v.universe)) return takeBackUniverse(item, v.universe);
+    return uncorrect(item, facet, v.key);
   }
 
   function percent(chance) {
@@ -369,6 +387,7 @@
     correct,
     uncorrect,
     answerTag,
+    answerUniverse,
     answerValue,
     percent,
     answers,

@@ -3,6 +3,7 @@ package io.github.vlsergey.recommend4me.item
 import io.github.vlsergey.recommend4me.api.model.SiteSaid
 import io.github.vlsergey.recommend4me.api.model.SiteWord
 import io.github.vlsergey.recommend4me.draft.LayerDrafting
+import io.github.vlsergey.recommend4me.draft.valueOf
 import io.github.vlsergey.recommend4me.plugin.Plugins
 import io.github.vlsergey.recommend4me.source.FacetDef
 import io.github.vlsergey.recommend4me.source.SourceStore
@@ -10,6 +11,7 @@ import io.github.vlsergey.recommend4me.source.TypeStore
 import io.github.vlsergey.recommend4me.tag.TagRepository
 import io.github.vlsergey.recommend4me.text.TextForm
 import io.github.vlsergey.recommend4me.universe.FandomRepository
+import io.github.vlsergey.recommend4me.universe.LayerDraft
 import io.github.vlsergey.recommend4me.universe.UniverseFacet
 import io.github.vlsergey.recommend4me.universe.UniverseFacetDefs
 import io.github.vlsergey.recommend4me.universe.UniverseFacets
@@ -137,7 +139,9 @@ class SitesSay(private val plugins: Plugins) {
         bound: Map<String, Long>,
         fandoms: Map<String, Set<String>>,
     ): List<String>? {
-        val drafted = m.drafts.filter { it.facet == def.key && it.from == name }.map { it.key }
+        // A value it reached written out, as the API's key of every value
+        val drafted =
+            m.drafts.filter { it.facet == def.key && it.from == name }.mapNotNull { it.valueOf(m.store.kinds)?.text }
         val schema = m.store.schema
         return when {
             def.key == UniverseFacets.KIND -> null
@@ -158,6 +162,6 @@ class SitesSay(private val plugins: Plugins) {
         val url: String,
         val facets: Map<String, List<String>>,
         val texts: Map<String, String>,
-        val drafts: List<io.github.vlsergey.recommend4me.universe.LayerDraft>,
+        val drafts: List<LayerDraft>,
     )
 }

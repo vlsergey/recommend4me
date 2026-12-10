@@ -10,7 +10,6 @@ import io.github.vlsergey.recommend4me.database.dictionaries.tables.references.U
 import io.github.vlsergey.recommend4me.database.dictionaries.tables.references.UNIVERSE_CHARACTER_PROPERTY
 import io.github.vlsergey.recommend4me.database.dictionaries.tables.references.UNIVERSE_PROPERTY
 import io.github.vlsergey.recommend4me.universe.CharacterMains
-import io.github.vlsergey.recommend4me.universe.FandomRepository
 import io.github.vlsergey.recommend4me.universe.UniverseFacet
 import io.github.vlsergey.recommend4me.universe.UniverseKey
 import org.jooq.DSLContext
@@ -33,10 +32,10 @@ class DraftDictionary(private val db: DSLContext) {
     val mains = CharacterMains(db)
 
     /**
-     * Of the site's fandoms [keys] of the [source], the universes each is bound to and every universe above it, as
-     * values; a fandom not bound left out.
+     * Of the site's fandoms [keys] of the [source], the universes each is bound to and every universe above it, by
+     * their numbers; a fandom not bound left out.
      */
-    fun universesOfSites(source: String, keys: Collection<String>): Map<String, List<String>> {
+    fun universesOfSites(source: String, keys: Collection<String>): Map<String, List<Long>> {
         val bound = HashMap<String, Long>()
         keys.distinct().chunked(BATCH).forEach { chunk ->
             db.select(FANDOM_SITE.SITE_KEY, FANDOM_SITE.FANDOM)
@@ -45,7 +44,7 @@ class DraftDictionary(private val db: DSLContext) {
                 .fetch { bound[it.value1()!!] = it.value2()!! }
         }
         val above = ancestors(bound.values.toSet())
-        return bound.mapValues { (_, id) -> (listOf(id) + above[id].orEmpty()).map(FandomRepository::value) }
+        return bound.mapValues { (_, id) -> listOf(id) + above[id].orEmpty() }
     }
 
     /**
@@ -82,16 +81,19 @@ class DraftDictionary(private val db: DSLContext) {
     }
 
     /**
-     * What the dictionary answers the statements [asked]: the universes bound to the entries stating it, of a statement
-     * of a universe; the characters stating it, of a statement of a character. A statement none states left out.
+     * What the dictionary answers the statements of universes [asked]: the universes bound to the entries stating each,
+     * by their numbers. A statement none states left out.
      */
-    fun answers(asked: Collection<Asked>): Map<Asked, Set<String>> {
-        val (characters, universes) = asked.partition { it.character }
-        return ofEntries(stated(universes, entries = true)) + stated(characters, entries = false)
-    }
+    fun universesStating(asked: Collection<Asked>): Map<Asked, Set<Long>> = ofEntries(stated(asked, entries = true))
+
+    /**
+     * What the dictionary answers the statements of characters [asked]: the characters stating each. A statement none
+     * states left out.
+     */
+    fun charactersStating(asked: Collection<Asked>): Map<Asked, Set<String>> = stated(asked, entries = false)
 
     /** Of the statements [asked], the entries — or the characters — stating each, as values. */
-    private fun stated(asked: List<Asked>, entries: Boolean): Map<Asked, Set<String>> {
+    private fun stated(asked: Collection<Asked>, entries: Boolean): Map<Asked, Set<String>> {
         val out = HashMap<Asked, MutableSet<String>>()
         asked
             .groupBy { it.catalogue to it.property }
@@ -131,7 +133,7 @@ class DraftDictionary(private val db: DSLContext) {
     /**
      * Of the statements answered by the entries [stated], the universes bound to them instead: an entry of none, none.
      */
-    private fun ofEntries(stated: Map<Asked, Set<String>>): Map<Asked, Set<String>> {
+    private fun ofEntries(stated: Map<Asked, Set<String>>): Map<Asked, Set<Long>> {
         val fandoms = fandomsOfEntries(stated.values.flatten().toSet())
         return stated
             .mapValues { (_, entries) -> entries.flatMapTo(HashSet()) { fandoms[it].orEmpty() } }
@@ -139,12 +141,12 @@ class DraftDictionary(private val db: DSLContext) {
     }
 
     /**
-     * Of the entries [values] ("wikidata:Q5410773"), the fandoms bound to each, as values; of those whose characters
-     * are read alone when [characters].
+     * Of the entries [values] ("wikidata:Q5410773"), the fandoms bound to each, by their numbers; of those whose
+     * characters are read alone when [characters].
      */
-    private fun fandomsOfEntries(values: Set<String>, characters: Boolean = false): Map<String, Set<String>> {
+    private fun fandomsOfEntries(values: Set<String>, characters: Boolean = false): Map<String, Set<Long>> {
         val keys = values.mapNotNull { v -> UniverseFacet.parse(v)?.let { UniverseKey(it.first, it.second) } }
-        val out = HashMap<String, MutableSet<String>>()
+        val out = HashMap<String, MutableSet<Long>>()
         keys.chunked(BATCH).forEach { chunk ->
             db.select(FANDOM_ENTRY.CATALOGUE, FANDOM_ENTRY.ENTRY, FANDOM_ENTRY.FANDOM)
                 .from(FANDOM_ENTRY)
@@ -156,18 +158,17 @@ class DraftDictionary(private val db: DSLContext) {
                     if (characters) FANDOM.CHARACTERS.isTrue else DSL.noCondition(),
                 )
                 .fetch { r ->
-                    out.getOrPut(UniverseFacet.valueOf(r.value1()!!, r.value2()!!)) { HashSet() } +=
-                        FandomRepository.value(r.value3()!!)
+                    out.getOrPut(UniverseFacet.valueOf(r.value1()!!, r.value2()!!)) { HashSet() } += r.value3()!!
                 }
         }
         return out
     }
 
     /**
-     * Of the characters [values], the universes each is of: the fandoms bound to its entries whose characters are read.
-     * A character of none left out.
+     * Of the characters [values], the universes each is of: the fandoms bound to its entries whose characters are read,
+     * by their numbers. A character of none left out.
      */
-    fun universesOfCharacters(values: Collection<String>): Map<String, Set<String>> {
+    fun universesOfCharacters(values: Collection<String>): Map<String, Set<Long>> {
         val entries = HashMap<String, MutableSet<String>>()
         val keys = values.mapNotNull { v -> UniverseFacet.parse(v)?.let { v to it } }
         keys.chunked(BATCH).forEach { chunk ->

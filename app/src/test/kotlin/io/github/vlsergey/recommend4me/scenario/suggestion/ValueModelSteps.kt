@@ -5,9 +5,11 @@ import io.github.vlsergey.recommend4me.SitePlugins.FakeCatalogue.Companion.FIGUR
 import io.github.vlsergey.recommend4me.api.model.FacetCorrection
 import io.github.vlsergey.recommend4me.api.model.MethodChoice
 import io.github.vlsergey.recommend4me.api.model.SiteFandomBinding
+import io.github.vlsergey.recommend4me.api.model.UniverseAnswer
 import io.github.vlsergey.recommend4me.api.model.UniverseRef
 import io.github.vlsergey.recommend4me.background.HeldBackground
 import io.github.vlsergey.recommend4me.correction.CorrectionsController
+import io.github.vlsergey.recommend4me.correction.UniverseAnswersController
 import io.github.vlsergey.recommend4me.model.ModelsController
 import io.github.vlsergey.recommend4me.plugin.Plugins
 import io.github.vlsergey.recommend4me.scenario.site.SiteWorkSteps
@@ -27,6 +29,7 @@ class ValueModelSteps(
     private val siteWorks: SiteWorkSteps,
     private val stores: Stores,
     private val corrections: CorrectionsController,
+    private val universeAnswers: UniverseAnswersController,
     private val models: ModelsController,
     private val universes: UniversesController,
     private val background: HeldBackground,
@@ -74,7 +77,7 @@ class ValueModelSteps(
 
     /** The user says the work [id] of [source] is of the [universe]. */
     private fun ofUniverse(source: String, id: Long, universe: String) {
-        corrections.correctFacet(source, id, FacetCorrection(UniverseFacets.UNIVERSE, added = true, key = universe))
+        universeAnswers.answerUniverse(source, id, UniverseAnswer(added = true, universe = universe.toLong()))
     }
 
     /**

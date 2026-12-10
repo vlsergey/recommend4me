@@ -2,14 +2,16 @@ package io.github.vlsergey.recommend4me.value
 
 import io.github.vlsergey.recommend4me.source.FacetDef
 import io.github.vlsergey.recommend4me.source.SourceSchema
+import io.github.vlsergey.recommend4me.universe.UniverseFacets
 
 /**
  * THE KEY OF A VALUE OF A FACET AS THE APPLICATION HOLDS IT (owner, 2026-12-10: the tags are numbers inside the facet
- * engine too): of a facet of tags the tag's number ([Tag]), of any other facet its word ([Word]) — what a facet's
- * values are is told by its definition ([ValueKind.of]). A value is written out as a string ([text]) at three places
- * alone: the generic API of the suggesters (the task's keys and the keys of a model kept), the rows of the databases
- * keeping it and the generic `key` of the application's API; a string read there is made a key again by its facet's
- * kind ([ValueKind.read]).
+ * engine too; "the universes are numbers, normative"): of a facet of tags the tag's number ([Tag]), of the universes
+ * the normalized fandom's number ([Universe]), of any other facet its word ([Word]) — what a facet's values are is told
+ * by its definition ([ValueKind.of]). A value is written out as a string ([text]) at three places alone: the generic
+ * API of the suggesters (the task's keys and the keys of a model kept), the rows of the databases keeping it and the
+ * generic `key` of the application's API; a string read there is made a key again by its facet's kind
+ * ([ValueKind.read]).
  */
 sealed interface ValueKey {
     /** The value written out: the key of a suggester, of a row of a database, of the API's generic field. */
@@ -19,8 +21,12 @@ sealed interface ValueKey {
     val tag: Long?
         get() = null
 
+    /** The universe this value is, by the normalized fandom's number; none of a value of another kind. */
+    val universe: Long?
+        get() = null
+
     /** A tag of a facet of tags, by its number. */
-    data class Tag(val id: Long) : ValueKey {
+    data class Tag(private val id: Long) : ValueKey {
         override val text: String
             get() = id.toString()
 
@@ -30,8 +36,19 @@ sealed interface ValueKey {
         override fun toString() = text
     }
 
+    /** A universe of the works, by the number of its normalized fandom. */
+    data class Universe(private val id: Long) : ValueKey {
+        override val text: String
+            get() = id.toString()
+
+        override val universe: Long
+            get() = id
+
+        override fun toString() = text
+    }
+
     /** A value of any other facet, by its word: the site's, or the layer's. */
-    data class Word(val key: String) : ValueKey {
+    data class Word(private val key: String) : ValueKey {
         override val text: String
             get() = key
 
@@ -46,6 +63,11 @@ enum class ValueKind {
         override fun read(text: String): ValueKey? = text.toLongOrNull()?.let(ValueKey::Tag)
     },
 
+    /** The universes of the works: its values are normalized fandoms, by their numbers. */
+    UNIVERSE {
+        override fun read(text: String): ValueKey? = text.toLongOrNull()?.let(ValueKey::Universe)
+    },
+
     /** Any other facet: its values are words. */
     WORD {
         override fun read(text: String): ValueKey = ValueKey.Word(text)
@@ -58,8 +80,13 @@ enum class ValueKind {
     fun readAll(texts: Collection<String>): List<ValueKey> = texts.mapNotNull(::read)
 
     companion object {
-        /** What the values of the facet [def] are. */
-        fun of(def: FacetDef): ValueKind = if (def.editable && def.examplesFrom != null) TAG else WORD
+        /** What the values of the facet [def] are: the universes are the application's own facet of the layer. */
+        fun of(def: FacetDef): ValueKind =
+            when {
+                def.key == UniverseFacets.UNIVERSE -> UNIVERSE
+                def.editable && def.examplesFrom != null -> TAG
+                else -> WORD
+            }
     }
 }
 
@@ -72,6 +99,13 @@ class ValueKinds(schema: SourceSchema) {
 
     /** What the values of the [facet] are; of a facet the source has not, words. */
     fun of(facet: String): ValueKind = kinds[facet] ?: ValueKind.WORD
+
+    /**
+     * Whether the [value] is a normative value of the [facet], answered on by its number — a tag of a facet of tags, a
+     * universe of the universes —; no word of any facet is.
+     */
+    fun normative(facet: String, value: ValueKey): Boolean =
+        of(facet) != ValueKind.WORD && read(facet, value.text) == value
 
     /** The value of the [facet] written out as [text]; null of a text that is no value of the facet's kind. */
     fun read(facet: String, text: String): ValueKey? = of(facet).read(text)

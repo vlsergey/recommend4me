@@ -29,8 +29,12 @@ class AiNotesAutoConfiguration {
     fun agentNotes(databases: PluginDatabases, tags: PluginTags): AgentNotes = AgentNotes(databases.dsl(DATABASE), tags)
 
     @Bean
-    fun statementsController(notes: AgentNotes, works: PluginWorks, tags: PluginTags): StatementsController =
-        StatementsController(notes, works, tags)
+    fun statementsController(
+        notes: AgentNotes,
+        works: PluginWorks,
+        tags: PluginTags,
+        universes: PluginUniverses,
+    ): StatementsController = StatementsController(notes, works, tags, universes)
 
     @Bean
     fun digestsController(notes: AgentNotes, works: PluginWorks): DigestsController = DigestsController(notes, works)

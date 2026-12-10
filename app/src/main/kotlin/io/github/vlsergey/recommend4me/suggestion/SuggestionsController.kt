@@ -36,6 +36,8 @@ fun ItemFacetSuggestions.toApi(store: SourceStore) =
                         description = described[it.key.text],
                         // Of the tags, the number an answer names the tag by
                         tag = it.key.tag,
+                        // Of the universes, the number an answer names the universe by
+                        universe = it.key.universe,
                     )
                 }
             },
@@ -110,6 +112,8 @@ class SuggestionsController(
                 key = key,
                 // Of the tags, the number an answer names the tag by
                 tag = it.key.tag,
+                // Of the universes, the number an answer names the universe by
+                universe = it.key.universe,
                 name = name,
                 nameKey = store.nameKey(facet, key),
                 chance = it.chance,

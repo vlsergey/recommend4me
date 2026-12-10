@@ -2,7 +2,8 @@ Feature: The user's word on a work's fields
   The user corrects a field of a work — its title, a text, a number its site keeps — over the site's word, which stays as
   it was, and takes the correction back. A field the site does not keep is refused. A value of a field is added by its
   name or picked of those found by a piece of it: a name the dictionary has not is a value of its own, but of a field of
-  the dictionary's entries alone. Of the content type of two sites ("penned").
+  the dictionary's entries alone. A universe is answered on by its number or found by its name, never as a value of
+  any field (owner, 2026-12-10: "the universes are numbers, normative"). Of the content type of two sites ("penned").
 
   Scenario: A title the user corrects is the work's title till taken back, a field of no site refused
     Given the extension sends the works of "penneda":
@@ -81,6 +82,29 @@ Feature: The user's word on a work's fields
       | fv4  | universe | Space opera | typed  |
     Then the work "fv4" of "pennedb" shows its universe:
       | Space opera |
-    And adding to the work "fv4" of "pennedb" the "universe" named "Nowhere land" is refused, no value of the dictionary
+    And adding to the work "fv4" of "pennedb" the universe named "Nowhere land" is refused, no value of the dictionary
     # A character of the dictionary, of no work yet, is a value to pick all the same
     And the "characters" of "pennedb" found by "pilot" are "Pilot" of 0 works
+
+  Scenario: A universe is answered on by its number and taken back, never as a value of any field
+    Given the user adds the universe "U1" of "fake"
+    And the extension sends the works of "pennedb":
+      | work |
+      | fv5  |
+    When the user answers on the works of "pennedb":
+      | work | field    | value       | answer |
+      | fv5  | universe | Space opera | typed  |
+    Then the work "fv5" of "pennedb" shows among its universe:
+      | Space opera | added |
+    And answering on the universe of the work "fv5" of "pennedb" as on any field is refused, "Space opera" too
+    And answering on the universe of the work "fv5" of "pennedb" by a number of no universe is refused
+    When the user answers on the works of "pennedb":
+      | work | field    | value       | answer |
+      | fv5  | universe | Space opera | no     |
+    Then the work "fv5" of "pennedb" shows among its universe:
+      | Space opera | crossed out |
+    When the user answers on the works of "pennedb":
+      | work | field    | value       | answer     |
+      | fv5  | universe | Space opera | taken back |
+    Then the work "fv5" of "pennedb" shows none of its universe:
+      | Space opera |

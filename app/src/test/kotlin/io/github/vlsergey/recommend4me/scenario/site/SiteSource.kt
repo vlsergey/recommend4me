@@ -22,7 +22,9 @@ import io.github.vlsergey.recommend4me.source.TextDef
 import io.github.vlsergey.recommend4me.source.TextRole
 import io.github.vlsergey.recommend4me.source.WantedPage
 import io.github.vlsergey.recommend4me.universe.CatalogueLookup
+import io.github.vlsergey.recommend4me.universe.CharacterDraft
 import io.github.vlsergey.recommend4me.universe.LayerDraft
+import io.github.vlsergey.recommend4me.universe.UniverseDraft
 import io.github.vlsergey.recommend4me.universe.UniverseFacets
 import java.time.Instant
 
@@ -301,14 +303,12 @@ class SiteSource(
             .flatMap { line ->
                 line.split(" & ").mapNotNull { name ->
                     lookup.characters("fake", "P1", name).singleOrNull()?.let {
-                        LayerDraft(UniverseFacets.CHARACTERS, it, name)
+                        CharacterDraft(UniverseFacets.CHARACTERS, it, name)
                     }
                 }
             } +
             facets["fandom"].orEmpty().mapNotNull { f ->
                 val name = f.name ?: f.key
-                lookup.universes("fake", "P1", name).singleOrNull()?.let {
-                    LayerDraft(UniverseFacets.UNIVERSE, it, name)
-                }
+                lookup.universes("fake", "P1", name).singleOrNull()?.let { UniverseDraft(it, name) }
             }
 }

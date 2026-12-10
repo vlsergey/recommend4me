@@ -86,7 +86,8 @@ function OpenUniverses({
   const settled = useSettled(line);
   const dictionary = useUniverses(type.id, { query: settled ?? "", limit: PICKED }, settled !== null);
   const linked = (value: string) => values.some((v) => v.key === value && has(v));
-  const link = (value: string) => corrections.setFacet(UNIVERSE, { key: value }, true);
+  // The dictionary's screens name a universe by its value, the number of its normalized fandom written out
+  const link = (value: string) => corrections.answerUniverse(Number(value), true);
   const options: Option[] = (dictionary.data?.universes ?? []).map((u) => ({
     key: u.value,
     name: u.name,

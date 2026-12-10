@@ -5,12 +5,12 @@ import io.cucumber.datatable.DataTableTypeRegistry
 import io.cucumber.datatable.DataTableTypeRegistryTableConverter
 import io.cucumber.java.en.Then
 import io.cucumber.java.en.When
-import io.github.vlsergey.recommend4me.api.model.FacetCorrection
 import io.github.vlsergey.recommend4me.api.model.MarkAnswer
 import io.github.vlsergey.recommend4me.api.model.MarkVerdict
 import io.github.vlsergey.recommend4me.api.model.MarkingCardsRequest
 import io.github.vlsergey.recommend4me.api.model.MarkingItem
-import io.github.vlsergey.recommend4me.correction.CorrectionsController
+import io.github.vlsergey.recommend4me.api.model.UniverseAnswer
+import io.github.vlsergey.recommend4me.correction.UniverseAnswersController
 import io.github.vlsergey.recommend4me.item.ItemsController
 import io.github.vlsergey.recommend4me.marking.MarkingController
 import io.github.vlsergey.recommend4me.scenario.correction.AnswerSteps
@@ -32,7 +32,7 @@ class WorkFieldSteps(
     private val stores: Stores,
     private val items: ItemsController,
     private val candidates: SuggestionsController,
-    private val corrections: CorrectionsController,
+    private val universeAnswers: UniverseAnswersController,
     private val marking: MarkingController,
     private val answerSteps: AnswerSteps,
     private val refs: UniverseSteps,
@@ -90,7 +90,8 @@ class WorkFieldSteps(
 
     /**
      * The user's answers on every work of the [works] — by commas, "p1..p9" so many — a row an answer as the shared
-     * table of the answers takes it ([AnswerSteps]); a universe named as [UniverseSteps] names it answered by its key.
+     * table of the answers takes it ([AnswerSteps]); a universe named as [UniverseSteps] names it answered by its
+     * number.
      */
     @When("the user answers on the works {string} of {string}:")
     fun answers(works: String, source: String, rows: DataTable) {
@@ -116,10 +117,10 @@ class WorkFieldSteps(
         when (answer) {
             "yes",
             "no" ->
-                corrections.correctFacet(
+                universeAnswers.answerUniverse(
                     source,
                     id,
-                    FacetCorrection(UniverseFacets.UNIVERSE, added = answer == "yes", key = universe),
+                    UniverseAnswer(answer == "yes", universe = universe.toLong()),
                 )
             "unclear" ->
                 marking.answerMarking(MarkAnswer(source, id, UniverseFacets.UNIVERSE, universe, MarkVerdict.UNKNOWN))

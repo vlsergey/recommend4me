@@ -135,7 +135,7 @@ Feature: The tags of two sites
     Given the site "alpha" has the works:
       | work | title   | tags  |
       | n1   | Wizards | magic |
-    Then adding to the work "n1" of "alpha" the "universe" named "Saga Nobody Wrote" is refused, no value of the dictionary
+    Then adding to the work "n1" of "alpha" the universe named "Saga Nobody Wrote" is refused, no value of the dictionary
     And adding to the work "n1" of "alpha" the "pairings" named "Saga Nobody Wrote" is refused, no value of the dictionary
     And the user said nothing of the "universe" of the work "n1" of "alpha"
     And the user said nothing of the "pairings" of the work "n1" of "alpha"

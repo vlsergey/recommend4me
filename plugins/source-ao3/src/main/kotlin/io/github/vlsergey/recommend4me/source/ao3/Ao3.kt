@@ -27,7 +27,9 @@ import io.github.vlsergey.recommend4me.source.TextDef
 import io.github.vlsergey.recommend4me.source.TextRole
 import io.github.vlsergey.recommend4me.source.WantedPage
 import io.github.vlsergey.recommend4me.universe.CatalogueLookup
+import io.github.vlsergey.recommend4me.universe.CharacterDraft
 import io.github.vlsergey.recommend4me.universe.LayerDraft
+import io.github.vlsergey.recommend4me.universe.UniverseDraft
 import io.github.vlsergey.recommend4me.universe.UniverseFacets
 import java.time.Duration
 import java.time.Instant
@@ -115,12 +117,12 @@ class Ao3(http: RestClient) : Source {
      * characters; a romantic relationship of two, a pairing; a fandom, its universe.
      */
     override fun draft(facets: Map<String, List<FacetValue>>, lookup: CatalogueLookup): List<LayerDraft> {
-        fun one(found: Set<String>) = found.singleOrNull()
+        fun <T> one(found: Set<T>) = found.singleOrNull()
         val out = ArrayList<LayerDraft>()
         facets[FANDOM].orEmpty().forEach { f ->
             val written = f.name ?: f.key
             one(lookup.universes(WIKIDATA, AO3_TAG, written))?.let {
-                out += LayerDraft(UniverseFacets.UNIVERSE, it, written)
+                out += UniverseDraft(it, written)
             }
         }
         facets[PAIRING].orEmpty().forEach { p ->
@@ -128,11 +130,11 @@ class Ao3(http: RestClient) : Source {
             val romantic = '/' in written
             val names = written.split(if (romantic) "/" else " & ").map { it.trim() }.filter { it.isNotEmpty() }
             val characters = names.map { one(lookup.characters(WIKIDATA, AO3_TAG, it)) }
-            characters.filterNotNull().forEach { out += LayerDraft(UniverseFacets.CHARACTERS, it, written) }
+            characters.filterNotNull().forEach { out += CharacterDraft(UniverseFacets.CHARACTERS, it, written) }
             // A pairing of two characters, both found and not one twice
             val two = characters.filterNotNull().distinct()
             if (romantic && characters.size == 2 && two.size == 2) {
-                out += LayerDraft(UniverseFacets.PAIRINGS, UniverseFacets.pairing(two[0], two[1]), written)
+                out += CharacterDraft(UniverseFacets.PAIRINGS, UniverseFacets.pairing(two[0], two[1]), written)
             }
         }
         return out.distinct()

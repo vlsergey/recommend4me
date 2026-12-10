@@ -29,13 +29,11 @@ private constructor(
     fun entriesOf(id: Long): List<UniverseKey> = entries[id].orEmpty()
 
     /**
-     * The entries whose characters the works of the universe [value] may have: of a fandom whose characters are read
-     * ([FandomRow.characters]), every entry of it; none of another, or of a value that is no fandom.
+     * The entries whose characters the works of the universe [id] may have: of a fandom whose characters are read
+     * ([FandomRow.characters]), every entry of it; none of another.
      */
-    fun characterEntries(value: String): List<UniverseKey> {
-        val id = FandomRepository.idOf(value) ?: return emptyList()
-        return if (fandoms[id]?.characters == true) entriesOf(id) else emptyList()
-    }
+    fun characterEntries(id: Long): List<UniverseKey> =
+        if (fandoms[id]?.characters == true) entriesOf(id) else emptyList()
 
     /**
      * The universes every character is of, of its entries' ([UniverseRepository.characterEntries]: character value to

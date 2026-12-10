@@ -3,7 +3,6 @@ package io.github.vlsergey.recommend4me.suggestion
 import io.github.vlsergey.recommend4me.database.Which
 import io.github.vlsergey.recommend4me.source.SourceStore
 import io.github.vlsergey.recommend4me.source.Stores
-import io.github.vlsergey.recommend4me.universe.FandomRepository
 import io.github.vlsergey.recommend4me.universe.UniverseFacets
 import java.util.concurrent.ConcurrentHashMap
 import org.springframework.stereotype.Component
@@ -30,13 +29,12 @@ internal object TagVocabulary {
         val ofUniverse = store.tags.sorts.universesOf(tags)
         if (ofUniverse.isEmpty()) return null
         val universes = WorkUniverses.universesOf(answers, made())
-        val own = universes.values.flatten().mapNotNullTo(HashSet(), FandomRepository::idOf)
+        val own = universes.values.flatten().toSet()
         val above = stores.typeOf(store.id).universes.fandoms.relations.ancestorsOf(own)
         // One set for every work of the same universes, the works asked side by side
-        val sets = ConcurrentHashMap<Set<String>, Set<Long>>()
+        val sets = ConcurrentHashMap<Set<Long>, Set<Long>>()
         return { id ->
-            sets.computeIfAbsent(universes[id].orEmpty().toSet()) { us ->
-                val ids = us.mapNotNullTo(HashSet(), FandomRepository::idOf)
+            sets.computeIfAbsent(universes[id].orEmpty().toSet()) { ids ->
                 val may = ids + ids.flatMap { above[it].orEmpty() }
                 ofUniverse.filterValues { its -> its.none(may::contains) }.keys
             }

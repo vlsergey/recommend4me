@@ -88,7 +88,9 @@ export function AddFacetValue({
   const added = (v: FacetValueUse | undefined) =>
     tags
       ? corrections.answerTag(v?.entry ? { entry: v.entry } : v?.tag !== undefined ? { tag: v.tag } : { name: v?.name ?? typed }, true, v && sortOf(v))
-      : corrections.setFacet(facet.key, v ? { key: v.key } : { name: typed }, true);
+      : v?.universe !== undefined
+        ? corrections.answerUniverse(v.universe, true)
+        : corrections.setFacet(facet.key, v ? { key: v.key } : { name: typed }, true);
   const add = async () => {
     await added(existing);
     setName("");

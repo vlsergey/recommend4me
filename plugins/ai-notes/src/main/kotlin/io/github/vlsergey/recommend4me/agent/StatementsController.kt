@@ -11,6 +11,7 @@ import io.github.vlsergey.recommend4me.api.ainotes.model.StatementValuesRequest
 import io.github.vlsergey.recommend4me.api.ainotes.model.WorkStatement
 import io.github.vlsergey.recommend4me.item.ItemKey
 import io.github.vlsergey.recommend4me.tag.PluginTags
+import io.github.vlsergey.recommend4me.universe.PluginUniverses
 import io.github.vlsergey.recommend4me.work.PluginWorks
 import java.time.Instant
 import java.time.ZoneOffset
@@ -25,6 +26,7 @@ class StatementsController(
     private val notes: AgentNotes,
     private val works: PluginWorks,
     private val tags: PluginTags,
+    private val universes: PluginUniverses,
 ) : StatementsApi {
     private val statements
         get() = notes.statements
@@ -78,16 +80,26 @@ class StatementsController(
         val values = r.propertyValues.distinct()
         val rejected = r.rejected.orEmpty().map { Rejection(it.key, it.why) }
         // Answered first: a value that is not there, or one said and ruled out at once, refuses it all, nothing kept.
-        // A tag by its number, a value that is no number of a tag refused
+        // A tag and a universe by their numbers, a value that is no number of one refused
         val saidBy = AiNotesAutoConfiguration.saidBy(r.matcher)
-        if (works.field(source, statement.facet).tags)
-            works.answerTags(
-                key,
-                values.map(tags::idOf).toLongArray(),
-                rejected.map { tags.idOf(it.value) }.toLongArray(),
-                saidBy,
-            )
-        else works.answer(key, statement.facet, values, rejected.map { it.value }, saidBy)
+        val field = works.field(source, statement.facet)
+        when {
+            field.tags ->
+                works.answerTags(
+                    key,
+                    values.map(tags::idOf).toLongArray(),
+                    rejected.map { tags.idOf(it.value) }.toLongArray(),
+                    saidBy,
+                )
+            field.universes ->
+                works.answerUniverses(
+                    key,
+                    values.map(universes::idOf).toLongArray(),
+                    rejected.map { universes.idOf(it.value) }.toLongArray(),
+                    saidBy,
+                )
+            else -> works.answer(key, statement.facet, values, rejected.map { it.value }, saidBy)
+        }
         statements.match(id, values, rejected, r.proposed, Instant.now())
         return ResponseEntity.ok(shown(source, work).first { it.id == id })
     }

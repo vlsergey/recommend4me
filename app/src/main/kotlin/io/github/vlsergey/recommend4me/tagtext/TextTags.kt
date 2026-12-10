@@ -12,6 +12,7 @@ import io.github.vlsergey.recommend4me.task.Task
 import io.github.vlsergey.recommend4me.task.Tasks
 import io.github.vlsergey.recommend4me.task.WholeKind
 import io.github.vlsergey.recommend4me.text.TextForm
+import io.github.vlsergey.recommend4me.value.ValueKey
 import io.github.vlsergey.recommend4me.vector.Vectors
 import java.time.Instant
 import org.slf4j.LoggerFactory
@@ -148,7 +149,7 @@ class TextTags(
                 now,
             )
             if (verdict == TagTextVerdict.YES) {
-                store.corrections.setTag(itemId, facet, tag, true, now, saidBy = null)
+                store.corrections.setNormative(itemId, facet, ValueKey.Tag(tag), true, now, saidBy = null)
                 events.publishEvent(WorkFieldChangeEvent(store.type, store.id, itemId, facet))
             }
             events.publishEvent(TagTextAnswerEvent(store.id))

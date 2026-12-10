@@ -3,9 +3,9 @@ package io.github.vlsergey.recommend4me.correction
 import io.github.vlsergey.recommend4me.database.Which
 import io.github.vlsergey.recommend4me.refusal.Refusal
 import io.github.vlsergey.recommend4me.source.SourceStore
-import io.github.vlsergey.recommend4me.tag.TagRepository
 import io.github.vlsergey.recommend4me.universe.UniverseFacet
 import io.github.vlsergey.recommend4me.value.ValueKey
+import io.github.vlsergey.recommend4me.value.ValueKind
 import java.time.Instant
 import org.slf4j.LoggerFactory
 import org.springframework.context.ApplicationEventPublisher
@@ -61,35 +61,65 @@ class Answering(private val events: ApplicationEventPublisher) {
     }
 
     /**
-     * The answer [added] on the [tag] of the [facet] of tags written, given by [saidBy] — an AI agent, none of the
-     * owner. A tag is no value of one alone, nor a character: nothing else of the work changes with it.
+     * The answer [added] on the normative [value] of the [facet] — a tag, a universe, by its number — written, given by
+     * [saidBy] — an AI agent, none of the owner. Neither is a value of one alone, nor a character: nothing else of the
+     * work changes with it.
      */
-    fun writeTag(store: SourceStore, item: Long, facet: String, tag: Long, added: Boolean, saidBy: String? = null) =
-        store.corrections.setTag(item, facet, tag, added, Instant.now(), saidBy)
+    fun writeNormative(
+        store: SourceStore,
+        item: Long,
+        facet: String,
+        value: ValueKey,
+        added: Boolean,
+        saidBy: String? = null,
+    ) = store.corrections.setNormative(item, facet, value, added, Instant.now(), saidBy)
 
     /**
      * The answer [added] on the [value] of the [facet] an answer naming every field's values alike gives — the marking
-     * of the works —: of a facet of tags, on its [tag], by its number.
+     * of the works —: of a facet of normative values, on its [normative] value, by its number.
      */
-    fun writeMarked(store: SourceStore, item: Long, facet: String, value: String, tag: Long?, added: Boolean) =
-        if (tag != null) writeTag(store, item, facet, tag, added) else write(store, item, facet, value, added)
+    fun writeMarked(
+        store: SourceStore,
+        item: Long,
+        facet: String,
+        value: String,
+        normative: ValueKey?,
+        added: Boolean,
+    ) =
+        if (normative != null) writeNormative(store, item, facet, normative, added)
+        else write(store, item, facet, value, added)
 
-    /** The answer on the [value] of the [facet] taken back — of a facet of tags, on its [tag], by its number. */
-    fun unsetMarked(store: SourceStore, item: Long, facet: String, value: String, tag: Long?) =
-        if (tag != null) store.corrections.unsetTag(item, facet, tag)
+    /** The answer on the [value] of the [facet] taken back — of a facet of normative values, on its [normative] one. */
+    fun unsetMarked(store: SourceStore, item: Long, facet: String, value: String, normative: ValueKey?) =
+        if (normative != null) store.corrections.unsetNormative(item, facet, normative)
         else store.corrections.unsetFacet(item, facet, value)
 
-    /** The [tag] refused when it is no tag of the dictionary: a model learnt of it would offer it to every work. */
-    fun refuseNoTag(store: SourceStore, tag: Long) {
-        if (!store.tags.exists(tag)) Refusal.NO_SUCH_TAG.notFound("No tag $tag")
+    /**
+     * The normative [value] refused when it is none of its dictionary — a tag of the tags, a normalized fandom of the
+     * universes: a model learnt of it would offer it to every work.
+     */
+    fun refuseNoValue(store: SourceStore, value: ValueKey) {
+        value.tag?.let { if (!store.tags.exists(it)) Refusal.NO_SUCH_TAG.notFound("No tag $it") }
+        value.universe?.let {
+            if (!store.tags.sorts.universeExists(it)) Refusal.NO_SUCH_UNIVERSE.notFound("No universe $it")
+        }
     }
 
     /**
-     * The tag a value of a facet of tags is named by in an answer that names every field's values alike — the marking
-     * of the works —: its number; refused when the [key] is no number of a tag of the dictionary.
+     * The normative value a value of the [facet] is named by in an answer that names every field's values alike — the
+     * marking of the works —: of the tags a tag, of the universes a universe, by its number, refused when the [key] is
+     * none of its dictionary; null of a facet of words.
      */
-    fun tagOf(store: SourceStore, key: String): Long =
-        TagRepository.idOf(key)?.takeIf(store.tags::exists) ?: Refusal.NO_SUCH_TAG.notFound("No tag $key")
+    fun normativeOf(store: SourceStore, facet: String, key: String): ValueKey? {
+        val kind = store.kinds.of(facet)
+        if (kind == ValueKind.WORD) return null
+        val value =
+            kind.read(key)
+                ?: if (kind == ValueKind.TAG) Refusal.NO_SUCH_TAG.notFound("No tag $key")
+                else Refusal.NO_SUCH_UNIVERSE.notFound("No universe $key")
+        refuseNoValue(store, value)
+        return value
+    }
 
     /**
      * A tag the work has by a tag under it the user confirmed is not said to be not the work's: the answer on that one

@@ -2,7 +2,8 @@ package io.github.vlsergey.recommend4me.source.ao3
 
 import io.github.vlsergey.recommend4me.source.FacetValue
 import io.github.vlsergey.recommend4me.universe.CatalogueLookup
-import io.github.vlsergey.recommend4me.universe.LayerDraft
+import io.github.vlsergey.recommend4me.universe.CharacterDraft
+import io.github.vlsergey.recommend4me.universe.UniverseDraft
 import io.github.vlsergey.recommend4me.universe.UniverseFacets
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -29,7 +30,7 @@ class Ao3DraftTest {
                         property == "P8419" &&
                         value.lowercase() == "harry potter - j. k. rowling"
                 )
-                    setOf("wikidata:Q5410773")
+                    setOf(HARRY_POTTER)
                 else emptySet()
 
             override fun characters(catalogue: String, property: String, value: String) =
@@ -60,19 +61,24 @@ class Ao3DraftTest {
             )
         assertEquals(
             setOf(
-                LayerDraft(UniverseFacets.UNIVERSE, "wikidata:Q5410773", "Harry Potter - J. K. Rowling"),
-                LayerDraft(UniverseFacets.CHARACTERS, "wikidata:Q174009", "Hermione Granger/Harry Potter"),
-                LayerDraft(UniverseFacets.CHARACTERS, "wikidata:Q3244512", "Hermione Granger/Harry Potter"),
-                LayerDraft(
+                UniverseDraft(HARRY_POTTER, "Harry Potter - J. K. Rowling"),
+                CharacterDraft(UniverseFacets.CHARACTERS, "wikidata:Q174009", "Hermione Granger/Harry Potter"),
+                CharacterDraft(UniverseFacets.CHARACTERS, "wikidata:Q3244512", "Hermione Granger/Harry Potter"),
+                CharacterDraft(
                     UniverseFacets.PAIRINGS,
                     UniverseFacets.pairing("wikidata:Q174009", "wikidata:Q3244512"),
                     "Hermione Granger/Harry Potter",
                 ),
-                LayerDraft(UniverseFacets.CHARACTERS, "wikidata:Q3244512", "Harry Potter & Ron Weasley"),
+                CharacterDraft(UniverseFacets.CHARACTERS, "wikidata:Q3244512", "Harry Potter & Ron Weasley"),
             ),
             // A platonic relationship drafts its characters alone, not a pairing, each kept for every
             // word that gave it; a tag two characters state is no draft at all
             drafts.toSet(),
         )
+    }
+
+    private companion object {
+        /** The normalized fandom of the universe of Harry Potter. */
+        const val HARRY_POTTER = 7L
     }
 }

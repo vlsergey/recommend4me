@@ -153,7 +153,16 @@ class SearchController(
                 piece,
                 wanted,
             )
-            .map { FacetValueUse(key = it.key, name = it.name, items = it.items, nameKey = it.nameKey) }
+            .map {
+                FacetValueUse(
+                    key = it.key,
+                    name = it.name,
+                    items = it.items,
+                    nameKey = it.nameKey,
+                    // Of the universes, the number an answer names the universe by
+                    universe = store.kinds.read(facet, it.key)?.universe,
+                )
+            }
     }
 
     override fun lookupItems(type: String, address: String): ResponseEntity<List<LinkedItem>> {

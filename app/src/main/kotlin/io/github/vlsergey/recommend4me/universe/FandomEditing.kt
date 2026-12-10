@@ -77,12 +77,12 @@ class FandomEditing(
     private fun merged(from: Long, into: Long) {
         // What the plugins keep of it by its number is of [into]: no key across the databases moves it
         events.publishEvent(UniverseMergeEvent(from, into))
-        val gone = listOf(FandomRepository.value(from))
-        val kept = FandomRepository.value(into)
+        val gone = ValueKey.Universe(from)
+        val kept = ValueKey.Universe(into)
         sources().forEach { s ->
             val moved =
-                s.corrections.moveFacetValues(UniverseFacet.KEY, gone.map(ValueKey::Word), ValueKey.Word(kept)) +
-                    s.unknowns.moveFacetValues(UniverseFacet.KEY, gone, kept)
+                s.corrections.moveFacetValues(UniverseFacet.KEY, listOf(gone), kept) +
+                    s.unknowns.moveFacetValues(UniverseFacet.KEY, listOf(gone.text), kept.text)
             if (moved.isNotEmpty()) events.publishEvent(WorkChangeEvent(s.id, moved.toList()))
         }
     }

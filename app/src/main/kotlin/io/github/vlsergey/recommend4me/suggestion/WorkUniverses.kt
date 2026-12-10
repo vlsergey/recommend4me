@@ -35,18 +35,19 @@ internal object WorkUniverses {
      * — more likely than not — unless the user rejected them; none but the confirmed once the user said the work has no
      * other universes. The universes the model gives are [made] before the characters in the chain.
      */
-    fun universesOf(answered: Answers, made: WorkChances): Map<Long, List<String>> {
+    fun universesOf(answered: Answers, made: WorkChances): Map<Long, List<Long>> {
         val answers = answered.all.filter { it.facet == UniverseFacets.UNIVERSE }.groupBy { it.itemId }
         val complete = answered.complete
         val given = made
         return (answers.keys + given.keys).associateWith { id ->
             val own = answers[id].orEmpty()
-            val confirmed = own.filter { it.added }.map { it.key.text }
+            val confirmed = own.filter { it.added }.mapNotNull { it.key.universe }
             if (UniverseFacets.UNIVERSE in complete[id].orEmpty()) confirmed
-            else
-                (confirmed + ModelValues.given(given[id]?.get(UniverseFacets.UNIVERSE).orEmpty()).map { it.text } -
-                        own.filter { !it.added }.map { it.key.text }.toSet())
-                    .distinct()
+            else {
+                val modelled = ModelValues.given(given[id]?.get(UniverseFacets.UNIVERSE).orEmpty())
+                val rejected = own.filter { !it.added }.mapNotNull { it.key.universe }.toSet()
+                (confirmed + modelled.mapNotNull { it.universe } - rejected).distinct()
+            }
         }
     }
 

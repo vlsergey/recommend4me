@@ -19,7 +19,7 @@ internal object CharacterVocabulary {
      * among them.
      */
     private class Characters(
-        val ofUniverse: Map<String, Set<String>>,
+        val ofUniverse: Map<Long, Set<String>>,
         val values: Map<String, String>,
         val names: Map<String, List<String>>,
         val sexes: Map<String, CharacterSex>,
@@ -89,7 +89,7 @@ internal object CharacterVocabulary {
     private fun readOf(
         type: TypeStore,
         ids: Collection<Long>,
-        universes: Map<Long, List<String>>,
+        universes: Map<Long, List<Long>>,
         characters: CharactersRead,
     ): Characters {
         // The entries of the works' universes whose characters are read, of their ids alone
@@ -101,8 +101,8 @@ internal object CharacterVocabulary {
     }
 
     /** The characters of the universes' entries [read], as [characters] read them: by the universe, named, of a sex. */
-    private fun charactersOf(read: Map<String, List<UniverseKey>>, characters: CharactersRead): Characters {
-        val ofUniverse = HashMap<String, Set<String>>()
+    private fun charactersOf(read: Map<Long, List<UniverseKey>>, characters: CharactersRead): Characters {
+        val ofUniverse = HashMap<Long, Set<String>>()
         val values = HashMap<String, String>(UniverseFacet.ORIGINAL_CHARACTERS)
         val names = HashMap<String, List<String>>()
         val sexes = HashMap<String, CharacterSex>(UniverseFacet.ORIGINAL_SEXES)
@@ -126,12 +126,12 @@ internal object CharacterVocabulary {
      * every work of the universes.
      */
     private fun namedBy(
-        universes: Map<Long, List<String>>,
+        universes: Map<Long, List<Long>>,
         dictionary: Characters,
         out: (Long) -> Set<String>,
     ): (Long) -> Named? {
-        val ofUniverses = HashMap<Set<String>, Map<String, List<String>>>()
-        val nameSets = HashMap<Pair<Set<String>, Set<String>>, Named>()
+        val ofUniverses = HashMap<Set<Long>, Map<String, List<String>>>()
+        val nameSets = HashMap<Pair<Set<Long>, Set<String>>, Named>()
         return { id: Long ->
             val us = universes[id].orEmpty().toSet()
             val own =
@@ -150,10 +150,10 @@ internal object CharacterVocabulary {
      * not a copy a work — its own characters of the other facet barred apart.
      */
     private fun mayHave(
-        universes: Map<Long, List<String>>,
-        ofUniverse: Map<String, Set<String>>,
+        universes: Map<Long, List<Long>>,
+        ofUniverse: Map<Long, Set<String>>,
     ): (Long) -> Set<String> {
-        val unions = ConcurrentHashMap<Set<String>, Set<String>>()
+        val unions = ConcurrentHashMap<Set<Long>, Set<String>>()
         return { id ->
             universes[id].orEmpty().toSet().let { us ->
                 unions.computeIfAbsent(us) {

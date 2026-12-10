@@ -3,8 +3,10 @@ package io.github.vlsergey.recommend4me.draft
 import io.github.vlsergey.recommend4me.source.FacetValue
 import io.github.vlsergey.recommend4me.source.SourceStore
 import io.github.vlsergey.recommend4me.universe.CatalogueLookup
+import io.github.vlsergey.recommend4me.universe.CharacterDraft
 import io.github.vlsergey.recommend4me.universe.CharacterMains
 import io.github.vlsergey.recommend4me.universe.LayerDraft
+import io.github.vlsergey.recommend4me.universe.UniverseDraft
 import io.github.vlsergey.recommend4me.universe.UniverseFacet
 import io.github.vlsergey.recommend4me.universe.UniverseFacets
 
@@ -45,7 +47,12 @@ internal object LayerDrafting {
             )
         val characters =
             dictionary.universesOfCharacters(
-                made.values.flatten().filter { it.facet == UniverseFacets.CHARACTERS }.map { it.key }.distinct()
+                made.values
+                    .flatten()
+                    .filterIsInstance<CharacterDraft>()
+                    .filter { it.facet == UniverseFacets.CHARACTERS }
+                    .map { it.key }
+                    .distinct()
             )
         return made.mapValues { (_, drafts) -> withUniverses(drafts, characters) }.filterValues { it.isNotEmpty() }
     }
@@ -56,12 +63,18 @@ internal object LayerDrafting {
      */
     private fun counted(dictionary: DraftDictionary, drafts: Map<Long, List<LayerDraft>>): Map<Long, List<LayerDraft>> {
         val mains =
-            drafts.values.flatten().groupBy({ it.facet }, { it.key }).mapValues { (facet, keys) ->
+            drafts.values.flatten().filterIsInstance<CharacterDraft>().groupBy({ it.facet }, { it.key }).mapValues {
+                (facet, keys) ->
                 dictionary.mains.of(facet, keys)
             }
         if (mains.values.all { it.isEmpty() }) return drafts
         return drafts.mapValues { (_, of) ->
-            of.map { d -> mains[d.facet]?.get(d.key)?.let { LayerDraft(d.facet, it, d.from) } ?: d }.distinct()
+            of.map { d ->
+                    (d as? CharacterDraft)?.let { c ->
+                        mains[c.facet]?.get(c.key)?.let { CharacterDraft(c.facet, it, c.from) }
+                    } ?: d
+                }
+                .distinct()
         }
     }
 
@@ -74,27 +87,38 @@ internal object LayerDrafting {
         dictionary: DraftDictionary,
         values: Map<Long, Map<String, List<FacetValue>>>,
     ): Map<Long, List<LayerDraft>> {
-        val answered = HashMap<Asked, Set<String>>()
+        val universes = HashMap<Asked, Set<Long>>()
+        val characters = HashMap<Asked, Set<String>>()
         while (true) {
-            val lookup = AskedLookup(answered)
+            val lookup = AskedLookup(universes, characters)
             val drafted = values.mapValues { (_, own) -> store.source.draft(own, lookup) }
             if (lookup.fresh.isEmpty()) return drafted
-            val read = dictionary.answers(lookup.fresh)
-            lookup.fresh.forEach { answered[it] = read[it].orEmpty() }
+            val (ofCharacters, ofUniverses) = lookup.fresh.partition { it.character }
+            val readUniverses = dictionary.universesStating(ofUniverses)
+            val readCharacters = dictionary.charactersStating(ofCharacters)
+            ofUniverses.forEach { universes[it] = readUniverses[it].orEmpty() }
+            ofCharacters.forEach { characters[it] = readCharacters[it].orEmpty() }
         }
     }
 
-    /** The dictionary as the source asks it: the statements [answered] already answered, the rest kept asked. */
-    private class AskedLookup(private val answered: Map<Asked, Set<String>>) : CatalogueLookup {
+    /**
+     * The dictionary as the source asks it: the statements of the [universes] and of the [characters] already answered,
+     * the rest kept asked.
+     */
+    private class AskedLookup(
+        private val universes: Map<Asked, Set<Long>>,
+        private val characters: Map<Asked, Set<String>>,
+    ) : CatalogueLookup {
         val fresh = HashSet<Asked>()
 
         override fun universes(catalogue: String, property: String, value: String) =
-            ask(Asked(false, catalogue, property, value.lowercase()))
+            ask(universes, Asked(false, catalogue, property, value.lowercase()))
 
         override fun characters(catalogue: String, property: String, value: String) =
-            ask(Asked(true, catalogue, property, value.lowercase()))
+            ask(characters, Asked(true, catalogue, property, value.lowercase()))
 
-        private fun ask(asked: Asked): Set<String> = answered[asked] ?: emptySet<String>().also { fresh += asked }
+        private fun <T> ask(answered: Map<Asked, Set<T>>, asked: Asked): Set<T> =
+            answered[asked] ?: emptySet<T>().also { fresh += asked }
     }
 
     /**
@@ -105,24 +129,23 @@ internal object LayerDrafting {
     private fun ofFandoms(
         fandom: String?,
         own: Map<String, List<FacetValue>>,
-        universes: Map<String, List<String>>,
+        universes: Map<String, List<Long>>,
     ): List<LayerDraft> {
         val kinds = own[UniverseFacets.KIND].orEmpty().map { it.key }
         val universeless = kinds.isNotEmpty() && kinds.all { it in UniverseFacets.UNIVERSELESS }
         val fandoms = if (fandom == null || universeless) emptyList() else own[fandom].orEmpty()
         return fandoms.flatMap { f ->
-            universes[f.key].orEmpty().map { LayerDraft(UniverseFacets.UNIVERSE, it, f.name ?: f.key) }
+            universes[f.key].orEmpty().map { UniverseDraft(it, f.name ?: f.key) }
         }
     }
 
     /** The [drafts] with the universe of every character drafted that is in one universe alone ([characters]). */
-    private fun withUniverses(drafts: List<LayerDraft>, characters: Map<String, Set<String>>): List<LayerDraft> {
+    private fun withUniverses(drafts: List<LayerDraft>, characters: Map<String, Set<Long>>): List<LayerDraft> {
         val universes =
             drafts
+                .filterIsInstance<CharacterDraft>()
                 .filter { it.facet == UniverseFacets.CHARACTERS }
-                .mapNotNull { d ->
-                    characters[d.key]?.singleOrNull()?.let { LayerDraft(UniverseFacets.UNIVERSE, it, d.from) }
-                }
+                .mapNotNull { d -> characters[d.key]?.singleOrNull()?.let { UniverseDraft(it, d.from) } }
         return (drafts + universes).distinct()
     }
 }

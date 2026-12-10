@@ -357,6 +357,7 @@ flowchart LR
 | `answerMarking` | WorkFieldChangeEvent | — |
 | `answerTag` | TagChangeEvent, WorkChangeEvent, WorkFieldChangeEvent | nameTags |
 | `answerTagByText` | TagTextAnswerEvent, WorkFieldChangeEvent | — |
+| `answerUniverse` | WorkFieldChangeEvent | — |
 | `bindSiteFandom` | FandomRelationChangeEvent, UniverseChangeEvent | renameFandoms |
 | `bindSiteTag` | TagChangeEvent, WorkChangeEvent | nameTags |
 | `bindTagEntry` | TagChangeEvent, WorkChangeEvent | nameTags |
@@ -430,6 +431,7 @@ flowchart LR
 | `unanswerDuplicate` | WorkGroupChangeEvent | fitDuplicateModel |
 | `unanswerMarking` | WorkFieldChangeEvent | — |
 | `unanswerTag` | WorkFieldChangeEvent | — |
+| `unanswerUniverse` | WorkFieldChangeEvent | — |
 | `uncompleteFacet` | WorkFieldChangeEvent | — |
 | `uncorrectFacet` | WorkFieldChangeEvent | — |
 | `uncorrectField` | SiteItemTextVectorChangeEvent, WorkChangeEvent | fitGradeModels |
