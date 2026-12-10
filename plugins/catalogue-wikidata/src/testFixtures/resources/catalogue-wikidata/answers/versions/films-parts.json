@@ -1,0 +1,17 @@
+{
+  "head": {
+    "vars": [
+      "part"
+    ]
+  },
+  "results": {
+    "bindings": [
+      {
+        "part": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q642878"
+        }
+      }
+    ]
+  }
+}

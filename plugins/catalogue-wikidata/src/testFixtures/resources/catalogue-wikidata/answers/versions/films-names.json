@@ -1,0 +1,58 @@
+{
+  "head": {
+    "vars": [
+      "c",
+      "kind",
+      "text"
+    ]
+  },
+  "results": {
+    "bindings": [
+      {
+        "c": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q105697028"
+        },
+        "text": {
+          "xml:lang": "en",
+          "type": "literal",
+          "value": "fictional character appearing in the X-Men film series"
+        },
+        "kind": {
+          "type": "literal",
+          "value": "description"
+        }
+      },
+      {
+        "c": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q105697028"
+        },
+        "text": {
+          "xml:lang": "en",
+          "type": "literal",
+          "value": "Peter Maximoff"
+        },
+        "kind": {
+          "type": "literal",
+          "value": "label"
+        }
+      },
+      {
+        "c": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q105697028"
+        },
+        "text": {
+          "xml:lang": "ru",
+          "type": "literal",
+          "value": "Питер Максимофф"
+        },
+        "kind": {
+          "type": "literal",
+          "value": "label"
+        }
+      }
+    ]
+  }
+}

@@ -34,6 +34,7 @@ tags:
   - name: suggestions
   - name: universes
   - name: universeEntries
+  - name: sameCharacters
   - name: fandomLikeness
   - name: tags
   - name: tagCatalogues
@@ -3107,7 +3108,7 @@ paths:
 
   /api/universes/{catalogue}/{universe}/characters/{character}/same:
     put:
-      tags: [universeEntries]
+      tags: [sameCharacters]
       operationId: chooseSameCharacter
       summary: |
         The user's word on the pair of one character the entry is of (CharacterInfo.sameAs, #158) - which of the two is
@@ -3138,7 +3139,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/Problem'
     delete:
-      tags: [universeEntries]
+      tags: [sameCharacters]
       operationId: resetSameCharacter
       summary: Takes the user's word on the pair of the entry back - the catalogue decides again
       parameters:
@@ -3156,6 +3157,62 @@ paths:
           description: Taken back
         '404':
           description: No such universe, or the entry is of no pair
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+
+  /api/universes/{catalogue}/{universe}/characters/{character}/original:
+    put:
+      tags: [sameCharacters]
+      operationId: chooseCharacterOriginal
+      summary: |
+        The user's word on a version of a character and its original (CharacterInfo.original) - one character, the
+        version merged into the original, or two - over the catalogue's
+      parameters:
+        - $ref: '#/components/parameters/Catalogue'
+        - $ref: '#/components/parameters/Universe'
+        - name: character
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CharacterOriginal'
+      responses:
+        default:
+          $ref: '#/components/responses/Problem'
+        '204':
+          description: Saved, the version merged into its original or parted from it
+        '404':
+          description: No such universe, or the entry is a version of no character of its universes
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+    delete:
+      tags: [sameCharacters]
+      operationId: resetCharacterOriginal
+      summary: Takes the user's word on a version and its original back - the catalogue decides again
+      parameters:
+        - $ref: '#/components/parameters/Catalogue'
+        - $ref: '#/components/parameters/Universe'
+        - name: character
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        default:
+          $ref: '#/components/responses/Problem'
+        '204':
+          description: Taken back
+        '404':
+          description: No such universe, or the entry is a version of no character of its universes
           content:
             application/problem+json:
               schema:
@@ -10064,10 +10121,30 @@ components:
             The entry (CharacterInfo.character) of the pair that is the character, the other merged into it; none,
             the two are two characters
 
+    CharacterOriginal:
+      type: object
+      required: [one]
+      properties:
+        one:
+          type: boolean
+          description: The version and its original are one character, the version merged into it; false, two
+
     CharacterInfo:
       type: object
       required: [character, value, names, spellings, url, classes, included]
       properties:
+        original:
+          type: string
+          description: |
+            Of a version of a character - of a film or a series, based on the one of the original work - the entry it
+            is a version of, a character of the same universe of the dictionary: merged into it (main) unless the user
+            parted them; none of an entry that is no such version
+        originalName:
+          type: string
+          description: The name the original is shown by, of whichever entry of the dictionary it is
+        originalChosen:
+          type: boolean
+          description: Of a version, it is one with its original or parted from it by the user's word, not the catalogue's
         sameAs:
           type: string
           description: |

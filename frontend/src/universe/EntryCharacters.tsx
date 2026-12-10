@@ -9,6 +9,7 @@ import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
 import { LocalNameEdit } from "./LocalName";
 import { SameCharacters } from "./SameCharacters";
+import { VersionCharacters } from "./VersionCharacters";
 import { charactersQuery, classesQuery, type EntryRef, keptByClasses, useDictionaryChanged, useInclusion } from "./universeQueries";
 
 /** Which entries the list shows. */
@@ -46,6 +47,7 @@ export function EntryCharacters({ type, entry }: { type: ContentTypeInfo; entry:
     <div className="flex flex-col gap-3">
       <Classes classes={classes.data ?? []} onToggle={inclusion.setClass} />
       <SameCharacters entry={entry} characters={all} onChanged={() => changed(false)} />
+      <VersionCharacters entry={entry} characters={all} onChanged={() => changed(false)} />
       <div className="flex flex-wrap items-center gap-2">
         <Input value={filter} onChange={(e) => setFilter(e.target.value)} placeholder={t("Characters.filterPlaceholder")} className="max-w-xs" type="search" />
         <fieldset className="flex gap-1" aria-label={t("Characters.shown")}>

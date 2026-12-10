@@ -220,6 +220,7 @@ internal class UniverseFromCatalogue(private val db: DSLContext, private val nam
                 UNIVERSE_CHARACTER.DESCRIPTIONS,
                 UNIVERSE_CHARACTER.SAME_AS,
                 UNIVERSE_CHARACTER.REAL_NAME,
+                UNIVERSE_CHARACTER.VERSION_OF,
             )
         // The entry of the universe each is one character with, by the catalogue's word: merged as it is decided after
         val same = CharacterSameness.pairs(characters)
@@ -240,6 +241,7 @@ internal class UniverseFromCatalogue(private val db: DSLContext, private val nam
                     encode(c.descriptions),
                     same[c.id],
                     c.realName,
+                    c.versionOf.joinToString(",").takeIf { it.isNotEmpty() && it.length <= VERSIONS_WIDTH },
                 )
             },
         )
@@ -328,5 +330,11 @@ internal class UniverseFromCatalogue(private val db: DSLContext, private val nam
          * is cut.
          */
         const val TEXT_WIDTH = 2000
+
+        /**
+         * The width of the column of the entries a character is a version of (VARCHAR(1000)): a character based on more
+         * than fit is a version of none.
+         */
+        const val VERSIONS_WIDTH = 1000
     }
 }

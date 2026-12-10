@@ -1,0 +1,29 @@
+{
+  "entities": {
+    "Q598824": {
+      "type": "item",
+      "id": "Q598824",
+      "labels": {
+        "en": {
+          "language": "en",
+          "value": "Multiverse"
+        },
+        "ru": {
+          "language": "ru",
+          "value": "Мультивселенная Марвел"
+        }
+      },
+      "descriptions": {
+        "en": {
+          "language": "en",
+          "value": "fictional multiverse used by Marvel Comics"
+        },
+        "ru": {
+          "language": "ru",
+          "value": "множество различных паралелльных вселенных в копиксах Marvel"
+        }
+      }
+    }
+  },
+  "success": 1
+}

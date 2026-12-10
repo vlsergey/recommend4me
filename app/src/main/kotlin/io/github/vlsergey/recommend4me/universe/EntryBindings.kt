@@ -1,5 +1,6 @@
 package io.github.vlsergey.recommend4me.universe
 
+import io.github.vlsergey.recommend4me.character.CharacterMerges
 import io.github.vlsergey.recommend4me.item.WorkChangeEvent
 import io.github.vlsergey.recommend4me.refusal.Refusal
 import io.github.vlsergey.recommend4me.source.Stores
@@ -21,6 +22,7 @@ class EntryBindings(
     private val stores: Stores,
     private val reading: EntryReading,
     private val events: ApplicationEventPublisher,
+    private val merges: CharacterMerges,
 ) {
     /** The one dictionary of the types that have universes. */
     private fun dictionary(): UniverseRepository =
@@ -31,7 +33,8 @@ class EntryBindings(
      * The universe [fandom] bound to the entry [key] — read of the catalogue now, its characters too when a universe
      * bound to it reads them — or the binding taken back: an entry bound to no universe then is taken out of the
      * dictionary with all it takes ([EntryRemoval]) — the user [confirmed] it, having seen how much ([removalOf]) —,
-     * refused unconfirmed (#38).
+     * refused unconfirmed (#38). The versions of the characters of the universe's entries merged into their originals
+     * anew, now of other entries ([CharacterSameness.decide]).
      */
     fun bindEntry(fandom: Long, key: UniverseKey, bound: Boolean, confirmed: Boolean) {
         val dictionary = dictionary()
@@ -40,7 +43,11 @@ class EntryBindings(
         if (bound) {
             reading.read(key, row.characters || dictionary.fandoms.entries.charactersRead(key))
             dictionary.fandoms.entries.bind(fandom, key, Instant.now())
-        } else unbind(dictionary, fandom, key, confirmed)
+            merges.told(dictionary.sameness.decide(key))
+        } else {
+            unbind(dictionary, fandom, key, confirmed)
+            (dictionary.fandoms.entries.of(fandom) + key).forEach { merges.told(dictionary.sameness.decide(it)) }
+        }
         log.info("The universe {} {} the entry {}", fandom, if (bound) "bound to" else "no more bound to", key.value)
         // The dictionary is what the model chooses from: what reads it is worked out again
         events.publishEvent(UniverseChangeEvent)

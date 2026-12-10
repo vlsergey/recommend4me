@@ -69,6 +69,13 @@ class UniverseCharacter(
      * too; of equal ones the catalogue cannot tell, and the user is asked which.
      */
     val realName: Int = 0,
+    /**
+     * The ids of the entries the catalogue says this character is a version of — the character of a film or a series
+     * based on the one of the original work (Gwen Stacy of the films of the comics' Gwen Stacy) —, of this universe or
+     * not; none when it says none. The application makes a version one character with the one entry of them that is a
+     * character of the same universe of its dictionary, many versions of one.
+     */
+    val versionOf: List<String> = emptyList(),
 ) {
     /** Every name in [languages]: the labels, the user's language first, then the other names. */
     val names: List<String> =

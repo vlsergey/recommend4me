@@ -1,0 +1,29 @@
+{
+  "entities": {
+    "Q642878": {
+      "type": "item",
+      "id": "Q642878",
+      "labels": {
+        "en": {
+          "language": "en",
+          "value": "Marvel Cinematic Universe"
+        },
+        "ru": {
+          "language": "ru",
+          "value": "Кинематографическая вселенная Marvel"
+        }
+      },
+      "descriptions": {
+        "en": {
+          "language": "en",
+          "value": "media franchise and shared universe"
+        },
+        "ru": {
+          "language": "ru",
+          "value": "вымышленная вселенная, серия фильмов о супергероях, основанных на комиксах Marvel"
+        }
+      }
+    }
+  },
+  "success": 1
+}

@@ -5,7 +5,6 @@ import io.github.vlsergey.recommend4me.api.model.CharacterInfo
 import io.github.vlsergey.recommend4me.api.model.FoundUniverse as ApiFoundUniverse
 import io.github.vlsergey.recommend4me.api.model.Inclusion
 import io.github.vlsergey.recommend4me.api.model.LocalName
-import io.github.vlsergey.recommend4me.api.model.SameCharacter
 import io.github.vlsergey.recommend4me.api.model.UniverseClassInfo
 import io.github.vlsergey.recommend4me.refusal.Refusal
 import io.github.vlsergey.recommend4me.source.Stores
@@ -14,7 +13,7 @@ import org.springframework.http.ResponseEntity
 import org.springframework.web.bind.annotation.RestController
 
 /** The user's word on a class or an entry of an entry ([choose]) answered; 404 when there is no such entry. */
-private fun chosen(choose: () -> Unit): ResponseEntity<Unit> {
+internal fun chosen(choose: () -> Unit): ResponseEntity<Unit> {
     try {
         choose()
     } catch (e: NoSuchElementException) {
@@ -61,9 +60,16 @@ class UniverseEntriesController(
         )
     }
 
-    override fun listCharacters(catalogue: String, universe: String): ResponseEntity<List<CharacterInfo>> =
-        ResponseEntity.ok(
-            stores.withUniverses().first().universes.entries.of(catalogue, universe).map { e ->
+    override fun listCharacters(catalogue: String, universe: String): ResponseEntity<List<CharacterInfo>> {
+        val dictionary = stores.withUniverses().first().universes
+        val entries = dictionary.entries.of(catalogue, universe)
+        // The originals of the versions by the names they are shown by, of whichever entry of the dictionary they are
+        val originals =
+            dictionary.names.entryNamesOf(
+                entries.mapNotNull { e -> e.same.original?.let { UniverseKey(catalogue, it) } }
+            )
+        return ResponseEntity.ok(
+            entries.map { e ->
                 val c = e.character
                 CharacterInfo(
                     character = c.id,
@@ -80,9 +86,13 @@ class UniverseEntriesController(
                     sameAs = e.same.sameAs,
                     main = e.same.main,
                     sameChosen = e.same.sameAs?.let { e.same.chosen != null },
+                    original = e.same.original,
+                    originalName = e.same.original?.let { originals[UniverseKey(catalogue, it)]?.first },
+                    originalChosen = e.same.original?.let { e.same.originalChosen != null },
                 )
             }
         )
+    }
 
     override fun nameUniverseEntry(catalogue: String, entry: String, localName: LocalName): ResponseEntity<Unit> {
         stores.withUniverses()
@@ -126,17 +136,5 @@ class UniverseEntriesController(
     override fun resetUniverseEntry(catalogue: String, universe: String, character: String): ResponseEntity<Unit> =
         chosen {
             universes.chooseEntry(catalogue, universe, character, null)
-        }
-
-    override fun chooseSameCharacter(
-        catalogue: String,
-        universe: String,
-        character: String,
-        sameCharacter: SameCharacter,
-    ): ResponseEntity<Unit> = chosen { universes.chooseSame(catalogue, universe, character, sameCharacter.main) }
-
-    override fun resetSameCharacter(catalogue: String, universe: String, character: String): ResponseEntity<Unit> =
-        chosen {
-            universes.resetSame(catalogue, universe, character)
         }
 }

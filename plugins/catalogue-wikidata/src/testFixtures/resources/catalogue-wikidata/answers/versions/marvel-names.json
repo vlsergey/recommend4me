@@ -1,0 +1,478 @@
+{
+  "head": {
+    "vars": [
+      "c",
+      "kind",
+      "text"
+    ]
+  },
+  "results": {
+    "bindings": [
+      {
+        "c": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q929273"
+        },
+        "text": {
+          "xml:lang": "ru",
+          "type": "literal",
+          "value": "Меркурий"
+        },
+        "kind": {
+          "type": "literal",
+          "value": "alias"
+        }
+      },
+      {
+        "c": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q929273"
+        },
+        "text": {
+          "xml:lang": "ru",
+          "type": "literal",
+          "value": "Пьетро Максимофф"
+        },
+        "kind": {
+          "type": "literal",
+          "value": "alias"
+        }
+      },
+      {
+        "c": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q929273"
+        },
+        "text": {
+          "xml:lang": "mul",
+          "type": "literal",
+          "value": "Peter Maximoff"
+        },
+        "kind": {
+          "type": "literal",
+          "value": "alias"
+        }
+      },
+      {
+        "c": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q929273"
+        },
+        "text": {
+          "xml:lang": "mul",
+          "type": "literal",
+          "value": "Pietro Maximoff"
+        },
+        "kind": {
+          "type": "literal",
+          "value": "alias"
+        }
+      },
+      {
+        "c": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q945817"
+        },
+        "text": {
+          "xml:lang": "en",
+          "type": "literal",
+          "value": "Gwendolyne Maxine Stacy"
+        },
+        "kind": {
+          "type": "literal",
+          "value": "alias"
+        }
+      },
+      {
+        "c": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q945817"
+        },
+        "text": {
+          "xml:lang": "en",
+          "type": "literal",
+          "value": "Gwendolyn Maxine \"Gwen\" Stacy"
+        },
+        "kind": {
+          "type": "literal",
+          "value": "alias"
+        }
+      },
+      {
+        "c": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q945817"
+        },
+        "text": {
+          "xml:lang": "en",
+          "type": "literal",
+          "value": "Gwendolyne Stacy"
+        },
+        "kind": {
+          "type": "literal",
+          "value": "alias"
+        }
+      },
+      {
+        "c": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q945817"
+        },
+        "text": {
+          "xml:lang": "ru",
+          "type": "literal",
+          "value": "Гвендолин Стейси"
+        },
+        "kind": {
+          "type": "literal",
+          "value": "alias"
+        }
+      },
+      {
+        "c": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q945817"
+        },
+        "text": {
+          "xml:lang": "mul",
+          "type": "literal",
+          "value": "Gwendolyn Maxine \"Gwen\" Stacy"
+        },
+        "kind": {
+          "type": "literal",
+          "value": "alias"
+        }
+      },
+      {
+        "c": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q945817"
+        },
+        "text": {
+          "xml:lang": "mul",
+          "type": "literal",
+          "value": "Gwendolyne Maxine Stacy"
+        },
+        "kind": {
+          "type": "literal",
+          "value": "alias"
+        }
+      },
+      {
+        "c": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q945817"
+        },
+        "text": {
+          "xml:lang": "mul",
+          "type": "literal",
+          "value": "Gwendolyne Stacy"
+        },
+        "kind": {
+          "type": "literal",
+          "value": "alias"
+        }
+      },
+      {
+        "c": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q945817"
+        },
+        "text": {
+          "xml:lang": "ru",
+          "type": "literal",
+          "value": "Гвендолин \"Гвен\" Стейси"
+        },
+        "kind": {
+          "type": "literal",
+          "value": "alias"
+        }
+      },
+      {
+        "c": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q945817"
+        },
+        "text": {
+          "xml:lang": "ru",
+          "type": "literal",
+          "value": "Гвендолин «Гвен» Стейси"
+        },
+        "kind": {
+          "type": "literal",
+          "value": "alias"
+        }
+      },
+      {
+        "c": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q98454800"
+        },
+        "text": {
+          "xml:lang": "en",
+          "type": "literal",
+          "value": "Gwendolyne Maxine Stacy"
+        },
+        "kind": {
+          "type": "literal",
+          "value": "alias"
+        }
+      },
+      {
+        "c": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q98454800"
+        },
+        "text": {
+          "xml:lang": "en",
+          "type": "literal",
+          "value": "Gwendolyne Maxine \"Gwen\" Stacy"
+        },
+        "kind": {
+          "type": "literal",
+          "value": "alias"
+        }
+      },
+      {
+        "c": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q98454800"
+        },
+        "text": {
+          "xml:lang": "ru",
+          "type": "literal",
+          "value": "Гвендолин Максин «Гвен» Стейси"
+        },
+        "kind": {
+          "type": "literal",
+          "value": "alias"
+        }
+      },
+      {
+        "c": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q98454800"
+        },
+        "text": {
+          "xml:lang": "ru",
+          "type": "literal",
+          "value": "Гвендолин Максин Стейси"
+        },
+        "kind": {
+          "type": "literal",
+          "value": "alias"
+        }
+      },
+      {
+        "c": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q929273"
+        },
+        "text": {
+          "xml:lang": "en",
+          "type": "literal",
+          "value": "fictional character in Marvel Comics"
+        },
+        "kind": {
+          "type": "literal",
+          "value": "description"
+        }
+      },
+      {
+        "c": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q929273"
+        },
+        "text": {
+          "xml:lang": "ru",
+          "type": "literal",
+          "value": "супергерой Marvel"
+        },
+        "kind": {
+          "type": "literal",
+          "value": "description"
+        }
+      },
+      {
+        "c": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q945817"
+        },
+        "text": {
+          "xml:lang": "en",
+          "type": "literal",
+          "value": "fictional character in Marvel Comics"
+        },
+        "kind": {
+          "type": "literal",
+          "value": "description"
+        }
+      },
+      {
+        "c": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q945817"
+        },
+        "text": {
+          "xml:lang": "ru",
+          "type": "literal",
+          "value": "вымышленный персонаж комиксов о Человеке-пауке издательства Marvel Comics"
+        },
+        "kind": {
+          "type": "literal",
+          "value": "description"
+        }
+      },
+      {
+        "c": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q98454800"
+        },
+        "text": {
+          "xml:lang": "en",
+          "type": "literal",
+          "value": "fictional character in Marc Webb's Amazing Spider-Man films"
+        },
+        "kind": {
+          "type": "literal",
+          "value": "description"
+        }
+      },
+      {
+        "c": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q98454800"
+        },
+        "text": {
+          "xml:lang": "ru",
+          "type": "literal",
+          "value": "персонаж дилогии «Новый Человек-паук» Марка Уэбба"
+        },
+        "kind": {
+          "type": "literal",
+          "value": "description"
+        }
+      },
+      {
+        "c": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q929273"
+        },
+        "text": {
+          "xml:lang": "en",
+          "type": "literal",
+          "value": "Quicksilver"
+        },
+        "kind": {
+          "type": "literal",
+          "value": "label"
+        }
+      },
+      {
+        "c": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q929273"
+        },
+        "text": {
+          "xml:lang": "mul",
+          "type": "literal",
+          "value": "Quicksilver"
+        },
+        "kind": {
+          "type": "literal",
+          "value": "label"
+        }
+      },
+      {
+        "c": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q929273"
+        },
+        "text": {
+          "xml:lang": "ru",
+          "type": "literal",
+          "value": "Ртуть"
+        },
+        "kind": {
+          "type": "literal",
+          "value": "label"
+        }
+      },
+      {
+        "c": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q945817"
+        },
+        "text": {
+          "xml:lang": "en",
+          "type": "literal",
+          "value": "Gwen Stacy"
+        },
+        "kind": {
+          "type": "literal",
+          "value": "label"
+        }
+      },
+      {
+        "c": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q945817"
+        },
+        "text": {
+          "xml:lang": "ru",
+          "type": "literal",
+          "value": "Гвен Стейси"
+        },
+        "kind": {
+          "type": "literal",
+          "value": "label"
+        }
+      },
+      {
+        "c": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q945817"
+        },
+        "text": {
+          "xml:lang": "mul",
+          "type": "literal",
+          "value": "Gwen Stacy"
+        },
+        "kind": {
+          "type": "literal",
+          "value": "label"
+        }
+      },
+      {
+        "c": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q98454800"
+        },
+        "text": {
+          "xml:lang": "en",
+          "type": "literal",
+          "value": "Gwen Stacy"
+        },
+        "kind": {
+          "type": "literal",
+          "value": "label"
+        }
+      },
+      {
+        "c": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q98454800"
+        },
+        "text": {
+          "xml:lang": "ru",
+          "type": "literal",
+          "value": "Гвен Стейси"
+        },
+        "kind": {
+          "type": "literal",
+          "value": "label"
+        }
+      }
+    ]
+  }
+}

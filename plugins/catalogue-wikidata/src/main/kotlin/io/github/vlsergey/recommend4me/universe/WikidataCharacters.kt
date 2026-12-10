@@ -5,8 +5,8 @@ import io.github.vlsergey.recommend4me.universe.WikidataClient.Companion.idOf
 /**
  * The characters of a universe as Wikidata says them — whatever is said to be in it or in any part of it — each with
  * its names and descriptions in the user's languages, its classes, its sex, the statements asked and what it is based
- * on; the versions of a character not entries of their own ([WikidataCatalogue.withoutVersions]); the items said the
- * same as it, and how much it is the real name of the character ([WikidataRealNames]).
+ * on — the characters a version is of ([UniverseCharacter.versionOf]) —; the items said the same as it, and how much it
+ * is the real name of the character ([WikidataRealNames]).
  */
 internal class WikidataCharacters(private val client: WikidataClient) {
 
@@ -33,29 +33,28 @@ internal class WikidataCharacters(private val client: WikidataClient) {
         val realNames = WikidataRealNames(client)
         val same = realNames.sameAs(entries)
         val personal = realNames.personalNames(entries, asked((languages + ENGLISH).distinct()))
-        val read =
-            byCharacter
-                .map { (character, n) ->
-                    UniverseCharacter(
-                        character,
-                        n.labels.inLanguages(languages),
-                        n.aliases.groupBy({ it.first }, { it.second }).aliasesIn(languages),
-                        n.descriptions.inLanguages(languages),
-                        "$PAGE$character",
-                        languages,
+        return byCharacter
+            .map { (character, n) ->
+                UniverseCharacter(
+                    character,
+                    n.labels.inLanguages(languages),
+                    n.aliases.groupBy({ it.first }, { it.second }).aliasesIn(languages),
+                    n.descriptions.inLanguages(languages),
+                    "$PAGE$character",
+                    languages,
+                    classes[character].orEmpty(),
+                    sexes[character]?.let(::sexOf),
+                    stated[character].orEmpty(),
+                    same[character].orEmpty().sorted(),
+                    WikidataRealNames.realName(
+                        n.labels,
                         classes[character].orEmpty(),
-                        sexes[character]?.let(::sexOf),
-                        stated[character].orEmpty(),
-                        same[character].orEmpty().sorted(),
-                        WikidataRealNames.realName(
-                            n.labels,
-                            classes[character].orEmpty(),
-                            personal[character],
-                        ),
-                    )
-                }
-                .filter { it.names.isNotEmpty() }
-        return WikidataCatalogue.withoutVersions(read, basedOn)
+                        personal[character],
+                    ),
+                    basedOn[character].orEmpty().sorted(),
+                )
+            }
+            .filter { it.names.isNotEmpty() }
     }
 
     /**

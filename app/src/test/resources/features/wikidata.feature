@@ -1,8 +1,8 @@
 Feature: Wikidata, the catalogue of the universes
   A universe is found in Wikidata by its name — by its names and aliases in every language of the user, then by the
   whole text of its items —, and added with its characters as Wikidata says them: whatever is in it or in any part of
-  it, each with its names in the user's languages, its classes and its sex; a version of another character, based on
-  it and going by its name, is no character of its own. Wikidata answers as it answered of the universe of "Omamori
+  it, each with its names in the user's languages, its classes and its sex; a version of another character of it, based
+  on it, is merged into it (character-versions.feature). Wikidata answers as it answered of the universe of "Omamori
   Himari", its answers saved — but one: what its characters are based on, of which it says nothing, made to say that
   Tamamo-no-Mae of the manga is based on the heroine of the legend (Q1327792), an item outside the universe.
 

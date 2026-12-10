@@ -157,6 +157,18 @@ class UniverseSteps(
         assertEquals(Refusal.ENTRY_REMOVAL_UNCONFIRMED, refused.refusal)
     }
 
+    /** The universe bound to one more entry of the catalogue, as the screen of the universe binds one found. */
+    @When("the user binds the universe {string} to the entry {string} of {string}")
+    fun binds(ref: String, entry: String, catalogue: String) {
+        bindings.bindUniverseEntry(UniverseEntryBinding(valueOf(ref), catalogue, entry, true, false))
+    }
+
+    /** The universe taken off one of its entries the entry has another universe of: nothing asked, nothing goes. */
+    @When("the user takes the universe {string} off the entry {string} of {string}")
+    fun takenOffEntry(ref: String, entry: String, catalogue: String) {
+        bindings.bindUniverseEntry(UniverseEntryBinding(valueOf(ref), catalogue, entry, false, false))
+    }
+
     @When("the user takes the universe {string} off its entry, confirmed")
     fun takenOff(ref: String) {
         val value = valueOf(ref)

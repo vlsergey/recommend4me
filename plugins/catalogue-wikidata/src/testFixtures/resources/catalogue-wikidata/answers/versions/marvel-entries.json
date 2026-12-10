@@ -1,0 +1,42 @@
+{
+  "head": {
+    "vars": [
+      "c",
+      "way"
+    ]
+  },
+  "results": {
+    "bindings": [
+      {
+        "c": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q945817"
+        },
+        "way": {
+          "type": "literal",
+          "value": "said"
+        }
+      },
+      {
+        "c": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q98454800"
+        },
+        "way": {
+          "type": "literal",
+          "value": "said"
+        }
+      },
+      {
+        "c": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q929273"
+        },
+        "way": {
+          "type": "literal",
+          "value": "said"
+        }
+      }
+    ]
+  }
+}

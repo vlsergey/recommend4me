@@ -1,0 +1,32 @@
+{
+  "head": {
+    "vars": [
+      "c",
+      "original"
+    ]
+  },
+  "results": {
+    "bindings": [
+      {
+        "c": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q98454800"
+        },
+        "original": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q945817"
+        }
+      },
+      {
+        "c": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q105697028"
+        },
+        "original": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q929273"
+        }
+      }
+    ]
+  }
+}

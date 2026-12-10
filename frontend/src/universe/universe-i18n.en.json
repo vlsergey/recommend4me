@@ -233,5 +233,9 @@
   "UniversesScreen.addFromWikidata": "A universe from Wikidata",
   "UniversesScreen.addFromWikidataHint": "For the works of sites without fandoms (author.today): the entry found becomes a universe, its characters read.",
   "UniversesScreen.description": "A universe is a normalized fandom: every fandom of every site is bound to one, at first to the universe of its name. A work with a fandom on its site gets its universe by itself, nothing to confirm; a site's mistake you put right on the work. Universes that are really one you merge on its card; there you also put one under another, bind it to Wikidata and have its characters read.",
-  "UniversesScreen.title": "Universes of every site"
+  "UniversesScreen.title": "Universes of every site",
+  "VersionCharacters.hint": "Wikidata says these characters are versions of a character of the same universe: of a film or a series, based on the one of the original work. A version is that character, the answers on it counting as the original's, its names the original's; say so if they are two.",
+  "VersionCharacters.one": "One character",
+  "VersionCharacters.oneHint": "One character, shown as {{name}}: the answers on the version count as it, its names are this one's",
+  "VersionCharacters.title": "Versions of a character"
 }

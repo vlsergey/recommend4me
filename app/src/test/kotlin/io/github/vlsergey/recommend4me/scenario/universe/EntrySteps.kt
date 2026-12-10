@@ -6,12 +6,14 @@ import io.cucumber.java.en.Given
 import io.cucumber.java.en.Then
 import io.cucumber.java.en.When
 import io.github.vlsergey.recommend4me.api.model.CharacterInfo
+import io.github.vlsergey.recommend4me.api.model.CharacterOriginal
 import io.github.vlsergey.recommend4me.api.model.FoundUniverse
 import io.github.vlsergey.recommend4me.api.model.Inclusion
 import io.github.vlsergey.recommend4me.api.model.LocalName
 import io.github.vlsergey.recommend4me.api.model.SameCharacter
 import io.github.vlsergey.recommend4me.plugin.Plugins
 import io.github.vlsergey.recommend4me.scenario.site.SiteSource
+import io.github.vlsergey.recommend4me.universe.SameCharactersController
 import io.github.vlsergey.recommend4me.universe.UniverseEntriesController
 import kotlin.test.assertEquals
 
@@ -22,6 +24,7 @@ import kotlin.test.assertEquals
  */
 class EntrySteps(
     private val entries: UniverseEntriesController,
+    private val same: SameCharactersController,
     private val refs: UniverseSteps,
     private val plugins: Plugins,
 ) {
@@ -67,7 +70,8 @@ class EntrySteps(
      * The characters of the entry, every one a row in the order listed — none of a table of its header alone: its
      * "character", "names", "classes", whether "kept", the "user's word" on it (kept, left out, none), the entry it is
      * "the same as" (none), the one it is "shown as" (none), the pair "parted or merged by" the user or the catalogue
-     * (none of no pair); the columns of the table alone compared.
+     * (none of no pair), the "original" of a version (none), the version "parted or merged by" the user or the
+     * catalogue (none of no version); the columns of the table alone compared.
      */
     @Then("the entry {string} of {string} shows its characters:")
     fun characters(entry: String, catalogue: String, rows: DataTable) {
@@ -129,10 +133,26 @@ class EntrySteps(
     @When("the user says the character {string} of the entry {string} of {string} {}")
     fun same(character: String, entry: String, catalogue: String, word: String) {
         when (word) {
-            "is the character" -> entries.chooseSameCharacter(catalogue, entry, character, SameCharacter(character))
-            "and its pair are two" -> entries.chooseSameCharacter(catalogue, entry, character, SameCharacter(null))
-            "taken back" -> entries.resetSameCharacter(catalogue, entry, character)
+            "is the character" -> same.chooseSameCharacter(catalogue, entry, character, SameCharacter(character))
+            "and its pair are two" -> same.chooseSameCharacter(catalogue, entry, character, SameCharacter(null))
+            "taken back" -> same.resetSameCharacter(catalogue, entry, character)
             else -> error("no word \"$word\" on a pair of one character")
+        }
+    }
+
+    /**
+     * The user's word on the version [character] of the entry and its original: "is one with its original", "and its
+     * original are two", "taken back" (the catalogue decides).
+     */
+    @When("the user says the version {string} of the entry {string} of {string} {}")
+    fun version(character: String, entry: String, catalogue: String, word: String) {
+        when (word) {
+            "is one with its original" ->
+                same.chooseCharacterOriginal(catalogue, entry, character, CharacterOriginal(true))
+            "and its original are two" ->
+                same.chooseCharacterOriginal(catalogue, entry, character, CharacterOriginal(false))
+            "taken back" -> same.resetCharacterOriginal(catalogue, entry, character)
+            else -> error("no word \"$word\" on a version")
         }
     }
 
@@ -181,6 +201,8 @@ class EntrySteps(
                 "the same as" to { c -> c.sameAs ?: NONE },
                 "shown as" to { c -> c.main ?: NONE },
                 "parted or merged by" to { c -> SAID_BY.getValue(c.sameChosen) },
+                "original" to { c -> c.original ?: NONE },
+                "version parted or merged by" to { c -> SAID_BY.getValue(c.originalChosen) },
             )
     }
 }

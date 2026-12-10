@@ -1,0 +1,22 @@
+{
+  "head": {
+    "vars": [
+      "c",
+      "way"
+    ]
+  },
+  "results": {
+    "bindings": [
+      {
+        "c": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q105697028"
+        },
+        "way": {
+          "type": "literal",
+          "value": "said"
+        }
+      }
+    ]
+  }
+}

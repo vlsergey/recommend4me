@@ -3,6 +3,7 @@ package io.github.vlsergey.recommend4me.universe
 import io.github.vlsergey.recommend4me.character.CharacterAnswersMerge
 import io.github.vlsergey.recommend4me.character.CharacterEntries
 import io.github.vlsergey.recommend4me.character.CharacterMerged
+import io.github.vlsergey.recommend4me.database.Which
 import io.github.vlsergey.recommend4me.database.dictionaries.tables.references.UNIVERSE_CHARACTER
 import io.github.vlsergey.recommend4me.database.dictionaries.tables.references.UNIVERSE_CHARACTER_CHOICE
 import io.github.vlsergey.recommend4me.draft.DictionaryChanges
@@ -19,27 +20,58 @@ import org.jooq.DSLContext
  * that they are two. The user's word on a pair comes first, at every reading of the universe anew. What is decided is
  * kept with the entries (universe_character.main_id): decided anew as the universe's characters are read, as the user's
  * words on its classes, its entries or a pair change — never at a reading of a work.
+ *
+ * A VERSION OF A CHARACTER IS THAT CHARACTER (owner, 2026-12-10): of a film or a series, based on the character of the
+ * original work ([UniverseCharacter.versionOf]) — merged into its original, the one entry it is a version of kept as a
+ * character of the universes of the dictionary the entry is bound to, of this entry or another ([originalsOf]), many
+ * versions into one; the user's word parts them or makes them one. Decided anew as an entry is bound or taken off too.
  */
 class CharacterSameness(private val db: DSLContext, private val entries: UniverseEntries) {
 
     /**
      * The entry every entry of the universe [key] is merged into decided anew — by the user's word on its pair, else by
-     * the catalogue's —, of the entries kept as characters; the works of the universe told their characters changed
-     * when any is merged otherwise than it was. The normalized characters merged so, the answers on them moved — for
-     * the caller to tell.
+     * the catalogue's; a version by the user's word on it, else into its original ([originalsOf]) —, of the entries
+     * kept as characters; so of every other entry of the universes of the dictionary [key] is bound to, whose versions'
+     * originals it may hold. The works of the universe told their characters changed when any is merged otherwise than
+     * it was. The normalized characters merged so, the answers on them moved — for the caller to tell.
      */
     fun decide(key: UniverseKey): List<CharacterMerged> {
-        val kept = entries.of(key.catalogue, key.id)
-        val mains = mainsOf(kept)
+        val fandoms = FandomEntries(db)
+        val near = (listOf(key) + fandoms.fandomsOf(key).flatMap(fandoms::of)).distinct()
+        val scopes = near.associateWith { k -> (listOf(k) + fandoms.fandomsOf(k).flatMap(fandoms::of)).distinct() }
+        val read = entries.ofUniverses(Which.of(scopes.values.flatten().distinct()))
+        return near.flatMap { k -> decided(k, read[k].orEmpty(), scopes.getValue(k).flatMap { read[it].orEmpty() }) }
+    }
+
+    /**
+     * The entry every one of the entries [kept] of the universe [key] is merged into decided anew, of the originals
+     * among the entries of its universes of the dictionary [scope].
+     */
+    private fun decided(key: UniverseKey, kept: List<KeptEntry>, scope: List<KeptEntry>): List<CharacterMerged> {
+        val pairs = mainsOf(kept)
+        val originals = originalsOf(kept, scope)
+        val mains = pairs + versionMains(kept, originals, pairs.keys)
         val was = kept.mapNotNull { e -> e.same.main?.let { e.character.id to it } }.toMap()
-        if (mains == was) return emptyList()
+        val wasOriginals = kept.mapNotNull { e -> e.same.original?.let { e.character.id to it } }.toMap()
+        if (mains == was && originals == wasOriginals) return emptyList()
         val c = UNIVERSE_CHARACTER
         return db.transactionResult { tx ->
             val t = tx.dsl()
             t.update(c)
                 .setNull(c.MAIN_ID)
-                .where(c.CATALOGUE.eq(key.catalogue), c.UNIVERSE_ID.eq(key.id), c.MAIN_ID.isNotNull)
+                .setNull(c.ORIGINAL_ID)
+                .where(
+                    c.CATALOGUE.eq(key.catalogue),
+                    c.UNIVERSE_ID.eq(key.id),
+                    c.MAIN_ID.isNotNull.or(c.ORIGINAL_ID.isNotNull),
+                )
                 .execute()
+            originals.forEach { (version, original) ->
+                t.update(c)
+                    .set(c.ORIGINAL_ID, original)
+                    .where(c.CATALOGUE.eq(key.catalogue), c.UNIVERSE_ID.eq(key.id), c.CHARACTER_ID.eq(version))
+                    .execute()
+            }
             mains.forEach { (other, main) ->
                 t.update(c)
                     .set(c.MAIN_ID, main)
@@ -133,6 +165,38 @@ class CharacterSameness(private val db: DSLContext, private val entries: Univers
         return decide(key)
     }
 
+    /**
+     * The user's word on the version [character] of the universe [key] and its original: [one] character, the version
+     * merged into the original, or two, each of its own; null takes the word back — the catalogue decides. Refused
+     * ([NoSuchElementException]) of an entry that is no version of a character of the universe.
+     */
+    fun chooseVersion(key: UniverseKey, character: String, one: Boolean?): List<CharacterMerged> {
+        val c = UNIVERSE_CHARACTER
+        val original =
+            db.select(c.ORIGINAL_ID)
+                .from(c)
+                .where(c.CATALOGUE.eq(key.catalogue), c.UNIVERSE_ID.eq(key.id), c.CHARACTER_ID.eq(character))
+                .fetchOne()
+                ?.value1() ?: throw NoSuchElementException("${key.value}: $character is a version of no character")
+        val said =
+            when (one) {
+                true -> original
+                false -> character
+                null -> null
+            }
+        val ch = UNIVERSE_CHARACTER_CHOICE
+        db.insertInto(ch)
+            .set(ch.CATALOGUE, key.catalogue)
+            .set(ch.UNIVERSE_ID, key.id)
+            .set(ch.CHARACTER_ID, character)
+            .set(ch.ORIGINAL_ID, said)
+            .onDuplicateKeyUpdate()
+            .set(ch.ORIGINAL_ID, said)
+            .execute()
+        if (said == null) db.transaction { tx -> UniverseEntries.unsaid(tx.dsl(), key, listOf(character)) }
+        return decide(key)
+    }
+
     /** The entry [character] of the universe [key] and the one it is one character with, by the catalogue's word. */
     private fun pairOf(key: UniverseKey, character: String): Pair<String, String> {
         val c = UNIVERSE_CHARACTER
@@ -213,22 +277,58 @@ class CharacterSameness(private val db: DSLContext, private val entries: Univers
             }
 
         /**
-         * The [entries] of a universe, of every main one the names of the entries merged into it following its own: by
-         * any of them a work's character is found.
+         * Of the [entries] of a universe kept as characters, each version of a character (owner, 2026-12-10: the
+         * character of a film or a series based on the one of the original work is that character) to its original: the
+         * one entry it is a version of ([SameEntry.versionOf]) kept as a character among the entries of its universes
+         * of the dictionary [scope] — none of several, nor of two each the other's version.
          */
-        fun withMergedNames(entries: List<KeptEntry>): List<KeptEntry> {
-            val merged = entries.filter { it.same.main != null }.groupBy { it.same.main!! }
-            if (merged.isEmpty()) return entries
-            return entries.map { e ->
-                val others = merged[e.character.id] ?: return@map e
-                KeptEntry(
-                    others.fold(e.character, ::withNamesOf),
-                    e.included,
-                    e.choice,
-                    e.localName,
-                    e.same,
-                    e.number,
-                )
+        fun originalsOf(entries: List<KeptEntry>, scope: List<KeptEntry>): Map<String, String> {
+            val kept = scope.filter { it.included }.associateBy { it.character.id }
+            fun originalOf(e: KeptEntry): String? =
+                e.same.versionOf.filter { it != e.character.id && it in kept }.distinct().singleOrNull()
+            return entries
+                .filter { it.included }
+                .mapNotNull { e ->
+                    val original = originalOf(e) ?: return@mapNotNull null
+                    original.takeIf { kept[it]?.let(::originalOf) != e.character.id }?.let { e.character.id to it }
+                }
+                .toMap()
+        }
+
+        /**
+         * Of the [entries] of a universe, each version merged into its original ([originals]) — but the user said the
+         * two are two, or the version is one of a pair of one character merged into its other entry ([paired]).
+         */
+        fun versionMains(
+            entries: List<KeptEntry>,
+            originals: Map<String, String>,
+            paired: Set<String>,
+        ): Map<String, String> {
+            val byId = entries.associateBy { it.character.id }
+            return originals.filter { (version, _) ->
+                version !in paired && byId[version]?.same?.originalChosen != version
+            }
+        }
+
+        /**
+         * The entries of the [universes] read together, of every main one the names of the entries merged into it — of
+         * whichever of them — following its own: by any of them a work's character is found.
+         */
+        fun withMergedNames(universes: Map<UniverseKey, List<KeptEntry>>): Map<UniverseKey, List<KeptEntry>> {
+            val merged = universes.values.flatten().filter { it.same.main != null }.groupBy { it.same.main!! }
+            if (merged.isEmpty()) return universes
+            return universes.mapValues { (_, entries) ->
+                entries.map { e ->
+                    val others = merged[e.character.id] ?: return@map e
+                    KeptEntry(
+                        others.distinctBy { it.character.id }.fold(e.character, ::withNamesOf),
+                        e.included,
+                        e.choice,
+                        e.localName,
+                        e.same,
+                        e.number,
+                    )
+                }
             }
         }
 

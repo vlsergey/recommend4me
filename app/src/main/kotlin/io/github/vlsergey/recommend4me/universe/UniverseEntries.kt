@@ -81,20 +81,28 @@ internal constructor(
             val stated = statements[key]?.get(r.characterId!!).orEmpty()
             val number = numbers[UniverseKey(key.catalogue, r.characterId!!)]
             val given = number?.let { local[it] }
-            val (choice, chosenMain) = choices[key]?.get(r.characterId!!) ?: (null to null)
+            val said = choices[key]?.get(r.characterId!!)
             val kept = classes[key]
             out.getOrPut(key) { ArrayList() } +=
                 KeptEntry(
                     characterOf(r, own, stated, given),
-                    choice ?: (own.isEmpty() || own.any { kept?.get(it)?.included == true }),
-                    choice,
+                    said?.included ?: (own.isEmpty() || own.any { kept?.get(it)?.included == true }),
+                    said?.included,
                     given,
-                    SameEntry(r.sameAs, r.realName!!, r.mainId, chosenMain),
+                    SameEntry(
+                        r.sameAs,
+                        r.realName!!,
+                        r.mainId,
+                        said?.main,
+                        r.versionOf?.split(',')?.filter { it.isNotEmpty() }.orEmpty(),
+                        r.originalId,
+                        said?.original,
+                    ),
                     number,
                 )
         }
-        return out.mapValues { (_, entries) ->
-            CharacterSameness.withMergedNames(entries).sortedBy { it.character.names.first().lowercase() }
+        return CharacterSameness.withMergedNames(out).mapValues { (_, entries) ->
+            entries.sortedBy { it.character.names.first().lowercase() }
         }
     }
 
@@ -157,21 +165,23 @@ internal constructor(
 
     /**
      * Of each of the [universes] — of every universe when null — the user's words on each entry it has one on: whether
-     * it is kept, and the entry it is of a pair of one character ([SameEntry.chosen]), each null when not said.
+     * it is kept, the entry it is of a pair of one character ([SameEntry.chosen]), and of a version whether it is its
+     * original ([SameEntry.originalChosen]), each null when not said.
      */
-    private fun entryChoices(
-        universes: Collection<UniverseKey>?
-    ): Map<UniverseKey, Map<String, Pair<Boolean?, String?>>> {
+    private fun entryChoices(universes: Collection<UniverseKey>?): Map<UniverseKey, Map<String, EntryWords>> {
         val ch = UNIVERSE_CHARACTER_CHOICE
-        val choices = HashMap<UniverseKey, HashMap<String, Pair<Boolean?, String?>>>()
-        db.select(ch.CATALOGUE, ch.UNIVERSE_ID, ch.CHARACTER_ID, ch.INCLUDED, ch.MAIN_ID)
+        val choices = HashMap<UniverseKey, HashMap<String, EntryWords>>()
+        db.select(ch.CATALOGUE, ch.UNIVERSE_ID, ch.CHARACTER_ID, ch.INCLUDED, ch.MAIN_ID, ch.ORIGINAL_ID)
             .from(within(universes, ch, ch.CATALOGUE, ch.UNIVERSE_ID))
             .fetch {
                 choices.getOrPut(UniverseKey(it.value1()!!, it.value2()!!)) { HashMap() }[it.value3()!!] =
-                    it.value4() to it.value5()
+                    EntryWords(it.value4(), it.value5(), it.value6())
             }
         return choices
     }
+
+    /** The user's words on an entry: kept or not, the entry of its pair it is, whether a version is its original. */
+    private class EntryWords(val included: Boolean?, val main: String?, val original: String?)
 
     /**
      * Of each of the [universes] — of every universe when null — the statements of every entry: property to its values.
@@ -288,6 +298,7 @@ internal constructor(
                     ch.CHARACTER_ID.`in`(characters),
                     ch.INCLUDED.isNull,
                     ch.MAIN_ID.isNull,
+                    ch.ORIGINAL_ID.isNull,
                 )
                 .execute()
         }

@@ -50,14 +50,14 @@
 | `fandom_distinct` | two universes the user told apart: never offered as one again |
 | `universe` | an entry of a catalogue a universe is bound to, as the catalogue gave it — with its characters when a universe bound to it reads them; when and why the catalogue last did not answer of it, asked again after a start (`failed_at`, `failure`): asked again a day later, cleared as it is read |
 | `universe_property` | what else the catalogue says of an entry |
-| `universe_character` | a character of an entry; the one entry of its universe the catalogue says is the same character (`same_as`, of a pair one-to-one there), how much its item is the real name of the character (`real_name`, the larger the main one), and the entry it is merged into (`main_id`, none of one shown as itself): decided at every reading of the universe and at the user's word, the user's word first |
+| `universe_character` | a character of an entry; the one entry of its universe the catalogue says is the same character (`same_as`, of a pair one-to-one there), how much its item is the real name of the character (`real_name`, the larger the main one), and the entry it is merged into (`main_id`, none of one shown as itself); the entries it is a version of (`version_of`: based on them, P144), and of those the one kept as a character of the universes of the dictionary its entry is bound to (`original_id`, its original, merged into: `main_id`): decided at every reading of the universe, at the user's word and as an entry is bound or taken off, the user's word first |
 | `universe_character_property` | what else the catalogue says of a character |
 | `universe_character_class` | the classes a character is an instance of |
 | `normalized_character` | a character of the user's, by its number, whichever catalogue or site named it — what a work's characters and pairings are answered on and learnt by: the name the user gave it over the catalogues' (`name`, `named_at`); the original female and male characters are 1 and 2 |
 | `character_entry` | an entry a character is of: of a catalogue (`source` "wikidata", `entry` its item) or of a site (its id, its own key of the character), of the application's own original characters (`source` "oc"); two entries of one character — one merged into the other (`universe_character.main_id`) — two rows of one number |
 | `universe_class` | a class of the catalogue, and whether its instances are characters |
 | `universe_class_choice` | the user's word on a class of an entry |
-| `universe_character_choice` | the user's word on one character of an entry: kept or left out (`included`, none of no word), and of a pair of one character the entry it is (`main_id`: itself, or the other — the pair one character; itself on both — two characters; none of no word) |
+| `universe_character_choice` | the user's word on one character of an entry: kept or left out (`included`, none of no word), and of a pair of one character the entry it is (`main_id`: itself, or the other — the pair one character; itself on both — two characters; none of no word), and of a version whether it is one with its original (`original_id`: the original — one character; itself — two characters; none of no word) |
 
 The diagram is made of the migrations by `SchemaDocsTest`: change it with them.
 
@@ -345,6 +345,8 @@ erDiagram
         VARCHAR same_as "null"
         INTEGER real_name
         VARCHAR main_id "null"
+        VARCHAR version_of "null"
+        VARCHAR original_id "null"
     }
     universe_character_choice {
         VARCHAR catalogue PK, FK
@@ -352,6 +354,7 @@ erDiagram
         VARCHAR character_id PK
         BOOLEAN included "null"
         VARCHAR main_id "null"
+        VARCHAR original_id "null"
     }
     universe_character_class {
         VARCHAR catalogue PK, FK

@@ -699,6 +699,18 @@ character (`character_entry`), and the answers, the marks and the pairings given
 move to it in the same transaction (`CharacterAnswersMerge`), told to the plugins that keep characters
 by its number (`CharacterMergeEvent`). Parted again, the entry is a character of its own anew.
 
+A version of a character is that character too (owner, 2026-12-10): the character of a film or a series, an item of
+Wikidata of its own based on (P144) the character of the original work — Gwen Stacy of the films of the comics' Gwen
+Stacy, Peter Maximoff of the X-Men films of Quicksilver. The plugin tells of every character the entries it is a version
+of (`UniverseCharacter.versionOf`, kept as `universe_character.version_of`); the one of them kept as a character among
+the entries of the universes of the dictionary the entry is bound to — of the entry itself or of another one, one
+universe per franchise — is its original (`original_id`; none of several, nor of two each the other's version), and the
+version is merged into it, many versions into one original, as a pair is: one normalized character, the answers moved,
+the version's names the original's. It is decided as the universe's characters are read, as the user's words change,
+and as an entry is bound to a universe or taken off it, for every entry of its universes (`CharacterSameness.decide`).
+The user parts a version from its original on the universe's screen, makes them one, or lets Wikidata decide again
+(`universe_character_choice.original_id`).
+
 ### Statements of the catalogue and drafts
 
 A source plugin names the catalogue's statements it wants of the universes and their characters

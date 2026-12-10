@@ -135,6 +135,23 @@ class Universes(
         dictionaryChanged()
     }
 
+    /**
+     * The user's word on the version [character] of the entry and its original: [one] character, the version merged
+     * into it, or two; null takes the word back — as the catalogue says.
+     */
+    fun chooseOriginal(catalogueId: String, id: String, character: String, one: Boolean?) {
+        val scope = scope()
+        scope.universes.findEntry(catalogueId, id) ?: throw NoSuchElementException("No entry $catalogueId:$id")
+        merges.told(scope.universes.sameness.chooseVersion(UniverseKey(catalogueId, id), character, one))
+        log.info(
+            "{}: the version {} said {}",
+            UniverseKey(catalogueId, id).value,
+            character,
+            one?.let { if (it) "one with its original" else "a character of its own" } ?: "as the catalogue says",
+        )
+        dictionaryChanged()
+    }
+
     /** The dictionary is what the model chooses from: what reads it is worked out again ([UniverseChangeEvent]). */
     private fun dictionaryChanged() = events.publishEvent(UniverseChangeEvent)
 }

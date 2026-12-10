@@ -368,6 +368,7 @@ flowchart LR
 | `cancelJob` | SiteFandomParentChangeEvent, SiteFandomSynonymChangeEvent, SiteItemChapterChangeEvent, SiteItemPictureListEvent, SiteItemRemoveEvent, SiteItemWriteEvent, SiteSeriesPageChangeEvent, SiteTagParentChangeEvent, SiteTagSynonymChangeEvent, TagChangeEvent, WorkGroupChangeEvent, WorkSeriesChangeEvent | removeSiteItems |
 | `capturePage` | SiteFandomParentChangeEvent, SiteFandomSynonymChangeEvent, SiteItemChapterChangeEvent, SiteItemPictureListEvent, SiteItemRemoveEvent, SiteItemWriteEvent, SiteSeriesPageChangeEvent, SiteTagParentChangeEvent, SiteTagSynonymChangeEvent, TagChangeEvent, WorkGroupChangeEvent, WorkSeriesChangeEvent | removeSiteItems |
 | `chooseAuthorPairMethod` | — | searchAuthorDuplicates |
+| `chooseCharacterOriginal` | UniverseChangeEvent, WorkChangeEvent | — |
 | `chooseFacetCast` | — | searchFieldModelAnew |
 | `chooseFacetMethod` | — | searchFieldModelAnew |
 | `chooseInterestScorer` | — | fitGradeModels |
@@ -416,6 +417,7 @@ flowchart LR
 | `relateTags` | TagChangeEvent, WorkChangeEvent | nameTags |
 | `relateUniverses` | FandomRelationChangeEvent, UniverseChangeEvent, WorkChangeEvent | renameFandoms |
 | `removeItem` | SiteItemRemoveEvent, WorkSeriesChangeEvent | removeSiteItems |
+| `resetCharacterOriginal` | UniverseChangeEvent, WorkChangeEvent | — |
 | `resetSameCharacter` | UniverseChangeEvent, WorkChangeEvent | — |
 | `resetUniverseClass` | UniverseChangeEvent, WorkChangeEvent | — |
 | `resetUniverseEntry` | UniverseChangeEvent, WorkChangeEvent | — |
