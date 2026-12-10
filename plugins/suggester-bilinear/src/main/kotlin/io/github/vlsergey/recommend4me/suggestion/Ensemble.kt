@@ -135,21 +135,24 @@ internal class Ensemble(
      */
     private var pointThere = false
 
-    private var space: SearchSpace<*>? = null
+    private var space: SearchSpace<*, *>? = null
 
     /**
      * WHERE THE VECTORS OF THE SEARCHES OF THE MINIMA LIE ([WholeSearch]): on the card beside the point and the
      * gradient already there, else in the main memory — the card without room for them refused ([NoCardRoom]). Made at
      * the first asking and no sooner: a descent over the portions ([Descent]) asks for none and takes no room.
      */
-    val searchSpace: SearchSpace<*>
+    val searchSpace: SearchSpace<*, *>
         get() = space ?: spaceMade().also { space = it }
 
-    private fun spaceMade(): SearchSpace<*> {
+    private fun spaceMade(): SearchSpace<*, *> {
         val step = stepOnCard
-        if (step != null) {
+        // The kernels of the moves there are what makes the card worth it: without them every dot of the recursion
+        // would wait for the processor, which is slower than the processor's own SIMD ([SearchKernels])
+        val kernels = onCard?.cublas?.let { SearchKernels.of(it) }
+        if (step != null && kernels != null) {
             try {
-                val made = SearchOnCard(onCard!!.cublas, step.slots, points)
+                val made = SearchOnCard(onCard!!.cublas, kernels, step.slots, points)
                 pointThere = true
                 return made
             } catch (e: NoCardRoom) {

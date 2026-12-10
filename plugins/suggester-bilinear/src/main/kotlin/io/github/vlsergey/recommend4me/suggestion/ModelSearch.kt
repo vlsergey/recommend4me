@@ -22,8 +22,8 @@ import kotlin.math.sqrt
  * portion at a time: of a loss of 0.005, as of most facets, that ended it at its sixth step, of author.today's tags at
  * λ = 0.1 a held-out loss of 0.0046 for 0.0035.
  */
-internal class ModelSearch<V : SearchVector<V>>(
-    private val space: SearchSpace<V>,
+internal class ModelSearch<V : SearchVector<V, S>, S : SearchScalar>(
+    private val space: SearchSpace<V, S>,
     private val slot: Int,
     private val maxSteps: Int,
 ) {
@@ -34,8 +34,16 @@ internal class ModelSearch<V : SearchVector<V>>(
     private val trial = space.vector()
     private val steps = List(MEMORY) { space.vector() }
     private val changes = List(MEMORY) { space.vector() }
-    private val rhos = FloatArray(MEMORY)
-    private val alphas = FloatArray(MEMORY)
+
+    /**
+     * The numbers of the recursion, where the vectors are ([SearchScalar]): the ρ of every remembered step, the α of
+     * every one of the first loop, and the two a step of the second loop and the γ are made of. Read by the dots and
+     * the axpys there, by the processor never.
+     */
+    private val rhos = List(MEMORY) { space.scalar() }
+    private val alphas = List(MEMORY) { space.scalar() }
+    private val beta = space.scalar()
+    private val gamma = space.scalar()
 
     /** How many steps are remembered, and where the oldest of them is in the ring. */
     private var remembered = 0
@@ -98,7 +106,7 @@ internal class ModelSearch<V : SearchVector<V>>(
         y.add(-1f, g)
         val sy = s.dot(y)
         if (sy > 0f) {
-            rhos[at] = 1f / sy
+            rhos[at].set(1f / sy)
             if (remembered < MEMORY) remembered++ else oldest = (oldest + 1) % MEMORY
         }
         x.readPoint(slot)
@@ -119,20 +127,21 @@ internal class ModelSearch<V : SearchVector<V>>(
         d.copyFrom(g)
         for (r in remembered - 1 downTo 0) {
             val k = (oldest + r) % MEMORY
-            alphas[r] = rhos[k] * steps[k].dot(d)
-            d.add(-alphas[r], changes[k])
+            steps[k].dotInto(d, times = rhos[k], into = alphas[r])
+            d.addTimes(alphas[r], null, -1f, changes[k])
         }
-        val gamma =
-            if (remembered == 0) 1f / gNorm
-            else {
-                val k = (oldest + remembered - 1) % MEMORY
-                steps[k].dot(changes[k]) / changes[k].dot(changes[k])
-            }
-        d.scale(gamma)
+        if (remembered == 0) {
+            d.scale(1f / gNorm)
+        } else {
+            val k = (oldest + remembered - 1) % MEMORY
+            steps[k].dotInto(changes[k], times = null, into = gamma)
+            changes[k].dotInto(changes[k], times = null, into = beta)
+            d.scaleByRatio(gamma, beta)
+        }
         for (r in 0 until remembered) {
             val k = (oldest + r) % MEMORY
-            val beta = rhos[k] * changes[k].dot(d)
-            d.add(alphas[r] - beta, steps[k])
+            changes[k].dotInto(d, times = rhos[k], into = beta)
+            d.addTimes(alphas[r], beta, 1f, steps[k])
         }
         d.scale(-1f)
         slope = g.dot(d)
@@ -154,6 +163,9 @@ internal class ModelSearch<V : SearchVector<V>>(
 
         /** The vectors of one search: the point, the gradient, the direction, the trial, and the steps remembered. */
         const val VECTORS = 4 + 2 * MEMORY
+
+        /** The numbers of one search: a ρ and an α of every remembered step, and the two of the second loop and γ. */
+        const val SCALARS = 2 * MEMORY + 2
 
         /** The sufficient fall of the Armijo condition, c₁ of Nocedal and Wright (3.4). */
         private const val SUFFICIENT = 1e-4f

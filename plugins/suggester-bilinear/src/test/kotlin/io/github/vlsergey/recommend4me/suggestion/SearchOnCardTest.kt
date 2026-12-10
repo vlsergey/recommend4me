@@ -29,17 +29,19 @@ class SearchOnCardTest {
         assumeTrue(dir != null, "no CUDA libraries")
         val cublas = Cublas.open(dir!!)
         assumeTrue(cublas != null, "no cuBLAS to run on")
+        val kernels = SearchKernels.of(cublas!!)
+        assumeTrue(kernels != null, "no kernels of the moves to run")
         val size = sizes.sum()
         val inMemory = Sides()
         val onCard = Sides()
-        CardRoom(cublas!!).use { room ->
+        CardRoom(cublas).use { room ->
             val point = sizes.map { room.floats(slots.toLong() * it) }
             val gradient = sizes.map { room.floats(slots.toLong() * it) }
             point.forEachIndexed { q, piece -> piece.upload(onCard.point[q], 0, 0, slots * sizes[q]) }
             gradient.forEachIndexed { q, piece -> piece.upload(onCard.gradient[q], 0, 0, slots * sizes[q]) }
             val slotsOnCard = SlotsOnCard(point, gradient, sizes)
             SearchInMemory(size, inMemory.pieces(inMemory.point), inMemory.pieces(inMemory.gradient)).use { memory ->
-                SearchOnCard(cublas, slotsOnCard, onCard.pieces(onCard.point)).use { card ->
+                SearchOnCard(cublas, kernels!!, slotsOnCard, onCard.pieces(onCard.point)).use { card ->
                     // Two rounds: the searches of the penalty after the first have the vectors of the first again
                     for (round in 1..2) {
                         val told = walked(memory)
@@ -65,7 +67,7 @@ class SearchOnCardTest {
      * Every operation of a search taken of the [space]'s vectors, of every slot: the dots they give, in their order —
      * the point of a slot left written as the search leaves it.
      */
-    private fun <V : SearchVector<V>> walked(space: SearchSpace<V>): List<Float> = space.round {
+    private fun <V : SearchVector<V, S>, S : SearchScalar> walked(space: SearchSpace<V, S>): List<Float> = space.round {
         val told = mutableListOf<Float>()
         val random = Random(11)
         for (slot in 0 until slots) {
@@ -86,6 +88,21 @@ class SearchOnCardTest {
             told += x.dot(d)
             x.add(0.25f, d)
             told += x.dot(x)
+            // The numbers of the recursion, where the vectors are: made by a dot there, read by what follows there —
+            // seen only through the vectors they move
+            val rho = space.scalar()
+            val alpha = space.scalar()
+            val beta = space.scalar()
+            rho.set(0.75f)
+            x.dotInto(g, times = rho, into = alpha)
+            d.addTimes(alpha, null, -1f, g)
+            told += d.dot(d)
+            g.dotInto(d, times = rho, into = beta)
+            d.addTimes(alpha, beta, 1f, x)
+            told += d.dot(d)
+            x.dotInto(x, times = null, into = beta)
+            d.scaleByRatio(alpha, beta)
+            told += d.dot(d)
             x.writePoint(slot)
         }
         told

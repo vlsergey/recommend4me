@@ -102,8 +102,8 @@ internal class WholeSearch(
      * the [space] — one round of it: the next penalty's searches have the same ([SearchSpace.round]) — till every one
      * is done: their minima left in their slots.
      */
-    private fun <V : SearchVector<V>> searched(
-        space: SearchSpace<V>,
+    private fun <V : SearchVector<V, S>, S : SearchScalar> searched(
+        space: SearchSpace<V, S>,
         ensemble: Ensemble,
         own: EnsemblePoint,
         models: List<Int>,
