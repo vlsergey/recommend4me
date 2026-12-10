@@ -143,7 +143,7 @@ class TextTags(
                 now,
             )
             if (verdict == TagTextVerdict.YES) {
-                store.corrections.setFacet(itemId, facet, key, true, null, now, saidBy = null)
+                store.corrections.setTag(itemId, facet, tag, true, now, saidBy = null)
                 events.publishEvent(WorkFieldChangeEvent(store.type, store.id, itemId, facet))
             }
             events.publishEvent(TagTextAnswerEvent(store.id))

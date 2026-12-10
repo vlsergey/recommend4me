@@ -149,11 +149,11 @@ class TagEntries(
      * The tag of the entry [entry] of [catalogue]: the one bound to it, or a new one made of it — named by its label,
      * bound to it, what it is a kind of read — for a work the user gives it.
      */
-    fun tagOfEntry(scope: TagScope, facet: String, catalogue: String, entry: String): String {
+    fun tagOfEntry(scope: TagScope, facet: String, catalogue: String, entry: String): Long {
         val ref = TagEntryRef(catalogue, entry)
         // The tags bound to the entry by the index of the entries
         scope.tags.entries.tagsOfEntry(ref).firstOrNull()?.let {
-            return TagRepository.key(it)
+            return it
         }
         val made =
             createAbove(scope, facet, catalogue, entry, emptyList())
@@ -161,7 +161,7 @@ class TagEntries(
         plugins.tagCatalogues.firstOrNull { it.id == catalogue }?.let { above.readAboveOf(scope, it, entry) }
         // Named by the entry's label at once, as a binding is: shown so beside the work
         entriesChanged(scope, facet, made.stats.key)
-        return made.stats.key
+        return checkNotNull(TagRepository.idOf(made.stats.key)) { "The tag made of $catalogue:$entry has no number" }
     }
 
     /** The catalogue of tags [id]; none such — refused as not found. */

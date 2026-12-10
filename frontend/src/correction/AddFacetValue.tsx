@@ -24,12 +24,15 @@ const OFFERED = 30;
  */
 export function AddFacetValue({
   source,
+  tags,
   corrections,
   word = "",
   universes,
   onClose,
 }: {
   source: SourceInfo;
+  /** Its facet is of tags: a tag answered on by its number, an entry or a name. */
+  tags: boolean;
   corrections: Corrections;
   word?: string;
   universes: string[];
@@ -81,8 +84,13 @@ export function AddFacetValue({
   const isNew = typed !== "" && query === typed && known.isSuccess && !known.isPlaceholderData && !known.isFetching && !existing;
   const asTyped = word === "" || name !== word;
 
+  /** The value [v] found — or, of none, the one of the name typed — added: a tag by its number, an entry or its name. */
+  const added = (v: FacetValueUse | undefined) =>
+    tags
+      ? corrections.answerTag(v?.entry ? { entry: v.entry } : v?.tag !== undefined ? { tag: v.tag } : { name: v?.name ?? typed }, true, v && sortOf(v))
+      : corrections.setFacet(facet.key, v ? { key: v.key } : { name: typed }, true);
   const add = async () => {
-    await corrections.setFacet(facet.key, existing?.entry ? { entry: existing.entry } : existing ? { key: existing.key } : { name: typed }, true, existing && sortOf(existing));
+    await added(existing);
     setName("");
   };
 
@@ -145,7 +153,7 @@ export function AddFacetValue({
               size="xs"
               variant="outline"
               className="h-auto whitespace-normal"
-              onClick={() => corrections.setFacet(facet.key, v.entry ? { entry: v.entry } : { key: v.key }, true, sortOf(v)).then(onClose)}
+              onClick={() => added(v).then(onClose)}
             >
               {valueName(v)}
               {otherUniverse(v) && <span className="text-muted-foreground">· {otherUniverse(v)}</span>}

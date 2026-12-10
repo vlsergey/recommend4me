@@ -10,7 +10,7 @@
   const r4m = window.__recommend4mePage;
   if (r4m.started) return;
   const { api, enc, nameOf, labelOf, el, saving, failed, ownButton, withFailure } = r4m;
-  const { UNIVERSE, about, answeredShown, correct, answers, stableOrder, laterOffer, laterOffers, valueChip, suggestedChip } = r4m;
+  const { UNIVERSE, about, answeredShown, answerValue, answers, stableOrder, laterOffer, laterOffers, valueChip, suggestedChip } = r4m;
   const { moreOf, shownKeys, scaleBlock, lower, addField, saidBlock, byTextBlock, spoilerHidden, groupedTags } = r4m;
 
   /** The facets the user may say are all named, with the keys of how the button and its hints name them. */
@@ -68,7 +68,7 @@
     return withFailure(ownButton(t("facet.confirmAll", { count: open.length }), t("facet.confirmAllTitle"), async () => {
       // The last answer kept says what all of them made of the facet
       let last;
-      for (const v of open) last = await correct(item, facet.facet, { key: v.key }, true);
+      for (const v of open) last = await answerValue(item, facet.facet, v, true);
       return last;
     }, "r4m-button r4m-all", (shown, last) => {
       open.forEach((v) => {

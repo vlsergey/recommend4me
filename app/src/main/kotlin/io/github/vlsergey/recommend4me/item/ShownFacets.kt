@@ -242,6 +242,8 @@ internal class ShownFacets(
             val draftedFrom = work.chances?.get(def.key)?.get(key)?.draftedFrom?.takeIf { corrected == null && !offer }
             return FacetValueInfo(
                 key = key,
+                // Of the tags, the number an answer names the tag by
+                tag = if (ofTags) TagRepository.idOf(key) else null,
                 name = name,
                 nameKey = store.nameKey(def.key, key),
                 corrected = corrected,

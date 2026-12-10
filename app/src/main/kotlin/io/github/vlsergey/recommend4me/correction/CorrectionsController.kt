@@ -17,8 +17,6 @@ import io.github.vlsergey.recommend4me.source.FacetDef
 import io.github.vlsergey.recommend4me.source.SourceStore
 import io.github.vlsergey.recommend4me.source.Stores
 import io.github.vlsergey.recommend4me.suggestion.FacetSuggestions
-import io.github.vlsergey.recommend4me.tag.TagEntries
-import io.github.vlsergey.recommend4me.tag.Tags
 import io.github.vlsergey.recommend4me.work.WorkEvents
 import io.github.vlsergey.recommend4me.worklist.ListIndexes
 import java.time.Instant
@@ -27,7 +25,7 @@ import org.springframework.http.HttpStatus
 import org.springframework.http.ResponseEntity
 import org.springframework.web.bind.annotation.RestController
 
-private fun noField(store: SourceStore, field: String) =
+internal fun noField(store: SourceStore, field: String) =
     Refusal.NO_FIELD.refuse(HttpStatus.BAD_REQUEST, "The source ${store.id} has no field '$field'", "field" to field)
 
 /** The site's word is shown and read as it is: only the application's layer over it is corrected. */
@@ -39,7 +37,7 @@ private fun siteField(store: SourceStore, def: FacetDef) =
     )
 
 /** The source [source] when it has the item [item]; null when it has not. */
-private fun Stores.withItem(source: String, item: Long): SourceStore? =
+internal fun Stores.withItem(source: String, item: Long): SourceStore? =
     source(source)?.takeIf { it.items.find(item) != null }
 
 /**
@@ -52,23 +50,11 @@ private fun editableFacet(store: SourceStore, facet: String): FacetDef {
     return def
 }
 
-/**
- * The tag an entry of a catalogue ([c] offered it as a new tag) is bound to, made of it when there is none; null when
- * the answer names no entry, or its facet is not of tags.
- */
-private fun tagOfEntry(tags: Tags, tagEntries: TagEntries, store: SourceStore, c: ApiFacetCorrection): String? =
-    c.entry
-        ?.takeIf { c.facet in store.tagFacets }
-        ?.let { e ->
-            val scope =
-                tags.scope()
-                    ?: throw Refusal.NO_VALUE.refuse(
-                        HttpStatus.BAD_REQUEST,
-                        "No tags to make one of ${e.catalogue}:${e.entry}",
-                    )
-            // No such catalogue or entry refused as such (NO_SUCH_CATALOGUE, NO_SUCH_ENTRY)
-            tagEntries.tagOfEntry(scope, c.facet, e.catalogue, e.entry)
-        }
+/** A tag answered on by the generic answer, refused: a tag is answered on by its number (`answerTag`). */
+private fun refuseTagField(store: SourceStore, facet: String) {
+    if (facet in store.tagFacets)
+        throw Refusal.TAG_FIELD.refuse(HttpStatus.BAD_REQUEST, "The tags of ${store.id} are answered by numbers")
+}
 
 /** "title", "text:<a text of the source>", "number:<a number of the source>". */
 private fun knownField(store: SourceStore, field: String): Boolean =
@@ -111,8 +97,6 @@ class CorrectionsController(
     private val suggestions: FacetSuggestions,
     private val events: ApplicationEventPublisher,
     private val workEvents: WorkEvents,
-    private val tags: Tags,
-    private val tagEntries: TagEntries,
     private val answering: Answering,
     private val indexes: ListIndexes,
     private val marking: CharacterMarking,
@@ -134,12 +118,10 @@ class CorrectionsController(
         val store = stores.withItem(source, item) ?: Refusal.NO_SUCH_ITEM.notFound("No item $item of $source")
         val c = facetCorrection
         editableFacet(store, c.facet)
+        refuseTagField(store, c.facet)
         val name = c.name?.trim()?.takeIf { it.isNotEmpty() }
-        // An entry of a catalogue offered as a new tag: the tag bound to it, made of it when there is none
-        val ofEntry = tagOfEntry(tags, tagEntries, store, c)
         val key =
-            ofEntry
-                ?: c.key?.trim()?.takeIf { it.isNotEmpty() }
+            c.key?.trim()?.takeIf { it.isNotEmpty() }
                 ?: name?.let { n ->
                     val type = stores.typeOf(store.id)
                     FacetValues.keyOf(
@@ -154,22 +136,12 @@ class CorrectionsController(
                     HttpStatus.BAD_REQUEST,
                     "Neither a key nor a name of a value of '${c.facet}' given",
                 )
-        answering.refuseNoTag(store, c.facet, key)
-        if (c.added) answering.refuseUnderRejected(store, item, c.facet, key)
-        else answering.refuseImplied(store, item, c.facet, key)
         answering.answered(store, item, listOf(c.facet)) {
             // A name is kept for a value the site does not name: one the user made up
             val known = store.names(c.facet, listOf(key)).isNotEmpty()
             answering.write(store, item, c.facet, key, c.added, name.takeIf { !known })
         }
-        return ResponseEntity.ok(
-            FacetAnswer(
-                c.facet,
-                key,
-                AnsweredFacets.of(store, item, c.facet),
-                name ?: ofEntry?.let { store.names(c.facet, listOf(it))[it] },
-            )
-        )
+        return ResponseEntity.ok(FacetAnswer(c.facet, key, AnsweredFacets.of(store, item, c.facet), name))
     }
 
     override fun uncorrectFacet(
@@ -179,6 +151,7 @@ class CorrectionsController(
         key: String,
     ): ResponseEntity<FacetAnswer> {
         val store = stores.withItem(source, item) ?: Refusal.NO_SUCH_ITEM.notFound("No item $item of $source")
+        refuseTagField(store, facet)
         answering.answered(store, item, listOf(facet)) { store.corrections.unsetFacet(item, facet, key) }
         return ResponseEntity.ok(FacetAnswer(facet, key, AnsweredFacets.of(store, item, facet)))
     }

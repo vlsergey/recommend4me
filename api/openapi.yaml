@@ -21,6 +21,7 @@ tags:
   - name: grades
   - name: marks
   - name: corrections
+  - name: tagAnswers
   - name: jobs
   - name: model
   - name: settings
@@ -1979,9 +1980,8 @@ paths:
         gave it (CONFIRMED); added: false says the work has it not (REMOVED). Either is applied
         over any chance of the model; taking the correction back (uncorrectFacet) leaves the value
         to the site and the model again. Only written, nothing read back: the page shows the answer
-        once it is kept, and reads the work anew once the answers have settled. Of a field of tags,
-        a key that is no tag of the dictionary - a word, a site's own key of its tag - is refused
-        (404, noSuchTag): a value of the tags is a normative tag, named by its number.
+        once it is kept, and reads the work anew once the answers have settled. A field of tags is
+        refused (400, tagField): a tag is answered on by its number (answerTag).
       parameters:
         - $ref: '#/components/parameters/Source'
         - $ref: '#/components/parameters/Item'
@@ -2004,6 +2004,7 @@ paths:
       tags: [corrections]
       operationId: uncorrectFacet
       summary: Takes back a correction of a facet value
+      description: A field of tags is refused (400, tagField) - a tag's answer is taken back by its number (unanswerTag)
       parameters:
         - $ref: '#/components/parameters/Source'
         - $ref: '#/components/parameters/Item'
@@ -2022,6 +2023,58 @@ paths:
           $ref: '#/components/responses/Problem'
         '200':
           description: Taken back; nothing of the work read back, what the answers now make of the facets it touched
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FacetAnswer'
+
+  /api/items/{source}/{item}/corrections/tags:
+    put:
+      tags: [tagAnswers]
+      operationId: answerTag
+      summary: The user's word on a tag of the work - it has it (added) or has it not - the tag by its number
+      description: |
+        The answer on the source's field of tags, as correctFacet answers on any other field: the tag named by its
+        number, or by a name - the tag of that name found, made when there is none -, or by an entry of a catalogue
+        - the tag bound to it, made of it when there is none. A number that is no tag of the dictionary is refused
+        (404, noSuchTag); a source with no field of tags (400, noField). Only written: what the answers now make of
+        the field of the tags.
+      parameters:
+        - $ref: '#/components/parameters/Source'
+        - $ref: '#/components/parameters/Item'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TagAnswer'
+      responses:
+        default:
+          $ref: '#/components/responses/Problem'
+        '200':
+          description: The tag answered on - of one named, the tag found or made for it
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FacetAnswer'
+    delete:
+      tags: [tagAnswers]
+      operationId: unanswerTag
+      summary: Takes back the user's word on a tag of the work, the tag by its number
+      parameters:
+        - $ref: '#/components/parameters/Source'
+        - $ref: '#/components/parameters/Item'
+        - name: tag
+          in: query
+          required: true
+          schema:
+            type: integer
+            format: int64
+      responses:
+        default:
+          $ref: '#/components/responses/Problem'
+        '200':
+          description: Taken back; what the answers now make of the field of the tags
           content:
             application/json:
               schema:
@@ -4910,6 +4963,10 @@ components:
       properties:
         key:
           type: string
+        tag:
+          type: integer
+          format: int64
+          description: Of a value of a field of tags, the tag's number - what an answer on it names (answerTag)
         name:
           type: string
           description: The value's name as the data has it - the site's, the catalogue's, the user's
@@ -5698,6 +5755,10 @@ components:
       properties:
         key:
           type: string
+        tag:
+          type: integer
+          format: int64
+          description: Of a tag of the dictionary found, its number - what an answer on it names (answerTag)
         name:
           type: string
         nameKey:
@@ -6242,14 +6303,28 @@ components:
         name:
           type: string
           description: The name of a value the user makes up; required without a key
-        entry:
-          $ref: '#/components/schemas/CatalogueEntryRef'
-          description: >
-            Of a facet of tags, the entry of a catalogue the value is: the tag bound to it, made of it when there is none
-            (FacetValueUse.entry); in place of the key and the name
         added:
           type: boolean
           description: true - the value is added; false - the site's value is taken away
+
+    TagAnswer:
+      type: object
+      required: [added]
+      description: An answer on a tag of a work, the tag named by one of its number, a name or an entry of a catalogue
+      properties:
+        tag:
+          type: integer
+          format: int64
+          description: The tag's number (FacetValueInfo.tag)
+        name:
+          type: string
+          description: In place of the number, the tag's name - the tag of that name found, made when there is none
+        entry:
+          $ref: '#/components/schemas/CatalogueEntryRef'
+          description: In place of the number, an entry of a catalogue - the tag bound to it, made of it when none is
+        added:
+          type: boolean
+          description: true - the work has the tag; false - it has it not
 
     FacetAnswer:
       type: object
@@ -7507,6 +7582,10 @@ components:
       properties:
         key:
           type: string
+        tag:
+          type: integer
+          format: int64
+          description: Of a value of a field of tags, the tag's number - what an answer on it names (answerTag)
         name:
           type: string
         nameKey:
@@ -7741,11 +7820,15 @@ components:
             $ref: '#/components/schemas/TagByText'
     TagByText:
       type: object
-      required: [key, name, closeness, part, from, to, quote, highlights, url]
+      required: [key, tag, name, closeness, part, from, to, quote, highlights, url]
       properties:
         key:
           type: string
           description: The tag's key, a value of the work's facet of tags
+        tag:
+          type: integer
+          format: int64
+          description: The tag's number - what an answer on the work's tags names it by (answerTag)
         name:
           type: string
         closeness:
@@ -8737,6 +8820,10 @@ components:
       properties:
         key:
           type: string
+        tag:
+          type: integer
+          format: int64
+          description: Of a candidate of a field of tags, the tag's number - what an answer on it names (answerTag)
         name:
           type: string
         nameKey:

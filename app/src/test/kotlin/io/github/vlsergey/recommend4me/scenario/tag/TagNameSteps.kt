@@ -3,10 +3,10 @@ package io.github.vlsergey.recommend4me.scenario.tag
 import io.cucumber.java.en.Then
 import io.cucumber.java.en.When
 import io.github.vlsergey.recommend4me.api.model.CatalogueEntryRef
-import io.github.vlsergey.recommend4me.api.model.FacetCorrection
 import io.github.vlsergey.recommend4me.api.model.FacetValueInfo
+import io.github.vlsergey.recommend4me.api.model.TagAnswer
 import io.github.vlsergey.recommend4me.api.model.TagEntryRequest
-import io.github.vlsergey.recommend4me.correction.CorrectionsController
+import io.github.vlsergey.recommend4me.correction.TagAnswersController
 import io.github.vlsergey.recommend4me.item.ItemsController
 import io.github.vlsergey.recommend4me.item.SearchController
 import io.github.vlsergey.recommend4me.source.Stores
@@ -24,7 +24,7 @@ import kotlin.test.assertTrue
  */
 class TagNameSteps(
     private val stores: Stores,
-    private val corrections: CorrectionsController,
+    private val tagAnswers: TagAnswersController,
     private val items: ItemsController,
     private val search: SearchController,
     private val tags: TagsController,
@@ -39,15 +39,15 @@ class TagNameSteps(
     private fun tagOf(source: String, name: String) =
         TagRepository.key(stores.typeOf(source).tags.bindingsOf(source, listOf(name)).getValue(name))
 
-    private fun add(source: String, work: String, answer: FacetCorrection) =
-        corrections.correctFacet(source, idOf(source, work), answer).body!!
+    private fun add(source: String, work: String, answer: TagAnswer) =
+        tagAnswers.answerTag(source, idOf(source, work), answer).body!!
 
     /** The tag the work is given is one the screen of the tags listed by the name before, of any case. */
     @When("the user adds to the work {string} of {string} the tag named {string}, a tag of that name, none made")
     fun addedExisting(work: String, source: String, name: String) {
         val listed = tags.listTags(name, null, null, null, null, null, 0, LISTED).body!!.tags
         val named = listed.filter { it.name.equals(name, ignoreCase = true) }
-        val given = add(source, work, FacetCorrection(facet = TAGS, added = true, name = name)).key
+        val given = add(source, work, TagAnswer(added = true, name = name)).key
         assertTrue(named.any { it.key == given }, "$given among $named")
     }
 
@@ -81,8 +81,7 @@ class TagNameSteps(
     /** Given an entry, the tag made of it: the same tag given it again. */
     @When("the user adds to the work {string} of {string} the tag of the entry {string} of {string}")
     fun addedEntry(work: String, source: String, entry: String, catalogue: String) {
-        val key =
-            add(source, work, FacetCorrection(TAGS, added = true, entry = CatalogueEntryRef(catalogue, entry))).key
+        val key = add(source, work, TagAnswer(added = true, entry = CatalogueEntryRef(catalogue, entry))).key
         if (::made.isInitialized) assertEquals(made, key)
         made = key
     }
@@ -96,7 +95,7 @@ class TagNameSteps(
     /** As it was: the entry the other scenarios'. */
     @When("the user takes that tag back of the work {string} of {string} and off the entry {string} of {string}")
     fun takenBack(work: String, source: String, entry: String, catalogue: String) {
-        corrections.uncorrectFacet(source, idOf(source, work), TAGS, made)
+        tagAnswers.unanswerTag(source, idOf(source, work), made.toLong())
         catalogues.bindTagEntry(TagEntryRequest(made, catalogue, entry, false))
     }
 

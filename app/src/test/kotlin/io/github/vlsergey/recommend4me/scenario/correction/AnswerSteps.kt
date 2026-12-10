@@ -6,8 +6,10 @@ import io.github.vlsergey.recommend4me.api.model.FacetAnswer
 import io.github.vlsergey.recommend4me.api.model.FacetCorrection
 import io.github.vlsergey.recommend4me.api.model.MarkAnswer
 import io.github.vlsergey.recommend4me.api.model.MarkVerdict
+import io.github.vlsergey.recommend4me.api.model.TagAnswer
 import io.github.vlsergey.recommend4me.contenttype.Books
 import io.github.vlsergey.recommend4me.correction.CorrectionsController
+import io.github.vlsergey.recommend4me.correction.TagAnswersController
 import io.github.vlsergey.recommend4me.item.ItemsController
 import io.github.vlsergey.recommend4me.item.SearchController
 import io.github.vlsergey.recommend4me.marking.MarkingController
@@ -20,11 +22,12 @@ import io.github.vlsergey.recommend4me.tag.TagRepository
  * and added as it is), "unclear", "taken back", and of the field itself "all named" and "not all named". A value is, of
  * the tags, the one the site's tag of that name is bound to; else the one of that key or name the work's screen shows;
  * else the one the field's search finds by it. One found nowhere, said "yes", is added by its key when given as one
- * ("pair:a|b"), else by its name.
+ * ("pair:a|b"), else by its name. A tag is answered on and taken back by its number, as the screen of a work answers.
  */
 class AnswerSteps(
     private val stores: Stores,
     private val corrections: CorrectionsController,
+    private val tagAnswers: TagAnswersController,
     private val marking: MarkingController,
     private val items: ItemsController,
     private val search: SearchController,
@@ -48,7 +51,10 @@ class AnswerSteps(
             "yes" -> correct(source, id, field, value, true)
             "no" -> correct(source, id, field, value, false)
             // Typed in the field and added as it is, none of the values found picked
-            "typed" -> corrections.correctFacet(source, id, FacetCorrection(field, added = true, name = value)).body!!
+            "typed" ->
+                if (ofTags(source, field))
+                    tagAnswers.answerTag(source, id, TagAnswer(added = true, name = value)).body!!
+                else corrections.correctFacet(source, id, FacetCorrection(field, added = true, name = value)).body!!
             else -> {
                 otherwise(source, id, field, value, answer)
                 null
@@ -62,7 +68,9 @@ class AnswerSteps(
                 marking.answerMarking(
                     MarkAnswer(source, id, field, found(source, id, field, value), MarkVerdict.UNKNOWN)
                 )
-            "taken back" -> corrections.uncorrectFacet(source, id, field, found(source, id, field, value))
+            "taken back" ->
+                if (ofTags(source, field)) tagAnswers.unanswerTag(source, id, found(source, id, field, value).toLong())
+                else corrections.uncorrectFacet(source, id, field, found(source, id, field, value))
             "all named" -> corrections.completeFacet(source, id, field)
             "not all named" -> corrections.uncompleteFacet(source, id, field)
             else -> error("no answer \"$answer\"")
@@ -72,6 +80,10 @@ class AnswerSteps(
     private fun correct(source: String, id: Long, field: String, value: String, has: Boolean): FacetAnswer {
         val key = keyOf(source, id, field, value)
         check(has || key != null) { "no value \"$value\" of the field $field to say a work has not" }
+        if (ofTags(source, field)) {
+            val tag = if (key != null) TagAnswer(added = has, tag = key.toLong()) else TagAnswer(true, name = value)
+            return tagAnswers.answerTag(source, id, tag).body!!
+        }
         val correction =
             when {
                 key != null -> FacetCorrection(field, added = has, key = key)
@@ -105,6 +117,9 @@ class AnswerSteps(
                 }
                 ?.key
     }
+
+    /** Whether the [field] of the [source] is of tags: answered on by a tag's number. */
+    private fun ofTags(source: String, field: String) = field in stores.source(source)?.tagFacets.orEmpty()
 
     private fun idOf(source: String, work: String): Long =
         stores.source(source)?.items?.idOf(work) ?: error("$source has no work $work")

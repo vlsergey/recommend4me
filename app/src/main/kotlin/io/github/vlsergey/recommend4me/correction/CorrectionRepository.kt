@@ -6,6 +6,7 @@ import io.github.vlsergey.recommend4me.database.WholeReads
 import io.github.vlsergey.recommend4me.database.dictionaries.tables.references.SITE_WORK
 import io.github.vlsergey.recommend4me.database.dictionaries.tables.references.WORK_FACET_CORRECTION
 import io.github.vlsergey.recommend4me.item.ItemKey
+import io.github.vlsergey.recommend4me.tag.TagRepository
 import io.github.vlsergey.recommend4me.universe.CharacterMains
 import io.github.vlsergey.recommend4me.work.WorkRepository
 import java.time.Instant
@@ -31,24 +32,35 @@ data class FacetCorrection(
 /**
  * The user's corrections of the normalized works (in the dictionaries), as the items of one source see them — every
  * item of a work has them alike: facet values added and taken away here; facets whose values are all named
- * ([CompleteFacets]) and fields overridden ([FieldCorrections]) each of its own.
+ * ([CompleteFacets]) and fields overridden ([FieldCorrections]) each of its own. An answer on a facet of the
+ * [tagFacets] is of a tag, written by its number ([setTag]); one read whose key is no number is no answer, skipped
+ * (owner, 2026-12-10: "an attempt to read a non-number of the database as a tag's line is simply ignored").
  */
-class CorrectionRepository(private val db: DSLContext, private val source: String, private val works: WorkRepository) :
+class CorrectionRepository(
+    private val db: DSLContext,
+    private val source: String,
+    private val works: WorkRepository,
+    private val tagFacets: Set<String>,
+) :
     FieldCorrections by WorkFieldCorrections(db, source, works),
     CompleteFacets by WorkCompleteFacets(db, source, works) {
 
     private fun workOf(itemId: Long, now: Instant = Instant.now()) = works.of(ItemKey(source, itemId), now)
 
     /** The answers of the source's items found by the values and the facets they are on. */
-    val onValues = ValueAnswers(db, source)
+    val onValues = ValueAnswers(db, source, tagFacets)
 
     /** The marks of the characters answered on the source's works ([CharacterMarks]). */
     val marks = CharacterMarks(db, source, works)
 
+    /** The rows of the answers, written and taken back by the value's key. */
+    private val rows = AnswerRows(db)
+
     /**
      * The answer [added] on the value [key] of the [facet] of the work of the item [itemId], given by [saidBy] — an AI
      * agent, none of the owner: in place of the one there — of a character, of the one given on an entry merged into
-     * it, where that stands. A value said not the work's carries no marks of a character any more.
+     * it, where that stands. A value said not the work's carries no marks of a character any more. Not of a facet of
+     * tags: a tag is answered on by its number ([setTag]).
      */
     fun setFacet(
         itemId: Long,
@@ -59,53 +71,30 @@ class CorrectionRepository(private val db: DSLContext, private val source: Strin
         now: Instant,
         saidBy: String?,
     ) {
-        val f = WORK_FACET_CORRECTION
-        val work = workOf(itemId, now)
-        val stored = storedOf(work, facet, key).sortedBy { it != key }.firstOrNull() ?: key.take(KEY_WIDTH)
-        db.transaction { c ->
-            val tx = DSL.using(c)
-            if (!added) CharacterMarks.dropOf(tx, work, facet, stored)
-            tx.insertInto(f)
-                .set(f.WORK, work)
-                .set(f.FACET, facet)
-                .set(f.VALUE_KEY, stored)
-                .set(f.ADDED, added)
-                .set(f.NAME, name?.take(NAME_WIDTH))
-                .set(f.CORRECTED_AT, now)
-                .set(f.SAID_BY, saidBy)
-                .onDuplicateKeyUpdate()
-                .set(f.ADDED, added)
-                .set(f.NAME, name?.take(NAME_WIDTH))
-                .set(f.CORRECTED_AT, now)
-                .set(f.SAID_BY, saidBy)
-                .execute()
-        }
+        require(facet !in tagFacets) { "A tag of $facet is answered on by its number, not by the key $key" }
+        rows.write(workOf(itemId, now), facet, key, added, name, now, saidBy)
+    }
+
+    /** The answer [added] on the [tag] of the [facet] of tags of the work of the item [itemId], given by [saidBy]. */
+    fun setTag(itemId: Long, facet: String, tag: Long, added: Boolean, now: Instant, saidBy: String?) {
+        require(facet in tagFacets) { "$facet is no facet of tags of $source" }
+        rows.write(workOf(itemId, now), facet, TagRepository.key(tag), added, null, now, saidBy)
     }
 
     /**
      * The answer on the value [key] of the [facet] taken back, with the marks of a character standing on it — of a
-     * character, the answers given on the entries merged into it too: the work shows them as one.
+     * character, the answers given on the entries merged into it too: the work shows them as one. Not of a facet of
+     * tags ([unsetTag]).
      */
     fun unsetFacet(itemId: Long, facet: String, key: String) {
-        val f = WORK_FACET_CORRECTION
-        val work = workOf(itemId)
-        val stored = storedOf(work, facet, key) + key
-        db.transaction { c ->
-            val tx = DSL.using(c)
-            stored.distinct().forEach { CharacterMarks.dropOf(tx, work, facet, it) }
-            tx.deleteFrom(f).where(f.WORK.eq(work), f.FACET.eq(facet), f.VALUE_KEY.`in`(stored)).execute()
-        }
+        require(facet !in tagFacets) { "A tag of $facet is taken back by its number, not by the key $key" }
+        rows.unset(workOf(itemId), facet, key)
     }
 
-    /**
-     * Of the answers on the [facet] of the [work], the values they were given on that count as [key]: itself, and of a
-     * character those of the entries merged into it.
-     */
-    private fun storedOf(work: Long, facet: String, key: String): List<String> {
-        val f = WORK_FACET_CORRECTION
-        val given = db.select(f.VALUE_KEY).from(f).where(f.WORK.eq(work), f.FACET.eq(facet)).fetch { it.value1()!! }
-        val mains = this.mains.of(facet, given)
-        return given.filter { (mains[it] ?: it) == key }
+    /** The answer on the [tag] of the [facet] of tags taken back. */
+    fun unsetTag(itemId: Long, facet: String, tag: Long) {
+        require(facet in tagFacets) { "$facet is no facet of tags of $source" }
+        rows.unset(workOf(itemId), facet, TagRepository.key(tag))
     }
 
     /**
@@ -130,6 +119,7 @@ class CorrectionRepository(private val db: DSLContext, private val source: Strin
                         it.value6(),
                     ) to it.value7()!!
                 }
+                .filter { (a, _) -> isAnswer(tagFacets, a.facet, a.key) }
         val mains =
             read.groupBy({ it.first.facet }, { it.first.key }).mapValues { (facet, keys) -> mains.of(facet, keys) }
         if (mains.values.all { it.isEmpty() }) return read.map { it.first }
@@ -225,8 +215,12 @@ class CorrectionRepository(private val db: DSLContext, private val source: Strin
 
         /** The width of the column of a value's key (VARCHAR(500)): a longer one is cut. */
         const val KEY_WIDTH = 500
-
-        /** The width of the column of the name the user gave a value (VARCHAR(1000)): a longer one is cut. */
-        const val NAME_WIDTH = 1000
     }
 }
+
+/**
+ * Whether a row of the answers on the value [key] of the [facet] is an answer: of a facet of the [tagFacets], only of a
+ * tag's number — a word kept there before the answers on tags were typed is skipped.
+ */
+internal fun isAnswer(tagFacets: Set<String>, facet: String, key: String): Boolean =
+    facet !in tagFacets || TagRepository.idOf(key) != null

@@ -21,6 +21,7 @@ import io.github.vlsergey.recommend4me.tag.FoundEntry
 import io.github.vlsergey.recommend4me.tag.NamedTag
 import io.github.vlsergey.recommend4me.tag.TagFilter
 import io.github.vlsergey.recommend4me.tag.TagFinding
+import io.github.vlsergey.recommend4me.tag.TagRepository
 import io.github.vlsergey.recommend4me.tag.TagShowing
 import io.github.vlsergey.recommend4me.tag.Tags
 import io.github.vlsergey.recommend4me.tag.tagUniverse
@@ -121,12 +122,13 @@ class SearchController(
         val universes = showing.universeNames(found.flatMap { it.sort.universeIds })
         return found.map { t ->
             FacetValueUse(
-                t.stats.key,
-                t.name.name,
-                t.stats.counts.works,
-                null,
+                key = t.stats.key,
+                name = t.name.name,
+                items = t.stats.counts.works,
                 group = TagGroupKey.forValue(t.sort.group),
                 tagUniverses = t.sort.universes.map { tagUniverse(it, universes) }.takeIf { it.isNotEmpty() },
+                // The number an answer names the tag by
+                tag = TagRepository.idOf(t.stats.key),
             )
         }
     }
@@ -134,11 +136,10 @@ class SearchController(
     /** An entry [e] of a catalogue offered as a new tag. */
     private fun newTag(e: FoundEntry) =
         FacetValueUse(
-            NEW_TAG + e.catalogue + ":" + e.entry.id,
-            e.entry.labels.first() ?: e.entry.id,
-            0,
-            null,
-            CatalogueEntryRef(e.catalogue, e.entry.id, e.entry.url, e.entry.descriptions.first()),
+            key = NEW_TAG + e.catalogue + ":" + e.entry.id,
+            name = e.entry.labels.first() ?: e.entry.id,
+            items = 0,
+            entry = CatalogueEntryRef(e.catalogue, e.entry.id, e.entry.url, e.entry.descriptions.first()),
         )
 
     /** Of any other facet, its values whose name or key holds the [piece] typed. */
@@ -152,7 +153,7 @@ class SearchController(
                 piece,
                 wanted,
             )
-            .map { FacetValueUse(it.key, it.name, it.items, it.nameKey) }
+            .map { FacetValueUse(key = it.key, name = it.name, items = it.items, nameKey = it.nameKey) }
     }
 
     override fun lookupItems(type: String, address: String): ResponseEntity<List<LinkedItem>> {

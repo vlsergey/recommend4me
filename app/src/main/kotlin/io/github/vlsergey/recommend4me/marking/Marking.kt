@@ -18,6 +18,7 @@ import io.github.vlsergey.recommend4me.source.SourceStore
 import io.github.vlsergey.recommend4me.source.Stores
 import io.github.vlsergey.recommend4me.source.TextRole
 import io.github.vlsergey.recommend4me.suggestion.FacetSuggestions
+import io.github.vlsergey.recommend4me.tag.TagRepository
 import io.github.vlsergey.recommend4me.text.TextForm
 import io.github.vlsergey.recommend4me.universe.UniverseFacet
 import io.github.vlsergey.recommend4me.universe.UniverseFacets
@@ -260,7 +261,8 @@ class Marking(
      */
     fun answer(source: String, item: Long, facet: String, value: String, verdict: MarkVerdict): Boolean {
         val store = storeOf(source, item, facet, value) ?: return false
-        answering.refuseNoTag(store, facet, value)
+        // A value of the tags is a tag's number: refused when it is none
+        val tag = if (facet in store.tagFacets) answering.tagOf(store, value) else null
         val had = store.corrections.facetsOf(item).any { it.facet == facet && it.key == value }
         when (verdict) {
             MarkVerdict.YES -> {
@@ -272,7 +274,7 @@ class Marking(
                     item,
                     listOf(facet) + (if (characters.isEmpty()) emptyList() else listOf(UniverseFacets.CHARACTERS)),
                 ) {
-                    answering.write(store, item, facet, value, true)
+                    answering.writeMarked(store, item, facet, value, tag, true)
                     characters.forEach { answering.write(store, item, UniverseFacets.CHARACTERS, it, true) }
                     store.unknowns.forget(item, facet, value)
                 }
@@ -280,14 +282,14 @@ class Marking(
             MarkVerdict.NO -> {
                 answering.refuseImplied(store, item, facet, value)
                 answering.answered(store, item, listOf(facet)) {
-                    answering.write(store, item, facet, value, false)
+                    answering.writeMarked(store, item, facet, value, tag, false)
                     store.unknowns.forget(item, facet, value)
                 }
             }
             // Nothing learnt: told only when an answer the models read is taken back
             MarkVerdict.UNKNOWN ->
                 answering.answered(store, item, if (had) listOf(facet) else emptyList()) {
-                    store.corrections.unsetFacet(item, facet, value)
+                    answering.unsetMarked(store, item, facet, value, tag)
                     store.unknowns.say(item, facet, value, Instant.now())
                 }
         }
@@ -299,9 +301,13 @@ class Marking(
      */
     fun unanswer(source: String, item: Long, facet: String, value: String): Boolean {
         val store = storeOf(source, item, facet, value) ?: return false
+        // A value of the tags is a tag's number, of a tag there is or was
+        val tag =
+            if (facet in store.tagFacets) TagRepository.idOf(value) ?: Refusal.NO_SUCH_TAG.notFound("No tag $value")
+            else null
         val had = store.corrections.facetsOf(item).any { it.facet == facet && it.key == value }
         answering.answered(store, item, if (had) listOf(facet) else emptyList()) {
-            store.corrections.unsetFacet(item, facet, value)
+            answering.unsetMarked(store, item, facet, value, tag)
             store.unknowns.forget(item, facet, value)
         }
         return true

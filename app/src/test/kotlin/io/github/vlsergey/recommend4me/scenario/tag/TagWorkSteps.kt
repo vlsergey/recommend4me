@@ -2,11 +2,11 @@ package io.github.vlsergey.recommend4me.scenario.tag
 
 import io.cucumber.datatable.DataTable
 import io.cucumber.java.en.Then
-import io.github.vlsergey.recommend4me.api.model.FacetCorrection
 import io.github.vlsergey.recommend4me.api.model.FacetValueInfo
 import io.github.vlsergey.recommend4me.api.model.MarkAnswer
 import io.github.vlsergey.recommend4me.api.model.MarkVerdict
-import io.github.vlsergey.recommend4me.correction.CorrectionsController
+import io.github.vlsergey.recommend4me.api.model.TagAnswer
+import io.github.vlsergey.recommend4me.correction.TagAnswersController
 import io.github.vlsergey.recommend4me.item.ItemsController
 import io.github.vlsergey.recommend4me.item.SearchController
 import io.github.vlsergey.recommend4me.marking.MarkingController
@@ -29,7 +29,7 @@ import kotlin.test.assertTrue
  */
 class TagWorkSteps(
     private val stores: Stores,
-    private val corrections: CorrectionsController,
+    private val tagAnswers: TagAnswersController,
     private val marking: MarkingController,
     private val search: SearchController,
     private val suggestions: SuggestionsController,
@@ -44,16 +44,22 @@ class TagWorkSteps(
 
     /**
      * Every word of the user's on the tags of the work, as its screen shows them: a row a tag — a site's tag,
-     * "<site>:<tag>", "the tag opened" — and the answer, "yes" (added or confirmed) or "no" (crossed out).
+     * "<site>:<tag>", "the tag opened", "named <its name>" — and the answer, "yes" (added or confirmed) or "no"
+     * (crossed out). Every tag shown with the number an answer names it by.
      */
     @Then("the user's words on the tags of the work {string} of {string} are:")
     fun words(work: String, source: String, rows: DataTable) {
         val screen = items.getItem(source, stores.workOf(source, work)).body!!
         val shown = screen.allFacets.single { it.facet == TAGS }.propertyValues
+        fun key(ref: String) =
+            ref.removePrefix(NAMED)
+                .takeIf { ref.startsWith(NAMED) }
+                ?.let { name -> shown.single { it.name.equals(name, ignoreCase = true) }.key } ?: keyOf(source, ref)
         assertEquals(
-            rows.asLists().map { (tag, answer) -> keyOf(source, tag!!) to (answer == "yes") }.toSet(),
+            rows.asLists().map { (tag, answer) -> key(tag!!) to (answer == "yes") }.toSet(),
             shown.mapNotNull { v -> WORDS[v.corrected]?.let { v.key to it } }.toSet(),
         )
+        shown.forEach { assertEquals(it.key.toLong(), it.tag, "$it") }
     }
 
     /**
@@ -69,7 +75,7 @@ class TagWorkSteps(
             val refusals = buildList {
                 add(
                     assertFailsWith<Refused> {
-                        corrections.correctFacet(source, id, FacetCorrection(TAGS, has, key = key))
+                        tagAnswers.answerTag(source, id, TagAnswer(added = has, tag = key.toLong()))
                     }
                 )
                 if (has)
@@ -157,6 +163,9 @@ class TagWorkSteps(
         assertNull(pages.getPage("https://$source.example/work/$work").body!!.itemId, "$source: $work")
 
     private companion object {
+        /** A tag a row names by its name: "named <its name>". */
+        const val NAMED = "named "
+
         const val TAGS = "tags"
 
         /** A tag as a row names the one whose screen the user opened. */

@@ -118,7 +118,7 @@ function TagsByTextList({
   };
   /** The work has not the tag — the user's word on the facet, as ✕ of a value of it: once kept, every row of the tag leaves. */
   const absent = async (tag: TagByText) => {
-    await corrections.setFacet(facet, { key: tag.key }, false);
+    await corrections.answerTag({ tag: tag.tag }, false);
     calm.remove(shown.filter((x) => x.key === tag.key).map(rowOf));
   };
   /** The tag ignored altogether, as the bin of the screen of the tags does: once kept, its rows leave, and it is offered the work no more. */

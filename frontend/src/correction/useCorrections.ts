@@ -213,13 +213,27 @@ export function useCorrections(item: ItemRef, typeId: string) {
 
     /**
      * Adds a value of a facet ([added]) or takes away one the site gives. A value is named by its
-     * key, or by its name alone: the backend finds it among the facet's values or makes it up; or,
-     * of a facet of tags, by an entry of a catalogue: the tag bound to it, made of it when none is. A tag found by the
-     * search is shown in its group ([sort]) as soon as it is kept.
+     * key, or by its name alone: the backend finds it among the facet's values or makes it up. Not of a facet of tags:
+     * a tag is answered on by its number ([answerTag]).
      */
-    setFacet: async (facet: string, value: { key?: string; name?: string; entry?: CatalogueEntryRef }, added: boolean, sort?: TagSort) => {
+    setFacet: async (facet: string, value: { key?: string; name?: string }, added: boolean) => {
       const answer = unwrap(await api.PUT("/api/items/{source}/{item}/corrections/facets", { params: { path }, body: { facet, ...value, added } }));
+      shownAnswers(answer.facets, answer.name ? { key: answer.key, name: answer.name } : undefined);
+    },
+
+    /**
+     * The work has the tag ([added]) or has it not: the tag named by its number, or by a name — found, made when none
+     * is —, or by an entry of a catalogue — the tag bound to it, made of it when none is. A tag found by the search is
+     * shown in its group ([sort]) as soon as it is kept.
+     */
+    answerTag: async (tag: { tag?: number; name?: string; entry?: CatalogueEntryRef }, added: boolean, sort?: TagSort) => {
+      const answer = unwrap(await api.PUT("/api/items/{source}/{item}/corrections/tags", { params: { path }, body: { ...tag, added } }));
       shownAnswers(answer.facets, answer.name || sort ? { key: answer.key, name: answer.name, ...sort } : undefined);
+    },
+
+    /** The user's word on the tag, by its number, taken back. */
+    takeBackTag: async (tag: number) => {
+      shownAnswers(unwrap(await api.DELETE("/api/items/{source}/{item}/corrections/tags", { params: { path, query: { tag } } })).facets);
     },
 
     /**

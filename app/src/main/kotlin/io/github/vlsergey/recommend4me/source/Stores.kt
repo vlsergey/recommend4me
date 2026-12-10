@@ -181,13 +181,19 @@ class SourceStore(
     /** The normalized works: the items of every site bound to them. */
     val works = WorkRepository(databases.dictionaries.dsl)
 
-    val corrections = CorrectionRepository(databases.dictionaries.dsl, source.id, works)
+    /**
+     * The facets of the layer learnt from the sites' tags by their names: the tags the user merges and names. Made
+     * before the answers' repositories, which read an answer on them only of a tag's number.
+     */
+    val tagFacets = schema.facets.filter { it.editable && it.examplesFrom != null }.map { it.key }.toSet()
+
+    val corrections = CorrectionRepository(databases.dictionaries.dsl, source.id, works, tagFacets)
 
     /** The user's answers on the tags offered by the paragraphs of the works' texts, kept with the corrections. */
     val tagTextAnswers = TagTextAnswerRepository(dbs.corrections.dsl)
 
     /** The user's word that whether a work has a value is not clear of it — a pairing — kept with the corrections. */
-    val unknowns = UnknownRepository(databases.dictionaries.dsl, source.id, works)
+    val unknowns = UnknownRepository(databases.dictionaries.dsl, source.id, works, tagFacets)
 
     val ratings = RatingRepository(databases.dictionaries.dsl, source.id, works)
     val interest = InterestRepository(databases.dictionaries.dsl, source.id, works)
@@ -315,9 +321,6 @@ class SourceStore(
      * user added takes the place of every other.
      */
     val singleFacets: Set<String> = schema.facets.filter { it.single }.map { it.key }.toSet()
-
-    /** The facets of the layer learnt from the sites' tags by their names: the tags the user merges and names. */
-    val tagFacets = schema.facets.filter { it.editable && it.examplesFrom != null }.map { it.key }.toSet()
 
     /**
      * The tags under other tags of every facet of tags that has any: facet to its hierarchy, its links read by their

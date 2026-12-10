@@ -25,6 +25,9 @@ enum class Refusal(val code: String, private val params: List<String> = emptyLis
 
     /** A field of the site, never corrected; [params] "field" — the key of its label. */
     SITE_FIELD("siteField", listOf("field")),
+
+    /** A field of tags answered on by the generic answer: a tag is answered on by its number. */
+    TAG_FIELD("tagField"),
     NO_VALUE("noValue"),
     NO_SUCH_WORK("noSuchWork"),
 

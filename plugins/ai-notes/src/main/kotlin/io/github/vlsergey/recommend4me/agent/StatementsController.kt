@@ -77,14 +77,17 @@ class StatementsController(
         val r = statementValuesRequest
         val values = r.propertyValues.distinct()
         val rejected = r.rejected.orEmpty().map { Rejection(it.key, it.why) }
-        // Answered first: a value that is not there, or one said and ruled out at once, refuses it all, nothing kept
-        works.answer(
-            key,
-            statement.facet,
-            values,
-            rejected.map { it.value },
-            AiNotesAutoConfiguration.saidBy(r.matcher),
-        )
+        // Answered first: a value that is not there, or one said and ruled out at once, refuses it all, nothing kept.
+        // A tag by its number, a value that is no number of a tag refused
+        val saidBy = AiNotesAutoConfiguration.saidBy(r.matcher)
+        if (works.field(source, statement.facet).tags)
+            works.answerTags(
+                key,
+                values.map(tags::idOf).toLongArray(),
+                rejected.map { tags.idOf(it.value) }.toLongArray(),
+                saidBy,
+            )
+        else works.answer(key, statement.facet, values, rejected.map { it.value }, saidBy)
         statements.match(id, values, rejected, r.proposed, Instant.now())
         return ResponseEntity.ok(shown(source, work).first { it.id == id })
     }

@@ -8,7 +8,7 @@
   window.__recommend4mePage = window.__recommend4mePage || {};
   const r4m = window.__recommend4mePage;
   if (r4m.started) return;
-  const { api, enc, nameOf, el, keyOf, act, about, answeredShown, correct, percent, mentionsText } = r4m;
+  const { api, enc, nameOf, el, keyOf, act, about, answeredShown, correct, answerTag, percent, mentionsText } = r4m;
 
   /** The facets that say which values a work may have — its universes, their characters, the pairs of them — hinted by its candidates. */
   const CHOSEN = ["universe", "characters", "secondary-characters", "pairings"];
@@ -77,9 +77,11 @@
     box.hidden = true;
     const s = item.summary;
     const chosen = CHOSEN.includes(facet);
+    // A facet of tags: a tag answered on by its number, an entry or a name
+    const ofTags = (item.facets || []).some((f) => f.facet === facet && f.tags);
 
     /**
-     * Every hint known: { name — as shown, names? — every one it goes by, key, nameKey?, description?, note }; and those the typing leaves, drawn
+     * Every hint known: { name — as shown, names? — every one it goes by, key, tag? — of a tag, its number, nameKey?, description?, note }; and those the typing leaves, drawn
      * up to [drawn], the one gone to by the keys [active].
      */
     let hints = [];
@@ -88,18 +90,18 @@
     let active = -1;
 
     /**
-     * Adds a value: a hint by its key, a name typed ([key] none) by its name; a hint of an entry of a
+     * Adds a value: a hint by its key — a tag by its number ([tag]) —, a name typed ([key] none) by its name; a hint of an entry of a
      * catalogue ([entry]) by it — the tag made of it, shown by the key the answer tells. A tag found is shown in its
      * group ([sort]: its group and universe) once kept.
      */
-    function add(name, key, nameKey, entry, sort) {
+    function add(name, key, nameKey, entry, sort, tag) {
       if (!name) return;
       form.r4mStale();
       if (entry) {
         let made = null;
         act(
           async () => {
-            made = await correct(item, facet, { entry }, true);
+            made = await answerTag(item, { entry }, true);
             return made;
           },
           (shownItem, answer) => answeredShown(facet, { key: made.key, name: made.name || name, nameKey, offered: true }, true)(shownItem, answer),
@@ -107,7 +109,8 @@
         );
         return;
       }
-      act(() => correct(item, facet, key ? { key } : { name }, true), answeredShown(facet, { key: key || name, name, nameKey, ...sort, offered: true }, true), about(facet, key || name));
+      const given = ofTags ? () => answerTag(item, tag !== undefined && tag !== null ? { tag } : { name }, true) : () => correct(item, facet, key ? { key } : { name }, true);
+      act(given, answeredShown(facet, { key: key || name, name, nameKey, ...sort, offered: true }, true), about(facet, key || name));
     }
 
     function close() {
@@ -138,7 +141,7 @@
       r.addEventListener("click", () => {
         close();
         input.value = "";
-        add(h.name, h.key, h.nameKey, h.entry, h.sort);
+        add(h.name, h.key, h.nameKey, h.entry, h.sort, h.tag);
       });
       return r;
     }
@@ -201,6 +204,7 @@
                 // Every name a character goes by, and how else they are spelled ("Наруто Узумаки" of "Наруто Удзумаки"): found by any of them
                 names: [...(c.names || []), ...(c.spellings || [])],
                 key: c.key,
+                tag: c.tag,
                 nameKey: c.nameKey,
                 description: c.description,
                 note: [c.chance !== undefined && c.chance !== null ? percent(c.chance) : "", mentionsText(c.mentions)].filter(Boolean).join(" · "),
@@ -258,6 +262,7 @@
             hints = values.map((v) => ({
               name: nameOf(v),
               key: v.key,
+              tag: v.tag,
               nameKey: v.nameKey,
               note: v.entry
                 ? [t("facet.newTag"), v.entry.description].filter(Boolean).join(" · ")
@@ -304,7 +309,7 @@
       }
       close();
       input.value = "";
-      if (h) add(h.name, h.key, h.nameKey, h.entry, h.sort);
+      if (h) add(h.name, h.key, h.nameKey, h.entry, h.sort, h.tag);
       else add(typed, null);
     });
     // Said under the field, not in a title: a finger sees no title

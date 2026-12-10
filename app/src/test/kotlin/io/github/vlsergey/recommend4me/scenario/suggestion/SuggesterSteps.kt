@@ -1,14 +1,12 @@
 package io.github.vlsergey.recommend4me.scenario.suggestion
 
 import io.cucumber.java.en.Given
-import io.github.vlsergey.recommend4me.api.model.FacetCorrection
+import io.github.vlsergey.recommend4me.api.model.TagAnswer
 import io.github.vlsergey.recommend4me.background.HeldBackground
-import io.github.vlsergey.recommend4me.contenttype.Books
-import io.github.vlsergey.recommend4me.correction.CorrectionsController
+import io.github.vlsergey.recommend4me.correction.TagAnswersController
 import io.github.vlsergey.recommend4me.scenario.site.SiteWorkSteps
 import io.github.vlsergey.recommend4me.source.Stores
 import io.github.vlsergey.recommend4me.suggestion.SuggestionsController
-import io.github.vlsergey.recommend4me.tag.TagRepository
 import kotlin.random.Random
 
 /**
@@ -18,18 +16,16 @@ import kotlin.random.Random
 class SuggesterSteps(
     private val siteWorks: SiteWorkSteps,
     private val stores: Stores,
-    private val corrections: CorrectionsController,
+    private val tagAnswers: TagAnswersController,
     private val suggestions: SuggestionsController,
     private val background: HeldBackground,
 ) {
-    private val facet = Books.TAGS.key
-
     private fun idOf(source: String, work: String): Long =
         stores.source(source)?.items?.idOf(work) ?: error("$source has no work $work")
 
     /** The keys of the tags the site [source] names [names], by their names. */
-    private fun tags(source: String, names: Collection<String>): Map<String, String> =
-        stores.type("books")!!.tags.bindingsOf(source, names.toList()).mapValues { TagRepository.key(it.value) }
+    private fun tags(source: String, names: Collection<String>): Map<String, Long> =
+        stores.type("books")!!.tags.bindingsOf(source, names.toList())
 
     /** A work of the site: "<work>|<title>|<tags>|<annotation>[|<pairings>]". */
     private fun capture(source: String, body: String) = siteWorks.sendInOrder(source, body.split('|'))
@@ -64,7 +60,7 @@ class SuggesterSteps(
             val id = idOf(source, "sg$k")
             tags.forEach { t ->
                 val yes = t % THIRDS != 0
-                corrections.correctFacet(source, id, FacetCorrection(facet, added = yes, key = keys.getValue("p$t")))
+                tagAnswers.answerTag(source, id, TagAnswer(added = yes, tag = keys.getValue("p$t")))
             }
         }
     }

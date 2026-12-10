@@ -355,6 +355,7 @@ flowchart LR
 | `answerAuthors` | WorkGroupChangeEvent | — |
 | `answerDuplicate` | WorkGradeChangeEvent, WorkGroupChangeEvent, WorkInterestChangeEvent, WorkRelationChangeEvent | fitDuplicateModel |
 | `answerMarking` | WorkFieldChangeEvent | — |
+| `answerTag` | TagChangeEvent, WorkChangeEvent, WorkFieldChangeEvent | nameTags |
 | `answerTagByText` | TagTextAnswerEvent, WorkFieldChangeEvent | — |
 | `bindSiteFandom` | FandomRelationChangeEvent, UniverseChangeEvent | renameFandoms |
 | `bindSiteTag` | TagChangeEvent, WorkChangeEvent | nameTags |
@@ -373,7 +374,7 @@ flowchart LR
 | `chooseUniverseClass` | UniverseChangeEvent | — |
 | `chooseUniverseEntry` | UniverseChangeEvent | — |
 | `completeFacet` | WorkFieldChangeEvent | — |
-| `correctFacet` | TagChangeEvent, WorkChangeEvent, WorkFieldChangeEvent | nameTags |
+| `correctFacet` | WorkFieldChangeEvent | — |
 | `correctField` | SiteItemTextVectorChangeEvent, WorkChangeEvent | fitGradeModels |
 | `createTagAbove` | TagChangeEvent, WorkChangeEvent | nameTags |
 | `fitFandomLikeness` | — | fitFandomLikeness |
@@ -428,6 +429,7 @@ flowchart LR
 | `trainModel` | — | fitGradeModels |
 | `unanswerDuplicate` | WorkGroupChangeEvent | fitDuplicateModel |
 | `unanswerMarking` | WorkFieldChangeEvent | — |
+| `unanswerTag` | WorkFieldChangeEvent | — |
 | `uncompleteFacet` | WorkFieldChangeEvent | — |
 | `uncorrectFacet` | WorkFieldChangeEvent | — |
 | `uncorrectField` | SiteItemTextVectorChangeEvent, WorkChangeEvent | fitGradeModels |

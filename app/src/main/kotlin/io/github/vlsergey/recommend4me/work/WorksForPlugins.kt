@@ -9,7 +9,6 @@ import io.github.vlsergey.recommend4me.item.ItemKey
 import io.github.vlsergey.recommend4me.refusal.Refusal
 import io.github.vlsergey.recommend4me.source.SourceStore
 import io.github.vlsergey.recommend4me.source.Stores
-import io.github.vlsergey.recommend4me.tag.PluginTags
 import io.github.vlsergey.recommend4me.tag.TagRepository
 import io.github.vlsergey.recommend4me.universe.PluginUniverses
 import io.github.vlsergey.recommend4me.universe.UniverseFacet
@@ -25,7 +24,6 @@ import org.springframework.stereotype.Component
 @Component
 class WorksForPlugins(
     private val stores: Stores,
-    private val tags: PluginTags,
     private val universes: PluginUniverses,
     private val events: ApplicationEventPublisher,
     private val answering: Answering,
@@ -54,30 +52,63 @@ class WorksForPlugins(
     ) {
         val store = storeOf(item)
         val asked = field(item.source, field)
-        val both = has.toSet() intersect hasNot.toSet()
-        require(both.isEmpty()) { "The work of $item is said to have and not to have $both of $field at once" }
-        // Every tag there before anything is answered, every universe of the universes alike
-        if (asked.tags) (has + hasNot).forEach(tags::idOf)
+        if (asked.tags)
+            throw Refusal.TAG_FIELD.refuse(HttpStatus.BAD_REQUEST, "The tags of ${item.source} are answered by numbers")
+        // Every universe there before anything is answered
         if (asked.key == UniverseFacet.KEY) (has + hasNot).forEach(universes::idOf)
+        answerValues(store, item, asked.key, has, hasNot, saidBy) { value, added ->
+            answering.write(store, item.id, asked.key, value, added, saidBy = saidBy)
+        }
+    }
+
+    override fun answerTags(item: ItemKey, has: LongArray, hasNot: LongArray, saidBy: String) {
+        val store = storeOf(item)
+        val facet =
+            store.tagFacets.firstOrNull()
+                ?: throw Refusal.NO_FIELD.refuse(HttpStatus.NOT_FOUND, "No tags of ${item.source}", "field" to "tags")
+        // Every tag there before anything is answered
+        (has + hasNot).forEach { answering.refuseNoTag(store, it) }
+        val byKey = (has + hasNot).associateBy(TagRepository::key)
+        answerValues(store, item, facet, has.map(TagRepository::key), hasNot.map(TagRepository::key), saidBy) {
+            key,
+            added ->
+            answering.writeTag(store, item.id, facet, byKey.getValue(key), added, saidBy)
+        }
+    }
+
+    /**
+     * The answers [has] and [hasNot] on the [facet] of the work of the item [item], said by [saidBy], each written by
+     * [write] as it is not said already, the owner's word left as it is.
+     */
+    private fun answerValues(
+        store: SourceStore,
+        item: ItemKey,
+        facet: String,
+        has: Collection<String>,
+        hasNot: Collection<String>,
+        saidBy: String,
+        write: (String, Boolean) -> Unit,
+    ) {
+        val both = has.toSet() intersect hasNot.toSet()
+        require(both.isEmpty()) { "The work of $item is said to have and not to have $both of $facet at once" }
         val own = store.corrections.facetsOf(item.id)
         // The owner's word on a value — of a character in either field of the characters, a mark of the owner's on it
         // among them — is never said again, nor taken back: of a field of one value, none answered where the owner
         // gave it one
-        val fields = setOfNotNull(asked.key, UniverseFacet.otherCharacters(asked.key))
+        val fields = setOfNotNull(facet, UniverseFacet.otherCharacters(facet))
         val owners =
             own.filter { it.saidBy == null && it.facet in fields }.map { it.key }.toSet() +
                 store.corrections.marks.of(item.id).filter { it.saidBy == null }.map { it.character }
         val held =
-            store.schema.facet(asked.key)?.single == true &&
-                own.any { it.saidBy == null && it.facet == asked.key && it.added }
+            store.schema.facet(facet)?.single == true && own.any { it.saidBy == null && it.facet == facet && it.added }
         // What the agent said already, as it says it now, is not said again
-        val said = own.filter { it.facet == asked.key && it.saidBy == saidBy }.associate { it.key to it.added }
+        val said = own.filter { it.facet == facet && it.saidBy == saidBy }.associate { it.key to it.added }
         val answers = has.distinct().associateWith { true } + hasNot.distinct().associateWith { false }
         val writing =
             if (held) emptyMap() else answers.filter { (value, added) -> said[value] != added && value !in owners }
-        refuseAboveHeld(store, item.id, asked.key, own, writing)
-        writing.forEach { (value, added) -> answering.write(store, item.id, asked.key, value, added, saidBy = saidBy) }
-        if (writing.isNotEmpty()) events.publishEvent(WorkFieldChangeEvent(store.type, item.source, item.id, asked.key))
+        refuseAboveHeld(store, item.id, facet, own, writing)
+        writing.forEach { (value, added) -> write(value, added) }
+        if (writing.isNotEmpty()) events.publishEvent(WorkFieldChangeEvent(store.type, item.source, item.id, facet))
     }
 
     /**

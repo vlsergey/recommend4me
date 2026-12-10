@@ -1,9 +1,10 @@
 package io.github.vlsergey.recommend4me.scenario.catalogue
 
 import io.cucumber.java.en.Given
-import io.github.vlsergey.recommend4me.api.model.FacetCorrection
+import io.github.vlsergey.recommend4me.api.model.TagAnswer
 import io.github.vlsergey.recommend4me.background.HeldBackground
 import io.github.vlsergey.recommend4me.correction.CorrectionsController
+import io.github.vlsergey.recommend4me.correction.TagAnswersController
 import io.github.vlsergey.recommend4me.scenario.site.SiteWorkSteps
 import io.github.vlsergey.recommend4me.source.Stores
 import io.github.vlsergey.recommend4me.tag.TagRepository
@@ -20,6 +21,7 @@ class CatalogueSteps(
     private val siteWorks: SiteWorkSteps,
     private val stores: Stores,
     private val corrections: CorrectionsController,
+    private val tagAnswers: TagAnswersController,
     private val background: HeldBackground,
 ) {
     /** A work of the site: "<work>|<title>|<tags>|<annotation>[|<pairings>]". */
@@ -69,7 +71,7 @@ class CatalogueSteps(
     private fun tagged(source: String, work: String, names: List<String>) {
         val id = idOf(source, work)
         names.forEach {
-            corrections.correctFacet(source, id, FacetCorrection(TAGS, added = true, key = tagOf(source, it)))
+            tagAnswers.answerTag(source, id, TagAnswer(added = true, tag = tagOf(source, it).toLong()))
         }
         corrections.completeFacet(source, id, TAGS)
     }

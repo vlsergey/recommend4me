@@ -11,14 +11,20 @@ import org.jooq.DSLContext
 import org.jooq.impl.DSL
 
 /** The user's word that whether the work [itemId] has the value [key] of the [facet] is not clear of it. */
-data class Unknown(val itemId: Long, private val facet: String, val key: String, private val saidAt: Instant)
+data class Unknown(val itemId: Long, val facet: String, val key: String, private val saidAt: Instant)
 
 /**
  * The user's word, of the normalized works (in the dictionaries) as the items of one source see them, that whether a
  * work has a value is not clear of it — apart from the corrections: the value is asked of the work no more, and nothing
- * learns of it; the work's values stay as they were.
+ * learns of it; the work's values stay as they were. Of a facet of the [tagFacets], a word whose key is no tag's number
+ * is none, skipped as it is read.
  */
-class UnknownRepository(private val db: DSLContext, private val source: String, private val works: WorkRepository) {
+class UnknownRepository(
+    private val db: DSLContext,
+    private val source: String,
+    private val works: WorkRepository,
+    private val tagFacets: Set<String>,
+) {
 
     fun say(itemId: Long, facet: String, key: String, now: Instant) {
         val u = WORK_FACET_UNKNOWN
@@ -100,6 +106,7 @@ class UnknownRepository(private val db: DSLContext, private val source: String, 
             .on(u.WORK.eq(SITE_WORK.NORMALIZED))
             .where(SITE_WORK.SOURCE.eq(source), condition)
             .fetch { Unknown(it.value1()!!, it.value2()!!, it.value3()!!, it.value4()!!) }
+            .filter { isAnswer(tagFacets, it.facet, it.key) }
     }
 
     private companion object {

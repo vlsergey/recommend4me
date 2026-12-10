@@ -135,6 +135,7 @@
 
   const about = (facet, key) => `${facet}|${key}`;
 
+  /** An answer on a value of a field by its key or its name; not of the tags, answered on by their numbers ([answerTag]). */
   function correct(item, facet, value, added) {
     const s = item.summary;
     return api("PUT", `/api/items/${enc(s.source)}/${enc(s.item)}/corrections/facets`, { facet, ...value, added });
@@ -143,6 +144,28 @@
   function uncorrect(item, facet, key) {
     const s = item.summary;
     return api("DELETE", `/api/items/${enc(s.source)}/${enc(s.item)}/corrections/facets?facet=${enc(facet)}&key=${enc(key)}`);
+  }
+
+  /** An answer on a tag of the work: by its number ({ tag }), or a name or an entry of a catalogue — the tag found or made. */
+  function answerTag(item, tag, added) {
+    const s = item.summary;
+    return api("PUT", `/api/items/${enc(s.source)}/${enc(s.item)}/corrections/tags`, { ...tag, added });
+  }
+
+  /** The answer on a tag of the work, by its number, taken back. */
+  function takeBackTag(item, tag) {
+    const s = item.summary;
+    return api("DELETE", `/api/items/${enc(s.source)}/${enc(s.item)}/corrections/tags?tag=${enc(tag)}`);
+  }
+
+  /** The answer on a value shown [v] given: a tag — a value with its number — by its number, any other by its key. */
+  function answerValue(item, facet, v, added) {
+    return v.tag !== undefined && v.tag !== null ? answerTag(item, { tag: v.tag }, added) : correct(item, facet, { key: v.key }, added);
+  }
+
+  /** The answer on a value shown [v] taken back: a tag by its number, any other by its key. */
+  function unanswerValue(item, facet, v) {
+    return v.tag !== undefined && v.tag !== null ? takeBackTag(item, v.tag) : uncorrect(item, facet, v.key);
   }
 
   function percent(chance) {
@@ -161,16 +184,16 @@
     const on = about(facet, v.key);
     if (v.corrected && v.saidBy) {
       out.push(Object.assign(el("r4m-chance", null, t("value.agent")), { title: t("value.byAgent", { agent: v.saidBy }) }));
-      out.push(ownButton("✓", t("value.yes"), () => correct(item, facet, { key: v.key }, true), "r4m-yes", answeredShown(facet, v, true), on));
-      out.push(ownButton("✕", t("value.no"), () => correct(item, facet, { key: v.key }, false), "r4m-no", answeredShown(facet, v, false), on));
+      out.push(ownButton("✓", t("value.yes"), () => answerValue(item, facet, v, true), "r4m-yes", answeredShown(facet, v, true), on));
+      out.push(ownButton("✕", t("value.no"), () => answerValue(item, facet, v, false), "r4m-no", answeredShown(facet, v, false), on));
       return out;
     }
     if (v.corrected === "REMOVED") {
-      out.push(ownButton("↺", t("value.restore"), () => uncorrect(item, facet, v.key), "r4m-yes", unansweredShown(facet, v.key), on));
+      out.push(ownButton("↺", t("value.restore"), () => unanswerValue(item, facet, v), "r4m-yes", unansweredShown(facet, v.key), on));
       return out;
     }
     if (v.corrected === "ADDED" || v.corrected === "CONFIRMED") {
-      out.push(ownButton("✕", t(v.corrected === "ADDED" ? "value.removeAdded" : "value.unanswer"), () => uncorrect(item, facet, v.key), "r4m-undo", unansweredShown(facet, v.key), on));
+      out.push(ownButton("✕", t(v.corrected === "ADDED" ? "value.removeAdded" : "value.unanswer"), () => unanswerValue(item, facet, v), "r4m-undo", unansweredShown(facet, v.key), on));
       return out;
     }
     if (v.implied) {
@@ -181,8 +204,8 @@
       if (v.draftedFrom) out.push(draftedMark(v, facet));
       if (v.impliedByAnswer) return out;
     } else out.push(...marksOf(v, facet));
-    out.push(ownButton("✓", t("value.yes"), () => correct(item, facet, { key: v.key }, true), "r4m-yes", answeredShown(facet, v, true), on));
-    out.push(ownButton("✕", t("value.no"), () => correct(item, facet, { key: v.key }, false), "r4m-no", answeredShown(facet, v, false), on));
+    out.push(ownButton("✓", t("value.yes"), () => answerValue(item, facet, v, true), "r4m-yes", answeredShown(facet, v, true), on));
+    out.push(ownButton("✕", t("value.no"), () => answerValue(item, facet, v, false), "r4m-no", answeredShown(facet, v, false), on));
     return out;
   }
 
@@ -332,8 +355,8 @@
     const on = about(facet, v.key);
     // Answered, it stops being a suggestion: shown as the work's value the user added or rejected
     const offered = { key: v.key, name: v.name, nameKey: v.nameKey, group: v.group, tagUniverses: v.tagUniverses, offered: true };
-    chip.appendChild(ownButton("✓", t("value.yes"), () => correct(item, facet, { key: v.key }, true), "r4m-yes", answeredShown(facet, offered, true), on));
-    chip.appendChild(ownButton("✕", t("value.no"), () => correct(item, facet, { key: v.key }, false), "r4m-no", answeredShown(facet, offered, false), on));
+    chip.appendChild(ownButton("✓", t("value.yes"), () => answerValue(item, facet, v, true), "r4m-yes", answeredShown(facet, offered, true), on));
+    chip.appendChild(ownButton("✕", t("value.no"), () => answerValue(item, facet, v, false), "r4m-no", answeredShown(facet, offered, false), on));
     return withFailure(chip, on);
   }
 
@@ -345,6 +368,8 @@
     unansweredShown,
     correct,
     uncorrect,
+    answerTag,
+    answerValue,
     percent,
     answers,
     stableOrder,

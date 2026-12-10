@@ -68,7 +68,7 @@ export function FieldBlock({
     if (!corrections || !facet) return;
     setConfirming(open.length);
     try {
-      for (const v of open) await corrections.setFacet(facet.facet, { key: v.key }, true);
+      for (const v of open) await (v.tag !== undefined ? corrections.answerTag({ tag: v.tag }, true) : corrections.setFacet(facet.facet, { key: v.key }, true));
     } finally {
       setConfirming(null);
     }
@@ -194,7 +194,7 @@ export function FacetLine({
         </ValueLine>
       )}
       {search && addable && (
-        <AddFacetValue key={search.word} source={addable} corrections={corrections} word={search.word} universes={universes} onClose={() => setSearch(null)} />
+        <AddFacetValue key={search.word} source={addable} tags={f.tags === true} corrections={corrections} word={search.word} universes={universes} onClose={() => setSearch(null)} />
       )}
     </FieldBlock>
   );
@@ -345,7 +345,7 @@ function LineWithCandidates({ item, byText, offers, ...line }: LineProps & { ite
     chip: (
       <FacetValue
         facet={facet}
-        value={{ key: c.key, name: c.name, nameKey: c.nameKey, chance: c.chance ?? undefined, offered: true }}
+        value={{ key: c.key, tag: c.tag, name: c.name, nameKey: c.nameKey, chance: c.chance ?? undefined, offered: true }}
         corrections={corrections}
         tagLink={tagLink}
         mentions={mentions}

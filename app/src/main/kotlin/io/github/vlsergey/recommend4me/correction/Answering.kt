@@ -58,13 +58,35 @@ class Answering(private val events: ApplicationEventPublisher) {
     }
 
     /**
-     * The [key] of a value of the [facet] refused when the facet is of tags and the key is no tag of the dictionary: a
-     * word or a site's own key is no value of the normalized tags, and a model learnt of it offers it to every work.
+     * The answer [added] on the [tag] of the [facet] of tags written, given by [saidBy] — an AI agent, none of the
+     * owner. A tag is no value of one alone, nor a character: nothing else of the work changes with it.
      */
-    fun refuseNoTag(store: SourceStore, facet: String, key: String) {
-        if (facet in store.tagFacets && TagRepository.idOf(key)?.takeIf(store.tags::exists) == null)
-            Refusal.NO_SUCH_TAG.notFound("No tag $key of $facet")
+    fun writeTag(store: SourceStore, item: Long, facet: String, tag: Long, added: Boolean, saidBy: String? = null) =
+        store.corrections.setTag(item, facet, tag, added, Instant.now(), saidBy)
+
+    /**
+     * The answer [added] on the [value] of the [facet] an answer naming every field's values alike gives — the marking
+     * of the works —: of a facet of tags, on its [tag], by its number.
+     */
+    fun writeMarked(store: SourceStore, item: Long, facet: String, value: String, tag: Long?, added: Boolean) =
+        if (tag != null) writeTag(store, item, facet, tag, added) else write(store, item, facet, value, added)
+
+    /** The answer on the [value] of the [facet] taken back — of a facet of tags, on its [tag], by its number. */
+    fun unsetMarked(store: SourceStore, item: Long, facet: String, value: String, tag: Long?) =
+        if (tag != null) store.corrections.unsetTag(item, facet, tag)
+        else store.corrections.unsetFacet(item, facet, value)
+
+    /** The [tag] refused when it is no tag of the dictionary: a model learnt of it would offer it to every work. */
+    fun refuseNoTag(store: SourceStore, tag: Long) {
+        if (!store.tags.exists(tag)) Refusal.NO_SUCH_TAG.notFound("No tag $tag")
     }
+
+    /**
+     * The tag a value of a facet of tags is named by in an answer that names every field's values alike — the marking
+     * of the works —: its number; refused when the [key] is no number of a tag of the dictionary.
+     */
+    fun tagOf(store: SourceStore, key: String): Long =
+        TagRepository.idOf(key)?.takeIf(store.tags::exists) ?: Refusal.NO_SUCH_TAG.notFound("No tag $key")
 
     /**
      * A tag the work has by a tag under it the user confirmed is not said to be not the work's: the answer on that one

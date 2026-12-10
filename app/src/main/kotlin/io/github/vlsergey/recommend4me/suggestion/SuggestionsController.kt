@@ -30,11 +30,13 @@ fun ItemFacetSuggestions.toApi(store: SourceStore) =
             store.descriptions(facet.key, suggested.map { it.key }).let { described ->
                 suggested.map {
                     SuggestedValue(
-                        it.key,
-                        names[it.key] ?: it.key,
-                        it.chance,
-                        store.nameKey(facet.key, it.key),
-                        described[it.key],
+                        key = it.key,
+                        name = names[it.key] ?: it.key,
+                        chance = it.chance,
+                        nameKey = store.nameKey(facet.key, it.key),
+                        description = described[it.key],
+                        // Of the tags, the number an answer names the tag by
+                        tag = if (facet.key in store.tagFacets) TagRepository.idOf(it.key) else null,
                     )
                 }
             },
@@ -109,6 +111,8 @@ class SuggestionsController(
             val names = named[it.key]?.let { all -> (listOf(name) + all).distinct() }
             Candidate(
                 key = it.key,
+                // Of the tags, the number an answer names the tag by
+                tag = if (ofTags) TagRepository.idOf(it.key) else null,
                 name = name,
                 nameKey = store.nameKey(facet, it.key),
                 chance = it.chance,

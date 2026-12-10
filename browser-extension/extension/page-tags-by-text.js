@@ -9,7 +9,7 @@
   window.__recommend4mePage = window.__recommend4mePage || {};
   const r4m = window.__recommend4mePage;
   if (r4m.started) return;
-  const { api, enc, el, keyOf, render, ownButton, withFailure, answeredShown, correct, percent } = r4m;
+  const { api, enc, el, keyOf, render, ownButton, withFailure, answeredShown, answerTag, percent } = r4m;
 
   /**
    * The tags by the work's own text, by the work and the facet ([stateOf]) — another work's never shown for this
@@ -337,7 +337,7 @@
     });
     // The work has not the tag: the user's word on the facet, as ✕ of a value of it — every row of the tag leaves
     answers.appendChild(
-      ownButton(`⊘ ${t("byText.absent")}`, t("byText.absentHint"), () => correct(item, facet, { key: tag.key }, false), "r4m-button", (work, answer) => {
+      ownButton(`⊘ ${t("byText.absent")}`, t("byText.absentHint"), () => answerTag(item, { tag: tag.tag }, false), "r4m-button", (work, answer) => {
         answeredShown(facet, { key: tag.key, name: tag.name, offered: true }, false)(work, answer);
         removeByText(state, ofTag());
       }, on),

@@ -11,8 +11,9 @@ import org.jooq.impl.DSL
 /**
  * THE USER'S ANSWERS FOUND BY THE VALUES AND THE FACETS THEY ARE ON, as the items of the [source] see them: by the
  * index of the answers' facets and values, then the source's items of their works — never every answer of the source.
+ * Of a facet of the [tagFacets], a row whose key is no tag's number is no answer, skipped.
  */
-class ValueAnswers(private val db: DSLContext, private val source: String) {
+class ValueAnswers(private val db: DSLContext, private val source: String, private val tagFacets: Set<String>) {
     /**
      * The answers of every item of the source on the values [keys] of the [facet]: what holds those values; [named]
      * alone, those that name a value the user made up.
@@ -54,13 +55,20 @@ class ValueAnswers(private val db: DSLContext, private val source: String) {
             .from(WORK_FACET_CORRECTION)
             .where(WORK_FACET_CORRECTION.FACET.eq(facet), WORK_FACET_CORRECTION.NAME.containsIgnoreCase(query))
             .fetchSet { it.value1()!! }
+            .filterTo(HashSet()) { isAnswer(tagFacets, facet, it) }
 
     private fun answersWhere(condition: Condition): List<FacetCorrection> {
         val f = WORK_FACET_CORRECTION
         // The answers by the index of the values, then the source's items of their works: joined in one query, every
         // item of the source was walked to find them
         val answers =
-            db.select(f.WORK, f.FACET, f.VALUE_KEY, f.ADDED, f.NAME, f.SAID_BY).from(f).where(condition).fetch()
+            db.select(f.WORK, f.FACET, f.VALUE_KEY, f.ADDED, f.NAME, f.SAID_BY)
+                .from(f)
+                .where(condition)
+                .fetch()
+                .filter {
+                    isAnswer(tagFacets, it.value2()!!, it.value3()!!)
+                }
         if (answers.isEmpty()) return emptyList()
         // By the index of the works alone: with the source beside it, H2 walks the source's items ([SourceItems])
         val items =

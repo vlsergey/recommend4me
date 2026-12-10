@@ -84,10 +84,10 @@ object FacetValues {
 
     /**
      * The key of a value the user names: a value of the facet with that name or key, any case — or a new one, its name
-     * in lower case. Of a facet of tags, a tag of that name, any case — or a new normalized tag of that name. Of a
-     * facet of the dictionary's entries alone ([ENTRIES_ONLY]), an entry of that name, or a refusal: a name made up is
-     * a value no dictionary knows. The values of the name found by it ([ValueSearch]) — of a pairing, among those the
-     * works of the [index] of the list have —, not every value read.
+     * in lower case; of a facet of tags, none: a tag is named by [tagOfName]. Of a facet of the dictionary's entries
+     * alone ([ENTRIES_ONLY]), an entry of that name, or a refusal: a name made up is a value no dictionary knows. The
+     * values of the name found by it ([ValueSearch]) — of a pairing, among those the works of the [index] of the list
+     * have —, not every value read.
      */
     fun keyOf(
         store: SourceStore,
@@ -97,11 +97,6 @@ object FacetValues {
         name: String,
     ): String {
         val wanted = name.trim().lowercase()
-        if (facet in store.tagFacets) {
-            val found = store.tags.list.ids(TagFilter(name.trim())).map(TagRepository::key)
-            return store.names(facet, found).entries.firstOrNull { it.value.trim().lowercase() == wanted }?.key
-                ?: TagRepository.key(store.tags.create(name.trim()))
-        }
         val found = ValueSearch.keysOf(store, universes, facet, name.trim()) { pairingsOf(store, index, facet, it) }
         val known =
             used(store, facet, found + wanted)
@@ -116,6 +111,18 @@ object FacetValues {
             )
         }
         return known ?: wanted
+    }
+
+    /**
+     * The tag of the [facet] of tags the user names: a tag of that name, any case — or a new normalized tag of that
+     * name.
+     */
+    fun tagOfName(store: SourceStore, facet: String, name: String): Long {
+        val wanted = name.trim().lowercase()
+        val found = store.tags.list.ids(TagFilter(name.trim()))
+        val names = store.names(facet, found.map(TagRepository::key))
+        return found.firstOrNull { names[TagRepository.key(it)]?.trim()?.lowercase() == wanted }
+            ?: store.tags.create(name.trim())
     }
 
     /**

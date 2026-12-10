@@ -30,6 +30,7 @@ class TagsByTextController(private val stores: Stores, private val tags: TextTag
                     list.tags.map {
                         TagByText(
                             key = it.key,
+                            tag = it.key.toLong(),
                             name = names[it.key] ?: it.key,
                             closeness = it.closeness,
                             part = it.partId,
