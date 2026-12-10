@@ -242,8 +242,11 @@ internal class FacetFitting(
         val millis = System.currentTimeMillis() - started
         val fit = SuggesterFit(fresh.report, millis, portions.items, side.values.size)
         val model = fresh.model(side.task())
-        // Of what its folds said of the values the user answered on; of a fitting that held none out, the one kept
-        val kept = store.suggestions.scoring(facet.key)?.calibration
+        // Of what its folds said of the values the user answered on; of a fitting that held none out, the one kept of
+        // the same suggester alone, another's made of the scale of its own scores: of the tests' counting, which holds
+        // nothing out, chosen after bilinear-2, the tag "w" the user said no to six times was 0.515 by bilinear-2's
+        // calibration of some runs (facet-suggesters.feature)
+        val kept = store.suggestions.scoring(facet.key)?.takeIf { it.suggester == suggester.id }?.calibration
         val calibration =
             fresh.heldOut?.let { held ->
                 val answered = portions.answered(held)
