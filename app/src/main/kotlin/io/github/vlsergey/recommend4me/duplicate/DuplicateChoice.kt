@@ -42,8 +42,12 @@ class DuplicateChoice internal constructor(private val db: DSLContext) {
         laps.lap("counted")
         val field = keyOf(choice.sort)
         val key = field.desc()
-        // Of the open pairs alone, the word first — none, of every one — as their index has it: walked, not sorted
-        val order: List<SortField<*>> = if (choice.answers.isEmpty()) listOf(c.ANSWER.asc(), key) else listOf(key)
+        // Of the open pairs alone, the word first — none, of every one — as their index has it: walked, not sorted.
+        // The pair's own key last: of pairs of one key, an order the database keeps from one page to the next — without
+        // it, a pair may stand on two pages and another on none
+        val pair = listOf(c.SOURCE.asc(), c.ITEM_ID.asc(), c.OTHER_SOURCE.asc(), c.OTHER_ITEM_ID.asc())
+        val order: List<SortField<*>> =
+            (if (choice.answers.isEmpty()) listOf(c.ANSWER.asc(), key) else listOf(key)) + pair
         val rows =
             db.select(c.SOURCE, c.ITEM_ID, c.OTHER_SOURCE, c.OTHER_ITEM_ID, c.ANSWER, c.ANSWER_DERIVED, field)
                 .from(c)
