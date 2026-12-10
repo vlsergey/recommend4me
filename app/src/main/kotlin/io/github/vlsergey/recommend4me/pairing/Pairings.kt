@@ -2,7 +2,6 @@ package io.github.vlsergey.recommend4me.pairing
 
 import io.github.vlsergey.recommend4me.api.model.Pairing
 import io.github.vlsergey.recommend4me.api.model.PairingCharacter
-import io.github.vlsergey.recommend4me.database.Which
 import io.github.vlsergey.recommend4me.refusal.Refusal
 import io.github.vlsergey.recommend4me.source.Stores
 import io.github.vlsergey.recommend4me.source.TypeStore
@@ -61,7 +60,11 @@ class Pairings(
                 // The answers on the pairings alone, by the index of the values; of one pairing, by its key
                 val answers =
                     if (one == null) s.corrections.onValues.ofFacet(UniverseFacets.PAIRINGS)
-                    else s.corrections.onValues.facetsWith(UniverseFacets.PAIRINGS, listOf(ValueKey.Word(one)))
+                    else
+                        s.corrections.onValues.facetsWith(
+                            UniverseFacets.PAIRINGS,
+                            listOfNotNull(ValueKey.Pairing.read(one)),
+                        )
                 answers.forEach { c -> (if (c.added) out.yes else out.no).merge(c.key.text, 1, Int::plus) }
                 val unknown =
                     if (one == null) s.unknowns.ofFacet(UniverseFacets.PAIRINGS)
@@ -100,7 +103,7 @@ class Pairings(
         if (keys.isEmpty()) return emptyList()
         val members = keys.associateWith { UniverseFacet.members(it)!! }
         val characters = members.values.flatMap { it.toList() }.distinct()
-        val named = dictionary.universes.names.characterNames(Which.of(characters))
+        val named = dictionary.universes.names.characterNames(characters)
         val universesOf = dictionary.universes.characterUniverses(characters)
         val universeNames = dictionary.universes.shown.of(characters.flatMap { universesOf[it].orEmpty() }.distinct())
         val names = dictionary.sources.firstOrNull()?.names(UniverseFacets.PAIRINGS, keys).orEmpty()
@@ -111,7 +114,7 @@ class Pairings(
             val ofPair =
                 listOf(a, b).map { c ->
                     PairingCharacter(
-                        c,
+                        c.toLong(),
                         named[c]?.first ?: UniverseFacet.ORIGINAL_CHARACTERS[c] ?: c,
                         UniverseFacet.originalCharacterKey(c),
                     )

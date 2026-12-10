@@ -416,3 +416,25 @@ Feature: The notes and the decisions of the AI agents
     Then the answers on the work "au1" of "notesite" are said by:
       | field    | value      | by       | answer |
       | universe | U3 of fake | the user | no     |
+
+  Scenario: The character a statement was found saying merged into another: the statement says the one kept
+    Given the user adds the universe "U6" of "fake"
+    And the extension sends the works of "notesite":
+      | work | title     | tags   | annotation                    |
+      | mk1  | The owl   | mkcity | The Night Owl leaps at night. |
+    And the user answers on the works "mk1" of "notesite":
+      | field    | value      | answer |
+      | universe | U6 of fake | yes    |
+    When a reader says of the work "mk1" of "notesite":
+      | field      | group | role    | text                | quote                         | part |
+      | characters |       | central | The Night Owl leaps | The Night Owl leaps at night. | p0   |
+    And the matcher finds the statement "The Night Owl leaps" of the work "mk1" of "notesite" said by:
+      | fake:M1 |
+    # The hero and the person behind the mask one, the user saying which: the statement and the answer of the one kept
+    When the user says the character "M2" of the entry "U6" of "fake" is the character
+    Then the statements of the work "mk1" of "notesite" are:
+      | field      | text                | values    |
+      | characters | The Night Owl leaps | Owen Hart |
+    And the answers on the work "mk1" of "notesite" are said by:
+      | field      | value   | by                        | answer |
+      | characters | fake:M2 | ai-notes/matcher-of-tests | yes    |

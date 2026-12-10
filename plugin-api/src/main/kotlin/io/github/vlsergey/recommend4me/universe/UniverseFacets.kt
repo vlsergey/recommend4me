@@ -16,8 +16,10 @@ import io.github.vlsergey.recommend4me.source.FacetRole
  *   alternative history and an original work have none;
  * - [CHARACTERS]: its main characters, of those universes;
  * - [SECONDARY_CHARACTERS]: its secondary characters, of those universes — never one of its main ones;
- * - [PAIRINGS]: its pairings, each two of its characters ("pair:<character>|<character>", the two in the order of their
- *   keys).
+ * - [PAIRINGS]: its pairings, each two of its characters ("<character>|<character>", the numbers of their normalized
+ *   characters, the lesser first).
+ *
+ * A character is the application's normalized character, by its number, whichever catalogue or site named it.
  *
  * Of the last three the site gives none: the user links a work, the model works the rest out from the line the site
  * writes the characters and pairings in
@@ -59,8 +61,11 @@ object UniverseFacets {
     const val SECONDARY_CHARACTERS = "secondary-characters"
     const val PAIRINGS = "pairings"
 
-    /** The value of a pairing of the characters [a] and [b] (values of [CHARACTERS]): one whatever their order. */
-    fun pairing(a: String, b: String): String = listOf(a, b).sorted().let { (x, y) -> "pair:$x|$y" }
+    /**
+     * The value of a pairing of the characters [a] and [b] (the numbers of their normalized characters, values of
+     * [CHARACTERS]): one whatever their order, the lesser first.
+     */
+    fun pairing(a: Long, b: Long): String = if (a <= b) "$a|$b" else "$b|$a"
 
     /**
      * The fandoms as a site writes them: the site's word of what the universes of the work are, shown above them. No

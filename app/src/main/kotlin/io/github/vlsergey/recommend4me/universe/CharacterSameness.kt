@@ -1,6 +1,8 @@
 package io.github.vlsergey.recommend4me.universe
 
+import io.github.vlsergey.recommend4me.character.CharacterAnswersMerge
 import io.github.vlsergey.recommend4me.character.CharacterEntries
+import io.github.vlsergey.recommend4me.character.CharacterMerged
 import io.github.vlsergey.recommend4me.database.dictionaries.tables.references.UNIVERSE_CHARACTER
 import io.github.vlsergey.recommend4me.database.dictionaries.tables.references.UNIVERSE_CHARACTER_CHOICE
 import io.github.vlsergey.recommend4me.draft.DictionaryChanges
@@ -13,25 +15,26 @@ import org.jooq.DSLContext
  * pseudonym and its bearer, a form and the one taking it — two entries the catalogue says are the same
  * ([UniverseCharacter.sameAs]), each the other's only such entry within the universe, both kept as characters — are one
  * character, shown as the one the catalogue tells the real name ([UniverseCharacter.realName]), the other merged into
- * it ([CharacterMains]); of two the catalogue cannot tell apart, the user says which, or that they are two. The user's
- * word on a pair comes first, at every reading of the universe anew. What is decided is kept with the entries
- * (universe_character.main_id): decided anew as the universe's characters are read, as the user's words on its classes,
- * its entries or a pair change — never at a reading of a work.
+ * it, one normalized character ([CharacterEntries]); of two the catalogue cannot tell apart, the user says which, or
+ * that they are two. The user's word on a pair comes first, at every reading of the universe anew. What is decided is
+ * kept with the entries (universe_character.main_id): decided anew as the universe's characters are read, as the user's
+ * words on its classes, its entries or a pair change — never at a reading of a work.
  */
 class CharacterSameness(private val db: DSLContext, private val entries: UniverseEntries) {
 
     /**
      * The entry every entry of the universe [key] is merged into decided anew — by the user's word on its pair, else by
      * the catalogue's —, of the entries kept as characters; the works of the universe told their characters changed
-     * when any is merged otherwise than it was.
+     * when any is merged otherwise than it was. The normalized characters merged so, the answers on them moved — for
+     * the caller to tell.
      */
-    fun decide(key: UniverseKey) {
+    fun decide(key: UniverseKey): List<CharacterMerged> {
         val kept = entries.of(key.catalogue, key.id)
         val mains = mainsOf(kept)
         val was = kept.mapNotNull { e -> e.same.main?.let { e.character.id to it } }.toMap()
-        if (mains == was) return
+        if (mains == was) return emptyList()
         val c = UNIVERSE_CHARACTER
-        db.transaction { tx ->
+        return db.transactionResult { tx ->
             val t = tx.dsl()
             t.update(c)
                 .setNull(c.MAIN_ID)
@@ -43,7 +46,7 @@ class CharacterSameness(private val db: DSLContext, private val entries: Univers
                     .where(c.CATALOGUE.eq(key.catalogue), c.UNIVERSE_ID.eq(key.id), c.CHARACTER_ID.eq(other))
                     .execute()
             }
-            joined(t, key.catalogue, mains, was)
+            val merged = joined(t, key.catalogue, mains, was)
             // The works of the universes bound to the entry written anew in the index of the list: their characters
             DictionaryChanges(t)
                 .values(
@@ -51,6 +54,7 @@ class CharacterSameness(private val db: DSLContext, private val entries: Univers
                     FandomEntries(t).fandomsOf(key).map(FandomRepository::value),
                     Instant.now(),
                 )
+            merged
         }
     }
 
@@ -58,9 +62,15 @@ class CharacterSameness(private val db: DSLContext, private val entries: Univers
      * The normalized characters of the entries of the [catalogue] joined as their entries are merged now ([mains]: the
      * entry to the one it is merged into) — of two, the one of the entry merged into kept — and parted as they were and
      * are no more ([was]), an entry merged in another universe still one character: the entry merged gets a character
-     * of its own, what was said of the two staying with the one it was merged into.
+     * of its own, what was said of the two staying with the one it was merged into. The characters merged, the answers
+     * on them moved to the one kept ([CharacterAnswersMerge]).
      */
-    private fun joined(t: DSLContext, catalogue: String, mains: Map<String, String>, was: Map<String, String>) {
+    private fun joined(
+        t: DSLContext,
+        catalogue: String,
+        mains: Map<String, String>,
+        was: Map<String, String>,
+    ): List<CharacterMerged> {
         val entries = CharacterEntries(t)
         entries.bind(catalogue, mains.keys + mains.values + was.keys + was.values)
         val c = UNIVERSE_CHARACTER
@@ -70,9 +80,13 @@ class CharacterSameness(private val db: DSLContext, private val entries: Univers
                 !t.fetchExists(c, c.CATALOGUE.eq(catalogue), c.CHARACTER_ID.eq(other), c.MAIN_ID.isNotNull)
             }
             .forEach { entries.part(catalogue, it) }
-        mains.forEach { (other, main) ->
+        return mains.mapNotNull { (other, main) ->
             val bound = entries.of(catalogue, listOf(other, main))
-            entries.merge(bound.getValue(other), bound.getValue(main))
+            val from = bound.getValue(other)
+            val into = bound.getValue(main)
+            if (from == into) return@mapNotNull null
+            entries.merge(from, into)
+            CharacterAnswersMerge.merged(t, from, into)
         }
     }
 
@@ -81,7 +95,7 @@ class CharacterSameness(private val db: DSLContext, private val entries: Univers
      * of the two — is the character, the other merged into it; null, they are two characters. Refused
      * ([NoSuchElementException]) of an entry of no pair.
      */
-    fun choose(key: UniverseKey, character: String, main: String?) {
+    fun choose(key: UniverseKey, character: String, main: String?): List<CharacterMerged> {
         val (a, b) = pairOf(key, character)
         val words =
             if (main == null) mapOf(a to a, b to b)
@@ -101,11 +115,11 @@ class CharacterSameness(private val db: DSLContext, private val entries: Univers
                     .execute()
             }
         }
-        decide(key)
+        return decide(key)
     }
 
     /** The user's word on the pair of the entry [character] of the universe [key] taken back: the catalogue decides. */
-    fun reset(key: UniverseKey, character: String) {
+    fun reset(key: UniverseKey, character: String): List<CharacterMerged> {
         val pair = pairOf(key, character).toList()
         val ch = UNIVERSE_CHARACTER_CHOICE
         db.transaction { tx ->
@@ -116,7 +130,7 @@ class CharacterSameness(private val db: DSLContext, private val entries: Univers
                 .execute()
             UniverseEntries.unsaid(t, key, pair)
         }
-        decide(key)
+        return decide(key)
     }
 
     /** The entry [character] of the universe [key] and the one it is one character with, by the catalogue's word. */
@@ -213,6 +227,7 @@ class CharacterSameness(private val db: DSLContext, private val entries: Univers
                     e.choice,
                     e.localName,
                     e.same,
+                    e.number,
                 )
             }
         }

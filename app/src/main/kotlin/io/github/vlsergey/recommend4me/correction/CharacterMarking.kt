@@ -27,19 +27,17 @@ class CharacterMarking {
      * set, an agent's mark the owner's. A character the work has not by an answer is answered as the work's first, as
      * the owner's.
      */
-    fun markByOwner(store: SourceStore, item: Long, facet: String, character: String, tag: String, marked: Boolean) {
+    fun markByOwner(store: SourceStore, item: Long, facet: String, character: Long, tag: String, marked: Boolean) {
         if (facet !in UniverseFacet.CHARACTER_FACETS) throw noCharacter(item, character)
         val id = tagOf(store, tag)
-        val answer = store.corrections.facetsOf(item).firstOrNull { it.facet == facet && it.key.text == character }
-        // Of the answer as it was given: on an entry merged into the character, maybe (#158)
-        val given = answer?.stored?.text ?: character
+        val value = ValueKey.Character(character)
+        val answer = store.corrections.facetsOf(item).firstOrNull { it.facet == facet && it.key == value }
         if (!marked) {
-            store.corrections.marks.unset(item, facet, given, id)
+            store.corrections.marks.unset(item, facet, character, id)
             return
         }
-        if (answer?.added != true)
-            store.corrections.setFacet(item, facet, character, true, answer?.name, Instant.now(), null)
-        store.corrections.marks.set(item, facet, given, id, null, Instant.now())
+        if (answer?.added != true) store.corrections.setNormative(item, facet, value, true, Instant.now(), null)
+        store.corrections.marks.set(item, facet, character, id, null, Instant.now())
     }
 
     /**
@@ -51,24 +49,22 @@ class CharacterMarking {
     fun markByAgent(
         store: SourceStore,
         item: Long,
-        character: String,
+        character: Long,
         tags: Collection<String>,
         saidBy: String,
     ): Marked {
         val answer =
             store.corrections.facetsOf(item).firstOrNull {
-                it.facet in UniverseFacet.CHARACTER_FACETS && it.key.text == character && it.added
+                it.facet in UniverseFacet.CHARACTER_FACETS && it.key.character == character && it.added
             } ?: throw noCharacter(item, character)
         val facet = answer.facet
         val ids = tags.distinct().map { tagOf(store, it) }
         val now = Instant.now()
         val own = store.corrections.marks.of(item).filter { it.facet == facet && it.character == character }
         val owners = own.filter { it.saidBy == null }.map { it.tag }.toSet()
-        // Set and taken back on the answer as it was given: on an entry merged into the character, maybe (#158)
         own.filter { it.saidBy != null && it.tag !in ids }
-            .forEach { store.corrections.marks.unset(item, facet, answer.stored.text, it.tag) }
-        ids.filter { it !in owners }
-            .forEach { store.corrections.marks.set(item, facet, answer.stored.text, it, saidBy, now) }
+            .forEach { store.corrections.marks.unset(item, facet, character, it.tag) }
+        ids.filter { it !in owners }.forEach { store.corrections.marks.set(item, facet, character, it, saidBy, now) }
         return Marked(facet, store.corrections.marks.of(item).filter { it.character == character })
     }
 
@@ -88,7 +84,7 @@ class CharacterMarking {
         return id
     }
 
-    private fun noCharacter(item: Long, character: String) =
+    private fun noCharacter(item: Long, character: Long) =
         Refusal.MARK_OF_NO_CHARACTER.refuse(
             HttpStatus.CONFLICT,
             "The work of $item has not the character $character by an answer: it carries no marks",
@@ -102,19 +98,19 @@ class CharacterMarking {
         fun shown(store: SourceStore, marks: List<CharacterMark>): ShownMarks {
             if (marks.isEmpty()) return ShownMarks(emptyMap(), emptySet())
             val tags = store.tags.stats.shown(Which.of(marks.map { TagRepository.key(it.tag) }.distinct()))
-            val characters = store.names(UniverseFacets.CHARACTERS, marks.map { it.character }.distinct())
+            val characters = store.names(UniverseFacets.CHARACTERS, marks.map { it.character.toString() }.distinct())
             val byCharacter =
-                marks.groupBy({ it.character }) {
+                marks.groupBy({ it.character.toString() }) {
                     val tag = TagRepository.key(it.tag)
                     ShownMark(
                         character = it.character,
-                        characterName = characters[it.character] ?: it.character,
+                        characterName = characters[it.character.toString()] ?: it.character.toString(),
                         tag = tag,
                         name = tags[tag] ?: tag,
                         saidBy = it.saidBy,
                     )
                 }
-            return ShownMarks(byCharacter, marks.map { it.facet to it.character }.toSet())
+            return ShownMarks(byCharacter, marks.map { it.facet to it.character.toString() }.toSet())
         }
     }
 }

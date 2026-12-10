@@ -1,5 +1,6 @@
 package io.github.vlsergey.recommend4me.universe
 
+import io.github.vlsergey.recommend4me.character.CharacterMerged
 import io.github.vlsergey.recommend4me.database.Which
 import io.github.vlsergey.recommend4me.database.WholeKeys
 import io.github.vlsergey.recommend4me.database.WholeReads
@@ -54,7 +55,13 @@ class KeptEntry(
     val localName: String?,
     /** What the catalogue says of it beside the other entries of the universe, and how it is shown. */
     val same: SameEntry,
+    /** The number of the normalized character it is of; none of an entry bound to none yet. */
+    val number: Long?,
 ) {
+    /** The character as a value of the works' facets of characters: its number written out; none of no number. */
+    val value: String?
+        get() = number?.toString()
+
     /** A character of the universe: kept, and merged into no other entry. */
     val shown: Boolean
         get() = included && same.main == null
@@ -187,7 +194,7 @@ class UniverseRepository(
      * Adds the universe, or refreshes it: its name and every entry replaced by what the catalogue says now, with the
      * [classes] of the entries and their statements of [properties], the ones asked for; the user's words on its
      * classes and entries stay. Its entries of one character merged as the catalogue and the user say
-     * ([CharacterSameness]).
+     * ([CharacterSameness]): the normalized characters merged so, for the caller to tell.
      */
     fun save(
         catalogue: String,
@@ -196,9 +203,9 @@ class UniverseRepository(
         classes: List<UniverseClass>,
         properties: Set<String>,
         now: Instant,
-    ) {
+    ): List<CharacterMerged> {
         fromCatalogue.write(catalogue, entry, characters, classes, properties, now)
-        sameness.decide(UniverseKey(catalogue, entry.id))
+        return sameness.decide(UniverseKey(catalogue, entry.id))
     }
 
     /** Adds the entry, or refreshes it, its characters not read: those kept before stay as they are. */

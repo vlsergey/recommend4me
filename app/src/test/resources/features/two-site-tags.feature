@@ -136,11 +136,12 @@ Feature: The tags of two sites
       | work | title   | tags  |
       | n1   | Wizards | magic |
     Then adding to the work "n1" of "alpha" the universe named "Saga Nobody Wrote" is refused, no value of the dictionary
-    And adding to the work "n1" of "alpha" the "pairings" named "Saga Nobody Wrote" is refused, no value of the dictionary
+    # A pairing is answered on by its two characters: by a name, never
+    And adding to the work "n1" of "alpha" the "pairings" named "Saga Nobody Wrote" is refused: characterField
     And the user said nothing of the "universe" of the work "n1" of "alpha"
     And the user said nothing of the "pairings" of the work "n1" of "alpha"
     # A character may be named as the work names it
     When the user answers on the works of "alpha":
       | work | field      | value   | answer |
       | n1   | characters | Neville | yes    |
-    Then the user's one word on the "characters" of the work "n1" of "alpha" is that it has "neville"
+    Then the user's one word on the "characters" of the work "n1" of "alpha" is that it has "Neville"

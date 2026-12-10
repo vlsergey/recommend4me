@@ -17,18 +17,18 @@ import org.jooq.impl.DSL
  */
 internal object EntryAnswers {
 
-    /** The works of the answers on the characters [going] of the [catalogue] and on their pairings: one an answer. */
-    fun worksOf(db: DSLContext, catalogue: String, going: List<String>): List<Long> = TABLES.flatMap { table ->
-        conditionsOf(table, catalogue, going).flatMap { on ->
+    /** The works of the answers on the characters [going] (by their numbers) and on their pairings: one an answer. */
+    fun worksOf(db: DSLContext, going: Collection<Long>): List<Long> = TABLES.flatMap { table ->
+        conditionsOf(table, going).flatMap { on ->
             db.select(table.work).from(table.table).where(on).fetch { it.value1()!! }
         }
     }
 
-    /** The answers on the characters [going] of the [catalogue] and on their pairings taken back; their works. */
-    fun drop(t: DSLContext, catalogue: String, going: List<String>): Set<Long> =
+    /** The answers on the characters [going] (by their numbers) and on their pairings taken back; their works. */
+    fun drop(t: DSLContext, going: Collection<Long>): Set<Long> =
         // The marks of the characters going first: they stand on the answers on them
         (listOf(MARKS) + TABLES).flatMapTo(HashSet()) { table ->
-            conditionsOf(table, catalogue, going).flatMap { on ->
+            conditionsOf(table, going).flatMap { on ->
                 t.select(table.work)
                     .from(table.table)
                     .where(on)
@@ -40,13 +40,13 @@ internal object EntryAnswers {
         }
 
     /** The conditions of the answers of the [table] on the characters [going] and on the pairings of any of them. */
-    private fun conditionsOf(table: AnswerTable, catalogue: String, going: List<String>): List<Condition> =
+    private fun conditionsOf(table: AnswerTable, going: Collection<Long>): List<Condition> =
         going
-            .map { UniverseFacet.valueOf(catalogue, it) }
+            .map { it.toString() }
             .chunked(CHUNK)
             .flatMap { values ->
                 val pairings = values.flatMap { v ->
-                    listOf(table.value.startsWith("pair:$v|"), table.value.endsWith("|$v"))
+                    listOf(table.value.startsWith("$v|"), table.value.endsWith("|$v"))
                 }
                 UniverseFacet.CHARACTER_FACETS.map { WholeKeys.of(table.facet, table.value, it, values) } +
                     table.facet.eq(UniverseFacets.PAIRINGS).and(DSL.or(pairings))

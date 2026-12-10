@@ -246,6 +246,9 @@ internal class ShownFacets(
                 tag = key.tag,
                 // Of the universes, the number an answer names the universe by
                 universe = key.universe,
+                // Of the characters and the pairings, the numbers an answer names them by
+                character = key.character,
+                pairing = key.pairing?.toList(),
                 name = name,
                 nameKey = store.nameKey(def.key, key.text),
                 corrected = corrected,

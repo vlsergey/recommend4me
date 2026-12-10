@@ -38,7 +38,7 @@ class AgentAnswers(private val answering: Answering, private val events: Applica
         val fields = setOfNotNull(facet, UniverseFacet.otherCharacters(facet))
         val owners =
             own.filter { it.saidBy == null && it.facet in fields }.map { it.key.text }.toSet() +
-                store.corrections.marks.of(item.id).filter { it.saidBy == null }.map { it.character }
+                store.corrections.marks.of(item.id).filter { it.saidBy == null }.map { it.character.toString() }
         val held =
             store.schema.facet(facet)?.single == true && own.any { it.saidBy == null && it.facet == facet && it.added }
         // What the agent said already, as it says it now, is not said again

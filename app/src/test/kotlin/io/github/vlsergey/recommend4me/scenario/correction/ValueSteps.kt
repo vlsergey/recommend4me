@@ -7,6 +7,7 @@ import io.github.vlsergey.recommend4me.item.FiltersController
 import io.github.vlsergey.recommend4me.item.SearchController
 import io.github.vlsergey.recommend4me.refusal.Refusal
 import io.github.vlsergey.recommend4me.refusal.Refused
+import io.github.vlsergey.recommend4me.scenario.character.characterRef
 import io.github.vlsergey.recommend4me.source.Stores
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -26,11 +27,12 @@ class ValueSteps(
     private fun idOf(source: String, work: String): Long =
         stores.source(source)?.items?.idOf(work) ?: error("$source has no work $work")
 
-    @Then("adding to the work {string} of {string} the {string} named {string} is refused, no value of the dictionary")
-    fun refused(work: String, source: String, facet: String, name: String) {
+    /** A value named by its name, answered on as any field's is, refused: by the code of the refusal [code]. */
+    @Then("adding to the work {string} of {string} the {string} named {string} is refused: {word}")
+    fun refused(work: String, source: String, facet: String, name: String, code: String) {
         val named = FacetCorrection(facet = facet, added = true, name = name)
         val refused = assertFailsWith<Refused> { corrections.correctFacet(source, idOf(source, work), named) }
-        assertEquals(Refusal.NOT_IN_DICTIONARY, refused.refusal)
+        assertEquals(code, refused.refusal.code)
     }
 
     /** A site's field is the site's word: not answered on, the refusal worded by its key and the field's. */
@@ -65,15 +67,18 @@ class ValueSteps(
      * "weighed by the models of the sites" (yes, no).
      */
     @Then("the values of the {string} of {string} found by {string} to add to a work include {string}")
-    fun foundToAdd(facet: String, source: String, piece: String, key: String) {
-        val found = search.listFacetValues(source, facet, piece, ALL).body!!.map { it.key }
-        assertTrue(key in found, "$key among $found")
+    fun foundToAdd(facet: String, source: String, piece: String, ref: String) {
+        val found = search.listFacetValues(source, facet, piece, ALL).body!!.map { stores.characterRef(facet, it.key) }
+        assertTrue(ref in found, "$ref among $found")
     }
 
     @Then("the filter of the {string} of {string} found by {string} lists {string}")
-    fun foundInFilter(facet: String, type: String, piece: String, key: String) {
-        val found = filters.listFilterValues(type, facet, piece, 0, ALL, null).body!!.propertyValues.map { it.key }
-        assertTrue(key in found, "$key among $found")
+    fun foundInFilter(facet: String, type: String, piece: String, ref: String) {
+        val found =
+            filters.listFilterValues(type, facet, piece, 0, ALL, null).body!!.propertyValues.map {
+                stores.characterRef(facet, it.key)
+            }
+        assertTrue(ref in found, "$ref among $found")
     }
 
     private companion object {

@@ -1,6 +1,7 @@
 package io.github.vlsergey.recommend4me.cast
 
 import io.github.vlsergey.recommend4me.suggestion.InputBlock
+import java.util.IdentityHashMap
 
 /**
  * WHAT THE WORKS' LINES OF CHARACTERS AND PAIRINGS MAKE OF A FACET'S TASK, BY THE WAY CHOSEN ([CastAsked]): its
@@ -27,10 +28,16 @@ internal class TaskCast(
             val ofEntries = asked.entries + "\u0001"
             val entries = context.map { row -> row.filter { it.startsWith(ofEntries) } }
             val line = inputs.firstOrNull { it.name == asked.line }
-            val read =
-                asked.reader.read(
-                    CastWorks(casts, line, entries, vectors, ids.map { asked.characters(it) }, asked.paired)
-                )
+            // The characters by their numbers, a map of the vocabulary's made once for every work sharing it
+            val byNumber = IdentityHashMap<Map<String, List<String>>, Map<Long, List<String>>>()
+            val characters = ids.map { id ->
+                asked.characters(id)?.let { named ->
+                    byNumber.getOrPut(named) {
+                        named.entries.mapNotNull { (k, v) -> k.toLongOrNull()?.let { it to v } }.toMap()
+                    }
+                }
+            }
+            val read = asked.reader.read(CastWorks(casts, line, entries, vectors, characters, asked.paired))
             require(read.context.size == ids.size) {
                 "${asked.reader.id}: ${read.context.size} contexts of ${ids.size} works"
             }

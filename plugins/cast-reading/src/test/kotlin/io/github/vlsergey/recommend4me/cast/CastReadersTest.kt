@@ -23,11 +23,11 @@ class CastReadersTest {
     private val characters =
         listOf(
             mapOf(
-                "hp:harry" to listOf("Гарри Поттер", "Harry Potter"),
-                "hp:draco" to listOf("Драко Малфой"),
-                "hp:hermione" to listOf("Гермиона Грейнджер", "Hermione"),
+                11L to listOf("Гарри Поттер", "Harry Potter"),
+                13L to listOf("Драко Малфой"),
+                14L to listOf("Гермиона Грейнджер", "Hermione"),
                 // A namesake: one name, two characters
-                "hp:harry2" to listOf("гарри поттер"),
+                12L to listOf("гарри поттер"),
             ),
             null,
         )
@@ -113,11 +113,11 @@ class CastReadersTest {
     fun `the names found in the dictionary name its characters, every namesake, and their pairings`() {
         val reader = DictionaryNames()
         val ofCharacters = reader.read(works()).named
-        assertEquals(setOf("hp:harry", "hp:harry2", "hp:draco", "hp:hermione"), ofCharacters[0].toSet())
+        assertEquals(setOf("11", "12", "13", "14"), ofCharacters[0].toSet())
         assertTrue(ofCharacters[1].isEmpty())
         val ofPairings = reader.read(works(paired = true)).named
         assertEquals(
-            setOf(UniverseFacets.pairing("hp:harry", "hp:draco"), UniverseFacets.pairing("hp:harry2", "hp:draco")),
+            setOf(UniverseFacets.pairing(11L, 13L), UniverseFacets.pairing(12L, 13L)),
             ofPairings[0].toSet(),
         )
     }

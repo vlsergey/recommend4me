@@ -11,6 +11,8 @@ import io.github.vlsergey.recommend4me.api.model.MarkingItem
 import io.github.vlsergey.recommend4me.api.model.MarkingOrder
 import io.github.vlsergey.recommend4me.marking.MarkingController
 import io.github.vlsergey.recommend4me.pairing.PairingsController
+import io.github.vlsergey.recommend4me.scenario.character.characterKey
+import io.github.vlsergey.recommend4me.scenario.character.characterRef
 import io.github.vlsergey.recommend4me.source.Stores
 import io.github.vlsergey.recommend4me.universe.UniverseFacets
 import kotlin.test.assertEquals
@@ -40,13 +42,13 @@ class MarkingSteps(
      * or none.
      */
     @Then("the pairing {string} shows:")
-    fun pairing(pairing: String, rows: DataTable) {
-        val made = pairings.getPairing(pairing).body!!
+    fun pairing(ref: String, rows: DataTable) {
+        val made = pairings.getPairing(pairingOf(ref)).body!!
         val counts = listOf(made.yes, made.no, made.unknown)
         val since = counts.zip(counted.getOrPut(made.key) { counts }) { now, then -> "${now - then}" }
         val facts: Map<String, () -> String> =
             mapOf(
-                "key" to { made.key },
+                "key" to { stores.characterRef(UniverseFacets.PAIRINGS, made.key) },
                 "characters" to { made.characters.map { it.name }.sorted().joinToString(", ") },
                 "in the list of pairings" to
                     {
@@ -78,7 +80,8 @@ class MarkingSteps(
      * <yes, no, unclear>", "not listed" — in every order of the works to mark the same.
      */
     @Then("the works of {string} to mark by the pairing {string} are, in every order:")
-    fun toMark(source: String, pairing: String, rows: DataTable) {
+    fun toMark(source: String, ref: String, rows: DataTable) {
+        val pairing = pairingOf(ref)
         val wanted = rows.asMaps().associate { idOf(source, it.getValue("work")!!) to it.getValue("listed")!! }
         val unanswered = toMark(pairing, false).map { it.item }.toSet()
         MarkingOrder.entries.forEach { order ->
@@ -99,7 +102,8 @@ class MarkingSteps(
      * "linked to" ("<work> of <site>"); the columns of the table alone, an empty cell unchecked.
      */
     @Then("the cards to mark by the {word} {string} show the works of {string}:")
-    fun cards(facet: String, value: String, source: String, rows: DataTable) {
+    fun cards(facet: String, ref: String, source: String, rows: DataTable) {
+        val value = stores.characterKey(facet, ref)
         val wanted = rows.asMaps()
         val ids = wanted.map { idOf(source, it.getValue("work")!!) }
         val read =
@@ -128,7 +132,8 @@ class MarkingSteps(
 
     /** The user's words on the works of the site by the pairing, a row a work: yes, no, unclear, taken back. */
     @When("the user marks the works of {string} by the pairing {string}:")
-    fun marks(source: String, pairing: String, rows: DataTable) =
+    fun marks(source: String, ref: String, rows: DataTable) {
+        val pairing = pairingOf(ref)
         rows.asMaps().forEach { row ->
             val id = idOf(source, row.getValue("work")!!)
             when (val answer = row.getValue("answer")) {
@@ -139,6 +144,10 @@ class MarkingSteps(
                 }
             }
         }
+    }
+
+    /** The key of the pairing a scenario names by its two characters ([characterKey]). */
+    private fun pairingOf(ref: String) = stores.characterKey(UniverseFacets.PAIRINGS, ref)
 
     private companion object {
         /** A page holding every work of the scenario to mark. */

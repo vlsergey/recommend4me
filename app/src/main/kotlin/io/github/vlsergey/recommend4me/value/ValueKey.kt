@@ -6,12 +6,13 @@ import io.github.vlsergey.recommend4me.universe.UniverseFacets
 
 /**
  * THE KEY OF A VALUE OF A FACET AS THE APPLICATION HOLDS IT (owner, 2026-12-10: the tags are numbers inside the facet
- * engine too; "the universes are numbers, normative"): of a facet of tags the tag's number ([Tag]), of the universes
- * the normalized fandom's number ([Universe]), of any other facet its word ([Word]) — what a facet's values are is told
- * by its definition ([ValueKind.of]). A value is written out as a string ([text]) at three places alone: the generic
- * API of the suggesters (the task's keys and the keys of a model kept), the rows of the databases keeping it and the
- * generic `key` of the application's API; a string read there is made a key again by its facet's kind
- * ([ValueKind.read]).
+ * engine too; "the universes are numbers, normative"; "all in the API and in the models to the ids of the characters"):
+ * of a facet of tags the tag's number ([Tag]), of the universes the normalized fandom's number ([Universe]), of the
+ * characters the normalized character's ([Character]), of the pairings the two characters' ([Pairing]), of any other
+ * facet its word ([Word]) — what a facet's values are is told by its definition ([ValueKind.of]). A value is written
+ * out as a string ([text]) at three places alone: the generic API of the suggesters (the task's keys and the keys of a
+ * model kept), the rows of the databases keeping it and the generic `key` of the application's API; a string read there
+ * is made a key again by its facet's kind ([ValueKind.read]).
  */
 sealed interface ValueKey {
     /** The value written out: the key of a suggester, of a row of a database, of the API's generic field. */
@@ -23,6 +24,14 @@ sealed interface ValueKey {
 
     /** The universe this value is, by the normalized fandom's number; none of a value of another kind. */
     val universe: Long?
+        get() = null
+
+    /** The character this value is, by the normalized character's number; none of a value of another kind. */
+    val character: Long?
+        get() = null
+
+    /** The two characters of the pairing this value is, by their numbers, the lesser first; none of another kind. */
+    val pairing: Pair<Long, Long>?
         get() = null
 
     /** A tag of a facet of tags, by its number. */
@@ -43,6 +52,42 @@ sealed interface ValueKey {
 
         override val universe: Long
             get() = id
+    }
+
+    /** A character of the works — a main or a secondary one —, by the number of its normalized character. */
+    data class Character(private val id: Long) : ValueKey {
+        override val text: String
+            get() = id.toString()
+
+        override val character: Long
+            get() = id
+    }
+
+    /**
+     * A pairing of two characters by their numbers, one whatever their order: written out "<lesser>|<greater>". An
+     * original character may be paired with itself — two original women.
+     */
+    class Pairing(a: Long, b: Long) : ValueKey {
+        override val pairing: Pair<Long, Long> = if (a <= b) a to b else b to a
+
+        override val text: String
+            get() = "${pairing.first}$SEPARATOR${pairing.second}"
+
+        override fun equals(other: Any?) = other is Pairing && other.pairing == pairing
+
+        override fun hashCode() = pairing.hashCode()
+
+        companion object {
+            /** What parts the two characters of a pairing written out. */
+            const val SEPARATOR = '|'
+
+            /** The pairing written out as [text] ("12|34"); null of a text that is none. */
+            fun read(text: String): Pairing? {
+                val numbers = text.split(SEPARATOR).mapNotNull(String::toLongOrNull)
+                // Written out as it is written: two numbers, the lesser first, nothing else
+                return if (numbers.size == 2) Pairing(numbers[0], numbers[1]).takeIf { it.text == text } else null
+            }
+        }
     }
 
     /** A value of any other facet, by its word: the site's, or the layer's. */
@@ -66,6 +111,17 @@ enum class ValueKind {
         override fun read(text: String): ValueKey? = text.toLongOrNull()?.let(ValueKey::Universe)
     },
 
+    /** The main and the secondary characters of the works: its values are normalized characters, by their numbers. */
+    CHARACTER {
+        override fun read(text: String): ValueKey? =
+            text.toLongOrNull()?.takeIf { it.toString() == text }?.let(ValueKey::Character)
+    },
+
+    /** The pairings of the works: its values are pairs of normalized characters, by their numbers. */
+    PAIRING {
+        override fun read(text: String): ValueKey? = ValueKey.Pairing.read(text)
+    },
+
     /** Any other facet: its values are words. */
     WORD {
         override fun read(text: String): ValueKey = ValueKey.Word(text)
@@ -82,6 +138,8 @@ enum class ValueKind {
         fun of(def: FacetDef): ValueKind =
             when {
                 def.key == UniverseFacets.UNIVERSE -> UNIVERSE
+                def.key == UniverseFacets.CHARACTERS || def.key == UniverseFacets.SECONDARY_CHARACTERS -> CHARACTER
+                def.key == UniverseFacets.PAIRINGS -> PAIRING
                 def.editable && def.examplesFrom != null -> TAG
                 else -> WORD
             }
@@ -100,7 +158,7 @@ class ValueKinds(schema: SourceSchema) {
 
     /**
      * Whether the [value] is a normative value of the [facet], answered on by its number — a tag of a facet of tags, a
-     * universe of the universes —; no word of any facet is.
+     * universe of the universes, a character, a pairing —; no word of any facet is.
      */
     fun normative(facet: String, value: ValueKey): Boolean =
         of(facet) != ValueKind.WORD && read(facet, value.text) == value

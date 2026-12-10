@@ -1,5 +1,7 @@
 package io.github.vlsergey.recommend4me.universe
 
+import io.github.vlsergey.recommend4me.character.CharacterEntries
+import io.github.vlsergey.recommend4me.character.CharacterNames
 import io.github.vlsergey.recommend4me.database.AskedPairs
 import io.github.vlsergey.recommend4me.database.Which
 import io.github.vlsergey.recommend4me.database.WholeKeys
@@ -59,20 +61,26 @@ internal constructor(
                     within(universes, UNIVERSE_CHARACTER, UNIVERSE_CHARACTER.CATALOGUE, UNIVERSE_CHARACTER.UNIVERSE_ID)
                 )
                 .fetchInto(UNIVERSE_CHARACTER)
-        // The names the user gave the entries read alone, by their keys; of every universe, every one
-        val local =
+        // The normalized characters of the entries and the names the user gave them, read by their keys alone; of
+        // every universe, every one
+        val numbers =
             when (which) {
-                is Which.Every -> names.characterLocalNames(which)
+                is Which.Every -> CharacterEntries(db).every(which)
                 is Which.Keys ->
-                    names.characterLocalNames(
-                        Which.of(rows.map { UniverseFacet.valueOf(it.catalogue!!, it.characterId!!) })
-                    )
+                    rows
+                        .groupBy({ it.catalogue!! }, { it.characterId!! })
+                        .flatMap { (catalogue, ids) ->
+                            CharacterEntries(db).of(catalogue, ids).map { (id, n) -> UniverseKey(catalogue, id) to n }
+                        }
+                        .toMap()
             }
+        val local = CharacterNames(db).localNames(numbers.values)
         rows.forEach { r ->
             val key = UniverseKey(r.catalogue!!, r.universeId!!)
             val own = ofEntry[key]?.get(r.characterId!!).orEmpty()
             val stated = statements[key]?.get(r.characterId!!).orEmpty()
-            val given = local[UniverseFacet.valueOf(key.catalogue, r.characterId!!)]
+            val number = numbers[UniverseKey(key.catalogue, r.characterId!!)]
+            val given = number?.let { local[it] }
             val (choice, chosenMain) = choices[key]?.get(r.characterId!!) ?: (null to null)
             val kept = classes[key]
             out.getOrPut(key) { ArrayList() } +=
@@ -82,6 +90,7 @@ internal constructor(
                     choice,
                     given,
                     SameEntry(r.sameAs, r.realName!!, r.mainId, chosenMain),
+                    number,
                 )
         }
         return out.mapValues { (_, entries) ->

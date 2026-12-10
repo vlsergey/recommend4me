@@ -6,7 +6,6 @@ import io.github.vlsergey.recommend4me.database.WholeReads
 import io.github.vlsergey.recommend4me.database.dictionaries.tables.references.SITE_WORK
 import io.github.vlsergey.recommend4me.database.dictionaries.tables.references.WORK_FACET_CORRECTION
 import io.github.vlsergey.recommend4me.item.ItemKey
-import io.github.vlsergey.recommend4me.universe.CharacterMains
 import io.github.vlsergey.recommend4me.value.ValueKey
 import io.github.vlsergey.recommend4me.value.ValueKind
 import io.github.vlsergey.recommend4me.value.ValueKinds
@@ -18,9 +17,8 @@ import org.jooq.impl.DSL
 
 /**
  * A value of a facet the user added to an item or took from it — of a facet of tags a tag by its number ([ValueKey]);
- * [saidBy] the AI agent that answered so, none of the owner (docs/tagging.md, section 2a). Of a character of an entry
- * merged into another, or a pairing of one, [key] is the value it counts as and [stored] the value it was given on
- * (#158, [CharacterMains]).
+ * of a character by the number of its normalized character, of a pairing by its two; [saidBy] the AI agent that
+ * answered so, none of the owner (docs/tagging.md, section 2a).
  */
 data class FacetCorrection(
     val itemId: Long,
@@ -29,7 +27,6 @@ data class FacetCorrection(
     val added: Boolean,
     val name: String?,
     val saidBy: String? = null,
-    val stored: ValueKey = key,
 )
 
 /**
@@ -63,9 +60,8 @@ class CorrectionRepository(
 
     /**
      * The answer [added] on the value [key] of the [facet] of the work of the item [itemId], given by [saidBy] — an AI
-     * agent, none of the owner: in place of the one there — of a character, of the one given on an entry merged into
-     * it, where that stands. A value said not the work's carries no marks of a character any more. Not of a facet of
-     * normative values: a tag or a universe is answered on by its number ([setNormative]).
+     * agent, none of the owner: in place of the one there. Not of a facet of normative values: a tag, a universe, a
+     * character or a pairing is answered on by its number ([setNormative]).
      */
     fun setFacet(
         itemId: Long,
@@ -81,8 +77,9 @@ class CorrectionRepository(
     }
 
     /**
-     * The answer [added] on the normative [value] — a tag, a universe, by its number — of the [facet] of the work of
-     * the item [itemId], given by [saidBy].
+     * The answer [added] on the normative [value] — a tag, a universe, a character, a pairing, by its number — of the
+     * [facet] of the work of the item [itemId], given by [saidBy]. A value said not the work's carries no marks of a
+     * character any more.
      */
     fun setNormative(itemId: Long, facet: String, value: ValueKey, added: Boolean, now: Instant, saidBy: String?) {
         require(kinds.normative(facet, value)) { "$value is no normative value of $facet of $source" }
@@ -90,49 +87,37 @@ class CorrectionRepository(
     }
 
     /**
-     * The answer on the value [key] of the [facet] taken back, with the marks of a character standing on it — of a
-     * character, the answers given on the entries merged into it too: the work shows them as one. Not of a facet of
-     * normative values ([unsetNormative]).
+     * The answer on the value [key] of the [facet] taken back. Not of a facet of normative values ([unsetNormative]).
      */
     fun unsetFacet(itemId: Long, facet: String, key: String) {
         require(kinds.of(facet) == ValueKind.WORD) { "A value of $facet is taken back typed, not by the key $key" }
         rows.unset(workOf(itemId), facet, key)
     }
 
-    /** The answer on the normative [value] of the [facet] — a tag, a universe — taken back. */
+    /**
+     * The answer on the normative [value] of the [facet] — a tag, a universe, a character, a pairing — taken back, with
+     * the marks of a character standing on it.
+     */
     fun unsetNormative(itemId: Long, facet: String, value: ValueKey) {
         require(kinds.normative(facet, value)) { "$value is no normative value of $facet of $source" }
         rows.unset(workOf(itemId), facet, value.text)
     }
 
-    /**
-     * The answers [condition] chooses: of a character of an entry merged into another, or a pairing of one, as the
-     * value it counts as ([CharacterMains]) — of a work answered on both, the newest answer.
-     */
+    /** The answers [condition] chooses, each as a value of its facet's kind: a row of no such value skipped. */
     private fun seenFacets(condition: Condition): List<FacetCorrection> {
         val f = WORK_FACET_CORRECTION
-        val read =
-            db.select(SITE_WORK.ITEM, f.FACET, f.VALUE_KEY, f.ADDED, f.NAME, f.SAID_BY, f.CORRECTED_AT)
-                .from(SITE_WORK)
-                .join(f)
-                .on(f.WORK.eq(SITE_WORK.NORMALIZED))
-                .where(condition)
-                .mapNotNull { r ->
-                    val facet = r.value2()!!
-                    kinds.read(facet, r.value3()!!)?.let { key ->
-                        FacetCorrection(r.value1()!!, facet, key, r.value4()!!, r.value5(), r.value6()) to r.value7()!!
-                    }
+        return db.select(SITE_WORK.ITEM, f.FACET, f.VALUE_KEY, f.ADDED, f.NAME, f.SAID_BY)
+            .from(SITE_WORK)
+            .join(f)
+            .on(f.WORK.eq(SITE_WORK.NORMALIZED))
+            .where(condition)
+            .mapNotNull { r ->
+                val facet = r.value2()!!
+                kinds.read(facet, r.value3()!!)?.let { key ->
+                    FacetCorrection(r.value1()!!, facet, key, r.value4()!!, r.value5(), r.value6())
                 }
-        val answers = countedAsMains(mains, kinds, read.map { it.first })
-        if (answers.all { it.stored == it.key }) return answers
-        return answers
-            .zip(read) { a, (_, at) -> a to at }
-            .groupBy { (a, _) -> Triple(a.itemId, a.facet, a.key) }
-            .map { (_, answers) -> answers.maxBy { it.second }.first }
+            }
     }
-
-    /** The character an entry merged into another is, as the answers are read. */
-    private val mains = CharacterMains(db)
 
     fun facetsOf(itemId: Long): List<FacetCorrection> = facetsOf(listOf(itemId))[itemId].orEmpty()
 

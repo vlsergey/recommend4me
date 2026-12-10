@@ -8,7 +8,8 @@
   window.__recommend4mePage = window.__recommend4mePage || {};
   const r4m = window.__recommend4mePage;
   if (r4m.started) return;
-  const { api, enc, nameOf, el, keyOf, act, about, answeredShown, correct, answerTag, answerUniverse, percent, mentionsText, UNIVERSE } = r4m;
+  const { api, enc, nameOf, el, keyOf, act, about, answeredShown, correct, answerTag, answerUniverse, answerCharacter, answerPairing, percent, mentionsText, UNIVERSE } =
+    r4m;
 
   /** The facets that say which values a work may have — its universes, their characters, the pairs of them — hinted by its candidates. */
   const CHOSEN = ["universe", "characters", "secondary-characters", "pairings"];
@@ -19,8 +20,11 @@
   /** The other facet of a work's characters: a character is in one of them, never in both. */
   const OTHER_CHARACTERS = { characters: "secondary-characters", "secondary-characters": "characters" };
 
-  /** The original characters: many persons, of either facet of characters at once. */
-  const ORIGINAL_CHARACTERS = ["oc:female", "oc:male"];
+  /** The original characters, the normalized characters 1 and 2: many persons, of either facet of characters at once. */
+  const ORIGINAL_CHARACTERS = ["1", "2"];
+
+  /** The facet of the pairings of the characters. */
+  const PAIRINGS = "pairings";
 
   /**
    * The facets whose values are entries of the dictionary alone — a universe of the catalogue, a
@@ -90,11 +94,12 @@
     let active = -1;
 
     /**
-     * Adds a value: a hint by its key — a tag by its number ([tag]), a universe by its ([universe]) —, a name typed ([key] none) by its name; a hint of an entry of a
-     * catalogue ([entry]) by it — the tag made of it, shown by the key the answer tells. A tag found is shown in its
-     * group ([sort]: its group and universe) once kept.
+     * Adds a value: a hint by its key — a tag by its number ([tag]), a universe by its ([universe]), a character by its
+     * ([character]), a pairing by its two characters' ([pairing]) —, a name typed ([key] none) by its name; a hint of
+     * an entry of a catalogue ([entry]) by it — the tag made of it, shown by the key the answer tells. A tag found is
+     * shown in its group ([sort]: its group and universe) once kept.
      */
-    function add(name, key, nameKey, entry, sort, tag, universe) {
+    function add(name, key, nameKey, entry, sort, { tag, universe, character, pairing } = {}) {
       if (!name) return;
       form.r4mStale();
       if (entry) {
@@ -114,7 +119,11 @@
         ? () => answerTag(item, numbered(tag, { tag }), true)
         : facet === UNIVERSE
           ? () => answerUniverse(item, numbered(universe, { universe }), true)
-          : () => correct(item, facet, key ? { key } : { name }, true);
+          : OTHER_CHARACTERS[facet]
+            ? () => answerCharacter(item, facet, numbered(character, { character }), true)
+            : facet === PAIRINGS
+              ? () => answerPairing(item, pairing, true)
+              : () => correct(item, facet, key ? { key } : { name }, true);
       act(given, answeredShown(facet, { key: key || name, name, nameKey, ...sort, offered: true }, true), about(facet, key || name));
     }
 
@@ -146,7 +155,7 @@
       r.addEventListener("click", () => {
         close();
         input.value = "";
-        add(h.name, h.key, h.nameKey, h.entry, h.sort, h.tag, h.universe);
+        add(h.name, h.key, h.nameKey, h.entry, h.sort, h);
       });
       return r;
     }
@@ -211,6 +220,8 @@
                 key: c.key,
                 tag: c.tag,
                 universe: c.universe,
+                character: c.character,
+                pairing: c.pairing,
                 nameKey: c.nameKey,
                 description: c.description,
                 note: [c.chance !== undefined && c.chance !== null ? percent(c.chance) : "", mentionsText(c.mentions)].filter(Boolean).join(" · "),
@@ -228,7 +239,7 @@
                   .forEach((v) => {
                     const hint = known.get(v.key);
                     if (hint) hint.note = [hint.note, moving].filter(Boolean).join(" · ");
-                    else hints.push({ name: nameOf(v), names: [nameOf(v)], key: v.key, nameKey: v.nameKey, description: v.description, note: moving });
+                    else hints.push({ name: nameOf(v), names: [nameOf(v)], key: v.key, character: v.character, nameKey: v.nameKey, description: v.description, note: moving });
                   });
               }
             },
@@ -270,6 +281,8 @@
               key: v.key,
               tag: v.tag,
               universe: v.universe,
+              character: v.character,
+              pairing: v.pairing,
               nameKey: v.nameKey,
               note: v.entry
                 ? [t("facet.newTag"), v.entry.description].filter(Boolean).join(" · ")
@@ -316,7 +329,7 @@
       }
       close();
       input.value = "";
-      if (h) add(h.name, h.key, h.nameKey, h.entry, h.sort, h.tag, h.universe);
+      if (h) add(h.name, h.key, h.nameKey, h.entry, h.sort, h);
       else add(typed, null);
     });
     // Said under the field, not in a title: a finger sees no title

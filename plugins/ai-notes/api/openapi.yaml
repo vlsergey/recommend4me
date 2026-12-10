@@ -716,8 +716,9 @@ components:
       required: [character, tags, matcher]
       properties:
         character:
-          type: string
-          description: The character, its value ("wikidata:Q3244512") - one the work has by an answer
+          type: integer
+          format: int64
+          description: The character, the number of its normalized character - one the work has by an answer
         tags:
           type: array
           description: The keys of the tags of its marks, of the group of the characters; none - every agent mark taken back

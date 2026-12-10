@@ -2,8 +2,9 @@ Feature: One character in two entries of Wikidata
   Wikidata often has two items for one character, said the same as each other (P460): a hero and the person behind the
   mask, a pseudonym and its bearer, a form and the one taking it. Two such entries of a universe, each the other's only
   one there, are one character (#158; owner, 2026-12-09), shown by its real name — the item whose label is made of its
-  own given and family names —, going by the other's names too; the answers on works given on the other count as it,
-  nothing moved. The user parts them, makes the other one the character, or lets Wikidata decide again. Wikidata answers
+  own given and family names —, going by the other's names too; the answers on works given on the other moved to it.
+  The user parts them — the one merged a character of its own again, the answers staying with the one kept —, makes
+  the other one the character, the answers moving to it, or lets Wikidata decide again. Wikidata answers
   as it would of the universe of Marvel — Spider-Man and Peter Parker said the same, both of the names Peter, Benjamin
   and Parker, Peter named Peter Parker, of some of them — and of the Norse mythology, a universe of its own whose Loki is
   said the same as Loki of Marvel.
@@ -84,14 +85,16 @@ Feature: One character in two entries of Wikidata
       | character  | shown as | parted or merged by |
       | Q79037     | none     | the user            |
       | Q135186181 | none     | the user            |
+    # The hero a character of its own again: the answers stay with the one it was merged into
     And the work "same1" of "site" has of its characters:
       | what     | values             |
-      | answered | Человек-паук, Локи |
+      | answered | Питер Паркер, Локи |
     When the user says the character "Q79037" of the entry "Q931597" of "wikidata" is the character
     Then the entry "Q931597" of "wikidata" shows among its characters:
       | character  | shown as | parted or merged by |
       | Q79037     | none     | the user            |
       | Q135186181 | Q79037   | the user            |
+    # Merged into the hero, the person behind the mask has its answers moved to it
     And the work "same1" of "site" has of its characters:
       | what     | values             |
       | answered | Человек-паук, Локи |

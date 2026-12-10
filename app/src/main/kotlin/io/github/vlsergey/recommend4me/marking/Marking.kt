@@ -21,6 +21,7 @@ import io.github.vlsergey.recommend4me.suggestion.FacetSuggestions
 import io.github.vlsergey.recommend4me.text.TextForm
 import io.github.vlsergey.recommend4me.universe.UniverseFacet
 import io.github.vlsergey.recommend4me.universe.UniverseFacets
+import io.github.vlsergey.recommend4me.value.ValueKey
 import io.github.vlsergey.recommend4me.work.Works
 import io.github.vlsergey.recommend4me.worklist.ListIndexes
 import io.github.vlsergey.recommend4me.worklist.ListMarking
@@ -61,14 +62,15 @@ class Marking(
      * characters aside — they are of every universe; null of a facet of no characters. A pairing of no two characters
      * is refused.
      */
-    private fun charactersOf(facet: String, value: String): List<String>? =
+    private fun charactersOf(facet: String, value: String): List<Long>? =
         when (facet) {
             UniverseFacets.PAIRINGS ->
-                UniverseFacet.members(value)?.toList()
+                ValueKey.Pairing.read(value)?.pairing?.toList()
                     ?: throw Refusal.NO_VALUE.refuse(HttpStatus.BAD_REQUEST, "'$value' is no pairing of two characters")
-            in UniverseFacet.CHARACTER_FACETS -> listOf(value)
+            // A character by its number, one that is none refused as it is answered on
+            in UniverseFacet.CHARACTER_FACETS -> listOfNotNull(value.toLongOrNull())
             else -> null
-        }?.filter { it !in UniverseFacet.ORIGINAL_CHARACTERS }
+        }?.filter { it.toString() !in UniverseFacet.ORIGINAL_CHARACTERS }
 
     /** The user's words on the [value] of the [facet] of the source's works, by the index of the values. */
     private fun saidOf(s: SourceStore, facet: String, value: String): Map<Long, MarkVerdict> {
@@ -276,7 +278,9 @@ class Marking(
                     listOf(facet) + (if (characters.isEmpty()) emptyList() else listOf(UniverseFacets.CHARACTERS)),
                 ) {
                     answering.writeMarked(store, item, facet, value, normative, true)
-                    characters.forEach { answering.write(store, item, UniverseFacets.CHARACTERS, it, true) }
+                    characters.forEach {
+                        answering.writeNormative(store, item, UniverseFacets.CHARACTERS, ValueKey.Character(it), true)
+                    }
                     store.unknowns.forget(item, facet, value)
                 }
             }

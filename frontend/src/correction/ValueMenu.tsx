@@ -30,7 +30,7 @@ function useChoices(asked: AskedValue, corrections: Corrections, tag: boolean): 
     choices.push({
       label: t(facet === "characters" ? "ValueMenu.toSecondary" : "ValueMenu.toMain"),
       icon: <MoveRightIcon />,
-      press: () => corrections.setFacet(other, { key: value }, true),
+      press: () => corrections.answerCharacter(other, { character: Number(value) }, true),
     });
   if (tag) choices.push({ label: t("ValueMenu.ignore"), icon: <Trash2Icon />, press: () => corrections.ignoreTag(facet, value) });
   return choices;

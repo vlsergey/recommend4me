@@ -33,8 +33,9 @@ interface CastReader {
  *   ("<facet>\u0001<key>"), as the model read them so far;
  * - [vectors]: the texts the way asked for ([CastReader.encoded]), those encoded so far — one that is not yet is
  *   missing;
- * - [characters]: of every work, the characters of its universes by every name each goes by (character to names), one
- *   map for every work of the same universes; null of a work of no universe known;
+ * - [characters]: of every work, the characters of its universes by every name each goes by (the number of the
+ *   normalized character to its names), one map for every work of the same universes; null of a work of no universe
+ *   known;
  * - [paired]: the task's values are pairings of those characters
  *   ([UniverseFacets.pairing][io.github.vlsergey.recommend4me.universe.UniverseFacets.pairing]), not the characters.
  */
@@ -43,7 +44,7 @@ class CastWorks(
     val line: InputBlock?,
     val entries: List<List<String>>,
     val vectors: Map<String, FloatArray>,
-    val characters: List<Map<String, List<String>>?>,
+    val characters: List<Map<Long, List<String>>?>,
     val paired: Boolean,
 ) {
     val count: Int

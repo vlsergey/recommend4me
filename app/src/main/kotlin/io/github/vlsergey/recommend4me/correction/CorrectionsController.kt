@@ -53,19 +53,19 @@ private fun editableFacet(store: SourceStore, facet: String): FacetDef {
 
 /**
  * A normative value answered on by the generic answer, refused: a tag is answered on by its number (`answerTag`), a
- * universe by its number (`answerUniverse`).
+ * universe by its number (`answerUniverse`), a character and a pairing by their numbers (`answerCharacter`,
+ * `answerPairing`).
  */
-private fun refuseNormativeField(store: SourceStore, facet: String) {
-    when (store.kinds.of(facet)) {
-        ValueKind.TAG ->
-            throw Refusal.TAG_FIELD.refuse(HttpStatus.BAD_REQUEST, "The tags of ${store.id} are answered by numbers")
-        ValueKind.UNIVERSE ->
-            throw Refusal.UNIVERSE_FIELD.refuse(
-                HttpStatus.BAD_REQUEST,
-                "The universes of ${store.id} are answered by numbers",
-            )
-        ValueKind.WORD -> Unit
-    }
+internal fun refuseNormativeField(store: SourceStore, facet: String) {
+    val (refusal, what) =
+        when (store.kinds.of(facet)) {
+            ValueKind.TAG -> Refusal.TAG_FIELD to "tags"
+            ValueKind.UNIVERSE -> Refusal.UNIVERSE_FIELD to "universes"
+            ValueKind.CHARACTER,
+            ValueKind.PAIRING -> Refusal.CHARACTER_FIELD to "characters and the pairings"
+            ValueKind.WORD -> return
+        }
+    throw refusal.refuse(HttpStatus.BAD_REQUEST, "The $what of ${store.id} are answered by numbers")
 }
 
 /** "title", "text:<a text of the source>", "number:<a number of the source>". */
@@ -180,7 +180,9 @@ class CorrectionsController(
         answering.answered(store, item, listOf(r.facet) + tagFacets) {
             marking.markByOwner(store, item, r.facet, r.character, r.tag, r.marked)
         }
-        return ResponseEntity.ok(FacetAnswer(r.facet, r.character, AnsweredFacets.of(store, item, r.facet, tagFacets)))
+        return ResponseEntity.ok(
+            FacetAnswer(r.facet, r.character.toString(), AnsweredFacets.of(store, item, r.facet, tagFacets))
+        )
     }
 
     override fun completeFacet(source: String, item: Long, facet: String): ResponseEntity<Unit> =

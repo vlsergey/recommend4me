@@ -177,7 +177,7 @@ internal object PairingVocabulary {
         val dictionary = type.universes.dictionaryOf(own)
         val wanted = own.flatMap(dictionary::characterEntries).distinct()
         read.read(wanted)
-        wanted.forEach { u -> read.of(u).forEach { known[UniverseFacet.valueOf(u.catalogue, it.id)] = it.names } }
+        wanted.forEach { u -> read.of(u).forEach { known[it.value!!] = it.character.names } }
         val missing =
             characters.values.flatten().toSet().filter { it !in known && it !in UniverseFacet.ORIGINAL_CHARACTERS }
         val shown = store.names(UniverseFacets.CHARACTERS, missing)

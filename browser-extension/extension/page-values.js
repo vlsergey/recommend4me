@@ -135,7 +135,10 @@
 
   const about = (facet, key) => `${facet}|${key}`;
 
-  /** An answer on a value of a field by its key or its name; not of the tags nor the universes, answered on by their numbers ([answerTag], [answerUniverse]). */
+  /**
+   * An answer on a value of a field by its key or its name; not of the tags, the universes, the characters nor the
+   * pairings, answered on by their numbers ([answerTag], [answerUniverse], [answerCharacter], [answerPairing]).
+   */
   function correct(item, facet, value, added) {
     const s = item.summary;
     return api("PUT", `/api/items/${enc(s.source)}/${enc(s.item)}/corrections/facets`, { facet, ...value, added });
@@ -170,19 +173,53 @@
     return api("DELETE", `/api/items/${enc(s.source)}/${enc(s.item)}/corrections/universes?universe=${enc(universe)}`);
   }
 
+  /**
+   * An answer on a character of the [facet] of the work: by the number of its normalized character ({ character }), or
+   * by a name — the one the field's search finds by it, else one the user named so, else a new one of that name.
+   */
+  function answerCharacter(item, facet, character, added) {
+    const s = item.summary;
+    return api("PUT", `/api/items/${enc(s.source)}/${enc(s.item)}/corrections/characters`, { facet, ...character, added });
+  }
+
+  /** The answer on a character of the [facet] of the work, by its number, taken back. */
+  function takeBackCharacter(item, facet, character) {
+    const s = item.summary;
+    return api("DELETE", `/api/items/${enc(s.source)}/${enc(s.item)}/corrections/characters?facet=${enc(facet)}&character=${enc(character)}`);
+  }
+
+  /** An answer on a pairing of the work: its two characters by their numbers. */
+  function answerPairing(item, characters, added) {
+    const s = item.summary;
+    return api("PUT", `/api/items/${enc(s.source)}/${enc(s.item)}/corrections/pairings`, { characters, added });
+  }
+
+  /** The answer on a pairing of the work, of its two characters by their numbers, taken back. */
+  function takeBackPairing(item, [a, b]) {
+    const s = item.summary;
+    return api("DELETE", `/api/items/${enc(s.source)}/${enc(s.item)}/corrections/pairings?a=${enc(a)}&b=${enc(b)}`);
+  }
+
   const isNumber = (n) => n !== undefined && n !== null;
 
-  /** The answer on a value shown [v] given: a tag and a universe — a value with its number — by their numbers, any other by its key. */
+  /**
+   * The answer on a value shown [v] given: a tag, a universe, a character, a pairing — a value with its numbers — by
+   * their numbers, any other by its key.
+   */
   function answerValue(item, facet, v, added) {
     if (isNumber(v.tag)) return answerTag(item, { tag: v.tag }, added);
     if (isNumber(v.universe)) return answerUniverse(item, { universe: v.universe }, added);
+    if (isNumber(v.character)) return answerCharacter(item, facet, { character: v.character }, added);
+    if (isNumber(v.pairing)) return answerPairing(item, v.pairing, added);
     return correct(item, facet, { key: v.key }, added);
   }
 
-  /** The answer on a value shown [v] taken back: a tag and a universe by their numbers, any other by its key. */
+  /** The answer on a value shown [v] taken back: a tag, a universe, a character, a pairing by their numbers, any other by its key. */
   function unanswerValue(item, facet, v) {
     if (isNumber(v.tag)) return takeBackTag(item, v.tag);
     if (isNumber(v.universe)) return takeBackUniverse(item, v.universe);
+    if (isNumber(v.character)) return takeBackCharacter(item, facet, v.character);
+    if (isNumber(v.pairing)) return takeBackPairing(item, v.pairing);
     return uncorrect(item, facet, v.key);
   }
 
@@ -388,6 +425,8 @@
     uncorrect,
     answerTag,
     answerUniverse,
+    answerCharacter,
+    answerPairing,
     answerValue,
     percent,
     answers,

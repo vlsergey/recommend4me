@@ -1,5 +1,6 @@
 package io.github.vlsergey.recommend4me.agent
 
+import db.agents.V3__statement_characters_numbered
 import io.github.vlsergey.recommend4me.plugin.PluginDatabase
 import io.github.vlsergey.recommend4me.plugin.PluginDatabases
 import io.github.vlsergey.recommend4me.plugin.PluginFeature
@@ -20,7 +21,7 @@ import tools.jackson.databind.json.JsonMapper
 class AiNotesAutoConfiguration {
     @Bean fun aiNotes(): PluginFeature = AiNotes
 
-    @Bean fun aiNotesDatabase(): PluginDatabase = PluginDatabase(DATABASE)
+    @Bean fun aiNotesDatabase(): PluginDatabase = PluginDatabase(DATABASE, listOf(V3__statement_characters_numbered()))
 
     /** The tab of the screen of a work: the statements by group, the digests, the work's decisions. */
     @Bean fun aiNotesTab(): WorkTab = WorkTab(ID, "notes", "Tab.notes")

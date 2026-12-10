@@ -7,6 +7,8 @@ import io.github.vlsergey.recommend4me.api.model.FacetValueInfo
 import io.github.vlsergey.recommend4me.api.model.ItemFacet
 import io.github.vlsergey.recommend4me.item.ItemsController
 import io.github.vlsergey.recommend4me.page.PagesController
+import io.github.vlsergey.recommend4me.scenario.character.characterKey
+import io.github.vlsergey.recommend4me.scenario.character.characterRef
 import io.github.vlsergey.recommend4me.source.Stores
 import io.github.vlsergey.recommend4me.suggestion.SuggestionsController
 import io.github.vlsergey.recommend4me.universe.UniverseEntriesController
@@ -46,7 +48,7 @@ class CandidateSteps(
         val more = offered(work, source, facet)
         rows.asMaps().forEach { row ->
             val value = row.getValue("value")!!
-            val one = more.find { it.key == value }
+            val one = more.find { stores.characterRef(facet, it.key) == value }
             when (row["offered"]) {
                 "no" -> assertEquals(null, one, "$value among $more")
                 "yes" -> candidate(row, one ?: throw AssertionError("$value among $more"))
@@ -94,7 +96,7 @@ class CandidateSteps(
     /** The passages naming the value, each by where it is: the annotation by the key of its label. */
     @Then("the passages of the work {string} of {string} naming its {word} {string} are of its annotation")
     fun passages(work: String, source: String, facet: String, key: String) {
-        val quotes = candidates.getMentions(source, idOf(source, work), facet, key).body!!
+        val quotes = candidates.getMentions(source, idOf(source, work), facet, stores.characterKey(facet, key)).body!!
         assertTrue(
             quotes.isNotEmpty() &&
                 quotes.all { it.labelKey == "$source:text.annotation" && it.title == null && it.part == null },
@@ -124,14 +126,16 @@ class CandidateSteps(
         }
         val hints = offered(work, source, UniverseFacets.CHARACTERS)
         val chanced =
-            characterValues(screen).filter { it.chance != null }.map { it.key } +
-                hints.filter { it.chance != null }.map { it.key }
+            (characterValues(screen).filter { it.chance != null }.map { it.key } +
+                    hints.filter { it.chance != null }.map { it.key })
+                .map(::characterRef)
         assertEquals(characters, chanced.toSet().intersect(characters), "the chances of $chanced")
         foundOnTheScreen(characters, universe)
         val given = characterValues(page).filter { it.offered != true }.map { it.key }
-        assertEquals(characters, (hints.map { it.key } + given).toSet().intersect(characters), "hints $hints")
+        val shown = (hints.map { it.key } + given).map(::characterRef)
+        assertEquals(characters, shown.toSet().intersect(characters), "hints $hints")
         hints
-            .find { it.key == PILOT }
+            .find { characterRef(it.key) == PILOT }
             ?.let { pilot ->
                 assertTrue((listOf(pilot.name) + pilot.names.orEmpty()).any { "pilot" in it.lowercase() }, "$pilot")
             }
@@ -192,9 +196,12 @@ class CandidateSteps(
             linked.propertyEntries
                 .flatMap { e -> entries.listCharacters(e.catalogue, e.entry).body!! }
                 .filter { it.included && it.main == null }
-        assertTrue(found.map { it.value }.containsAll(characters), "the screen's search among $found")
-        assertTrue(found.any { c -> c.value == PILOT && c.names.any { "pilot" in it.lowercase() } })
+        assertTrue(found.map { characterRef(it.value) }.containsAll(characters), "the screen's search among $found")
+        assertTrue(found.any { c -> characterRef(c.value) == PILOT && c.names.any { "pilot" in it.lowercase() } })
     }
+
+    /** A character as a scenario names it ([characterRef]), by its number written out. */
+    private fun characterRef(key: String) = stores.characterRef(UniverseFacets.CHARACTERS, key)
 
     private companion object {
         /** The user's word that a work has a value. */

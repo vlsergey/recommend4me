@@ -32,6 +32,8 @@
   "error.siteField": "Polje „{{field}}” je reč sajta, ono se ne ispravlja",
   "error.tagField": "Na tag se odgovara po njegovom broju, a ne kao na vrednost polja",
   "error.universeField": "Na univerzum se odgovara po njegovom broju, a ne kao na vrednost polja",
+  "error.characterField": "Na lika i par se odgovara po njihovim brojevima, a ne kao na vrednost polja",
+  "error.noSuchCharacter": "Nema takvog lika",
   "error.siteSilent": "Sajt nije odgovorio: {{error}}",
   "error.tagAbove": "Ovaj tag je već iznad — kao podređeni bio bi sopstveni nadređeni",
   "error.tagBelow": "Ovaj tag je već ispod — kao nadređeni bio bi sopstveni podređeni",

@@ -62,11 +62,11 @@ object ValueSearch {
             .fetchSet { it.value1()!! }
 
     /**
-     * Whether the value [key] is a pairing of any of the characters [pieces]: "pair:<a>|<b>" of the character first or
-     * second, whole — never a character whose key begins so.
+     * Whether the value [key] is a pairing of any of the characters [pieces] (their numbers): "<a>|<b>" of the
+     * character first or second, whole — never a character whose number begins so.
      */
     fun pairingOf(key: Field<String?>, pieces: Collection<String>): Condition =
-        pieces.flatMap { listOf(key.startsWith("pair:$it|"), key.endsWith("|$it")) }.reduce(Condition::or)
+        pieces.flatMap { listOf(key.startsWith("$it|"), key.endsWith("|$it")) }.reduce(Condition::or)
 
     private fun Map<String, String?>.holding(query: String): Set<String> = filter { (key, name) ->
         (name ?: key).contains(query, ignoreCase = true)

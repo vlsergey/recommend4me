@@ -1,6 +1,7 @@
 package io.github.vlsergey.recommend4me.scenario.suggestion
 
 import io.cucumber.java.en.Then
+import io.github.vlsergey.recommend4me.scenario.character.characterKey
 import io.github.vlsergey.recommend4me.source.Stores
 import io.github.vlsergey.recommend4me.suggestion.SuggestionsController
 import kotlin.test.assertEquals
@@ -12,7 +13,7 @@ class MentionSteps(private val stores: Stores, private val suggestions: Suggesti
     @Then("the passages of the work {string} of {string} naming the {string} {string} are, marked:")
     fun quoted(work: String, source: String, facet: String, value: String, expected: List<String>) {
         val id = stores.source(source)?.items?.idOf(work) ?: error("$source has no work $work")
-        val quotes = suggestions.getMentions(source, id, facet, value).body!!
+        val quotes = suggestions.getMentions(source, id, facet, stores.characterKey(facet, value)).body!!
         assertEquals(
             expected,
             quotes.map { q ->

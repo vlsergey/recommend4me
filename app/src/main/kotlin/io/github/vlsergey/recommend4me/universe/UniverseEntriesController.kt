@@ -67,7 +67,8 @@ class UniverseEntriesController(
                 val c = e.character
                 CharacterInfo(
                     character = c.id,
-                    value = UniverseFacet.valueOf(catalogue, c.id),
+                    value = e.value.orEmpty(),
+                    number = e.number,
                     names = c.names,
                     spellings = NameSpellings.of(c.names),
                     url = c.url,

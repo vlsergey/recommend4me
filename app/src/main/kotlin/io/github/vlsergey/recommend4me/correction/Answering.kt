@@ -24,8 +24,7 @@ class Answering(private val events: ApplicationEventPublisher) {
     /**
      * The answer [added] on the value [key] of the [facet] written, given by [saidBy] — an AI agent, none of the owner;
      * [name] kept of a value the site does not name. Of a facet of one value a value added takes the place of the
-     * user's others; a character said one of the work's main ones is its secondary one no more, and the other way round
-     * — its marks going with it.
+     * user's others.
      */
     fun write(
         store: SourceStore,
@@ -45,25 +44,13 @@ class Answering(private val events: ApplicationEventPublisher) {
                 .filter { it.facet == facet && it.added && it.key != value }
                 .forEach { store.corrections.unsetFacet(item, facet, it.key.text) }
         }
-        UniverseFacet.otherCharacters(facet)
-            ?.takeIf { added && key !in UniverseFacet.ORIGINAL_CHARACTERS }
-            ?.let { other ->
-                val answers = store.corrections.facetsOf(item)
-                answers
-                    .firstOrNull { it.facet == other && it.key == value && it.added }
-                    ?.let { there ->
-                        // Each answer as it was given: on an entry merged into the character, maybe (#158)
-                        val here = answers.firstOrNull { it.facet == facet && it.key == value }?.stored ?: value
-                        store.corrections.marks.move(item, other, there.stored.text, facet, here.text)
-                        store.corrections.unsetFacet(item, other, key)
-                    }
-            }
     }
 
     /**
-     * The answer [added] on the normative [value] of the [facet] — a tag, a universe, by its number — written, given by
-     * [saidBy] — an AI agent, none of the owner. Neither is a value of one alone, nor a character: nothing else of the
-     * work changes with it.
+     * The answer [added] on the normative [value] of the [facet] — a tag, a universe, a character, a pairing, by its
+     * number — written, given by [saidBy] — an AI agent, none of the owner. None is a value of a facet of one alone; a
+     * character said one of the work's main ones is its secondary one no more, and the other way round — its marks
+     * going with it —, an original character aside: they are many persons.
      */
     fun writeNormative(
         store: SourceStore,
@@ -72,7 +59,17 @@ class Answering(private val events: ApplicationEventPublisher) {
         value: ValueKey,
         added: Boolean,
         saidBy: String? = null,
-    ) = store.corrections.setNormative(item, facet, value, added, Instant.now(), saidBy)
+    ) {
+        store.corrections.setNormative(item, facet, value, added, Instant.now(), saidBy)
+        val character = value.character?.takeIf { added && it.toString() !in UniverseFacet.ORIGINAL_CHARACTERS }
+        val other = UniverseFacet.otherCharacters(facet)
+        if (character == null || other == null) return
+        val there = store.corrections.facetsOf(item).any { it.facet == other && it.key == value && it.added }
+        if (there) {
+            store.corrections.marks.move(item, other, value.text, facet, value.text)
+            store.corrections.unsetNormative(item, other, value)
+        }
+    }
 
     /**
      * The answer [added] on the [value] of the [facet] an answer naming every field's values alike gives — the marking
@@ -96,9 +93,15 @@ class Answering(private val events: ApplicationEventPublisher) {
 
     /**
      * The normative [value] refused when it is none of its dictionary — a tag of the tags, a normalized fandom of the
-     * universes: a model learnt of it would offer it to every work.
+     * universes, a normalized character of the characters and of the pairings: a model learnt of it would offer it to
+     * every work.
      */
     fun refuseNoValue(store: SourceStore, value: ValueKey) {
+        val characters = listOfNotNull(value.character) + value.pairing?.toList().orEmpty()
+        if (characters.isNotEmpty()) {
+            val known = store.characters.existing(characters)
+            characters.firstOrNull { it !in known }?.let { Refusal.NO_SUCH_CHARACTER.notFound("No character $it") }
+        }
         value.tag?.let { if (!store.tags.exists(it)) Refusal.NO_SUCH_TAG.notFound("No tag $it") }
         value.universe?.let {
             if (!store.tags.sorts.universeExists(it)) Refusal.NO_SUCH_UNIVERSE.notFound("No universe $it")
@@ -107,16 +110,19 @@ class Answering(private val events: ApplicationEventPublisher) {
 
     /**
      * The normative value a value of the [facet] is named by in an answer that names every field's values alike — the
-     * marking of the works —: of the tags a tag, of the universes a universe, by its number, refused when the [key] is
-     * none of its dictionary; null of a facet of words.
+     * marking of the works —: of the tags a tag, of the universes a universe, of the characters a character, of the
+     * pairings a pairing, by its number, refused when the [key] is none of its dictionary; null of a facet of words.
      */
     fun normativeOf(store: SourceStore, facet: String, key: String): ValueKey? {
         val kind = store.kinds.of(facet)
         if (kind == ValueKind.WORD) return null
         val value =
             kind.read(key)
-                ?: if (kind == ValueKind.TAG) Refusal.NO_SUCH_TAG.notFound("No tag $key")
-                else Refusal.NO_SUCH_UNIVERSE.notFound("No universe $key")
+                ?: when (kind) {
+                    ValueKind.TAG -> Refusal.NO_SUCH_TAG.notFound("No tag $key")
+                    ValueKind.UNIVERSE -> Refusal.NO_SUCH_UNIVERSE.notFound("No universe $key")
+                    else -> Refusal.NO_SUCH_CHARACTER.notFound("No character $key")
+                }
         refuseNoValue(store, value)
         return value
     }

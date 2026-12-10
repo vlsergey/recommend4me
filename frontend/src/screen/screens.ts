@@ -63,7 +63,7 @@ export function screenHref(screen: Screen): string {
     case "universes":
       return screen.universe ? `/universes/${encodeURIComponent(screen.universe)}` : "/universes";
     case "pairings":
-      // A pairing's key "pair:<a>|<b>" escaped whole: one piece of the address
+      // A pairing's key "<a>|<b>" escaped whole: one piece of the address
       return screen.pairing ? `/pairings/${encodeURIComponent(screen.pairing)}` : "/pairings";
     case "tags":
       // A tag's key may hold slashes ("m/m"): each piece escaped, the slashes kept

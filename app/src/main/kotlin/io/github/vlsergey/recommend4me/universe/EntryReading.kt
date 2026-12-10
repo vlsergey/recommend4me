@@ -1,6 +1,7 @@
 package io.github.vlsergey.recommend4me.universe
 
 import io.github.vlsergey.recommend4me.background.Background
+import io.github.vlsergey.recommend4me.character.CharacterMerges
 import io.github.vlsergey.recommend4me.plugin.Plugins
 import io.github.vlsergey.recommend4me.source.Stores
 import java.time.Clock
@@ -32,6 +33,7 @@ class EntryReading(
     private val stores: Stores,
     private val plugins: Plugins,
     private val events: ApplicationEventPublisher,
+    private val merges: CharacterMerges,
     private val background: Background,
     private val clock: Clock,
     /** The languages the names of universes and characters are asked in, the user's first. */
@@ -95,7 +97,7 @@ class EntryReading(
         }
         val read = catalogue.characters(key.id, languages, properties)
         val classes = catalogue.classes(read.flatMap { it.classes }.toSet(), languages)
-        universes.save(key.catalogue, entry, read, classes, properties, Instant.now())
+        merges.told(universes.save(key.catalogue, entry, read, classes, properties, Instant.now()))
         val stored = universes.findEntry(key.catalogue, key.id)!!
         log.info(
             "The entry {} ({}) has {} entries of {} classes, {} of them kept as characters",

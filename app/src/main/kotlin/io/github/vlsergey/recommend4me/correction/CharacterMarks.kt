@@ -5,8 +5,6 @@ import io.github.vlsergey.recommend4me.database.dictionaries.tables.references.S
 import io.github.vlsergey.recommend4me.database.dictionaries.tables.references.WORK_CHARACTER_MARK
 import io.github.vlsergey.recommend4me.database.dictionaries.tables.references.WORK_FACET_CORRECTION
 import io.github.vlsergey.recommend4me.item.ItemKey
-import io.github.vlsergey.recommend4me.universe.CharacterMains
-import io.github.vlsergey.recommend4me.universe.UniverseFacets
 import io.github.vlsergey.recommend4me.work.WorkRepository
 import java.time.Instant
 import org.jooq.Condition
@@ -16,13 +14,13 @@ import org.jooq.impl.DSL
 /**
  * A mark of a character answered on the work of the item [itemId] in the [facet] of the characters: how the [character]
  * is in this work — its sex, its omegaverse role, its age, its being — the normative tag [tag] of the group of the
- * characters; [saidBy] the agent that set it, none of the owner (docs/tagging.md, section 2a). Of a character of an
- * entry merged into another, [character] is the one it counts as (#158).
+ * characters; [saidBy] the agent that set it, none of the owner (docs/tagging.md, section 2a). The character by the
+ * number of its normalized character.
  */
 data class CharacterMark(
     val itemId: Long,
     val facet: String,
-    val character: String,
+    val character: Long,
     val tag: Long,
     val saidBy: String?,
 )
@@ -35,12 +33,12 @@ data class CharacterMark(
 class CharacterMarks(private val db: DSLContext, private val source: String, private val works: WorkRepository) {
 
     /** The mark [tag] of the [character] of the [facet] set on the work of the item [itemId] by [saidBy]. */
-    fun set(itemId: Long, facet: String, character: String, tag: Long, saidBy: String?, now: Instant) {
+    fun set(itemId: Long, facet: String, character: Long, tag: Long, saidBy: String?, now: Instant) {
         val m = WORK_CHARACTER_MARK
         db.insertInto(m)
             .set(m.WORK, works.of(ItemKey(source, itemId), now))
             .set(m.FACET, facet)
-            .set(m.VALUE_KEY, character)
+            .set(m.VALUE_KEY, character.toString())
             .set(m.TAG, tag)
             .set(m.SAID_BY, saidBy)
             .set(m.MARKED_AT, now)
@@ -51,13 +49,13 @@ class CharacterMarks(private val db: DSLContext, private val source: String, pri
     }
 
     /** The mark [tag] of the [character] of the [facet] taken from the work of the item [itemId]. */
-    fun unset(itemId: Long, facet: String, character: String, tag: Long) {
+    fun unset(itemId: Long, facet: String, character: Long, tag: Long) {
         val m = WORK_CHARACTER_MARK
         db.deleteFrom(m)
             .where(
                 m.WORK.eq(works.of(ItemKey(source, itemId), Instant.now())),
                 m.FACET.eq(facet),
-                m.VALUE_KEY.eq(character),
+                m.VALUE_KEY.eq(character.toString()),
                 m.TAG.eq(tag),
             )
             .execute()
@@ -73,23 +71,22 @@ class CharacterMarks(private val db: DSLContext, private val source: String, pri
             .flatMap { chunk -> seen(SourceItems.of(SITE_WORK.SOURCE, SITE_WORK.ITEM, source, chunk)) }
             .groupBy { it.itemId }
 
-    /** The marks [condition] chooses, of a character of an entry merged into another as the one it counts as. */
+    /** The marks [condition] chooses; one of a character of no number — of no answer kept so — skipped. */
     private fun seen(condition: Condition): List<CharacterMark> {
         val m = WORK_CHARACTER_MARK
-        val read =
-            db.select(SITE_WORK.ITEM, m.FACET, m.VALUE_KEY, m.TAG, m.SAID_BY)
-                .from(SITE_WORK)
-                .join(m)
-                .on(m.WORK.eq(SITE_WORK.NORMALIZED))
-                .where(condition)
-                .orderBy(m.MARKED_AT)
-                .fetch { CharacterMark(it.value1()!!, it.value2()!!, it.value3()!!, it.value4()!!, it.value5()) }
-        val mains = mains.of(UniverseFacets.CHARACTERS, read.map { it.character })
-        return read.map { k -> mains[k.character]?.let { k.copy(character = it) } ?: k }
+        return db.select(SITE_WORK.ITEM, m.FACET, m.VALUE_KEY, m.TAG, m.SAID_BY)
+            .from(SITE_WORK)
+            .join(m)
+            .on(m.WORK.eq(SITE_WORK.NORMALIZED))
+            .where(condition)
+            .orderBy(m.MARKED_AT)
+            .fetch()
+            .mapNotNull { r ->
+                r.value3()!!.toLongOrNull()?.let {
+                    CharacterMark(r.value1()!!, r.value2()!!, it, r.value4()!!, r.value5())
+                }
+            }
     }
-
-    /** The character an entry merged into another is, as the marks are read. */
-    private val mains = CharacterMains(db)
 
     /**
      * The marks of a character on the work of the item [itemId] moved from the facet [from], its answer given on

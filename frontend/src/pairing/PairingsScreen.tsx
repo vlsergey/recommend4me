@@ -31,8 +31,8 @@ type Order = "weight" | "name";
 /** How many pairings the list shows, and how many more each "more" adds: the models know thousands. */
 const SHOWN = 200;
 
-/** The key of the pairing of two characters: one whatever their order. */
-const pairingKey = (a: string, b: string) => `pair:${[a, b].sort().join("|")}`;
+/** The key of the pairing of two characters by their numbers written out: one whatever their order, the lesser first. */
+const pairingKey = (a: string, b: string) => [Number(a), Number(b)].sort((x, y) => x - y).join("|");
 
 /** A character's name: an original character's by its key, in the user's language. */
 const characterName = (c: Pairing["characters"][number]) => (c.nameKey ? labelOfKey(c.nameKey) : c.name);

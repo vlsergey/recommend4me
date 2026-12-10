@@ -1,6 +1,7 @@
 package io.github.vlsergey.recommend4me.universe
 
 import io.github.vlsergey.recommend4me.character.CharacterEntries
+import io.github.vlsergey.recommend4me.character.CharacterNames
 import io.github.vlsergey.recommend4me.database.Which
 import io.github.vlsergey.recommend4me.database.WholeKeys
 import io.github.vlsergey.recommend4me.database.dictionaries.tables.references.CHARACTER_ENTRY
@@ -64,7 +65,7 @@ internal constructor(
             byCatalogue(values).flatMap { (catalogue, ids) ->
                 entries.of(catalogue, ids).map { (id, character) -> UniverseFacet.valueOf(catalogue, id) to character }
             }
-        val named = entries.localNames(bound.map { it.second })
+        val named = CharacterNames(db).localNames(bound.map { it.second })
         return bound.mapNotNull { (value, character) -> named[character]?.let { value to it } }.toMap()
     }
 
@@ -78,7 +79,7 @@ internal constructor(
             entries.of(catalogue, listOf(id))[id]?.takeUnless {
                 db.fetchExists(UNIVERSE, UNIVERSE.CATALOGUE.eq(catalogue), UNIVERSE.UNIVERSE_ID.eq(id))
             }
-        if (character != null) entries.setLocalName(character, name, now)
+        if (character != null) CharacterNames(db).setLocalName(character, name, now)
         else renames.rename(CatalogueEntity(catalogue, id), name, now)
     }
 
@@ -108,29 +109,48 @@ internal constructor(
     }
 
     /**
-     * The name every character of [values] ("<catalogue>:<id>") is shown by — the first of its names, as
-     * [UniverseCharacter.names] orders them — and its sex, of whichever universe of the dictionary has it: of the
-     * characters [which] names, every one only with what the queue gave.
+     * The name every character of [values] (the numbers of their normalized characters) is shown by — the name the user
+     * gave it, else the first of the names of the entry it goes by ([CharacterEntries.entriesOf]), as
+     * [UniverseCharacter.names] orders them — and its sex, of whichever universe of the dictionary has it; a character
+     * of no name known left out.
      */
-    fun characterNames(which: Which<String>): Map<String, Pair<String, CharacterSex?>> {
-        val values = which.keysOr("every character's name")
-        val c = UNIVERSE_CHARACTER
-        val query = db.select(c.CATALOGUE, c.CHARACTER_ID, c.LABELS, c.ALIASES, c.NAMES, c.SEX).from(c)
-        val rows =
-            if (values == null) query.fetch()
-            else {
-                val wanted =
-                    byCatalogue(values).ifEmpty {
-                        return emptyMap()
-                    }
-                query.where(WholeKeys.of(c.CATALOGUE, c.CHARACTER_ID, wanted)).fetch()
+    fun characterNames(values: Collection<String>): Map<String, Pair<String, CharacterSex?>> {
+        val numbers = values.mapNotNull { it.toLongOrNull() }.distinct()
+        if (numbers.isEmpty()) return emptyMap()
+        val entries = CharacterEntries(db)
+        val ofCharacter = entries.entriesOf(numbers)
+        val byEntry = entryNamesOf(ofCharacter.values.flatten())
+        val local = CharacterNames(db).localNames(numbers)
+        return numbers
+            .mapNotNull { n ->
+                val own = ofCharacter[n].orEmpty().mapNotNull { byEntry[it] }
+                val sex = own.firstNotNullOfOrNull { it.second }
+                val name = local[n] ?: own.firstOrNull()?.first ?: return@mapNotNull null
+                n.toString() to (name to sex)
             }
-        val local = characterLocalNames(which)
-        return rows.associate { r ->
-            val id = r.value2()!!
-            val name =
-                local[UniverseFacet.valueOf(r.value1()!!, id)]
-                    ?: if (r.value3() != null) {
+            .toMap()
+    }
+
+    /**
+     * The name every entry of [keys] the dictionary keeps as a character is shown by, by the catalogue, and its sex.
+     */
+    private fun entryNamesOf(keys: Collection<UniverseKey>): Map<UniverseKey, Pair<String, CharacterSex?>> {
+        val wanted =
+            keys
+                .groupBy({ it.catalogue }, { it.id })
+                .mapValues { it.value.distinct() }
+                .ifEmpty {
+                    return emptyMap()
+                }
+        val c = UNIVERSE_CHARACTER
+        return db.select(c.CATALOGUE, c.CHARACTER_ID, c.LABELS, c.ALIASES, c.NAMES, c.SEX)
+            .from(c)
+            .where(WholeKeys.of(c.CATALOGUE, c.CHARACTER_ID, wanted))
+            .fetch()
+            .associate { r ->
+                val id = r.value2()!!
+                val name =
+                    if (r.value3() != null) {
                         val labels = decode(r.value3())
                         val aliases = decodeAll(r.value4())
                         languages.firstNotNullOfOrNull { labels[it] }
@@ -140,39 +160,46 @@ internal constructor(
                         // Saved before the texts were kept by language: as it was shown then
                         r.value5()!!.substringBefore('\n')
                     }
-            UniverseFacet.valueOf(r.value1()!!, id) to (name to r.value6()?.let(CharacterSex::valueOf))
-        }
+                UniverseKey(r.value1()!!, id) to (name to r.value6()?.let(CharacterSex::valueOf))
+            }
     }
 
     /**
-     * Every name each character of [values] ("<catalogue>:<id>") goes by in the user's languages — the name the user
-     * gave it, then the labels and aliases language by language, then those of the entries merged into it (#158) — for
-     * a search by any of them; one read of the table for the characters, one for the entries merged into them.
+     * Every name each character of [values] (the numbers of their normalized characters) goes by in the user's
+     * languages — the name the user gave it, then the labels and aliases of its entries language by language, the one
+     * it goes by first (#158) — for a search by any of them.
      */
     fun characterAllNames(values: Collection<String>): Map<String, List<String>> {
-        val wanted =
-            byCatalogue(values).ifEmpty {
-                return emptyMap()
+        val numbers = values.mapNotNull { it.toLongOrNull() }.distinct()
+        if (numbers.isEmpty()) return emptyMap()
+        val entries = CharacterEntries(db)
+        val ofCharacter = entries.entriesOf(numbers)
+        val own = ownNames(ofCharacter.values.flatten().map { it.value })
+        val local = CharacterNames(db).localNames(numbers)
+        return numbers
+            .associate { n ->
+                n.toString() to
+                    (listOfNotNull(local[n]) + ofCharacter[n].orEmpty().flatMap { own[it.value].orEmpty() }).distinct()
             }
-        val c = UNIVERSE_CHARACTER
-        val merged =
-            db.selectDistinct(c.CATALOGUE, c.CHARACTER_ID, c.MAIN_ID)
-                .from(c)
-                .where(WholeKeys.of(c.CATALOGUE, c.MAIN_ID, wanted))
-                .fetch()
-                .groupBy(
-                    { UniverseFacet.valueOf(it.value1()!!, it.value3()!!) },
-                    { UniverseFacet.valueOf(it.value1()!!, it.value2()!!) },
-                )
-        val own = ownNames(values + merged.values.flatten())
-        return values
-            .filter { it in own }
-            .associateWith { v -> (own.getValue(v) + merged[v].orEmpty().flatMap { own[it].orEmpty() }).distinct() }
+            .filterValues { it.isNotEmpty() }
     }
 
     /**
-     * Every name each character of [values] goes by in the user's languages, its own alone: the name the user gave it,
-     * then the labels and aliases language by language.
+     * What the catalogue says of every character of [values] (the numbers of their normalized characters): of the entry
+     * it goes by, else of another of its entries; a character of none left out.
+     */
+    fun characterDescriptions(values: Collection<String>): Map<String, String> {
+        val numbers = values.mapNotNull { it.toLongOrNull() }.distinct()
+        val ofCharacter = CharacterEntries(db).entriesOf(numbers)
+        val described = descriptions(ofCharacter.values.flatten().map { it.value })
+        return ofCharacter
+            .mapNotNull { (n, keys) -> keys.firstNotNullOfOrNull { described[it.value] }?.let { n.toString() to it } }
+            .toMap()
+    }
+
+    /**
+     * Every name each entry of [values] ("<catalogue>:<id>") goes by in the user's languages, its own alone: the labels
+     * and aliases language by language.
      */
     private fun ownNames(values: Collection<String>): Map<String, List<String>> {
         val wanted =
@@ -180,7 +207,6 @@ internal constructor(
                 return emptyMap()
             }
         val c = UNIVERSE_CHARACTER
-        val local = characterLocalNames(Which.of(values))
         val out = HashMap<String, List<String>>()
         db.select(c.CATALOGUE, c.CHARACTER_ID, c.LABELS, c.ALIASES, c.NAMES)
             .from(c)
@@ -198,7 +224,7 @@ internal constructor(
                         r.value5()!!.split('\n')
                     }
                 // A character of several universes is one entry: the same names in each
-                out.putIfAbsent(value, (listOfNotNull(local[value]) + own).distinct())
+                out.putIfAbsent(value, own.distinct())
             }
         return out
     }

@@ -12,6 +12,7 @@ import io.github.vlsergey.recommend4me.api.ainotes.model.WorkStatement
 import io.github.vlsergey.recommend4me.item.ItemKey
 import io.github.vlsergey.recommend4me.tag.PluginTags
 import io.github.vlsergey.recommend4me.universe.PluginUniverses
+import io.github.vlsergey.recommend4me.work.CharacterPair
 import io.github.vlsergey.recommend4me.work.PluginWorks
 import java.time.Instant
 import java.time.ZoneOffset
@@ -80,7 +81,7 @@ class StatementsController(
         val values = r.propertyValues.distinct()
         val rejected = r.rejected.orEmpty().map { Rejection(it.key, it.why) }
         // Answered first: a value that is not there, or one said and ruled out at once, refuses it all, nothing kept.
-        // A tag and a universe by their numbers, a value that is no number of one refused
+        // A tag, a universe, a character and a pairing by their numbers, a value that is no number of one refused
         val saidBy = AiNotesAutoConfiguration.saidBy(r.matcher)
         val field = works.field(source, statement.facet)
         when {
@@ -98,6 +99,16 @@ class StatementsController(
                     rejected.map { universes.idOf(it.value) }.toLongArray(),
                     saidBy,
                 )
+            field.characters ->
+                works.answerCharacters(
+                    key,
+                    field.key,
+                    values.map(::characterOf).toLongArray(),
+                    rejected.map { characterOf(it.value) }.toLongArray(),
+                    saidBy,
+                )
+            field.pairings ->
+                works.answerPairings(key, values.map(::pairingOf), rejected.map { pairingOf(it.value) }, saidBy)
             else -> works.answer(key, statement.facet, values, rejected.map { it.value }, saidBy)
         }
         statements.match(id, values, rejected, r.proposed, Instant.now())
@@ -117,6 +128,17 @@ class StatementsController(
         val marks = works.mark(ItemKey(source, item), r.character, r.tags, AiNotesAutoConfiguration.saidBy(r.matcher))
         val names = tags.names(marks.map { tags.idOf(it.tag) })
         return ResponseEntity.ok(marks.map { CharacterMark(it.tag, names[tags.idOf(it.tag)] ?: it.tag, it.saidBy) })
+    }
+
+    /** The character a value of a field of the characters names: the number of its normalized character. */
+    private fun characterOf(value: String): Long =
+        requireNotNull(value.toLongOrNull()) { "'$value' is no number of a character" }
+
+    /** The pairing a value of the field of the pairings names: "<character>|<character>", by their numbers. */
+    private fun pairingOf(value: String): CharacterPair {
+        val two = value.split('|').map(::characterOf)
+        require(two.size == 2) { "'$value' is no pairing of two characters" }
+        return CharacterPair(two[0], two[1])
     }
 
     /**

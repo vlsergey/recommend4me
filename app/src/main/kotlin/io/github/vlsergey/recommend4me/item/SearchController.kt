@@ -154,13 +154,16 @@ class SearchController(
                 wanted,
             )
             .map {
+                val read = store.kinds.read(facet, it.key)
                 FacetValueUse(
                     key = it.key,
                     name = it.name,
                     items = it.items,
                     nameKey = it.nameKey,
-                    // Of the universes, the number an answer names the universe by
-                    universe = store.kinds.read(facet, it.key)?.universe,
+                    // Of the universes, the characters and the pairings, the numbers an answer names them by
+                    universe = read?.universe,
+                    character = read?.character,
+                    pairing = read?.pairing?.toList(),
                 )
             }
     }

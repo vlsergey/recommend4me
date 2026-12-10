@@ -19,10 +19,13 @@ const UNIVERSELESS: readonly string[] = [REALISM, ALTERNATIVE_HISTORY, ORIGINAL]
 /** Known to have no universe: every kind the work has, the user's answers counted, is of no universe. */
 export const universeless = (kinds: FacetValueInfo[]) => kinds.length > 0 && kinds.every((k) => UNIVERSELESS.includes(k.key));
 
-/** The original characters, of no universe: every work may have them besides its universes' characters. */
+/**
+ * The original characters, of no universe: every work may have them besides its universes' characters — the normalized
+ * characters 1 and 2, their numbers written out as a value's key.
+ */
 export const ORIGINAL_CHARACTERS = [
-  { key: "oc:female", label: "OriginalCharacter.female" },
-  { key: "oc:male", label: "OriginalCharacter.male" },
+  { key: "1", label: "OriginalCharacter.female" },
+  { key: "2", label: "OriginalCharacter.male" },
 ] as const;
 
 /** The work has the value: the site or the model gave it, or the user added it, and the user did not take it away — not one only offered. */

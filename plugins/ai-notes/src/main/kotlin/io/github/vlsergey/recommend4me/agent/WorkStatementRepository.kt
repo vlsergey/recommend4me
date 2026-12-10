@@ -50,7 +50,8 @@ class NewStatement(
 /**
  * WHAT THE AI READERS SAID THE WORKS HAVE, in the agents' database ([db]) (docs/tagging.md, section 2): of the
  * normalized work, by its number in the dictionaries; the values of its field the matcher found saying each — a tag by
- * its number, a character by its value.
+ * its number, a character by its number, a pairing by its two —, moved as the dictionaries merge them
+ * ([StatementValues]).
  */
 class WorkStatementRepository(private val db: DSLContext) {
 
@@ -180,20 +181,6 @@ class WorkStatementRepository(private val db: DSLContext) {
     /** The statements quoting the item [key] gone with it, and of the work [work] every one when it is gone too. */
     fun forgotten(key: ItemKey, work: Long, gone: Boolean) {
         delete(if (gone) WORK_STATEMENT.WORK.eq(work).or(quoting(key)) else quoting(key))
-    }
-
-    /**
-     * The statements of the field [facet] found said or ruled out by its value [from], merged into [into], said or
-     * ruled out by [into]: once of each, as [into] was found.
-     */
-    fun valueMerged(facet: String, from: String, into: String) = db.transaction { c ->
-        val tx = DSL.using(c)
-        val t = WORK_STATEMENT_VALUE
-        val other = WORK_STATEMENT_VALUE.`as`("other")
-        val ofField = DSL.select(WORK_STATEMENT.ID).from(WORK_STATEMENT).where(WORK_STATEMENT.FACET.eq(facet))
-        val both = DSL.select(other.STATEMENT).from(other).where(other.VALUE.eq(into))
-        tx.deleteFrom(t).where(t.VALUE.eq(from), t.STATEMENT.`in`(both), t.STATEMENT.`in`(ofField)).execute()
-        tx.update(t).set(t.VALUE, into).where(t.VALUE.eq(from), t.STATEMENT.`in`(ofField)).execute()
     }
 }
 

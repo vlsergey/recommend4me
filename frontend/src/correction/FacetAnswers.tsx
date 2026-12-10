@@ -4,6 +4,7 @@ import type { FacetValueInfo } from "@/api/client";
 import { AsyncButton } from "@/components/AsyncButton";
 import { cn } from "@/lib/utils";
 import type { Corrections } from "./useCorrections";
+import { type AnsweredValue, answerValue, takeBackValue } from "./valueAnswer";
 
 /** A small button inside a chip; a finger's size on a touch screen. */
 const BUTTON = "size-4 rounded-sm pointer-coarse:size-11";
@@ -42,20 +43,13 @@ export function FacetAnswers({
   corrections,
 }: {
   facet: string;
-  value: { key: string; tag?: number; universe?: number; corrected?: FacetValueInfo["corrected"]; impliedByAnswer?: boolean; saidBy?: string };
+  value: AnsweredValue & { corrected?: FacetValueInfo["corrected"]; impliedByAnswer?: boolean; saidBy?: string };
   corrections: Corrections;
 }) {
   const { t } = useTranslation("correction");
-  // A tag and a universe are answered on by their numbers
-  const { tag, universe } = value;
-  const answer = (added: boolean) =>
-    tag !== undefined
-      ? corrections.answerTag({ tag }, added)
-      : universe !== undefined
-        ? corrections.answerUniverse(universe, added)
-        : corrections.setFacet(facet, { key: value.key }, added);
-  const takeBack = () =>
-    tag !== undefined ? corrections.takeBackTag(tag) : universe !== undefined ? corrections.takeBackUniverse(universe) : corrections.resetFacet(facet, value.key);
+  // A tag, a universe, a character and a pairing are answered on by their numbers
+  const answer = (added: boolean) => answerValue(corrections, facet, value, added);
+  const takeBack = () => takeBackValue(corrections, facet, value);
 
   // An agent's answer: the owner's yes or no in its place
   if (value.corrected && value.saidBy) return <YesNo answer={answer} />;

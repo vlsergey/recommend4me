@@ -2,6 +2,7 @@ package io.github.vlsergey.recommend4me.draft
 
 import io.github.vlsergey.recommend4me.database.AskedKeys
 import io.github.vlsergey.recommend4me.database.WholeKeys
+import io.github.vlsergey.recommend4me.database.dictionaries.tables.references.CHARACTER_ENTRY
 import io.github.vlsergey.recommend4me.database.dictionaries.tables.references.FANDOM
 import io.github.vlsergey.recommend4me.database.dictionaries.tables.references.FANDOM_ENTRY
 import io.github.vlsergey.recommend4me.database.dictionaries.tables.references.FANDOM_PARENT
@@ -9,7 +10,6 @@ import io.github.vlsergey.recommend4me.database.dictionaries.tables.references.F
 import io.github.vlsergey.recommend4me.database.dictionaries.tables.references.UNIVERSE_CHARACTER
 import io.github.vlsergey.recommend4me.database.dictionaries.tables.references.UNIVERSE_CHARACTER_PROPERTY
 import io.github.vlsergey.recommend4me.database.dictionaries.tables.references.UNIVERSE_PROPERTY
-import io.github.vlsergey.recommend4me.universe.CharacterMains
 import io.github.vlsergey.recommend4me.universe.UniverseFacet
 import io.github.vlsergey.recommend4me.universe.UniverseKey
 import org.jooq.DSLContext
@@ -27,9 +27,6 @@ data class Asked(val character: Boolean, val catalogue: String, val property: St
  * values asked of their entries, the universes the characters drafted are of.
  */
 class DraftDictionary(private val db: DSLContext) {
-
-    /** The character an entry merged into another is, as the drafts are made ([CharacterMains]). */
-    val mains = CharacterMains(db)
 
     /**
      * Of the site's fandoms [keys] of the [source], the universes each is bound to and every universe above it, by
@@ -84,16 +81,38 @@ class DraftDictionary(private val db: DSLContext) {
      * What the dictionary answers the statements of universes [asked]: the universes bound to the entries stating each,
      * by their numbers. A statement none states left out.
      */
-    fun universesStating(asked: Collection<Asked>): Map<Asked, Set<Long>> = ofEntries(stated(asked, entries = true))
+    fun universesStating(asked: Collection<Asked>): Map<Asked, Set<Long>> = ofEntries(stated(asked))
 
     /**
-     * What the dictionary answers the statements of characters [asked]: the characters stating each. A statement none
-     * states left out.
+     * What the dictionary answers the statements of characters [asked]: the characters stating each, by the numbers of
+     * their normalized characters — of two entries of one character, that one. A statement none states left out.
      */
-    fun charactersStating(asked: Collection<Asked>): Map<Asked, Set<String>> = stated(asked, entries = false)
+    fun charactersStating(asked: Collection<Asked>): Map<Asked, Set<Long>> {
+        val out = HashMap<Asked, MutableSet<Long>>()
+        asked
+            .groupBy { it.catalogue to it.property }
+            .forEach { (of, all) ->
+                val (catalogue, property) = of
+                val byValue = all.associateBy { it.value }
+                byValue.keys.chunked(BATCH).forEach { chunk ->
+                    // The values joined to the index of the statements' values ([AskedKeys]), as of the universes
+                    val asked = AskedKeys.texts(chunk)
+                    val p = UNIVERSE_CHARACTER_PROPERTY
+                    val e = CHARACTER_ENTRY
+                    db.selectDistinct(e.NORMALIZED, p.VALUE_LOWER)
+                        .from(asked.table)
+                        .join(p)
+                        .on(p.CATALOGUE.eq(catalogue), p.PROPERTY.eq(property), p.VALUE_LOWER.eq(asked.key))
+                        .join(e)
+                        .on(e.SOURCE.eq(p.CATALOGUE), e.ENTRY.eq(p.CHARACTER_ID))
+                        .fetch { r -> out.getOrPut(byValue.getValue(r.value2()!!)) { HashSet() } += r.value1()!! }
+                }
+            }
+        return out
+    }
 
-    /** Of the statements [asked], the entries — or the characters — stating each, as values. */
-    private fun stated(asked: Collection<Asked>, entries: Boolean): Map<Asked, Set<String>> {
+    /** Of the statements [asked], the entries stating each, as values ("<catalogue>:<id>"). */
+    private fun stated(asked: Collection<Asked>): Map<Asked, Set<String>> {
         val out = HashMap<Asked, MutableSet<String>>()
         asked
             .groupBy { it.catalogue to it.property }
@@ -104,27 +123,15 @@ class DraftDictionary(private val db: DSLContext) {
                     // The values joined to the index of the statements' values ([AskedKeys]): of a catalogue, a
                     // property and a list of values, H2 walks every statement of the property
                     val asked = AskedKeys.texts(chunk)
-                    if (entries) {
-                        val p = UNIVERSE_PROPERTY
-                        db.select(p.UNIVERSE_ID, p.VALUE_LOWER)
-                            .from(asked.table)
-                            .join(p)
-                            .on(p.CATALOGUE.eq(catalogue), p.PROPERTY.eq(property), p.VALUE_LOWER.eq(asked.key))
-                            .fetch { r ->
-                                out.getOrPut(byValue.getValue(r.value2()!!)) { HashSet() } +=
-                                    UniverseFacet.valueOf(catalogue, r.value1()!!)
-                            }
-                    } else {
-                        val p = UNIVERSE_CHARACTER_PROPERTY
-                        db.selectDistinct(p.CHARACTER_ID, p.VALUE_LOWER)
-                            .from(asked.table)
-                            .join(p)
-                            .on(p.CATALOGUE.eq(catalogue), p.PROPERTY.eq(property), p.VALUE_LOWER.eq(asked.key))
-                            .fetch { r ->
-                                out.getOrPut(byValue.getValue(r.value2()!!)) { HashSet() } +=
-                                    UniverseFacet.valueOf(catalogue, r.value1()!!)
-                            }
-                    }
+                    val p = UNIVERSE_PROPERTY
+                    db.select(p.UNIVERSE_ID, p.VALUE_LOWER)
+                        .from(asked.table)
+                        .join(p)
+                        .on(p.CATALOGUE.eq(catalogue), p.PROPERTY.eq(property), p.VALUE_LOWER.eq(asked.key))
+                        .fetch { r ->
+                            out.getOrPut(byValue.getValue(r.value2()!!)) { HashSet() } +=
+                                UniverseFacet.valueOf(catalogue, r.value1()!!)
+                        }
                 }
             }
         return out
@@ -165,20 +172,21 @@ class DraftDictionary(private val db: DSLContext) {
     }
 
     /**
-     * Of the characters [values], the universes each is of: the fandoms bound to its entries whose characters are read,
-     * by their numbers. A character of none left out.
+     * Of the characters [values], by their numbers, the universes each is of: the fandoms bound to the entries of the
+     * universes its entries are of whose characters are read, by their numbers. A character of none left out.
      */
-    fun universesOfCharacters(values: Collection<String>): Map<String, Set<Long>> {
-        val entries = HashMap<String, MutableSet<String>>()
-        val keys = values.mapNotNull { v -> UniverseFacet.parse(v)?.let { v to it } }
-        keys.chunked(BATCH).forEach { chunk ->
+    fun universesOfCharacters(values: Collection<Long>): Map<Long, Set<Long>> {
+        val entries = HashMap<Long, MutableSet<String>>()
+        values.distinct().chunked(BATCH).forEach { chunk ->
             val c = UNIVERSE_CHARACTER
-            db.select(c.CATALOGUE, c.CHARACTER_ID, c.UNIVERSE_ID)
-                .from(c)
-                .where(DSL.row(c.CATALOGUE, c.CHARACTER_ID).`in`(chunk.map { (_, k) -> DSL.row(k.first, k.second) }))
+            val e = CHARACTER_ENTRY
+            db.select(e.NORMALIZED, c.CATALOGUE, c.UNIVERSE_ID)
+                .from(e)
+                .join(c)
+                .on(c.CATALOGUE.eq(e.SOURCE), c.CHARACTER_ID.eq(e.ENTRY))
+                .where(e.NORMALIZED.`in`(chunk))
                 .fetch { r ->
-                    entries.getOrPut(UniverseFacet.valueOf(r.value1()!!, r.value2()!!)) { HashSet() } +=
-                        UniverseFacet.valueOf(r.value1()!!, r.value3()!!)
+                    entries.getOrPut(r.value1()!!) { HashSet() } += UniverseFacet.valueOf(r.value2()!!, r.value3()!!)
                 }
         }
         val fandoms = fandomsOfEntries(entries.values.flatten().toSet(), characters = true)

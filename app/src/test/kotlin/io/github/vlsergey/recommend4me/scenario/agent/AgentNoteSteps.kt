@@ -13,6 +13,7 @@ import io.github.vlsergey.recommend4me.api.ainotes.model.StatementValuesRequest
 import io.github.vlsergey.recommend4me.api.ainotes.model.UniverseFact
 import io.github.vlsergey.recommend4me.api.ainotes.model.WorkDigest
 import io.github.vlsergey.recommend4me.api.ainotes.model.WorkStatement
+import io.github.vlsergey.recommend4me.scenario.character.characterKey
 import io.github.vlsergey.recommend4me.scenario.tag.workOf
 import io.github.vlsergey.recommend4me.scenario.universe.UniverseSteps
 import io.github.vlsergey.recommend4me.source.Stores
@@ -171,7 +172,8 @@ class AgentNoteSteps(
         when (facet) {
             TAGS -> made.keyOf(source, value)
             UNIVERSE -> universes.valueOrNull(value) ?: value
-            else -> value
+            // A character and a pairing by their numbers; one of no character as it is, for the plugin to refuse
+            else -> runCatching { stores.characterKey(facet, value) }.getOrDefault(value)
         }
 
     /** A reader's digests of portions of the work's item, a row a digest: its "first" and "last" part, its "text". */

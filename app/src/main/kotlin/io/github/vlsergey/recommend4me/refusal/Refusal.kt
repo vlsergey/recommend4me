@@ -31,6 +31,15 @@ enum class Refusal(val code: String, private val params: List<String> = emptyLis
 
     /** The field of the universes answered on by the generic answer: a universe is answered on by its number. */
     UNIVERSE_FIELD("universeField"),
+
+    /**
+     * A field of the characters or of the pairings answered on by the generic answer: a character and a pairing are
+     * answered on by their numbers.
+     */
+    CHARACTER_FIELD("characterField"),
+
+    /** No normalized character by the number. */
+    NO_SUCH_CHARACTER("noSuchCharacter"),
     NO_VALUE("noValue"),
     NO_SUCH_WORK("noSuchWork"),
 

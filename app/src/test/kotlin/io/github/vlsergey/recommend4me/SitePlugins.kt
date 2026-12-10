@@ -341,6 +341,7 @@ class SitePlugins {
                 UniverseEntry("U3", en("Deep sea"), en("Submarines"), "https://fake.example/U3", languages),
                 UniverseEntry("U4", en("Saga of figures"), en("Many people"), "https://fake.example/U4", languages),
                 UniverseEntry("U5", en("Hidden village"), en("Ninjas"), "https://fake.example/U5", languages),
+                UniverseEntry("U6", en("Night city"), en("Masked heroes"), "https://fake.example/U6", languages),
             )
 
         override fun findUniverses(name: String, languages: List<String>) =
@@ -353,6 +354,7 @@ class SitePlugins {
             when (id) {
                 FIGURES -> figures(languages)
                 NINJAS -> ninjas(languages)
+                MASKS -> masks(languages)
                 else -> spaceCharacters(id, languages, properties)
             }
 
@@ -370,6 +372,26 @@ class SitePlugins {
                     "https://fake.example/$id",
                     languages,
                     listOf("K1"),
+                )
+            }
+
+        /**
+         * The night city's hero and the person behind the mask (U6), each said the same as the other and neither the
+         * real name more than the other: one character, of the two the user chooses.
+         */
+        private fun masks(languages: List<String>) =
+            listOf("M1" to "Night Owl", "M2" to "Owen Hart").map { (id, name) ->
+                val other = if (id == "M1") "M2" else "M1"
+                val page = "https://fake.example/$id"
+                UniverseCharacter(
+                    id,
+                    en(name),
+                    emptyMap(),
+                    emptyMap(),
+                    page,
+                    languages,
+                    listOf("K1"),
+                    sameAs = listOf(other),
                 )
             }
 
@@ -446,6 +468,9 @@ class SitePlugins {
 
             /** The universe of the ninjas, named as Wikidata names the Japanese. */
             const val NINJAS = "U5"
+
+            /** The universe of a hero and the person behind the mask, one character of two entries. */
+            const val MASKS = "U6"
 
             /** The people of the saga of figures numbered, besides the two named. */
             private const val FIGURES_NUMBERED = 10

@@ -58,8 +58,9 @@ function useMarkTags() {
 
 /** A mark of the tags of the group of the characters set or taken back, as the owner's. */
 function useToggle(facet: string, value: FacetValueInfo, corrections: Corrections) {
-  const has = new Set((value.marks ?? []).filter((m) => m.character === value.key).map((m) => m.tag));
-  return { has, toggle: (tag: string) => corrections.markCharacter(facet, value.key, tag, !has.has(tag)) };
+  const character = value.character ?? Number(value.key);
+  const has = new Set((value.marks ?? []).filter((m) => m.character === character).map((m) => m.tag));
+  return { has, toggle: (tag: string) => corrections.markCharacter(facet, character, tag, !has.has(tag)) };
 }
 
 /** "Marks ▸" in a chip's menu of a character: every tag of the group of the characters, those it is marked with checked. */

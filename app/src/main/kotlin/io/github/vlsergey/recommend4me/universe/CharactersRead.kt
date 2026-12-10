@@ -30,10 +30,10 @@ class CharactersRead(private val universes: UniverseRepository) {
         }
 
     /**
-     * The entries of the [universe] kept as characters, an entry merged into another not among them: that one has its
-     * names ([CharacterSameness]).
+     * The entries of the [universe] kept as characters, each of its normalized character ([KeptEntry.value]), an entry
+     * merged into another not among them: that one has its names ([CharacterSameness]).
      */
-    fun of(universe: UniverseKey): List<UniverseCharacter> = entries(universe).filter { it.shown }.map { it.character }
+    fun of(universe: UniverseKey): List<KeptEntry> = entries(universe).filter { it.shown && it.number != null }
 
     /** The [wanted] universes not read yet read at once, before they are asked for one by one. */
     fun read(wanted: Collection<UniverseKey>) =
@@ -46,34 +46,31 @@ class CharactersRead(private val universes: UniverseRepository) {
         }
 
     /**
-     * Of the universes read so far, the characters [values] ("<catalogue>:<id>") kept among them: what the values a
-     * work may have are told by, of its universes read already — no universe read again, none read whole.
+     * Of the universes read so far, the characters [values] (the numbers of their normalized characters) kept among
+     * them: what the values a work may have are told by, of its universes read already — no universe read again, none
+     * read whole.
      */
     fun ofValues(values: Set<String>): Map<String, UniverseCharacter> =
         synchronized(read) {
             val out = HashMap<String, UniverseCharacter>()
-            read.forEach { (u, entries) ->
+            read.values.forEach { entries ->
                 entries.forEach { e ->
-                    val value = UniverseFacet.valueOf(u.catalogue, e.character.id)
-                    if (e.shown && value in values) out[value] = e.character
+                    val value = e.value
+                    if (e.shown && value != null && value in values) out[value] = e.character
                 }
             }
             out
         }
 
     /**
-     * The sex the catalogue says of every one of the characters [values] ("<catalogue>:<id>") that it says one of, of
-     * the original characters their own: read by their keys, whichever universe has them, none read whole.
+     * The sex the catalogue says of every one of the characters [values] (their numbers) that it says one of, of the
+     * original characters their own: read by their keys, whichever universe has them, none read whole.
      */
     fun sexesOf(values: Collection<String>): Map<String, CharacterSex> {
         val wanted = values.filter { it !in UniverseFacet.ORIGINAL_SEXES }.distinct()
         val read =
             if (wanted.isEmpty()) emptyMap()
-            else
-                universes.names
-                    .characterNames(Which.of(wanted))
-                    .mapNotNull { (v, n) -> n.second?.let { v to it } }
-                    .toMap()
+            else universes.names.characterNames(wanted).mapNotNull { (v, n) -> n.second?.let { v to it } }.toMap()
         return read + UniverseFacet.ORIGINAL_SEXES.filterKeys { it in values }
     }
 

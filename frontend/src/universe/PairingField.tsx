@@ -13,9 +13,6 @@ import { type FieldSearch, has, ORIGINAL_CHARACTERS, PAIRINGS } from "./fanficFi
 import { type Option, Picker, ranked } from "./Picker";
 import { Chips } from "./ValueChips";
 
-/** The key of the pairing of two characters: one whatever their order. */
-const pairingKey = (a: string, b: string) => `pair:${[a, b].sort().join("|")}`;
-
 const SELECT =
   "h-8 min-w-0 flex-1 rounded-lg border border-input bg-transparent px-2 text-sm outline-none focus-visible:border-ring dark:bg-input/30";
 
@@ -117,7 +114,7 @@ function OpenPairings({
   const pairs: Option[] = (candidates.data ?? []).map((c) => ({ key: c.key, name: valueName(c), names: [valueName(c), ...(c.spellings ?? [])], taken: false }));
 
   const add = async () => {
-    await corrections.setFacet(PAIRINGS, { key: pairingKey(a, b) }, true);
+    await corrections.answerPairing([Number(a), Number(b)], true);
     setA("");
     setB("");
     closeComposing();
@@ -147,7 +144,10 @@ function OpenPairings({
           loading={candidates.isLoading}
           error={candidates.error?.message}
           empty={t("OpenPairings.allAnswered")}
-          onPick={(key) => corrections.setFacet(PAIRINGS, { key }, true)}
+          onPick={(key) => {
+            const pairing = candidates.data?.find((c) => c.key === key)?.pairing;
+            return pairing ? corrections.answerPairing(pairing, true) : Promise.resolve();
+          }}
         />
       )}
       {!adding ? (

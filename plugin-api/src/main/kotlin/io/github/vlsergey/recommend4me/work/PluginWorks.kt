@@ -3,10 +3,20 @@ package io.github.vlsergey.recommend4me.work
 import io.github.vlsergey.recommend4me.item.ItemKey
 
 /**
- * A field of the works of a source a plugin names: its key, and whether its values are tags of the dictionary ([tags])
- * or universes of the dictionary ([universes]) — normative values, answered on by their numbers.
+ * A field of the works of a source a plugin names: its key, and whether its values are tags of the dictionary ([tags]),
+ * universes of the dictionary ([universes]), characters ([characters]: the main or the secondary ones) or pairings of
+ * them ([pairings]) — normative values, answered on by their numbers.
  */
-class WorkField(val key: String, val tags: Boolean, val universes: Boolean)
+class WorkField(
+    val key: String,
+    val tags: Boolean,
+    val universes: Boolean,
+    val characters: Boolean,
+    val pairings: Boolean,
+)
+
+/** A pairing of two characters by the numbers of their normalized characters, one whatever their order. */
+data class CharacterPair(val a: Long, val b: Long)
 
 /**
  * THE WORKS AS A PLUGIN READS AND ANSWERS THEM, given by the application: the normalized work of a site's item, the
@@ -31,7 +41,8 @@ interface PluginWorks {
      * field of the characters (one the owner marked among them), of a field of one value on any of its values —; the
      * work's models told. Refused, nothing answered then: a value both had and not; a field of tags (`tagField`: a tag
      * is answered on by its number, [answerTags]); the field of the universes (`universeField`: a universe is answered
-     * on by its number, [answerUniverses]).
+     * on by its number, [answerUniverses]); a field of the characters or the pairings (`characterField`: answered on by
+     * their numbers, [answerCharacters], [answerPairings]).
      */
     fun answer(item: ItemKey, field: String, has: Collection<String>, hasNot: Collection<String>, saidBy: String)
 
@@ -52,13 +63,29 @@ interface PluginWorks {
     fun answerUniverses(item: ItemKey, has: LongArray, hasNot: LongArray, saidBy: String)
 
     /**
-     * The marks of the [character] on the work of the item [item] the agents set made the [tags] — normative tags of
-     * the group of the characters: how the character is in this work, its sex, its omegaverse role, its age, its being
-     * —, said by [saidBy]: an agent's mark not among them taken back, the owner's left as they are. Refused of a
-     * character the work has not by an answer, and of a tag not of the group of the characters, nothing changed then.
-     * The marks of the character after, every one's.
+     * The answers on the field [field] of the main or of the secondary characters of the work of the item [item], as
+     * [answer] answers on any other field, the characters by the numbers of their normalized characters: the work has
+     * the characters [has] and has not the characters [hasNot]; a character said one of the work's main ones is its
+     * secondary one no more, and the other way round. Refused, nothing answered then: a character both had and not, a
+     * number that is no character, a field that is neither.
      */
-    fun mark(item: ItemKey, character: String, tags: Collection<String>, saidBy: String): List<WorkMark>
+    fun answerCharacters(item: ItemKey, field: String, has: LongArray, hasNot: LongArray, saidBy: String)
+
+    /**
+     * The answers on the pairings of the work of the item [item], as [answer] answers on any other field: the work has
+     * the pairings [has] and has not the pairings [hasNot]. Refused, nothing answered then: a pairing both had and not,
+     * a number that is no character, a source of no field of the pairings.
+     */
+    fun answerPairings(item: ItemKey, has: Collection<CharacterPair>, hasNot: Collection<CharacterPair>, saidBy: String)
+
+    /**
+     * The marks of the [character] (the number of its normalized character) on the work of the item [item] the agents
+     * set made the [tags] — normative tags of the group of the characters: how the character is in this work, its sex,
+     * its omegaverse role, its age, its being —, said by [saidBy]: an agent's mark not among them taken back, the
+     * owner's left as they are. Refused of a character the work has not by an answer, and of a tag not of the group of
+     * the characters, nothing changed then. The marks of the character after, every one's.
+     */
+    fun mark(item: ItemKey, character: Long, tags: Collection<String>, saidBy: String): List<WorkMark>
 }
 
 /** A mark of a character on a work: the key of its tag, and the agent that set it — none of the owner. */

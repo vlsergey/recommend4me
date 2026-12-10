@@ -202,6 +202,7 @@ flowchart LR
     o_start --> w_writeListIndex
     o_tags_above --> w_nameTags
     o_universes_languages --> e_UniverseChangeEvent
+    o_universes_languages --> e_WorkChangeEvent
     e_AuthorMannerChangeEvent --> w_measureWorkSizes
     e_FandomRelationChangeEvent --> w_fitFandomLikeness
     e_FandomVectorChangeEvent --> w_fitFandomLikeness
@@ -351,10 +352,12 @@ flowchart LR
 
 | Request | Events | Works |
 |---|---|---|
-| `addUniverse` | UniverseChangeEvent | — |
+| `addUniverse` | UniverseChangeEvent, WorkChangeEvent | — |
 | `answerAuthors` | WorkGroupChangeEvent | — |
+| `answerCharacter` | WorkFieldChangeEvent | — |
 | `answerDuplicate` | WorkGradeChangeEvent, WorkGroupChangeEvent, WorkInterestChangeEvent, WorkRelationChangeEvent | fitDuplicateModel |
 | `answerMarking` | WorkFieldChangeEvent | — |
+| `answerPairing` | WorkFieldChangeEvent | — |
 | `answerTag` | TagChangeEvent, WorkChangeEvent, WorkFieldChangeEvent | nameTags |
 | `answerTagByText` | TagTextAnswerEvent, WorkFieldChangeEvent | — |
 | `answerUniverse` | WorkFieldChangeEvent | — |
@@ -369,11 +372,11 @@ flowchart LR
 | `chooseFacetMethod` | — | searchFieldModelAnew |
 | `chooseInterestScorer` | — | fitGradeModels |
 | `choosePairMethod` | — | fitDuplicateModel, searchDuplicates |
-| `chooseSameCharacter` | UniverseChangeEvent | — |
+| `chooseSameCharacter` | UniverseChangeEvent, WorkChangeEvent | — |
 | `chooseScorer` | — | fitGradeModels |
-| `chooseUniverseCharacters` | UniverseChangeEvent | — |
-| `chooseUniverseClass` | UniverseChangeEvent | — |
-| `chooseUniverseEntry` | UniverseChangeEvent | — |
+| `chooseUniverseCharacters` | UniverseChangeEvent, WorkChangeEvent | — |
+| `chooseUniverseClass` | UniverseChangeEvent, WorkChangeEvent | — |
+| `chooseUniverseEntry` | UniverseChangeEvent, WorkChangeEvent | — |
 | `completeFacet` | WorkFieldChangeEvent | — |
 | `correctFacet` | WorkFieldChangeEvent | — |
 | `correctField` | SiteItemTextVectorChangeEvent, WorkChangeEvent | fitGradeModels |
@@ -409,13 +412,13 @@ flowchart LR
 | `rateItem` | WorkGradeChangeEvent | — |
 | `refreshItem` | SiteFandomParentChangeEvent, SiteFandomSynonymChangeEvent, SiteItemChapterChangeEvent, SiteItemPictureListEvent, SiteItemRemoveEvent, SiteItemTextVectorChangeEvent, SiteItemWriteEvent, SiteSeriesPageChangeEvent, SiteTagParentChangeEvent, SiteTagSynonymChangeEvent, TagChangeEvent, WorkGroupChangeEvent, WorkSeriesChangeEvent | removeSiteItems |
 | `refreshTagEntries` | TagChangeEvent, WorkChangeEvent | nameTags |
-| `refreshUniverse` | UniverseChangeEvent | — |
+| `refreshUniverse` | UniverseChangeEvent, WorkChangeEvent | — |
 | `relateTags` | TagChangeEvent, WorkChangeEvent | nameTags |
 | `relateUniverses` | FandomRelationChangeEvent, UniverseChangeEvent, WorkChangeEvent | renameFandoms |
 | `removeItem` | SiteItemRemoveEvent, WorkSeriesChangeEvent | removeSiteItems |
-| `resetSameCharacter` | UniverseChangeEvent | — |
-| `resetUniverseClass` | UniverseChangeEvent | — |
-| `resetUniverseEntry` | UniverseChangeEvent | — |
+| `resetSameCharacter` | UniverseChangeEvent, WorkChangeEvent | — |
+| `resetUniverseClass` | UniverseChangeEvent, WorkChangeEvent | — |
+| `resetUniverseEntry` | UniverseChangeEvent, WorkChangeEvent | — |
 | `searchAuthorDuplicates` | — | searchAuthorDuplicates |
 | `searchDuplicates` | — | searchDuplicates |
 | `searchFacetModel` | — | searchFieldModelAnew |
@@ -428,8 +431,10 @@ flowchart LR
 | `takeOutOfSeries` | WorkGroupChangeEvent | — |
 | `takeOutSiteAuthor` | WorkGroupChangeEvent | — |
 | `trainModel` | — | fitGradeModels |
+| `unanswerCharacter` | WorkFieldChangeEvent | — |
 | `unanswerDuplicate` | WorkGroupChangeEvent | fitDuplicateModel |
 | `unanswerMarking` | WorkFieldChangeEvent | — |
+| `unanswerPairing` | WorkFieldChangeEvent | — |
 | `unanswerTag` | WorkFieldChangeEvent | — |
 | `unanswerUniverse` | WorkFieldChangeEvent | — |
 | `uncompleteFacet` | WorkFieldChangeEvent | — |

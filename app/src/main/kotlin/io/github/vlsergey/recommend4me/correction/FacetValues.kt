@@ -129,11 +129,11 @@ object FacetValues {
 
     /**
      * The facets whose values are entries of the dictionary alone — a universe (a normalized fandom, by its id), a pair
-     * of characters of the catalogue ("pair:wikidata:Q1|wikidata:Q2"): chosen, never made of a name typed.
+     * of characters ("12|34", their numbers): chosen, never made of a name typed.
      */
     private val ENTRIES_ONLY = setOf(UniverseFacets.UNIVERSE, UniverseFacets.PAIRINGS)
 
     /** Whether [key] of a facet of [ENTRIES_ONLY] is a value of the dictionary, not a name the user made up before. */
     private fun ofDictionary(facet: String, key: String): Boolean =
-        if (facet == UniverseFacets.UNIVERSE) FandomRepository.idOf(key) != null else ':' in key
+        if (facet == UniverseFacets.UNIVERSE) FandomRepository.idOf(key) != null else '|' in key
 }

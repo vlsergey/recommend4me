@@ -1,10 +1,13 @@
 package io.github.vlsergey.recommend4me.character
 
+import io.github.vlsergey.recommend4me.database.Which
 import io.github.vlsergey.recommend4me.database.WholeKeys
 import io.github.vlsergey.recommend4me.database.dictionaries.tables.references.CHARACTER_ENTRY
 import io.github.vlsergey.recommend4me.database.dictionaries.tables.references.NORMALIZED_CHARACTER
-import java.time.Instant
+import io.github.vlsergey.recommend4me.database.dictionaries.tables.references.UNIVERSE_CHARACTER
+import io.github.vlsergey.recommend4me.universe.UniverseKey
 import org.jooq.DSLContext
+import org.jooq.impl.DSL
 
 /**
  * THE NORMALIZED CHARACTERS AND THE ENTRIES THEY ARE OF (owner, 2026-12-10): a character is the application's own, by
@@ -46,6 +49,41 @@ class CharacterEntries(private val db: DSLContext) {
             .toMap()
     }
 
+    /** Every entry of a catalogue or a site bound to a character, with the number of its character. */
+    fun every(which: Which.Every): Map<UniverseKey, Long> =
+        which.reads.reading("every entry of the characters") {
+            val e = CHARACTER_ENTRY
+            db.select(e.SOURCE, e.ENTRY, e.NORMALIZED).from(e).fetch().associate {
+                UniverseKey(it.value1()!!, it.value2()!!) to it.value3()!!
+            }
+        }
+
+    /**
+     * The entries of the characters [ids], by their numbers: of each its entries ("<catalogue>:<id>"), one merged into
+     * no other entry of a universe first — the one the character goes by.
+     */
+    fun entriesOf(ids: Collection<Long>): Map<Long, List<UniverseKey>> {
+        val e = CHARACTER_ENTRY
+        val c = UNIVERSE_CHARACTER
+        val merged =
+            DSL.field(
+                DSL.exists(
+                    DSL.selectOne()
+                        .from(c)
+                        .where(c.CATALOGUE.eq(e.SOURCE), c.CHARACTER_ID.eq(e.ENTRY), c.MAIN_ID.isNotNull)
+                )
+            )
+        return ids.distinct()
+            .chunked(BATCH)
+            .flatMap { chunk ->
+                db.select(e.NORMALIZED, e.SOURCE, e.ENTRY, merged).from(e).where(e.NORMALIZED.`in`(chunk)).fetch {
+                    Triple(it.value1()!!, UniverseKey(it.value2()!!, it.value3()!!), it.value4() == true)
+                }
+            }
+            .sortedWith(compareBy({ it.third }, { it.second.catalogue }, { it.second.id }))
+            .groupBy({ it.first }, { it.second })
+    }
+
     /**
      * The character [from] merged into [into]: its entries are [into]'s, the name the user gave it too when [into] has
      * none; it is no more.
@@ -82,46 +120,42 @@ class CharacterEntries(private val db: DSLContext) {
      * first, by its keys. The numbers of the characters gone.
      */
     fun drop(source: String, entries: Collection<String>): Set<Long> {
-        val bound = of(source, entries)
-        if (bound.isEmpty()) return emptySet()
+        val gone = orphanedBy(source, entries)
         val e = CHARACTER_ENTRY
-        bound.keys.chunked(BATCH).forEach { chunk ->
+        entries.distinct().chunked(BATCH).forEach { chunk ->
             db.deleteFrom(e).where(WholeKeys.of(e.SOURCE, e.ENTRY, source, chunk)).execute()
         }
-        val ids = bound.values.toSet()
-        val left =
-            ids.chunked(BATCH).flatMapTo(HashSet()) { chunk ->
-                db.selectDistinct(e.NORMALIZED).from(e).where(e.NORMALIZED.`in`(chunk)).fetch { it.value1()!! }
-            }
-        val gone = ids - left
         gone.chunked(BATCH).forEach { chunk ->
             db.deleteFrom(NORMALIZED_CHARACTER).where(NORMALIZED_CHARACTER.ID.`in`(chunk)).execute()
         }
         return gone
     }
 
-    /** The names the user gave the characters [ids] over the catalogues', by their numbers: those named alone. */
-    fun localNames(ids: Collection<Long>): Map<Long, String> {
-        val n = NORMALIZED_CHARACTER
-        return ids.distinct()
-            .chunked(BATCH)
-            .flatMap { chunk ->
-                db.select(n.ID, n.NAME).from(n).where(n.ID.`in`(chunk), n.NAME.isNotNull).fetch {
-                    it.value1()!! to it.value2()!!
+    /** The characters the [entries] of the [source] are of that have no entry beside them: what goes with them. */
+    fun orphanedBy(source: String, entries: Collection<String>): Set<Long> {
+        val bound = of(source, entries)
+        val going = bound.keys
+        val e = CHARACTER_ENTRY
+        val ids = bound.values.toSet()
+        val kept =
+            ids.chunked(BATCH).flatMapTo(HashSet()) { chunk ->
+                db.select(e.NORMALIZED, e.SOURCE, e.ENTRY).from(e).where(e.NORMALIZED.`in`(chunk)).fetch().mapNotNull {
+                    it.value1()!!.takeUnless { _ -> it.value2() == source && it.value3() in going }
                 }
             }
-            .toMap()
+        return ids - kept
     }
 
-    /** The name the user gives the character [id] over the catalogues'; null or blank takes it back. */
-    fun setLocalName(id: Long, name: String?, now: Instant) {
+    /** Of the characters [ids], by their numbers, those there are. */
+    fun existing(ids: Collection<Long>): Set<Long> {
         val n = NORMALIZED_CHARACTER
-        val given = name?.trim()?.takeIf { it.isNotEmpty() }?.take(NAME_WIDTH)
-        db.update(n).set(n.NAME, given).set(n.NAMED_AT, given?.let { now }).where(n.ID.eq(id)).execute()
+        return ids.distinct().chunked(BATCH).flatMapTo(HashSet()) { chunk ->
+            db.select(n.ID).from(n).where(n.ID.`in`(chunk)).fetch { it.value1()!! }
+        }
     }
 
     /** A new character, of no entry yet: its number. */
-    private fun made(): Long =
+    fun made(): Long =
         db.insertInto(NORMALIZED_CHARACTER)
             .defaultValues()
             .returningResult(NORMALIZED_CHARACTER.ID)
@@ -131,8 +165,5 @@ class CharacterEntries(private val db: DSLContext) {
     private companion object {
         /** The keys one query asks for at most: the length of its list, not a meaning. */
         const val BATCH = 1000
-
-        /** The width of the column of the name the user gives a character (VARCHAR(1000)): a longer one is cut. */
-        const val NAME_WIDTH = 1000
     }
 }

@@ -29,6 +29,7 @@ import io.github.vlsergey.recommend4me.source.WantedPage
 import io.github.vlsergey.recommend4me.universe.CatalogueLookup
 import io.github.vlsergey.recommend4me.universe.CharacterDraft
 import io.github.vlsergey.recommend4me.universe.LayerDraft
+import io.github.vlsergey.recommend4me.universe.PairingDraft
 import io.github.vlsergey.recommend4me.universe.UniverseDraft
 import io.github.vlsergey.recommend4me.universe.UniverseFacets
 import java.time.Duration
@@ -130,11 +131,11 @@ class Ao3(http: RestClient) : Source {
             val romantic = '/' in written
             val names = written.split(if (romantic) "/" else " & ").map { it.trim() }.filter { it.isNotEmpty() }
             val characters = names.map { one(lookup.characters(WIKIDATA, AO3_TAG, it)) }
-            characters.filterNotNull().forEach { out += CharacterDraft(UniverseFacets.CHARACTERS, it, written) }
+            characters.filterNotNull().forEach { out += CharacterDraft(it, written) }
             // A pairing of two characters, both found and not one twice
             val two = characters.filterNotNull().distinct()
             if (romantic && characters.size == 2 && two.size == 2) {
-                out += CharacterDraft(UniverseFacets.PAIRINGS, UniverseFacets.pairing(two[0], two[1]), written)
+                out += PairingDraft(two[0], two[1], written)
             }
         }
         return out.distinct()

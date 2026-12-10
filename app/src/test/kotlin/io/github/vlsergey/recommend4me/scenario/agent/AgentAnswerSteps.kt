@@ -12,6 +12,9 @@ import io.github.vlsergey.recommend4me.correction.CorrectionsController
 import io.github.vlsergey.recommend4me.item.ItemsController
 import io.github.vlsergey.recommend4me.page.PagesController
 import io.github.vlsergey.recommend4me.refusal.Refused
+import io.github.vlsergey.recommend4me.scenario.character.characterKey
+import io.github.vlsergey.recommend4me.scenario.character.characterOf
+import io.github.vlsergey.recommend4me.scenario.character.characterRef
 import io.github.vlsergey.recommend4me.scenario.tag.tagOf
 import io.github.vlsergey.recommend4me.scenario.tag.workOf
 import io.github.vlsergey.recommend4me.scenario.universe.UniverseSteps
@@ -56,7 +59,7 @@ class AgentAnswerSteps(
                         when (field) {
                             TAGS -> stores.tagOf(source, it)
                             UNIVERSE -> universes.valueOf(it)
-                            else -> it
+                            else -> stores.characterKey(field!!, it)
                         }
                     }
                 val value = facets.single { it.facet == field }.propertyValues.single { it.key == key }
@@ -84,7 +87,9 @@ class AgentAnswerSteps(
                     .filter { it.facet in MARKED }
                     .flatMap { f ->
                         // Of the values the work has: an offer of a pairing shows its members' marks as well
-                        f.propertyValues.filter { it.offered != true }.map { (f.facet to it.key) to it.marks.orEmpty() }
+                        f.propertyValues
+                            .filter { it.offered != true }
+                            .map { (f.facet to stores.characterRef(f.facet, it.key)) to it.marks.orEmpty() }
                     }
                     .filter { it.second.isNotEmpty() }
                     .associate { (value, marks) ->
@@ -105,7 +110,7 @@ class AgentAnswerSteps(
     /** An agent's marks of the [character] of the work, by commas: the site's tags of [source], those it set before. */
     @When("an agent marks the character {string} of the work {string} of {string} with the tags {string}")
     fun agentMarks(character: String, work: String, source: String, tags: String) {
-        val asked = CharacterMarksRequest(character, tagsOf(source, tags), AgentNoteSteps.MATCHER)
+        val asked = CharacterMarksRequest(stores.characterOf(character), tagsOf(source, tags), AgentNoteSteps.MATCHER)
         val marked = ask.answer(HttpMethod.PUT, marksOf(source, work), MARKS, asked)
         val agents = marked.filter { it.saidBy != null }.map { it.tag }.toSet()
         assertEquals(asked.tags.toSet(), agents, "the agent's marks")
@@ -117,7 +122,7 @@ class AgentAnswerSteps(
         ask.assertRefused(
             HttpMethod.PUT,
             marksOf(source, work),
-            CharacterMarksRequest(character, tagsOf(source, tags), AgentNoteSteps.MATCHER),
+            CharacterMarksRequest(stores.characterOf(character), tagsOf(source, tags), AgentNoteSteps.MATCHER),
             code,
         )
 
@@ -145,7 +150,7 @@ class AgentAnswerSteps(
     private fun request(source: String, row: Map<String?, String?>) =
         CharacterMarkRequest(
             row.getValue("field")!!,
-            row.getValue("value")!!,
+            stores.characterOf(row.getValue("value")!!),
             stores.tagOf(source, row.getValue("tag")!!),
             row.getValue("marked") == "yes",
         )

@@ -189,8 +189,8 @@ function OpenCharacters({
           loading={dictionary.isLoading || characters.some((q) => q.isLoading) || candidates.isLoading}
           error={failed}
           empty={universes.length === 0 ? t("OpenCharacters.noUniverse") : undefined}
-          onPick={(key) => corrections.setFacet(facet, { key }, true)}
-          onName={(name) => corrections.setFacet(facet, { name }, true)}
+          onPick={(key) => corrections.answerCharacter(facet, { character: Number(key) }, true)}
+          onName={(name) => corrections.answerCharacter(facet, { name }, true)}
           onClose={onSearchClose}
         />
       )}

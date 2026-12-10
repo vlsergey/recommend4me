@@ -303,7 +303,7 @@ class SiteSource(
             .flatMap { line ->
                 line.split(" & ").mapNotNull { name ->
                     lookup.characters("fake", "P1", name).singleOrNull()?.let {
-                        CharacterDraft(UniverseFacets.CHARACTERS, it, name)
+                        CharacterDraft(it, name)
                     }
                 }
             } +

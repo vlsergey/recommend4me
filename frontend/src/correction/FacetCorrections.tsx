@@ -22,6 +22,7 @@ import { ScaleChoice } from "./ScaleChoice";
 import { SiteWords } from "./SiteWords";
 import { GroupedChips, type GroupedChip, type TagGrouping, useTagGrouping } from "./TagGroups";
 import type { Corrections } from "./useCorrections";
+import { answerValue } from "./valueAnswer";
 import { chipKey, ValueActions } from "./valueActions";
 import { ValueMenu, ValueName } from "./ValueMenu";
 
@@ -68,12 +69,7 @@ export function FieldBlock({
     if (!corrections || !facet) return;
     setConfirming(open.length);
     try {
-      for (const v of open)
-        await (v.tag !== undefined
-          ? corrections.answerTag({ tag: v.tag }, true)
-          : v.universe !== undefined
-            ? corrections.answerUniverse(v.universe, true)
-            : corrections.setFacet(facet.facet, { key: v.key }, true));
+      for (const v of open) await answerValue(corrections, facet.facet, v, true);
     } finally {
       setConfirming(null);
     }
@@ -350,7 +346,7 @@ function LineWithCandidates({ item, byText, offers, ...line }: LineProps & { ite
     chip: (
       <FacetValue
         facet={facet}
-        value={{ key: c.key, tag: c.tag, universe: c.universe, name: c.name, nameKey: c.nameKey, chance: c.chance ?? undefined, offered: true }}
+        value={{ key: c.key, tag: c.tag, universe: c.universe, character: c.character, pairing: c.pairing, name: c.name, nameKey: c.nameKey, chance: c.chance ?? undefined, offered: true }}
         corrections={corrections}
         tagLink={tagLink}
         mentions={mentions}

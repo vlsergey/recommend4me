@@ -19,6 +19,8 @@ import db.dictionaries.V68__item_word_tops_made
 import db.dictionaries.V69__item_word_tops_cut
 import db.dictionaries.V84__tag_answers_on_words_moved
 import db.dictionaries.V86__normalized_characters_made
+import db.dictionaries.V87__character_answers_numbered
+import db.plugin.PluginCodeMigration
 import db.source.V19__parts_out_of_database
 import db.source.V26__item_text_size_filled
 import db.source.V28__item_text_classes_filled
@@ -144,6 +146,8 @@ class Databases(
                     // The normalized characters made of every entry of the catalogues' characters, the names the user
                     // gave them read of the preferences
                     V86__normalized_characters_made(preferences.dsl),
+                    // The user's answers on the characters and the pairings by the numbers of the normalized characters
+                    V87__character_answers_numbered(),
                 ),
         ) { db ->
             RenamesBeforeV6.copy(db, preferences.dsl)
@@ -151,12 +155,19 @@ class Databases(
 
     /**
      * The database files of the plugins' own ([PluginDatabase]), by their names: each made by the plugin's schema and
-     * migrated by its migrations, as the application's own of a kind ([Schema]).
+     * migrated by its migrations, as the application's own of a kind ([Schema]) — those written in code given what the
+     * dictionaries, migrated before, say ([PluginCodeMigration]).
      */
     private val plugins: Map<String, Database> =
         pluginDatabases.orderedStream().toList().associate { d ->
             require(d.name !in Schema.KINDS) { "A plugin's database named as the application's own: ${d.name}" }
-            d.name to Database(d.name, DataFolder.database(folder.root, d.name), d.name)
+            d.name to
+                Database(
+                    d.name,
+                    DataFolder.database(folder.root, d.name),
+                    d.name,
+                    code = d.migrations.map { PluginCodeMigration(it, dictionaries.dsl) },
+                )
         }
 
     private val sources: Map<String, SourceDatabases> =

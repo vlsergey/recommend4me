@@ -137,13 +137,14 @@ class FieldFacts(private val steps: WorkFieldSteps) {
     private fun ifGiven(field: Field, universe: String, catalogue: String) {
         val value = steps.universeOf(universe)
         if (field.of(UniverseFacets.UNIVERSE).shown.none { it.key == value && it.inferred == true }) return
-        val chosen = field.shown.map { it.key } + field.more.map { it.key }
+        val chosen = (field.shown.map { it.key } + field.more.map { it.key }).map { steps.refOf(field.facet!!, it) }
         assertTrue(chosen.any { it.startsWith("$catalogue:") }, "characters of ${field.work} $chosen")
     }
 
     /** Offered with every name it goes by, the shown one first — unless given as a main one. */
     private fun byNames(field: Field, values: String) {
-        val (key, names) = values.split(": ", limit = 2)
+        val (ref, names) = values.split(": ", limit = 2)
+        val key = steps.keyOf(ref)
         val offered = field.more.firstOrNull { it.key == key }
         if (offered != null) assertEquals(names.split(", "), offered.names)
         else assertTrue(field.of(UniverseFacets.CHARACTERS).shows(key), "$key given as a main one")
@@ -159,7 +160,7 @@ class FieldFacts(private val steps: WorkFieldSteps) {
                 .map { it.key }
         val mains = (had + UniverseFacet.ORIGINAL_CHARACTERS.keys).distinct().sorted()
         val pairs = mains.flatMapIndexed { k, a -> mains.drop(k + 1).map { b -> UniverseFacet.pairing(a, b) } }.toSet()
-        assertTrue(among in pairs, "pairs $pairs")
+        assertTrue(steps.keyOf(among) in pairs, "pairs $pairs")
         val pairings = field.shown.map { it.key } + field.more.map { it.key }
         assertTrue(pairings.containsAll(pairs), "pairings $pairings, pairs $pairs")
     }

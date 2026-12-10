@@ -7,8 +7,8 @@ import { cn } from "@/lib/utils";
 import { placeName } from "@/part/place";
 import { characterEntries, charactersQuery, classesQuery, type EntryRef, entryRef, keptByClasses, useInclusion, useUniverses } from "./universeQueries";
 
-/** The characters a value is of: a character itself, the two of a pairing ("pair:a|b"). */
-const charactersOf = (value: string) => (value.startsWith("pair:") ? value.slice("pair:".length).split("|") : [value]);
+/** The characters a value is of, by their numbers written out: a character itself, the two of a pairing ("a|b"). */
+const charactersOf = (value: string) => value.split("|");
 
 /** What the counts of a value were made of: why the dictionary has it, and every passage that names it. */
 export function Evidence({ type, item, facet, value, universes }: { type: ContentTypeInfo; item: ItemRef; facet: string; value: string; universes: FacetValueInfo[] }) {
@@ -96,8 +96,8 @@ function Origins({ type, values, universes }: { type: ContentTypeInfo; values: s
   if (dictionary.isLoading || characters.some((q) => q.isLoading)) return <Loader2Icon className="size-4 animate-spin text-muted-foreground" />;
   const found = values.flatMap((value) =>
     read.flatMap((universe, i) => {
-      const entry = characters[i].data?.find((c) => c.value === value);
-      return entry ? [{ universe, entry }] : [];
+      // Every entry of the character in the universe: one character may be of several
+      return (characters[i].data ?? []).filter((c) => c.value === value).map((entry) => ({ universe, entry }));
     }),
   );
   if (found.length === 0) return null;
@@ -105,7 +105,7 @@ function Origins({ type, values, universes }: { type: ContentTypeInfo; values: s
     <section className="flex flex-col gap-2">
       <h3 className="text-sm font-medium">{t("Origins.heading")}</h3>
       {found.map(({ universe, entry }) => (
-        <Origin key={`${universe.catalogue}:${universe.universe} ${entry.value}`} type={type} universe={universe} entry={entry} />
+        <Origin key={`${universe.catalogue}:${universe.universe} ${entry.character}`} type={type} universe={universe} entry={entry} />
       ))}
     </section>
   );

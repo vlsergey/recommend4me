@@ -49,14 +49,18 @@ Feature: The user's word on a work's fields
       | work | field      | value        | answer |
       | fv2  | characters | captain nemo | yes    |
     Then the "characters" of "penneda" found by "nemo" are "Captain Nemo" of 2 works
+    # A pairing is of two characters: the other one named first, as the field of the characters names it
     When the user answers on the works of "penneda":
+      | work | field      | value    | answer |
+      | fv6  | characters | Ned Land | yes    |
+    And the user answers on the works of "penneda":
       | work | field    | value                       | answer  |
       | fv1  | pairings | pair:captain nemo\|ned land | yes     |
       | fv2  | pairings | pair:captain nemo\|ned land | yes     |
       | fv3  | pairings | pair:captain nemo\|ned land | unclear |
       | fv6  | pairings | pair:captain nemo\|ned land | unclear |
     Then the pairing "pair:captain nemo|ned land" shows:
-      | name         | captain nemo / ned land |
+      | name         | Captain Nemo / Ned Land |
       | said of      | 2 works                 |
       | not clear of | 2 works                 |
     # Said of works of both sites: the models of the pairings of both learn it, weighed by the larger

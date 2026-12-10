@@ -213,8 +213,9 @@ export function useCorrections(item: ItemRef, typeId: string) {
 
     /**
      * Adds a value of a facet ([added]) or takes away one the site gives. A value is named by its
-     * key, or by its name alone: the backend finds it among the facet's values or makes it up. Not of a facet of tags
-     * nor of the universes: a tag is answered on by its number ([answerTag]), a universe by its ([answerUniverse]).
+     * key, or by its name alone: the backend finds it among the facet's values or makes it up. Not of a facet of tags,
+     * of the universes, of the characters nor of the pairings: a tag is answered on by its number ([answerTag]), a
+     * universe by its ([answerUniverse]), a character by its ([answerCharacter]), a pairing by its two's ([answerPairing]).
      */
     setFacet: async (facet: string, value: { key?: string; name?: string }, added: boolean) => {
       const answer = unwrap(await api.PUT("/api/items/{source}/{item}/corrections/facets", { params: { path }, body: { facet, ...value, added } }));
@@ -247,11 +248,36 @@ export function useCorrections(item: ItemRef, typeId: string) {
     },
 
     /**
-     * The owner's mark [tag] of the character [key] of the [facet] set ([marked]) or taken back: a character the work
-     * has not by an answer answered as the work's first; shown as any answer is, the tags it brings with it.
+     * The work has the character of the [facet] ([added]) or has it not: the character named by the number of its
+     * normalized character, or by a name — the one the field's search finds by it, else one the user named so, else a
+     * new one of that name.
      */
-    markCharacter: async (facet: string, key: string, tag: string, marked: boolean) => {
-      shownAnswers(unwrap(await api.PUT("/api/items/{source}/{item}/corrections/marks", { params: { path }, body: { facet, character: key, tag, marked } })).facets);
+    answerCharacter: async (facet: string, character: { character?: number; name?: string }, added: boolean) => {
+      const answer = unwrap(await api.PUT("/api/items/{source}/{item}/corrections/characters", { params: { path }, body: { facet, ...character, added } }));
+      shownAnswers(answer.facets, answer.name ? { key: answer.key, name: answer.name } : undefined);
+    },
+
+    /** The user's word on the character of the [facet], by its number, taken back. */
+    takeBackCharacter: async (facet: string, character: number) => {
+      shownAnswers(unwrap(await api.DELETE("/api/items/{source}/{item}/corrections/characters", { params: { path, query: { facet, character } } })).facets);
+    },
+
+    /** The work has the pairing of the two [characters] ([added]) or has it not, the characters by their numbers. */
+    answerPairing: async (characters: number[], added: boolean) => {
+      shownAnswers(unwrap(await api.PUT("/api/items/{source}/{item}/corrections/pairings", { params: { path }, body: { characters, added } })).facets);
+    },
+
+    /** The user's word on the pairing of the two characters [a] and [b], by their numbers, taken back. */
+    takeBackPairing: async (a: number, b: number) => {
+      shownAnswers(unwrap(await api.DELETE("/api/items/{source}/{item}/corrections/pairings", { params: { path, query: { a, b } } })).facets);
+    },
+
+    /**
+     * The owner's mark [tag] of the [character] (its number) of the [facet] set ([marked]) or taken back: a character
+     * the work has not by an answer answered as the work's first; shown as any answer is, the tags it brings with it.
+     */
+    markCharacter: async (facet: string, character: number, tag: string, marked: boolean) => {
+      shownAnswers(unwrap(await api.PUT("/api/items/{source}/{item}/corrections/marks", { params: { path }, body: { facet, character, tag, marked } })).facets);
     },
 
     resetFacet: async (facet: string, key: string) => {

@@ -160,7 +160,10 @@ Feature: The universes of the sites' fandoms, alike by their names
       | work | field      | value                 | answer  |
       | rm1  | characters | fake:C3               | yes     |
       | rm1  | pairings   | pair:fake:C1\|fake:C3 | unclear |
-    Then taking the universe "U3 of fake" off its entry asks first:
+    Then the work "rm1" of "pennedb" has of its pairings:
+      | what               | values                |
+      | answered not clear | pair:fake:C1\|fake:C3 |
+    And taking the universe "U3 of fake" off its entry asks first:
       | fact               | value |
       | characters going   | 1     |
       | answers going      | 2     |
@@ -172,6 +175,8 @@ Feature: The universes of the sites' fandoms, alike by their names
     And the work "rm1" of "pennedb" has of its characters:
       | what     | values |
       | answered | none   |
+    # The diver a character no more: the answers on it and on its pairing with the pilot gone
     And the work "rm1" of "pennedb" has of its pairings:
-      | what                   | values                |
-      | not answered not clear | pair:fake:C1\|fake:C3 |
+      | what                       | values |
+      | answered                   | none   |
+      | answered, the work has not | none   |

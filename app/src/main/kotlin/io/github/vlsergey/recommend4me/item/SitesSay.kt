@@ -3,7 +3,7 @@ package io.github.vlsergey.recommend4me.item
 import io.github.vlsergey.recommend4me.api.model.SiteSaid
 import io.github.vlsergey.recommend4me.api.model.SiteWord
 import io.github.vlsergey.recommend4me.draft.LayerDrafting
-import io.github.vlsergey.recommend4me.draft.valueOf
+import io.github.vlsergey.recommend4me.draft.value
 import io.github.vlsergey.recommend4me.plugin.Plugins
 import io.github.vlsergey.recommend4me.source.FacetDef
 import io.github.vlsergey.recommend4me.source.SourceStore
@@ -140,8 +140,7 @@ class SitesSay(private val plugins: Plugins) {
         fandoms: Map<String, Set<String>>,
     ): List<String>? {
         // A value it reached written out, as the API's key of every value
-        val drafted =
-            m.drafts.filter { it.facet == def.key && it.from == name }.mapNotNull { it.valueOf(m.store.kinds)?.text }
+        val drafted = m.drafts.filter { it.facet == def.key && it.from == name }.mapNotNull { it.value().text }
         val schema = m.store.schema
         return when {
             def.key == UniverseFacets.KIND -> null

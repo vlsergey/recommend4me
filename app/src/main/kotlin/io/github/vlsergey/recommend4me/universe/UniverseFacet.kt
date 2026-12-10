@@ -3,6 +3,7 @@ package io.github.vlsergey.recommend4me.universe
 import io.github.vlsergey.recommend4me.database.WholeReads
 import io.github.vlsergey.recommend4me.i18n.I18nKeys
 import io.github.vlsergey.recommend4me.source.SourceSchema
+import io.github.vlsergey.recommend4me.value.ValueKey
 
 /**
  * The facets the application gives every work of a content type with universes ([UniverseFacets]). Their values are
@@ -23,6 +24,12 @@ import io.github.vlsergey.recommend4me.source.SourceSchema
 object UniverseFacet {
     const val KEY = UniverseFacets.UNIVERSE
 
+    /** The original female character, a normalized character of every dictionary. */
+    const val ORIGINAL_FEMALE = 1L
+
+    /** The original male character, a normalized character of every dictionary. */
+    const val ORIGINAL_MALE = 2L
+
     /** The values of the kind of a work, with their names as the model and the search read them. */
     val KINDS = UniverseFacets.KIND_FACET.values!!.associate { it.key to it.modelName }
 
@@ -41,24 +48,23 @@ object UniverseFacet {
         value.indexOf(':').takeIf { it > 0 }?.let { value.substring(0, it) to value.substring(it + 1) }
 
     /**
-     * The original characters of a work, of no universe: the values every work may have besides its universes'
-     * characters, with their names as the model and the search read them — one language, whatever the user reads; the
-     * user is shown them by their keys ([originalCharacterKey]).
+     * The original characters of a work, of no universe — the normalized characters 1 and 2, the entries "oc"/"female"
+     * and "oc"/"male" of every dictionary (V85) —: the values every work may have besides its universes' characters,
+     * with their names as the model and the search read them — one language, whatever the user reads; the user is shown
+     * them by their keys ([originalCharacterKey]).
      */
     val ORIGINAL_CHARACTERS =
         mapOf(
-            "oc:female" to "ОЖП (оригинальный женский персонаж)",
-            "oc:male" to "ОМП (оригинальный мужской персонаж)",
+            ORIGINAL_FEMALE.toString() to "ОЖП (оригинальный женский персонаж)",
+            ORIGINAL_MALE.toString() to "ОМП (оригинальный мужской персонаж)",
         )
 
-    /**
-     * The key of the name of an original character ("oc:female" — "standard:character.oc-female"); null of any other
-     * value.
-     */
+    /** The words of the original characters' names, by their values. */
+    private val ORIGINAL_WORDS = mapOf(ORIGINAL_FEMALE.toString() to "oc-female", ORIGINAL_MALE.toString() to "oc-male")
+
+    /** The key of the name of an original character ("1" — "standard:character.oc-female"); null of any other value. */
     fun originalCharacterKey(value: String): String? =
-        value
-            .takeIf { it in ORIGINAL_CHARACTERS }
-            ?.let { I18nKeys.qualified(I18nKeys.STANDARD, "character." + it.replace(':', '-')) }
+        ORIGINAL_WORDS[value]?.let { I18nKeys.qualified(I18nKeys.STANDARD, "character.$it") }
 
     /** The two facets of a work's characters: a character is in one of them, never in both. */
     val CHARACTER_FACETS = listOf(UniverseFacets.CHARACTERS, UniverseFacets.SECONDARY_CHARACTERS)
@@ -91,7 +97,8 @@ object UniverseFacet {
         } - ORIGINAL_CHARACTERS.keys
 
     /** The sexes of the original characters. */
-    val ORIGINAL_SEXES = mapOf("oc:female" to CharacterSex.FEMALE, "oc:male" to CharacterSex.MALE)
+    val ORIGINAL_SEXES =
+        mapOf(ORIGINAL_FEMALE.toString() to CharacterSex.FEMALE, ORIGINAL_MALE.toString() to CharacterSex.MALE)
 
     /** The sex of every character of the dictionary of a type, and of the original characters: value to sex. */
     fun sexes(
@@ -102,27 +109,9 @@ object UniverseFacet {
         val out = HashMap<String, CharacterSex>(ORIGINAL_SEXES)
         read.every(reads)
         universes.entryKeys(reads).forEach { u ->
-            read.of(u).forEach { c -> c.sex?.let { out[valueOf(u.catalogue, c.id)] = it } }
+            read.of(u).forEach { e -> e.character.sex?.let { out[e.value!!] = it } }
         }
         return out
-    }
-
-    /**
-     * The page in its catalogue of every one of the universes and characters [values] — of a universe, of the first
-     * entry it is bound to —: value to address. Read by their keys alone: their entries, the pages of those, the
-     * characters' own.
-     */
-    fun pages(universes: UniverseRepository, values: Collection<String>): Map<String, String> {
-        val ids = values.mapNotNull(FandomRepository::idOf)
-        val entriesOf = ids.associateWith { universes.fandoms.entries.of(it) }
-        val kept =
-            universes.storedOf(keys = entriesOf.values.flatten().distinct()).associateBy {
-                UniverseKey(it.catalogue, it.id)
-            }
-        val ofUniverses = entriesOf.mapNotNull { (id, keys) ->
-            keys.firstNotNullOfOrNull { kept[it] }?.let { FandomRepository.value(id) to it.url }
-        }
-        return universes.characterPages.of(values.filter { ':' in it }) + ofUniverses
     }
 
     /**
@@ -138,15 +127,10 @@ object UniverseFacet {
         }
     }
 
-    /** A pairing of two characters: one whatever their order. */
-    fun pairing(a: String, b: String): String = UniverseFacets.pairing(a, b)
+    /** A pairing of the two characters [a] and [b] (their numbers written out): one whatever their order. */
+    fun pairing(a: String, b: String): String = UniverseFacets.pairing(a.toLong(), b.toLong())
 
-    /** The two characters of a pairing; null when the value is not one. */
+    /** The two characters of a pairing ("12|34"), their numbers written out; null when the value is not one. */
     fun members(pairing: String): Pair<String, String>? =
-        pairing
-            .removePrefix("pair:")
-            .takeIf { it != pairing }
-            ?.split('|')
-            ?.takeIf { it.size == 2 }
-            ?.let { it[0] to it[1] }
+        ValueKey.Pairing.read(pairing)?.pairing?.let { (a, b) -> a.toString() to b.toString() }
 }

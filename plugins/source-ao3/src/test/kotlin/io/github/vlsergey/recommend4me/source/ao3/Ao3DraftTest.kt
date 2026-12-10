@@ -3,8 +3,8 @@ package io.github.vlsergey.recommend4me.source.ao3
 import io.github.vlsergey.recommend4me.source.FacetValue
 import io.github.vlsergey.recommend4me.universe.CatalogueLookup
 import io.github.vlsergey.recommend4me.universe.CharacterDraft
+import io.github.vlsergey.recommend4me.universe.PairingDraft
 import io.github.vlsergey.recommend4me.universe.UniverseDraft
-import io.github.vlsergey.recommend4me.universe.UniverseFacets
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import org.springframework.web.client.RestClient
@@ -19,9 +19,9 @@ class Ao3DraftTest {
         object : CatalogueLookup {
             private val characters =
                 mapOf(
-                    "hermione granger" to setOf("wikidata:Q174009"),
-                    "harry potter" to setOf("wikidata:Q3244512"),
-                    "twins" to setOf("wikidata:Q1", "wikidata:Q2"),
+                    "hermione granger" to setOf(HERMIONE),
+                    "harry potter" to setOf(HARRY),
+                    "twins" to setOf(11L, 12L),
                 )
 
             override fun universes(catalogue: String, property: String, value: String) =
@@ -62,14 +62,10 @@ class Ao3DraftTest {
         assertEquals(
             setOf(
                 UniverseDraft(HARRY_POTTER, "Harry Potter - J. K. Rowling"),
-                CharacterDraft(UniverseFacets.CHARACTERS, "wikidata:Q174009", "Hermione Granger/Harry Potter"),
-                CharacterDraft(UniverseFacets.CHARACTERS, "wikidata:Q3244512", "Hermione Granger/Harry Potter"),
-                CharacterDraft(
-                    UniverseFacets.PAIRINGS,
-                    UniverseFacets.pairing("wikidata:Q174009", "wikidata:Q3244512"),
-                    "Hermione Granger/Harry Potter",
-                ),
-                CharacterDraft(UniverseFacets.CHARACTERS, "wikidata:Q3244512", "Harry Potter & Ron Weasley"),
+                CharacterDraft(HERMIONE, "Hermione Granger/Harry Potter"),
+                CharacterDraft(HARRY, "Hermione Granger/Harry Potter"),
+                PairingDraft(HERMIONE, HARRY, "Hermione Granger/Harry Potter"),
+                CharacterDraft(HARRY, "Harry Potter & Ron Weasley"),
             ),
             // A platonic relationship drafts its characters alone, not a pairing, each kept for every
             // word that gave it; a tag two characters state is no draft at all
@@ -78,6 +74,10 @@ class Ao3DraftTest {
     }
 
     private companion object {
+        /** The normalized characters the dictionary binds the two tags to. */
+        const val HERMIONE = 17L
+        const val HARRY = 19L
+
         /** The normalized fandom of the universe of Harry Potter. */
         const val HARRY_POTTER = 7L
     }

@@ -27,3 +27,10 @@ fun interface UniversesHeld {
  * [from] by its number is of [into].
  */
 data class UniverseMergeEvent(val from: Long, val into: Long)
+
+/**
+ * The normalized character [from] merged into [into] — two entries of the catalogues found one character —, told by the
+ * application once the dictionary keeps it and the works' answers on [from] are [into]'s: what a plugin keeps of [from]
+ * by its number, alone or in a pairing, is of [into].
+ */
+data class CharacterMergeEvent(val from: Long, val into: Long)

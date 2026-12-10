@@ -23,6 +23,7 @@ tags:
   - name: corrections
   - name: tagAnswers
   - name: universeAnswers
+  - name: characterAnswers
   - name: jobs
   - name: model
   - name: settings
@@ -747,7 +748,7 @@ paths:
         - name: pairing
           in: query
           required: true
-          description: '"pair:<character>|<character>"'
+          description: '"<character>|<character>" - the numbers of its two characters'
           schema:
             type: string
       responses:
@@ -1509,7 +1510,7 @@ paths:
         - name: value
           in: query
           required: true
-          description: The value's key - of a pairing "pair:<character>|<character>"
+          description: The value's key - of a character its number, of a pairing "<character>|<character>"
           schema:
             type: string
         - name: answered
@@ -1983,7 +1984,9 @@ paths:
         to the site and the model again. Only written, nothing read back: the page shows the answer
         once it is kept, and reads the work anew once the answers have settled. A field of tags is
         refused (400, tagField): a tag is answered on by its number (answerTag); the field of the
-        universes (400, universeField): a universe is answered on by its number (answerUniverse).
+        universes (400, universeField): a universe is answered on by its number (answerUniverse); the
+        fields of the characters and of the pairings (400, characterField): a character and a pairing
+        are answered on by their numbers (answerCharacter, answerPairing).
       parameters:
         - $ref: '#/components/parameters/Source'
         - $ref: '#/components/parameters/Item'
@@ -2008,7 +2011,9 @@ paths:
       summary: Takes back a correction of a facet value
       description: >
         A field of tags is refused (400, tagField) - a tag's answer is taken back by its number (unanswerTag); the field
-        of the universes (400, universeField) - a universe's answer is taken back by its number (unanswerUniverse)
+        of the universes (400, universeField) - a universe's answer is taken back by its number (unanswerUniverse); the
+        fields of the characters and of the pairings (400, characterField) - by their numbers (unanswerCharacter,
+        unanswerPairing)
       parameters:
         - $ref: '#/components/parameters/Source'
         - $ref: '#/components/parameters/Item'
@@ -2131,6 +2136,122 @@ paths:
           $ref: '#/components/responses/Problem'
         '200':
           description: Taken back; what the answers now make of the field of the universes
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FacetAnswer'
+
+  /api/items/{source}/{item}/corrections/characters:
+    put:
+      tags: [characterAnswers]
+      operationId: answerCharacter
+      summary: The user's word on a character of the work - a main or a secondary one - the character by its number
+      description: |
+        The answer on the source's field of the main or of the secondary characters, as correctFacet answers on any
+        other field: the character named by the number of its normalized character, or by a name - the character of
+        the dictionary of that name, else a new character of that name, the user's own. A number of no character is
+        refused (404, noSuchCharacter); a field that is neither (400, noField). A character said one of the work's
+        main ones is its secondary one no more, and the other way round, its marks going with it. Only written: what
+        the answers now make of the two fields of the characters.
+      parameters:
+        - $ref: '#/components/parameters/Source'
+        - $ref: '#/components/parameters/Item'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CharacterAnswer'
+      responses:
+        default:
+          $ref: '#/components/responses/Problem'
+        '200':
+          description: The character answered on - of one named, the character found or made for it
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FacetAnswer'
+    delete:
+      tags: [characterAnswers]
+      operationId: unanswerCharacter
+      summary: Takes back the user's word on a character of the work, the character by its number
+      parameters:
+        - $ref: '#/components/parameters/Source'
+        - $ref: '#/components/parameters/Item'
+        - name: facet
+          in: query
+          required: true
+          description: The field of the main or of the secondary characters
+          schema:
+            type: string
+        - name: character
+          in: query
+          required: true
+          schema:
+            type: integer
+            format: int64
+      responses:
+        default:
+          $ref: '#/components/responses/Problem'
+        '200':
+          description: Taken back; what the answers now make of the field
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FacetAnswer'
+
+  /api/items/{source}/{item}/corrections/pairings:
+    put:
+      tags: [characterAnswers]
+      operationId: answerPairing
+      summary: The user's word on a pairing of the work, the pairing by the numbers of its two characters
+      description: |
+        The answer on the source's field of the pairings, as correctFacet answers on any other field: the pairing of
+        the two characters named by their numbers, in either order. A number of no character is refused (404,
+        noSuchCharacter); a source with no field of the pairings (400, noField). Only written: what the answers now make
+        of the field of the pairings.
+      parameters:
+        - $ref: '#/components/parameters/Source'
+        - $ref: '#/components/parameters/Item'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PairingAnswer'
+      responses:
+        default:
+          $ref: '#/components/responses/Problem'
+        '200':
+          description: The pairing answered on
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FacetAnswer'
+    delete:
+      tags: [characterAnswers]
+      operationId: unanswerPairing
+      summary: Takes back the user's word on a pairing of the work, the pairing by the numbers of its two characters
+      parameters:
+        - $ref: '#/components/parameters/Source'
+        - $ref: '#/components/parameters/Item'
+        - name: a
+          in: query
+          required: true
+          schema:
+            type: integer
+            format: int64
+        - name: b
+          in: query
+          required: true
+          schema:
+            type: integer
+            format: int64
+      responses:
+        default:
+          $ref: '#/components/responses/Problem'
+        '200':
+          description: Taken back; what the answers now make of the field of the pairings
           content:
             application/json:
               schema:
@@ -5027,6 +5148,16 @@ components:
           type: integer
           format: int64
           description: Of a value of the field of the universes, the universe's number - what an answer on it names (answerUniverse)
+        character:
+          type: integer
+          format: int64
+          description: Of a value of a field of the characters, the character's number - what an answer on it names (answerCharacter)
+        pairing:
+          type: array
+          description: Of a value of the field of the pairings, the numbers of its two characters, the lesser first (answerPairing)
+          items:
+            type: integer
+            format: int64
         name:
           type: string
           description: The value's name as the data has it - the site's, the catalogue's, the user's
@@ -5823,6 +5954,16 @@ components:
           type: integer
           format: int64
           description: Of a universe of the dictionary found, its number - what an answer on it names (answerUniverse)
+        character:
+          type: integer
+          format: int64
+          description: Of a value of a field of the characters, the character's number - what an answer on it names (answerCharacter)
+        pairing:
+          type: array
+          description: Of a value of the field of the pairings, the numbers of its two characters, the lesser first (answerPairing)
+          items:
+            type: integer
+            format: int64
         name:
           type: string
         nameKey:
@@ -6387,6 +6528,44 @@ components:
           type: boolean
           description: true - the work is of the universe; false - it is not
 
+    CharacterAnswer:
+      type: object
+      required: [facet, added]
+      description: An answer on a character of a work, the character named by one of its number and a name
+      properties:
+        facet:
+          type: string
+          description: The field of the main or of the secondary characters
+        character:
+          type: integer
+          format: int64
+          description: The number of the normalized character (FacetValueInfo.character)
+        name:
+          type: string
+          description: |
+            In place of the number, the character's name - the character of the dictionary of that name, else a new
+            character of that name
+        added:
+          type: boolean
+          description: true - the work has the character; false - it has it not
+
+    PairingAnswer:
+      type: object
+      required: [characters, added]
+      description: An answer on a pairing of a work, named by the numbers of its two characters
+      properties:
+        characters:
+          type: array
+          description: The numbers of the two characters, in either order (FacetValueInfo.pairing)
+          minItems: 2
+          maxItems: 2
+          items:
+            type: integer
+            format: int64
+        added:
+          type: boolean
+          description: true - the work has the pairing; false - it has it not
+
     TagAnswer:
       type: object
       required: [added]
@@ -6483,8 +6662,9 @@ components:
         (docs/tagging.md, section 2a)
       properties:
         character:
-          type: string
-          description: The character marked, its value ("wikidata:Q3244512")
+          type: integer
+          format: int64
+          description: The character marked, the number of its normalized character
         characterName:
           type: string
           description: The character's name, as the work's characters are named
@@ -6506,8 +6686,9 @@ components:
           type: string
           description: The field of the characters the character is in (the main or the secondary characters)
         character:
-          type: string
-          description: The character, its value
+          type: integer
+          format: int64
+          description: The character, the number of its normalized character
         tag:
           type: string
           description: The tag of the mark, its key - of the group of the characters
@@ -7670,6 +7851,16 @@ components:
           type: integer
           format: int64
           description: Of a value of the field of the universes, the universe's number - what an answer on it names (answerUniverse)
+        character:
+          type: integer
+          format: int64
+          description: Of a value of a field of the characters, the character's number - what an answer on it names (answerCharacter)
+        pairing:
+          type: array
+          description: Of a value of the field of the pairings, the numbers of its two characters, the lesser first (answerPairing)
+          items:
+            type: integer
+            format: int64
         name:
           type: string
         nameKey:
@@ -7964,11 +8155,12 @@ components:
           enum: ['YES', 'ENOUGH_NOT', 'WRONG']
     PairingCharacter:
       type: object
-      required: [value, name]
+      required: [character, name]
       properties:
-        value:
-          type: string
-          description: The character's value - "wikidata:Q…", or an original character ("oc:female")
+        character:
+          type: integer
+          format: int64
+          description: The number of the normalized character - an original one among them (1 a woman, 2 a man)
         name:
           type: string
         nameKey:
@@ -7980,7 +8172,7 @@ components:
       properties:
         key:
           type: string
-          description: '"pair:<character>|<character>"'
+          description: '"<character>|<character>" - the numbers of its two characters, the lesser first'
         name:
           type: string
           description: As the dictionary names it ("A / B", the sexes' sign beside)
@@ -8912,6 +9104,16 @@ components:
           type: integer
           format: int64
           description: Of a candidate of the field of the universes, the universe's number - what an answer on it names (answerUniverse)
+        character:
+          type: integer
+          format: int64
+          description: Of a value of a field of the characters, the character's number - what an answer on it names (answerCharacter)
+        pairing:
+          type: array
+          description: Of a value of the field of the pairings, the numbers of its two characters, the lesser first (answerPairing)
+          items:
+            type: integer
+            format: int64
         name:
           type: string
         nameKey:
@@ -9897,7 +10099,11 @@ components:
           description: The character's id within the catalogue
         value:
           type: string
-          description: The key of the character as a value of the facet "characters" of the works
+          description: The key of the character as a value of the facet "characters" of the works - its number written out
+        number:
+          type: integer
+          format: int64
+          description: The number of the normalized character the entry is of - what an answer on it names
         names:
           type: array
           description: Every name it goes by, the main one first - the user's name, when given

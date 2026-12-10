@@ -37,7 +37,7 @@ class EntryRemoval(private val db: DSLContext, private val names: DictionaryName
     fun loss(key: UniverseKey): EntryLoss {
         val all = charactersOf(key)
         val going = goingOf(key, all)
-        val answered = EntryAnswers.worksOf(db, key.catalogue, going)
+        val answered = EntryAnswers.worksOf(db, CharacterEntries(db).orphanedBy(key.catalogue, going))
         return EntryLoss(
             characters = going.size,
             elsewhere = all.size - going.size,
@@ -56,10 +56,11 @@ class EntryRemoval(private val db: DSLContext, private val names: DictionaryName
         val going = goingOf(key, charactersOf(key))
         val works = db.transactionResult { c ->
             val t = c.dsl()
-            EntryAnswers.drop(t, key.catalogue, going).also {
+            // The answers on the characters of no other entry, and those characters with the names the user gave them
+            val characters = CharacterEntries(t)
+            EntryAnswers.drop(t, characters.orphanedBy(key.catalogue, going)).also {
                 EntryRows.drop(t, key)
-                // Their characters with them, and the names the user gave those
-                CharacterEntries(t).drop(key.catalogue, going)
+                characters.drop(key.catalogue, going)
             }
         }
         if (names.localNames(Which.of(listOf(key.value))).isNotEmpty())

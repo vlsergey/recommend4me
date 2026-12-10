@@ -2,12 +2,13 @@ package io.github.vlsergey.recommend4me.scenario.suggestion
 
 import io.cucumber.java.en.Given
 import io.github.vlsergey.recommend4me.SitePlugins.FakeCatalogue.Companion.FIGURES
-import io.github.vlsergey.recommend4me.api.model.FacetCorrection
+import io.github.vlsergey.recommend4me.api.model.CharacterAnswer
 import io.github.vlsergey.recommend4me.api.model.MethodChoice
 import io.github.vlsergey.recommend4me.api.model.SiteFandomBinding
 import io.github.vlsergey.recommend4me.api.model.UniverseAnswer
 import io.github.vlsergey.recommend4me.api.model.UniverseRef
 import io.github.vlsergey.recommend4me.background.HeldBackground
+import io.github.vlsergey.recommend4me.correction.CharacterAnswersController
 import io.github.vlsergey.recommend4me.correction.CorrectionsController
 import io.github.vlsergey.recommend4me.correction.UniverseAnswersController
 import io.github.vlsergey.recommend4me.model.ModelsController
@@ -30,6 +31,7 @@ class ValueModelSteps(
     private val stores: Stores,
     private val corrections: CorrectionsController,
     private val universeAnswers: UniverseAnswersController,
+    private val characterAnswers: CharacterAnswersController,
     private val models: ModelsController,
     private val universes: UniversesController,
     private val background: HeldBackground,
@@ -101,8 +103,8 @@ class ValueModelSteps(
             val id = idOf(source, work)
             ofUniverse(source, id, universe)
             names.forEach { name ->
-                val answer = FacetCorrection(UniverseFacets.CHARACTERS, added = true, name = name)
-                corrections.correctFacet(source, id, answer)
+                val answer = CharacterAnswer(UniverseFacets.CHARACTERS, true, name = name)
+                characterAnswers.answerCharacter(source, id, answer)
             }
             corrections.completeFacet(source, id, UniverseFacets.CHARACTERS)
         }

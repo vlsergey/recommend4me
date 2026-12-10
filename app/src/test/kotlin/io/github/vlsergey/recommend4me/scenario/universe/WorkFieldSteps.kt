@@ -13,6 +13,8 @@ import io.github.vlsergey.recommend4me.api.model.UniverseAnswer
 import io.github.vlsergey.recommend4me.correction.UniverseAnswersController
 import io.github.vlsergey.recommend4me.item.ItemsController
 import io.github.vlsergey.recommend4me.marking.MarkingController
+import io.github.vlsergey.recommend4me.scenario.character.characterRef
+import io.github.vlsergey.recommend4me.scenario.character.characterValueOrNull
 import io.github.vlsergey.recommend4me.scenario.correction.AnswerSteps
 import io.github.vlsergey.recommend4me.source.Stores
 import io.github.vlsergey.recommend4me.suggestion.SuggestionsController
@@ -45,7 +47,16 @@ class WorkFieldSteps(
 
     /** Whether the [token] of a scenario names the value of the [key] and the [name]. */
     fun matches(token: String, key: String, name: String?): Boolean =
-        token == key || name?.equals(token, ignoreCase = true) == true || refs.valueOrNull(token) == key
+        token == key ||
+            name?.equals(token, ignoreCase = true) == true ||
+            refs.valueOrNull(token) == key ||
+            stores.characterValueOrNull(token) == key
+
+    /** The key of a value a scenario names [token]: a universe's, a character's or a pairing's number; else itself. */
+    fun keyOf(token: String) = stores.characterValueOrNull(token) ?: refs.valueOrNull(token) ?: token
+
+    /** A key of a value of the [facet] as a scenario names it: a character by its entry, a pairing by its two. */
+    fun refOf(facet: String, key: String) = stores.characterRef(facet, key)
 
     /** The value of the universe the [ref] names, as [UniverseSteps] names it. */
     fun universeOf(ref: String) = refs.valueOf(ref)
@@ -70,7 +81,7 @@ class WorkFieldSteps(
 
         /** Whether the user said it is not clear the work has the value [token]: its card to mark by it says so. */
         fun unclear(token: String): Boolean {
-            val value = refs.valueOrNull(token) ?: token
+            val value = keyOf(token)
             val request = MarkingCardsRequest(facet!!, value, listOf(MarkingItem(source, id)))
             return marking.readMarkingCards(request).body!!.single().answer == MarkVerdict.UNKNOWN
         }
@@ -147,9 +158,9 @@ class WorkFieldSteps(
         wanted.forEach { row ->
             val field = told.getValue(row.getValue("field")!!)
             val answered = field.answers.map { it.key }
-            assertTrue(listed(row["hides"]).all { it in field.hidden }, "$field")
-            assertTrue(listed(row["answered on"]).all { it in answered }, "$field")
-            assertTrue(listed(row["not answered on"]).none { it in answered }, "$field")
+            assertTrue(listed(row["hides"]).all { keyOf(it) in field.hidden }, "$field")
+            assertTrue(listed(row["answered on"]).all { keyOf(it) in answered }, "$field")
+            assertTrue(listed(row["not answered on"]).none { keyOf(it) in answered }, "$field")
         }
     }
 

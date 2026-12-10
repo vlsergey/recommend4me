@@ -23,17 +23,17 @@ class DictionaryNames : CastReader {
         internal fun named(works: CastWorks): List<List<String>> {
             // The characters by the forms of their names, made once of every map of the read: one map for every
             // work of the same universes
-            val indexes = IdentityHashMap<Map<String, List<String>>, Map<String, List<String>>>()
+            val indexes = IdentityHashMap<Map<Long, List<String>>, Map<String, List<Long>>>()
             return works.casts.mapIndexed { i, cast ->
                 val characters = works.characters[i] ?: return@mapIndexed emptyList()
                 val byName = indexes.getOrPut(characters) { byForm(characters) }
                 if (works.paired) pairings(cast, byName)
-                else cast.characters.flatMap { byName[NameForm.of(it)].orEmpty() }.distinct()
+                else cast.characters.flatMap { byName[NameForm.of(it)].orEmpty() }.distinct().map(Long::toString)
             }
         }
 
         /** Of every pairing of the [cast], every two of its names: the pairings of the characters they name. */
-        private fun pairings(cast: SaidCast, byName: Map<String, List<String>>): List<String> =
+        private fun pairings(cast: SaidCast, byName: Map<String, List<Long>>): List<String> =
             cast.pairings
                 .flatMap { names ->
                     val of = names.map { byName[NameForm.of(it)].orEmpty() }
@@ -46,8 +46,8 @@ class DictionaryNames : CastReader {
                 .distinct()
 
         /** The [characters] by the form of every name each goes by. */
-        private fun byForm(characters: Map<String, List<String>>): Map<String, List<String>> {
-            val out = HashMap<String, MutableList<String>>()
+        private fun byForm(characters: Map<Long, List<String>>): Map<String, List<Long>> {
+            val out = HashMap<String, MutableList<Long>>()
             characters.forEach { (character, names) ->
                 names.forEach { name ->
                     val list = out.getOrPut(NameForm.of(name)) { ArrayList() }

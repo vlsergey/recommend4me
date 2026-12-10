@@ -73,7 +73,7 @@ internal class WorksRead(
     private val marks: Map<Long, List<CharacterMark>> = store.corrections.marks.of(this.ids)
     private val byMarks: Map<Long, List<FacetCorrection>> = marks.mapValues { MarkedTags.answers(store, it.value) }
     private val markedSexes: Map<String, CharacterSex> =
-        if (marks.isEmpty()) emptyMap() else characters.sexesOf(marks.values.flatten().map { it.character })
+        if (marks.isEmpty()) emptyMap() else characters.sexesOf(marks.values.flatten().map { it.character.toString() })
 
     /** The normalized work of every item read: the items of one work are held out of what is learnt together. */
     val workOf: Map<Long, Long> = store.works.ofItems(store.id, this.ids)
@@ -251,7 +251,10 @@ internal class WorksRead(
     private fun markFeatures(id: Long): Map<String, List<ValueKey>> {
         val own = marks[id] ?: return emptyMap()
         val features = own.flatMap { m ->
-            listOfNotNull(ValueKey.Tag(m.tag), markedSexes[m.character]?.let { ValueKey.Word("${m.tag}@$it") })
+            listOfNotNull(
+                ValueKey.Tag(m.tag),
+                markedSexes[m.character.toString()]?.let { ValueKey.Word("${m.tag}@$it") },
+            )
         }
         return mapOf(MARK_FEATURES to features)
     }

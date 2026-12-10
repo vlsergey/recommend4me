@@ -50,16 +50,16 @@ internal object WorkDrafts {
     ): Map<Long, List<WorkDraft>> {
         val wanted = ids as? Set<Long> ?: ids.toHashSet()
         val own = site.filterKeys { it in wanted }
-        return merged(ofLayer(store, LayerDrafting.of(store, own)), TagDrafts.of(store, own))
+        return merged(ofLayer(LayerDrafting.of(store, own)), TagDrafts.of(store, own))
     }
 
     /**
-     * The drafts of the layer a source and the dictionary made ([LayerDrafting]) as values of their facets' kinds; one
-     * whose key is no value of its facet's kind left out.
+     * The drafts of the layer a source and the dictionary made ([LayerDrafting]) as values of their facets: a universe,
+     * a character and a pairing by their numbers.
      */
-    private fun ofLayer(store: SourceStore, drafts: Map<Long, List<LayerDraft>>): Map<Long, List<WorkDraft>> =
+    private fun ofLayer(drafts: Map<Long, List<LayerDraft>>): Map<Long, List<WorkDraft>> =
         drafts.mapValues { (_, list) ->
-            list.mapNotNull { d -> d.valueOf(store.kinds)?.let { WorkDraft(d.facet, it, d.from) } }
+            list.map { d -> WorkDraft(d.facet, d.value(), d.from) }
         }
 
     private fun merged(

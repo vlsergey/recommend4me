@@ -14,10 +14,10 @@ interface CatalogueLookup {
     fun universes(catalogue: String, property: String, value: String): Set<Long>
 
     /**
-     * The characters of the dictionary's universes stating [value] of [property], by the layer's keys
-     * ("wikidata:Q174009").
+     * The characters of the dictionary's universes stating [value] of [property], by the numbers of their normalized
+     * characters.
      */
-    fun characters(catalogue: String, property: String, value: String): Set<String>
+    fun characters(catalogue: String, property: String, value: String): Set<Long>
 }
 
 /**
@@ -39,8 +39,14 @@ data class UniverseDraft(val universe: Long, override val from: String) : LayerD
         get() = UniverseFacets.UNIVERSE
 }
 
-/**
- * A character or a pairing of characters drafted: of the [facet] [UniverseFacets.CHARACTERS] or
- * [UniverseFacets.PAIRINGS], the layer's [key] of it.
- */
-data class CharacterDraft(override val facet: String, val key: String, override val from: String) : LayerDraft
+/** A main character drafted ([UniverseFacets.CHARACTERS]), by the number of its normalized character. */
+data class CharacterDraft(val character: Long, override val from: String) : LayerDraft {
+    override val facet: String
+        get() = UniverseFacets.CHARACTERS
+}
+
+/** A pairing drafted ([UniverseFacets.PAIRINGS]) of the characters [a] and [b], by their numbers, in either order. */
+data class PairingDraft(val a: Long, val b: Long, override val from: String) : LayerDraft {
+    override val facet: String
+        get() = UniverseFacets.PAIRINGS
+}

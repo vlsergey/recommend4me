@@ -107,10 +107,11 @@ internal object CharacterVocabulary {
         val names = HashMap<String, List<String>>()
         val sexes = HashMap<String, CharacterSex>(UniverseFacet.ORIGINAL_SEXES)
         read.forEach { (u, entries) ->
-            val own = entries.flatMap { e -> characters.of(e).map { e to it } }
-            ofUniverse[u] = own.map { (e, c) -> UniverseFacet.valueOf(e.catalogue, c.id) }.toSet()
-            own.forEach { (e, c) ->
-                val value = UniverseFacet.valueOf(e.catalogue, c.id)
+            val own = entries.flatMap { characters.of(it) }
+            ofUniverse[u] = own.mapTo(HashSet()) { it.value!! }
+            own.forEach { e ->
+                val value = e.value!!
+                val c = e.character
                 values[value] = c.names.joinToString(" / ")
                 names[value] = c.names
                 c.sex?.let { sexes[value] = it }

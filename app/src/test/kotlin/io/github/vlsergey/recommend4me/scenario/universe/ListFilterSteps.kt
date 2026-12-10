@@ -8,7 +8,9 @@ import io.github.vlsergey.recommend4me.api.model.ItemView
 import io.github.vlsergey.recommend4me.item.FiltersController
 import io.github.vlsergey.recommend4me.item.ItemsController
 import io.github.vlsergey.recommend4me.item.page
+import io.github.vlsergey.recommend4me.scenario.character.characterKey
 import io.github.vlsergey.recommend4me.source.Stores
+import io.github.vlsergey.recommend4me.universe.UniverseFacets
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
@@ -35,11 +37,14 @@ class ListFilterSteps(
     fun lists(source: String, rows: DataTable) =
         rows.asMaps().forEach { row ->
             val field = row.getValue("field")!!
-            val value = row.getValue("value")!!.let { refs.valueOrNull(it) ?: it }
+            val value =
+                row.getValue("value")!!.let {
+                    if (field == UniverseFacets.UNIVERSE) refs.valueOrNull(it) ?: it else stores.characterKey(field, it)
+                }
             val choice = FacetChoice(field, shown = listOf(value), withoutHidden = true)
             val query = ItemQuery(view = ItemView.ALL, sources = listOf(source), facets = listOf(choice))
             val listed = listed(source, query)
-            assertEquals(row.getValue("listed") == "yes", idOf(source, row.getValue("work")!!) in listed, "$row")
+            assertEquals(row.getValue("listed") == "yes", idOf(source, row.getValue("work")!!) in listed, "$row $value")
         }
 
     /** Every work of the list the [query] asks of the site's type, page after page. */

@@ -13,6 +13,7 @@ import io.github.vlsergey.recommend4me.refusal.Refusal
 import io.github.vlsergey.recommend4me.search.Search
 import io.github.vlsergey.recommend4me.source.SourceStore
 import io.github.vlsergey.recommend4me.source.Stores
+import io.github.vlsergey.recommend4me.universe.CataloguePages
 import io.github.vlsergey.recommend4me.universe.FandomRepository
 import io.github.vlsergey.recommend4me.universe.NameSpellings
 import io.github.vlsergey.recommend4me.universe.UniverseFacet
@@ -38,6 +39,9 @@ fun ItemFacetSuggestions.toApi(store: SourceStore) =
                         tag = it.key.tag,
                         // Of the universes, the number an answer names the universe by
                         universe = it.key.universe,
+                        // Of the characters and the pairings, the numbers an answer names them by
+                        character = it.key.character,
+                        pairing = it.key.pairing?.toList(),
                     )
                 }
             },
@@ -90,7 +94,7 @@ class SuggestionsController(
         // A universe and a character are entries of a catalogue: their pages there, as the dictionary keeps them
         val type = stores.typeOf(source)
         val keys = found.candidates.map { it.key.text }
-        val pages = if (type.type.universes && facet in PAGED) UniverseFacet.pages(type.universes, keys) else emptyMap()
+        val pages = if (type.type.universes) CataloguePages.pages(type.universes, facet, keys) else emptyMap()
         // And what it says of them: told apart by it when the names are alike
         val described = store.descriptions(facet, keys)
         // And every name it goes by: found by any of them, as the work may name it
@@ -114,6 +118,9 @@ class SuggestionsController(
                 tag = it.key.tag,
                 // Of the universes, the number an answer names the universe by
                 universe = it.key.universe,
+                // Of the characters and the pairings, the numbers an answer names them by
+                character = it.key.character,
+                pairing = it.key.pairing?.toList(),
                 name = name,
                 nameKey = store.nameKey(facet, key),
                 chance = it.chance,
@@ -160,10 +167,6 @@ class SuggestionsController(
     }
 
     companion object {
-        /** The facets whose values are entries of a catalogue of universes. */
-        private val PAGED =
-            setOf(UniverseFacets.UNIVERSE, UniverseFacets.CHARACTERS, UniverseFacets.SECONDARY_CHARACTERS)
-
         /** The facets whose values are named as the sites spell them: the characters and the pairings of them. */
         private val SPELLED = UniverseFacet.CHARACTER_FACETS + UniverseFacets.PAIRINGS
     }

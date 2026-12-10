@@ -1,5 +1,6 @@
 package io.github.vlsergey.recommend4me.universe
 
+import io.github.vlsergey.recommend4me.character.CharacterMerges
 import io.github.vlsergey.recommend4me.source.Stores
 import java.time.Instant
 import org.slf4j.LoggerFactory
@@ -22,6 +23,7 @@ class Universes(
     private val stores: Stores,
     private val reading: EntryReading,
     private val events: ApplicationEventPublisher,
+    private val merges: CharacterMerges,
 ) {
     /** The one dictionary of the types that have universes. */
     private class Scope(val universes: UniverseRepository) {
@@ -100,7 +102,7 @@ class Universes(
         val scope = scope()
         scope.universes.findEntry(catalogueId, id) ?: throw NoSuchElementException("No entry $catalogueId:$id")
         scope.universes.entries.chooseClass(catalogueId, id, cls, included)
-        scope.universes.sameness.decide(UniverseKey(catalogueId, id))
+        merges.told(scope.universes.sameness.decide(UniverseKey(catalogueId, id)))
         dictionaryChanged()
     }
 
@@ -109,7 +111,7 @@ class Universes(
         val scope = scope()
         scope.universes.findEntry(catalogueId, id) ?: throw NoSuchElementException("No entry $catalogueId:$id")
         scope.universes.entries.chooseEntry(catalogueId, id, character, included)
-        scope.universes.sameness.decide(UniverseKey(catalogueId, id))
+        merges.told(scope.universes.sameness.decide(UniverseKey(catalogueId, id)))
         dictionaryChanged()
     }
 
@@ -120,7 +122,7 @@ class Universes(
     fun chooseSame(catalogueId: String, id: String, character: String, main: String?) {
         val scope = scope()
         scope.universes.findEntry(catalogueId, id) ?: throw NoSuchElementException("No entry $catalogueId:$id")
-        scope.universes.sameness.choose(UniverseKey(catalogueId, id), character, main)
+        merges.told(scope.universes.sameness.choose(UniverseKey(catalogueId, id), character, main))
         log.info("{}: {} said {}", UniverseKey(catalogueId, id).value, character, main?.let { "one with $it" } ?: "two")
         dictionaryChanged()
     }
@@ -129,7 +131,7 @@ class Universes(
     fun resetSame(catalogueId: String, id: String, character: String) {
         val scope = scope()
         scope.universes.findEntry(catalogueId, id) ?: throw NoSuchElementException("No entry $catalogueId:$id")
-        scope.universes.sameness.reset(UniverseKey(catalogueId, id), character)
+        merges.told(scope.universes.sameness.reset(UniverseKey(catalogueId, id), character))
         dictionaryChanged()
     }
 

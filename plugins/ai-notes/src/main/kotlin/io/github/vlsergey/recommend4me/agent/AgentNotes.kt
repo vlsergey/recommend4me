@@ -2,6 +2,7 @@ package io.github.vlsergey.recommend4me.agent
 
 import io.github.vlsergey.recommend4me.tag.PluginTags
 import io.github.vlsergey.recommend4me.tag.TagMergeEvent
+import io.github.vlsergey.recommend4me.universe.CharacterMergeEvent
 import io.github.vlsergey.recommend4me.universe.UniverseMergeEvent
 import io.github.vlsergey.recommend4me.universe.UniversesHeld
 import io.github.vlsergey.recommend4me.work.WorkItemRemoveEvent
@@ -19,6 +20,7 @@ import org.springframework.context.event.EventListener
  */
 class AgentNotes(db: DSLContext, private val tags: PluginTags) : UniversesHeld {
     val statements = WorkStatementRepository(db)
+    private val statementValues = StatementValues(db)
     val digests = WorkDigestRepository(db)
     val facts = UniverseFactRepository(db)
     val decisions = AgentDecisionRepository(db)
@@ -49,9 +51,13 @@ class AgentNotes(db: DSLContext, private val tags: PluginTags) : UniversesHeld {
      */
     @EventListener
     fun tagMerged(event: TagMergeEvent) {
-        statements.valueMerged(event.facet, tags.key(event.from), tags.key(event.into))
+        statementValues.valueMerged(event.facet, tags.key(event.from), tags.key(event.into))
         facts.tagMerged(event.from, event.into)
     }
+
+    /** A character merged into another: the statements it was found saying are of the one kept, its pairings too. */
+    @EventListener
+    fun characterMerged(event: CharacterMergeEvent) = statementValues.characterMerged(event.from, event.into)
 
     /** A universe merged into another: its facts are of the one kept. */
     @EventListener fun universeMerged(event: UniverseMergeEvent) = facts.universeMerged(event.from, event.into)

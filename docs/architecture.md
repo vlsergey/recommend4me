@@ -694,9 +694,10 @@ only such one there and both kept as characters, are one character (#158, `Chara
 one of the greater real name, or the one the user chose, is the character, the other merged into it
 (`universe_character.main_id`, decided at every reading of the universe and at the user's word); of
 equal ones the user decides on the universe's screen, and may part any pair. An entry merged into
-another is that one wherever a work's characters are read — an answer on it, a mark, a draft, a
-pairing of it (`CharacterMains`) — its names the other's too, nothing moved: the user's word on the
-pair can part them again.
+another is that one wherever a work's characters are read: the entries are bound to one normalized
+character (`character_entry`), and the answers, the marks and the pairings given on the merged one
+move to it in the same transaction (`CharacterAnswersMerge`), told to the plugins that keep characters
+by its number (`CharacterMergeEvent`). Parted again, the entry is a character of its own anew.
 
 ### Statements of the catalogue and drafts
 
