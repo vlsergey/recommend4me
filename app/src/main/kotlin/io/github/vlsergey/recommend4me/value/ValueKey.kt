@@ -43,8 +43,6 @@ sealed interface ValueKey {
 
         override val universe: Long
             get() = id
-
-        override fun toString() = text
     }
 
     /** A value of any other facet, by its word: the site's, or the layer's. */
