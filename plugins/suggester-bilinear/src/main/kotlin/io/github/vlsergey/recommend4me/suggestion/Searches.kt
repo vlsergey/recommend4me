@@ -30,12 +30,7 @@ import kotlin.math.sqrt
  * a portion at a time: of a loss of 0.005, as of most facets, that ended it at its sixth step, of author.today's tags
  * at λ = 0.1 a held-out loss of 0.0046 for 0.0035.
  */
-internal class Searches(
-    private val space: SearchSpace,
-    /** The models of the round: the slots of the space beyond them are done before they begin. */
-    private val count: Int,
-    private val maxSteps: Int,
-) {
+internal class Searches(private val space: SearchSpace, private val maxSteps: Int) {
     private val slots = space.slots
 
     /** What every slot does in the operation at hand: filled anew for each, allocated once. */
@@ -52,15 +47,15 @@ internal class Searches(
     private val started = BooleanArray(slots)
 
     /** Whether a search has ended: its value no longer falls, its gradient is nought, or [maxSteps] were taken. */
-    private val done = BooleanArray(slots) { it >= count }
+    private val done = BooleanArray(slots) { true }
 
     /** Which searches take the step they proposed, which are at their first point, which want a direction. */
     private val takes = BooleanArray(slots)
     private val firsts = BooleanArray(slots)
     private val wants = BooleanArray(slots)
 
-    /** Which slots the point is written of: every one the round has. */
-    private val every = BooleanArray(slots) { it < count }
+    /** Which slots the round has a model of: the rest take part in nothing. */
+    private val every = BooleanArray(slots)
 
     /** Which searches are moving, and which ask for the numbers of an answer: told anew of every step. */
     private val moves = BooleanArray(slots)
@@ -76,8 +71,24 @@ internal class Searches(
     val allDone: Boolean
         get() = done.all { it }
 
-    /** The searches begun at [starts], each of the order of the model's pieces ([Pieces]). */
-    fun begin(starts: List<FloatArray>) = starts.forEachIndexed { slot, start -> space.put(slot, X, start) }
+    /**
+     * THE SEARCHES BEGUN AT [starts], each of the order of the model's pieces ([Pieces]): a model a slot, and the slots
+     * beyond them done before they begin. A search that begins remembers nothing — so the next penalty's searches of a
+     * fitting are these again ([WholeSearch]), of the same vectors and the same numbers.
+     */
+    fun begin(starts: List<FloatArray>) {
+        for (slot in 0 until slots) {
+            every[slot] = slot < starts.size
+            done[slot] = !every[slot]
+            started[slot] = false
+            rings.forgot(slot)
+            fx[slot] = 0f
+            slope[slot] = 0f
+            t[slot] = 1f
+            step[slot] = 0
+        }
+        starts.forEachIndexed { slot, start -> space.put(slot, X, start) }
+    }
 
     /** The point every search wants the function at — the point reached once it is done — written as its slot's. */
     fun propose() {

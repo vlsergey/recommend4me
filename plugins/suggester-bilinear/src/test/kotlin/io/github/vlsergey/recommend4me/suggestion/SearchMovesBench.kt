@@ -86,7 +86,7 @@ class SearchMovesBench {
         problem: Quadratic,
         at: (Int) -> Float,
     ) {
-        val searches = Searches(space, shape.slots, shape.steps)
+        val searches = Searches(space, shape.steps)
         searches.begin(List(shape.slots) { problem.start(it) })
         val losses = FloatArray(shape.slots)
         var moves = 0L

@@ -82,12 +82,13 @@ internal class WholeSearch(
         val ofGroup = IntArray(width) { folds[groups[0][it]] }
         Ensemble(problem, rank, slots, ofGroup, card, own, timing).use { ensemble ->
             where = Descent.placeOfSearch(ensemble)
+            val searches = Searches(ensemble.searchSpace, MAX_STEPS)
             groups.forEach { models ->
                 models.forEachIndexed { k, q ->
                     slots.shared[k] = penalties.shared[q]
                     slots.own[k] = penalties.own[q]
                 }
-                searched(ensemble.searchSpace, ensemble, own, models, starts)
+                searched(searches, ensemble.searchSpace, ensemble, own, models, starts)
                 ensemble.heldOut(models.map { held[it] }, models.map { unseen[it] }, unseenOf)
                 models.forEachIndexed { k, q ->
                     ensemble.searchSpace.bring(k)
@@ -103,13 +104,13 @@ internal class WholeSearch(
      * in their slots.
      */
     private fun searched(
+        searches: Searches,
         space: SearchSpace,
         ensemble: Ensemble,
         own: EnsemblePoint,
         models: List<Int>,
         starts: List<FloatArray>,
     ) {
-        val searches = Searches(space, models.size, MAX_STEPS)
         searches.begin(models.map { own.layout.ordered(starts[it]) })
         val losses = FloatArray(ensemble.count)
         while (!searches.allDone) {

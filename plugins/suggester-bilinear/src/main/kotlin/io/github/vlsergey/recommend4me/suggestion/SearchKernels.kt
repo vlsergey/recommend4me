@@ -2,12 +2,14 @@ package io.github.vlsergey.recommend4me.suggestion
 
 import io.github.vlsergey.recommend4me.matrix.Cublas
 import io.github.vlsergey.recommend4me.matrix.CudaKernels
+import io.github.vlsergey.recommend4me.matrix.OnCard
 
 /**
  * THE KERNELS OF THE MOVES OF THE SEARCHES ON THE CARD (`search.cu`), compiled once of a card: the dots, the axpys and
  * the scalings of the two-loop recursion of limited-memory BFGS, every one of them of every slot of the round at once
  * and of the numbers kept where the vectors are ([SearchOnCard]).
  */
+@OnCard
 internal object SearchKernels {
     /** The partial sums of the dots of every slot. */
     const val PARTIALS = "dots_partials"
