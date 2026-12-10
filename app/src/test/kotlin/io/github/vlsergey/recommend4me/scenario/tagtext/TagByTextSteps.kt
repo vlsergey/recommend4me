@@ -10,6 +10,7 @@ import io.github.vlsergey.recommend4me.item.ItemsController
 import io.github.vlsergey.recommend4me.refusal.Refusal
 import io.github.vlsergey.recommend4me.refusal.assertNotFound
 import io.github.vlsergey.recommend4me.scenario.site.SiteWorkSteps
+import io.github.vlsergey.recommend4me.scenario.tag.tagOf
 import io.github.vlsergey.recommend4me.source.PartData
 import io.github.vlsergey.recommend4me.source.Stores
 import io.github.vlsergey.recommend4me.tagtext.TagsByTextController
@@ -61,7 +62,7 @@ class TagByTextSteps(
      * has: the "place" it is quoted at — the title of its chapter or "a chapter", its text the quote's, "listed"
      * anywhere, "another than the one answered on", "not the one answered on", "none" of a tag not listed —, the words
      * of its name "marked" in the quote, its "chance" — "none" of no model fitted, "some" of the model's, every tag
-     * listed with one.
+     * listed with one; "the one answered on" of a tag quoted where it was answered on last.
      */
     @Then("the window of the tags by the text of the work {string} of {string} shows:")
     fun shows(work: String, source: String, rows: DataTable) {
@@ -98,6 +99,7 @@ class TagByTextSteps(
             "none" -> assertEquals(emptyList(), listed)
             "listed",
             A_CHAPTER -> assertEquals(1, listed.size, "$listed")
+            "the one answered on" -> assertEquals(answeredAt, listed.single().quote, "$listed")
             "another than the one answered on" -> assertTrue(listed.single().quote != answeredAt, "$listed")
             "not the one answered on" -> assertTrue(listed.none { it.quote == answeredAt }, "$listed")
             else -> assertEquals(place, listed.single().partTitle, "$listed")
@@ -134,6 +136,29 @@ class TagByTextSteps(
                     assertTrue(made.body!!.single().answers.any { it.key == tag.key && it.added }, "${made.body}")
                 else -> Unit
             }
+        }
+
+    /**
+     * The user's answers on tags at the places the window offers others at, a row a tag by the name of its site's tag,
+     * the name of the tag listed "at" whose place it is answered on, and the "answer": the place told answered on for
+     * the tag listed.
+     */
+    @When("the user answers on the tags by the text of the work {string} of {string} at the places of others:")
+    fun answersElsewhere(work: String, source: String, rows: DataTable) =
+        rows.asMaps().forEach { row ->
+            val at = row.getValue("at")!!
+            val window = window(source, work)
+            val place = window.tags.singleOrNull { it.name == at } ?: error("no $at listed: $window")
+            answered[at] = place
+            val given =
+                TagByTextAnswer(
+                    stores.tagOf(source, row.getValue("tag")!!),
+                    place.part,
+                    place.from,
+                    place.to,
+                    VERDICTS.getValue(row.getValue("answer")!!),
+                )
+            assertEquals(OK, tagsByText.answerTagByText(source, idOf(source, work), given).statusCode.value())
         }
 
     private companion object {

@@ -105,3 +105,34 @@ Feature: The tags a work's own text says, and the user's answers on them
     When the user answers on the tags by the text of the work "tt3" of "piecesite":
       | tag     | answer                      | told    |
       | Wyverns | yes at a place there is not | refused |
+
+  Scenario: A tag merged into another, the answers on the places of its text moved with it
+    Given the site "piecesite" has the works:
+      | work | title         | tags      |
+      | tt5  | Basilisks     | basilisks |
+      | tt6  | More basilisk | basilisks |
+      | tt7  | Drakes        | drakes    |
+      | tt8  | A cave        |           |
+    And the work "tt4" of "piecesite" has 55 chapters of 210 words of no tag's name
+    And the work "tt8" of "piecesite" has the chapters:
+      """
+      The road was long, and the travellers walked it for days through the rain and the wind, past villages and farms and forests and the nests of basilisks, their boots wet and their packs heavy, saying little to one another as the miles went by.
+
+      Basilisks crawled over the castle, basilisks everywhere: the great basilisks of the north circled the towers, staring at the walls, and the little basilisks of the hills followed them, hissing, while the guards hid.
+      """
+    When the background has run
+    # Of the tag merged, an answer on the place the tag kept is offered at: that tag still offered there
+    And the user answers on the tags by the text of the work "tt8" of "piecesite" at the places of others:
+      | tag    | at        | answer     |
+      | drakes | Basilisks | not enough |
+    Then the window of the tags by the text of the work "tt8" of "piecesite" shows:
+      | tag       | place                |
+      | Basilisks | the one answered on |
+    # Merged, the answer is the tag kept's: the place offered for it no more
+    When the user says on the screens of the tags of "piecesite":
+      | tag    | says           | what      |
+      | drakes | is merged into | basilisks |
+    And the background has run
+    Then the window of the tags by the text of the work "tt8" of "piecesite" shows:
+      | tag       | place                            |
+      | Basilisks | another than the one answered on |

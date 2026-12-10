@@ -1,5 +1,6 @@
 package io.github.vlsergey.recommend4me.tagtext
 
+import io.github.vlsergey.recommend4me.database.corrections.tables.records.TagTextAnswerRecord
 import io.github.vlsergey.recommend4me.database.corrections.tables.references.TAG_TEXT_ANSWER
 import java.time.Instant
 import org.jooq.DSLContext
@@ -91,6 +92,47 @@ class TagTextAnswerRepository(private val db: DSLContext) {
                 .execute()
         }
     }
+
+    /**
+     * The answers on the tag [from], merged into [into], made answers on [into]: of a place answered on for both — the
+     * same part and passage, or the same passage's hash — the newer answer stands, as [answer] replaces the older. The
+     * tag's answers are read by a walk of the table: no index begins by the tag, and the answers are the user's own,
+     * few.
+     */
+    fun moveTag(from: Long, into: Long) {
+        db.transaction { c ->
+            val tx = DSL.using(c)
+            val t = TAG_TEXT_ANSWER
+            val answers = tx.selectFrom(t).where(t.TAG.`in`(from, into)).fetch()
+            val (older, newest) = answers.groupBy { it.itemId!! }.values.flatMap(::newestFirst).partition { it.second }
+            // The older gone first: a newer one moved takes the place of its key
+            older.forEach { (a, _) -> tx.deleteFrom(t).where(keyOf(a)).execute() }
+            newest
+                .filter { (a, _) -> a.tag != into }
+                .forEach { (a, _) -> tx.update(t).set(t.TAG, into).where(keyOf(a)).execute() }
+        }
+    }
+
+    /** The answers of one item, newest first, each told whether a newer one is of its place — then it is older. */
+    private fun newestFirst(answers: List<TagTextAnswerRecord>): List<Pair<TagTextAnswerRecord, Boolean>> {
+        val places = HashSet<Pair<String, Int>>()
+        val hashes = HashSet<String>()
+        return answers
+            .sortedByDescending { it.saidAt!! }
+            .map { a ->
+                val place = a.partId!! to a.passage!!
+                val taken = place in places || a.passageHash?.let { it in hashes } == true
+                places += place
+                a.passageHash?.let { hashes += it }
+                a to taken
+            }
+    }
+
+    private fun keyOf(a: TagTextAnswerRecord) =
+        TAG_TEXT_ANSWER.ITEM_ID.eq(a.itemId)
+            .and(TAG_TEXT_ANSWER.TAG.eq(a.tag))
+            .and(TAG_TEXT_ANSWER.PART_ID.eq(a.partId))
+            .and(TAG_TEXT_ANSWER.PASSAGE.eq(a.passage))
 
     private fun org.jooq.Record.toAnswer() =
         TagTextAnswer(
