@@ -11,8 +11,7 @@ Feature: Who is of a universe of Wikidata
   Scenario: A character of another franchise a crossover lists is no character of the universe
     Given the site answers "https://www.wikidata.org/w/api.php?action=wbgetentities&format=json&props=labels%7Cdescriptions&ids=Q18043309&languages=ru%7Cen%7Cmul" with the page saved as "catalogue-wikidata/answers/guests/star-trek.json"
     And the site answers the query to "https://query.wikidata.org/sparql" holding "|wdt:P1434)* wd:Q18043309 ." with the answer saved as "catalogue-wikidata/answers/guests/star-trek-parts.json"
-    And the site answers the query to "https://query.wikidata.org/sparql" holding "ps:P463 wd:Q18043309" with the answer saved as "catalogue-wikidata/answers/guests/star-trek-said.json"
-    And the site answers the query to "https://query.wikidata.org/sparql" holding "?part wdt:P674 ?c" with the answer saved as "catalogue-wikidata/answers/guests/star-trek-listed.json"
+    And the site answers the query to "https://query.wikidata.org/sparql" holding "ps:P463 wd:Q18043309" with the answer saved as "catalogue-wikidata/answers/guests/star-trek-entries.json"
     And the site answers the query to "https://query.wikidata.org/sparql" holding "SELECT ?c ?home WHERE { VALUES ?c { wd:Q5350072 }" with the answer saved as "catalogue-wikidata/answers/guests/star-trek-homes.json"
     And the site answers the query to "https://query.wikidata.org/sparql" holding "SELECT ?c ?class WHERE { VALUES ?c { wd:Q16341 }" with the answer saved as "catalogue-wikidata/answers/guests/star-trek-classes.json"
     And the site answers the query to "https://query.wikidata.org/sparql" holding "SELECT ?class ?super WHERE" with the answer saved as "catalogue-wikidata/answers/guests/star-trek-classes-above.json"
@@ -33,7 +32,6 @@ Feature: Who is of a universe of Wikidata
     Given the site answers "https://www.wikidata.org/w/api.php?action=wbgetentities&format=json&props=labels%7Cdescriptions&ids=Q386216&languages=ru%7Cen%7Cmul" with the page saved as "catalogue-wikidata/answers/band/tokio-hotel.json"
     And the site answers the query to "https://query.wikidata.org/sparql" holding "|wdt:P1434)* wd:Q386216 ." with the answer saved as "catalogue-wikidata/answers/band/tokio-hotel-parts.json"
     And the site answers the query to "https://query.wikidata.org/sparql" holding "ps:P463 wd:Q386216" with the answer saved as "catalogue-wikidata/answers/band/tokio-hotel-members.json"
-    And the site answers the query to "https://query.wikidata.org/sparql" holding "?part wdt:P674 ?c" with the answer saved as "catalogue-wikidata/answers/nothing.json"
     And the site answers the query to "https://query.wikidata.org/sparql" holding "SELECT ?c ?class WHERE" with the answer saved as "catalogue-wikidata/answers/band/tokio-hotel-classes.json"
     And the site answers the query to "https://query.wikidata.org/sparql" holding "SELECT ?class ?super WHERE" with the answer saved as "catalogue-wikidata/answers/band/tokio-hotel-classes-above.json"
     And the site answers the query to "https://query.wikidata.org/sparql" holding "SELECT ?class ?name WHERE" with the answer saved as "catalogue-wikidata/answers/band/tokio-hotel-class-names.json"
@@ -50,3 +48,9 @@ Feature: Who is of a universe of Wikidata
       | Q1622098  | Том Каулитц   | Q5      | yes  |
       | Q2079788  | Георг Листинг | Q5      | yes  |
       | Q1815445  | Густав Шефер  | Q5      | yes  |
+
+  Scenario: The query service past its minute is told as a timeout, not as an answer the catalogue could not read
+    # The query service answers 200 and the rows it found so far, then its own stack of the timeout (shortened here)
+    Given the site answers "https://www.wikidata.org/w/api.php?action=wbgetentities&format=json&props=labels%7Cdescriptions&ids=Q18043309&languages=ru%7Cen%7Cmul" with the page saved as "catalogue-wikidata/answers/guests/star-trek.json"
+    And the site answers the query to "https://query.wikidata.org/sparql" holding "|wdt:P1434)* wd:Q18043309 ." with the answer saved as "catalogue-wikidata/answers/guests/star-trek-timeout.json"
+    Then adding the universe "Q18043309" of "wikidata" is refused: the catalogue is silent, telling "java.lang.Thread.run(Thread.java:750)"

@@ -75,29 +75,32 @@ internal class WikidataCharacters(private val client: WikidataClient) {
     private fun entriesOf(id: String): List<String> {
         val parts = client.partsOf(id)
         val partList = parts.joinToString(" ") { "wd:$it" }
-        // Two subqueries, each evaluated by itself: within one, the union of the two ways makes
-        // the service join them for every character there is
-        val said =
-            ids(
+        // One query of three subqueries, each evaluated by itself and telling its way: the parts listing their
+        // characters, asked by themselves, make the service walk every statement of P674 past its minute
+        val ways =
+            client
+                .sparql(
+                    """
+                SELECT DISTINCT ?c ?way WHERE {
+                  { SELECT DISTINCT ?c ("$SAID" AS ?way) WHERE {
+                      VALUES ?part { $partList } ?c (wdt:P1441|wdt:P1080|wdt:P8345) ?part . } }
+                  UNION
+                  { SELECT DISTINCT ?c ("$LISTED" AS ?way) WHERE { VALUES ?part { $partList } ?part wdt:P674 ?c . } }
+                  UNION
+                  { SELECT DISTINCT ?c ("$MEMBER" AS ?way) WHERE {
+                      ?c p:P463 ?member . ?member ps:P463 wd:$id ; wikibase:rank ?rank .
+                      FILTER(?rank != wikibase:DeprecatedRank) } }
+                }
                 """
-            SELECT DISTINCT ?c WHERE {
-              { SELECT DISTINCT ?c WHERE { VALUES ?part { $partList } ?c (wdt:P1441|wdt:P1080|wdt:P8345) ?part . } }
-              UNION
-              { SELECT DISTINCT ?c WHERE {
-                  ?c p:P463 ?member . ?member ps:P463 wd:$id ; wikibase:rank ?rank .
-                  FILTER(?rank != wikibase:DeprecatedRank) } }
-            }
-            """
-                    .trimIndent()
-            )
-        val listed = ids("SELECT DISTINCT ?c WHERE { VALUES ?part { $partList } ?part wdt:P674 ?c . }")
+                        .trimIndent()
+                )
+                .map { idOf(it["c"]) to it["way"]?.value }
+                .filter { (c, _) -> ITEM.matches(c) }
+        val said = ways.filter { (_, way) -> way != LISTED }.map { it.first }.distinct()
+        val listed = ways.filter { (_, way) -> way == LISTED }.map { it.first }.distinct()
         val guests = guests(listed - said.toSet(), parts.toSet())
         return (said + listed).distinct().filter { it !in guests }
     }
-
-    /** The items a query answers in its column `?c`, in its order. */
-    private fun ids(query: String): List<String> =
-        client.sparql(query).map { idOf(it["c"]) }.filter { ITEM.matches(it) }.distinct()
 
     /**
      * Of the entries [listed] by the parts of a universe alone, those that say themselves they are of works or
@@ -175,6 +178,15 @@ internal class WikidataCharacters(private val client: WikidataClient) {
         /** The language most items are named in: the labels are asked in it too, whatever the user's. */
         private const val ENGLISH = "en"
         private val ITEM = Regex("Q\\d+")
+
+        /** How an entry is of the universe: of a part it says itself of (P1441, P1080, P8345). */
+        private const val SAID = "said"
+
+        /** How an entry is of the universe: listed among the characters of a part (P674). */
+        private const val LISTED = "listed"
+
+        /** How an entry is of the universe: a member of it (P463), as of a band. */
+        private const val MEMBER = "member"
 
         /** The values of P21 that say male or female: of a person, and of an organism. */
         private val SEXES =

@@ -1,7 +1,8 @@
 {
   "head": {
     "vars": [
-      "c"
+      "c",
+      "way"
     ]
   },
   "results": {
@@ -10,24 +11,40 @@
         "c": {
           "type": "uri",
           "value": "http://www.wikidata.org/entity/Q155041"
+        },
+        "way": {
+          "type": "literal",
+          "value": "member"
         }
       },
       {
         "c": {
           "type": "uri",
           "value": "http://www.wikidata.org/entity/Q1622098"
+        },
+        "way": {
+          "type": "literal",
+          "value": "member"
         }
       },
       {
         "c": {
           "type": "uri",
           "value": "http://www.wikidata.org/entity/Q1815445"
+        },
+        "way": {
+          "type": "literal",
+          "value": "member"
         }
       },
       {
         "c": {
           "type": "uri",
           "value": "http://www.wikidata.org/entity/Q2079788"
+        },
+        "way": {
+          "type": "literal",
+          "value": "member"
         }
       }
     ]

@@ -1,0 +1,21 @@
+{
+  "head" : {
+    "vars" : [ "part" ]
+  },
+  "results" : {
+    "bindings" : [ {
+      "part" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q18043309"
+      }
+    }, {
+      "part" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q1092"
+SPARQL-QUERY: queryStr=SELECT DISTINCT ?part WHERE { ?part (wdt:P179|wdt:P361|wdt:P8345|wdt:P1434)* wd:Q18043309 . }
+java.util.concurrent.TimeoutException
+	at java.util.concurrent.FutureTask.get(FutureTask.java:205)
+	at com.bigdata.rdf.sail.webapp.BigdataServlet.submitApiTask(BigdataServlet.java:292)
+	at org.eclipse.jetty.util.thread.QueuedThreadPool.runJob(QueuedThreadPool.java:765)
+	at org.eclipse.jetty.util.thread.QueuedThreadPool$2.run(QueuedThreadPool.java:683)
+	at java.lang.Thread.run(Thread.java:750)

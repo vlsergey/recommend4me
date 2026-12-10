@@ -1,7 +1,8 @@
 {
   "head": {
     "vars": [
-      "c"
+      "c",
+      "way"
     ]
   },
   "results": {
@@ -10,18 +11,30 @@
         "c": {
           "type": "uri",
           "value": "http://www.wikidata.org/entity/Q79037"
+        },
+        "way": {
+          "type": "literal",
+          "value": "said"
         }
       },
       {
         "c": {
           "type": "uri",
           "value": "http://www.wikidata.org/entity/Q135186181"
+        },
+        "way": {
+          "type": "literal",
+          "value": "said"
         }
       },
       {
         "c": {
           "type": "uri",
           "value": "http://www.wikidata.org/entity/Q1748604"
+        },
+        "way": {
+          "type": "literal",
+          "value": "said"
         }
       }
     ]

@@ -1,13 +1,22 @@
 {
-  "head" : {
-    "vars" : [ "c" ]
+  "head": {
+    "vars": [
+      "c",
+      "way"
+    ]
   },
-  "results" : {
-    "bindings" : [ {
-      "c" : {
-        "type" : "uri",
-        "value" : "http://www.wikidata.org/entity/Q10319871"
+  "results": {
+    "bindings": [
+      {
+        "c": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q10319871"
+        },
+        "way": {
+          "type": "literal",
+          "value": "said"
+        }
       }
-    } ]
+    ]
   }
 }

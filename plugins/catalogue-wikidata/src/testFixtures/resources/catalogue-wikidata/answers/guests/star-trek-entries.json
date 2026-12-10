@@ -1,0 +1,42 @@
+{
+  "head": {
+    "vars": [
+      "c",
+      "way"
+    ]
+  },
+  "results": {
+    "bindings": [
+      {
+        "c": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q16341"
+        },
+        "way": {
+          "type": "literal",
+          "value": "said"
+        }
+      },
+      {
+        "c": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q5350072"
+        },
+        "way": {
+          "type": "literal",
+          "value": "listed"
+        }
+      },
+      {
+        "c": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q16341"
+        },
+        "way": {
+          "type": "literal",
+          "value": "listed"
+        }
+      }
+    ]
+  }
+}

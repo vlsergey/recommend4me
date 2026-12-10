@@ -16,6 +16,7 @@ import io.github.vlsergey.recommend4me.refusal.Refusal
 import io.github.vlsergey.recommend4me.refusal.Refused
 import io.github.vlsergey.recommend4me.universe.EntryBindingsController
 import io.github.vlsergey.recommend4me.universe.UniversesController
+import kotlin.test.assertContains
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertNotNull
@@ -97,6 +98,14 @@ class UniverseSteps(
     fun refusedSilent(universe: String, catalogue: String) {
         val refused = assertFailsWith<Refused> { universes.addUniverse(UniverseRef(catalogue, universe)) }
         assertEquals(Refusal.CATALOGUE_SILENT, refused.refusal)
+    }
+
+    /** The catalogue does not answer of the universe, the user told the catalogue is silent and what it said. */
+    @Then("adding the universe {string} of {string} is refused: the catalogue is silent, telling {string}")
+    fun refusedSilentTelling(universe: String, catalogue: String, told: String) {
+        val refused = assertFailsWith<Refused> { universes.addUniverse(UniverseRef(catalogue, universe)) }
+        assertEquals(Refusal.CATALOGUE_SILENT, refused.refusal)
+        assertContains(refused.message.orEmpty(), told)
     }
 
     /** The user's own name of the universe; blank, the user's name taken back. */
