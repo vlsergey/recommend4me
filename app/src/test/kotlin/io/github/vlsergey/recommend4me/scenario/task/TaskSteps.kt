@@ -26,9 +26,9 @@ class TaskSteps(
      * is "of" (a content type) or of which "site", its "state" — planned, waiting, running or done —, a reason it was
      * planned "for", its "progress" ("told" of a share it told), the "step" it is at, and of a work over the works
      * where it began ("from": "the first work", or "#<work> of <grade>") and where it stopped ("to": "the end", or a
-     * place it left to the run planned again). A work is told so to a screen
-     * waiting on it, asked by what it is; one not done yet is listed so on the page, with when it is due and why. Every
-     * work the page lists planned is listed with when it is due, every one done with when it ended.
+     * place it left to the run planned again). A work is told so to a screen waiting on it, asked by what it is; one
+     * not done yet is listed so on the page, with when it is due and why. Every work the page lists planned is listed
+     * with when it is due, every one done with when it ended.
      */
     @Then("the page of the background works shows:")
     fun shows(rows: DataTable) {
@@ -113,8 +113,7 @@ class TaskSteps(
      * Where a work over the works stopped, as a row of the page tells it: the end of the works it was to do, or the
      * place it left to the run planned again.
      */
-    private fun stopped(work: QueuedTask) =
-        if (work.wentOn != true) THE_END else place(work.toGrade, work.toWork)
+    private fun stopped(work: QueuedTask) = if (work.wentOn != true) THE_END else place(work.toGrade, work.toWork)
 
     /** A place of the works as a row tells it: the first work of all, or the work it goes on after. */
     private fun place(grade: Double?, work: String?) =
