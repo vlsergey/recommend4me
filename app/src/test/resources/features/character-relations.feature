@@ -139,3 +139,78 @@ Feature: Two characters made one, both kept, and parted again as they were
     Then the work "sail4" of "site" has of its characters:
       | what     | values  |
       | answered | Cy Moor |
+
+  Scenario: The page of a pairing, the list of the pairings and the cards to mark read a character merged as its main one
+    Given the extension sends the works of "site":
+      | work  | title          |
+      | sail5 | Harbour lights |
+      | sail6 | Three on deck  |
+      | sail7 | Fog bank       |
+    And the user answers on the works "sail5, sail6, sail7" of "site":
+      | field    | value      | answer |
+      | universe | U7 of fake | yes    |
+    And the user answers on the works "sail5" of "site":
+      | field    | value                 | answer |
+      | pairings | pair:fake:H1\|fake:H4 | yes    |
+    And the user answers on the works "sail6" of "site":
+      | field    | value                 | answer |
+      | pairings | pair:fake:H1\|fake:H3 | yes    |
+      | pairings | pair:fake:H3\|fake:H4 | yes    |
+    And the user marks the works of "site" by the pairing "pair:fake:H1|fake:H4":
+      | work  | answer  |
+      | sail7 | unclear |
+    Then the pairing "pair:fake:H1|fake:H3" shows:
+      | said of      | 1 works |
+      | not clear of | 0 works |
+    # Cy Moor read as Bo Lane: her pairing with Ada Reed is Ada Reed's with Bo Lane, one pairing on every page, and
+    # the pairing of the two no pairing at all
+    When the user merges the character "fake:H4" into "fake:H3"
+    Then the pairing "pair:fake:H1|fake:H3" shows:
+      | characters              | Ada Reed, Bo Lane |
+      | said of                 | 2 works           |
+      | not clear of            | 1 works           |
+      | in the list of pairings | the same          |
+    And the pairing "pair:fake:H1|fake:H4" shows:
+      | key     | pair:fake:H1\|fake:H3 |
+      | said of | 2 works               |
+    And the pairing "pair:fake:H3|fake:H4" shows:
+      | said of | 0 works |
+    And the screen of the pairings lists no "pair:fake:H1|fake:H4"
+    And the screen of the pairings lists no "pair:fake:H3|fake:H4"
+    And the cards to mark by the pairings "pair:fake:H1|fake:H3" show the works of "site":
+      | work  | answer  |
+      | sail5 | yes     |
+      | sail6 | yes     |
+      | sail7 | unclear |
+    And the cards to mark by the pairings "pair:fake:H1|fake:H4" show the works of "site":
+      | work  | answer  |
+      | sail5 | yes     |
+      | sail7 | unclear |
+    And the cards to mark by the pairings "pair:fake:H3|fake:H4" show the works of "site":
+      | work  | answer |
+      | sail6 | none   |
+    # A work marked by the pairing as it was asked for is marked by the pairing of the main ones
+    When the user marks the works of "site" by the pairing "pair:fake:H1|fake:H4":
+      | work  | answer |
+      | sail7 | yes    |
+    Then the cards to mark by the pairings "pair:fake:H1|fake:H3" show the works of "site":
+      | work  | answer |
+      | sail7 | yes    |
+    # Parted, each pairing is what it was, but the word given on the pairing of the main ones
+    When the user parts the character "fake:H4" from the one it is merged into
+    Then the pairing "pair:fake:H1|fake:H3" shows:
+      | said of      | 2 works |
+      | not clear of | 0 works |
+    And the pairing "pair:fake:H1|fake:H4" shows:
+      | key                     | pair:fake:H1\|fake:H4 |
+      | said of                 | 1 works               |
+      | not clear of            | 0 works               |
+      | in the list of pairings | the same              |
+    And the pairing "pair:fake:H3|fake:H4" shows:
+      | said of                 | 1 works  |
+      | in the list of pairings | the same |
+    And the cards to mark by the pairings "pair:fake:H1|fake:H3" show the works of "site":
+      | work  | answer |
+      | sail5 | none   |
+      | sail6 | yes    |
+      | sail7 | yes    |

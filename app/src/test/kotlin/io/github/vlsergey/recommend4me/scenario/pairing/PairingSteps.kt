@@ -19,4 +19,12 @@ class PairingSteps(private val stores: Stores, private val pairings: PairingsCon
         val pairing = assertNotNull(all.firstOrNull { it.key == key }, "$ref among ${all.map { it.key }}")
         assertTrue(pairing.name == name && pairing.yes >= 1, "$pairing")
     }
+
+    /** The pairing as a scenario names it is none of those the screen lists. */
+    @Then("the screen of the pairings lists no {string}")
+    fun notListed(ref: String) {
+        val key = stores.characterKey(UniverseFacets.PAIRINGS, ref)
+        val all = pairings.listPairings().body!!.map { it.key }
+        assertTrue(key !in all, "$ref among $all")
+    }
 }

@@ -8,6 +8,7 @@ import io.github.vlsergey.recommend4me.api.model.MarkingItem
 import io.github.vlsergey.recommend4me.api.model.MarkingOrder
 import io.github.vlsergey.recommend4me.api.model.MarkingRow
 import io.github.vlsergey.recommend4me.api.model.SiteLine
+import io.github.vlsergey.recommend4me.character.CharacterMains
 import io.github.vlsergey.recommend4me.correction.Answering
 import io.github.vlsergey.recommend4me.correction.Corrected
 import io.github.vlsergey.recommend4me.item.ItemKey
@@ -28,6 +29,14 @@ import io.github.vlsergey.recommend4me.worklist.ListMarking
 import java.time.Instant
 import org.springframework.http.HttpStatus
 import org.springframework.stereotype.Service
+
+/**
+ * The [value] of the [facet] as the works' cards read it, by the characters merged into others the [store] reads: of a
+ * character merged into another, that one; of a pairing of such, the pairing of the main ones ([CharacterMains]). A
+ * pairing of a character with its own main one, and any other value, as it is.
+ */
+private fun mainValue(store: SourceStore, facet: String, value: String): String =
+    store.kinds.read(facet, value)?.let { CharacterMains.of(store.characterMerging, listOf(it)).key(it) }?.text ?: value
 
 /**
  * THE CONFIRMING OF THE APPLICATION'S MARKING, value by value: of one value of a facet of the layer — a tag, a
@@ -82,20 +91,22 @@ class Marking(
     }
 
     /**
-     * A page of the works that have the [value] of the [facet] as the index of the list holds them — without
-     * [answered], those the user said nothing of; with it, those the user did, with the word —, in the [order], of the
-     * index alone: the page, its order and its total chosen there, nothing of the works read.
+     * A page of the works that have the value [asked] of the [facet] — as the cards read it ([mainValue]) — as the
+     * index of the list holds them — without [answered], those the user said nothing of; with it, those the user did,
+     * with the word —, in the [order], of the index alone: the page, its order and its total chosen there, nothing of
+     * the works read.
      */
     fun works(
         facet: String,
-        value: String,
+        asked: String,
         answered: Boolean,
         order: MarkingOrder,
         offset: Int,
         limit: Int,
     ): MarkedWorks {
-        charactersOf(facet, value)
+        charactersOf(facet, asked)
         val sources = sourcesOf(facet)
+        val value = mainValue(sources.first(), facet, asked)
         val said = sources.flatMap { s ->
             saidOf(s, facet, value).map { (id, verdict) -> ItemKey(s.id, id) to verdict }
         }
@@ -126,12 +137,14 @@ class Marking(
     }
 
     /**
-     * The cards of the works [items] by the [value] of the [facet]: their order kept, one there is not left out; the
-     * model's chance of each made now of these works alone, the user's word on each.
+     * The cards of the works [items] by the value [asked] of the [facet], as they read it ([mainValue]): their order
+     * kept, one there is not left out; the model's chance of each made now of these works alone, the user's word on
+     * each.
      */
-    fun cards(facet: String, value: String, items: List<MarkingItem>): List<MarkedWork> {
-        charactersOf(facet, value)
+    fun cards(facet: String, asked: String, items: List<MarkingItem>): List<MarkedWork> {
+        charactersOf(facet, asked)
         val sources = sourcesOf(facet).associateBy { it.id }
+        val value = mainValue(sources.values.first(), facet, asked)
         val asked = items.distinct().take(MAX_PAGE)
         val rows =
             asked
@@ -256,12 +269,14 @@ class Marking(
     }
 
     /**
-     * The user's word on whether the work has the value: YES — answered so, and of a pairing its two characters (the
-     * original ones aside) as the work's main ones; NO — answered so, of a pairing its characters as they are; UNKNOWN
-     * — the answer taken back, asked so no more. False when there is no such work.
+     * The user's word on whether the work has the value [asked], as the cards read it ([mainValue]): YES — answered so,
+     * and of a pairing its two characters (the original ones aside) as the work's main ones; NO — answered so, of a
+     * pairing its characters as they are; UNKNOWN — the answer taken back, asked so no more. False when there is no
+     * such work.
      */
-    fun answer(source: String, item: Long, facet: String, value: String, verdict: MarkVerdict): Boolean {
-        val store = storeOf(source, item, facet, value) ?: return false
+    fun answer(source: String, item: Long, facet: String, asked: String, verdict: MarkVerdict): Boolean {
+        val store = storeOf(source, item, facet, asked) ?: return false
+        val value = mainValue(store, facet, asked)
         // A value of the tags or of the universes is a tag's or a universe's number: refused when it is none
         val normative = answering.normativeOf(store, facet, value)
         val tag = normative?.tag
@@ -302,10 +317,12 @@ class Marking(
     }
 
     /**
-     * The user's word on whether the work has the value taken back, whatever it was. False when there is no such work.
+     * The user's word on whether the work has the value [asked] — as the cards read it ([mainValue]) — taken back,
+     * whatever it was. False when there is no such work.
      */
-    fun unanswer(source: String, item: Long, facet: String, value: String): Boolean {
-        val store = storeOf(source, item, facet, value) ?: return false
+    fun unanswer(source: String, item: Long, facet: String, asked: String): Boolean {
+        val store = storeOf(source, item, facet, asked) ?: return false
+        val value = mainValue(store, facet, asked)
         // A value of the tags or of the universes is a number, of a tag or a universe there is or was
         val key =
             store.kinds.read(facet, value)

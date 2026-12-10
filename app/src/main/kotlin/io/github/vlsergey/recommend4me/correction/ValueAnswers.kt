@@ -1,5 +1,7 @@
 package io.github.vlsergey.recommend4me.correction
 
+import io.github.vlsergey.recommend4me.character.CharacterMains
+import io.github.vlsergey.recommend4me.character.CharacterMerging
 import io.github.vlsergey.recommend4me.database.WholeKeys
 import io.github.vlsergey.recommend4me.database.dictionaries.tables.references.SITE_WORK
 import io.github.vlsergey.recommend4me.database.dictionaries.tables.references.WORK_FACET_CORRECTION
@@ -16,22 +18,31 @@ import org.jooq.impl.DSL
  * — is no answer, skipped.
  */
 class ValueAnswers(private val db: DSLContext, private val source: String, private val kinds: ValueKinds) {
+    /** The characters merged into others: an answer on one read as one on its main one ([CharacterMains]). */
+    private val merging = CharacterMerging(db)
+
     /**
-     * The answers of every item of the source on the values [keys] of the [facet]: what holds those values; [named]
-     * alone, those that name a value the user made up.
+     * The answers of every item of the source on the values [keys] of the [facet]: what holds those values — those on a
+     * character merged into one of them read as on it, as the work's card reads them ([CharacterMains]), a character
+     * merged into another holding none —; [named] alone, those that name a value the user made up.
      */
     fun facetsWith(facet: String, keys: Collection<ValueKey>, named: Boolean = false): List<FacetCorrection> {
-        val asked = keys.map { it.text }.distinct()
+        // Every value read as one of those asked: of a character merged into another, nothing — it reads as that one
+        val wanted = keys.toSet()
+        val mains = CharacterMains.of(merging, keys)
+        val asked = mains.asked(merging, keys.filter { mains.key(it) == it }).map { it.text }
+        if (asked.isEmpty()) return emptyList()
         // By the index of the values asked whole: of the facet and a list of keys, H2 walks every answer on the facet
         return answersWhere(
-            WholeKeys.of(WORK_FACET_CORRECTION.FACET, WORK_FACET_CORRECTION.VALUE_KEY, facet, asked)
-                .and(if (named) WORK_FACET_CORRECTION.NAME.isNotNull else DSL.noCondition())
-        )
+                WholeKeys.of(WORK_FACET_CORRECTION.FACET, WORK_FACET_CORRECTION.VALUE_KEY, facet, asked)
+                    .and(if (named) WORK_FACET_CORRECTION.NAME.isNotNull else DSL.noCondition())
+            )
+            .filter { it.key in wanted }
     }
 
     /**
      * The answers of every item of the source on the [facet], by the index of the values: the user's answers, by hand,
-     * of one facet — never every answer of the source.
+     * of one facet — never every answer of the source —, those on a character merged into another read as on it.
      */
     fun ofFacet(facet: String): List<FacetCorrection> = answersWhere(WORK_FACET_CORRECTION.FACET.eq(facet))
 
@@ -48,7 +59,7 @@ class ValueAnswers(private val db: DSLContext, private val source: String, priva
         // The answers by the index of the values, then the source's items of their works: joined in one query, every
         // item of the source was walked to find them
         val answers =
-            db.select(f.WORK, f.FACET, f.VALUE_KEY, f.ADDED, f.NAME, f.SAID_BY)
+            db.select(f.WORK, f.FACET, f.VALUE_KEY, f.ADDED, f.NAME, f.SAID_BY, f.CORRECTED_AT)
                 .from(f)
                 .where(condition)
                 .fetch()
@@ -62,10 +73,15 @@ class ValueAnswers(private val db: DSLContext, private val source: String, priva
                 .fetch()
                 .filter { it.value3() == source }
                 .groupBy({ it.value1() }, { it.value2() })
-        return answers.flatMap { (a, key) ->
+        val read = answers.flatMap { (a, key) ->
             items[a.value1()].orEmpty().map { item ->
-                FacetCorrection(item!!, a.value2()!!, key, a.value4()!!, a.value5(), a.value6())
+                FacetCorrection(item!!, a.value2()!!, key, a.value4()!!, a.value5(), a.value6()) to a.value7()!!
             }
         }
+        return CharacterMains.of(merging, read.map { it.first.key })
+            .newest(read, { it.first.key }, { it.first.itemId to it.first.facet }, { it.second }) { (c, at), key ->
+                c.copy(key = key) to at
+            }
+            .map { it.first }
     }
 }

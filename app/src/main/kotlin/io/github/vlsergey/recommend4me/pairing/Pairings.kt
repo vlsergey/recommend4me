@@ -2,6 +2,8 @@ package io.github.vlsergey.recommend4me.pairing
 
 import io.github.vlsergey.recommend4me.api.model.Pairing
 import io.github.vlsergey.recommend4me.api.model.PairingCharacter
+import io.github.vlsergey.recommend4me.character.CharacterMains
+import io.github.vlsergey.recommend4me.character.CharacterMerging
 import io.github.vlsergey.recommend4me.refusal.Refusal
 import io.github.vlsergey.recommend4me.source.Stores
 import io.github.vlsergey.recommend4me.source.TypeStore
@@ -43,6 +45,23 @@ class Pairings(
 
         /** The weight of a pairing: the largest any source's model gives it. */
         val weights = HashMap<String, Double>()
+
+        /**
+         * The pairings of the models and of the index of the list read as the work's card reads them: one of a
+         * character merged into another as the pairing of its main one, the largest weight standing; one of a character
+         * with its own main one none ([CharacterMains]). The answers are read so already.
+         */
+        fun readAsMains(merging: CharacterMerging) {
+            val mains = CharacterMains.of(merging, (weights.keys + listed).mapNotNull(ValueKey.Pairing::read))
+            if (mains.none) return
+            fun main(key: String) = ValueKey.Pairing.read(key)?.let { mains.key(it)?.text }
+            val weighed = weights.toMap()
+            weights.clear()
+            weighed.forEach { (key, w) -> main(key)?.let { weights.merge(it, w, ::maxOf) } }
+            val keys = listed.mapNotNull(::main)
+            listed.clear()
+            listed += keys
+        }
     }
 
     /**
@@ -75,6 +94,7 @@ class Pairings(
                     out.weights.merge(key, w, ::maxOf)
                 }
             }
+        types.firstOrNull()?.sources?.firstOrNull()?.let { out.readAsMains(it.characterMerging) }
         return out
     }
 
@@ -96,7 +116,11 @@ class Pairings(
             types.firstOrNull() ?: throw Refusal.NO_UNIVERSES.refuse(HttpStatus.BAD_REQUEST, "No type has universes")
         if (UniverseFacet.members(key) == null)
             throw Refusal.NO_VALUE.refuse(HttpStatus.BAD_REQUEST, "'$key' is no pairing of two characters")
-        return described(dictionary, listOf(key), known(types, one = key)).single()
+        // A pairing of a character merged into another shown as the pairing of its main one, as the card shows it
+        val asked = ValueKey.Pairing.read(key)
+        val merging = dictionary.sources.firstOrNull()?.characterMerging
+        val main = asked?.let { p -> merging?.let { CharacterMains.of(it, listOf(p)).key(p) } }?.text ?: key
+        return described(dictionary, listOf(main), known(types, one = main)).single()
     }
 
     /** The pairings [keys] named, with their characters and universes, and what is [known] of them. */

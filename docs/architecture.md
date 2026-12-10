@@ -726,7 +726,12 @@ a chain: merged into one merged into another, it is merged into that other; the 
 Parted (`DELETE /api/characters/relation`), it is exactly what it was. Whatever reads the works' characters reads it as
 its main one, by the keys it reads, in batch (`CharacterMains`): the answers of the works (`CorrectionRepository.
 seenFacets` — of a work answered on both the newest answer standing; a pairing of a character and its own main one
-none), the marks of the characters (`CharacterMarks.ofMains`), the characters the agents' statements draft
+none), the answers and the words "not clear" found by a value (`ValueAnswers.facetsWith`, `ofFacet`,
+`UnknownRepository.ofValue`, `ofFacet`: a main character's own with those of the characters merged into it, read as
+its) — so the page of a pairing and the list of the pairings (`Pairings`) and the marking by a value (`Marking`: the
+value asked read as the main one's, its cards, its works and the words written on it) show a pairing of the main ones
+once and a pairing of a character with its own main one as none —, the marks of the characters
+(`CharacterMarks.ofMains`), the characters the agents' statements draft
 (`DraftDictionary.charactersStating`) and the entries of the universes (`UniverseEntries.ofUniverses`: an entry of a
 character merged is the main one's value, shown as the main one's entry of the same universe, its names folded in). So
 the models learn a work answered on it as having the main one, a pairing of it as the pairing of the main one, and the

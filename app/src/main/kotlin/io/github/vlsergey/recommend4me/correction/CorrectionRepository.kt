@@ -137,12 +137,11 @@ class CorrectionRepository(
                         FacetCorrection(r.value1()!!, facet, key, r.value4()!!, r.value5(), r.value6()) to r.value7()!!
                     }
                 }
-        val mains = CharacterMains.of(merging, rows.map { it.first.key })
-        if (mains.none) return rows.map { it.first }
-        return rows
-            .mapNotNull { (c, at) -> mains.key(c.key)?.let { c.copy(key = it) to at } }
-            .groupBy { (c, _) -> Triple(c.itemId, c.facet, c.key) }
-            .map { (_, same) -> same.maxBy { it.second }.first }
+        return CharacterMains.of(merging, rows.map { it.first.key })
+            .newest(rows, { it.first.key }, { it.first.itemId to it.first.facet }, { it.second }) { (c, at), key ->
+                c.copy(key = key) to at
+            }
+            .map { it.first }
     }
 
     fun facetsOf(itemId: Long): List<FacetCorrection> = facetsOf(listOf(itemId))[itemId].orEmpty()

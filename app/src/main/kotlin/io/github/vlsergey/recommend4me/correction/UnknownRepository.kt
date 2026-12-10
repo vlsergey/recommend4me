@@ -1,5 +1,7 @@
 package io.github.vlsergey.recommend4me.correction
 
+import io.github.vlsergey.recommend4me.character.CharacterMains
+import io.github.vlsergey.recommend4me.character.CharacterMerging
 import io.github.vlsergey.recommend4me.database.WholeKeys
 import io.github.vlsergey.recommend4me.database.dictionaries.tables.references.SITE_WORK
 import io.github.vlsergey.recommend4me.database.dictionaries.tables.references.WORK_FACET_UNKNOWN
@@ -12,7 +14,7 @@ import org.jooq.DSLContext
 import org.jooq.impl.DSL
 
 /** The user's word that whether the work [itemId] has the value [key] of the [facet] is not clear of it. */
-data class Unknown(val itemId: Long, val facet: String, val key: String, private val saidAt: Instant)
+data class Unknown(val itemId: Long, val facet: String, val key: String, val saidAt: Instant)
 
 /**
  * The user's word, of the normalized works (in the dictionaries) as the items of one source see them, that whether a
@@ -26,6 +28,8 @@ class UnknownRepository(
     private val works: WorkRepository,
     private val kinds: ValueKinds,
 ) {
+    /** The characters merged into others: a word on one read as one on its main one ([CharacterMains]). */
+    private val merging = CharacterMerging(db)
 
     fun say(itemId: Long, facet: String, key: String, now: Instant) {
         val u = WORK_FACET_UNKNOWN
@@ -39,19 +43,59 @@ class UnknownRepository(
             .execute()
     }
 
+    /** The word on the value [key] of the [facet] of the work taken back, with those read as it ([asked]). */
     fun forget(itemId: Long, facet: String, key: String) {
         val u = WORK_FACET_UNKNOWN
         db.deleteFrom(u)
-            .where(u.WORK.eq(works.of(ItemKey(source, itemId), Instant.now())), u.FACET.eq(facet), u.VALUE_KEY.eq(key))
+            .where(
+                u.WORK.eq(works.of(ItemKey(source, itemId), Instant.now())),
+                u.FACET.eq(facet),
+                u.VALUE_KEY.`in`(asked(facet, key).second + key),
+            )
             .execute()
     }
 
-    /** Every word of the [facet] of any work of the source. */
-    fun ofFacet(facet: String): List<Unknown> = said(WORK_FACET_UNKNOWN.FACET.eq(facet))
+    /** Every word of the [facet] of any work of the source, read as the work's card reads it ([asMains]). */
+    fun ofFacet(facet: String): List<Unknown> = asMains(said(WORK_FACET_UNKNOWN.FACET.eq(facet)))
 
-    /** The words on the value [key] of the [facet] of the works of the source: by the index of the values. */
-    fun ofValue(facet: String, key: String): List<Unknown> =
-        said(WORK_FACET_UNKNOWN.FACET.eq(facet).and(WORK_FACET_UNKNOWN.VALUE_KEY.eq(key)))
+    /**
+     * The words on the value [key] of the [facet] of the works of the source, read as the work's card reads them
+     * ([asMains]) — of a character, those on a character merged into it too —: by the index of the values.
+     */
+    fun ofValue(facet: String, key: String): List<Unknown> {
+        val (wanted, keys) = asked(facet, key)
+        return asMains(said(WholeKeys.of(WORK_FACET_UNKNOWN.FACET, WORK_FACET_UNKNOWN.VALUE_KEY, facet, keys))).filter {
+            it.key == wanted
+        }
+    }
+
+    /**
+     * The value [key] of the [facet] as the work's card reads it — of a character merged into another, that one — and
+     * the keys of every value read so ([CharacterMains.asked]); of a key of no value of the facet, none.
+     */
+    private fun asked(facet: String, key: String): Pair<String?, List<String>> {
+        val value = kinds.read(facet, key)
+        val mains = CharacterMains.of(merging, listOfNotNull(value))
+        val wanted = value?.let(mains::key)
+        return wanted?.text to mains.asked(merging, listOfNotNull(wanted)).map { it.text }
+    }
+
+    /**
+     * The [words] read as the work's card reads them: a word on a character merged into another as one on its main one,
+     * on a pairing of it as on the pairing of the main one ([CharacterMains]) — of a work said of both, the newest
+     * standing; one on a pairing of a character with its own main one none.
+     */
+    private fun asMains(words: List<Unknown>): List<Unknown> {
+        fun valueOf(w: Unknown) = kinds.read(w.facet, w.key)!!
+        return CharacterMains.of(merging, words.map(::valueOf)).newest(
+            words,
+            ::valueOf,
+            { it.itemId to it.facet },
+            { it.saidAt },
+        ) { w, value ->
+            w.copy(key = value.text)
+        }
+    }
 
     /**
      * The words on the values [from] of the [facet] moved to the value [to] — of a work said of both, the newest
