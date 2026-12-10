@@ -9,9 +9,7 @@ import java.time.Duration
 import java.time.Instant
 import java.time.ZonedDateTime
 import java.time.format.DateTimeFormatter
-import org.springframework.http.HttpHeaders
 import org.springframework.http.HttpRequest
-import org.springframework.http.HttpStatusCode
 import org.springframework.http.client.ClientHttpRequestExecution
 import org.springframework.http.client.ClientHttpResponse
 import org.springframework.web.client.HttpClientErrorException
@@ -29,7 +27,8 @@ import org.springframework.web.service.invoker.HttpServiceProxyFactory
  */
 internal class WikidataClient(http: RestClient) {
     private val items: ItemsApi = proxy(http, API)
-    private val query: QueryApi = proxy(http.mutate().requestInterceptor(::whole).build(), QUERY)
+    private val query: QueryApi =
+        proxy(http.mutate().bufferContent { _, _ -> true }.requestInterceptor(::whole).build(), QUERY)
 
     /** The items the API's search by names and aliases finds of [text] in the language [lang], [limit] at most. */
     fun searched(text: String, lang: String, limit: Int): List<String> = asked {
@@ -138,10 +137,10 @@ internal class WikidataClient(http: RestClient) {
     }
 
     /**
-     * The answer of the query service read whole, and told for what it is when it is no answer of rows. A query past
-     * its minute is answered 200 and the rows it found so far, then the service's own stack of the timeout in place of
-     * the rest: an answer of JSON that does not end as one fails telling how it ends — a timeout told as one, not as a
-     * JSON the client could not read.
+     * The answer of the query service told for what it is when it is no answer of rows, read whole first (buffered: the
+     * client reads it again). A query past its minute is answered 200 and the rows it found so far, then the service's
+     * own stack of the timeout in place of the rest: an answer that does not end as one of JSON fails telling how it
+     * ends — a timeout told as one, not as a JSON the client could not read.
      */
     private fun whole(
         request: HttpRequest,
@@ -149,32 +148,15 @@ internal class WikidataClient(http: RestClient) {
         execution: ClientHttpRequestExecution,
     ): ClientHttpResponse {
         val response = execution.execute(request, body)
-        val read = response.use { it.body.readAllBytes() }
+        if (!response.statusCode.is2xxSuccessful) return response
+        val read = response.body.readAllBytes()
         val text = String(read, Charsets.UTF_8).trimEnd()
-        if (response.statusCode.is2xxSuccessful && !text.endsWith("}"))
-            throw RestClientException(
-                "the query service answered ${response.statusCode.value()} with no whole answer, " +
-                    "${read.size} bytes ending: ${text.takeLast(TOLD).replace(SPACES, " ")}"
-            )
-        return Read(response.statusCode, response.statusText, response.headers, read)
-    }
-
-    /** An answer read whole: its status, its headers, its body. */
-    private class Read(
-        private val status: HttpStatusCode,
-        private val text: String,
-        private val head: HttpHeaders,
-        private val read: ByteArray,
-    ) : ClientHttpResponse {
-        override fun getStatusCode() = status
-
-        override fun getStatusText() = text
-
-        override fun getHeaders() = head
-
-        override fun getBody() = read.inputStream()
-
-        override fun close() = Unit
+        if (text.endsWith("}")) return response
+        response.close()
+        throw RestClientException(
+            "the query service answered ${response.statusCode.value()} with no whole answer, " +
+                "${read.size} bytes ending: ${text.takeLast(TOLD).replace(SPACES, " ")}"
+        )
     }
 
     /** Retry-After as seconds, or as the date to retry at; null when it is neither. */
