@@ -19,10 +19,10 @@ import kotlin.test.assertTrue
  *   clear" and "not answered not clear" (as its card to mark by the value says);
  * - of the field — "site says" (the words of the sites above it), "all named" (yes, no, none), "offered in order" (the
  *   likeliest first, then those of no chance), "offered, every one of no chance" (some);
- * - of one value — "name of <value>", "name key of <value>" ("none" of a value shown by its name), "offered by its
- *   names, unless a main one" ("<value>: <names>"), "given or offered, if the model gives it the universe <universe>"
- *   ("a character of <catalogue>"), "shown or offered, every pair of the main and the original characters" (a pair
- *   among them).
+ * - of one value — "name of <value>", "name key of <value>" ("none" of a value shown by its name), "merged into it of
+ *   <value>" (the names of the characters merged into a character, by commas; "none"), "offered by its names, unless a
+ *   main one" ("<value>: <names>"), "given or offered, if the model gives it the universe <universe>" ("a character of
+ *   <catalogue>"), "shown or offered, every pair of the main and the original characters" (a pair among them).
  */
 class FieldFacts(private val steps: WorkFieldSteps) {
     fun check(field: Field, what: String, values: String) {
@@ -127,7 +127,13 @@ class FieldFacts(private val steps: WorkFieldSteps) {
                 val value =
                     field.shown.singleOrNull { steps.matches(token, it.key, it.name) }
                         ?: error("no one value $token among ${field.shown.map { "${it.key} (${it.name})" }}")
-                assertEquals(values, if (property == "name") value.name else value.nameKey ?: NONE, what)
+                val shown =
+                    when (property) {
+                        "name" -> value.name
+                        "name key" -> value.nameKey ?: NONE
+                        else -> value.merged.orEmpty().joinToString(", ") { it.name }.ifEmpty { NONE }
+                    }
+                assertEquals(values, shown, what)
             }
             ifGiven != null -> ifGiven(field, ifGiven.groupValues[1], values.removePrefix("a character of "))
             what == "offered by its names, unless a main one" -> byNames(field, values)
@@ -173,7 +179,7 @@ class FieldFacts(private val steps: WorkFieldSteps) {
 
         /** The marks of a value the user said the work has. */
         val HAS = setOf(Corrected.ADDED, Corrected.CONFIRMED)
-        val OF = Regex("(name|name key) of (.+)")
+        val OF = Regex("(name|name key|merged into it) of (.+)")
         val IF_GIVEN = Regex("given or offered, if the model gives it the universe (.+)")
     }
 }

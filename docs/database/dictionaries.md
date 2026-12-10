@@ -53,7 +53,7 @@
 | `universe_character` | a character of an entry; the one entry of its universe the catalogue says is the same character (`same_as`, of a pair one-to-one there), how much its item is the real name of the character (`real_name`, the larger the main one), and the entry it is merged into (`main_id`, none of one shown as itself); the entries it is a version of (`version_of`: based on them, P144), and of those the one kept as a character of the universes of the dictionary its entry is bound to (`original_id`, its original, merged into: `main_id`): decided at every reading of the universe, at the user's word and as an entry is bound or taken off, the user's word first |
 | `universe_character_property` | what else the catalogue says of a character |
 | `universe_character_class` | the classes a character is an instance of |
-| `normalized_character` | a character of the user's, by its number, whichever catalogue or site named it — what a work's characters and pairings are answered on and learnt by: the name the user gave it over the catalogues' (`name`, `named_at`); the original female and male characters are 1 and 2 |
+| `normalized_character` | a character of the user's, by its number, whichever catalogue or site named it — what a work's characters and pairings are answered on and learnt by: the name the user gave it over the catalogues' (`name`, `named_at`); the main character it is merged into, both kept (`merged_into`: read as that one wherever the works' characters are read, its own answers and entries kept; never a chain); the original female and male characters are 1 and 2 |
 | `character_entry` | an entry a character is of: of a catalogue (`source` "wikidata", `entry` its item) or of a site (its id, its own key of the character), of the application's own original characters (`source` "oc"); two entries of one character — one merged into the other (`universe_character.main_id`) — two rows of one number |
 | `universe_class` | a class of the catalogue, and whether its instances are characters |
 | `universe_class_choice` | the user's word on a class of an entry |
@@ -130,6 +130,7 @@ erDiagram
         BIGINT id PK
         VARCHAR name "null"
         TIMESTAMPTZ named_at "null"
+        BIGINT merged_into FK "null"
     }
     normalized_series {
         BIGINT id PK
@@ -462,6 +463,7 @@ erDiagram
     normalized_author ||--o{ normalized_author_entry : "author"
     normalized_author ||--o{ site_author : "normalized"
     normalized_character ||--o{ character_entry : "normalized"
+    normalized_character ||--o{ normalized_character : "merged_into"
     normalized_series ||--o{ normalized_series_work : "series"
     normalized_series ||--o{ site_series : "normalized"
     normalized_tag ||--o{ normalized_tag_distinct : "first_tag"

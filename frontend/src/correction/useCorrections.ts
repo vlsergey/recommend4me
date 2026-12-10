@@ -19,6 +19,7 @@ import { heldOutLater, heldOutNow } from "@/item/useHeldOut";
 import { answerKept, keptOn, readWork } from "@/item/workRead";
 import { candidatesKey, suggestionsKey } from "@/suggestion/useSuggestions";
 import { useTagsChanged } from "@/tag/tagQueries";
+import { UNIVERSES } from "@/universe/universeQueries";
 
 /** The fields a correction overrides: the title, a text, a number. */
 export const titleField = "title";
@@ -328,6 +329,20 @@ export function useCorrections(item: ItemRef, typeId: string) {
         ),
       }));
     },
+
+    /**
+     * Two characters made one, or two again ([relate]: the merge or the parting, sent): the work read anew once it is
+     * kept — its answers on either read as the main one's —, the lists and the screens of the universes besides.
+     */
+    relateCharacters: async (relate: () => Promise<unknown>) => {
+      await relate();
+      await changed(() => readWork(queryClient, item));
+      queryClient.invalidateQueries({ queryKey: [ITEMS] });
+      queryClient.invalidateQueries({ queryKey: [UNIVERSES] });
+    },
+
+    /** The source of the work: where the characters to merge one into are searched by their names. */
+    source: item.source,
 
     /** The other item is the same work: both keep their cards, which now name each other — the lists are asked for anew. */
     link: async (other: ItemRef) => {

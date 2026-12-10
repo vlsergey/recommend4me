@@ -35,6 +35,7 @@ tags:
   - name: universes
   - name: universeEntries
   - name: sameCharacters
+  - name: characterRelations
   - name: fandomLikeness
   - name: tags
   - name: tagCatalogues
@@ -711,6 +712,115 @@ paths:
                   $ref: '#/components/schemas/AnsweredFacet'
         '404':
           description: No such item, tag or place
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+
+  /api/characters/relation:
+    get:
+      tags: [characterRelations]
+      operationId: previewCharacterMerge
+      summary: |
+        What merging the character into another would do, shown before it is done: the character it would go into -
+        the one asked, or the one that one is merged into already (never a chain) -, the characters merged into it
+        going with it, how many works were answered on them. Nothing is changed
+      parameters:
+        - name: character
+          in: query
+          required: true
+          description: The number of the normalized character to be merged
+          schema:
+            type: integer
+            format: int64
+        - name: main
+          in: query
+          required: true
+          description: The number of the normalized character to merge it into
+          schema:
+            type: integer
+            format: int64
+      responses:
+        default:
+          $ref: '#/components/responses/Problem'
+        '200':
+          description: What the merge would do
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CharacterMergePreview'
+        '404':
+          description: No character of either number (noSuchCharacter)
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '409':
+          description: The character would be merged into itself - the main asked is it, or is merged into it (characterMergedIntoItself)
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+    put:
+      tags: [characterRelations]
+      operationId: mergeCharacter
+      summary: |
+        The character merged into another, both kept (owner, 2026-12-10): it keeps its number, its entries and the
+        answers given on it, and whatever reads the works' characters - the models, the screen of a work, the
+        extension, the list - reads it as the main one: a work answered on it is learnt as having the main one, a
+        pairing of it as the pairing of the main one, a pairing of the two none. Never a chain: merged into a character
+        merged into another, it is merged into that one; the characters merged into it go with it. A version of a
+        character merged so is one with its original by the user's word, merged elsewhere two. The models are fitted
+        again in the background. The interface and the AI agents call it alike, as plain HTTP
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CharacterMerge'
+      responses:
+        default:
+          $ref: '#/components/responses/Problem'
+        '200':
+          description: Merged; the character it was merged into
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CharacterRef'
+        '404':
+          description: No character of either number (noSuchCharacter)
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '409':
+          description: The character would be merged into itself (characterMergedIntoItself)
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+    delete:
+      tags: [characterRelations]
+      operationId: splitCharacter
+      summary: |
+        The character parted from the one it is merged into: a character of its own again, exactly as before the
+        merge - its answers its own, read as given. A version parted so is two with its original by the user's word.
+        The models are fitted again in the background
+      parameters:
+        - name: character
+          in: query
+          required: true
+          description: The number of the normalized character merged into another
+          schema:
+            type: integer
+            format: int64
+      responses:
+        default:
+          $ref: '#/components/responses/Problem'
+        '204':
+          description: Parted
+        '404':
+          description: No character of the number merged into another (noSuchCharacter)
           content:
             application/problem+json:
               schema:
@@ -5242,6 +5352,13 @@ components:
             Of a character answered on the work, its marks in this work; of a pairing, the marks of its two members
           items:
             $ref: '#/components/schemas/CharacterMark'
+        merged:
+          type: array
+          description: |
+            Of a character, the characters merged into it (mergeCharacter): the work's answers on them read as answers
+            on it, their names shown in its title; each parted from it again by splitCharacter
+          items:
+            $ref: '#/components/schemas/CharacterRef'
         chance:
           type: number
           format: double
@@ -7195,6 +7312,7 @@ components:
           - asked
           - castNames
           - catalogueGrew
+          - characters
           - chances
           - correction
           - crawl
@@ -10121,6 +10239,54 @@ components:
             The entry (CharacterInfo.character) of the pair that is the character, the other merged into it; none,
             the two are two characters
 
+    CharacterRef:
+      type: object
+      required: [number, name]
+      properties:
+        number:
+          type: integer
+          format: int64
+          description: The number of the normalized character
+        name:
+          type: string
+          description: The name it is shown by - the user's, else its entry's
+        description:
+          type: string
+          description: What the catalogue says of it, when it says anything
+
+    CharacterMerge:
+      type: object
+      required: [character, main]
+      properties:
+        character:
+          type: integer
+          format: int64
+          description: The number of the character to be merged
+        main:
+          type: integer
+          format: int64
+          description: The number of the character to merge it into - of one merged into another, that one is merged into
+
+    CharacterMergePreview:
+      type: object
+      required: [character, main, carried, works]
+      properties:
+        character:
+          $ref: '#/components/schemas/CharacterRef'
+        main:
+          $ref: '#/components/schemas/CharacterRef'
+        asked:
+          $ref: '#/components/schemas/CharacterRef'
+          description: Of a main asked that is merged into another already, the one asked - the character goes into that other one
+        carried:
+          type: array
+          description: The characters merged into the character, going into the main with it
+          items:
+            $ref: '#/components/schemas/CharacterRef'
+        works:
+          type: integer
+          description: The works answered on the character or on those going with it - their answers read as answers on the main
+
     CharacterOriginal:
       type: object
       required: [one]
@@ -10159,6 +10325,11 @@ components:
           type: boolean
           description: |
             Of an entry of a pair, the pair is merged or parted by the user's word, not by the catalogue's
+        mergedInto:
+          $ref: '#/components/schemas/CharacterRef'
+          description: |
+            The character the entry's character is merged into (mergeCharacter), both kept: what the works know it
+            by; none of one merged into no other
         classes:
           type: array
           description: The ids of the classes it is of

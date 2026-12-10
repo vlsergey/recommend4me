@@ -1,5 +1,6 @@
 package io.github.vlsergey.recommend4me.correction
 
+import io.github.vlsergey.recommend4me.character.CharacterMerging
 import io.github.vlsergey.recommend4me.database.SourceItems
 import io.github.vlsergey.recommend4me.database.dictionaries.tables.references.SITE_WORK
 import io.github.vlsergey.recommend4me.database.dictionaries.tables.references.WORK_CHARACTER_MARK
@@ -70,6 +71,19 @@ class CharacterMarks(private val db: DSLContext, private val source: String, pri
             .chunked(BATCH)
             .flatMap { chunk -> seen(SourceItems.of(SITE_WORK.SOURCE, SITE_WORK.ITEM, source, chunk)) }
             .groupBy { it.itemId }
+
+    /**
+     * The marks of the works of the items [ids] as the models and the card read them: of a character merged into
+     * another, the marks of that one ([CharacterMains]) — as its answer is read —, each once.
+     */
+    fun ofMains(ids: Collection<Long>): Map<Long, List<CharacterMark>> {
+        val read = of(ids)
+        val mains = CharacterMerging(db).mainsOf(read.values.flatten().map { it.character })
+        if (mains.isEmpty()) return read
+        return read.mapValues { (_, marks) ->
+            marks.map { it.copy(character = mains[it.character] ?: it.character) }.distinct()
+        }
+    }
 
     /** The marks [condition] chooses; one of a character of no number — of no answer kept so — skipped. */
     private fun seen(condition: Condition): List<CharacterMark> {

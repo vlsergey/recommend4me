@@ -171,7 +171,7 @@ class PagesController(
                 said,
                 empty = { true },
                 complete = store.corrections.completeOf(itemId),
-                marks = store.corrections.marks.of(itemId),
+                marks = store.corrections.marks.ofMains(listOf(itemId))[itemId].orEmpty(),
             ) {
                 it in wanted
             }

@@ -1,5 +1,7 @@
 package io.github.vlsergey.recommend4me.correction
 
+import io.github.vlsergey.recommend4me.character.CharacterMains
+import io.github.vlsergey.recommend4me.character.CharacterMerging
 import io.github.vlsergey.recommend4me.database.SourceItems
 import io.github.vlsergey.recommend4me.database.WholeKeys
 import io.github.vlsergey.recommend4me.database.WholeReads
@@ -58,6 +60,12 @@ class CorrectionRepository(
     /** The rows of the answers, written and taken back by the value's key. */
     private val rows = AnswerRows(db)
 
+    /** The characters merged into others, an answer on one read as one on its main one ([CharacterMains]). */
+    private val merging = CharacterMerging(db)
+
+    /** The answers read as a character's or a pairing's though given on another merged into it. */
+    private val merged = MergedAnswers(db, kinds, merging)
+
     /**
      * The answer [added] on the value [key] of the [facet] of the work of the item [itemId], given by [saidBy] — an AI
      * agent, none of the owner: in place of the one there. Not of a facet of normative values: a tag, a universe, a
@@ -83,7 +91,10 @@ class CorrectionRepository(
      */
     fun setNormative(itemId: Long, facet: String, value: ValueKey, added: Boolean, now: Instant, saidBy: String?) {
         require(kinds.normative(facet, value)) { "$value is no normative value of $facet of $source" }
-        rows.write(workOf(itemId, now), facet, value.text, added, null, now, saidBy)
+        val work = workOf(itemId, now)
+        // The answers read as this one, given on a character merged into it, give way to the user's new word
+        merged.of(work, facet, value).forEach { rows.unset(work, facet, it.text) }
+        rows.write(work, facet, value.text, added, null, now, saidBy)
     }
 
     /**
@@ -100,23 +111,38 @@ class CorrectionRepository(
      */
     fun unsetNormative(itemId: Long, facet: String, value: ValueKey) {
         require(kinds.normative(facet, value)) { "$value is no normative value of $facet of $source" }
-        rows.unset(workOf(itemId), facet, value.text)
+        val work = workOf(itemId)
+        // The answers read as this one, given on a character merged into it, give way to the user's new word
+        merged.of(work, facet, value).forEach { rows.unset(work, facet, it.text) }
+        rows.unset(work, facet, value.text)
     }
 
-    /** The answers [condition] chooses, each as a value of its facet's kind: a row of no such value skipped. */
+    /**
+     * The answers [condition] chooses, each as a value of its facet's kind: a row of no such value skipped. An answer
+     * on a character merged into another is read as one on that one, of a pairing of it as one on the pairing of that
+     * one ([CharacterMains]) — of a work answered on both, the newest standing; one on a pairing of a character with
+     * one merged into it is none.
+     */
     private fun seenFacets(condition: Condition): List<FacetCorrection> {
         val f = WORK_FACET_CORRECTION
-        return db.select(SITE_WORK.ITEM, f.FACET, f.VALUE_KEY, f.ADDED, f.NAME, f.SAID_BY)
-            .from(SITE_WORK)
-            .join(f)
-            .on(f.WORK.eq(SITE_WORK.NORMALIZED))
-            .where(condition)
-            .mapNotNull { r ->
-                val facet = r.value2()!!
-                kinds.read(facet, r.value3()!!)?.let { key ->
-                    FacetCorrection(r.value1()!!, facet, key, r.value4()!!, r.value5(), r.value6())
+        val rows =
+            db.select(SITE_WORK.ITEM, f.FACET, f.VALUE_KEY, f.ADDED, f.NAME, f.SAID_BY, f.CORRECTED_AT)
+                .from(SITE_WORK)
+                .join(f)
+                .on(f.WORK.eq(SITE_WORK.NORMALIZED))
+                .where(condition)
+                .mapNotNull { r ->
+                    val facet = r.value2()!!
+                    kinds.read(facet, r.value3()!!)?.let { key ->
+                        FacetCorrection(r.value1()!!, facet, key, r.value4()!!, r.value5(), r.value6()) to r.value7()!!
+                    }
                 }
-            }
+        val mains = CharacterMains.of(merging, rows.map { it.first.key })
+        if (mains.none) return rows.map { it.first }
+        return rows
+            .mapNotNull { (c, at) -> mains.key(c.key)?.let { c.copy(key = it) to at } }
+            .groupBy { (c, _) -> Triple(c.itemId, c.facet, c.key) }
+            .map { (_, same) -> same.maxBy { it.second }.first }
     }
 
     fun facetsOf(itemId: Long): List<FacetCorrection> = facetsOf(listOf(itemId))[itemId].orEmpty()

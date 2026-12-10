@@ -1,6 +1,6 @@
 package io.github.vlsergey.recommend4me.universe
 
-import io.github.vlsergey.recommend4me.character.CharacterMerged
+import io.github.vlsergey.recommend4me.character.CharacterChange
 import io.github.vlsergey.recommend4me.database.Which
 import io.github.vlsergey.recommend4me.database.WholeKeys
 import io.github.vlsergey.recommend4me.database.WholeReads
@@ -56,14 +56,33 @@ class KeptEntry(
     val same: SameEntry,
     /** The number of the normalized character it is of; none of an entry bound to none yet. */
     val number: Long?,
+    /**
+     * Of a character merged into another ([io.github.vlsergey.recommend4me.character.CharacterMerging]), the number of
+     * that one: what the works know it by.
+     */
+    val main: Long?,
+    /**
+     * Of a character merged into another, the entry of the same universe that one is of, when it has one: it is shown
+     * as that entry, its names that one's.
+     */
+    val mergedInto: String?,
 ) {
-    /** The character as a value of the works' facets of characters: its number written out; none of no number. */
+    /**
+     * The character as a value of the works' facets of characters: its number written out — of one merged into another,
+     * that one's —; none of no number.
+     */
     val value: String?
-        get() = number?.toString()
+        get() = (main ?: number)?.toString()
 
     /** A character of the universe: kept, and merged into no other entry. */
     val shown: Boolean
-        get() = included && same.main == null
+        get() = included && same.main == null && mergedInto == null
+
+    /**
+     * The entry of the universe it is shown as: the one it is merged into, of a pair or of the characters' relation.
+     */
+    val shownAs: String?
+        get() = same.main ?: mergedInto
 }
 
 /**
@@ -213,7 +232,7 @@ class UniverseRepository(
         classes: List<UniverseClass>,
         properties: Set<String>,
         now: Instant,
-    ): List<CharacterMerged> {
+    ): List<CharacterChange> {
         fromCatalogue.write(catalogue, entry, characters, classes, properties, now)
         return sameness.decide(UniverseKey(catalogue, entry.id))
     }

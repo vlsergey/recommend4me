@@ -203,6 +203,7 @@ class EntrySteps(
                 "parted or merged by" to { c -> SAID_BY.getValue(c.sameChosen) },
                 "original" to { c -> c.original ?: NONE },
                 "version parted or merged by" to { c -> SAID_BY.getValue(c.originalChosen) },
+                "merged into" to { c -> c.mergedInto?.name ?: NONE },
             )
     }
 }

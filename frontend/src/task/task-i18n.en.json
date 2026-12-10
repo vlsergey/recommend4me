@@ -13,6 +13,7 @@
   "Reason.asked": "asked by you",
   "Reason.castNames": "names of the casts encoded",
   "Reason.catalogueGrew": "the catalogue grew",
+  "Reason.characters": "characters merged or parted",
   "Reason.chances": "the model's chances of values changed",
   "Reason.correction": "a work's values corrected",
   "Reason.crawl": "a crawl of the site",

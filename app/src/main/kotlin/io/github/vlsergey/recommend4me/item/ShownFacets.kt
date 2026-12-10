@@ -1,5 +1,6 @@
 package io.github.vlsergey.recommend4me.item
 
+import io.github.vlsergey.recommend4me.api.model.CharacterRef
 import io.github.vlsergey.recommend4me.api.model.FacetValueInfo
 import io.github.vlsergey.recommend4me.api.model.ItemFacet
 import io.github.vlsergey.recommend4me.api.model.ScaleStep
@@ -70,6 +71,24 @@ internal class ShownFacets(
             if (more.isNotEmpty()) out[facet] = (out[facet].orEmpty() + more).distinct()
         }
         return out
+    }
+
+    /**
+     * Of the characters [keys] of the [facet] — a facet of characters —, those merged into each ([CharacterMerging]),
+     * by their names: the work's answers on them are read as answers on it. Read by their keys alone; none of another
+     * facet.
+     */
+    private fun mergedInto(facet: String, keys: Collection<ValueKey>): Map<Long, List<CharacterRef>> {
+        val absorbed =
+            if (facet in UniverseFacet.CHARACTER_FACETS)
+                store.characterMerging.absorbedOf(keys.mapNotNull { it.character })
+            else emptyMap()
+        val named =
+            if (absorbed.isEmpty()) emptyMap()
+            else store.namesOfValues(facet, absorbed.values.flatten().map(ValueKey::Character))
+        return absorbed.mapValues { (_, characters) ->
+            characters.map { CharacterRef(number = it, name = named.getValue(ValueKey.Character(it))) }
+        }
     }
 
     /** The facet [def] as shown; null when it has nothing to show and is not one shown empty. */
@@ -193,9 +212,13 @@ internal class ShownFacets(
             // facet's
             val given = described[def.key].orEmpty()
             val read = store.descriptions(def.key, (keys + offered + removed).filter { it !in given })
+            // Of a character, those merged into it, by their names: shown in its title, each parted from it again
+            val merged = mergedInto(def.key, keys + offered + removed)
             // Of a facet of tags, the group of every tag shown and the universe it is of ([sorts])
             fun info(key: ValueKey, corrected: FacetValueInfo.Corrected?, offer: Boolean = false) =
-                valueInfo(key, name(key), given[key] ?: read[key], corrected, offer).withSort(key.tag?.let(sorts::get))
+                valueInfo(key, name(key), given[key] ?: read[key], corrected, offer)
+                    .copy(merged = key.character?.let(merged::get))
+                    .withSort(key.tag?.let(sorts::get))
             return ItemFacet(
                 facet = def.key,
                 labelKey = I18nKeys.facetLabel(store.id, def),

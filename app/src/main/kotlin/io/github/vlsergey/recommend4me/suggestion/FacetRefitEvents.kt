@@ -1,6 +1,7 @@
 package io.github.vlsergey.recommend4me.suggestion
 
 import io.github.vlsergey.recommend4me.cast.SiteItemCastEncodeEvent
+import io.github.vlsergey.recommend4me.character.CharacterRelationChangeEvent
 import io.github.vlsergey.recommend4me.correction.WorkFieldChangeEvent
 import io.github.vlsergey.recommend4me.item.WorkChangeEvent
 import io.github.vlsergey.recommend4me.part.SiteItemChapterChangeEvent
@@ -56,6 +57,18 @@ internal class FacetRefitEvents(private val refits: FacetRefits, private val sto
             .filter { it.type.universes }
             .flatMap { it.sources }
             .forEach { refits.everyFacetChanged(it.id, "universes") }
+
+    /**
+     * A character merged into another or parted from it ([CharacterRelationChangeEvent]): the answers on it learnt as
+     * another's, the characters the models choose from other — every source of a type with universes refitted, whether
+     * a work of it was answered on or not.
+     */
+    @EventListener(CharacterRelationChangeEvent::class)
+    fun charactersRelated() =
+        stores.types
+            .filter { it.type.universes }
+            .flatMap { it.sources }
+            .forEach { refits.everyFacetChanged(it.id, "characters") }
 
     /**
      * The tags of the type changed — their hierarchy, a binding, one ignored —: what a pass of the facets reads of them

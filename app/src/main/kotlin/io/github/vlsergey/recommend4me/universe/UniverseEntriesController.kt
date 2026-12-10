@@ -2,6 +2,7 @@ package io.github.vlsergey.recommend4me.universe
 
 import io.github.vlsergey.recommend4me.api.UniverseEntriesApi
 import io.github.vlsergey.recommend4me.api.model.CharacterInfo
+import io.github.vlsergey.recommend4me.api.model.CharacterRef
 import io.github.vlsergey.recommend4me.api.model.FoundUniverse as ApiFoundUniverse
 import io.github.vlsergey.recommend4me.api.model.Inclusion
 import io.github.vlsergey.recommend4me.api.model.LocalName
@@ -68,6 +69,9 @@ class UniverseEntriesController(
             dictionary.names.entryNamesOf(
                 entries.mapNotNull { e -> e.same.original?.let { UniverseKey(catalogue, it) } }
             )
+        // The characters the entries' characters are merged into, by their names
+        val mains = entries.mapNotNull { it.main }.distinct().map(Long::toString)
+        val mainNames = if (mains.isEmpty()) emptyMap() else dictionary.names.characterNames(mains)
         return ResponseEntity.ok(
             entries.map { e ->
                 val c = e.character
@@ -89,6 +93,8 @@ class UniverseEntriesController(
                     original = e.same.original,
                     originalName = e.same.original?.let { originals[UniverseKey(catalogue, it)]?.first },
                     originalChosen = e.same.original?.let { e.same.originalChosen != null },
+                    mergedInto =
+                        e.main?.let { CharacterRef(number = it, name = mainNames.getValue(it.toString()).first) },
                 )
             }
         )

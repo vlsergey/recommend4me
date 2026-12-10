@@ -1,5 +1,6 @@
 package io.github.vlsergey.recommend4me.draft
 
+import io.github.vlsergey.recommend4me.character.CharacterMerging
 import io.github.vlsergey.recommend4me.database.AskedKeys
 import io.github.vlsergey.recommend4me.database.WholeKeys
 import io.github.vlsergey.recommend4me.database.dictionaries.tables.references.CHARACTER_ENTRY
@@ -108,7 +109,9 @@ class DraftDictionary(private val db: DSLContext) {
                         .fetch { r -> out.getOrPut(byValue.getValue(r.value2()!!)) { HashSet() } += r.value1()!! }
                 }
             }
-        return out
+        // A character merged into another drafted as that one, as its answers are read
+        val mains = CharacterMerging(db).mainsOf(out.values.flatten())
+        return if (mains.isEmpty()) out else out.mapValues { (_, of) -> of.mapTo(HashSet()) { mains[it] ?: it } }
     }
 
     /** Of the statements [asked], the entries stating each, as values ("<catalogue>:<id>"). */

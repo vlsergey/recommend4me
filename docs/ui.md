@@ -169,6 +169,12 @@ its characters and the answers on them (`universe/EntryRemoval.tsx`) — is neve
 take, and a window tells it — every count as the server counted it, what stays — till the user confirms or cancels.
 The server refuses such a removal unconfirmed (`entryRemovalUnconfirmed`).
 
+So is a merge of two characters (owner, 2026-12-10: "a merge shows what it will do before it is confirmed",
+`universe/MergeCharacter.tsx`): the character found by its name, the window tells what the server says the merge would
+do — the one it goes into (of one merged into another, that other), the characters going with it, how many works'
+answers are read as the main one's — before the user confirms. It takes nothing: parted, the character is what it was,
+so a parting is one press.
+
 ## 13. What the user did not ask for is offered folded
 
 A search made by itself as a screen opens — the catalogue's entries of a tag bound to none, searched for by its name

@@ -1,6 +1,7 @@
 package io.github.vlsergey.recommend4me.universe
 
 import io.github.vlsergey.recommend4me.character.CharacterEntries
+import io.github.vlsergey.recommend4me.character.CharacterMerging
 import io.github.vlsergey.recommend4me.character.CharacterNames
 import io.github.vlsergey.recommend4me.database.AskedPairs
 import io.github.vlsergey.recommend4me.database.Which
@@ -75,6 +76,8 @@ internal constructor(
                         .toMap()
             }
         val local = CharacterNames(db).localNames(numbers.values)
+        // The characters merged into others, read as them ([CharacterMerging]), by their keys
+        val mains = CharacterMerging(db).mainsOf(numbers.values)
         rows.forEach { r ->
             val key = UniverseKey(r.catalogue!!, r.universeId!!)
             val own = ofEntry[key]?.get(r.characterId!!).orEmpty()
@@ -99,10 +102,27 @@ internal constructor(
                         said?.original,
                     ),
                     number,
+                    number?.let(mains::get),
+                    null,
                 )
         }
-        return CharacterSameness.withMergedNames(out).mapValues { (_, entries) ->
+        return CharacterSameness.withMergedNames(out.mapValues { (_, entries) -> shownAsMains(entries) }).mapValues {
+            (_, entries) ->
             entries.sortedBy { it.character.names.first().lowercase() }
+        }
+    }
+
+    /**
+     * The [entries] of a universe, each of a character merged into the character of another of them, kept as a
+     * character and merged into no other entry ([KeptEntry.mergedInto]), shown as that entry: the same character is
+     * never listed twice.
+     */
+    private fun shownAsMains(entries: List<KeptEntry>): List<KeptEntry> {
+        if (entries.none { it.main != null }) return entries
+        val byNumber = entries.filter { it.shown && it.main == null }.associateBy { it.number }
+        return entries.map { e ->
+            val into = e.main?.let(byNumber::get)?.takeIf { it !== e && e.same.main == null } ?: return@map e
+            KeptEntry(e.character, e.included, e.choice, e.localName, e.same, e.number, e.main, into.character.id)
         }
     }
 

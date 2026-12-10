@@ -710,12 +710,32 @@ The plugin tells of a character the one entry it is a version of (`UniverseChara
 none of print, its own label a name of that entry (`WikidataVersions`); when unsure, none. That entry kept as a
 character among the entries of the universes of the dictionary the entry is bound to — of the entry itself or of another
 one, one universe per franchise — and itself a version of none is its original (`original_id`; never a chain), shown on
-the universe's screen. Nothing is merged by the catalogue's word: the version is merged into its original when the user
-says they are one, as a pair is — one normalized character, the answers moved, the version's names the original's —
-and parted again when the user says they are two or takes the word back (`universe_character_choice.original_id`). A
-relation keeping each character its own answers, the version read as its original, is to come. It is decided as the
-universe's characters are read, as the user's words change, and as an entry is bound to a universe or taken off it, for
-every entry of its universes (`CharacterSameness.decide`).
+the universe's screen. The version is merged into its original unless the user says they are two
+(`universe_character_choice.original_id`), by the relation of the characters below — both kept, the version's answers
+its own, read as the original's; parted again when the user says they are two or merges it elsewhere. It is decided as
+the universe's characters are read, as the user's words change, and as an entry is bound to a universe or taken off it,
+for every entry of its universes (`CharacterSameness.decide`); the versions kept before the relation were merged as
+their universes were read anew after `V91__character_versions_merged`.
+
+### A character merged into another, both kept
+
+Two characters the user — or an AI agent, by the same API (`PUT /api/characters/relation`) — says are one are one by a
+relation, not by a merge of their data (owner, 2026-12-10): the character merged keeps its number, its entries and the
+answers given on it, marked as merged into its main one (`normalized_character.merged_into`, `CharacterMerging`). Never
+a chain: merged into one merged into another, it is merged into that other; the characters merged into it go with it.
+Parted (`DELETE /api/characters/relation`), it is exactly what it was. Whatever reads the works' characters reads it as
+its main one, by the keys it reads, in batch (`CharacterMains`): the answers of the works (`CorrectionRepository.
+seenFacets` — of a work answered on both the newest answer standing; a pairing of a character and its own main one
+none), the marks of the characters (`CharacterMarks.ofMains`), the characters the agents' statements draft
+(`DraftDictionary.charactersStating`) and the entries of the universes (`UniverseEntries.ofUniverses`: an entry of a
+character merged is the main one's value, shown as the main one's entry of the same universe, its names folded in). So
+the models learn a work answered on it as having the main one, a pairing of it as the pairing of the main one, and the
+screen of a work, the extension and the list show the main one — its chip's title naming the characters merged into
+it, each parted again from the chip's menu, as from the universe's screen. An answer on the main character of a work
+answered on one merged into it takes the place of that answer. What is merged or parted is told
+(`CharacterRelationChangeEvent`): every source of the universes refitted, the index of the list written anew. A pair
+of one character (P460, above) is one normalized character still, its answers moved: what a plugin keeps of a character
+(`CharacterMergeEvent`) follows it.
 
 ### Statements of the catalogue and drafts
 

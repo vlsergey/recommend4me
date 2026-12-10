@@ -1,5 +1,6 @@
 package io.github.vlsergey.recommend4me.worklist
 
+import io.github.vlsergey.recommend4me.character.CharacterRelationChangeEvent
 import io.github.vlsergey.recommend4me.correction.WorkFieldChangeEvent
 import io.github.vlsergey.recommend4me.interest.WorkInterestChangeEvent
 import io.github.vlsergey.recommend4me.item.ItemKey
@@ -48,10 +49,10 @@ internal class ListIndexEvents(
         indexing.itemsChanged(source(event.source), event.ids, WorkDatum.CHAPTERS, "parts")
 
     /**
-     * The dictionary of the universes changed: the documents it reaches written anew by what their drafts make now
-     * ([ListDictionary]), of every type with universes.
+     * The dictionary of the universes changed — of its characters, one merged into another or parted from it, too: the
+     * documents it reaches written anew by what their drafts make now ([ListDictionary]), of every type with universes.
      */
-    @EventListener(UniverseChangeEvent::class)
+    @EventListener(UniverseChangeEvent::class, CharacterRelationChangeEvent::class)
     fun universesChanged() = stores.types.filter { it.type.universes }.forEach { indexing.plan(it.id, "universes") }
 
     /** The tags of the [event]'s type changed: the documents their changes reach written anew ([ListDictionary]). */

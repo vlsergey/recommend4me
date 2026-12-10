@@ -70,7 +70,7 @@ internal class WorksRead(
      * tag under them answered would make them ([MarkedTags]), and features of the context of every facet ([context]) —
      * a mark's tag, and its tag with the sex the catalogue says of the character marked.
      */
-    private val marks: Map<Long, List<CharacterMark>> = store.corrections.marks.of(this.ids)
+    private val marks: Map<Long, List<CharacterMark>> = store.corrections.marks.ofMains(this.ids)
     private val byMarks: Map<Long, List<FacetCorrection>> = marks.mapValues { MarkedTags.answers(store, it.value) }
     private val markedSexes: Map<String, CharacterSex> =
         if (marks.isEmpty()) emptyMap() else characters.sexesOf(marks.values.flatten().map { it.character.toString() })

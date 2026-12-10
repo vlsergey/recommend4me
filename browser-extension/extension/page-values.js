@@ -348,8 +348,11 @@
     chip.appendChild(el("span", null, nameOf(v)));
     const marked = marksShown(facet, v);
     if (marked) chip.appendChild(marked);
-    // What the catalogue says of a universe or a character: the name alone may be of several
-    if (v.description) chip.title = v.description;
+    // What the catalogue says of a universe or a character: the name alone may be of several; of a character, the
+    // characters merged into it, shown as it (merged and parted on the screen of a work alone)
+    const merged = v.merged?.length ? t("value.merged", { names: v.merged.map((m) => m.name).join(", ") }) : null;
+    const title = [v.description, merged].filter(Boolean).join("\n");
+    if (title) chip.title = title;
     if (editable) {
       answers(item, facet, v).forEach((e) => {
         chip.appendChild(e);

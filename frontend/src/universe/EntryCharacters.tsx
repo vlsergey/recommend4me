@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
 import { LocalNameEdit } from "./LocalName";
+import { MergeCharacter, splitCharacter } from "./MergeCharacter";
 import { SameCharacters } from "./SameCharacters";
 import { VersionCharacters } from "./VersionCharacters";
 import { charactersQuery, classesQuery, type EntryRef, keptByClasses, useDictionaryChanged, useInclusion } from "./universeQueries";
@@ -71,8 +72,9 @@ export function EntryCharacters({ type, entry }: { type: ContentTypeInfo; entry:
             key={c.character}
             character={c}
             classNames={c.classes.map((id) => byId.get(id)?.name ?? id)}
-            mainName={c.main ? (all.find((m) => m.character === c.main)?.names[0] ?? c.main) : undefined}
+            mainName={c.main ? (all.find((m) => m.character === c.main)?.names[0] ?? c.main) : c.mergedInto?.name}
             onToggle={() => inclusion.setEntry(c, byClasses(c))}
+            relation={<Relation source={type.sources[0]?.id} character={c} onChanged={() => changed(true)} />}
             naming={
               <LocalNameEdit
                 catalogue={entry.catalogue}
@@ -143,6 +145,7 @@ function CharacterRow({
   mainName,
   onToggle,
   naming,
+  relation,
 }: {
   character: CharacterInfo;
   classNames: string[];
@@ -151,6 +154,8 @@ function CharacterRow({
   onToggle: () => Promise<unknown>;
   /** The user's own name of the character over the catalogue's, to give or take back. */
   naming?: ReactNode;
+  /** The character made one with another, or parted from the one it is merged into. */
+  relation?: ReactNode;
 }) {
   const { t } = useTranslation("universe");
   const [main, ...others] = c.names;
@@ -175,6 +180,7 @@ function CharacterRow({
         {others.length > 0 && <span className="text-muted-foreground"> · {others.join(", ")}</span>}
         {c.choice != null && <span className="ml-1 text-xs text-primary">{t("CharacterRow.yourChoice")}</span>}
         {mainName && <span className="ml-1 text-xs text-muted-foreground">{t("CharacterRow.shownAs", { name: mainName })}</span>}
+        {relation}
         {(classNames.length > 0 || c.description) && (
           <div className="text-xs text-muted-foreground">{[classNames.join(", "), c.description].filter(Boolean).join(" — ")}</div>
         )}
@@ -183,5 +189,53 @@ function CharacterRow({
         <ExternalLinkIcon className="size-3.5" />
       </a>
     </li>
+  );
+}
+
+/**
+ * The character of an entry made one with another (owner, 2026-12-10: "merge and split the characters through the
+ * UI"), both kept — "one character with…" found by its name, what it will do shown first —, or one merged so parted
+ * again. Of an entry kept as a character, of its own and of no pair of one character; sent and shown once kept, the
+ * entry's characters and the works read anew ([onChanged]).
+ */
+function Relation({ source, character: c, onChanged }: { source?: string; character: CharacterInfo; onChanged: () => Promise<unknown> }) {
+  const { t } = useTranslation("universe");
+  const [open, setOpen] = useState(false);
+  const number = c.number;
+  if (source === undefined || number === undefined || !c.included) return null;
+  if (c.mergedInto)
+    return (
+      <AsyncButton
+        size="xs"
+        variant="ghost"
+        className="ml-1 h-5"
+        title={t("CharacterRow.splitHint", { name: c.mergedInto.name })}
+        onClick={async () => {
+          await splitCharacter(number);
+          await onChanged();
+        }}
+      >
+        {t("CharacterRow.split")}
+      </AsyncButton>
+    );
+  if (c.main) return null;
+  return (
+    <>
+      <Button size="xs" variant="ghost" className="ml-1 h-5" title={t("CharacterRow.mergeHint")} onClick={() => setOpen(true)}>
+        {t("CharacterRow.merge")}
+      </Button>
+      {open && (
+        <MergeCharacter
+          source={source}
+          character={{ number, name: c.names[0] ?? c.character }}
+          open={open}
+          onOpenChange={setOpen}
+          relate={async (merge) => {
+            await merge();
+            await onChanged();
+          }}
+        />
+      )}
+    </>
   );
 }

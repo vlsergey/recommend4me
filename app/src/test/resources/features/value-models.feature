@@ -94,3 +94,26 @@ Feature: Every value of a facet learnt of its own answers
       | model                 | fitted at        |
       | universe of ownsite   | as noted         |
       | characters of ownsite | later than noted |
+
+  @ci
+  Scenario: The works answered on a character merged into another are learnt as that one's, and as its own once parted
+    Given the user chooses the way "cast-every" the field "characters" of "ownsite" of "books" reads the cast
+    And the site "ownsite" has 30 works of the saga of figures, each line naming "Aria Vell" and one of 10 more of its people, the user adding what every line names, all named
+    And the user adds the universe "U4" of "fake"
+    # Figure 3 made one with Figure 7: the works answered on Figure 3 learnt as Figure 7's, the line naming it read so
+    When the user merges the character "fake:F4" into "fake:F8"
+    And the site "ownsite" has the works:
+      | work  | annotation                              | pairings | fandoms                         |
+      | twins | Words of saga of figures and its people | Figure 3 | saga of figures:Saga of figures |
+    And the user answers on the works "twins" of "ownsite":
+      | field    | value      | answer |
+      | universe | U4 of fake | yes    |
+    And the background has run
+    Then the work "twins" of "ownsite" is offered its characters:
+      | Figure 7 | some |
+      | Figure 3 | none |
+    When the user parts the character "fake:F4" from the one it is merged into
+    And the background has run
+    Then the work "twins" of "ownsite" is offered its characters:
+      | Figure 3 | some |
+    And the user chooses back the way the field "characters" of "ownsite" of "books" read the cast

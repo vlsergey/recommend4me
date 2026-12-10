@@ -37,6 +37,7 @@ flowchart LR
     o_tags_above(("tags-above"))
     o_universes_languages(("universes-languages"))
     e_AuthorMannerChangeEvent["AuthorMannerChangeEvent"]
+    e_CharacterRelationChangeEvent["CharacterRelationChangeEvent"]
     e_FandomRelationChangeEvent["FandomRelationChangeEvent"]
     e_FandomVectorChangeEvent["FandomVectorChangeEvent"]
     e_FieldModelFitEvent["FieldModelFitEvent"]
@@ -201,9 +202,12 @@ flowchart LR
     o_start --> w_searchDuplicates
     o_start --> w_writeListIndex
     o_tags_above --> w_nameTags
+    o_universes_languages --> e_CharacterRelationChangeEvent
     o_universes_languages --> e_UniverseChangeEvent
     o_universes_languages --> e_WorkChangeEvent
     e_AuthorMannerChangeEvent --> w_measureWorkSizes
+    e_CharacterRelationChangeEvent --> w_fitFieldModels
+    e_CharacterRelationChangeEvent --> w_writeListIndex
     e_FandomRelationChangeEvent --> w_fitFandomLikeness
     e_FandomVectorChangeEvent --> w_fitFandomLikeness
     e_FieldModelFitEvent --> w_fillWorkFields
@@ -352,7 +356,7 @@ flowchart LR
 
 | Request | Events | Works |
 |---|---|---|
-| `addUniverse` | UniverseChangeEvent, WorkChangeEvent | — |
+| `addUniverse` | CharacterRelationChangeEvent, UniverseChangeEvent, WorkChangeEvent | — |
 | `answerAuthors` | WorkGroupChangeEvent | — |
 | `answerCharacter` | WorkFieldChangeEvent | — |
 | `answerDuplicate` | WorkGradeChangeEvent, WorkGroupChangeEvent, WorkInterestChangeEvent, WorkRelationChangeEvent | fitDuplicateModel |
@@ -364,20 +368,20 @@ flowchart LR
 | `bindSiteFandom` | FandomRelationChangeEvent, UniverseChangeEvent | renameFandoms |
 | `bindSiteTag` | TagChangeEvent, WorkChangeEvent | nameTags |
 | `bindTagEntry` | TagChangeEvent, WorkChangeEvent | nameTags |
-| `bindUniverseEntry` | UniverseChangeEvent, WorkChangeEvent | — |
+| `bindUniverseEntry` | CharacterRelationChangeEvent, UniverseChangeEvent, WorkChangeEvent | — |
 | `cancelJob` | SiteFandomParentChangeEvent, SiteFandomSynonymChangeEvent, SiteItemChapterChangeEvent, SiteItemPictureListEvent, SiteItemRemoveEvent, SiteItemWriteEvent, SiteSeriesPageChangeEvent, SiteTagParentChangeEvent, SiteTagSynonymChangeEvent, TagChangeEvent, WorkGroupChangeEvent, WorkSeriesChangeEvent | removeSiteItems |
 | `capturePage` | SiteFandomParentChangeEvent, SiteFandomSynonymChangeEvent, SiteItemChapterChangeEvent, SiteItemPictureListEvent, SiteItemRemoveEvent, SiteItemWriteEvent, SiteSeriesPageChangeEvent, SiteTagParentChangeEvent, SiteTagSynonymChangeEvent, TagChangeEvent, WorkGroupChangeEvent, WorkSeriesChangeEvent | removeSiteItems |
 | `chooseAuthorPairMethod` | — | searchAuthorDuplicates |
-| `chooseCharacterOriginal` | UniverseChangeEvent, WorkChangeEvent | — |
+| `chooseCharacterOriginal` | CharacterRelationChangeEvent, UniverseChangeEvent, WorkChangeEvent | — |
 | `chooseFacetCast` | — | searchFieldModelAnew |
 | `chooseFacetMethod` | — | searchFieldModelAnew |
 | `chooseInterestScorer` | — | fitGradeModels |
 | `choosePairMethod` | — | fitDuplicateModel, searchDuplicates |
-| `chooseSameCharacter` | UniverseChangeEvent, WorkChangeEvent | — |
+| `chooseSameCharacter` | CharacterRelationChangeEvent, UniverseChangeEvent, WorkChangeEvent | — |
 | `chooseScorer` | — | fitGradeModels |
-| `chooseUniverseCharacters` | UniverseChangeEvent, WorkChangeEvent | — |
-| `chooseUniverseClass` | UniverseChangeEvent, WorkChangeEvent | — |
-| `chooseUniverseEntry` | UniverseChangeEvent, WorkChangeEvent | — |
+| `chooseUniverseCharacters` | CharacterRelationChangeEvent, UniverseChangeEvent, WorkChangeEvent | — |
+| `chooseUniverseClass` | CharacterRelationChangeEvent, UniverseChangeEvent, WorkChangeEvent | — |
+| `chooseUniverseEntry` | CharacterRelationChangeEvent, UniverseChangeEvent, WorkChangeEvent | — |
 | `completeFacet` | WorkFieldChangeEvent | — |
 | `correctFacet` | WorkFieldChangeEvent | — |
 | `correctField` | SiteItemTextVectorChangeEvent, WorkChangeEvent | fitGradeModels |
@@ -406,6 +410,7 @@ flowchart LR
 | `markReview` | SiteItemMarkChangeEvent | — |
 | `measurePartWorth` | — | measurePartWorth |
 | `measureWeighing` | — | weighParts |
+| `mergeCharacter` | CharacterRelationChangeEvent, WorkChangeEvent | — |
 | `nameTag` | TagChangeEvent, WorkChangeEvent | — |
 | `nameUniverse` | FandomRelationChangeEvent, UniverseChangeEvent | renameFandoms |
 | `nameUniverseEntry` | UniverseChangeEvent | — |
@@ -413,17 +418,18 @@ flowchart LR
 | `rateItem` | WorkGradeChangeEvent | — |
 | `refreshItem` | SiteFandomParentChangeEvent, SiteFandomSynonymChangeEvent, SiteItemChapterChangeEvent, SiteItemPictureListEvent, SiteItemRemoveEvent, SiteItemTextVectorChangeEvent, SiteItemWriteEvent, SiteSeriesPageChangeEvent, SiteTagParentChangeEvent, SiteTagSynonymChangeEvent, TagChangeEvent, WorkGroupChangeEvent, WorkSeriesChangeEvent | removeSiteItems |
 | `refreshTagEntries` | TagChangeEvent, WorkChangeEvent | nameTags |
-| `refreshUniverse` | UniverseChangeEvent, WorkChangeEvent | — |
+| `refreshUniverse` | CharacterRelationChangeEvent, UniverseChangeEvent, WorkChangeEvent | — |
 | `relateTags` | TagChangeEvent, WorkChangeEvent | nameTags |
 | `relateUniverses` | FandomRelationChangeEvent, UniverseChangeEvent, WorkChangeEvent | renameFandoms |
 | `removeItem` | SiteItemRemoveEvent, WorkSeriesChangeEvent | removeSiteItems |
-| `resetCharacterOriginal` | UniverseChangeEvent, WorkChangeEvent | — |
-| `resetSameCharacter` | UniverseChangeEvent, WorkChangeEvent | — |
-| `resetUniverseClass` | UniverseChangeEvent, WorkChangeEvent | — |
-| `resetUniverseEntry` | UniverseChangeEvent, WorkChangeEvent | — |
+| `resetCharacterOriginal` | CharacterRelationChangeEvent, UniverseChangeEvent, WorkChangeEvent | — |
+| `resetSameCharacter` | CharacterRelationChangeEvent, UniverseChangeEvent, WorkChangeEvent | — |
+| `resetUniverseClass` | CharacterRelationChangeEvent, UniverseChangeEvent, WorkChangeEvent | — |
+| `resetUniverseEntry` | CharacterRelationChangeEvent, UniverseChangeEvent, WorkChangeEvent | — |
 | `searchAuthorDuplicates` | — | searchAuthorDuplicates |
 | `searchDuplicates` | — | searchDuplicates |
 | `searchFacetModel` | — | searchFieldModelAnew |
+| `splitCharacter` | CharacterRelationChangeEvent, WorkChangeEvent | — |
 | `startAuthorPairComparison` | — | compareAuthorPairMethods |
 | `startFacetComparison` | — | compareFieldMethods |
 | `startFandomWayComparison` | — | compareFandomWays |

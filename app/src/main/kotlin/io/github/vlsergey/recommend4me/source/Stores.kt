@@ -6,6 +6,7 @@ import io.github.vlsergey.recommend4me.author.AuthorRepository
 import io.github.vlsergey.recommend4me.capture.CapturedPageRepository
 import io.github.vlsergey.recommend4me.capture.WantedPageRepository
 import io.github.vlsergey.recommend4me.character.CharacterEntries
+import io.github.vlsergey.recommend4me.character.CharacterMerging
 import io.github.vlsergey.recommend4me.character.CharacterNames
 import io.github.vlsergey.recommend4me.comparison.ComparisonRepository
 import io.github.vlsergey.recommend4me.contenttype.ContentType
@@ -205,6 +206,9 @@ class SourceStore(
     /** The normalized characters the works' characters and pairings are answered on by, and their entries. */
     val characters = CharacterEntries(databases.dictionaries.dsl)
     val characterNames = CharacterNames(databases.dictionaries.dsl)
+
+    /** The characters merged into others, both kept: shown as their main ones ([CharacterMerging]). */
+    val characterMerging = CharacterMerging(databases.dictionaries.dsl)
 
     val ratings = RatingRepository(databases.dictionaries.dsl, source.id, works)
     val interest = InterestRepository(databases.dictionaries.dsl, source.id, works)

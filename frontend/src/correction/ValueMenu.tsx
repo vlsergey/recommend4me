@@ -1,5 +1,5 @@
 import { useContext, useState, type ReactNode } from "react";
-import { EllipsisIcon, ExternalLinkIcon, FileSearchIcon, ListChecksIcon, MoveRightIcon, Trash2Icon } from "lucide-react";
+import { EllipsisIcon, ExternalLinkIcon, FileSearchIcon, ListChecksIcon, MergeIcon, MoveRightIcon, SplitIcon, Trash2Icon } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import type { FacetValueInfo } from "@/api/client";
 import { AsyncButton } from "@/components/AsyncButton";
@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { followLink, navigate, screenHref, type Screen } from "@/screen/screens";
+import { MergeCharacter, splitCharacter } from "@/universe/MergeCharacter";
 import { MARKED_FACETS, MarksMenu, MarksSheet } from "./CharacterMarks";
 import type { Corrections } from "./useCorrections";
 import { ValueActions, type AskedValue } from "./valueActions";
@@ -18,11 +19,17 @@ const PAIRINGS = "pairings";
 
 type Choice = { label: string; icon: ReactNode } & ({ screen: Screen } | { press: () => Promise<unknown> });
 
-/** What can be done with a value, the evidence aside: by a chip's menu and by a finger's sheet alike. */
-function useChoices(asked: AskedValue, corrections: Corrections, tag: boolean): Choice[] {
+/**
+ * What can be done with a value, the evidence aside: by a chip's menu and by a finger's sheet alike. Of a character
+ * ([shown]), made one with another — the dialog of it ([merging]) shown beside the menu — or parted from each one
+ * merged into it.
+ */
+function useChoices(asked: AskedValue, corrections: Corrections, tag: boolean, shown?: FacetValueInfo): { choices: Choice[]; merging: ReactNode } {
   const { t } = useTranslation("correction");
+  const [merge, setMerge] = useState(false);
   const { facet, value } = asked;
   const other = OTHER_CHARACTERS[facet];
+  const character = other && shown ? Number(value) : undefined;
   const choices: Choice[] = [];
   if (tag) choices.push({ label: t("ValueMenu.page"), icon: <ExternalLinkIcon />, screen: { kind: "tags", tag: value } });
   if (facet === PAIRINGS) choices.push({ label: t("ValueMenu.toConfirm"), icon: <ListChecksIcon />, screen: { kind: "pairings", pairing: value } });
@@ -33,7 +40,25 @@ function useChoices(asked: AskedValue, corrections: Corrections, tag: boolean): 
       press: () => corrections.answerCharacter(other, { character: Number(value) }, true),
     });
   if (tag) choices.push({ label: t("ValueMenu.ignore"), icon: <Trash2Icon />, press: () => corrections.ignoreTag(facet, value) });
-  return choices;
+  if (character !== undefined) {
+    choices.push({ label: t("ValueMenu.merge"), icon: <MergeIcon />, press: async () => setMerge(true) });
+    for (const m of shown?.merged ?? [])
+      choices.push({
+        label: t("ValueMenu.split", { name: m.name }),
+        icon: <SplitIcon />,
+        press: () => corrections.relateCharacters(() => splitCharacter(m.number)),
+      });
+  }
+  const merging = character !== undefined && merge && (
+    <MergeCharacter
+      source={corrections.source}
+      character={{ number: character, name: asked.name }}
+      open={merge}
+      onOpenChange={setMerge}
+      relate={corrections.relateCharacters}
+    />
+  );
+  return { choices, merging };
 }
 
 /**
@@ -43,36 +68,39 @@ function useChoices(asked: AskedValue, corrections: Corrections, tag: boolean): 
 export function ValueMenu({ asked, corrections, tag, shown }: { asked: AskedValue; corrections: Corrections; tag: boolean; shown?: FacetValueInfo }) {
   const { t } = useTranslation("correction");
   const actions = useContext(ValueActions);
-  const choices = useChoices(asked, corrections, tag);
+  const { choices, merging } = useChoices(asked, corrections, tag, shown);
   return (
-    <DropdownMenu>
-      <DropdownMenuTrigger
-        render={
-          <Button
-            variant="ghost"
-            size="icon-xs"
-            className="size-4 rounded-sm text-muted-foreground opacity-0 group-hover:opacity-100 focus-visible:opacity-100 aria-expanded:opacity-100 pointer-coarse:hidden"
-            title={t("ValueMenu.title")}
-            aria-label={t("ValueMenu.title")}
-          />
-        }
-      >
-        <EllipsisIcon className="size-3" />
-      </DropdownMenuTrigger>
-      <DropdownMenuContent className="w-auto">
-        {actions && (
-          <DropdownMenuItem onClick={() => actions.evidence(asked)}>
-            <FileSearchIcon /> {t("ValueMenu.evidence")}
-          </DropdownMenuItem>
-        )}
-        {choices.map((c) => (
-          <DropdownMenuItem key={c.label} onClick={() => ("screen" in c ? navigate(c.screen) : void c.press().catch(() => undefined))}>
-            {c.icon} {c.label}
-          </DropdownMenuItem>
-        ))}
-        {shown && MARKED_FACETS.has(asked.facet) && <MarksMenu facet={asked.facet} value={shown} corrections={corrections} />}
-      </DropdownMenuContent>
-    </DropdownMenu>
+    <>
+      <DropdownMenu>
+        <DropdownMenuTrigger
+          render={
+            <Button
+              variant="ghost"
+              size="icon-xs"
+              className="size-4 rounded-sm text-muted-foreground opacity-0 group-hover:opacity-100 focus-visible:opacity-100 aria-expanded:opacity-100 pointer-coarse:hidden"
+              title={t("ValueMenu.title")}
+              aria-label={t("ValueMenu.title")}
+            />
+          }
+        >
+          <EllipsisIcon className="size-3" />
+        </DropdownMenuTrigger>
+        <DropdownMenuContent className="w-auto">
+          {actions && (
+            <DropdownMenuItem onClick={() => actions.evidence(asked)}>
+              <FileSearchIcon /> {t("ValueMenu.evidence")}
+            </DropdownMenuItem>
+          )}
+          {choices.map((c) => (
+            <DropdownMenuItem key={c.label} onClick={() => ("screen" in c ? navigate(c.screen) : void c.press().catch(() => undefined))}>
+              {c.icon} {c.label}
+            </DropdownMenuItem>
+          ))}
+          {shown && MARKED_FACETS.has(asked.facet) && <MarksMenu facet={asked.facet} value={shown} corrections={corrections} />}
+        </DropdownMenuContent>
+      </DropdownMenu>
+      {merging}
+    </>
   );
 }
 
@@ -96,9 +124,10 @@ export function ValueName({
 }) {
   const [open, setOpen] = useState(false);
   const actions = useContext(ValueActions);
-  const choices = useChoices(asked, corrections, tag);
+  const { choices, merging } = useChoices(asked, corrections, tag, shown);
   return (
     <>
+      {merging}
       <span className="pointer-coarse:hidden">{children}</span>
       <button type="button" className="hidden min-h-11 items-center text-left pointer-coarse:inline-flex" onClick={() => setOpen(true)}>
         {asked.name}

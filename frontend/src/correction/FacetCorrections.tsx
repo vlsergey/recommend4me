@@ -417,9 +417,14 @@ export function FacetValue({
         open && value.offered && "border-dashed",
         !corrections && "bg-muted/40",
       )}
-      // What the catalogue says of a universe or a character first: the name alone may be of several
+      // What the catalogue says of a universe or a character first: the name alone may be of several; of a character,
+      // the characters merged into it, shown as it
       title={
-        [value.description, value.corrected ? t(CORRECTED_TITLE[value.corrected]) : value.implied ? t("FacetValue.implied") : undefined]
+        [
+          value.description,
+          value.merged?.length ? t("FacetValue.merged", { names: value.merged.map((m) => m.name).join(", ") }) : undefined,
+          value.corrected ? t(CORRECTED_TITLE[value.corrected]) : value.implied ? t("FacetValue.implied") : undefined,
+        ]
           .filter(Boolean)
           .join("\n") || undefined
       }

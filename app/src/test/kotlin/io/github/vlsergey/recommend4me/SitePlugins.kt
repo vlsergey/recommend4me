@@ -345,6 +345,7 @@ class SitePlugins {
                 UniverseEntry("U4", en("Saga of figures"), en("Many people"), "https://fake.example/U4", languages),
                 UniverseEntry("U5", en("Hidden village"), en("Ninjas"), "https://fake.example/U5", languages),
                 UniverseEntry("U6", en("Night city"), en("Masked heroes"), "https://fake.example/U6", languages),
+                UniverseEntry("U7", en("Twin harbour"), en("Sailors"), "https://fake.example/U7", languages),
             )
 
         override fun findUniverses(name: String, languages: List<String>) =
@@ -358,6 +359,7 @@ class SitePlugins {
                 FIGURES -> figures(languages)
                 NINJAS -> ninjas(languages)
                 MASKS -> masks(languages)
+                HARBOUR -> sailors(languages)
                 else -> spaceCharacters(id, languages, properties)
             }.filter { it.id !in unlisted }
 
@@ -394,6 +396,23 @@ class SitePlugins {
                     languages,
                     listOf("K1"),
                     sameAs = MASKED[id].orEmpty(),
+                )
+            }
+
+        /**
+         * The sailors of the twin harbour (U7), each an entry of its own, none said the same as another: the scenarios
+         * of the characters the user makes one and parts again.
+         */
+        private fun sailors(languages: List<String>) =
+            listOf("H1" to "Ada Reed", "H2" to "Ada Rid", "H3" to "Bo Lane", "H4" to "Cy Moor").map { (id, name) ->
+                UniverseCharacter(
+                    id,
+                    en(name),
+                    emptyMap(),
+                    emptyMap(),
+                    "https://fake.example/$id",
+                    languages,
+                    listOf("K1"),
                 )
             }
 
@@ -474,6 +493,9 @@ class SitePlugins {
 
             /** The universe of a hero and the person behind the mask, one character of two entries. */
             const val MASKS = "U6"
+
+            /** The universe of the sailors the user makes one and parts again. */
+            const val HARBOUR = "U7"
 
             /** Of the night city, the hero and the person behind the mask each said the same as the other. */
             val MASKED = mapOf("M1" to listOf("M2"), "M2" to listOf("M1"))

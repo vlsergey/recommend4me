@@ -86,12 +86,17 @@ class CharacterEntries(private val db: DSLContext) {
 
     /**
      * The character [from] merged into [into]: its entries are [into]'s, the name the user gave it too when [into] has
-     * none; it is no more.
+     * none; it is no more. The characters merged into it ([CharacterMerging]) are merged into [into]'s main one — no
+     * chain —, [into] itself a character of its own again when it was merged into [from].
      */
     fun merge(from: Long, into: Long) {
         if (from == into) return
         val n = NORMALIZED_CHARACTER
         val e = CHARACTER_ENTRY
+        val merging = CharacterMerging(db)
+        if (merging.mainsOf(listOf(into))[into] == from) merging.split(into)
+        val main = merging.mainsOf(listOf(into))[into] ?: into
+        db.update(n).set(n.MERGED_INTO, main).where(n.MERGED_INTO.eq(from)).execute()
         db.update(e).set(e.NORMALIZED, into).where(e.NORMALIZED.eq(from)).execute()
         db.select(n.NAME, n.NAMED_AT).from(n).where(n.ID.eq(from)).fetchOne()?.let { (name, at) ->
             if (name != null)
@@ -125,6 +130,7 @@ class CharacterEntries(private val db: DSLContext) {
         entries.distinct().chunked(BATCH).forEach { chunk ->
             db.deleteFrom(e).where(WholeKeys.of(e.SOURCE, e.ENTRY, source, chunk)).execute()
         }
+        CharacterMerging(db).released(gone)
         gone.chunked(BATCH).forEach { chunk ->
             db.deleteFrom(NORMALIZED_CHARACTER).where(NORMALIZED_CHARACTER.ID.`in`(chunk)).execute()
         }

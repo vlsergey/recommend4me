@@ -40,6 +40,9 @@ enum class Refusal(val code: String, private val params: List<String> = emptyLis
 
     /** No normalized character by the number. */
     NO_SUCH_CHARACTER("noSuchCharacter"),
+
+    /** A character asked to be merged into itself, or into a character merged into it. */
+    CHARACTER_MERGED_INTO_ITSELF("characterMergedIntoItself"),
     NO_VALUE("noValue"),
     NO_SUCH_WORK("noSuchWork"),
 
