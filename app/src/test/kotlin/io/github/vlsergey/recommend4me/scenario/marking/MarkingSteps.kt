@@ -36,10 +36,10 @@ class MarkingSteps(
 
     /**
      * What the page of the pairing told by the key [pairing] — its characters in either order — shows, a row a fact:
-     * its "key", its "characters" by their names, whether "in the list of pairings" "the same", the words said on it
-     * since the scenario first read it — "yes since", "no since", "not clear since" —, and of all time — its "name",
-     * "said of" and "not clear of" so many works, whether "weighed by the models of the sites"; a header "fact | value"
-     * or none.
+     * its "key", its "characters" and the "universes" they are of by their names, whether "in the list of pairings"
+     * "the same", the words said on it since the scenario first read it — "yes since", "no since", "not clear since" —,
+     * and of all time — its "name", "said of" and "not clear of" so many works, whether "weighed by the models of the
+     * sites"; a header "fact | value" or none.
      */
     @Then("the pairing {string} shows:")
     fun pairing(ref: String, rows: DataTable) {
@@ -50,6 +50,7 @@ class MarkingSteps(
             mapOf(
                 "key" to { stores.characterRef(UniverseFacets.PAIRINGS, made.key) },
                 "characters" to { made.characters.map { it.name }.sorted().joinToString(", ") },
+                "universes" to { made.universes.sorted().joinToString(", ") },
                 "in the list of pairings" to
                     {
                         if (pairings.listPairings().body!!.single { it.key == made.key } == made) "the same"

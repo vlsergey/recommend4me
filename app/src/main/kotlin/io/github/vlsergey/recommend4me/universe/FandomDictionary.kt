@@ -14,12 +14,6 @@ private constructor(
     private val entries: Map<Long, List<UniverseKey>>,
     private val parents: Map<Long, Set<Long>>,
 ) {
-    private val ofEntry: Map<String, Set<Long>> by lazy {
-        val out = HashMap<String, MutableSet<Long>>()
-        entries.forEach { (id, keys) -> keys.forEach { out.getOrPut(it.value) { HashSet() } += id } }
-        out
-    }
-
     private val sitesOf: Map<Long, List<SiteFandomRef>> by lazy { bindings.entries.groupBy({ it.value }, { it.key }) }
 
     /** The sites' fandoms bound to the fandom [id]. */
@@ -34,19 +28,6 @@ private constructor(
      */
     fun characterEntries(id: Long): List<UniverseKey> =
         if (fandoms[id]?.characters == true) entriesOf(id) else emptyList()
-
-    /**
-     * The universes every character is of, of its entries' ([UniverseRepository.characterEntries]: character value to
-     * entry values): the fandoms bound to them whose characters are read. A character of no such fandom: none.
-     */
-    fun universesOfCharacters(characterEntries: Map<String, Set<String>>): Map<String, Set<String>> {
-        val read = fandoms.values.filter { it.characters }.map { it.id }.toSet()
-        return characterEntries
-            .mapValues { (_, of) ->
-                of.flatMap { e -> ofEntry[e].orEmpty().filter { it in read } }.map(FandomRepository::value).toSet()
-            }
-            .filterValues { it.isNotEmpty() }
-    }
 
     /** The parents of the fandom [id]. */
     fun parentsOf(id: Long): Set<Long> = parents[id].orEmpty()

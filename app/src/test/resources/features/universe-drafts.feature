@@ -40,6 +40,7 @@ Feature: Characters and a universe drafted of a site's words by the dictionary, 
       | fact                     | value                |
       | key                      | pair:fake:C1\|fake:C2 |
       | characters               | Captain, Pilot       |
+      | universes                | Fleet                |
     When the background has run
     Then the works of "draftsite" to mark by the pairing "pair:fake:C1|fake:C2" are, in every order:
       | work | listed     |

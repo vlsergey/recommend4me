@@ -6,6 +6,7 @@ import io.github.vlsergey.recommend4me.refusal.Refusal
 import io.github.vlsergey.recommend4me.source.Stores
 import io.github.vlsergey.recommend4me.source.TypeStore
 import io.github.vlsergey.recommend4me.suggestion.FacetSuggestions
+import io.github.vlsergey.recommend4me.universe.FandomRepository
 import io.github.vlsergey.recommend4me.universe.UniverseFacet
 import io.github.vlsergey.recommend4me.universe.UniverseFacets
 import io.github.vlsergey.recommend4me.value.ValueKey
@@ -104,7 +105,15 @@ class Pairings(
         val members = keys.associateWith { UniverseFacet.members(it)!! }
         val characters = members.values.flatMap { it.toList() }.distinct()
         val named = dictionary.universes.names.characterNames(characters)
-        val universesOf = dictionary.universes.characterUniverses(characters)
+        // The universes of each character by its number, named by theirs
+        val universesOf =
+            dictionary.sources
+                .firstOrNull()
+                ?.draftDictionary
+                ?.universesOfCharacters(characters.map(String::toLong))
+                .orEmpty()
+                .mapKeys { it.key.toString() }
+                .mapValues { (_, of) -> of.map(FandomRepository::value) }
         val universeNames = dictionary.universes.shown.of(characters.flatMap { universesOf[it].orEmpty() }.distinct())
         val names = dictionary.sources.firstOrNull()?.names(UniverseFacets.PAIRINGS, keys).orEmpty()
         return keys.map { key ->
