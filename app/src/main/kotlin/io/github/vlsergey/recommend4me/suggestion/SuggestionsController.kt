@@ -96,11 +96,14 @@ class SuggestionsController(
         val named = store.allNames(facet, found.candidates.map { it.key })
         // And how else they are spelled: a character, a pairing found as a site spells its Japanese names
         val spelled = facet in SPELLED
-        // Of the tags, the group of each and the universe it is of, by their keys
+        // Of the tags, the group of each and the universe it is of, by their keys: a tag not in the dictionary — merged
+        // into another since the model kept was fitted — has none, and is no candidate
+        val ofTags = facet in store.tagFacets
         val sorts =
-            if (facet !in store.tagFacets) emptyMap()
+            if (!ofTags) emptyMap()
             else store.tags.sorts.of(Which.of(found.candidates.mapNotNull { TagRepository.idOf(it.key) }))
-        return found.candidates.map {
+        val kept = found.candidates.filter { !ofTags || TagRepository.idOf(it.key)?.let(sorts::containsKey) == true }
+        return kept.map {
             val sort = TagRepository.idOf(it.key)?.let(sorts::get)
             val name = found.names[it.key] ?: it.key
             val names = named[it.key]?.let { all -> (listOf(name) + all).distinct() }

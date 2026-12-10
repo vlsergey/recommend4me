@@ -104,19 +104,42 @@ internal class ShownFacets(
                 ?.toSet()
                 .orEmpty()
         private val ignored = ignoredTags[def.key].orEmpty()
-        private val keys = (corrected[def.key].orEmpty() - out).filter(::offerable)
+        // The chances of a facet the model works on now: none of one it no longer does
+        private val own = if (def.suggest || def.infer) work.chances?.get(def.key).orEmpty() else emptyMap()
+        private val ofTags = def.key in store.tagFacets
+        // Of a facet of tags, the group and the universes of every tag the work's values, answers, sites' tags and
+        // chances name, read by their keys: a tag not in the dictionary has none
+        private val sorts =
+            if (!ofTags) emptyMap()
+            else
+                store.tags.sorts.of(
+                    Which.of(
+                        (corrected[def.key].orEmpty() + answered + fromSite + own.keys)
+                            .mapNotNull(TagRepository::idOf)
+                            .distinct()
+                    )
+                )
+        private val keys = (corrected[def.key].orEmpty() - out).filter { offerable(it) && inDictionary(it) }
         private val had = base[def.key].orEmpty().toSet()
         // Every value the user rejected is shown crossed out — offered or given, it stays in its place
-        private val removed = corrections.filter { it.facet == def.key && !it.added && it.key !in out }.map { it.key }
+        private val removed =
+            corrections
+                .filter { it.facet == def.key && !it.added && it.key !in out && inDictionary(it.key) }
+                .map { it.key }
         private val added = corrections.filter { it.facet == def.key && it.added }.associate { it.key to it.name }
         // Who answered on a value: an AI agent's name, none of the owner's
         private val saidBy = corrections.filter { it.facet == def.key }.associate { it.key to it.saidBy }
-        // The chances of a facet the model works on now: none of one it no longer does
-        private val own = if (def.suggest || def.infer) work.chances?.get(def.key).orEmpty() else emptyMap()
         private val offered = if (offers()) offeredValues() else emptyList()
 
         /** A value shown to mark: none the user ignores, the site's or not, but those answered on. */
         private fun offerable(key: String) = key !in ignored || key in answered
+
+        /**
+         * Whether the value [key] is one the work is shown or offered with at all: of a facet of tags, a tag of the
+         * dictionary ([sorts]) — never a word answered before the tags were normative, nor a tag merged into another
+         * since the model kept was fitted, which names it till it is fitted again.
+         */
+        private fun inDictionary(key: String) = !ofTags || TagRepository.idOf(key)?.let(sorts::containsKey) == true
 
         /**
          * Whether the facet offers values to add: one of the layer the model works out, not said to have no other
@@ -136,14 +159,14 @@ internal class ShownFacets(
          */
         private fun offeredValues(): List<String> {
             val shown = keys.toSet()
+            fun open(key: String) = key !in out && key !in negated && key !in ignored && inDictionary(key)
             val ofSites =
                 fromSite
-                    .filter { it !in shown && it !in answered && it !in out && it !in negated && it !in ignored }
+                    .filter { it !in shown && it !in answered && open(it) }
                     .sortedByDescending { own[it]?.chance ?: -1.0 }
             return ofSites +
                 ModelValues.offered(
-                    own.filterValues { !it.had && it.key !in out && it.key !in negated && it.key !in ignored }
-                        .mapValues { it.value.chance },
+                    own.filterValues { !it.had && open(it.key) }.mapValues { it.value.chance },
                     shown = shown,
                     answered = answered,
                     fromSite = fromSite,
@@ -170,10 +193,7 @@ internal class ShownFacets(
             // facet's
             val given = described[def.key].orEmpty()
             val read = store.descriptions(def.key, (keys + offered + removed).filter { it !in given })
-            // Of a facet of tags, the group of every tag shown and the universe it is of, by their keys
-            val sorts =
-                if (def.key !in store.tagFacets) emptyMap()
-                else store.tags.sorts.of(Which.of((keys + offered + removed).mapNotNull(TagRepository::idOf)))
+            // Of a facet of tags, the group of every tag shown and the universe it is of ([sorts])
             fun info(key: String, corrected: FacetValueInfo.Corrected?, offer: Boolean = false) =
                 valueInfo(key, name(key), given[key] ?: read[key], corrected, offer)
                     .withSort(TagRepository.idOf(key)?.let(sorts::get))

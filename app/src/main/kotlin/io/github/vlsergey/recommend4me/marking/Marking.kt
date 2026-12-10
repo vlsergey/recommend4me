@@ -260,6 +260,7 @@ class Marking(
      */
     fun answer(source: String, item: Long, facet: String, value: String, verdict: MarkVerdict): Boolean {
         val store = storeOf(source, item, facet, value) ?: return false
+        answering.refuseNoTag(store, facet, value)
         val had = store.corrections.facetsOf(item).any { it.facet == facet && it.key == value }
         when (verdict) {
             MarkVerdict.YES -> {

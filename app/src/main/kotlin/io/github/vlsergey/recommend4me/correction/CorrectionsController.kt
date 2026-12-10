@@ -154,6 +154,7 @@ class CorrectionsController(
                     HttpStatus.BAD_REQUEST,
                     "Neither a key nor a name of a value of '${c.facet}' given",
                 )
+        answering.refuseNoTag(store, c.facet, key)
         if (c.added) answering.refuseUnderRejected(store, item, c.facet, key)
         else answering.refuseImplied(store, item, c.facet, key)
         answering.answered(store, item, listOf(c.facet)) {

@@ -3,6 +3,7 @@ package io.github.vlsergey.recommend4me.correction
 import io.github.vlsergey.recommend4me.database.Which
 import io.github.vlsergey.recommend4me.refusal.Refusal
 import io.github.vlsergey.recommend4me.source.SourceStore
+import io.github.vlsergey.recommend4me.tag.TagRepository
 import io.github.vlsergey.recommend4me.universe.UniverseFacet
 import java.time.Instant
 import org.slf4j.LoggerFactory
@@ -54,6 +55,15 @@ class Answering(private val events: ApplicationEventPublisher) {
                         store.corrections.unsetFacet(item, other, key)
                     }
             }
+    }
+
+    /**
+     * The [key] of a value of the [facet] refused when the facet is of tags and the key is no tag of the dictionary: a
+     * word or a site's own key is no value of the normalized tags, and a model learnt of it offers it to every work.
+     */
+    fun refuseNoTag(store: SourceStore, facet: String, key: String) {
+        if (facet in store.tagFacets && TagRepository.idOf(key)?.takeIf(store.tags::exists) == null)
+            Refusal.NO_SUCH_TAG.notFound("No tag $key of $facet")
     }
 
     /**

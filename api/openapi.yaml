@@ -1590,7 +1590,8 @@ paths:
         secondary one moves). UNKNOWN - the work does not say it outright: asked of it no more,
         nothing learnt, the work's answer on the value taken back. NO - the work has it not:
         answered so; of a pairing, its characters stay as they are. The models learn anew in the
-        background; nothing is waited for.
+        background; nothing is waited for. Of a field of tags, a value that is no tag of the
+        dictionary is refused (404, noSuchTag), whatever the verdict.
       requestBody:
         required: true
         content:
@@ -1978,7 +1979,9 @@ paths:
         gave it (CONFIRMED); added: false says the work has it not (REMOVED). Either is applied
         over any chance of the model; taking the correction back (uncorrectFacet) leaves the value
         to the site and the model again. Only written, nothing read back: the page shows the answer
-        once it is kept, and reads the work anew once the answers have settled.
+        once it is kept, and reads the work anew once the answers have settled. Of a field of tags,
+        a key that is no tag of the dictionary - a word, a site's own key of its tag - is refused
+        (404, noSuchTag): a value of the tags is a normative tag, named by its number.
       parameters:
         - $ref: '#/components/parameters/Source'
         - $ref: '#/components/parameters/Item'

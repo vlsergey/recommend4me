@@ -26,6 +26,7 @@ import io.github.vlsergey.recommend4me.scenario.suggestion.SuggesterSteps
 import io.github.vlsergey.recommend4me.scenario.suggestion.TagOfferSteps
 import io.github.vlsergey.recommend4me.scenario.suggestion.ValueModelSteps
 import io.github.vlsergey.recommend4me.scenario.tag.TagDescriptionSteps
+import io.github.vlsergey.recommend4me.scenario.tag.TagKeySteps
 import io.github.vlsergey.recommend4me.scenario.tag.TagSortSteps
 import io.github.vlsergey.recommend4me.scenario.universe.OriginalSteps
 import io.github.vlsergey.recommend4me.source.Source
@@ -66,6 +67,9 @@ class SitePlugins {
         )
 
     @Bean fun universeSite(): Source = SiteSource("universesite")
+
+    /** The site of the scenarios of the tags' keys (`tag-keys.feature`): its tags' model learnt of its works alone. */
+    @Bean fun tagKeySite(): Source = SiteSource(TagKeySteps.SITE)
 
     /** The site of the scenarios of the tags of universes (`tag-universes.feature`), of the agents' books. */
     @Bean fun tagUniverseSite(): Source = SiteSource(TagSortSteps.SITE, AgentNoteSteps.TYPE)

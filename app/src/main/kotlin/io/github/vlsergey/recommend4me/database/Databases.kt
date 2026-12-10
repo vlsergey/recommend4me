@@ -17,6 +17,7 @@ import db.dictionaries.V61__series_alone_sites_counted
 import db.dictionaries.V64__answers_on_merged_universes_moved
 import db.dictionaries.V68__item_word_tops_made
 import db.dictionaries.V69__item_word_tops_cut
+import db.dictionaries.V84__tag_answers_on_words_moved
 import db.source.V19__parts_out_of_database
 import db.source.V26__item_text_size_filled
 import db.source.V28__item_text_classes_filled
@@ -137,6 +138,8 @@ class Databases(
                     V68__item_word_tops_made(typeTexts),
                     // The tops of the sites' items cut to the words a text's top keeps now, the languages counted anew
                     V69__item_word_tops_cut(typeTexts),
+                    // The user's answers on the tags given by a word moved to the normative tag of that word
+                    V84__tag_answers_on_words_moved(),
                 ),
         ) { db ->
             RenamesBeforeV6.copy(db, preferences.dsl)
