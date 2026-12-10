@@ -23,6 +23,7 @@ import io.github.vlsergey.recommend4me.suggestion.FacetSuggestions
 import io.github.vlsergey.recommend4me.suggestion.ModelValues
 import io.github.vlsergey.recommend4me.tag.TagHierarchy
 import io.github.vlsergey.recommend4me.textvector.TextVectors
+import io.github.vlsergey.recommend4me.value.ValueKey
 import io.github.vlsergey.recommend4me.work.WorkClusters
 import io.github.vlsergey.recommend4me.work.Works
 import io.github.vlsergey.recommend4me.worklist.ListIndexes
@@ -149,7 +150,7 @@ class CatalogueReader(
                 of[s.id]
                     ?.toHashSet()
                     ?.let { ids ->
-                        val kept = index.written { ListModelValues.of(it, s.id, ids) }
+                        val kept = index.written { ListModelValues.of(it, s, ids) }
                         readItems(s, type.sources.size > 1, series, s.items.keysOf(ids), kept = kept)
                     }
                     .orEmpty()
@@ -248,9 +249,9 @@ class CatalogueReader(
          * The values the models gave the items beyond the site's own as the index of the list keeps them
          * ([ListModelValues]): no model run of them; null — made now by the chain of the models kept.
          */
-        kept: Map<Long, Map<String, List<String>>>? = null,
+        kept: Map<Long, Map<String, List<ValueKey>>>? = null,
         /** Told, of every item, the values the chain run now gave it beyond the site's own: what the index keeps. */
-        given: MutableMap<Long, Map<String, List<String>>>? = null,
+        given: MutableMap<Long, Map<String, List<ValueKey>>>? = null,
     ): List<CatalogueItem> {
         val ids = heads.map { it.id }
         val facetIds = s.schema.facets.filter { it.feature }.associate { it.key to FeatureNames.facetId(s.source, it) }
@@ -289,7 +290,7 @@ class CatalogueReader(
             names.getOrPut(facetId) { HashMap() }.getOrPut(key) { FeatureNames.facet(facetId, key) }
         val source = "source:${s.id}"
         val made = heads.map { k ->
-            val site = facets[k.id].orEmpty()
+            val site = s.kinds.keysOf(facets[k.id].orEmpty())
             val base =
                 if (kept != null) withKept(site, kept[k.id].orEmpty())
                 else ModelValues.of(s.schema, site, chances[k.id]).also { given?.put(k.id, beyond(it, site)) }
@@ -305,7 +306,7 @@ class CatalogueReader(
     }
 
     /** One item as the model reads it, without its vectors; null when there is no such item. */
-    fun item(type: TypeStore, key: ItemKey, made: Map<String, Map<String, Chance>>?): CatalogueItem? {
+    fun item(type: TypeStore, key: ItemKey, made: Map<String, Map<ValueKey, Chance>>?): CatalogueItem? {
         val s = type.source(key.source) ?: return null
         return s.items.find(key.id)?.let { head ->
             val facetIds =
@@ -314,7 +315,7 @@ class CatalogueReader(
             val base =
                 ModelValues.of(
                     s.schema,
-                    s.items.facets(key.id),
+                    s.kinds.keysOf(s.items.facets(key.id)),
                     made ?: suggestions.chancesOf(s, listOf(key.id), wanted)[key.id],
                 )
             val ignored = s.ignoredTags()
@@ -458,16 +459,17 @@ class CatalogueReader(
  * [name].
  */
 private fun categoricalOf(
-    corrected: Map<String, List<String>>,
+    corrected: Map<String, List<ValueKey>>,
     facetIds: Map<String, String>,
-    ignored: Map<String, Set<String>>,
+    ignored: Map<String, Set<ValueKey>>,
     name: (facetId: String, key: String) -> String,
 ): LinkedHashSet<String> {
     val categorical = LinkedHashSet<String>()
     corrected.forEach { (facet, keys) ->
         val facetId = facetIds[facet] ?: return@forEach
         val unread = ignored[facet]
-        keys.forEach { if (unread == null || it !in unread) categorical += name(facetId, it) }
+        // A feature is named by the value written out: the model of the grades reads its features by their names
+        keys.forEach { if (unread == null || it !in unread) categorical += name(facetId, it.text) }
     }
     return categorical
 }
@@ -490,7 +492,10 @@ private fun numericOf(
         .toMap()
 
 /** The [site]'s values of an item with those the models gave it beyond them, [kept]. */
-private fun withKept(site: Map<String, List<String>>, kept: Map<String, List<String>>): Map<String, List<String>> =
+private fun withKept(
+    site: Map<String, List<ValueKey>>,
+    kept: Map<String, List<ValueKey>>,
+): Map<String, List<ValueKey>> =
     if (kept.isEmpty()) site
     else
         HashMap(site).apply {
@@ -498,7 +503,10 @@ private fun withKept(site: Map<String, List<String>>, kept: Map<String, List<Str
         }
 
 /** Of the [values] of an item, those beyond its [site]'s own, by facet: what the models gave it. */
-private fun beyond(values: Map<String, List<String>>, site: Map<String, List<String>>): Map<String, List<String>> =
+private fun beyond(
+    values: Map<String, List<ValueKey>>,
+    site: Map<String, List<ValueKey>>,
+): Map<String, List<ValueKey>> =
     values
         .mapValues { (facet, list) -> site[facet].orEmpty().toHashSet().let { own -> list.filter { it !in own } } }
         .filterValues { it.isNotEmpty() }

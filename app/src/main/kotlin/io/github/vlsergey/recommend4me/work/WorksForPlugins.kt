@@ -4,7 +4,6 @@ import io.github.vlsergey.recommend4me.correction.Answering
 import io.github.vlsergey.recommend4me.correction.CharacterMarking
 import io.github.vlsergey.recommend4me.correction.FacetCorrection
 import io.github.vlsergey.recommend4me.correction.WorkFieldChangeEvent
-import io.github.vlsergey.recommend4me.database.Which
 import io.github.vlsergey.recommend4me.item.ItemKey
 import io.github.vlsergey.recommend4me.refusal.Refusal
 import io.github.vlsergey.recommend4me.source.SourceStore
@@ -12,6 +11,7 @@ import io.github.vlsergey.recommend4me.source.Stores
 import io.github.vlsergey.recommend4me.tag.TagRepository
 import io.github.vlsergey.recommend4me.universe.PluginUniverses
 import io.github.vlsergey.recommend4me.universe.UniverseFacet
+import io.github.vlsergey.recommend4me.value.ValueKey
 import java.time.Instant
 import org.springframework.context.ApplicationEventPublisher
 import org.springframework.http.HttpStatus
@@ -97,12 +97,12 @@ class WorksForPlugins(
         // gave it one
         val fields = setOfNotNull(facet, UniverseFacet.otherCharacters(facet))
         val owners =
-            own.filter { it.saidBy == null && it.facet in fields }.map { it.key }.toSet() +
+            own.filter { it.saidBy == null && it.facet in fields }.map { it.key.text }.toSet() +
                 store.corrections.marks.of(item.id).filter { it.saidBy == null }.map { it.character }
         val held =
             store.schema.facet(facet)?.single == true && own.any { it.saidBy == null && it.facet == facet && it.added }
         // What the agent said already, as it says it now, is not said again
-        val said = own.filter { it.facet == facet && it.saidBy == saidBy }.associate { it.key to it.added }
+        val said = own.filter { it.facet == facet && it.saidBy == saidBy }.associate { it.key.text to it.added }
         val answers = has.distinct().associateWith { true } + hasNot.distinct().associateWith { false }
         val writing =
             if (held) emptyMap() else answers.filter { (value, added) -> said[value] != added && value !in owners }
@@ -123,9 +123,12 @@ class WorksForPlugins(
         own: List<FacetCorrection>,
         writing: Map<String, Boolean>,
     ) {
-        val rejected = writing.filterValues { !it }.keys
+        // Of a facet of tags alone: a value of another kind is under no tag
+        val rejected = writing.filterValues { !it }.keys.mapNotNull(TagRepository::idOf)
         val hierarchy = store.hierarchies()[facet]?.takeIf { rejected.isNotEmpty() } ?: return
-        val after = own.filter { it.facet == facet }.associate { it.key to it.added } + writing
+        val after =
+            own.filter { it.facet == facet }.mapNotNull { c -> c.key.tag?.let { it to c.added } }.toMap() +
+                writing.mapNotNull { (key, added) -> TagRepository.idOf(key)?.let { it to added } }
         rejected.forEach { key ->
             hierarchy
                 .descendants(key)
@@ -134,7 +137,7 @@ class WorksForPlugins(
                     throw Refusal.TAG_IMPLIED.refuse(
                         HttpStatus.CONFLICT,
                         "$key is above $held, which the work of $item has by an answer",
-                        "tag" to (store.tags.stats.shown(Which.of(listOf(held)))[held] ?: held),
+                        "tag" to answering.shownTag(store, ValueKey.Tag(held)),
                     )
                 }
         }

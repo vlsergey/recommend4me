@@ -98,7 +98,7 @@ class SiteTagWords(
         // The tags above and under the two by the keys of the links; the user's word on the two by their pair
         val hierarchy = TagHierarchy(scope.tags.relations.keyed())
         val apart = scope.tags.relations.toldApart(tag, other)
-        if (apart || otherKey in hierarchy.ancestors(key) || key in hierarchy.ancestors(otherKey)) return
+        if (apart || other in hierarchy.ancestors(tag) || tag in hierarchy.ancestors(other)) return
         editing.relate(scope, scope.facet, otherKey, key, TagRelation.CHILD)
         log.info("{} of {} under {}: tag {} under {}", said.key, said.source, said.other, tag, other)
     }

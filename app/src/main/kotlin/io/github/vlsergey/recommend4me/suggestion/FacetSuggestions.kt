@@ -7,13 +7,14 @@ import io.github.vlsergey.recommend4me.plugin.Plugins
 import io.github.vlsergey.recommend4me.settings.Settings
 import io.github.vlsergey.recommend4me.source.FacetDef
 import io.github.vlsergey.recommend4me.source.SourceStore
+import io.github.vlsergey.recommend4me.value.ValueKey
 import org.springframework.stereotype.Service
 
 /**
  * The chances of works, made in memory when they are read ([FacetSuggestions.chances]): item to facet to value to
  * chance.
  */
-typealias WorkChances = Map<Long, Map<String, Map<String, Chance>>>
+typealias WorkChances = Map<Long, Map<String, Map<ValueKey, Chance>>>
 
 /**
  * WHAT THE MODEL SAYS OF THE VALUES OF FACETS, by the suggester plugin, for every facet a source marks
@@ -97,6 +98,6 @@ internal constructor(
     fun ofItem(
         store: SourceStore,
         itemId: Long,
-        chances: Map<String, Map<String, Chance>>? = null,
+        chances: Map<String, Map<ValueKey, Chance>>? = null,
     ): List<ItemFacetSuggestions> = candidates.ofItem(store, itemId, chances)
 }

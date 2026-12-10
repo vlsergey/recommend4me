@@ -70,6 +70,8 @@ import io.github.vlsergey.recommend4me.universe.UniverseFacet
 import io.github.vlsergey.recommend4me.universe.UniverseFacetDefs
 import io.github.vlsergey.recommend4me.universe.UniverseNames
 import io.github.vlsergey.recommend4me.universe.UniverseRepository
+import io.github.vlsergey.recommend4me.value.ValueKey
+import io.github.vlsergey.recommend4me.value.ValueKinds
 import io.github.vlsergey.recommend4me.work.TypeWorks
 import io.github.vlsergey.recommend4me.work.WorkGroupChangeEvent
 import io.github.vlsergey.recommend4me.work.WorkPairJournal
@@ -185,15 +187,18 @@ class SourceStore(
      * The facets of the layer learnt from the sites' tags by their names: the tags the user merges and names. Made
      * before the answers' repositories, which read an answer on them only of a tag's number.
      */
-    val tagFacets = schema.facets.filter { it.editable && it.examplesFrom != null }.map { it.key }.toSet()
+    val kinds = ValueKinds(schema)
 
-    val corrections = CorrectionRepository(databases.dictionaries.dsl, source.id, works, tagFacets)
+    /** The facets whose values are tags ([ValueKinds.tagFacets]). */
+    val tagFacets = kinds.tagFacets
+
+    val corrections = CorrectionRepository(databases.dictionaries.dsl, source.id, works, kinds)
 
     /** The user's answers on the tags offered by the paragraphs of the works' texts, kept with the corrections. */
     val tagTextAnswers = TagTextAnswerRepository(dbs.corrections.dsl)
 
     /** The user's word that whether a work has a value is not clear of it — a pairing — kept with the corrections. */
-    val unknowns = UnknownRepository(databases.dictionaries.dsl, source.id, works, tagFacets)
+    val unknowns = UnknownRepository(databases.dictionaries.dsl, source.id, works, kinds)
 
     val ratings = RatingRepository(databases.dictionaries.dsl, source.id, works)
     val interest = InterestRepository(databases.dictionaries.dsl, source.id, works)
@@ -235,6 +240,13 @@ class SourceStore(
      */
     fun names(facet: String, keys: Collection<String>): Map<String, String> =
         names(facet, keys) { items.facetNames(facet, it) }
+
+    /** What the [values] of a facet are shown by ([names]): of a facet of tags, its tags by their numbers. */
+    fun namesOfValues(facet: String, values: Collection<ValueKey>): Map<ValueKey, String> {
+        if (values.isEmpty()) return emptyMap()
+        val named = names(facet, values.map { it.text })
+        return values.mapNotNull { v -> named[v.text]?.let { v to it } }.toMap()
+    }
 
     /**
      * What the values [keys] of a facet are shown by, as [names] tells, the source's own names of them given by [own]:
@@ -337,10 +349,11 @@ class SourceStore(
         return if (tagFacets.isEmpty() || links.empty) emptyMap() else tagFacets.associateWith { links }
     }
 
-    /** The tags the user ignores of every facet of tags that has any, read now: facet to their keys. */
-    fun ignoredTags(): Map<String, Set<String>> =
+    /** The tags the user ignores of every facet of tags that has any, read now: facet to the tags. */
+    fun ignoredTags(): Map<String, Set<ValueKey>> =
         tags.ignoring
             .tags()
+            .mapNotNullTo(HashSet()) { key -> TagRepository.idOf(key)?.let(ValueKey::Tag) }
             .takeIf { it.isNotEmpty() }
             ?.let { ignored -> tagFacets.associateWith { ignored } }
             .orEmpty()

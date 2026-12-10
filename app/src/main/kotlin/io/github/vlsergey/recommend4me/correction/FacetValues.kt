@@ -66,14 +66,16 @@ object FacetValues {
 
     /** The values [keys] of the [facet] with their names and how many items have each, the user's answers counted. */
     private fun used(store: SourceStore, facet: String, keys: Collection<String>): List<FacetValueUse> {
-        // Of a facet of tags, the normalized tags alone: a key of a site's tag is of the time before them
-        val asked = if (facet in store.tagFacets) keys.filter { TagRepository.idOf(it) != null } else keys.toList()
-        if (asked.isEmpty()) return emptyList()
+        // The values of the facet's kind alone: of a facet of tags the normalized tags, a key of a site's tag is of
+        // the time before them
+        val values = keys.mapNotNull { store.kinds.read(facet, it) }
+        if (values.isEmpty()) return emptyList()
+        val asked = values.map { it.text }
         val uses = HashMap(store.items.valueUsesOf(facet, asked))
         val names = HashMap(store.names(facet, asked))
-        store.corrections.onValues.facetsWith(facet, asked).forEach { c ->
-            uses.merge(c.key, if (c.added) 1 else -1, Int::plus)
-            c.name?.let { names.putIfAbsent(c.key, it) }
+        store.corrections.onValues.facetsWith(facet, values).forEach { c ->
+            uses.merge(c.key.text, if (c.added) 1 else -1, Int::plus)
+            c.name?.let { names.putIfAbsent(c.key.text, it) }
         }
         // A value named but on no item yet — a universe of the dictionary — is a value all the same
         asked.forEach { if (it in names) uses.putIfAbsent(it, 0) }

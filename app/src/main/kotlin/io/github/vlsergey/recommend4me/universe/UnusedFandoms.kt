@@ -143,7 +143,7 @@ class UnusedFandoms(
             s.corrections
                 .allFacets(reads)
                 .filter { it.facet == UniverseFacet.KEY }
-                .mapNotNull { FandomRepository.idOf(it.key) } +
+                .mapNotNull { FandomRepository.idOf(it.key.text) } +
                 s.unknowns.ofFacet(UniverseFacet.KEY).mapNotNull { FandomRepository.idOf(it.key) }
         }
 }

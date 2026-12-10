@@ -80,10 +80,10 @@ class TagRelationRepository(private val db: DSLContext) {
     // --- The graph and the pairs told apart ---
 
     /**
-     * Every tag's parents: child to its parents, by key. Of the tags [which] asks for, the links above and under them —
-     * their parents and their children —, by the keys of the links.
+     * Every tag's parents: child to its parents, by their numbers. Of the tags [which] asks for, the links above and
+     * under them — their parents and their children —, by the keys of the links.
      */
-    fun parents(which: Which<Long>): Map<String, Set<String>> {
+    fun parents(which: Which<Long>): Map<Long, Set<Long>> {
         val p = NORMALIZED_TAG_PARENT
         val ids = which.keysOr("every link of the tags")
         val links =
@@ -94,9 +94,7 @@ class TagRelationRepository(private val db: DSLContext) {
                         it.value1()!! to it.value2()!!
                     }
                 }
-        return links.distinct().groupBy({ TagRepository.key(it.first) }, { TagRepository.key(it.second) }).mapValues {
-            it.value.toSet()
-        }
+        return links.distinct().groupBy({ it.first }, { it.second }).mapValues { it.value.toSet() }
     }
 
     /** The links of the tags read by their keys as they are asked, for one reading ([KeyedLinks]). */

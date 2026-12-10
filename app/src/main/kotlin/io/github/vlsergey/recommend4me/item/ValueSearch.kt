@@ -35,7 +35,7 @@ object ValueSearch {
     ): Set<String> {
         val q = query.trim()
         if (q.isEmpty()) return emptySet()
-        val made = store.corrections.onValues.keysNamedHolding(facet, q)
+        val made = store.corrections.onValues.keysNamedHolding(facet, q).map { it.text }
         val named =
             when {
                 StandardLanguages.ofLanguages(facet) -> StandardLanguages.NAMES.holding(q)

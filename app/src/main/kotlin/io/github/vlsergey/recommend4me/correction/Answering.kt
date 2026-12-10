@@ -5,6 +5,7 @@ import io.github.vlsergey.recommend4me.refusal.Refusal
 import io.github.vlsergey.recommend4me.source.SourceStore
 import io.github.vlsergey.recommend4me.tag.TagRepository
 import io.github.vlsergey.recommend4me.universe.UniverseFacet
+import io.github.vlsergey.recommend4me.value.ValueKey
 import java.time.Instant
 import org.slf4j.LoggerFactory
 import org.springframework.context.ApplicationEventPublisher
@@ -36,22 +37,24 @@ class Answering(private val events: ApplicationEventPublisher) {
         saidBy: String? = null,
     ) {
         store.corrections.setFacet(item, facet, key, added, name, Instant.now(), saidBy)
+        // A value of a facet answered on by its word is a word ([CorrectionRepository.setFacet])
+        val value = ValueKey.Word(key)
         if (added && store.schema.facet(facet)?.single == true) {
             store.corrections
                 .facetsOf(item)
-                .filter { it.facet == facet && it.added && it.key != key }
-                .forEach { store.corrections.unsetFacet(item, facet, it.key) }
+                .filter { it.facet == facet && it.added && it.key != value }
+                .forEach { store.corrections.unsetFacet(item, facet, it.key.text) }
         }
         UniverseFacet.otherCharacters(facet)
             ?.takeIf { added && key !in UniverseFacet.ORIGINAL_CHARACTERS }
             ?.let { other ->
                 val answers = store.corrections.facetsOf(item)
                 answers
-                    .firstOrNull { it.facet == other && it.key == key && it.added }
+                    .firstOrNull { it.facet == other && it.key == value && it.added }
                     ?.let { there ->
                         // Each answer as it was given: on an entry merged into the character, maybe (#158)
-                        val here = answers.firstOrNull { it.facet == facet && it.key == key }?.stored ?: key
-                        store.corrections.marks.move(item, other, there.stored, facet, here)
+                        val here = answers.firstOrNull { it.facet == facet && it.key == value }?.stored ?: value
+                        store.corrections.marks.move(item, other, there.stored.text, facet, here.text)
                         store.corrections.unsetFacet(item, other, key)
                     }
             }
@@ -92,37 +95,41 @@ class Answering(private val events: ApplicationEventPublisher) {
      * A tag the work has by a tag under it the user confirmed is not said to be not the work's: the answer on that one
      * is.
      */
-    fun refuseImplied(store: SourceStore, item: Long, facet: String, key: String) {
+    fun refuseImplied(store: SourceStore, item: Long, facet: String, tag: Long) {
         val hierarchy = store.hierarchies()[facet] ?: return
-        val under = hierarchy.descendants(key)
+        val under = hierarchy.descendants(tag)
         store.corrections
             .facetsOf(item)
-            .firstOrNull { it.facet == facet && it.added && it.key in under }
+            .firstOrNull { it.facet == facet && it.added && it.key.tag in under }
             ?.let { held ->
                 throw Refusal.TAG_IMPLIED.refuse(
                     HttpStatus.CONFLICT,
-                    "$key is above ${held.key}, which the user confirmed of $item",
-                    "tag" to (store.tags.stats.shown(Which.of(listOf(held.key)))[held.key] ?: held.key),
+                    "$tag is above ${held.key}, which the user confirmed of $item",
+                    "tag" to shownTag(store, held.key),
                 )
             }
     }
+
+    /** The tag [key] as the user and every site name it. */
+    fun shownTag(store: SourceStore, key: ValueKey): String =
+        store.tags.stats.shown(Which.of(listOf(key.text)))[key.text] ?: key.text
 
     /**
      * A tag is not confirmed of a work under a tag above it the user said is not the work's (#48): it would have that
      * tag by this one and not have it at once, and the confirmation would be shown nowhere. The answer on that one is
      * taken back first.
      */
-    fun refuseUnderRejected(store: SourceStore, item: Long, facet: String, key: String) {
+    fun refuseUnderRejected(store: SourceStore, item: Long, facet: String, tag: Long) {
         val hierarchy = store.hierarchies()[facet] ?: return
-        val above = hierarchy.ancestors(key)
+        val above = hierarchy.ancestors(tag)
         store.corrections
             .facetsOf(item)
-            .firstOrNull { it.facet == facet && !it.added && it.key in above }
+            .firstOrNull { it.facet == facet && !it.added && it.key.tag in above }
             ?.let { rejected ->
                 throw Refusal.TAG_UNDER_REJECTED.refuse(
                     HttpStatus.CONFLICT,
-                    "$key is under ${rejected.key}, which the user said is not of $item",
-                    "tag" to (store.tags.stats.shown(Which.of(listOf(rejected.key)))[rejected.key] ?: rejected.key),
+                    "$tag is under ${rejected.key}, which the user said is not of $item",
+                    "tag" to shownTag(store, rejected.key),
                 )
             }
     }

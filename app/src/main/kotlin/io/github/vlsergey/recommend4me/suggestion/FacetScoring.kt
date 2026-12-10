@@ -99,7 +99,7 @@ internal class FacetScoring {
         data.ids.forEachIndexed { i, id ->
             // The values the user answered on are the user's, not the model's to give
             val said = (data.saidYes.getOrNull(i) ?: IntArray(0)) + (data.saidNo.getOrNull(i) ?: IntArray(0))
-            val answered = said.mapTo(HashSet()) { data.values[it] }
+            val answered = said.asList().mapNotNull { data.keyOf(it) }.toSet()
             made[id]?.get(facet)?.values?.forEach {
                 if (!it.had && !it.drafted && it.key !in answered) open.add(it.chance)
             }

@@ -5,6 +5,7 @@ import io.github.vlsergey.recommend4me.encoder.TextEncoder
 import io.github.vlsergey.recommend4me.laps.Laps
 import io.github.vlsergey.recommend4me.source.FacetDef
 import io.github.vlsergey.recommend4me.source.SourceStore
+import io.github.vlsergey.recommend4me.value.ValueKey
 
 /**
  * Everything of one facet of some works a suggester is handed — a portion of a pass, or the works of a request — read
@@ -37,14 +38,18 @@ internal class FacetData(
     val saidYes: List<IntArray>,
     val saidNo: List<IntArray>,
     /**
-     * Of every value, whether a chance of it is given back: of a facet of tags, of the suggester's keys those that are
-     * tags ([TagKeys]) — a word a model fitted before the tags were numbers chooses from is none, never offered; null:
-     * every value.
+     * Of every one of the task's [values] — the suggester's keys —, the value it is of the facet's kind
+     * ([io.github.vlsergey.recommend4me.value.ValueKind.read]): none of a key that is no value of it — of a facet of
+     * tags, a word a model fitted before the tags were numbers chooses from —, no chance of which is given back, never
+     * offered.
      */
-    private val chanced: BooleanArray?,
+    private val keys: List<ValueKey?>,
 ) {
-    /** Whether a chance of the value [v] is given back ([chanced]). */
-    fun chanced(v: Int): Boolean = chanced?.get(v) ?: true
+    /** The value [v] of the task as the facet's value; null of one no chance of which is given back. */
+    fun keyOf(v: Int): ValueKey? = keys[v]
+
+    /** Whether a chance of the value [v] is given back: it is a value of the facet's kind ([keyOf]). */
+    fun chanced(v: Int): Boolean = keys[v] != null
 
     companion object {
         /**

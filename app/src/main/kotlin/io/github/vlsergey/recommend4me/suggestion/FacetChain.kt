@@ -4,6 +4,7 @@ import io.github.vlsergey.recommend4me.cast.CastReading
 import io.github.vlsergey.recommend4me.cast.SaidLines
 import io.github.vlsergey.recommend4me.database.DatabaseRefused
 import io.github.vlsergey.recommend4me.database.Which
+import io.github.vlsergey.recommend4me.draft.WorkDraft
 import io.github.vlsergey.recommend4me.draft.WorkDrafts
 import io.github.vlsergey.recommend4me.encoder.TextEncoder
 import io.github.vlsergey.recommend4me.item.EveryItemFacets
@@ -11,11 +12,11 @@ import io.github.vlsergey.recommend4me.laps.Laps
 import io.github.vlsergey.recommend4me.plugin.Plugins
 import io.github.vlsergey.recommend4me.source.FacetDef
 import io.github.vlsergey.recommend4me.source.SourceStore
-import io.github.vlsergey.recommend4me.universe.LayerDraft
+import io.github.vlsergey.recommend4me.value.ValueKey
 import org.springframework.stereotype.Component
 
 /** [WorkChances] as they are made, a facet after another. */
-internal typealias MadeChances = HashMap<Long, HashMap<String, Map<String, Chance>>>
+internal typealias MadeChances = HashMap<Long, HashMap<String, Map<ValueKey, Chance>>>
 
 /**
  * THE CHAIN OF THE FACETS: the chances of works made in memory by the models kept, a facet after another, in the order
@@ -201,7 +202,7 @@ internal class FacetChain(
         WorkDrafts.of(store, ids, known?.site ?: store.items.facetsOf(ids))
 
     /** The drafts of the layer of some works as their chances: 1, marked so, till the model gives its own. */
-    fun seeded(drafts: Map<Long, List<LayerDraft>>): MadeChances {
+    fun seeded(drafts: Map<Long, List<WorkDraft>>): MadeChances {
         val made = MadeChances()
         drafts.forEach { (id, list) ->
             list

@@ -87,6 +87,7 @@ private class SourceFeatures(s: SourceStore) {
     private val tags =
         s.schema.facets.filter { it.key in s.tagFacets }.associate { FeatureNames.facetId(s.source, it) to it.key }
     private val ignored = s.ignoredTags()
+    private val kinds = s.kinds
     val ids = listOfNotNull(languageId, authorId) + tags.keys
 
     /** Of the items [rows], by their places, the normalized authors their site's authors are [bound] to, each once. */
@@ -114,7 +115,10 @@ private class SourceFeatures(s: SourceStore) {
             val key = name.substringAfter(':')
             when (id) {
                 languageId -> byValue[v] = features.id(WordsPerChar.LANGUAGE + key)
-                else -> tags[id]?.takeIf { key !in ignored[it].orEmpty() }?.let { byValue[v] = features.id("$it:$key") }
+                else ->
+                    tags[id]
+                        ?.takeIf { f -> kinds.read(f, key) !in ignored[f].orEmpty() }
+                        ?.let { byValue[v] = features.id("$it:$key") }
             }
         }
         return { i ->

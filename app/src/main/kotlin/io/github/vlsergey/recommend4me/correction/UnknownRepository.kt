@@ -4,6 +4,7 @@ import io.github.vlsergey.recommend4me.database.WholeKeys
 import io.github.vlsergey.recommend4me.database.dictionaries.tables.references.SITE_WORK
 import io.github.vlsergey.recommend4me.database.dictionaries.tables.references.WORK_FACET_UNKNOWN
 import io.github.vlsergey.recommend4me.item.ItemKey
+import io.github.vlsergey.recommend4me.value.ValueKinds
 import io.github.vlsergey.recommend4me.work.WorkRepository
 import java.time.Instant
 import org.jooq.Condition
@@ -16,14 +17,14 @@ data class Unknown(val itemId: Long, val facet: String, val key: String, private
 /**
  * The user's word, of the normalized works (in the dictionaries) as the items of one source see them, that whether a
  * work has a value is not clear of it — apart from the corrections: the value is asked of the work no more, and nothing
- * learns of it; the work's values stay as they were. Of a facet of the [tagFacets], a word whose key is no tag's number
- * is none, skipped as it is read.
+ * learns of it; the work's values stay as they were. A word whose key is no value of its facet's kind ([kinds]) — of a
+ * facet of tags, no number — is none, skipped as it is read.
  */
 class UnknownRepository(
     private val db: DSLContext,
     private val source: String,
     private val works: WorkRepository,
-    private val tagFacets: Set<String>,
+    private val kinds: ValueKinds,
 ) {
 
     fun say(itemId: Long, facet: String, key: String, now: Instant) {
@@ -106,7 +107,7 @@ class UnknownRepository(
             .on(u.WORK.eq(SITE_WORK.NORMALIZED))
             .where(SITE_WORK.SOURCE.eq(source), condition)
             .fetch { Unknown(it.value1()!!, it.value2()!!, it.value3()!!, it.value4()!!) }
-            .filter { isAnswer(tagFacets, it.facet, it.key) }
+            .filter { kinds.read(it.facet, it.key) != null }
     }
 
     private companion object {

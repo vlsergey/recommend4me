@@ -4,6 +4,7 @@ import io.github.vlsergey.recommend4me.database.WholeKeys
 import io.github.vlsergey.recommend4me.database.model.tables.references.FACET_SUGGESTER
 import io.github.vlsergey.recommend4me.database.source.tables.references.FACET_VALUE_VECTOR
 import io.github.vlsergey.recommend4me.textvector.VectorsByEncoder
+import io.github.vlsergey.recommend4me.value.ValueKey
 import io.github.vlsergey.recommend4me.vector.ByteVectors
 import java.time.Instant
 import org.jooq.DSLContext
@@ -48,14 +49,14 @@ class SuggesterStatus(val facet: String, private val suggester: String, val fitt
 
 /**
  * The chance of a value of an item's facet: one the item had when worked out ([had]), or one it lacked. [draftedFrom]:
- * the value is a draft of the layer ([LayerDraft][io.github.vlsergey.recommend4me.universe.LayerDraft]), read from this
- * value of the site — the work is given it whatever the model's chance (1 when the model has none). Made when the work
- * is read, never kept ([FacetSuggestions.chances]).
+ * the value is a draft ([WorkDraft][io.github.vlsergey.recommend4me.draft.WorkDraft]), read from this value of the site
+ * — the work is given it whatever the model's chance (1 when the model has none). Made when the work is read, never
+ * kept ([FacetSuggestions.chances]).
  */
 data class Chance(
     private val itemId: Long,
     private val facet: String,
-    val key: String,
+    val key: ValueKey,
     val had: Boolean,
     val chance: Double,
     val draftedFrom: String? = null,

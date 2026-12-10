@@ -32,7 +32,7 @@ internal class WorkBases(
         val schema = store.schema
         val hierarchies = read.hierarchies
         val keys = schema.facets.map { it.key }.toSet()
-        val site = read.site
+        val site = read.siteKeys
         val corrections = read.corrections
         val out = arrayOfNulls<List<Pair<String, String>>>(ids.size)
         IntStream.range(0, ids.size).parallel().forEach { i ->
@@ -47,7 +47,7 @@ internal class WorkBases(
                     .filterKeys { it in keys }
                     .entries
                     .sortedBy { it.key }
-                    .map { (f, values) -> f to f + "=" + values.sorted().joinToString("+") }
+                    .map { (f, values) -> f to f + "=" + values.map { it.text }.sorted().joinToString("+") }
         }
         Array(ids.size) { out[it]!! }
     }

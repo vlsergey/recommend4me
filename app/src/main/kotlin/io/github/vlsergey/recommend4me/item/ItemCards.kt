@@ -19,6 +19,7 @@ import io.github.vlsergey.recommend4me.source.StoredItem
 import io.github.vlsergey.recommend4me.source.Stores
 import io.github.vlsergey.recommend4me.source.TypeStore
 import io.github.vlsergey.recommend4me.suggestion.ModelValues
+import io.github.vlsergey.recommend4me.value.ValueKey
 import io.github.vlsergey.recommend4me.work.TextPlace
 import io.github.vlsergey.recommend4me.work.WorkClusters
 import io.github.vlsergey.recommend4me.work.Works
@@ -65,7 +66,7 @@ class ItemCards(
     private fun listRead(type: TypeStore, members: Collection<ItemKey>): MembersRead {
         val listed = ListFacetValues.of(indexes.of(type.id), members)
         val facets = HashMap<ItemKey, Map<String, List<String>>>()
-        val given = HashMap<ItemKey, Map<String, List<String>>>()
+        val given = HashMap<ItemKey, Map<String, List<ValueKey>>>()
         members
             .groupBy { it.source }
             .forEach { (source, items) ->
@@ -78,7 +79,9 @@ class ItemCards(
                     given[m] =
                         worked
                             .associate { def ->
-                                def.key to kept[filterId(s, def)].orEmpty().filter { it !in site[def.key].orEmpty() }
+                                val own = site[def.key].orEmpty()
+                                val values = kept[filterId(s, def)].orEmpty().filter { it !in own }
+                                def.key to s.kinds.of(def.key).readAll(values)
                             }
                             .filterValues { it.isNotEmpty() }
                 }
@@ -260,18 +263,19 @@ class ItemCards(
         private val shownKeys = onCard.associateWith { facet ->
             ids.flatMap { id ->
                     clusters.members(ItemKey(source, id)).flatMap { m ->
-                        read.facets[m]?.get(facet).orEmpty() +
+                        store.kinds.of(facet).readAll(read.facets[m]?.get(facet).orEmpty()) +
                             ModelValues.named(read.chances[m]?.get(facet)) +
                             read.given?.get(m)?.get(facet).orEmpty()
                     } + corrections[id].orEmpty().filter { c -> c.facet == facet }.map { c -> c.key }
                 }
                 .toSet()
         }
-        private val names = shownKeys.mapValues { (facet, keys) -> store.names(facet, keys) }
+        private val names = shownKeys.mapValues { (facet, keys) -> store.namesOfValues(facet, keys) }
         // What the catalogue says of them, read once for every card: a value it says nothing of told so, not asked
         // again
         private val described = shownKeys.mapValues { (facet, keys) ->
-            store.descriptions(facet, keys).let { d -> keys.associateWith { d[it] } }
+            val texts = keys.map { it.text }
+            store.descriptions(facet, texts).let { d -> texts.associateWith { d[it] } }
         }
 
         /** The facets on the card of every item, by its key. */

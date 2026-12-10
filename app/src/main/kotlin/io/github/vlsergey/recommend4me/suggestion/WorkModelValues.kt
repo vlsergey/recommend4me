@@ -2,6 +2,7 @@ package io.github.vlsergey.recommend4me.suggestion
 
 import io.github.vlsergey.recommend4me.item.EveryItemFacets
 import io.github.vlsergey.recommend4me.source.SourceStore
+import io.github.vlsergey.recommend4me.value.ValueKey
 import org.springframework.stereotype.Component
 
 /**
@@ -25,16 +26,16 @@ class WorkModelValues internal constructor(private val chain: FacetChain) {
      * site's own; [known]: their site's values and the user's answers, read already. None of a source that works out
      * none.
      */
-    fun of(store: SourceStore, ids: Collection<Long>, known: EveryItemFacets): Map<Long, Map<String, List<String>>> {
+    fun of(store: SourceStore, ids: Collection<Long>, known: EveryItemFacets): Map<Long, Map<String, List<ValueKey>>> {
         val facets = store.schema.facets.filter { it.infer }
         if (facets.isEmpty() || ids.isEmpty()) return emptyMap()
-        val out = HashMap<Long, Map<String, List<String>>>()
+        val out = HashMap<Long, Map<String, List<ValueKey>>>()
         ids.distinct().chunked(TaskPortions.MOST).forEach { portion ->
             val made = chain.chances(store, portion, known = known)
             portion.forEach { id ->
                 val byFacet = facets.mapNotNull { def ->
                     val chances = made[id]?.get(def.key) ?: return@mapNotNull null
-                    val own = known.site[id]?.get(def.key).orEmpty()
+                    val own = store.kinds.of(def.key).readAll(known.site[id]?.get(def.key).orEmpty())
                     val given =
                         ModelValues.of(store.schema, mapOf(def.key to own), mapOf(def.key to chances))[def.key]
                             .orEmpty()

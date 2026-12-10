@@ -93,13 +93,13 @@ class TagEditing(
 
     /** A tag put under one of its own descendants or above one of its ancestors refused: it would loop. */
     private fun refuseLoop(hierarchy: TagHierarchy, tag: String, other: String, relation: TagRelation) {
-        if (relation == TagRelation.CHILD && other in hierarchy.ancestors(tag)) {
+        if (relation == TagRelation.CHILD && other in hierarchy.ancestorsOfKey(tag)) {
             throw Refusal.TAG_ABOVE.refuse(
                 HttpStatus.BAD_REQUEST,
                 "The tag $other is above $tag already: as its child it would be its own parent",
             )
         }
-        if (relation == TagRelation.PARENT && other in hierarchy.descendants(tag)) {
+        if (relation == TagRelation.PARENT && other in hierarchy.descendantsOfKey(tag)) {
             throw Refusal.TAG_BELOW.refuse(
                 HttpStatus.BAD_REQUEST,
                 "The tag $other is below $tag already: as its parent it would be its own child",

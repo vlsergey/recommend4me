@@ -82,7 +82,7 @@ internal object PairingVocabulary {
     private fun charactersOf(answers: Answers, made: WorkChances): Map<Long, List<String>> {
         val linkedCharacters = WorkUniverses.linked(answers, UniverseFacets.CHARACTERS).toMutableMap()
         made.forEach { (id, chances) ->
-            val given = ModelValues.given(chances[UniverseFacets.CHARACTERS].orEmpty())
+            val given = ModelValues.given(chances[UniverseFacets.CHARACTERS].orEmpty()).map { it.text }
             if (given.isNotEmpty()) linkedCharacters[id] = linkedCharacters[id].orEmpty() + given
         }
         return linkedCharacters
@@ -94,7 +94,9 @@ internal object PairingVocabulary {
      */
     private fun pairsOf(answers: Answers, characters: Map<Long, List<String>>): Map<Long, Set<String>> {
         val rejected =
-            answers.all.filter { it.facet == UniverseFacets.CHARACTERS && !it.added }.groupBy({ it.itemId }, { it.key })
+            answers.all
+                .filter { it.facet == UniverseFacets.CHARACTERS && !it.added }
+                .groupBy({ it.itemId }, { it.key.text })
         return characters.mapValues { (id, own) ->
             val kept =
                 (own + UniverseFacet.ORIGINAL_CHARACTERS.keys - rejected[id].orEmpty().toSet()).distinct().sorted()

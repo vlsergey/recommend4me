@@ -59,10 +59,10 @@ class HierarchyOffersWorkedOut(private val scope: TagScope, private val n: Namin
      */
     private fun overTheHead(): List<HierarchyOffer> =
         n.stats.keys.flatMap { child ->
-            val parents = n.hierarchy.parentsOf(child)
+            val parents = n.hierarchy.parentsOfKey(child)
             parents.mapNotNull { parent ->
                 parents
-                    .firstOrNull { it != parent && parent in n.hierarchy.ancestors(it) }
+                    .firstOrNull { it != parent && parent in n.hierarchy.ancestorsOfKey(it) }
                     ?.let { via ->
                         HierarchyOffer(HierarchyKind.UNLINK, null, listOf(child, parent, via), null, emptyList(), 0, 0)
                     }
@@ -103,7 +103,9 @@ class HierarchyOffersWorkedOut(private val scope: TagScope, private val n: Namin
         val entry = o.entry ?: return false
         val tags = o.tags.toSet()
         return (graph.up(listOf(entry)).keys - entry).any { above ->
-            graph.tagsOf[above].orEmpty().any { t -> n.hierarchy.childrenOf(t).let { it.isNotEmpty() && it == tags } }
+            graph.tagsOf[above].orEmpty().any { t ->
+                n.hierarchy.childrenOfKey(t).let { it.isNotEmpty() && it == tags }
+            }
         }
     }
 

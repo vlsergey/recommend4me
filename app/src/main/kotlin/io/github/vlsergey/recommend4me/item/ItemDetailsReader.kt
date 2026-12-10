@@ -39,6 +39,7 @@ import io.github.vlsergey.recommend4me.suggestion.FacetSuggestions
 import io.github.vlsergey.recommend4me.suggestion.ModelValues
 import io.github.vlsergey.recommend4me.text.TextForm
 import io.github.vlsergey.recommend4me.textvector.TextVectors
+import io.github.vlsergey.recommend4me.value.ValueKey
 import io.github.vlsergey.recommend4me.work.WorkClusters
 import io.github.vlsergey.recommend4me.work.Works
 import java.time.ZoneOffset
@@ -226,10 +227,10 @@ class ItemDetailsReader(
         store: SourceStore,
         work: WorkValues,
         corrections: List<FacetCorrection>,
-    ): Map<String, Map<String, String>> =
+    ): Map<String, Map<ValueKey, String>> =
         store.schema.facets.associate { def ->
             def.key to
-                store.names(
+                store.namesOfValues(
                     def.key,
                     work.site[def.key].orEmpty() +
                         corrections.filter { it.facet == def.key }.map { it.key } +
@@ -376,8 +377,8 @@ class ItemDetailsReader(
         type: TypeStore,
         store: SourceStore,
         key: ItemKey,
-        values: Map<String, List<String>>,
-        names: Map<String, Map<String, String>>,
+        values: Map<String, List<ValueKey>>,
+        names: Map<String, Map<ValueKey, String>>,
         series: SeriesDetails?,
     ): List<RelatedWorks> {
         val defs = store.schema.facets.filter { it.role == FacetRole.AUTHOR }
@@ -385,13 +386,13 @@ class ItemDetailsReader(
         val shown = series?.works.orEmpty().filter { it.work.source == store.id }.mapTo(HashSet()) { it.work.item }
         return defs.flatMap { def ->
             val keys = values[def.key].orEmpty()
-            val bySite = store.items.itemsWith(def.key, keys)
+            val bySite = store.items.itemsWith(def.key, keys.map { it.text })
             // The user's answers on these values alone: who else the user said is of them, or is not
             val own = store.corrections.onValues.facetsWith(def.key, keys)
             keys.mapNotNull { value ->
                 val removed = own.filter { it.key == value && !it.added }.map { it.itemId }.toSet()
                 val ids =
-                    (bySite[value].orEmpty() + own.filter { it.key == value && it.added }.map { it.itemId })
+                    (bySite[value.text].orEmpty() + own.filter { it.key == value && it.added }.map { it.itemId })
                         .distinct()
                         .filter { it != key.id && it !in removed && it !in shown }
                 if (ids.isEmpty()) return@mapNotNull null
@@ -402,12 +403,12 @@ class ItemDetailsReader(
                 val name =
                     names[def.key]?.get(value)
                         ?: own.firstNotNullOfOrNull { c -> c.name.takeIf { c.key == value && c.added } }
-                        ?: value
+                        ?: value.text
                 RelatedWorks(
                     facet = def.key,
                     labelKey = I18nKeys.facetLabel(store.id, def),
                     role = ApiFacetRole.AUTHOR,
-                    value = value,
+                    value = value.text,
                     name = name,
                     items = items,
                 )

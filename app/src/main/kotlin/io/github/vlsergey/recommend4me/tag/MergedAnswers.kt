@@ -1,5 +1,6 @@
 package io.github.vlsergey.recommend4me.tag
 
+import io.github.vlsergey.recommend4me.value.ValueKey
 import org.jooq.exception.DataAccessException
 import org.slf4j.LoggerFactory
 
@@ -15,7 +16,7 @@ fun moveMergedAnswers(scope: TagScope, facet: String) {
     scope.tags.relations.pendingMerges().forEach { (from, into) ->
         try {
             scope.sources.forEach { s ->
-                s.corrections.moveFacetValues(facet, listOf(TagRepository.key(from)), TagRepository.key(into))
+                s.corrections.moveFacetValues(facet, listOf(ValueKey.Tag(from)), ValueKey.Tag(into))
                 s.tagTextAnswers.moveTag(from, into)
             }
             scope.tags.relations.answersMoved(from)

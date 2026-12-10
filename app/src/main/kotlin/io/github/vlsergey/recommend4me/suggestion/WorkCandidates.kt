@@ -10,22 +10,23 @@ import io.github.vlsergey.recommend4me.tag.TagHierarchy
 import io.github.vlsergey.recommend4me.universe.CharactersRead
 import io.github.vlsergey.recommend4me.universe.UniverseFacet
 import io.github.vlsergey.recommend4me.universe.UniverseFacets
+import io.github.vlsergey.recommend4me.value.ValueKey
 import org.springframework.stereotype.Component
 
 /** The values of a facet an item lacks and more likely has than not, as the interface shows them. */
-class ItemFacetSuggestions(val facet: FacetDef, val suggested: List<Chance>, val names: Map<String, String>)
+class ItemFacetSuggestions(val facet: FacetDef, val suggested: List<Chance>, val names: Map<ValueKey, String>)
 
 /**
  * A value a work may be given: the model's chance of it when it has one, how often the work's texts name it when
  * counted; [named] — offered for that count, not among the likeliest ([WorkCandidates.candidates]).
  */
-class FacetCandidate(val key: String, val chance: Double?, val mentions: Int?, val named: Boolean = false)
+class FacetCandidate(val key: ValueKey, val chance: Double?, val mentions: Int?, val named: Boolean = false)
 
 /** The values the user may yet give a work of one facet, the likeliest first, with their names. */
 class ItemFacetCandidates(
     private val facet: FacetDef,
     val candidates: List<FacetCandidate>,
-    val names: Map<String, String>,
+    val names: Map<ValueKey, String>,
 )
 
 /** What the passages naming a value are found by ([WorkCandidates.quoting]). */
@@ -63,12 +64,12 @@ internal constructor(
     fun ofItem(
         store: SourceStore,
         itemId: Long,
-        chances: Map<String, Map<String, Chance>>?,
+        chances: Map<String, Map<ValueKey, Chance>>?,
     ): List<ItemFacetSuggestions> {
         val facets = chain.facetsOf(store)
         if (facets.isEmpty() || store.items.find(itemId) == null) return emptyList()
         val corrections = store.corrections.facetsOf(itemId)
-        val site = store.items.facets(itemId)
+        val site = store.kinds.keysOf(store.items.facets(itemId))
         val made = chances ?: chain.chances(store, listOf(itemId))[itemId].orEmpty()
         return facets
             .filter { it.suggest && !it.infer }
@@ -88,7 +89,7 @@ internal constructor(
                                 !it.had && it.key !in answered && it.key !in current && it.likely
                             }
                             .sortedByDescending { it.chance }
-                ItemFacetSuggestions(facet, suggested, store.names(facet.key, suggested.map { it.key }))
+                ItemFacetSuggestions(facet, suggested, store.namesOfValues(facet.key, suggested.map { it.key }))
             }
     }
 
@@ -174,7 +175,7 @@ internal constructor(
         val chances =
             ofModel
                 ?.let { everyChance(def, itemId, it, made) }
-                ?.filter { (may == null || it.key in may) && it.key !in barred || it.had }
+                ?.filter { (may == null || it.key.text in may) && it.key.text !in barred || it.had }
                 ?: made[itemId].orEmpty()[facet].orEmpty().values
         // All named by the user's word: the work has its own values and is offered no other, as on its card
         val complete = facet in store.corrections.completeOf(itemId)
@@ -185,7 +186,7 @@ internal constructor(
             else vocabulary?.mentions(store, ids, stores.typeOf(store.id).id, plugins.search)?.invoke(itemId)
         val ordered = if (complete) emptyList() else offered(store, itemId, def, made, answers, chances, may, counted)
         val candidates = withMostNamed(ordered, limit, named, counted)
-        return ItemFacetCandidates(def, candidates, store.names(facet, candidates.map { it.key }))
+        return ItemFacetCandidates(def, candidates, store.namesOfValues(facet, candidates.map { it.key }))
     }
 
     /**
@@ -206,7 +207,7 @@ internal constructor(
         val facet = def.key
         val hierarchy = store.hierarchies()[facet]
         val shut = shut(store, itemId, facet, made, answers, hierarchy)
-        fun mentionsOf(key: String) = counted?.let { it[key] ?: 0 }
+        fun mentionsOf(key: ValueKey) = counted?.let { it[key.text] ?: 0 }
         // A value the model gives the work is the work's already
         val scored =
             chances
@@ -218,12 +219,16 @@ internal constructor(
             if (facet !in UniverseFacet.CHARACTER_FACETS + UniverseFacets.PAIRINGS) emptyList()
             else {
                 val chanced = chances.map { it.key }.toHashSet()
-                may.orEmpty().filter { it !in shut && it !in chanced }.map { FacetCandidate(it, null, mentionsOf(it)) }
+                // The values the work may have, as the vocabulary of the task writes them out
+                may.orEmpty()
+                    .mapNotNull { store.kinds.read(facet, it) }
+                    .filter { it !in shut && it !in chanced }
+                    .map { FacetCandidate(it, null, mentionsOf(it)) }
             }
         return (scored + unscored)
             .sortedWith(compareByDescending<FacetCandidate> { it.chance ?: -1.0 }.thenByDescending { it.mentions ?: 0 })
             // A tag above another before it, whatever its chance
-            .let { list -> hierarchy?.parentsFirst(list) { it.key } ?: list }
+            .let { list -> hierarchy?.parentsFirst(list) { it.key.tag } ?: list }
     }
 
     /**
@@ -238,15 +243,16 @@ internal constructor(
         made: MadeChances,
         answers: Answers,
         hierarchy: TagHierarchy?,
-    ): Set<String> {
+    ): Set<ValueKey> {
         val corrections = store.corrections.facetsOf(itemId)
         val answered = corrections.filter { it.facet == facet }.map { it.key }
-        val current = ModelValues.of(store.schema, store.items.facets(itemId), made[itemId])[facet].orEmpty()
+        val site = store.kinds.keysOf(store.items.facets(itemId))
+        val current = ModelValues.of(store.schema, site, made[itemId])[facet].orEmpty()
         val out =
-            WorkUniverses.leftOut(answers, facet, made)(itemId) +
+            WorkUniverses.leftOut(answers, facet, made)(itemId).mapNotNull { store.kinds.read(facet, it) } +
                 corrections
                     .filter { it.facet == facet && !it.added }
-                    .flatMap { hierarchy?.descendants(it.key).orEmpty() } +
+                    .flatMap { c -> c.key.tag?.let { hierarchy?.descendants(it) }.orEmpty().map(ValueKey::Tag) } +
                 store.ignoredTags()[facet].orEmpty()
         return (answered + current + out).toHashSet()
     }
@@ -311,8 +317,10 @@ internal constructor(
                 val named = data.task.examples[i].toHashSet()
                 val toChance = ShownChances.Made(scores, scored.calibration)
                 val every =
-                    row.indices.map { v ->
-                        toChance.chance(itemId, facet.key, data.values[v], v in has, v in named, row[v])
+                    row.indices.mapNotNull { v ->
+                        data.keyOf(v)?.let { key ->
+                            toChance.chance(itemId, facet.key, key, data.values[v], v in has, v in named, row[v])
+                        }
                     }
                 ShownChances.capped(facet, FewChances(every.toTypedArray())).values.toList()
             }

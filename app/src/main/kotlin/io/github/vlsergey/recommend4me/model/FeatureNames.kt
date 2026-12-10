@@ -186,7 +186,13 @@ private class ValueNames(features: Collection<String>, sources: List<SourceStore
                     val left = keys.filter { (facetId to it) !in names }
                     // The names the user gave these values: the answers on them alone read
                     if (left.isNotEmpty())
-                        read(s, def, facetId, left, s.corrections.onValues.facetsWith(def.key, left, named = true))
+                        read(
+                            s,
+                            def,
+                            facetId,
+                            left,
+                            s.corrections.onValues.facetsWith(def.key, s.kinds.of(def.key).readAll(left), named = true),
+                        )
                 }
         }
     }
@@ -198,7 +204,7 @@ private class ValueNames(features: Collection<String>, sources: List<SourceStore
     private fun read(s: SourceStore, def: FacetDef, facetId: String, keys: List<String>, named: List<FacetCorrection>) {
         s.names(def.key, keys).forEach { (key, name) -> names.putIfAbsent(facetId to key, name) }
         keys.forEach { key -> s.nameKey(def.key, key)?.let { nameKeys.putIfAbsent(facetId to key, it) } }
-        named.forEach { names.putIfAbsent(facetId to it.key, it.name!!) }
+        named.forEach { names.putIfAbsent(facetId to it.key.text, it.name!!) }
     }
 }
 

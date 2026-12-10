@@ -1,24 +1,23 @@
 package io.github.vlsergey.recommend4me.draft
 
 import io.github.vlsergey.recommend4me.source.SourceStore
-import io.github.vlsergey.recommend4me.tag.TagRepository
 import io.github.vlsergey.recommend4me.universe.LayerDraft
+import io.github.vlsergey.recommend4me.value.ValueKey
 
 /**
  * THE TAGS A WORK IS DRAFTED OF ITS SITE'S TAGS: of a facet learnt from a site's facet
  * ([FacetDef.examplesFrom][io.github.vlsergey.recommend4me.source.FacetDef.examplesFrom]), every normalized tag a
- * site's tag of the work is bound to, drafted from it ([LayerDraft.from]: the site's tag by its name) — a value the
- * work is given, marked so, till the user says otherwise (user, 2026-11-19: what the site says is "a source of
- * information when filling the works' fields, if the user said nothing — but not for training"). Made with the drafts
- * of the layer ([WorkDrafts]), never kept: of ficbook's million works the bindings of their tags change with every
- * merge of two.
+ * site's tag of the work is bound to, drafted from it ([WorkDraft.from]: the site's tag by its name) — a value the work
+ * is given, marked so, till the user says otherwise (user, 2026-11-19: what the site says is "a source of information
+ * when filling the works' fields, if the user said nothing — but not for training"). Made with the drafts of the layer
+ * ([WorkDrafts]), never kept: of ficbook's million works the bindings of their tags change with every merge of two.
  */
 internal object TagDrafts {
     /** Of the works whose site's values are [site], by their ids, the tags drafted of their site's tags. */
-    fun of(store: SourceStore, site: Map<Long, Map<String, List<String>>>): Map<Long, List<LayerDraft>> {
+    fun of(store: SourceStore, site: Map<Long, Map<String, List<String>>>): Map<Long, List<WorkDraft>> {
         val drafted = store.schema.facets.mapNotNull { f -> f.examplesFrom?.let { from -> f.key to from } }
         if (drafted.isEmpty() || site.isEmpty()) return emptyMap()
-        val out = HashMap<Long, MutableList<LayerDraft>>()
+        val out = HashMap<Long, MutableList<WorkDraft>>()
         drafted.forEach { (facet, from) ->
             val keys = HashSet<String>()
             site.values.forEach { keys += it[from].orEmpty() }
@@ -28,7 +27,7 @@ internal object TagDrafts {
                 facets[from].orEmpty().forEach { siteKey ->
                     bound[siteKey]?.let { tag ->
                         out.getOrPut(id) { ArrayList() } +=
-                            LayerDraft(facet, TagRepository.key(tag), names[siteKey] ?: siteKey)
+                            WorkDraft(facet, ValueKey.Tag(tag), names[siteKey] ?: siteKey)
                     }
                 }
             }
@@ -48,16 +47,25 @@ internal object WorkDrafts {
         store: SourceStore,
         ids: Collection<Long>,
         site: Map<Long, Map<String, List<String>>>,
-    ): Map<Long, List<LayerDraft>> {
+    ): Map<Long, List<WorkDraft>> {
         val wanted = ids as? Set<Long> ?: ids.toHashSet()
         val own = site.filterKeys { it in wanted }
-        return merged(LayerDrafting.of(store, own), TagDrafts.of(store, own))
+        return merged(ofLayer(store, LayerDrafting.of(store, own)), TagDrafts.of(store, own))
     }
 
+    /**
+     * The drafts of the layer a source and the dictionary made ([LayerDrafting]) as values of their facets' kinds; one
+     * whose key is no value of its facet's kind left out.
+     */
+    private fun ofLayer(store: SourceStore, drafts: Map<Long, List<LayerDraft>>): Map<Long, List<WorkDraft>> =
+        drafts.mapValues { (_, list) ->
+            list.mapNotNull { d -> store.kinds.read(d.facet, d.key)?.let { WorkDraft(d.facet, it, d.from) } }
+        }
+
     private fun merged(
-        layer: Map<Long, List<LayerDraft>>,
-        tags: Map<Long, List<LayerDraft>>,
-    ): Map<Long, List<LayerDraft>> =
+        layer: Map<Long, List<WorkDraft>>,
+        tags: Map<Long, List<WorkDraft>>,
+    ): Map<Long, List<WorkDraft>> =
         if (tags.isEmpty()) layer
         else HashMap(layer).apply { tags.forEach { (id, list) -> merge(id, list) { a, b -> (a + b).distinct() } } }
 }

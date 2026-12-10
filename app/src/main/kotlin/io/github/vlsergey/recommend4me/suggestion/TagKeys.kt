@@ -10,7 +10,7 @@ import java.util.IdentityHashMap
  * serves every facet alike and stays a string's; what the model's side reads of the tags of the works — the sites' tags
  * bound to them, the tags of the universes a work may not have, the tags' names, the marks of the characters — is held
  * by the tags' numbers up to here. A key that is no number — a word a model fitted before the tags were numbers still
- * chooses from — is no tag: dropped as it comes back, no chance of it given ([FacetData.chanced]).
+ * chooses from — is no tag: dropped as it comes back, no chance of it given ([FacetData.keyOf]).
  */
 internal object TagKeys {
     /** The key of the [tag] the suggesters read. */
@@ -21,9 +21,6 @@ internal object TagKeys {
 
     /** The tags of the suggester's [keys], in their order, each once; a key that is no tag dropped. */
     fun tags(keys: Collection<String>): LongArray = keys.mapNotNullTo(LinkedHashSet(), ::tag).toLongArray()
-
-    /** Of every one of the suggester's [keys], in their order, whether it is a tag. */
-    fun areTags(keys: List<String>): BooleanArray = BooleanArray(keys.size) { tag(keys[it]) != null }
 
     /**
      * The vocabulary of a facet of tags of some works as the suggesters read it: every work's [examples] — the tags the

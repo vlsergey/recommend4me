@@ -5,6 +5,7 @@ import io.github.vlsergey.recommend4me.cast.SaidCast
 import io.github.vlsergey.recommend4me.correction.CharacterMark
 import io.github.vlsergey.recommend4me.correction.FacetCorrection
 import io.github.vlsergey.recommend4me.correction.MarkedTags
+import io.github.vlsergey.recommend4me.draft.WorkDraft
 import io.github.vlsergey.recommend4me.draft.WorkDrafts
 import io.github.vlsergey.recommend4me.encoder.TextEncoder
 import io.github.vlsergey.recommend4me.item.EveryItemFacets
@@ -16,7 +17,7 @@ import io.github.vlsergey.recommend4me.tag.TagHierarchy
 import io.github.vlsergey.recommend4me.textvector.TextVectors
 import io.github.vlsergey.recommend4me.universe.CharacterSex
 import io.github.vlsergey.recommend4me.universe.CharactersRead
-import io.github.vlsergey.recommend4me.universe.LayerDraft
+import io.github.vlsergey.recommend4me.value.ValueKey
 import java.util.stream.IntStream
 import org.slf4j.LoggerFactory
 
@@ -58,6 +59,9 @@ internal class WorksRead(
 ) : AutoCloseable {
     val ids: List<Long> = ids.distinct()
     val site: Map<Long, Map<String, List<String>>> = known?.site ?: store.items.facetsOf(this.ids)
+
+    /** The site's values of the works as values of their facets' kinds ([ValueKey]): what the facets are made of. */
+    val siteKeys: Map<Long, Map<String, List<ValueKey>>> = site.mapValues { store.kinds.keysOf(it.value) }
     val corrections: Map<Long, List<FacetCorrection>> = known?.corrections ?: store.corrections.facetsOf(this.ids)
     val complete: Map<Long, Set<String>> = store.corrections.completeOf(this.ids)
 
@@ -79,7 +83,7 @@ internal class WorksRead(
      * reading read.
      */
     val answers: Answers by lazy { Answers(corrections, complete) }
-    val drafts: Map<Long, List<LayerDraft>> = WorkDrafts.of(store, this.ids, site)
+    val drafts: Map<Long, List<WorkDraft>> = WorkDrafts.of(store, this.ids, site)
     val inputs: List<InputBlock> =
         if (withInputs) inputs(store, this.ids, encoder, imageEncoder, sets, card) else emptyList()
 
@@ -104,18 +108,20 @@ internal class WorksRead(
      * The tags whose every tag above is read: the works' own tags — of their values, the user's answers and the drafts
      * — and those the chain's models gave them ([readAbove]).
      */
-    private val above =
+    private val above: MutableSet<Long> =
         store.tagFacets.flatMapTo(HashSet()) { f ->
-            site.values.flatMap { it[f].orEmpty() } +
-                corrections.values.flatten().filter { it.facet == f && it.added }.map { it.key } +
-                byMarks.values.flatten().filter { it.facet == f }.map { it.key } +
-                drafts.values.flatten().filter { it.facet == f }.map { it.key }
+            tagsOf(
+                siteKeys.values.flatMap { it[f].orEmpty() } +
+                    corrections.values.flatten().filter { it.facet == f && it.added }.map { it.key } +
+                    byMarks.values.flatten().filter { it.facet == f }.map { it.key } +
+                    drafts.values.flatten().filter { it.facet == f }.map { it.key }
+            )
         }
 
     /** The tags whose every tag under is read: those the user said a work has not, a "has not" of every tag under. */
-    private val under =
+    private val under: Set<Long> =
         store.tagFacets.flatMapTo(HashSet()) { f ->
-            corrections.values.flatten().filter { it.facet == f && !it.added }.map { it.key }
+            tagsOf(corrections.values.flatten().filter { it.facet == f && !it.added }.map { it.key })
         }
 
     /**
@@ -137,7 +143,7 @@ internal class WorksRead(
      */
     fun readAbove(facet: String, modelled: WorkChances) {
         if (facet !in store.tagFacets) return
-        val fresh = ids.flatMap { ModelValues.given(modelled[it]?.get(facet).orEmpty()) }.filter(above::add)
+        val fresh = tagsOf(ids.flatMap { ModelValues.given(modelled[it]?.get(facet).orEmpty()) }).filter(above::add)
         if (fresh.isNotEmpty()) hierarchies = around()
     }
 
@@ -177,17 +183,17 @@ internal class WorksRead(
     private var contextOf: WorkChances? = null
 
     /** Of every facet, the number of each of its values in the [context]. */
-    private val numbers = HashMap<String, HashMap<String, Int>>()
+    private val numbers = HashMap<String, HashMap<ValueKey, Int>>()
     private val names = ArrayList<String>()
 
-    private fun numbersOf(facet: String, keys: List<String>): IntArray? {
+    private fun numbersOf(facet: String, keys: List<ValueKey>): IntArray? {
         if (keys.isEmpty()) return null
         val own = numbers.getOrPut(facet) { HashMap() }
         return keys
             .distinct()
             .map { key ->
                 own.getOrPut(key) {
-                    names.add("$facet\u0001$key")
+                    names.add("$facet\u0001${key.text}")
                     names.size - 1
                 }
             }
@@ -214,12 +220,12 @@ internal class WorksRead(
             schema.facets.withIndex().associate { (k, f) -> f.key to k } + (MARK_FEATURES to schema.facets.size)
         val of = arrayOfNulls<Array<IntArray?>>(ids.size)
         // Every work's values made side by side on every core; numbered after, a work after another, as they were
-        val valuesOf = arrayOfNulls<Map<String, List<String>>>(ids.size)
+        val valuesOf = arrayOfNulls<Map<String, List<ValueKey>>>(ids.size)
         IntStream.range(0, ids.size).parallel().forEach { i ->
             val id = ids[i]
             valuesOf[i] =
                 TagHierarchy.corrected(
-                    ModelValues.of(schema, site[id].orEmpty(), modelled[id]),
+                    ModelValues.of(schema, siteKeys[id].orEmpty(), modelled[id]),
                     corrections[id].orEmpty() + byMarks[id].orEmpty(),
                     hierarchies,
                     store.singleFacets,
@@ -242,11 +248,10 @@ internal class WorksRead(
      * The features of the marks of the characters of the work [id]: of every mark its tag, and its tag with the sex the
      * catalogue says of the character — a female mark of a male character told apart; none of a work of no mark.
      */
-    private fun markFeatures(id: Long): Map<String, List<String>> {
+    private fun markFeatures(id: Long): Map<String, List<ValueKey>> {
         val own = marks[id] ?: return emptyMap()
         val features = own.flatMap { m ->
-            val tag = TagKeys.key(m.tag)
-            listOfNotNull(tag, markedSexes[m.character]?.let { "$tag@$it" })
+            listOfNotNull(ValueKey.Tag(m.tag), markedSexes[m.character]?.let { ValueKey.Word("${m.tag}@$it") })
         }
         return mapOf(MARK_FEATURES to features)
     }
@@ -262,10 +267,10 @@ internal class WorksRead(
         val place = made.places[facet] ?: return
         val schema = store.schema
         // Every work's values of it made side by side on every core; numbered after, a work after another, as they were
-        val keysOf = arrayOfNulls<List<String>>(ids.size)
+        val keysOf = arrayOfNulls<List<ValueKey>>(ids.size)
         IntStream.range(0, ids.size).parallel().forEach { i ->
             val id = ids[i]
-            val values = site[id]?.get(facet)?.let { mapOf(facet to it) }.orEmpty()
+            val values = siteKeys[id]?.get(facet)?.let { mapOf(facet to it) }.orEmpty()
             val chances = modelled[id]?.get(facet)?.let { mapOf(facet to it) }
             val answers = (corrections[id].orEmpty() + byMarks[id].orEmpty()).filter { it.facet == facet }
             keysOf[i] =
@@ -285,6 +290,9 @@ internal class WorksRead(
         }
     }
 }
+
+/** The tags among [keys] by their numbers: a value of another kind is none. */
+private fun tagsOf(keys: Collection<ValueKey>): List<Long> = keys.mapNotNull { it.tag }
 
 /**
  * Every input of the [ids], as the model of the grades reads them: a block of every text that has vectors (the title,

@@ -208,7 +208,7 @@ class ListIndexing(
                 s,
                 ids,
                 clusters,
-                index.written { ListModelValues.of(it, s.id, ids) },
+                index.written { ListModelValues.of(it, s, ids) },
                 predicted,
             )
         val found = rows.mapTo(HashSet()) { it.key.id }

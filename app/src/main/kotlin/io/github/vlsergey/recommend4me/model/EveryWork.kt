@@ -12,6 +12,7 @@ import io.github.vlsergey.recommend4me.plugin.Plugins
 import io.github.vlsergey.recommend4me.series.ItemSeries
 import io.github.vlsergey.recommend4me.source.TypeStore
 import io.github.vlsergey.recommend4me.task.Tasks
+import io.github.vlsergey.recommend4me.value.ValueKey
 import io.github.vlsergey.recommend4me.work.Works
 import io.github.vlsergey.recommend4me.worklist.ListIndexes
 import io.github.vlsergey.recommend4me.worklist.ListModelValues
@@ -150,13 +151,13 @@ class EveryWork(
                     .mapNotNull { (source, ids) -> type.source(source)?.let { source to it.items.facetsOf(ids) } }
                     .toMap()
             laps.lap("values", members.size)
-            val given = HashMap<ItemKey, Map<String, List<String>>>()
+            val given = HashMap<ItemKey, Map<String, List<ValueKey>>>()
             val items = idsOf.flatMap { (source, ids) ->
                 val of = type.source(source) ?: return@flatMap emptyList()
                 // The items of the works of several not among the portion's, read by their ids
                 val known = ids.mapNotNull { heads[ItemKey(source, it)] }.takeIf { it.size == ids.size }
                 val read = values[source]
-                val told = HashMap<Long, Map<String, List<String>>>()
+                val told = HashMap<Long, Map<String, List<ValueKey>>>()
                 reader
                     .readItems(
                         of,
@@ -165,7 +166,7 @@ class EveryWork(
                         known ?: of.items.keysOf(ids),
                         laps.within("$source:"),
                         read,
-                        kept = if (kept) index.written { ListModelValues.of(it, source, ids) } else null,
+                        kept = if (kept) index.written { ListModelValues.of(it, of, ids) } else null,
                         given = told,
                     )
                     .also { told.forEach { (id, v) -> given[ItemKey(source, id)] = v } }
@@ -207,5 +208,5 @@ class WorkPortion(
     val catalogue: Catalogue,
     val own: Map<ItemKey, CatalogueItem>,
     val manners: TypeManners,
-    private val given: Map<ItemKey, Map<String, List<String>>>,
+    private val given: Map<ItemKey, Map<String, List<ValueKey>>>,
 )

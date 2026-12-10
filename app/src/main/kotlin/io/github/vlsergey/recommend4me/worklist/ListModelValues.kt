@@ -2,6 +2,8 @@ package io.github.vlsergey.recommend4me.worklist
 
 import io.github.vlsergey.recommend4me.database.worklist.tables.references.ITEM_MODEL
 import io.github.vlsergey.recommend4me.item.ItemKey
+import io.github.vlsergey.recommend4me.source.SourceStore
+import io.github.vlsergey.recommend4me.value.ValueKey
 import org.jooq.DSLContext
 
 /**
@@ -13,19 +15,24 @@ import org.jooq.DSLContext
  * works).
  */
 object ListModelValues {
-    /** Of the items [ids] of the [source]: item to facet to values; an item of none, or of no row, left out. */
-    fun of(db: DSLContext, source: String, ids: Collection<Long>): Map<Long, Map<String, List<String>>> {
+    /**
+     * Of the items [ids] of the source [s]: item to facet to values, each a value of its facet's kind
+     * ([io.github.vlsergey.recommend4me.value.ValueKinds]) — a row whose key is none left out —; an item of none, or of
+     * no row, left out.
+     */
+    fun of(db: DSLContext, s: SourceStore, ids: Collection<Long>): Map<Long, Map<String, List<ValueKey>>> {
         if (ids.isEmpty()) return emptyMap()
-        val out = HashMap<Long, HashMap<String, MutableList<String>>>()
+        val out = HashMap<Long, HashMap<String, MutableList<ValueKey>>>()
         val m = ITEM_MODEL
-        ListAmong.of(db, ids.map { ItemKey(source, it).toString() }) {
+        ListAmong.of(db, ids.map { ItemKey(s.id, it).toString() }) {
             db.select(m.ITEM_KEY, m.FACET, m.VALUE_KEY)
                 .from(m)
                 .where(ListAmong.keyIn(m.ITEM_KEY))
                 .orderBy(m.ITEM_KEY, m.FACET, m.POS)
                 .fetch { r ->
-                    out.getOrPut(ItemKey.parse(r.value1()!!).id) { HashMap() }.getOrPut(r.value2()!!) { ArrayList() } +=
-                        r.value3()!!
+                    val facet = r.value2()!!
+                    val value = s.kinds.read(facet, r.value3()!!) ?: return@fetch
+                    out.getOrPut(ItemKey.parse(r.value1()!!).id) { HashMap() }.getOrPut(facet) { ArrayList() } += value
                 }
         }
         return out

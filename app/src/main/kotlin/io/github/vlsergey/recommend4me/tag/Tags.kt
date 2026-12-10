@@ -6,6 +6,7 @@ import io.github.vlsergey.recommend4me.item.ItemKey
 import io.github.vlsergey.recommend4me.item.WorkChangeEvent
 import io.github.vlsergey.recommend4me.plugin.Plugins
 import io.github.vlsergey.recommend4me.rating.Grades
+import io.github.vlsergey.recommend4me.value.ValueKey
 import io.github.vlsergey.recommend4me.work.WorkClusters
 import java.time.Instant
 import kotlin.concurrent.withLock
@@ -197,7 +198,6 @@ class Tags(
     fun itemsOf(scope: TagScope, facet: String, keys: Collection<String>): Set<ItemKey> {
         val ids = keys.mapNotNull(TagRepository::idOf).toSet()
         if (ids.isEmpty()) return emptySet()
-        val wanted = keys.toSet()
         val sites = scope.tags.stats.siteTags(Which.of(ids)).groupBy({ it.site.source }, { it.site.tag })
         return scope.sources
             .flatMap { s ->
@@ -206,7 +206,11 @@ class Tags(
                         .siteFacetOf(s, facet)
                         ?.let { f -> sites[s.id]?.let { s.items.itemsWith(f, it).values.flatten() } }
                         .orEmpty()
-                val byUser = s.corrections.onValues.facetsWith(facet, wanted).filter { it.added }.map { it.itemId }
+                val byUser =
+                    s.corrections.onValues
+                        .facetsWith(facet, ids.map(ValueKey::Tag))
+                        .filter { it.added }
+                        .map { it.itemId }
                 (bySite + byUser).map { ItemKey(s.id, it) }
             }
             .toSet()
@@ -233,7 +237,7 @@ class Tags(
      */
     fun namingOf(scope: TagScope, ids: Collection<Long>): Naming {
         val links = scope.tags.relations.parents(Which.of(ids))
-        val related = (links.keys + links.values.flatten()).mapNotNull(TagRepository::idOf)
+        val related = links.keys + links.values.flatten()
         val all = (ids + related).distinct()
         return Naming(
             stats(scope, Which.of(all)),

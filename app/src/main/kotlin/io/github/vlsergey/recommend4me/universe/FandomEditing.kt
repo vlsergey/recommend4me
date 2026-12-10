@@ -5,6 +5,7 @@ import io.github.vlsergey.recommend4me.item.WorkChangeEvent
 import io.github.vlsergey.recommend4me.refusal.Refusal
 import io.github.vlsergey.recommend4me.source.SourceStore
 import io.github.vlsergey.recommend4me.source.Stores
+import io.github.vlsergey.recommend4me.value.ValueKey
 import java.time.Instant
 import org.slf4j.LoggerFactory
 import org.springframework.context.ApplicationEventPublisher
@@ -80,7 +81,7 @@ class FandomEditing(
         val kept = FandomRepository.value(into)
         sources().forEach { s ->
             val moved =
-                s.corrections.moveFacetValues(UniverseFacet.KEY, gone, kept) +
+                s.corrections.moveFacetValues(UniverseFacet.KEY, gone.map(ValueKey::Word), ValueKey.Word(kept)) +
                     s.unknowns.moveFacetValues(UniverseFacet.KEY, gone, kept)
             if (moved.isNotEmpty()) events.publishEvent(WorkChangeEvent(s.id, moved.toList()))
         }

@@ -1,5 +1,6 @@
 package io.github.vlsergey.recommend4me.suggestion
 
+import io.github.vlsergey.recommend4me.value.ValueKey
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -10,7 +11,9 @@ import kotlin.test.assertTrue
 class FewChancesTest {
 
     private val chances =
-        listOf("a" to 0.9, "b" to 0.2, "c" to 0.6).map { (k, c) -> Chance(1, "tags", k, had = k == "a", chance = c) }
+        listOf("a" to 0.9, "b" to 0.2, "c" to 0.6).map { (k, c) ->
+            Chance(1, "tags", ValueKey.Word(k), had = k == "a", chance = c)
+        }
 
     @Test
     fun `read by value as a table of the same chances`() {
@@ -20,11 +23,11 @@ class FewChancesTest {
         assertEquals(few, table)
         assertEquals(table.hashCode(), few.hashCode())
         assertEquals(3, few.size)
-        assertEquals(chances[2], few["c"])
-        assertNull(few["d"])
-        assertTrue("b" in few)
-        assertFalse("d" in few)
-        assertEquals(setOf("a", "b", "c"), few.keys)
+        assertEquals(chances[2], few[ValueKey.Word("c")])
+        assertNull(few[ValueKey.Word("d")])
+        assertTrue(ValueKey.Word("b") in few)
+        assertFalse(ValueKey.Word("d") in few)
+        assertEquals(setOf("a", "b", "c"), few.keys.map { it.text }.toSet())
         assertEquals(chances, few.values.toList())
         assertEquals(ModelValues.given(table), ModelValues.given(few))
     }
@@ -33,6 +36,6 @@ class FewChancesTest {
     fun `none is an empty map`() {
         val few = FewChances(emptyArray())
         assertTrue(few.isEmpty())
-        assertEquals(emptyMap<String, Chance>(), few)
+        assertEquals(emptyMap<ValueKey, Chance>(), few)
     }
 }

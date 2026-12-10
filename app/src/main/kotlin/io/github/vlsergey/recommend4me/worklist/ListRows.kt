@@ -15,6 +15,7 @@ import io.github.vlsergey.recommend4me.source.FacetRole
 import io.github.vlsergey.recommend4me.source.SourceStore
 import io.github.vlsergey.recommend4me.text.TextForm
 import io.github.vlsergey.recommend4me.universe.UniverseFacet
+import io.github.vlsergey.recommend4me.value.ValueKey
 import io.github.vlsergey.recommend4me.work.WorkClusters
 import java.time.Instant
 
@@ -130,7 +131,7 @@ internal object ListRows {
         s: SourceStore,
         ids: Collection<Long>,
         clusters: WorkClusters,
-        model: Map<Long, Map<String, List<String>>>,
+        model: Map<Long, Map<String, List<ValueKey>>>,
         predicted: Map<Long, Predicted>,
         stages: (Long) -> WorkStages = { WorkStages.NONE },
     ): List<ListRow> {
@@ -168,7 +169,7 @@ internal object ListRows {
                 facets = facets.mapValues { (_, byItem) -> byItem[id].orEmpty() },
                 numbers = numbers[id].orEmpty(),
                 title = titles[id].orEmpty(),
-                model = model[id].orEmpty(),
+                model = model[id].orEmpty().mapValues { (_, values) -> values.map { it.text } },
                 stages = stages(id),
                 dates = itemDates[id].orEmpty() + workDates[id].orEmpty(),
                 texts = texts[id].orEmpty(),
@@ -229,7 +230,7 @@ internal object ListRows {
     fun facetsOf(
         s: SourceStore,
         ids: Collection<Long>,
-        model: Map<Long, Map<String, List<String>>>,
+        model: Map<Long, Map<String, List<ValueKey>>>,
         /** The user's answers on the facets of the items, read by the caller already; read now when not. */
         answers: Map<Long, List<FacetCorrection>>? = null,
     ): Map<String, Map<Long, List<String>>> {
@@ -247,7 +248,7 @@ internal object ListRows {
         val complete = s.corrections.completeOf(ids)
         // The drafts of the layer — the site's words bound to the layer's values, a site's tag to a tag — given as the
         // model's are, before any model is fitted
-        val drafts = HashMap<String, HashMap<Long, MutableList<String>>>()
+        val drafts = HashMap<String, HashMap<Long, MutableList<ValueKey>>>()
         WorkDrafts.of(s, ids, site).forEach { (id, own) ->
             own.forEach { d -> drafts.getOrPut(d.facet) { HashMap() }.getOrPut(id) { ArrayList() } += d.key }
         }
@@ -258,7 +259,8 @@ internal object ListRows {
             (site.keys + modelled + drafted.keys + corrections.keys).forEach { id ->
                 val given = drafted[id].orEmpty() + model[id]?.get(def.key).orEmpty()
                 val all = def.key in complete[id].orEmpty()
-                val shown = shown(def, site[id]?.get(def.key).orEmpty(), given, corrections[id], all)
+                val own = s.kinds.of(def.key).readAll(site[id]?.get(def.key).orEmpty())
+                val shown = shown(def, own, given, corrections[id], all).map { it.text }
                 if (shown.isNotEmpty()) byItem[id] = shown
             }
             FeatureNames.facetId(s.source, def) to byItem
@@ -273,11 +275,11 @@ internal object ListRows {
      */
     private fun shown(
         def: FacetDef,
-        site: List<String>,
-        given: List<String>,
+        site: List<ValueKey>,
+        given: List<ValueKey>,
         own: List<FacetCorrection>?,
         allNamed: Boolean,
-    ): List<String> {
+    ): List<ValueKey> {
         val mine = own.orEmpty().filter { it.facet == def.key }
         val confirmed = mine.filter { it.added }.mapTo(HashSet()) { it.key }
         val values = (site + if (allNamed) given.filter { it in confirmed } else given).distinct()

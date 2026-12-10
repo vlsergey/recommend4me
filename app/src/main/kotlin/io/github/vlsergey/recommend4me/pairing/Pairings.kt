@@ -9,6 +9,7 @@ import io.github.vlsergey.recommend4me.source.TypeStore
 import io.github.vlsergey.recommend4me.suggestion.FacetSuggestions
 import io.github.vlsergey.recommend4me.universe.UniverseFacet
 import io.github.vlsergey.recommend4me.universe.UniverseFacets
+import io.github.vlsergey.recommend4me.value.ValueKey
 import io.github.vlsergey.recommend4me.worklist.ListFacetValues
 import io.github.vlsergey.recommend4me.worklist.ListIndexes
 import org.springframework.http.HttpStatus
@@ -60,8 +61,8 @@ class Pairings(
                 // The answers on the pairings alone, by the index of the values; of one pairing, by its key
                 val answers =
                     if (one == null) s.corrections.onValues.ofFacet(UniverseFacets.PAIRINGS)
-                    else s.corrections.onValues.facetsWith(UniverseFacets.PAIRINGS, listOf(one))
-                answers.forEach { c -> (if (c.added) out.yes else out.no).merge(c.key, 1, Int::plus) }
+                    else s.corrections.onValues.facetsWith(UniverseFacets.PAIRINGS, listOf(ValueKey.Word(one)))
+                answers.forEach { c -> (if (c.added) out.yes else out.no).merge(c.key.text, 1, Int::plus) }
                 val unknown =
                     if (one == null) s.unknowns.ofFacet(UniverseFacets.PAIRINGS)
                     else s.unknowns.ofValue(UniverseFacets.PAIRINGS, one)

@@ -26,16 +26,14 @@ class KeyedLinksTest {
             tags.relations.setParent(animal, creature, true, now)
             tags.relations.setParent(cat, animal, true, now)
             tags.relations.setParent(kitten, cat, true, now)
-            fun key(id: Long) = TagRepository.key(id)
-
-            val links = tags.relations.keyed().around(up = listOf(key(cat)), down = listOf(key(animal)))
+            val links = tags.relations.keyed().around(up = listOf(cat), down = listOf(animal))
             val hierarchy = TagHierarchy(links)
             // Up from the cat, its every ancestor
-            assertEquals(setOf(key(animal), key(creature)), hierarchy.ancestors(key(cat)))
+            assertEquals(setOf(animal, creature), hierarchy.ancestors(cat))
             // Down from the animal, its every descendant
-            assertEquals(setOf(key(cat), key(kitten)), hierarchy.descendants(key(animal)))
+            assertEquals(setOf(cat, kitten), hierarchy.descendants(animal))
             // A tag asked neither way, none
-            assertEquals(emptySet(), hierarchy.ancestors(key(plant)))
+            assertEquals(emptySet(), hierarchy.ancestors(plant))
         }
     }
 }

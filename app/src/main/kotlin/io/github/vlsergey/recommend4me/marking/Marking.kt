@@ -74,7 +74,7 @@ class Marking(
     /** The user's words on the [value] of the [facet] of the source's works, by the index of the values. */
     private fun saidOf(s: SourceStore, facet: String, value: String): Map<Long, MarkVerdict> {
         val answers =
-            s.corrections.onValues.facetsWith(facet, listOf(value)).associate {
+            s.corrections.onValues.facetsWith(facet, listOfNotNull(s.kinds.read(facet, value))).associate {
                 it.itemId to if (it.added) MarkVerdict.YES else MarkVerdict.NO
             }
         return s.unknowns.ofValue(facet, value).associate { it.itemId to MarkVerdict.UNKNOWN } + answers
@@ -263,10 +263,11 @@ class Marking(
         val store = storeOf(source, item, facet, value) ?: return false
         // A value of the tags is a tag's number: refused when it is none
         val tag = if (facet in store.tagFacets) answering.tagOf(store, value) else null
-        val had = store.corrections.facetsOf(item).any { it.facet == facet && it.key == value }
+        val key = store.kinds.read(facet, value)
+        val had = store.corrections.facetsOf(item).any { it.facet == facet && it.key == key }
         when (verdict) {
             MarkVerdict.YES -> {
-                answering.refuseUnderRejected(store, item, facet, value)
+                tag?.let { answering.refuseUnderRejected(store, item, facet, it) }
                 val characters =
                     if (facet == UniverseFacets.PAIRINGS) charactersOf(facet, value).orEmpty() else emptyList()
                 answering.answered(
@@ -280,7 +281,7 @@ class Marking(
                 }
             }
             MarkVerdict.NO -> {
-                answering.refuseImplied(store, item, facet, value)
+                tag?.let { answering.refuseImplied(store, item, facet, it) }
                 answering.answered(store, item, listOf(facet)) {
                     answering.writeMarked(store, item, facet, value, tag, false)
                     store.unknowns.forget(item, facet, value)
@@ -305,7 +306,8 @@ class Marking(
         val tag =
             if (facet in store.tagFacets) TagRepository.idOf(value) ?: Refusal.NO_SUCH_TAG.notFound("No tag $value")
             else null
-        val had = store.corrections.facetsOf(item).any { it.facet == facet && it.key == value }
+        val key = store.kinds.read(facet, value)
+        val had = store.corrections.facetsOf(item).any { it.facet == facet && it.key == key }
         answering.answered(store, item, if (had) listOf(facet) else emptyList()) {
             answering.unsetMarked(store, item, facet, value, tag)
             store.unknowns.forget(item, facet, value)

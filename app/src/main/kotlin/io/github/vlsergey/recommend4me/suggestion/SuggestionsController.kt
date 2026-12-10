@@ -13,7 +13,6 @@ import io.github.vlsergey.recommend4me.refusal.Refusal
 import io.github.vlsergey.recommend4me.search.Search
 import io.github.vlsergey.recommend4me.source.SourceStore
 import io.github.vlsergey.recommend4me.source.Stores
-import io.github.vlsergey.recommend4me.tag.TagRepository
 import io.github.vlsergey.recommend4me.universe.FandomRepository
 import io.github.vlsergey.recommend4me.universe.NameSpellings
 import io.github.vlsergey.recommend4me.universe.UniverseFacet
@@ -27,16 +26,16 @@ fun ItemFacetSuggestions.toApi(store: SourceStore) =
         facet = facet.key,
         labelKey = I18nKeys.facetLabel(store.id, facet),
         suggested =
-            store.descriptions(facet.key, suggested.map { it.key }).let { described ->
+            store.descriptions(facet.key, suggested.map { it.key.text }).let { described ->
                 suggested.map {
                     SuggestedValue(
-                        key = it.key,
-                        name = names[it.key] ?: it.key,
+                        key = it.key.text,
+                        name = names[it.key] ?: it.key.text,
                         chance = it.chance,
-                        nameKey = store.nameKey(facet.key, it.key),
-                        description = described[it.key],
+                        nameKey = store.nameKey(facet.key, it.key.text),
+                        description = described[it.key.text],
                         // Of the tags, the number an answer names the tag by
-                        tag = if (facet.key in store.tagFacets) TagRepository.idOf(it.key) else null,
+                        tag = it.key.tag,
                     )
                 }
             },
@@ -88,38 +87,36 @@ class SuggestionsController(
     ): List<Candidate> {
         // A universe and a character are entries of a catalogue: their pages there, as the dictionary keeps them
         val type = stores.typeOf(source)
-        val pages =
-            if (type.type.universes && facet in PAGED)
-                UniverseFacet.pages(type.universes, found.candidates.map { it.key })
-            else emptyMap()
+        val keys = found.candidates.map { it.key.text }
+        val pages = if (type.type.universes && facet in PAGED) UniverseFacet.pages(type.universes, keys) else emptyMap()
         // And what it says of them: told apart by it when the names are alike
-        val described = store.descriptions(facet, found.candidates.map { it.key })
+        val described = store.descriptions(facet, keys)
         // And every name it goes by: found by any of them, as the work may name it
-        val named = store.allNames(facet, found.candidates.map { it.key })
+        val named = store.allNames(facet, keys)
         // And how else they are spelled: a character, a pairing found as a site spells its Japanese names
         val spelled = facet in SPELLED
         // Of the tags, the group of each and the universe it is of, by their keys: a tag not in the dictionary — merged
         // into another since the model kept was fitted — has none, and is no candidate
         val ofTags = facet in store.tagFacets
         val sorts =
-            if (!ofTags) emptyMap()
-            else store.tags.sorts.of(Which.of(found.candidates.mapNotNull { TagRepository.idOf(it.key) }))
-        val kept = found.candidates.filter { !ofTags || TagRepository.idOf(it.key)?.let(sorts::containsKey) == true }
+            if (!ofTags) emptyMap() else store.tags.sorts.of(Which.of(found.candidates.mapNotNull { it.key.tag }))
+        val kept = found.candidates.filter { !ofTags || it.key.tag?.let(sorts::containsKey) == true }
         return kept.map {
-            val sort = TagRepository.idOf(it.key)?.let(sorts::get)
-            val name = found.names[it.key] ?: it.key
-            val names = named[it.key]?.let { all -> (listOf(name) + all).distinct() }
+            val key = it.key.text
+            val sort = it.key.tag?.let(sorts::get)
+            val name = found.names[it.key] ?: key
+            val names = named[key]?.let { all -> (listOf(name) + all).distinct() }
             Candidate(
-                key = it.key,
+                key = key,
                 // Of the tags, the number an answer names the tag by
-                tag = if (ofTags) TagRepository.idOf(it.key) else null,
+                tag = it.key.tag,
                 name = name,
-                nameKey = store.nameKey(facet, it.key),
+                nameKey = store.nameKey(facet, key),
                 chance = it.chance,
                 mentions = it.mentions,
                 named = it.named.takeIf { n -> n },
-                url = pages[it.key],
-                description = described[it.key],
+                url = pages[key],
+                description = described[key],
                 names = names,
                 spellings = if (spelled) NameSpellings.of(names ?: listOf(name)) else null,
                 group = sort?.let { s -> TagGroupKey.forValue(s.group) },

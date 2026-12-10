@@ -8,6 +8,7 @@ import io.github.vlsergey.recommend4me.source.Stores
 import io.github.vlsergey.recommend4me.universe.CharactersRead
 import io.github.vlsergey.recommend4me.universe.UniverseFacet
 import io.github.vlsergey.recommend4me.universe.UniverseFacets
+import io.github.vlsergey.recommend4me.value.ValueKey
 import org.springframework.stereotype.Component
 
 /**
@@ -121,9 +122,11 @@ internal class UniverseVocabularies(private val stores: Stores) {
             .filter { it.facet == UniverseFacets.KIND }
             .groupBy { it.itemId }
             .forEach { (id, own) ->
+                val site = kinds[id].orEmpty().map(ValueKey::Word)
                 kinds[id] =
-                    Corrected.facets(mapOf(UniverseFacets.KIND to kinds[id].orEmpty()), own)[UniverseFacets.KIND]
-                        .orEmpty()
+                    Corrected.facets(mapOf(UniverseFacets.KIND to site), own)[UniverseFacets.KIND].orEmpty().map {
+                        it.text
+                    }
             }
         return kinds
     }

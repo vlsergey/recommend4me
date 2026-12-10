@@ -14,6 +14,7 @@ import io.github.vlsergey.recommend4me.task.Task
 import io.github.vlsergey.recommend4me.task.TaskCursor
 import io.github.vlsergey.recommend4me.task.Tasks
 import io.github.vlsergey.recommend4me.textvector.WorkTextVectorFillEvent
+import io.github.vlsergey.recommend4me.value.ValueKey
 import io.github.vlsergey.recommend4me.work.WorkClusters
 import io.github.vlsergey.recommend4me.work.Works
 import org.slf4j.LoggerFactory
@@ -163,10 +164,10 @@ class WorkFields(
         index: ListIndex,
         scope: WorkScope,
         clusters: WorkClusters,
-        fresh: Map<Long, Map<String, List<String>>>,
+        fresh: Map<Long, Map<String, List<ValueKey>>>,
         ids: List<Long>,
     ): Int {
-        val kept = index.written { ListModelValues.of(it, s.id, ids) }
+        val kept = index.written { ListModelValues.of(it, s, ids) }
         val other = ids.filter { id -> asSets(fresh[id]) != asSets(kept[id]) }
         if (other.isNotEmpty()) {
             val (predicted, written) =
@@ -194,7 +195,7 @@ class WorkFields(
         private val STAGE = WorkStage.FIELDS
 
         /** The values of every facet as sets: their order is no change. */
-        private fun asSets(values: Map<String, List<String>>?): Map<String, Set<String>> =
+        private fun asSets(values: Map<String, List<ValueKey>>?): Map<String, Set<ValueKey>> =
             values.orEmpty().mapValues { it.value.toSet() }.filterValues { it.isNotEmpty() }
     }
 }

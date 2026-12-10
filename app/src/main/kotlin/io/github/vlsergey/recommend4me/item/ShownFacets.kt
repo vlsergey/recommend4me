@@ -16,10 +16,10 @@ import io.github.vlsergey.recommend4me.source.FacetDef
 import io.github.vlsergey.recommend4me.source.SourceStore
 import io.github.vlsergey.recommend4me.suggestion.ModelValues
 import io.github.vlsergey.recommend4me.tag.TagHierarchy
-import io.github.vlsergey.recommend4me.tag.TagRepository
 import io.github.vlsergey.recommend4me.tag.TagSort
 import io.github.vlsergey.recommend4me.universe.FandomRepository
 import io.github.vlsergey.recommend4me.universe.UniverseFacet
+import io.github.vlsergey.recommend4me.value.ValueKey
 
 /**
  * THE FACETS OF ONE WORK AS THE INTERFACE SHOWS THEM ([WorkValueReader.facets]): every value with its name, the user's
@@ -30,7 +30,7 @@ internal class ShownFacets(
     private val store: SourceStore,
     private val work: WorkValues,
     private val corrections: List<FacetCorrection>,
-    private val names: Map<String, Map<String, String>>,
+    private val names: Map<String, Map<ValueKey, String>>,
     private val sources: Map<String, List<SiteSaid>>,
     /** The facets shown with no value too: a value can be added to them. */
     private val empty: (FacetDef) -> Boolean,
@@ -55,13 +55,13 @@ internal class ShownFacets(
     private val single = store.schema.facets.filter { it.single }.map { it.key }.toSet()
     private val plain = Corrected.facets(base, corrections, single)
     private val corrected = TagHierarchy.corrected(base, corrections + byMarks, hierarchies, single)
-    private val said = corrections.filter { it.added }.groupBy({ it.facet }, { it.key })
+    private val said = corrections.filter { it.added }.groupBy({ it.facet }, { it.key.text })
 
     /**
      * The [values] with those the list keeps the work given ([WorkValues.given]) — but a value the user added: the
      * user's word, not the model's.
      */
-    private fun withGiven(values: Map<String, List<String>>): Map<String, List<String>> {
+    private fun withGiven(values: Map<String, List<ValueKey>>): Map<String, List<ValueKey>> {
         val given = work.given ?: return values
         val added = corrections.filter { it.added }.map { it.facet to it.key }.toSet()
         val out = LinkedHashMap(values)
@@ -83,13 +83,15 @@ internal class ShownFacets(
                 ?.let { h ->
                     corrections
                         .filter { it.facet == def.key && !it.added }
-                        .flatMap { listOf(it.key) + h.descendants(it.key) }
+                        .flatMap { c -> listOf(c.key) + c.key.tag?.let(h::descendants).orEmpty().map(ValueKey::Tag) }
                         .toSet()
                 }
                 .orEmpty()
         private val implied = corrected[def.key].orEmpty().toSet() - plain[def.key].orEmpty().toSet()
         // A character of the work's other facet of characters is not shown here at all
-        private val out = UniverseFacet.leftOut(def.key, { corrected[it].orEmpty() }, { said[it].orEmpty() })
+        private val out =
+            UniverseFacet.leftOut(def.key, { f -> corrected[f].orEmpty().map { it.text } }, { said[it].orEmpty() })
+                .mapNotNullTo(HashSet()) { store.kinds.read(def.key, it) }
         private val siteKeys = work.site[def.key].orEmpty().toSet()
         private val bySite = work.bySite[def.key].orEmpty()
         private val fromSite = bySite.keys
@@ -114,9 +116,7 @@ internal class ShownFacets(
             else
                 store.tags.sorts.of(
                     Which.of(
-                        (corrected[def.key].orEmpty() + answered + fromSite + own.keys)
-                            .mapNotNull(TagRepository::idOf)
-                            .distinct()
+                        (corrected[def.key].orEmpty() + answered + fromSite + own.keys).mapNotNull { it.tag }.distinct()
                     )
                 )
         private val keys = (corrected[def.key].orEmpty() - out).filter { offerable(it) && inDictionary(it) }
@@ -132,14 +132,14 @@ internal class ShownFacets(
         private val offered = if (offers()) offeredValues() else emptyList()
 
         /** A value shown to mark: none the user ignores, the site's or not, but those answered on. */
-        private fun offerable(key: String) = key !in ignored || key in answered
+        private fun offerable(key: ValueKey) = key !in ignored || key in answered
 
         /**
          * Whether the value [key] is one the work is shown or offered with at all: of a facet of tags, a tag of the
          * dictionary ([sorts]) — never a word answered before the tags were normative, nor a tag merged into another
          * since the model kept was fitted, which names it till it is fitted again.
          */
-        private fun inDictionary(key: String) = !ofTags || TagRepository.idOf(key)?.let(sorts::containsKey) == true
+        private fun inDictionary(key: ValueKey) = !ofTags || key.tag?.let(sorts::containsKey) == true
 
         /**
          * Whether the facet offers values to add: one of the layer the model works out, not said to have no other
@@ -157,9 +157,9 @@ internal class ShownFacets(
          * hidden; then the likeliest values the work is not shown with, the user has not answered on and the site does
          * not give — to make at least so many.
          */
-        private fun offeredValues(): List<String> {
+        private fun offeredValues(): List<ValueKey> {
             val shown = keys.toSet()
-            fun open(key: String) = key !in out && key !in negated && key !in ignored && inDictionary(key)
+            fun open(key: ValueKey) = key !in out && key !in negated && key !in ignored && inDictionary(key)
             val ofSites =
                 fromSite
                     .filter { it !in shown && it !in answered && open(it) }
@@ -187,16 +187,16 @@ internal class ShownFacets(
             // The names of the values the caller did not read — a site's tags bound to tags of the layer
             // offered, a tag above one of the work's — in one read
             val unnamed = (keys + offered).filter { names[def.key]?.containsKey(it) != true }
-            val more = if (unnamed.isEmpty()) emptyMap() else store.names(def.key, unnamed)
-            fun name(key: String) = names[def.key]?.get(key) ?: more[key] ?: added[key] ?: key
+            val more = if (unnamed.isEmpty()) emptyMap() else store.namesOfValues(def.key, unnamed)
+            fun name(key: ValueKey) = names[def.key]?.get(key) ?: more[key] ?: added[key] ?: key.text
             // What the catalogue says of a universe or a character shown: of those not read already, one read of the
             // facet's
             val given = described[def.key].orEmpty()
-            val read = store.descriptions(def.key, (keys + offered + removed).filter { it !in given })
+            val read = store.descriptions(def.key, (keys + offered + removed).map { it.text }.filter { it !in given })
             // Of a facet of tags, the group of every tag shown and the universe it is of ([sorts])
-            fun info(key: String, corrected: FacetValueInfo.Corrected?, offer: Boolean = false) =
-                valueInfo(key, name(key), given[key] ?: read[key], corrected, offer)
-                    .withSort(TagRepository.idOf(key)?.let(sorts::get))
+            fun info(key: ValueKey, corrected: FacetValueInfo.Corrected?, offer: Boolean = false) =
+                valueInfo(key, name(key), given[key.text] ?: read[key.text], corrected, offer)
+                    .withSort(key.tag?.let(sorts::get))
             return ItemFacet(
                 facet = def.key,
                 labelKey = I18nKeys.facetLabel(store.id, def),
@@ -221,7 +221,7 @@ internal class ShownFacets(
          * word or the model gave it — the model even when the user's answer has since made it the work's own, no longer
          * the model's to give.
          */
-        private fun answerOn(key: String): FacetValueInfo.Corrected? {
+        private fun answerOn(key: ValueKey): FacetValueInfo.Corrected? {
             val given = key in had || own[key]?.let { it.likely == true || it.draftedFrom != null } == true
             return when {
                 key !in added -> null
@@ -232,7 +232,7 @@ internal class ShownFacets(
 
         /** One value as shown: [corrected] the user's word on it, [offer] whether it is offered to add. */
         private fun valueInfo(
-            key: String,
+            key: ValueKey,
             name: String,
             description: String?,
             corrected: FacetValueInfo.Corrected?,
@@ -241,11 +241,11 @@ internal class ShownFacets(
             // Drafted, unanswered: the site's value it was drafted from, not the model's word
             val draftedFrom = work.chances?.get(def.key)?.get(key)?.draftedFrom?.takeIf { corrected == null && !offer }
             return FacetValueInfo(
-                key = key,
+                key = key.text,
                 // Of the tags, the number an answer names the tag by
-                tag = if (ofTags) TagRepository.idOf(key) else null,
+                tag = key.tag,
                 name = name,
-                nameKey = store.nameKey(def.key, key),
+                nameKey = store.nameKey(def.key, key.text),
                 corrected = corrected,
                 chance = own[key]?.chance,
                 likely = own[key]?.likely,
@@ -258,7 +258,7 @@ internal class ShownFacets(
                 impliedByAnswer = (key in implied && key in impliedByAnswer).takeIf { it },
                 description = description,
                 saidBy = saidBy[key].takeIf { corrected != null },
-                marks = shownMarks.of(def.key, key),
+                marks = shownMarks.of(def.key, key.text),
             )
         }
 
@@ -282,7 +282,7 @@ internal class ShownFacets(
                     compareBy<FacetValueInfo> { if (it.offered != true) 0 else if (it.fromSite == true) 1 else 2 }
                         .thenByDescending { it.chance ?: -1.0 }
                 )
-                .let { sorted -> hierarchy?.parentsFirst(sorted) { it.key } ?: sorted }
+                .let { sorted -> hierarchy?.parentsFirst(sorted) { it.tag } ?: sorted }
 
         /** Of a scale every step, with the model's chance of it and whether the site lets it; null of no scale. */
         private fun steps(): List<ScaleStep>? =
@@ -296,7 +296,7 @@ internal class ShownFacets(
                             v.modelName,
                             allowed.isEmpty() || v.key in allowed,
                             I18nKeys.standardValueOf(scale, v.key),
-                            own[v.key]?.chance,
+                            store.kinds.read(def.key, v.key)?.let(own::get)?.chance,
                         )
                     }
                 }

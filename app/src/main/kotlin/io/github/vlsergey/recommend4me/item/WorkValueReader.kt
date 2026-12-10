@@ -10,6 +10,7 @@ import io.github.vlsergey.recommend4me.source.SourceStore
 import io.github.vlsergey.recommend4me.source.TypeStore
 import io.github.vlsergey.recommend4me.suggestion.Chance
 import io.github.vlsergey.recommend4me.suggestion.FacetSuggestions
+import io.github.vlsergey.recommend4me.value.ValueKey
 import io.github.vlsergey.recommend4me.work.WorkClusters
 import org.springframework.stereotype.Component
 
@@ -20,8 +21,8 @@ import org.springframework.stereotype.Component
  */
 class MembersRead(
     val facets: Map<ItemKey, Map<String, List<String>>>,
-    val chances: Map<ItemKey, Map<String, Map<String, Chance>>>,
-    val given: Map<ItemKey, Map<String, List<String>>>? = null,
+    val chances: Map<ItemKey, Map<String, Map<ValueKey, Chance>>>,
+    val given: Map<ItemKey, Map<String, List<ValueKey>>>? = null,
 )
 
 /**
@@ -40,7 +41,7 @@ class WorkValueReader(private val suggestions: FacetSuggestions) {
         store: SourceStore,
         work: WorkValues,
         corrections: List<FacetCorrection>,
-        names: Map<String, Map<String, String>>,
+        names: Map<String, Map<ValueKey, String>>,
         sources: Map<String, List<SiteSaid>> = emptyMap(),
         /** The facets shown with no value too: a value can be added to them. */
         empty: (FacetDef) -> Boolean = { false },
@@ -71,7 +72,7 @@ class WorkValueReader(private val suggestions: FacetSuggestions) {
         clusters: WorkClusters,
         key: ItemKey,
         site: Map<String, List<String>>,
-        chances: Map<String, Map<String, Chance>>?,
+        chances: Map<String, Map<ValueKey, Chance>>?,
         wanted: Collection<String>? = null,
         /** The work's other items read already, with those of other works: read here when not. */
         read: MembersRead? = null,
@@ -86,7 +87,14 @@ class WorkValueReader(private val suggestions: FacetSuggestions) {
             .forEach { (source, items) ->
                 type.source(source)?.let { s -> sites.read(s, source, items, key, site, layer) }
             }
-        val own = WorkValues(site, chances, sites.bySite, sites.lets, read?.given?.let { it[key].orEmpty() })
+        val own =
+            WorkValues(
+                store.kinds.keysOf(site),
+                chances,
+                sites.bySite,
+                sites.lets,
+                read?.given?.let { it[key].orEmpty() },
+            )
         val others = members.drop(1)
         return if (others.isEmpty()) own
         else withOthers(store, others, own, wanted, read ?: membersRead(type, others, wanted))
@@ -105,7 +113,7 @@ class WorkValueReader(private val suggestions: FacetSuggestions) {
         laps: Laps = Laps(),
     ): MembersRead {
         val facets = HashMap<ItemKey, Map<String, List<String>>>()
-        val chances = HashMap<ItemKey, Map<String, Map<String, Chance>>>()
+        val chances = HashMap<ItemKey, Map<String, Map<ValueKey, Chance>>>()
         members
             .groupBy { it.source }
             .forEach { (source, items) ->
@@ -140,7 +148,7 @@ class WorkValueReader(private val suggestions: FacetSuggestions) {
         val likely = HashMap(work.chances.orEmpty())
         val given = work.given?.let { LinkedHashMap(it) }
         others.forEach { m ->
-            val theirs = read.facets[m].orEmpty()
+            val theirs = store.kinds.keysOf(read.facets[m].orEmpty())
             val made = read.chances[m].orEmpty()
             val kept = read.given?.get(m).orEmpty()
             worked.forEach { facet -> theirs[facet]?.let { values[facet] = (values[facet].orEmpty() + it).distinct() } }
@@ -152,7 +160,11 @@ class WorkValueReader(private val suggestions: FacetSuggestions) {
     }
 
     /** Of the [facet], each of the chances [made] by another item put in [likely] where likelier than its own. */
-    private fun likelier(likely: MutableMap<String, Map<String, Chance>>, facet: String, made: Map<String, Chance>) {
+    private fun likelier(
+        likely: MutableMap<String, Map<ValueKey, Chance>>,
+        facet: String,
+        made: Map<ValueKey, Chance>,
+    ) {
         made.forEach { (value, chance) ->
             val own = likely[facet].orEmpty()
             if ((own[value]?.chance ?: -1.0) < chance.chance) likely[facet] = own + (value to chance)

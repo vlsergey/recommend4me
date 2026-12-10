@@ -2,6 +2,7 @@ package io.github.vlsergey.recommend4me.suggestion
 
 import io.github.vlsergey.recommend4me.laps.Laps
 import io.github.vlsergey.recommend4me.source.FacetDef
+import io.github.vlsergey.recommend4me.value.ValueKey
 import java.util.stream.IntStream
 
 /**
@@ -36,8 +37,8 @@ internal object ShownChances {
         laps: Laps? = null,
         /** How the facet's chances are made true to the user's answers, and its cutoff; null: the suggester's own. */
         calibration: Calibration? = null,
-    ): Map<Long, Set<String>> {
-        val given = HashMap<Long, Set<String>>()
+    ): Map<Long, Set<ValueKey>> {
+        val given = HashMap<Long, Set<ValueKey>>()
         val task = data.task
         // The time of its parts: what each work is told of, what it is shown with besides — chosen by the
         // suggester of what it may have — the scores of what it is told of, the chances made, the putting.
@@ -141,7 +142,8 @@ internal object ShownChances {
     ): FewChances {
         val has = data.held[i]
         val named = data.task.examples[i]
-        fun chance(v: Int, score: Float) = made.chance(id, facet, data.values[v], v in has, v in named, score)
+        fun chance(v: Int, score: Float) =
+            made.chance(id, facet, data.keyOf(v)!!, data.values[v], v in has, v in named, score)
         // All named by the user's word: the item has its own values and is offered no other.
         // The site's own are shown to answer on, unlikely as they may be; a value the user rejected keeps its
         // chance: it is shown crossed out, in its place by it
@@ -173,11 +175,20 @@ internal object ShownChances {
      * not — else by the suggester's [scores] alone, likely when more likely than not.
      */
     class Made(private val scores: SuggestionScores, private val calibration: Calibration?) {
-        fun chance(id: Long, facet: String, value: String, had: Boolean, named: Boolean, score: Float): Chance =
+        fun chance(
+            id: Long,
+            facet: String,
+            value: ValueKey,
+            /** The value as the suggester's key, by which the calibration knows it. */
+            key: String,
+            had: Boolean,
+            named: Boolean,
+            score: Float,
+        ): Chance =
             if (calibration == null) Chance(id, facet, value, had, scores.chance(score).toDouble())
             else
-                calibration.chance(value, score, named, scores.chance(score).toDouble()).let {
-                    Chance(id, facet, value, had, it, likely = calibration.likely(value, score, named))
+                calibration.chance(key, score, named, scores.chance(score).toDouble()).let {
+                    Chance(id, facet, value, had, it, likely = calibration.likely(key, score, named))
                 }
     }
 

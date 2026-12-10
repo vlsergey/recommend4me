@@ -93,11 +93,7 @@ class TagUniverses(
      */
     private fun generalUnder(t: TagRepository, ids: List<Long>, universe: Long): List<Long> {
         val hierarchy = TagHierarchy(t.relations.keyed())
-        val under =
-            ids.flatMap { hierarchy.descendants(TagRepository.key(it)) }
-                .mapNotNull(TagRepository::idOf)
-                .filter { it !in ids }
-                .distinct()
+        val under = ids.flatMap { hierarchy.descendants(it) }.filter { it !in ids }.distinct()
         val of = t.sorts.universesOf(Which.of(under))
         val own = t.sorts.universesOf(Which.of(ids)).values.flatten().toSet() + universe
         val others = of.values.flatten().filter { it !in own }.distinct()
@@ -128,14 +124,13 @@ class TagUniverses(
  * above and under them, by the keys of the links — every link kept so, none is anywhere.
  */
 internal fun refuseGeneralUnderUniverse(t: TagRepository, ids: Collection<Long>) {
-    val keys = ids.map(TagRepository::key)
     val links = t.relations.keyed()
     val pairs =
-        links.parentsOf(keys).flatMap { (child, parents) -> parents.map { child to it } } +
-            links.childrenOf(keys).flatMap { (parent, children) -> children.map { it to parent } }
+        links.parentsOf(ids).flatMap { (child, parents) -> parents.map { child to it } } +
+            links.childrenOf(ids).flatMap { (parent, children) -> children.map { it to parent } }
     if (pairs.isEmpty()) return
-    val of = t.sorts.universesOf(Which.of(pairs.flatMap { it.toList() }.mapNotNull(TagRepository::idOf).distinct()))
-    fun ofAny(key: String) = TagRepository.idOf(key)?.let(of::containsKey) == true
+    val of = t.sorts.universesOf(Which.of(pairs.flatMap { it.toList() }.distinct()))
+    fun ofAny(tag: Long) = of.containsKey(tag)
     val wrong = pairs.firstOrNull { (child, parent) -> !ofAny(child) && ofAny(parent) }
     if (wrong != null)
         throw Refusal.TAG_GENERAL_UNDER_UNIVERSE.refuse(

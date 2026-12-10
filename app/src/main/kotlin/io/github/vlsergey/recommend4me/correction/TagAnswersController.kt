@@ -53,8 +53,8 @@ class TagAnswersController(
                 ?: name?.let { FacetValues.tagOfName(store, facet, it) }
                 ?: throw Refusal.NO_VALUE.refuse(HttpStatus.BAD_REQUEST, "Neither a tag, a name nor an entry given")
         val key = TagRepository.key(tag)
-        if (a.added) answering.refuseUnderRejected(store, item, facet, key)
-        else answering.refuseImplied(store, item, facet, key)
+        if (a.added) answering.refuseUnderRejected(store, item, facet, tag)
+        else answering.refuseImplied(store, item, facet, tag)
         answering.answered(store, item, listOf(facet)) { answering.writeTag(store, item, facet, tag, a.added) }
         val named = name ?: a.entry?.let { store.names(facet, listOf(key))[key] }
         return ResponseEntity.ok(FacetAnswer(facet, key, AnsweredFacets.of(store, item, facet), named))

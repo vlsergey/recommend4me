@@ -2,6 +2,7 @@ package io.github.vlsergey.recommend4me.suggestion
 
 import io.github.vlsergey.recommend4me.source.FacetDef
 import io.github.vlsergey.recommend4me.source.SourceSchema
+import io.github.vlsergey.recommend4me.value.ValueKey
 
 /**
  * The values of an item's facets as the application reads them before the user's corrections: the site's — never any
@@ -27,11 +28,11 @@ object ModelValues {
      * [OFFERED] with the [shown] values of that kind.
      */
     fun offered(
-        chances: Map<String, Double>,
-        shown: Set<String>,
-        answered: Set<String>,
-        fromSite: Set<String>,
-    ): List<String> {
+        chances: Map<ValueKey, Double>,
+        shown: Set<ValueKey>,
+        answered: Set<ValueKey>,
+        fromSite: Set<ValueKey>,
+    ): List<ValueKey> {
         val open = shown.count { it !in answered && it !in fromSite }
         return chances.entries
             .asSequence()
@@ -44,9 +45,9 @@ object ModelValues {
 
     fun of(
         schema: SourceSchema,
-        site: Map<String, List<String>>,
-        chances: Map<String, Map<String, Chance>>?,
-    ): Map<String, List<String>> {
+        site: Map<String, List<ValueKey>>,
+        chances: Map<String, Map<ValueKey, Chance>>?,
+    ): Map<String, List<ValueKey>> {
         val worked =
             if (chances.isNullOrEmpty()) emptyList() else schema.facets.filter { it.infer && it.key in chances }
         return if (worked.isEmpty()) site else withGiven(site, chances.orEmpty(), worked)
@@ -54,10 +55,10 @@ object ModelValues {
 
     /** The [site]'s values with those the model gives of every facet it works out ([worked]) of the [chances]. */
     private fun withGiven(
-        site: Map<String, List<String>>,
-        chances: Map<String, Map<String, Chance>>,
+        site: Map<String, List<ValueKey>>,
+        chances: Map<String, Map<ValueKey, Chance>>,
         worked: List<FacetDef>,
-    ): Map<String, List<String>> {
+    ): Map<String, List<ValueKey>> {
         val out = LinkedHashMap(site)
         worked.forEach { def ->
             val own = site[def.key].orEmpty()
@@ -80,14 +81,14 @@ object ModelValues {
     }
 
     /** The likeliest value the item has not already of the [chances]; none of none. */
-    fun likeliest(chances: Map<String, Chance>): String? =
+    fun likeliest(chances: Map<ValueKey, Chance>): ValueKey? =
         chances.values.filter { !it.had }.maxByOrNull { it.chance }?.key
 
     /**
      * The values the model gives an item of a facet it works out — and every draft of the layer ([Chance.drafted]) —
      * the likeliest first.
      */
-    fun given(chances: Map<String, Chance>): List<String> =
+    fun given(chances: Map<ValueKey, Chance>): List<ValueKey> =
         chances.values.filter { !it.had && (it.drafted || it.likely) }.sortedByDescending { it.chance }.map { it.key }
 
     /**
@@ -95,6 +96,6 @@ object ModelValues {
      * given. Not every value kept — thousands of a universe's characters are, of a work of it — the few offered beside
      * them named apart, when shown.
      */
-    fun named(chances: Map<String, Chance>?): List<String> =
+    fun named(chances: Map<ValueKey, Chance>?): List<ValueKey> =
         chances.orEmpty().values.filter { it.had || it.drafted || it.likely }.map { it.key }
 }

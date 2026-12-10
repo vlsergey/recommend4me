@@ -1,5 +1,7 @@
 package io.github.vlsergey.recommend4me.correction
 
+import io.github.vlsergey.recommend4me.value.ValueKey
+
 /**
  * A source's data with the user's corrections on top: what the interface shows, the search finds and the model learns
  * from.
@@ -17,12 +19,12 @@ object Corrected {
      * facet of one value ([single]), a value the user added takes the place of every other.
      */
     fun facets(
-        site: Map<String, List<String>>,
+        site: Map<String, List<ValueKey>>,
         corrections: List<FacetCorrection>,
         single: Set<String> = emptySet(),
-    ): Map<String, List<String>> {
+    ): Map<String, List<ValueKey>> {
         if (corrections.isEmpty()) return site
-        val out = LinkedHashMap<String, MutableList<String>>()
+        val out = LinkedHashMap<String, MutableList<ValueKey>>()
         site.forEach { (facet, keys) -> out[facet] = keys.toMutableList() }
         corrections.filter { it.added && it.facet in single }.map { it.facet }.toSet().forEach { out.remove(it) }
         corrections.forEach { c ->

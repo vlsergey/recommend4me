@@ -3,6 +3,7 @@ package io.github.vlsergey.recommend4me.tag
 import io.github.vlsergey.recommend4me.database.WholeReads
 import io.github.vlsergey.recommend4me.item.ItemKey
 import io.github.vlsergey.recommend4me.source.SourceStore
+import io.github.vlsergey.recommend4me.value.ValueKey
 
 /**
  * THE TAGS OF THE LAYER [facet] COUNTED OVER EVERY WORK of every source of [scope]: every normalized tag with its
@@ -118,12 +119,14 @@ class TagCounting(
         private fun userWord() =
             s.corrections
                 .allFacets(reads)
-                .filter { it.facet == facet && TagRepository.idOf(it.key) != null }
+                .filter { it.facet == facet && it.key is ValueKey.Tag }
                 .forEach { c ->
+                    // The dictionary's stats name a tag by its key
+                    val key = c.key.text
                     if (!c.added) {
                         if (c.itemId in grades)
-                            rejections.getOrPut(c.key) { HashSet() } += works.representative(ItemKey(s.id, c.itemId))
-                    } else if (fromSite[c.itemId]?.contains(c.key) != true) count(c.itemId, c.key, null, null)
+                            rejections.getOrPut(key) { HashSet() } += works.representative(ItemKey(s.id, c.itemId))
+                    } else if (fromSite[c.itemId]?.contains(key) != true) count(c.itemId, key, null, null)
                 }
     }
 }

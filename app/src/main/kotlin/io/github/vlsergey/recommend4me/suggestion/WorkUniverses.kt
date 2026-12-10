@@ -20,11 +20,12 @@ internal object WorkUniverses {
             val own = answers.byItem[id].orEmpty().filter { it.facet in UniverseFacet.CHARACTER_FACETS }
             // The main characters the model gives the work: of this work alone, as it is asked of
             val given =
-                if (secondary) ModelValues.given(made[id]?.get(UniverseFacets.CHARACTERS).orEmpty()) else emptyList()
-            fun said(f: String) = own.filter { it.facet == f && it.added }.map { it.key }
+                if (secondary) ModelValues.given(made[id]?.get(UniverseFacets.CHARACTERS).orEmpty()).map { it.text }
+                else emptyList()
+            fun said(f: String) = own.filter { it.facet == f && it.added }.map { it.key.text }
             fun has(f: String) =
                 ((if (f == UniverseFacets.CHARACTERS) given else emptyList()) + said(f)).toSet() -
-                    own.filter { it.facet == f && !it.added }.map { it.key }.toSet()
+                    own.filter { it.facet == f && !it.added }.map { it.key.text }.toSet()
             UniverseFacet.leftOut(facet, ::has, ::said)
         }
     }
@@ -40,16 +41,16 @@ internal object WorkUniverses {
         val given = made
         return (answers.keys + given.keys).associateWith { id ->
             val own = answers[id].orEmpty()
-            val confirmed = own.filter { it.added }.map { it.key }
+            val confirmed = own.filter { it.added }.map { it.key.text }
             if (UniverseFacets.UNIVERSE in complete[id].orEmpty()) confirmed
             else
-                (confirmed + ModelValues.given(given[id]?.get(UniverseFacets.UNIVERSE).orEmpty()) -
-                        own.filter { !it.added }.map { it.key }.toSet())
+                (confirmed + ModelValues.given(given[id]?.get(UniverseFacets.UNIVERSE).orEmpty()).map { it.text } -
+                        own.filter { !it.added }.map { it.key.text }.toSet())
                     .distinct()
         }
     }
 
     /** The values of a facet the user linked every item — the items [ids], when given — to: item to values. */
     fun linked(answers: Answers, facet: String): Map<Long, List<String>> =
-        answers.all.filter { it.facet == facet && it.added }.groupBy({ it.itemId }, { it.key })
+        answers.all.filter { it.facet == facet && it.added }.groupBy({ it.itemId }, { it.key.text })
 }

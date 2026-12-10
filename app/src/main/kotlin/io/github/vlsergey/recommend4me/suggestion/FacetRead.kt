@@ -9,29 +9,39 @@ import io.github.vlsergey.recommend4me.source.FacetDef
 import io.github.vlsergey.recommend4me.source.SourceStore
 import io.github.vlsergey.recommend4me.tag.TagHierarchy
 import io.github.vlsergey.recommend4me.textvector.TextVectors
+import io.github.vlsergey.recommend4me.value.ValueKey
 import java.util.IdentityHashMap
 import java.util.stream.IntStream
 
 /** The values of a work's facets: facet to its values. */
-private typealias Facets = Map<String, List<String>>
+private typealias Facets = Map<String, List<ValueKey>>
 
-/** The facet's values chosen from by their places in the task. */
+/**
+ * The facet's values chosen from by their places in the task: the task's keys, the values written out as the suggesters
+ * read them ([ValueKey.text]).
+ */
 internal class ValueIndex(values: List<String>) {
     private val index = values.withIndex().associate { (i, k) -> k to i }
 
-    /** The place of the value [key]; null of a value the task lacks. */
+    /** The place of the task's key [key]; null of a value the task lacks. */
     operator fun get(key: String) = index[key]
 
     /**
-     * The places of the values [list], each once, in their order; a value the task lacks left out. A primitive array of
-     * a few, no list of boxed numbers and no set: asked some eight times a work and a facet of every work of a pass.
+     * The places of the task's keys [list], each once, in their order; a value the task lacks left out. A primitive
+     * array of a few, no list of boxed numbers and no set: asked some eight times a work and a facet of every work of a
+     * pass.
      */
-    fun of(list: Collection<String>): IntArray {
+    fun of(list: Collection<String>): IntArray = placesOf(list) { it }
+
+    /** The places of the values [list] ([of]), each written out as the task's key. */
+    fun ofKeys(list: Collection<ValueKey>): IntArray = placesOf(list) { it.text }
+
+    private inline fun <T> placesOf(list: Collection<T>, key: (T) -> String): IntArray {
         if (list.isEmpty()) return NONE
         val out = IntArray(list.size)
         var n = 0
-        for (key in list) {
-            val place = index[key] ?: continue
+        for (value in list) {
+            val place = index[key(value)] ?: continue
             var seen = false
             for (q in 0 until n) if (out[q] == place) seen = true
             if (!seen) out[n++] = place
@@ -90,8 +100,9 @@ internal class FacetRead(
             read.encoded,
             said(index, owned, task, added = true),
             said(index, owned, task, added = false),
-            // The suggester's keys of a facet of tags come back as tags: a key that is no number, none
-            if (facet.key in store.tagFacets) TagKeys.areTags(values) else null,
+            // The suggester's keys come back as values of the facet's kind: a key that is none, of a facet of tags no
+            // number, no value
+            values.map { store.kinds.read(facet.key, it) },
         )
     }
 
@@ -103,8 +114,8 @@ internal class FacetRead(
     fun counted(): PortionCount {
         val owned = owned()
         val values = HashSet<String>()
-        owned.corrected.values.forEach { values += it[facet.key].orEmpty() }
-        owned.answers.values.forEach { list -> list.forEach { if (it.facet == facet.key) values += it.key } }
+        owned.corrected.values.forEach { own -> own[facet.key].orEmpty().forEach { values += it.text } }
+        owned.answers.values.forEach { list -> list.forEach { if (it.facet == facet.key) values += it.key.text } }
         val (rows, _) = contextOf(emptyList())
         return PortionCount(values, rows, asked.cast?.vectors?.keys.orEmpty())
     }
@@ -136,7 +147,7 @@ internal class FacetRead(
         // has, with what they say of the tags above and under them. What the site gives the work — of the facet
         // itself, its examples of another — and the drafts of the layer
         // ([WorkDrafts][io.github.vlsergey.recommend4me.draft.WorkDrafts]) are inputs of its pairs ([examplesOf])
-        val drafted =
+        val drafted: Map<Long, List<ValueKey>> =
             read.drafts
                 .mapValues { (_, list) -> list.filter { it.facet == facet.key }.map { it.key } }
                 .filterValues { it.isNotEmpty() }
@@ -160,7 +171,7 @@ internal class FacetRead(
         ids.mapIndexed { i, id ->
             if (!added && owned.allNamed[i]) task.rejected[i]
             else
-                index.of(
+                index.ofKeys(
                     read.corrections[id].orEmpty().filter { it.facet == facet.key && it.added == added }.map { it.key }
                 )
         }
@@ -173,7 +184,7 @@ internal class FacetRead(
     private class Owned(
         val corrected: Map<Long, Facets>,
         val answers: Map<Long, List<FacetCorrection>>,
-        val drafted: Map<Long, List<String>>,
+        val drafted: Map<Long, List<ValueKey>>,
         val allNamed: BooleanArray,
         val within: Map<String, TagHierarchy>,
     )
@@ -206,7 +217,7 @@ internal class FacetRead(
         named: List<List<String>>?,
     ): SuggestionTask {
         val side = asked.side
-        val assigned = ofEvery(ids.size) { i -> index.of(owned.corrected[ids[i]]?.get(facet.key).orEmpty()) }
+        val assigned = ofEvery(ids.size) { i -> index.ofKeys(owned.corrected[ids[i]]?.get(facet.key).orEmpty()) }
         laps.lap("task: assigned")
         val confirmed = ofEvery(ids.size) { i -> answered(index, owned, i, added = true) }
         val (allowedOf, barredOf) = limits(index)
@@ -228,10 +239,10 @@ internal class FacetRead(
             ofEvery(ids.size) { i ->
                 val id = ids[i]
                 index.of(
-                    read.site[id]?.get(facet.key).orEmpty() +
+                    read.siteKeys[id]?.get(facet.key).orEmpty().map { it.text } +
                         asked.examples?.invoke(id).orEmpty() +
                         named?.get(i).orEmpty() +
-                        owned.drafted[id].orEmpty()
+                        owned.drafted[id].orEmpty().map { it.text }
                 )
             }
         laps.lap("task: examples")
@@ -265,7 +276,9 @@ internal class FacetRead(
      * [owned] answers.
      */
     private fun answered(index: ValueIndex, owned: Owned, i: Int, added: Boolean): IntArray =
-        index.of(owned.answers[ids[i]].orEmpty().filter { it.facet == facet.key && it.added == added }.map { it.key })
+        index.ofKeys(
+            owned.answers[ids[i]].orEmpty().filter { it.facet == facet.key && it.added == added }.map { it.key }
+        )
 
     /**
      * Of every work, the values it may have ([FacetAsked.allowed]) and those of them it may not after all
@@ -291,9 +304,9 @@ internal class FacetRead(
     private fun held(owned: Owned, index: ValueIndex): List<IntArray> =
         ofEvery(ids.size) { i ->
             val id = ids[i]
-            index.of(
+            index.ofKeys(
                 TagHierarchy.corrected(
-                        read.site[id].orEmpty(),
+                        read.siteKeys[id].orEmpty(),
                         read.corrections[id].orEmpty(),
                         owned.within,
                         store.singleFacets,

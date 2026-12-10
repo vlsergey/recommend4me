@@ -3,7 +3,7 @@ package io.github.vlsergey.recommend4me.item
 import io.github.vlsergey.recommend4me.source.FacetDef
 import io.github.vlsergey.recommend4me.source.SourceStore
 import io.github.vlsergey.recommend4me.suggestion.Chance
-import io.github.vlsergey.recommend4me.tag.TagRepository
+import io.github.vlsergey.recommend4me.value.ValueKey
 
 /**
  * What the sites and the model give a work ([WorkValueReader.ofWork]). [bySite]: of a facet of the layer, every value a
@@ -13,11 +13,11 @@ import io.github.vlsergey.recommend4me.tag.TagRepository
  * are.
  */
 data class WorkValues(
-    val site: Map<String, List<String>>,
-    val chances: Map<String, Map<String, Chance>>?,
-    val bySite: Map<String, Map<String, List<String>>>,
+    val site: Map<String, List<ValueKey>>,
+    val chances: Map<String, Map<ValueKey, Chance>>?,
+    val bySite: Map<String, Map<ValueKey, List<String>>>,
     val lets: Map<String, Set<String>>,
-    val given: Map<String, List<String>>?,
+    val given: Map<String, List<ValueKey>>?,
 )
 
 /**
@@ -25,7 +25,7 @@ data class WorkValues(
  * facet with the sites that give it, [lets] the steps of a facet told by a site's own that any site names.
  */
 internal class SitesGive {
-    val bySite = HashMap<String, MutableMap<String, MutableList<String>>>()
+    val bySite = HashMap<String, MutableMap<ValueKey, MutableList<String>>>()
     val lets = HashMap<String, MutableSet<String>>()
 
     /**
@@ -53,19 +53,25 @@ internal class SitesGive {
             }
         items.forEach { m ->
             val theirs = if (m == key) site else facets[m.id].orEmpty()
-            defs.forEach { def -> add(source, def, theirs, bound) }
+            defs.forEach { def -> add(s, source, def, theirs, bound) }
         }
     }
 
     /**
-     * What one item of the site [source] gives the facet [def] by its values [theirs]: its own values of the facet and
-     * the tags of the layer its site's tags are [bound] to; the steps its site's own facet names.
+     * What one item of the site [source] (its store [s]) gives the facet [def] by its values [theirs]: its own values
+     * of the facet and the tags of the layer its site's tags are [bound] to; the steps its site's own facet names.
      */
-    private fun add(source: String, def: FacetDef, theirs: Map<String, List<String>>, bound: Map<String, Long>) {
+    private fun add(
+        s: SourceStore,
+        source: String,
+        def: FacetDef,
+        theirs: Map<String, List<String>>,
+        bound: Map<String, Long>,
+    ) {
         val given =
-            theirs[def.key].orEmpty() +
+            s.kinds.of(def.key).readAll(theirs[def.key].orEmpty()) +
                 def.examplesFrom
-                    ?.let { from -> theirs[from].orEmpty().mapNotNull { bound[it]?.let(TagRepository::key) } }
+                    ?.let { from -> theirs[from].orEmpty().mapNotNull { bound[it]?.let(ValueKey::Tag) } }
                     .orEmpty()
         given.forEach { value ->
             val sites = bySite.getOrPut(def.key) { LinkedHashMap() }.getOrPut(value) { ArrayList() }

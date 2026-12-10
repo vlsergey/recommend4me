@@ -72,7 +72,10 @@ class TextTags(
         val model = models.read()
         val started = System.currentTimeMillis()
         val left = leftOut(store, facet, itemId)
-        val held = store.tags.vectors.vectors(reading.plugin, reading.encoder.id).filterKeys { it !in left }
+        val held =
+            store.tags.vectors.vectors(reading.plugin, reading.encoder.id).filterKeys {
+                TagRepository.idOf(it) !in left
+            }
         // A tag of a universe the work is not of, never offered
         val barred = universes.barred(store, itemId, held.keys.mapNotNull(TagRepository::idOf))
         val vectors = held.filterKeys { TagRepository.idOf(it) !in barred }
@@ -109,21 +112,23 @@ class TextTags(
      * The tags not offered for the item: the site's, those answered on, those ignored — and of the tags' hierarchy,
      * those its answers tell already: above a tag it has, under a tag it has not.
      */
-    private fun leftOut(store: SourceStore, facet: String, itemId: Long): Set<String> {
+    private fun leftOut(store: SourceStore, facet: String, itemId: Long): Set<Long> {
         val from = store.schema.facet(facet)?.examplesFrom
         // The work's own site's tags alone, and their bindings by their keys
         val own = from?.let { f -> store.items.facetsOf(listOf(itemId))[itemId]?.get(f) }.orEmpty()
         val bound = store.tags.bindingsOf(store.id, own)
-        val site = own.mapNotNull { bound[it]?.let(TagRepository::key) }
+        val site = own.mapNotNull { bound[it] }
         val answers = store.corrections.facetsOf(itemId).filter { it.facet == facet }
-        val rejected = answers.filter { !it.added }.map { it.key }.toSet()
+        val answered = answers.mapNotNull { it.key.tag }
+        val rejected = answers.filter { !it.added }.mapNotNull { it.key.tag }.toSet()
         // Of the tags' hierarchy: a tag above one the work has — the site's or the user's yes — it has
         // too; a tag under one the user said it has not, it has not either. Neither is asked again
         val hierarchy = store.hierarchies()[facet]
-        val has = (site.filter { it !in rejected } + answers.filter { it.added }.map { it.key }).toSet()
+        val has = (site.filter { it !in rejected } + answers.filter { it.added }.mapNotNull { it.key.tag }).toSet()
         val implied = hierarchy?.let { h -> has.flatMap(h::ancestors) }.orEmpty()
         val denied = hierarchy?.let { h -> rejected.flatMap(h::descendants) }.orEmpty()
-        return (site + answers.map { it.key } + store.ignoredTags()[facet].orEmpty() + implied + denied).toSet()
+        val ignored = store.ignoredTags()[facet].orEmpty().mapNotNull { it.tag }
+        return (site + answered + ignored + implied + denied).toSet()
     }
 
     /**

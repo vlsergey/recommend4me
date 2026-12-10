@@ -5,6 +5,7 @@ import io.github.vlsergey.recommend4me.api.model.NamedValue
 import io.github.vlsergey.recommend4me.api.model.ValueAnswer
 import io.github.vlsergey.recommend4me.source.SourceStore
 import io.github.vlsergey.recommend4me.universe.UniverseFacet
+import io.github.vlsergey.recommend4me.value.ValueKey
 
 /**
  * WHAT THE USER'S ANSWERS MAKE OF A FACET OF A WORK, read of the answers alone — no chance, nothing of the model — for
@@ -23,30 +24,40 @@ object AnsweredFacets {
         val shownMarks = CharacterMarking.shown(store, marks)
         val byMarks = MarkedTags.answers(store, marks)
         val hierarchies = store.hierarchies()
-        val said = corrections.filter { it.added }.groupBy({ it.facet }, { it.key })
+        val said = corrections.filter { it.added }.groupBy({ it.facet }, { it.key.text })
         return (listOfNotNull(facet, UniverseFacet.otherCharacters(facet)) + also).distinct().map { f ->
             val own = corrections.filter { it.facet == f }
             val answered = own.map { it.key }.toSet()
             val hierarchy = hierarchies[f]
             // As the hierarchy reads the answers (TagHierarchy.expand): a tag said not the work's takes every tag
             // under it, a tag said the work's gives it every tag above it — a tag a mark brings, it and those above
-            val rejected =
-                own.filter { !it.added }.flatMap { listOf(it.key) + hierarchy?.descendants(it.key).orEmpty() }.toSet()
+            fun under(key: ValueKey) = key.tag?.let { hierarchy?.descendants(it) }.orEmpty().map(ValueKey::Tag)
+            fun above(key: ValueKey) = key.tag?.let { hierarchy?.ancestors(it) }.orEmpty().map(ValueKey::Tag)
+            val rejected = own.filter { !it.added }.flatMap { listOf(it.key) + under(it.key) }.toSet()
             val marked = byMarks.filter { it.facet == f }.map { it.key }
             val implied =
-                (own.filter { it.added && it.key !in rejected }.flatMap { hierarchy?.ancestors(it.key).orEmpty() } +
-                        marked.flatMap { listOf(it) + hierarchy?.ancestors(it).orEmpty() })
+                (own.filter { it.added && it.key !in rejected }.flatMap { above(it.key) } +
+                        marked.flatMap { listOf(it) + above(it) })
                     .toSet() - rejected - answered
-            val out = UniverseFacet.leftOut(f, { said[it].orEmpty() }, { said[it].orEmpty() })
-            val names = store.names(f, answered + implied)
+            val out =
+                UniverseFacet.leftOut(f, { said[it].orEmpty() }, { said[it].orEmpty() }).mapNotNullTo(HashSet()) {
+                    store.kinds.read(f, it)
+                }
+            val names = store.namesOfValues(f, answered + implied)
             AnsweredFacet(
                 facet = f,
                 answers =
                     own.map {
-                        ValueAnswer(it.key, it.added, names[it.key] ?: it.name, it.saidBy, shownMarks.of(f, it.key))
+                        ValueAnswer(
+                            it.key.text,
+                            it.added,
+                            names[it.key] ?: it.name,
+                            it.saidBy,
+                            shownMarks.of(f, it.key.text),
+                        )
                     },
-                implied = implied.map { NamedValue(it, names[it] ?: it, store.nameKey(f, it)) },
-                hidden = ((rejected + out) - answered).toList(),
+                implied = implied.map { NamedValue(it.text, names[it] ?: it.text, store.nameKey(f, it.text)) },
+                hidden = ((rejected + out) - answered).map { it.text },
             )
         }
     }

@@ -62,14 +62,14 @@ class KeptOutWorks(
         if (roots.isEmpty()) return roots
         // The tags under them by the keys of the links, a level at a time
         val hierarchy = TagHierarchy(scope.tags.relations.keyed())
-        return roots + roots.flatMap { hierarchy.descendants(it) }
+        return roots + roots.flatMap { hierarchy.descendantsOfKey(it) }
     }
 
     /**
      * The works of every site kept now that the tag [tag] and the tags under it keep out: of every source, its items.
      */
     private fun keptOfTag(scope: TagScope, tag: String): Map<SourceStore, Set<Long>> {
-        val keys = setOf(tag) + TagHierarchy(scope.tags.relations.keyed()).descendants(tag)
+        val keys = setOf(tag) + TagHierarchy(scope.tags.relations.keyed()).descendantsOfKey(tag)
         return scope.sources.associateWith { s ->
             val facet = normalization.siteFacetOf(s, scope.facet)
             val siteTags = scope.tags.keepOut.siteTags(s.id, keys)

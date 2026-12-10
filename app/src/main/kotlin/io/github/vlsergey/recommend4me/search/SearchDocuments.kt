@@ -13,6 +13,7 @@ import io.github.vlsergey.recommend4me.suggestion.ModelValues
 import io.github.vlsergey.recommend4me.suggestion.WorkChances
 import io.github.vlsergey.recommend4me.tag.TagHierarchy
 import io.github.vlsergey.recommend4me.text.TextForm
+import io.github.vlsergey.recommend4me.value.ValueKey
 import io.github.vlsergey.recommend4me.worklist.ListIndexes
 import io.github.vlsergey.recommend4me.worklist.ListModelValues
 import org.springframework.stereotype.Component
@@ -39,7 +40,7 @@ class SearchDocuments(private val suggestions: FacetSuggestions, private val lis
             .flatMap { (source, list) ->
                 val s = type.source(source) ?: return@flatMap emptyList()
                 val ids = list.map { it.id }
-                val given = lists.of(type.id).searching { ListModelValues.of(it, source, ids) }
+                val given = lists.of(type.id).searching { ListModelValues.of(it, s, ids) }
                 val read = ids.associateWith { chapters[ItemKey(source, it)].orEmpty() }
                 documents(s, ids, models = false, given = given, chapters = read).entries
             }
@@ -68,7 +69,7 @@ class SearchDocuments(private val suggestions: FacetSuggestions, private val lis
         chances: WorkChances? = null,
         hierarchies: Map<String, TagHierarchy> = s.hierarchies(),
         models: Boolean = true,
-        given: Map<Long, Map<String, List<String>>>? = null,
+        given: Map<Long, Map<String, List<ValueKey>>>? = null,
         chapters: Map<Long, Set<String>>? = null,
     ): Map<ItemKey, SearchDocument> {
         val made = if (models && given == null) chances ?: suggestions.chances(s, ids) else null
@@ -90,16 +91,17 @@ class SearchDocuments(private val suggestions: FacetSuggestions, private val lis
         private val ids: List<Long>,
         chances: WorkChances?,
         hierarchies: Map<String, TagHierarchy>,
-        given: Map<Long, Map<String, List<String>>>?,
+        given: Map<Long, Map<String, List<ValueKey>>>?,
     ) {
         private val schema = s.schema
         val heads: Map<Long, StoredItem> = s.items.heads(ids)
         private val site = s.items.facetsOf(ids)
+        private val siteKeys = site.mapValues { (_, values) -> s.kinds.keysOf(values) }
         private val facets =
             when {
-                chances != null -> site.mapValues { (id, values) -> ModelValues.of(schema, values, chances[id]) }
-                given != null -> ids.associateWith { id -> withGiven(site[id].orEmpty(), given[id].orEmpty()) }
-                else -> site
+                chances != null -> siteKeys.mapValues { (id, values) -> ModelValues.of(schema, values, chances[id]) }
+                given != null -> ids.associateWith { id -> withGiven(siteKeys[id].orEmpty(), given[id].orEmpty()) }
+                else -> siteKeys
             }
 
         private val facetCorrections = s.corrections.facetsOf(ids)
@@ -107,14 +109,13 @@ class SearchDocuments(private val suggestions: FacetSuggestions, private val lis
         // The texts of a document are cut into words by the index: in their normalized form, as the chapters
         private val texts = s.items.textsOf(ids, null, TextForm.NORMALIZED)
 
-        /** The values of every item as the user says, the user's own among them: what is indexed — and named. */
+        /**
+         * The values of every item as the user says, the user's own among them: what is indexed — and named — written
+         * out, as a document holds them.
+         */
         private val corrected = ids.associateWith { id ->
-            TagHierarchy.corrected(
-                facets[id].orEmpty(),
-                facetCorrections[id].orEmpty(),
-                hierarchies,
-                s.singleFacets,
-            )
+            TagHierarchy.corrected(facets[id].orEmpty(), facetCorrections[id].orEmpty(), hierarchies, s.singleFacets)
+                .mapValues { (_, values) -> values.map { it.text } }
         }
         /**
          * The names of the values of the items, the source's read in one pass over its dictionary; and the names the
@@ -129,11 +130,13 @@ class SearchDocuments(private val suggestions: FacetSuggestions, private val lis
                         }
                 }
             s.names(wanted).mapValues { (facet, named) ->
-                val keys = wanted[facet].orEmpty()
+                val keys = s.kinds.of(facet).readAll(wanted[facet].orEmpty())
                 if (keys.isEmpty()) named
                 else
                     named +
-                        s.corrections.onValues.facetsWith(facet, keys, named = true).associate { it.key to it.name!! }
+                        s.corrections.onValues.facetsWith(facet, keys, named = true).associate {
+                            it.key.text to it.name!!
+                        }
             }
         }
         /** Every chapter of every item with its text: of a document of the index. */
@@ -192,7 +195,7 @@ class SearchDocuments(private val suggestions: FacetSuggestions, private val lis
          */
         private fun facetFields(id: Long, def: FacetDef, keys: List<String>): List<SearchField> {
             val removed =
-                facetCorrections[id].orEmpty().filter { it.facet == def.key && !it.added }.map { it.key }.toSet()
+                facetCorrections[id].orEmpty().filter { it.facet == def.key && !it.added }.map { it.key.text }.toSet()
             val own = site[id]?.get(def.key).orEmpty().filter { it !in removed }.distinct()
             val given = keys.filter { it !in own }
             fun named(list: List<String>) = list.map { names[def.key]?.get(it) ?: it }
@@ -264,9 +267,9 @@ class SearchDocuments(private val suggestions: FacetSuggestions, private val lis
     companion object {
         /** The values of a work of its [site] and the model's [given], facet by facet. */
         private fun withGiven(
-            site: Map<String, List<String>>,
-            given: Map<String, List<String>>,
-        ): Map<String, List<String>> =
+            site: Map<String, List<ValueKey>>,
+            given: Map<String, List<ValueKey>>,
+        ): Map<String, List<ValueKey>> =
             (site.keys + given.keys).associateWith { f -> (site[f].orEmpty() + given[f].orEmpty()).distinct() }
 
         /** The items read and indexed at once: memory, not meaning. */

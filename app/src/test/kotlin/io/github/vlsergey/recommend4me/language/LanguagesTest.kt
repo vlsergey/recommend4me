@@ -7,6 +7,7 @@ import io.github.vlsergey.recommend4me.source.FacetDef
 import io.github.vlsergey.recommend4me.source.SourceSchema
 import io.github.vlsergey.recommend4me.suggestion.Chance
 import io.github.vlsergey.recommend4me.suggestion.ModelValues
+import io.github.vlsergey.recommend4me.value.ValueKey
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
@@ -33,23 +34,26 @@ class LanguagesTest {
     fun `of a facet of one value the likeliest alone, the user's answer in place of the rest`() {
         val books = FacetDef(StandardLanguages.KEY, infer = true, single = true)
         val games = FacetDef(StandardLanguages.KEY, infer = true)
-        fun chance(key: String, p: Double) = Chance(1, StandardLanguages.KEY, key, false, p)
-        val chances = mapOf(StandardLanguages.KEY to mapOf("ru" to chance("ru", 0.9), "en" to chance("en", 0.7)))
+        fun chance(key: String, p: Double) = Chance(1, StandardLanguages.KEY, ValueKey.Word(key), false, p)
+        val chances =
+            mapOf(StandardLanguages.KEY to listOf(chance("ru", 0.9), chance("en", 0.7)).associateBy { it.key })
         assertEquals(
-            listOf("ru"),
+            listOf(RU),
             ModelValues.of(SourceSchema(listOf(books)), emptyMap(), chances)[StandardLanguages.KEY],
         )
         assertEquals(
-            listOf("ru", "en"),
+            listOf(RU, ValueKey.Word("en")),
             ModelValues.of(SourceSchema(listOf(games)), emptyMap(), chances)[StandardLanguages.KEY],
         )
 
-        val answered = listOf(FacetCorrection(1, StandardLanguages.KEY, "uk", true, null))
-        val given = mapOf(StandardLanguages.KEY to listOf("ru"))
-        assertEquals(
-            listOf("uk"),
-            Corrected.facets(given, answered, setOf(StandardLanguages.KEY))[StandardLanguages.KEY],
-        )
-        assertEquals(listOf("ru", "uk"), Corrected.facets(given, answered)[StandardLanguages.KEY])
+        val answered = listOf(FacetCorrection(1, StandardLanguages.KEY, UK, true, null))
+        val given = mapOf(StandardLanguages.KEY to listOf(RU))
+        assertEquals(listOf(UK), Corrected.facets(given, answered, setOf(StandardLanguages.KEY))[StandardLanguages.KEY])
+        assertEquals(listOf(RU, UK), Corrected.facets(given, answered)[StandardLanguages.KEY])
+    }
+
+    private companion object {
+        val RU = ValueKey.Word("ru")
+        val UK = ValueKey.Word("uk")
     }
 }

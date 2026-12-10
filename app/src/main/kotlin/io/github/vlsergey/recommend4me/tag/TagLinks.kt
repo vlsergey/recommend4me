@@ -4,24 +4,27 @@ import io.github.vlsergey.recommend4me.database.dictionaries.tables.references.N
 import org.jooq.DSLContext
 import org.jooq.Field
 
-/** THE LINKS OF THE TAGS UNDER OTHER TAGS as a [TagHierarchy] reads them: the parents and the children of some tags. */
+/**
+ * THE LINKS OF THE TAGS UNDER OTHER TAGS as a [TagHierarchy] reads them: the parents and the children of some tags, by
+ * their numbers.
+ */
 interface TagLinks {
     /** Whether no tag is under another. */
     val empty: Boolean
 
     /** The parents of each of the [tags] that has any: tag to its parents. */
-    fun parentsOf(tags: Collection<String>): Map<String, Set<String>>
+    fun parentsOf(tags: Collection<Long>): Map<Long, Set<Long>>
 
     /** The children of each of the [tags] that has any: tag to its children. */
-    fun childrenOf(tags: Collection<String>): Map<String, Set<String>>
+    fun childrenOf(tags: Collection<Long>): Map<Long, Set<Long>>
 }
 
 /**
  * EVERY LINK READ AT ONCE ([parents]: child to its parents): what a model fitted on every work reads, the one kind of
  * the links a fingerprint of what is learnt from them is made of ([signature]).
  */
-class WholeLinks(private val parents: Map<String, Set<String>>) : TagLinks {
-    private val children: Map<String, Set<String>> =
+class WholeLinks(private val parents: Map<Long, Set<Long>>) : TagLinks {
+    private val children: Map<Long, Set<Long>> =
         parents
             .flatMap { (c, ps) -> ps.map { it to c } }
             .groupBy({ it.first }, { it.second })
@@ -30,13 +33,17 @@ class WholeLinks(private val parents: Map<String, Set<String>>) : TagLinks {
     override val empty: Boolean
         get() = parents.isEmpty()
 
-    override fun parentsOf(tags: Collection<String>) = tags.mapNotNull { t -> parents[t]?.let { t to it } }.toMap()
+    override fun parentsOf(tags: Collection<Long>) = tags.mapNotNull { t -> parents[t]?.let { t to it } }.toMap()
 
-    override fun childrenOf(tags: Collection<String>) = tags.mapNotNull { t -> children[t]?.let { t to it } }.toMap()
+    override fun childrenOf(tags: Collection<Long>) = tags.mapNotNull { t -> children[t]?.let { t to it } }.toMap()
 
     /** What the links are, for a fingerprint of what is learnt from them: of every link. */
     fun signature(): String =
-        parents.entries.sortedBy { it.key }.joinToString(";") { (c, ps) -> c + ">" + ps.sorted().joinToString(",") }
+        parents.entries
+            .sortedBy { it.key.toString() }
+            .joinToString(";") { (c, ps) ->
+                "$c>" + ps.map { it.toString() }.sorted().joinToString(",")
+            }
 }
 
 /**
@@ -44,15 +51,15 @@ class WholeLinks(private val parents: Map<String, Set<String>>) : TagLinks {
  * time — and held for the life of the one reading that made it: a work's card, an answer, a page. Never every link.
  */
 class KeyedLinks internal constructor(private val db: DSLContext) : TagLinks {
-    private val parents = HashMap<String, Set<String>>()
-    private val children = HashMap<String, Set<String>>()
+    private val parents = HashMap<Long, Set<Long>>()
+    private val children = HashMap<Long, Set<Long>>()
 
     override val empty: Boolean by lazy { !db.fetchExists(NORMALIZED_TAG_PARENT) }
 
-    override fun parentsOf(tags: Collection<String>) =
+    override fun parentsOf(tags: Collection<Long>) =
         read(tags, parents, NORMALIZED_TAG_PARENT.CHILD, NORMALIZED_TAG_PARENT.PARENT)
 
-    override fun childrenOf(tags: Collection<String>) =
+    override fun childrenOf(tags: Collection<Long>) =
         read(tags, children, NORMALIZED_TAG_PARENT.PARENT, NORMALIZED_TAG_PARENT.CHILD)
 
     /**
@@ -62,12 +69,12 @@ class KeyedLinks internal constructor(private val db: DSLContext) : TagLinks {
      * computation that reads nothing of the database, of a few works' tags. Of some tags alone: a [TagLinks], of no
      * fingerprint.
      */
-    fun around(up: Collection<String>, down: Collection<String>): TagLinks {
-        val parents = HashMap<String, MutableSet<String>>()
+    fun around(up: Collection<Long>, down: Collection<Long>): TagLinks {
+        val parents = HashMap<Long, MutableSet<Long>>()
         fun walk(
-            from: Collection<String>,
-            next: (Collection<String>) -> Map<String, Set<String>>,
-            link: (String, String) -> Unit,
+            from: Collection<Long>,
+            next: (Collection<Long>) -> Map<Long, Set<Long>>,
+            link: (Long, Long) -> Unit,
         ) {
             var frontier = from.distinct()
             val seen = HashSet(frontier)
@@ -85,23 +92,19 @@ class KeyedLinks internal constructor(private val db: DSLContext) : TagLinks {
     /** Of the [tags], the other end of their links by the column [by]: those not read yet read, a batch a query. */
     @Synchronized
     private fun read(
-        tags: Collection<String>,
-        held: HashMap<String, Set<String>>,
+        tags: Collection<Long>,
+        held: HashMap<Long, Set<Long>>,
         by: Field<Long?>,
         other: Field<Long?>,
-    ): Map<String, Set<String>> {
+    ): Map<Long, Set<Long>> {
         val missing = tags.filter { it !in held }.distinct()
         missing.chunked(BATCH).forEach { chunk ->
-            val ids = chunk.mapNotNull(TagRepository::idOf)
             val found =
                 db.select(by, other)
                     .from(NORMALIZED_TAG_PARENT)
-                    .where(by.`in`(ids))
+                    .where(by.`in`(chunk))
                     .fetch()
-                    .groupBy(
-                        { TagRepository.key(it.value1()!!) },
-                        { TagRepository.key(it.value2()!!) },
-                    )
+                    .groupBy({ it.value1()!! }, { it.value2()!! })
             chunk.forEach { held[it] = found[it].orEmpty().toSet() }
         }
         return tags.mapNotNull { t -> held[t]?.takeIf { it.isNotEmpty() }?.let { t to it } }.toMap()

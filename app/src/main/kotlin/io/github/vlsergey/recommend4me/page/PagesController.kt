@@ -152,7 +152,7 @@ class PagesController(
         val (site, workChances) = work
         val corrections = store.corrections.facetsOf(itemId)
         val names = wanted.associateWith { facet ->
-            store.names(
+            store.namesOfValues(
                 facet,
                 site[facet].orEmpty() +
                     corrections.filter { it.facet == facet }.map { it.key } +

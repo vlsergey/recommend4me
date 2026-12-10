@@ -101,12 +101,12 @@ class SimilarTags(private val tags: Tags, private val phrases: PhraseVectors, pr
     /** What the user said every other tag is to [own], by the other's key. */
     private fun relationTo(reads: WholeReads, scope: TagScope, n: Naming, own: TagStats): (String) -> TagRelation {
         val distinct = scope.tags.relations.distinct(reads)
-        val descendants = n.hierarchy.descendants(own.key)
-        val ancestors = n.hierarchy.ancestors(own.key)
+        val descendants = n.hierarchy.descendantsOfKey(own.key)
+        val ancestors = n.hierarchy.ancestorsOfKey(own.key)
         return { key ->
             when {
-                key in n.hierarchy.childrenOf(own.key) -> TagRelation.CHILD
-                key in n.hierarchy.parentsOf(own.key) -> TagRelation.PARENT
+                key in n.hierarchy.childrenOfKey(own.key) -> TagRelation.CHILD
+                key in n.hierarchy.parentsOfKey(own.key) -> TagRelation.PARENT
                 key in descendants -> TagRelation.DESCENDANT
                 key in ancestors -> TagRelation.ANCESTOR
                 TagRepository.pair(own.id, TagRepository.idOf(key)!!) in distinct -> TagRelation.DIFFERENT

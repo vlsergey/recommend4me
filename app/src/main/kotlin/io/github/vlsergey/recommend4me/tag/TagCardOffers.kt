@@ -34,13 +34,14 @@ internal object TagCardOffers {
     ): List<CatalogueOffer> {
         // A link the user said since — the two tags related already, one above the other, by every tag above them read
         // by the keys of the links — offered no more at once
-        val above = TagHierarchy(scope.tags.relations.keyed().around(links.flatMap { it.tags }.toSet(), emptyList()))
+        val tags = links.flatMap { it.tags }.mapNotNullTo(HashSet(), TagRepository::idOf)
+        val above = TagHierarchy(scope.tags.relations.keyed().around(tags, emptyList()))
         val open = links.filter { l ->
             val (child, parent) = l.tags
             child in n.stats &&
                 parent in n.stats &&
-                parent !in above.ancestors(child) &&
-                child !in above.ancestors(parent)
+                parent !in above.ancestorsOfKey(child) &&
+                child !in above.ancestorsOfKey(parent)
         }
         if (open.isEmpty()) return emptyList()
         val kept = scope.tags.entries.keptEntries(Which.of(open.flatMap { it.way }.toSet()))

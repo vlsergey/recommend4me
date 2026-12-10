@@ -2,6 +2,10 @@ package io.github.vlsergey.recommend4me.correction
 
 import io.github.vlsergey.recommend4me.database.Database
 import io.github.vlsergey.recommend4me.item.ItemKey
+import io.github.vlsergey.recommend4me.source.FacetDef
+import io.github.vlsergey.recommend4me.source.SourceSchema
+import io.github.vlsergey.recommend4me.value.ValueKey
+import io.github.vlsergey.recommend4me.value.ValueKinds
 import io.github.vlsergey.recommend4me.work.WorkRepository
 import java.nio.file.Path
 import java.time.Instant
@@ -24,9 +28,12 @@ class TagAnswerRowsTest {
     fun `a word kept as an answer on the tags is skipped, the tags' numbers and other facets read`() {
         Database("dictionaries", folder.resolve("dictionaries"), "dictionaries").use { dictionaries ->
             val works = WorkRepository(dictionaries.dsl)
-            val tagFacets = setOf(TAGS)
-            val corrections = CorrectionRepository(dictionaries.dsl, SOURCE, works, tagFacets)
-            val unknowns = UnknownRepository(dictionaries.dsl, SOURCE, works, tagFacets)
+            val kinds =
+                ValueKinds(
+                    SourceSchema(listOf(FacetDef(TAGS, editable = true, examplesFrom = "site tags"), FacetDef(GENRE)))
+                )
+            val corrections = CorrectionRepository(dictionaries.dsl, SOURCE, works, kinds)
+            val unknowns = UnknownRepository(dictionaries.dsl, SOURCE, works, kinds)
             val now = Instant.now()
             corrections.setTag(ITEM, TAGS, TAG, true, now, null)
             corrections.setFacet(ITEM, GENRE, WORD, true, null, now, null)
@@ -41,14 +48,16 @@ class TagAnswerRowsTest {
                     s.execute("INSERT INTO work_facet_unknown VALUES ($work, '$TAGS', '$WORD', CURRENT_TIMESTAMP)")
                 }
             }
-            val expected = setOf(TAGS to "$TAG", GENRE to WORD)
+            val expected = setOf(TAGS to ValueKey.Tag(TAG), GENRE to ValueKey.Word(WORD))
             assertEquals(expected, corrections.facetsOf(ITEM).map { it.facet to it.key }.toSet())
-            assertEquals(listOf("$TAG"), corrections.onValues.ofFacet(TAGS).map { it.key })
-            assertEquals(listOf("$TAG"), corrections.onValues.facetsWith(TAGS, listOf(WORD, "$TAG")).map { it.key })
+            assertEquals(listOf(ValueKey.Tag(TAG)), corrections.onValues.ofFacet(TAGS).map { it.key })
+            val asked = listOf(ValueKey.Word(WORD), ValueKey.Tag(TAG))
+            assertEquals(listOf(ValueKey.Tag(TAG)), corrections.onValues.facetsWith(TAGS, asked).map { it.key })
             assertEquals(listOf("$TAG"), unknowns.ofFacet(TAGS).map { it.key })
             // Taken back by its number, the tag's answer goes; the word stays unread
             corrections.unsetTag(ITEM, TAGS, TAG)
-            assertEquals(setOf(GENRE to WORD), corrections.facetsOf(ITEM).map { it.facet to it.key }.toSet())
+            val left = corrections.facetsOf(ITEM).map { it.facet to it.key }.toSet()
+            assertEquals(setOf(GENRE to ValueKey.Word(WORD)), left)
         }
     }
 

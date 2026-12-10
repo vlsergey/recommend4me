@@ -8,6 +8,7 @@ import io.github.vlsergey.recommend4me.source.SourceStore
 import io.github.vlsergey.recommend4me.tag.TagRepository
 import io.github.vlsergey.recommend4me.universe.UniverseFacet
 import io.github.vlsergey.recommend4me.universe.UniverseFacets
+import io.github.vlsergey.recommend4me.value.ValueKey
 import java.time.Instant
 import org.springframework.http.HttpStatus
 import org.springframework.stereotype.Component
@@ -29,9 +30,9 @@ class CharacterMarking {
     fun markByOwner(store: SourceStore, item: Long, facet: String, character: String, tag: String, marked: Boolean) {
         if (facet !in UniverseFacet.CHARACTER_FACETS) throw noCharacter(item, character)
         val id = tagOf(store, tag)
-        val answer = store.corrections.facetsOf(item).firstOrNull { it.facet == facet && it.key == character }
+        val answer = store.corrections.facetsOf(item).firstOrNull { it.facet == facet && it.key.text == character }
         // Of the answer as it was given: on an entry merged into the character, maybe (#158)
-        val given = answer?.stored ?: character
+        val given = answer?.stored?.text ?: character
         if (!marked) {
             store.corrections.marks.unset(item, facet, given, id)
             return
@@ -56,7 +57,7 @@ class CharacterMarking {
     ): Marked {
         val answer =
             store.corrections.facetsOf(item).firstOrNull {
-                it.facet in UniverseFacet.CHARACTER_FACETS && it.key == character && it.added
+                it.facet in UniverseFacet.CHARACTER_FACETS && it.key.text == character && it.added
             } ?: throw noCharacter(item, character)
         val facet = answer.facet
         val ids = tags.distinct().map { tagOf(store, it) }
@@ -65,9 +66,9 @@ class CharacterMarking {
         val owners = own.filter { it.saidBy == null }.map { it.tag }.toSet()
         // Set and taken back on the answer as it was given: on an entry merged into the character, maybe (#158)
         own.filter { it.saidBy != null && it.tag !in ids }
-            .forEach { store.corrections.marks.unset(item, facet, answer.stored, it.tag) }
+            .forEach { store.corrections.marks.unset(item, facet, answer.stored.text, it.tag) }
         ids.filter { it !in owners }
-            .forEach { store.corrections.marks.set(item, facet, answer.stored, it, saidBy, now) }
+            .forEach { store.corrections.marks.set(item, facet, answer.stored.text, it, saidBy, now) }
         return Marked(facet, store.corrections.marks.of(item).filter { it.character == character })
     }
 
@@ -148,7 +149,7 @@ object MarkedTags {
         return marks
             .distinctBy { it.itemId to it.tag }
             .map {
-                FacetCorrection(it.itemId, facet, TagRepository.key(it.tag), true, null, it.saidBy)
+                FacetCorrection(it.itemId, facet, ValueKey.Tag(it.tag), true, null, it.saidBy)
             }
     }
 }

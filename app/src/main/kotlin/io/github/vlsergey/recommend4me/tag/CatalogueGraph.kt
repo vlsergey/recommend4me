@@ -64,12 +64,12 @@ class CatalogueGraph(private val scope: TagScope, private val n: Naming, reads: 
         val upFrom = HashMap<TagEntryRef, Set<TagEntryRef>>()
         fun above(ref: TagEntryRef) = upFrom.getOrPut(ref) { up(listOf(ref)).keys - ref }
         return reached.flatMap { (child, ways) ->
-            val related = n.hierarchy.ancestors(child) + n.hierarchy.descendants(child) + child
+            val related = n.hierarchy.ancestorsOfKey(child) + n.hierarchy.descendantsOfKey(child) + child
             // What stands between: the entries of other tags above its own, and the entries of the tags it is under
             // by the user's word
             val between =
                 ways.filter { (ref, way) -> way.size > 1 && tagsOf[ref].orEmpty().any { it != child } }.keys +
-                    n.hierarchy.ancestors(child).flatMap { refsOf[it].orEmpty() }
+                    n.hierarchy.ancestorsOfKey(child).flatMap { refsOf[it].orEmpty() }
             val nearest = LinkedHashMap<String, List<TagEntryRef>>()
             ways.entries
                 .filter { it.value.size > 1 }

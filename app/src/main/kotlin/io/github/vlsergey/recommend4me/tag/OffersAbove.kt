@@ -57,7 +57,7 @@ class OffersAbove(
         val keys = graph.reached.keys.sorted()
         keys.forEachIndexed { i, a ->
             // One under the other already: no tag above the two, the upper one stands for both
-            val relatedA = n.hierarchy.ancestors(a) + n.hierarchy.descendants(a)
+            val relatedA = n.hierarchy.ancestorsOfKey(a) + n.hierarchy.descendantsOfKey(a)
             keys
                 .drop(i + 1)
                 .filter { it !in relatedA }
@@ -105,7 +105,7 @@ class OffersAbove(
      * — never over its head.
      */
     private fun underSharedOnly(a: String, b: String, precise: TagEntryRef): Boolean {
-        val shared = n.hierarchy.ancestors(a).intersect(n.hierarchy.ancestors(b))
+        val shared = n.hierarchy.ancestorsOfKey(a).intersect(n.hierarchy.ancestorsOfKey(b))
         if (shared.isEmpty()) return true
         val aboveIt = graph.up(listOf(precise)).keys
         return shared.none { c -> graph.refsOf[c].orEmpty().none { it in aboveIt } }
@@ -122,12 +122,12 @@ class OffersAbove(
 
     /** Above the roots of the user's trees of [all]: a tag under another of them is under the new one through it. */
     private fun rootsOf(all: Set<String>): List<String> = all.filter { t ->
-        n.hierarchy.ancestors(t).none { it in all }
+        n.hierarchy.ancestorsOfKey(t).none { it in all }
     }
 
     /** The tag [named] of the entry [ref]'s name bound to it and put above the tags [all] it is not related to. */
     private fun bindParent(ref: TagEntryRef, all: Set<String>, named: String, level: Int): HierarchyOffer? {
-        val related = n.hierarchy.ancestors(named) + n.hierarchy.descendants(named)
+        val related = n.hierarchy.ancestorsOfKey(named) + n.hierarchy.descendantsOfKey(named)
         val tags = rootsOf(all).filter { it !in related }.sortedByDescending { n.graded(it).size }
         val gets = all.flatMap(n::graded).toSet() - n.graded(named)
         return if (tags.isEmpty()) null
