@@ -1,0 +1,238 @@
+{
+  "head": {
+    "vars": [
+      "c",
+      "kind",
+      "text"
+    ]
+  },
+  "results": {
+    "bindings": [
+      {
+        "c": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q16341"
+        },
+        "text": {
+          "xml:lang": "en",
+          "type": "literal",
+          "value": "Mr. Spock"
+        },
+        "kind": {
+          "type": "literal",
+          "value": "alias"
+        }
+      },
+      {
+        "c": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q16341"
+        },
+        "text": {
+          "xml:lang": "en",
+          "type": "literal",
+          "value": "Commander Spock"
+        },
+        "kind": {
+          "type": "literal",
+          "value": "alias"
+        }
+      },
+      {
+        "c": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q16341"
+        },
+        "text": {
+          "xml:lang": "en",
+          "type": "literal",
+          "value": "Lieutenant Spock"
+        },
+        "kind": {
+          "type": "literal",
+          "value": "alias"
+        }
+      },
+      {
+        "c": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q16341"
+        },
+        "text": {
+          "xml:lang": "en",
+          "type": "literal",
+          "value": "Mister Spock"
+        },
+        "kind": {
+          "type": "literal",
+          "value": "alias"
+        }
+      },
+      {
+        "c": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q16341"
+        },
+        "text": {
+          "xml:lang": "en",
+          "type": "literal",
+          "value": "S'chn T'gai Spock"
+        },
+        "kind": {
+          "type": "literal",
+          "value": "alias"
+        }
+      },
+      {
+        "c": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q16341"
+        },
+        "text": {
+          "xml:lang": "en",
+          "type": "literal",
+          "value": "Spock of Vulcan"
+        },
+        "kind": {
+          "type": "literal",
+          "value": "alias"
+        }
+      },
+      {
+        "c": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q16341"
+        },
+        "text": {
+          "xml:lang": "en",
+          "type": "literal",
+          "value": "Xtmprszntwlfd"
+        },
+        "kind": {
+          "type": "literal",
+          "value": "alias"
+        }
+      },
+      {
+        "c": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q16341"
+        },
+        "text": {
+          "xml:lang": "en",
+          "type": "literal",
+          "value": "Xtmprszntwlfd Spock"
+        },
+        "kind": {
+          "type": "literal",
+          "value": "alias"
+        }
+      },
+      {
+        "c": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q16341"
+        },
+        "text": {
+          "xml:lang": "ru",
+          "type": "literal",
+          "value": "Spock"
+        },
+        "kind": {
+          "type": "literal",
+          "value": "alias"
+        }
+      },
+      {
+        "c": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q16341"
+        },
+        "text": {
+          "xml:lang": "ru",
+          "type": "literal",
+          "value": "Мистер Спок"
+        },
+        "kind": {
+          "type": "literal",
+          "value": "alias"
+        }
+      },
+      {
+        "c": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q16341"
+        },
+        "text": {
+          "xml:lang": "en",
+          "type": "literal",
+          "value": "fictional character in Star Trek"
+        },
+        "kind": {
+          "type": "literal",
+          "value": "description"
+        }
+      },
+      {
+        "c": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q16341"
+        },
+        "text": {
+          "xml:lang": "ru",
+          "type": "literal",
+          "value": "вымышленный персонаж из вселенной \"Звёздного пути\""
+        },
+        "kind": {
+          "type": "literal",
+          "value": "description"
+        }
+      },
+      {
+        "c": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q16341"
+        },
+        "text": {
+          "xml:lang": "en",
+          "type": "literal",
+          "value": "Spock"
+        },
+        "kind": {
+          "type": "literal",
+          "value": "label"
+        }
+      },
+      {
+        "c": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q16341"
+        },
+        "text": {
+          "xml:lang": "ru",
+          "type": "literal",
+          "value": "Спок"
+        },
+        "kind": {
+          "type": "literal",
+          "value": "label"
+        }
+      },
+      {
+        "c": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q16341"
+        },
+        "text": {
+          "xml:lang": "mul",
+          "type": "literal",
+          "value": "Spock"
+        },
+        "kind": {
+          "type": "literal",
+          "value": "label"
+        }
+      }
+    ]
+  }
+}

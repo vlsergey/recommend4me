@@ -1,0 +1,778 @@
+{
+  "head": {
+    "vars": [
+      "c",
+      "kind",
+      "text"
+    ]
+  },
+  "results": {
+    "bindings": [
+      {
+        "c": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q1815445"
+        },
+        "text": {
+          "xml:lang": "ru",
+          "type": "literal",
+          "value": "Густав Шефер"
+        },
+        "kind": {
+          "type": "literal",
+          "value": "label"
+        }
+      },
+      {
+        "c": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q2079788"
+        },
+        "text": {
+          "xml:lang": "en",
+          "type": "literal",
+          "value": "Georg Listing"
+        },
+        "kind": {
+          "type": "literal",
+          "value": "label"
+        }
+      },
+      {
+        "c": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q2079788"
+        },
+        "text": {
+          "xml:lang": "ru",
+          "type": "literal",
+          "value": "Георг Листинг"
+        },
+        "kind": {
+          "type": "literal",
+          "value": "label"
+        }
+      },
+      {
+        "c": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q2079788"
+        },
+        "text": {
+          "xml:lang": "mul",
+          "type": "literal",
+          "value": "Georg Listing"
+        },
+        "kind": {
+          "type": "literal",
+          "value": "label"
+        }
+      },
+      {
+        "c": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q2079788"
+        },
+        "text": {
+          "xml:lang": "ru",
+          "type": "literal",
+          "value": "немецкий басист"
+        },
+        "kind": {
+          "type": "literal",
+          "value": "description"
+        }
+      },
+      {
+        "c": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q155041"
+        },
+        "text": {
+          "xml:lang": "mul",
+          "type": "literal",
+          "value": "Billy"
+        },
+        "kind": {
+          "type": "literal",
+          "value": "alias"
+        }
+      },
+      {
+        "c": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q155041"
+        },
+        "text": {
+          "xml:lang": "ru",
+          "type": "literal",
+          "value": "Билл Каулиц"
+        },
+        "kind": {
+          "type": "literal",
+          "value": "alias"
+        }
+      },
+      {
+        "c": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q155041"
+        },
+        "text": {
+          "xml:lang": "ru",
+          "type": "literal",
+          "value": "Каулитц"
+        },
+        "kind": {
+          "type": "literal",
+          "value": "alias"
+        }
+      },
+      {
+        "c": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q155041"
+        },
+        "text": {
+          "xml:lang": "ru",
+          "type": "literal",
+          "value": "Каулитц Б."
+        },
+        "kind": {
+          "type": "literal",
+          "value": "alias"
+        }
+      },
+      {
+        "c": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q155041"
+        },
+        "text": {
+          "xml:lang": "ru",
+          "type": "literal",
+          "value": "Каулитц Билл"
+        },
+        "kind": {
+          "type": "literal",
+          "value": "alias"
+        }
+      },
+      {
+        "c": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q155041"
+        },
+        "text": {
+          "xml:lang": "ru",
+          "type": "literal",
+          "value": "Каулитц, Билл"
+        },
+        "kind": {
+          "type": "literal",
+          "value": "alias"
+        }
+      },
+      {
+        "c": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q155041"
+        },
+        "text": {
+          "xml:lang": "ru",
+          "type": "literal",
+          "value": "Каулиц Б."
+        },
+        "kind": {
+          "type": "literal",
+          "value": "alias"
+        }
+      },
+      {
+        "c": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q155041"
+        },
+        "text": {
+          "xml:lang": "ru",
+          "type": "literal",
+          "value": "Каулиц Билл"
+        },
+        "kind": {
+          "type": "literal",
+          "value": "alias"
+        }
+      },
+      {
+        "c": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q155041"
+        },
+        "text": {
+          "xml:lang": "ru",
+          "type": "literal",
+          "value": "Каулиц, Билл"
+        },
+        "kind": {
+          "type": "literal",
+          "value": "alias"
+        }
+      },
+      {
+        "c": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q1622098"
+        },
+        "text": {
+          "xml:lang": "en",
+          "type": "literal",
+          "value": "Tomate"
+        },
+        "kind": {
+          "type": "literal",
+          "value": "alias"
+        }
+      },
+      {
+        "c": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q1622098"
+        },
+        "text": {
+          "xml:lang": "en",
+          "type": "literal",
+          "value": "Tome"
+        },
+        "kind": {
+          "type": "literal",
+          "value": "alias"
+        }
+      },
+      {
+        "c": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q1622098"
+        },
+        "text": {
+          "xml:lang": "en",
+          "type": "literal",
+          "value": "Tomy"
+        },
+        "kind": {
+          "type": "literal",
+          "value": "alias"
+        }
+      },
+      {
+        "c": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q1622098"
+        },
+        "text": {
+          "xml:lang": "en",
+          "type": "literal",
+          "value": "Mi marido"
+        },
+        "kind": {
+          "type": "literal",
+          "value": "alias"
+        }
+      },
+      {
+        "c": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q1622098"
+        },
+        "text": {
+          "xml:lang": "en",
+          "type": "literal",
+          "value": "Tomisito"
+        },
+        "kind": {
+          "type": "literal",
+          "value": "alias"
+        }
+      },
+      {
+        "c": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q1622098"
+        },
+        "text": {
+          "xml:lang": "en",
+          "type": "literal",
+          "value": "tomsito"
+        },
+        "kind": {
+          "type": "literal",
+          "value": "alias"
+        }
+      },
+      {
+        "c": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q1622098"
+        },
+        "text": {
+          "xml:lang": "en",
+          "type": "literal",
+          "value": "Trapiador"
+        },
+        "kind": {
+          "type": "literal",
+          "value": "alias"
+        }
+      },
+      {
+        "c": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q1622098"
+        },
+        "text": {
+          "xml:lang": "ru",
+          "type": "literal",
+          "value": "Каулитц, Том"
+        },
+        "kind": {
+          "type": "literal",
+          "value": "alias"
+        }
+      },
+      {
+        "c": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q1622098"
+        },
+        "text": {
+          "xml:lang": "ru",
+          "type": "literal",
+          "value": "Каулиц Том"
+        },
+        "kind": {
+          "type": "literal",
+          "value": "alias"
+        }
+      },
+      {
+        "c": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q1622098"
+        },
+        "text": {
+          "xml:lang": "ru",
+          "type": "literal",
+          "value": "Каулиц, Том"
+        },
+        "kind": {
+          "type": "literal",
+          "value": "alias"
+        }
+      },
+      {
+        "c": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q1622098"
+        },
+        "text": {
+          "xml:lang": "ru",
+          "type": "literal",
+          "value": "Том Каулиц"
+        },
+        "kind": {
+          "type": "literal",
+          "value": "alias"
+        }
+      },
+      {
+        "c": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q1622098"
+        },
+        "text": {
+          "xml:lang": "en",
+          "type": "literal",
+          "value": "Tomsitibiniti"
+        },
+        "kind": {
+          "type": "literal",
+          "value": "alias"
+        }
+      },
+      {
+        "c": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q1622098"
+        },
+        "text": {
+          "xml:lang": "en",
+          "type": "literal",
+          "value": "Trapeador"
+        },
+        "kind": {
+          "type": "literal",
+          "value": "alias"
+        }
+      },
+      {
+        "c": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q1815445"
+        },
+        "text": {
+          "xml:lang": "en",
+          "type": "literal",
+          "value": "Gustav Klaus Wolfgang Schäfer"
+        },
+        "kind": {
+          "type": "literal",
+          "value": "alias"
+        }
+      },
+      {
+        "c": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q1815445"
+        },
+        "text": {
+          "xml:lang": "ru",
+          "type": "literal",
+          "value": "Густав Шефер"
+        },
+        "kind": {
+          "type": "literal",
+          "value": "alias"
+        }
+      },
+      {
+        "c": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q1815445"
+        },
+        "text": {
+          "xml:lang": "ru",
+          "type": "literal",
+          "value": "Густав Шеффер"
+        },
+        "kind": {
+          "type": "literal",
+          "value": "alias"
+        }
+      },
+      {
+        "c": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q1815445"
+        },
+        "text": {
+          "xml:lang": "ru",
+          "type": "literal",
+          "value": "Шефер Густав"
+        },
+        "kind": {
+          "type": "literal",
+          "value": "alias"
+        }
+      },
+      {
+        "c": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q1815445"
+        },
+        "text": {
+          "xml:lang": "ru",
+          "type": "literal",
+          "value": "Шефер, Густав"
+        },
+        "kind": {
+          "type": "literal",
+          "value": "alias"
+        }
+      },
+      {
+        "c": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q1815445"
+        },
+        "text": {
+          "xml:lang": "mul",
+          "type": "literal",
+          "value": "Gustav Klaus Wolfgang Schäfer"
+        },
+        "kind": {
+          "type": "literal",
+          "value": "alias"
+        }
+      },
+      {
+        "c": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q2079788"
+        },
+        "text": {
+          "xml:lang": "ru",
+          "type": "literal",
+          "value": "Листинг Георг"
+        },
+        "kind": {
+          "type": "literal",
+          "value": "alias"
+        }
+      },
+      {
+        "c": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q2079788"
+        },
+        "text": {
+          "xml:lang": "ru",
+          "type": "literal",
+          "value": "Листинг, Георг"
+        },
+        "kind": {
+          "type": "literal",
+          "value": "alias"
+        }
+      },
+      {
+        "c": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q2079788"
+        },
+        "text": {
+          "xml:lang": "mul",
+          "type": "literal",
+          "value": "Georg Moritz Hagen Listing"
+        },
+        "kind": {
+          "type": "literal",
+          "value": "alias"
+        }
+      },
+      {
+        "c": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q155041"
+        },
+        "text": {
+          "xml:lang": "en",
+          "type": "literal",
+          "value": "Bill Kaulitz"
+        },
+        "kind": {
+          "type": "literal",
+          "value": "label"
+        }
+      },
+      {
+        "c": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q155041"
+        },
+        "text": {
+          "xml:lang": "mul",
+          "type": "literal",
+          "value": "Bill Kaulitz"
+        },
+        "kind": {
+          "type": "literal",
+          "value": "label"
+        }
+      },
+      {
+        "c": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q155041"
+        },
+        "text": {
+          "xml:lang": "ru",
+          "type": "literal",
+          "value": "Билл Каулитц"
+        },
+        "kind": {
+          "type": "literal",
+          "value": "label"
+        }
+      },
+      {
+        "c": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q1622098"
+        },
+        "text": {
+          "xml:lang": "en",
+          "type": "literal",
+          "value": "Tom Kaulitz"
+        },
+        "kind": {
+          "type": "literal",
+          "value": "label"
+        }
+      },
+      {
+        "c": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q1622098"
+        },
+        "text": {
+          "xml:lang": "ru",
+          "type": "literal",
+          "value": "Том Каулитц"
+        },
+        "kind": {
+          "type": "literal",
+          "value": "label"
+        }
+      },
+      {
+        "c": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q1622098"
+        },
+        "text": {
+          "xml:lang": "mul",
+          "type": "literal",
+          "value": "Tom Kaulitz"
+        },
+        "kind": {
+          "type": "literal",
+          "value": "label"
+        }
+      },
+      {
+        "c": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q1815445"
+        },
+        "text": {
+          "xml:lang": "en",
+          "type": "literal",
+          "value": "Gustav Schäfer"
+        },
+        "kind": {
+          "type": "literal",
+          "value": "label"
+        }
+      },
+      {
+        "c": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q1815445"
+        },
+        "text": {
+          "xml:lang": "mul",
+          "type": "literal",
+          "value": "Gustav Schäfer"
+        },
+        "kind": {
+          "type": "literal",
+          "value": "label"
+        }
+      },
+      {
+        "c": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q155041"
+        },
+        "text": {
+          "xml:lang": "en",
+          "type": "literal",
+          "value": "German singer"
+        },
+        "kind": {
+          "type": "literal",
+          "value": "description"
+        }
+      },
+      {
+        "c": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q155041"
+        },
+        "text": {
+          "xml:lang": "ru",
+          "type": "literal",
+          "value": "вокалист немецкой группы «Tokio Hotel»"
+        },
+        "kind": {
+          "type": "literal",
+          "value": "description"
+        }
+      },
+      {
+        "c": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q1622098"
+        },
+        "text": {
+          "xml:lang": "en",
+          "type": "literal",
+          "value": "German musician, guitarist and pianist"
+        },
+        "kind": {
+          "type": "literal",
+          "value": "description"
+        }
+      },
+      {
+        "c": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q1622098"
+        },
+        "text": {
+          "xml:lang": "ru",
+          "type": "literal",
+          "value": "гитарист немецкой группы «Tokio Hotel»"
+        },
+        "kind": {
+          "type": "literal",
+          "value": "description"
+        }
+      },
+      {
+        "c": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q1815445"
+        },
+        "text": {
+          "xml:lang": "en",
+          "type": "literal",
+          "value": "German musician"
+        },
+        "kind": {
+          "type": "literal",
+          "value": "description"
+        }
+      },
+      {
+        "c": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q1815445"
+        },
+        "text": {
+          "xml:lang": "ru",
+          "type": "literal",
+          "value": "немецкий музыкант"
+        },
+        "kind": {
+          "type": "literal",
+          "value": "description"
+        }
+      },
+      {
+        "c": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q2079788"
+        },
+        "text": {
+          "xml:lang": "en",
+          "type": "literal",
+          "value": "German musician"
+        },
+        "kind": {
+          "type": "literal",
+          "value": "description"
+        }
+      }
+    ]
+  }
+}

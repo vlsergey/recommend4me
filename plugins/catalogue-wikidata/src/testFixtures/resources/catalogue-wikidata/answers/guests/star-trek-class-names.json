@@ -1,0 +1,166 @@
+{
+  "head": {
+    "vars": [
+      "class",
+      "name"
+    ]
+  },
+  "results": {
+    "bindings": [
+      {
+        "class": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q73502569"
+        },
+        "name": {
+          "xml:lang": "ru",
+          "type": "literal",
+          "value": "персонаж «Звёздного пути»"
+        }
+      },
+      {
+        "class": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q110625676"
+        },
+        "name": {
+          "xml:lang": "en",
+          "type": "literal",
+          "value": "extraterrestrial–human hybrid in a work of fiction"
+        }
+      },
+      {
+        "class": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q110625676"
+        },
+        "name": {
+          "xml:lang": "ru",
+          "type": "literal",
+          "value": "персонаж-гибрид человека и инопланетянина"
+        }
+      },
+      {
+        "class": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q6497384"
+        },
+        "name": {
+          "xml:lang": "en",
+          "type": "literal",
+          "value": "Vulcan"
+        }
+      },
+      {
+        "class": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q6497384"
+        },
+        "name": {
+          "xml:lang": "ru",
+          "type": "literal",
+          "value": "Вулканцы"
+        }
+      },
+      {
+        "class": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q15773317"
+        },
+        "name": {
+          "xml:lang": "ru",
+          "type": "literal",
+          "value": "телеперсонаж"
+        }
+      },
+      {
+        "class": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q15773317"
+        },
+        "name": {
+          "xml:lang": "en",
+          "type": "literal",
+          "value": "television character"
+        }
+      },
+      {
+        "class": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q15773347"
+        },
+        "name": {
+          "xml:lang": "en",
+          "type": "literal",
+          "value": "film character"
+        }
+      },
+      {
+        "class": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q15773347"
+        },
+        "name": {
+          "xml:lang": "ru",
+          "type": "literal",
+          "value": "киноперсонаж"
+        }
+      },
+      {
+        "class": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q73502569"
+        },
+        "name": {
+          "xml:lang": "en",
+          "type": "literal",
+          "value": "Star Trek character"
+        }
+      },
+      {
+        "class": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q1114461"
+        },
+        "name": {
+          "xml:lang": "ru",
+          "type": "literal",
+          "value": "персонаж комиксов"
+        }
+      },
+      {
+        "class": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q1114461"
+        },
+        "name": {
+          "xml:lang": "en",
+          "type": "literal",
+          "value": "comics character"
+        }
+      },
+      {
+        "class": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q3658341"
+        },
+        "name": {
+          "xml:lang": "en",
+          "type": "literal",
+          "value": "literary character"
+        }
+      },
+      {
+        "class": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q3658341"
+        },
+        "name": {
+          "xml:lang": "ru",
+          "type": "literal",
+          "value": "литературный герой"
+        }
+      }
+    ]
+  }
+}

@@ -137,10 +137,11 @@ class WikidataCatalogue(
         characters.of(id, languages, properties)
 
     /**
-     * A class is of characters when "character" (Q95074) is among its superclasses (P279, any steps up). Every
-     * superclass of every class is asked for in one query and the answer is found here: up from the classes the paths
-     * are short, while a path to a given class from hundreds of them makes the service search every way down and run
-     * out of time.
+     * A class is of characters when "character" (Q95074) or "person" (Q215627) is among its superclasses (P279, any
+     * steps up): a human is a person a story may be about — the members of a band its fans write of, a real man a story
+     * meets. Every superclass of every class is asked for in one query and the answer is found here: up from the
+     * classes the paths are short, while a path to a given class from hundreds of them makes the service search every
+     * way down and run out of time.
      */
     override fun classes(ids: Collection<String>, languages: List<String>): List<UniverseClass> {
         val items = ids.filter { ITEM.matches(it) }.distinct()
@@ -153,7 +154,7 @@ class WikidataCatalogue(
             client
                 .sparql("SELECT ?class ?super WHERE { VALUES ?class { $values } ?class wdt:P279* ?super . }")
                 .forEach { row ->
-                    if (idOf(row["super"]) == CHARACTER) characters += idOf(row["class"])
+                    if (idOf(row["super"]) in OF_CHARACTERS) characters += idOf(row["class"])
                 }
             client
                 .sparql(
@@ -196,8 +197,11 @@ class WikidataCatalogue(
     companion object {
         private const val PAGE = "https://www.wikidata.org/wiki/"
 
-        /** "character": the class every class of characters is a subclass of. */
+        /** "character": the class every class of fictional characters is a subclass of. */
         private const val CHARACTER = "Q95074"
+
+        /** The classes every class of characters is a subclass of: "character", and "person" (Q215627) of the real. */
+        private val OF_CHARACTERS = setOf(CHARACTER, "Q215627")
 
         /** Classes asked for in one query: the length of a request, not meaning. */
         private const val CLASSES_ASKED = 500

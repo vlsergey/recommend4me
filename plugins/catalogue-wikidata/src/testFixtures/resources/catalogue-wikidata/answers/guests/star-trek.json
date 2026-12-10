@@ -1,0 +1,29 @@
+{
+  "entities": {
+    "Q18043309": {
+      "type": "item",
+      "id": "Q18043309",
+      "labels": {
+        "en": {
+          "language": "en",
+          "value": "Star Trek universe"
+        },
+        "ru": {
+          "language": "ru",
+          "value": "вселенная «Звёздного пути»"
+        }
+      },
+      "descriptions": {
+        "en": {
+          "language": "en",
+          "value": "fictional universe"
+        },
+        "ru": {
+          "language": "ru",
+          "value": "вымышленная вселенная"
+        }
+      }
+    }
+  },
+  "success": 1
+}

@@ -1,0 +1,34 @@
+{
+  "head": {
+    "vars": [
+      "class",
+      "name"
+    ]
+  },
+  "results": {
+    "bindings": [
+      {
+        "class": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q5"
+        },
+        "name": {
+          "xml:lang": "en",
+          "type": "literal",
+          "value": "human"
+        }
+      },
+      {
+        "class": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q5"
+        },
+        "name": {
+          "xml:lang": "ru",
+          "type": "literal",
+          "value": "человек"
+        }
+      }
+    ]
+  }
+}

@@ -1,0 +1,33 @@
+{
+  "entities": {
+    "Q386216": {
+      "type": "item",
+      "id": "Q386216",
+      "labels": {
+        "en": {
+          "language": "en",
+          "value": "Tokio Hotel"
+        },
+        "ru": {
+          "language": "ru",
+          "value": "Tokio Hotel"
+        },
+        "mul": {
+          "language": "mul",
+          "value": "Tokio Hotel"
+        }
+      },
+      "descriptions": {
+        "en": {
+          "language": "en",
+          "value": "German band"
+        },
+        "ru": {
+          "language": "ru",
+          "value": "немецкая музыкальная группа"
+        }
+      }
+    }
+  },
+  "success": 1
+}

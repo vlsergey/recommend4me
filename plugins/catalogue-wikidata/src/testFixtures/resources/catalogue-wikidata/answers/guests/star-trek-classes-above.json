@@ -1,0 +1,152 @@
+{
+  "head": {
+    "vars": [
+      "class",
+      "super"
+    ]
+  },
+  "results": {
+    "bindings": [
+      {
+        "class": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q1114461"
+        },
+        "super": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q1114461"
+        }
+      },
+      {
+        "class": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q1114461"
+        },
+        "super": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q95074"
+        }
+      },
+      {
+        "class": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q3658341"
+        },
+        "super": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q3658341"
+        }
+      },
+      {
+        "class": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q3658341"
+        },
+        "super": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q95074"
+        }
+      },
+      {
+        "class": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q6497384"
+        },
+        "super": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q6497384"
+        }
+      },
+      {
+        "class": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q6497384"
+        },
+        "super": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q95074"
+        }
+      },
+      {
+        "class": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q15773317"
+        },
+        "super": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q15773317"
+        }
+      },
+      {
+        "class": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q15773317"
+        },
+        "super": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q95074"
+        }
+      },
+      {
+        "class": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q15773347"
+        },
+        "super": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q15773347"
+        }
+      },
+      {
+        "class": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q15773347"
+        },
+        "super": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q95074"
+        }
+      },
+      {
+        "class": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q73502569"
+        },
+        "super": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q73502569"
+        }
+      },
+      {
+        "class": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q73502569"
+        },
+        "super": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q95074"
+        }
+      },
+      {
+        "class": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q110625676"
+        },
+        "super": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q110625676"
+        }
+      },
+      {
+        "class": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q110625676"
+        },
+        "super": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q95074"
+        }
+      }
+    ]
+  }
+}

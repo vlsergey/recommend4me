@@ -64,31 +64,62 @@ internal class WikidataCharacters(private val client: WikidataClient) {
      * work set in the universe is one of its characters), then its entries once from them; every later query is given
      * the entries as a list. A walk repeated in each query makes the service walk it each time, and a universe with
      * hundreds of works set in it then runs out of time.
+     *
+     * An entry says itself it is of a part — present in it (P1441), from it (P1080), of its franchise (P8345) — or a
+     * member of the universe itself (P463, every statement but a deprecated one: a band's members, the former ones too;
+     * the members of a part are not, the countries of a union of the universe's planets among them), or a part lists it
+     * among its characters (P674). One a part lists that says itself it is of other works alone is a guest of that
+     * part, no character of the universe ([guests]): Jean Grey of Marvel listed by the crossover "Star Trek/X-Men", set
+     * in the universe of Star Trek and in Marvel's alike.
      */
     private fun entriesOf(id: String): List<String> {
         val parts = client.partsOf(id)
         val partList = parts.joinToString(" ") { "wd:$it" }
         // Two subqueries, each evaluated by itself: within one, the union of the two ways makes
         // the service join them for every character there is
-        return client
-            .sparql(
+        val said =
+            ids(
                 """
             SELECT DISTINCT ?c WHERE {
               { SELECT DISTINCT ?c WHERE { VALUES ?part { $partList } ?c (wdt:P1441|wdt:P1080|wdt:P8345) ?part . } }
               UNION
-              { SELECT DISTINCT ?c WHERE { VALUES ?part { $partList } ?part wdt:P674 ?c . } }
+              { SELECT DISTINCT ?c WHERE {
+                  ?c p:P463 ?member . ?member ps:P463 wd:$id ; wikibase:rank ?rank .
+                  FILTER(?rank != wikibase:DeprecatedRank) } }
             }
             """
                     .trimIndent()
             )
-            .map { idOf(it["c"]) }
-            .filter { ITEM.matches(it) }
-            .distinct()
+        val listed = ids("SELECT DISTINCT ?c WHERE { VALUES ?part { $partList } ?part wdt:P674 ?c . }")
+        val guests = guests(listed - said.toSet(), parts.toSet())
+        return (said + listed).distinct().filter { it !in guests }
+    }
+
+    /** The items a query answers in its column `?c`, in its order. */
+    private fun ids(query: String): List<String> =
+        client.sparql(query).map { idOf(it["c"]) }.filter { ITEM.matches(it) }.distinct()
+
+    /**
+     * Of the entries [listed] by the parts of a universe alone, those that say themselves they are of works or
+     * universes (P1441, P1080, P8345) none of which is among its [parts]: guests from elsewhere. One that says nothing
+     * of where it is from is the universe's.
+     */
+    private fun guests(listed: List<String>, parts: Set<String>): Set<String> {
+        if (listed.isEmpty()) return emptySet()
+        val homes =
+            itemsOf(
+                "SELECT ?c ?home WHERE { VALUES ?c { ${listed.joinToString(" ") { "wd:$it" }} } " +
+                    "?c (wdt:P1441|wdt:P1080|wdt:P8345) ?home . }",
+                "home",
+            ) {
+                HashSet()
+            }
+        return homes.filterValues { it.none(parts::contains) }.keys
     }
 
     /**
      * The items the [query] answers for each entry `?c` in its column [column] — its classes, its sexes, what it is
-     * based on — gathered into a collection [empty] makes.
+     * based on, where it is from — gathered into a collection [empty] makes.
      */
     private fun <C : MutableCollection<String>> itemsOf(query: String, column: String, empty: () -> C): Map<String, C> {
         val out = HashMap<String, C>()

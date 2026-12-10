@@ -1,0 +1,32 @@
+{
+  "head": {
+    "vars": [
+      "class",
+      "super"
+    ]
+  },
+  "results": {
+    "bindings": [
+      {
+        "class": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q5"
+        },
+        "super": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q5"
+        }
+      },
+      {
+        "class": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q5"
+        },
+        "super": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q215627"
+        }
+      }
+    ]
+  }
+}
