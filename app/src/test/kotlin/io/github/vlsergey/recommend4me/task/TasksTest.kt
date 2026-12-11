@@ -421,6 +421,24 @@ class TasksTest {
     }
 
     @Test
+    fun `of the kinds admitted alone the planned works begin, the others stay planned till they are admitted`() {
+        val tasks = tasks()
+        val sizes = Task(WholeKind.MEASURE_WORK_SIZES, type = "books")
+        val train = Task(WholeKind.FIT_GRADE_MODELS, type = "books")
+        val ran = java.util.Collections.synchronizedList(ArrayList<String>())
+        tasks.admitted = setOf(WholeKind.MEASURE_WORK_SIZES)
+        tasks.plan(train, null, "grade") { ran += "train" }
+        tasks.plan(sizes, null, "grade") { ran += "sizes" }
+        background.run()
+        assertEquals(listOf("sizes"), ran)
+        assertTrue(tasks.due(train))
+        tasks.admitted = null
+        background.run()
+        assertEquals(listOf("sizes", "train"), ran)
+        assertNull(tasks.admitted)
+    }
+
+    @Test
     fun `a work inside another goes on and is not told apart`() {
         val tasks = tasks()
         tasks.run(Task(WholeKind.FIT_GRADE_MODELS, type = "books"), emptyMap()) {

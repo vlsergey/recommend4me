@@ -48,6 +48,18 @@ internal class Turns {
     private val turn = lock.newCondition()
 
     /**
+     * The kinds of the works that may take a turn, of a run of some stages alone
+     * ([io.github.vlsergey.recommend4me.worklist.StageRun]); null of every kind. A work of another waits — given up as
+     * the application stops, kept in the queue for the next start. Changed, the waiting look again whose turn it is.
+     */
+    @Volatile
+    var admitted: Set<QueueKind>? = null
+        set(kinds) = lock.withLock {
+            field = kinds
+            turn.signalAll()
+        }
+
+    /**
      * Whether no turn can be taken now: a work holds it, or the works are [paused] — unless the application stops, its
      * waiting given up. Under [lock].
      */
@@ -162,14 +174,19 @@ internal class Turns {
         now
     }
 
-    /** Whether a work of the [priority] waits its turn. */
-    fun waitsOf(priority: TaskPriority): Boolean = lock.withLock { waiting.any { it.priority == priority } }
+    /** Whether a work of the [priority] the queue [admits] waits its turn. */
+    fun waitsOf(priority: TaskPriority): Boolean = lock.withLock {
+        waiting.any { it.priority == priority && admits(it.work) }
+    }
 
     /** Whether the [work] waits its turn, or holds it. */
     fun waits(work: Task<*>): Boolean = lock.withLock { held?.work == work || waiting.any { it.work == work } }
 
-    /** Whose turn comes next ([order]). Under [lock]. */
-    private fun next(): Waiter? = waiting.minWithOrNull(ORDER)
+    /**
+     * Whose turn comes next ([ORDER]) of the works the queue [admits] — of every one as the application stops, each to
+     * be given up. Under [lock].
+     */
+    private fun next(): Waiter? = waiting.filter { closed || admits(it.work) }.minWithOrNull(ORDER)
 
     companion object {
         /**
@@ -184,6 +201,9 @@ internal class Turns {
             a.toMutableMap().apply { b.forEach { (k, n) -> merge(k, n, Int::plus) } }
     }
 }
+
+/** Whether the [work] may take a turn ([Turns.admitted]). */
+internal fun Turns.admits(work: Task<*>): Boolean = admitted?.let { work.kind in it } ?: true
 
 /**
  * A work waiting its turn: its reasons grow as works alike join it — put ahead when one of a higher priority does,

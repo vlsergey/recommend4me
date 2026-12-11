@@ -22,6 +22,7 @@ import io.github.vlsergey.recommend4me.worklist.ListIndex
 import io.github.vlsergey.recommend4me.worklist.ListIndexes
 import io.github.vlsergey.recommend4me.worklist.NextWorks
 import io.github.vlsergey.recommend4me.worklist.StageSweeps
+import io.github.vlsergey.recommend4me.worklist.StageWork
 import io.github.vlsergey.recommend4me.worklist.WorkDocumentWriteEvent
 import io.github.vlsergey.recommend4me.worklist.WorkStage
 import org.slf4j.LoggerFactory
@@ -66,7 +67,13 @@ class TextVectors(
     private val sweeps: StageSweeps,
     private val projections: PieceProjections,
     private val centres: FullTextCentres,
-) {
+) : StageWork {
+    override val stage
+        get() = STAGE
+
+    override val kind
+        get() = KIND
+
     /** Whether texts are being encoded now. */
     val running: Boolean
         get() = busy
@@ -117,7 +124,7 @@ class TextVectors(
     }
 
     /** The texts of the works of the [scope] of the [typeId] planned, for the [reason], from the [cursor] on. */
-    fun plan(typeId: String, scope: WorkScope, reason: String, cursor: TaskCursor) =
+    override fun plan(typeId: String, scope: WorkScope, reason: String, cursor: TaskCursor) =
         tasks.plan(
             Task(KIND, type = typeId, works = scope),
             null,

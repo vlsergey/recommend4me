@@ -12,6 +12,7 @@ import io.github.vlsergey.recommend4me.task.WholeKind
 import io.github.vlsergey.recommend4me.worklist.ListIndexes
 import io.github.vlsergey.recommend4me.worklist.NextWorks
 import io.github.vlsergey.recommend4me.worklist.StageSweeps
+import io.github.vlsergey.recommend4me.worklist.StageWork
 import io.github.vlsergey.recommend4me.worklist.TakenWork
 import io.github.vlsergey.recommend4me.worklist.WorkDatum
 import io.github.vlsergey.recommend4me.worklist.WorkDocumentWriteEvent
@@ -60,7 +61,13 @@ class Manners(
     private val lists: ListIndexes,
     private val sweeps: StageSweeps,
     private val events: ApplicationEventPublisher,
-) {
+) : StageWork {
+    override val stage
+        get() = STAGE
+
+    override val kind
+        get() = MAKING
+
     // What the last run of the application left undone of it: planned again by the queue at its start, from where it
     // was to go on
     init {
@@ -84,7 +91,7 @@ class Manners(
     }
 
     /** The manners of the works of the [scope] of the [typeId] planned, for the [reason], from the [cursor]. */
-    fun plan(typeId: String, scope: WorkScope, reason: String, cursor: TaskCursor) =
+    override fun plan(typeId: String, scope: WorkScope, reason: String, cursor: TaskCursor) =
         tasks.plan(
             Task(MAKING, type = typeId, works = scope),
             null,

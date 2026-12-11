@@ -33,6 +33,7 @@ flowchart LR
     o_job__(("job-*"))
     o_pictures(("pictures"))
     o_reparse(("reparse"))
+    o_stage_run(("stage-run"))
     o_start(("start"))
     o_tags_above(("tags-above"))
     o_universes_languages(("universes-languages"))
@@ -172,6 +173,14 @@ flowchart LR
     o_reparse --> e_WorkGroupChangeEvent
     o_reparse --> e_WorkSeriesChangeEvent
     o_reparse --> w_removeSiteItems
+    o_stage_run --> w_encodeSiteItemCasts
+    o_stage_run --> w_encodeSiteItemChapters
+    o_stage_run --> w_encodeSiteItemTexts
+    o_stage_run --> w_fillWorkFields
+    o_stage_run --> w_indexWorkTexts
+    o_stage_run --> w_makeSiteItemSetVectors
+    o_stage_run --> w_makeWorkManners
+    o_stage_run --> w_predictWorks
     o_start --> e_SiteFandomParentChangeEvent
     o_start --> e_SiteFandomSynonymChangeEvent
     o_start --> e_SiteItemChapterChangeEvent

@@ -14,6 +14,7 @@ import io.github.vlsergey.recommend4me.worklist.ListIndex
 import io.github.vlsergey.recommend4me.worklist.ListIndexes
 import io.github.vlsergey.recommend4me.worklist.NextWorks
 import io.github.vlsergey.recommend4me.worklist.StageSweeps
+import io.github.vlsergey.recommend4me.worklist.StageWork
 import io.github.vlsergey.recommend4me.worklist.TakenWork
 import io.github.vlsergey.recommend4me.worklist.WorkStage
 import java.time.Duration
@@ -50,7 +51,13 @@ class WorkPredictions(
     private val works: Works,
     private val lists: ListIndexes,
     private val sweeps: StageSweeps,
-) {
+) : StageWork {
+    override val stage
+        get() = STAGE
+
+    override val kind
+        get() = KIND
+
     // What the last run of the application left undone of it: planned again by the queue at its start, from where it
     // was to go on
     init {
@@ -73,7 +80,7 @@ class WorkPredictions(
     }
 
     /** The expectations of the works of the [scope] of the [typeId] planned, for the [reason], from the [cursor] on. */
-    fun plan(typeId: String, scope: WorkScope, reason: String, cursor: TaskCursor) =
+    override fun plan(typeId: String, scope: WorkScope, reason: String, cursor: TaskCursor) =
         tasks.plan(
             Task(KIND, type = typeId, works = scope),
             null,

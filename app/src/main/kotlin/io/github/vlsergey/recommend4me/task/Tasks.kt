@@ -149,6 +149,19 @@ class Tasks(background: Background, private val records: TaskRecords) {
         }
 
     /**
+     * The kinds of the works that begin, of a run of some stages alone
+     * ([io.github.vlsergey.recommend4me.worklist.StageRun]); null of every kind: the works of the others stay planned
+     * or waiting, kept in the queue for the next start, and so does what the run plans of them. Changed, the works
+     * planned of the kinds admitted begin when due — at once of those past due.
+     */
+    var admitted: Set<QueueKind>?
+        get() = turns.admitted
+        set(kinds) {
+            turns.admitted = kinds
+            plans.resume()
+        }
+
+    /**
      * THE APPLICATION STOPS, BEFORE ITS FILES CLOSE: no work planned or waiting begins any more, and the one running is
      * waited for up to [wait] — never a database closed under a transaction of a work (2026-11-18: a work running on as
      * the files closed left one unfinished, and the file written anew at the next start would not open).

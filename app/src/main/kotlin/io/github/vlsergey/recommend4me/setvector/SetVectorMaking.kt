@@ -13,6 +13,7 @@ import io.github.vlsergey.recommend4me.task.Tasks
 import io.github.vlsergey.recommend4me.worklist.ListIndexes
 import io.github.vlsergey.recommend4me.worklist.NextWorks
 import io.github.vlsergey.recommend4me.worklist.StageSweeps
+import io.github.vlsergey.recommend4me.worklist.StageWork
 import io.github.vlsergey.recommend4me.worklist.TakenWork
 import io.github.vlsergey.recommend4me.worklist.WorkDocumentWriteEvent
 import io.github.vlsergey.recommend4me.worklist.WorkStage
@@ -51,9 +52,15 @@ class SetVectorMaking(
     private val tasks: Tasks,
     private val lists: ListIndexes,
     private val sweeps: StageSweeps,
-) {
+) : StageWork {
+    override val stage
+        get() = STAGE
+
+    override val kind
+        get() = KIND
+
     /** Whether the vectors of some type's sets are to be made. */
-    fun running(): Boolean = stores.types.any { type -> WorkScope.entries.any { tasks.due(work(type.id, it)) } }
+    fun running(): Boolean = stores.types.any { type -> WorkScope.entries.any { tasks.due(task(type.id, it)) } }
 
     // What the last run of the application left undone of it: planned again by the queue at its start, from where it
     // was to go on
@@ -97,8 +104,8 @@ class SetVectorMaking(
         }
 
     /** The sets of the works of the [scope] of the [typeId] planned, for the [reason], from the [cursor] on. */
-    fun plan(typeId: String, scope: WorkScope, reason: String, cursor: TaskCursor) =
-        tasks.plan(work(typeId, scope), null, reason, priority = NextWorks.priority(scope), cursor = cursor) {
+    override fun plan(typeId: String, scope: WorkScope, reason: String, cursor: TaskCursor) =
+        tasks.plan(task(typeId, scope), null, reason, priority = NextWorks.priority(scope), cursor = cursor) {
             turn(typeId, scope, tasks.running?.cursor ?: TaskCursor.FIRST)?.let { tasks.again("sweep", cursor = it) }
         }
 
@@ -184,6 +191,6 @@ class SetVectorMaking(
         /** The stage of the tasks over the works it is. */
         private val STAGE = WorkStage.SETS
 
-        private fun work(type: String, scope: WorkScope) = Task(KIND, type = type, works = scope)
+        private fun task(type: String, scope: WorkScope) = Task(KIND, type = type, works = scope)
     }
 }

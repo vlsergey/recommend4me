@@ -56,7 +56,13 @@ class WorkFields(
     private val modelValues: WorkModelValues,
     private val sweeps: StageSweeps,
     private val events: ApplicationEventPublisher,
-) {
+) : StageWork {
+    override val stage
+        get() = STAGE
+
+    override val kind
+        get() = KIND
+
     // What the last run of the application left undone of it: planned again by the queue at its start, from where it
     // was to go on
     init {
@@ -100,7 +106,7 @@ class WorkFields(
     fun setsFilled(event: WorkSetVectorFillEvent) = plan(event.type, event.scope, "setVectors", TaskCursor.FIRST)
 
     /** The fields of the works of the [scope] of the [typeId] planned, for the [reason], from the [cursor] on. */
-    fun plan(typeId: String, scope: WorkScope, reason: String, cursor: TaskCursor) =
+    override fun plan(typeId: String, scope: WorkScope, reason: String, cursor: TaskCursor) =
         tasks.plan(
             Task(KIND, type = typeId, works = scope),
             null,

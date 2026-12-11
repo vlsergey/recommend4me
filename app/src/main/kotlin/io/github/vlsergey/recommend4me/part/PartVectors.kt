@@ -18,6 +18,7 @@ import io.github.vlsergey.recommend4me.worklist.ListIndex
 import io.github.vlsergey.recommend4me.worklist.ListIndexes
 import io.github.vlsergey.recommend4me.worklist.NextWorks
 import io.github.vlsergey.recommend4me.worklist.StageSweeps
+import io.github.vlsergey.recommend4me.worklist.StageWork
 import io.github.vlsergey.recommend4me.worklist.WorkDocumentWriteEvent
 import io.github.vlsergey.recommend4me.worklist.WorkStage
 import org.slf4j.LoggerFactory
@@ -57,7 +58,12 @@ class PartVectors(
     private val sweeps: StageSweeps,
     private val projections: PieceProjections,
     private val centres: FullTextCentres,
-) {
+) : StageWork {
+    override val stage
+        get() = STAGE
+
+    override val kind
+        get() = KeyedKind.ENCODE_SITE_ITEM_CHAPTERS
 
     @Volatile private var busy = false
 
@@ -121,7 +127,7 @@ class PartVectors(
     }
 
     /** The chapters of the works of the [scope] of the [typeId] planned, for the [reason], from the [cursor] on. */
-    fun plan(typeId: String, scope: WorkScope, reason: String, cursor: TaskCursor) =
+    override fun plan(typeId: String, scope: WorkScope, reason: String, cursor: TaskCursor) =
         tasks.plan(
             Task(KeyedKind.ENCODE_SITE_ITEM_CHAPTERS, type = typeId, works = scope),
             null,

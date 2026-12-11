@@ -13,6 +13,7 @@ import io.github.vlsergey.recommend4me.textvector.PhraseVectors
 import io.github.vlsergey.recommend4me.worklist.ListIndexes
 import io.github.vlsergey.recommend4me.worklist.NextWorks
 import io.github.vlsergey.recommend4me.worklist.StageSweeps
+import io.github.vlsergey.recommend4me.worklist.StageWork
 import io.github.vlsergey.recommend4me.worklist.WorkDocumentWriteEvent
 import io.github.vlsergey.recommend4me.worklist.WorkStage
 import org.slf4j.LoggerFactory
@@ -49,7 +50,13 @@ class CastNames(
     private val lists: ListIndexes,
     private val sweeps: StageSweeps,
     private val events: ApplicationEventPublisher,
-) {
+) : StageWork {
+    override val stage
+        get() = STAGE
+
+    override val kind
+        get() = KIND
+
     // What the last run of the application left undone of it: planned again by the queue at its start, from where it
     // was to go on
     init {
@@ -72,7 +79,7 @@ class CastNames(
     /**
      * The texts of the casts of the works of the [scope] of the [typeId] planned, for the [reason], from the [cursor].
      */
-    fun plan(typeId: String, scope: WorkScope, reason: String, cursor: TaskCursor) =
+    override fun plan(typeId: String, scope: WorkScope, reason: String, cursor: TaskCursor) =
         tasks.plan(
             Task(KIND, type = typeId, works = scope),
             null,
