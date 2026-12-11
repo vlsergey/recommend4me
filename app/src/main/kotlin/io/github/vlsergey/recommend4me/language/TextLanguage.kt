@@ -39,8 +39,12 @@ object TextLanguage {
         ThreadSafeLanguageDetectorME(model)
     }
 
-    /** The detector's codes (ISO 639-3) to the application's (ISO 639-1). */
-    private val BY_THREE: Map<String, String> = Locale.getISOLanguages().associateBy { Locale.of(it).isO3Language }
+    /**
+     * The detector's codes (ISO 639-3) to the application's (ISO 639-1), as a language tag of today names them: `ind`
+     * is `id`, never the `in` of old Java's list (a site's Indonesian, `id`, was told another language so).
+     */
+    private val BY_THREE: Map<String, String> =
+        Locale.getISOLanguages().associate { Locale.of(it).isO3Language to Locale.of(it).language }
 
     /**
      * The language (ISO 639-1) the [texts] are written in, read as wanted — a chapter read only when the ones before

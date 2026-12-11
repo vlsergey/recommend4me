@@ -8,8 +8,10 @@ import io.github.vlsergey.recommend4me.item.filterId
 import io.github.vlsergey.recommend4me.part.SiteItemChapterChangeEvent
 import io.github.vlsergey.recommend4me.search.SearchDocuments
 import io.github.vlsergey.recommend4me.source.FacetDef
+import io.github.vlsergey.recommend4me.source.SourceSchema
 import io.github.vlsergey.recommend4me.source.SourceStore
 import io.github.vlsergey.recommend4me.source.Stores
+import io.github.vlsergey.recommend4me.source.TextDef
 import io.github.vlsergey.recommend4me.text.TextForm
 import io.github.vlsergey.recommend4me.value.ValueKey
 import io.github.vlsergey.recommend4me.worklist.ListFacetValues
@@ -56,7 +58,7 @@ class WorkLanguages(
 
     /** Of the items [ids] of [s], the language their texts tell where the work has another in the [field]. */
     private fun toldOf(s: SourceStore, field: FacetDef, ids: List<Long>): Map<Long, ValueKey> {
-        val texts = s.items.textsOf(ids, null, TextForm.NORMALIZED)
+        val texts = s.items.textsOf(ids, prose(s.schema), TextForm.NORMALIZED)
         val chapters = s.parts.titlesOf(ids)
         val answered = s.corrections.facetsOf(ids)
         // What the work has there as its list shows it: the site's, the model's kept, the user's word on top
@@ -73,6 +75,13 @@ class WorkLanguages(
             }
             .toMap()
     }
+
+    /**
+     * The keys of the texts of a site's item that are prose — what the work is about, what its author adds
+     * ([TextDef.role]) —: a line of the names of its pairings, a link, a title of the original tell no language, and a
+     * line of a hundred names was told Chechen (2026-12-11).
+     */
+    private fun prose(schema: SourceSchema): List<String> = schema.texts.filter { it.role != null }.map { it.key }
 
     /** The text of the chapter [part] of the item [id], read when the ones before it did not tell enough. */
     private fun chapter(s: SourceStore, id: Long, part: String): String? =

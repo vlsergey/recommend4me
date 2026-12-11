@@ -23,6 +23,7 @@ import db.dictionaries.V86__normalized_characters_made
 import db.dictionaries.V87__character_answers_numbered
 import db.dictionaries.V89__character_versions_parted
 import db.dictionaries.V92__work_languages_told
+import db.dictionaries.V93__work_languages_told_again
 import db.plugin.PluginCodeMigration
 import db.source.V19__parts_out_of_database
 import db.source.V26__item_text_size_filled
@@ -112,7 +113,8 @@ class Databases(
                 s.id,
                 folder.source(s.id).resolve("source"),
                 folder.source(s.id),
-                SiteTexts.keysOf(s.schema).map(SiteTexts::columnOf),
+                // Its prose alone: a line of names, a link tell no language
+                s.schema.texts.filter { it.role != null }.map { SiteTexts.columnOf(it.key) },
                 field.key,
                 FeatureNames.facetId(s, field),
                 folder.type(s.contentType),
@@ -175,6 +177,9 @@ class Databases(
                     // The language of every work written before the application told it of its texts, told and
                     // answered on, read of the sources' files and the indexes of the lists
                     V92__work_languages_told(languageSources),
+                    // The languages told before of a line of names or by a code of old Java told again of the prose
+                    // alone
+                    V93__work_languages_told_again(languageSources),
                 ),
         ) { db ->
             RenamesBeforeV6.copy(db, preferences.dsl)
