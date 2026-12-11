@@ -24,6 +24,7 @@ import db.dictionaries.V87__character_answers_numbered
 import db.dictionaries.V89__character_versions_parted
 import db.dictionaries.V92__work_languages_told
 import db.dictionaries.V93__work_languages_told_again
+import db.dictionaries.V94__work_languages_told_of_prose
 import db.plugin.PluginCodeMigration
 import db.source.V19__parts_out_of_database
 import db.source.V26__item_text_size_filled
@@ -43,6 +44,7 @@ import io.github.vlsergey.recommend4me.plugin.PluginDatabases
 import io.github.vlsergey.recommend4me.plugin.Plugins
 import io.github.vlsergey.recommend4me.search.SearchDocuments
 import io.github.vlsergey.recommend4me.source.FacetRole
+import io.github.vlsergey.recommend4me.source.LayeredSchema
 import io.github.vlsergey.recommend4me.task.Tasks
 import io.github.vlsergey.recommend4me.task.TasksStop
 import io.github.vlsergey.recommend4me.textvector.TextVectors
@@ -108,13 +110,15 @@ class Databases(
     /** Every source's files a work's language is told of, with the field it is answered on in. */
     private val languageSources =
         plugins.sources.mapNotNull { s ->
-            val field = SearchDocuments.languageField(s.schema)?.let { s.schema.facet(it) } ?: return@mapNotNull null
+            // The schema with the application's layer: the field of the language is of the layer
+            val schema = LayeredSchema.of(s, plugins.types.first { it.id == s.contentType })
+            val field = SearchDocuments.languageField(schema)?.let { schema.facet(it) } ?: return@mapNotNull null
             LanguageSourceFile(
                 s.id,
                 folder.source(s.id).resolve("source"),
                 folder.source(s.id),
                 // Its prose alone: a line of names, a link tell no language
-                s.schema.texts.filter { it.role != null }.map { SiteTexts.columnOf(it.key) },
+                schema.texts.filter { it.role != null }.map { SiteTexts.columnOf(it.key) },
                 field.key,
                 FeatureNames.facetId(s, field),
                 folder.type(s.contentType),
@@ -174,12 +178,12 @@ class Databases(
                     // The characters V88 merged by what they are based on parted again, as the backup before it has
                     // them, read of the data folder
                     V89__character_versions_parted(folder.root),
-                    // The language of every work written before the application told it of its texts, told and
-                    // answered on, read of the sources' files and the indexes of the lists
-                    V92__work_languages_told(languageSources),
-                    // The languages told before of a line of names or by a code of old Java told again of the prose
-                    // alone
-                    V93__work_languages_told_again(languageSources),
+                    // Migrations done once and nothing now, kept by their numbers
+                    V92__work_languages_told(),
+                    V93__work_languages_told_again(),
+                    // The language of every work told of its prose, the answers told before of no prose told again,
+                    // read of the sources' files and the indexes of the lists
+                    V94__work_languages_told_of_prose(languageSources),
                 ),
         ) { db ->
             RenamesBeforeV6.copy(db, preferences.dsl)

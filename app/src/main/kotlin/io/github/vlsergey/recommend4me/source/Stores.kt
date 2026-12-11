@@ -10,7 +10,6 @@ import io.github.vlsergey.recommend4me.character.CharacterMerging
 import io.github.vlsergey.recommend4me.character.CharacterNames
 import io.github.vlsergey.recommend4me.comparison.ComparisonRepository
 import io.github.vlsergey.recommend4me.contenttype.ContentType
-import io.github.vlsergey.recommend4me.contenttype.StandardFacet
 import io.github.vlsergey.recommend4me.contenttype.StandardLanguages
 import io.github.vlsergey.recommend4me.correction.CorrectionRepository
 import io.github.vlsergey.recommend4me.correction.TypeLinkRepository
@@ -70,7 +69,6 @@ import io.github.vlsergey.recommend4me.tagtext.TagTextAnswerRepository
 import io.github.vlsergey.recommend4me.textvector.TextVectorRepository
 import io.github.vlsergey.recommend4me.universe.FandomLikenessRepository
 import io.github.vlsergey.recommend4me.universe.UniverseFacet
-import io.github.vlsergey.recommend4me.universe.UniverseFacetDefs
 import io.github.vlsergey.recommend4me.universe.UniverseNames
 import io.github.vlsergey.recommend4me.universe.UniverseRepository
 import io.github.vlsergey.recommend4me.value.ValueKey
@@ -107,32 +105,7 @@ class SourceStore(
      * and the application's layer over it, which the user corrects: the universe of fan fiction, the standard facets of
      * the content type worked out for every work.
      */
-    val schema: SourceSchema = run {
-        val layer =
-            (if (contentType.universes) UniverseFacetDefs.defs(source.schema) else emptyList()) +
-                contentType.layer.map { standard ->
-                    fun keyOf(of: StandardFacet?) = of?.let { o ->
-                        source.schema.facets.firstOrNull { it.standard === o }?.key
-                    }
-                    val examples = keyOf(standard.examples)
-                    standard.asLayerFacet(examplesFrom = examples, originalFacet = examples ?: keyOf(standard.original))
-                }
-        val parts = source.schema.facets.any { it.partOf != null }
-        if (layer.isEmpty() && !parts) source.schema
-        else
-            SourceSchema(
-                // A facet of the plugin's that is a part of another is none of the application's ([facetParts])
-                facets = source.schema.facets.filter { it.partOf == null } + layer,
-                numbers = source.schema.numbers,
-                texts = source.schema.texts,
-                reviews = source.schema.reviews,
-                parts = source.schema.parts,
-                versioned = source.schema.versioned,
-                universeLine = source.schema.universeLine,
-                kindFrom = source.schema.kindFrom,
-                picturesTell = source.schema.picturesTell,
-            )
-    }
+    val schema: SourceSchema = LayeredSchema.of(source, contentType)
 
     /**
      * The plugin's facets that are parts of another ([FacetDef.partOf]), by their keys: the facet each is a part of.
