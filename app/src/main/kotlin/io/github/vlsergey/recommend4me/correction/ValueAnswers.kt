@@ -5,6 +5,7 @@ import io.github.vlsergey.recommend4me.character.CharacterMerging
 import io.github.vlsergey.recommend4me.database.WholeKeys
 import io.github.vlsergey.recommend4me.database.dictionaries.tables.references.SITE_WORK
 import io.github.vlsergey.recommend4me.database.dictionaries.tables.references.WORK_FACET_CORRECTION
+import io.github.vlsergey.recommend4me.database.oneOf
 import io.github.vlsergey.recommend4me.value.ValueKey
 import io.github.vlsergey.recommend4me.value.ValueKinds
 import org.jooq.Condition
@@ -69,7 +70,7 @@ class ValueAnswers(private val db: DSLContext, private val source: String, priva
         val items =
             db.select(SITE_WORK.NORMALIZED, SITE_WORK.ITEM, SITE_WORK.SOURCE)
                 .from(SITE_WORK)
-                .where(SITE_WORK.NORMALIZED.`in`(answers.map { it.first.value1() }.toSet()))
+                .where(SITE_WORK.NORMALIZED.oneOf(answers.map { it.first.value1() }.toSet()))
                 .fetch()
                 .filter { it.value3() == source }
                 .groupBy({ it.value1() }, { it.value2() })

@@ -2,6 +2,7 @@ package io.github.vlsergey.recommend4me.agent
 
 import io.github.vlsergey.recommend4me.database.agents.tables.references.WORK_STATEMENT
 import io.github.vlsergey.recommend4me.database.agents.tables.references.WORK_STATEMENT_VALUE
+import io.github.vlsergey.recommend4me.database.oneOf
 import io.github.vlsergey.recommend4me.item.ItemKey
 import java.time.Instant
 import org.jooq.Condition
@@ -70,7 +71,7 @@ class WorkStatementRepository(private val db: DSLContext) {
         val matched =
             db.select(t.STATEMENT, t.VALUE, t.HAS, t.WHY)
                 .from(t)
-                .where(t.STATEMENT.`in`(rows.map { it.id }))
+                .where(t.STATEMENT.oneOf(rows.map { it.id }))
                 .orderBy(t.STATEMENT, t.VALUE)
                 .fetch()
         val values = matched.filter { it.value3()!! }.groupBy({ it.value1()!! }, { it.value2()!! })
@@ -158,8 +159,8 @@ class WorkStatementRepository(private val db: DSLContext) {
         val tx = DSL.using(c)
         val ids = tx.select(WORK_STATEMENT.ID).from(WORK_STATEMENT).where(where).fetch { it.value1()!! }
         if (ids.isNotEmpty()) {
-            tx.deleteFrom(WORK_STATEMENT_VALUE).where(WORK_STATEMENT_VALUE.STATEMENT.`in`(ids)).execute()
-            tx.deleteFrom(WORK_STATEMENT).where(WORK_STATEMENT.ID.`in`(ids)).execute()
+            tx.deleteFrom(WORK_STATEMENT_VALUE).where(WORK_STATEMENT_VALUE.STATEMENT.oneOf(ids)).execute()
+            tx.deleteFrom(WORK_STATEMENT).where(WORK_STATEMENT.ID.oneOf(ids)).execute()
         }
     }
 

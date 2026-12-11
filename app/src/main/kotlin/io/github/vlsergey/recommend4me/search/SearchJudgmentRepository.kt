@@ -1,6 +1,7 @@
 package io.github.vlsergey.recommend4me.search
 
 import io.github.vlsergey.recommend4me.database.WholeReads
+import io.github.vlsergey.recommend4me.database.oneOf
 import io.github.vlsergey.recommend4me.database.preferences.tables.references.SEARCH_JUDGMENT
 import io.github.vlsergey.recommend4me.item.ItemKey
 import io.github.vlsergey.recommend4me.vector.Vectors
@@ -57,7 +58,7 @@ class SearchJudgmentRepository(
         db.select(SEARCH_JUDGMENT.SOURCE, SEARCH_JUDGMENT.ITEM_ID, SEARCH_JUDGMENT.FIELD, SEARCH_JUDGMENT.SNIPPET)
             .select(SEARCH_JUDGMENT.FIT)
             .from(SEARCH_JUDGMENT)
-            .where(SEARCH_JUDGMENT.QUERY.eq(normal(query)), SEARCH_JUDGMENT.SOURCE.`in`(sources))
+            .where(SEARCH_JUDGMENT.QUERY.eq(normal(query)), SEARCH_JUDGMENT.SOURCE.oneOf(sources))
             .fetch()
             .groupBy({ key(it) }, { judged(it) })
             .mapValues { it.value.toMap() }
@@ -70,7 +71,7 @@ class SearchJudgmentRepository(
             .select(SEARCH_JUDGMENT.QUERY, SEARCH_JUDGMENT.SOURCE, SEARCH_JUDGMENT.ITEM_ID, SEARCH_JUDGMENT.FIELD)
             .select(SEARCH_JUDGMENT.SNIPPET, SEARCH_JUDGMENT.FIT)
             .from(SEARCH_JUDGMENT)
-            .where(SEARCH_JUDGMENT.SOURCE.`in`(sources))
+            .where(SEARCH_JUDGMENT.SOURCE.oneOf(sources))
             .fetch()
             .groupBy { it[SEARCH_JUDGMENT.QUERY]!! }
             .mapValues { (_, rows) -> rows.groupBy({ key(it) }, { judged(it) }).mapValues { it.value.toMap() } }
@@ -79,7 +80,7 @@ class SearchJudgmentRepository(
     fun lastJudged(): Instant? =
         db.select(DSL.max(SEARCH_JUDGMENT.JUDGED_AT))
             .from(SEARCH_JUDGMENT)
-            .where(SEARCH_JUDGMENT.SOURCE.`in`(sources))
+            .where(SEARCH_JUDGMENT.SOURCE.oneOf(sources))
             .fetchOne()
             ?.value1()
 

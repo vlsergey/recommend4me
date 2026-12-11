@@ -1,6 +1,7 @@
 package io.github.vlsergey.recommend4me.character
 
 import io.github.vlsergey.recommend4me.database.dictionaries.tables.references.NORMALIZED_CHARACTER
+import io.github.vlsergey.recommend4me.database.oneOf
 import java.time.Instant
 import org.jooq.DSLContext
 import org.jooq.impl.DSL
@@ -32,7 +33,7 @@ class CharacterNames(private val db: DSLContext) {
         return ids.distinct()
             .chunked(BATCH)
             .flatMap { chunk ->
-                db.select(n.ID, n.NAME).from(n).where(n.ID.`in`(chunk), n.NAME.isNotNull).fetch {
+                db.select(n.ID, n.NAME).from(n).where(n.ID.oneOf(chunk), n.NAME.isNotNull).fetch {
                     it.value1()!! to it.value2()!!
                 }
             }

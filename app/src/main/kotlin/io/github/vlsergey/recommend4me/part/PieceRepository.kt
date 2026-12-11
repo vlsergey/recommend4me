@@ -1,5 +1,6 @@
 package io.github.vlsergey.recommend4me.part
 
+import io.github.vlsergey.recommend4me.database.oneOf
 import io.github.vlsergey.recommend4me.database.source.tables.references.PART
 import io.github.vlsergey.recommend4me.database.source.tables.references.TEXT_VECTOR
 import org.jooq.DSLContext
@@ -39,7 +40,7 @@ class PieceRepository(private val db: DSLContext, private val store: PartStore) 
         val made =
             db.select(PART.PART_ID)
                 .from(PART)
-                .where(PART.ITEM_ID.eq(itemId), PART.PART_ID.`in`(partIds.distinct()), PART.PIECES.eq(key), onSite)
+                .where(PART.ITEM_ID.eq(itemId), PART.PART_ID.oneOf(partIds.distinct()), PART.PIECES.eq(key), onSite)
                 .fetch { it.value1()!! }
         return store.pieces.of(itemId.toString(), made)
     }

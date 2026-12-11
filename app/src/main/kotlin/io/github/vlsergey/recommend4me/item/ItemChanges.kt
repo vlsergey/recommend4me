@@ -1,5 +1,6 @@
 package io.github.vlsergey.recommend4me.item
 
+import io.github.vlsergey.recommend4me.database.oneOf
 import io.github.vlsergey.recommend4me.database.source.tables.references.ITEM
 import io.github.vlsergey.recommend4me.worklist.ItemCursor
 import io.github.vlsergey.recommend4me.worklist.WorkDatum
@@ -23,7 +24,7 @@ class ItemChanges(private val db: DSLContext) {
     fun changed(ids: Collection<Long>, datum: WorkDatum, at: Instant) {
         val column = columnOf(datum)
         ids.distinct().chunked(BATCH).forEach { chunk ->
-            db.update(ITEM).set(ITEM.CHANGED_AT, at).set(column, at).where(ITEM.INTERNAL_ID.`in`(chunk)).execute()
+            db.update(ITEM).set(ITEM.CHANGED_AT, at).set(column, at).where(ITEM.INTERNAL_ID.oneOf(chunk)).execute()
         }
     }
 
@@ -44,7 +45,7 @@ class ItemChanges(private val db: DSLContext) {
                             .toMap()
                 }
         if (ids == null) read(DSL.noCondition())
-        else ids.distinct().chunked(BATCH).forEach { read(ITEM.INTERNAL_ID.`in`(it)) }
+        else ids.distinct().chunked(BATCH).forEach { read(ITEM.INTERNAL_ID.oneOf(it)) }
         return out
     }
 

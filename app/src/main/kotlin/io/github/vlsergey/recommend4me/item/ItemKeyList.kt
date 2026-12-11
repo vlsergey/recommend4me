@@ -1,5 +1,6 @@
 package io.github.vlsergey.recommend4me.item
 
+import io.github.vlsergey.recommend4me.database.oneOf
 import io.github.vlsergey.recommend4me.database.source.tables.references.ITEM
 import java.time.Instant
 import org.jooq.DSLContext
@@ -23,7 +24,7 @@ internal class ItemKeyRepository(private val db: DSLContext) : ItemKeyList {
 
     override fun keysOf(ids: Collection<Long>): List<ItemKeys> =
         ids.distinct().chunked(ITEM_BATCH).flatMap { chunk ->
-            select().where(ITEM.INTERNAL_ID.`in`(chunk)).fetch(::keysOf)
+            select().where(ITEM.INTERNAL_ID.oneOf(chunk)).fetch(::keysOf)
         }
 
     private fun select(): SelectJoinStep<Record4<Long?, String?, Instant?, Instant?>> =

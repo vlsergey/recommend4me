@@ -1,5 +1,6 @@
 package io.github.vlsergey.recommend4me.series
 
+import io.github.vlsergey.recommend4me.database.oneOf
 import io.github.vlsergey.recommend4me.database.source.tables.references.SERIES
 import io.github.vlsergey.recommend4me.database.source.tables.references.SERIES_PLACE
 import io.github.vlsergey.recommend4me.source.SeriesData
@@ -64,7 +65,7 @@ class SiteSeriesRepository(private val db: DSLContext) {
      */
     fun worksSeen(keys: Collection<String>, now: Instant) {
         if (keys.isEmpty()) return
-        db.update(SERIES).set(SERIES.WORK_SEEN_AT, now).where(SERIES.SERIES_KEY.`in`(keys)).execute()
+        db.update(SERIES).set(SERIES.WORK_SEEN_AT, now).where(SERIES.SERIES_KEY.oneOf(keys)).execute()
     }
 
     /** The item's [position] in the series [key], in place of the one before. */
@@ -89,7 +90,7 @@ class SiteSeriesRepository(private val db: DSLContext) {
         keys
             .distinct()
             .chunked(BATCH)
-            .flatMap { chunk -> db.selectFrom(SERIES).where(SERIES.SERIES_KEY.`in`(chunk)).fetch() }
+            .flatMap { chunk -> db.selectFrom(SERIES).where(SERIES.SERIES_KEY.oneOf(chunk)).fetch() }
             .associate {
                 it.seriesKey!! to
                     SiteSeries(
@@ -111,7 +112,7 @@ class SiteSeriesRepository(private val db: DSLContext) {
         keys.distinct().chunked(BATCH).forEach { chunk ->
             db.select(SERIES_PLACE.SERIES_KEY, SERIES_PLACE.ITEM_ID, SERIES_PLACE.POSITION)
                 .from(SERIES_PLACE)
-                .where(SERIES_PLACE.SERIES_KEY.`in`(chunk))
+                .where(SERIES_PLACE.SERIES_KEY.oneOf(chunk))
                 .fetch { out.getOrPut(it.value1()!!) { HashMap() }[it.value2()!!] = it.value3()!! }
         }
         return out

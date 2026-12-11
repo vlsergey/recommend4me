@@ -7,6 +7,7 @@ import io.github.vlsergey.recommend4me.database.AppDatabase
 import io.github.vlsergey.recommend4me.database.WholeKeys
 import io.github.vlsergey.recommend4me.database.app.tables.references.QUEUED_KEY
 import io.github.vlsergey.recommend4me.database.app.tables.references.QUEUED_TASK
+import io.github.vlsergey.recommend4me.database.oneOf
 import io.github.vlsergey.recommend4me.settings.Settings
 import java.time.Instant
 import org.slf4j.LoggerFactory
@@ -77,7 +78,7 @@ class QueuedTasks(app: AppDatabase) : TaskRecords, TaskRuns by TaskRunRepository
             db.selectFrom(QUEUED_TASK).where(QUEUED_TASK.WHAT.eq(what.value), QUEUED_TASK.PLAN_NO.lt(firstPlan)).fetch()
         if (rows.isEmpty()) return emptyList()
         db.deleteFrom(QUEUED_TASK)
-            .where(QUEUED_TASK.TASK_KEY.`in`(rows.map { it.taskKey }), QUEUED_TASK.PLAN_NO.lt(firstPlan))
+            .where(QUEUED_TASK.TASK_KEY.oneOf(rows.map { it.taskKey }), QUEUED_TASK.PLAN_NO.lt(firstPlan))
             .execute()
         return rows.map { r ->
             LeftTask(

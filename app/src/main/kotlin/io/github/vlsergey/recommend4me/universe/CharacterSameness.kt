@@ -9,6 +9,7 @@ import io.github.vlsergey.recommend4me.database.Which
 import io.github.vlsergey.recommend4me.database.WholeKeys
 import io.github.vlsergey.recommend4me.database.dictionaries.tables.references.UNIVERSE_CHARACTER
 import io.github.vlsergey.recommend4me.database.dictionaries.tables.references.UNIVERSE_CHARACTER_CHOICE
+import io.github.vlsergey.recommend4me.database.oneOf
 import io.github.vlsergey.recommend4me.draft.DictionaryChanges
 import io.github.vlsergey.recommend4me.draft.DictionaryKind
 import java.time.Instant
@@ -270,7 +271,7 @@ class CharacterSameness(private val db: DSLContext, private val entries: Univers
             val t = tx.dsl()
             t.update(ch)
                 .setNull(ch.MAIN_ID)
-                .where(ch.CATALOGUE.eq(key.catalogue), ch.UNIVERSE_ID.eq(key.id), ch.CHARACTER_ID.`in`(pair))
+                .where(ch.CATALOGUE.eq(key.catalogue), ch.UNIVERSE_ID.eq(key.id), ch.CHARACTER_ID.oneOf(pair))
                 .execute()
             UniverseEntries.unsaid(t, key, pair)
         }

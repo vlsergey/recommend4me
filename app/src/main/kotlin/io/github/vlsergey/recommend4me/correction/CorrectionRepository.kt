@@ -7,6 +7,7 @@ import io.github.vlsergey.recommend4me.database.WholeKeys
 import io.github.vlsergey.recommend4me.database.WholeReads
 import io.github.vlsergey.recommend4me.database.dictionaries.tables.references.SITE_WORK
 import io.github.vlsergey.recommend4me.database.dictionaries.tables.references.WORK_FACET_CORRECTION
+import io.github.vlsergey.recommend4me.database.oneOf
 import io.github.vlsergey.recommend4me.item.ItemKey
 import io.github.vlsergey.recommend4me.value.ValueKey
 import io.github.vlsergey.recommend4me.value.ValueKind
@@ -179,7 +180,7 @@ class CorrectionRepository(
                 .forEach { (work, own) ->
                     if (own.all { it.valueKey == to }) return@forEach
                     val newest = own.maxBy { it.correctedAt!! }
-                    tx.deleteFrom(f).where(f.WORK.eq(work), f.FACET.eq(facet), f.VALUE_KEY.`in`(gone + to)).execute()
+                    tx.deleteFrom(f).where(f.WORK.eq(work), f.FACET.eq(facet), f.VALUE_KEY.oneOf(gone + to)).execute()
                     tx.insertInto(f)
                         .set(f.WORK, work)
                         .set(f.FACET, facet)
@@ -198,7 +199,7 @@ class CorrectionRepository(
         return moved.chunked(BATCH).flatMapTo(HashSet()) { chunk ->
             db.select(SITE_WORK.SOURCE, SITE_WORK.ITEM)
                 .from(SITE_WORK)
-                .where(SITE_WORK.NORMALIZED.`in`(chunk))
+                .where(SITE_WORK.NORMALIZED.oneOf(chunk))
                 .fetch()
                 .filter { it.value1() == source }
                 .map { it.value2()!! }
@@ -213,7 +214,7 @@ class CorrectionRepository(
         works.distinct().chunked(BATCH).flatMapTo(HashSet()) { chunk ->
             tx.select(SITE_WORK.NORMALIZED, SITE_WORK.SOURCE)
                 .from(SITE_WORK)
-                .where(SITE_WORK.NORMALIZED.`in`(chunk))
+                .where(SITE_WORK.NORMALIZED.oneOf(chunk))
                 .fetch()
                 .filter { it.value2() == source }
                 .map { it.value1()!! }

@@ -1,5 +1,6 @@
 package io.github.vlsergey.recommend4me.item
 
+import io.github.vlsergey.recommend4me.database.oneOf
 import io.github.vlsergey.recommend4me.database.source.tables.references.ITEM
 import io.github.vlsergey.recommend4me.source.SourceSchema
 import org.jooq.DSLContext
@@ -92,7 +93,7 @@ internal class ItemFacetColumns(private val db: DSLContext, keys: Collection<Str
             .map(c::stored)
             .chunked(ITEM_BATCH)
             .flatMap { chunk ->
-                db.select(c.field, DSL.count()).from(ITEM).where(c.field.`in`(chunk)).groupBy(c.field).fetch {
+                db.select(c.field, DSL.count()).from(ITEM).where(c.field.oneOf(chunk)).groupBy(c.field).fetch {
                     c.key(it.value1()!!) to it.value2()!!
                 }
             }
@@ -105,7 +106,7 @@ internal class ItemFacetColumns(private val db: DSLContext, keys: Collection<Str
         val out = HashMap<Long, Map<String, String>>()
         ids.distinct().chunked(ITEM_BATCH).forEach { chunk ->
             val fields = columns.values.map { it.field } + ITEM.INTERNAL_ID
-            db.select(fields).from(ITEM).where(ITEM.INTERNAL_ID.`in`(chunk)).fetch { r ->
+            db.select(fields).from(ITEM).where(ITEM.INTERNAL_ID.oneOf(chunk)).fetch { r ->
                 val own = columns.mapNotNull { (facet, c) -> r.get(c.field)?.let { facet to c.key(it) } }.toMap()
                 if (own.isNotEmpty()) out[r.get(ITEM.INTERNAL_ID)!!] = own
             }
@@ -121,7 +122,7 @@ internal class ItemFacetColumns(private val db: DSLContext, keys: Collection<Str
         return ids.distinct().chunked(ITEM_BATCH).flatMapTo(HashSet()) { chunk ->
             db.select(ITEM.INTERNAL_ID)
                 .from(ITEM)
-                .where(ITEM.INTERNAL_ID.`in`(chunk), c.field.`in`(possible))
+                .where(ITEM.INTERNAL_ID.oneOf(chunk), c.field.oneOf(possible))
                 .fetch(ITEM.INTERNAL_ID)
                 .filterNotNull()
         }

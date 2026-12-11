@@ -1,5 +1,6 @@
 package io.github.vlsergey.recommend4me.picture
 
+import io.github.vlsergey.recommend4me.database.oneOf
 import io.github.vlsergey.recommend4me.database.source.tables.references.PICTURE
 import io.github.vlsergey.recommend4me.vector.Vectors
 import java.time.Instant
@@ -28,14 +29,14 @@ class PictureQueue(private val db: DSLContext, private val itemVectors: ItemPict
             out +=
                 db.selectFrom(PICTURE)
                     .where(
-                        PICTURE.ITEM_ID.`in`(chunk),
+                        PICTURE.ITEM_ID.oneOf(chunk),
                         due(dueBy),
                         PICTURE.FULL_FILE.isNull,
                     )
                     .and(
                         analyzedBy(encoder)
                             .not()
-                            .or(if (keepHere.isEmpty()) DSL.falseCondition() else PICTURE.ITEM_ID.`in`(keepHere))
+                            .or(if (keepHere.isEmpty()) DSL.falseCondition() else PICTURE.ITEM_ID.oneOf(keepHere))
                     )
                     .fetch { pictureOf(it, encoder) }
                     .sortedWith(compareBy({ order.getValue(it.itemId) }, { it.position }))
@@ -65,7 +66,7 @@ class PictureQueue(private val db: DSLContext, private val itemVectors: ItemPict
         itemIds.distinct().chunked(PICTURES_BATCH).flatMap { chunk ->
             db.selectFrom(PICTURE)
                 .where(
-                    PICTURE.ITEM_ID.`in`(chunk),
+                    PICTURE.ITEM_ID.oneOf(chunk),
                     PICTURE.FULL_FILE.isNotNull,
                     analyzedBy(encoder).not(),
                 )

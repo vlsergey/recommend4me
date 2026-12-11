@@ -228,9 +228,11 @@ compile there. `WholeReads` is given by the queue alone (`TaskInputsTest`), vali
 the threads a work reads side by side on are given what it read before them —, and to the few requests the owner let
 read everything, each a value of `WholeGrant` of the owner's word (the search by meaning, the likest by meaning),
 `WholeReads.granted` called in their places alone. **Rows asked by many keys are found by the index**: by
-their whole keys (`WholeKeys`, `(a, b) IN ((?, ?), …)`), by the first columns of a longer one joined to the keys asked
+their whole keys (`WholeKeys`, `(a, b) IN ((1, 2), …)`), by the first columns of a longer one joined to the keys asked
 (`AskedKeys`: `UNNEST(?)`, `AskedPairs`: `UNNEST(?, ?)`) — never `a = ? AND b IN (…)`, which H2 takes by `a` alone, walking its every
-row. **A reading of some rows or of every one says which in its type** (`Which`: `Which.of(keys)`, or
+row. **A list of keys is written into the statement, never bound** (`oneOf`, `pairsOneOf`; 2026-12-11): a list bound,
+`IN (?, ?, …)`, H2 compares every row it found with, key after key — the facets of a portion of 10 000 works 3.5–8 s, of
+the keys written 7 ms. **A reading of some rows or of every one says which in its type** (`Which`: `Which.of(keys)`, or
 `Which.every(reads)` of what the queue gave) — never a null of "every row", which a request could pass as well.
 **A screen never reads whole: it reads a page**, its order, its limit and where it goes on from chosen in SQL. A kind
 that still reads everything to find what changed is told so (`TaskInput.WHOLE`) and is being converted, one after

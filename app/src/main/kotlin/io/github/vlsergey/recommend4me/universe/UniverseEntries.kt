@@ -14,6 +14,7 @@ import io.github.vlsergey.recommend4me.database.dictionaries.tables.references.U
 import io.github.vlsergey.recommend4me.database.dictionaries.tables.references.UNIVERSE_CHARACTER_PROPERTY
 import io.github.vlsergey.recommend4me.database.dictionaries.tables.references.UNIVERSE_CLASS
 import io.github.vlsergey.recommend4me.database.dictionaries.tables.references.UNIVERSE_CLASS_CHOICE
+import io.github.vlsergey.recommend4me.database.oneOf
 import io.github.vlsergey.recommend4me.universe.TextsByLanguage.LOCAL
 import io.github.vlsergey.recommend4me.universe.TextsByLanguage.SHOWN
 import io.github.vlsergey.recommend4me.universe.TextsByLanguage.decode
@@ -315,7 +316,7 @@ internal constructor(
                 .where(
                     ch.CATALOGUE.eq(key.catalogue),
                     ch.UNIVERSE_ID.eq(key.id),
-                    ch.CHARACTER_ID.`in`(characters),
+                    ch.CHARACTER_ID.oneOf(characters),
                     ch.INCLUDED.isNull,
                     ch.MAIN_ID.isNull,
                     ch.ORIGINAL_ID.isNull,

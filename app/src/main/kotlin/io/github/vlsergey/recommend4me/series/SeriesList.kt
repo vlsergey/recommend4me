@@ -3,6 +3,7 @@ package io.github.vlsergey.recommend4me.series
 import io.github.vlsergey.recommend4me.database.dictionaries.tables.records.NormalizedSeriesRecord
 import io.github.vlsergey.recommend4me.database.dictionaries.tables.references.NORMALIZED_SERIES
 import io.github.vlsergey.recommend4me.database.dictionaries.tables.references.SITE_SERIES
+import io.github.vlsergey.recommend4me.database.oneOf
 import org.jooq.Condition
 import org.jooq.DSLContext
 import org.jooq.impl.DSL
@@ -20,7 +21,7 @@ class SeriesList(private val db: DSLContext, private val type: String) {
             .chunked(BATCH)
             .flatMap { chunk ->
                 db.selectFrom(NORMALIZED_SERIES)
-                    .where(NORMALIZED_SERIES.ID.`in`(chunk), NORMALIZED_SERIES.CONTENT_TYPE.eq(type))
+                    .where(NORMALIZED_SERIES.ID.oneOf(chunk), NORMALIZED_SERIES.CONTENT_TYPE.eq(type))
                     .fetch(::entryOf)
             }
             .associateBy { it.id }

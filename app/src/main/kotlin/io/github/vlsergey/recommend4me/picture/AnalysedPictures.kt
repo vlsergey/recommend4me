@@ -1,5 +1,6 @@
 package io.github.vlsergey.recommend4me.picture
 
+import io.github.vlsergey.recommend4me.database.oneOf
 import io.github.vlsergey.recommend4me.database.source.tables.references.PICTURE
 import io.github.vlsergey.recommend4me.vector.Vectors
 import org.jooq.DSLContext
@@ -32,7 +33,7 @@ class AnalysedPictures(private val db: DSLContext) {
             .forEach { chunk ->
                 db.select(PICTURE.ITEM_ID, PICTURE.POSITION, PICTURE.URL, PICTURE.VEC)
                     .from(PICTURE)
-                    .where(PICTURE.ITEM_ID.`in`(chunk), analyzedBy(encoder))
+                    .where(PICTURE.ITEM_ID.oneOf(chunk), analyzedBy(encoder))
                     .fetch { r ->
                         (r.value1()!! to r.value2()!!)
                             .takeIf { it in refs }
@@ -49,7 +50,7 @@ class AnalysedPictures(private val db: DSLContext) {
             .flatMap { chunk ->
                 db.select(PICTURE.ITEM_ID, DSL.count())
                     .from(PICTURE)
-                    .where(PICTURE.ITEM_ID.`in`(chunk), PICTURE.POSITION.gt(0), analyzedBy(encoder))
+                    .where(PICTURE.ITEM_ID.oneOf(chunk), PICTURE.POSITION.gt(0), analyzedBy(encoder))
                     .groupBy(PICTURE.ITEM_ID)
                     .fetch()
             }
@@ -66,7 +67,7 @@ class AnalysedPictures(private val db: DSLContext) {
             db.select(PICTURE.ITEM_ID, PICTURE.VEC)
                 .from(PICTURE)
                 .where(
-                    PICTURE.ITEM_ID.`in`(ids),
+                    PICTURE.ITEM_ID.oneOf(ids),
                     PICTURE.POSITION.gt(0),
                     analyzedBy(encoder),
                 )

@@ -1,5 +1,6 @@
 package io.github.vlsergey.recommend4me.source.ffn
 
+import io.github.vlsergey.recommend4me.database.oneOf
 import java.net.URI
 import org.jooq.DSLContext
 import org.jooq.impl.DSL
@@ -19,7 +20,7 @@ internal class FfnFandoms(private val db: DSLContext) {
     fun learn(paths: Map<String, String>): Set<String> {
         if (paths.isEmpty()) return emptySet()
         val kept =
-            db.select(NAME, PATH).from(TABLE).where(NAME.`in`(paths.keys)).fetch().map { it.value1() to it.value2() }
+            db.select(NAME, PATH).from(TABLE).where(NAME.oneOf(paths.keys)).fetch().map { it.value1() to it.value2() }
         val fresh = paths.filter { (name, path) -> (name to path) !in kept }
         fresh.forEach { (name, path) -> db.insertInto(TABLE, NAME, PATH).values(name, path).execute() }
         return fresh.keys
@@ -42,7 +43,7 @@ internal class FfnFandoms(private val db: DSLContext) {
             else
                 db.select(NAME, PATH)
                     .from(TABLE)
-                    .where(NAME.`in`(unknown))
+                    .where(NAME.oneOf(unknown))
                     .fetch()
                     .groupBy({ it.value1()!! }, { it.value2()!! })
         return names.map { name ->
@@ -62,7 +63,7 @@ internal class FfnFandoms(private val db: DSLContext) {
             }
         val all = splits.toList()
         if (all.size <= 1) return all.singleOrNull()
-        val known = db.select(NAME).from(TABLE).where(NAME.`in`(all.flatten().toSet())).fetchSet { it.value1() }
+        val known = db.select(NAME).from(TABLE).where(NAME.oneOf(all.flatten().toSet())).fetchSet { it.value1() }
         return all.singleOrNull { split -> split.all { it in known } }
     }
 

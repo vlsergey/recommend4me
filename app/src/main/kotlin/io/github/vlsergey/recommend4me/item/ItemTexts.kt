@@ -1,5 +1,6 @@
 package io.github.vlsergey.recommend4me.item
 
+import io.github.vlsergey.recommend4me.database.oneOf
 import io.github.vlsergey.recommend4me.database.source.tables.references.ITEM
 import io.github.vlsergey.recommend4me.source.SourceSchema
 import io.github.vlsergey.recommend4me.text.TextForm
@@ -103,7 +104,7 @@ internal class ItemTextRepository(
         ids.distinct().chunked(ITEM_BATCH).forEach { chunk ->
             db.select(listOf(ITEM.INTERNAL_ID) + asked)
                 .from(ITEM)
-                .where(ITEM.INTERNAL_ID.`in`(chunk))
+                .where(ITEM.INTERNAL_ID.oneOf(chunk))
                 .and(anyOf(asked))
                 .fetch {
                     out[it.get(ITEM.INTERNAL_ID)!!] = textsOf(it, form)

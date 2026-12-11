@@ -4,6 +4,7 @@ import io.github.vlsergey.recommend4me.character.CharacterEntries
 import io.github.vlsergey.recommend4me.database.Which
 import io.github.vlsergey.recommend4me.database.dictionaries.tables.references.SITE_WORK
 import io.github.vlsergey.recommend4me.database.dictionaries.tables.references.UNIVERSE_CHARACTER
+import io.github.vlsergey.recommend4me.database.oneOf
 import java.time.Instant
 import org.jooq.DSLContext
 
@@ -82,7 +83,7 @@ class EntryRemoval(private val db: DSLContext, private val names: DictionaryName
             all.chunked(CHUNK).flatMapTo(HashSet()) { chunk ->
                 db.selectDistinct(c.CHARACTER_ID)
                     .from(c)
-                    .where(c.CATALOGUE.eq(key.catalogue), c.CHARACTER_ID.`in`(chunk), c.UNIVERSE_ID.ne(key.id))
+                    .where(c.CATALOGUE.eq(key.catalogue), c.CHARACTER_ID.oneOf(chunk), c.UNIVERSE_ID.ne(key.id))
                     .fetch { it.value1()!! }
             }
         return all.filter { it !in kept }
@@ -100,7 +101,7 @@ class EntryRemoval(private val db: DSLContext, private val names: DictionaryName
             .flatMap { chunk ->
                 db.select(SITE_WORK.SOURCE, SITE_WORK.ITEM)
                     .from(SITE_WORK)
-                    .where(SITE_WORK.NORMALIZED.`in`(chunk))
+                    .where(SITE_WORK.NORMALIZED.oneOf(chunk))
                     .fetch { it.value1()!! to it.value2()!! }
             }
             .groupBy({ it.first }, { it.second })

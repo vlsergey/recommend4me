@@ -9,6 +9,7 @@ import io.github.vlsergey.recommend4me.database.dictionaries.tables.references.N
 import io.github.vlsergey.recommend4me.database.dictionaries.tables.references.SITE_TAG
 import io.github.vlsergey.recommend4me.database.dictionaries.tables.references.SITE_TAG_FANDOM
 import io.github.vlsergey.recommend4me.database.dictionaries.tables.references.TAG_GROUP
+import io.github.vlsergey.recommend4me.database.oneOf
 import org.jooq.DSLContext
 import org.jooq.Record1
 import org.jooq.Select
@@ -127,7 +128,7 @@ class TagSorts(private val db: DSLContext) {
         ids.distinct().chunked(BATCH).forEach { chunk ->
             db.update(NORMALIZED_TAG)
                 .set(NORMALIZED_TAG.TAG_GROUP, group)
-                .where(NORMALIZED_TAG.ID.`in`(chunk))
+                .where(NORMALIZED_TAG.ID.oneOf(chunk))
                 .execute()
         }
     }

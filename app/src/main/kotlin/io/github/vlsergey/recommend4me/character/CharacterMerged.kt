@@ -4,6 +4,7 @@ import io.github.vlsergey.recommend4me.database.dictionaries.tables.references.S
 import io.github.vlsergey.recommend4me.database.dictionaries.tables.references.WORK_CHARACTER_MARK
 import io.github.vlsergey.recommend4me.database.dictionaries.tables.references.WORK_FACET_CORRECTION
 import io.github.vlsergey.recommend4me.database.dictionaries.tables.references.WORK_FACET_UNKNOWN
+import io.github.vlsergey.recommend4me.database.oneOf
 import io.github.vlsergey.recommend4me.universe.UniverseFacets
 import org.jooq.Condition
 import org.jooq.DSLContext
@@ -84,7 +85,7 @@ internal object CharacterAnswersMerge {
         val keys = characters.map(Long::toString)
         TABLES.forEach { table ->
             CHARACTER_FACETS.forEach { facet ->
-                works += table.worksOf(t, table.facet.eq(facet).and(table.value.`in`(keys)))
+                works += table.worksOf(t, table.facet.eq(facet).and(table.value.oneOf(keys)))
             }
             keys.forEach { c ->
                 works +=
@@ -106,7 +107,7 @@ internal object CharacterAnswersMerge {
             .flatMap { chunk ->
                 t.select(SITE_WORK.SOURCE, SITE_WORK.ITEM)
                     .from(SITE_WORK)
-                    .where(SITE_WORK.NORMALIZED.`in`(chunk))
+                    .where(SITE_WORK.NORMALIZED.oneOf(chunk))
                     .fetch { it.value1()!! to it.value2()!! }
             }
             .groupBy({ it.first }, { it.second })
@@ -129,7 +130,7 @@ internal object CharacterAnswersMerge {
             val rows =
                 t.select(work, value, said)
                     .from(table)
-                    .where(this.facet.eq(facet), value.`in`(values + to.values))
+                    .where(this.facet.eq(facet), value.oneOf(values + to.values))
                     .fetch()
             val moved = HashSet<Long>()
             rows

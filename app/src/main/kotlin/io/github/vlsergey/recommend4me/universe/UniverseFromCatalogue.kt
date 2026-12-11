@@ -8,6 +8,7 @@ import io.github.vlsergey.recommend4me.database.dictionaries.tables.references.U
 import io.github.vlsergey.recommend4me.database.dictionaries.tables.references.UNIVERSE_CHARACTER_PROPERTY
 import io.github.vlsergey.recommend4me.database.dictionaries.tables.references.UNIVERSE_CLASS
 import io.github.vlsergey.recommend4me.database.dictionaries.tables.references.UNIVERSE_PROPERTY
+import io.github.vlsergey.recommend4me.database.oneOf
 import io.github.vlsergey.recommend4me.draft.DictionaryChanges
 import io.github.vlsergey.recommend4me.draft.DictionaryKind
 import io.github.vlsergey.recommend4me.universe.TextsByLanguage.encode
@@ -133,7 +134,7 @@ internal class UniverseFromCatalogue(private val db: DSLContext, private val nam
             left.chunked(BATCH).flatMapTo(HashSet()) { chunk ->
                 t.selectDistinct(c.CHARACTER_ID)
                     .from(c)
-                    .where(c.CATALOGUE.eq(catalogue), c.CHARACTER_ID.`in`(chunk), c.UNIVERSE_ID.ne(universe))
+                    .where(c.CATALOGUE.eq(catalogue), c.CHARACTER_ID.oneOf(chunk), c.UNIVERSE_ID.ne(universe))
                     .fetch(c.CHARACTER_ID)
             }
         val gone = left.filter { it !in elsewhere }

@@ -1,6 +1,7 @@
 package io.github.vlsergey.recommend4me.author
 
 import io.github.vlsergey.recommend4me.database.dictionaries.tables.references.NORMALIZED_AUTHOR
+import io.github.vlsergey.recommend4me.database.oneOf
 import io.github.vlsergey.recommend4me.manner.GroupCursor
 import java.time.Instant
 import org.jooq.DSLContext
@@ -42,7 +43,7 @@ class AuthorWorkDates(private val db: DSLContext) {
             ids.distinct().chunked(BATCH).forEach { chunk ->
                 tx.update(NORMALIZED_AUTHOR)
                     .set(NORMALIZED_AUTHOR.WORKS_AT, now)
-                    .where(NORMALIZED_AUTHOR.ID.`in`(chunk))
+                    .where(NORMALIZED_AUTHOR.ID.oneOf(chunk))
                     .execute()
             }
     }

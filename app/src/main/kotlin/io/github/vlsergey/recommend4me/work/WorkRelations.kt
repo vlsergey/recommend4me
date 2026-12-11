@@ -1,6 +1,7 @@
 package io.github.vlsergey.recommend4me.work
 
 import io.github.vlsergey.recommend4me.database.dictionaries.tables.references.NORMALIZED_WORK_RELATION
+import io.github.vlsergey.recommend4me.database.oneOf
 import java.time.Instant
 import org.jooq.DSLContext
 
@@ -50,7 +51,7 @@ class WorkRelations(private val db: DSLContext) {
             .chunked(BATCH)
             .flatMap { chunk ->
                 listOf(r.FIRST_WORK, r.OTHER_WORK).flatMap { by ->
-                    db.select(r.FIRST_WORK, r.OTHER_WORK).from(r).where(by.`in`(chunk), r.KIND.eq(kind)).fetch {
+                    db.select(r.FIRST_WORK, r.OTHER_WORK).from(r).where(by.oneOf(chunk), r.KIND.eq(kind)).fetch {
                         it.value1()!! to it.value2()!!
                     }
                 }
@@ -67,7 +68,7 @@ class WorkRelations(private val db: DSLContext) {
             .distinct()
             .chunked(BATCH)
             .flatMap { chunk ->
-                db.select(r.FIRST_WORK, r.OTHER_WORK, r.KIND).from(r).where(r.FIRST_WORK.`in`(chunk)).fetch {
+                db.select(r.FIRST_WORK, r.OTHER_WORK, r.KIND).from(r).where(r.FIRST_WORK.oneOf(chunk)).fetch {
                     (it.value1()!! to it.value2()!!) to it.value3()!!
                 }
             }

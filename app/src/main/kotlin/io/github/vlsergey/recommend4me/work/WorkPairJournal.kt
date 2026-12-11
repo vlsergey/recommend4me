@@ -3,6 +3,7 @@ package io.github.vlsergey.recommend4me.work
 import io.github.vlsergey.recommend4me.database.AskedKeys
 import io.github.vlsergey.recommend4me.database.dictionaries.tables.records.WorkPairJournalRecord
 import io.github.vlsergey.recommend4me.database.dictionaries.tables.references.WORK_PAIR_JOURNAL
+import io.github.vlsergey.recommend4me.database.oneOf
 import io.github.vlsergey.recommend4me.item.ItemKey
 import java.time.Instant
 import org.jooq.Condition
@@ -131,7 +132,7 @@ class WorkPairJournal(private val db: DSLContext) {
     }
 
     private fun ofSources(sources: Collection<String>): Condition =
-        WORK_PAIR_JOURNAL.SOURCE.`in`(sources).and(WORK_PAIR_JOURNAL.OTHER_SOURCE.`in`(sources))
+        WORK_PAIR_JOURNAL.SOURCE.oneOf(sources).and(WORK_PAIR_JOURNAL.OTHER_SOURCE.oneOf(sources))
 
     private fun wordOf(r: WorkPairJournalRecord) =
         PairWord(

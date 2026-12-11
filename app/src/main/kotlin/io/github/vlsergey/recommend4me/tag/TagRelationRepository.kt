@@ -10,6 +10,7 @@ import io.github.vlsergey.recommend4me.database.dictionaries.tables.references.N
 import io.github.vlsergey.recommend4me.database.dictionaries.tables.references.NORMALIZED_TAG_PARENT
 import io.github.vlsergey.recommend4me.database.dictionaries.tables.references.SITE_TAG
 import io.github.vlsergey.recommend4me.database.dictionaries.tables.references.TAG_OFFERS
+import io.github.vlsergey.recommend4me.database.oneOf
 import io.github.vlsergey.recommend4me.draft.DictionaryChanges
 import io.github.vlsergey.recommend4me.draft.DictionaryKind
 import java.time.Instant
@@ -90,7 +91,7 @@ class TagRelationRepository(private val db: DSLContext) {
             if (ids == null) db.select(p.CHILD, p.PARENT).from(p).fetch { it.value1()!! to it.value2()!! }
             else
                 ids.distinct().chunked(LINKS_AT_ONCE).flatMap { chunk ->
-                    db.select(p.CHILD, p.PARENT).from(p).where(p.CHILD.`in`(chunk).or(p.PARENT.`in`(chunk))).fetch {
+                    db.select(p.CHILD, p.PARENT).from(p).where(p.CHILD.oneOf(chunk).or(p.PARENT.oneOf(chunk))).fetch {
                         it.value1()!! to it.value2()!!
                     }
                 }

@@ -5,6 +5,7 @@ import io.github.vlsergey.recommend4me.character.CharacterMerging
 import io.github.vlsergey.recommend4me.database.WholeKeys
 import io.github.vlsergey.recommend4me.database.dictionaries.tables.references.SITE_WORK
 import io.github.vlsergey.recommend4me.database.dictionaries.tables.references.WORK_FACET_UNKNOWN
+import io.github.vlsergey.recommend4me.database.oneOf
 import io.github.vlsergey.recommend4me.item.ItemKey
 import io.github.vlsergey.recommend4me.value.ValueKinds
 import io.github.vlsergey.recommend4me.work.WorkRepository
@@ -50,7 +51,7 @@ class UnknownRepository(
             .where(
                 u.WORK.eq(works.of(ItemKey(source, itemId), Instant.now())),
                 u.FACET.eq(facet),
-                u.VALUE_KEY.`in`(asked(facet, key).second + key),
+                u.VALUE_KEY.oneOf(asked(facet, key).second + key),
             )
             .execute()
     }
@@ -110,7 +111,7 @@ class UnknownRepository(
                 .forEach { (work, said) ->
                     if (said.all { it.valueKey == to }) return@forEach
                     val newest = said.maxOf { it.saidAt!! }
-                    tx.deleteFrom(u).where(u.WORK.eq(work), u.FACET.eq(facet), u.VALUE_KEY.`in`(from + to)).execute()
+                    tx.deleteFrom(u).where(u.WORK.eq(work), u.FACET.eq(facet), u.VALUE_KEY.oneOf(from + to)).execute()
                     tx.insertInto(u)
                         .set(u.WORK, work)
                         .set(u.FACET, facet)
@@ -131,7 +132,7 @@ class UnknownRepository(
             .flatMap { chunk ->
                 tx.select(SITE_WORK.NORMALIZED, SITE_WORK.SOURCE, SITE_WORK.ITEM)
                     .from(SITE_WORK)
-                    .where(SITE_WORK.NORMALIZED.`in`(chunk))
+                    .where(SITE_WORK.NORMALIZED.oneOf(chunk))
                     .fetch()
                     .filter { it.value2() == source }
                     .map { it.value1()!! to it.value3()!! }

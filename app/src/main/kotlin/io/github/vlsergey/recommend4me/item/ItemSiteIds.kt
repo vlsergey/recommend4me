@@ -1,5 +1,6 @@
 package io.github.vlsergey.recommend4me.item
 
+import io.github.vlsergey.recommend4me.database.oneOf
 import io.github.vlsergey.recommend4me.database.source.tables.references.ITEM
 import io.github.vlsergey.recommend4me.source.ItemNumbers
 import org.jooq.DSLContext
@@ -24,7 +25,7 @@ internal class ItemSiteIdRepository(private val db: DSLContext) : ItemSiteIds {
     override fun idsOf(siteIds: Collection<String>): Map<String, Long> {
         val out = HashMap<String, Long>()
         siteIds.distinct().chunked(ITEM_BATCH).forEach { chunk ->
-            db.select(ITEM.SITE_ID, ITEM.INTERNAL_ID).from(ITEM).where(ITEM.SITE_ID.`in`(chunk)).fetch {
+            db.select(ITEM.SITE_ID, ITEM.INTERNAL_ID).from(ITEM).where(ITEM.SITE_ID.oneOf(chunk)).fetch {
                 out[it.value1()!!] = it.value2()!!
             }
         }

@@ -5,6 +5,7 @@ import io.github.vlsergey.recommend4me.database.WholeReads
 import io.github.vlsergey.recommend4me.database.dictionaries.tables.references.NORMALIZED_TAG
 import io.github.vlsergey.recommend4me.database.dictionaries.tables.references.SITE_TAG
 import io.github.vlsergey.recommend4me.database.dictionaries.tables.references.TAG_STAT
+import io.github.vlsergey.recommend4me.database.oneOf
 import org.jooq.Condition
 import org.jooq.DSLContext
 import org.jooq.exception.IntegrityConstraintViolationException
@@ -50,7 +51,7 @@ class TagStatRepository(private val db: DSLContext) {
                     .from(NORMALIZED_TAG)
                     .where(
                         NORMALIZED_TAG.NAME.isNotNull,
-                        chunk?.let { NORMALIZED_TAG.ID.`in`(it) } ?: DSL.noCondition(),
+                        chunk?.let { NORMALIZED_TAG.ID.oneOf(it) } ?: DSL.noCondition(),
                     )
                     .fetch { it.value1()!! to it.value2()!! }
             }
@@ -64,12 +65,12 @@ class TagStatRepository(private val db: DSLContext) {
         fun worked(only: List<Long>?) =
             db.select(TAG_STAT.TAG, TAG_STAT.CALCULATED_NAME)
                 .from(TAG_STAT)
-                .where(TAG_STAT.CALCULATED_NAME.isNotNull, only?.let { TAG_STAT.TAG.`in`(it) } ?: DSL.noCondition())
+                .where(TAG_STAT.CALCULATED_NAME.isNotNull, only?.let { TAG_STAT.TAG.oneOf(it) } ?: DSL.noCondition())
                 .fetch()
         fun given(only: List<Long>?) =
             db.select(NORMALIZED_TAG.ID, NORMALIZED_TAG.NAME)
                 .from(NORMALIZED_TAG)
-                .where(NORMALIZED_TAG.NAME.isNotNull, only?.let { NORMALIZED_TAG.ID.`in`(it) } ?: DSL.noCondition())
+                .where(NORMALIZED_TAG.NAME.isNotNull, only?.let { NORMALIZED_TAG.ID.oneOf(it) } ?: DSL.noCondition())
                 .fetch()
         val chunks = ids?.distinct()?.chunked(BATCH) ?: listOf(null)
         chunks.forEach { chunk -> worked(chunk).forEach { out[TagRepository.key(it.value1()!!)] = it.value2()!! } }
@@ -102,7 +103,7 @@ class TagStatRepository(private val db: DSLContext) {
                     .flatMap { chunk ->
                         tx.select(TAG_STAT.TAG, TAG_STAT.CALCULATED_NAME, TAG_STAT.CALCULATED_RULE)
                             .from(TAG_STAT)
-                            .where(chunk?.let { TAG_STAT.TAG.`in`(it) } ?: DSL.noCondition())
+                            .where(chunk?.let { TAG_STAT.TAG.oneOf(it) } ?: DSL.noCondition())
                             .fetch()
                     }
                     .associate { it.value1()!! to (it.value2() to it.value3()) }
@@ -129,7 +130,7 @@ class TagStatRepository(private val db: DSLContext) {
      */
     fun siteTags(which: Which<Long>): List<SiteTagCount> =
         chunksOf(which.keysOr("every site's tag bound")).flatMap { chunk ->
-            siteTagsWhere(chunk?.let { SITE_TAG.NORMALIZED.`in`(it) } ?: DSL.noCondition())
+            siteTagsWhere(chunk?.let { SITE_TAG.NORMALIZED.oneOf(it) } ?: DSL.noCondition())
         }
 
     private fun siteTagsWhere(condition: Condition): List<SiteTagCount> =
@@ -159,7 +160,7 @@ class TagStatRepository(private val db: DSLContext) {
             .flatMap { chunk ->
                 db.select(TAG_STAT.TAG, TAG_STAT.WORKS, TAG_STAT.GRADED, TAG_STAT.LIKED)
                     .from(TAG_STAT)
-                    .where(chunk?.let { TAG_STAT.TAG.`in`(it) } ?: DSL.noCondition())
+                    .where(chunk?.let { TAG_STAT.TAG.oneOf(it) } ?: DSL.noCondition())
                     .fetch { it.value1()!! to Counts(it.value2()!!, it.value3()!!, it.value4()!!) }
             }
             .toMap()
@@ -215,7 +216,7 @@ class TagStatRepository(private val db: DSLContext) {
         chunksOf(ids).flatMapTo(HashSet()) { chunk ->
             tx.select(NORMALIZED_TAG.ID)
                 .from(NORMALIZED_TAG)
-                .where(chunk?.let { NORMALIZED_TAG.ID.`in`(it) } ?: DSL.noCondition())
+                .where(chunk?.let { NORMALIZED_TAG.ID.oneOf(it) } ?: DSL.noCondition())
                 .fetch(NORMALIZED_TAG.ID)
                 .filterNotNull()
         }

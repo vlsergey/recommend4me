@@ -1,5 +1,6 @@
 package io.github.vlsergey.recommend4me.part
 
+import io.github.vlsergey.recommend4me.database.oneOf
 import io.github.vlsergey.recommend4me.database.source.tables.references.PART
 import io.github.vlsergey.recommend4me.source.PartData
 import io.github.vlsergey.recommend4me.text.TextForm
@@ -96,7 +97,7 @@ class PartRepository(private val db: DSLContext, private val store: PartStore) {
         val back =
             db.update(PART)
                 .setNull(PART.TAKEN_OFF_AT)
-                .where(PART.ITEM_ID.eq(itemId), PART.PART_ID.`in`(named), PART.TAKEN_OFF_AT.isNotNull)
+                .where(PART.ITEM_ID.eq(itemId), PART.PART_ID.oneOf(named), PART.TAKEN_OFF_AT.isNotNull)
                 .execute()
         val off =
             if (!whole || named.isEmpty()) 0
@@ -188,7 +189,7 @@ class PartRepository(private val db: DSLContext, private val store: PartStore) {
         ids.distinct().chunked(BATCH).forEach { chunk ->
             db.select(PART.ITEM_ID, PART.PART_ID, PART.TITLE)
                 .from(PART)
-                .where(PART.ITEM_ID.`in`(chunk), PART.CONTENT_HASH.isNotNull, onSite)
+                .where(PART.ITEM_ID.oneOf(chunk), PART.CONTENT_HASH.isNotNull, onSite)
                 .orderBy(PART.ITEM_ID, PART.POSITION)
                 .fetch { out.getOrPut(it.value1()!!) { ArrayList() } += it.value2()!! to it.value3() }
         }
@@ -204,7 +205,7 @@ class PartRepository(private val db: DSLContext, private val store: PartStore) {
         ids.distinct().chunked(BATCH).forEach { chunk ->
             db.select(PART.ITEM_ID, DSL.min(PART.PUBLISHED_AT))
                 .from(PART)
-                .where(PART.ITEM_ID.`in`(chunk), PART.PUBLISHED_AT.isNotNull)
+                .where(PART.ITEM_ID.oneOf(chunk), PART.PUBLISHED_AT.isNotNull)
                 .groupBy(PART.ITEM_ID)
                 .fetch { r -> r.value2()?.let { out[r.value1()!!] = it } }
         }

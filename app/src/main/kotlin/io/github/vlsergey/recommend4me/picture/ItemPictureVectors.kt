@@ -1,5 +1,6 @@
 package io.github.vlsergey.recommend4me.picture
 
+import io.github.vlsergey.recommend4me.database.oneOf
 import io.github.vlsergey.recommend4me.database.source.tables.references.ITEM_PICTURE_VECTOR
 import io.github.vlsergey.recommend4me.database.source.tables.references.PICTURE
 import io.github.vlsergey.recommend4me.vector.Vectors
@@ -23,13 +24,13 @@ class ItemPictureVectors(private val db: DSLContext) {
             val perItem = HashMap<Long, MutableList<Pair<Int, FloatArray>>>()
             db.select(PICTURE.ITEM_ID, PICTURE.POSITION, PICTURE.VEC)
                 .from(PICTURE)
-                .where(PICTURE.ITEM_ID.`in`(ids), analyzedBy(encoder))
+                .where(PICTURE.ITEM_ID.oneOf(ids), analyzedBy(encoder))
                 .fetch {
                     perItem.getOrPut(it.value1()!!) { ArrayList() } += it.value2()!! to Vectors.fromHalf(it.value3()!!)
                 }
             db.transaction { configuration ->
                 val tx = DSL.using(configuration)
-                tx.deleteFrom(ITEM_PICTURE_VECTOR).where(ITEM_PICTURE_VECTOR.ITEM_ID.`in`(ids)).execute()
+                tx.deleteFrom(ITEM_PICTURE_VECTOR).where(ITEM_PICTURE_VECTOR.ITEM_ID.oneOf(ids)).execute()
                 val rows = perItem.flatMap { (id, list) ->
                     PictureRepository.combine(list).map { (block, v) -> Triple(id, block, v) }
                 }
@@ -66,7 +67,7 @@ class ItemPictureVectors(private val db: DSLContext) {
             db.select(ITEM_PICTURE_VECTOR.ITEM_ID, ITEM_PICTURE_VECTOR.BLOCK, ITEM_PICTURE_VECTOR.VEC)
                 .from(ITEM_PICTURE_VECTOR)
                 .where(
-                    ITEM_PICTURE_VECTOR.ITEM_ID.`in`(chunk),
+                    ITEM_PICTURE_VECTOR.ITEM_ID.oneOf(chunk),
                     ITEM_PICTURE_VECTOR.ENCODER.eq(encoder),
                 )
                 .fetch { out.getOrPut(it.value1()!!) { HashMap() }[it.value2()!!] = it.value3()!! }

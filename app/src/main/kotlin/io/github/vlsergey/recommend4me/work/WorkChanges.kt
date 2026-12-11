@@ -3,6 +3,7 @@ package io.github.vlsergey.recommend4me.work
 import io.github.vlsergey.recommend4me.database.SourceItems
 import io.github.vlsergey.recommend4me.database.dictionaries.tables.references.NORMALIZED_WORK
 import io.github.vlsergey.recommend4me.database.dictionaries.tables.references.SITE_WORK
+import io.github.vlsergey.recommend4me.database.oneOf
 import io.github.vlsergey.recommend4me.item.ItemKey
 import io.github.vlsergey.recommend4me.worklist.WorkCursor
 import io.github.vlsergey.recommend4me.worklist.WorkDatum
@@ -69,7 +70,7 @@ class WorkChanges(private val db: DSLContext) {
             DSL.exists(
                 DSL.selectOne()
                     .from(SITE_WORK)
-                    .where(SITE_WORK.NORMALIZED.eq(NORMALIZED_WORK.ID), SITE_WORK.SOURCE.`in`(sources))
+                    .where(SITE_WORK.NORMALIZED.eq(NORMALIZED_WORK.ID), SITE_WORK.SOURCE.oneOf(sources))
             )
         )
     }
@@ -118,7 +119,7 @@ class WorkChanges(private val db: DSLContext) {
             tx.update(NORMALIZED_WORK)
                 .set(NORMALIZED_WORK.CHANGED_AT, at)
                 .set(column, at)
-                .where(NORMALIZED_WORK.ID.`in`(works.distinct()))
+                .where(NORMALIZED_WORK.ID.oneOf(works.distinct()))
                 .execute()
         }
     }

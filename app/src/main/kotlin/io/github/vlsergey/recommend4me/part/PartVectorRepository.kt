@@ -1,5 +1,6 @@
 package io.github.vlsergey.recommend4me.part
 
+import io.github.vlsergey.recommend4me.database.oneOf
 import io.github.vlsergey.recommend4me.database.source.tables.references.PART
 import io.github.vlsergey.recommend4me.text.TextForm
 import org.jooq.DSLContext
@@ -106,7 +107,7 @@ class PartVectorRepository(private val db: DSLContext, private val store: PartSt
             db.select(PART.ITEM_ID, DSL.sum(PART.WINDOWS))
                 .from(PART)
                 .where(
-                    PART.ITEM_ID.`in`(chunk),
+                    PART.ITEM_ID.oneOf(chunk),
                     PART.ENCODER.eq(encoder),
                     PART.WINDOWS.gt(0),
                     onSite,
@@ -159,7 +160,7 @@ class PartVectorRepository(private val db: DSLContext, private val store: PartSt
             db.select(PART.ITEM_ID, PART.PART_ID)
                 .from(PART)
                 .where(
-                    PART.ITEM_ID.`in`(chunk),
+                    PART.ITEM_ID.oneOf(chunk),
                     PART.ENCODER.eq(encoder),
                     PART.WINDOWS.gt(0),
                     onSite,

@@ -3,6 +3,7 @@ package io.github.vlsergey.recommend4me.manner
 import io.github.vlsergey.recommend4me.database.WholeReads
 import io.github.vlsergey.recommend4me.database.dictionaries.tables.references.NORMALIZED_AUTHOR
 import io.github.vlsergey.recommend4me.database.dictionaries.tables.references.NORMALIZED_SERIES
+import io.github.vlsergey.recommend4me.database.oneOf
 import org.jooq.DSLContext
 import org.jooq.Field
 import org.jooq.Table
@@ -46,7 +47,7 @@ class GroupTopRepository(private val db: DSLContext) {
         val c = columnsOf(kind)
         val out = HashMap<Long, WordTop>()
         ids.distinct().chunked(BATCH).forEach { chunk ->
-            db.select(c.id, c.top).from(c.table).where(c.id.`in`(chunk), c.top.isNotNull).fetch {
+            db.select(c.id, c.top).from(c.table).where(c.id.oneOf(chunk), c.top.isNotNull).fetch {
                 out[it.value1()!!] = WordTop.unpack(it.value2()!!)
             }
         }
@@ -58,7 +59,7 @@ class GroupTopRepository(private val db: DSLContext) {
         val c = columnsOf(kind)
         val out = HashMap<Long, TextCounts>()
         ids.distinct().chunked(BATCH).forEach { chunk ->
-            db.select(c.id, c.text).from(c.table).where(c.id.`in`(chunk), c.text.isNotNull).fetch {
+            db.select(c.id, c.text).from(c.table).where(c.id.oneOf(chunk), c.text.isNotNull).fetch {
                 out[it.value1()!!] = TextCounts.unpack(it.value2()!!)
             }
         }

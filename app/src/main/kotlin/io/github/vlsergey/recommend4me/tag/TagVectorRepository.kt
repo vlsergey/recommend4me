@@ -3,6 +3,7 @@ package io.github.vlsergey.recommend4me.tag
 import io.github.vlsergey.recommend4me.database.AskedKeys
 import io.github.vlsergey.recommend4me.database.dictionaries.tables.references.NORMALIZED_TAG
 import io.github.vlsergey.recommend4me.database.dictionaries.tables.references.TAG_VECTOR
+import io.github.vlsergey.recommend4me.database.oneOf
 import io.github.vlsergey.recommend4me.vector.Vectors
 import org.jooq.DSLContext
 import org.jooq.impl.DSL
@@ -17,7 +18,7 @@ class TagVectorRepository(private val db: DSLContext) {
 
     /** The vectors of the tags [ids] dropped: their names changed, they are made anew in the background. */
     fun forgetVectors(ids: Collection<Long>) {
-        if (ids.isNotEmpty()) db.deleteFrom(TAG_VECTOR).where(TAG_VECTOR.TAG.`in`(ids)).execute()
+        if (ids.isNotEmpty()) db.deleteFrom(TAG_VECTOR).where(TAG_VECTOR.TAG.oneOf(ids)).execute()
     }
 
     /** The tags that have no vector by [plugin]'s [model]: a join, not a read of every tag. */

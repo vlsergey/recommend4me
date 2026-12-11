@@ -1,6 +1,7 @@
 package io.github.vlsergey.recommend4me.tag
 
 import io.github.vlsergey.recommend4me.database.dictionaries.tables.references.NORMALIZED_TAG
+import io.github.vlsergey.recommend4me.database.oneOf
 import org.jooq.DSLContext
 
 /**
@@ -25,7 +26,7 @@ class TagIgnoring(private val db: DSLContext) {
         ids.distinct().chunked(BATCH).flatMapTo(HashSet()) { chunk ->
             db.select(NORMALIZED_TAG.ID)
                 .from(NORMALIZED_TAG)
-                .where(NORMALIZED_TAG.ID.`in`(chunk), NORMALIZED_TAG.IGNORED.isTrue)
+                .where(NORMALIZED_TAG.ID.oneOf(chunk), NORMALIZED_TAG.IGNORED.isTrue)
                 .fetch { TagRepository.key(it.value1()!!) }
         }
 

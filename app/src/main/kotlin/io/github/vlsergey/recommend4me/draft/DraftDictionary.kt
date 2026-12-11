@@ -11,6 +11,8 @@ import io.github.vlsergey.recommend4me.database.dictionaries.tables.references.F
 import io.github.vlsergey.recommend4me.database.dictionaries.tables.references.UNIVERSE_CHARACTER
 import io.github.vlsergey.recommend4me.database.dictionaries.tables.references.UNIVERSE_CHARACTER_PROPERTY
 import io.github.vlsergey.recommend4me.database.dictionaries.tables.references.UNIVERSE_PROPERTY
+import io.github.vlsergey.recommend4me.database.oneOf
+import io.github.vlsergey.recommend4me.database.pairsOneOf
 import io.github.vlsergey.recommend4me.universe.UniverseFacet
 import io.github.vlsergey.recommend4me.universe.UniverseKey
 import org.jooq.DSLContext
@@ -72,7 +74,7 @@ class DraftDictionary(private val db: DSLContext) {
         ids.chunked(BATCH).forEach { chunk ->
             db.select(FANDOM_PARENT.CHILD, FANDOM_PARENT.PARENT)
                 .from(FANDOM_PARENT)
-                .where(FANDOM_PARENT.CHILD.`in`(chunk))
+                .where(FANDOM_PARENT.CHILD.oneOf(chunk))
                 .fetch { out.getOrPut(it.value1()!!) { HashSet() } += it.value2()!! }
         }
         return out
@@ -163,8 +165,7 @@ class DraftDictionary(private val db: DSLContext) {
                 .join(FANDOM)
                 .on(FANDOM.ID.eq(FANDOM_ENTRY.FANDOM))
                 .where(
-                    DSL.row(FANDOM_ENTRY.CATALOGUE, FANDOM_ENTRY.ENTRY)
-                        .`in`(chunk.map { DSL.row(it.catalogue, it.id) }),
+                    pairsOneOf(FANDOM_ENTRY.CATALOGUE, FANDOM_ENTRY.ENTRY, chunk.map { it.catalogue to it.id }),
                     if (characters) FANDOM.CHARACTERS.isTrue else DSL.noCondition(),
                 )
                 .fetch { r ->
@@ -187,7 +188,7 @@ class DraftDictionary(private val db: DSLContext) {
                 .from(e)
                 .join(c)
                 .on(c.CATALOGUE.eq(e.SOURCE), c.CHARACTER_ID.eq(e.ENTRY))
-                .where(e.NORMALIZED.`in`(chunk))
+                .where(e.NORMALIZED.oneOf(chunk))
                 .fetch { r ->
                     entries.getOrPut(r.value1()!!) { HashSet() } += UniverseFacet.valueOf(r.value2()!!, r.value3()!!)
                 }

@@ -1,6 +1,7 @@
 package io.github.vlsergey.recommend4me.author
 
 import io.github.vlsergey.recommend4me.database.dictionaries.tables.references.NORMALIZED_AUTHOR_ENTRY
+import io.github.vlsergey.recommend4me.database.oneOf
 import io.github.vlsergey.recommend4me.tag.TagEntryRef
 import java.time.Instant
 import org.jooq.DSLContext
@@ -29,7 +30,7 @@ class AuthorEntryRepository(private val db: DSLContext) {
             .flatMap { chunk ->
                 db.select(e.AUTHOR, e.CATALOGUE, e.ENTRY)
                     .from(e)
-                    .where(e.AUTHOR.`in`(chunk))
+                    .where(e.AUTHOR.oneOf(chunk))
                     .orderBy(e.BOUND_AT, e.CATALOGUE, e.ENTRY)
                     .fetch()
             }

@@ -2,6 +2,7 @@ package io.github.vlsergey.recommend4me.duplicate
 
 import io.github.vlsergey.recommend4me.api.model.DuplicateSort
 import io.github.vlsergey.recommend4me.database.duplicates.tables.references.DUPLICATE_CANDIDATE
+import io.github.vlsergey.recommend4me.database.oneOf
 import io.github.vlsergey.recommend4me.item.ItemKey
 import io.github.vlsergey.recommend4me.laps.Laps
 import org.jooq.Condition
@@ -79,7 +80,7 @@ class DuplicateChoice internal constructor(private val db: DSLContext) {
         if (choice.sameAuthors || choice.sameTitle) return count(where)
         val words = choice.answers.map { it.name }
         val open = if (choice.open) count(null) - count(c.ANSWER.isNotNull) else 0
-        return open + if (words.isEmpty()) 0 else count(c.ANSWER.`in`(words))
+        return open + if (words.isEmpty()) 0 else count(c.ANSWER.oneOf(words))
     }
 
     /** The pairs the [choice] holds: by the word on them, their authors and titles alike when asked. */
@@ -89,7 +90,7 @@ class DuplicateChoice internal constructor(private val db: DSLContext) {
             DSL.or(
                 listOfNotNull(
                     c.ANSWER.isNull.takeIf { choice.open },
-                    c.ANSWER.`in`(words).takeIf { words.isNotEmpty() },
+                    c.ANSWER.oneOf(words).takeIf { words.isNotEmpty() },
                 )
             )
         return DSL.and(

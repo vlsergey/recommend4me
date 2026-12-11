@@ -3,6 +3,7 @@ package io.github.vlsergey.recommend4me.universe
 import io.github.vlsergey.recommend4me.database.WholeReads
 import io.github.vlsergey.recommend4me.database.dictionaries.tables.references.FANDOM
 import io.github.vlsergey.recommend4me.database.dictionaries.tables.references.FANDOM_ENTRY
+import io.github.vlsergey.recommend4me.database.oneOf
 import io.github.vlsergey.recommend4me.draft.DictionaryChanges
 import io.github.vlsergey.recommend4me.draft.DictionaryKind
 import java.time.Instant
@@ -29,7 +30,7 @@ class FandomEntries(private val db: DSLContext) {
     fun ofMany(ids: Collection<Long>): Map<Long, List<UniverseKey>> =
         ids.distinct().chunked(CHUNK).fold(HashMap()) { out, chunk ->
             db.selectFrom(FANDOM_ENTRY)
-                .where(FANDOM_ENTRY.FANDOM.`in`(chunk))
+                .where(FANDOM_ENTRY.FANDOM.oneOf(chunk))
                 .orderBy(FANDOM_ENTRY.BOUND_AT, FANDOM_ENTRY.ENTRY)
                 .fetch()
                 .groupBy({ it.fandom!! }, { UniverseKey(it.catalogue!!, it.entry!!) })

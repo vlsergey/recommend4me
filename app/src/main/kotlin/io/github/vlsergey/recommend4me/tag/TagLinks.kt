@@ -1,6 +1,7 @@
 package io.github.vlsergey.recommend4me.tag
 
 import io.github.vlsergey.recommend4me.database.dictionaries.tables.references.NORMALIZED_TAG_PARENT
+import io.github.vlsergey.recommend4me.database.oneOf
 import org.jooq.DSLContext
 import org.jooq.Field
 
@@ -102,7 +103,7 @@ class KeyedLinks internal constructor(private val db: DSLContext) : TagLinks {
             val found =
                 db.select(by, other)
                     .from(NORMALIZED_TAG_PARENT)
-                    .where(by.`in`(chunk))
+                    .where(by.oneOf(chunk))
                     .fetch()
                     .groupBy({ it.value1()!! }, { it.value2()!! })
             chunk.forEach { held[it] = found[it].orEmpty().toSet() }

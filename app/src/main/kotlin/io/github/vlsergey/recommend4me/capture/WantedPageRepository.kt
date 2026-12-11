@@ -1,5 +1,6 @@
 package io.github.vlsergey.recommend4me.capture
 
+import io.github.vlsergey.recommend4me.database.oneOf
 import io.github.vlsergey.recommend4me.database.source.tables.references.WANTED_PAGE
 import io.github.vlsergey.recommend4me.source.WantedPage
 import java.net.URLDecoder
@@ -19,7 +20,7 @@ class WantedPageRepository(private val db: DSLContext) {
         val known =
             db.select(WANTED_PAGE.URL, WANTED_PAGE.FETCHED_AT)
                 .from(WANTED_PAGE)
-                .where(WANTED_PAGE.URL.`in`(pages.map { it.url }))
+                .where(WANTED_PAGE.URL.oneOf(pages.map { it.url }))
                 .fetch()
                 .associate { it.value1()!! to it.value2() }
         pages

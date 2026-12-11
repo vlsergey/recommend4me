@@ -1,6 +1,8 @@
 package io.github.vlsergey.recommend4me.item
 
 import io.github.vlsergey.recommend4me.database.WholeReads
+import io.github.vlsergey.recommend4me.database.oneOf
+import io.github.vlsergey.recommend4me.database.pairsOneOf
 import io.github.vlsergey.recommend4me.database.source.tables.references.FACET_VALUE
 import io.github.vlsergey.recommend4me.database.source.tables.references.FACET_VALUE_DESCRIPTION
 import io.github.vlsergey.recommend4me.database.source.tables.references.ITEM_FACET
@@ -184,7 +186,7 @@ internal class ItemFacetRepository(
         val out = HashMap<Long, MutableMap<String, MutableList<String>>>()
         db.select(ITEM_FACET.ITEM_ID, ITEM_FACET.FACET, ITEM_FACET.VALUE_KEY)
             .from(ITEM_FACET)
-            .where(ITEM_FACET.ITEM_ID.`in`(asked))
+            .where(ITEM_FACET.ITEM_ID.oneOf(asked))
             .orderBy(ITEM_FACET.ITEM_ID, ITEM_FACET.FACET, ITEM_FACET.POSITION)
             .fetch {
                 out.getOrPut(it.value1()!!) { HashMap() }.getOrPut(it.value2()!!) { ArrayList() } += it.value3()!!
@@ -237,8 +239,7 @@ internal class ItemFacetRepository(
  * and walks its every value, every author of every work of a site (2026-11-20: 22 s of a page of 30 authors).
  */
 private fun valuesOf(facet: String, keys: Collection<String>): Condition =
-    DSL.row(ITEM_FACET.FACET, ITEM_FACET.VALUE_KEY)
-        .`in`(keys.map { DSL.row(DSL.`val`(facet, ITEM_FACET.FACET), DSL.`val`(it, ITEM_FACET.VALUE_KEY)) })
+    pairsOneOf(ITEM_FACET.FACET, ITEM_FACET.VALUE_KEY, keys.map { facet to it })
 
 /** Why a facet the site does not keep is not read by its values: its values are read of an item's. */
 private const val READ_BY_ITEMS = "the site does not keep the values of the facet, read of an item's own alone: "

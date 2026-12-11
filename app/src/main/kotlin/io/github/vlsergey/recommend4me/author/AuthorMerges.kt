@@ -2,6 +2,7 @@ package io.github.vlsergey.recommend4me.author
 
 import io.github.vlsergey.recommend4me.database.WholeReads
 import io.github.vlsergey.recommend4me.database.dictionaries.tables.references.SITE_AUTHOR
+import io.github.vlsergey.recommend4me.database.oneOf
 import org.jooq.DSLContext
 import org.jooq.impl.DSL
 
@@ -34,7 +35,7 @@ class AuthorMerges(
             .flatMap { chunk ->
                 db.select(a.NORMALIZED, a.SOURCE, a.AUTHOR, a.MERGED_BY, a.BOUND_AT)
                     .from(a)
-                    .where(a.NORMALIZED.`in`(chunk))
+                    .where(a.NORMALIZED.oneOf(chunk))
                     .fetch()
             }
             .groupBy { it.value1()!! }

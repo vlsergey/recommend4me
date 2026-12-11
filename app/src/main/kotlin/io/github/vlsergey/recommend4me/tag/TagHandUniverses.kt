@@ -2,6 +2,7 @@ package io.github.vlsergey.recommend4me.tag
 
 import io.github.vlsergey.recommend4me.database.AskedKeys
 import io.github.vlsergey.recommend4me.database.dictionaries.tables.references.NORMALIZED_TAG_UNIVERSE
+import io.github.vlsergey.recommend4me.database.oneOf
 import java.time.Instant
 import org.jooq.DSLContext
 import org.jooq.impl.DSL
@@ -56,7 +57,7 @@ class TagHandUniverses(private val db: DSLContext) {
         ids.distinct().chunked(BATCH).forEach { chunk ->
             db.deleteFrom(u)
                 .where(
-                    u.TAG.`in`(chunk),
+                    u.TAG.oneOf(chunk),
                     universe?.let { u.UNIVERSE.eq(it) } ?: DSL.noCondition(),
                     if (agent == null) DSL.noCondition() else u.SAID_BY.isNotNull,
                 )
@@ -72,7 +73,7 @@ class TagHandUniverses(private val db: DSLContext) {
         ids.distinct().chunked(BATCH).flatMapTo(HashSet()) { chunk ->
             db.selectDistinct(NORMALIZED_TAG_UNIVERSE.UNIVERSE)
                 .from(NORMALIZED_TAG_UNIVERSE)
-                .where(NORMALIZED_TAG_UNIVERSE.UNIVERSE.`in`(chunk))
+                .where(NORMALIZED_TAG_UNIVERSE.UNIVERSE.oneOf(chunk))
                 .fetch { it.value1()!! }
         }
 

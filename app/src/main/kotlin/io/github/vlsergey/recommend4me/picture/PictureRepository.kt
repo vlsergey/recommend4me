@@ -1,5 +1,6 @@
 package io.github.vlsergey.recommend4me.picture
 
+import io.github.vlsergey.recommend4me.database.oneOf
 import io.github.vlsergey.recommend4me.database.source.tables.records.PictureRecord
 import io.github.vlsergey.recommend4me.database.source.tables.references.ITEM_PICTURE_VECTOR
 import io.github.vlsergey.recommend4me.database.source.tables.references.PICTURE
@@ -92,7 +93,7 @@ class PictureRepository(private val db: DSLContext) {
             }
             if (gone.isNotEmpty()) {
                 changed = true
-                tx.deleteFrom(PICTURE).where(PICTURE.ITEM_ID.eq(itemId), PICTURE.POSITION.`in`(gone)).execute()
+                tx.deleteFrom(PICTURE).where(PICTURE.ITEM_ID.eq(itemId), PICTURE.POSITION.oneOf(gone)).execute()
                 if (gone.any { known.getValue(it).vec != null }) vectorsChanged = true
             }
             if (vectorsChanged)
@@ -141,7 +142,7 @@ class PictureRepository(private val db: DSLContext) {
     fun countsOf(ids: Collection<Long>): Map<Long, Pair<Int, Boolean>> {
         val out = HashMap<Long, Pair<Int, Boolean>>()
         ids.distinct().chunked(PICTURES_BATCH).forEach { chunk ->
-            db.select(PICTURE.ITEM_ID, PICTURE.POSITION).from(PICTURE).where(PICTURE.ITEM_ID.`in`(chunk)).fetch { r ->
+            db.select(PICTURE.ITEM_ID, PICTURE.POSITION).from(PICTURE).where(PICTURE.ITEM_ID.oneOf(chunk)).fetch { r ->
                 val (n, cover) = out[r.value1()!!] ?: (0 to false)
                 out[r.value1()!!] = (n + 1) to (cover || r.value2() == 0)
             }

@@ -1,5 +1,6 @@
 package io.github.vlsergey.recommend4me.part
 
+import io.github.vlsergey.recommend4me.database.oneOf
 import io.github.vlsergey.recommend4me.database.source.tables.references.ITEM
 import io.github.vlsergey.recommend4me.database.source.tables.references.PART
 import io.github.vlsergey.recommend4me.text.TextForm
@@ -89,7 +90,7 @@ class PartCounts(private val db: DSLContext, private val store: PartStore) {
                     }
                 }
         if (ids == null) read(DSL.noCondition())
-        else ids.distinct().chunked(BATCH).forEach { read(ITEM.INTERNAL_ID.`in`(it)) }
+        else ids.distinct().chunked(BATCH).forEach { read(ITEM.INTERNAL_ID.oneOf(it)) }
         return out
     }
 
@@ -102,7 +103,7 @@ class PartCounts(private val db: DSLContext, private val store: PartStore) {
         ids.distinct().chunked(BATCH).forEach { chunk ->
             db.select(ITEM.INTERNAL_ID, ITEM.TEXT_WORDS, ITEM.TEXT_CHARS)
                 .from(ITEM)
-                .where(ITEM.INTERNAL_ID.`in`(chunk), ITEM.TEXT_CHARS.isNotNull)
+                .where(ITEM.INTERNAL_ID.oneOf(chunk), ITEM.TEXT_CHARS.isNotNull)
                 .fetch { put(out, it.value1()!!, it.value2(), it.value3()!!) }
         }
         return out

@@ -4,6 +4,7 @@ import io.github.vlsergey.recommend4me.database.WholeKeys
 import io.github.vlsergey.recommend4me.database.dictionaries.tables.references.NORMALIZED_SERIES
 import io.github.vlsergey.recommend4me.database.dictionaries.tables.references.NORMALIZED_SERIES_WORK
 import io.github.vlsergey.recommend4me.database.dictionaries.tables.references.SITE_SERIES
+import io.github.vlsergey.recommend4me.database.oneOf
 import io.github.vlsergey.recommend4me.manner.GroupCursor
 import java.time.Instant
 import org.jooq.DSLContext
@@ -51,7 +52,7 @@ class NormalizedSeriesRepository(private val db: DSLContext, private val type: S
         return works
             .distinct()
             .chunked(BATCH)
-            .flatMap { chunk -> db.select(w.WORK, w.SERIES).from(w).where(w.WORK.`in`(chunk)).fetch() }
+            .flatMap { chunk -> db.select(w.WORK, w.SERIES).from(w).where(w.WORK.oneOf(chunk)).fetch() }
             .associate { it.value1()!! to it.value2()!! }
     }
 
@@ -60,7 +61,7 @@ class NormalizedSeriesRepository(private val db: DSLContext, private val type: S
         val w = NORMALIZED_SERIES_WORK
         val out = HashMap<Long, MutableSet<Long>>()
         series.distinct().chunked(BATCH).forEach { chunk ->
-            db.select(w.SERIES, w.WORK).from(w).where(w.SERIES.`in`(chunk)).fetch {
+            db.select(w.SERIES, w.WORK).from(w).where(w.SERIES.oneOf(chunk)).fetch {
                 out.getOrPut(it.value1()!!) { HashSet() } += it.value2()!!
             }
         }
@@ -72,7 +73,7 @@ class NormalizedSeriesRepository(private val db: DSLContext, private val type: S
         val s = SITE_SERIES
         val out = HashMap<Long, MutableList<SiteSeriesRef>>()
         series.distinct().chunked(BATCH).forEach { chunk ->
-            db.select(s.NORMALIZED, s.SOURCE, s.SERIES_KEY).from(s).where(s.NORMALIZED.`in`(chunk)).fetch {
+            db.select(s.NORMALIZED, s.SOURCE, s.SERIES_KEY).from(s).where(s.NORMALIZED.oneOf(chunk)).fetch {
                 out.getOrPut(it.value1()!!) { ArrayList() } += SiteSeriesRef(it.value2()!!, it.value3()!!)
             }
         }
@@ -146,7 +147,7 @@ class NormalizedSeriesRepository(private val db: DSLContext, private val type: S
         val tx = c.dsl()
         val ids = made.map { m -> written(tx, m, now) }
         gone.chunked(BATCH).forEach { chunk ->
-            tx.deleteFrom(NORMALIZED_SERIES).where(NORMALIZED_SERIES.ID.`in`(chunk)).execute()
+            tx.deleteFrom(NORMALIZED_SERIES).where(NORMALIZED_SERIES.ID.oneOf(chunk)).execute()
         }
         ids
     }
@@ -191,7 +192,7 @@ class NormalizedSeriesRepository(private val db: DSLContext, private val type: S
         val w = NORMALIZED_SERIES_WORK
         tx.deleteFrom(w).where(w.SERIES.eq(id)).execute()
         works.chunked(BATCH).forEach { chunk ->
-            tx.deleteFrom(w).where(w.WORK.`in`(chunk)).execute()
+            tx.deleteFrom(w).where(w.WORK.oneOf(chunk)).execute()
             tx.batch(chunk.map { tx.insertInto(w).set(w.WORK, it).set(w.SERIES, id) }).execute()
         }
     }

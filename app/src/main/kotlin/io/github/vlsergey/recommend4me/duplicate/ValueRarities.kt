@@ -1,6 +1,7 @@
 package io.github.vlsergey.recommend4me.duplicate
 
 import io.github.vlsergey.recommend4me.database.duplicates.tables.references.DUPLICATE_VALUE
+import io.github.vlsergey.recommend4me.database.oneOf
 import org.duckdb.DuckDBConnection
 import org.jooq.DSLContext
 
@@ -30,7 +31,7 @@ class ValueRarities(private val db: DSLContext) {
         values.distinct().chunked(BATCH).forEach { chunk ->
             db.select(DUPLICATE_VALUE.NAME, DUPLICATE_VALUE.RARITY)
                 .from(DUPLICATE_VALUE)
-                .where(DUPLICATE_VALUE.NAME.`in`(chunk))
+                .where(DUPLICATE_VALUE.NAME.oneOf(chunk))
                 .fetch { out[it.value1()!!] = it.value2()!! }
         }
         return out

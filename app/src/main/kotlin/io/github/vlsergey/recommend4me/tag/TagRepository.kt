@@ -4,6 +4,7 @@ import io.github.vlsergey.recommend4me.database.WholeKeys
 import io.github.vlsergey.recommend4me.database.WholeReads
 import io.github.vlsergey.recommend4me.database.dictionaries.tables.references.NORMALIZED_TAG
 import io.github.vlsergey.recommend4me.database.dictionaries.tables.references.SITE_TAG
+import io.github.vlsergey.recommend4me.database.oneOf
 import io.github.vlsergey.recommend4me.draft.DictionaryChange
 import io.github.vlsergey.recommend4me.draft.DictionaryChanges
 import io.github.vlsergey.recommend4me.draft.DictionaryKind
@@ -162,7 +163,7 @@ class TagRepository(private val db: DSLContext) {
         ids.distinct().chunked(BATCH).forEach { chunk ->
             db.update(NORMALIZED_TAG)
                 .setNull(NORMALIZED_TAG.SAID_BY)
-                .where(NORMALIZED_TAG.ID.`in`(chunk), NORMALIZED_TAG.SAID_BY.isNotNull)
+                .where(NORMALIZED_TAG.ID.oneOf(chunk), NORMALIZED_TAG.SAID_BY.isNotNull)
                 .execute()
         }
     }

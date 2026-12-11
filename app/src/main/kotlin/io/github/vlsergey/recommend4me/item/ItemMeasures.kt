@@ -1,5 +1,6 @@
 package io.github.vlsergey.recommend4me.item
 
+import io.github.vlsergey.recommend4me.database.oneOf
 import io.github.vlsergey.recommend4me.database.source.tables.references.ITEM
 import io.github.vlsergey.recommend4me.database.source.tables.references.ITEM_FACET
 import org.jooq.DSLContext
@@ -46,7 +47,7 @@ internal class ItemMeasureRepository(
         return ids.distinct()
             .chunked(ITEM_BATCH)
             .flatMap { chunk ->
-                db.select(ITEM.INTERNAL_ID, sum).from(ITEM).where(ITEM.INTERNAL_ID.`in`(chunk)).and(sum.gt(0)).fetch {
+                db.select(ITEM.INTERNAL_ID, sum).from(ITEM).where(ITEM.INTERNAL_ID.oneOf(chunk)).and(sum.gt(0)).fetch {
                     it.value1()!! to (it.value2()?.toLong() ?: 0L)
                 }
             }
@@ -60,7 +61,7 @@ internal class ItemMeasureRepository(
                 .flatMap { chunk ->
                     db.select(ITEM_FACET.ITEM_ID, DSL.count())
                         .from(ITEM_FACET)
-                        .where(ITEM_FACET.ITEM_ID.`in`(chunk))
+                        .where(ITEM_FACET.ITEM_ID.oneOf(chunk))
                         .groupBy(ITEM_FACET.ITEM_ID)
                         .fetch { it.value1()!! to it.value2()!! }
                 }

@@ -3,6 +3,7 @@ package io.github.vlsergey.recommend4me.work
 import io.github.vlsergey.recommend4me.database.SourceItems
 import io.github.vlsergey.recommend4me.database.dictionaries.tables.references.NORMALIZED_WORK
 import io.github.vlsergey.recommend4me.database.dictionaries.tables.references.SITE_WORK
+import io.github.vlsergey.recommend4me.database.oneOf
 import io.github.vlsergey.recommend4me.item.ItemKey
 import java.time.Instant
 import org.jooq.DSLContext
@@ -146,7 +147,7 @@ class WorkRepository(
             .flatMap { chunk ->
                 db.select(SITE_WORK.NORMALIZED, SITE_WORK.SOURCE, SITE_WORK.ITEM)
                     .from(SITE_WORK)
-                    .where(SITE_WORK.NORMALIZED.`in`(chunk), SITE_WORK.SOURCE.`in`(sources))
+                    .where(SITE_WORK.NORMALIZED.oneOf(chunk), SITE_WORK.SOURCE.oneOf(sources))
                     .fetch { it.value1()!! to ItemKey(it.value2()!!, it.value3()!!) }
             }
             .groupBy({ it.first }, { it.second })

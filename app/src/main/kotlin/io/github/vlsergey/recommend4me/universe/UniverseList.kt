@@ -3,6 +3,7 @@ package io.github.vlsergey.recommend4me.universe
 import io.github.vlsergey.recommend4me.database.dictionaries.tables.references.FANDOM
 import io.github.vlsergey.recommend4me.database.dictionaries.tables.references.FANDOM_ENTRY
 import io.github.vlsergey.recommend4me.database.dictionaries.tables.references.FANDOM_SITE
+import io.github.vlsergey.recommend4me.database.oneOf
 import java.math.BigDecimal
 import org.jooq.Condition
 import org.jooq.DSLContext
@@ -56,8 +57,8 @@ class UniverseList(private val db: DSLContext) {
 
     private fun conditionOf(filter: UniverseFilter): Condition =
         listOfNotNull(
-                filter.values?.let { FANDOM.ID.`in`(it) },
-                filter.named?.let { FANDOM.ID.`in`(it) },
+                filter.values?.let { FANDOM.ID.oneOf(it) },
+                filter.named?.let { FANDOM.ID.oneOf(it) },
                 filter.characters?.let { FANDOM.CHARACTERS.eq(it) },
                 filter.entries?.let { if (it) bound() else DSL.not(bound()) },
             )

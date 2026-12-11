@@ -3,6 +3,7 @@ package io.github.vlsergey.recommend4me.author
 import io.github.vlsergey.recommend4me.author.AuthorRepository.Companion.pair
 import io.github.vlsergey.recommend4me.database.WholeKeys
 import io.github.vlsergey.recommend4me.database.dictionaries.tables.references.NORMALIZED_AUTHOR_DISTINCT
+import io.github.vlsergey.recommend4me.database.oneOf
 import java.time.Instant
 import org.jooq.DSLContext
 
@@ -49,7 +50,7 @@ class AuthorDistinctions(private val db: DSLContext) {
         return among
             .chunked(BATCH)
             .flatMap { chunk ->
-                db.select(d.FIRST_AUTHOR, d.OTHER_AUTHOR, d.PARTLY).from(d).where(d.FIRST_AUTHOR.`in`(chunk)).fetch()
+                db.select(d.FIRST_AUTHOR, d.OTHER_AUTHOR, d.PARTLY).from(d).where(d.FIRST_AUTHOR.oneOf(chunk)).fetch()
             }
             .filter { it.value2() in among }
             .associate { (it.value1()!! to it.value2()!!) to it.value3()!! }

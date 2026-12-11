@@ -2,6 +2,8 @@ package io.github.vlsergey.recommend4me.work
 
 import io.github.vlsergey.recommend4me.database.WholeReads
 import io.github.vlsergey.recommend4me.database.dictionaries.tables.references.SITE_WORK
+import io.github.vlsergey.recommend4me.database.oneOf
+import io.github.vlsergey.recommend4me.database.pairsOneOf
 import io.github.vlsergey.recommend4me.item.ItemKey
 import org.jooq.DSLContext
 import org.jooq.Record5
@@ -43,7 +45,7 @@ class WorkGroups(private val db: DSLContext) {
             keys.distinct().chunked(BATCH).flatMapTo(HashSet()) { chunk ->
                 db.select(SITE_WORK.NORMALIZED)
                     .from(SITE_WORK)
-                    .where(DSL.row(SITE_WORK.SOURCE, SITE_WORK.ITEM).`in`(chunk.map { DSL.row(it.source, it.id) }))
+                    .where(pairsOneOf(SITE_WORK.SOURCE, SITE_WORK.ITEM, chunk.map { it.source to it.id }))
                     .fetch { it.value1()!! }
             },
         )
@@ -66,7 +68,7 @@ class WorkGroups(private val db: DSLContext) {
                         SITE_WORK.FULLNESS,
                     )
                     .from(SITE_WORK)
-                    .where(SITE_WORK.NORMALIZED.`in`(chunk), SITE_WORK.SOURCE.`in`(sources))
+                    .where(SITE_WORK.NORMALIZED.oneOf(chunk), SITE_WORK.SOURCE.oneOf(sources))
                     .fetch()
             }
             .sortedWith(SHOWN_ORDER)

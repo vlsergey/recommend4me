@@ -7,6 +7,7 @@ import io.github.vlsergey.recommend4me.database.dictionaries.tables.references.N
 import io.github.vlsergey.recommend4me.database.dictionaries.tables.references.TAG_ENTRY
 import io.github.vlsergey.recommend4me.database.dictionaries.tables.references.TAG_ENTRY_TEXT
 import io.github.vlsergey.recommend4me.database.dictionaries.tables.references.TAG_VECTOR
+import io.github.vlsergey.recommend4me.database.oneOf
 import java.time.Instant
 import org.jooq.Condition
 import org.jooq.DSLContext
@@ -37,7 +38,7 @@ class TagEntryRepository(private val db: DSLContext) {
             .flatMap { chunk ->
                 db.select(e.TAG, e.CATALOGUE, e.ENTRY)
                     .from(e)
-                    .where(chunk?.let { e.TAG.`in`(it) } ?: DSL.noCondition())
+                    .where(chunk?.let { e.TAG.oneOf(it) } ?: DSL.noCondition())
                     .orderBy(e.BOUND_AT, e.CATALOGUE, e.ENTRY)
                     .fetch()
             }

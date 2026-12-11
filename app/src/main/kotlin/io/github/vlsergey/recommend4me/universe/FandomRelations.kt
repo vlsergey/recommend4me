@@ -3,6 +3,7 @@ package io.github.vlsergey.recommend4me.universe
 import io.github.vlsergey.recommend4me.database.WholeReads
 import io.github.vlsergey.recommend4me.database.dictionaries.tables.references.FANDOM_DISTINCT
 import io.github.vlsergey.recommend4me.database.dictionaries.tables.references.FANDOM_PARENT
+import io.github.vlsergey.recommend4me.database.oneOf
 import io.github.vlsergey.recommend4me.draft.DictionaryChanges
 import io.github.vlsergey.recommend4me.draft.DictionaryKind
 import java.time.Instant
@@ -31,7 +32,7 @@ class FandomRelations(private val db: DSLContext) {
         else
             db.select(FANDOM_PARENT.CHILD, FANDOM_PARENT.PARENT)
                 .from(FANDOM_PARENT)
-                .where(FANDOM_PARENT.CHILD.`in`(ids))
+                .where(FANDOM_PARENT.CHILD.oneOf(ids))
                 .fetch()
                 .groupBy({ it.value1()!! }, { it.value2()!! })
                 .mapValues { it.value.toSet() }

@@ -2,6 +2,7 @@ package io.github.vlsergey.recommend4me.tag
 
 import io.github.vlsergey.recommend4me.database.dictionaries.tables.references.NORMALIZED_TAG
 import io.github.vlsergey.recommend4me.database.dictionaries.tables.references.SITE_TAG
+import io.github.vlsergey.recommend4me.database.oneOf
 import org.jooq.DSLContext
 
 /**
@@ -20,7 +21,7 @@ class TagKeepOut(private val db: DSLContext) {
         ids.distinct().chunked(BATCH).flatMapTo(HashSet()) { chunk ->
             db.select(NORMALIZED_TAG.ID)
                 .from(NORMALIZED_TAG)
-                .where(NORMALIZED_TAG.ID.`in`(chunk), NORMALIZED_TAG.KEEPS_OUT.isTrue)
+                .where(NORMALIZED_TAG.ID.oneOf(chunk), NORMALIZED_TAG.KEEPS_OUT.isTrue)
                 .fetch { TagRepository.key(it.value1()!!) }
         }
 
@@ -42,7 +43,7 @@ class TagKeepOut(private val db: DSLContext) {
         else
             db.select(SITE_TAG.SOURCE, SITE_TAG.TAG)
                 .from(SITE_TAG)
-                .where(SITE_TAG.NORMALIZED.`in`(ids))
+                .where(SITE_TAG.NORMALIZED.oneOf(ids))
                 .fetch()
                 .filter { it.value1() == source }
                 .mapTo(HashSet()) { it.value2()!! }

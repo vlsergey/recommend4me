@@ -1,5 +1,6 @@
 package io.github.vlsergey.recommend4me.setvector
 
+import io.github.vlsergey.recommend4me.database.oneOf
 import io.github.vlsergey.recommend4me.database.source.tables.references.SET_VECTOR
 import io.github.vlsergey.recommend4me.vector.Vectors
 import org.jooq.DSLContext
@@ -45,7 +46,7 @@ class SetVectorRepository(private val db: DSLContext) {
         ids.distinct().chunked(BATCH).forEach { chunk ->
             db.select(SET_VECTOR.ITEM_ID, SET_VECTOR.KIND, SET_VECTOR.EMBEDDING_ID, SET_VECTOR.VEC)
                 .from(SET_VECTOR)
-                .where(SET_VECTOR.ITEM_ID.`in`(chunk))
+                .where(SET_VECTOR.ITEM_ID.oneOf(chunk))
                 .fetch { r ->
                     val kind = SetKind.valueOf(r.value2()!!)
                     if (current[kind] == r.value3())

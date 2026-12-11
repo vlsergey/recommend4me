@@ -1,5 +1,6 @@
 package io.github.vlsergey.recommend4me.source.aff
 
+import io.github.vlsergey.recommend4me.database.oneOf
 import org.jooq.DSLContext
 import org.jooq.impl.DSL
 import org.jsoup.nodes.Document
@@ -26,7 +27,7 @@ internal class AffCategories(private val db: DSLContext) {
                 .toSet()
         if (told.isEmpty()) return
         val kept =
-            db.select(ARCHIVE, NAME, CAT).from(TABLE).where(NAME.`in`(told.map { it.second })).fetchSet {
+            db.select(ARCHIVE, NAME, CAT).from(TABLE).where(NAME.oneOf(told.map { it.second })).fetchSet {
                 Triple(it.value1()!!, it.value2()!!, it.value3()!!)
             }
         (told - kept).forEach { (archive, name, cat) ->

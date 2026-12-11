@@ -1,5 +1,6 @@
 package io.github.vlsergey.recommend4me.textvector
 
+import io.github.vlsergey.recommend4me.database.oneOf
 import io.github.vlsergey.recommend4me.database.source.tables.references.TEXT_VECTOR
 import io.github.vlsergey.recommend4me.vector.ByteVectors
 import io.github.vlsergey.recommend4me.vector.Vectors
@@ -55,7 +56,7 @@ class TextVectorRepository(private val db: DSLContext) {
                     TEXT_VECTOR.FULL_TEXT,
                 )
                 .from(TEXT_VECTOR)
-                .where(TEXT_VECTOR.ITEM_ID.`in`(only))
+                .where(TEXT_VECTOR.ITEM_ID.oneOf(only))
                 .fetch {
                     out[it.value1()!! to it.value2()!!] =
                         KeptText(
@@ -131,10 +132,10 @@ class TextVectorRepository(private val db: DSLContext) {
             db.select(TEXT_VECTOR.ITEM_ID, TEXT_VECTOR.TEXT_KEY, TEXT_VECTOR.VEC)
                 .from(TEXT_VECTOR)
                 .where(
-                    TEXT_VECTOR.ITEM_ID.`in`(chunk),
+                    TEXT_VECTOR.ITEM_ID.oneOf(chunk),
                     TEXT_VECTOR.ENCODER.eq(encoder),
                 )
-                .and(keys?.let { TEXT_VECTOR.TEXT_KEY.`in`(it) } ?: DSL.noCondition())
+                .and(keys?.let { TEXT_VECTOR.TEXT_KEY.oneOf(it) } ?: DSL.noCondition())
                 .fetch { out.getOrPut(it.value1()!!) { HashMap() }[it.value2()!!] = it.value3()!! }
         }
         return out

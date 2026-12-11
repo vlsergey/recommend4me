@@ -1,6 +1,7 @@
 package io.github.vlsergey.recommend4me.agent
 
 import io.github.vlsergey.recommend4me.database.agents.tables.references.UNIVERSE_FACT
+import io.github.vlsergey.recommend4me.database.oneOf
 import java.time.Instant
 import org.jooq.DSLContext
 
@@ -97,7 +98,7 @@ class UniverseFactRepository(private val db: DSLContext) {
     /** Of the universes [ids], those some fact is of: by the index of the facts' universes. */
     fun known(ids: Collection<Long>): Set<Long> =
         ids.distinct().chunked(BATCH).flatMapTo(HashSet()) { chunk ->
-            db.selectDistinct(UNIVERSE_FACT.FANDOM).from(UNIVERSE_FACT).where(UNIVERSE_FACT.FANDOM.`in`(chunk)).fetch {
+            db.selectDistinct(UNIVERSE_FACT.FANDOM).from(UNIVERSE_FACT).where(UNIVERSE_FACT.FANDOM.oneOf(chunk)).fetch {
                 it.value1()!!
             }
         }

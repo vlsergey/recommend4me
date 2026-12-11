@@ -1,5 +1,6 @@
 package io.github.vlsergey.recommend4me.item
 
+import io.github.vlsergey.recommend4me.database.oneOf
 import io.github.vlsergey.recommend4me.database.source.tables.references.ITEM_NUMBER
 import org.jooq.DSLContext
 
@@ -54,7 +55,7 @@ internal class ItemNumberRepository(private val db: DSLContext, private val chan
         ids.distinct().chunked(ITEM_BATCH).forEach { chunk ->
             db.select(ITEM_NUMBER.ITEM_ID, ITEM_NUMBER.NUMBER_KEY, ITEM_NUMBER.CONTENT)
                 .from(ITEM_NUMBER)
-                .where(ITEM_NUMBER.ITEM_ID.`in`(chunk))
+                .where(ITEM_NUMBER.ITEM_ID.oneOf(chunk))
                 .fetch { out.getOrPut(it.value1()!!) { HashMap() }[it.value2()!!] = it.value3()!! }
         }
         return out

@@ -1,5 +1,6 @@
 package io.github.vlsergey.recommend4me.item
 
+import io.github.vlsergey.recommend4me.database.oneOf
 import io.github.vlsergey.recommend4me.database.source.tables.references.ITEM
 import io.github.vlsergey.recommend4me.database.source.tables.references.ITEM_VERSION
 import io.github.vlsergey.recommend4me.source.ItemHead
@@ -140,7 +141,7 @@ private constructor(
     fun heads(ids: Collection<Long>): Map<Long, StoredItem> {
         val out = HashMap<Long, StoredItem>()
         ids.distinct().chunked(ITEM_BATCH).forEach { chunk ->
-            db.select(HEAD).from(ITEM).where(ITEM.INTERNAL_ID.`in`(chunk)).fetch {
+            db.select(HEAD).from(ITEM).where(ITEM.INTERNAL_ID.oneOf(chunk)).fetch {
                 out[it.get(ITEM.INTERNAL_ID)!!] = head(it)
             }
         }

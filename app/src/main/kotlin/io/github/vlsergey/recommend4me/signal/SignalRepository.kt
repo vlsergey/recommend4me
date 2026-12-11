@@ -1,5 +1,6 @@
 package io.github.vlsergey.recommend4me.signal
 
+import io.github.vlsergey.recommend4me.database.oneOf
 import io.github.vlsergey.recommend4me.database.ratings.tables.references.SITE_SIGNAL
 import java.time.Instant
 import org.jooq.DSLContext
@@ -38,7 +39,7 @@ class SignalRepository(private val db: DSLContext) {
             .flatMap { chunk ->
                 db.select(SITE_SIGNAL.ITEM_ID, SITE_SIGNAL.SIGNAL, SITE_SIGNAL.CONTENT)
                     .from(SITE_SIGNAL)
-                    .where(SITE_SIGNAL.ITEM_ID.`in`(chunk))
+                    .where(SITE_SIGNAL.ITEM_ID.oneOf(chunk))
                     .fetch()
             }
             .groupBy({ it.value1()!! }, { it.value2()!! to it.value3()!! })

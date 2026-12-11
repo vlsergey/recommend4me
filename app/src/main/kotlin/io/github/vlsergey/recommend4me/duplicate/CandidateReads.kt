@@ -1,6 +1,7 @@
 package io.github.vlsergey.recommend4me.duplicate
 
 import io.github.vlsergey.recommend4me.database.duplicates.tables.references.DUPLICATE_CANDIDATE
+import io.github.vlsergey.recommend4me.database.oneOf
 import io.github.vlsergey.recommend4me.item.ItemKey
 import io.github.vlsergey.recommend4me.progress.LoggedProgress
 import org.jooq.Condition
@@ -102,7 +103,7 @@ class CandidateReads internal constructor(private val db: DSLContext) {
      * (2026-11-24, 2.6 million rows).
      */
     private fun keyIn(source: Field<String?>, id: Field<Long?>, items: Collection<ItemKey>): Condition =
-        DSL.concat(source, DSL.inline(BAR), id).`in`(items.mapTo(HashSet()) { "${it.source}$BAR${it.id}" })
+        DSL.concat(source, DSL.inline(BAR), id).oneOf(items.mapTo(HashSet()) { "${it.source}$BAR${it.id}" })
 
     /**
      * The candidates the user's word is on as the search or the last answer left it, with the word: what the models of

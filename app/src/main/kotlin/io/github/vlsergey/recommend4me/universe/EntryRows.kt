@@ -8,6 +8,7 @@ import io.github.vlsergey.recommend4me.database.dictionaries.tables.references.U
 import io.github.vlsergey.recommend4me.database.dictionaries.tables.references.UNIVERSE_CLASS
 import io.github.vlsergey.recommend4me.database.dictionaries.tables.references.UNIVERSE_CLASS_CHOICE
 import io.github.vlsergey.recommend4me.database.dictionaries.tables.references.UNIVERSE_PROPERTY
+import io.github.vlsergey.recommend4me.database.oneOf
 import org.jooq.DSLContext
 
 /**
@@ -66,14 +67,17 @@ internal object EntryRows {
         val used =
             t.selectDistinct(k.CLASS_ID)
                 .from(k)
-                .where(k.CATALOGUE.eq(catalogue), k.CLASS_ID.`in`(classes))
+                .where(k.CATALOGUE.eq(catalogue), k.CLASS_ID.oneOf(classes))
                 .fetchSet(k.CLASS_ID) +
                 t.selectDistinct(kc.CLASS_ID)
                     .from(kc)
-                    .where(kc.CATALOGUE.eq(catalogue), kc.CLASS_ID.`in`(classes))
+                    .where(kc.CATALOGUE.eq(catalogue), kc.CLASS_ID.oneOf(classes))
                     .fetchSet(kc.CLASS_ID)
         t.deleteFrom(UNIVERSE_CLASS)
-            .where(UNIVERSE_CLASS.CATALOGUE.eq(catalogue), UNIVERSE_CLASS.CLASS_ID.`in`(classes.filter { it !in used }))
+            .where(
+                UNIVERSE_CLASS.CATALOGUE.eq(catalogue),
+                UNIVERSE_CLASS.CLASS_ID.oneOf(classes.filter { it !in used }),
+            )
             .execute()
     }
 }

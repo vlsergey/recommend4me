@@ -2,6 +2,7 @@ package io.github.vlsergey.recommend4me.series
 
 import io.github.vlsergey.recommend4me.database.dictionaries.tables.references.SERIES_GROUP
 import io.github.vlsergey.recommend4me.database.dictionaries.tables.references.SERIES_GROUP_WORK
+import io.github.vlsergey.recommend4me.database.oneOf
 import java.time.Instant
 import org.jooq.DSLContext
 import org.jooq.impl.DSL
@@ -31,7 +32,7 @@ class SeriesGroups(
             .flatMap { chunk ->
                 db.select(SERIES_GROUP_WORK.WORK, SERIES_GROUP_WORK.SERIES)
                     .from(SERIES_GROUP_WORK)
-                    .where(SERIES_GROUP_WORK.WORK.`in`(chunk))
+                    .where(SERIES_GROUP_WORK.WORK.oneOf(chunk))
                     .fetch { it.value1()!! to it.value2()!! }
             }
             .toMap()
@@ -44,7 +45,7 @@ class SeriesGroups(
             .flatMap { chunk ->
                 db.select(SERIES_GROUP_WORK.SERIES, SERIES_GROUP_WORK.WORK)
                     .from(SERIES_GROUP_WORK)
-                    .where(SERIES_GROUP_WORK.SERIES.`in`(chunk))
+                    .where(SERIES_GROUP_WORK.SERIES.oneOf(chunk))
                     .fetch { it.value1()!! to it.value2()!! }
             }
             .groupBy({ it.first }, { it.second })
@@ -93,7 +94,7 @@ class SeriesGroups(
         val before = worksOf(groupsOf(works).values).values.flatten()
         db.transaction { c ->
             val tx = DSL.using(c)
-            tx.deleteFrom(SERIES_GROUP_WORK).where(SERIES_GROUP_WORK.WORK.`in`(works.distinct())).execute()
+            tx.deleteFrom(SERIES_GROUP_WORK).where(SERIES_GROUP_WORK.WORK.oneOf(works.distinct())).execute()
             dropSmall(tx)
         }
         regrouped(before + works)
@@ -117,7 +118,7 @@ class SeriesGroups(
         private fun groupsIn(tx: DSLContext, works: Collection<Long>): Map<Long, Long> =
             tx.select(SERIES_GROUP_WORK.WORK, SERIES_GROUP_WORK.SERIES)
                 .from(SERIES_GROUP_WORK)
-                .where(SERIES_GROUP_WORK.WORK.`in`(works))
+                .where(SERIES_GROUP_WORK.WORK.oneOf(works))
                 .fetchMap({ it.value1()!! }, { it.value2()!! })
 
         /** Every group of fewer than two works gone. */
@@ -130,7 +131,7 @@ class SeriesGroups(
                     .groupBy(SERIES_GROUP.ID)
                     .having(DSL.count(SERIES_GROUP_WORK.WORK).lt(2))
                     .fetch { it.value1()!! }
-            if (small.isNotEmpty()) tx.deleteFrom(SERIES_GROUP).where(SERIES_GROUP.ID.`in`(small)).execute()
+            if (small.isNotEmpty()) tx.deleteFrom(SERIES_GROUP).where(SERIES_GROUP.ID.oneOf(small)).execute()
         }
 
         /**

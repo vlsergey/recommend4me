@@ -1,6 +1,7 @@
 package io.github.vlsergey.recommend4me.suggestion
 
 import io.github.vlsergey.recommend4me.database.model.tables.references.FACET_SUGGESTER
+import io.github.vlsergey.recommend4me.database.oneOf
 import java.time.Instant
 import org.jooq.DSLContext
 
@@ -43,7 +44,7 @@ class FacetInputDates(private val db: DSLContext, private val source: String) {
         if (facets.isEmpty()) return
         db.update(FACET_SUGGESTER)
             .setNull(FACET_SUGGESTER.INPUTS_AT)
-            .where(FACET_SUGGESTER.SOURCE.eq(source), FACET_SUGGESTER.FACET.`in`(facets))
+            .where(FACET_SUGGESTER.SOURCE.eq(source), FACET_SUGGESTER.FACET.oneOf(facets))
             .execute()
     }
 }

@@ -49,7 +49,15 @@ class MarkLikenessRepository(private val db: DSLContext) {
                                         MARK_LIKENESS_STRENGTH.SOURCE,
                                         MARK_LIKENESS_STRENGTH.ITEM_ID,
                                     )
-                                    .`in`(ids.map { DSL.row(kind.name, source, it) })
+                                    .`in`(
+                                        ids.map {
+                                            DSL.row(
+                                                DSL.inline(kind.name, MARK_LIKENESS_STRENGTH.MARK_KIND),
+                                                DSL.inline(source, MARK_LIKENESS_STRENGTH.SOURCE),
+                                                DSL.inline(it, MARK_LIKENESS_STRENGTH.ITEM_ID),
+                                            )
+                                        }
+                                    )
                             )
                             .fetch { strengths[ItemKey(source, it.value1()!!)] = Vectors.unpack(it.value2()!!) }
                     }

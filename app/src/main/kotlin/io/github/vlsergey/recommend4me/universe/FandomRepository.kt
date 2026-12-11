@@ -4,6 +4,7 @@ import io.github.vlsergey.recommend4me.database.WholeReads
 import io.github.vlsergey.recommend4me.database.dictionaries.tables.references.FANDOM
 import io.github.vlsergey.recommend4me.database.dictionaries.tables.references.FANDOM_ENTRY
 import io.github.vlsergey.recommend4me.database.dictionaries.tables.references.FANDOM_SITE
+import io.github.vlsergey.recommend4me.database.oneOf
 import io.github.vlsergey.recommend4me.draft.DictionaryChanges
 import io.github.vlsergey.recommend4me.draft.DictionaryKind
 import io.github.vlsergey.recommend4me.tag.TagHandUniverses
@@ -68,7 +69,7 @@ class FandomRepository(private val db: DSLContext) {
     /** The normalized fandoms [ids], by their ids, a [CHUNK] of them a query: of a page's universes, not every one. */
     fun rowsOf(ids: Collection<Long>): Map<Long, FandomRow> =
         ids.distinct().chunked(CHUNK).fold(HashMap()) { out, chunk ->
-            db.selectFrom(FANDOM).where(FANDOM.ID.`in`(chunk)).fetch {
+            db.selectFrom(FANDOM).where(FANDOM.ID.oneOf(chunk)).fetch {
                 out[it.id!!] = FandomRow(it.id!!, it.name, it.calculatedName, it.characters!!, it.shownName)
             }
             out

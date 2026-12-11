@@ -1,6 +1,7 @@
 package io.github.vlsergey.recommend4me.character
 
 import io.github.vlsergey.recommend4me.database.dictionaries.tables.references.NORMALIZED_CHARACTER
+import io.github.vlsergey.recommend4me.database.oneOf
 import org.jooq.DSLContext
 
 /**
@@ -21,7 +22,7 @@ class CharacterMerging(private val db: DSLContext) {
         return ids.distinct()
             .chunked(BATCH)
             .flatMap { chunk ->
-                db.select(n.ID, n.MERGED_INTO).from(n).where(n.ID.`in`(chunk), n.MERGED_INTO.isNotNull).fetch {
+                db.select(n.ID, n.MERGED_INTO).from(n).where(n.ID.oneOf(chunk), n.MERGED_INTO.isNotNull).fetch {
                     it.value1()!! to it.value2()!!
                 }
             }
@@ -34,7 +35,7 @@ class CharacterMerging(private val db: DSLContext) {
         return ids.distinct()
             .chunked(BATCH)
             .flatMap { chunk ->
-                db.select(n.MERGED_INTO, n.ID).from(n).where(n.MERGED_INTO.`in`(chunk)).fetch {
+                db.select(n.MERGED_INTO, n.ID).from(n).where(n.MERGED_INTO.oneOf(chunk)).fetch {
                     it.value1()!! to it.value2()!!
                 }
             }
@@ -64,7 +65,7 @@ class CharacterMerging(private val db: DSLContext) {
     fun merge(character: Long, main: Long): List<Long> {
         val n = NORMALIZED_CHARACTER
         val carried = absorbedOf(listOf(character))[character].orEmpty()
-        db.update(n).set(n.MERGED_INTO, main).where(n.ID.`in`(carried + character)).execute()
+        db.update(n).set(n.MERGED_INTO, main).where(n.ID.oneOf(carried + character)).execute()
         return listOf(character) + carried
     }
 
@@ -83,7 +84,7 @@ class CharacterMerging(private val db: DSLContext) {
     fun released(gone: Collection<Long>) {
         val n = NORMALIZED_CHARACTER
         gone.distinct().chunked(BATCH).forEach { chunk ->
-            db.update(n).setNull(n.MERGED_INTO).where(n.MERGED_INTO.`in`(chunk)).execute()
+            db.update(n).setNull(n.MERGED_INTO).where(n.MERGED_INTO.oneOf(chunk)).execute()
         }
     }
 

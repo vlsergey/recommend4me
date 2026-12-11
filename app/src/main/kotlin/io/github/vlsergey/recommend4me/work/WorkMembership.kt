@@ -10,6 +10,7 @@ import io.github.vlsergey.recommend4me.database.dictionaries.tables.references.W
 import io.github.vlsergey.recommend4me.database.dictionaries.tables.references.WORK_FIELD_CORRECTION
 import io.github.vlsergey.recommend4me.database.dictionaries.tables.references.WORK_INTEREST
 import io.github.vlsergey.recommend4me.database.dictionaries.tables.references.WORK_RATING
+import io.github.vlsergey.recommend4me.database.oneOf
 import io.github.vlsergey.recommend4me.item.ItemKey
 import io.github.vlsergey.recommend4me.series.SeriesGroups
 import io.github.vlsergey.recommend4me.worklist.WorkDatum
@@ -159,7 +160,7 @@ class WorkMembership(
         if (single.isEmpty()) return
         val f = WORK_FACET_CORRECTION
         tx.selectFrom(f)
-            .where(f.WORK.eq(work), f.FACET.`in`(single), f.ADDED.isTrue)
+            .where(f.WORK.eq(work), f.FACET.oneOf(single), f.ADDED.isTrue)
             .fetch()
             .groupBy { it.facet!! }
             .forEach { (facet, added) ->

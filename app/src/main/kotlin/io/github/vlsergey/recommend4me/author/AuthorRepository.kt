@@ -6,6 +6,7 @@ import io.github.vlsergey.recommend4me.database.dictionaries.tables.references.N
 import io.github.vlsergey.recommend4me.database.dictionaries.tables.references.NORMALIZED_AUTHOR_DISTINCT
 import io.github.vlsergey.recommend4me.database.dictionaries.tables.references.NORMALIZED_AUTHOR_ENTRY
 import io.github.vlsergey.recommend4me.database.dictionaries.tables.references.SITE_AUTHOR
+import io.github.vlsergey.recommend4me.database.oneOf
 import java.time.Instant
 import org.jooq.DSLContext
 import org.jooq.impl.DSL
@@ -105,7 +106,7 @@ class AuthorRepository(
             .flatMap { chunk ->
                 db.select(SITE_AUTHOR.NORMALIZED, SITE_AUTHOR.SOURCE, SITE_AUTHOR.AUTHOR)
                     .from(SITE_AUTHOR)
-                    .where(SITE_AUTHOR.NORMALIZED.`in`(chunk))
+                    .where(SITE_AUTHOR.NORMALIZED.oneOf(chunk))
                     .fetch { it.value1()!! to SiteAuthorRef(it.value2()!!, it.value3()!!) }
             }
             .groupBy({ it.first }, { it.second })
@@ -126,7 +127,7 @@ class AuthorRepository(
                         a.SAID_BY,
                     )
                     .from(a)
-                    .where(a.NORMALIZED.`in`(chunk))
+                    .where(a.NORMALIZED.oneOf(chunk))
                     .fetch { r ->
                         val by =
                             when (r.value4()) {

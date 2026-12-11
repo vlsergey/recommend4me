@@ -5,6 +5,7 @@ import io.github.vlsergey.recommend4me.database.WholeKeys
 import io.github.vlsergey.recommend4me.database.dictionaries.tables.references.CHARACTER_ENTRY
 import io.github.vlsergey.recommend4me.database.dictionaries.tables.references.NORMALIZED_CHARACTER
 import io.github.vlsergey.recommend4me.database.dictionaries.tables.references.UNIVERSE_CHARACTER
+import io.github.vlsergey.recommend4me.database.oneOf
 import io.github.vlsergey.recommend4me.universe.UniverseKey
 import org.jooq.DSLContext
 import org.jooq.impl.DSL
@@ -76,7 +77,7 @@ class CharacterEntries(private val db: DSLContext) {
         return ids.distinct()
             .chunked(BATCH)
             .flatMap { chunk ->
-                db.select(e.NORMALIZED, e.SOURCE, e.ENTRY, merged).from(e).where(e.NORMALIZED.`in`(chunk)).fetch {
+                db.select(e.NORMALIZED, e.SOURCE, e.ENTRY, merged).from(e).where(e.NORMALIZED.oneOf(chunk)).fetch {
                     Triple(it.value1()!!, UniverseKey(it.value2()!!, it.value3()!!), it.value4() == true)
                 }
             }
@@ -132,7 +133,7 @@ class CharacterEntries(private val db: DSLContext) {
         }
         CharacterMerging(db).released(gone)
         gone.chunked(BATCH).forEach { chunk ->
-            db.deleteFrom(NORMALIZED_CHARACTER).where(NORMALIZED_CHARACTER.ID.`in`(chunk)).execute()
+            db.deleteFrom(NORMALIZED_CHARACTER).where(NORMALIZED_CHARACTER.ID.oneOf(chunk)).execute()
         }
         return gone
     }
@@ -145,7 +146,7 @@ class CharacterEntries(private val db: DSLContext) {
         val ids = bound.values.toSet()
         val kept =
             ids.chunked(BATCH).flatMapTo(HashSet()) { chunk ->
-                db.select(e.NORMALIZED, e.SOURCE, e.ENTRY).from(e).where(e.NORMALIZED.`in`(chunk)).fetch().mapNotNull {
+                db.select(e.NORMALIZED, e.SOURCE, e.ENTRY).from(e).where(e.NORMALIZED.oneOf(chunk)).fetch().mapNotNull {
                     it.value1()!!.takeUnless { _ -> it.value2() == source && it.value3() in going }
                 }
             }
@@ -156,7 +157,7 @@ class CharacterEntries(private val db: DSLContext) {
     fun existing(ids: Collection<Long>): Set<Long> {
         val n = NORMALIZED_CHARACTER
         return ids.distinct().chunked(BATCH).flatMapTo(HashSet()) { chunk ->
-            db.select(n.ID).from(n).where(n.ID.`in`(chunk)).fetch { it.value1()!! }
+            db.select(n.ID).from(n).where(n.ID.oneOf(chunk)).fetch { it.value1()!! }
         }
     }
 
