@@ -27,19 +27,19 @@ private val log = LoggerFactory.getLogger(CastNames::class.java)
 data class SiteItemCastEncodeEvent(val source: String, val ids: List<Long>)
 
 /**
- * Every change of the casts of the works of the [scope] of the [type] encoded ([WorkStage.CAST]): the stages reading
- * their names, or waiting for them, look again.
+ * Every change of the casts of the works of the [scope] of the [type] encoded ([WorkStage.CAST_NAME_ENCODING]): the
+ * stages reading their names, or waiting for them, look again.
  */
 data class WorkCastNameFillEvent(val type: String, val scope: WorkScope)
 
 /**
- * THE TEXTS OF THE SAID CASTS ENCODED — THE STAGE [WorkStage.CAST] OF THE TASKS OVER THE WORKS ([StageSweeps]): of the
- * works whose data changed past its mark, the texts every way of reading the casts asks for ([CastReader.encoded]) —
- * the names, the pairings written so — encoded and kept as the short texts are ([PhraseVectors]), a text once; a task
- * of the marked and rated works, and one of the others after every other task, a [PORTION] of them a turn ([turn]) —
- * the highest expected first, from where the last turn left —; every work marked done, those of texts encoded anew
- * dated so: the fields read them ([CastReading]). In the queue of the computations ([Tasks]), never on the thread of a
- * request.
+ * THE TEXTS OF THE SAID CASTS ENCODED — THE STAGE [WorkStage.CAST_NAME_ENCODING] OF THE TASKS OVER THE WORKS
+ * ([StageSweeps]): of the works whose data changed past its mark, the texts every way of reading the casts asks for
+ * ([CastReader.encoded]) — the names, the pairings written so — encoded and kept as the short texts are
+ * ([PhraseVectors]), a text once; a task of the marked and rated works, and one of the others after every other task, a
+ * [PORTION] of them a turn ([turn]) — the highest expected first, from where the last turn left —; every work marked
+ * done, those of texts encoded anew dated so: the fields read them ([CastReading]). In the queue of the computations
+ * ([Tasks]), never on the thread of a request.
  */
 @Component
 class CastNames(
@@ -151,6 +151,6 @@ class CastNames(
         const val PORTION = 1000
 
         /** The stage of the tasks over the works it is. */
-        private val STAGE = WorkStage.CAST
+        private val STAGE = WorkStage.CAST_NAME_ENCODING
     }
 }

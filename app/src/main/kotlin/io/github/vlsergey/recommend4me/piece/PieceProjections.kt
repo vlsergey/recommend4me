@@ -65,7 +65,7 @@ class PieceProjections(
     fun chaptersWritten(event: WorkDocumentWriteEvent) {
         val type = stores.type(event.type)
         val encoder = encoder()
-        if (WorkStage.WINDOWS in event.stages && type != null && encoder != null)
+        if (WorkStage.CHAPTER_WINDOW_ENCODING in event.stages && type != null && encoder != null)
             if (type.pieceProjections.of(encoder.id) == null) plan(type.id, "parts")
     }
 

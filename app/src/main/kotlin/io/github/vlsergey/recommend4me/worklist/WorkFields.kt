@@ -25,8 +25,8 @@ import org.springframework.stereotype.Component
 private val log = LoggerFactory.getLogger(WorkFields::class.java)
 
 /**
- * Every change the fields read of the works of the [scope] of the [type] done ([WorkStage.FIELDS]): the stages reading
- * them, or waiting for them, look again.
+ * Every change the fields read of the works of the [scope] of the [type] done ([WorkStage.WORK_FIELD_FILLING]): the
+ * stages reading them, or waiting for them, look again.
  */
 data class WorkFieldFillEvent(val type: String, val scope: WorkScope)
 
@@ -37,15 +37,15 @@ data class WorkFieldFillEvent(val type: String, val scope: WorkScope)
 data class RatedWorkValueFillEvent(val type: String)
 
 /**
- * THE FIELDS THE MODELS COMPUTE, WRITTEN INTO THE INDEX OF THE LIST — THE STAGE [WorkStage.FIELDS] ([StageSweeps];
- * owner, 2026-11-19: "the listener of the event of a change of the fields' models creates the task of computing the
- * fields… in two copies: for the marked and/or rated works and for the other works"; docs/computations.md, 9 and 10):
- * of the works whose data, answers, vectors, pictures, sets or cast changed past its mark — the stages making them done
- * of them first —, of every work of a source whose fields' models were fitted anew ([fitted]); a task of the marked and
- * rated works, and one of the others after every other task, a [PORTION] of them a turn ([turn]) — the highest expected
- * first, from where the last turn left —: the values the models give each made now ([WorkModelValues]), the documents
- * of those other than kept made anew and dated so, every one marked done. The marked and rated all done, the models of
- * the grades are made of them ([RatedWorkValueFillEvent]).
+ * THE FIELDS THE MODELS COMPUTE, WRITTEN INTO THE INDEX OF THE LIST — THE STAGE [WorkStage.WORK_FIELD_FILLING]
+ * ([StageSweeps]; owner, 2026-11-19: "the listener of the event of a change of the fields' models creates the task of
+ * computing the fields… in two copies: for the marked and/or rated works and for the other works";
+ * docs/computations.md, 9 and 10): of the works whose data, answers, vectors, pictures, sets or cast changed past its
+ * mark — the stages making them done of them first —, of every work of a source whose fields' models were fitted anew
+ * ([fitted]); a task of the marked and rated works, and one of the others after every other task, a [PORTION] of them a
+ * turn ([turn]) — the highest expected first, from where the last turn left —: the values the models give each made now
+ * ([WorkModelValues]), the documents of those other than kept made anew and dated so, every one marked done. The marked
+ * and rated all done, the models of the grades are made of them ([RatedWorkValueFillEvent]).
  */
 @Component
 class WorkFields(
@@ -198,7 +198,7 @@ class WorkFields(
         const val PORTION = 1000
 
         /** The stage of the tasks over the works it is. */
-        private val STAGE = WorkStage.FIELDS
+        private val STAGE = WorkStage.WORK_FIELD_FILLING
 
         /** The values of every facet as sets: their order is no change. */
         private fun asSets(values: Map<String, List<ValueKey>>?): Map<String, Set<ValueKey>> =

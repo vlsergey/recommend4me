@@ -70,8 +70,8 @@ class Scoring(
      * ([read]: its items and chances read already): the models untouched; its prediction and chance of interest, of
      * every item of the work, what its card shows now. NOTHING WRITTEN (owner, 2026-11-30: the card of a work is
      * prepared "without a write to the database at all — let the standard work of scoring write it"): the prediction of
-     * the list is the stage's of the works ([io.github.vlsergey.recommend4me.worklist.WorkStage.PREDICTED]), which
-     * scores a work again as any datum of it changes. None of no model.
+     * the list is the stage's of the works ([io.github.vlsergey.recommend4me.worklist.WorkStage.WORK_PREDICTING]),
+     * which scores a work again as any datum of it changes. None of no model.
      */
     fun scoreItem(key: ItemKey, read: ReadWork?): Map<ItemKey, Predicted> {
         val type = stores.typeOf(key.source)

@@ -25,8 +25,8 @@ import org.springframework.stereotype.Component
 private val log = LoggerFactory.getLogger(WorkPredictions::class.java)
 
 /**
- * THE EXPECTED GRADE AND INTEREST OF THE WORKS — THE STAGE [WorkStage.PREDICTED] ([StageSweeps]; owner, 2026-11-19:
- * "its work (writing the computed fields) leads to planning the task 'set the grade and the interest'";
+ * THE EXPECTED GRADE AND INTEREST OF THE WORKS — THE STAGE [WorkStage.WORK_PREDICTING] ([StageSweeps]; owner,
+ * 2026-11-19: "its work (writing the computed fields) leads to planning the task 'set the grade and the interest'";
  * docs/computations.md, 9 and 10): of the works whose data, answers, grades, items, fields, vectors, pictures or sets
  * changed past its mark — the fields done of them first —, of every work by a new model of the grades ([begin]); a task
  * of the marked and rated works, and one of the others after every other task, a [PORTION] of them a turn ([turn]) —
@@ -195,7 +195,7 @@ class WorkPredictions(
         const val PORTION = 1000
 
         /** The stage of the tasks over the works it is. */
-        private val STAGE = WorkStage.PREDICTED
+        private val STAGE = WorkStage.WORK_PREDICTING
 
         /** When the model of the grades of the [type] kept was trained; the beginning of time of none. */
         private fun trainedAt(type: TypeStore): Instant = type.models.trainedAt() ?: Instant.EPOCH

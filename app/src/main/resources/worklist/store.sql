@@ -38,13 +38,13 @@ CREATE TABLE item (
     sets_at BIGINT,
     fields_at BIGINT,
     manners_at BIGINT,
-    vectors_done BIGINT,
-    windows_done BIGINT,
-    cast_done BIGINT,
-    sets_done BIGINT,
-    fields_done BIGINT,
-    manners_done BIGINT,
-    predicted_done BIGINT,
+    text_field_encoding_done BIGINT,
+    chapter_window_encoding_done BIGINT,
+    cast_name_encoding_done BIGINT,
+    set_vector_making_done BIGINT,
+    work_field_filling_done BIGINT,
+    work_manner_making_done BIGINT,
+    work_predicting_done BIGINT,
     content_full_text_indexing_done BIGINT
 );
 

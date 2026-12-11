@@ -33,8 +33,8 @@ private val log = LoggerFactory.getLogger(PartVectors::class.java)
 data class SiteItemChapterVectorChangeEvent(val source: String, val ids: List<Long>)
 
 /**
- * Every change of the chapters of the works of the [scope] of the [type] encoded ([WorkStage.WINDOWS]): the stages
- * reading their windows, or waiting for them, look again.
+ * Every change of the chapters of the works of the [scope] of the [type] encoded ([WorkStage.CHAPTER_WINDOW_ENCODING]):
+ * the stages reading their windows, or waiting for them, look again.
  */
 data class WorkChapterWindowFillEvent(val type: String, val scope: WorkScope)
 
@@ -44,9 +44,9 @@ data class WorkChapterWindowFillEvent(val type: String, val scope: WorkScope)
  * every few hundred words, so a chapter is a set of vectors and one scene unlike the rest is not averaged away — what
  * the search by meaning finds a passage by, and the tags by the work's own text too. A part read again with another
  * text is encoded again. The works are taken as every stage takes them, by the dates of their chapters past its mark
- * ([WorkStage.WINDOWS]), every work of an encoder not told before; their parts read by their keys; a task of the marked
- * and rated works of a type, and one of the others after every other task, a [PORTION_WORKS] of them a turn ([turn]) —
- * the highest expected first, from where the last turn left.
+ * ([WorkStage.CHAPTER_WINDOW_ENCODING]), every work of an encoder not told before; their parts read by their keys; a
+ * task of the marked and rated works of a type, and one of the others after every other task, a [PORTION_WORKS] of them
+ * a turn ([turn]) — the highest expected first, from where the last turn left.
  */
 @Service
 class PartVectors(
@@ -215,7 +215,7 @@ class PartVectors(
         private const val PORTION_WORKS = 50
 
         /** The stage of the tasks over the works it is. */
-        private val STAGE = WorkStage.WINDOWS
+        private val STAGE = WorkStage.CHAPTER_WINDOW_ENCODING
     }
 }
 

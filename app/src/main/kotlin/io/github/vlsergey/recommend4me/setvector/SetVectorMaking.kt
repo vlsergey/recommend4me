@@ -26,13 +26,13 @@ import org.springframework.stereotype.Service
 private val log = LoggerFactory.getLogger(SetVectorMaking::class.java)
 
 /**
- * Every change the sets read of the works of the [scope] of the [type] done ([WorkStage.SETS]): the stages reading
- * them, or waiting for them, look again.
+ * Every change the sets read of the works of the [scope] of the [type] done ([WorkStage.SET_VECTOR_MAKING]): the stages
+ * reading them, or waiting for them, look again.
  */
 data class WorkSetVectorFillEvent(val type: String, val scope: WorkScope)
 
 /**
- * THE MAKING OF THE SETS' VECTORS ([SetVectors]) — THE STAGE [WorkStage.SETS] OF THE TASKS OVER THE WORKS
+ * THE MAKING OF THE SETS' VECTORS ([SetVectors]) — THE STAGE [WorkStage.SET_VECTOR_MAKING] OF THE TASKS OVER THE WORKS
  * ([StageSweeps]; owner, 2026-11-21: "a self-evident decomposition of dependencies"): of the works whose chapters'
  * windows, reviews or pictures changed past its mark — the windows done of them first —, of every work of a type whose
  * directions are of another encoder than the one in use ([start]); a task of the marked and rated works, and one of the
@@ -189,7 +189,7 @@ class SetVectorMaking(
         private val KIND = KeyedKind.MAKE_SITE_ITEM_SET_VECTORS
 
         /** The stage of the tasks over the works it is. */
-        private val STAGE = WorkStage.SETS
+        private val STAGE = WorkStage.SET_VECTOR_MAKING
 
         private fun task(type: String, scope: WorkScope) = Task(KIND, type = type, works = scope)
     }

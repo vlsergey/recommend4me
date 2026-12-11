@@ -8,8 +8,9 @@ import kotlin.test.assertEquals
 import org.duckdb.DuckDBConnection
 
 /**
- * An index of the list of a version before, whose stage of the documents of the search was named TEXTS, opened by this
- * one: the stage's sweep of every item and its marks are the renamed stage's, nothing of them done again.
+ * An index of the list of a version before, whose stages were named by what they make — the documents of the search
+ * TEXTS, the expectations PREDICTED —, opened by this one: every stage's sweep of every item and its marks are the
+ * renamed stage's, nothing of them done again.
  */
 class StageRenameTest {
     private val before =
@@ -31,14 +32,26 @@ class StageRenameTest {
                 )
             }
             val renamed = DuckRenames.done(c, ListIndexes.RENAMES, "test")
-            assertEquals(listOf("item.texts_done -> content_full_text_indexing_done"), renamed)
+            assertEquals(
+                listOf(
+                    "item.predicted_done -> work_predicting_done",
+                    "item.texts_done -> content_full_text_indexing_done",
+                ),
+                renamed,
+            )
             val rows =
                 c.createStatement().use { s ->
-                    s.executeQuery("SELECT item_key, content_full_text_indexing_done FROM item ORDER BY item_key").use {
-                        buildList { while (it.next()) add(it.getString(1) to it.getObject(2)) }
-                    }
+                    s.executeQuery(
+                            "SELECT item_key, work_predicting_done, content_full_text_indexing_done FROM item " +
+                                "ORDER BY item_key"
+                        )
+                        .use {
+                            buildList {
+                                while (it.next()) add(listOf(it.getString(1), it.getObject(2), it.getObject(3)))
+                            }
+                        }
                 }
-            assertEquals(listOf("ficbook/1" to 7L, "ficbook/2" to null), rows)
+            assertEquals(listOf(listOf("ficbook/1", 5L, 7L), listOf("ficbook/2", null, null)), rows)
             val marks =
                 c.createStatement().use { s ->
                     s.executeQuery("SELECT name FROM list_mark ORDER BY name").use {
@@ -49,7 +62,7 @@ class StageRenameTest {
                 listOf(
                     "horizon:CONTENT_FULL_TEXT_INDEXING:other:ficbook",
                     "mark:CONTENT_FULL_TEXT_INDEXING:other:ficbook",
-                    "mark:PREDICTED:other:ficbook",
+                    "mark:WORK_PREDICTING:other:ficbook",
                     "sweep:CONTENT_FULL_TEXT_INDEXING:marked",
                 ),
                 marks,

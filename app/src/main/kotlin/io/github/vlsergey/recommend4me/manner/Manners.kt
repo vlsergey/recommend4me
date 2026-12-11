@@ -39,20 +39,20 @@ data class WorkMannerChangeEvent(val type: String, val items: Int)
 data class AuthorMannerChangeEvent(val type: String, private val authors: Int)
 
 /**
- * Every change of the manners of the works of the [scope] of the [type] made ([WorkStage.MANNERS]): the stages reading
- * them, or waiting for them, look again.
+ * Every change of the manners of the works of the [scope] of the [type] made ([WorkStage.WORK_MANNER_MAKING]): the
+ * stages reading them, or waiting for them, look again.
  */
 data class WorkMannerFillEvent(val type: String, val scope: WorkScope)
 
 /**
- * THE MANNERS OF THE TEXTS — THE STAGE [WorkStage.MANNERS] OF THE TASKS OVER THE WORKS ([StageSweeps]): of the works
- * whose chapters, data, items or language changed past its mark, the top of the words of every item's text made where
- * its text or language changed ([WorkManners]), the counts of its language with it, and the tops of their authors and
- * series made anew of their works' ([MannerGroups]) —; a task of the marked and rated works, and one of the others
- * after every other task, a [PORTION] of them a turn, the highest expected first; every work marked done, those whose
- * tops changed dated so, of every item of their works: the expectations read them. The tops of the languages made of
- * their counts by a task of their own after a quiet ([planLanguages]). No word fitted on every text of the type: every
- * work's top is its own (owner, 2026-12-01).
+ * THE MANNERS OF THE TEXTS — THE STAGE [WorkStage.WORK_MANNER_MAKING] OF THE TASKS OVER THE WORKS ([StageSweeps]): of
+ * the works whose chapters, data, items or language changed past its mark, the top of the words of every item's text
+ * made where its text or language changed ([WorkManners]), the counts of its language with it, and the tops of their
+ * authors and series made anew of their works' ([MannerGroups]) —; a task of the marked and rated works, and one of the
+ * others after every other task, a [PORTION] of them a turn, the highest expected first; every work marked done, those
+ * whose tops changed dated so, of every item of their works: the expectations read them. The tops of the languages made
+ * of their counts by a task of their own after a quiet ([planLanguages]). No word fitted on every text of the type:
+ * every work's top is its own (owner, 2026-12-01).
  */
 @Component
 class Manners(
@@ -174,7 +174,7 @@ class Manners(
         private val LANGUAGES = WholeKind.MAKE_LANGUAGE_TOPS
 
         /** The stage of the tasks over the works it is. */
-        private val STAGE = WorkStage.MANNERS
+        private val STAGE = WorkStage.WORK_MANNER_MAKING
 
         /** The works a turn takes (owner, 2026-11-19: "each of the tasks does at most N operations, say, 1000"). */
         const val PORTION = 1000

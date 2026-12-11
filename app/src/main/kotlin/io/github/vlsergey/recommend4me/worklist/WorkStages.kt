@@ -63,21 +63,21 @@ enum class WorkStage(
     /** The reason the stages after it are planned for as it filled its works. */
     private val reason: String,
 ) {
-    VECTORS(
+    TEXT_FIELD_ENCODING(
         listOf(WorkDatum.DATA, WorkDatum.ANSWERS),
         emptyList(),
         WorkDatum.VECTORS,
         "texts",
     ),
-    WINDOWS(listOf(WorkDatum.CHAPTERS), emptyList(), WorkDatum.WINDOWS, "parts"),
-    CAST(listOf(WorkDatum.DATA), emptyList(), WorkDatum.CAST, "castNames"),
-    SETS(
+    CHAPTER_WINDOW_ENCODING(listOf(WorkDatum.CHAPTERS), emptyList(), WorkDatum.WINDOWS, "parts"),
+    CAST_NAME_ENCODING(listOf(WorkDatum.DATA), emptyList(), WorkDatum.CAST, "castNames"),
+    SET_VECTOR_MAKING(
         listOf(WorkDatum.WINDOWS, WorkDatum.REVIEWS, WorkDatum.PICTURES),
-        listOf(WINDOWS),
+        listOf(CHAPTER_WINDOW_ENCODING),
         WorkDatum.SETS,
         "setVectors",
     ),
-    FIELDS(
+    WORK_FIELD_FILLING(
         listOf(
             WorkDatum.DATA,
             WorkDatum.ANSWERS,
@@ -86,19 +86,19 @@ enum class WorkStage(
             WorkDatum.SETS,
             WorkDatum.CAST,
         ),
-        listOf(VECTORS, SETS, CAST),
+        listOf(TEXT_FIELD_ENCODING, SET_VECTOR_MAKING, CAST_NAME_ENCODING),
         WorkDatum.FIELDS,
         "fields",
     ),
     // The manners of the texts: of the work's own items, of its authors' and its series' works
-    MANNERS(
+    WORK_MANNER_MAKING(
         // The language of the work too: the site's, the user's word, the model's kept
         listOf(WorkDatum.DATA, WorkDatum.CHAPTERS, WorkDatum.MEMBERS, WorkDatum.ANSWERS, WorkDatum.FIELDS),
         emptyList(),
         WorkDatum.MANNERS,
         "manner",
     ),
-    PREDICTED(
+    WORK_PREDICTING(
         listOf(
             WorkDatum.DATA,
             WorkDatum.ANSWERS,
@@ -111,7 +111,7 @@ enum class WorkStage(
             WorkDatum.MANNERS,
             WorkDatum.GROUPS,
         ),
-        listOf(FIELDS, MANNERS),
+        listOf(WORK_FIELD_FILLING, WORK_MANNER_MAKING),
         null,
         "predicted",
     ),

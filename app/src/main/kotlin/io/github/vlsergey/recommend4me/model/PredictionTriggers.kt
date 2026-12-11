@@ -22,7 +22,7 @@ class PredictionTriggers(private val predictions: WorkPredictions) {
     /** The documents of works written anew, of what the expectations are made of changed: their expectations made. */
     @EventListener
     fun documentsWritten(event: WorkDocumentWriteEvent) {
-        if (WorkStage.PREDICTED in event.stages)
+        if (WorkStage.WORK_PREDICTING in event.stages)
             WorkScope.entries.forEach { predictions.plan(event.type, it, "items", TaskCursor.FIRST) }
     }
 

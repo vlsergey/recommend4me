@@ -66,7 +66,7 @@ class FullTextCentres(
     fun textsWritten(event: WorkDocumentWriteEvent) {
         val type = stores.type(event.type)
         val windows = windows()
-        val texts = WorkStage.VECTORS in event.stages || WorkStage.WINDOWS in event.stages
+        val texts = WorkStage.TEXT_FIELD_ENCODING in event.stages || WorkStage.CHAPTER_WINDOW_ENCODING in event.stages
         if (texts && type != null && windows != null)
             if (type.fullTextCentres.of(windows) == null) plan(type.id, "parts")
     }

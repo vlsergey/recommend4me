@@ -43,25 +43,37 @@ class ListIndexes(
         private const val FILE = "list.duckdb"
 
         /**
-         * The columns named anew: the stage of the documents of the search by words, TEXTS, named by what it does
-         * (owner, 2026-12-11: "TEXTS is what? the indexing of the texts? Then more logical or technical words must be
-         * given"), its sweeps and marks with it.
+         * The columns named anew: the stages of the tasks over the works named by what they do (owner, 2026-12-11:
+         * "TEXTS is what? the indexing of the texts? Then more logical or technical words must be given"; "the others
+         * too"), the sweep of every item and the marks of each named with it — of a stage, `<name>_done` and
+         * `mark|sweep|horizon:<name>:…` ([StageMarks]).
          */
         val RENAMES =
-            listOf(
-                DuckRename(
-                    "item",
-                    "texts_done",
-                    "content_full_text_indexing_done",
-                    listOf(
-                        "UPDATE list_mark SET name = regexp_replace(name, '$TEXTS_MARKS', " +
-                            "'\\1:CONTENT_FULL_TEXT_INDEXING:') WHERE regexp_matches(name, '$TEXTS_MARKS')"
-                    ),
+            mapOf(
+                    "VECTORS" to WorkStage.TEXT_FIELD_ENCODING,
+                    "WINDOWS" to WorkStage.CHAPTER_WINDOW_ENCODING,
+                    "CAST" to WorkStage.CAST_NAME_ENCODING,
+                    "SETS" to WorkStage.SET_VECTOR_MAKING,
+                    "FIELDS" to WorkStage.WORK_FIELD_FILLING,
+                    "MANNERS" to WorkStage.WORK_MANNER_MAKING,
+                    "PREDICTED" to WorkStage.WORK_PREDICTING,
+                    "TEXTS" to WorkStage.CONTENT_FULL_TEXT_INDEXING,
                 )
-            )
+                .map { (old, stage) -> stageRenamed(old, stage.name) }
 
-        /** The marks of the stage named TEXTS before: of its sweeps, their horizons and its marks. */
-        private const val TEXTS_MARKS = "^(mark|sweep|horizon):TEXTS:"
+        /** The stage named [old] before, [now] now: its column of the items' sweeps and its marks. */
+        private fun stageRenamed(old: String, now: String): DuckRename {
+            val marks = "^(mark|sweep|horizon):$old:"
+            return DuckRename(
+                "item",
+                "${old.lowercase()}_done",
+                "${now.lowercase()}_done",
+                listOf(
+                    "UPDATE list_mark SET name = regexp_replace(name, '$marks', '\\1:$now:') " +
+                        "WHERE regexp_matches(name, '$marks')"
+                ),
+            )
+        }
 
         /** The script the file is made by. */
         private const val SCRIPT = "worklist/store.sql"

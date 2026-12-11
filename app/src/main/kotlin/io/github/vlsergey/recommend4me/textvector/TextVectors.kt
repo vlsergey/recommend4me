@@ -38,7 +38,7 @@ data class SiteItemTextVectorChangeEvent(val source: String, val ids: List<Long>
 
 /**
  * Every change the vectors of the site's text fields read of the works of the [scope] of the [type] done
- * ([WorkStage.VECTORS]): the stages reading them, or waiting for them, look again.
+ * ([WorkStage.TEXT_FIELD_ENCODING]): the stages reading them, or waiting for them, look again.
  */
 data class WorkTextVectorFillEvent(val type: String, val scope: WorkScope)
 
@@ -48,11 +48,11 @@ data class WorkTextVectorFillEvent(val type: String, val scope: WorkScope)
  * models read ([TextDef.block][io.github.vlsergey.recommend4me.source.TextDef.block]) and those searched by meaning —
  * not the title, whose vector would be larger than the title itself (owner, 2026-12-07) —, of the text as the user
  * corrected it, kept with its hash and the encoder that made them — a text is encoded again when it or the encoder
- * changed. THE STAGE [WorkStage.VECTORS] ([StageSweeps]): of the works whose data or answers changed past its mark, of
- * every work by an encoder of the index never seen ([start]); a task of the marked and rated works, and one of the
- * others after every other task, a [PORTION] of them a turn ([turn]) — the highest expected first, from where the last
- * turn left —: the texts new or changed encoded, those gone dropped, every one marked done, the works whose vectors
- * changed dated so: the stages reading them see them.
+ * changed. THE STAGE [WorkStage.TEXT_FIELD_ENCODING] ([StageSweeps]): of the works whose data or answers changed past
+ * its mark, of every work by an encoder of the index never seen ([start]); a task of the marked and rated works, and
+ * one of the others after every other task, a [PORTION] of them a turn ([turn]) — the highest expected first, from
+ * where the last turn left —: the texts new or changed encoded, those gone dropped, every one marked done, the works
+ * whose vectors changed dated so: the stages reading them see them.
  *
  * A WORK THE USER OPENS — its card or its page — has its texts encoded on the spot ([encodeOwn]).
  */
@@ -286,7 +286,7 @@ class TextVectors(
         private val KIND = KeyedKind.ENCODE_SITE_ITEM_TEXTS
 
         /** The stage of the tasks over the works it is. */
-        private val STAGE = WorkStage.VECTORS
+        private val STAGE = WorkStage.TEXT_FIELD_ENCODING
 
         /** The works a turn takes (owner, 2026-11-19: "each of the tasks does at most N operations, say, 1000"). */
         const val PORTION = 1000
