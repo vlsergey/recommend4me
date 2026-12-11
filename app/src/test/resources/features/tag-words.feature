@@ -1,3 +1,4 @@
+@ci
 Feature: What a site says of its tags between them
   A tag's own page on the site tells its synonyms and the tags right above and under it, done in the queue: a synonym of
   a tag is of its normalized tag — the synonym's own tag of it alone merged into that one —, a tag right above or under

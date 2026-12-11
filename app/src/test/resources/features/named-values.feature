@@ -1,3 +1,4 @@
+@ci
 Feature: A value a site gave by its name alone is given the key a page gives the name
   A value a site gave by its name alone — a dump, under the prefix the source says of such keys — is given the key a
   page of the site gives a value of that name, on every work of the name, in the background: in its place, once on a

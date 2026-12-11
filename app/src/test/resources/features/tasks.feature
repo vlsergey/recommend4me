@@ -1,3 +1,4 @@
+@ci
 Feature: The queue of the background works
   What runs, what waits and what is planned, and why, as the page of the background works shows the queue; and one work
   as it stands, for a screen waiting on it. What a page sent plans is planned, then done when the background runs it —

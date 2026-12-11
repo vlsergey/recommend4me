@@ -1,3 +1,4 @@
+@ci
 Feature: The values of a work's tags are the tags of the dictionary alone
   A work's tags are normative tags, named by their numbers: never a word, never a site's own key of its tag. A tag is
   answered on and taken back by its number, or found or made by a name; the answer on a field of any value refuses the

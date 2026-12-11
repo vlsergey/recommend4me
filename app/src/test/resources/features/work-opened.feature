@@ -1,3 +1,4 @@
+@ci
 Feature: The card of a work opened, prepared with no write
   The card of a work opened is prepared with no write (owner, 2026-11-30: "without a write to the database at all -
   let the standard work of scoring write it"): its prediction made on the spot by the models kept and shown, nothing

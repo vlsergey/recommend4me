@@ -1,3 +1,4 @@
+@ci
 Feature: The site's tags as the application's own
   A site's tags are bound to normalized tags the user merges, names, binds to the entries of a catalogue, ignores, puts
   above and under one another, as the catalogue offers or not; a tag the user makes up on a work; a tag that keeps its

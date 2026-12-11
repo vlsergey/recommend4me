@@ -1,3 +1,4 @@
+@ci
 Feature: The universes of the sites' fandoms, alike by their names
   Every site's fandom is a universe of its own at first; the user merges two universes into one and tells two apart.
   The names of the sites' fandoms are encoded in the background, and the universes alike one are told by them, through

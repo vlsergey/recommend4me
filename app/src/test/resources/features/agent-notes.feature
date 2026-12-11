@@ -1,3 +1,4 @@
+@ci
 Feature: The notes and the decisions of the AI agents
   What the AI readers say a work has - of its tags, its main and secondary characters, its pairings -, the values a
   matcher finds saying it answered on the work as the user's are, the digests of the portions of its items, what the

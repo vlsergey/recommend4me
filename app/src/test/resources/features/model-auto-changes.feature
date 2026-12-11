@@ -1,3 +1,4 @@
+@ci
 Feature: The models fitted again of what changes by no word of the user's, at a hundredth of what they learnt of
   What changes the models of the fields and of the grades learn from by no word of the user's — a chapter of a work the
   user rated, its texts' or its sets' vectors — is counted beside the model, and the model fitted again once the

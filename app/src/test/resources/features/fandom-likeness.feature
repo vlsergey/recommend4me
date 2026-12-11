@@ -1,3 +1,4 @@
+@ci
 Feature: The likeness of the fandoms' names, learnt again when it is due
   The likeness of the fandoms' names is learnt again at once of the user's word on the universes; of what changed by no
   word of the user's — the names of the sites' fandoms encoded, what a site tells of its fandoms — it is counted beside

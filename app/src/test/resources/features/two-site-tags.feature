@@ -1,3 +1,4 @@
+@ci
 Feature: The tags of two sites
   A tag named by the text itself on another site is found before the tags of this site that only hold it; a work of
   several items counts once in the statistics of its tag and of each site's tag; the tags of two sites, two till the

@@ -1,3 +1,4 @@
+@ci
 Feature: A review marked, learnt by the model
   The user says of a review of a graded work "I would pick the work for this"; the model learns of it, and a work of a
   review alike shows the match, a work of other reviews none; the user's word on a match — "that one", "not that" — is

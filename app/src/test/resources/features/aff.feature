@@ -1,3 +1,4 @@
+@ci
 Feature: An AdultFanFiction work read anew
   A work of AdultFanFiction known by its card is read anew on the user's press: its first chapter's page, which names
   every chapter, then every other chapter's page. The site asked a request at a time, the pause the source's settings

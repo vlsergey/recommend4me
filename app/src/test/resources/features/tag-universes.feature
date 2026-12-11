@@ -1,3 +1,4 @@
+@ci
 Feature: The groups of the tags and the tags of a universe
   Every tag is of a group, one list of them for the whole application in the order a work's tags are shown, the
   spoilers among them; a tag is general or of universes, offered to the works of those universes alone - a crossover

@@ -1,3 +1,4 @@
+@ci
 Feature: Every value of a facet learnt of its own answers
   A value of a facet - a character, a universe, a tag - is learnt of the user's answers on it alone: what the
   model learns of one value moves no other (owner, 2026-12-04, #152: "все значения должны иметь свои независимые

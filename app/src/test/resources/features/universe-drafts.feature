@@ -1,3 +1,4 @@
+@ci
 Feature: Characters and a universe drafted of a site's words by the dictionary, the user's word over them
   A work is drafted, as it is read, the characters and the universe the dictionary's entries state the site's words the
   tags of: a name of the site's line of friends ("Space Pilot & Captain") the catalogue states as its tag of a

@@ -1,3 +1,4 @@
+@ci
 Feature: The pictures of the works, from the site to the model
   A site's page lists a work's pictures; they are downloaded, analysed by the picture encoder — the status telling how
   far it is, as the analysis tells it —; the user marks a picture of a graded work "I would pick the work for this",

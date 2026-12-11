@@ -1,3 +1,4 @@
+@ci
 Feature: The models of the grades, fitted by the scorer the user chooses
   The model of the grades of a content type is fitted by the scorer the user chooses on the page of the models; of
   fewer graded works than the folds of its measure need, of the setting the scorer says its own. Of the content type of

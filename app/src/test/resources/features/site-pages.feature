@@ -1,3 +1,4 @@
+@ci
 Feature: A site's pages kept, read again, and loaded on the user's press alone
   The pages a site's plugin keeps are read again when they are unread, not by a version of the way of reading them
   (owner, 2026-12-09): as the plugin comes to read its pages otherwise, the owner marks them unread by a statement on

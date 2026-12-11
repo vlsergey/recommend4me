@@ -1,3 +1,4 @@
+@ci
 Feature: The chance two authors are one person
   The authors' duplicates are offered with the chance the two are one person, by the same models as the works'
   duplicates, the grades and interest — a scorer —, the authors giving their own features: their names, the pairs of

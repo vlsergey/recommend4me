@@ -1,3 +1,4 @@
+@ci
 Feature: A site's fandom no work has any more let go
   A site's fandom no work of its site has any more goes with its universe when the two are one to one, alone when the
   universe has a fandom of the same site of the same name that works have; one of a universe with another site's

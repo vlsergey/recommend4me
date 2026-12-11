@@ -1,3 +1,4 @@
+@ci
 Feature: A site's pages captured become its works, graded, answered on, filtered and sorted
   The whole application with a site of its own ("test", its pages "<id>|<title>|<tags>|<annotation>", its likes and
   the day of January it was updated on the last digit of the work's id): a page the extension sends becomes a work, a

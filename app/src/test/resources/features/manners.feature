@@ -1,3 +1,4 @@
+@ci
 Feature: The manner of a work's text: the top of its words, of its author's, of its language
   Every site's item's own text is counted — two versions of one work are two texts —, its 250 most frequent words
   kept by their hashes — no dictionary, no word fitted on every text — with the language of the work, of one not known

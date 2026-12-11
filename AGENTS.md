@@ -344,11 +344,14 @@ shape the plugin runs (its largest batch among them) not measured, a memory told
 (`biome.jsonc`; `npm run lint` in `frontend`, `gradlew :app:lintScripts`): a file of 600 lines at most.
 Biome lints alone, it formats nothing.
 
-**The tests of a local build — of a compiling and a restart of the application — take a minute at most, all of
-them together.** A test class of more than a few seconds, and every test of a large volume of synthetic data, is
-tagged `@Tag("ci")` and runs in CI alone (GitHub sets `CI`); locally it is run by its name when the feature or the
-scenario it tests is worked on (`gradlew :app:test --tests "*Name*" -PallTests`). Every push is followed by watching
-the CI run of the full tests on GitHub till it ends, its failure fixed.
+**The tests of a local build — of a compiling and a restart of the application — take a minute at most, all of them
+together.** A test class of more than a few seconds, and every test of a large volume of synthetic data, is tagged
+`@Tag("ci")` and runs in CI alone (GitHub sets `CI`); locally it is run by its name when the feature or the scenario
+it tests is worked on (`gradlew :app:test --tests "*Name*" -PallTests`). **The minute is checked** (owner, 2026-12-07:
+"a check that the tests run no more than a minute, so that the long tests are not forgotten to be sent to GitHub"):
+`localTestsMinute`, finalizing every module's tests of a local build, fails it past a minute of their running, naming
+the slowest suites to tag. Every push is followed by watching the CI run of the full tests on GitHub till it ends, its
+failure fixed.
 
 **The database deletes nothing by itself** (owner, 2026-12-04, #38: "I fear permission to delete blindly may lead to
 some global problem — at the level of the DBMS DELETE CASCADE is forbidden"): a new foreign key refuses the delete of
