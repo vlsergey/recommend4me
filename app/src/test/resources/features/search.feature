@@ -37,10 +37,10 @@ Feature: The search of the works by their words and their meaning
       | sk1  | read     |
       | sk2  | read     |
 
-  Scenario: A work's language is told by the whole of its text and answered on as an agent answers, the user's kept
-    The search plugin tells the language of a work's texts of all of them at once as it writes its document, and the
-    work's field of its language is answered on by it where the document says another - "AI", the user's word left as
-    it is; the work's words are stemmed as that language.
+  Scenario: A work's language is told by its texts as they are written and answered on as an agent answers, the user's kept
+    The application tells the language of a work's texts as its chapters are written, read in their order till it is
+    sure, and the work's field of its language is answered on by it where the work says another - "AI", the user's
+    word left as it is; the search stems the work's words as that language.
     Given the site "penneda" has the works:
       | work | title     | authors       |
       | sz1  | Кузнец    | sz-ann:Ann Ro |
@@ -63,8 +63,8 @@ Feature: The search of the works by their words and their meaning
       вернётся, как бы они ни старались её удержать, и кузнецы ковали мечи до самой ночи.
       """
     Then the answers on the work "sz1" of "penneda" are said by:
-      | field     | value | by                            | answer |
-      | languages | ru    | lucene/opennlp-langdetect-183 | yes    |
+      | field     | value | by                     | answer |
+      | languages | ru    | opennlp/langdetect-183 | yes    |
     And the answers on the work "sz2" of "penneda" are said by:
       | field     | value | by       | answer |
       | languages | en    | the user | yes    |

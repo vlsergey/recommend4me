@@ -43,7 +43,6 @@ class WorkTexts(
     private val lists: ListIndexes,
     private val sweeps: StageSweeps,
     background: Background,
-    languages: ToldLanguages,
 ) : StageWork {
     override val stage
         get() = STAGE
@@ -51,7 +50,7 @@ class WorkTexts(
     override val kind
         get() = KIND
 
-    private val sources = SourceCatchUp(documents, background, languages)
+    private val sources = SourceCatchUp(documents, background)
 
     // What the last run of the application left undone of it: planned again by the queue at its start, from where it
     // was to go on

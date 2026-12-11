@@ -38,8 +38,8 @@ class SearchField(
     val counted: Boolean = false,
     /**
      * The language its text is written in (ISO 639-1), as the site, the user or the model says it — the model's when
-     * more likely than not; null when none says: read as the document's [SearchDocument.language]. The whole text of a
-     * work written into the index tells its own, over both ([IndexWriting.told]).
+     * more likely than not, or an agent's — the application telling it of the whole of the work's texts —; null when
+     * none says: read as the document's [SearchDocument.language].
      */
     val language: String? = null,
     /**
@@ -208,8 +208,7 @@ interface SearchProvider : NameCounting {
     /**
      * The [documents] of the items whose data changed since they were written brought into the index, every one written
      * — what changed is told by its dates, the application's —, [removed] taken out — the documents made and written
-     * side by side on the application's threads, committed once, the languages their works' texts are written in told
-     * the application ([writing]).
+     * side by side on the application's threads ([writing]), committed once.
      */
     fun update(
         contentType: String,

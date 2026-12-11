@@ -26,6 +26,9 @@ dependencies {
     implementation(libs.rocksdbjni)
     // Shared with the source plugins: the pages they read
     implementation(libs.jsoup)
+    // The language a work's texts are written in, told of them as they are written (language/WorkLanguages.kt)
+    implementation(libs.opennlp.tools)
+    runtimeOnly(libs.opennlp.langdetect)
     // Pictures: WebP is not among the formats ImageIO reads by itself, and some sites keep every
     // original as AVIF, read by javif, a pure Java AV1 decoder
     implementation(libs.imageio.webp)

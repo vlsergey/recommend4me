@@ -78,8 +78,7 @@ class LuceneIndex(private val dir: Path) : AutoCloseable {
         var built = false
         try {
             documents.forEach {
-                val made = documents(it, System.currentTimeMillis(), TextLanguages.ofWork(it))
-                next.updateDocuments(idTerm(it.key), made)
+                next.updateDocuments(idTerm(it.key), documents(it, System.currentTimeMillis()))
                 count++
             }
             commit(next, whole = true)
@@ -107,31 +106,20 @@ class LuceneIndex(private val dir: Path) : AutoCloseable {
     /**
      * The [documents] written, those [removed] taken out, into the index and the one being built alike, dated as they
      * are written, committed once: every document made and put in by a task of its own, the tasks run side by side
-     * ([writing]: the writer takes documents from many threads at once) — the language of its work's texts told of the
-     * whole of them ([TextLanguages.ofWork]) and every text of it stemmed as that one, a document made for each writer,
-     * its words' streams read once —; the languages told the application. Under the [lock] throughout: no writer is
-     * taken away under the tasks.
+     * ([writing]: the writer takes documents from many threads at once) — a document made for each writer, its words'
+     * streams read once. Under the [lock] throughout: no writer is taken away under the tasks.
      */
     fun update(documents: List<SearchDocument>, removed: Collection<ItemKey>, writing: IndexWriting) {
-        val told = lock.withLock {
+        lock.withLock {
             val now = System.currentTimeMillis()
             val writers = listOfNotNull(writer, building)
-            val told =
-                writing.sideBySide(
-                    documents.map { doc ->
-                        {
-                            val language = TextLanguages.ofWork(doc)
-                            writers.forEach { w ->
-                                w.updateDocuments(idTerm(doc.key), documents(doc, now, language))
-                            }
-                            language?.let { doc.key to it }
-                        }
-                    }
-                )
+            writing.sideBySide(
+                documents.map { doc ->
+                    { writers.forEach { w -> w.updateDocuments(idTerm(doc.key), documents(doc, now)) } }
+                }
+            )
             taken(writers, removed, documents.isNotEmpty())
-            told.filterNotNull().toMap()
         }
-        if (told.isNotEmpty()) writing.told(told, TextLanguages.TELLER)
     }
 
     /** The documents of the items [removed] taken out, of the index being built too. */
@@ -209,8 +197,8 @@ class LuceneIndex(private val dir: Path) : AutoCloseable {
          * The version of how the documents are made — the fields, the stemming, the marks — kept with every commit: an
          * index of another is made anew. 2: every text stemmed as its language, the paragraphs of the work's own words
          * marked, the fingerprints kept; 3: the fingerprints the application's, of what a document is made of; 4: no
-         * passage and no vector, the search by meaning the application's; 5: every text of a work stemmed as the
-         * language told of the whole of them ([TextLanguages.ofWork]) — written anew, every work's language told.
+         * passage and no vector, the search by meaning the application's; 5: every text of a work stemmed as its work's
+         * language, told by the application of the whole of its texts, no text's own told apart.
          */
         const val FORMAT = 5
         private const val FORMAT_KEY = "format"
@@ -299,8 +287,8 @@ class LuceneIndex(private val dir: Path) : AutoCloseable {
             )
         }
 
-        /** The documents of an item: of its fields, [written] when, its texts [told] written in a language or none. */
-        private fun documents(doc: SearchDocument, written: Long, told: String?): List<Document> {
+        /** The documents of an item: of its fields, [written] when. */
+        private fun documents(doc: SearchDocument, written: Long): List<Document> {
             val id = doc.key.toString()
             // Every value stemmed as its language: a stream of its own each, of an analyzer that reuses none
             val stemmers = HashMap<String, Analyzer>()
@@ -314,7 +302,7 @@ class LuceneIndex(private val dir: Path) : AutoCloseable {
                         field.values
                             .filter { it.isNotBlank() }
                             .forEach { value ->
-                                val language = TextLanguages.of(field, doc, told).also { used += it }
+                                val language = TextLanguages.of(field, doc).also { used += it }
                                 val stream =
                                     stemmers
                                         .getOrPut(language) { Stemmers.analyzer(language, reuse = false) }

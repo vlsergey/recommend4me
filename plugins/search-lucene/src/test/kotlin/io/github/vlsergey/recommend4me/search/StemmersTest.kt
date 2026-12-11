@@ -54,27 +54,18 @@ class StemmersTest {
     }
 
     @Test
-    fun `the whole text of a work tells its language, a short one nothing, its texts read as the work's`() {
-        val russian =
-            "Дракон прилетел в деревню на рассвете, и жители проснулись от его рёва. Старый кузнец вышел первым, " +
-                "держа в руках молот, а за ним потянулись остальные. "
-        val more =
-            "Никто не знал, чего хочет зверь, но все понимали, что " +
-                "сегодня всё изменится навсегда, и прежняя жизнь уже не вернётся, как бы они ни старались её удержать."
-        fun work(vararg texts: String) =
+    fun `a text is stemmed as its field says it is written, else as the work's description`() {
+        val doc =
             SearchDocument(
                 ItemKey("test", 1),
-                listOf(SearchField("title", "title", 1f, listOf("The Dragon"), naming = true)) +
-                    texts.mapIndexed { n, text -> SearchField("part:$n", "part", 1f, listOf(text), language = "en") },
+                listOf(
+                    SearchField("annotation", "annotation", 1f, listOf("Дракон и кузнец"), language = "ru"),
+                    SearchField("notes", "notes", 1f, listOf("Дракон и кузнец")),
+                ),
                 "en",
             )
-        // Two chapters, neither long enough alone: told of both
-        val long = work(russian, more)
-        assertEquals("ru", TextLanguages.ofWork(long))
-        assertEquals("ru", TextLanguages.of(long.fields[1], long, TextLanguages.ofWork(long)))
-        val short = work("Дракон и кузнец")
-        assertEquals(null, TextLanguages.ofWork(short))
-        assertEquals("en", TextLanguages.of(short.fields[1], short, null))
+        assertEquals("ru", TextLanguages.of(doc.fields[0], doc))
+        assertEquals("en", TextLanguages.of(doc.fields[1], doc))
     }
 
     @Test

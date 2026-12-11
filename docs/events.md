@@ -240,6 +240,7 @@ flowchart LR
     e_SiteFandomSynonymChangeEvent --> e_WorkChangeEvent
     e_SiteFandomSynonymChangeEvent --> w_renameFandoms
     e_SiteItemCastEncodeEvent --> w_fitFieldModels
+    e_SiteItemChapterChangeEvent --> e_WorkFieldChangeEvent
     e_SiteItemChapterChangeEvent --> w_fitFieldModels
     e_SiteItemChapterChangeEvent --> w_measureWorkSizes
     e_SiteItemChapterChangeEvent --> w_writeListIndex
@@ -259,6 +260,7 @@ flowchart LR
     e_SiteItemWriteEvent --> e_SiteFandomBindingChangeEvent
     e_SiteItemWriteEvent --> e_SiteTagBindingChangeEvent
     e_SiteItemWriteEvent --> e_WorkChangeEvent
+    e_SiteItemWriteEvent --> e_WorkFieldChangeEvent
     e_SiteItemWriteEvent --> e_WorkGroupChangeEvent
     e_SiteItemWriteEvent --> e_WorkSeriesChangeEvent
     e_SiteItemWriteEvent --> w_countFandomWorks
@@ -338,7 +340,6 @@ flowchart LR
     w_fitGradeModels --> w_predictWorks
     w_fitPieceProjection --> e_PieceProjectionFitEvent
     w_fitSearchWeights --> w_fitFullTextCentre
-    w_indexWorkTexts --> e_WorkFieldChangeEvent
     w_keepOutWorks --> e_SiteItemRemoveEvent
     w_keepOutWorks --> e_WorkSeriesChangeEvent
     w_keepOutWorks --> w_removeSiteItems

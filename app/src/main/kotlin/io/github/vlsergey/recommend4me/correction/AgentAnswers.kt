@@ -35,8 +35,8 @@ class AgentAnswers(private val answering: Answering, private val events: Applica
 
     /**
      * The answers of the agent [saidBy] on the [facet] of the works of many items of the [store], each the value [has]
-     * of its item — the work's language its texts tell ([io.github.vlsergey.recommend4me.search.ToldLanguages]) —, each
-     * written by [write] as [answer] writes one; the work's models told of them all at once.
+     * of its item — the work's language its texts tell ([io.github.vlsergey.recommend4me.language.WorkLanguages]) —,
+     * each written by [write] as [answer] writes one; the work's models told of them all at once.
      */
     fun answerEach(
         store: SourceStore,

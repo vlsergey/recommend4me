@@ -1,6 +1,7 @@
 package io.github.vlsergey.recommend4me.database
 
 import db.dictionaries.FandomSourceFile
+import db.dictionaries.LanguageSourceFile
 import db.dictionaries.RenamesBeforeV6
 import db.dictionaries.SeriesSourceFile
 import db.dictionaries.SourceFile
@@ -21,6 +22,7 @@ import db.dictionaries.V84__tag_answers_on_words_moved
 import db.dictionaries.V86__normalized_characters_made
 import db.dictionaries.V87__character_answers_numbered
 import db.dictionaries.V89__character_versions_parted
+import db.dictionaries.V92__work_languages_told
 import db.plugin.PluginCodeMigration
 import db.source.V19__parts_out_of_database
 import db.source.V26__item_text_size_filled
@@ -31,11 +33,14 @@ import db.source.V60__reviews_into_parts
 import db.source.V61__pages_out_of_database
 import db.source.V65__title_vectors_dropped
 import io.github.vlsergey.recommend4me.folder.DataFolder
+import io.github.vlsergey.recommend4me.item.SiteTexts
 import io.github.vlsergey.recommend4me.manner.MannerTops
+import io.github.vlsergey.recommend4me.model.FeatureNames
 import io.github.vlsergey.recommend4me.part.PartStore
 import io.github.vlsergey.recommend4me.plugin.PluginDatabase
 import io.github.vlsergey.recommend4me.plugin.PluginDatabases
 import io.github.vlsergey.recommend4me.plugin.Plugins
+import io.github.vlsergey.recommend4me.search.SearchDocuments
 import io.github.vlsergey.recommend4me.source.FacetRole
 import io.github.vlsergey.recommend4me.task.Tasks
 import io.github.vlsergey.recommend4me.task.TasksStop
@@ -99,6 +104,21 @@ class Databases(
             )
         }
 
+    /** Every source's files a work's language is told of, with the field it is answered on in. */
+    private val languageSources =
+        plugins.sources.mapNotNull { s ->
+            val field = SearchDocuments.languageField(s.schema)?.let { s.schema.facet(it) } ?: return@mapNotNull null
+            LanguageSourceFile(
+                s.id,
+                folder.source(s.id).resolve("source"),
+                folder.source(s.id),
+                SiteTexts.keysOf(s.schema).map(SiteTexts::columnOf),
+                field.key,
+                FeatureNames.facetId(s, field),
+                folder.type(s.contentType),
+            )
+        }
+
     val dictionaries =
         Database(
             "dictionaries",
@@ -152,6 +172,9 @@ class Databases(
                     // The characters V88 merged by what they are based on parted again, as the backup before it has
                     // them, read of the data folder
                     V89__character_versions_parted(folder.root),
+                    // The language of every work written before the application told it of its texts, told and
+                    // answered on, read of the sources' files and the indexes of the lists
+                    V92__work_languages_told(languageSources),
                 ),
         ) { db ->
             RenamesBeforeV6.copy(db, preferences.dsl)

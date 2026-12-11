@@ -151,11 +151,6 @@ class LuceneSearchTest {
             search.rebuild("books", sequenceOf(long))
             val found = search.search("books", "прошёл день", "ru", context)
             assertEquals(listOf(7L), found.keys.map { it.id })
-            // Written again, its language told of the whole of its chapters
-            val writing = Threads()
-            search.update("books", listOf(long), emptyList(), writing)
-            assertEquals(mapOf(long.key to "ru"), writing.told)
-            assertEquals(setOf(TextLanguages.TELLER), writing.tellers)
         }
     }
 
@@ -163,13 +158,13 @@ class LuceneSearchTest {
     fun `the index is kept between the runs, the documents written again opened as they were left`() {
         val dir = Files.createTempDirectory("search")
         LuceneIndex(dir.resolve("types").resolve("books").resolve("search-index")).use { index ->
-            index.update(documents, emptyList(), Threads())
+            index.update(documents, emptyList(), Threads)
             index.search { searcher -> assertEquals(3, index.items(searcher)) }
         }
         // Another run: the index opened again as it was left, a changed work written again, the others taken out
         LuceneIndex(dir.resolve("types").resolve("books").resolve("search-index")).use { index ->
             val changed = listOf(documents[0], doc(2, "Beach Night", "Somebody", "The night at the beach."))
-            index.update(changed, documents.map { it.key } - changed.map { it.key }.toSet(), Threads())
+            index.update(changed, documents.map { it.key } - changed.map { it.key }.toSet(), Threads)
             index.search { searcher -> assertEquals(2, index.items(searcher)) }
         }
         LuceneSearch(dir).use { search ->
@@ -184,14 +179,11 @@ class LuceneSearchTest {
             search.rebuild("books", documents.take(1).asSequence())
             val added = doc(9, "Lighthouse Keeper", "Nobody", "A quiet game about a lighthouse.")
             val before = System.currentTimeMillis()
-            val writing = Threads()
-            search.update("books", listOf(added), emptyList(), writing)
-            // Too short to tell a language by: nothing told
-            assertTrue(writing.told.isEmpty())
+            search.update("books", listOf(added), emptyList(), Threads)
             val found = search.search("books", "lighthouse", "en", context)
             assertEquals(listOf(9L), found.keys.map { it.id })
             assertTrue(found.written.getValue(added.key) >= before)
-            search.update("books", emptyList(), listOf(ItemKey("test", 9)), Threads())
+            search.update("books", emptyList(), listOf(ItemKey("test", 9)), Threads)
             assertTrue(search.search("books", "lighthouse", "en", context).keys.isEmpty())
         }
     }
