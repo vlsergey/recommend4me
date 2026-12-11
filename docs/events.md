@@ -338,6 +338,7 @@ flowchart LR
     w_fitGradeModels --> w_predictWorks
     w_fitPieceProjection --> e_PieceProjectionFitEvent
     w_fitSearchWeights --> w_fitFullTextCentre
+    w_indexWorkTexts --> e_WorkFieldChangeEvent
     w_keepOutWorks --> e_SiteItemRemoveEvent
     w_keepOutWorks --> e_WorkSeriesChangeEvent
     w_keepOutWorks --> w_removeSiteItems

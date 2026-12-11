@@ -128,7 +128,7 @@ internal class LuceneNames(private val indexes: LuceneIndexes) : NameCounting {
             matcher: NameMatcher,
         ): List<Found> {
             val words = ArrayList<NamedWord>()
-            Stemmers.analyzer(TextLanguages.of(text, field, document)).tokenStream("", text).use { stream ->
+            Stemmers.analyzer(TextLanguages.of(field, document)).tokenStream("", text).use { stream ->
                 val term = stream.addAttribute(CharTermAttribute::class.java)
                 val step = stream.addAttribute(PositionIncrementAttribute::class.java)
                 val payload = stream.addAttribute(PayloadAttribute::class.java)

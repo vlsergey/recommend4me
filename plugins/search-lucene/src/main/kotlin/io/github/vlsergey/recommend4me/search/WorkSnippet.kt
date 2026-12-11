@@ -100,7 +100,7 @@ internal class WorkSnippet(
 
     /** The [content] of the [field] with what the [query] asks marked, read as it was put in the index. */
     private fun marked(field: SearchField, content: String, name: String, query: Query): Snippet? =
-        highlighter(stemmed?.singleOrNull() ?: languages.getOrPut(field.key) { TextLanguages.of(content, field, doc) })
+        highlighter(stemmed?.singleOrNull() ?: languages.getOrPut(field.key) { TextLanguages.of(field, doc) })
             .highlightWithoutSearcher(name, query, content, 1) as Snippet?
 
     private companion object {

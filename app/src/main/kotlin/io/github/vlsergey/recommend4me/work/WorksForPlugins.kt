@@ -133,7 +133,7 @@ class WorksForPlugins(
         val store = storeOf(item)
         val marked = marking.markByAgent(store, item.id, character, tags, saidBy)
         // The tags the work has by the marks, and what the models read of it
-        events.publishEvent(WorkFieldChangeEvent(store.type, item.source, item.id, marked.facet))
+        events.publishEvent(WorkFieldChangeEvent(store.type, item.source, listOf(item.id), marked.facet))
         return marked.marks.map { WorkMark(TagRepository.key(it.tag), it.saidBy) }
     }
 

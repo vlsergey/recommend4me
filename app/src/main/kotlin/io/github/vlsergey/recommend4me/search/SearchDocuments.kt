@@ -293,7 +293,14 @@ class SearchDocuments(private val suggestions: FacetSuggestions, private val lis
          * of a work of one language — a book — that one; else none known.
          */
         fun descriptionLanguage(schema: SourceSchema, facets: Map<String, List<String>>): String? =
-            facets[StandardLanguages.DESCRIPTION_KEY]?.firstOrNull()
-                ?: schema.facet(StandardLanguages.KEY)?.takeIf { it.single }?.let { facets[it.key]?.singleOrNull() }
+            languageField(schema)?.let { facets[it]?.firstOrNull() }
+
+        /**
+         * The field of the language a work's description — and every text of it — is written in, as
+         * [descriptionLanguage] reads it: its own facet of it; else, of a work of one language, that one; else none.
+         */
+        fun languageField(schema: SourceSchema): String? =
+            schema.facet(StandardLanguages.DESCRIPTION_KEY)?.key
+                ?: schema.facet(StandardLanguages.KEY)?.takeIf { it.single }?.key
     }
 }

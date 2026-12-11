@@ -67,7 +67,7 @@ internal class ListIndexEvents(
     fun answered(event: WorkFieldChangeEvent) =
         indexing.worksChanged(
             stores.type(event.type)!!,
-            listOf(ItemKey(event.source, event.itemId)),
+            event.itemIds.map { ItemKey(event.source, it) },
             WorkDatum.ANSWERS,
             "answer",
         )

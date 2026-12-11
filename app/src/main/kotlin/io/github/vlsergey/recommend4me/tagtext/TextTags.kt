@@ -150,7 +150,7 @@ class TextTags(
             )
             if (verdict == TagTextVerdict.YES) {
                 store.corrections.setNormative(itemId, facet, ValueKey.Tag(tag), true, now, saidBy = null)
-                events.publishEvent(WorkFieldChangeEvent(store.type, store.id, itemId, facet))
+                events.publishEvent(WorkFieldChangeEvent(store.type, store.id, listOf(itemId), facet))
             }
             events.publishEvent(TagTextAnswerEvent(store.id))
         }

@@ -37,8 +37,8 @@ class LuceneSearch private constructor(private val indexes: LuceneIndexes) :
         contentType: String,
         documents: List<SearchDocument>,
         removed: Collection<ItemKey>,
-        sideBySide: SideBySide,
-    ) = indexes.of(contentType).update(documents, removed, sideBySide)
+        writing: IndexWriting,
+    ) = indexes.of(contentType).update(documents, removed, writing)
 
     override fun remove(contentType: String, removed: Collection<ItemKey>) = indexes.of(contentType).remove(removed)
 

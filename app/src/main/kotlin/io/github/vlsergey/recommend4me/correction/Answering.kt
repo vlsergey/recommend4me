@@ -178,7 +178,7 @@ class Answering(private val events: ApplicationEventPublisher) {
     fun answered(store: SourceStore, item: Long, facets: Collection<String>, change: () -> Unit) {
         val started = System.currentTimeMillis()
         change()
-        facets.forEach { events.publishEvent(WorkFieldChangeEvent(store.type, store.id, item, it)) }
+        facets.forEach { events.publishEvent(WorkFieldChangeEvent(store.type, store.id, listOf(item), it)) }
         log.info(
             "{}: an answer on {} of {} written in {} ms",
             store.id,

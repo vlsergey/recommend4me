@@ -37,6 +37,42 @@ Feature: The search of the works by their words and their meaning
       | sk1  | read     |
       | sk2  | read     |
 
+  Scenario: A work's language is told by the whole of its text and answered on as an agent answers, the user's kept
+    The search plugin tells the language of a work's texts of all of them at once as it writes its document, and the
+    work's field of its language is answered on by it where the document says another - "AI", the user's word left as
+    it is; the work's words are stemmed as that language.
+    Given the site "penneda" has the works:
+      | work | title     | authors       |
+      | sz1  | Кузнец    | sz-ann:Ann Ro |
+      | sz2  | Кузница   | sz-ann:Ann Ro |
+    And the user answers on the works of "penneda":
+      | work | field     | value | answer |
+      | sz2  | languages | en    | yes    |
+    And the work "sz1" of "penneda" has the chapters:
+      """
+      Дракон прилетел в деревню на рассвете, и жители проснулись от его рёва. Старый кузнец вышел первым.
+
+      Никто не знал, чего хочет зверь, но все понимали, что сегодня всё изменится навсегда, и прежняя жизнь уже не
+      вернётся, как бы они ни старались её удержать, и кузнецы ковали мечи до самой ночи.
+      """
+    And the work "sz2" of "penneda" has the chapters:
+      """
+      Дракон прилетел в деревню на рассвете, и жители проснулись от его рёва. Старый кузнец вышел первым.
+
+      Никто не знал, чего хочет зверь, но все понимали, что сегодня всё изменится навсегда, и прежняя жизнь уже не
+      вернётся, как бы они ни старались её удержать, и кузнецы ковали мечи до самой ночи.
+      """
+    Then the answers on the work "sz1" of "penneda" are said by:
+      | field     | value | by                            | answer |
+      | languages | ru    | lucene/opennlp-langdetect-183 | yes    |
+    And the answers on the work "sz2" of "penneda" are said by:
+      | field     | value | by       | answer |
+      | languages | en    | the user | yes    |
+    And the search of "penned" by "кузнецами" finds:
+      | work | by    |
+      | sz1  | words |
+      | sz2  | words |
+
   Scenario: A work found by the words of a chapter not read with it is shown with that chapter, its words marked
     Of the chapters of a work, those of the passage nearest to the line by meaning are read with its document; the
     words of the line said together in another are found there, read as the index asks for them.

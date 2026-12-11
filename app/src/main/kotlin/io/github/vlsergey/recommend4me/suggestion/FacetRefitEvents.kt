@@ -87,13 +87,13 @@ internal class FacetRefitEvents(private val refits: FacetRefits, private val sto
     fun answered(event: WorkFieldChangeEvent) {
         val store = stores.source(event.source) ?: return
         val at = Instant.now()
-        val work = store.works.ofItems(store.id, listOf(event.itemId))[event.itemId]
+        val works = store.works.ofItems(store.id, event.itemIds).values.toSet()
         val sources =
-            work
-                ?.let { w -> store.works.itemsOf(listOf(w), stores.typeOf(store.id).sources.map { it.id })[w] }
-                ?.map { it.source }
-                ?.toSet()
-                .orEmpty() + store.id
+            store.works
+                .itemsOf(works, stores.typeOf(store.id).sources.map { it.id })
+                .values
+                .flatMap { items -> items.map { it.source } }
+                .toSet() + store.id
         sources.forEach { source ->
             stores.source(source)?.facetDates?.answered(event.facet, at)
             refits.changed(source, "answer")

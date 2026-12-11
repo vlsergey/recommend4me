@@ -54,7 +54,7 @@ class TrainingTriggers(
     /** The user said what a work has or has not: its features, the user's word over the model's. */
     @EventListener
     fun answered(event: WorkFieldChangeEvent) {
-        heldOuts.forget(event.source, event.itemId)
+        event.itemIds.forEach { heldOuts.forget(event.source, it) }
         recommendations.scheduleRetrain(event.type, "answer")
     }
 

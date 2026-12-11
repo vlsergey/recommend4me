@@ -29,6 +29,40 @@ class AgentAnswers(private val answering: Answering, private val events: Applica
         saidBy: String,
         write: (ValueKey, Boolean) -> Unit,
     ) {
+        if (written(store, item, facet, has, hasNot, saidBy, write))
+            events.publishEvent(WorkFieldChangeEvent(store.type, item.source, listOf(item.id), facet))
+    }
+
+    /**
+     * The answers of the agent [saidBy] on the [facet] of the works of many items of the [store], each the value [has]
+     * of its item — the work's language its texts tell ([io.github.vlsergey.recommend4me.search.ToldLanguages]) —, each
+     * written by [write] as [answer] writes one; the work's models told of them all at once.
+     */
+    fun answerEach(
+        store: SourceStore,
+        facet: String,
+        has: Map<Long, ValueKey>,
+        saidBy: String,
+        write: (Long, ValueKey) -> Unit,
+    ) {
+        val answered = has.filter { (id, value) ->
+            val item = ItemKey(store.id, id)
+            written(store, item, facet, listOf(value), emptyList(), saidBy) { v, _ -> write(id, v) }
+        }
+        if (answered.isNotEmpty())
+            events.publishEvent(WorkFieldChangeEvent(store.type, store.id, answered.keys.toList(), facet))
+    }
+
+    /** The answers of [answer] written, the work's models told nothing yet: whether any was. */
+    private fun written(
+        store: SourceStore,
+        item: ItemKey,
+        facet: String,
+        has: Collection<ValueKey>,
+        hasNot: Collection<ValueKey>,
+        saidBy: String,
+        write: (ValueKey, Boolean) -> Unit,
+    ): Boolean {
         val both = has.toSet() intersect hasNot.toSet()
         require(both.isEmpty()) { "The work of $item is said to have and not to have $both of $facet at once" }
         val own = store.corrections.facetsOf(item.id)
@@ -48,7 +82,7 @@ class AgentAnswers(private val answering: Answering, private val events: Applica
             if (held) emptyMap() else answers.filter { (value, added) -> said[value] != added && value.text !in owners }
         refuseAboveHeld(store, item.id, facet, own, writing)
         writing.forEach { (value, added) -> write(value, added) }
-        if (writing.isNotEmpty()) events.publishEvent(WorkFieldChangeEvent(store.type, item.source, item.id, facet))
+        return writing.isNotEmpty()
     }
 
     /**

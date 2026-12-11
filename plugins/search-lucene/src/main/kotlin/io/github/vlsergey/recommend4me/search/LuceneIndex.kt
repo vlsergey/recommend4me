@@ -78,7 +78,8 @@ class LuceneIndex(private val dir: Path) : AutoCloseable {
         var built = false
         try {
             documents.forEach {
-                next.updateDocuments(idTerm(it.key), documents(it, System.currentTimeMillis()))
+                val made = documents(it, System.currentTimeMillis(), TextLanguages.ofWork(it))
+                next.updateDocuments(idTerm(it.key), made)
                 count++
             }
             commit(next, whole = true)
@@ -104,38 +105,50 @@ class LuceneIndex(private val dir: Path) : AutoCloseable {
     }
 
     /**
-     * The [documents] written, every one, side by side ([sideBySide]: the writer takes documents from many threads at
-     * once, each stemmed as it is put in), those [removed] taken out; committed once.
+     * The [documents] written, those [removed] taken out, into the index and the one being built alike, dated as they
+     * are written, committed once: every document made and put in by a task of its own, the tasks run side by side
+     * ([writing]: the writer takes documents from many threads at once) — the language of its work's texts told of the
+     * whole of them ([TextLanguages.ofWork]) and every text of it stemmed as that one, a document made for each writer,
+     * its words' streams read once —; the languages told the application. Under the [lock] throughout: no writer is
+     * taken away under the tasks.
      */
-    fun update(documents: List<SearchDocument>, removed: Collection<ItemKey>, sideBySide: SideBySide) =
-        write(documents, removed, sideBySide)
+    fun update(documents: List<SearchDocument>, removed: Collection<ItemKey>, writing: IndexWriting) {
+        val told = lock.withLock {
+            val now = System.currentTimeMillis()
+            val writers = listOfNotNull(writer, building)
+            val told =
+                writing.sideBySide(
+                    documents.map { doc ->
+                        {
+                            val language = TextLanguages.ofWork(doc)
+                            writers.forEach { w ->
+                                w.updateDocuments(idTerm(doc.key), documents(doc, now, language))
+                            }
+                            language?.let { doc.key to it }
+                        }
+                    }
+                )
+            taken(writers, removed, documents.isNotEmpty())
+            told.filterNotNull().toMap()
+        }
+        if (told.isNotEmpty()) writing.told(told, TextLanguages.TELLER)
+    }
 
     /** The documents of the items [removed] taken out, of the index being built too. */
     fun remove(removed: Collection<ItemKey>) {
-        write(emptyList(), removed, ONE_BY_ONE)
+        lock.withLock { taken(listOfNotNull(writer, building), removed, false) }
     }
 
     /**
-     * The [documents] written, those [removed] taken out, into the index and the one being built alike, dated as they
-     * are written: every document made and put in by a task of its own, the tasks run by [sideBySide] — a document made
-     * for each writer, its words' streams read once. Under the [lock] throughout: no writer is taken away under the
-     * tasks.
+     * The documents of the items [removed] taken out of the [writers], what was [written] before committed: nothing
+     * committed of nothing changed.
      */
-    private fun write(documents: List<SearchDocument>, removed: Collection<ItemKey>, sideBySide: SideBySide) =
-        lock.withLock {
-            val now = System.currentTimeMillis()
-            val writers = listOfNotNull(writer, building)
-            sideBySide.run(
-                documents.map { doc ->
-                    { writers.forEach { w -> w.updateDocuments(idTerm(doc.key), documents(doc, now)) } }
-                }
-            )
-            writers.forEach { w -> removed.forEach { w.deleteDocuments(idTerm(it)) } }
-            if (documents.isNotEmpty() || removed.isNotEmpty()) {
-                commit(writer)
-                searchers.maybeRefresh()
-            }
-        }
+    private fun taken(writers: List<IndexWriter>, removed: Collection<ItemKey>, written: Boolean) {
+        if (!written && removed.isEmpty()) return
+        writers.forEach { w -> removed.forEach { w.deleteDocuments(idTerm(it)) } }
+        commit(writer)
+        searchers.maybeRefresh()
+    }
 
     /** Runs [action] with a searcher of the index as it is now. */
     fun <T> search(action: (IndexSearcher) -> T): T {
@@ -214,12 +227,6 @@ class LuceneIndex(private val dir: Path) : AutoCloseable {
             w.commit()
         }
 
-        /** The tasks of a writing done one after another, on the caller's thread: of a removal alone. */
-        private val ONE_BY_ONE =
-            object : SideBySide {
-                override fun <T> run(tasks: List<() -> T>): List<T> = tasks.map { it() }
-            }
-
         /** What an item's document is: the term of the documents of items, and their query. */
         val ITEM_TERM = Term(KIND, ITEM)
         private val ITEMS = TermQuery(ITEM_TERM)
@@ -227,7 +234,7 @@ class LuceneIndex(private val dir: Path) : AutoCloseable {
         /** The languages the own words of [doc] are stemmed as ([TextLanguages]), in order. */
         fun languagesOf(doc: SearchDocument): List<String> =
             doc.fields
-                .flatMap { f -> f.values.filter { it.isNotBlank() }.map { TextLanguages.of(it, f, doc) } }
+                .flatMap { f -> f.values.filter { it.isNotBlank() }.map { TextLanguages.of(f, doc) } }
                 .distinct()
                 .sorted()
 
@@ -291,8 +298,8 @@ class LuceneIndex(private val dir: Path) : AutoCloseable {
             )
         }
 
-        /** The documents of an item: of its fields, [written] when. */
-        private fun documents(doc: SearchDocument, written: Long): List<Document> {
+        /** The documents of an item: of its fields, [written] when, its texts [told] written in a language or none. */
+        private fun documents(doc: SearchDocument, written: Long, told: String?): List<Document> {
             val id = doc.key.toString()
             // Every value stemmed as its language: a stream of its own each, of an analyzer that reuses none
             val stemmers = HashMap<String, Analyzer>()
@@ -306,7 +313,7 @@ class LuceneIndex(private val dir: Path) : AutoCloseable {
                         field.values
                             .filter { it.isNotBlank() }
                             .forEach { value ->
-                                val language = TextLanguages.of(value, field, doc).also { used += it }
+                                val language = TextLanguages.of(field, doc, told).also { used += it }
                                 val stream =
                                     stemmers
                                         .getOrPut(language) { Stemmers.analyzer(language, reuse = false) }

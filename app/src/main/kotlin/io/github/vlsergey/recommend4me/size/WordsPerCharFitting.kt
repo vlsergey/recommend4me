@@ -87,7 +87,7 @@ class WordsPerCharFitting(
     fun answered(event: WorkFieldChangeEvent) {
         val s = stores.source(event.source) ?: return
         if (event.facet == StandardLanguages.KEY || event.facet in s.tagFacets)
-            named(event.source, listOf(event.itemId), "answer")
+            named(event.source, event.itemIds, "answer")
     }
 
     /** The tags bound anew: the features of any item may have changed. */

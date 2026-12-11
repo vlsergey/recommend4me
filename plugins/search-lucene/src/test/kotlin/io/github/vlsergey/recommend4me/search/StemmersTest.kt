@@ -1,5 +1,6 @@
 package io.github.vlsergey.recommend4me.search
 
+import io.github.vlsergey.recommend4me.item.ItemKey
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -53,15 +54,27 @@ class StemmersTest {
     }
 
     @Test
-    fun `a long text tells its own language, a short one takes the work's`() {
+    fun `the whole text of a work tells its language, a short one nothing, its texts read as the work's`() {
         val russian =
             "Дракон прилетел в деревню на рассвете, и жители проснулись от его рёва. Старый кузнец вышел первым, " +
-                "держа в руках молот, а за ним потянулись остальные. " +
-                "Никто не знал, чего хочет зверь, но все понимали, что " +
+                "держа в руках молот, а за ним потянулись остальные. "
+        val more =
+            "Никто не знал, чего хочет зверь, но все понимали, что " +
                 "сегодня всё изменится навсегда, и прежняя жизнь уже не вернётся, как бы они ни старались её удержать."
-        assertEquals("ru", TextLanguages.of(russian, "en"))
-        assertEquals("en", TextLanguages.of("Дракон и кузнец", "en"))
-        assertEquals("ru", TextLanguages.of("The dragon", "ru"))
+        fun work(vararg texts: String) =
+            SearchDocument(
+                ItemKey("test", 1),
+                listOf(SearchField("title", "title", 1f, listOf("The Dragon"), naming = true)) +
+                    texts.mapIndexed { n, text -> SearchField("part:$n", "part", 1f, listOf(text), language = "en") },
+                "en",
+            )
+        // Two chapters, neither long enough alone: told of both
+        val long = work(russian, more)
+        assertEquals("ru", TextLanguages.ofWork(long))
+        assertEquals("ru", TextLanguages.of(long.fields[1], long, TextLanguages.ofWork(long)))
+        val short = work("Дракон и кузнец")
+        assertEquals(null, TextLanguages.ofWork(short))
+        assertEquals("en", TextLanguages.of(short.fields[1], short, null))
     }
 
     @Test
