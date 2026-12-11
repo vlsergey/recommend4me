@@ -97,6 +97,15 @@ curl -L -o "data/models/bge-m3-fp16.onnx" https://huggingface.co/Xenova/bge-m3/r
 curl -L -o "data/models/bge-m3-tokenizer.json" https://huggingface.co/Xenova/bge-m3/resolve/main/tokenizer.json
 ```
 
+Its graph is fused once after it is fetched — the operators the CUDA provider has kernels of instead of the export's
+node-by-node attention, a quarter faster and far smaller of the card's memory
+([`plugins/encoder-bge-m3/tools/fuse_bge_m3.py`](plugins/encoder-bge-m3/tools/fuse_bge_m3.py), `pip install
+onnxruntime sympy`):
+
+```bash
+python plugins/encoder-bge-m3/tools/fuse_bge_m3.py
+```
+
 Its ColBERT head (2 MB): the vector of every piece of a text, what the search finds the place of a line in a text by
 (docs/search.md):
 

@@ -21,6 +21,14 @@ import kotlin.math.sqrt
  *
  * No prefixes: bge-m3 reads a query and a passage alike.
  *
+ * THE GRAPH IS READ FUSED: the published export is 2482 nodes, the attention of every layer a dozen reshapes, matrix
+ * products and a softmax; `tools/fuse_bge_m3.py` makes of them the 24 Attention, 48 SkipLayerNormalization and 24
+ * BiasGelu the CUDA provider has kernels of, 204 nodes in all, run once after the model is fetched (README). A batch of
+ * 64 windows of 256 pieces takes 110 ms of an RTX 5080 instead of 139, one of 16 of 512 — 57 instead of 80, and the
+ * memory a run takes falls with it. The vectors move in their last digits alone (the cosine of a window's vector with
+ * its own before: 0.99996 at worst), as the half precision moves them anyway: what is kept is not encoded again. An
+ * unfused file is read as well, only slower.
+ *
  * A TEXT IS READ WHOLE, in one pass, as far as the [LONGEST] pieces bge-m3 was trained to read of one text: its vector
  * the first piece's of that pass (owner, 2026-11-27: a description is one vector, not the mean of its windows). Only a
  * chapter is read in windows ([encodeWindows]): a scene the search finds, not the chapter's mean.
@@ -203,11 +211,12 @@ class BgeM3Encoder(private val onnx: Onnx) : TextEncoder {
         internal const val SCENE_STEP = SCENE_ROOM / 2
 
         /**
-         * What a run of bge-m3 takes of the card beyond its weights, measured of the graph (`BgeM3RunMemoryTest`): 4.1
-         * GB of one text of 8192 pieces, 1.3 GB of 64 windows of 512 — the attention of its 16 heads in half precision,
-         * kept twice, is 64 bytes a pair of pieces, the rest 9 KB a piece.
+         * What a run of bge-m3 takes of the card beyond its weights, measured of the fused graph
+         * (`BgeM3RunMemoryTest`): 36 KB a piece, whatever the row's length — 578 MB of 64 windows of 256, 1.1 GB of 64
+         * of 512, 285 MB of one text of 8192. Nothing a pair of pieces: the fused attention never holds the scores of
+         * every pair at once, where the graph as PyTorch exported it took 64 bytes of each and 4.1 GB of that one text.
          */
-        private val MEMORY = RunMemory(fixed = 64L shl 20, perPiece = 9L shl 10, perPair = 64)
+        private val MEMORY = RunMemory(fixed = 64L shl 20, perPiece = 36L shl 10, perPair = 0)
 
         /**
          * The batches of the windows: of 64 on the card, as the room lets; of 8 on the processor, of no more than so
