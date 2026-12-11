@@ -25,7 +25,9 @@ class Unread(val holds: (name: String, query: Query) -> Boolean, val texts: (Lis
  * The fields of the document named alone ([unread]: the chapters of a card) are looked into last, as the least weighty,
  * and only where the index holds the words of the item in them: their texts read [UNREAD_AT_ONCE] at a time, till one
  * has them — a work's chapters are megabytes. The words apart are looked for in them only when [apartInUnread]: a work
- * found by meaning is shown with its passage, not with its words apart.
+ * found by meaning is shown with its passage, not with its words apart. The one word of a line is no words apart: a
+ * work whose chapter holds it is shown with it, whatever passage is nearest by meaning (2026-12-11: a work found by the
+ * word of its chapter was shown by meaning, or by its words, as the passages of the other works fell).
  */
 internal class WorkSnippet(
     terms: List<String>,
@@ -57,7 +59,8 @@ internal class WorkSnippet(
         if (parts.isEmpty()) return null
         val together =
             if (all.size <= 1) null else (inRead(::near) ?: inUnread(::near))?.let { (f, s) -> Triple(f, s, true) }
-        val apart = inRead(::apart) ?: if (apartInUnread) inUnread(::apart) else null
+        // A line of one word: that word found is the whole of the match, never words apart, wherever it stands
+        val apart = inRead(::apart) ?: if (apartInUnread || all.size <= 1) inUnread(::apart) else null
         return together ?: apart?.let { (f, s) -> Triple(f, s, all.size <= 1) }
     }
 
