@@ -158,13 +158,13 @@ class LuceneSearchTest {
     fun `the index is kept between the runs, the documents written again opened as they were left`() {
         val dir = Files.createTempDirectory("search")
         LuceneIndex(dir.resolve("types").resolve("books").resolve("search-index")).use { index ->
-            index.update(documents, emptyList())
+            index.update(documents, emptyList(), Threads)
             index.search { searcher -> assertEquals(3, index.items(searcher)) }
         }
         // Another run: the index opened again as it was left, a changed work written again, the others taken out
         LuceneIndex(dir.resolve("types").resolve("books").resolve("search-index")).use { index ->
             val changed = listOf(documents[0], doc(2, "Beach Night", "Somebody", "The night at the beach."))
-            index.update(changed, documents.map { it.key } - changed.map { it.key }.toSet())
+            index.update(changed, documents.map { it.key } - changed.map { it.key }.toSet(), Threads)
             index.search { searcher -> assertEquals(2, index.items(searcher)) }
         }
         LuceneSearch(dir).use { search ->
@@ -179,11 +179,11 @@ class LuceneSearchTest {
             search.rebuild("books", documents.take(1).asSequence())
             val added = doc(9, "Lighthouse Keeper", "Nobody", "A quiet game about a lighthouse.")
             val before = System.currentTimeMillis()
-            search.update("books", listOf(added), emptyList())
+            search.update("books", listOf(added), emptyList(), Threads)
             val found = search.search("books", "lighthouse", "en", context)
             assertEquals(listOf(9L), found.keys.map { it.id })
             assertTrue(found.written.getValue(added.key) >= before)
-            search.update("books", emptyList(), listOf(ItemKey("test", 9)))
+            search.update("books", emptyList(), listOf(ItemKey("test", 9)), Threads)
             assertTrue(search.search("books", "lighthouse", "en", context).keys.isEmpty())
         }
     }

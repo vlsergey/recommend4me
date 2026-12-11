@@ -103,30 +103,39 @@ class LuceneIndex(private val dir: Path) : AutoCloseable {
         return count
     }
 
-    /** The [documents] written, every one, those [removed] taken out. */
-    fun update(documents: List<SearchDocument>, removed: Collection<ItemKey>) = write(documents, removed)
+    /**
+     * The [documents] written, every one, side by side ([sideBySide]: the writer takes documents from many threads at
+     * once, each stemmed as it is put in), those [removed] taken out; committed once.
+     */
+    fun update(documents: List<SearchDocument>, removed: Collection<ItemKey>, sideBySide: SideBySide) =
+        write(documents, removed, sideBySide)
 
     /** The documents of the items [removed] taken out, of the index being built too. */
     fun remove(removed: Collection<ItemKey>) {
-        write(emptyList(), removed)
+        write(emptyList(), removed, ONE_BY_ONE)
     }
 
     /**
-     * The [documents] written, those [removed] taken out, into the index and the one being built alike: each made once,
-     * dated as it is written.
+     * The [documents] written, those [removed] taken out, into the index and the one being built alike, dated as they
+     * are written: every document made and put in by a task of its own, the tasks run by [sideBySide] — a document made
+     * for each writer, its words' streams read once. Under the [lock] throughout: no writer is taken away under the
+     * tasks.
      */
-    private fun write(documents: List<SearchDocument>, removed: Collection<ItemKey>) = lock.withLock {
-        val now = System.currentTimeMillis()
-        val written = documents.map { doc -> doc.key to documents(doc, now) }
-        listOfNotNull(writer, building).forEach { w ->
-            written.forEach { (key, docs) -> w.updateDocuments(idTerm(key), docs) }
-            removed.forEach { w.deleteDocuments(idTerm(it)) }
+    private fun write(documents: List<SearchDocument>, removed: Collection<ItemKey>, sideBySide: SideBySide) =
+        lock.withLock {
+            val now = System.currentTimeMillis()
+            val writers = listOfNotNull(writer, building)
+            sideBySide.run(
+                documents.map { doc ->
+                    { writers.forEach { w -> w.updateDocuments(idTerm(doc.key), documents(doc, now)) } }
+                }
+            )
+            writers.forEach { w -> removed.forEach { w.deleteDocuments(idTerm(it)) } }
+            if (documents.isNotEmpty() || removed.isNotEmpty()) {
+                commit(writer)
+                searchers.maybeRefresh()
+            }
         }
-        if (written.isNotEmpty() || removed.isNotEmpty()) {
-            commit(writer)
-            searchers.maybeRefresh()
-        }
-    }
 
     /** Runs [action] with a searcher of the index as it is now. */
     fun <T> search(action: (IndexSearcher) -> T): T {
@@ -204,6 +213,12 @@ class LuceneIndex(private val dir: Path) : AutoCloseable {
             w.setLiveCommitData(mapOf(FORMAT_KEY to FORMAT.toString(), WHOLE_KEY to made).entries)
             w.commit()
         }
+
+        /** The tasks of a writing done one after another, on the caller's thread: of a removal alone. */
+        private val ONE_BY_ONE =
+            object : SideBySide {
+                override fun <T> run(tasks: List<() -> T>): List<T> = tasks.map { it() }
+            }
 
         /** What an item's document is: the term of the documents of items, and their query. */
         val ITEM_TERM = Term(KIND, ITEM)

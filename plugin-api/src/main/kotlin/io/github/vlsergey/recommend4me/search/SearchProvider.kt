@@ -207,9 +207,15 @@ interface SearchProvider : NameCounting {
 
     /**
      * The [documents] of the items whose data changed since they were written brought into the index, every one written
-     * — what changed is told by its dates, the application's —, [removed] taken out.
+     * — what changed is told by its dates, the application's —, [removed] taken out — the documents made and written
+     * side by side on the application's threads ([sideBySide]), committed once.
      */
-    fun update(contentType: String, documents: List<SearchDocument>, removed: Collection<ItemKey>)
+    fun update(
+        contentType: String,
+        documents: List<SearchDocument>,
+        removed: Collection<ItemKey>,
+        sideBySide: SideBySide,
+    )
 
     /** The documents of the items [removed] taken out of the index: nothing is written. */
     fun remove(contentType: String, removed: Collection<ItemKey>)

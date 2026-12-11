@@ -1,8 +1,8 @@
 package io.github.vlsergey.recommend4me.search
 
 import java.util.Locale
-import opennlp.tools.langdetect.LanguageDetectorME
 import opennlp.tools.langdetect.LanguageDetectorModel
+import opennlp.tools.langdetect.ThreadSafeLanguageDetectorME
 
 /**
  * THE LANGUAGE A TEXT IS STEMMED AS ([Stemmers]): a text long enough to tell its own — of [LONG_WORDS] words and more,
@@ -19,12 +19,15 @@ object TextLanguages {
     /** The characters of a text its language is told by: a few paragraphs, more than the detector needs. */
     const val SAMPLE = 1_000
 
-    /** The detector, its model read once for the process: the model is the plugin's, not data. */
-    private val detector: LanguageDetectorME by lazy {
+    /**
+     * The detector, its model read once for the process: the model is the plugin's, not data. Of many threads at once —
+     * the documents written side by side ([LuceneIndex.update]) —: a detector of its own for each thread.
+     */
+    private val detector: ThreadSafeLanguageDetectorME by lazy {
         val model =
             TextLanguages::class.java.classLoader.getResourceAsStream(MODEL)?.use { LanguageDetectorModel(it) }
                 ?: error("No model of the languages: $MODEL")
-        LanguageDetectorME(model)
+        ThreadSafeLanguageDetectorME(model)
     }
 
     /** The detector's codes (ISO 639-3) to the stemmers' (ISO 639-1). */

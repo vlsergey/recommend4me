@@ -1,6 +1,7 @@
 package io.github.vlsergey.recommend4me.search
 
 import io.github.vlsergey.recommend4me.api.model.WorkScope
+import io.github.vlsergey.recommend4me.background.Background
 import io.github.vlsergey.recommend4me.plugin.Plugins
 import io.github.vlsergey.recommend4me.source.Stores
 import io.github.vlsergey.recommend4me.source.TypeStore
@@ -41,6 +42,7 @@ class WorkTexts(
     private val tasks: Tasks,
     private val lists: ListIndexes,
     private val sweeps: StageSweeps,
+    background: Background,
 ) : StageWork {
     override val stage
         get() = STAGE
@@ -48,7 +50,7 @@ class WorkTexts(
     override val kind
         get() = KIND
 
-    private val sources = SourceCatchUp(documents)
+    private val sources = SourceCatchUp(documents, background)
 
     // What the last run of the application left undone of it: planned again by the queue at its start, from where it
     // was to go on
@@ -120,11 +122,7 @@ class WorkTexts(
         items: List<TakenWork>,
     ) {
         val started = System.currentTimeMillis()
-        val written =
-            items.groupBy({ it.key.source }, { it.key }).entries.sumOf { (source, keys) ->
-                val s = type.source(source) ?: return@sumOf 0
-                sources.written(provider, type.id, s, keys)
-            }
+        val written = sources.written(provider, type, items.map { it.key })
         sweeps.done(STAGE, type.id, scope, items.map { it.key })
         index.commit()
         log.info(

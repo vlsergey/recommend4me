@@ -1,50 +1,61 @@
 package io.github.vlsergey.recommend4me.search
 
+import io.github.vlsergey.recommend4me.background.Background
 import io.github.vlsergey.recommend4me.item.ItemKey
-import io.github.vlsergey.recommend4me.source.SourceStore
+import io.github.vlsergey.recommend4me.source.TypeStore
 import org.slf4j.LoggerFactory
 
 private val log = LoggerFactory.getLogger(SourceCatchUp::class.java)
 
 /**
- * THE WORKS OF A SOURCE WRITTEN SINCE THEY WERE INDEXED, BROUGHT INTO THE INDEX: a chunk at a time — the chapters and
- * the vectors of thousands of works, a new encoder's, are not held at once —, every one's document made and written:
- * the works are those whose data changed since, as their dates tell ([WorkTexts]). Of the site's and the user's values
- * alone: no refit of the models touches the index of the search.
+ * THE WORKS WRITTEN SINCE THEY WERE INDEXED, BROUGHT INTO THE INDEX: of a turn ([WorkTexts.PORTION]), the documents of
+ * every source's works made — read in a batch per source — and written into the index in one writing, committed once
+ * (owner, 2026-12-11: "a commit is desirable one per batch"; of eight sources, eight commits and their syncs to the
+ * disk were a second of a turn), each document stemmed and put in on a thread of its own, [THREADS] side by side
+ * (owner: "every document can be processed apart, in parallel on 16 threads"): the works are those whose data changed
+ * since, as their dates tell ([WorkTexts]). Of the site's and the user's values alone: no refit of the models touches
+ * the index of the search.
  */
-internal class SourceCatchUp(private val documents: SearchDocuments) {
-    /** The works [keys] of the source [s] brought into the index of the type [typeId]; how many were written. */
-    fun written(provider: SearchProvider, typeId: String, s: SourceStore, keys: List<ItemKey>): Int {
+internal class SourceCatchUp(private val documents: SearchDocuments, private val background: Background) {
+    /** The threads the documents are written on, lent the plugin for the time of a writing. */
+    private val threads =
+        object : SideBySide {
+            override fun <T> run(tasks: List<() -> T>): List<T> = background.sideBySide(NAME, THREADS, tasks)
+        }
+
+    /** The works [keys] of the sources of the [type] brought into its index of the search; how many were written. */
+    fun written(provider: SearchProvider, type: TypeStore, keys: List<ItemKey>): Int {
         val started = System.currentTimeMillis()
-        val hierarchies = s.hierarchies()
-        // Where the time goes, told in the log: the documents made, the rest the index's
-        var making = 0L
-        val written =
-            keys.chunked(CHUNK).sumOf { chunk ->
-                val made = System.currentTimeMillis()
-                val docs = documents.documents(s, chunk.map { it.id }, models = false, hierarchies = hierarchies)
-                making += System.currentTimeMillis() - made
-                // A work of no item any more: taken out
-                provider.update(typeId, docs.values.toList(), chunk.filter { it !in docs })
-                docs.size
+        val docs = ArrayList<SearchDocument>()
+        // A work of no item any more: taken out
+        val gone = ArrayList<ItemKey>()
+        keys
+            .groupBy { it.source }
+            .forEach { (source, ofSource) ->
+                val s = type.source(source) ?: return@forEach
+                val made = documents.documents(s, ofSource.map { it.id }, models = false, hierarchies = s.hierarchies())
+                docs += made.values
+                gone += ofSource.filter { it !in made }
             }
+        // Where the time goes, told in the log: the documents made, then written
+        val made = System.currentTimeMillis()
+        provider.update(type.id, docs, gone, threads)
         log.info(
-            "{}: {} works brought into the index of the search in {} ms: the documents made {}",
-            s.id,
+            "{}: {} works brought into the index of the search in {} ms: the documents made {}, written {}",
+            type.id,
             keys.size,
             System.currentTimeMillis() - started,
-            making,
+            made - started,
+            System.currentTimeMillis() - made,
         )
-        return written
+        return docs.size
     }
 
     private companion object {
-        /**
-         * The works indexed again at a time, a commit of the index of the search each — with its sync to the disk —: a
-         * turn's ([WorkTexts.PORTION]) of a source at once, one commit a turn, not one for every half of it (of a
-         * thousand works of ficbook, the commits took a fifteenth of the turn, 2026-11-27). Memory too: the chapters of
-         * so many works held at once.
-         */
-        const val CHUNK = WorkTexts.PORTION
+        /** The threads a writing's documents are stemmed and put in on (owner, 2026-12-11: "on 16 threads"). */
+        const val THREADS = 16
+
+        /** The name of those threads. */
+        const val NAME = "search-documents"
     }
 }
