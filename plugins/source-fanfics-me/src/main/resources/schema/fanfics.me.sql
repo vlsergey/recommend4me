@@ -1,3 +1,4 @@
+-- version 4
 -- WHAT FANFICS.ME'S MIGRATIONS (db/fanfics.me) LEAVE on the application's schema of a source's file: a new file made so at
 -- once, their history begun at the last of them (Database.pluginsMade) — their migrations of the data of older files
 -- never run on it. A new migration of db/fanfics.me changes this file too.

@@ -1,3 +1,4 @@
+-- version 4
 -- WHAT AFF'S MIGRATIONS (db/aff) LEAVE on the application's schema of a source's file: a new file made so at
 -- once, their history begun at the last of them (Database.pluginsMade) — their migrations of the data of older files
 -- never run on it. A new migration of db/aff changes this file too.

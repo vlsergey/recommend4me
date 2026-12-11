@@ -1,3 +1,4 @@
+-- version 9
 -- WHAT FICBOOK'S MIGRATIONS (db/ficbook) LEAVE on the application's schema of a source's file: a new file made so at
 -- once, their history begun at the last of them (Database.pluginsMade) — their migrations of the data of older files
 -- never run on it (2026-12-05: V4 and V5 read the HTML of the kept pages from the column V62 of the application's

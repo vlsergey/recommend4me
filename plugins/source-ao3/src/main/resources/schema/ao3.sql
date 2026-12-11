@@ -1,3 +1,4 @@
+-- version 6
 -- WHAT AO3'S MIGRATIONS (db/ao3) LEAVE on the application's schema of a source's file: a new file made so at
 -- once, their history begun at the last of them (Database.pluginsMade) — their migrations of the data of older files
 -- never run on it. A new migration of db/ao3 changes this file too.

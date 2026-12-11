@@ -1,3 +1,4 @@
+-- version 5
 -- WHAT F95ZONE'S MIGRATIONS (db/f95zone) LEAVE on the application's schema of a source's file: a new file made so at
 -- once, their history begun at the last of them (Database.pluginsMade) — their migrations of the data of older files
 -- never run on it. A new migration of db/f95zone changes this file too.

@@ -8,6 +8,7 @@ import java.nio.file.Path
 import java.sql.DriverManager
 import java.util.concurrent.TimeUnit
 import org.flywaydb.core.Flyway
+import org.flywaydb.core.api.MigrationVersion
 import org.flywaydb.core.api.migration.JavaMigration
 import org.h2.engine.SessionLocal
 import org.h2.jdbc.JdbcConnection
@@ -96,58 +97,48 @@ class Database(
         beforeMigrations(dsl)
         val own = listOf("classpath:db/$kind")
         val fresh = bySchema && Schema.empty(dsl)
-        if (fresh) made(kind, own, classLoader)
-        migrate(own, "flyway_schema_history", classLoader, shared = false)
-        if (pluginMigrations.isNotEmpty()) {
-            val made = if (fresh) pluginsMade(pluginMigrations, classLoader) else null
-            migrate(pluginMigrations, PLUGIN_HISTORY, classLoader, shared = true, from = made)
-        }
+        if (!(fresh && made(kind, classLoader))) migrate(own, "flyway_schema_history", classLoader, shared = false)
+        if (pluginMigrations.isNotEmpty() && !(fresh && pluginsMade(pluginMigrations, classLoader)))
+            migrate(pluginMigrations, PLUGIN_HISTORY, classLoader, shared = true)
     }
 
     /**
      * The tables of the plugins of a new file made by their schemas at once — of every location `classpath:db/<name>`
      * of their migrations, `schema/<name>.sql`: what those migrations leave on the application's schema —, their
-     * history begun at the last of them, as of the application's own ([made]): a migration of the data an older file
-     * kept never runs on a new one (2026-11-30: f95zone's V2, of a column the application no longer has, failed every
-     * new file of it). The migrations run as before where a plugin has no schema.
+     * history begun at the last of them ([Schema.history]), with no Flyway: a migration of the data an older file kept
+     * never runs on a new one (2026-11-30: f95zone's V2, of a column the application no longer has, failed every new
+     * file of it). False where a plugin has no schema: its migrations run as before.
      */
-    private fun pluginsMade(locations: List<String>, classLoader: ClassLoader): String? {
-        val scripts = locations.mapNotNull {
-            classLoader.getResource("schema/${it.substringAfterLast('/')}.sql")?.readText()
+    private fun pluginsMade(locations: List<String>, classLoader: ClassLoader): Boolean {
+        val scripts = locations.map {
+            val name = it.substringAfterLast('/')
+            name to (classLoader.getResource("schema/$name.sql")?.readText() ?: return false)
         }
         val last =
-            flyway(locations, PLUGIN_HISTORY, classLoader, shared = true)
-                .load()
-                .info()
-                .all()
-                .mapNotNull { it.version }
-                .maxOrNull()
-                ?.takeIf { scripts.size == locations.size } ?: return null
-        scripts.forEach { Schema.run(pool, it) }
+            scripts
+                .map { (name, script) -> Schema.versionOf(script) ?: error("schema/$name.sql names no version") }
+                .maxBy { MigrationVersion.fromVersion(it) }
+        Schema.run(
+            pool,
+            scripts.joinToString("\n") { it.second } +
+                "\n" +
+                Schema.history(PLUGIN_HISTORY, last, "schema of the plugins"),
+        )
         log.info("{}: the plugins' tables made by their schemas, at version {}", name, last)
-        return last.version
+        return true
     }
 
     /**
-     * A new file made by the schema of its [kind] ([Schema]) at once, its history of the migrations of [locations]
-     * begun at the last of them: those to come are applied as to any file.
+     * A new file made by the schema of its [kind] ([Schema]) at once, its history of the migrations begun at the
+     * version the schema names ([Schema.history]), with no Flyway: those to come are applied as to any file. False of a
+     * kind of no schema.
      */
-    private fun made(kind: String, locations: List<String>, classLoader: ClassLoader) {
-        val script = Schema.of(kind, classLoader, placeholders) ?: return
-        val last =
-            flyway(locations, "flyway_schema_history", classLoader, shared = false)
-                .load()
-                .info()
-                .all()
-                .mapNotNull { it.version }
-                .maxOrNull() ?: return
-        Schema.run(pool, script)
-        flyway(locations, "flyway_schema_history", classLoader, shared = false)
-            .baselineVersion(last)
-            .baselineDescription("schema/$kind.sql")
-            .load()
-            .baseline()
-        log.info("{}: made by its schema, at version {}", name, last)
+    private fun made(kind: String, classLoader: ClassLoader): Boolean {
+        val script = Schema.of(kind, classLoader, placeholders) ?: return false
+        val version = Schema.versionOf(script) ?: error("schema/$kind.sql names no version")
+        Schema.run(pool, script + "\n" + Schema.history("flyway_schema_history", version, "schema/$kind.sql"))
+        log.info("{}: made by its schema, at version {}", name, version)
+        return true
     }
 
     /**
@@ -160,13 +151,8 @@ class Database(
         table: String,
         classLoader: ClassLoader,
         shared: Boolean,
-        /**
-         * The version the history begins at: the last the plugins' schemas made ([pluginsMade]); none, before the
-         * first.
-         */
-        from: String? = null,
     ) {
-        val result = flyway(locations, table, classLoader, shared).baselineVersion(from ?: "0").load().migrate()
+        val result = flyway(locations, table, classLoader, shared).baselineVersion("0").load().migrate()
         if (result.migrationsExecuted > 0)
             log.info("{}: {} migrations of {} applied", name, result.migrationsExecuted, locations)
     }

@@ -41,12 +41,15 @@ class SchemaTest {
         chained.forEach { (kind, script) ->
             Database(kind, folder.resolve("made-$kind"), kind, placeholders = PLACEHOLDERS, code = code(kind)).use {
                 // The same statements: H2 writes the constraints in the order it numbered them
-                assertEquals(script.lines().sorted(), script(it.dsl).lines().sorted(), kind)
+                assertEquals(statements(script), script(it.dsl).lines().sorted(), kind)
             }
         }
     }
 
-    /** The script of a file of the [kind] made by every migration since the first. */
+    /**
+     * The script of a file of the [kind] made by every migration since the first, its first line the version of the
+     * last of them ([Schema.versionLine]).
+     */
     private fun chained(kind: String): String =
         Database(
                 kind,
@@ -56,7 +59,7 @@ class SchemaTest {
                 code = code(kind),
                 bySchema = false,
             )
-            .use { script(it.dsl) }
+            .use { Schema.versionLine(lastVersion(it.dsl, "flyway_schema_history")) + script(it.dsl) }
 
     /** The store of the texts the migration of the source's texts moves them into: one, opened once. */
     private val parts by lazy { PartStore(folder.resolve("parts")) }
@@ -69,6 +72,16 @@ class SchemaTest {
     internal companion object {
         /** The placeholders kept as they are: the script writes them with their values when a file is made. */
         val PLACEHOLDERS = mapOf("source" to "\${source}")
+
+        /** The statements of a [script] of a schema, sorted, its line of the version left out. */
+        fun statements(script: String): List<String> = script.lines().filter { Schema.versionOf(it) == null }.sorted()
+
+        /** The version of the last migration the history [table] of [db] holds. */
+        fun lastVersion(db: DSLContext, table: String): String =
+            db.fetchValue(
+                "SELECT \"version\" FROM \"$table\" WHERE \"version\" IS NOT NULL ORDER BY \"installed_rank\" DESC " +
+                    "FETCH FIRST ROW ONLY"
+            ) as String
 
         /**
          * The schema of a database as H2 writes it: its tables, keys, indexes and sequences, the rows its migrations

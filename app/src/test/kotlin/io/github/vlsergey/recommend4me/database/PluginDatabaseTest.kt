@@ -1,5 +1,6 @@
 package io.github.vlsergey.recommend4me.database
 
+import db.plugin.PluginCodeMigration
 import io.github.vlsergey.recommend4me.BaseTest
 import io.github.vlsergey.recommend4me.plugin.PluginDatabase
 import java.net.JarURLConnection
@@ -21,6 +22,8 @@ import org.springframework.beans.factory.annotation.Autowired
 class PluginDatabaseTest : BaseTest() {
     @Autowired lateinit var declared: List<PluginDatabase>
 
+    @Autowired lateinit var databases: Databases
+
     @TempDir lateinit var folder: Path
 
     @Test
@@ -29,12 +32,13 @@ class PluginDatabaseTest : BaseTest() {
         val wrong = declared.flatMap { d ->
             val plugin = pluginFolder(d.name)
             val chained =
-                Database(d.name, folder.resolve("chained-${d.name}"), d.name, bySchema = false).use {
-                    SchemaTest.script(it.dsl) to SchemaDocsTest().diagram(it.dsl)
+                Database(d.name, folder.resolve("chained-${d.name}"), d.name, code = code(d), bySchema = false).use {
+                    Schema.versionLine(SchemaTest.lastVersion(it.dsl, "flyway_schema_history")) +
+                        SchemaTest.script(it.dsl) to SchemaDocsTest().diagram(it.dsl)
                 }
             Database(d.name, folder.resolve("made-${d.name}"), d.name).use {
                 // The same statements: H2 writes the constraints in the order it numbered them
-                if (SchemaTest.script(it.dsl).lines().sorted() != chained.first.lines().sorted())
+                if (SchemaTest.script(it.dsl).lines().sorted() != SchemaTest.statements(chained.first))
                     fail("A new file of ${d.name} made by its schema is not as its migrations leave it")
             }
             listOfNotNull(
@@ -44,6 +48,10 @@ class PluginDatabaseTest : BaseTest() {
         }
         if (wrong.isNotEmpty()) fail("Not as the plugins' migrations make them, written anew, commit them: $wrong")
     }
+
+    /** The migrations of [d] written in code, as the application gives them ([Databases]). */
+    private fun code(d: PluginDatabase) =
+        d.migrations.map { PluginCodeMigration(it, databases.dictionaries.dsl, folder.resolve("data")) }
 
     /** The [file] as [made] makes it of what it holds; written so, and named, when it is not. */
     private fun written(file: Path, made: (String) -> String): Path? {
