@@ -8,10 +8,12 @@ import opennlp.tools.langdetect.ThreadSafeLanguageDetectorME
 /**
  * THE LANGUAGE A WORK'S TEXTS ARE STEMMED AS ([Stemmers]): told of the whole of them at once as a work's is written
  * (owner, 2026-12-11: "the language of a work is told automatically at once of the whole work: as much text as there
- * is, so much is fed to the detector") — Apache OpenNLP's detector of 103 languages, of every [CHUNK] characters of
- * every text and chapter, each's chances weighed by its length — and told the application, which answers on the work's
- * language where it says another ([IndexWriting.told]); a work of fewer than [LONG_WORDS] words tells nothing sure, nor
- * one of a language no stemmer is known of: its texts stemmed as its field or its description says it is written
+ * is, so much is fed to the detector") — Apache OpenNLP's detector of 103 languages, of [CHUNK] characters after
+ * [CHUNK] of its texts and chapters in their order, each's chances weighed by its length, till the language is sure
+ * ([SURE]: owner, 2026-12-11, the whole of every work read took 82 % of writing the index, 6.5 hours of it) — and told
+ * the application, which answers on the work's language where it says another ([IndexWriting.told]); a work of fewer
+ * than [LONG_WORDS] words tells nothing sure, nor one of a language no stemmer is known of: its texts stemmed as its
+ * field or its description says it is written
  * ([io.github.vlsergey.recommend4me.contenttype.StandardLanguages.DESCRIPTION]).
  */
 object TextLanguages {
@@ -23,6 +25,12 @@ object TextLanguages {
 
     /** The characters the detector is given at once: a chapter whole is a megabyte. */
     private const val CHUNK = 10_000
+
+    /** The fewest pieces of [CHUNK] characters a language is sure by, if the text has them. */
+    private const val SURE_AFTER = 3
+
+    /** The share of the weight of the pieces read the likeliest language has when it is sure: no more is read. */
+    private const val SURE = 0.95
 
     /**
      * The detector, its model read once for the process: the model is the plugin's, not data. Of many threads at once —
@@ -47,18 +55,25 @@ object TextLanguages {
         val texts = doc.fields.filter { !it.list && !it.naming }.flatMap { it.values }.filter { it.isNotBlank() }
         if (words(texts) < LONG_WORDS) return null
         val weights = HashMap<String, Double>()
+        var read = 0
+        for (piece in pieces(texts)) {
+            val length = piece.length.toDouble()
+            detector.predictLanguages(piece).forEach { weights.merge(it.lang, it.confidence * length, Double::plus) }
+            if (++read >= SURE_AFTER && weights.values.max() >= SURE * weights.values.sum()) break
+        }
+        return weights.maxByOrNull { it.value }?.key?.let(BY_THREE::get)?.takeIf { it in StandardLanguages.NAMES }
+    }
+
+    /** The [texts] in pieces of [CHUNK] characters at most, in their order, each cut as it is wanted. */
+    private fun pieces(texts: List<String>): Sequence<CharSequence> = sequence {
         texts.forEach { text ->
             var from = 0
             while (from < text.length) {
                 val to = minOf(text.length, from + CHUNK)
-                val length = (to - from).toDouble()
-                detector.predictLanguages(text.subSequence(from, to)).forEach {
-                    weights.merge(it.lang, it.confidence * length, Double::plus)
-                }
+                yield(text.subSequence(from, to))
                 from = to
             }
         }
-        return weights.maxByOrNull { it.value }?.key?.let(BY_THREE::get)?.takeIf { it in StandardLanguages.NAMES }
     }
 
     /**

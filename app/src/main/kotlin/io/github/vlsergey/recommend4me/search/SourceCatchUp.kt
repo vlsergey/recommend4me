@@ -2,6 +2,7 @@ package io.github.vlsergey.recommend4me.search
 
 import io.github.vlsergey.recommend4me.background.Background
 import io.github.vlsergey.recommend4me.item.ItemKey
+import io.github.vlsergey.recommend4me.source.SourceStore
 import io.github.vlsergey.recommend4me.source.TypeStore
 import org.slf4j.LoggerFactory
 
@@ -11,7 +12,7 @@ private val log = LoggerFactory.getLogger(SourceCatchUp::class.java)
  * THE WORKS WRITTEN SINCE THEY WERE INDEXED, BROUGHT INTO THE INDEX: of a turn ([WorkTexts.PORTION]), the documents of
  * every source's works made — read in a batch per source — and written into the index in one writing, committed once
  * (owner, 2026-12-11: "a commit is desirable one per batch"; of eight sources, eight commits and their syncs to the
- * disk were a second of a turn), each document stemmed and put in on a thread of its own, [THREADS] side by side
+ * disk were a second of a turn), each document made, stemmed and put in on a thread of its own, [THREADS] side by side
  * (owner: "every document can be processed apart, in parallel on 16 threads"): the works are those whose data changed
  * since, as their dates tell ([WorkTexts]); the language the plugin tells of each work's whole text answered on where
  * the document says another ([ToldLanguages]). Of the site's and the user's values alone: no refit of the models
@@ -44,7 +45,7 @@ internal class SourceCatchUp(
             .groupBy { it.source }
             .forEach { (source, ofSource) ->
                 val s = type.source(source) ?: return@forEach
-                val made = documents.documents(s, ofSource.map { it.id }, models = false, hierarchies = s.hierarchies())
+                val made = madeSideBySide(s, ofSource.map { it.id })
                 docs += made.values
                 gone += ofSource.filter { it !in made }
             }
@@ -60,6 +61,22 @@ internal class SourceCatchUp(
             System.currentTimeMillis() - made,
         )
         return docs.size
+    }
+
+    /**
+     * The documents of the works [ids] of [s] made side by side too, [THREADS] parts of them: each part's chapters read
+     * and its values named in a batch of its own.
+     */
+    private fun madeSideBySide(s: SourceStore, ids: List<Long>): Map<ItemKey, SearchDocument> {
+        val hierarchies = s.hierarchies()
+        val parts = ids.chunked((ids.size + THREADS - 1) / THREADS)
+        return background
+            .sideBySide(
+                NAME,
+                THREADS,
+                parts.map { part -> { documents.documents(s, part, models = false, hierarchies = hierarchies) } },
+            )
+            .fold(emptyMap()) { all, some -> all + some }
     }
 
     private companion object {
