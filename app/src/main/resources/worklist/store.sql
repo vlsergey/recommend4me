@@ -45,7 +45,7 @@ CREATE TABLE item (
     fields_done BIGINT,
     manners_done BIGINT,
     predicted_done BIGINT,
-    texts_done BIGINT
+    content_full_text_indexing_done BIGINT
 );
 
 -- The values of every filter facet of an item, of its authors and of the site's fandoms, by the facet's filter id, as

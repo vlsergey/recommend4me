@@ -25,14 +25,14 @@ import org.springframework.stereotype.Component
 private val log = LoggerFactory.getLogger(WorkTexts::class.java)
 
 /**
- * THE DOCUMENTS OF THE SEARCH OF THE WORKS — THE STAGE [WorkStage.TEXTS] ([StageSweeps]; docs/computations.md, 9 and
- * 10): of the works whose data, answers or chapters changed past its mark — what is searched by meaning, the full-text
- * vectors of the windows, is not in the documents, and waited for by none —; a task of the marked and rated works, and
- * one of the others after every other task, a [PORTION] of them a turn ([turn]) — the highest expected first, from
- * where the last turn left —: their documents brought into the search plugin's index ([SourceCatchUp]: of the site's
- * and the user's values alone, every work taken written again), every one marked done. An index of the plugin not of
- * its format, or never brought to every work ([SearchProvider.current]), is made anew empty as the task begins, and
- * every work's document written again since.
+ * THE DOCUMENTS OF THE SEARCH OF THE WORKS — THE STAGE [WorkStage.CONTENT_FULL_TEXT_INDEXING] ([StageSweeps];
+ * docs/computations.md, 9 and 10): of the works whose data, answers or chapters changed past its mark — what is
+ * searched by meaning, the full-text vectors of the windows, is not in the documents, and waited for by none —; a task
+ * of the marked and rated works, and one of the others after every other task, a [PORTION] of them a turn ([turn]) —
+ * the highest expected first, from where the last turn left —: their documents brought into the search plugin's index
+ * ([SourceCatchUp]: of the site's and the user's values alone, every work taken written again), every one marked done.
+ * An index of the plugin not of its format, or never brought to every work ([SearchProvider.current]), is made anew
+ * empty as the task begins, and every work's document written again since.
  */
 @Component
 class WorkTexts(
@@ -143,6 +143,6 @@ class WorkTexts(
         const val PORTION = 1000
 
         /** The stage of the tasks over the works it is. */
-        private val STAGE = WorkStage.TEXTS
+        private val STAGE = WorkStage.CONTENT_FULL_TEXT_INDEXING
     }
 }

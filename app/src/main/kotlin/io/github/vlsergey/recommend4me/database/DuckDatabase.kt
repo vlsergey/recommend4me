@@ -35,6 +35,8 @@ class DuckDatabase(
     private val script: String,
     memory: String,
     private val refused: Boolean = true,
+    /** The columns named anew since a version before, renamed in a file of it as it is opened ([DuckRenames]). */
+    private val renames: List<DuckRename> = emptyList(),
 ) : AutoCloseable {
 
     private val config = Properties().apply { setProperty("memory_limit", memory) }
@@ -94,6 +96,11 @@ class DuckDatabase(
         var empty = !Files.exists(file)
         var connection = connect()
         val wanted = DuckTables.ofScript(sql)
+        if (!empty) {
+            val renamed = DuckRenames.done(connection, renames, name)
+            if (renamed.isNotEmpty())
+                log.info("{}: the columns of {} named anew, their rows kept: {}", name, file, renamed)
+        }
         if (!empty && DuckTables.of(connection) != wanted) {
             val reshaped = DuckReshaping.reshaped(connection, sql)
             if (reshaped != null && DuckTables.of(connection) == wanted)
