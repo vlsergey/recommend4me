@@ -4,8 +4,8 @@ import io.github.vlsergey.recommend4me.database.dictionaries.tables.references.N
 import org.jooq.DSLContext
 
 /**
- * THE TAGS THE USER IGNORES, in the user's dictionaries ([db]): kept with their works, not read by the model of the
- * grades nor compared by the search of the duplicates.
+ * THE TAGS THE USER IGNORES, in the user's dictionaries ([db]): kept with their works and read by every model as the
+ * sites give them (owner, 2026-12-11), never offered to mark nor compared by the search of the duplicates.
  */
 class TagIgnoring(private val db: DSLContext) {
 

@@ -444,8 +444,12 @@ The agents decide by these alone; every decision quotes the rule it follows.
    rule. A tag made also gets its children among the existing tags.
 8. **A site's variant meaning something else is unbound, never ignored** (owner, 2026-12-09): a variant bound to a
    tag it does not mean — an abbreviation of several meanings ("mc" bound to "Мэри Сью") — is bound to a tag of its
-   own, left in `misc` and not ignored: the models read it and learn what it goes with (an ignored tag the models do
-   not read). No mark of ambiguity is kept.
+   own, left in `misc` and not ignored: it may be offered to mark, and the models learn what it goes with. No mark of
+   ambiguity is kept.
+   **Ignoring a tag only keeps it from being offered to mark** (owner, 2026-12-11: "ignored tags are not offered as
+   normative ones, but the sites' own tags must reach the inputs of every model — so that the normative pairing can
+   be told of them"): every model reads every site's tag, an ignored one too — a ship's name («пай», «Гармония») is
+   what the model of the pairings tells the pairing by.
 9. **What the owner set stays.** A tag the owner named, merged, told apart, bound, ignored or set a group or a universe
    of is not changed by a rule; a rule that would change it is reported instead.
 

@@ -3540,8 +3540,8 @@ paths:
       tags: [tags]
       operationId: ignoreTag
       summary: |
-        Whether the user ignores the tag: it stays with its works, shown and found, but the model of the grades does
-        not read it
+        Whether the user ignores the tag: it stays with its works, shown, and read by every model as the sites give it
+        (owner, 2026-12-11: the sites' own tags reach the inputs of every model), but it is never offered to mark
       requestBody:
         required: true
         content:
@@ -9719,7 +9719,7 @@ components:
             works out -, which makes it the owner's; none of the owner's or a site's
         ignored:
           type: boolean
-          description: The user ignores the tag - kept with its works, not read by the model of the grades
+          description: The user ignores the tag - kept with its works and read by the models, never offered to mark
         keepsOut:
           type: boolean
           description: >-

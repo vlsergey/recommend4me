@@ -120,7 +120,7 @@ Feature: The site's tags as the application's own
       | of site                | plating | yes    |
     And the screen of the tags filters by the sources "site, fake", among others
 
-  Scenario: A tag ignored is kept with its work, never read by the model, never offered to mark
+  Scenario: A tag ignored is kept with its work and read by the models, never offered to mark
     Given the extension sends the works of "site":
       | work | title         | tags    | annotation             |
       | t6   | Rigging one   | rigging | The ropes of a ship    |
@@ -144,7 +144,11 @@ Feature: The site's tags as the application's own
       | not ignored | rigging | no     |
     And the tag "rigging" of "site" shows:
       | ignored | yes |
-    And the expectation of the work "t6" of "site" is explained by its tag "rigging": no
+    # The sites' own tags reach the inputs of every model, an ignored one too (owner, 2026-12-11): ignoring a tag only
+    # keeps it from being offered to mark
+    When the background has run
+    And the user has the model of the grades of "books" fitted
+    Then the expectation of the work "t6" of "site" is explained by its tag "rigging": yes
     And the work "t6" of "site" shows among its tags:
       | Rigging |
     And the more tags of the work "t7" of "site" offer none of:

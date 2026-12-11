@@ -281,8 +281,6 @@ class CatalogueReader(
         val fields = s.corrections.fieldsOf(ids)
         // A tag under another gives the work the other too; a tag the user said it has not, none under it
         val hierarchies = s.hierarchies()
-        // The tags the user ignores stay with the works, the model reads none of them
-        val ignored = s.ignoredTags()
         laps.lap("fields and tag trees")
         // Every feature's name one string of the reading, made once however many works have it
         val names = HashMap<String, HashMap<String, String>>()
@@ -295,7 +293,7 @@ class CatalogueReader(
                 if (kept != null) withKept(site, kept[k.id].orEmpty())
                 else ModelValues.of(s.schema, site, chances[k.id]).also { given?.put(k.id, beyond(it, site)) }
             val corrected = TagHierarchy.corrected(base, facetCorrections[k.id].orEmpty(), hierarchies, s.singleFacets)
-            val categorical = categoricalOf(corrected, facetIds, ignored, ::feature)
+            val categorical = categoricalOf(corrected, facetIds, ::feature)
             if (severalSources) categorical += source
             categorical += listOfNotNull(series[ItemKey(s.id, k.id)]).map(FeatureNames::series)
             val numeric = numericOf(s, numberDefs, numbers[k.id].orEmpty(), fields[k.id].orEmpty())
@@ -318,10 +316,9 @@ class CatalogueReader(
                     s.kinds.keysOf(s.items.facets(key.id)),
                     made ?: suggestions.chancesOf(s, listOf(key.id), wanted)[key.id],
                 )
-            val ignored = s.ignoredTags()
             val corrected =
                 TagHierarchy.corrected(base, s.corrections.facetsOf(key.id), s.hierarchies(), s.singleFacets)
-            val categorical = categoricalOf(corrected, facetIds, ignored, FeatureNames::facet)
+            val categorical = categoricalOf(corrected, facetIds, FeatureNames::facet)
             if (type.sources.size > 1) categorical += "source:${s.id}"
             ItemSeries.of(type, listOf(key))[key]?.let { categorical += FeatureNames.series(it) }
             val numberDefs = s.schema.numbers.filter { it.feature }.associateBy { it.key }
@@ -455,21 +452,20 @@ class CatalogueReader(
 
 /**
  * The categorical features of an item of the facet values [corrected] — the user's word over the site's and the
- * model's: every value of a facet of the model ([facetIds]: facet to its id) but those the user ignores, named by
- * [name].
+ * model's: every value of a facet of the model ([facetIds]: facet to its id), named by [name]. A tag the user ignores
+ * is read as well (owner, 2026-12-11: "the sites' own tags must reach the inputs of every model"): ignoring a tag only
+ * keeps it from being offered to mark.
  */
 private fun categoricalOf(
     corrected: Map<String, List<ValueKey>>,
     facetIds: Map<String, String>,
-    ignored: Map<String, Set<ValueKey>>,
     name: (facetId: String, key: String) -> String,
 ): LinkedHashSet<String> {
     val categorical = LinkedHashSet<String>()
     corrected.forEach { (facet, keys) ->
         val facetId = facetIds[facet] ?: return@forEach
-        val unread = ignored[facet]
         // A feature is named by the value written out: the model of the grades reads its features by their names
-        keys.forEach { if (unread == null || it !in unread) categorical += name(facetId, it.text) }
+        keys.forEach { categorical += name(facetId, it.text) }
     }
     return categorical
 }
