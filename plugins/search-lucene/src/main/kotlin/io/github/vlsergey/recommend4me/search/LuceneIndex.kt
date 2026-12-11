@@ -209,9 +209,10 @@ class LuceneIndex(private val dir: Path) : AutoCloseable {
          * The version of how the documents are made — the fields, the stemming, the marks — kept with every commit: an
          * index of another is made anew. 2: every text stemmed as its language, the paragraphs of the work's own words
          * marked, the fingerprints kept; 3: the fingerprints the application's, of what a document is made of; 4: no
-         * passage and no vector, the search by meaning the application's.
+         * passage and no vector, the search by meaning the application's; 5: every text of a work stemmed as the
+         * language told of the whole of them ([TextLanguages.ofWork]) — written anew, every work's language told.
          */
-        const val FORMAT = 4
+        const val FORMAT = 5
         private const val FORMAT_KEY = "format"
 
         private const val WHOLE_KEY = "whole"
