@@ -151,6 +151,7 @@ Feature: Two characters made one, both kept, and parted again as they were
       | universe | U7 of fake | yes    |
     And the user answers on the works "sail5" of "site":
       | field    | value                 | answer |
+      | pairings | pair:fake:H1\|fake:H3 | no     |
       | pairings | pair:fake:H1\|fake:H4 | yes    |
     And the user answers on the works "sail6" of "site":
       | field    | value                 | answer |
@@ -159,10 +160,12 @@ Feature: Two characters made one, both kept, and parted again as they were
     And the user marks the works of "site" by the pairing "pair:fake:H1|fake:H4":
       | work  | answer  |
       | sail7 | unclear |
+    And the background has run
     Then the pairing "pair:fake:H1|fake:H3" shows:
       | said of      | 1 works |
       | not clear of | 0 works |
-    # Cy Moor read as Bo Lane: her pairing with Ada Reed is Ada Reed's with Bo Lane, one pairing on every page, and
+    # Cy Moor read as Bo Lane: her pairing with Ada Reed is Ada Reed's with Bo Lane, one pairing on every page - the
+    # list too, before the background writes its index anew -, the newest word of a work said of both standing, and
     # the pairing of the two no pairing at all
     When the user merges the character "fake:H4" into "fake:H3"
     Then the pairing "pair:fake:H1|fake:H3" shows:
@@ -211,6 +214,6 @@ Feature: Two characters made one, both kept, and parted again as they were
       | in the list of pairings | the same |
     And the cards to mark by the pairings "pair:fake:H1|fake:H3" show the works of "site":
       | work  | answer |
-      | sail5 | none   |
+      | sail5 | no     |
       | sail6 | yes    |
       | sail7 | yes    |

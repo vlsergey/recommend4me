@@ -57,7 +57,7 @@ class Pairings(
             fun main(key: String) = ValueKey.Pairing.read(key)?.let { mains.key(it)?.text }
             val weighed = weights.toMap()
             weights.clear()
-            weighed.forEach { (key, w) -> main(key)?.let { weights.merge(it, w, ::maxOf) } }
+            weighed.forEach { (key, w) -> main(key)?.let { weights[it] = maxOf(weights[it] ?: w, w) } }
             val keys = listed.mapNotNull(::main)
             listed.clear()
             listed += keys

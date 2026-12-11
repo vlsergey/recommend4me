@@ -14,7 +14,7 @@ import org.jooq.DSLContext
 import org.jooq.impl.DSL
 
 /** The user's word that whether the work [itemId] has the value [key] of the [facet] is not clear of it. */
-data class Unknown(val itemId: Long, val facet: String, val key: String, val saidAt: Instant)
+data class Unknown(val itemId: Long, val facet: String, val key: String)
 
 /**
  * The user's word, of the normalized works (in the dictionaries) as the items of one source see them, that whether a
@@ -82,19 +82,14 @@ class UnknownRepository(
 
     /**
      * The [words] read as the work's card reads them: a word on a character merged into another as one on its main one,
-     * on a pairing of it as on the pairing of the main one ([CharacterMains]) — of a work said of both, the newest
-     * standing; one on a pairing of a character with its own main one none.
+     * on a pairing of it as on the pairing of the main one ([CharacterMains]) — of a work said of both, one word, the
+     * same; one on a pairing of a character with its own main one none.
      */
     private fun asMains(words: List<Unknown>): List<Unknown> {
-        fun valueOf(w: Unknown) = kinds.read(w.facet, w.key)!!
-        return CharacterMains.of(merging, words.map(::valueOf)).newest(
-            words,
-            ::valueOf,
-            { it.itemId to it.facet },
-            { it.saidAt },
-        ) { w, value ->
-            w.copy(key = value.text)
-        }
+        val mains = CharacterMains.of(merging, words.map { kinds.read(it.facet, it.key)!! })
+        return words
+            .mapNotNull { w -> mains.key(kinds.read(w.facet, w.key)!!)?.let { w.copy(key = it.text) } }
+            .distinctBy { Triple(it.itemId, it.facet, it.key) }
     }
 
     /**
@@ -145,12 +140,12 @@ class UnknownRepository(
 
     private fun said(condition: Condition): List<Unknown> {
         val u = WORK_FACET_UNKNOWN
-        return db.select(SITE_WORK.ITEM, u.FACET, u.VALUE_KEY, u.SAID_AT)
+        return db.select(SITE_WORK.ITEM, u.FACET, u.VALUE_KEY)
             .from(SITE_WORK)
             .join(u)
             .on(u.WORK.eq(SITE_WORK.NORMALIZED))
             .where(SITE_WORK.SOURCE.eq(source), condition)
-            .fetch { Unknown(it.value1()!!, it.value2()!!, it.value3()!!, it.value4()!!) }
+            .fetch { Unknown(it.value1()!!, it.value2()!!, it.value3()!!) }
             .filter { kinds.read(it.facet, it.key) != null }
     }
 
