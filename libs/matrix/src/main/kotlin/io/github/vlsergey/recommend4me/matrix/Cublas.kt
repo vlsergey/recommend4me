@@ -82,6 +82,9 @@ private constructor(
     /** The card's memory free for a new piece of work, of the process: of these products and of every other run. */
     val free = FreeCardMemory(runtime)
 
+    /** The architecture of the card, what a library chooses its kernels by ([CardCapability]). */
+    val capability = CardCapability(runtime)
+
     private val cudaFreeHost: MethodHandle by lazy {
         Linker.nativeLinker()
             .downcallHandle(

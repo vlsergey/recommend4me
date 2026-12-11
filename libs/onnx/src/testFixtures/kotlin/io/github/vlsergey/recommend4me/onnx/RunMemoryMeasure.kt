@@ -37,7 +37,15 @@ object RunMemoryMeasure {
         assumeTrue(runs(model, RunShape(1, LEAST), HIGHEST), "no card to run $model on")
         val weights = least(model, RunShape(1, LEAST))
         val measured = shapes.associateWith { least(model, it) - weights }
-        val record = RunMemoryRecord(RunMemoryRecord.runtime(), RunMemoryRecord.printOf(model), weights, measured)
+        val card = checkNotNull(RunMemoryRecord.card()) { "no card to measure $model on" }
+        val record =
+            RunMemoryRecord(
+                RunMemoryRecord.runtime(),
+                card,
+                RunMemoryRecord.printOf(model),
+                weights,
+                measured,
+            )
         val file = RunMemoryRecord.file(graph)
         Files.createDirectories(file.parent)
         Files.writeString(file, record.text())

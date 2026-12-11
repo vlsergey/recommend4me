@@ -1,6 +1,7 @@
 package io.github.vlsergey.recommend4me.onnx
 
 import ai.onnxruntime.OrtEnvironment
+import io.github.vlsergey.recommend4me.matrix.Cublas
 import java.io.RandomAccessFile
 import java.nio.file.Files
 import java.nio.file.Path
@@ -18,14 +19,18 @@ data class RunShape(val rows: Int, val length: Int) {
 
 /**
  * WHAT A RUN OF A GRAPH WAS MEASURED TO TAKE OF THE CARD, kept beside the tests of its plugin ([file]): of which
- * runtime ([runtime], the version of ONNX Runtime) and which model ([model], its file's name, size and the print of its
- * ends), the least memory its weights and a run of one row of 8 pieces go through ([weights]), and of every shape the
- * least a run goes through beyond them ([measured]). Written by the measure on the card ([RunMemoryMeasure]); read by
- * the check of every build ([checkTold]), which tells when the measure has grown stale — another runtime, another
- * model, a shape not measured, a memory told that no longer bounds what was measured.
+ * runtime ([runtime], the version of ONNX Runtime), on what card ([card], its compute capability — the kernels a
+ * library runs are chosen by it, and a fused attention that holds the scores of every pair of pieces takes the square
+ * of the length where one that holds none takes the length) and of which model ([model], its file's name, size and the
+ * print of its ends), the least memory its weights and a run of one row of 8 pieces go through ([weights]), and of
+ * every shape the least a run goes through beyond them ([measured]). Written by the measure on the card
+ * ([RunMemoryMeasure]); read by the check of every build ([checkTold]), which tells when the measure has grown stale —
+ * another runtime, another card, another model, a shape not measured, a memory told that no longer bounds what was
+ * measured.
  */
 class RunMemoryRecord(
     val runtime: String,
+    val card: String,
     val model: String,
     val weights: Long,
     val measured: Map<RunShape, Long>,
@@ -34,6 +39,7 @@ class RunMemoryRecord(
     fun text(): String = buildString {
         appendLine("# What a run of the graph takes of the card, measured by RunMemoryMeasure: do not edit by hand")
         appendLine("runtime $runtime")
+        appendLine("card $card")
         appendLine("model $model")
         appendLine("weights ${megabytes(weights)} MB")
         measured.forEach { (shape, bytes) -> appendLine("$shape ${megabytes(bytes)} MB") }
@@ -61,6 +67,8 @@ class RunMemoryRecord(
         fun parse(text: String): RunMemoryRecord {
             val lines = text.lines().filter { it.isNotBlank() && !it.startsWith("#") }
             fun value(key: String) = lines.first { it.startsWith("$key ") }.removePrefix("$key ")
+            // A record written before the card was kept with it: the check tells to measure it again
+            fun told(key: String) = lines.firstOrNull { it.startsWith("$key ") }?.removePrefix("$key ") ?: ""
             fun megabytes(text: String) = text.removeSuffix(" MB").trim().toLong() shl MB_SHIFT
             val shapes =
                 lines
@@ -70,11 +78,26 @@ class RunMemoryRecord(
                         val (rows, length) = shape.split("x").map(String::toInt)
                         RunShape(rows, length) to megabytes(bytes)
                     }
-            return RunMemoryRecord(value("runtime"), value("model"), megabytes(value("weights")), shapes)
+            return RunMemoryRecord(
+                value("runtime"),
+                told("card"),
+                value("model"),
+                megabytes(value("weights")),
+                shapes,
+            )
         }
 
         /** The version of the runtime of the process. */
         fun runtime(): String = OrtEnvironment.getEnvironment().version
+
+        /**
+         * The card of this machine, by its compute capability, or null where there is none — in CI, where the check
+         * holds the numbers of the card they were measured on against the runtime and the model alone. The CUDA
+         * libraries are loaded first, as the application loads them: cuBLAS is bound to those very files, and bound
+         * once for the process — asked before them, it would stay unbound for every test after.
+         */
+        fun card(): String? =
+            Onnx(defaultModelsDir(), gpu = true).cudaLibraries()?.let { Cublas.open(it)?.capability?.toString() }
 
         /**
          * The model file [path] told apart from another: its name, its size and a hash of its first and last megabyte —
@@ -111,19 +134,21 @@ class RunMemoryRecord(
                 graph,
                 read(graph),
                 runtime(),
+                card(),
                 model?.takeIf { Files.isRegularFile(it) }?.let(::printOf),
                 batching,
                 shapes,
             )
 
         /**
-         * The check of [checkTold] of the [record] of [graph] against the [runtime] of now and the print of its model
-         * ([model], null where the model is not there).
+         * The check of [checkTold] of the [record] of [graph] against the [runtime] and the [card] of now ([card] null
+         * where there is no card) and the print of its model ([model], null where the model is not there).
          */
         fun checkRecord(
             graph: String,
             record: RunMemoryRecord?,
             runtime: String,
+            card: String?,
             model: String?,
             batching: Batching,
             shapes: List<RunShape>,
@@ -132,6 +157,8 @@ class RunMemoryRecord(
             val again = "measure it again on a card: gradlew test --tests \"*RunMemory*\" -PallTests, and commit"
             assertNotNull(record, "$graph was never measured: $again")
             assertEquals(runtime, record.runtime, "$graph was measured of another ONNX Runtime: $again")
+            if (card != null)
+                assertEquals(card, record.card, "$graph was measured on a card of another compute capability: $again")
             if (model != null) assertEquals(model, record.model, "$graph was measured of another model file: $again")
             val missing = (shapes + RunShape(batching.cardRows, batching.page)).filter { it !in record.measured }
             if (missing.isNotEmpty()) fail("$graph was not measured of the shapes $missing it runs now: $again")

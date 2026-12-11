@@ -1,5 +1,6 @@
 # What a run of the graph takes of the card, measured by RunMemoryMeasure: do not edit by hand
 runtime 1.32.0
+card 12.0
 model siglip2_naflex.onnx 2124303 bb5fc5aba5f48cbd
 weights 1635 MB
 32x64 203 MB

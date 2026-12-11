@@ -23,6 +23,7 @@ class RunMemoryRecordTest {
     private val record =
         RunMemoryRecord(
             runtime = "1.20.0",
+            card = "12.0",
             model = "model.onnx 1000 abcd",
             weights = 1000 * mb,
             measured = mapOf(shape to 80 * mb, RunShape(2, 100) to 50 * mb),
@@ -31,25 +32,27 @@ class RunMemoryRecordTest {
     private fun check(
         record: RunMemoryRecord? = this.record,
         runtime: String = "1.20.0",
+        card: String? = "12.0",
         model: String? = "model.onnx 1000 abcd",
         batching: Batching = this.batching,
         shapes: List<RunShape> = listOf(RunShape(2, 100)),
-    ) = RunMemoryRecord.checkRecord("graph", record, runtime, model, batching, shapes)
+    ) = RunMemoryRecord.checkRecord("graph", record, runtime, card, model, batching, shapes)
 
     private fun fails(why: String, check: () -> Unit) =
         assertContains(assertFailsWith<AssertionFailedError> { check() }.message.orEmpty(), why)
 
     @Test
-    fun `a measure of this runtime and model the memory told bounds passes`() {
+    fun `a measure of this runtime, card and model the memory told bounds passes`() {
         check()
-        // Without the model, in CI, the runtime and the numbers are checked still
-        check(model = null)
+        // Without a card and the model, in CI, the runtime and the numbers are checked still
+        check(card = null, model = null)
     }
 
     @Test
-    fun `a measure is stale of another runtime, another model, a shape not measured`() {
+    fun `a measure is stale of another runtime, another card, another model, a shape not measured`() {
         fails("never measured") { check(record = null) }
         fails("another ONNX Runtime") { check(runtime = "1.22.0") }
+        fails("a card of another compute capability") { check(card = "8.6") }
         fails("another model file") { check(model = "model.onnx 1000 ffff") }
         fails("not measured of the shapes [1x50]") { check(shapes = listOf(RunShape(1, 50))) }
         // A larger batch than was measured: the plugin's largest is measured of itself
@@ -68,9 +71,10 @@ class RunMemoryRecordTest {
     fun `a record is read as it is written, in megabytes rounded up`() {
         val read = RunMemoryRecord.parse(record.text())
         assertEquals(record.runtime, read.runtime)
+        assertEquals(record.card, read.card)
         assertEquals(record.model, read.model)
         assertEquals(record.measured, read.measured)
-        val odd = RunMemoryRecord(record.runtime, record.model, mb + 1, mapOf(shape to mb + 1))
+        val odd = RunMemoryRecord(record.runtime, record.card, record.model, mb + 1, mapOf(shape to mb + 1))
         assertEquals(2 * mb, RunMemoryRecord.parse(odd.text()).measured.getValue(shape))
     }
 }

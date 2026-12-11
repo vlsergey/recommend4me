@@ -1,5 +1,6 @@
 # What a run of the graph takes of the card, measured by RunMemoryMeasure: do not edit by hand
 runtime 1.32.0
+card 12.0
 model e5-small.onnx 470268510 a7564003d248a84e
 weights 450 MB
 128x32 75 MB
