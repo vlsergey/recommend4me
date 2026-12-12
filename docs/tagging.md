@@ -450,13 +450,13 @@ The agents decide by these alone; every decision quotes the rule it follows.
    normative ones, but the sites' own tags must reach the inputs of every model — so that the normative pairing can
    be told of them"): every model reads every site's tag, an ignored one too — a ship's name («пай», «Гармония») is
    what the model of the pairings tells the pairing by.
-9. **What the owner set stays.** A tag the owner named, merged, told apart, bound, ignored or set a group or a universe
-   of is not changed by a rule; a rule that would change it is reported instead.
-10. **A tag the owner answered on a work is ordered like any other** (owner, 2026-12-12: "although the tags the user
-   accepted or rejected on works are not to be taken off or put on, they may be organized and systematized — moved to
-   other groups and universes, merged, split — even if that changes them"): the owner's answer on a work is never
-   taken back nor said again by an agent, but the tag it is of is moved, merged, split and placed by the rules above,
-   and the answer goes with it wherever the dictionary puts it.
+9. **The owner's answers on works stay; the dictionary is ordered whole** (owner, 2026-12-12: "although the tags the
+   user accepted or rejected on works are not to be taken off or put on, they may be organized and systematized —
+   moved to other groups and universes, merged, split — even if that changes them"; and of the tags the owner set
+   up in the dictionary: "I lift that restriction too"): the owner's answer on a work is never taken back nor said
+   again by an agent. Every tag — one the owner answered on, and one the owner named, merged, told apart, bound,
+   ignored or set a group or a universe of — is moved, merged, split, renamed and placed by the rules above like any
+   other, and the answers go with it wherever the dictionary puts it.
 
 ## 10. Open points
 
