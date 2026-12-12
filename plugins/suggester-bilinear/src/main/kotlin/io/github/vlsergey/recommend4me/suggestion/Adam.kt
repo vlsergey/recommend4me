@@ -11,9 +11,21 @@ import kotlin.math.sqrt
  * moves as far as one of a feature of every item, and the noise of a portion's gradient against the whole's averages
  * out over the steps. The two running means, of every number of every model, kept beside the point for the fitting.
  */
-internal class Adam(private val at: EnsemblePoint) {
-    private val first = at.point.map { Floats(it.count) }
-    private val second = at.point.map { Floats(it.count) }
+internal class Adam(
+    private val at: EnsemblePoint,
+    /**
+     * The weights of the items' features kept on the card for the whole descent ([WeightsOnCard]): their move is a
+     * kernel there, of every number of every model at once, and their running means are kept there — of ficbook's
+     * languages they are 145 million numbers of forty models, and the processor's memory's band was what every step
+     * waited for. The other pieces of a point are moved here whatever this is.
+     */
+    private val onCard: WeightsOnCard? = null,
+) {
+    /** The pieces of a point this moves: every one, or every one but the weights of the items' features. */
+    private val pieces = (if (onCard == null) 0 else 1) until at.point.size
+
+    private val first = pieces.map { Floats(at.point[it].count) }
+    private val second = pieces.map { Floats(at.point[it].count) }
     private var steps = 0
 
     /**
@@ -28,11 +40,12 @@ internal class Adam(private val at: EnsemblePoint) {
         val size = (rate * sqrt(secondBias) / firstBias).toFloat()
         IntStream.range(0, at.count).parallel().forEach { model ->
             if (!losses[model].isFinite()) return@forEach
-            for (q in at.point.indices) {
+            pieces.forEachIndexed { k, q ->
                 val n = at.sizes[q]
-                move(at.point[q], at.gradient[q], first[q], second[q], model * n, n, size)
+                move(at.point[q], at.gradient[q], first[k], second[k], model * n, n, size)
             }
         }
+        onCard?.move(losses, size, BETA1.toFloat(), BETA2.toFloat(), EPSILON)
     }
 
     /** [n] numbers of [x] from [from] moved by their slopes [g], their running means [m] and [v] with them. */

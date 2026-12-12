@@ -43,11 +43,12 @@ internal interface ItemProducts : AutoCloseable {
             uT: Floats,
             duT: Floats,
             gA: Floats,
+            weights: WeightsOnCard? = null,
         ): ItemProducts =
             card?.let { c ->
                 FeatureKernels.of(c)?.let { kernels ->
                     val host = ProductsOnCard.HostSides(aT, uT, duT, gA)
-                    c.lock.withLock { ProductsOnCard.opened(p, count, r, c, kernels, host) }
+                    c.lock.withLock { ProductsOnCard.opened(p, count, r, c, kernels, host, weights) }
                 }
             } ?: ProductsInMemory(p, count, r, aT, uT, duT, gA)
     }
@@ -249,6 +250,7 @@ internal class ProductsOnCard(
             c: Cublas,
             kernels: CudaKernels,
             host: HostSides,
+            weights: WeightsOnCard? = null,
         ): ProductsOnCard? {
             // A block of the card's memory of the portion, the application's rows in blocks of their own
             val dx = p.design.itemWidth
@@ -257,10 +259,12 @@ internal class ProductsOnCard(
             val made = ArrayList<AutoCloseable>()
             fun room(size: Long) = runCatching { memory.floats(size) }.getOrNull()
             val blocks = p.x.blocks.map { b -> b.card ?: CardRows.put(c, b.vectors, b.items)?.also { made += it } }
-            val a = room(count.toLong() * r * dx)
+            // The weights and their slopes of a descent that keeps them there for all its walks are its own, and
+            // they outlive the portion: nothing of them is made or freed here ([WeightsOnCard])
+            val a = weights?.weights ?: room(count.toLong() * r * dx)
             val u = room(count.toLong() * r * n)
             val du = room(count.toLong() * r * n)
-            val g = room(count.toLong() * r * dx)
+            val g = weights?.slopes ?: room(count.toLong() * r * dx)
             val part = room(maxOf(1L, count.toLong() * r * p.x.widest))
             val halves = HalvesOnCard.of(memory, count.toLong() * r * dx, p.x, count.toLong() * r)
             val ones = OnesOnCard.of(memory, p.x)

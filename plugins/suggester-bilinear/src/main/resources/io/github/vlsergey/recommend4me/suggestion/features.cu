@@ -384,3 +384,22 @@ extern "C" __global__ void shown_likely(SHOWN_PARAMETERS, const int* which, cons
         }
     }
 }
+
+// THE MOVE OF THE WEIGHTS OF THE ITEMS' FEATURES, of every slot of a descent at once (Adam, WeightsOnCard): every
+// number moved by its slope's running mean over the root of its square's, the two means kept here beside the weights
+// and the slopes. The processor moved 145 million numbers of forty models a step — four arrays read and written, its
+// memory's band what the step waited for: 66 ms a step, 18 s of the minute of a descent of ficbook's languages
+// (2026-12-12). A slot whose loss is no number a float holds stays where it is: moves tells which slots move, and
+// their means are left untouched. each: the numbers of one slot.
+extern "C" __global__ __launch_bounds__(BLOCK, BLOCKS_A_MULTIPROCESSOR) void adam_move(
+    long long n, long long each, const int* moves, float* x, const float* g, float* m, float* v, float size, float b1,
+    float b2, float eps) {
+    const long long i = (long long) blockIdx.x * blockDim.x + threadIdx.x;
+    if (i >= n || !moves[i / each]) return;
+    const float slope = g[i];
+    const float mean = b1 * m[i] + (1.0f - b1) * slope;
+    const float square = b2 * v[i] + (1.0f - b2) * slope * slope;
+    m[i] = mean;
+    v[i] = square;
+    x[i] = x[i] - size * mean / (sqrtf(square) + eps);
+}

@@ -36,6 +36,13 @@ internal class Ensemble(
     private val at: EnsemblePoint = EnsemblePoint(penalties.size, rank, p.design.itemWidth, p.design.valueWidth, p.m),
     /** Where the time of the steps went, summed over the portions. */
     private val spent: FitTiming = FitTiming(),
+    /**
+     * The weights of the items' features of every model kept on the card for a whole descent, with their slopes and the
+     * running means of their moves ([WeightsOnCard]): the products of this portion read and write them there, and
+     * nothing of them crosses the bus at a step. Null — a portion of its own, a search of the minima, no room on the
+     * card —: the weights are sent at every step and their slopes taken back, as they were.
+     */
+    private val weights: WeightsOnCard? = null,
 ) : AutoCloseable {
     private val n = p.n
     private val m = p.m
@@ -93,7 +100,7 @@ internal class Ensemble(
     private val slotModel = IntArray(count) { it }
 
     /** The two products of the items' features: on the card when it is asked for and has room. */
-    private val products = ItemProducts.of(p, count, r, card, aT, uT, duT, gA)
+    private val products = ItemProducts.of(p, count, r, card, aT, uT, duT, gA, weights)
     private val onCard = products.onCard
 
     /** [work] holding the card's lock when the products are made there: one thread at a time on it. */
@@ -126,7 +133,7 @@ internal class Ensemble(
 
     /** A step of every model on the card, when the items' features and the pairs are there. */
     private val stepOnCard: EnsembleOnCard? = pairsOnCard?.let {
-        EnsembleOnCard(r, products, onCard!!, it, slotModel, heldOut, totals, penalties, spent)
+        EnsembleOnCard(r, products, onCard!!, it, slotModel, heldOut, totals, penalties, spent, weights != null)
     }
 
     /**

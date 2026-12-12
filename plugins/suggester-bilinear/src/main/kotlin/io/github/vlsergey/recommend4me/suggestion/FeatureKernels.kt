@@ -27,6 +27,7 @@ internal object FeatureKernels {
             "shown_one",
             "shown_pack",
             "shown_likely",
+            "adam_move",
         )
 
     /** The coordinates of a value a kernel holds at most (`MAX_RANK` of `features.cu`). */

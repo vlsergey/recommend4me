@@ -22,6 +22,12 @@ internal class EnsembleOnCard(
     private val totals: FloatArray,
     private val penalties: Penalties,
     private val timing: FitTiming,
+    /**
+     * Whether the weights of the items' features and their slopes are kept here for the whole descent
+     * ([WeightsOnCard]): the products read and write them here, and no step sends them or takes them back. The other
+     * four pieces of a point go on as they were — thousands of numbers, sent at a step.
+     */
+    private val weightsKept: Boolean = false,
 ) {
     /** The point and the gradient of every slot on the card: where the search keeps them too ([SearchOnCard]). */
     val slots = pairs.slots(onCard.aT, onCard.gA)
@@ -42,7 +48,7 @@ internal class EnsembleOnCard(
         if (!pointThere) slots.send(k, points)
         val kr = k * r
         var at = System.nanoTime()
-        products.coordinates(kr, keep = true, pointThere = pointThere)
+        products.coordinates(kr, keep = true, pointThere = pointThere || weightsKept)
         at = timed(at) { timing.features += it }
         pairs.coordinates(k, onCard.aT)
         at = timed(at) { timing.rest += it }
@@ -54,10 +60,11 @@ internal class EnsembleOnCard(
         at = timed(at) { timing.features += it }
         pairs.finish(k, slotModel, penalties, slots, losses)
         timed(at) { timing.rest += it }
-        // Left here when the search reads the gradient here ([pointThere]): nothing of it crosses the bus
+        // Left here when the search reads the gradient here ([pointThere]), the slopes of the weights when the
+        // descent keeps them here ([weightsKept]): nothing of it crosses the bus
         if (!pointThere) {
             slots.bring(k, grads)
-            onCard.gA.download(gA, 0, 0, k * slots.sizes[0])
+            if (!weightsKept) onCard.gA.download(gA, 0, 0, k * slots.sizes[0])
         }
     }
 
@@ -83,7 +90,7 @@ internal class EnsembleOnCard(
             for (v in 0 until m) if (of[v]) marks[slot * m + v] = 1
         }
         if (!pointThere) slots.send(k, points)
-        products.coordinates(k * r, keep = true, pointThere = pointThere)
+        products.coordinates(k * r, keep = true, pointThere = pointThere || weightsKept)
         pairs.coordinates(k, onCard.aT)
         val sums = pairs.heldOut(k, slotModel, heldOut, marks, onCard.uT)
         for (slot in 0 until k) {

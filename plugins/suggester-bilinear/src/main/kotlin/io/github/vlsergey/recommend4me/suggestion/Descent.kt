@@ -49,7 +49,15 @@ internal class Descent(
 
     /** The point of every model and its gradient, kept over the portions. */
     val point = EnsemblePoint(count, rank, design.itemWidth, design.valueWidth, m)
-    private val adam = Adam(point)
+
+    /**
+     * The weights of the items' features of every model on the card for the whole descent, with their slopes and the
+     * running means of their moves ([WeightsOnCard]): the one piece of a point that is large, which every step sent
+     * there and took back, and whose move the processor made over its own memory. Null when there is no card or no room
+     * on it: the descent goes on as it did.
+     */
+    private val weights = WeightsOnCard.of(card, count, rank.toLong() * design.itemWidth)
+    private val adam = Adam(point, weights)
 
     /** Where the time of the steps went. */
     val timing = FitTiming()
@@ -72,6 +80,19 @@ internal class Descent(
      */
     fun run(starts: List<FloatArray>, held: List<Bilinear.Held>, unseen: List<Bilinear.Held>) {
         starts.forEachIndexed { model, theta -> point.put(model, theta) }
+        weights?.send(point.aT)
+        try {
+            walked(held, unseen)
+        } finally {
+            // The weights are read of the point by what the fitting does with it: brought back however this ended,
+            // and the card's rooms of the descent given back
+            weights?.bring(point.aT)
+            weights?.close()
+        }
+    }
+
+    /** The walks of the plan, the weights of the models where [run] put them. */
+    private fun walked(held: List<Bilinear.Held>, unseen: List<Bilinear.Held>) {
         val losses = FloatArray(count)
         var step = 0
         // The steps of every walk, a portion of the works a step's turn: of a facet of many works, minutes
@@ -93,7 +114,7 @@ internal class Descent(
                 val made = System.nanoTime()
                 val problem = Problem(withHints(portions, portion, offset), design, BilinearSuggester.FOLDS, z)
                 problem.markSeen(seen)
-                Ensemble(problem, rank, penalties, folds, card, point, timing).use { ensemble ->
+                Ensemble(problem, rank, penalties, folds, card, point, timing, weights).use { ensemble ->
                     timing.making += System.nanoTime() - made
                     timing.portions++
                     if (last) ensemble.heldOut(held, unseen, ::unseenOutside)
