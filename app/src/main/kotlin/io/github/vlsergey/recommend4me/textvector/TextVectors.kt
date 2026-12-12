@@ -14,6 +14,7 @@ import io.github.vlsergey.recommend4me.source.SourceSchema
 import io.github.vlsergey.recommend4me.source.SourceStore
 import io.github.vlsergey.recommend4me.source.Stores
 import io.github.vlsergey.recommend4me.source.TypeStore
+import io.github.vlsergey.recommend4me.source.TypeStoreOpenEvent
 import io.github.vlsergey.recommend4me.task.KeyedKind
 import io.github.vlsergey.recommend4me.task.Task
 import io.github.vlsergey.recommend4me.task.TaskCursor
@@ -26,7 +27,6 @@ import io.github.vlsergey.recommend4me.worklist.StageWork
 import io.github.vlsergey.recommend4me.worklist.WorkDocumentWriteEvent
 import io.github.vlsergey.recommend4me.worklist.WorkStage
 import org.slf4j.LoggerFactory
-import org.springframework.boot.context.event.ApplicationReadyEvent
 import org.springframework.context.ApplicationEventPublisher
 import org.springframework.context.event.EventListener
 import org.springframework.stereotype.Service
@@ -90,15 +90,15 @@ class TextVectors(
     }
 
     /**
-     * Of every type whose index of the list has its vectors by another encoder than the one of now, every work's texts
-     * encoded again — what the data say, nothing for the start itself.
+     * Of a type opened whose index of the list has its vectors by another encoder than the one of now, every work's
+     * texts encoded again — what the data say, nothing for the start itself.
      */
-    @EventListener(ApplicationReadyEvent::class)
-    fun start() {
+    @EventListener
+    fun opened(event: TypeStoreOpenEvent) {
         val encoder = plugins.textEncoder() ?: return
-        stores.types
-            .filter { !madeBy(lists.of(it.id), Encoding(encoder, TextEncoding.of(it, projections, centres)).key) }
-            .forEach { type -> WorkScope.entries.forEach { plan(type.id, it, "encoder", TaskCursor.FIRST) } }
+        val type = stores.type(event.type) ?: return
+        if (!madeBy(lists.of(type.id), Encoding(encoder, TextEncoding.of(type, projections, centres)).key))
+            WorkScope.entries.forEach { plan(type.id, it, "encoder", TaskCursor.FIRST) }
     }
 
     /**

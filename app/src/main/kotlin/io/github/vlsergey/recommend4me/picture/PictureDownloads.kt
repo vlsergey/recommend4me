@@ -6,6 +6,7 @@ import io.github.vlsergey.recommend4me.background.Started
 import io.github.vlsergey.recommend4me.plugin.Plugins
 import io.github.vlsergey.recommend4me.progress.LoggedProgress
 import io.github.vlsergey.recommend4me.retry.Backoff
+import io.github.vlsergey.recommend4me.source.SiteStoreOpenEvent
 import io.github.vlsergey.recommend4me.source.SourceContexts
 import io.github.vlsergey.recommend4me.source.Stores
 import io.github.vlsergey.recommend4me.worklist.ListIndexes
@@ -13,7 +14,6 @@ import jakarta.annotation.PreDestroy
 import java.time.Duration
 import java.time.Instant
 import org.slf4j.LoggerFactory
-import org.springframework.boot.context.event.ApplicationReadyEvent
 import org.springframework.context.ApplicationEventPublisher
 import org.springframework.context.event.EventListener
 import org.springframework.stereotype.Component
@@ -62,12 +62,13 @@ class PictureDownloads(
     /** A site's page listed pictures of its works. */
     @EventListener(SiteItemPictureListEvent::class) fun listed() = begin()
 
-    /** A picture waits to be downloaded — what the data say: the batch begun. */
-    @EventListener(ApplicationReadyEvent::class)
-    fun start() {
+    /** A picture of the site waits to be downloaded — what the data say: the batch begun. */
+    @EventListener
+    fun opened(event: SiteStoreOpenEvent) {
         val encoder = plugins.imageEncoder() ?: return
+        val s = stores.source(event.source) ?: return
         val now = Instant.now()
-        if (stores.sources.any { it.pictures.queue.itemsWithPending(encoder.id, now).isNotEmpty() }) begin(now)
+        if (s.pictures.queue.itemsWithPending(encoder.id, now).isNotEmpty()) begin(now)
     }
 
     /** The batch begun of the pictures due now, unless it runs: then it looks for pictures again before it ends. */

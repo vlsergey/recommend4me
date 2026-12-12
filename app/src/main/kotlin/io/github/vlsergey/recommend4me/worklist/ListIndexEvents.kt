@@ -9,10 +9,10 @@ import io.github.vlsergey.recommend4me.part.SiteItemChapterChangeEvent
 import io.github.vlsergey.recommend4me.picture.SiteItemPictureAnalysisEvent
 import io.github.vlsergey.recommend4me.rating.WorkGradeChangeEvent
 import io.github.vlsergey.recommend4me.source.Stores
+import io.github.vlsergey.recommend4me.source.TypeStoreOpenEvent
 import io.github.vlsergey.recommend4me.tag.TagChangeEvent
 import io.github.vlsergey.recommend4me.universe.UniverseChangeEvent
 import io.github.vlsergey.recommend4me.work.WorkGroupChangeEvent
-import org.springframework.boot.context.event.ApplicationReadyEvent
 import org.springframework.context.event.EventListener
 import org.springframework.stereotype.Component
 
@@ -28,11 +28,14 @@ internal class ListIndexEvents(
     private val indexing: ListIndexing,
 ) {
     /**
-     * Of every type, what changed since its index was last written — of an index of no date of writing, every item read
-     * and compared ([ListIndexing.pending]). What the data say, nothing for the start itself.
+     * Of a type opened, what changed since its index was last written — of an index of no date of writing, every item
+     * read and compared ([ListIndexing.pending]). What the data say, nothing for the start itself.
      */
-    @EventListener(ApplicationReadyEvent::class)
-    fun start() = stores.types.filter(indexing::pending).forEach { indexing.plan(it.id, "start") }
+    @EventListener
+    fun opened(event: TypeStoreOpenEvent) {
+        val type = stores.type(event.type) ?: return
+        if (indexing.pending(type)) indexing.plan(type.id, "start")
+    }
 
     /** What the site says of items, or what is drafted of them, changed. */
     @EventListener

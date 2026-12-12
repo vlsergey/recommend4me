@@ -8,6 +8,7 @@ import io.github.vlsergey.recommend4me.matrix.CardSource
 import io.github.vlsergey.recommend4me.series.SeriesDifferences
 import io.github.vlsergey.recommend4me.source.Stores
 import io.github.vlsergey.recommend4me.source.TypeStore
+import io.github.vlsergey.recommend4me.source.TypeStoreOpenEvent
 import io.github.vlsergey.recommend4me.task.Task
 import io.github.vlsergey.recommend4me.task.Tasks
 import io.github.vlsergey.recommend4me.task.WholeKind
@@ -17,7 +18,6 @@ import io.github.vlsergey.recommend4me.worklist.ListIndexes
 import java.time.Instant
 import org.slf4j.LoggerFactory
 import org.springframework.beans.factory.ObjectProvider
-import org.springframework.boot.context.event.ApplicationReadyEvent
 import org.springframework.context.event.EventListener
 import org.springframework.core.annotation.Order
 import org.springframework.stereotype.Component
@@ -82,11 +82,12 @@ class Duplicates(
         }
     }
 
-    /** Every type of several sites never searched yet: searched once, in the background. */
+    /** A type of several sites never searched yet: searched once, in the background. */
     @Order(START_ORDER)
-    @EventListener(ApplicationReadyEvent::class)
-    fun start() {
-        stores.types.filter { it.sources.size > 1 && it.duplicates.search() == null }.forEach { plan(it, "start") }
+    @EventListener
+    fun opened(event: TypeStoreOpenEvent) {
+        val t = stores.type(event.type) ?: return
+        if (t.sources.size > 1 && t.duplicates.search() == null) plan(t, "start")
     }
 
     /**

@@ -62,6 +62,11 @@ class Database(
      * every scenario of which reads one or two (owner, 2026-12-12: "a lazy mode, specially for the tests").
      */
     whenAsked: Boolean = false,
+    /**
+     * Told once the file is opened as it was first asked of ([whenAsked]), right after: what is to be checked of it
+     * then ([io.github.vlsergey.recommend4me.source.StoreOpenings]).
+     */
+    private val opening: () -> Unit = {},
     /** Done with the file as it is, before its migrations: what a migration drops copied elsewhere first. */
     beforeMigrations: (DSLContext) -> Unit = {},
 ) : AutoCloseable {
@@ -73,14 +78,24 @@ class Database(
     private val opened: Lazy<HikariDataSource> = lazy {
         rewriteIfWasted(name, file)
         newPool().also { pool ->
-            beforeMigrations(DSL.using(InlineBlobs(lazyOf(pool)), SQLDialect.H2))
+            beforeMigrations(DSL.using(InlineBlobs { pool }, SQLDialect.H2))
             migrated(pool, kind, pluginMigrations, classLoader, bySchema)
         }
     }
 
-    /** The pool of the file's connections, the file opened if it was not. */
+    /** The pool of the file's connections, the file opened if it was not — and, so opened, told ([opening]). */
     private val pool: HikariDataSource
-        get() = opened.value
+        get() =
+            if (opened.isInitialized()) opened.value
+            else
+                opened.value.also {
+                    // Two threads may both have opened it: told twice, the one told keeps the first
+                    opening()
+                }
+
+    /** Whether the file is open: opened at the start, or since as it was asked of. */
+    val isOpen: Boolean
+        get() = opened.isInitialized()
 
     private fun newPool() =
         HikariDataSource(
@@ -108,7 +123,7 @@ class Database(
         )
 
     /** Its bytes written as bytes, not as temporary LOBs ([InlineBlobs]); the file opened as it is first asked of. */
-    val dsl: DSLContext = DSL.using(InlineBlobs(opened), SQLDialect.H2)
+    val dsl: DSLContext = DSL.using(InlineBlobs { pool }, SQLDialect.H2)
 
     init {
         if (!whenAsked) opened.value

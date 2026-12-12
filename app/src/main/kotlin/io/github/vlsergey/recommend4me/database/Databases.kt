@@ -213,6 +213,26 @@ class Databases(
                 )
         }
 
+    /** Told of a site's files and of a type's as they are opened after the start, as they are first asked of. */
+    @Volatile private var siteOpened: (String) -> Unit = {}
+    @Volatile private var typeOpened: (String) -> Unit = {}
+
+    /**
+     * [site] told of the id of a site whose file is opened from now on — its source's, its corrections' or its grades'
+     * — and [type] of a type whose model's is, each as it is first asked of ([Database.opening]).
+     */
+    fun whenOpened(site: (String) -> Unit, type: (String) -> Unit) {
+        siteOpened = site
+        typeOpened = type
+    }
+
+    /** Whether some file of the site [sourceId] is open: its source's, its corrections' or its grades'. */
+    fun siteOpen(sourceId: String): Boolean =
+        of(sourceId).let { it.source.isOpen || it.corrections.isOpen || it.ratings.isOpen }
+
+    /** Whether the file of the model of the type [typeId] is open. */
+    fun typeOpen(typeId: String): Boolean = type(typeId).model.isOpen
+
     private val sources: Map<String, SourceDatabases> =
         plugins.sources.associate { s ->
             val dir = folder.source(s.id)
@@ -240,6 +260,7 @@ class Databases(
                                     V65__title_vectors_dropped(parts, TextVectors.blocks(s.id, s.schema).keys),
                                 ),
                             whenAsked = whenAsked,
+                            opening = { siteOpened(s.id) },
                         ),
                     corrections =
                         Database(
@@ -248,8 +269,16 @@ class Databases(
                             "corrections",
                             placeholders = mapOf("source" to s.id),
                             whenAsked = whenAsked,
+                            opening = { siteOpened(s.id) },
                         ),
-                    ratings = Database("${s.id}/ratings", dir.resolve("ratings"), "ratings", whenAsked = whenAsked),
+                    ratings =
+                        Database(
+                            "${s.id}/ratings",
+                            dir.resolve("ratings"),
+                            "ratings",
+                            whenAsked = whenAsked,
+                            opening = { siteOpened(s.id) },
+                        ),
                     parts = parts,
                 )
         }
@@ -265,6 +294,7 @@ class Databases(
                             "model",
                             cacheMegabytes = MODEL_CACHE_MB,
                             whenAsked = whenAsked,
+                            opening = { typeOpened(t.id) },
                         ),
                     workDuplicates =
                         DuckDatabase(

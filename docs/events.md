@@ -30,6 +30,7 @@ flowchart LR
 ```mermaid
 flowchart LR
 
+    o_background(("background"))
     o_job__(("job-*"))
     o_pictures(("pictures"))
     o_reparse(("reparse"))
@@ -61,11 +62,13 @@ flowchart LR
     e_SiteItemTextVectorChangeEvent["SiteItemTextVectorChangeEvent"]
     e_SiteItemWriteEvent["SiteItemWriteEvent"]
     e_SiteSeriesPageChangeEvent["SiteSeriesPageChangeEvent"]
+    e_SiteStoreOpenEvent["SiteStoreOpenEvent"]
     e_SiteTagBindingChangeEvent["SiteTagBindingChangeEvent"]
     e_SiteTagParentChangeEvent["SiteTagParentChangeEvent"]
     e_SiteTagSynonymChangeEvent["SiteTagSynonymChangeEvent"]
     e_TagChangeEvent["TagChangeEvent"]
     e_TagTextAnswerEvent["TagTextAnswerEvent"]
+    e_TypeStoreOpenEvent["TypeStoreOpenEvent"]
     e_UniverseChangeEvent["UniverseChangeEvent"]
     e_WorkCastNameFillEvent["WorkCastNameFillEvent"]
     e_WorkChangeEvent["WorkChangeEvent"]
@@ -132,6 +135,8 @@ flowchart LR
     w_searchFieldModelAnew{{"searchFieldModelAnew"}}
     w_weighParts{{"weighParts"}}
     w_writeListIndex{{"writeListIndex"}}
+    o_background --> e_SiteStoreOpenEvent
+    o_background --> e_TypeStoreOpenEvent
     o_job__ --> e_SiteFandomParentChangeEvent
     o_job__ --> e_SiteFandomSynonymChangeEvent
     o_job__ --> e_SiteItemChapterChangeEvent
@@ -188,28 +193,15 @@ flowchart LR
     o_start --> e_SiteItemRemoveEvent
     o_start --> e_SiteItemWriteEvent
     o_start --> e_SiteSeriesPageChangeEvent
+    o_start --> e_SiteStoreOpenEvent
     o_start --> e_SiteTagParentChangeEvent
     o_start --> e_SiteTagSynonymChangeEvent
     o_start --> e_TagChangeEvent
+    o_start --> e_TypeStoreOpenEvent
     o_start --> e_WorkGroupChangeEvent
     o_start --> e_WorkSeriesChangeEvent
-    o_start --> w_analyseSiteItemPictures
     o_start --> w_countFandomWorks
-    o_start --> w_dropOtherEncoderVectors
-    o_start --> w_encodeSiteItemChapters
-    o_start --> w_encodeSiteItemTexts
-    o_start --> w_fitFullTextCentre
-    o_start --> w_fitGradeModels
-    o_start --> w_fitPieceProjection
-    o_start --> w_indexWorkTexts
-    o_start --> w_makeGroupManners
-    o_start --> w_makeLanguageTops
-    o_start --> w_makeSiteItemSetVectors
-    o_start --> w_measureWorkSizes
     o_start --> w_removeSiteItems
-    o_start --> w_searchAuthorDuplicates
-    o_start --> w_searchDuplicates
-    o_start --> w_writeListIndex
     o_tags_above --> w_nameTags
     o_universes_languages --> e_CharacterRelationChangeEvent
     o_universes_languages --> e_UniverseChangeEvent
@@ -270,6 +262,8 @@ flowchart LR
     e_SiteItemWriteEvent --> w_measureWorkSizes
     e_SiteItemWriteEvent --> w_renameFandoms
     e_SiteSeriesPageChangeEvent --> e_WorkSeriesChangeEvent
+    e_SiteStoreOpenEvent --> w_analyseSiteItemPictures
+    e_SiteStoreOpenEvent --> w_dropOtherEncoderVectors
     e_SiteTagBindingChangeEvent --> w_relateTagsBySites
     e_SiteTagParentChangeEvent --> w_relateTagsBySites
     e_SiteTagSynonymChangeEvent --> w_encodeTagNames
@@ -281,6 +275,19 @@ flowchart LR
     e_TagChangeEvent --> w_measureWorkSizes
     e_TagChangeEvent --> w_writeListIndex
     e_TagTextAnswerEvent --> w_fitTagTextModel
+    e_TypeStoreOpenEvent --> w_encodeSiteItemChapters
+    e_TypeStoreOpenEvent --> w_encodeSiteItemTexts
+    e_TypeStoreOpenEvent --> w_fitFullTextCentre
+    e_TypeStoreOpenEvent --> w_fitGradeModels
+    e_TypeStoreOpenEvent --> w_fitPieceProjection
+    e_TypeStoreOpenEvent --> w_indexWorkTexts
+    e_TypeStoreOpenEvent --> w_makeGroupManners
+    e_TypeStoreOpenEvent --> w_makeLanguageTops
+    e_TypeStoreOpenEvent --> w_makeSiteItemSetVectors
+    e_TypeStoreOpenEvent --> w_measureWorkSizes
+    e_TypeStoreOpenEvent --> w_searchAuthorDuplicates
+    e_TypeStoreOpenEvent --> w_searchDuplicates
+    e_TypeStoreOpenEvent --> w_writeListIndex
     e_UniverseChangeEvent --> w_fitFieldModels
     e_UniverseChangeEvent --> w_nameFandoms
     e_UniverseChangeEvent --> w_writeListIndex

@@ -6,13 +6,13 @@ import io.github.vlsergey.recommend4me.item.ItemKey
 import io.github.vlsergey.recommend4me.item.SiteItemRemoveEvent
 import io.github.vlsergey.recommend4me.item.SiteItemWriteEvent
 import io.github.vlsergey.recommend4me.item.WorkChangeEvent
+import io.github.vlsergey.recommend4me.source.SiteStoreOpenEvent
 import io.github.vlsergey.recommend4me.source.SourceStore
 import io.github.vlsergey.recommend4me.source.Stores
 import io.github.vlsergey.recommend4me.source.TypeStore
 import io.github.vlsergey.recommend4me.vector.Vectors
 import java.time.Instant
 import org.slf4j.LoggerFactory
-import org.springframework.boot.context.event.ApplicationReadyEvent
 import org.springframework.context.ApplicationEventPublisher
 import org.springframework.context.event.EventListener
 import org.springframework.core.Ordered
@@ -144,17 +144,17 @@ class Works(private val stores: Stores, private val events: ApplicationEventPubl
     }
 
     /**
-     * Before anything reads the works: every item measured if it never was. Not every item bound again: an item is
-     * bound as it is written ([itemsChanged]) — a start binds nothing "just in case" (user, 2026-11-18).
+     * Before anything reads the works of a site opened: every item of it measured if it never was. Not every item bound
+     * again: an item is bound as it is written ([itemsChanged]) — a start binds nothing "just in case" (user,
+     * 2026-11-18).
      */
     @Order(BIND_FIRST)
-    @EventListener(ApplicationReadyEvent::class)
-    fun start() {
-        stores.sources.forEach { s ->
-            val unmeasured = s.works.unmeasured(s.id)
-            measure(s, unmeasured)
-            if (unmeasured.isNotEmpty()) log.info("{}: {} items measured for their works", s.id, unmeasured.size)
-        }
+    @EventListener
+    fun opened(event: SiteStoreOpenEvent) {
+        val s = stores.source(event.source) ?: return
+        val unmeasured = s.works.unmeasured(s.id)
+        measure(s, unmeasured)
+        if (unmeasured.isNotEmpty()) log.info("{}: {} items measured for their works", s.id, unmeasured.size)
     }
 
     companion object {

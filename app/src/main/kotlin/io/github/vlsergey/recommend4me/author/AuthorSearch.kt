@@ -9,6 +9,7 @@ import io.github.vlsergey.recommend4me.laps.Laps
 import io.github.vlsergey.recommend4me.source.FacetRole
 import io.github.vlsergey.recommend4me.source.Stores
 import io.github.vlsergey.recommend4me.source.TypeStore
+import io.github.vlsergey.recommend4me.source.TypeStoreOpenEvent
 import io.github.vlsergey.recommend4me.tag.BoundEntry
 import io.github.vlsergey.recommend4me.tag.TagEntryRef
 import io.github.vlsergey.recommend4me.task.Task
@@ -16,7 +17,6 @@ import io.github.vlsergey.recommend4me.task.Tasks
 import io.github.vlsergey.recommend4me.task.WholeKind
 import java.time.Instant
 import org.slf4j.LoggerFactory
-import org.springframework.boot.context.event.ApplicationReadyEvent
 import org.springframework.context.event.EventListener
 import org.springframework.core.annotation.Order
 import org.springframework.stereotype.Component
@@ -50,13 +50,12 @@ class AuthorSearch(
         }
     }
 
-    /** Every type of authors never searched yet: searched once, in the background. */
+    /** A type of authors never searched yet: searched once, in the background. */
     @Order(START_ORDER)
-    @EventListener(ApplicationReadyEvent::class)
-    fun start() {
-        stores.types
-            .filter { t -> t.sources.any { authorFacetOf(it) != null } && t.authorCandidates.search() == null }
-            .forEach { plan(it, "start") }
+    @EventListener
+    fun opened(event: TypeStoreOpenEvent) {
+        val t = stores.type(event.type) ?: return
+        if (t.sources.any { authorFacetOf(it) != null } && t.authorCandidates.search() == null) plan(t, "start")
     }
 
     /** Whether a search of the type is planned or running: the pairs are to come. */

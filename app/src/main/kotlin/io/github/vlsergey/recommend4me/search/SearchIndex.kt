@@ -4,13 +4,13 @@ import io.github.vlsergey.recommend4me.item.ItemKey
 import io.github.vlsergey.recommend4me.item.SiteItemRemoveEvent
 import io.github.vlsergey.recommend4me.plugin.Plugins
 import io.github.vlsergey.recommend4me.source.Stores
+import io.github.vlsergey.recommend4me.source.TypeStoreOpenEvent
 import io.github.vlsergey.recommend4me.task.KeyedKind
 import io.github.vlsergey.recommend4me.task.Task
 import io.github.vlsergey.recommend4me.task.TaskKeys
 import io.github.vlsergey.recommend4me.task.Tasks
 import java.time.Instant
 import org.slf4j.LoggerFactory
-import org.springframework.boot.context.event.ApplicationReadyEvent
 import org.springframework.context.event.EventListener
 import org.springframework.stereotype.Service
 
@@ -44,9 +44,9 @@ class SearchIndex(
     }
 
     /** The scores of another reranker are of another model: read again as asked for. */
-    @EventListener(ApplicationReadyEvent::class)
-    fun start() {
-        plugins.reranker()?.let { r -> stores.types.forEach { it.searchScores.keepOnly(r.id) } }
+    @EventListener
+    fun opened(event: TypeStoreOpenEvent) {
+        plugins.reranker()?.let { r -> stores.type(event.type)?.searchScores?.keepOnly(r.id) }
     }
 
     /**

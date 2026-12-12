@@ -9,13 +9,13 @@ import io.github.vlsergey.recommend4me.manner.AuthorMannerChangeEvent
 import io.github.vlsergey.recommend4me.part.SiteItemChapterChangeEvent
 import io.github.vlsergey.recommend4me.source.Stores
 import io.github.vlsergey.recommend4me.source.TypeStore
+import io.github.vlsergey.recommend4me.source.TypeStoreOpenEvent
 import io.github.vlsergey.recommend4me.tag.TagChangeEvent
 import io.github.vlsergey.recommend4me.task.Task
 import io.github.vlsergey.recommend4me.task.Tasks
 import io.github.vlsergey.recommend4me.task.WholeKind
 import java.time.Instant
 import org.slf4j.LoggerFactory
-import org.springframework.boot.context.event.ApplicationReadyEvent
 import org.springframework.context.event.EventListener
 import org.springframework.stereotype.Service
 
@@ -97,12 +97,14 @@ class WordsPerCharFitting(
     }
 
     /**
-     * The start: of a type whose sites state sizes and of no model kept — never fitted, or let go by a migration as of
+     * A type opened: of one whose sites state sizes and of no model kept — never fitted, or let go by a migration as of
      * features no longer the model's (V73) — the model fitted, what the data say.
      */
-    @EventListener(ApplicationReadyEvent::class)
-    fun started() =
-        stores.types.filter { it.hasSizes() && !it.sizes.model().fitted }.forEach { plan(it, listOf(EVERY), "start") }
+    @EventListener
+    fun opened(event: TypeStoreOpenEvent) {
+        val type = stores.type(event.type) ?: return
+        if (type.hasSizes() && !type.sizes.model().fitted) plan(type, listOf(EVERY), "start")
+    }
 
     /** The items [ids] of the [source] changed, for the [reason]. */
     private fun named(source: String, ids: List<Long>, reason: String) =

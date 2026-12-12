@@ -4,6 +4,7 @@ import io.github.vlsergey.recommend4me.api.model.TaskPriority
 import io.github.vlsergey.recommend4me.api.model.WorkScope
 import io.github.vlsergey.recommend4me.source.Stores
 import io.github.vlsergey.recommend4me.source.TypeStore
+import io.github.vlsergey.recommend4me.source.TypeStoreOpenEvent
 import io.github.vlsergey.recommend4me.task.KeyedKind
 import io.github.vlsergey.recommend4me.task.Task
 import io.github.vlsergey.recommend4me.task.TaskCursor
@@ -20,7 +21,6 @@ import io.github.vlsergey.recommend4me.worklist.WorkStage
 import io.github.vlsergey.recommend4me.worklist.markedAmong
 import java.time.Instant
 import org.slf4j.LoggerFactory
-import org.springframework.boot.context.event.ApplicationReadyEvent
 import org.springframework.context.ApplicationEventPublisher
 import org.springframework.context.event.EventListener
 import org.springframework.stereotype.Component
@@ -79,10 +79,12 @@ class Manners(
         tasks.resumption.resumes(LANGUAGES) { left, reason -> left.work.type?.let { planLanguages(it, reason) } }
     }
 
-    /** The start: of a language counted of no top made, its top. */
-    @EventListener(ApplicationReadyEvent::class)
-    fun started() =
-        stores.types.forEach { type -> if (type.mannerTops.languages.unmade()) planLanguages(type.id, "start") }
+    /** A type opened: of a language counted of no top made, its top. */
+    @EventListener
+    fun opened(event: TypeStoreOpenEvent) {
+        val type = stores.type(event.type) ?: return
+        if (type.mannerTops.languages.unmade()) planLanguages(type.id, "start")
+    }
 
     /** The documents of works written anew, of what their manners are made of changed: their manners made. */
     @EventListener

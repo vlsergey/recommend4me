@@ -5,6 +5,7 @@ import io.github.vlsergey.recommend4me.encoder.PieceProjection
 import io.github.vlsergey.recommend4me.plugin.Plugins
 import io.github.vlsergey.recommend4me.source.Stores
 import io.github.vlsergey.recommend4me.source.TypeStore
+import io.github.vlsergey.recommend4me.source.TypeStoreOpenEvent
 import io.github.vlsergey.recommend4me.task.Task
 import io.github.vlsergey.recommend4me.task.Tasks
 import io.github.vlsergey.recommend4me.task.WholeKind
@@ -14,7 +15,6 @@ import io.github.vlsergey.recommend4me.worklist.WorkStage
 import java.time.Instant
 import kotlin.random.Random
 import org.slf4j.LoggerFactory
-import org.springframework.boot.context.event.ApplicationReadyEvent
 import org.springframework.context.ApplicationEventPublisher
 import org.springframework.context.event.EventListener
 import org.springframework.stereotype.Service
@@ -50,11 +50,12 @@ class PieceProjections(
     /** What the pieces of the [type] are made and read with now; null of no encoder of pieces, or of none learnt. */
     fun of(type: TypeStore): FittedPieces? = encoder()?.let { type.pieceProjections.of(it.id) }
 
-    /** Of every type with chapters whose encoder of pieces has no projection kept, one learnt: what the data say. */
-    @EventListener(ApplicationReadyEvent::class)
-    fun start() {
+    /** Of a type with chapters whose encoder of pieces has no projection kept, one learnt: what the data say. */
+    @EventListener
+    fun opened(event: TypeStoreOpenEvent) {
         val encoder = encoder() ?: return
-        stores.types.filter { it.pieceProjections.of(encoder.id) == null }.forEach { plan(it.id, "encoder") }
+        val type = stores.type(event.type) ?: return
+        if (type.pieceProjections.of(encoder.id) == null) plan(type.id, "encoder")
     }
 
     /**

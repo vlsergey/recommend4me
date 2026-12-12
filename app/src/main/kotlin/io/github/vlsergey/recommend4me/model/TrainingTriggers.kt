@@ -7,10 +7,10 @@ import io.github.vlsergey.recommend4me.mark.SiteItemMarkChangeEvent
 import io.github.vlsergey.recommend4me.rating.WorkGradeChangeEvent
 import io.github.vlsergey.recommend4me.settings.Settings
 import io.github.vlsergey.recommend4me.source.Stores
+import io.github.vlsergey.recommend4me.source.TypeStoreOpenEvent
 import io.github.vlsergey.recommend4me.tag.TagChangeEvent
 import io.github.vlsergey.recommend4me.worklist.RatedWorkValueFillEvent
 import org.slf4j.LoggerFactory
-import org.springframework.boot.context.event.ApplicationReadyEvent
 import org.springframework.context.event.EventListener
 import org.springframework.stereotype.Component
 
@@ -76,13 +76,12 @@ class TrainingTriggers(
         if (event.graded) recommendations.scheduleRetrain(event.type, "removal")
     }
 
-    /** A model that could not be read, or none, is trained on start where there are grades. */
-    @EventListener(ApplicationReadyEvent::class)
-    fun trainIfMissing() {
-        stores.types.forEach { t ->
-            if (kept.load(t) == null && t.sources.any { it.ratings.gradeCounts().isNotEmpty() }) {
-                recommendations.scheduleRetrain(t.id, "noModel", byUser = false)
-            }
+    /** A model that could not be read, or none, is trained as its type is opened where there are grades. */
+    @EventListener
+    fun trainIfMissing(event: TypeStoreOpenEvent) {
+        val t = stores.type(event.type) ?: return
+        if (kept.load(t) == null && t.sources.any { it.ratings.gradeCounts().isNotEmpty() }) {
+            recommendations.scheduleRetrain(t.id, "noModel", byUser = false)
         }
     }
 }

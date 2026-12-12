@@ -5,6 +5,7 @@ import io.github.vlsergey.recommend4me.item.ItemKey
 import io.github.vlsergey.recommend4me.source.CapturedPage
 import io.github.vlsergey.recommend4me.source.ItemStore
 import io.github.vlsergey.recommend4me.source.PartData
+import io.github.vlsergey.recommend4me.source.SiteStoreOpenEvent
 import io.github.vlsergey.recommend4me.source.SourceContext
 import io.github.vlsergey.recommend4me.source.SourceContexts
 import io.github.vlsergey.recommend4me.source.SourceStore
@@ -13,7 +14,6 @@ import io.github.vlsergey.recommend4me.source.WantedPage
 import java.time.Instant
 import kotlin.concurrent.withLock
 import org.slf4j.LoggerFactory
-import org.springframework.boot.context.event.ApplicationReadyEvent
 import org.springframework.context.event.EventListener
 import org.springframework.core.annotation.Order
 import org.springframework.stereotype.Service
@@ -114,42 +114,42 @@ class Captures(
             .take(limit)
 
     /**
-     * On the start, the kept pages unread — those the source failed to read, those marked to be read again as the
-     * source came to read its pages otherwise — read again, in the background: thousands of pages kept the start, and
-     * the works the last run left with it, waiting (2026-11-18). Reading pages is no computation: out of the queue.
+     * As the site's files are opened ([SiteStoreOpenEvent]), its kept pages unread — those the source failed to read,
+     * those marked to be read again as the source came to read its pages otherwise — read again, in the background:
+     * thousands of pages kept the start, and the works the last run left with it, waiting (2026-11-18). Reading pages
+     * is no computation: out of the queue.
      */
     @Order(1)
-    @EventListener(ApplicationReadyEvent::class)
-    fun start() {
+    @EventListener
+    fun opened(event: SiteStoreOpenEvent) {
         // What the data say: some kept page unread
-        if (stores.sources.any { it.pages.anyUnread() }) background.start("reparse") { reparse() }
+        val s = stores.source(event.source) ?: return
+        if (s.pages.anyUnread()) background.start("reparse") { reparse(s) }
     }
 
     /** The kept pages unread read again: those the source fails on again kept unread, read again at the next start. */
     // A source's parser is a plugin reading a site's page: one page it fails on any way leaves the others to be read
     @Suppress("TooGenericExceptionCaught")
-    private fun reparse() {
-        stores.sources.forEach { s ->
-            val older = s.pages.unread()
-            if (older.isEmpty()) return@forEach
-            log.info("{}: reading {} kept pages again", s.id, older.size)
-            val context = contexts.of(s.id)
-            var failed = 0
-            older.forEach { url ->
-                val (page, html) = s.pages.read(url) ?: return@forEach
-                val items =
-                    try {
-                        s.source.capture(CapturedPage(page.url, html, page.capturedAt), context)
-                    } catch (e: Exception) {
-                        log.warn("{}: the kept page {} cannot be read: {}", s.id, url, e.message)
-                        null
-                    }
-                if (items == null) failed++
-                s.pages.markRead(url, if (items == null) null else Instant.now(), items?.firstOrNull())
-            }
-            if (failed > 0)
-                log.warn("{}: {} of {} kept pages not read, to be read at the next start", s.id, failed, older.size)
+    private fun reparse(s: SourceStore) {
+        val older = s.pages.unread()
+        if (older.isEmpty()) return
+        log.info("{}: reading {} kept pages again", s.id, older.size)
+        val context = contexts.of(s.id)
+        var failed = 0
+        older.forEach { url ->
+            val (page, html) = s.pages.read(url) ?: return@forEach
+            val items =
+                try {
+                    s.source.capture(CapturedPage(page.url, html, page.capturedAt), context)
+                } catch (e: Exception) {
+                    log.warn("{}: the kept page {} cannot be read: {}", s.id, url, e.message)
+                    null
+                }
+            if (items == null) failed++
+            s.pages.markRead(url, if (items == null) null else Instant.now(), items?.firstOrNull())
         }
+        if (failed > 0)
+            log.warn("{}: {} of {} kept pages not read, to be read at the next start", s.id, failed, older.size)
     }
 
     companion object {

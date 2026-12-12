@@ -10,6 +10,7 @@ import io.github.vlsergey.recommend4me.plugin.Plugins
 import io.github.vlsergey.recommend4me.progress.LoggedProgress
 import io.github.vlsergey.recommend4me.settings.Settings
 import io.github.vlsergey.recommend4me.source.FacetDef
+import io.github.vlsergey.recommend4me.source.SiteStoreOpenEvent
 import io.github.vlsergey.recommend4me.source.SourceStore
 import io.github.vlsergey.recommend4me.source.Stores
 import io.github.vlsergey.recommend4me.task.Task
@@ -21,7 +22,6 @@ import java.time.Instant
 import java.util.concurrent.CancellationException
 import org.slf4j.LoggerFactory
 import org.springframework.beans.factory.annotation.Value
-import org.springframework.boot.context.event.ApplicationReadyEvent
 import org.springframework.context.ApplicationEventPublisher
 import org.springframework.context.event.EventListener
 import org.springframework.stereotype.Service
@@ -125,21 +125,20 @@ internal class FacetRefits(
     }
 
     /**
-     * On the start: what was worked out of facets a source no longer has the model work on forgotten — only when its
-     * facets are others than the last start kept ([FACETS]): a pass over every value of every work, never "just in
-     * case" (user, 2026-11-18).
+     * As a site's files are opened: what was worked out of facets a source no longer has the model work on forgotten —
+     * only when its facets are others than the last start kept ([FACETS]): a pass over every value of every work, never
+     * "just in case" (user, 2026-11-18).
      */
-    @EventListener(ApplicationReadyEvent::class)
-    fun start() {
-        stores.sources.forEach { s ->
-            val suggested = chain.facetsOf(s).map { it.key }
-            val inferred = s.schema.facets.filter { it.infer }.map { it.key }
-            val facets = (suggested.map { "s:$it" } + inferred.map { "i:$it" }).sorted().joinToString(",")
-            val name = "$FACETS${s.id}"
-            if (settings.get(name) != facets) {
-                s.suggestions.keepOnly(suggested)
-                settings.set(name, facets)
-            }
+    @EventListener
+    fun opened(event: SiteStoreOpenEvent) {
+        val s = stores.source(event.source) ?: return
+        val suggested = chain.facetsOf(s).map { it.key }
+        val inferred = s.schema.facets.filter { it.infer }.map { it.key }
+        val facets = (suggested.map { "s:$it" } + inferred.map { "i:$it" }).sorted().joinToString(",")
+        val name = "$FACETS${s.id}"
+        if (settings.get(name) != facets) {
+            s.suggestions.keepOnly(suggested)
+            settings.set(name, facets)
         }
     }
 

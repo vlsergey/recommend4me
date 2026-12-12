@@ -3,6 +3,7 @@ package io.github.vlsergey.recommend4me.manner
 import io.github.vlsergey.recommend4me.item.SiteItemRemoveEvent
 import io.github.vlsergey.recommend4me.item.SiteItemWriteEvent
 import io.github.vlsergey.recommend4me.source.Stores
+import io.github.vlsergey.recommend4me.source.TypeStoreOpenEvent
 import io.github.vlsergey.recommend4me.task.KeyedKind
 import io.github.vlsergey.recommend4me.task.Task
 import io.github.vlsergey.recommend4me.task.Tasks
@@ -12,7 +13,6 @@ import io.github.vlsergey.recommend4me.worklist.WorkDatum
 import io.github.vlsergey.recommend4me.worklist.markedAmong
 import java.time.Instant
 import org.slf4j.LoggerFactory
-import org.springframework.boot.context.event.ApplicationReadyEvent
 import org.springframework.context.ApplicationEventPublisher
 import org.springframework.context.event.EventListener
 import org.springframework.stereotype.Component
@@ -41,18 +41,18 @@ class GroupMannerChanges(
     }
 
     /**
-     * The start: of a type with authors or series whose lists of works changed after where the reading stands — what
+     * A type opened: of one with authors or series whose lists of works changed after where the reading stands — what
      * the data say, a series made anew by a migration among them —, their manners planned.
      */
-    @EventListener(ApplicationReadyEvent::class)
-    fun started() =
-        stores.types.forEach { type ->
-            val index = lists.of(type.id)
-            val left =
-                type.authors.works.changedAfter(GroupCursor.parse(index.stages.text(AUTHORS)), 1).isNotEmpty() ||
-                    type.series.worksChangedAfter(GroupCursor.parse(index.stages.text(SERIES)), 1).isNotEmpty()
-            if (left) plan(type.id, "start")
-        }
+    @EventListener
+    fun opened(event: TypeStoreOpenEvent) {
+        val type = stores.type(event.type) ?: return
+        val index = lists.of(type.id)
+        val left =
+            type.authors.works.changedAfter(GroupCursor.parse(index.stages.text(AUTHORS)), 1).isNotEmpty() ||
+                type.series.worksChangedAfter(GroupCursor.parse(index.stages.text(SERIES)), 1).isNotEmpty()
+        if (left) plan(type.id, "start")
+    }
 
     /** Works merged, taken apart, put in a series or out of one, authors merged or taken apart. */
     @EventListener fun regrouped(event: WorkGroupChangeEvent) = plan(event.type, "regrouped")

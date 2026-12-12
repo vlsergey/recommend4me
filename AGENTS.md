@@ -238,27 +238,29 @@ the keys written 7 ms. **A reading of some rows or of every one says which in it
 that still reads everything to find what changed is told so (`TaskInput.WHOLE`) and is being converted, one after
 another.
 
-**The queue is kept in the application's database, and a start plans nothing "just in case"**
-(user, 2026-11-18): every work planned is a row of `queued_task` till it ends, so a stop or a crash
-leaves it to the next start, where its owner takes it (`Tasks.resumption`) and plans it again; the
-last runs of every kind are kept in `task_run`, what a work to come is expected to take. **What a
-work is to be done of — the items, the fandoms its owner names — is kept with it** (`queued_key`,
-`Tasks.keys`: `want` as the change comes, `wanted` as the work begins, `done` once written), never
-in the memory alone: a work resumed does what was asked, not everything because what was asked was
-lost (owner, 2026-11-19: "the queue is kept in the database: nothing is to be run at a start just
-because it is a start"). **What the databases date is not named at all:** a row changed keeps the date
-of its change, set by the write that changes it (`item.changed_at`, `normalized_work.changed_at`), and a
-work over it reads what changed since its own last run, whose date it keeps with what it wrote (the index
-of the list, `ListIndexing`; owner, 2026-11-21: "why name them and keep the names at all?"). **A stage
-of the tasks over the works keeps the date up to which it did every change it reads** (`StageSweeps`;
-owner, 2026-11-21: "every consumer has a variable of time — up to which date every element is processed"):
-it takes the works by the dates of the kinds of data it declares it reads (`WorkStage.reads`, `WorkDatum`),
-up to the marks of the stages it waits for (`after`) — no stage resets another's work, a stage to be done of
-every work again is marked at nought. The predictions of the works are kept in the index of the list alone
-(`ListPredictions`), written in place where they change as it keeps them, three digits. A start plans a work only of what the data say — an index of another
-format or not brought to every work (`SearchProvider.current`), a type never searched — never
-every work again in case something changed while the application was down: what changes then is a
-tool or a migration, which asks for what follows itself.
+**The queue is kept in the application's database, and a start plans nothing "just in case"** (user, 2026-11-18):
+every work planned is a row of `queued_task` till it ends, so a stop or a crash leaves it to the next start, where its
+owner takes it (`Tasks.resumption`) and plans it again; the last runs of every kind are kept in `task_run`, what a
+work to come is expected to take. **What a work is to be done of — the items, the fandoms its owner names — is kept
+with it** (`queued_key`, `Tasks.keys`: `want` as the change comes, `wanted` as the work begins, `done` once written),
+never in the memory alone: a work resumed does what was asked, not everything because what was asked was lost (owner,
+2026-11-19: "the queue is kept in the database: nothing is to be run at a start just because it is a start"). **What
+the databases date is not named at all:** a row changed keeps the date of its change, set by the write that changes it
+(`item.changed_at`, `normalized_work.changed_at`), and a work over it reads what changed since its own last run, whose
+date it keeps with what it wrote (the index of the list, `ListIndexing`; owner, 2026-11-21: "why name them and keep
+the names at all?"). **A stage of the tasks over the works keeps the date up to which it did every change it reads**
+(`StageSweeps`; owner, 2026-11-21: "every consumer has a variable of time — up to which date every element is
+processed"): it takes the works by the dates of the kinds of data it declares it reads (`WorkStage.reads`,
+`WorkDatum`), up to the marks of the stages it waits for (`after`) — no stage resets another's work, a stage to be
+done of every work again is marked at nought. The predictions of the works are kept in the index of the list alone
+(`ListPredictions`), written in place where they change as it keeps them, three digits. A start plans a work only of
+what the data say — an index of another format or not brought to every work (`SearchProvider.current`), a type never
+searched — never every work again in case something changed while the application was down: what changes then is a
+tool or a migration, which asks for what follows itself. **What is checked of a site's or a type's data is checked as
+its files are opened** (`SiteStoreOpenEvent`, `TypeStoreOpenEvent`, told by `StoreOpenings`): in the application every
+file is opened at the start, and every site and type told then; in the tests as a scenario first reads them — a check
+listens to the event of the one site or type it is of, never walks every site at the start. What is of no one site or
+type — the queue, the backups, the rounds, the dictionaries — stays a check of the start.
 
 **What leads to what is documented of the code itself: `docs/events.md`** (owner, 2026-11-19: "a
 procedure that generates the diagram by the code of the service: which outer event leads to which

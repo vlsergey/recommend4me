@@ -10,6 +10,7 @@ import io.github.vlsergey.recommend4me.plugin.Plugins
 import io.github.vlsergey.recommend4me.progress.LoggedProgress
 import io.github.vlsergey.recommend4me.source.Stores
 import io.github.vlsergey.recommend4me.source.TypeStore
+import io.github.vlsergey.recommend4me.source.TypeStoreOpenEvent
 import io.github.vlsergey.recommend4me.task.KeyedKind
 import io.github.vlsergey.recommend4me.task.Task
 import io.github.vlsergey.recommend4me.task.TaskCursor
@@ -22,7 +23,6 @@ import io.github.vlsergey.recommend4me.worklist.StageWork
 import io.github.vlsergey.recommend4me.worklist.WorkDocumentWriteEvent
 import io.github.vlsergey.recommend4me.worklist.WorkStage
 import org.slf4j.LoggerFactory
-import org.springframework.boot.context.event.ApplicationReadyEvent
 import org.springframework.context.ApplicationEventPublisher
 import org.springframework.context.event.EventListener
 import org.springframework.stereotype.Service
@@ -89,15 +89,15 @@ class PartVectors(
     }
 
     /**
-     * Of every type whose chapters were encoded by another encoder than the one of now — or never told by which —,
+     * Of a type opened whose chapters were encoded by another encoder than the one of now — or never told by which —,
      * every work's chapters encoded again: what the data say, nothing for the start itself.
      */
-    @EventListener(ApplicationReadyEvent::class)
-    fun start() {
+    @EventListener
+    fun opened(event: TypeStoreOpenEvent) {
         val encoder = plugins.textEncoder() ?: return
-        stores.types
-            .filter { !madeBy(lists.of(it.id), Encoding(encoder, projections.of(it), centres.of(it))) }
-            .forEach { type -> WorkScope.entries.forEach { plan(type.id, it, "encoder", TaskCursor.FIRST) } }
+        val type = stores.type(event.type) ?: return
+        if (!madeBy(lists.of(type.id), Encoding(encoder, projections.of(type), centres.of(type))))
+            WorkScope.entries.forEach { plan(type.id, it, "encoder", TaskCursor.FIRST) }
     }
 
     /** The projection of the pieces of a type learnt anew: every chapter of it to be read again for its pieces. */

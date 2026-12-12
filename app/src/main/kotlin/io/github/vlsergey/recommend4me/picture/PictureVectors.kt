@@ -3,6 +3,7 @@ package io.github.vlsergey.recommend4me.picture
 import io.github.vlsergey.recommend4me.encoder.ImageEncoder
 import io.github.vlsergey.recommend4me.encoder.PreparedPicture
 import io.github.vlsergey.recommend4me.plugin.Plugins
+import io.github.vlsergey.recommend4me.source.SiteStoreOpenEvent
 import io.github.vlsergey.recommend4me.source.SourceStore
 import io.github.vlsergey.recommend4me.source.Stores
 import io.github.vlsergey.recommend4me.task.KeyedKind
@@ -13,7 +14,6 @@ import java.nio.file.Files
 import java.time.Duration
 import java.time.Instant
 import org.slf4j.LoggerFactory
-import org.springframework.boot.context.event.ApplicationReadyEvent
 import org.springframework.context.ApplicationEventPublisher
 import org.springframework.context.event.EventListener
 import org.springframework.stereotype.Component
@@ -60,15 +60,16 @@ class PictureVectors(
         plan("pictures", event.ids.size)
     }
 
-    /** Pictures downloaded and not analysed by the encoder in use — what the data say: their works waiting. */
-    @EventListener(ApplicationReadyEvent::class)
-    fun start() {
+    /** A site's pictures downloaded and not analysed by the encoder in use — what the data say: their works waiting. */
+    @EventListener
+    fun opened(event: SiteStoreOpenEvent) {
         val encoder = plugins.imageEncoder() ?: return
-        val waiting =
-            stores.sources.flatMap { s -> s.pictures.queue.itemsDownloaded(encoder.id).map { "${s.id}$SEP$it" } }
-        if (waiting.isEmpty()) return
-        tasks.keys.want(WORK, waiting)
-        plan("pictures", waiting.size)
+        val s = stores.source(event.source) ?: return
+        val waiting = s.pictures.queue.itemsDownloaded(encoder.id).map { "${s.id}$SEP$it" }
+        if (waiting.isNotEmpty()) {
+            tasks.keys.want(WORK, waiting)
+            plan("pictures", waiting.size)
+        }
     }
 
     private fun plan(reason: String, count: Int = 1) =

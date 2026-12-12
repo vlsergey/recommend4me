@@ -5,6 +5,7 @@ import io.github.vlsergey.recommend4me.background.Background
 import io.github.vlsergey.recommend4me.plugin.Plugins
 import io.github.vlsergey.recommend4me.source.Stores
 import io.github.vlsergey.recommend4me.source.TypeStore
+import io.github.vlsergey.recommend4me.source.TypeStoreOpenEvent
 import io.github.vlsergey.recommend4me.task.KeyedKind
 import io.github.vlsergey.recommend4me.task.Task
 import io.github.vlsergey.recommend4me.task.TaskCursor
@@ -18,7 +19,6 @@ import io.github.vlsergey.recommend4me.worklist.TakenWork
 import io.github.vlsergey.recommend4me.worklist.WorkDocumentWriteEvent
 import io.github.vlsergey.recommend4me.worklist.WorkStage
 import org.slf4j.LoggerFactory
-import org.springframework.boot.context.event.ApplicationReadyEvent
 import org.springframework.context.event.EventListener
 import org.springframework.stereotype.Component
 
@@ -63,15 +63,14 @@ class WorkTexts(
     }
 
     /**
-     * Of every type whose index of the search is not of the plugin's format, or not brought to every work, every work's
-     * document written again — what the data say, nothing for the start itself.
+     * Of a type opened whose index of the search is not of the plugin's format, or not brought to every work, every
+     * work's document written again — what the data say, nothing for the start itself.
      */
-    @EventListener(ApplicationReadyEvent::class)
-    fun start() {
+    @EventListener
+    fun opened(event: TypeStoreOpenEvent) {
         val provider = plugins.search ?: return
-        stores.types
-            .filter { !provider.current(it.id) }
-            .forEach { type -> WorkScope.entries.forEach { plan(type.id, it, "searchFormat", TaskCursor.FIRST) } }
+        if (provider.current(event.type)) return
+        WorkScope.entries.forEach { plan(event.type, it, "searchFormat", TaskCursor.FIRST) }
     }
 
     /** The documents of works written anew, of what the search reads changed: their documents of the search written. */

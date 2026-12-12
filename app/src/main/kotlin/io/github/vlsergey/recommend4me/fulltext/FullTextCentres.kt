@@ -3,6 +3,7 @@ package io.github.vlsergey.recommend4me.fulltext
 import io.github.vlsergey.recommend4me.plugin.Plugins
 import io.github.vlsergey.recommend4me.source.Stores
 import io.github.vlsergey.recommend4me.source.TypeStore
+import io.github.vlsergey.recommend4me.source.TypeStoreOpenEvent
 import io.github.vlsergey.recommend4me.task.Task
 import io.github.vlsergey.recommend4me.task.Tasks
 import io.github.vlsergey.recommend4me.task.WholeKind
@@ -12,7 +13,6 @@ import io.github.vlsergey.recommend4me.worklist.WorkStage
 import java.time.Instant
 import java.util.Random
 import org.slf4j.LoggerFactory
-import org.springframework.boot.context.event.ApplicationReadyEvent
 import org.springframework.context.ApplicationEventPublisher
 import org.springframework.context.event.EventListener
 import org.springframework.stereotype.Service
@@ -54,11 +54,12 @@ class FullTextCentres(
      */
     fun of(type: TypeStore): FullTextCentre? = windows()?.let(type.fullTextCentres::of)
 
-    /** Of every type whose encoder of windows has no centre kept, one learnt: what the data say. */
-    @EventListener(ApplicationReadyEvent::class)
-    fun start() {
+    /** Of a type whose encoder of windows has no centre kept, one learnt: what the data say. */
+    @EventListener
+    fun opened(event: TypeStoreOpenEvent) {
         val windows = windows() ?: return
-        stores.types.filter { it.fullTextCentres.of(windows) == null }.forEach { plan(it.id, "encoder") }
+        val type = stores.type(event.type) ?: return
+        if (type.fullTextCentres.of(windows) == null) plan(type.id, "encoder")
     }
 
     /** The texts or the chapters of works of a type written, of a type with no centre: one learnt of them. */

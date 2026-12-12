@@ -2,13 +2,13 @@ package io.github.vlsergey.recommend4me.textvector
 
 import io.github.vlsergey.recommend4me.plugin.Plugins
 import io.github.vlsergey.recommend4me.progress.LoggedProgress
+import io.github.vlsergey.recommend4me.source.SiteStoreOpenEvent
 import io.github.vlsergey.recommend4me.source.SourceStore
 import io.github.vlsergey.recommend4me.source.Stores
 import io.github.vlsergey.recommend4me.task.KeyedKind
 import io.github.vlsergey.recommend4me.task.Task
 import io.github.vlsergey.recommend4me.task.Tasks
 import org.slf4j.LoggerFactory
-import org.springframework.boot.context.event.ApplicationReadyEvent
 import org.springframework.context.event.EventListener
 import org.springframework.stereotype.Component
 
@@ -35,11 +35,12 @@ class OtherEncoderVectors(private val plugins: Plugins, private val stores: Stor
         }
     }
 
-    /** Of every source keeping vectors of an encoder other than the one in use, they planned to be dropped. */
-    @EventListener(ApplicationReadyEvent::class)
-    fun start() {
+    /** Of a site keeping vectors of an encoder other than the one in use, they planned to be dropped. */
+    @EventListener
+    fun opened(event: SiteStoreOpenEvent) {
         val encoder = plugins.textEncoder()?.id ?: return
-        stores.sources.filter { keepsOther(it, encoder) }.forEach { plan(it.id, "encoder") }
+        val s = stores.source(event.source) ?: return
+        if (keepsOther(s, encoder)) plan(s.id, "encoder")
     }
 
     /**

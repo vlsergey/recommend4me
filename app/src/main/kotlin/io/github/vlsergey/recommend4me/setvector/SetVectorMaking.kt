@@ -6,6 +6,7 @@ import io.github.vlsergey.recommend4me.part.WorkChapterWindowFillEvent
 import io.github.vlsergey.recommend4me.source.SourceStore
 import io.github.vlsergey.recommend4me.source.Stores
 import io.github.vlsergey.recommend4me.source.TypeStore
+import io.github.vlsergey.recommend4me.source.TypeStoreOpenEvent
 import io.github.vlsergey.recommend4me.task.KeyedKind
 import io.github.vlsergey.recommend4me.task.Task
 import io.github.vlsergey.recommend4me.task.TaskCursor
@@ -18,7 +19,6 @@ import io.github.vlsergey.recommend4me.worklist.TakenWork
 import io.github.vlsergey.recommend4me.worklist.WorkDocumentWriteEvent
 import io.github.vlsergey.recommend4me.worklist.WorkStage
 import org.slf4j.LoggerFactory
-import org.springframework.boot.context.event.ApplicationReadyEvent
 import org.springframework.context.ApplicationEventPublisher
 import org.springframework.context.event.EventListener
 import org.springframework.stereotype.Service
@@ -86,22 +86,22 @@ class SetVectorMaking(
     fun windowsFilled(event: WorkChapterWindowFillEvent) = plan(event.type, event.scope, "parts", TaskCursor.FIRST)
 
     /**
-     * Of every type whose sets' directions were fitted by another encoder than the one in use — a model of the pictures
-     * or the texts chosen since — every set made again: what the data say, nothing for the start itself.
+     * Of a type opened whose sets' directions were fitted by another encoder than the one in use — a model of the
+     * pictures or the texts chosen since — every set made again: what the data say, nothing for the start itself.
      */
-    @EventListener(ApplicationReadyEvent::class)
-    fun start() =
-        stores.types.forEach { type ->
-            val other =
-                SetKind.entries.any { kind ->
-                    val encoder = sets.encoderOf(kind)
-                    val kept = type.embeddings.find(kind)?.encoder
-                    encoder != null && kept != null && kept != encoder
-                }
-            if (!other) return@forEach
-            sweeps.reset(STAGE, type.id, type.sources.map { it.id })
-            WorkScope.entries.forEach { plan(type.id, it, "setsGrew", TaskCursor.FIRST) }
-        }
+    @EventListener
+    fun opened(event: TypeStoreOpenEvent) {
+        val type = stores.type(event.type) ?: return
+        val other =
+            SetKind.entries.any { kind ->
+                val encoder = sets.encoderOf(kind)
+                val kept = type.embeddings.find(kind)?.encoder
+                encoder != null && kept != null && kept != encoder
+            }
+        if (!other) return
+        sweeps.reset(STAGE, type.id, type.sources.map { it.id })
+        WorkScope.entries.forEach { plan(type.id, it, "setsGrew", TaskCursor.FIRST) }
+    }
 
     /** The sets of the works of the [scope] of the [typeId] planned, for the [reason], from the [cursor] on. */
     override fun plan(typeId: String, scope: WorkScope, reason: String, cursor: TaskCursor) =
