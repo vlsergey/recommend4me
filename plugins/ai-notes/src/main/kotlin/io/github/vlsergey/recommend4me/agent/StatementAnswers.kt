@@ -8,8 +8,8 @@ import io.github.vlsergey.recommend4me.work.PluginWorks
 
 /**
  * WHAT A STATEMENT WAS FOUND SAYING, ANSWERED ON ITS WORK (docs/tagging.md, section 2a): the values it says the work
- * has and has not, said by its matcher, and the agents' answers on those it says no more — which no other statement of
- * the work names — taken back; the owner's answers left as they are.
+ * has and has not, said by its matcher, and the agents' answers on the values of its field no statement of the work
+ * names taken back — an agent's answer rests on a statement; the owner's answers left as they are.
  */
 class StatementAnswers(
     private val notes: AgentNotes,
@@ -21,24 +21,18 @@ class StatementAnswers(
         get() = notes.statements
 
     /**
-     * The values of a field a statement is found saying ([has]) and ruling out ([hasNot]), and those it says no more.
+     * The values of a field a statement is found saying ([has]) and ruling out ([hasNot]), and those the other
+     * statements of the work of the field name ([named]).
      */
-    class Matched(val has: List<String>, val hasNot: List<String>, val takenBack: List<String>)
+    class Matched(val has: List<String>, val hasNot: List<String>, val named: List<String>)
 
-    /**
-     * The values the [statement] of the [work] was found saying or ruling out and is no more — not among [kept] — which
-     * no other statement of the work of its field names.
-     */
-    fun droppedOf(work: Long, statement: StatementRow, kept: List<String>): List<String> {
-        val before = statement.values + statement.rejected.map { it.value }
-        val named =
-            statements
-                .ofWork(work)
-                .filter { it.id != statement.id && it.facet == statement.facet }
-                .flatMap { it.values + it.rejected.map { r -> r.value } }
-                .toSet()
-        return before.filter { it !in kept && it !in named }.distinct()
-    }
+    /** The values the statements of the [work] of the field of the [statement] name, but the [statement] itself. */
+    fun namedBesides(work: Long, statement: StatementRow): List<String> =
+        statements
+            .ofWork(work)
+            .filter { it.id != statement.id && it.facet == statement.facet }
+            .flatMap { it.values + it.rejected.map { r -> r.value } }
+            .distinct()
 
     /**
      * The [matched] answered on the [facet] of the work of the item [key], said by the [matcher]: a tag, a universe, a
@@ -49,16 +43,16 @@ class StatementAnswers(
         val field = works.field(key.source, facet)
         val m = matched
         when {
-            field.tags -> works.answerTags(key, tagIds(m.has), tagIds(m.hasNot), tagIds(m.takenBack), saidBy)
+            field.tags -> works.answerTags(key, tagIds(m.has), tagIds(m.hasNot), tagIds(m.named), saidBy)
             field.universes ->
-                works.answerUniverses(key, universeIds(m.has), universeIds(m.hasNot), universeIds(m.takenBack), saidBy)
+                works.answerUniverses(key, universeIds(m.has), universeIds(m.hasNot), universeIds(m.named), saidBy)
             field.characters ->
                 works.answerCharacters(
                     key,
                     field.key,
                     characterIds(m.has),
                     characterIds(m.hasNot),
-                    characterIds(m.takenBack),
+                    characterIds(m.named),
                     saidBy,
                 )
             field.pairings ->
@@ -66,10 +60,10 @@ class StatementAnswers(
                     key,
                     m.has.map(::pairingOf),
                     m.hasNot.map(::pairingOf),
-                    m.takenBack.map(::pairingOf),
+                    m.named.map(::pairingOf),
                     saidBy,
                 )
-            else -> works.answer(key, facet, m.has, m.hasNot, m.takenBack, saidBy)
+            else -> works.answer(key, facet, m.has, m.hasNot, m.named, saidBy)
         }
     }
 

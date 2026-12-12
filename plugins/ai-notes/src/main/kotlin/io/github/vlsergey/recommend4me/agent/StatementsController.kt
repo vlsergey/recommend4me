@@ -57,19 +57,19 @@ class StatementsController(
     }
 
     /**
-     * The statement deleted, and the agents' answers on the work no other statement of the work names taken back of
-     * every value it was found saying or ruling out, the owner's left as they are.
+     * The statement deleted, and the agents' answers on the values of its field no other statement of the work names
+     * taken back, the owner's left as they are.
      */
     override fun deleteWorkStatement(source: String, item: Long, id: Long): ResponseEntity<List<WorkStatement>> {
         val key = ItemKey(source, item)
         val work = works.workOf(key)
         val statement = statements.find(work, id) ?: throw NoSuchElementException("No statement $id of the work $work")
-        val dropped = answers.droppedOf(work, statement, emptyList())
+        val named = answers.namedBesides(work, statement)
         // Answered first: a value that is no number of one refuses it all, the statement kept
         answers.answer(
             key,
             statement.facet,
-            StatementAnswers.Matched(emptyList(), emptyList(), dropped),
+            StatementAnswers.Matched(emptyList(), emptyList(), named),
             statement.reader,
         )
         statements.delete(id)
@@ -80,8 +80,8 @@ class StatementsController(
      * The values of the statement's field found saying it and those found ruled out by it, each with why, in place of
      * those before — of the tags, tags that are —: each answered on the work in the field as the user's are, the work
      * having the first and not the others, said by the matcher ([saidBy]) — an agent's answer on it said anew, the
-     * owner's never said again nor taken back. A value it was found saying or ruling out before and is no more, which
-     * no other statement of the work names, of an agent's answer on the work no more: it taken back.
+     * owner's never said again nor taken back. An agent's answer on a value of the field no statement of the work
+     * names, this one as it is now among them, taken back.
      */
     override fun matchWorkStatement(
         source: String,
@@ -95,12 +95,12 @@ class StatementsController(
         val r = statementValuesRequest
         val values = r.propertyValues.distinct()
         val rejected = r.rejected.orEmpty().map { Rejection(it.key, it.why) }
-        val dropped = answers.droppedOf(work, statement, values + rejected.map { it.value })
+        val named = answers.namedBesides(work, statement)
         // Answered first: a value that is not there, or one said and ruled out at once, refuses it all, nothing kept
         answers.answer(
             key,
             statement.facet,
-            StatementAnswers.Matched(values, rejected.map { it.value }, dropped),
+            StatementAnswers.Matched(values, rejected.map { it.value }, named),
             r.matcher,
         )
         statements.match(id, values, rejected, r.proposed, Instant.now())

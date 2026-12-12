@@ -36,69 +36,70 @@ interface PluginWorks {
     /**
      * The answers on the field [field] of the work of the item [item], written as the user's answers are, said by
      * [saidBy] — the agent answering, "<plugin>/<model>" (docs/tagging.md, section 2a): the work has the values [has]
-     * (the user's ✓) and has not the values [hasNot] (the user's ✕); an agent's answer — any agent's — on one of the
-     * values [takenBack] taken back, as the owner's ↺ takes one back. An agent's answer on one of them said anew by it,
-     * the owner's left as they are — the owner's word is never said again nor taken back, of a character in either
-     * field of the characters (one the owner marked among them), of a field of one value on any of its values —; the
-     * work's models told. Refused, nothing answered then: a value both had and not, or answered and taken back; a field
-     * of tags (`tagField`: a tag is answered on by its number, [answerTags]); the field of the universes
-     * (`universeField`: a universe is answered on by its number, [answerUniverses]); a field of the characters or the
-     * pairings (`characterField`: answered on by their numbers, [answerCharacters], [answerPairings]).
+     * (the user's ✓) and has not the values [hasNot] (the user's ✕); an answer of an agent of the plugin of [saidBy] on
+     * a value none of [named] — the values the plugin's grounds of its answers on the work name, besides [has] and
+     * [hasNot] — taken back, as the owner's ↺ takes one back. An agent's answer on one of them said anew by it, the
+     * owner's left as they are — the owner's word is never said again nor taken back, of a character in either field of
+     * the characters (one the owner marked among them), of a field of one value on any of its values —; the work's
+     * models told. Refused, nothing answered then: a value both had and not; a field of tags (`tagField`: a tag is
+     * answered on by its number, [answerTags]); the field of the universes (`universeField`: a universe is answered on
+     * by its number, [answerUniverses]); a field of the characters or the pairings (`characterField`: answered on by
+     * their numbers, [answerCharacters], [answerPairings]).
      */
     fun answer(
         item: ItemKey,
         field: String,
         has: Collection<String>,
         hasNot: Collection<String>,
-        takenBack: Collection<String>,
+        named: Collection<String>,
         saidBy: String,
     )
 
     /**
      * The answers on the tags of the work of the item [item], as [answer] answers on any other field, the tags by their
-     * numbers: the work has the tags [has] and has not the tags [hasNot], the agents' answers on the tags [takenBack]
-     * taken back. Refused, nothing answered then: a tag both had and not, a number that is no tag, a tag said not the
-     * work's above one it would have by an answer (`tagImplied`), a source of no field of tags.
+     * numbers: the work has the tags [has] and has not the tags [hasNot], an answer of the plugin's agents on a tag
+     * none of these and [named] taken back. Refused, nothing answered then: a tag both had and not, a number that is no
+     * tag, a tag said not the work's above one it would have by an answer (`tagImplied`), a source of no field of tags.
      */
-    fun answerTags(item: ItemKey, has: LongArray, hasNot: LongArray, takenBack: LongArray, saidBy: String)
+    fun answerTags(item: ItemKey, has: LongArray, hasNot: LongArray, named: LongArray, saidBy: String)
 
     /**
      * The answers on the universes of the work of the item [item], as [answer] answers on any other field, the
      * universes by the numbers of their normalized fandoms — a crossover's second universe beside the first: the work
-     * is of the universes [has] and is not of the universes [hasNot], the agents' answers on the universes [takenBack]
-     * taken back. Refused, nothing answered then: a universe both had and not, a number that is no universe, a source
-     * of no field of the universes.
+     * is of the universes [has] and is not of the universes [hasNot], an answer of the plugin's agents on a universe
+     * none of these and [named] taken back. Refused, nothing answered then: a universe both had and not, a number that
+     * is no universe, a source of no field of the universes.
      */
-    fun answerUniverses(item: ItemKey, has: LongArray, hasNot: LongArray, takenBack: LongArray, saidBy: String)
+    fun answerUniverses(item: ItemKey, has: LongArray, hasNot: LongArray, named: LongArray, saidBy: String)
 
     /**
      * The answers on the field [field] of the main or of the secondary characters of the work of the item [item], as
      * [answer] answers on any other field, the characters by the numbers of their normalized characters: the work has
-     * the characters [has] and has not the characters [hasNot], the agents' answers on the characters [takenBack] taken
-     * back; a character said one of the work's main ones is its secondary one no more, and the other way round.
-     * Refused, nothing answered then: a character both had and not, a number that is no character, a field that is
-     * neither.
+     * the characters [has] and has not the characters [hasNot], an answer of the plugin's agents on a character none of
+     * these and [named] taken back; a character said one of the work's main ones is its secondary one no more, and the
+     * other way round. Refused, nothing answered then: a character both had and not, a number that is no character, a
+     * field that is neither.
      */
     fun answerCharacters(
         item: ItemKey,
         field: String,
         has: LongArray,
         hasNot: LongArray,
-        takenBack: LongArray,
+        named: LongArray,
         saidBy: String,
     )
 
     /**
      * The answers on the pairings of the work of the item [item], as [answer] answers on any other field: the work has
-     * the pairings [has] and has not the pairings [hasNot], the agents' answers on the pairings [takenBack] taken back.
-     * Refused, nothing answered then: a pairing both had and not, a number that is no character, a source of no field
-     * of the pairings.
+     * the pairings [has] and has not the pairings [hasNot], an answer of the plugin's agents on a pairing none of these
+     * and [named] taken back. Refused, nothing answered then: a pairing both had and not, a number that is no
+     * character, a source of no field of the pairings.
      */
     fun answerPairings(
         item: ItemKey,
         has: Collection<CharacterPair>,
         hasNot: Collection<CharacterPair>,
-        takenBack: Collection<CharacterPair>,
+        named: Collection<CharacterPair>,
         saidBy: String,
     )
 

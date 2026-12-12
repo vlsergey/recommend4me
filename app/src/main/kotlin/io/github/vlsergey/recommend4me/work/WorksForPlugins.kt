@@ -57,25 +57,24 @@ class WorksForPlugins(
         field: String,
         has: Collection<String>,
         hasNot: Collection<String>,
-        takenBack: Collection<String>,
+        named: Collection<String>,
         saidBy: String,
     ) {
         val store = storeOf(item)
         val asked = field(item.source, field)
         refuseNormativeField(store, asked.key)
-        val answers =
-            AgentAnswers.Said(has.map(ValueKey::Word), hasNot.map(ValueKey::Word), takenBack.map(ValueKey::Word))
+        val answers = AgentAnswers.Said(has.map(ValueKey::Word), hasNot.map(ValueKey::Word), named.map(ValueKey::Word))
         agents.answer(store, item, asked.key, answers, saidBy) { value, added ->
             answering.write(store, item.id, asked.key, value.text, added, saidBy = saidBy)
         }
     }
 
-    override fun answerTags(item: ItemKey, has: LongArray, hasNot: LongArray, takenBack: LongArray, saidBy: String) {
+    override fun answerTags(item: ItemKey, has: LongArray, hasNot: LongArray, named: LongArray, saidBy: String) {
         val store = storeOf(item)
         val facet =
             store.tagFacets.firstOrNull()
                 ?: throw Refusal.NO_FIELD.refuse(HttpStatus.NOT_FOUND, "No tags of ${item.source}", "field" to "tags")
-        val answers = AgentAnswers.Said(has.map(ValueKey::Tag), hasNot.map(ValueKey::Tag), takenBack.map(ValueKey::Tag))
+        val answers = AgentAnswers.Said(has.map(ValueKey::Tag), hasNot.map(ValueKey::Tag), named.map(ValueKey::Tag))
         answerNormative(store, item, facet, answers, saidBy)
     }
 
@@ -83,7 +82,7 @@ class WorksForPlugins(
         item: ItemKey,
         has: LongArray,
         hasNot: LongArray,
-        takenBack: LongArray,
+        named: LongArray,
         saidBy: String,
     ) {
         val store = storeOf(item)
@@ -94,7 +93,7 @@ class WorksForPlugins(
             AgentAnswers.Said(
                 has.map(ValueKey::Universe),
                 hasNot.map(ValueKey::Universe),
-                takenBack.map(ValueKey::Universe),
+                named.map(ValueKey::Universe),
             )
         answerNormative(store, item, facet, answers, saidBy)
     }
@@ -104,7 +103,7 @@ class WorksForPlugins(
         field: String,
         has: LongArray,
         hasNot: LongArray,
-        takenBack: LongArray,
+        named: LongArray,
         saidBy: String,
     ) {
         val store = storeOf(item)
@@ -118,7 +117,7 @@ class WorksForPlugins(
             AgentAnswers.Said(
                 has.map(ValueKey::Character),
                 hasNot.map(ValueKey::Character),
-                takenBack.map(ValueKey::Character),
+                named.map(ValueKey::Character),
             )
         answerNormative(store, item, field, answers, saidBy)
     }
@@ -127,7 +126,7 @@ class WorksForPlugins(
         item: ItemKey,
         has: Collection<CharacterPair>,
         hasNot: Collection<CharacterPair>,
-        takenBack: Collection<CharacterPair>,
+        named: Collection<CharacterPair>,
         saidBy: String,
     ) {
         val store = storeOf(item)
@@ -135,7 +134,7 @@ class WorksForPlugins(
         if (store.kinds.of(facet) != ValueKind.PAIRING)
             throw Refusal.NO_FIELD.refuse(HttpStatus.NOT_FOUND, "No pairings of ${item.source}", "field" to facet)
         fun pairs(of: Collection<CharacterPair>) = of.map { ValueKey.Pairing(it.a, it.b) }
-        answerNormative(store, item, facet, AgentAnswers.Said(pairs(has), pairs(hasNot), pairs(takenBack)), saidBy)
+        answerNormative(store, item, facet, AgentAnswers.Said(pairs(has), pairs(hasNot), pairs(named)), saidBy)
     }
 
     /**

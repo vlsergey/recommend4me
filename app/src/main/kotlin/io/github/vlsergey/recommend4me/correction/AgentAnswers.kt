@@ -19,13 +19,15 @@ class AgentAnswers(private val answering: Answering, private val events: Applica
 
     /**
      * What an agent says of the values of a field of a work: it has the values [has], it has not the values [hasNot],
-     * and what any agent said of the values [takenBack] is said no more.
+     * and its plugin's grounds of its answers on the work name the values [named] besides — the answers of the plugin's
+     * agents on the others are said no more.
      */
-    class Said(val has: List<ValueKey>, val hasNot: List<ValueKey>, val takenBack: List<ValueKey>)
+    class Said(val has: List<ValueKey>, val hasNot: List<ValueKey>, val named: List<ValueKey>)
 
     /**
      * The [answers] on the [facet] of the work of the item [item], said by [saidBy]: each had or not written by [write]
-     * as it is not said already, an agent's answer on one taken back taken back; the owner's word left as it is.
+     * as it is not said already, an answer of an agent of the plugin of [saidBy] on a value its grounds name no more
+     * taken back; the owner's word left as it is.
      */
     fun answer(
         store: SourceStore,
@@ -35,24 +37,23 @@ class AgentAnswers(private val answering: Answering, private val events: Applica
         saidBy: String,
         write: (ValueKey, Boolean) -> Unit,
     ) {
-        val both = answers.takenBack.toSet() intersect (answers.has + answers.hasNot).toSet()
-        require(both.isEmpty()) {
-            "The answers on $both of $facet of the work of $item are said and taken back at once"
-        }
         val written = written(store, item, facet, answers.has, answers.hasNot, saidBy, write)
-        val back = takenBack(store, item, facet, answers)
+        val back = takenBack(store, item, facet, answers, saidBy)
         if (written || back) events.publishEvent(WorkFieldChangeEvent(store.type, item.source, listOf(item.id), facet))
     }
 
     /**
-     * The agents' answers on the values [Said.takenBack] of the [facet] of the work of the item [item] taken back, the
-     * owner's left as they are: whether any was.
+     * The answers on the [facet] of the work of the item [item] of the agents of the plugin of [saidBy] — "<plugin>/…"
+     * — on values none of [Said.has], [Said.hasNot] and [Said.named] taken back; the owner's and another plugin's left
+     * as they are: whether any was.
      */
-    private fun takenBack(store: SourceStore, item: ItemKey, facet: String, answers: Said): Boolean {
-        val asked = answers.takenBack.toSet()
-        if (asked.isEmpty()) return false
+    private fun takenBack(store: SourceStore, item: ItemKey, facet: String, answers: Said, saidBy: String): Boolean {
+        val named = (answers.has + answers.hasNot + answers.named).toSet()
+        val plugin = saidBy.substringBefore('/') + "/"
         val agents =
-            store.corrections.facetsOf(item.id).filter { it.facet == facet && it.saidBy != null && it.key in asked }
+            store.corrections.facetsOf(item.id).filter {
+                it.facet == facet && it.saidBy?.startsWith(plugin) == true && it.key !in named
+            }
         val normative = store.kinds.of(facet) != ValueKind.WORD
         agents.forEach { answering.unsetMarked(store, item.id, facet, it.key.text, it.key.takeIf { normative }) }
         return agents.isNotEmpty()
