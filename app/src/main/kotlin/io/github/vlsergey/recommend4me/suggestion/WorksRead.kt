@@ -163,8 +163,15 @@ internal class WorksRead(
      */
     fun readAbove(facet: String, modelled: WorkChances) {
         if (facet !in store.tagFacets) return
-        val fresh = tagsOf(ids.flatMap { ModelValues.given(modelled[it]?.get(facet).orEmpty()) }).filter(above::add)
-        if (fresh.isNotEmpty()) hierarchies = around()
+        // The tags given, in no order: whether one was not read above yet
+        var fresh = false
+        ids.forEach { id ->
+            modelled[id]?.get(facet)?.values?.forEach { c ->
+                val tag = c.key.tag
+                if (tag != null && ModelValues.isGiven(c) && above.add(tag)) fresh = true
+            }
+        }
+        if (fresh) hierarchies = around()
     }
 
     /**

@@ -93,7 +93,10 @@ object ModelValues {
      * the likeliest first.
      */
     fun given(chances: Map<ValueKey, Chance>): List<ValueKey> =
-        chances.values.filter { !it.had && (it.drafted || it.likely) }.sortedByDescending { it.chance }.map { it.key }
+        chances.values.filter(::isGiven).sortedByDescending { it.chance }.map { it.key }
+
+    /** Whether the model gives the value of a [chance] — or it is a draft of the layer —, the work not having it. */
+    fun isGiven(chance: Chance): Boolean = !chance.had && (chance.drafted || chance.likely)
 
     /**
      * The values of an item's [chances] a card or a work's facets may show with their names: those it has and those

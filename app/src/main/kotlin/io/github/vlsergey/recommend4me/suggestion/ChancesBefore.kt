@@ -45,6 +45,9 @@ internal class ChancesBefore private constructor(private val ids: LongArray, pri
     private class Packing(private val store: SourceStore) {
         private val places = store.schema.facets.withIndex().associate { (k, f) -> f.key to k }
 
+        /** The facets of one value: of each, the likeliest value a work has not is read after besides. */
+        private val single = store.schema.facets.filter { it.single }.mapTo(HashSet()) { it.key }
+
         fun pack(ids: List<Long>, made: WorkChances): ByteArray {
             val bytes = ByteArrayOutputStream()
             DataOutputStream(bytes).use { out ->
@@ -71,11 +74,17 @@ internal class ChancesBefore private constructor(private val ids: LongArray, pri
          * the likeliest the work has not besides — the likeliest first, as they are read.
          */
         private fun readAfter(facet: String, chances: Map<ValueKey, Chance>): List<Chance> {
-            val open = chances.values.filter { !it.had }
-            val given = open.filter { it.drafted || it.likely }
-            val single = store.schema.facets.getOrNull(places.getValue(facet))?.single == true
-            val likeliest = if (single) open.maxByOrNull { it.chance } else null
-            return (given + listOfNotNull(likeliest)).distinct().sortedByDescending { it.chance }
+            // One walk over the chances, a work's dozens of every facet of every work of the portion
+            val out = ArrayList<Chance>()
+            var likeliest: Chance? = null
+            for (c in chances.values) {
+                if (c.had) continue
+                if (ModelValues.isGiven(c)) out += c
+                if (likeliest == null || c.chance > likeliest.chance) likeliest = c
+            }
+            if (facet in single && likeliest != null && !ModelValues.isGiven(likeliest)) out += likeliest
+            out.sortByDescending { it.chance }
+            return out
         }
     }
 
