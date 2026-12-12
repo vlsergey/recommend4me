@@ -196,7 +196,7 @@ class ItemDetailsReader(
                     names,
                     sitesSay.of(type, store, clusters.fullestFirst(key)),
                     empty = { it.editable },
-                    complete = store.corrections.completeOf(key.id),
+                    complete = store.corrections.completeSaidBy(key.id),
                     marks = store.corrections.marks.ofMains(listOf(key.id))[key.id].orEmpty(),
                 ) {
                     true

@@ -35,8 +35,11 @@ internal class ShownFacets(
     private val sources: Map<String, List<SiteSaid>>,
     /** The facets shown with no value too: a value can be added to them. */
     private val empty: (FacetDef) -> Boolean,
-    /** The facets the user said the work's values of are all named: none offered besides. */
-    private val complete: Set<String>,
+    /**
+     * The facets the work's values of are said all named, none offered besides, with who said it: an AI agent by its
+     * name, null of the owner.
+     */
+    private val complete: Map<String, String?>,
     /** Whether a facet of tags is among those asked for. */
     ofTags: Boolean,
     /** Of values read already, what the catalogue says of them, null of one it says nothing of: facet to key to it. */
@@ -167,7 +170,7 @@ internal class ShownFacets(
         private fun offers(): Boolean {
             val worked = def.infer && def.editable
             val filled = def.single && keys.isNotEmpty()
-            return worked && def.key !in complete && !filled
+            return worked && def.key !in complete.keys && !filled
         }
 
         /**
@@ -197,7 +200,7 @@ internal class ShownFacets(
         fun shown(): ItemFacet? {
             val nothing = keys.isEmpty() && removed.isEmpty() && offered.isEmpty()
             // A facet said to have no other values is shown with none too: the answer is there to take back
-            return if (!empty(def) && nothing && def.key !in complete) null else item()
+            return if (!empty(def) && nothing && def.key !in complete.keys) null else item()
         }
 
         /** The facet with its values, their names and descriptions read in one go. */
@@ -232,7 +235,8 @@ internal class ShownFacets(
                             removed.map { info(it, FacetValueInfo.Corrected.REMOVED) }
                     ),
                 said = sources[def.key],
-                complete = (def.key in complete).takeIf { it },
+                complete = (def.key in complete.keys).takeIf { it },
+                completeSaidBy = complete[def.key],
                 single = def.single.takeIf { it },
                 completable = def.completable.takeIf { it },
                 steps = steps(),

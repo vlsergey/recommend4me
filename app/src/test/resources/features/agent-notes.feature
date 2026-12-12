@@ -437,6 +437,47 @@ Feature: The notes and the decisions of the AI agents
       | field    | value      | by       | answer |
       | universe | U3 of fake | the user | no     |
 
+  Scenario: An agent says a field's values are all named, the agent's till the user's word on it, never over the user's
+    Given the extension sends the works of "notesite":
+      | work | title     | tags   | annotation                      |
+      | ac1  | The tower | actown | The guard climbs the old tower. |
+    # Said by the agent, the mark is the agent's, alike on the screen of the work and on the site's page
+    When an agent says of the work "ac1" of "notesite" that its "secondary-characters" are "all named"
+    And an agent says of the work "ac1" of "notesite" that its "pairings" are "all named"
+    Then the fields of the work "ac1" of "notesite" named whole are said by:
+      | field                | by                        |
+      | secondary-characters | ai-notes/matcher-of-tests |
+      | pairings             | ai-notes/matcher-of-tests |
+      | characters           | nobody                    |
+    # The agent takes back its own
+    When an agent says of the work "ac1" of "notesite" that its "pairings" are "not all named"
+    Then the fields of the work "ac1" of "notesite" named whole are said by:
+      | field    | by     |
+      | pairings | nobody |
+    # The user's mark the agent neither says anew nor takes back
+    When the user answers on the works "ac1" of "notesite":
+      | field      | value | answer    |
+      | characters |       | all named |
+    And an agent says of the work "ac1" of "notesite" that its "characters" are "all named"
+    And an agent says of the work "ac1" of "notesite" that its "characters" are "not all named"
+    Then the fields of the work "ac1" of "notesite" named whole are said by:
+      | field      | by       |
+      | characters | the user |
+    # The user's word on the agent's mark makes it the user's; taken back by the user, it is no one's
+    When the user answers on the works "ac1" of "notesite":
+      | field                | value | answer    |
+      | secondary-characters |       | all named |
+    And an agent says of the work "ac1" of "notesite" that its "secondary-characters" are "not all named"
+    Then the fields of the work "ac1" of "notesite" named whole are said by:
+      | field                | by       |
+      | secondary-characters | the user |
+    When the user answers on the works "ac1" of "notesite":
+      | field                | value | answer        |
+      | secondary-characters |       | not all named |
+    Then the fields of the work "ac1" of "notesite" named whole are said by:
+      | field                | by     |
+      | secondary-characters | nobody |
+
   Scenario: The character a statement was found saying merged into another: the statement says the one kept
     Given the user adds the universe "U6" of "fake"
     And the extension sends the works of "notesite":

@@ -10,6 +10,8 @@
   "AddFacetValue.ofUniverse": "of the universe {{name}}",
   "AddFacetValue.ofUniverseTitle": "A tag of a universe the work is not of: offered to the works of that universe alone",
   "AddFacetValue.placeholder": "Start typing…",
+  "AgentComplete.byAgent": "Said by {{agent}}: your ✓ makes it yours, a press of the button takes it back",
+  "AgentComplete.confirm": "Yes, there are no others: make it yours",
   "CharacterMarks.byAgent": "Marked by {{agent}}",
   "CharacterMarks.menu": "Marks of the character",
   "CharacterMarks.mine": "Your mark",

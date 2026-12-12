@@ -1,10 +1,10 @@
 package io.github.vlsergey.recommend4me.work
 
 import io.github.vlsergey.recommend4me.correction.CharacterMarks
+import io.github.vlsergey.recommend4me.correction.WorkCompleteFacets
 import io.github.vlsergey.recommend4me.database.dictionaries.tables.references.NORMALIZED_WORK
 import io.github.vlsergey.recommend4me.database.dictionaries.tables.references.NORMALIZED_WORK_RELATION
 import io.github.vlsergey.recommend4me.database.dictionaries.tables.references.SITE_WORK
-import io.github.vlsergey.recommend4me.database.dictionaries.tables.references.WORK_FACET_COMPLETE
 import io.github.vlsergey.recommend4me.database.dictionaries.tables.references.WORK_FACET_CORRECTION
 import io.github.vlsergey.recommend4me.database.dictionaries.tables.references.WORK_FACET_UNKNOWN
 import io.github.vlsergey.recommend4me.database.dictionaries.tables.references.WORK_FIELD_CORRECTION
@@ -134,15 +134,7 @@ class WorkMembership(
                 .set(d.CORRECTED_AT, it.correctedAt)
                 .execute()
         }
-        val o = WORK_FACET_COMPLETE
-        tx.selectFrom(o).where(o.WORK.eq(from)).fetch().forEach {
-            tx.insertInto(o)
-                .set(o.WORK, to)
-                .set(o.FACET, it.facet)
-                .set(o.COMPLETED_AT, it.completedAt)
-                .onDuplicateKeyIgnore()
-                .execute()
-        }
+        WorkCompleteFacets.give(tx, from, to)
         val u = WORK_FACET_UNKNOWN
         tx.selectFrom(u).where(u.WORK.eq(from)).fetch().forEach {
             tx.insertInto(u)

@@ -45,8 +45,8 @@ class WorkValueReader(private val suggestions: FacetSuggestions) {
         sources: Map<String, List<SiteSaid>> = emptyMap(),
         /** The facets shown with no value too: a value can be added to them. */
         empty: (FacetDef) -> Boolean = { false },
-        /** The facets the user said the work's values of are all named: none offered besides. */
-        complete: Set<String> = emptySet(),
+        /** The facets whose values are said all named, none offered besides, with who said it: null the owner. */
+        complete: Map<String, String?> = emptyMap(),
         /**
          * Of values read already, what the catalogue says of them, null of one it says nothing of: facet to key to it.
          */

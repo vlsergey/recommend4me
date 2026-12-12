@@ -19,10 +19,10 @@ export const SMALL_BUTTON = "h-5 px-1.5 pointer-coarse:h-11 pointer-coarse:px-2.
  * "AI" in small print by a value an AI agent answered on, not the owner — quiet, the agent in its title: the owner's ✓
  * or ✕ on it makes the answer theirs (docs/tagging.md, section 2a).
  */
-export function AnsweredBy({ agent }: { agent: string }) {
+export function AnsweredBy({ agent, title }: { agent: string; title?: string }) {
   const { t } = useTranslation("correction");
   return (
-    <span className="cursor-help text-[10px] text-muted-foreground" title={t("FacetAnswers.byAgent", { agent })}>
+    <span className="cursor-help text-[10px] text-muted-foreground" title={title ?? t("FacetAnswers.byAgent", { agent })}>
       {t("FacetAnswers.agent")}
     </span>
   );

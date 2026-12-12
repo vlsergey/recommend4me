@@ -16,6 +16,7 @@ import { groupOf, useTagGroups } from "@/tag/tagGroups";
 import { TagNameLink } from "@/tag/TagNameLink";
 import { TagsByText } from "@/tagtext/TagsByText";
 import { AddFacetValue } from "./AddFacetValue";
+import { AgentComplete } from "./AgentComplete";
 import { CharacterMarks } from "./CharacterMarks";
 import { AnsweredBy, CHIP_TOUCH, FacetAnswers, SMALL_BUTTON } from "./FacetAnswers";
 import { ScaleChoice } from "./ScaleChoice";
@@ -167,19 +168,23 @@ export function FacetLine({
       corrections={corrections}
       sources={<SiteWords facet={seen} targets={addable ? [{ label: name, onWord: (word) => setSearch({ word }) }] : []} />}
       tools={
-        // "No other values": the work's values of it all named — the others not offered, rejected for the model; pressed again, taken back
+        // "No other values": the work's values of it all named — the others not offered, rejected for the model; pressed again,
+        // taken back; an AI agent's said so, the owner's ✓ by it making it the owner's
         f.completable && (
-          <AsyncButton
-            size="xs"
-            variant={f.complete ? "secondary" : "ghost"}
-            className={SMALL_BUTTON}
-            aria-pressed={f.complete === true}
-            onClick={() => corrections.setComplete(f.facet, !f.complete)}
-            icon={f.complete ? <CheckIcon /> : undefined}
-            title={t(f.complete ? "FacetLine.allNamedDone" : "FacetLine.allNamedHint")}
-          >
-            {t("FacetLine.allNamed")}
-          </AsyncButton>
+          <>
+            <AsyncButton
+              size="xs"
+              variant={f.complete ? "secondary" : "ghost"}
+              className={SMALL_BUTTON}
+              aria-pressed={f.complete === true}
+              onClick={() => corrections.setComplete(f.facet, !f.complete)}
+              icon={f.complete ? <CheckIcon /> : undefined}
+              title={t(f.complete ? "FacetLine.allNamedDone" : "FacetLine.allNamedHint")}
+            >
+              {t("FacetLine.allNamed")}
+            </AsyncButton>
+            {f.complete && f.completeSaidBy && <AgentComplete facet={f.facet} agent={f.completeSaidBy} corrections={corrections} />}
+          </>
         )
       }
     >

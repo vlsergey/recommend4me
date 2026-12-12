@@ -131,6 +131,12 @@ is in `agents` alone; a decision undone there is undone in the dictionaries by t
   stay (rule 9 of §9). An agent's answer is shown with a quiet mark; the owner pressing it makes it theirs. An agent
   says that a work has a value and that it has it not (the owner's ✓ and ✕) alike, by the same rules — its "has not"
   crossed out with the same mark.
+- **"No other …" has its author too** (owner, 2026-12-12): the word that a work's values of a field are all named — its
+  main and secondary characters, its pairings, its universes — is said by the owner or by an agent
+  (`PUT /api/items/{source}/{item}/corrections/complete?facet=&saidBy=`), an agent saying it of a field it named by
+  reading the whole text. An agent's mark is shown with the quiet mark of an agent, the owner's ✓ by it making it the
+  owner's, a press of the button taking it back; an agent never sets the owner's mark anew nor takes it back, and takes
+  back its own alone.
 - **A "has not" rests on a statement** (2026-12-09): a value is ruled out by the statement that shows the work has it
   not — "the sea is calm all along" ruling out a storm —, kept on the statement with the matcher's word why. An offer
   no reader's statement rules out ("is Sirius's death in it?" of a work whose harm the readers told without it) is

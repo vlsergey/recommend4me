@@ -10,6 +10,8 @@
   "AddFacetValue.ofUniverse": "из вселенной {{name}}",
   "AddFacetValue.ofUniverseTitle": "Тег вселенной, к которой работа не относится: предлагается только работам этой вселенной",
   "AddFacetValue.placeholder": "Начните вводить…",
+  "AgentComplete.byAgent": "Отметил {{agent}}: ваша ✓ делает отметку вашей, нажатие на кнопку снимает её",
+  "AgentComplete.confirm": "Да, других нет: сделать отметку вашей",
   "CharacterMarks.byAgent": "Отметил {{agent}}",
   "CharacterMarks.menu": "Отметки персонажа",
   "CharacterMarks.mine": "Ваша отметка",

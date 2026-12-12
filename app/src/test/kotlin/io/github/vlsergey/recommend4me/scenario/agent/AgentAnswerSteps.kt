@@ -107,6 +107,35 @@ class AgentAnswerSteps(
     }
 
     /** The work's fields as the screen of the work shows them, then as the extension does on the site's page. */
+    /**
+     * An agent's word that the work's values of the [field] are all named ("all named") or its taking back ("not all
+     * named"), as the agents say it: the owner's mark left as it is.
+     */
+    @When("an agent says of the work {string} of {string} that its {string} are {string}")
+    fun agentCompletes(work: String, source: String, field: String, said: String) {
+        val id = stores.workOf(source, work)
+        val by = "ai-notes/${AgentNoteSteps.MATCHER}"
+        when (said) {
+            "all named" -> corrections.completeFacet(source, id, field, by)
+            "not all named" -> corrections.uncompleteFacet(source, id, field, by)
+            else -> error("no word \"$said\"")
+        }
+    }
+
+    /**
+     * The fields of the work said to have their values all named, a row a field: who said it, "by" — "the user", the
+     * agent's name, or "nobody" of a field not said so —, alike on the screen of the work and on the site's page.
+     */
+    @Then("the fields of the work {string} of {string} named whole are said by:")
+    fun completeSaidBy(work: String, source: String, rows: DataTable) =
+        rows.asMaps().forEach { row ->
+            shown(source, work).forEach { (where, facets) ->
+                val facet = facets.single { it.facet == row.getValue("field") }
+                val by = if (facet.complete == true) facet.completeSaidBy ?: USER else NOBODY
+                assertEquals(row.getValue("by"), by, "$row on $where")
+            }
+        }
+
     private fun shown(source: String, work: String): List<Pair<String, List<ItemFacet>>> {
         val store = stores.source(source)!!
         val screen = items.getItem(source, stores.workOf(source, work)).body!!.allFacets

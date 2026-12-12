@@ -106,7 +106,7 @@ class ValueModelSteps(
                 val answer = CharacterAnswer(UniverseFacets.CHARACTERS, true, name = name)
                 characterAnswers.answerCharacter(source, id, answer)
             }
-            corrections.completeFacet(source, id, UniverseFacets.CHARACTERS)
+            corrections.completeFacet(source, id, UniverseFacets.CHARACTERS, null)
         }
         background.run()
     }
@@ -122,7 +122,7 @@ class ValueModelSteps(
         works.forEach { work ->
             val id = idOf(source, work)
             ofUniverse(source, id, universe)
-            corrections.completeFacet(source, id, UniverseFacets.UNIVERSE)
+            corrections.completeFacet(source, id, UniverseFacets.UNIVERSE, null)
         }
         background.run()
     }

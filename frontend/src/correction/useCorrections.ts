@@ -324,8 +324,10 @@ export function useCorrections(item: ItemRef, typeId: string) {
       shownKept((d) => ({
         ...d,
         allFacets: d.allFacets.map((f) =>
-          // Said complete, nothing more is offered
-          f.facet !== facet ? f : { ...f, complete: complete || undefined, values: complete ? f.values.filter((v) => !v.offered) : f.values },
+          // Said complete, nothing more is offered; the owner's word, no agent's
+          f.facet !== facet
+            ? f
+            : { ...f, complete: complete || undefined, completeSaidBy: undefined, values: complete ? f.values.filter((v) => !v.offered) : f.values },
         ),
       }));
     },

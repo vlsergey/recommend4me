@@ -46,7 +46,7 @@ export function Pairings({
 }) {
   const own = values.filter(has);
   // Shown with no value too: "no pairings" is an answer as well
-  const allNamed = <AllNamed facet={PAIRINGS} named="pairings" complete={complete} corrections={corrections} />;
+  const allNamed = <AllNamed facet={PAIRINGS} named="pairings" complete={complete} saidBy={field.completeSaidBy} corrections={corrections} />;
   if (complete)
     return (
       <FieldBlock field={PAIRINGS} label={label} facet={field} corrections={corrections} tools={allNamed} sources={null}>

@@ -10,6 +10,8 @@
   "AddFacetValue.ofUniverse": "iz univerzuma {{name}}",
   "AddFacetValue.ofUniverseTitle": "Tag univerzuma kome delo ne pripada: nudi se samo delima tog univerzuma",
   "AddFacetValue.placeholder": "Počnite da kucate…",
+  "AgentComplete.byAgent": "Označio {{agent}}: vaša ✓ čini oznaku vašom, pritisak na dugme je uklanja",
+  "AgentComplete.confirm": "Da, drugih nema: učinite oznaku vašom",
   "CharacterMarks.byAgent": "Označio {{agent}}",
   "CharacterMarks.menu": "Oznake lika",
   "CharacterMarks.mine": "Vaša oznaka",

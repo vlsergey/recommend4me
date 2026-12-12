@@ -182,21 +182,27 @@ class CorrectionsController(
         )
     }
 
-    override fun completeFacet(source: String, item: Long, facet: String): ResponseEntity<Unit> =
-        complete(source, item, facet, true)
+    override fun completeFacet(source: String, item: Long, facet: String, saidBy: String?): ResponseEntity<Unit> =
+        complete(source, item, facet, true, saidBy)
 
-    override fun uncompleteFacet(source: String, item: Long, facet: String): ResponseEntity<Unit> =
-        complete(source, item, facet, false)
+    override fun uncompleteFacet(source: String, item: Long, facet: String, saidBy: String?): ResponseEntity<Unit> =
+        complete(source, item, facet, false, saidBy)
 
     /**
-     * The user's word that the item's values of the [facet] are all named, or its taking back; the facet's chances made
-     * current apart.
+     * The word that the item's values of the [facet] are all named, or its taking back, of the owner or of the AI agent
+     * [saidBy] (docs/tagging.md, section 2a); the facet's chances made current apart.
      */
-    private fun complete(source: String, item: Long, facet: String, complete: Boolean): ResponseEntity<Unit> {
+    private fun complete(
+        source: String,
+        item: Long,
+        facet: String,
+        complete: Boolean,
+        saidBy: String?,
+    ): ResponseEntity<Unit> {
         val store = stores.withItem(source, item) ?: Refusal.NO_SUCH_ITEM.notFound("No item $item of $source")
         editableFacet(store, facet)
         answering.answered(store, item, listOf(facet)) {
-            store.corrections.setComplete(item, facet, complete, Instant.now())
+            store.corrections.setComplete(item, facet, complete, Instant.now(), saidBy)
         }
         return ResponseEntity.noContent().build()
     }

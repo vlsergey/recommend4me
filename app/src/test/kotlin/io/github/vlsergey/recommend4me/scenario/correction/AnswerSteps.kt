@@ -99,8 +99,8 @@ class AnswerSteps(
                     else -> corrections.uncorrectFacet(source, id, field, key)
                 }
             }
-            "all named" -> corrections.completeFacet(source, id, field)
-            "not all named" -> corrections.uncompleteFacet(source, id, field)
+            "all named" -> corrections.completeFacet(source, id, field, null)
+            "not all named" -> corrections.uncompleteFacet(source, id, field, null)
             else -> error("no answer \"$answer\"")
         }
     }

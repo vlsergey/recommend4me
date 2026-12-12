@@ -46,7 +46,7 @@ export function Universes({
 }) {
   const own = values.filter(has);
   // Shown with no value too: "no universe of another's" is an answer as well
-  const allNamed = <AllNamed facet={UNIVERSE} named="universes" complete={complete} corrections={corrections} />;
+  const allNamed = <AllNamed facet={UNIVERSE} named="universes" complete={complete} saidBy={facet.completeSaidBy} corrections={corrections} />;
   if (complete)
     return (
       <FieldBlock field={UNIVERSE} label={label} facet={facet} corrections={corrections} tools={allNamed} sources={null}>

@@ -73,7 +73,7 @@ class CatalogueSteps(
         names.forEach {
             tagAnswers.answerTag(source, id, TagAnswer(added = true, tag = tagOf(source, it).toLong()))
         }
-        corrections.completeFacet(source, id, TAGS)
+        corrections.completeFacet(source, id, TAGS, null)
     }
 
     private companion object {

@@ -54,7 +54,7 @@ export function Characters({
 }) {
   const own = values.filter(has);
   // Shown with no value too: "no main characters" is an answer as well
-  const allNamed = <AllNamed facet={facet} named={named} complete={complete} corrections={corrections} />;
+  const allNamed = <AllNamed facet={facet} named={named} complete={complete} saidBy={field.completeSaidBy} corrections={corrections} />;
   if (complete)
     return (
       <FieldBlock field={facet} label={label} facet={field} corrections={corrections} tools={allNamed} sources={null}>

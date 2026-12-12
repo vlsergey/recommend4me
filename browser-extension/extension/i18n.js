@@ -101,6 +101,8 @@ var R4M_WORDS = {
     "allNamed.valuesWhat": "values",
     "allNamed.doneTitle": "All the work's {{what}} are named: the others are not offered and are rejected for the model. Press to take it back",
     "allNamed.title": "All the work's {{what}} are already named: offer no others and count them as rejected",
+    "allNamed.byAgent": "Said by {{agent}}: your ✓ makes it yours, a press of the button takes it back",
+    "allNamed.confirmTitle": "Yes, there are no others: make it yours",
 
     "facet.reached": "Reached: {{values}}",
     "facet.reachedNothing": "This word of the site is bound to nothing: the field does not hold it",
@@ -255,6 +257,8 @@ var R4M_WORDS = {
     "allNamed.valuesWhat": "значения",
     "allNamed.doneTitle": "Названы все {{what}} работы: остальные не предлагаются и для модели отклонены. Нажмите, чтобы снять",
     "allNamed.title": "Все {{what}} работы уже названы: остальные не предлагать и считать отклонёнными",
+    "allNamed.byAgent": "Отметил {{agent}}: ваша ✓ делает отметку вашей, нажатие на кнопку снимает её",
+    "allNamed.confirmTitle": "Да, других нет: сделать отметку вашей",
 
     "facet.reached": "Дошло до: {{values}}",
     "facet.reachedNothing": "Это слово сайта ни к чему не привязано: в поле его нет",
@@ -409,6 +413,8 @@ var R4M_WORDS = {
     "allNamed.valuesWhat": "vrednosti",
     "allNamed.doneTitle": "Navedeni su svi {{what}} dela: ostali se ne nude i za model su odbijeni. Pritisnite da poništite",
     "allNamed.title": "Svi {{what}} dela su već navedeni: ostale ne nuditi i smatrati odbijenim",
+    "allNamed.byAgent": "Označio {{agent}}: vaša ✓ čini oznaku vašom, pritisak na dugme je uklanja",
+    "allNamed.confirmTitle": "Da, drugih nema: učinite oznaku vašom",
 
     "facet.reached": "Stiglo do: {{values}}",
     "facet.reachedNothing": "Ova reč sajta nije ni za šta vezana: polje je nema",

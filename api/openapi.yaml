@@ -2422,6 +2422,7 @@ paths:
           required: true
           schema:
             type: string
+        - $ref: '#/components/parameters/CompleteSaidBy'
       responses:
         default:
           $ref: '#/components/responses/Problem'
@@ -2439,6 +2440,7 @@ paths:
           required: true
           schema:
             type: string
+        - $ref: '#/components/parameters/CompleteSaidBy'
       responses:
         default:
           $ref: '#/components/responses/Problem'
@@ -5009,6 +5011,16 @@ components:
             $ref: '#/components/schemas/Problem'
 
   parameters:
+    CompleteSaidBy:
+      name: saidBy
+      in: query
+      required: false
+      description: >
+        The AI agent saying it, by its name ("ai-notes/<model>"); none - the owner. The owner's word makes the mark the
+        owner's; an agent's leaves the owner's mark as it is - neither set anew nor taken back
+      schema:
+        type: string
+        maxLength: 100
     Type:
       name: type
       in: path
@@ -5461,6 +5473,12 @@ components:
           type: boolean
           nullable: true
           description: The user said the work's values of it are all named - no other is offered, every other counts as rejected; none when not said
+        completeSaidBy:
+          type: string
+          nullable: true
+          description: >
+            Of a facet said complete, the AI agent that said it, by its name ("ai-notes/<model>"); none when the owner
+            said it (docs/tagging.md, section 2a)
         single:
           type: boolean
           description: >

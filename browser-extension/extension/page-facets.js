@@ -25,6 +25,7 @@
    * "No other universes", "no other pairings": the user's word that the work's values of the
    * facet are all named — the others are not offered and count as rejected for the model; pressed
    * again, taken back. Shown with no value too, as in the application: "none" is an answer as well.
+   * Said by an AI agent, "AI" by it and the owner's ✓ making it the owner's (docs/tagging.md, 2a).
    */
   function completeButton(item, facet) {
     // Any other facet the user may say is complete — the languages of a game — by the words of any value
@@ -34,7 +35,7 @@
     const s = item.summary;
     const complete = facet.complete === true;
     const about = `complete|${facet.facet}`;
-    return withFailure(ownButton(
+    const main = ownButton(
       complete ? `✓ ${names.others}` : names.others,
       t(complete ? "allNamed.doneTitle" : "allNamed.title", { what: names.what }),
       () => api(complete ? "DELETE" : "PUT", `/api/items/${enc(s.source)}/${enc(s.item)}/corrections/complete?facet=${enc(facet.facet)}`),
@@ -43,6 +44,8 @@
         const f = (shown.facets || []).find((x) => x.facet === facet.facet);
         if (!f) return;
         f.complete = !complete;
+        // The owner's word, no agent's
+        f.completeSaidBy = null;
         // Said complete: nothing more is offered
         if (!complete) {
           f.values = (f.values || []).filter((v) => !v.offered);
@@ -51,7 +54,24 @@
         }
       },
       about,
-    ), about);
+    );
+    const agent = complete ? facet.completeSaidBy : null;
+    if (!agent) return withFailure(main, about);
+    const both = el("r4m-complete-agent");
+    both.appendChild(main);
+    both.appendChild(Object.assign(el("r4m-chance", null, t("value.agent")), { title: t("allNamed.byAgent", { agent }) }));
+    both.appendChild(ownButton(
+      "✓",
+      t("allNamed.confirmTitle"),
+      () => api("PUT", `/api/items/${enc(s.source)}/${enc(s.item)}/corrections/complete?facet=${enc(facet.facet)}`),
+      "r4m-yes",
+      (shown) => {
+        const f = (shown.facets || []).find((x) => x.facet === facet.facet);
+        if (f) f.completeSaidBy = null;
+      },
+      about,
+    ));
+    return withFailure(both, about);
   }
 
   /** A facet of one value that has one — the language of a book, the kind of its universe ([FacetDef.single]). */
