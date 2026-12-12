@@ -5,6 +5,7 @@ import io.github.vlsergey.recommend4me.matrix.CardMemory
 import io.github.vlsergey.recommend4me.matrix.Cublas
 import io.github.vlsergey.recommend4me.matrix.CudaKernels
 import io.github.vlsergey.recommend4me.matrix.Floats
+import io.github.vlsergey.recommend4me.matrix.GrowingInts
 import io.github.vlsergey.recommend4me.matrix.Matrix
 import io.github.vlsergey.recommend4me.matrix.OnCard
 import io.github.vlsergey.recommend4me.matrix.Simd
@@ -731,7 +732,7 @@ internal class Scoring(
                 val count = likelyOf.size
                 val packedAt = IntArray(count)
                 var packed = 0
-                val over = ArrayList<Int>()
+                val over = GrowingInts()
                 for (r in 0 until count) {
                     packedAt[r] = packed
                     packed += minOf(likelyOf[r], stripe)
@@ -739,11 +740,12 @@ internal class Scoring(
                 }
                 val overAt = IntArray(over.size)
                 var all = packed
-                over.forEachIndexed { k, r ->
+                val overRows = over.toArray()
+                overRows.forEachIndexed { k, r ->
                     overAt[k] = all
                     all += likelyOf[r]
                 }
-                val after = packedAt + over.toIntArray() + overAt
+                val after = packedAt + overRows + overAt
                 val afterBytes = after.size.toLong() * Int.SIZE_BYTES
                 val stagingAfter = pinned("after", afterBytes)
                 stagingAfter.put(0, after)
@@ -765,7 +767,7 @@ internal class Scoring(
                         places,
                         scores,
                     )
-                if (over.isNotEmpty())
+                if (over.size > 0)
                     kernels.launch(
                         "shown_likely",
                         over.size.toLong() * CudaKernels.BLOCK,
@@ -778,7 +780,7 @@ internal class Scoring(
                 val got = pinned("likely", 2L * all * Int.SIZE_BYTES)
                 likely.download(got, 2L * all * Int.SIZE_BYTES)
                 // Where every row's likely begin: among the packed, or written again after them
-                val from = packedAt.copyOf().also { f -> over.forEachIndexed { k, r -> f[r] = overAt[k] } }
+                val from = packedAt.copyOf().also { f -> overRows.forEachIndexed { k, r -> f[r] = overAt[k] } }
                 return Likely(got.ints(0, all), got.floats(all.toLong() * Int.SIZE_BYTES, all), from, over.size)
             }
 

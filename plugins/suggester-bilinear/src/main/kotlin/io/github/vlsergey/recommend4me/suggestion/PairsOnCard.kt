@@ -3,6 +3,7 @@ package io.github.vlsergey.recommend4me.suggestion
 import io.github.vlsergey.recommend4me.matrix.Cublas
 import io.github.vlsergey.recommend4me.matrix.CudaKernels
 import io.github.vlsergey.recommend4me.matrix.Floats
+import io.github.vlsergey.recommend4me.matrix.GrowingInts
 import io.github.vlsergey.recommend4me.matrix.NoCardRoom
 import io.github.vlsergey.recommend4me.matrix.OnCard
 import java.util.IdentityHashMap
@@ -484,14 +485,20 @@ private constructor(
                 val pairs = p.pairs
                 val own = pairs.own[i]
                 val examples = p.exampleValues[i]
-                val values =
-                    (own.asList() + examples.asList()).distinct().sorted().filter { v ->
-                        val k = own.binarySearch(v)
-                        (if (k >= 0) pairs.ownWeight[i][k] else pairs.lacking(i, v)) != 0f || pairs.lacking(i, v) != 0f
-                    }
-                val at = values.map { own.binarySearch(it) }
+                // Its own and its examples, each once, ascending, none boxed: an item of every walk of a fitting
+                val every = (own + examples).also { it.sort() }
+                val kept = IntArray(every.size)
+                var n = 0
+                for (v in every) {
+                    if (n > 0 && kept[n - 1] == v) continue
+                    val k = own.binarySearch(v)
+                    val weighs = (if (k >= 0) pairs.ownWeight[i][k] else pairs.lacking(i, v)) != 0f
+                    if (weighs || pairs.lacking(i, v) != 0f) kept[n++] = v
+                }
+                val values = kept.copyOf(n)
+                val at = IntArray(n) { own.binarySearch(values[it]) }
                 return Own(
-                    values.toIntArray(),
+                    values,
                     FloatArray(values.size) {
                         at[it].let { k -> if (k >= 0) pairs.ownWeight[i][k] else pairs.lacking(i, values[it]) }
                     },
@@ -580,14 +587,14 @@ private constructor(
          * first of a tile of [CudaKernels.BLOCK] of them.
          */
         private fun tilesOf(groups: List<Problem.HintGroup>, sizeOf: (Problem.HintGroup) -> Int): IntArray {
-            val list = ArrayList<Int>()
+            val list = GrowingInts()
             groups.forEachIndexed { k, group ->
                 for (first in 0 until sizeOf(group) step CudaKernels.BLOCK) {
                     list += k
                     list += first
                 }
             }
-            return list.toIntArray()
+            return list.toArray()
         }
 
         /** The blocks of [CudaKernels.BLOCK] threads that take [count] of something, a thread each. */

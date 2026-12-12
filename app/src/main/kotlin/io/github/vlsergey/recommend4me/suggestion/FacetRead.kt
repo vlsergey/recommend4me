@@ -328,9 +328,14 @@ internal class PortionCount(val values: Set<String>, val context: List<List<Stri
  * fanfics.me's 75 630 works a work after another was 650 ms of the six facets. [n]: the works; [make] the array of the
  * work of a row.
  */
-private fun <T> ofEvery(n: Int, make: (Int) -> T): List<T> {
+private fun <T> ofEvery(n: Int, make: OfRow<T>): List<T> {
     val out = arrayOfNulls<Any>(n)
-    IntStream.range(0, n).parallel().forEach { out[it] = make(it) }
+    IntStream.range(0, n).parallel().forEach { out[it] = make.of(it) }
     @Suppress("UNCHECKED_CAST")
     return out.asList() as List<T>
+}
+
+/** What [ofEvery] makes of the row [of]: the row a number as it is, not boxed as a generic function takes it. */
+private fun interface OfRow<T> {
+    fun of(i: Int): T
 }

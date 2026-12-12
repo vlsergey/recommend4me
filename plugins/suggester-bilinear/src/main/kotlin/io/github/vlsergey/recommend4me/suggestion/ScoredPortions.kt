@@ -1,5 +1,9 @@
 package io.github.vlsergey.recommend4me.suggestion
 
+import io.github.vlsergey.recommend4me.matrix.GrowingFloats
+import io.github.vlsergey.recommend4me.matrix.GrowingInts
+import io.github.vlsergey.recommend4me.matrix.GrowingLongs
+
 /**
  * THE WORKS FITTED ON, SCORED BY THE MODEL KEPT ([scoring]), a portion at a time as the last walk of a fitting hands
  * them over ([add]): every item by the model of the fold that held it out, as the scoring kept scores it. Of every pair
@@ -14,10 +18,10 @@ internal class ScoredPortions(private val scoring: Scoring) {
     private val sums = DoubleArray(m)
     private var works = 0
 
-    /** The pairs answered on, one after another: the item's id, the value, the score. */
-    private val items = ArrayList<Long>()
-    private val values = ArrayList<Int>()
-    private val scores = ArrayList<Float>()
+    /** The pairs answered on, one after another: the item's id, the value, the score — none boxed, of millions. */
+    private val items = GrowingLongs()
+    private val values = GrowingInts()
+    private val scores = GrowingFloats()
 
     /**
      * The items of a [portion] scored: their chances added to the values' shares, a thousand items at a time, and the
@@ -25,12 +29,13 @@ internal class ScoredPortions(private val scoring: Scoring) {
      */
     fun add(portion: SuggestionTask) {
         scoring.on(portion).use { scored ->
-            for (chunk in (0 until portion.itemCount).chunked(CHUNK)) {
-                scored.of(chunk.toIntArray()).forEachIndexed { r, row -> addShares(portion, chunk[r], row) }
+            for (first in 0 until portion.itemCount step CHUNK) {
+                val chunk = IntArray(minOf(CHUNK, portion.itemCount - first)) { first + it }
+                scored.of(chunk).forEachIndexed { r, row -> addShares(portion, chunk[r], row) }
             }
             val answered = AnsweredPairs.of(portion, m)
             if (answered.size > 0) {
-                val made = scored.scores(answered.items, answered.values.map { intArrayOf(it) })
+                val made = scored.scores(answered.items, List(answered.size) { intArrayOf(answered.values[it]) })
                 for (k in 0 until answered.size) {
                     items += portion.itemIds[answered.items[k]]
                     values += answered.values[k]
@@ -63,7 +68,7 @@ internal class ScoredPortions(private val scoring: Scoring) {
     }
 
     /** The scores of the pairs answered on, by the items' numbers, in the order the portions handed them over. */
-    fun heldOut(): HeldOutScores = HeldOutScores(items.toLongArray(), values.toIntArray(), scores.toFloatArray())
+    fun heldOut(): HeldOutScores = HeldOutScores(items.toArray(), values.toArray(), scores.toArray())
 
     private companion object {
         /** The items scored at once for the shares: memory, not meaning. */

@@ -3,10 +3,14 @@ package io.github.vlsergey.recommend4me.worklist
 import io.github.vlsergey.recommend4me.database.worklist.tables.references.ITEM
 import io.github.vlsergey.recommend4me.database.worklist.tables.references.ITEM_NUMBER
 import io.github.vlsergey.recommend4me.database.worklist.tables.references.ITEM_VALUE
+import io.github.vlsergey.recommend4me.matrix.GrowingDoubles
+import io.github.vlsergey.recommend4me.matrix.GrowingInts
+import io.github.vlsergey.recommend4me.matrix.GrowingLongs
 import org.jooq.DSLContext
 import org.jooq.Field
 import org.jooq.Table
 import org.jooq.impl.DSL
+import org.jooq.impl.SQLDataType
 
 /**
  * EVERY ITEM OF A SOURCE AS THE INDEX OF THE LIST KEEPS IT ([ListFacetValues.everyItem]), by their places, the ids
@@ -19,7 +23,7 @@ import org.jooq.impl.DSL
  * 2026-11-20).
  */
 class ItemRows(
-    val ids: List<Long>,
+    val ids: LongArray,
     val values: Array<IntArray>,
     val titles: List<String?>,
     val numbers: Map<String, DoubleArray>,
@@ -52,11 +56,11 @@ internal class EveryItem(
 ) {
     /** Of every source, its items' rows, by their places in it, the ids ascending. */
     fun read(db: DSLContext): Map<String, ItemRows> {
-        val ofRow = ArrayList<Int>()
-        val keys = ArrayList<Long>()
+        val ofRow = GrowingInts()
+        val keys = GrowingLongs()
         val titles = ArrayList<String?>()
-        val predictions = Numbers()
-        val interests = Numbers()
+        val predictions = GrowingDoubles()
+        val interests = GrowingDoubles()
         db.select(ITEM.SOURCE, ITEM.ITEM_KEY, ITEM.TITLE, ITEM.PREDICTION, ITEM.INTEREST)
             .from(ITEM)
             .where(ITEM.SOURCE.`in`(sources))
@@ -70,23 +74,23 @@ internal class EveryItem(
                     keys += rs.getString(2).substring(source.length + 1).toLong()
                     if (titled) titles += rs.getString(TITLE_COLUMN)
                     if (predicted) {
-                        predictions.add(rs.getDouble(PREDICTION_COLUMN).takeUnlessNull(rs.wasNull()))
-                        interests.add(rs.getDouble(INTEREST_COLUMN).takeUnlessNull(rs.wasNull()))
+                        predictions += rs.getDouble(PREDICTION_COLUMN).takeUnlessNull(rs.wasNull())
+                        interests += rs.getDouble(INTEREST_COLUMN).takeUnlessNull(rs.wasNull())
                     }
                 }
             }
-        val placed = Placed.of(keys, ofRow, sources.size)
+        val placed = Placed.of(keys.toArray(), ofRow.toArray(), sources.size)
         val places = Places(sources)
         val values = valuesOf(db, places, placed)
         val numbers = numbersOf(db, places, placed)
         val ownTitles = if (titled) placed.inOrder(titles) else null
-        val ownPredictions = if (predicted) placed.inOrder(predictions.all()) else null
-        val ownInterests = if (predicted) placed.inOrder(interests.all()) else null
+        val ownPredictions = if (predicted) placed.inOrder(predictions.toArray()) else null
+        val ownInterests = if (predicted) placed.inOrder(interests.toArray()) else null
         return sources.indices.associate { k ->
             val range = placed.rangeOf(k)
             sources[k] to
                 ItemRows(
-                    placed.ids.subList(range.first, range.last + 1),
+                    placed.ids.copyOfRange(range.first, range.last + 1),
                     values.compared.copyOfRange(range.first, range.last + 1),
                     ownTitles?.subList(range.first, range.last + 1) ?: List(range.count()) { null },
                     numbers.mapValues { (_, all) -> all.copyOfRange(range.first, range.last + 1) },
@@ -100,19 +104,6 @@ internal class EveryItem(
 
     /** A number of a column read, of none [NONE]. */
     private fun Double.takeUnlessNull(none: Boolean) = if (none) NONE else this
-
-    /** Numbers read a row at a time, of the room grown as they come. */
-    private class Numbers {
-        private var all = DoubleArray(START)
-        private var count = 0
-
-        fun add(x: Double) {
-            if (count == all.size) all = all.copyOf(all.size * 2)
-            all[count++] = x
-        }
-
-        fun all(): DoubleArray = all.copyOf(count)
-    }
 
     /** The values read, of every item by its place: the numbers of those of [facetIds], the keys of those [apart]. */
     private class Values(val codes: Codes, val compared: Array<IntArray>, val apart: Map<String, List<List<String>>>)
@@ -153,7 +144,7 @@ internal class EveryItem(
         val facet = named.field(v.FACET)!!
         val valueKey = named.field(v.VALUE_KEY)!!
         val numbered =
-            DSL.select(facet, valueKey, DSL.rowNumber().over().orderBy(facet, valueKey).minus(1).`as`(CODE))
+            DSL.select(facet, valueKey, numbered(DSL.rowNumber().over().orderBy(facet, valueKey)).`as`(CODE))
                 .from(named)
                 .asTable("codes")
         val code = numbered.field(CODE, Int::class.java)!!
@@ -228,7 +219,10 @@ internal class EveryItem(
      */
     private class Places(sources: List<String>) {
         val table: Table<*> =
-            DSL.select(ITEM.ITEM_KEY, DSL.rowNumber().over().orderBy(ITEM.SOURCE, ITEM.ITEM_KEY).minus(1).`as`(PLACE))
+            DSL.select(
+                    ITEM.ITEM_KEY,
+                    numbered(DSL.rowNumber().over().orderBy(ITEM.SOURCE, ITEM.ITEM_KEY)).`as`(PLACE),
+                )
                 .from(ITEM)
                 .where(ITEM.SOURCE.`in`(sources))
                 .asTable("places")
@@ -241,7 +235,7 @@ internal class EveryItem(
      * "site/9" —, and their places as numbers compare within their source ([ids], what is searched in by halves); of
      * every source by its place among the asked, the places of its items ([rangeOf]).
      */
-    private class Placed(val ids: List<Long>, private val order: IntArray?, private val ranges: List<IntRange>) {
+    private class Placed(val ids: LongArray, private val order: IntArray?, private val ranges: List<IntRange>) {
         val size = ids.size
 
         /** The place of the item the database placed at [place]. */
@@ -272,7 +266,7 @@ internal class EveryItem(
              * The ids [ordered] as the database ordered them, of the sources by their places among the [asked] sources
              * ([sourceOf]): every source's in a run of its own.
              */
-            fun of(ordered: List<Long>, sourceOf: List<Int>, asked: Int): Placed {
+            fun of(ordered: LongArray, sourceOf: IntArray, asked: Int): Placed {
                 // A source of no item: no place, at the first of them
                 val ranges = MutableList(asked) { IntRange(0, -1) }
                 var start = 0
@@ -287,20 +281,28 @@ internal class EveryItem(
                 ranges
                     .filter { !it.isEmpty() }
                     .forEach { range ->
-                        val sorted = range.sortedWith(compareBy { ordered[it] })
-                        sorted.forEachIndexed { j, i ->
-                            order[i] = range.first + j
-                            if (i != range.first + j) moved = true
+                        // An item's place among its source's ids ascending, each once: found among them sorted, none
+                        // boxed
+                        val sorted = ordered.copyOfRange(range.first, range.last + 1).also { it.sort() }
+                        for (i in range) {
+                            order[i] = range.first + sorted.binarySearch(ordered[i])
+                            if (order[i] != i) moved = true
                         }
                     }
                 if (!moved) return Placed(ordered, null, ranges)
                 val ids = LongArray(ordered.size).also { out -> ordered.forEachIndexed { i, id -> out[order[i]] = id } }
-                return Placed(ids.asList(), order, ranges)
+                return Placed(ids, order, ranges)
             }
         }
     }
 
     private companion object {
+        /**
+         * The rows numbered from nought as an INTEGER: the driver reads it of the column's own buffer, a BIGINT's as a
+         * boxed Long a row.
+         */
+        fun numbered(rowNumber: Field<Int>): Field<Int> = rowNumber.minus(1).cast(SQLDataType.INTEGER)
+
         /** The rows streamed at a time: memory, not meaning. */
         const val STREAMED = 50_000
 

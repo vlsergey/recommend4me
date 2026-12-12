@@ -47,7 +47,7 @@ class ListFacetValuesTest {
             )
             // The numbers by the items' places, nought of one not known
             val sized = ListFacetValues.everyItem(index, "site", emptyList(), listOf("words"))
-            assertEquals(listOf(1L, 2L, 3L), sized.ids)
+            assertEquals(listOf(1L, 2L, 3L), sized.ids.asList())
             assertEquals(listOf(0.0, 900.0, 0.0), sized.numbers.getValue("words").asList())
             // An item written again with a value more, in a segment of its own
             index.replace(listOf(row(2L, mapOf("tags" to listOf("t3"), "kind" to listOf("k")))))
@@ -80,7 +80,7 @@ class ListFacetValuesTest {
                 )
             read.forEach { (source, rows) ->
                 val alone = ListFacetValues.everyItem(index, source, listOf("tags", "kind"), listOf("words"))
-                assertEquals(alone.ids, rows.ids, source)
+                assertEquals(alone.ids.asList(), rows.ids.asList(), source)
                 assertEquals(alone.numbers.getValue("words").asList(), rows.numbers.getValue("words").asList(), source)
                 assertEquals(
                     alone.values.map { v -> v.map { alone.names[it] }.toSet() },
@@ -88,13 +88,13 @@ class ListFacetValuesTest {
                     source,
                 )
             }
-            assertEquals(listOf(9L, 10L), read.getValue("site").ids)
+            assertEquals(listOf(9L, 10L), read.getValue("site").ids.asList())
             assertEquals(listOf(90.0, 100.0), read.getValue("site").numbers.getValue("words").asList())
             assertEquals(
                 listOf(setOf("kind:k")),
                 read.getValue("other").values.map { v -> v.map { read.getValue("other").names[it] }.toSet() },
             )
-            assertEquals(emptyList(), read.getValue("none").ids)
+            assertEquals(emptyList(), read.getValue("none").ids.asList())
         }
     }
 }

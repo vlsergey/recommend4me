@@ -17,8 +17,22 @@ internal class TaskContext(val of: List<IntArray>, val keys: List<String>) {
         fun ofKeys(rows: List<List<String>>): TaskContext {
             val names = ArrayList<String>()
             val number = HashMap<String, Int>()
-            val numbered = rows.map { row ->
-                row.map { k -> number.getOrPut(k) { names.add(k).let { names.size - 1 } } }.distinct().toIntArray()
+            // A column once a work, in the order of its keys, none boxed: a work's row of the last of them seen
+            var seenIn = IntArray(START) { -1 }
+            val numbered = rows.mapIndexed { r, row ->
+                val out = IntArray(row.size)
+                var n = 0
+                for (k in row) {
+                    val c = number.getOrPut(k) { names.add(k).let { names.size - 1 } }
+                    if (c >= seenIn.size) {
+                        val had = seenIn.size
+                        seenIn = seenIn.copyOf(maxOf(c + 1, had * 2)).also { it.fill(-1, had) }
+                    }
+                    if (seenIn[c] == r) continue
+                    seenIn[c] = r
+                    out[n++] = c
+                }
+                out.copyOf(n)
             }
             return TaskContext(numbered, names)
         }
@@ -33,8 +47,8 @@ internal class TaskContext(val of: List<IntArray>, val keys: List<String>) {
         fun keysOf(store: SourceStore, read: WorksRead, modelled: WorkChances, facet: String): List<List<String>> {
             val made = read.context(store, modelled)
             val own = made.places[facet]
-            return (0 until read.ids.size).map { i ->
-                val work = made.of[i] ?: return@map emptyList()
+            return List(read.ids.size) { i ->
+                val work = made.of[i] ?: return@List emptyList()
                 val out = ArrayList<String>()
                 work.forEachIndexed { k, part ->
                     if (k != own && part != null) part.forEach { out += made.names[it] }
@@ -42,5 +56,8 @@ internal class TaskContext(val of: List<IntArray>, val keys: List<String>) {
                 out
             }
         }
+
+        /** The room for the columns first seen of the works: memory, not meaning. */
+        private const val START = 256
     }
 }

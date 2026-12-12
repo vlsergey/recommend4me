@@ -31,8 +31,21 @@ internal class ValueSide(
     private val columns: Map<String, Int> = contextKeys.withIndex().associate { (i, k) -> k to i }
 
     /** Of every work's keys of its context ([rows]), its columns: a key no column is of left out. */
-    fun columnsOf(rows: List<List<String>>): List<IntArray> = rows.map { row ->
-        row.mapNotNull(columns::get).distinct().toIntArray()
+    fun columnsOf(rows: List<List<String>>): List<IntArray> {
+        // A column once a work, in the order of its keys, none boxed: a work's row of the last of them seen
+        val seenIn = IntArray(contextKeys.size) { -1 }
+        return rows.mapIndexed { r, row ->
+            val out = IntArray(row.size)
+            var n = 0
+            for (key in row) {
+                val c = columns[key]
+                if (c != null && seenIn[c] != r) {
+                    seenIn[c] = r
+                    out[n++] = c
+                }
+            }
+            out.copyOf(n)
+        }
     }
 
     /** The value side as a task of no item ([TaskPortions.values]). */

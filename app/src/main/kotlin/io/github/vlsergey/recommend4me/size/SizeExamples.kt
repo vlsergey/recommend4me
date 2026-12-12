@@ -7,6 +7,8 @@ import io.github.vlsergey.recommend4me.database.WholeReads
 import io.github.vlsergey.recommend4me.item.ItemKey
 import io.github.vlsergey.recommend4me.laps.Laps
 import io.github.vlsergey.recommend4me.manner.TextCounts
+import io.github.vlsergey.recommend4me.matrix.GrowingDoubles
+import io.github.vlsergey.recommend4me.matrix.GrowingInts
 import io.github.vlsergey.recommend4me.model.FeatureNames
 import io.github.vlsergey.recommend4me.part.CharClasses
 import io.github.vlsergey.recommend4me.part.PartCounts
@@ -95,7 +97,17 @@ private class SourceFeatures(s: SourceStore) {
         rows.names.forEachIndexed { v, name ->
             if (name.substringBefore(':') == authorId) bound[name.substringAfter(':')]?.let { authorOf[v] = it }
         }
-        return { i -> rows.values[i].map { authorOf[it] }.filter { it >= 0 }.distinct().toLongArray() }
+        return { i ->
+            // Each once, in their order, none boxed: a few of every one of a million items
+            val own = rows.values[i]
+            val out = LongArray(own.size)
+            var n = 0
+            for (v in own) {
+                val a = authorOf[v]
+                if (a >= 0 && !out.holds(0, n, a)) out[n++] = a
+            }
+            out.copyOf(n)
+        }
     }
 
     /**
@@ -117,7 +129,15 @@ private class SourceFeatures(s: SourceStore) {
             }
         }
         return { i ->
-            val named = intArrayOf(site) + rows.values[i].map { byValue[it] }.filter { it >= 0 }.distinct()
+            // The site's, then every value's feature once, in their order, none boxed
+            val own = rows.values[i]
+            val features = IntArray(own.size + 1).also { it[0] = site }
+            var n = 1
+            for (v in own) {
+                val f = byValue[v]
+                if (f >= 0 && !features.holds(1, n, f)) features[n++] = f
+            }
+            val named = features.copyOf(n)
             texts(i)?.let { SizeRow(named + textIds, DoubleArray(named.size) { 1.0 } + it) } ?: SizeRow(named, null)
         }
     }
@@ -140,8 +160,16 @@ private class ItemSizes(
      * that states no characters, or of no such item.
      */
     fun rule(): CharRule? {
-        val of = chars.indices.filter { chars[it] > 0 }.mapNotNull { i -> classesOf(i)?.let { it to chars[i] } }
-        return CharRule.of(of.map { it.first }, of.map { it.second })
+        val classes = ArrayList<DoubleArray>()
+        val stated = GrowingDoubles()
+        for (i in chars.indices) {
+            val of = if (chars[i] > 0) classesOf(i) else null
+            if (of != null) {
+                classes += of
+                stated += chars[i]
+            }
+        }
+        return CharRule.of(classes, stated.toArray())
     }
 
     /**
@@ -263,8 +291,8 @@ internal class SizeExamples(
          * penalty of steps of 0.07) —; the mean and the spread.
          */
         private fun scaled(examples: List<SizeExample>, feature: Int): WordsPerChar.Scale {
-            val at = examples.map { it.features.indexOf(feature) }
-            val had = examples.indices.filter { at[it] >= 0 }
+            val at = IntArray(examples.size) { examples[it].features.indexOf(feature) }
+            val had = GrowingInts().also { g -> for (k in examples.indices) if (at[k] >= 0) g += k }.toArray()
             if (had.isEmpty()) return WordsPerChar.Scale(0.0, 1.0)
             val center = had.sumOf { examples[it].values!![at[it]] } / had.size
             val spread = sqrt(had.sumOf { (examples[it].values!![at[it]] - center).let { d -> d * d } } / had.size)
@@ -342,4 +370,16 @@ internal class GivenExamples(private val text: Int, private val both: Int, priva
             return GivenExamples(text, both, ofLinked)
         }
     }
+}
+
+/** Whether [x] is among the numbers [from] to [until] of the array: a loop over its places, nothing boxed. */
+private fun LongArray.holds(from: Int, until: Int, x: Long): Boolean {
+    for (k in from until until) if (this[k] == x) return true
+    return false
+}
+
+/** Whether [x] is among the numbers [from] to [until] of the array: a loop over its places, nothing boxed. */
+private fun IntArray.holds(from: Int, until: Int, x: Int): Boolean {
+    for (k in from until until) if (this[k] == x) return true
+    return false
 }

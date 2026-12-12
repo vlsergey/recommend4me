@@ -35,7 +35,7 @@ internal class CharRule(val coefficients: DoubleArray) {
         fun nameOf(source: String, k: Int) = "chars:$source:${CharClasses.NAMES[k]}"
 
         /** The rule of the items' [classes] and the site's [stated] counts of them; none of no item. */
-        fun of(classes: List<DoubleArray>, stated: List<Double>): CharRule? {
+        fun of(classes: List<DoubleArray>, stated: DoubleArray): CharRule? {
             if (classes.isEmpty()) return null
             val n = CharClasses.NAMES.size
             var x = DoubleArray(n) { 1.0 }
@@ -61,7 +61,7 @@ internal class CharRule(val coefficients: DoubleArray) {
          */
         private fun nonNegative(
             classes: List<DoubleArray>,
-            stated: List<Double>,
+            stated: DoubleArray,
             weights: DoubleArray,
             from: DoubleArray,
         ): DoubleArray {

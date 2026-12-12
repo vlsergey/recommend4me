@@ -1,5 +1,6 @@
 package io.github.vlsergey.recommend4me.suggestion
 
+import io.github.vlsergey.recommend4me.matrix.GrowingInts
 import io.github.vlsergey.recommend4me.matrix.HalfMatrix
 import io.github.vlsergey.recommend4me.matrix.Matrix
 import java.io.DataInputStream
@@ -280,11 +281,18 @@ class Design(
             task: SuggestionTask,
             blocks: List<BlockScale> = task.inputs.mapNotNull { BlockScale.of(it.name, it.vectors) },
         ): Design {
-            val named =
-                (0 until task.valueCount).filter { v ->
-                    (0 until task.values.cols).any { task.values.held[task.values.row(v) + it] != 0f }
+            // The values of a name, none boxed: of the tags seventeen thousand, every portion of every walk
+            val named = GrowingInts()
+            for (v in 0 until task.valueCount) {
+                val at = task.values.row(v)
+                for (d in 0 until task.values.cols) {
+                    if (task.values.held[at + d] != 0f) {
+                        named += v
+                        break
+                    }
                 }
-            val names = BlockScale.of("names", task.values, named.toIntArray())
+            }
+            val names = BlockScale.of("names", task.values, named.toArray())
             return Design(
                 blocks,
                 task.contextKeys,

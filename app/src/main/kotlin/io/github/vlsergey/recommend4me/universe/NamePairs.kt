@@ -1,5 +1,7 @@
 package io.github.vlsergey.recommend4me.universe
 
+import io.github.vlsergey.recommend4me.matrix.GrowingFloats
+import io.github.vlsergey.recommend4me.matrix.GrowingInts
 import kotlin.random.Random
 
 /**
@@ -46,9 +48,9 @@ class NamePairs(
             val draw = Random(seed)
             val universes = names.keys.sorted()
             val byAnchor = LinkedHashMap<Int, Anchor>()
-            val of = Ints()
-            val nearOf = Ints()
-            val farOf = Ints()
+            val of = GrowingInts()
+            val nearOf = GrowingInts()
+            val farOf = GrowingInts()
             anchors.keys.sorted().forEach { u ->
                 val own = anchors.getValue(u)
                 val kin = related[u].orEmpty()
@@ -83,10 +85,10 @@ class NamePairs(
             val anchors = byAnchor.keys.toIntArray()
             val candidateStart = IntArray(anchors.size + 1)
             val pairStart = IntArray(anchors.size + 1)
-            val candidates = Ints()
-            val near = Ints()
-            val far = Ints()
-            val weight = Weights()
+            val candidates = GrowingInts()
+            val near = GrowingInts()
+            val far = GrowingInts()
+            val weight = GrowingFloats()
             var total = 0.0
             anchors.forEachIndexed { i, a ->
                 val own = byAnchor.getValue(a)
@@ -118,57 +120,20 @@ class NamePairs(
 
         /** How many other universes a name of one is set below a name of its own: drawn at random. */
         const val RANDOM_FAR = 4
-
-        /** The room a growing array starts with. */
-        private const val INITIAL = 16
     }
 
     /** An anchor's candidates, each once, and its pairs as places among them. */
     private class Anchor {
         val rows = ArrayList<Int>()
         private val place = HashMap<Int, Int>()
-        val near = Ints()
-        val far = Ints()
-        val weight = Weights()
+        val near = GrowingInts()
+        val far = GrowingInts()
+        val weight = GrowingFloats()
 
         fun add(n: Int, f: Int, w: Float) {
             near += place.getOrPut(n) { rows.size.also { rows += n } }
             far += place.getOrPut(f) { rows.size.also { rows += f } }
             weight += w
         }
-    }
-
-    /** A growing array of floats, none boxed: the pairs are millions. */
-    private class Weights {
-        private var items = FloatArray(INITIAL)
-        var size = 0
-            private set
-
-        operator fun plusAssign(x: Float) {
-            if (size == items.size) items = items.copyOf(size * 2)
-            items[size++] = x
-        }
-
-        operator fun get(i: Int): Float = items[i]
-    }
-
-    /** A growing array of ints, none boxed: the pairs are millions. */
-    private class Ints {
-        private var items = IntArray(INITIAL)
-        var size = 0
-            private set
-
-        operator fun plusAssign(x: Int) {
-            if (size == items.size) items = items.copyOf(size * 2)
-            items[size++] = x
-        }
-
-        operator fun get(i: Int): Int = items[i]
-
-        fun clear() {
-            size = 0
-        }
-
-        fun toArray(): IntArray = items.copyOf(size)
     }
 }
