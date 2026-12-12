@@ -11,11 +11,12 @@ import io.github.vlsergey.recommend4me.source.SourceStore
 /**
  * ONE FACET OF A PASS OVER EVERY WORK OF A SOURCE, THE [k]-TH OF ITS CHAIN, A PORTION AT A TIME (user, 2026-11-17: no
  * pass holds more than [TaskPortions.MOST] works): every walk over the works reads every portion anew of the database
- * ([forEach]) — its works ([WorksRead]), the values the model gave the facets before this one as the pass kept them
- * ([FacetChain.before]), the dictionary's word on the values each work may have ([FacetVocabularies.vocabularyOf]), the
- * works' lines — and lets it go before the next. The walks of a facet: one of the works' values alone, of what the
- * value side is made of ([counted], [side]); as many as its suggester's fitting needs ([FacetPortions]); one of its
- * chances made and kept ([FacetScoring]).
+ * ([forEach]) — its works ([WorksRead]), the dictionary's word on the values each work may have
+ * ([FacetVocabularies.vocabularyOf]), the works' lines — and lets it go before the next; the values the models of the
+ * facets before this one give its works made the first time a portion is walked ([FacetChain.before]) and kept packed
+ * for the walks after ([ChancesBefore]). The walks of a facet: one of the works' values alone, of what the value side
+ * is made of ([counted], [side]); as many as its suggester's fitting needs ([FacetPortions]); one of its chances made
+ * and kept ([FacetScoring]).
  */
 internal class FacetPass(
     val store: SourceStore,
@@ -54,13 +55,29 @@ internal class FacetPass(
     fun forEach(inputs: Boolean, only: Collection<Long>, action: (Portion) -> Unit) =
         reading.passes.forEachPortion(only) { ids -> read(ids, inputs, action) }
 
-    /** The portion of the works [ids], read and handed to [action]. */
+    /**
+     * The chances of the facets before this one in the chain, made of a portion the first time it is walked and kept
+     * for the walks after ([ChancesBefore]).
+     */
+    private val before = ChancesBefore(store)
+
+    /** The bytes the chances of the facets before this one are kept in ([ChancesBefore]), as the pass is now. */
+    val keptBefore: Long
+        get() = before.bytes
+
+    /**
+     * The portion of the works [ids], read and handed to [action]: the chances of the facets before this one made of
+     * the works' inputs the first time it is read, kept of it after ([ChancesBefore]).
+     */
     private fun read(ids: List<Long>, inputs: Boolean, action: (Portion) -> Unit) {
         checkpoint()
-        val withInputs = inputs || k > 0
+        val kept = k > 0 && before.has(ids)
+        val withInputs = inputs || (k > 0 && !kept)
         val passes = reading.passes
         passes.worksRead(store, encoder, ids, characters, card = withInputs, inputs = withInputs).use { read ->
-            val made = reading.chain.before(store, encoder, read, k)
+            val made =
+                if (kept) before.of(ids).also { reading.chain.readAbove(store, read, it, k) }
+                else reading.chain.before(store, encoder, read, k).also { if (k > 0) before.keep(ids, it) }
             val vocabulary =
                 reading.vocabularies.vocabularyOf(
                     store,

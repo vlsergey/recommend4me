@@ -99,10 +99,18 @@ internal class Scoring(
         for (q in 0 until rank) for (j in 0 until m) out[q * n + j] = own[q * m + j]
         val (z, bf) = features ?: return out
         val dz = design.valueWidth
-        for (j in m until n) for (q in 0 until rank) {
-            var sum = 0f
-            for (d in 0 until dz) sum += z.held[z.row(j) + d] * bf[d * rank + q]
-            out[q * n + j] = sum
+        // A value's features walked once, each adding its row of B to the value's coordinates: B read in its order
+        val sums = FloatArray(rank)
+        for (j in m until n) {
+            sums.fill(0f)
+            val row = z.row(j)
+            for (d in 0 until dz) {
+                val x = z.held[row + d]
+                if (x == 0f) continue
+                val at = d * rank
+                for (q in 0 until rank) sums[q] += x * bf[at + q]
+            }
+            for (q in 0 until rank) out[q * n + j] = sums[q]
         }
         return out
     }

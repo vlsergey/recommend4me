@@ -13,6 +13,9 @@ import org.slf4j.LoggerFactory
 
 private val log = LoggerFactory.getLogger(FacetFitting::class.java)
 
+/** Bytes in a megabyte: what the chances of the facets before one are kept in, as the log tells it. */
+private const val BYTES_IN_MB = 1 shl 20
+
 /**
  * What a pass over a facet came to: its model [CURRENT] — nothing it reads changed since its inputs were held, nothing
  * read —, made again the [SAME] as it was, or [CHANGED] — fitted again, its values or its cutoff other: what the facets
@@ -146,7 +149,8 @@ internal class FacetFitting(
             else modelOf(store, facet, suggester, portions, side, stop, anew)
         checkpoint()
         log.info(
-            "{}: {} of {} works, {} of them answered on, and {} values read in {} ms, its model {} in {} ms",
+            "{}: {} of {} works, {} of them answered on, and {} values read in {} ms, its model {} in {} ms; the " +
+                "chances of the facets before it kept in {} MB",
             store.id,
             facet.key,
             counted.works,
@@ -159,6 +163,7 @@ internal class FacetFitting(
                 else -> "as it was"
             },
             System.currentTimeMillis() - started - read,
+            pass.keptBefore / BYTES_IN_MB,
         )
         // The calibration kept with the model as it is now
         return model?.let {

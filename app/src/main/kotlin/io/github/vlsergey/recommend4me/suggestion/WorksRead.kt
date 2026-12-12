@@ -57,33 +57,45 @@ internal class WorksRead(
     /** Of the works [ids], when what their chances are made of last changed, milliseconds; read as asked. */
     private val changedOf: (List<Long>) -> Map<Long, Long>,
 ) : AutoCloseable {
+    /**
+     * Of every part read of the database as the reading begins, in how long, milliseconds: told of a portion ([told]).
+     */
+    private val took = LinkedHashMap<String, Long>()
+
+    /** The part [read] of the database, its time kept as [part]'s ([took]). */
+    private fun <T> timed(part: String, read: () -> T): T {
+        val at = System.nanoTime()
+        return read().also { took[part] = (System.nanoTime() - at) / NANOS_IN_MILLI }
+    }
+
     val ids: List<Long> = ids.distinct()
-    val site: Map<Long, Map<String, List<String>>> = known?.site ?: store.items.facetsOf(this.ids)
+    val site: Map<Long, Map<String, List<String>>> = known?.site ?: timed("values") { store.items.facetsOf(this.ids) }
 
     /** The site's values of the works as values of their facets' kinds ([ValueKey]): what the facets are made of. */
     val siteKeys: Map<Long, Map<String, List<ValueKey>>> = site.mapValues { store.kinds.keysOf(it.value) }
-    val corrections: Map<Long, List<FacetCorrection>> = known?.corrections ?: store.corrections.facetsOf(this.ids)
-    val complete: Map<Long, Set<String>> = store.corrections.completeOf(this.ids)
+    val corrections: Map<Long, List<FacetCorrection>> =
+        known?.corrections ?: timed("answers") { store.corrections.facetsOf(this.ids) }
+    val complete: Map<Long, Set<String>> = timed("said whole") { store.corrections.completeOf(this.ids) }
 
     /**
      * The marks of the works' characters (docs/tagging.md, section 2a): their tags the works' by the hierarchy, as a
      * tag under them answered would make them ([MarkedTags]), and features of the context of every facet ([context]) —
      * a mark's tag, and its tag with the sex the catalogue says of the character marked.
      */
-    private val marks: Map<Long, List<CharacterMark>> = store.corrections.marks.ofMains(this.ids)
+    private val marks: Map<Long, List<CharacterMark>> = timed("marks") { store.corrections.marks.ofMains(this.ids) }
     private val byMarks: Map<Long, List<FacetCorrection>> = marks.mapValues { MarkedTags.answers(store, it.value) }
     private val markedSexes: Map<String, CharacterSex> =
         if (marks.isEmpty()) emptyMap() else characters.sexesOf(marks.values.flatten().map { it.character.toString() })
 
     /** The normalized work of every item read: the items of one work are held out of what is learnt together. */
-    val workOf: Map<Long, Long> = store.works.ofItems(store.id, this.ids)
+    val workOf: Map<Long, Long> = timed("works") { store.works.ofItems(store.id, this.ids) }
 
     /**
      * The user's answers and the facets said whole, as the facets' dictionaries read them ([Answers]): of what the
      * reading read.
      */
     val answers: Answers by lazy { Answers(corrections, complete) }
-    val drafts: Map<Long, List<WorkDraft>> = WorkDrafts.of(store, this.ids, site)
+    val drafts: Map<Long, List<WorkDraft>> = timed("drafts") { WorkDrafts.of(store, this.ids, site) }
     val inputs: List<InputBlock> =
         if (withInputs) inputs(store, this.ids, encoder, imageEncoder, sets, card) else emptyList()
 
@@ -131,8 +143,22 @@ internal class WorksRead(
      * reads of them. Read before the computation, as the models are
      * ([io.github.vlsergey.recommend4me.database.DatabaseRefused]); grown by [readAbove].
      */
-    var hierarchies: Map<String, TagHierarchy> = around()
+    var hierarchies: Map<String, TagHierarchy> = timed("tags above and under") { around() }
         private set
+
+    init {
+        told(store)
+    }
+
+    /**
+     * Where the time of reading the works went, of every part read of the database: told of a portion of a pass
+     * ([LOGGED_INPUTS] works at least), of a page a detail of the log.
+     */
+    private fun told(store: SourceStore) {
+        val parts = took.entries.joinToString { (part, millis) -> "$part $millis ms" }
+        if (ids.size >= LOGGED_INPUTS) log.info("{}: of {} works read {}", store.id, ids.size, parts)
+        else log.debug("{}: of {} works read {}", store.id, ids.size, parts)
+    }
 
     private fun around() = hierarchiesOf(store.tagFacets, TagHierarchy(links.around(above, under)))
 

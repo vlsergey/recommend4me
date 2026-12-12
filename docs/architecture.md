@@ -492,9 +492,11 @@ the works:
 - of a calibrated facet, once to make the chances of the works rated and answered on by the model
   kept (`FacetScoring`): the chances of the values open to the model counted into a bounded
   histogram, of which the facet's cutoff is worked out for the next pass (`OpenChances`).
-The context of a facet is read of the values the facets before it gave, as the same pass kept them:
-the chain is not made again for every portion of every walk. Fitted anew from scratch at the user's
-asking, a facet reads them as the last pass kept them.
+The context of a facet is read of the values the facets before it gave: the chain before it is made
+of a portion the first time the fitting walks it, and kept packed for the fitting's other walks
+(`ChancesBefore`) — of every work the values given and, of a facet of one value, the likeliest, a
+chance in 16 bits; let go with the fitting (owner, 2026-12-12: of ficbook's languages the chain made
+anew at each of five walks over 1.37 million works was two thirds of 20 minutes).
 
 Of a work's chances those shown are made — of the values it has, rejected, given as examples, more
 likely than not, and the few likeliest others offered — not every character of a work's universes.

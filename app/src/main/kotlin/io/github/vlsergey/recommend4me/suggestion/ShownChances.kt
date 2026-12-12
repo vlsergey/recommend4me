@@ -103,7 +103,9 @@ internal object ShownChances {
         byFacet[facet] =
             if (drafts.isEmpty()) chances
             else {
-                val out = LinkedHashMap(chances)
+                // Of the chances' own array: no set of their entries made for it
+                val out = LinkedHashMap<ValueKey, Chance>(chances.size + drafts.size)
+                chances.values.forEach { out[it.key] = it }
                 drafts.forEach { d -> out[d.key] = out[d.key]?.copy(draftedFrom = d.draftedFrom) ?: d }
                 FewChances(out.values.toTypedArray())
             }
