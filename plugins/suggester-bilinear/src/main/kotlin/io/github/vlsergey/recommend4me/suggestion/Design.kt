@@ -142,9 +142,10 @@ class Design(
         val filled = IntArray(n) { 1 }
         val ones = Array(n) { i -> IntArray(1 + marked[i] + task.context[i].size) }
         dense.forEach { b -> b.items.forEach { i -> ones[i][filled[i]++] = b.mark } }
+        val seen = IntArray(task.contextCount)
         for (i in 0 until n) {
             val own = ones[i]
-            val at = withContext(own, filled[i], task.context[i], columns)
+            val at = withContext(own, filled[i], task.context[i], columns, seen, i + 1)
             if (at < own.size) ones[i] = own.copyOf(at)
         }
         return ItemFeatures(n, itemWidth, dense, ones)
@@ -153,18 +154,26 @@ class Design(
     /**
      * The columns of an item's values of the other facets ([context], by the layout's [columns]) written into [own]
      * after its first [marks] — each once, one this layout does not know left out; answers how many [own] then holds.
+     *
+     * A key already written is told by [seen], marked with this item's [stamp] — one array for every item of the
+     * portion, nothing cleared between them: the item's own keys were gone through against those written before, which
+     * of a work of fifty values of the facets before it was fifty comparisons a value, 10 000 works a portion and a
+     * portion at every walk (a profile of a descent of ficbook's languages, owner, 2026-12-12).
      */
-    private fun withContext(own: IntArray, marks: Int, context: IntArray, columns: IntArray): Int {
+    private fun withContext(
+        own: IntArray,
+        marks: Int,
+        context: IntArray,
+        columns: IntArray,
+        seen: IntArray,
+        stamp: Int,
+    ): Int {
         var at = marks
         for (c in context) {
             val column = columns[c]
-            if (column < 0) continue
-            var seen = false
-            for (q in marks until at) if (own[q] == column) {
-                seen = true
-                break
-            }
-            if (!seen) own[at++] = column
+            if (column < 0 || seen[c] == stamp) continue
+            seen[c] = stamp
+            own[at++] = column
         }
         return at
     }
