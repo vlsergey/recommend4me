@@ -36,7 +36,7 @@ class CandidateSteps(
         stores.source(source)?.items?.idOf(work) ?: error("$source has no work $work")
 
     private fun offered(work: String, source: String, facet: String, likeliest: Int? = null, named: Int? = null) =
-        candidates.getCandidates(source, idOf(source, work), facet, likeliest, named).body!!
+        candidates.getCandidates(source, idOf(source, work), facet, likeliest, named, null).body!!
 
     /**
      * The candidates "…" offers, a row a "value" by its key and whether "offered": "yes", "no", or "if at all" — as the

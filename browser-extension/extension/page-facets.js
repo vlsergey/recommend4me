@@ -11,7 +11,7 @@
   if (r4m.started) return;
   const { api, enc, nameOf, labelOf, el, saving, failed, ownButton, withFailure } = r4m;
   const { UNIVERSE, about, answeredShown, answerValue, answers, stableOrder, laterOffer, laterOffers, valueChip, suggestedChip } = r4m;
-  const { moreOf, shownKeys, scaleBlock, lower, addField, saidBlock, byTextBlock, spoilerHidden, groupedTags } = r4m;
+  const { moreOf, shownKeys, scaleBlock, lower, addField, saidBlock, byTextBlock, spoilerHidden, groupedTags, tagGroupKeys } = r4m;
 
   /** The facets the user may say are all named, with the keys of how the button and its hints name them. */
   const ALL_NAMED = {
@@ -123,20 +123,29 @@
     // The work's values, the suggested ones and the candidates "…" showed, in the order first shown, whichever they were then
     const chips = values.map((v) => ({ key: v.key, value: v, group: v.group, tagUniverses: v.tagUniverses, chip: () => valueChip(item, facet.facet, v, editable) }));
     let more = null;
+    // Of the tags by their groups once these are read, "…" of each group, reading its own
+    const groupKeys = facet.tags ? tagGroupKeys(item) : null;
+    const moreOfGroup = new Map();
     if (editable) {
       (suggestions?.suggested || []).forEach((v) => {
         chips.push({ key: v.key, chip: () => suggestedChip(item, facet.facet, v) });
       });
       // A facet of one value that has one offers no other: one chosen in its place replaces it
-      if (!facet.complete && !held(facet)) {
+      if (!facet.complete && !held(facet) && groupKeys) {
+        groupKeys.forEach((g) => {
+          const ofGroup = moreOf(item, facet.facet, new Set(values.filter((v) => (v.group || "misc") === g).map((v) => v.key)), g);
+          moreOfGroup.set(g, ofGroup.button);
+          chips.push(...ofGroup.chips);
+        });
+      } else if (!facet.complete && !held(facet)) {
         more = moreOf(item, facet.facet, shownKeys(facet, suggestions));
         chips.push(...more.chips);
       }
     }
     const ordered = stableOrder(item, facet.facet, chips);
     const offered = ordered.filter((c) => c.value).map((c) => c.value);
-    // Of the tags, by their groups once these are read: the line then holds "…" and the field alone
-    const groups = facet.tags ? groupedTags(item, ordered, laterOffers(item, facet.facet, offered)) : null;
+    // Of the tags, by their groups once these are read: the line then holds the field alone
+    const groups = facet.tags ? groupedTags(item, ordered, laterOffers(item, facet.facet, offered), (g) => moreOfGroup.get(g) || null) : null;
     if (!groups) {
       const later = laterOffer(item, facet.facet, offered);
       ordered.forEach((c) => {

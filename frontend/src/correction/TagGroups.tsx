@@ -41,22 +41,23 @@ export function useTagGrouping(groups: TagGroup[] | undefined, graded: boolean):
 
 /**
  * The chips of a line of tags [ordered] as first shown, by their groups: each group under its word, in the groups'
- * order; a group with no value on the work — no answer, no site's tag, no offer — is not shown. The first offer that came after the work was opened ([later]) stands after
- * [laterMark] in its group; [more] and [children] after the groups.
+ * order, its "…" after its chips ([moreOf]: the candidates are offered of each group); a group with no value on the
+ * work — no answer, no site's tag, no offer — is not shown. The first offer that came after the work was opened
+ * ([later]) stands after [laterMark] in its group; [children] after the groups.
  */
 export function GroupedChips({
   grouping,
   ordered,
   later,
   laterMark,
-  more,
+  moreOf,
   children,
 }: {
   grouping: TagGrouping;
   ordered: GroupedChip[];
   later: ReadonlySet<string>;
   laterMark: ReactNode;
-  more?: ReactNode;
+  moreOf?: (group: TagGroupKey) => ReactNode;
   children?: ReactNode;
 }) {
   const { t } = useTranslation("tag");
@@ -87,16 +88,12 @@ export function GroupedChips({
                   <EyeIcon className="size-3" /> {t("Spoiler.open", { n: hidden })}
                 </Button>
               )}
+              {moreOf?.(group)}
             </div>
           </div>
         );
       })}
-      {(more || children) && (
-        <div className="flex flex-wrap items-center gap-1">
-          {more}
-          {children}
-        </div>
-      )}
+      {children && <div className="flex flex-wrap items-center gap-1">{children}</div>}
     </div>
   );
 }

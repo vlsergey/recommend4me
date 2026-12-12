@@ -125,14 +125,14 @@ class TagWorkSteps(
     @Then("the more tags of the work {string} of {string} offer none of:")
     fun notOffered(work: String, source: String, names: List<String>) {
         val more =
-            suggestions.getCandidates(source, stores.workOf(source, work), TAGS, null, null).body!!.map { it.key }
+            suggestions.getCandidates(source, stores.workOf(source, work), TAGS, null, null, null).body!!.map { it.key }
         assertTrue(names.none { stores.tagOf(source, it) in more }, "$more")
     }
 
     @Then("the more values of the field {string} of the work {string} of {string} are refused: no such field")
     fun noField(facet: String, work: String, source: String) =
         assertNotFound(Refusal.NO_FIELD) {
-            suggestions.getCandidates(source, stores.workOf(source, work), facet, null, null)
+            suggestions.getCandidates(source, stores.workOf(source, work), facet, null, null, null)
         }
 
     /**

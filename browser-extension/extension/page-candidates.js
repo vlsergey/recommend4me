@@ -23,8 +23,11 @@
   /** The presses of "…" at work, by the work and the facet: the button busy while its own reading is. */
   const reading = new Set();
 
-  /** The key of the facet [facet] of the work [item] in the maps above. */
-  const asked = (item, facet) => `${item.summary.source}/${item.summary.item}|${facet}`;
+  /** The key of the facet [facet] of the work [item] in the maps above — of the tags, of one [group] of them. */
+  const asked = (item, facet, group) => `${ofWork(item)}${facet}|${group || ""}`;
+
+  /** The beginning of the keys of the work [item] in the maps above. */
+  const ofWork = (item) => `${item.summary.source}/${item.summary.item}|`;
 
   /** How many more a press of "…" shows. */
   const MORE_STEP = 5;
@@ -37,13 +40,16 @@
   const MORE_NAMED = 2;
   const BY_TEXT = new Set(["characters", "secondary-characters", "pairings"]);
 
-  /** The likeliest [limit] candidates of the facet and the [named] most named by the work's texts besides, read and kept. */
-  async function readCandidates(item, facet, limit, named) {
+  /**
+   * The likeliest [limit] candidates of the facet — of the tags, of the [group] alone when one is given — and the [named]
+   * most named by the work's texts besides, read and kept.
+   */
+  async function readCandidates(item, facet, group, limit, named) {
     const s = item.summary;
-    const key = asked(item, facet);
-    candidatesRead.set(key, { limit, named });
+    const key = asked(item, facet, group);
+    candidatesRead.set(key, { facet, group, limit, named });
     try {
-      const besides = named ? `&named=${named}` : "";
+      const besides = (named ? `&named=${named}` : "") + (group ? `&group=${enc(group)}` : "");
       candidatesOf.set(key, await api("GET", `/api/items/${enc(s.source)}/${enc(s.item)}/candidates?facet=${enc(facet)}&limit=${limit}${besides}`));
     } catch {
       // A facet the model does not work on has none to show
@@ -51,17 +57,17 @@
     }
   }
 
-  /** The facets of the work [item] the user asked for more candidates of. */
-  const askedOf = (item) => [...more.keys()].filter((k) => k.startsWith(asked(item, ""))).map((k) => k.slice(asked(item, "").length));
+  /** The keys of the facets of the work [item] — of the tags, of their groups — the user asked for more candidates of. */
+  const askedOf = (item) => [...more.keys()].filter((k) => k.startsWith(ofWork(item)));
 
   /** Whether the user has asked for more candidates of any facet of the work [item]. */
   const candidatesAsked = (item) => askedOf(item).length > 0;
 
   /** The candidates asked for read anew, as many as were: an answer changes which the work may yet have. */
   async function rereadCandidates(item) {
-    for (const facet of askedOf(item)) {
-      const read = candidatesRead.get(asked(item, facet));
-      await readCandidates(item, facet, read.limit, read.named);
+    for (const key of askedOf(item)) {
+      const read = candidatesRead.get(key);
+      await readCandidates(item, read.facet, read.group, read.limit, read.named);
     }
   }
 
@@ -71,11 +77,13 @@
    * the characters and the pairings ([BY_TEXT]) a press shows [MORE_LIKELIEST] more of the likeliest
    * and [MORE_NAMED] more the work's texts name most — 3 times at least, with how many — each once.
    * The chips by their keys, for the line to order with its others (stableOrder): one answered on
-   * stays where it stood; the button, or null when there are no more.
+   * stays where it stood; the button, or null when there are no more. Of the tags by their groups,
+   * "…" of each [group] reads its own, [shown] its values (owner, 2026-12-12: the rules of the
+   * candidates are of the groups, not of all the tags at once).
    */
-  function moreOf(item, facet, shown) {
+  function moreOf(item, facet, shown, group) {
     const byText = BY_TEXT.has(facet);
-    const key = asked(item, facet);
+    const key = asked(item, facet, group);
     const presses = more.get(key) || 0;
     const likeliestStep = byText ? MORE_LIKELIEST : MORE_STEP;
     const namedStep = byText ? MORE_NAMED : 0;
@@ -118,7 +126,7 @@
       reading.add(key);
       render();
       try {
-        await readCandidates(item, facet, shown.size + likeliestStep * next, byText ? shown.size + namedStep * next : undefined);
+        await readCandidates(item, facet, group, shown.size + likeliestStep * next, byText ? shown.size + namedStep * next : undefined);
         more.set(key, next);
       } finally {
         reading.delete(key);

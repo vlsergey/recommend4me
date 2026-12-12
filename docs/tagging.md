@@ -239,7 +239,11 @@ work while it is open. A graded work shows them as any other. In the web interfa
   group and the universe of many tags set at once from the list.
 - **A work's tags** (screen of a work, the extension's page): the tags shown by groups, each group under its word, in
   the groups' order; the values carry their group (`Candidate`, the facet's values). A group with no
-  value on the work — no answer, no site's tag, no offer — is not shown (owner, 2026-12-09).
+  value on the work — no answer, no site's tag, no offer — is not shown (owner, 2026-12-09). **The rules of the
+  candidates are of the groups, not of all the tags at once** (owner, 2026-12-12): a work is offered at least three
+  tags of each group it has not answered on and the site does not give (`ModelValues.OFFERED`, chosen by the chain of
+  each group apart, `OpenChoice`), and every group shown has its own "…", reading the candidates of that group alone
+  (`GET …/candidates?group=`).
 - **The AI's notes of a work** — the plugin `ai-notes` — are a tab of the screen of a work (§2), never beside its
   fields: a plugin declares its tabs (`WorkTab`), the application lists them (`GET /api/plugins`), and the web interface
   shows those whose module it holds (`frontend/src/plugins/<id>`).

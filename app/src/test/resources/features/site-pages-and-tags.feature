@@ -30,6 +30,25 @@ Feature: The site's pages and the works' tags as the application's interface
       | space, ships, magic | screen | the site's, the model's offers after them |
 
   @ci
+  Scenario: A work's tags offered by their groups: 3 at least of each, and "…" of a group its own
+    # Of the lost fleet of starships, space and ships the likeliest: of all the tags at once the third offered would
+    # be one of dragons and magic alone; of each group, both
+    When the user sorts the tags of "tagsite":
+      | tag   | group |
+      | space | place |
+      | ships | place |
+    Then the tags of the work "x1" of "tagsite" show:
+      | tags                       | on its | as                                             |
+      | given or offered           | page   | 3 at least of each group, or every one of it   |
+      | given or offered           | screen | 3 at least of each group, or every one of it   |
+      | more of a group, asked for | page   | misc: of that group alone, the likeliest first |
+    # Sorted back as they were: the other scenarios of the site see them of no group
+    When the user sorts the tags of "tagsite":
+      | tag   | group |
+      | space | misc  |
+      | ships | misc  |
+
+  @ci
   Scenario: The work's tags answered on and added by their names, the site's word not
     Then saying the work "x1" of "tagsite" has the "tag" "space" is refused: the site's field "standard:facet.tag"
     When the user answers on the works of "tagsite":

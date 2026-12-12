@@ -144,6 +144,9 @@ internal constructor(
      * counted here, of this one work, when its candidates are asked for: with [limit], [named] more besides the
      * likeliest — the most named of the rest, each named at least [NAMED_AT_LEAST] times, marked
      * [FacetCandidate.named].
+     *
+     * Of a facet of tags, those of the [group] alone when one is asked: "…" of a group of the work's tags reads its own
+     * (owner, 2026-12-12: the rules of the candidates are of the groups, not of all the tags at once).
      */
     fun candidates(
         store: SourceStore,
@@ -151,6 +154,7 @@ internal constructor(
         facet: String,
         limit: Int?,
         named: Int?,
+        group: String?,
     ): ItemFacetCandidates? {
         val facets = chain.facetsOf(store)
         val k = facets.indexOfFirst { it.key == facet }
@@ -185,7 +189,7 @@ internal constructor(
             if (complete) null
             else vocabulary?.mentions(store, ids, stores.typeOf(store.id).id, plugins.search)?.invoke(itemId)
         val ordered = if (complete) emptyList() else offered(store, itemId, def, made, answers, chances, may, counted)
-        val candidates = withMostNamed(ordered, limit, named, counted)
+        val candidates = withMostNamed(group?.let { ofGroup(store, ordered, it) } ?: ordered, limit, named, counted)
         return ItemFacetCandidates(def, candidates, store.namesOfValues(facet, candidates.map { it.key }))
     }
 
@@ -257,6 +261,12 @@ internal constructor(
         return (answered + current + out).toHashSet()
     }
 
+    /** Of the [ordered] candidates, in their order, the tags of the [group]: their groups read by their keys. */
+    private fun ofGroup(store: SourceStore, ordered: List<FacetCandidate>, group: String): List<FacetCandidate> {
+        val groups = store.tags.sorts.groupsOf(ordered.mapNotNull { it.key.tag })
+        return ordered.filter { c -> c.key.tag?.let(groups::get) == group }
+    }
+
     /**
      * The first [limit] of the [ordered] candidates, and besides the likeliest the [named] most named by the work's
      * texts ([counted]): each once, none of the likeliest again, each named at least [NAMED_AT_LEAST] times.
@@ -311,7 +321,7 @@ internal constructor(
         val i = data.ids.indexOf(itemId).takeIf { it >= 0 && data.judged[it] } ?: return null
         return DatabaseRefused.during("the chances of every value of ${facet.key} of $itemId") {
             scored.scores.use { scores ->
-                ShownChances.keep(made, facet, data, scores, calibration = scored.calibration)
+                ShownChances.keep(made, facet, data, scores, calibration = scored.calibration, groups = scored.groups)
                 val row = scores.scores(intArrayOf(i), listOf(null)).single()
                 val has = data.held[i].toHashSet()
                 val named = data.task.examples[i].toHashSet()

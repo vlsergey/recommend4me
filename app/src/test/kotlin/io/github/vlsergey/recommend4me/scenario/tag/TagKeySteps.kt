@@ -79,7 +79,7 @@ class TagKeySteps(
         val id = stores.workOf(source, work)
         val screen = items.getItem(source, id).body!!.allFacets.filter { it.facet == TAGS }
         val page = pages.getPage("https://$source.example/work/$work").body!!.item!!.facets.filter { it.facet == TAGS }
-        val more = suggestions.getCandidates(source, id, TAGS, ALL, null).body.orEmpty().map { it.key }
+        val more = suggestions.getCandidates(source, id, TAGS, ALL, null, null).body.orEmpty().map { it.key }
         val keys = (screen + page).flatMap { f -> f.propertyValues.map { it.key } } + more
         assertTrue(keys.isNotEmpty(), "no tag of $work shown or offered")
         val none = keys.distinct().filter { key -> runCatching { tags.getTag(key) }.exceptionOrNull() is Refused }

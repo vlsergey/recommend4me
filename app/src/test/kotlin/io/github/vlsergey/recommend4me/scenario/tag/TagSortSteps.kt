@@ -101,7 +101,7 @@ class TagSortSteps(
     fun shown(source: String, work: String, rows: DataTable) {
         val id = stores.workOf(source, work)
         val field = items.getItem(source, id).body!!.allFacets.first { it.facet == TAGS }.propertyValues
-        val more = suggestions.getCandidates(source, id, TAGS, null, null).body!!
+        val more = suggestions.getCandidates(source, id, TAGS, null, null, null).body!!
         rows.asMaps().forEach { row ->
             val name = row.getValue("tag")!!
             val key = stores.tagOf(source, name)

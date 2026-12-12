@@ -69,12 +69,16 @@
     return b;
   }
 
+  /** The keys of the groups of the tags of the work [item] in their order; null before they are read. */
+  const tagGroupKeys = (item) => notesOf(item)?.groups.map((g) => g.key) || null;
+
   /**
    * The chips of the facet of tags of the work [item] by their groups — [ordered] as first shown, each { key,
    * value?, group?, tagUniverses?, chip() } — the first offer that came after the work was opened in each group after a
-   * quiet line ([later], their keys); null before the groups are read, the line then drawn whole as before.
+   * quiet line ([later], their keys), "…" of each group after its chips ([moreOf]: its button, or null); null before the
+   * groups are read, the line then drawn whole as before.
    */
-  function groupedTags(item, ordered, later) {
+  function groupedTags(item, ordered, later, moreOf) {
     const notes = notesOf(item);
     if (!notes) return null;
     const box = el("r4m-groups");
@@ -95,6 +99,8 @@
       if (hidden) {
         row.appendChild(lineButton(`👁 ${hidden}`, t("spoiler.title"), "r4m-eye", () => opened.add(id)));
       }
+      const more = moreOf(g.key);
+      if (more) row.appendChild(more);
       box.appendChild(row);
     });
     return box;
@@ -117,5 +123,5 @@
     return universes.some((u) => own.some((v) => v.key === u.value)) ? "" : t("facet.ofUniverse", { name: universes.map((u) => u.name).join(", ") });
   }
 
-  Object.assign(r4m, { readTagNotes, spoilerHidden, groupedTags, otherUniverse });
+  Object.assign(r4m, { readTagNotes, spoilerHidden, groupedTags, tagGroupKeys, otherUniverse });
 })();

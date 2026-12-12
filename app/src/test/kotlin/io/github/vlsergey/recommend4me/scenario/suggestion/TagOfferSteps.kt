@@ -3,6 +3,7 @@ package io.github.vlsergey.recommend4me.scenario.suggestion
 import io.cucumber.datatable.DataTable
 import io.cucumber.java.en.Then
 import io.github.vlsergey.recommend4me.api.model.FacetValueInfo
+import io.github.vlsergey.recommend4me.api.model.TagGroupKey
 import io.github.vlsergey.recommend4me.contenttype.TypesController
 import io.github.vlsergey.recommend4me.item.ItemsController
 import io.github.vlsergey.recommend4me.page.PagesController
@@ -53,10 +54,11 @@ class TagOfferSteps(
     /**
      * What the work's page or screen ("on its") shows of its tags, a row a claim: of a tag by its name — "said", "taken
      * away, with its chance", "by its name", "by its name, with its chance", "likely", "less likely than <a> and <b>",
-     * "offered, if at all" —; of "the likeliest unanswered", "one of <names>"; of "given or offered", "<n> at least";
-     * of "more, asked for", "every one offered and more, the likeliest first"; of "suggested", "of the site's fields,
-     * each named, of a chance"; of "the site's own", "<names>, not to answer on"; of several tags by their names, "the
-     * site's, the model's offers after them".
+     * "offered, if at all" —; of "the likeliest unanswered", "one of <names>"; of "given or offered", "<n> at least" or
+     * "<n> at least of each group, or every one of it"; of "more, asked for", "every one offered and more, the
+     * likeliest first"; of "more of a group, asked for", "<group>: of that group alone, the likeliest first"; of
+     * "suggested", "of the site's fields, each named, of a chance"; of "the site's own", "<names>, not to answer on";
+     * of several tags by their names, "the site's, the model's offers after them".
      */
     @Then("the tags of the work {string} of {string} show:")
     fun show(work: String, source: String, rows: DataTable) =
@@ -66,15 +68,47 @@ class TagOfferSteps(
             val shown = if (row["on its"] == "page") onPage(source, work) else onScreen(source, work)
             when (tags) {
                 "the likeliest unanswered" -> likeliest(source, shown, claim)
-                "given or offered" -> assertTrue(shown.count { it.corrected == null } >= least(claim), "$shown")
+                "given or offered" ->
+                    if (claim.endsWith(OF_EACH_GROUP)) ofEachGroup(source, work, shown, least(claim))
+                    else assertTrue(shown.count { it.corrected == null } >= least(claim), "$shown")
                 "more, asked for" -> more(source, work, shown)
+                "more of a group, asked for" -> moreOfGroup(source, work, claim)
                 "suggested" -> suggested(source, work)
                 "the site's own" -> siteOwn(source, work, claim)
                 else -> if (", " in tags) site(source, shown, tags) else one(source, shown, tags, claim)
             }
         }
 
-    private fun least(claim: String) = claim.removeSuffix(" at least").toInt()
+    private fun least(claim: String) = claim.substringBefore(" at least").toInt()
+
+    /**
+     * Of every group of the work's tags shown or to be asked for, so many at least given or offered unanswered
+     * ([least]) — every one of the group, when it has fewer.
+     */
+    private fun ofEachGroup(source: String, work: String, shown: List<FacetValueInfo>, least: Int) {
+        val open = shown.filter { it.corrected == null }
+        val keys = open.map { it.key }.toSet()
+        val every = suggestions.getCandidates(source, idOf(source, work), TAGS, null, null, null).body!!
+        (open.map { it.group } + every.map { it.group }).toSet().forEach { group ->
+            val here = open.count { it.group == group }
+            val more = every.count { it.group == group && it.key !in keys }
+            assertTrue(here >= minOf(least, here + more), "$group: $here shown, $more more of $shown")
+        }
+    }
+
+    /**
+     * "…" of a group ("<group>: of that group alone, the likeliest first"): every candidate of the group and none of
+     * another, as of every one asked for, the likeliest first.
+     */
+    private fun moreOfGroup(source: String, work: String, claim: String) {
+        val group = TagGroupKey.forValue(claim.substringBefore(":"))
+        val id = idOf(source, work)
+        val every = suggestions.getCandidates(source, id, TAGS, null, null, null).body!!
+        val more = suggestions.getCandidates(source, id, TAGS, null, null, group).body!!
+        assertTrue(more.isNotEmpty(), "none of $group of $every")
+        assertEquals(every.filter { it.group == group }.map { it.key }, more.map { it.key }, "$group of $every")
+        assertTrue(more.zipWithNext().all { (a, b) -> a.chance!! >= b.chance!! }, "the likeliest first: $more")
+    }
 
     private fun likeliest(source: String, shown: List<FacetValueInfo>, claim: String) {
         val likeliest =
@@ -88,7 +122,7 @@ class TagOfferSteps(
      * Asked for more: every other value, the likeliest first — the offered among them, those of no chance kept after.
      */
     private fun more(source: String, work: String, given: List<FacetValueInfo>) {
-        val more = suggestions.getCandidates(source, idOf(source, work), TAGS, null, null).body!!
+        val more = suggestions.getCandidates(source, idOf(source, work), TAGS, null, null, null).body!!
         val offered = given.filter { it.offered == true }.map { it.key }.toSet()
         assertTrue(more.map { it.key }.containsAll(offered) && more.size > offered.size, "more $more, $offered")
         assertTrue(more.none { c -> given.any { it.key == c.key && it.offered != true } }, "none given: $more")
@@ -167,6 +201,7 @@ class TagOfferSteps(
         const val TYPE = "tagbooks"
 
         private const val TAGS = "tags"
+        private const val OF_EACH_GROUP = " of each group, or every one of it"
         private const val EVEN = 0.5
         private const val LESS = "less likely than "
     }

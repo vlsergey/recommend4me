@@ -118,7 +118,15 @@ internal class FacetChain(
             val scored = scored(store, facet, suggester, encoder, read, made, own) ?: return@forEach
             DatabaseRefused.during(computation(store, facet)) {
                 scored.scores.use {
-                    ShownChances.keep(made, facet, scored.data, it, laps = own, calibration = scored.calibration)
+                    ShownChances.keep(
+                        made,
+                        facet,
+                        scored.data,
+                        it,
+                        laps = own,
+                        calibration = scored.calibration,
+                        groups = scored.groups,
+                    )
                 }
                 own.lap("kept", scored.data.ids.size)
             }
@@ -140,6 +148,11 @@ internal class FacetChain(
         val vocabulary: Vocabulary?,
         /** How the facet's chances are made true to the user's answers ([Calibration]); null: the suggester's own. */
         val calibration: Calibration?,
+        /**
+         * Of a facet of tags, the group of each of the model's values by the tag's number, a work offered so many of
+         * each ([ModelValues.OFFERED]); null of any other facet.
+         */
+        val groups: Map<Long, String>?,
     )
 
     /**
@@ -172,6 +185,9 @@ internal class FacetChain(
                 site = read.site,
             )
         val lines = linesOf(store, facet, vocabulary, read)
+        // Of a facet of tags, the group of every value of the model, by their keys: a work is offered by the groups
+        val groups =
+            if (facet.key in store.tagFacets) store.tags.sorts.groupsOf(TagKeys.tags(kept.values).asList()) else null
         // The model's values and those of the works it was not made of, their names read now
         val values = KeptValues.of(store, facet, kept.values, read, vocabulary, encoder)
         laps.lap("vocabulary")
@@ -192,7 +208,7 @@ internal class FacetChain(
             else
                 suggester
                     .scoring(kept.bytes, data.task)
-                    ?.let { Scored(data, it, vocabulary, kept.calibration) }
+                    ?.let { Scored(data, it, vocabulary, kept.calibration, groups) }
                     .also { laps.lap("scored", data.values.size) }
         }
     }

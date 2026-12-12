@@ -18,29 +18,33 @@ object ModelValues {
     /**
      * How many values of a facet of the layer a work is offered at least that the user has not answered on and the site
      * does not give: besides every value more likely than not, the likeliest others up to this many, likely or not —
-     * the user's choice.
+     * the user's choice. Of a facet of tags, so many of each group of them (owner, 2026-12-12: the rules of the
+     * candidates are of the groups, not of all the tags at once).
      */
     const val OFFERED = 3
 
     /**
      * The values to offer beside those a work is shown with: of [chances] (value to chance), the likeliest the work is
      * not shown with, the user has not answered on and the site does not give ([fromSite]) — as many as lack to make
-     * [OFFERED] with the [shown] values of that kind.
+     * [OFFERED] with the [shown] values of that kind, of each group of them ([groupOf]: the group of a value, one for
+     * every value of a facet that has none), the likeliest first.
      */
     fun offered(
         chances: Map<ValueKey, Double>,
         shown: Set<ValueKey>,
         answered: Set<ValueKey>,
         fromSite: Set<ValueKey>,
+        groupOf: (ValueKey) -> String?,
     ): List<ValueKey> {
-        val open = shown.count { it !in answered && it !in fromSite }
+        val open = shown.filter { it !in answered && it !in fromSite }.groupingBy(groupOf).eachCount()
         return chances.entries
-            .asSequence()
             .filter { (key, _) -> key !in shown && key !in answered && key !in fromSite }
+            .groupBy { groupOf(it.key) }
+            .flatMap { (group, its) ->
+                its.sortedByDescending { it.value }.take((OFFERED - (open[group] ?: 0)).coerceAtLeast(0))
+            }
             .sortedByDescending { it.value }
-            .take((OFFERED - open).coerceAtLeast(0))
             .map { it.key }
-            .toList()
     }
 
     fun of(

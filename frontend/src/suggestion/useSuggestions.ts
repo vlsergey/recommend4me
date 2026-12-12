@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { api, unwrap, type ItemRef, type SourceInfo } from "@/api/client";
+import { api, unwrap, type ItemRef, type SourceInfo, type TagGroupKey } from "@/api/client";
 
 export function suggestionsKey(ref: ItemRef) {
   return ["suggestions", ref.source, ref.item];
@@ -20,28 +20,43 @@ export function useSuggestions(ref: ItemRef, source: SourceInfo | undefined) {
 
 /**
  * The candidates of one facet of the item — every one, or the likeliest [limit] and the [named] most
- * named by its texts besides; the prefix of them all is the item's, of a facet the facet's.
+ * named by its texts besides; of the tags, those of a [group] alone. The prefix of them all is the
+ * item's, of a facet the facet's, of a group of its tags the group's.
  */
-export function candidatesKey(ref: ItemRef, facet?: string, limit?: number, named?: number) {
-  return facet === undefined ? ["candidates", ref.source, ref.item] : ["candidates", ref.source, ref.item, facet, limit ?? "all", named ?? 0];
+export function candidatesKey(ref: ItemRef, facet?: string, limit?: number, named?: number, group?: TagGroupKey) {
+  return facet === undefined ? ["candidates", ref.source, ref.item] : ["candidates", ref.source, ref.item, facet, group ?? "", limit ?? "all", named ?? 0];
 }
 
 /** How long candidates just read stay current: an answer reads them anew all the same (invalidated). */
 const JUST_READ = 5_000;
 
-/** The query of the candidates of a facet of the work: every one, or the likeliest [limit] alone and the [named] most named besides. */
-export function candidatesQuery(ref: ItemRef, facet: string, limit?: number, named?: number) {
+/**
+ * The query of the candidates of a facet of the work: every one, or the likeliest [limit] alone and the [named] most
+ * named besides; of the tags, those of a [group] alone — "…" of a group reads its own.
+ */
+export function candidatesQuery(ref: ItemRef, facet: string, limit?: number, named?: number, group?: TagGroupKey) {
   return {
-    queryKey: candidatesKey(ref, facet, limit, named),
+    queryKey: candidatesKey(ref, facet, limit, named, group),
     // Read by the press of "…" just before the line shows them: not read again at once as it does
     staleTime: limit === undefined ? 0 : JUST_READ,
     queryFn: async () =>
       unwrap(
         await api.GET("/api/items/{source}/{item}/candidates", {
-          params: { path: { source: ref.source, item: ref.item }, query: { facet, limit, named } },
+          params: { path: { source: ref.source, item: ref.item }, query: { facet, limit, named, group } },
         }),
       ),
   };
+}
+
+/**
+ * What the candidates of so many asked for show while more are read — a value of the line answered
+ * on, the line longer —: the ones shown stay till the next come; never those of another work, facet
+ * or group, whose chips would answer on this one.
+ */
+export function shownWhileRead(ref: ItemRef, facet: string, limit?: number, group?: TagGroupKey) {
+  const own = candidatesKey(ref, facet, undefined, undefined, group).slice(0, -2);
+  return <T>(previous: T | undefined, query?: { queryKey: readonly unknown[] }) =>
+    limit !== undefined && query && own.every((part, i) => query.queryKey[i] === part) ? previous : undefined;
 }
 
 /**
@@ -51,13 +66,9 @@ export function candidatesQuery(ref: ItemRef, facet: string, limit?: number, nam
  * thousands; asked for only when [enabled].
  */
 export function useCandidates(ref: ItemRef, facet: string, enabled: boolean, limit?: number, named?: number) {
-  // So many more asked for — a value of the line answered on, the line longer — the ones shown stay
-  // till the next come; never those of another work or facet, whose chips would answer on this one
-  const own = candidatesKey(ref, facet).slice(0, -2);
   return useQuery({
     ...candidatesQuery(ref, facet, limit, named),
     enabled,
-    placeholderData: (previous, query) =>
-      limit !== undefined && query && own.every((part, i) => query.queryKey[i] === part) ? previous : undefined,
+    placeholderData: shownWhileRead(ref, facet, limit),
   });
 }

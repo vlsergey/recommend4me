@@ -1,8 +1,8 @@
 import { Fragment, useContext, useState, type ReactNode } from "react";
-import { useQueryClient } from "@tanstack/react-query";
+import { useQueries, useQueryClient } from "@tanstack/react-query";
 import { CheckIcon, Loader2Icon, SearchIcon } from "lucide-react";
 import { useTranslation } from "react-i18next";
-import type { FacetValueInfo, ItemFacet, ItemRef, SourceInfo, SuggestedValue } from "@/api/client";
+import type { Candidate, FacetValueInfo, ItemFacet, ItemRef, SourceInfo, SuggestedValue, TagGroupKey } from "@/api/client";
 import { AsyncButton } from "@/components/AsyncButton";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -11,8 +11,8 @@ import { decided, useLaterOffers, useStableOrder } from "@/facet/valueOrder";
 import { label, sourceShort, valueName } from "@/i18n/label";
 import { cn } from "@/lib/utils";
 import { SuggestedChip } from "@/suggestion/Suggestions";
-import { candidatesQuery, useCandidates } from "@/suggestion/useSuggestions";
-import { useTagGroups } from "@/tag/tagGroups";
+import { candidatesQuery, shownWhileRead, useCandidates } from "@/suggestion/useSuggestions";
+import { groupOf, useTagGroups } from "@/tag/tagGroups";
 import { TagNameLink } from "@/tag/TagNameLink";
 import { TagsByText } from "@/tagtext/TagsByText";
 import { AddFacetValue } from "./AddFacetValue";
@@ -243,9 +243,14 @@ type LineProps = {
  */
 export function ValueLine({ item, byText, offers = true, ...line }: LineProps & { item?: ItemRef; byText?: boolean; offers?: boolean }) {
   if (!item) return <OrderedLine {...line} candidates={[]} />;
+  if (line.grouping) return <GroupsWithCandidates {...line} grouping={line.grouping} item={item} offers={offers} />;
   return <LineWithCandidates {...line} item={item} byText={byText} offers={offers} />;
 }
 
+/**
+ * The line's chips in the order first shown; [more] — "…" — after them, or of the tags by their groups "…" of each
+ * group ([moreOf]).
+ */
 function OrderedLine({
   facet,
   values,
@@ -256,8 +261,9 @@ function OrderedLine({
   grouping,
   candidates,
   more,
+  moreOf,
   children,
-}: LineProps & { candidates: LineChip[]; more?: ReactNode }) {
+}: LineProps & { candidates: LineChip[]; more?: ReactNode; moreOf?: (group: TagGroupKey) => ReactNode }) {
   const chips: LineChip[] = [
     ...values.map((v) => ({
       key: v.key,
@@ -274,7 +280,7 @@ function OrderedLine({
   const laterOffers = useLaterOffers(ordered.flatMap((c) => (c.value ? [c.value] : [])));
   if (grouping)
     return (
-      <GroupedChips grouping={grouping} ordered={ordered} later={laterOffers} laterMark={<LaterOffers />} more={more}>
+      <GroupedChips grouping={grouping} ordered={ordered} later={laterOffers} laterMark={<LaterOffers />} moreOf={moreOf}>
         {children}
       </GroupedChips>
     );
@@ -307,30 +313,14 @@ function OrderedLine({
 function LineWithCandidates({ item, byText, offers, ...line }: LineProps & { item: ItemRef; byText?: boolean; offers: boolean }) {
   const { t } = useTranslation("correction");
   const queryClient = useQueryClient();
-  const { facet, corrections, tagLink } = line;
+  const { facet } = line;
   const [presses, setPresses] = useState(0);
-  const likeliestStep = byText ? MORE_LIKELIEST : MORE_STEP;
-  const namedStep = byText ? MORE_NAMED : 0;
+  const steps: Steps = byText ? { likeliest: MORE_LIKELIEST, named: MORE_NAMED } : { likeliest: MORE_STEP, named: 0 };
   const shown = [...line.values, ...(line.suggested ?? [])];
-  // The line's values may be among the candidates: read so many more
-  const wanted = (n: number) => shown.length + n;
-  const asked = (p: number) => ({ limit: wanted(likeliestStep * p), named: byText ? wanted(namedStep * p) : undefined });
+  const asked = (p: number) => askedOf(shown.length, p, steps, byText === true);
   const now = asked(presses);
   const candidates = useCandidates(item, facet, presses > 0, now.limit, now.named);
-  const keys = new Set(shown.map((v) => v.key));
-  const read = candidates.isError ? [] : (candidates.data ?? []);
-  const likeliest = read.filter((c) => c.named !== true);
-  const named = read.filter((c) => c.named === true);
-  const rest = likeliest.filter((c) => !keys.has(c.key));
-  const restNamed = named.filter((c) => !keys.has(c.key));
-  // Fewer read than asked for: there are no more
-  const settled = candidates.data !== undefined && !candidates.isPlaceholderData;
-  const done =
-    candidates.isError ||
-    (settled &&
-      likeliest.length < now.limit &&
-      rest.length <= likeliestStep * presses &&
-      (now.named === undefined || (named.length < now.named && restNamed.length <= namedStep * presses)));
+  const { more, done } = moreShown(candidates, new Set(shown.map((v) => v.key)), presses, steps, now);
   // The press reads the next ones and shows them once they are there: the button is at work while
   // ITS press is ([AsyncButton]) — never while the candidates are read anew after answers, which
   // waits for the work's chances
@@ -339,7 +329,88 @@ function LineWithCandidates({ item, byText, offers, ...line }: LineProps & { ite
     await queryClient.fetchQuery(candidatesQuery(item, facet, next.limit, next.named));
     setPresses(presses + 1);
   };
-  const chipOf = (c: (typeof read)[number], mentions?: number | null): LineChip => ({
+  const title = byText ? t("MoreCandidates.showMoreByText", { likeliest: MORE_LIKELIEST, named: MORE_NAMED }) : t("MoreCandidates.showMore", { count: MORE_STEP });
+  const button = offers && !done && <AsyncButton variant="outline" size="xs" className={SMALL_BUTTON} onClick={press} title={title} aria-label={title} icon="…" />;
+  return <OrderedLine {...line} candidates={offers ? more.map((c) => candidateChip(line, c)) : []} more={button} />;
+}
+
+/**
+ * THE TAGS BY THEIR GROUPS WITH "…" OF EACH (owner, 2026-12-12: the rules of the candidates are of the groups, not of
+ * all the tags at once): each press of a group's "…" shows the next [MORE_STEP] likeliest of that group the line does
+ * not show yet, read of it alone, as [LineWithCandidates] shows them of a whole line; how many of each group stays
+ * while the work is open.
+ */
+function GroupsWithCandidates({ item, offers, grouping, ...line }: LineProps & { item: ItemRef; offers: boolean; grouping: TagGrouping }) {
+  const { t } = useTranslation("correction");
+  const queryClient = useQueryClient();
+  const { facet } = line;
+  const [presses, setPresses] = useState<Partial<Record<TagGroupKey, number>>>({});
+  const steps: Steps = { likeliest: MORE_STEP, named: 0 };
+  const shown = [...line.values, ...(line.suggested ?? [])];
+  const groups = grouping.groups.map((g) => g.key);
+  // The line's values of the group may be among its candidates: read so many more. A tag is never suggested: the
+  // suggestions are of the facets the model does not work out
+  const asked = (group: TagGroupKey, p: number) => askedOf(line.values.filter((v) => groupOf(v) === group).length, p, steps, false);
+  const read = useQueries({
+    queries: groups.map((group) => {
+      const now = asked(group, presses[group] ?? 0);
+      return { ...candidatesQuery(item, facet, now.limit, undefined, group), enabled: (presses[group] ?? 0) > 0, placeholderData: shownWhileRead(item, facet, now.limit, group) };
+    }),
+  });
+  const keys = new Set(shown.map((v) => v.key));
+  const ofGroups = groups.map((group, i) => moreShown(read[i], keys, presses[group] ?? 0, steps, asked(group, presses[group] ?? 0)));
+  const press = async (group: TagGroupKey) => {
+    const next = asked(group, (presses[group] ?? 0) + 1);
+    await queryClient.fetchQuery(candidatesQuery(item, facet, next.limit, undefined, group));
+    setPresses((was) => ({ ...was, [group]: (was[group] ?? 0) + 1 }));
+  };
+  const title = t("MoreCandidates.showMore", { count: MORE_STEP });
+  const moreOf = (group: TagGroupKey) =>
+    offers && !ofGroups[groups.indexOf(group)]?.done && <AsyncButton variant="outline" size="xs" className={SMALL_BUTTON} onClick={() => press(group)} title={title} aria-label={title} icon="…" />;
+  const more = offers ? ofGroups.flatMap((g) => g.more).map((c) => candidateChip(line, c)) : [];
+  return <OrderedLine {...line} grouping={grouping} candidates={more} moreOf={moreOf} />;
+}
+
+/** How many more a press of "…" shows: of the likeliest, and of the most named by the work's texts (3 times at least). */
+type Steps = { likeliest: number; named: number };
+
+/**
+ * What a line showing [shown] values asks of the candidates after [presses] presses of its "…": so many more, as the
+ * line's values may be among them — of those the texts name most too, when [byText].
+ */
+function askedOf(shown: number, presses: number, steps: Steps, byText: boolean) {
+  return { limit: shown + steps.likeliest * presses, named: byText ? shown + steps.named * presses : undefined };
+}
+
+/**
+ * Of the candidates [read] — so many asked ([now]) after [presses] presses — those "…" shows that the line does not
+ * ([keys]), and whether there are no more: fewer read than asked for.
+ */
+function moreShown(
+  read: { data?: Candidate[]; isError: boolean; isPlaceholderData: boolean },
+  keys: ReadonlySet<string>,
+  presses: number,
+  steps: Steps,
+  now: { limit: number; named?: number },
+) {
+  const all = read.isError ? [] : (read.data ?? []);
+  const likeliest = all.filter((c) => c.named !== true);
+  const named = all.filter((c) => c.named === true);
+  const rest = likeliest.filter((c) => !keys.has(c.key));
+  const restNamed = named.filter((c) => !keys.has(c.key));
+  const settled = read.data !== undefined && !read.isPlaceholderData;
+  const done =
+    read.isError ||
+    (settled &&
+      likeliest.length < now.limit &&
+      rest.length <= steps.likeliest * presses &&
+      (now.named === undefined || (named.length < now.named && restNamed.length <= steps.named * presses)));
+  return { more: [...rest.slice(0, steps.likeliest * presses), ...restNamed.slice(0, steps.named * presses)], done };
+}
+
+/** A candidate "…" showed as a chip of the [line], dashed: the most named by the work's texts with how many times. */
+function candidateChip({ facet, corrections, tagLink }: LineProps, c: Candidate): LineChip {
+  return {
     key: c.key,
     group: c.group,
     tagUniverses: c.tagUniverses,
@@ -349,15 +420,10 @@ function LineWithCandidates({ item, byText, offers, ...line }: LineProps & { ite
         value={{ key: c.key, tag: c.tag, universe: c.universe, character: c.character, pairing: c.pairing, name: c.name, nameKey: c.nameKey, chance: c.chance ?? undefined, offered: true }}
         corrections={corrections}
         tagLink={tagLink}
-        mentions={mentions}
+        mentions={c.named === true ? c.mentions : undefined}
       />
     ),
-  });
-  // The most named by the work's texts: with how many times, the chance after the name as of any
-  const more = offers ? [...rest.slice(0, likeliestStep * presses).map((c) => chipOf(c)), ...restNamed.slice(0, namedStep * presses).map((c) => chipOf(c, c.mentions))] : [];
-  const title = byText ? t("MoreCandidates.showMoreByText", { likeliest: MORE_LIKELIEST, named: MORE_NAMED }) : t("MoreCandidates.showMore", { count: MORE_STEP });
-  const button = offers && !done && <AsyncButton variant="outline" size="xs" className={SMALL_BUTTON} onClick={press} title={title} aria-label={title} icon="…" />;
-  return <OrderedLine {...line} candidates={more} more={button} />;
+  };
 }
 
 /** The keys of the titles of a value by the user's answer on it, translated at render. */

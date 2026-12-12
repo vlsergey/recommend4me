@@ -74,6 +74,20 @@ class TagSorts(private val db: DSLContext) {
     }
 
     /**
+     * The group of each of the tags [keys], by their keys joined to them by the index — of the values of a model kept,
+     * offered by their groups ([io.github.vlsergey.recommend4me.suggestion.ModelValues.OFFERED]): their group alone, no
+     * universe read; a tag not in the dictionary has none.
+     */
+    fun groupsOf(keys: Collection<Long>): Map<Long, String> {
+        if (keys.isEmpty()) return emptyMap()
+        val t = NORMALIZED_TAG
+        val asked = AskedKeys.numbers(keys)
+        return db.select(t.ID, t.TAG_GROUP).from(asked.table).join(t).on(t.ID.eq(asked.key)).fetch().associate {
+            it.value1()!! to it.value2()!!
+        }
+    }
+
+    /**
      * Of the tags [which] asks for, the universes of each that is of any, whoever said them — by their keys, or of
      * every tag of a universe: tag to its universes.
      */

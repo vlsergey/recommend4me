@@ -621,6 +621,15 @@ paths:
           schema:
             type: integer
             minimum: 1
+        - name: group
+          in: query
+          required: false
+          description: |
+            Of a facet of tags, the candidates of this group alone - what "…" of a group of the
+            work's tags shows: the rules of the candidates are of the groups, not of all the tags at
+            once. None - of every group
+          schema:
+            $ref: '#/components/schemas/TagGroupKey'
       responses:
         default:
           $ref: '#/components/responses/Problem'

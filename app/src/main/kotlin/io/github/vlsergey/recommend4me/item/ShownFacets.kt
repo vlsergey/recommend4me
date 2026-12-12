@@ -174,7 +174,7 @@ internal class ShownFacets(
          * Of a facet of the layer the model works out: every value the site gives the work — a tag of the site bound to
          * it — it is not shown with and the user has not answered on, whatever its chance: the site's word, none
          * hidden; then the likeliest values the work is not shown with, the user has not answered on and the site does
-         * not give — to make at least so many.
+         * not give — to make at least so many, of a facet of tags of each group of them ([sorts]).
          */
         private fun offeredValues(): List<ValueKey> {
             val shown = keys.toSet()
@@ -189,6 +189,7 @@ internal class ShownFacets(
                     shown = shown,
                     answered = answered,
                     fromSite = fromSite,
+                    groupOf = { key -> key.tag?.let(sorts::get)?.group },
                 )
         }
 

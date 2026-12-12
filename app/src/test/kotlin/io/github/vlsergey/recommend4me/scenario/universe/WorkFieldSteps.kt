@@ -71,7 +71,7 @@ class WorkFieldSteps(
         val shown by lazy {
             if (facet == null) screen.allFacets.flatMap { it.propertyValues } else field?.propertyValues.orEmpty()
         }
-        val more by lazy { candidates.getCandidates(source, id, facet!!, null, null).body!! }
+        val more by lazy { candidates.getCandidates(source, id, facet!!, null, null, null).body!! }
 
         fun shows(token: String) = shown.any { matches(token, it.key, it.name) }
 

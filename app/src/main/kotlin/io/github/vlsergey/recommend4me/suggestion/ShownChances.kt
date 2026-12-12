@@ -37,6 +37,8 @@ internal object ShownChances {
         laps: Laps? = null,
         /** How the facet's chances are made true to the user's answers, and its cutoff; null: the suggester's own. */
         calibration: Calibration? = null,
+        /** Of a facet of tags, the group of each value by the tag's number: so many offered of each ([OpenChoice]). */
+        groups: Map<Long, String>? = null,
     ): Map<Long, Set<ValueKey>> {
         val given = HashMap<Long, Set<ValueKey>>()
         val task = data.task
@@ -56,11 +58,12 @@ internal object ShownChances {
         // What each work is shown with besides, chosen of its row as the suggester hands it over — a row of
         // every value of every work never kept, of the tags thousands of values a work: the likely, and the
         // likeliest of the rest, likely or not, to offer the work at least so many the site does not give
-        // ([ModelValues.offered]), chosen of the values by their places. Of a work all named by the user's word, none
+        // ([ModelValues.offered]), chosen of the values by their places — of a facet of tags, of each group of them
+        // ([OpenChoice]). Of a work all named by the user's word, none
         val columns = rows.map { i -> if (data.complete[i]) NONE else task.allowed[i] }
         // Of a facet calibrated, the score above which each value is likely: its cutoff of its own
         val likely = calibration?.let { c -> FloatArray(data.values.size) { c.cutoff(data.values[it]) } }
-        val open = scores.shown(rows, columns, closed, ModelValues.OFFERED, likely)
+        val open = OpenChoice.of(scores, data, rows, columns, closed, likely, groups)
         val choosing = System.nanoTime() - at
         at = System.nanoTime()
         val own = scores.scores(rows, told.asList())
@@ -127,14 +130,13 @@ internal object ShownChances {
      * ([WorkCandidates.candidates]).
      *
      * Of the [scores]: [told] — the values it is told of ([toldOf]) — scored [own]; [open] what it is shown with
-     * besides, of the values it may have ([SuggestionTask.allowed], every value when it says none) — their places among
-     * them and their scores.
+     * besides, of the values it may have ([SuggestionTask.allowed], every value when it says none), and their scores.
      */
     private fun chancesOf(
         id: Long,
         facet: String,
         made: Made,
-        open: Shown,
+        open: OpenChoice.Opened,
         told: IntArray,
         own: FloatArray,
         data: FacetData,
@@ -151,17 +153,15 @@ internal object ShownChances {
             val given = told.indices.filter { data.chanced(told[it]) }
             return FewChances(Array(given.size) { chance(told[given[it]], own[given[it]]) })
         }
-        val allowed = data.task.allowed[i]
-        val places = open.places
         // In the order of the values: those told, then the open ones among them
-        val values = IntArray(told.size + places.size)
+        val values = IntArray(told.size + open.values.size)
         val of = FloatArray(values.size)
         told.forEachIndexed { k, v ->
             values[k] = v
             of[k] = own[k]
         }
-        places.forEachIndexed { k, p ->
-            values[told.size + k] = allowed?.get(p) ?: p
+        open.values.forEachIndexed { k, v ->
+            values[told.size + k] = v
             of[told.size + k] = open.scores[k]
         }
         // A value no chance of which is given back ([FacetData.chanced]) left out

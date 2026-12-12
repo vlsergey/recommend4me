@@ -77,9 +77,10 @@ class SuggestionsController(
         facet: String,
         limit: Int?,
         named: Int?,
+        group: TagGroupKey?,
     ): ResponseEntity<List<Candidate>> {
         val store = storeWith(source, item)
-        return candidates.candidates(store, item, facet, limit, named)?.let {
+        return candidates.candidates(store, item, facet, limit, named, group?.value)?.let {
             ResponseEntity.ok(candidatesOf(store, source, facet, it))
         } ?: noField(source, facet)
     }

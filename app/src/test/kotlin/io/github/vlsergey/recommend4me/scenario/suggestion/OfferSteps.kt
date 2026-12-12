@@ -35,7 +35,7 @@ class OfferSteps(
     private fun offered(source: String, work: String, field: String): List<Offered> {
         val id = assertNotNull(stores.source(source)?.items?.idOf(work), "$source has no work $work")
         val shown = items.getItem(source, id).body!!.allFacets.find { it.facet == field }?.propertyValues.orEmpty()
-        val more = suggestions.getCandidates(source, id, field, ALL, null).body.orEmpty()
+        val more = suggestions.getCandidates(source, id, field, ALL, null, null).body.orEmpty()
         return shown
             .filter { it.inferred == true }
             .map { Offered(refOf(field, it.key), it.name, it.chance, it.offered != true, it.likely) } +
