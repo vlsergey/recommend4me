@@ -90,9 +90,12 @@ internal class Descent(
                 val steps = maxOf(1, owed.roundToInt())
                 owed -= steps
                 assigned = assigned || portion.assigned.any { it.isNotEmpty() }
+                val made = System.nanoTime()
                 val problem = Problem(withHints(portions, portion, offset), design, BilinearSuggester.FOLDS, z)
                 problem.markSeen(seen)
                 Ensemble(problem, rank, penalties, folds, card, point, timing).use { ensemble ->
+                    timing.making += System.nanoTime() - made
+                    timing.portions++
                     if (last) ensemble.heldOut(held, unseen, ::unseenOutside)
                     repeat(steps) {
                         if (stop()) throw CancellationException("the fitting is given up")
