@@ -374,8 +374,8 @@ Feature: The notes and the decisions of the AI agents
       | Ak quay      | place   | u:999999   |        | 404 noSuchUniverse          |
       | Ak quay      | nowhere | U2 of fake |        | 400 badRequest              |
     When an agent makes the tags of "notesite":
-      | name    | group | universes  | above  |
-      | Ak quay | place | U2 of fake | akport |
+      | name    | group | universes  | above |
+      | Ak quay | place | U2 of fake |       |
     # An agent's placing a tag it made leaves it the agent's
     And an agent puts the tag made "Ak quay" of "notesite" under "Ak east dock"
     # The work answered on a tag made by a statement, as on any tag
@@ -394,7 +394,7 @@ Feature: The notes and the decisions of the AI agents
       | name           | group | universes                               | above     | made                      |
       | Ak still water | place |                                         | Akweather | the user                  |
       | Ak east dock   | place | U2 of fake by ai-notes/matcher-of-tests | Akport    | ai-notes/matcher-of-tests |
-      | Ak quay        | place | U2 of fake by ai-notes/matcher-of-tests | Ak east dock, Akport | ai-notes/matcher-of-tests |
+      | Ak quay        | place | U2 of fake by ai-notes/matcher-of-tests | Ak east dock         | ai-notes/matcher-of-tests |
 
   Scenario: An agent sets a work's universes, a crossover's second one beside the first, never over the user's word
     Given the user adds the universe "U2" of "fake"
