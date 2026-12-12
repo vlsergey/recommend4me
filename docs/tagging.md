@@ -452,6 +452,11 @@ The agents decide by these alone; every decision quotes the rule it follows.
    what the model of the pairings tells the pairing by.
 9. **What the owner set stays.** A tag the owner named, merged, told apart, bound, ignored or set a group or a universe
    of is not changed by a rule; a rule that would change it is reported instead.
+10. **A tag the owner answered on a work is ordered like any other** (owner, 2026-12-12: "although the tags the user
+   accepted or rejected on works are not to be taken off or put on, they may be organized and systematized — moved to
+   other groups and universes, merged, split — even if that changes them"): the owner's answer on a work is never
+   taken back nor said again by an agent, but the tag it is of is moved, merged, split and placed by the rules above,
+   and the answer goes with it wherever the dictionary puts it.
 
 ## 10. Open points
 
