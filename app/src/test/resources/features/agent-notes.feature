@@ -327,6 +327,23 @@ Feature: The notes and the decisions of the AI agents
     Then the answers on the work "ar1" of "notesite" are said by:
       | field | value   | by       | answer |
       | tags  | arstorm | the user | no     |
+    # A value a statement is found saying or ruling out no more, which no other statement of the work names: the agent's
+    # answer on it taken back, the user's left as it is; a statement deleted takes back so what it alone named
+    When the matcher finds the statement "The sea is calm" of the work "ar1" of "notesite" said by:
+      | arwave |
+    Then the answers on the work "ar1" of "notesite" are said by:
+      | field | value  | by                        | answer |
+      | tags  | arcalm | nobody                    | none   |
+      | tags  | arfog  | the user                  | yes    |
+      | tags  | arwave | ai-notes/matcher-of-tests | yes    |
+    When the statement "The sea is calm" of the work "ar1" of "notesite" is deleted
+    Then the answers on the work "ar1" of "notesite" are said by:
+      | field | value  | by                        | answer |
+      | tags  | arwave | ai-notes/matcher-of-tests | yes    |
+    When the statement "Waves roll" of the work "ar1" of "notesite" is deleted
+    Then the answers on the work "ar1" of "notesite" are said by:
+      | field | value  | by     | answer |
+      | tags  | arwave | nobody | none   |
 
   Scenario: An agent makes a tag of its group, its universes and the tags above it, the agent's till the user's word on it
     Given the user adds the universe "U2" of "fake"
@@ -359,6 +376,8 @@ Feature: The notes and the decisions of the AI agents
     When an agent makes the tags of "notesite":
       | name    | group | universes  | above  |
       | Ak quay | place | U2 of fake | akport |
+    # An agent's placing a tag it made leaves it the agent's
+    And an agent puts the tag made "Ak quay" of "notesite" under "Ak east dock"
     # The work answered on a tag made by a statement, as on any tag
     And a reader says of the work "ak1" of "notesite":
       | field | group | role | text                            | quote                          | part |
@@ -375,7 +394,7 @@ Feature: The notes and the decisions of the AI agents
       | name           | group | universes                               | above     | made                      |
       | Ak still water | place |                                         | Akweather | the user                  |
       | Ak east dock   | place | U2 of fake by ai-notes/matcher-of-tests | Akport    | ai-notes/matcher-of-tests |
-      | Ak quay        | place | U2 of fake by ai-notes/matcher-of-tests | Akport    | ai-notes/matcher-of-tests |
+      | Ak quay        | place | U2 of fake by ai-notes/matcher-of-tests | Ak east dock, Akport | ai-notes/matcher-of-tests |
 
   Scenario: An agent sets a work's universes, a crossover's second one beside the first, never over the user's word
     Given the user adds the universe "U2" of "fake"

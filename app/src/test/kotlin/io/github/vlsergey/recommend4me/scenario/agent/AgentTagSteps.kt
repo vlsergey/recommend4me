@@ -6,6 +6,8 @@ import io.cucumber.java.en.When
 import io.github.vlsergey.recommend4me.api.ainotes.model.AgentTag
 import io.github.vlsergey.recommend4me.api.ainotes.model.NewAgentTag
 import io.github.vlsergey.recommend4me.api.model.TagNameRequest
+import io.github.vlsergey.recommend4me.api.model.TagRelation
+import io.github.vlsergey.recommend4me.api.model.TagRelationRequest
 import io.github.vlsergey.recommend4me.scenario.tag.tagOf
 import io.github.vlsergey.recommend4me.scenario.universe.UniverseSteps
 import io.github.vlsergey.recommend4me.source.Stores
@@ -100,6 +102,16 @@ class AgentTagSteps(
             assertEquals(row["above"].orEmpty(), tag.parents.map { it.name }.sorted().joinToString(", "), "above $name")
             assertEquals(row.getValue("made"), tag.saidBy ?: USER, "who made $name")
         }
+
+    /**
+     * The tag made [made] put under the tag [above] — made, or a site's tag of [source] — by the agent, through the
+     * application's API as the agents place tags, saying who it is.
+     */
+    @When("an agent puts the tag made {string} of {string} under {string}")
+    fun putsUnder(made: String, source: String, above: String) {
+        val by = "ai-notes/${AgentNoteSteps.MATCHER}"
+        tags.relateTags(TagRelationRequest(keyOf(source, made), keyOf(source, above), TagRelation.PARENT, by))
+    }
 
     /** The user names the tag made [made] anew on its screen: [name], the name it is shown by after. */
     @When("the user names the tag made {string} {string}")

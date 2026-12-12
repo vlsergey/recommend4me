@@ -5,6 +5,7 @@ import io.github.vlsergey.recommend4me.refusal.Refusal
 import io.github.vlsergey.recommend4me.source.SourceStore
 import io.github.vlsergey.recommend4me.universe.UniverseFacet
 import io.github.vlsergey.recommend4me.value.ValueKey
+import io.github.vlsergey.recommend4me.value.ValueKind
 import org.springframework.context.ApplicationEventPublisher
 import org.springframework.http.HttpStatus
 import org.springframework.stereotype.Component
@@ -17,20 +18,44 @@ import org.springframework.stereotype.Component
 class AgentAnswers(private val answering: Answering, private val events: ApplicationEventPublisher) {
 
     /**
-     * The answers [has] and [hasNot] on the [facet] of the work of the item [item], said by [saidBy], each written by
-     * [write] as it is not said already, the owner's word left as it is.
+     * What an agent says of the values of a field of a work: it has the values [has], it has not the values [hasNot],
+     * and what any agent said of the values [takenBack] is said no more.
+     */
+    class Said(val has: List<ValueKey>, val hasNot: List<ValueKey>, val takenBack: List<ValueKey>)
+
+    /**
+     * The [answers] on the [facet] of the work of the item [item], said by [saidBy]: each had or not written by [write]
+     * as it is not said already, an agent's answer on one taken back taken back; the owner's word left as it is.
      */
     fun answer(
         store: SourceStore,
         item: ItemKey,
         facet: String,
-        has: Collection<ValueKey>,
-        hasNot: Collection<ValueKey>,
+        answers: Said,
         saidBy: String,
         write: (ValueKey, Boolean) -> Unit,
     ) {
-        if (written(store, item, facet, has, hasNot, saidBy, write))
-            events.publishEvent(WorkFieldChangeEvent(store.type, item.source, listOf(item.id), facet))
+        val both = answers.takenBack.toSet() intersect (answers.has + answers.hasNot).toSet()
+        require(both.isEmpty()) {
+            "The answers on $both of $facet of the work of $item are said and taken back at once"
+        }
+        val written = written(store, item, facet, answers.has, answers.hasNot, saidBy, write)
+        val back = takenBack(store, item, facet, answers)
+        if (written || back) events.publishEvent(WorkFieldChangeEvent(store.type, item.source, listOf(item.id), facet))
+    }
+
+    /**
+     * The agents' answers on the values [Said.takenBack] of the [facet] of the work of the item [item] taken back, the
+     * owner's left as they are: whether any was.
+     */
+    private fun takenBack(store: SourceStore, item: ItemKey, facet: String, answers: Said): Boolean {
+        val asked = answers.takenBack.toSet()
+        if (asked.isEmpty()) return false
+        val agents =
+            store.corrections.facetsOf(item.id).filter { it.facet == facet && it.saidBy != null && it.key in asked }
+        val normative = store.kinds.of(facet) != ValueKind.WORD
+        agents.forEach { answering.unsetMarked(store, item.id, facet, it.key.text, it.key.takeIf { normative }) }
+        return agents.isNotEmpty()
     }
 
     /**

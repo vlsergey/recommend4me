@@ -12,7 +12,6 @@ import io.github.vlsergey.recommend4me.api.ainotes.model.WorkStatement
 import io.github.vlsergey.recommend4me.item.ItemKey
 import io.github.vlsergey.recommend4me.tag.PluginTags
 import io.github.vlsergey.recommend4me.universe.PluginUniverses
-import io.github.vlsergey.recommend4me.work.CharacterPair
 import io.github.vlsergey.recommend4me.work.PluginWorks
 import java.time.Instant
 import java.time.ZoneOffset
@@ -31,6 +30,8 @@ class StatementsController(
 ) : StatementsApi {
     private val statements
         get() = notes.statements
+
+    private val answers = StatementAnswers(notes, works, tags, universes)
 
     override fun listWorkStatements(source: String, item: Long): ResponseEntity<List<WorkStatement>> =
         ResponseEntity.ok(shown(source, works.workOf(ItemKey(source, item))))
@@ -55,9 +56,22 @@ class StatementsController(
         return ResponseEntity.ok(ids.map(byId::getValue))
     }
 
+    /**
+     * The statement deleted, and the agents' answers on the work no other statement of the work names taken back of
+     * every value it was found saying or ruling out, the owner's left as they are.
+     */
     override fun deleteWorkStatement(source: String, item: Long, id: Long): ResponseEntity<List<WorkStatement>> {
-        val work = works.workOf(ItemKey(source, item))
-        statements.find(work, id) ?: throw NoSuchElementException("No statement $id of the work $work")
+        val key = ItemKey(source, item)
+        val work = works.workOf(key)
+        val statement = statements.find(work, id) ?: throw NoSuchElementException("No statement $id of the work $work")
+        val dropped = answers.droppedOf(work, statement, emptyList())
+        // Answered first: a value that is no number of one refuses it all, the statement kept
+        answers.answer(
+            key,
+            statement.facet,
+            StatementAnswers.Matched(emptyList(), emptyList(), dropped),
+            statement.reader,
+        )
         statements.delete(id)
         return ResponseEntity.ok(shown(source, work))
     }
@@ -66,7 +80,8 @@ class StatementsController(
      * The values of the statement's field found saying it and those found ruled out by it, each with why, in place of
      * those before — of the tags, tags that are —: each answered on the work in the field as the user's are, the work
      * having the first and not the others, said by the matcher ([saidBy]) — an agent's answer on it said anew, the
-     * owner's never said again nor taken back.
+     * owner's never said again nor taken back. A value it was found saying or ruling out before and is no more, which
+     * no other statement of the work names, of an agent's answer on the work no more: it taken back.
      */
     override fun matchWorkStatement(
         source: String,
@@ -80,37 +95,14 @@ class StatementsController(
         val r = statementValuesRequest
         val values = r.propertyValues.distinct()
         val rejected = r.rejected.orEmpty().map { Rejection(it.key, it.why) }
-        // Answered first: a value that is not there, or one said and ruled out at once, refuses it all, nothing kept.
-        // A tag, a universe, a character and a pairing by their numbers, a value that is no number of one refused
-        val saidBy = AiNotesAutoConfiguration.saidBy(r.matcher)
-        val field = works.field(source, statement.facet)
-        when {
-            field.tags ->
-                works.answerTags(
-                    key,
-                    values.map(tags::idOf).toLongArray(),
-                    rejected.map { tags.idOf(it.value) }.toLongArray(),
-                    saidBy,
-                )
-            field.universes ->
-                works.answerUniverses(
-                    key,
-                    values.map(universes::idOf).toLongArray(),
-                    rejected.map { universes.idOf(it.value) }.toLongArray(),
-                    saidBy,
-                )
-            field.characters ->
-                works.answerCharacters(
-                    key,
-                    field.key,
-                    values.map(::characterOf).toLongArray(),
-                    rejected.map { characterOf(it.value) }.toLongArray(),
-                    saidBy,
-                )
-            field.pairings ->
-                works.answerPairings(key, values.map(::pairingOf), rejected.map { pairingOf(it.value) }, saidBy)
-            else -> works.answer(key, statement.facet, values, rejected.map { it.value }, saidBy)
-        }
+        val dropped = answers.droppedOf(work, statement, values + rejected.map { it.value })
+        // Answered first: a value that is not there, or one said and ruled out at once, refuses it all, nothing kept
+        answers.answer(
+            key,
+            statement.facet,
+            StatementAnswers.Matched(values, rejected.map { it.value }, dropped),
+            r.matcher,
+        )
         statements.match(id, values, rejected, r.proposed, Instant.now())
         return ResponseEntity.ok(shown(source, work).first { it.id == id })
     }
@@ -128,17 +120,6 @@ class StatementsController(
         val marks = works.mark(ItemKey(source, item), r.character, r.tags, AiNotesAutoConfiguration.saidBy(r.matcher))
         val names = tags.names(marks.map { tags.idOf(it.tag) })
         return ResponseEntity.ok(marks.map { CharacterMark(it.tag, names[tags.idOf(it.tag)] ?: it.tag, it.saidBy) })
-    }
-
-    /** The character a value of a field of the characters names: the number of its normalized character. */
-    private fun characterOf(value: String): Long =
-        requireNotNull(value.toLongOrNull()) { "'$value' is no number of a character" }
-
-    /** The pairing a value of the field of the pairings names: "<character>|<character>", by their numbers. */
-    private fun pairingOf(value: String): CharacterPair {
-        val two = value.split('|').map(::characterOf)
-        require(two.size == 2) { "'$value' is no pairing of two characters" }
-        return CharacterPair(two[0], two[1])
     }
 
     /**

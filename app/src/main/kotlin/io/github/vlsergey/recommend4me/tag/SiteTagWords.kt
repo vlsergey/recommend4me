@@ -86,7 +86,14 @@ class SiteTagWords(
     /** The synonym's tag of it [alone] merged into the tag, all the user said of it with it; else it alone moved. */
     private fun synonym(scope: TagScope, said: Said, ref: SiteTagRef, tag: Long, other: Long, alone: Boolean) {
         if (alone)
-            editing.relate(scope, scope.facet, TagRepository.key(other), TagRepository.key(tag), TagRelation.MERGED)
+            editing.relate(
+                scope,
+                scope.facet,
+                TagRepository.key(other),
+                TagRepository.key(tag),
+                TagRelation.MERGED,
+                saidBy = null,
+            )
         else editing.bind(scope, scope.facet, ref, TagRepository.key(other))
         log.info("{} of {}, a synonym of {}: of tag {} now, was {}", said.key, said.source, said.other, other, tag)
     }
@@ -99,7 +106,7 @@ class SiteTagWords(
         val hierarchy = TagHierarchy(scope.tags.relations.keyed())
         val apart = scope.tags.relations.toldApart(tag, other)
         if (apart || other in hierarchy.ancestors(tag) || tag in hierarchy.ancestors(other)) return
-        editing.relate(scope, scope.facet, otherKey, key, TagRelation.CHILD)
+        editing.relate(scope, scope.facet, otherKey, key, TagRelation.CHILD, saidBy = null)
         log.info("{} of {} under {}: tag {} under {}", said.key, said.source, said.other, tag, other)
     }
 

@@ -22,6 +22,7 @@
   "Decisions.kind.tagMade": "тег создан",
   "Decisions.kind.tagsMerged": "теги объединены",
   "Decisions.kind.tagSplit": "тег разделён",
+  "Decisions.kind.tagRenamed": "тег переименован",
   "Decisions.kind.tagPlaced": "тег помещён в иерархию",
   "Decisions.kind.statementMatched": "утверждение сопоставлено",
   "Decisions.kind.proposalDecided": "предложение решено",

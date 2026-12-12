@@ -22,6 +22,7 @@
   "Decisions.kind.tagMade": "tag made",
   "Decisions.kind.tagsMerged": "tags merged",
   "Decisions.kind.tagSplit": "tag split",
+  "Decisions.kind.tagRenamed": "tag renamed",
   "Decisions.kind.tagPlaced": "tag placed in the hierarchy",
   "Decisions.kind.statementMatched": "statement matched",
   "Decisions.kind.proposalDecided": "proposal decided",

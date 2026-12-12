@@ -95,7 +95,7 @@ class TagsController(
     override fun relateTags(tagRelationRequest: TagRelationRequest): ResponseEntity<TagInfo> {
         val (t, facet) = scope()
         val r = tagRelationRequest
-        val related = editing.relate(t, facet, r.tag, r.other, TagRelation.valueOf(r.relation.name))
+        val related = editing.relate(t, facet, r.tag, r.other, TagRelation.valueOf(r.relation.name), r.saidBy)
         return related?.let { ResponseEntity.ok(showing.of(it)) }
             ?: Refusal.NO_SUCH_TAG.notFound("No tag ${r.tag} or ${r.other}")
     }

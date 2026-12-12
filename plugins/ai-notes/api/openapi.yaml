@@ -894,7 +894,7 @@ components:
     AgentDecisionKind:
       type: string
       description: What an agent decided, a key the interface words
-      enum: [tagGroup, tagUniverse, tagMade, tagsMerged, tagSplit, tagPlaced, statementMatched, proposalDecided]
+      enum: [tagGroup, tagUniverse, tagMade, tagsMerged, tagSplit, tagPlaced, tagRenamed, statementMatched, proposalDecided]
 
     AgentReview:
       type: string

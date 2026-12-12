@@ -22,6 +22,7 @@
   "Decisions.kind.tagMade": "tag napravljen",
   "Decisions.kind.tagsMerged": "tagovi spojeni",
   "Decisions.kind.tagSplit": "tag razdvojen",
+  "Decisions.kind.tagRenamed": "tag preimenovan",
   "Decisions.kind.tagPlaced": "tag smešten u hijerarhiju",
   "Decisions.kind.statementMatched": "tvrdnja upoređena",
   "Decisions.kind.proposalDecided": "predlog rešen",

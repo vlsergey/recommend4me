@@ -46,8 +46,8 @@ class AgentAnswerSteps(
     /**
      * Who answered on the values of the work, a row a value: its "field", the "value" by its key — of the tags a site's
      * tag of [source], of the universes as [UniverseSteps] names them —, "by" whom — "the user", or the agent's name —,
-     * and the "answer" when given: "yes" the work has it, "no" it has it not (crossed out); alike on the screen of the
-     * work and on the site's page.
+     * and the "answer" when given: "yes" the work has it, "no" it has it not (crossed out), "none" none answered on it,
+     * by "nobody"; alike on the screen of the work and on the site's page.
      */
     @Then("the answers on the work {string} of {string} are said by:")
     fun saidBy(work: String, source: String, rows: DataTable) =
@@ -63,9 +63,16 @@ class AgentAnswerSteps(
                         }
                     }
                 val value = facets.single { it.facet == field }.propertyValues.single { it.key == key }
-                assertEquals(row.getValue("by"), value.saidBy ?: USER, "$row on $where")
+                val answered = value.corrected != null
+                assertEquals(row.getValue("by"), if (answered) value.saidBy ?: USER else NOBODY, "$row on $where")
                 row["answer"]?.let { answer ->
-                    assertEquals(answer, if (value.corrected == REMOVED) NO else YES, "$row on $where")
+                    val shown =
+                        when {
+                            !answered -> NONE
+                            value.corrected == REMOVED -> NO
+                            else -> YES
+                        }
+                    assertEquals(answer, shown, "$row on $where")
                 }
             }
         }
@@ -163,6 +170,7 @@ class AgentAnswerSteps(
     private companion object {
         /** Who answered, of the owner's answers and marks. */
         const val USER = "the user"
+        const val NOBODY = "nobody"
         const val NONE = "none"
         const val TAGS = "tags"
         const val UNIVERSE = "universe"

@@ -28,9 +28,18 @@ class TagEditing(
      * What the user says the normalized tag [other] is to [tag] — merged into it, under it, above it, different, or
      * nothing — in place of what was said of the two before. Merged, [other] is no more: its sites' tags are bound to
      * [tag], the user's answers on it are answers on [tag] — the newest stands of a work answered on both — and so are
-     * its links. A tag is never put above or under one of its own descendants or ancestors.
+     * its links. A tag is never put above or under one of its own descendants or ancestors. Said by [saidBy] — an AI
+     * agent, the two tags left whose they were (docs/tagging.md, section 2a); none of the owner, whose word makes them
+     * the owner's.
      */
-    fun relate(scope: TagScope, facet: String, tag: String, other: String, relation: TagRelation): NamedTag? {
+    fun relate(
+        scope: TagScope,
+        facet: String,
+        tag: String,
+        other: String,
+        relation: TagRelation,
+        saidBy: String?,
+    ): NamedTag? {
         refuseUnsaid(tag, other, relation)
         val a = scope.existing(tag)
         val b = scope.existing(other)
@@ -54,7 +63,7 @@ class TagEditing(
                 TagRelation.ANCESTOR -> Unit
             }
             refuseGeneralUnderUniverse(t, listOf(a, b))
-            t.owners(listOf(a, b))
+            if (saidBy == null) t.owners(listOf(a, b))
         }
         if (relation == TagRelation.MERGED) {
             // What the plugins keep of it by its number is [tag]'s: no key across the databases moves it

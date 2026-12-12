@@ -10125,6 +10125,12 @@ components:
           type: string
         relation:
           $ref: '#/components/schemas/TagRelation'
+        saidBy:
+          type: string
+          maxLength: 100
+          description: >
+            The AI agent saying it, by its name ("ai-notes/<model>"); none - the owner, whose word makes the two tags the
+            owner's. An agent's word leaves the tags whose they were
 
     TagVariantInfo:
       type: object
