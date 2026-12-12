@@ -36,6 +36,8 @@ var R4M_WORDS = {
     "panel.noPrediction": "No prediction yet: the model is not trained yet or the work is not parsed yet",
     "panel.unmeasured": "Too few grades to check the model on works it has not seen: its number is a guess",
     "panel.why": "Why:",
+    "fold.close": "Fold: keep only the head on this site",
+    "fold.open": "Unfold",
 
     "grade.title": "Grade:",
     "grade.previous": "previous version ({{version}}): {{grade}}",
@@ -192,6 +194,8 @@ var R4M_WORDS = {
     "panel.noPrediction": "Прогноза пока нет: модель ещё не обучена или работа ещё не разобрана",
     "panel.unmeasured": "Оценок слишком мало, чтобы проверить модель на работах, которых она не видела: её число — догадка",
     "panel.why": "Почему:",
+    "fold.close": "Свернуть: на этом сайте останется только заголовок",
+    "fold.open": "Развернуть",
 
     "grade.title": "Оценка:",
     "grade.previous": "прошлая версия ({{version}}): {{grade}}",
@@ -348,6 +352,8 @@ var R4M_WORDS = {
     "panel.noPrediction": "Predviđanja još nema: model još nije obučen ili delo još nije raščlanjeno",
     "panel.unmeasured": "Premalo ocena da se model proveri na delima koja nije video: njegov broj je nagađanje",
     "panel.why": "Zašto:",
+    "fold.close": "Skupi: na ovom sajtu ostaje samo naslov",
+    "fold.open": "Raširi",
 
     "grade.title": "Ocena:",
     "grade.previous": "prethodna verzija ({{version}}): {{grade}}",

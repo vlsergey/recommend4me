@@ -9,7 +9,7 @@
   window.__recommend4mePage = window.__recommend4mePage || {};
   const r4m = window.__recommend4mePage;
   if (r4m.started) return;
-  const { api, enc, nameOf, labelOf, el, saving, failed, ownButton, withFailure } = r4m;
+  const { api, enc, nameOf, labelOf, el, saving, failed, ownButton, withFailure, foldButton } = r4m;
   const { UNIVERSE, about, answeredShown, answerValue, answers, stableOrder, laterOffer, laterOffers, valueChip, suggestedChip } = r4m;
   const { moreOf, shownKeys, scaleBlock, lower, addField, saidBlock, byTextBlock, spoilerHidden, groupedTags, tagGroupKeys } = r4m;
 
@@ -120,6 +120,8 @@
   function facetBlock(item, facet, suggestions, inPanel) {
     const block = el("r4m-facet");
     const label = el("r4m-label", null, labelOf(facet));
+    // Folded, the block is its label alone, here and wherever the facet's block stands on the site's pages
+    label.prepend(foldButton(block, `facet:${facet.facet}`));
     block.appendChild(label);
     const line = el("r4m-chips");
     // A facet of the site is its word: shown, never answered on

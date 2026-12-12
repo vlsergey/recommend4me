@@ -215,3 +215,12 @@ agent's underlined with dots and named in its title; a pairing shows its members
 takes back marks from the chip's menu — "Marks of the character", the tags of the group of the characters checked —
 or the finger's sheet of the name, each press an answer kept, then shown (section 4; `correction/CharacterMarks.tsx`).
 The extension shows the marks only (`marksShown`), by the owner's choice of a compact page.
+
+## 18. A box put into a site's page folds, and stays folded on the site
+
+What the extension puts into a site's page as a box of its own — the panel of a work, a facet's block — has "▼" first
+in its head (owner, 2026-12-13: "so that they do not stand in the way of reading"): pressed, the box shows its head
+alone — the panel its prediction, grade and way to the application, a facet's block its name —, "▶" unfolding it, at
+once, nothing read nor drawn anew. The choice is kept for the site, in the page's own localStorage (`page-fold.js`): a
+box folded stays folded on every page of the site. A facet answered on the site's own elements of its values is no
+box, and does not fold. The web interface has no site's page, and nothing of it folds so.

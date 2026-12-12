@@ -10,7 +10,7 @@ The user answers on a work's values in two places with the same behaviour:
   the field to add a value in `page-add-field.js`, the sites' words in `page-site-words.js`, the facet's
   block in `page-facets.js`, the scale in `page-scale.js`, the changes in `page-changes.js`, the panel in
   `page-panel.js`, the tags by text in `page-tags-by-text.js`, a work's tags by their groups in `page-tag-groups.js`, reviews and pictures in `page-marks.js`,
-  the cards of a list in `page-cards.js`, the counts of an author's works in `page-counts.js` (plain JavaScript, its words in `i18n.js`, those of a work's tags in `i18n-tags.js`; how the parts share
+  the cards of a list in `page-cards.js`, the counts of an author's works in `page-counts.js`, the boxes folded in `page-fold.js` (plain JavaScript, its words in `i18n.js`, those of a work's tags in `i18n-tags.js`; how the parts share
   one namespace is said at the top of `page.js`).
 
 **Every change of how answering looks or behaves is made in both, in the same commit**, and the

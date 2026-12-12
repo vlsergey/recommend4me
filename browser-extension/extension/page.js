@@ -17,6 +17,7 @@
  *
  *   page-application.js  — the calls to the application and the words of the server's keys;
  *   page-view.js         — what the application says of this page, read and drawn;
+ *   page-fold.js         — the boxes put into the page folded, kept for the site;
  *   page-changes.js      — the user's changes, sent one after another, and the buttons running them;
  *   page-values.js       — a facet's values as chips and the answers on them;
  *   page-candidates.js   — "…", more candidates of a facet;

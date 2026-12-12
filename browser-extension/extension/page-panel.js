@@ -8,7 +8,7 @@
   window.__recommend4mePage = window.__recommend4mePage || {};
   const r4m = window.__recommend4mePage;
   if (r4m.started) return;
-  const { api, apiAnswer, enc, said, el, keyOf, render, ownButton, withFailures, facetBlock, openByText } = r4m;
+  const { api, apiAnswer, enc, said, el, keyOf, render, ownButton, withFailures, facetBlock, openByText, foldButton } = r4m;
 
   /**
    * What moves the work's prediction ({ of: "source/item", parts }), read apart from the page: of
@@ -87,6 +87,8 @@
   function panel(item, placed) {
     const root = el("r4m-panel");
     const head = el("r4m-head");
+    // Folded, the panel is its head alone: the prediction, the grade, the way to the application stay
+    head.appendChild(foldButton(root, "panel"));
     head.appendChild(el("strong", null, "recommend4me"));
     if (item?.summary.prediction) {
       head.appendChild(scoreBadge(item.summary.prediction.score));

@@ -84,6 +84,35 @@ r4m-label {
   margin-bottom: 2px;
 }
 
+/* A box folded (page-fold.js): its head alone — the panel's, a facet's label without its buttons */
+r4m-panel.r4m-folded > :not(r4m-head),
+r4m-facet.r4m-folded > :not(r4m-label),
+r4m-facet.r4m-folded > r4m-label > :not(.r4m-fold) {
+  display: none !important;
+}
+
+r4m-panel.r4m-folded > r4m-head,
+r4m-facet.r4m-folded > r4m-label {
+  margin-bottom: 0;
+}
+
+/* The ▼ / ▶ first in a box's head */
+button[data-r4m].r4m-fold {
+  all: unset;
+  box-sizing: border-box;
+  display: inline-block;
+  min-width: 1.2em;
+  margin-right: 4px;
+  color: var(--r4m-muted);
+  font: 11px/1 system-ui, sans-serif;
+  text-align: center;
+  cursor: pointer;
+}
+
+button[data-r4m].r4m-fold:hover {
+  color: var(--r4m-fg);
+}
+
 r4m-error {
   color: var(--r4m-no);
   font-size: 12px;

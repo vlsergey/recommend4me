@@ -66,6 +66,7 @@ const PAGE_SCRIPTS = [
   "i18n-tags.js",
   "page-application.js",
   "page-view.js",
+  "page-fold.js",
   "page-changes.js",
   "page-values.js",
   "page-candidates.js",
