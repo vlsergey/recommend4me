@@ -3,9 +3,9 @@ package io.github.vlsergey.recommend4me.suggestion
 /**
  * THE WORKS OF A FACET'S PASS AS ITS SUGGESTER FITS ON THEM ([TaskPortions]): the [side] of its values alike for every
  * portion, the task of every portion made once ([portions]: [FacetPass.prepared]) at the first walk that needs them and
- * handed to every walk after, the inputs of its works read anew and put on the card at each ([FacetPass.withInputs]).
- * Of the [works] the user answered on alone: the model learns of the user's word, and a work the user said nothing of
- * teaches it nothing (user, 2026-11-19).
+ * handed to every walk after, the inputs of its works read anew and put on the card at each
+ * ([FacetPass.eachWithInputs]). Of the [works] the user answered on alone: the model learns of the user's word, and a
+ * work the user said nothing of teaches it nothing (user, 2026-11-19).
  *
  * Of the works the user answered on, what the user said of them, as the walks read them ([answered]): what the
  * calibration of the facet is learnt of — a few works, never every one.
@@ -49,11 +49,9 @@ internal class FacetPortions(
     private val said = HashMap<Long, Said>()
 
     override fun forEach(action: (SuggestionTask) -> Unit) =
-        portions.value.forEach { portion ->
-            pass.withInputs(portion) { data ->
-                remember(data)
-                action(data.task)
-            }
+        pass.eachWithInputs(portions.value) { _, data ->
+            remember(data)
+            action(data.task)
         }
 
     /** What the user said of the works of a portion [data] answered on. */

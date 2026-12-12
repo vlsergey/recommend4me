@@ -7,8 +7,8 @@ import io.github.vlsergey.recommend4me.value.ValueKey
  * memory for one fitting, data made and handed down, no store looked up by a key) — of ficbook's languages a walk read
  * its works whole of the database again, 1.1 s a portion of a second's work. Its task of the value side of the pass
  * without the inputs of its works ([data]: [FacetData.withoutInputs]), those read anew at every walk
- * ([FacetPass.withInputs]): the vectors of every portion are not held, they would fill the memory. And the facet's own
- * drafts of its works ([drafts]): what the chances its model makes of them are put over ([ShownChances.keep]).
+ * ([FacetPass.eachWithInputs]): the vectors of every portion are not held, they would fill the memory. And the facet's
+ * own drafts of its works ([drafts]): what the chances its model makes of them are put over ([ShownChances.keep]).
  */
 internal class FittingPortion(val data: FacetData, private val drafts: Map<Long, Map<ValueKey, Chance>>) {
     /** The chances the [facet]'s own of the portion are put among: its drafts alone, what of them is read after. */

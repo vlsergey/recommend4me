@@ -502,6 +502,8 @@ the works:
 The walk of the works' values and the one making the tasks read and make three portions side by side, each on a
 thread of its own (`Background.sideBySide`), within the one work of the queue fitting the model, and hand them on in
 their order (owner, 2026-12-12); what reads whole is read once on the work's own thread before them.
+The walks over the tasks made — the suggester's fitting, the chances — read the inputs of the next portion and put
+them on the card while the walk works on this one (`FacetPass.eachWithInputs`).
 The context of a facet is read of the values the facets before it gave: the chain before it is made
 of every portion by the walk of the works' values, packed (`ChancesBefore`) — of every work the
 values given and, of a facet of one value, the likeliest, a chance in 16 bits — and handed with its
