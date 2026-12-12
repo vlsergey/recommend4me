@@ -112,8 +112,10 @@ internal class WorkPasses(
      * The works [ids], [TaskPortions.MOST] of them at a time in the order of their ids: the same works in the same
      * portions at every walk, a few works of a pass — those it learns of —, never every one.
      */
-    fun forEachPortion(ids: Collection<Long>, action: (List<Long>) -> Unit) =
-        ids.distinct().sorted().chunked(TaskPortions.MOST).forEach(action)
+    fun forEachPortion(ids: Collection<Long>, action: (List<Long>) -> Unit) = portionsOf(ids).forEach(action)
+
+    /** The works [ids] in the portions [forEachPortion] goes over: [TaskPortions.MOST] of them, by their ids. */
+    fun portionsOf(ids: Collection<Long>): List<List<Long>> = ids.distinct().sorted().chunked(TaskPortions.MOST)
 
     /** The characters of the dictionary of the [store]'s type, for one operation to read once ([CharactersRead]). */
     fun charactersRead(store: SourceStore) = CharactersRead(stores.typeOf(store.id).universes)

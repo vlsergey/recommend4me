@@ -2,6 +2,7 @@ package io.github.vlsergey.recommend4me.suggestion
 
 import io.github.vlsergey.recommend4me.api.model.TaskPriority
 import io.github.vlsergey.recommend4me.api.model.TaskStep
+import io.github.vlsergey.recommend4me.background.Background
 import io.github.vlsergey.recommend4me.database.WholeReads
 import io.github.vlsergey.recommend4me.encoder.TextEncoder
 import io.github.vlsergey.recommend4me.i18n.I18nKeys
@@ -48,13 +49,14 @@ internal class FacetRefits(
     private val chain: FacetChain,
     private val vocabularies: FacetVocabularies,
     private val passes: WorkPasses,
+    private val background: Background,
     private val settings: Settings,
     /** The folder the tasks of the facets are kept in as they are fitted, for a suggester's bench; blank, none. */
     @Value("\${recommend4me.suggestion.tasks-folder:}") tasksFolder: String,
 ) {
     private val fitting =
         FacetFitting(
-            FacetReading(passes, chain, vocabularies),
+            FacetReading(passes, chain, vocabularies, background),
             FacetScoring(),
             tasksFolder.ifBlank { null }?.let(Path::of),
         )

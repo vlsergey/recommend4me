@@ -1,5 +1,6 @@
 package io.github.vlsergey.recommend4me.suggestion
 
+import io.github.vlsergey.recommend4me.background.Background
 import io.github.vlsergey.recommend4me.cast.SaidLines
 import io.github.vlsergey.recommend4me.correction.FacetCorrection
 import io.github.vlsergey.recommend4me.database.DatabaseRefused
@@ -30,6 +31,17 @@ internal class FacetPass(
     private val checkpoint: () -> Unit,
 ) {
     private val characters = once.characters
+
+    /**
+     * Of a facet learnt from the sites' tags, the tags of a universe ([TagVocabulary]): which they are read whole once,
+     * on the thread of the work, and every portion read side by side reads them by their keys — what reads whole is the
+     * work's thread's alone ([io.github.vlsergey.recommend4me.database.WholeReads]).
+     */
+    private val tagsOfUniverses: Which<Long> =
+        Which.of(
+            if (facet.examplesFrom == null) emptyList()
+            else store.tags.sorts.universesOf(Which.every(once.type.reads)).keys
+        )
 
     /** What the user said of the works of the source, read once for the pass over its facets. */
     val said: UserWord = once.said
@@ -72,7 +84,7 @@ internal class FacetPass(
                 made,
                 characters,
                 read.answers,
-                Which.every(once.type.reads),
+                tagsOfUniverses,
                 site = read.site,
             )
         return Portion(read, made, vocabulary, reading.chain.linesOf(store, facet, vocabulary, read))
@@ -100,15 +112,52 @@ internal class FacetPass(
     fun counted(only: Collection<Long>): Counted {
         val count = ValueCount(facet.key)
         val portions = ArrayDeque<CountedPortion>()
-        forEach(inputs = false, only = only) { p ->
-            val told =
-                DatabaseRefused.during(FacetChain.computation(store, facet)) {
-                    FacetData.count(store, facet, encoder, p.read, p.made, p.vocabulary, p.lines)
-                }
-            count.add(p.read, told, p.vocabulary, p.lines?.asked?.reader?.id)
-            portions += CountedPortion(p.read.ids, if (k > 0) ChancesBefore.packed(store, p.read.ids, p.made) else null)
+        reading.passes.portionsOf(only).chunked(SIDE_BY_SIDE).forEach { window ->
+            reading.background.sideBySide(NAME, SIDE_BY_SIDE, window.map { ids -> { countedOf(ids) } }).forEach { c ->
+                count.add(c.read, c.told, c.vocabulary, c.castReader)
+                portions += c.portion
+            }
         }
         return Counted(count, portions)
+    }
+
+    /**
+     * What a portion of the walk of the works' values tells — of its works [read], of the dictionary's [vocabulary] and
+     * the way of the site's line [castReader] — of the value side ([told]), counted in the order of the portions, and
+     * the [portion] as the walk leaves it.
+     */
+    private class PortionTold(
+        val read: WorksRead,
+        val told: PortionCount,
+        val vocabulary: Vocabulary?,
+        val castReader: String?,
+        val portion: CountedPortion,
+    )
+
+    /**
+     * The portion of the works [ids] of the walk of the works' values read and told of: its values alone, but of a
+     * facet after the first in the chain, whose context the facets before it make of the works' inputs, put on the card
+     * and freed once told.
+     */
+    private fun countedOf(ids: List<Long>): PortionTold {
+        checkpoint()
+        val inputs = k > 0
+        return reading.passes.worksRead(store, encoder, ids, characters, card = inputs, inputs = inputs).use { read ->
+            val p = portionOf(read, reading.chain.before(store, encoder, read, k))
+            val told =
+                DatabaseRefused.during(FacetChain.computation(store, facet)) {
+                    FacetData.count(store, facet, encoder, read, p.made, p.vocabulary, p.lines)
+                }
+            // What the count reads of the works besides, read here, side by side with the other portions
+            read.bases.prints
+            PortionTold(
+                read,
+                told,
+                p.vocabulary,
+                p.lines?.asked?.reader?.id,
+                CountedPortion(read.ids, if (k > 0) ChancesBefore.packed(store, read.ids, p.made) else null),
+            )
+        }
     }
 
     /**
@@ -121,16 +170,25 @@ internal class FacetPass(
         val inputs = reading.chain.casts.reads(store, facet)
         val out = ArrayList<FittingPortion>(counted.portions.size)
         while (counted.portions.isNotEmpty()) {
-            val c = counted.portions.removeFirst()
-            checkpoint()
-            reading.passes.worksRead(store, encoder, c.ids, characters, inputs = inputs).use { read ->
-                val made =
-                    c.before?.unpacked(store)?.also { reading.chain.readAbove(store, read, it, k) }
-                        ?: reading.chain.before(store, encoder, read, k)
-                out += FittingPortion.of(data(portionOf(read, made), side), facet.key, made)
-            }
+            val window = List(minOf(SIDE_BY_SIDE, counted.portions.size)) { counted.portions.removeFirst() }
+            val made = window.map { c -> { preparedOf(c, side, inputs) } }
+            out += reading.background.sideBySide(NAME, SIDE_BY_SIDE, made)
         }
         return out
+    }
+
+    /**
+     * The task of the portion [c] of the walk of the works' values, of the value [side]: its works read again, their
+     * [inputs] when the facet's way of the site's line reads them, the chances before the facet those the walk made.
+     */
+    private fun preparedOf(c: CountedPortion, side: ValueSide, inputs: Boolean): FittingPortion {
+        checkpoint()
+        return reading.passes.worksRead(store, encoder, c.ids, characters, inputs = inputs).use { read ->
+            val made =
+                c.before?.unpacked(store)?.also { reading.chain.readAbove(store, read, it, k) }
+                    ?: reading.chain.before(store, encoder, read, k)
+            FittingPortion.of(data(portionOf(read, made), side), facet.key, made)
+        }
     }
 
     /**
@@ -175,9 +233,24 @@ internal class FacetPass(
         }
 }
 
-/** What a pass over a facet reads its portions with ([FacetPass]). */
+/**
+ * What a pass over a facet reads its portions with ([FacetPass]), and where it reads and makes them side by side
+ * ([background]).
+ */
 internal class FacetReading(
     val passes: WorkPasses,
     val chain: FacetChain,
     val vocabularies: FacetVocabularies,
+    val background: Background,
 )
+
+/**
+ * How many portions of a walk are read and made side by side, each on a thread of its own, within the one work of the
+ * queue that fits the model (owner, 2026-12-12: "parallel counting of 2-3 portions, still one work of fitting the
+ * model"): a portion's computation is a thread's, its reading of the database the disk's, the cores many — of ficbook's
+ * languages the walk of the works' values was 2.5 s a portion, four fifths of it the computation of the chain.
+ */
+private const val SIDE_BY_SIDE = 3
+
+/** The name of the threads the portions are made side by side on. */
+private const val NAME = "facet-portions"

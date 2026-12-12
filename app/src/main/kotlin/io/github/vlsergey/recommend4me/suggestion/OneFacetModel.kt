@@ -1,5 +1,6 @@
 package io.github.vlsergey.recommend4me.suggestion
 
+import io.github.vlsergey.recommend4me.background.Background
 import io.github.vlsergey.recommend4me.database.DatabaseRefused
 import io.github.vlsergey.recommend4me.database.WholeReads
 import io.github.vlsergey.recommend4me.plugin.Plugins
@@ -16,6 +17,7 @@ internal class OneFacetModel(
     private val chain: FacetChain,
     private val vocabularies: FacetVocabularies,
     private val passes: WorkPasses,
+    private val background: Background,
 ) {
     /**
      * Everything the suggesters of the facet learn from, as a pass fits them: every work answered on, a portion at a
@@ -27,7 +29,7 @@ internal class OneFacetModel(
         val k = facets.indexOfFirst { it.key == facetKey }
         val encoder = plugins.textEncoder()
         if (k < 0 || encoder == null) return null
-        val reading = FacetReading(passes, chain, vocabularies)
+        val reading = FacetReading(passes, chain, vocabularies, background)
         val said = UserWord.of(reads, store)
         val pass =
             FacetPass(
