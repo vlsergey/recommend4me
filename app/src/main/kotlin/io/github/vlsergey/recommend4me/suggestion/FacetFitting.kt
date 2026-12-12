@@ -108,13 +108,16 @@ internal class FacetFitting(
         anew: Boolean,
     ): FacetFit {
         val modelled = modelled(pass, suggester, stop, anew, checkpoint(pass.store, pass.facet, stop))
-        val moved = scoring.walk(pass, modelled?.model)
+        val moved = modelled?.let { scoring.walk(pass, it.model, it.fitted) } ?: false
         pass.store.facetDates.held(pass.facet.key, inputsAt)
         return if (modelled?.changed == true || moved) FacetFit.CHANGED else FacetFit.SAME
     }
 
-    /** A facet's model as a pass made it ([model]), and whether it is other than kept before ([changed]). */
-    private class Modelled(val model: PassModel, val changed: Boolean)
+    /**
+     * A facet's model as a pass made it ([model]), whether it is other than kept before ([changed]), and the tasks of
+     * the portions of the works it learnt of ([fitted]), made at the first walk that needed them.
+     */
+    private class Modelled(val model: PassModel, val changed: Boolean, val fitted: Lazy<List<FittingPortion>>)
 
     /**
      * The facet's model of the [pass] by the [suggester]: its value side read of a walk over the works' values, the
@@ -137,10 +140,15 @@ internal class FacetFitting(
         // work it learnt of had — a pairing of a work's own characters — is scored by its features as the works
         // are read ([KeptValues])
         val counted = pass.counted(works)
-        val side = pass.side(counted, pass.said.answers.all)
+        val side = pass.side(counted.count, pass.said.answers.all)
         val read = System.currentTimeMillis() - started
+        val keptBefore = counted.keptBefore
+        val countedWorks = counted.count.works
         checkpoint()
-        val portions = FacetPortions(pass, side, works)
+        // The task of every portion made once, at the first walk that needs them, and handed to every walk after
+        // (owner, 2026-12-12): of a model kept as it was and no calibration, none
+        val fitted = lazy { pass.prepared(counted, side) }
+        val portions = FacetPortions(pass, side, works, fitted)
         // The task kept in files when asked for, a portion a file: its fitting made again and measured apart
         tasksFolder?.let { dir -> keepTasks(store, facet, portions, dir) }
         // Of no work answered on, nothing to learn of: the works' values are the site's and the drafts' alone
@@ -153,7 +161,7 @@ internal class FacetFitting(
                 "chances of the facets before it kept in {} MB",
             store.id,
             facet.key,
-            counted.works,
+            countedWorks,
             works.size,
             side.values.size,
             read,
@@ -163,13 +171,14 @@ internal class FacetFitting(
                 else -> "as it was"
             },
             System.currentTimeMillis() - started - read,
-            pass.keptBefore / BYTES_IN_MB,
+            keptBefore / BYTES_IN_MB,
         )
         // The calibration kept with the model as it is now
         return model?.let {
             Modelled(
                 PassModel(suggester, it.bytes, side, store.suggestions.scoring(facet.key)?.calibration),
                 it.changed,
+                fitted,
             )
         }
     }

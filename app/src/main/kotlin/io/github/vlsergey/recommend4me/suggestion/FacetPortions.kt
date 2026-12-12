@@ -2,9 +2,10 @@ package io.github.vlsergey.recommend4me.suggestion
 
 /**
  * THE WORKS OF A FACET'S PASS AS ITS SUGGESTER FITS ON THEM ([TaskPortions]): the [side] of its values alike for every
- * portion, every portion read anew of the database at every walk ([FacetPass.forEach]) — its works, their inputs on the
- * card, their task of the value side — and let go before the next. Of the [works] the user answered on alone: the model
- * learns of the user's word, and a work the user said nothing of teaches it nothing (user, 2026-11-19).
+ * portion, the task of every portion made once ([portions]: [FacetPass.prepared]) at the first walk that needs them and
+ * handed to every walk after, the inputs of its works read anew and put on the card at each ([FacetPass.withInputs]).
+ * Of the [works] the user answered on alone: the model learns of the user's word, and a work the user said nothing of
+ * teaches it nothing (user, 2026-11-19).
  *
  * Of the works the user answered on, what the user said of them, as the walks read them ([answered]): what the
  * calibration of the facet is learnt of — a few works, never every one.
@@ -14,6 +15,8 @@ internal class FacetPortions(
     private val side: ValueSide,
     /** The works the model learns of: those the user answered on of the facet ([answered]). */
     private val works: Collection<Long>,
+    /** The task of every portion of the [works], made at the first walk that needs them. */
+    private val portions: Lazy<List<FittingPortion>>,
 ) : TaskPortions {
     override val items: Int = works.size
 
@@ -46,10 +49,11 @@ internal class FacetPortions(
     private val said = HashMap<Long, Said>()
 
     override fun forEach(action: (SuggestionTask) -> Unit) =
-        pass.forEach(inputs = true, only = works) { p ->
-            val data = pass.data(p, side)
-            remember(data)
-            action(data.task)
+        portions.value.forEach { portion ->
+            pass.withInputs(portion) { data ->
+                remember(data)
+                action(data.task)
+            }
         }
 
     /** What the user said of the works of a portion [data] answered on. */

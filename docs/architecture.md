@@ -486,17 +486,24 @@ the works:
   portions (`WorksPrint`). The value side (`ValueSide`): those values and every one the dictionary
   knows, their names, groups and texts, the columns of the context, the basis of the facet — of the
   values, never of the works;
+- once, at the first walk that needs them, to make the task of every portion of the value side
+  without the inputs of its works (`FacetPass.prepared`, `FittingPortion`), a list handed to every
+  walk after: those walks read the inputs of a portion's works alone, put on the card, and let them
+  go (owner, 2026-12-12: the portions prepared held for one fitting, data made and handed down, no
+  store looked up by a key; of ficbook's languages a walk read its works whole again, 1.1 s a
+  portion);
 - as often as its suggester's fitting needs, of the same value side (`FacetPortions`), unless the
   model kept was fitted on the same basis; the calibration of what the folds said of the works the
   user answered on, by their ids;
 - of a calibrated facet, once to make the chances of the works rated and answered on by the model
-  kept (`FacetScoring`): the chances of the values open to the model counted into a bounded
-  histogram, of which the facet's cutoff is worked out for the next pass (`OpenChances`).
+  kept (`FacetScoring`) — of those answered on, of the tasks made — : the chances of the values open
+  to the model counted into a bounded histogram, of which the facet's cutoff is worked out for the
+  next pass (`OpenChances`).
 The context of a facet is read of the values the facets before it gave: the chain before it is made
-of a portion the first time the fitting walks it, and kept packed for the fitting's other walks
-(`ChancesBefore`) — of every work the values given and, of a facet of one value, the likeliest, a
-chance in 16 bits; let go with the fitting (owner, 2026-12-12: of ficbook's languages the chain made
-anew at each of five walks over 1.37 million works was two thirds of 20 minutes).
+of every portion by the walk of the works' values, packed (`ChancesBefore`) — of every work the
+values given and, of a facet of one value, the likeliest, a chance in 16 bits — and handed with its
+portion to the walk that makes the tasks, which lets it go (owner, 2026-12-12: of ficbook's languages
+the chain made anew at each of five walks over 1.37 million works was two thirds of 20 minutes).
 
 Of a work's chances those shown are made — of the values it has, rejected, given as examples, more
 likely than not, and the few likeliest others offered — not every character of a work's universes.

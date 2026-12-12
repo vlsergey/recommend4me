@@ -62,6 +62,24 @@ internal class WorkPasses(
     }
 
     /**
+     * The inputs alone of the works [ids] — [TaskPortions.MOST] of them at most —, put on the card when there is one:
+     * of a task made of the rest of them once ([FittingPortion]), its inputs read at every walk over it.
+     */
+    fun inputsOf(store: SourceStore, encoder: TextEncoder, ids: List<Long>): WorkInputs {
+        check(ids.size <= TaskPortions.MOST) {
+            "${store.id}: the inputs of ${ids.size} works at once refused, a portion holds ${TaskPortions.MOST}"
+        }
+        return WorkInputs.read(
+            store,
+            ids,
+            encoder,
+            plugins.imageEncoder()?.id,
+            stores.typeOf(store.id).embeddings.ids(),
+            cards.getIfAvailable()?.cublas(),
+        )
+    }
+
+    /**
      * Of the works of the items [ids] of the [store], when what their chances are made of last changed, milliseconds:
      * what the site says of them and their chapters (the source's dates), the user's word on them and which items are
      * one work (the dictionaries'), the vectors of their texts and the windows of their chapters (the index of the

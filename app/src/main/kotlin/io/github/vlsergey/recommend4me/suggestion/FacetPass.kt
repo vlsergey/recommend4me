@@ -10,13 +10,13 @@ import io.github.vlsergey.recommend4me.source.SourceStore
 
 /**
  * ONE FACET OF A PASS OVER EVERY WORK OF A SOURCE, THE [k]-TH OF ITS CHAIN, A PORTION AT A TIME (user, 2026-11-17: no
- * pass holds more than [TaskPortions.MOST] works): every walk over the works reads every portion anew of the database
- * ([forEach]) — its works ([WorksRead]), the dictionary's word on the values each work may have
- * ([FacetVocabularies.vocabularyOf]), the works' lines — and lets it go before the next; the values the models of the
- * facets before this one give its works made the first time a portion is walked ([FacetChain.before]) and kept packed
- * for the walks after ([ChancesBefore]). The walks of a facet: one of the works' values alone, of what the value side
- * is made of ([counted], [side]); as many as its suggester's fitting needs ([FacetPortions]); one of its chances made
- * and kept ([FacetScoring]).
+ * pass holds more than [TaskPortions.MOST] works). The walk of the works' values ([counted]) reads every portion of the
+ * database — its works ([WorksRead]), the dictionary's word on the values each work may have
+ * ([FacetVocabularies.vocabularyOf]), the works' lines — and the values the models of the facets before this one give
+ * its works ([FacetChain.before]), what the value side is made of ([side]); it hands its portions, those values packed
+ * ([ChancesBefore]), to the walk that makes the facet's task of each once ([prepared]); every walk after — as many as
+ * its suggester's fitting needs ([FacetPortions]), the one of its chances ([FacetScoring]) — goes over those tasks, the
+ * inputs of their works read anew ([withInputs]) (owner, 2026-12-12).
  */
 internal class FacetPass(
     val store: SourceStore,
@@ -47,65 +47,99 @@ internal class FacetPass(
     )
 
     /**
-     * Every portion of the works [only] in turn, in the order of their ids — the works the model learns of, never every
-     * one; [inputs]: their vectors read and put on the card, freed once [action] is done with the portion — false:
-     * their values alone, but of a facet after the first in the chain, whose context the facets before it make of the
-     * works' inputs ([FacetChain.before]).
+     * Every portion of the works [only] in turn, in the order of their ids, read whole of the database — the works the
+     * model learns of, never every one; [inputs]: their vectors read and put on the card, freed once [action] is done
+     * with the portion — false: their values alone, but of a facet after the first in the chain, whose context the
+     * facets before it make of the works' inputs ([FacetChain.before]).
      */
     fun forEach(inputs: Boolean, only: Collection<Long>, action: (Portion) -> Unit) =
-        reading.passes.forEachPortion(only) { ids -> read(ids, inputs, action) }
-
-    /**
-     * The chances of the facets before this one in the chain, made of a portion the first time it is walked and kept
-     * for the walks after ([ChancesBefore]).
-     */
-    private val before = ChancesBefore(store)
-
-    /** The bytes the chances of the facets before this one are kept in ([ChancesBefore]), as the pass is now. */
-    val keptBefore: Long
-        get() = before.bytes
-
-    /**
-     * The portion of the works [ids], read and handed to [action]: the chances of the facets before this one made of
-     * the works' inputs the first time it is read, kept of it after ([ChancesBefore]).
-     */
-    private fun read(ids: List<Long>, inputs: Boolean, action: (Portion) -> Unit) {
-        checkpoint()
-        val kept = k > 0 && before.has(ids)
-        val withInputs = inputs || (k > 0 && !kept)
-        val passes = reading.passes
-        passes.worksRead(store, encoder, ids, characters, card = withInputs, inputs = withInputs).use { read ->
-            val made =
-                if (kept) before.of(ids).also { reading.chain.readAbove(store, read, it, k) }
-                else reading.chain.before(store, encoder, read, k).also { if (k > 0) before.keep(ids, it) }
-            val vocabulary =
-                reading.vocabularies.vocabularyOf(
-                    store,
-                    facet,
-                    read.ids,
-                    made,
-                    characters,
-                    read.answers,
-                    Which.every(once.type.reads),
-                    site = read.site,
-                )
-            action(Portion(read, made, vocabulary, reading.chain.linesOf(store, facet, vocabulary, read)))
+        reading.passes.forEachPortion(only) { ids ->
+            checkpoint()
+            val withInputs = inputs || k > 0
+            reading.passes.worksRead(store, encoder, ids, characters, card = withInputs, inputs = withInputs).use { read
+                ->
+                action(portionOf(read, reading.chain.before(store, encoder, read, k)))
+            }
         }
+
+    /** The portion of the works [read], of the chances [made] before the facet. */
+    private fun portionOf(read: WorksRead, made: MadeChances): Portion {
+        val vocabulary =
+            reading.vocabularies.vocabularyOf(
+                store,
+                facet,
+                read.ids,
+                made,
+                characters,
+                read.answers,
+                Which.every(once.type.reads),
+                site = read.site,
+            )
+        return Portion(read, made, vocabulary, reading.chain.linesOf(store, facet, vocabulary, read))
     }
 
     /**
-     * THE WALK OF THE WORKS' VALUES ALONE: what the works [only] tell of the value side of the facet ([ValueCount]).
+     * A portion as the walk of the works' values left it: its works [ids] and, of a facet after the first in the chain,
+     * the chances of the facets before it made of them, packed ([before]).
      */
-    fun counted(only: Collection<Long>): ValueCount {
+    class CountedPortion(val ids: List<Long>, val before: ChancesBefore?)
+
+    /**
+     * What the walk of the works' values came to: what they tell of the value side ([count]), and its [portions],
+     * handed over once to the walk that makes their tasks ([prepared]), each let go as it is taken.
+     */
+    class Counted(val count: ValueCount, val portions: ArrayDeque<CountedPortion>) {
+        /** The bytes the chances of the facets before this one are kept in ([ChancesBefore]) as the walk left them. */
+        val keptBefore: Long = portions.sumOf { it.before?.bytes?.toLong() ?: 0L }
+    }
+
+    /**
+     * THE WALK OF THE WORKS' VALUES ALONE: what the works [only] tell of the value side of the facet ([ValueCount]),
+     * and its portions with the chances of the facets before this one made of them ([Counted]).
+     */
+    fun counted(only: Collection<Long>): Counted {
         val count = ValueCount(facet.key)
+        val portions = ArrayDeque<CountedPortion>()
         forEach(inputs = false, only = only) { p ->
             val told =
                 DatabaseRefused.during(FacetChain.computation(store, facet)) {
                     FacetData.count(store, facet, encoder, p.read, p.made, p.vocabulary, p.lines)
                 }
             count.add(p.read, told, p.vocabulary, p.lines?.asked?.reader?.id)
+            portions += CountedPortion(p.read.ids, if (k > 0) ChancesBefore.packed(store, p.read.ids, p.made) else null)
         }
-        return count
+        return Counted(count, portions)
+    }
+
+    /**
+     * THE TASK OF EVERY PORTION OF THE WALK OF THE WORKS' VALUES [counted] MADE ONCE, of the value [side]: each read
+     * again without the inputs of its works — of a facet that reads the site's line of characters with them, its way of
+     * the line reads them ([InputsTaken]) —, the chances of the facets before this one those the walk made; the
+     * portions taken of [counted] and let go one by one.
+     */
+    fun prepared(counted: Counted, side: ValueSide): List<FittingPortion> {
+        val inputs = reading.chain.casts.reads(store, facet)
+        val out = ArrayList<FittingPortion>(counted.portions.size)
+        while (counted.portions.isNotEmpty()) {
+            val c = counted.portions.removeFirst()
+            checkpoint()
+            reading.passes.worksRead(store, encoder, c.ids, characters, inputs = inputs).use { read ->
+                val made =
+                    c.before?.unpacked(store)?.also { reading.chain.readAbove(store, read, it, k) }
+                        ?: reading.chain.before(store, encoder, read, k)
+                out += FittingPortion.of(data(portionOf(read, made), side), facet.key, made)
+            }
+        }
+        return out
+    }
+
+    /**
+     * The task of the [portion] made once with the inputs of its works read anew, put on the card and freed once
+     * [action] is done with it.
+     */
+    fun <T> withInputs(portion: FittingPortion, action: (FacetData) -> T): T {
+        checkpoint()
+        return reading.passes.inputsOf(store, encoder, portion.data.ids).use { action(portion.data.withInputs(it)) }
     }
 
     /**

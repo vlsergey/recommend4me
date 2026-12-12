@@ -76,11 +76,14 @@ internal class FacetRead(
         laps.lap("corrected")
         val side = asked.side
         val values = asked.kept?.keys ?: checkNotNull(side) { "${facet.key}: a task of no values chosen from" }.values
-        val ownInputs = inputs()
+        val own = TaskContext.keysOf(store, read, asked.modelled, facet.key)
+        val taken = InputsTaken.of(ownLine(), asked.cast, ids, own)
+        val ownInputs = taken.own(read.inputs)
         laps.lap("inputs", ownInputs.size)
         // The site's line of characters and pairings as the way chosen reads it: its inputs and its columns in place of
         // the line's own
-        val (rows, cast) = contextOf(ownInputs)
+        val cast = asked.cast?.let { TaskCast.of(it, ids, ownInputs, own) }
+        val rows = cast?.context ?: own
         val context =
             if (side == null) TaskContext.ofKeys(rows) else TaskContext(side.columnsOf(rows), side.contextKeys)
         laps.lap("context", context.keys.size)
@@ -103,6 +106,7 @@ internal class FacetRead(
             // The suggester's keys come back as values of the facet's kind: a key that is none, of a facet of tags no
             // number, no value
             values.map { store.kinds.read(facet.key, it) },
+            taken,
         )
     }
 
@@ -116,18 +120,11 @@ internal class FacetRead(
         val values = HashSet<String>()
         owned.corrected.values.forEach { own -> own[facet.key].orEmpty().forEach { values += it.text } }
         owned.answers.values.forEach { list -> list.forEach { if (it.facet == facet.key) values += it.key.text } }
-        val (rows, _) = contextOf(emptyList())
-        return PortionCount(values, rows, asked.cast?.vectors?.keys.orEmpty())
-    }
-
-    /**
-     * Of every work, the keys of its context — read by the way chosen of its line ([TaskCast]) when the facet reads
-     * one, of its [inputs] — and the cast read.
-     */
-    private fun contextOf(inputs: List<InputBlock>): Pair<List<List<String>>, TaskCast?> {
+        // Of every work, the keys of its context — read by the way chosen of its line ([TaskCast]) when the facet reads
+        // one, without its vectors
         val own = TaskContext.keysOf(store, read, asked.modelled, facet.key)
-        val cast = asked.cast?.let { TaskCast.of(it, ids, inputs, own) }
-        return (cast?.context ?: own) to cast
+        val rows = asked.cast?.let { TaskCast.of(it, ids, emptyList(), own).context } ?: own
+        return PortionCount(values, rows, asked.cast?.vectors?.keys.orEmpty())
     }
 
     /**
@@ -190,16 +187,14 @@ internal class FacetRead(
     )
 
     /**
-     * The inputs of the works. A facet of the site's own ([FacetDef.editable] not) has the site's values as its labels:
-     * its own line on the site is those values written out, no input of it — as the facet is none of its own context.
-     * Whose the values are the facet's definition tells, never the database (owner, 2026-12-09): a facet of the layer
-     * the site gives no values of, its line an input as any other.
+     * The block of the facet's own line among the inputs of the works, left out of them. A facet of the site's own
+     * ([FacetDef.editable] not) has the site's values as its labels: its own line on the site is those values written
+     * out, no input of it — as the facet is none of its own context. Whose the values are the facet's definition tells,
+     * never the database (owner, 2026-12-09): a facet of the layer the site gives no values of, its line an input as
+     * any other.
      */
-    private fun inputs(): List<InputBlock> {
-        val ownLine =
-            facet.original?.takeIf { !facet.editable }?.let { TextVectors.blocks(store.id, store.schema)[it]?.first }
-        return read.inputs.filter { it.name != ownLine }
-    }
+    private fun ownLine(): String? =
+        facet.original?.takeIf { !facet.editable }?.let { TextVectors.blocks(store.id, store.schema)[it]?.first }
 
     /**
      * The task of the facet's [values] ([index]): EVERY WORK'S ARRAYS MADE SIDE BY SIDE ON EVERY CORE, each of its own

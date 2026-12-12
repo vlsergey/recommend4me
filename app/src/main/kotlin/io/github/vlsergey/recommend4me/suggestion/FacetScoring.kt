@@ -35,27 +35,32 @@ internal class FacetScoring {
     }
 
     /**
-     * Every work of the [pass] scored by the [model], its cutoff made anew; nothing of a model of no calibration.
-     * Whether the cutoff moved.
+     * Every work of the [pass] scored by the [model], its cutoff made anew; nothing of a model of no calibration. The
+     * works the model learnt of by the tasks of the [fitted] portions made for it, the inputs of their works read anew;
+     * the works rated and not answered on read whole. Whether the cutoff moved.
      */
-    fun walk(pass: FacetPass, model: PassModel?): Boolean {
+    fun walk(pass: FacetPass, model: PassModel?, fitted: Lazy<List<FittingPortion>>): Boolean {
         val facet = pass.facet
         val store = pass.store
         val calibration = model?.calibration ?: return false
         val started = System.currentTimeMillis()
         val open = OpenChances()
         val told = Told()
-        // Of the works the user rated or answered on of the facet: the works the user looks at, not every one (owner,
-        // 2026-11-19: no walk over every work of a source to make its models)
-        pass.forEach(inputs = true, only = pass.said.rated + pass.said.answered(facet.key)) { p ->
-            val data = pass.data(p, model.side)
+        fun scored(data: FacetData, made: MadeChances) {
             DatabaseRefused.during(FacetChain.computation(store, facet)) {
                 model.suggester.scoring(model.model, data.task)?.use {
-                    ShownChances.keep(p.made, facet, data, it, calibration = calibration)
+                    ShownChances.keep(made, facet, data, it, calibration = calibration)
                 }
             }
-            count(open, data, p.made, facet.key)
-            tell(told, p, facet.key)
+            count(open, data, made, facet.key)
+            tell(told, data.ids, made, facet.key)
+        }
+        // Of the works the user rated or answered on of the facet: the works the user looks at, not every one (owner,
+        // 2026-11-19: no walk over every work of a source to make its models)
+        fitted.value.forEach { portion -> pass.withInputs(portion) { scored(it, portion.drafted(facet.key)) } }
+        val answered = pass.said.answered(facet.key)
+        pass.forEach(inputs = true, only = pass.said.rated.filter { it !in answered }) { p ->
+            scored(pass.data(p, model.side), p.made)
         }
         val moved = keepCutoff(pass, open, calibration)
         log.info(
@@ -75,12 +80,12 @@ internal class FacetScoring {
     }
 
     /**
-     * How many values the model gives the works of the portion [p] of the [facet]: a model that gives one work dozens
-     * tells of itself.
+     * How many values the model gives the works [ids] of the [facet] by their chances [made]: a model that gives one
+     * work dozens tells of itself.
      */
-    private fun tell(told: Told, p: FacetPass.Portion, facet: String) {
-        p.read.ids.forEach { id ->
-            val given = ModelValues.given(p.made[id]?.get(facet).orEmpty()).size
+    private fun tell(told: Told, ids: List<Long>, made: MadeChances, facet: String) {
+        ids.forEach { id ->
+            val given = ModelValues.given(made[id]?.get(facet).orEmpty()).size
             told.works++
             told.given += given
             if (given > MANY_GIVEN) told.wide++

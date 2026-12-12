@@ -271,6 +271,33 @@ class SuggestionTask(
         )
     }
 
+    /**
+     * The task of the same items, values and context, its [inputs] those given: of a task made once, its inputs read
+     * anew at every walk over it.
+     */
+    fun withInputs(inputs: List<InputBlock>): SuggestionTask =
+        SuggestionTask(
+            itemIds = itemIds,
+            inputs = inputs,
+            values = values,
+            valueKeys = valueKeys,
+            assigned = assigned,
+            confirmed = confirmed,
+            rejected = rejected,
+            context = context,
+            contextKeys = contextKeys,
+            allowed = allowed,
+            groupings = groupings,
+            lackWeight = lackWeight,
+            examples = examples,
+            hints = hints,
+            hintTexts = hintTexts,
+            drafts = drafts,
+            draftWeight = draftWeight,
+            barred = barred,
+            foldKeys = foldKeys,
+        )
+
     val valueCount: Int
         get() = values.rows
 
