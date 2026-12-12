@@ -56,7 +56,7 @@ class PartsOutOfDatabaseTest {
                 }
         }
 
-        PartStore(folder).use { store ->
+        PartStore(folder, whenAsked = false).use { store ->
             Database("test/source", file, "source", code = listOf(V19__parts_out_of_database(store))).use { db ->
                 assertEquals("Lorem ipsum", store.text("w1", "p1", TextForm.ORIGINAL))
                 assertContentEquals(floatArrayOf(3f, 4f), store.windows("w1", listOf("p1")).getValue("p1")[1])

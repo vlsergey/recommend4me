@@ -37,11 +37,20 @@ class DuckDatabase(
     private val refused: Boolean = true,
     /** The columns named anew since a version before, renamed in a file of it as it is opened ([DuckRenames]). */
     private val renames: List<DuckRename> = emptyList(),
+    /** Opened as a connection is first asked of it, not at once: the files of the tests' content types. */
+    whenAsked: Boolean = false,
 ) : AutoCloseable {
 
     private val config = Properties().apply { setProperty("memory_limit", memory) }
 
-    private val base: DuckDBConnection = opened()
+    private val opened = lazy { opened() }
+
+    private val base: DuckDBConnection
+        get() = opened.value
+
+    init {
+        if (!whenAsked) opened.value
+    }
 
     /** The DSL of the file: of the dialect of DuckDB, no schema named — the file has its own. */
     val dsl: DSLContext =
@@ -83,7 +92,9 @@ class DuckDatabase(
     /** A DSL of the [connection], of the dialect of DuckDB, no schema named. */
     fun dslOf(connection: Connection): DSLContext = DSL.using(connection, SQLDialect.DUCKDB, SETTINGS)
 
-    override fun close() = base.close()
+    override fun close() {
+        if (opened.isInitialized()) base.close()
+    }
 
     /**
      * The file opened — made by the script when new; of tables differing only by columns it adds or takes away and

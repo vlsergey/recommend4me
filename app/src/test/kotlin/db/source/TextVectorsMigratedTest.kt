@@ -58,7 +58,7 @@ class TextVectorsMigratedTest {
                 ids.take(2).forEach { id -> vector(id, "notes", "small", SMALL) }
                 ids
             }
-        PartStore(folder).use { store ->
+        PartStore(folder, whenAsked = false).use { store ->
             ids.forEach { id ->
                 store.pieces.put(id.toString(), PieceRepository.textKey("pairingsLine"), byteArrayOf(1))
                 store.pieces.put(id.toString(), PieceRepository.textKey("annotation"), byteArrayOf(2))

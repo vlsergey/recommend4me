@@ -32,7 +32,7 @@ class ShortVectorsMigratedTest {
         val random = Random(5)
         val (phrases, values) =
             DriverManager.getConnection(url, "sa", "").use { c -> phrases(c, random) to values(c, random) }
-        PartStore(folder).use { store ->
+        PartStore(folder, whenAsked = false).use { store ->
             val dropped = V53__texts_not_encoded_dropped(store, emptySet())
             Database("test/source", file, "source", code = listOf(dropped)).use { db ->
                 val phrasesRead = PhraseVectorRepository(db.dsl, ReentrantLock())

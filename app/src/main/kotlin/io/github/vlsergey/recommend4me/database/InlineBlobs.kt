@@ -22,12 +22,12 @@ import org.jooq.ConnectionProvider
  * copy left in it for as long as the pooled connection lives, and no compaction gives its space back meanwhile. Of
  * these connections the Blob is an array in memory, set as the bytes it holds.
  */
-internal class InlineBlobs(private val source: DataSource) : ConnectionProvider {
+internal class InlineBlobs(private val source: Lazy<DataSource>) : ConnectionProvider {
 
     /** A connection of the pool, as bytes write; none on the thread of a computation that reads nothing of it. */
     override fun acquire(): Connection {
         DatabaseRefused.check()
-        return proxy(source.connection)
+        return proxy(source.value.connection)
     }
 
     override fun release(connection: Connection) = connection.close()

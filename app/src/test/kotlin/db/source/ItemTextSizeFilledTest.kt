@@ -22,7 +22,7 @@ class ItemTextSizeFilledTest {
         val url = "jdbc:h2:file:${file.toAbsolutePath().toString().replace('\\', '/')}"
         // The file as it was: migrated to V25, a part with a text not counted, another counted, an item of none
         Flyway.configure().dataSource(url, "sa", "").locations("classpath:db/source").target("25").load().migrate()
-        PartStore(folder).use { store ->
+        PartStore(folder, whenAsked = false).use { store ->
             store.putText("w1", "p1", "Раз два три")
             DriverManager.getConnection(url, "sa", "").use { c ->
                 c.createStatement().use { s ->

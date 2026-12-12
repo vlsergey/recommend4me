@@ -44,7 +44,7 @@ internal object WorkLanguagesTold {
         val shown = if (Files.exists(s.listIndex)) shownOf(s) else emptyMap()
         WorkTextLanguages.fileOf(s.file).use { file ->
             val progress = LoggedProgress(log, "${s.id}: the languages of the works told", workOf.size.toLong())
-            PartStore(s.folder).use { store ->
+            PartStore(s.folder, whenAsked = false).use { store ->
                 val chapters = WorkTextLanguages.chaptersOf(file)
                 WorkTextLanguages.items(file, s.textColumns, chapters, workOf, { _, work -> work !in answered }) {
                     val told = WorkTextLanguages.told(it, store, pool)

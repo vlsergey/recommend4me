@@ -53,8 +53,8 @@ internal class ItemTextRepository(
     keys: Collection<String>,
 ) : ItemTexts {
 
-    /** The column of every text the source's works have, by its key. */
-    private val columns: Map<String, Field<String?>> = columnsOf(db, keys)
+    /** The column of every text the source's works have, by its key: read of the file as it is first used. */
+    private val columns: Map<String, Field<String?>> by lazy { columnsOf(db, keys) }
 
     override fun sampleTexts(n: Int, keys: Collection<String>, form: TextForm): List<String> {
         val asked = fieldsOf(keys)
@@ -130,7 +130,7 @@ internal class ItemTextRepository(
 
         /**
          * The column of every text of [keys] the item's row has; one the source's migrations did not make fails, as the
-         * source's file is opened.
+         * source's file is first read.
          */
         fun columnsOf(db: DSLContext, keys: Collection<String>): Map<String, Field<String?>> {
             val made =

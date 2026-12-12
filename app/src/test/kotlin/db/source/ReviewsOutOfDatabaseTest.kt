@@ -44,9 +44,10 @@ class ReviewsOutOfDatabaseTest {
                 phrase(c, Vectors.keyOf("a character's name"), name)
                 first to second
             }
-        PartStore(folder).use { parts ->
+        PartStore(folder, whenAsked = false).use { parts ->
             val store = parts.reviews
-            val code = listOf(V53__texts_not_encoded_dropped(parts, emptySet()), V58__reviews_out_of_database(store))
+            val code =
+                listOf(V53__texts_not_encoded_dropped(parts, emptySet()), V58__reviews_out_of_database(lazyOf(store)))
             Database("test/source", file, "source", code = code).use { db ->
                 val reviews = ReviewRepository(store)
                 assertEquals(3, reviews.total())

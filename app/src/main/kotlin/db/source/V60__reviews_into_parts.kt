@@ -33,7 +33,10 @@ private val log = LoggerFactory.getLogger(V60__reviews_into_parts::class.java)
  * ([io.github.vlsergey.recommend4me.database.Database]).
  */
 @Suppress("ClassName")
-class V60__reviews_into_parts(private val store: ReviewStore, private val folder: Path) : BaseJavaMigration() {
+class V60__reviews_into_parts(private val stored: Lazy<ReviewStore>, private val folder: Path) : BaseJavaMigration() {
+    /** The store, opened as the migration runs: a file of no reviews to move opens it not at its start. */
+    private val store
+        get() = stored.value
 
     override fun canExecuteInTransaction() = false
 

@@ -18,7 +18,10 @@ private val log = LoggerFactory.getLogger(V61__pages_out_of_database::class.java
  * ([io.github.vlsergey.recommend4me.database.Database]).
  */
 @Suppress("ClassName")
-class V61__pages_out_of_database(private val html: CapturedHtml) : BaseJavaMigration() {
+class V61__pages_out_of_database(private val stored: Lazy<CapturedHtml>) : BaseJavaMigration() {
+    /** The store, opened as the migration runs: a file of no pages to move opens it not at its start. */
+    private val html
+        get() = stored.value
 
     override fun canExecuteInTransaction() = false
 

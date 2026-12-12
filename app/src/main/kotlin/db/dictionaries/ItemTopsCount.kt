@@ -48,10 +48,10 @@ internal object ItemTopsCount {
         sources.forEach { s -> fileOf(s.file).use { texts(it, s.id, texts) } }
         val counted = texts.keys.toList()
         log.info("{}: the tops of the words of {} items to be made", type.id, counted.size)
-        MannerTops(type.folder).use { tops ->
+        MannerTops(type.folder, whenAsked = false).use { tops ->
             val progress = LoggedProgress(log, "${type.id}: the tops of the words of the items", counted.size.toLong())
             sources.forEach { s ->
-                PartStore(s.folder).use { store ->
+                PartStore(s.folder, whenAsked = false).use { store ->
                     counted
                         .filter { it.source == s.id }
                         .sortedBy { it.id.toString() }

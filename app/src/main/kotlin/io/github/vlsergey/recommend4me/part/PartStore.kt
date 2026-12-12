@@ -41,9 +41,10 @@ import org.rocksdb.RocksDB
  * What a part has — whether its text is kept, its windows encoded and by what — the database says ([PartRepository]);
  * this holds the bytes. A value written goes to the store's log first: a stop between keeps it, or loses it whole. A
  * column family an older version kept and this one keeps no more ([FORMER]) is dropped as the store opens, with
- * everything in it — RocksDB opens a store with every family it has, or not at all.
+ * everything in it — RocksDB opens a store with every family it has, or not at all. Opened at once, or — [whenAsked],
+ * the tests' sites, most of which a scenario never reads — as it is first used.
  */
-class PartStore(folder: Path) : AutoCloseable {
+class PartStore(private val folder: Path, whenAsked: Boolean) : AutoCloseable {
     private val handles = ArrayList<ColumnFamilyHandle>()
     private val options = DBOptions().setCreateIfMissing(true).setCreateMissingColumnFamilies(true)
     private val textOptions =
@@ -74,9 +75,16 @@ class PartStore(folder: Path) : AutoCloseable {
     // The full-text vectors: read whole by every search, a part's few kilobytes beside its key, numbers that do not
     // compress
     private val fullTextOptions = ColumnFamilyOptions().setCompressionType(CompressionType.NO_COMPRESSION)
+    private val opened = lazy { open() }
     private val db: RocksDB
+        get() = opened.value
 
     init {
+        if (!whenAsked) opened.value
+    }
+
+    /** The store opened, [handles] its families'. */
+    private fun open(): RocksDB {
         RocksDB.loadLibrary()
         val path = Files.createDirectories(folder.resolve(FOLDER))
         val kept =
@@ -100,7 +108,7 @@ class PartStore(folder: Path) : AutoCloseable {
             else
                 Options().use { o -> RocksDB.listColumnFamilies(o, path.toString()).map { String(it, Charsets.UTF_8) } }
         val former = FORMER.filter { it in present }
-        db =
+        val db =
             RocksDB.open(
                 options,
                 path.toString(),
@@ -113,31 +121,43 @@ class PartStore(folder: Path) : AutoCloseable {
             handles.remove(handle)
             handle.close()
         }
+        return db
     }
 
-    private val texts = handles[1]
-    private val windows = handles[2]
-    private val piecesFamily = handles[3]
+    /** The [index]th of the families, the store opened. */
+    private fun family(index: Int): ColumnFamilyHandle = db.let { handles[index] }
+
+    private val texts
+        get() = family(1)
+
+    private val windows
+        get() = family(2)
+
+    private val piecesFamily
+        get() = family(PIECES_INDEX)
 
     /**
      * The codes of the pieces of every text of an item — a part's id, or a text field's ([PieceRepository]) — one after
      * another ([io.github.vlsergey.recommend4me.piece.PieceCodebook]).
      */
-    val pieces = PartValues(db, piecesFamily)
+    val pieces by lazy { PartValues(db, piecesFamily) }
 
-    private val fullTextFamily = handles[4]
+    private val fullTextFamily
+        get() = family(FULL_TEXT_INDEX)
 
     /**
      * The full-text vectors of the windows of every text of an item, by its id as [pieces]
      * ([FullTextVectorRepository]).
      */
-    val fullText = PartValues(db, fullTextFamily)
+    val fullText by lazy { PartValues(db, fullTextFamily) }
 
     /** The reviews of the source's works and their vectors ([ReviewStore]). */
-    val reviews = ReviewStore(db, handles[5], handles[6], handles[7])
+    val reviews by lazy {
+        ReviewStore(db, family(REVIEW_INDEX), family(REVIEW_VECTOR_INDEX), family(REVIEW_COUNT_INDEX))
+    }
 
     /** The HTML of the pages the source keeps ([CapturedHtml]). */
-    val pages = CapturedHtml(db, handles[8])
+    val pages by lazy { CapturedHtml(db, family(PAGE_INDEX)) }
 
     /** The text of the part [partId] of the item in the [form] asked; none of a part of none. */
     fun text(itemId: String, partId: String, form: TextForm): String? =
@@ -181,16 +201,26 @@ class PartStore(folder: Path) : AutoCloseable {
     }
 
     override fun close() {
-        reviews.close()
-        pages.close()
-        handles.forEach(ColumnFamilyHandle::close)
-        db.close()
+        if (opened.isInitialized()) {
+            reviews.close()
+            pages.close()
+            handles.forEach(ColumnFamilyHandle::close)
+            db.close()
+        }
         listOf(options, textOptions, vectorOptions, fullTextOptions).forEach { it.close() }
     }
 
     internal companion object {
         /** The store's folder in the source's own. */
         const val FOLDER = "parts"
+
+        // The places of the families among those the store is opened with
+        private const val PIECES_INDEX = 3
+        private const val FULL_TEXT_INDEX = 4
+        private const val REVIEW_INDEX = 5
+        private const val REVIEW_VECTOR_INDEX = 6
+        private const val REVIEW_COUNT_INDEX = 7
+        private const val PAGE_INDEX = 8
 
         const val TEXT = "text"
         const val WINDOWS = "windows"

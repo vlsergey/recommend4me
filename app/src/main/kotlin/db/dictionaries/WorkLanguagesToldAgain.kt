@@ -47,7 +47,7 @@ internal object WorkLanguagesToldAgain {
             // A work of chapters on any site of the source was told of them: its language stands
             val ofChapters = workOf.filterKeys { it in chapters }.values.toHashSet()
             val progress = LoggedProgress(log, "${s.id}: the languages of the works told again", workOf.size.toLong())
-            PartStore(s.folder).use { store ->
+            PartStore(s.folder, whenAsked = false).use { store ->
                 val again = { _: Long, work: Long ->
                     val language = told[work]
                     language != null && (work !in ofChapters || Locale.of(language).language != language)

@@ -365,17 +365,18 @@ migrations of `db/<kind>` leave and names the last of them (`-- version <v>`), a
 once, its history of the migrations begun at that version and written by the application itself — no Flyway runs on a
 new file (`database/Schema.kt`). **The migrations run in the tests only to test themselves** (owner, 2026-12-12:
 "flyway must not run in the tests at all, but for one test of every database checking the migrations"): every other
-test's files are made by the schemas. A migration is written as before and its schema with it: `SchemaTest`
-(`PluginDatabaseTest` of a plugin's own database) compares the two and writes the schema anew from the migrations, its
-version too, when they differ — commit it with them. A plugin's migrations of a source's file (`db/<plugin>`) have a
-schema of their own, `schema/<plugin>.sql`, what they leave on the application's schema, written by hand with every
-new one of them, its version the last of them (`SourceSchemaTest`; `Database.pluginsMade`): a migration of the data an
-older file kept never runs on a new one, where it may not fit the application's tables of today. **A migration of many
-rows goes a portion at a time, each kept as it is done, and tells the log how far it is every few portions** ("tags of
-K of N works keyed anew in T s"): a start it holds locks the file, and nothing else tells how long it has left
-(2026-11-18, of ficbook's V4 and V22). **Any code that may run long — a migration, a pass over every row, a
-computation of the queue — tells the log its progress and the expected time of its end once a minute** (owner,
-2026-12-01; `LoggedProgress`).
+test's files are made by the schemas, and the files of a site, a type or a plugin opened as a scenario first reads
+them (`recommend4me.databases.when-asked`, owner, 2026-12-12). A migration is written as before and its schema with
+it: `SchemaTest` (`PluginDatabaseTest` of a plugin's own database) compares the two and writes the schema anew from
+the migrations, its version too, when they differ — commit it with them. A plugin's migrations of a source's file
+(`db/<plugin>`) have a schema of their own, `schema/<plugin>.sql`, what they leave on the application's schema,
+written by hand with every new one of them, its version the last of them (`SourceSchemaTest`; `Database.pluginsMade`):
+a migration of the data an older file kept never runs on a new one, where it may not fit the application's tables of
+today. **A migration of many rows goes a portion at a time, each kept as it is done, and tells the log how far it is
+every few portions** ("tags of K of N works keyed anew in T s"): a start it holds locks the file, and nothing else
+tells how long it has left (2026-11-18, of ficbook's V4 and V22). **Any code that may run long — a migration, a pass
+over every row, a computation of the queue — tells the log its progress and the expected time of its end once a
+minute** (owner, 2026-12-01; `LoggedProgress`).
 
 **Every test of the application inherits `BaseTest`** and sets nothing of the context of its own — no
 `@TestPropertySource`, no `@Import`, no configuration nested in a test class: Spring starts the application once in a

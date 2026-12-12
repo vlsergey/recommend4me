@@ -22,7 +22,7 @@ class PartTakenOffTest {
     @Test
     fun `a chapter left out of a whole table of contents taken off, kept, and back once named`() {
         val folder = Files.createTempDirectory("part-taken-off")
-        PartStore(folder).use { store ->
+        PartStore(folder, whenAsked = false).use { store ->
             Database("test/source", folder.resolve("source"), "source").use { db ->
                 db.dsl.execute(
                     "INSERT INTO item (site_id, url, title, version, updated_at, first_seen_at) " +
@@ -65,7 +65,7 @@ class PartTakenOffTest {
     @Test
     fun `a work of a chapter whose text is not kept has no size of its texts, of every one kept it has`() {
         val folder = Files.createTempDirectory("part-whole")
-        PartStore(folder).use { store ->
+        PartStore(folder, whenAsked = false).use { store ->
             Database("test/source", folder.resolve("source"), "source").use { db ->
                 db.dsl.execute(
                     "INSERT INTO item (site_id, url, title, version, updated_at, first_seen_at) " +

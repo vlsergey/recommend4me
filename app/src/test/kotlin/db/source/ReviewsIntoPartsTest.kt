@@ -39,13 +39,13 @@ class ReviewsIntoPartsTest {
         val posted = Instant.parse("2026-01-02T03:04:05Z")
         val vector = Vectors.unit(FloatArray(DIM) { it + 1f })
         oldStore(folder, posted, vector)
-        PartStore(folder).use { parts ->
+        PartStore(folder, whenAsked = false).use { parts ->
             val store = parts.reviews
             val code =
                 listOf(
                     V53__texts_not_encoded_dropped(parts, emptySet()),
-                    V58__reviews_out_of_database(store),
-                    V60__reviews_into_parts(store, folder),
+                    V58__reviews_out_of_database(lazyOf(store)),
+                    V60__reviews_into_parts(lazyOf(store), folder),
                 )
             Database("test/source", file, "source", code = code).close()
             val reviews = ReviewRepository(store)

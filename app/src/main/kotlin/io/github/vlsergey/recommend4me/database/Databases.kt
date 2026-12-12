@@ -52,6 +52,7 @@ import io.github.vlsergey.recommend4me.universe.UniverseFacets
 import org.jooq.DSLContext
 import org.springframework.beans.factory.DisposableBean
 import org.springframework.beans.factory.ObjectProvider
+import org.springframework.beans.factory.annotation.Value
 import org.springframework.stereotype.Component
 
 /**
@@ -74,8 +75,8 @@ class TypeDatabases(
 
 /**
  * Every database file of every source and content type, and of every plugin that keeps one of its own
- * ([PluginDatabases]), opened and migrated on start and held open until the end: an open file is a pool of connections,
- * not a copy of its data.
+ * ([PluginDatabases]), opened and migrated on start — in the tests as they are first asked of — and held open until the
+ * end: an open file is a pool of connections, not a copy of its data.
  */
 @Component
 class Databases(
@@ -83,6 +84,11 @@ class Databases(
     plugins: Plugins,
     pluginDatabases: ObjectProvider<PluginDatabase>,
     private val tasks: Tasks,
+    /**
+     * The files of the sources, of the content types and of the plugins opened as they are first asked of, not on
+     * start: the tests' (owner, 2026-12-12), of 35 sites and a dozen types of which a scenario reads one or two.
+     */
+    @Value("\${recommend4me.databases.when-asked:false}") whenAsked: Boolean,
 ) : DisposableBean, PluginDatabases {
 
     /**
@@ -203,6 +209,7 @@ class Databases(
                     DataFolder.database(folder.root, d.name),
                     d.name,
                     code = d.migrations.map { PluginCodeMigration(it, dictionaries.dsl, folder.root) },
+                    whenAsked = whenAsked,
                 )
         }
 
@@ -210,7 +217,7 @@ class Databases(
         plugins.sources.associate { s ->
             val dir = folder.source(s.id)
             // Opened before the source's file: its migrations move the texts, the reviews and the pages into it
-            val parts = PartStore(dir)
+            val parts = PartStore(dir, whenAsked)
             s.id to
                 SourceDatabases(
                     // The pages of a source's file H2 keeps: every pass reads its vectors whole
@@ -227,11 +234,12 @@ class Databases(
                                     V26__item_text_size_filled(parts),
                                     V28__item_text_classes_filled(parts),
                                     V53__texts_not_encoded_dropped(parts, TextVectors.blocks(s.id, s.schema).keys),
-                                    V58__reviews_out_of_database(parts.reviews),
-                                    V60__reviews_into_parts(parts.reviews, dir),
-                                    V61__pages_out_of_database(parts.pages),
+                                    V58__reviews_out_of_database(lazy { parts.reviews }),
+                                    V60__reviews_into_parts(lazy { parts.reviews }, dir),
+                                    V61__pages_out_of_database(lazy { parts.pages }),
                                     V65__title_vectors_dropped(parts, TextVectors.blocks(s.id, s.schema).keys),
                                 ),
+                            whenAsked = whenAsked,
                         ),
                     corrections =
                         Database(
@@ -239,8 +247,9 @@ class Databases(
                             dir.resolve("corrections"),
                             "corrections",
                             placeholders = mapOf("source" to s.id),
+                            whenAsked = whenAsked,
                         ),
-                    ratings = Database("${s.id}/ratings", dir.resolve("ratings"), "ratings"),
+                    ratings = Database("${s.id}/ratings", dir.resolve("ratings"), "ratings", whenAsked = whenAsked),
                     parts = parts,
                 )
         }
@@ -255,6 +264,7 @@ class Databases(
                             folder.type(t.id).resolve("model"),
                             "model",
                             cacheMegabytes = MODEL_CACHE_MB,
+                            whenAsked = whenAsked,
                         ),
                     workDuplicates =
                         DuckDatabase(
@@ -262,6 +272,7 @@ class Databases(
                             folder.type(t.id).resolve("work_duplicates.duckdb"),
                             "duplicate/store.sql",
                             DUPLICATES_MEMORY,
+                            whenAsked = whenAsked,
                         ),
                     authorDuplicates =
                         DuckDatabase(
@@ -269,8 +280,9 @@ class Databases(
                             folder.type(t.id).resolve("authors_duplicates.duckdb"),
                             "author/store.sql",
                             AUTHOR_DUPLICATES_MEMORY,
+                            whenAsked = whenAsked,
                         ),
-                    manners = MannerTops(folder.type(t.id)),
+                    manners = MannerTops(folder.type(t.id), whenAsked),
                 )
         }
 

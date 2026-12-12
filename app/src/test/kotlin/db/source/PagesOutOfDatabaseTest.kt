@@ -34,13 +34,13 @@ class PagesOutOfDatabaseTest {
                     }
                 }
         }
-        PartStore(folder).use { parts ->
+        PartStore(folder, whenAsked = false).use { parts ->
             val code =
                 listOf(
                     V53__texts_not_encoded_dropped(parts, emptySet()),
-                    V58__reviews_out_of_database(parts.reviews),
-                    V60__reviews_into_parts(parts.reviews, folder),
-                    V61__pages_out_of_database(parts.pages),
+                    V58__reviews_out_of_database(lazyOf(parts.reviews)),
+                    V60__reviews_into_parts(lazyOf(parts.reviews), folder),
+                    V61__pages_out_of_database(lazyOf(parts.pages)),
                 )
             Database("test/source", file, "source", code = code).use { db ->
                 PAGES.forEach { (address, html) -> assertEquals(html, parts.pages.of(address)) }

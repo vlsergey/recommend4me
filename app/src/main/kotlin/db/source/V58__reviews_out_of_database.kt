@@ -33,7 +33,10 @@ private class KeptReview(val itemId: Long, val reviewId: String)
  * of the application's own code, given the store it writes to ([io.github.vlsergey.recommend4me.database.Database]).
  */
 @Suppress("ClassName")
-class V58__reviews_out_of_database(private val store: ReviewStore) : BaseJavaMigration() {
+class V58__reviews_out_of_database(private val stored: Lazy<ReviewStore>) : BaseJavaMigration() {
+    /** The store, opened as the migration runs: a file of no reviews to move opens it not at its start. */
+    private val store
+        get() = stored.value
 
     override fun canExecuteInTransaction() = false
 

@@ -46,7 +46,7 @@ class ItemTextCountsOfWholeWorksTest {
                 s.execute("INSERT INTO part (item_id, part_id, position, taken_off_at) VALUES ($whole, 'c0', 2, NOW())")
             }
         }
-        PartStore(folder).use { store ->
+        PartStore(folder, whenAsked = false).use { store ->
             Database("test/source", file, "source").use { db ->
                 val whole = db.dsl.fetchValue("SELECT internal_id FROM item WHERE site_id = 'whole'") as Long
                 val partial = db.dsl.fetchValue("SELECT internal_id FROM item WHERE site_id = 'partial'") as Long

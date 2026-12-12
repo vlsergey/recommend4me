@@ -7,6 +7,7 @@ import java.nio.file.Files
 import java.nio.file.Path
 import java.sql.DriverManager
 import java.util.concurrent.TimeUnit
+import javax.sql.DataSource
 import org.flywaydb.core.Flyway
 import org.flywaydb.core.api.MigrationVersion
 import org.flywaydb.core.api.migration.JavaMigration
@@ -45,7 +46,7 @@ class Database(
      * pass reads whole: a second reading of fanfics.me's 416 MB of the texts' vectors 70-95 ms with a cache of a
      * gigabyte, 300 without (the user, 2026-11-07: the database's cache, not one of ours).
      */
-    cacheMegabytes: Int? = null,
+    private val cacheMegabytes: Int? = null,
     /**
      * The application's migrations of the file written in code and given what they need — a store outside the file they
      * move data into — numbered among those of its [kind].
@@ -56,16 +57,32 @@ class Database(
      * test of the schemas makes it to compare.
      */
     bySchema: Boolean = true,
+    /**
+     * Opened when a connection is first asked of it, not at once: the files of the tests' application, of 35 sites
+     * every scenario of which reads one or two (owner, 2026-12-12: "a lazy mode, specially for the tests").
+     */
+    whenAsked: Boolean = false,
     /** Done with the file as it is, before its migrations: what a migration drops copied elsewhere first. */
     beforeMigrations: (DSLContext) -> Unit = {},
 ) : AutoCloseable {
 
-    init {
-        // Before the pool, which opens the file at once
+    /**
+     * The pool of the file's connections, the file opened — written anew first where it is mostly unused, then
+     * migrated: at once, or as a connection is first asked of it ([whenAsked]).
+     */
+    private val opened: Lazy<HikariDataSource> = lazy {
         rewriteIfWasted(name, file)
+        newPool().also { pool ->
+            beforeMigrations(DSL.using(InlineBlobs(lazyOf(pool)), SQLDialect.H2))
+            migrated(pool, kind, pluginMigrations, classLoader, bySchema)
+        }
     }
 
-    private val pool =
+    /** The pool of the file's connections, the file opened if it was not. */
+    private val pool: HikariDataSource
+        get() = opened.value
+
+    private fun newPool() =
         HikariDataSource(
             HikariConfig().apply {
                 // A writer waits for a row another transaction holds up to 10 s (2 s by default). The file
@@ -76,7 +93,7 @@ class Database(
                     "jdbc:h2:file:${RequestsFirst.url(file.toAbsolutePath().toString().replace('\\', '/'))}" +
                         ";DB_CLOSE_ON_EXIT=FALSE;LOCK_TIMEOUT=10000;COMPRESS=TRUE" +
                         ";MAX_COMPACT_TIME=$CLOSE_COMPACT_MS" +
-                        (cacheMegabytes?.let { ";CACHE_SIZE=${it * 1024}" } ?: "")
+                        (cacheMegabytes?.let { ";CACHE_SIZE=${it * KILOBYTES}" } ?: "")
                 username = "sa"
                 password = ""
                 poolName = name
@@ -90,16 +107,27 @@ class Database(
             }
         )
 
-    /** Its bytes written as bytes, not as temporary LOBs ([InlineBlobs]). */
-    val dsl: DSLContext = DSL.using(InlineBlobs(pool), SQLDialect.H2)
+    /** Its bytes written as bytes, not as temporary LOBs ([InlineBlobs]); the file opened as it is first asked of. */
+    val dsl: DSLContext = DSL.using(InlineBlobs(opened), SQLDialect.H2)
 
     init {
-        beforeMigrations(dsl)
+        if (!whenAsked) opened.value
+    }
+
+    /** The file of [pool] made by its schemas, or brought by its migrations to what they make. */
+    private fun migrated(
+        pool: DataSource,
+        kind: String,
+        pluginMigrations: List<String>,
+        classLoader: ClassLoader,
+        bySchema: Boolean,
+    ) {
         val own = listOf("classpath:db/$kind")
-        val fresh = bySchema && Schema.empty(dsl)
-        if (!(fresh && made(kind, classLoader))) migrate(own, "flyway_schema_history", classLoader, shared = false)
-        if (pluginMigrations.isNotEmpty() && !(fresh && pluginsMade(pluginMigrations, classLoader)))
-            migrate(pluginMigrations, PLUGIN_HISTORY, classLoader, shared = true)
+        val fresh = bySchema && Schema.empty(DSL.using(pool, SQLDialect.H2))
+        if (!(fresh && made(pool, kind, classLoader)))
+            migrate(pool, own, "flyway_schema_history", classLoader, shared = false)
+        if (pluginMigrations.isNotEmpty() && !(fresh && pluginsMade(pool, pluginMigrations, classLoader)))
+            migrate(pool, pluginMigrations, PLUGIN_HISTORY, classLoader, shared = true)
     }
 
     /**
@@ -109,7 +137,7 @@ class Database(
      * never runs on a new one (2026-11-30: f95zone's V2, of a column the application no longer has, failed every new
      * file of it). False where a plugin has no schema: its migrations run as before.
      */
-    private fun pluginsMade(locations: List<String>, classLoader: ClassLoader): Boolean {
+    private fun pluginsMade(pool: DataSource, locations: List<String>, classLoader: ClassLoader): Boolean {
         val scripts = locations.map {
             val name = it.substringAfterLast('/')
             name to (classLoader.getResource("schema/$name.sql")?.readText() ?: return false)
@@ -133,7 +161,7 @@ class Database(
      * version the schema names ([Schema.history]), with no Flyway: those to come are applied as to any file. False of a
      * kind of no schema.
      */
-    private fun made(kind: String, classLoader: ClassLoader): Boolean {
+    private fun made(pool: DataSource, kind: String, classLoader: ClassLoader): Boolean {
         val script = Schema.of(kind, classLoader, placeholders) ?: return false
         val version = Schema.versionOf(script) ?: error("schema/$kind.sql names no version")
         Schema.run(pool, script + "\n" + Schema.history("flyway_schema_history", version, "schema/$kind.sql"))
@@ -147,18 +175,25 @@ class Database(
      * so that their first migration is applied too.
      */
     private fun migrate(
+        pool: DataSource,
         locations: List<String>,
         table: String,
         classLoader: ClassLoader,
         shared: Boolean,
     ) {
-        val result = flyway(locations, table, classLoader, shared).baselineVersion("0").load().migrate()
+        val result = flyway(pool, locations, table, classLoader, shared).baselineVersion("0").load().migrate()
         if (result.migrationsExecuted > 0)
             log.info("{}: {} migrations of {} applied", name, result.migrationsExecuted, locations)
     }
 
     /** Flyway of the migrations of [locations] with their own history [table], as [migrate] tells. */
-    private fun flyway(locations: List<String>, table: String, classLoader: ClassLoader, shared: Boolean) =
+    private fun flyway(
+        pool: DataSource,
+        locations: List<String>,
+        table: String,
+        classLoader: ClassLoader,
+        shared: Boolean,
+    ) =
         Flyway.configure(classLoader)
             .dataSource(pool)
             .placeholders(if (shared) emptyMap() else placeholders)
@@ -169,11 +204,14 @@ class Database(
 
     /** The file's size and the share of it used, in per cent, as H2 counts them now. */
     fun usage(): Triple<Long, Int, Int>? =
-        pool.connection.use { c ->
-            val mv =
-                (c.unwrap(JdbcConnection::class.java).session as? SessionLocal)?.database?.store?.mvStore ?: return null
-            Triple(mv.fileStore.size(), mv.fillRate, mv.fileStore.chunksFillRate)
-        }
+        if (!opened.isInitialized()) null
+        else
+            pool.connection.use { c ->
+                val mv =
+                    (c.unwrap(JdbcConnection::class.java).session as? SessionLocal)?.database?.store?.mvStore
+                        ?: return null
+                Triple(mv.fileStore.size(), mv.fillRate, mv.fileStore.chunksFillRate)
+            }
 
     /**
      * COMPACTS THE FILE WHILE IT IS OPEN, for at most [maxMillis]: H2 writes every change at the end of its file and
@@ -186,28 +224,30 @@ class Database(
      * closing alone.
      */
     fun compact(maxMillis: Int): Pair<Long, Long>? =
-        pool.connection.use { c ->
-            val session = c.unwrap(JdbcConnection::class.java).session as? SessionLocal ?: return null
-            val store = session.database.store ?: return null
-            val mv = store.mvStore
-            val before = mv.fileStore.size()
-            // The file's blocks in use, and the live pages within the chunks in them: either low, much to give back
-            if (before < MIN_COMPACT_SIZE || minOf(mv.fillRate, mv.fileStore.chunksFillRate) >= FILL_TO_COMPACT)
-                return null
-            val retention = mv.retentionTime
-            val until = System.nanoTime() + maxMillis * 1_000_000L
-            try {
-                // The chunks mostly unused written anew, their pages together
-                store.compactFile(maxMillis)
-                // And the chunks after the first free space moved into it, the file cut short: H2 does it
-                // after the rewriting alone — a file of full chunks with holes between them, a file written
-                // all day, never shrinks so — and at its closing; here a part at a time, while it shrinks
-                moveChunksTogether(mv, until)
-            } finally {
-                mv.retentionTime = retention
+        if (!opened.isInitialized()) null
+        else
+            pool.connection.use { c ->
+                val session = c.unwrap(JdbcConnection::class.java).session as? SessionLocal ?: return null
+                val store = session.database.store ?: return null
+                val mv = store.mvStore
+                val before = mv.fileStore.size()
+                // The file's blocks in use, and the live pages within the chunks in them: either low, much to give back
+                if (before < MIN_COMPACT_SIZE || minOf(mv.fillRate, mv.fileStore.chunksFillRate) >= FILL_TO_COMPACT)
+                    return null
+                val retention = mv.retentionTime
+                val until = System.nanoTime() + maxMillis * 1_000_000L
+                try {
+                    // The chunks mostly unused written anew, their pages together
+                    store.compactFile(maxMillis)
+                    // And the chunks after the first free space moved into it, the file cut short: H2 does it
+                    // after the rewriting alone — a file of full chunks with holes between them, a file written
+                    // all day, never shrinks so — and at its closing; here a part at a time, while it shrinks
+                    moveChunksTogether(mv, until)
+                } finally {
+                    mv.retentionTime = retention
+                }
+                before to mv.fileStore.size()
             }
-            before to mv.fileStore.size()
-        }
 
     /**
      * Moves the chunks after the first free space of [mv]'s file into it and cuts the file short, [MOVE_BYTES] at a
@@ -227,9 +267,14 @@ class Database(
         }
     }
 
-    override fun close() = pool.close()
+    override fun close() {
+        if (opened.isInitialized()) pool.close()
+    }
 
     companion object {
+        /** The kilobytes of a megabyte: H2 is told the size of its cache in kilobytes. */
+        private const val KILOBYTES = 1024
+
         /**
          * A FILE MOSTLY UNUSED WRITTEN ANEW before it is opened: its live pages copied into a new file that takes its
          * place (H2's own [MVStore.compact], telling the log how far it is: [TellingFileStore]) — when it is of

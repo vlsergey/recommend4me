@@ -62,7 +62,7 @@ class SchemaTest {
             .use { Schema.versionLine(lastVersion(it.dsl, "flyway_schema_history")) + script(it.dsl) }
 
     /** The store of the texts the migration of the source's texts moves them into: one, opened once. */
-    private val parts by lazy { PartStore(folder.resolve("parts")) }
+    private val parts by lazy { PartStore(folder.resolve("parts"), whenAsked = false) }
 
     @AfterEach fun close() = parts.close()
 

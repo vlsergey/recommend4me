@@ -49,7 +49,8 @@ internal class ItemFacetColumns(private val db: DSLContext, keys: Collection<Str
         fun key(stored: String): String = if (flag) FLAG.entries.first { it.value == stored }.key else stored
     }
 
-    private val columns: Map<String, Column> = columnsOf(db, keys)
+    /** The column of every facet of one value, by its key: read of the file as it is first used. */
+    private val columns: Map<String, Column> by lazy { columnsOf(db, keys) }
 
     /** Whether the facet's values are a column of the item's row. */
     fun has(facet: String): Boolean = facet in columns
@@ -143,7 +144,7 @@ internal class ItemFacetColumns(private val db: DSLContext, keys: Collection<Str
 
         /**
          * The column of every facet of [keys] the item's row has, with the values its `ENUM` lists; one the source's
-         * migrations did not make fails, as the source's file is opened.
+         * migrations did not make fails, as the source's file is first read.
          */
         fun columnsOf(db: DSLContext, keys: Collection<String>): Map<String, Column> {
             if (keys.isEmpty()) return emptyMap()

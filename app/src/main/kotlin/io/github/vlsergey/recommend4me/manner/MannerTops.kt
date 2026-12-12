@@ -20,8 +20,10 @@ import org.rocksdb.UInt64AddOperator
  * - of a language, the hash of a word → its count over the tops of the language's items ([languages]), added to and
  *   taken from by RocksDB's own addition as an item's top changes, nothing read; and the top of the language made of
  *   them.
+ *
+ * Opened at once, or — [whenAsked], the tests' types, most of which a scenario never reads — as it is first used.
  */
-class MannerTops(folder: Path) : AutoCloseable {
+class MannerTops(private val folder: Path, whenAsked: Boolean) : AutoCloseable {
     private val handles = ArrayList<ColumnFamilyHandle>()
     private val adding = UInt64AddOperator()
     private val options = DBOptions().setCreateIfMissing(true).setCreateMissingColumnFamilies(true)
@@ -32,31 +34,34 @@ class MannerTops(folder: Path) : AutoCloseable {
     private val topOptions = ColumnFamilyOptions().setCompressionType(CompressionType.ZSTD_COMPRESSION)
     private val countOptions =
         ColumnFamilyOptions().setMergeOperator(adding).setCompressionType(CompressionType.ZSTD_COMPRESSION)
-    private val db: RocksDB
+    private val opened = lazy {
+        RocksDB.open(
+            options,
+            Files.createDirectories(folder.resolve(FOLDER)).toString(),
+            listOf(
+                ColumnFamilyDescriptor(RocksDB.DEFAULT_COLUMN_FAMILY, defaults),
+                ColumnFamilyDescriptor(ITEM_FAMILY.toByteArray(), topOptions),
+                ColumnFamilyDescriptor(LANGUAGE_FAMILY.toByteArray(), countOptions),
+            ),
+            handles,
+        )
+    }
 
     init {
-        db =
-            RocksDB.open(
-                options,
-                Files.createDirectories(folder.resolve(FOLDER)).toString(),
-                listOf(
-                    ColumnFamilyDescriptor(RocksDB.DEFAULT_COLUMN_FAMILY, defaults),
-                    ColumnFamilyDescriptor(ITEM_FAMILY.toByteArray(), topOptions),
-                    ColumnFamilyDescriptor(LANGUAGE_FAMILY.toByteArray(), countOptions),
-                ),
-                handles,
-            )
+        if (!whenAsked) opened.value
     }
 
     /** The counts of the words of every language, and the top of each made of them. */
-    val languages = LanguageTops(db, handles[2])
+    val languages by lazy { LanguageTops(opened.value, handles[2]) }
 
     /** The tops of the sites' items, each with its language. */
-    val items = ItemTops(db, handles[1], languages)
+    val items by lazy { ItemTops(opened.value, handles[1], languages) }
 
     override fun close() {
-        handles.forEach(ColumnFamilyHandle::close)
-        db.close()
+        if (opened.isInitialized()) {
+            handles.forEach(ColumnFamilyHandle::close)
+            opened.value.close()
+        }
         listOf(options, defaults, topOptions, countOptions).forEach { it.close() }
         adding.close()
     }
