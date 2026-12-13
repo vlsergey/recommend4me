@@ -43,7 +43,7 @@ internal interface ItemProducts : AutoCloseable {
             uT: Floats,
             duT: Floats,
             gA: Floats,
-            weights: WeightsOnCard? = null,
+            weights: WeightsOnCard?,
         ): ItemProducts =
             card?.let { c ->
                 FeatureKernels.of(c)?.let { kernels ->
@@ -250,7 +250,7 @@ internal class ProductsOnCard(
             c: Cublas,
             kernels: CudaKernels,
             host: HostSides,
-            weights: WeightsOnCard? = null,
+            weights: WeightsOnCard?,
         ): ProductsOnCard? {
             // A block of the card's memory of the portion, the application's rows in blocks of their own
             val dx = p.design.itemWidth

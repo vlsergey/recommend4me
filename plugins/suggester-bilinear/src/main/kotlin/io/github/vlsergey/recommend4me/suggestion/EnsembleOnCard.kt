@@ -27,7 +27,7 @@ internal class EnsembleOnCard(
      * ([WeightsOnCard]): the products read and write them here, and no step sends them or takes them back. The other
      * four pieces of a point go on as they were — thousands of numbers, sent at a step.
      */
-    private val weightsKept: Boolean = false,
+    private val weightsKept: Boolean,
 ) {
     /** The point and the gradient of every slot on the card: where the search keeps them too ([SearchOnCard]). */
     val slots = pairs.slots(onCard.aT, onCard.gA)
