@@ -43,7 +43,7 @@ class WeightsOnCardTest {
             weights.send(onCard.aT)
             // A loss of every model but the last, which is past where the function is: it moves in neither
             val losses = FloatArray(count) { if (it == count - 1) Float.NaN else 1f }
-            val here = Adam(inMemory)
+            val here = Adam(inMemory, null)
             val there = Adam(onCard, weights)
             repeat(STEPS) { step ->
                 val slopes = FloatArray(count * numbers) { random.nextFloat() - HALF }

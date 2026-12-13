@@ -19,7 +19,7 @@ internal class Adam(
      * languages they are 145 million numbers of forty models, and the processor's memory's band was what every step
      * waited for. The other pieces of a point are moved here whatever this is.
      */
-    private val onCard: WeightsOnCard? = null,
+    private val onCard: WeightsOnCard?,
 ) {
     /** The pieces of a point this moves: every one, or every one but the weights of the items' features. */
     private val pieces = (if (onCard == null) 0 else 1) until at.point.size
