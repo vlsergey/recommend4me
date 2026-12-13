@@ -101,15 +101,18 @@ class NamedValues(private val stores: Stores, private val tasks: Tasks) {
             .associateWith { owners.getValue(it) }
     }
 
-    /** The names of the [keys] of the facet given those keys on every item, as they are now. */
+    /**
+     * The names of the [keys] of the facet given those keys on every item, as they are now: every name of the portion
+     * keyed in one transaction and told once, the accounts by the names then gone in one more — a value at a time, each
+     * told as written, every listener of the writing read the works again of each, and an author's portion held the
+     * site's database two minutes (2026-12-13: 255 works of ficbook in 117 s, the pages of the tags slowed meanwhile).
+     */
     private fun keyed(s: SourceStore, facet: String, prefix: String, keys: Set<String>) {
-        val moved =
-            owners(s, facet, prefix, keys).entries.sumOf { (name, key) ->
-                s.items.rekey(facet, prefix + name, key).size.also {
-                    // Its works the own key's, the account by the name is that account: gone, one account of the site
-                    s.authors.named(s.id, prefix + name, key)
-                }
-            }
+        val owners = owners(s, facet, prefix, keys).mapKeys { prefix + it.key }
+        if (owners.isEmpty()) return
+        val moved = s.items.rekey(facet, owners).size
+        // Its works the own key's, the account by the name is that account: gone, one account of the site
+        s.authors.named(s.id, owners)
         if (moved > 0) log.info("{}: {} values of {} given by their names keyed so", s.id, moved, facet)
     }
 

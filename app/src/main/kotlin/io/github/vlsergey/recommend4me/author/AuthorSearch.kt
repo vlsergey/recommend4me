@@ -210,12 +210,9 @@ class AuthorSearch(
                 ownOf[id].orEmpty().filter { names[it]?.trim() == name }.singleOrNull()?.let { key to it }
             }
             val given = s.items.given(facet.key, ofName.map { it.first }).toSet()
-            ofName.forEach { (key, ownKey) ->
-                if (key !in given) {
-                    s.authors.named(s.id, key, ownKey)
-                    folded++
-                }
-            }
+            val gone = ofName.filter { it.first !in given }.toMap()
+            if (gone.isNotEmpty()) s.authors.named(s.id, gone)
+            folded += gone.size
         }
         return folded
     }
