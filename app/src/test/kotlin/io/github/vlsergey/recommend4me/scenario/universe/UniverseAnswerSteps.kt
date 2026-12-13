@@ -34,7 +34,7 @@ class UniverseAnswerSteps(
     @Then("answering on the universe of the work {string} of {string} as on any field is refused, {string} too")
     fun refusedAsAnyField(work: String, source: String, name: String) {
         val id = stores.workOf(source, work)
-        val shown = items.getItem(source, id).body!!.allFacets.single { it.facet == UniverseFacets.UNIVERSE }
+        val shown = items.getItemFacets(source, id).body!!.single { it.facet == UniverseFacets.UNIVERSE }
         val key = assertNotNull(shown.propertyValues.firstOrNull { it.name == name }, "$name of $shown").key
         val answers =
             listOf(

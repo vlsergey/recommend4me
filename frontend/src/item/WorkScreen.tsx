@@ -11,6 +11,7 @@ import {
   type Grade,
   type ItemDetails,
   type ItemFacet,
+  type ItemPrediction,
   type ItemRef,
   type ItemSummary,
   type SearchFit,
@@ -44,7 +45,7 @@ import { itemHref, readItemHash, writeItemHash } from "./itemHash";
 import { ItemNumbers } from "./ItemNumbers";
 import { ItemTexts } from "./ItemTexts";
 import { ITEMS, itemKey } from "./lists";
-import { workQuery } from "./workRead";
+import { facetsQuery, predictionQuery, workQuery } from "./workRead";
 import { Cover, InterestButtons, RatingButtons, ScoreBadge, SearchMatchLine, SignalBadges, shownScore } from "./pieces";
 import { WorkSeries } from "@/series/WorkSeries";
 import { RelatedWorks } from "./RelatedWorks";
@@ -99,7 +100,13 @@ export function WorkScreen({
   const [read, setRead] = useState<ItemRef>(ref);
   // Read so that an answer given meanwhile is never shown undone ([readWork])
   const details = useQuery(workQuery(queryClient, ref));
-  const other = useQuery({ ...workQuery(queryClient, read), enabled: !sameItem(read, ref), placeholderData: keepPreviousData });
+  // What the models make of the work, each read apart from it and shown as it comes: the work is shown at once
+  const facetsRead = useQuery(facetsQuery(queryClient, ref));
+  const made = useQuery(predictionQuery(queryClient, ref));
+  const same = sameItem(read, ref);
+  const other = useQuery({ ...workQuery(queryClient, read), enabled: !same, placeholderData: keepPreviousData });
+  const otherFacets = useQuery({ ...facetsQuery(queryClient, read), enabled: !same, placeholderData: keepPreviousData });
+  const otherMade = useQuery({ ...predictionQuery(queryClient, read), enabled: !same, placeholderData: keepPreviousData });
   const corrections = useCorrections(ref, type.id);
   // A phone opens on the work while it is to be read, on the answers once graded
   const [page, setPage] = useState<"answers" | "work">(summary.grade ? "answers" : "work");
@@ -108,14 +115,16 @@ export function WorkScreen({
   const [asked, setAsked] = useState<AskedValue | null>(null);
   const [revealed, setRevealed] = useState<string>();
   const d = details.data;
-  const reading = sameItem(read, ref) ? d : other.data;
+  const all = facetsRead.data;
+  const reading = same ? d : other.data;
   const shown = d?.summary ?? summary;
   const source = useSource(shown.source)?.source ?? listedSource;
   const leftSource = useSource(read.source)?.source ?? source;
-  // Of a card of the list whose facets are not read yet ([CardPart]), none till the work is read
-  const facets = d?.allFacets ?? summary.facets ?? [];
-  const tagFacet = d?.allFacets.find((f) => f.tags && f.editable)?.facet;
-  const toAnswer = (d?.allFacets.filter((f) => f.editable).flatMap((f) => f.values) ?? []).filter((v) => !decided(v) && !v.offered && !v.implied).length;
+  // Till the facets are made, those of the card as the list keeps them; of a card whose facets are not read yet
+  // ([CardPart]), none till the work is read
+  const facets = all ?? d?.summary.facets ?? summary.facets ?? [];
+  const tagFacet = all?.find((f) => f.tags && f.editable)?.facet;
+  const toAnswer = (all?.filter((f) => f.editable).flatMap((f) => f.values) ?? []).filter((v) => !decided(v) && !v.offered && !v.implied).length;
   // The grade as the work has it, the list's being gone once it leaves the list; while it is read, as the press gave it
   const graded = details.isFetching ? summary : shown;
   const grade = graded.grade as Grade | undefined;
@@ -141,9 +150,9 @@ export function WorkScreen({
         setView("evidence");
         setPage("work");
       },
-      evidenceBody: (value: AskedValue) => <EvidenceBody type={type} item={ref} asked={value} facets={d?.allFacets ?? []} corrections={corrections} />,
+      evidenceBody: (value: AskedValue) => <EvidenceBody type={type} item={ref} asked={value} facets={all ?? []} corrections={corrections} />,
     }),
-    [ref, revealed, type, d?.allFacets, d?.sites],
+    [ref, revealed, type, all, d?.sites],
   );
 
   /** The value of a feature among the answers, if it is there to be led to. */
@@ -152,7 +161,7 @@ export function WorkScreen({
     if (!found) return undefined;
     const facet = source.facets.find((f) => f.id === found[1])?.key;
     const key = found[2];
-    if (!facet || !d?.allFacets.find((f) => f.facet === facet)?.values.some((v) => v.key === key)) return undefined;
+    if (!facet || !all?.find((f) => f.facet === facet)?.values.some((v) => v.key === key)) return undefined;
     return () => {
       setRevealed(chipKey(facet, key));
       setPage("answers");
@@ -267,6 +276,8 @@ export function WorkScreen({
               type={type}
               source={leftSource}
               details={reading}
+              facets={same ? all : otherFacets.data}
+              made={same ? made.data : otherMade.data}
               sites={d?.sites ?? reading.sites}
               listed={summary}
               corrections={corrections}
@@ -289,12 +300,14 @@ export function WorkScreen({
           )}
         </section>
         <section className={cn("min-h-0 min-w-0 overflow-y-auto p-3", page === "answers" ? "block" : "hidden min-[56rem]:block")}>
-          {details.isLoading ? (
+          {details.isLoading || facetsRead.isLoading ? (
             <Loading />
-          ) : d ? (
+          ) : d && all ? (
             <Part title={t("ItemDialog.facets")}>
-              <WorkForm type={type} source={source} details={d} item={ref} corrections={corrections} />
+              <WorkForm type={type} source={source} details={d} facets={all} item={ref} corrections={corrections} />
             </Part>
+          ) : facetsRead.isError ? (
+            <div className="p-4 text-destructive">{t("ItemDialog.detailsFailed")}</div>
           ) : null}
         </section>
       </div>
@@ -383,6 +396,8 @@ function LeftPage({
   type,
   source,
   details: d,
+  facets,
+  made,
   sites,
   listed,
   corrections,
@@ -400,6 +415,10 @@ function LeftPage({
   type: ContentTypeInfo;
   source: SourceInfo;
   details: ItemDetails;
+  /** The facets of the item read, made by their models: none till they come. */
+  facets: ItemFacet[] | undefined;
+  /** What the model of the grades makes of the item read: none till it comes. */
+  made: ItemPrediction | undefined;
   sites: ItemDetails["sites"];
   /** The work as its list has it: what the search found in it. */
   listed: ItemSummary;
@@ -424,7 +443,11 @@ function LeftPage({
   const rest = sites.find((s) => !sameItem(s, ref));
   // A facet of the site that is no field's source: the rest stand above their fields
   const originals = new Set(source.facets.filter((f) => f.role === "ORIGINAL").map((f) => f.key));
-  const facts = d.allFacets.filter((f) => !f.editable && !originals.has(f.facet));
+  const facts = (facets ?? []).filter((f) => !f.editable && !originals.has(f.facet));
+  // Each with what it moves the prediction by once the model told it
+  const pictures = made?.pictures ?? d.pictures;
+  const reviews = made?.reviews ?? d.reviews;
+  const parts = made?.parts ?? d.parts;
   return (
     <div className="flex flex-col gap-3 p-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -463,10 +486,10 @@ function LeftPage({
           )}
           <SignalBadges source={source} signals={d.summary.signals} />
           {/* What the head folds away on a short screen */}
-          <FactLine source={source} summary={d.summary} facets={d.allFacets} className="hidden text-xs text-muted-foreground [@media(max-height:40rem)]:flex" />
+          <FactLine source={source} summary={d.summary} facets={facets ?? d.summary.facets ?? []} className="hidden text-xs text-muted-foreground [@media(max-height:40rem)]:flex" />
           {source.picturesTell && (
             <Part title={t("ItemDialog.pictures")}>
-              <Pictures item={ref} pictures={d.pictures} explained />
+              <Pictures item={ref} pictures={pictures} explained />
             </Part>
           )}
           <Part title={t("ItemDialog.texts")}>
@@ -492,30 +515,30 @@ function LeftPage({
       )}
       {view === "chapters" && (
         <Part title={partsLabel}>
-          <Parts item={ref} label={partsLabel} parts={d.parts} unfolded />
+          <Parts item={ref} label={partsLabel} parts={parts} unfolded />
         </Part>
       )}
       {view === "reviews" && (
         <>
           <Part title={reviewsLabel}>
-            <Reviews item={ref} label={reviewsLabel} reviews={d.reviews} total={d.reviewCount} explained />
+            <Reviews item={ref} label={reviewsLabel} reviews={reviews} total={d.reviewCount} explained />
           </Part>
           <Part title={t("ItemDialog.similarReviews")}>
-            <ReviewMatches item={ref} matches={d.reviewMatches} />
+            {made ? <ReviewMatches item={ref} matches={made.reviewMatches} /> : <Skeleton className="h-16 w-full" />}
           </Part>
         </>
       )}
       {view === "pictures" && (
         <>
           <Part title={t("ItemDialog.pictures")}>
-            <Pictures item={ref} pictures={d.pictures} large={source.picturesTell} explained />
+            <Pictures item={ref} pictures={pictures} large={source.picturesTell} explained />
           </Part>
           <Part title={t("ItemDialog.similarPictures")}>
-            <PictureMatches item={ref} matches={d.pictureMatches} />
+            {made ? <PictureMatches item={ref} matches={made.pictureMatches} /> : <Skeleton className="h-16 w-full" />}
           </Part>
         </>
       )}
-      {view === "why" && <WhyView type={type} details={d} leadTo={leadTo} />}
+      {view === "why" && <WhyView type={type} details={d} made={made} leadTo={leadTo} />}
       {/* The same work elsewhere as the search of the duplicates offers it, the rest by the address of its page
           (owner, 2026-11-30: "a subtab of possible duplicates, after the sites") */}
       {view === "duplicates" && (
@@ -547,7 +570,7 @@ function LeftPage({
           </div>
         </>
       )}
-      <PluginTabView view={view} item={ref} details={d} />
+      <PluginTabView view={view} item={ref} details={d} facets={facets} />
       {view === "evidence" && asked && (
         <Part title={asked.name}>
           <div className="flex items-center gap-2">
@@ -556,7 +579,7 @@ function LeftPage({
               <XIcon />
             </Button>
           </div>
-          <EvidenceBody type={type} item={ref} asked={asked} facets={d.allFacets} corrections={corrections} />
+          <EvidenceBody type={type} item={ref} asked={asked} facets={facets ?? []} corrections={corrections} />
         </Part>
       )}
     </div>
@@ -564,7 +587,17 @@ function LeftPage({
 }
 
 /** Why the prediction: of a graded work by the model that has not seen it, read for this view alone; the grades given under it. */
-function WhyView({ type, details: d, leadTo }: { type: ContentTypeInfo; details: ItemDetails; leadTo: (feature: FeatureContribution) => (() => void) | undefined }) {
+function WhyView({
+  type,
+  details: d,
+  made,
+  leadTo,
+}: {
+  type: ContentTypeInfo;
+  details: ItemDetails;
+  made: ItemPrediction | undefined;
+  leadTo: (feature: FeatureContribution) => (() => void) | undefined;
+}) {
   const { t } = useTranslation("item");
   const ref = { source: d.summary.source, item: d.summary.item };
   const graded = d.summary.grade != null;
@@ -596,7 +629,7 @@ function WhyView({ type, details: d, leadTo }: { type: ContentTypeInfo; details:
         </Part>
       ) : (
         <Part title={t("ItemDialog.whyPrediction")}>
-          <Explanation groups={d.explanation} unfolded onFeature={leadTo} />
+          {made ? <Explanation groups={made.explanation} unfolded onFeature={leadTo} /> : <Skeleton className="h-16 w-full" />}
         </Part>
       )}
       {d.ratings.length > 0 && (

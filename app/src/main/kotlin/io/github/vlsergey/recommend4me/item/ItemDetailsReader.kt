@@ -24,8 +24,6 @@ import io.github.vlsergey.recommend4me.model.ContributionGroup
 import io.github.vlsergey.recommend4me.model.Details
 import io.github.vlsergey.recommend4me.model.Explanations
 import io.github.vlsergey.recommend4me.model.LabelledContribution
-import io.github.vlsergey.recommend4me.model.ReadWork
-import io.github.vlsergey.recommend4me.model.Scoring
 import io.github.vlsergey.recommend4me.plugin.Plugins
 import io.github.vlsergey.recommend4me.series.SeriesViews
 import io.github.vlsergey.recommend4me.series.seriesFacetOf
@@ -35,10 +33,8 @@ import io.github.vlsergey.recommend4me.source.SourceStore
 import io.github.vlsergey.recommend4me.source.Stores
 import io.github.vlsergey.recommend4me.source.TypeStore
 import io.github.vlsergey.recommend4me.source.downloadsPages
-import io.github.vlsergey.recommend4me.suggestion.FacetSuggestions
 import io.github.vlsergey.recommend4me.suggestion.ModelValues
 import io.github.vlsergey.recommend4me.text.TextForm
-import io.github.vlsergey.recommend4me.textvector.TextVectors
 import io.github.vlsergey.recommend4me.value.ValueKey
 import io.github.vlsergey.recommend4me.work.WorkClusters
 import io.github.vlsergey.recommend4me.work.Works
@@ -115,7 +111,10 @@ private fun numberValues(
     }
 }
 
-/** Everything the dialog of a work shows. */
+/**
+ * THE WORK AS ITS SITES AND THE USER SAY IT, read of the databases alone, no model run: the screen of a work shows it
+ * at once, and what the models make of it — its facets, its prediction — as each is made apart ([ItemModelsReader]).
+ */
 @Component
 class ItemDetailsReader(
     private val stores: Stores,
@@ -124,31 +123,18 @@ class ItemDetailsReader(
     private val values: WorkValueReader,
     private val explanations: Explanations,
     private val works: Works,
-    private val sitesSay: SitesSay,
-    private val lines: WorkLines,
     private val series: SeriesViews,
-    private val texts: TextVectors,
-    private val scoring: Scoring,
+    private val lines: WorkLines,
 ) {
-    /**
-     * The work as the dialog shows it, its chances made now in memory ([FacetSuggestions.chances]): of every item of
-     * the work in one chain a source, for its card and its form alike.
-     */
+    /** The work of [key] as its screen shows it at once: its card as the list shows it, and all the rest of it. */
     fun read(key: ItemKey): ItemDetails? =
         stores.source(key.source)?.let { store ->
             val type = stores.typeOf(key.source)
             val clusters = works.ofKeys(type, listOf(key))
-            // The work the user opens made on the spot, no model touched: its texts' vectors made where there are
-            // none, its chances, its expectation of them (owner, 2026-11-19)
-            texts.encodeOwn(clusters.members(key))
-            val members = values.membersRead(type, clusters.members(key), null)
-            val predicted = scoring.scoreItem(key, ReadWork(clusters.members(key), members.chances))
-            cards
-                .cards(type, listOf(key), clusters = clusters, members = members, predicted = predicted)
-                .firstOrNull()
-                ?.let { summary ->
-                    details(store, type, key, summary, clusters, members)
-                }
+            // The card as the list shows it: the prediction the list keeps, the values it keeps given
+            cards.cards(type, listOf(key), clusters = clusters).firstOrNull()?.let { summary ->
+                details(store, type, key, summary, clusters)
+            }
         }
 
     /**
@@ -163,125 +149,40 @@ class ItemDetailsReader(
         val members = values.membersRead(type, clusters.members(key), null)
         val corrections = store.corrections.facetsOf(key.id)
         val work = values.ofWork(type, clusters, key, store.items.facets(key.id), members.chances[key], read = members)
-        return values.facets(store, work, corrections, namesOf(store, work, corrections)) { true }
+        return values.facets(store, work, corrections, valueNamesOf(store, work, corrections)) { true }
     }
 
-    /**
-     * Everything the dialog shows of the item [key] of the [store], its card [summary] and its work's [members] read.
-     */
+    /** Everything the screen shows at once of the item [key] of the [store], of its card [summary]. */
     private fun details(
         store: SourceStore,
         type: TypeStore,
         key: ItemKey,
         summary: ItemSummary,
         clusters: WorkClusters,
-        members: MembersRead,
     ): ItemDetails {
-        val corrections = store.corrections.facetsOf(key.id)
         val fields = store.corrections.fieldsOf(key.id)
-        val work = values.ofWork(type, clusters, key, store.items.facets(key.id), members.chances[key], read = members)
-        val names = namesOf(store, work, corrections)
-        // What the model of the grades reads of the work, of the chances made of its items already
-        val model = explanations.details(key, ReadWork(clusters.members(key), members.chances))
-        val matches = ItemMatches(stores, type, key)
+        // The item's own values with the user's word on them: whose works the other works of its authors are
+        val authors =
+            Corrected.facets(store.kinds.keysOf(store.items.facets(key.id)), store.corrections.facetsOf(key.id))
+        val newest = explanations.unexplained(key)
         val ownSeries = series.ofWork(type, clusters.members(key))
         return ItemDetails(
             summary = summary,
             titleCorrected = Corrected.TITLE in fields,
-            allFacets =
-                values.facets(
-                    store,
-                    work,
-                    corrections,
-                    names,
-                    sitesSay.of(type, store, clusters.fullestFirst(key)),
-                    empty = { it.editable },
-                    complete = store.corrections.completeSaidBy(key.id),
-                    marks = store.corrections.marks.ofMains(listOf(key.id))[key.id].orEmpty(),
-                ) {
-                    true
-                },
             texts = textValues(store, store.items.texts(key.id, TextForm.ORIGINAL), fields),
             allNumbers = numberValues(store, store.items.numbers(key.id), fields, withSite = false),
-            // Of a graded work, what a model that had not seen it says is read apart (heldOut): it is
-            // fitted for the asking, and every correction would wait a second or more for it
-            explanation = model.explanation.map { it.toApi() },
             ratings = ratings(type, key),
-            reviews = reviews(store, key, model),
+            reviews = reviewsShown(store, key, newest),
             reviewCount = store.reviews.countOf(key.id),
-            pictures = pictures(store, key, model),
-            parts = parts(store, key, model),
-            pictureMatches = matches.pictures(model.pictureMatches),
-            reviewMatches = matches.reviews(model.reviewMatches),
+            pictures = picturesShown(store, key, newest, plugins.imageEncoder()?.id),
+            parts = partsShown(store, key, newest),
             canRefresh = store.source.downloadsPages,
-            related = related(type, store, key, Corrected.facets(work.site, corrections), names, ownSeries),
+            related = related(type, store, key, authors, ownSeries),
             series = ownSeries,
             sites = sites(type, clusters.fullestFirst(key), ownSeries),
             relations = relations(type, clusters.members(key)),
-            // An item of it not judged by the models of the facets yet, its texts waiting to be encoded
         )
     }
-
-    /** The names of every value of every facet the [work] is shown with: the site's, those answered on, the model's. */
-    private fun namesOf(
-        store: SourceStore,
-        work: WorkValues,
-        corrections: List<FacetCorrection>,
-    ): Map<String, Map<ValueKey, String>> =
-        store.schema.facets.associate { def ->
-            def.key to
-                store.namesOfValues(
-                    def.key,
-                    work.site[def.key].orEmpty() +
-                        corrections.filter { it.facet == def.key }.map { it.key } +
-                        ModelValues.named(work.chances?.get(def.key)),
-                )
-        }
-
-    /** The reviews of the item [key], each with what it moves the [model] by and the user's mark of it. */
-    private fun reviews(store: SourceStore, key: ItemKey, model: Details): List<ReviewInfo> {
-        val reviewMarks = store.marks.reviewMarksOf(key.id)
-        return model.reviews.map { (r, influence) ->
-            ReviewInfo(
-                reviewId = r.reviewId,
-                content = r.content,
-                author = r.author,
-                stars = r.stars,
-                postedAt = r.postedAt?.atOffset(ZoneOffset.UTC),
-                influence = influence,
-                mark = reviewMarks[r.reviewId],
-            )
-        }
-    }
-
-    /** The pictures of the item [key], each with what it moves the [model] by and the user's mark of it. */
-    private fun pictures(store: SourceStore, key: ItemKey, model: Details): List<PictureInfo> {
-        val pictureMarks = store.marks.pictureMarksOf(key.id)
-        return store.pictures.ofItem(key.id, plugins.imageEncoder()?.id).map { p ->
-            PictureInfo(
-                position = p.position,
-                hasFull = p.fullFile != null,
-                analyzed = p.analyzed,
-                mark = pictureMarks.firstOrNull { it.position == p.position && it.url == p.url }?.mark,
-                influence = model.pictures[p.position],
-                error = p.error,
-            )
-        }
-    }
-
-    /** The parts of the item [key], each with what its text moves the [model] by. */
-    private fun parts(store: SourceStore, key: ItemKey, model: Details): List<PartInfo> =
-        store.parts.ofItem(key.id).map {
-            PartInfo(
-                it.partId,
-                it.position,
-                it.hasText,
-                it.title,
-                it.publishedAt?.atOffset(ZoneOffset.UTC),
-                model.parts[it.partId],
-                it.takenOffAt?.atOffset(ZoneOffset.UTC),
-            )
-        }
 
     /**
      * What each item of a work says of it, the [members] in their order — the one that says the most first
@@ -378,7 +279,6 @@ class ItemDetailsReader(
         store: SourceStore,
         key: ItemKey,
         values: Map<String, List<ValueKey>>,
-        names: Map<String, Map<ValueKey, String>>,
         series: SeriesDetails?,
     ): List<RelatedWorks> {
         val defs = store.schema.facets.filter { it.role == FacetRole.AUTHOR }
@@ -386,6 +286,7 @@ class ItemDetailsReader(
         val shown = series?.works.orEmpty().filter { it.work.source == store.id }.mapTo(HashSet()) { it.work.item }
         return defs.flatMap { def ->
             val keys = values[def.key].orEmpty()
+            val names = store.namesOfValues(def.key, keys)
             val bySite = store.items.itemsWith(def.key, keys.map { it.text })
             // The user's answers on these values alone: who else the user said is of them, or is not
             val own = store.corrections.onValues.facetsWith(def.key, keys)
@@ -401,7 +302,7 @@ class ItemDetailsReader(
                     lines.of(type, store, ids).values.sortedWith(compareBy(String.CASE_INSENSITIVE_ORDER) { it.title })
                 // A value the user added is named as they wrote it
                 val name =
-                    names[def.key]?.get(value)
+                    names[value]
                         ?: own.firstNotNullOfOrNull { c -> c.name.takeIf { c.key == value && c.added } }
                         ?: value.text
                 RelatedWorks(
@@ -429,3 +330,64 @@ class ItemDetailsReader(
             )
         }
 }
+
+/** The names of every value of every facet the [work] is shown with: the site's, those answered on, the model's. */
+internal fun valueNamesOf(
+    store: SourceStore,
+    work: WorkValues,
+    corrections: List<FacetCorrection>,
+): Map<String, Map<ValueKey, String>> =
+    store.schema.facets.associate { def ->
+        def.key to
+            store.namesOfValues(
+                def.key,
+                work.site[def.key].orEmpty() +
+                    corrections.filter { it.facet == def.key }.map { it.key } +
+                    ModelValues.named(work.chances?.get(def.key)),
+            )
+    }
+
+/** The reviews of the item [key], each with what it moves the [model] by and the user's mark of it. */
+internal fun reviewsShown(store: SourceStore, key: ItemKey, model: Details): List<ReviewInfo> {
+    val reviewMarks = store.marks.reviewMarksOf(key.id)
+    return model.reviews.map { (r, influence) ->
+        ReviewInfo(
+            reviewId = r.reviewId,
+            content = r.content,
+            author = r.author,
+            stars = r.stars,
+            postedAt = r.postedAt?.atOffset(ZoneOffset.UTC),
+            influence = influence,
+            mark = reviewMarks[r.reviewId],
+        )
+    }
+}
+
+/** The pictures of the item [key] of the images' [encoder], each with what it moves the [model] by and its mark. */
+internal fun picturesShown(store: SourceStore, key: ItemKey, model: Details, encoder: String?): List<PictureInfo> {
+    val pictureMarks = store.marks.pictureMarksOf(key.id)
+    return store.pictures.ofItem(key.id, encoder).map { p ->
+        PictureInfo(
+            position = p.position,
+            hasFull = p.fullFile != null,
+            analyzed = p.analyzed,
+            mark = pictureMarks.firstOrNull { it.position == p.position && it.url == p.url }?.mark,
+            influence = model.pictures[p.position],
+            error = p.error,
+        )
+    }
+}
+
+/** The parts of the item [key], each with what its text moves the [model] by. */
+internal fun partsShown(store: SourceStore, key: ItemKey, model: Details): List<PartInfo> =
+    store.parts.ofItem(key.id).map {
+        PartInfo(
+            it.partId,
+            it.position,
+            it.hasText,
+            it.title,
+            it.publishedAt?.atOffset(ZoneOffset.UTC),
+            model.parts[it.partId],
+            it.takenOffAt?.atOffset(ZoneOffset.UTC),
+        )
+    }

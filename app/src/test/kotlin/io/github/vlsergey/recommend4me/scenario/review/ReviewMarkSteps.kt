@@ -42,7 +42,7 @@ class ReviewMarkSteps(
 
     /** The matches of the work's reviews or pictures ([kind], "review" or "picture") with those marked of [marked]. */
     private fun matches(work: String, source: String, kind: String, marked: String): List<Match> {
-        val screen = items.getItem(source, idOf(source, work)).body!!
+        val screen = items.getItemPrediction(source, idOf(source, work)).body!!
         val of = idOf(source, marked)
         return when (kind.removeSuffix("s")) {
             "review" ->

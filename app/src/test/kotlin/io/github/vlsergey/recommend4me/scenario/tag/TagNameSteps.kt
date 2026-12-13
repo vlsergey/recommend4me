@@ -54,8 +54,7 @@ class TagNameSteps(
     /** The tags the work is said to have — added, or confirmed where the model gave them too. */
     @Then("the work {string} of {string} is said to have its tag {string} and the tags named {string}")
     fun said(work: String, source: String, own: String, names: String) {
-        val values =
-            items.getItem(source, idOf(source, work)).body!!.allFacets.single { it.facet == TAGS }.propertyValues
+        val values = items.getItemFacets(source, idOf(source, work)).body!!.single { it.facet == TAGS }.propertyValues
         val yes = values.filter { it.corrected in YES }
         val named = names.split(", ").map { name -> yes.single { it.name.equals(name, ignoreCase = true) }.key }
         assertEquals((named + tagOf(source, own)).toSet(), yes.map { it.key }.toSet())

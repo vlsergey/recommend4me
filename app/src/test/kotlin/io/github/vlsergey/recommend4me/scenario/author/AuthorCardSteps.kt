@@ -91,7 +91,7 @@ class AuthorCardSteps(
     /** The authors the screen of the work shows its site gives it, by their keys. */
     @Then("the work {string} of {string} is by the site's authors {string}")
     fun by(work: String, source: String, keys: String) {
-        val facets = items.getItem(source, idOf(source, work)).body!!.allFacets
+        val facets = items.getItemFacets(source, idOf(source, work)).body!!
         val shown = facets.single { it.facet == Books.AUTHOR.key }.propertyValues.filter { it.inferred != true }
         assertEquals(keys.split(", "), shown.map { it.key }.sorted())
     }

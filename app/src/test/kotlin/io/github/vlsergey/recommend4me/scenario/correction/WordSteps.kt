@@ -16,9 +16,8 @@ class WordSteps(private val stores: Stores, private val items: ItemsController) 
     private fun words(source: String, work: String, facet: String): List<Pair<String, Boolean>> {
         val id = stores.source(source)?.items?.idOf(work) ?: error("$source has no work $work")
         return items
-            .getItem(source, id)
+            .getItemFacets(source, id)
             .body!!
-            .allFacets
             .filter { it.facet == facet }
             .flatMap { it.propertyValues }
             .mapNotNull { v ->

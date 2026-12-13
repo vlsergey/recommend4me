@@ -10,11 +10,12 @@ import {
   type FacetSuggestions,
   type FacetValueInfo,
   type ItemDetails,
+  type ItemFacet,
   type ItemRef,
   type TagByText,
   type TagByTextVerdict,
 } from "@/api/client";
-import { applyDetails, ITEMS, itemKey } from "@/item/lists";
+import { applyDetails, facetsKey, ITEMS } from "@/item/lists";
 import { heldOutLater, heldOutNow } from "@/item/useHeldOut";
 import { answerKept, keptOn, readWork } from "@/item/workRead";
 import { candidatesKey, suggestionsKey } from "@/suggestion/useSuggestions";
@@ -34,7 +35,8 @@ const pending = new Map<string, ReturnType<typeof setTimeout>>();
 
 /**
  * Once no answer on the work has come for [SETTLE_MS]: the counts of the filters, its suggestions
- * and candidates read anew, and the work itself — its chances made of the answers as it is read.
+ * and candidates read anew, and the work itself — its facets, their chances made of the answers, and
+ * its prediction read anew with it ([applyDetails]).
  * The answers are shown meanwhile as kept; nothing is read between answers, and a read an answer
  * came during shows nothing older than the page does ([readWork]).
  */
@@ -67,8 +69,8 @@ export type TagSort = Pick<FacetValueInfo, "group" | "tagUniverses">;
 
 /** What a value answered on is shown by, of what the page shows already: the work's values, its suggestions, its candidates. */
 function shownName(queryClient: QueryClient, item: ItemRef, facet: string, key: string): Shown | undefined {
-  const details = queryClient.getQueryData<ItemDetails>(itemKey(item));
-  const own = details?.allFacets.find((f) => f.facet === facet)?.values.find((v) => v.key === key);
+  const facets = queryClient.getQueryData<ItemFacet[]>(facetsKey(item));
+  const own = facets?.find((f) => f.facet === facet)?.values.find((v) => v.key === key);
   if (own) return { name: own.name, nameKey: own.nameKey, group: own.group, tagUniverses: own.tagUniverses };
   const suggested = queryClient.getQueryData<FacetSuggestions[]>(suggestionsKey(item))?.find((s) => s.facet === facet)?.suggested.find((v) => v.key === key);
   if (suggested) return { name: suggested.name, nameKey: suggested.nameKey };
@@ -93,7 +95,7 @@ const given = (v: FacetValueInfo) => (v.corrected == null && !v.offered && !v.im
  * the user confirmed or a mark of a character brings is marked so — not one the work has of itself — and shown if it
  * was not; an answer carries who gave it and the marks of a character.
  */
-function withAnswers(f: ItemDetails["allFacets"][number], answered: AnsweredFacet, named: (key: string) => Shown | undefined) {
+function withAnswers(f: ItemFacet, answered: AnsweredFacet, named: (key: string) => Shown | undefined) {
   const answers = new Map(answered.answers.map((a) => [a.key, a]));
   const hidden = new Set(answered.hidden);
   const implied = new Map(answered.implied.map((v) => [v.key, v]));
@@ -178,10 +180,10 @@ export function useCorrections(item: ItemRef, typeId: string) {
     return done(await change(), before);
   };
 
-  /** A change of the work as shown, kept: shown now, the work read anew after the quiet. */
-  const shownKept = (change: (d: ItemDetails) => ItemDetails, answeredOn?: { facet: string; keys: Set<string> }) => {
+  /** A change of the work's facets as shown, kept: shown now, the work read anew after the quiet. */
+  const shownKept = (change: (facets: ItemFacet[]) => ItemFacet[], answeredOn?: { facet: string; keys: Set<string> }) => {
     answerKept(item);
-    queryClient.setQueryData<ItemDetails>(itemKey(item), (d) => d && change(d));
+    queryClient.setQueryData<ItemFacet[]>(facetsKey(item), (facets) => facets && change(facets));
     if (answeredOn) queryClient.setQueryData<FacetSuggestions[]>(suggestionsKey(item), (list) => withoutSuggested(list, answeredOn.facet, answeredOn.keys));
     settleLater(queryClient, item, typeId);
   };
@@ -194,13 +196,11 @@ export function useCorrections(item: ItemRef, typeId: string) {
       return { name: name.name ?? shown?.name, nameKey: name.name ? undefined : shown?.nameKey, group: name.group ?? shown?.group, tagUniverses: name.tagUniverses ?? shown?.tagUniverses };
     };
     shownKept(
-      (d) => ({
-        ...d,
-        allFacets: d.allFacets.map((f) => {
+      (facets) =>
+        facets.map((f) => {
           const a = answered.find((x) => x.facet === f.facet);
           return a ? withAnswers(f, a, named(f.facet)) : f;
         }),
-      }),
       answered[0] && { facet: answered[0].facet, keys: new Set(answered[0].answers.map((a) => a.key)) },
     );
   };
@@ -307,7 +307,7 @@ export function useCorrections(item: ItemRef, typeId: string) {
     ignoreTag: async (facet: string, key: string) => {
       unwrap(await api.PUT("/api/tags/ignored", { body: { tag: key, ignored: true } }));
       shownKept(
-        (d) => ({ ...d, allFacets: d.allFacets.map((f) => (f.facet !== facet ? f : { ...f, values: f.values.filter((v) => v.key !== key || v.corrected) })) }),
+        (facets) => facets.map((f) => (f.facet !== facet ? f : { ...f, values: f.values.filter((v) => v.key !== key || v.corrected) })),
         { facet, keys: new Set([key]) },
       );
       // The tags' screens and the counts read anew; the work after the quiet, with every other answer
@@ -321,15 +321,14 @@ export function useCorrections(item: ItemRef, typeId: string) {
           ? await api.PUT("/api/items/{source}/{item}/corrections/complete", { params: { path, query: { facet } } })
           : await api.DELETE("/api/items/{source}/{item}/corrections/complete", { params: { path, query: { facet } } }),
       );
-      shownKept((d) => ({
-        ...d,
-        allFacets: d.allFacets.map((f) =>
+      shownKept((facets) =>
+        facets.map((f) =>
           // Said complete, nothing more is offered; the owner's word, no agent's
           f.facet !== facet
             ? f
             : { ...f, complete: complete || undefined, completeSaidBy: undefined, values: complete ? f.values.filter((v) => !v.offered) : f.values },
         ),
-      }));
+      );
     },
 
     /**

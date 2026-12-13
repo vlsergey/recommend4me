@@ -4,7 +4,7 @@ import { useTranslation } from "react-i18next";
 import { api, ensureOk, type ItemRef } from "@/api/client";
 import { AsyncButton } from "@/components/AsyncButton";
 import { toast } from "@/components/ui/toast";
-import { keptOnWork } from "@/item/lists";
+import { keptOnPrediction } from "@/item/lists";
 import { cn } from "@/lib/utils";
 
 /**
@@ -80,7 +80,7 @@ export function MatchVerdict({
     );
     const kept = value === 0 ? undefined : value;
     const of = (markItem: ItemRef) => markItem.source === mark.source && markItem.item === mark.item;
-    keptOnWork(queryClient, item, (d) =>
+    keptOnPrediction(queryClient, item, (d) =>
       kind === "PICTURE"
         ? {
             ...d,

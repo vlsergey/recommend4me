@@ -37,18 +37,21 @@ export function WorkForm({
   type,
   source,
   details: d,
+  facets,
   item,
   corrections,
 }: {
   type: ContentTypeInfo;
   source: SourceInfo;
   details: ItemDetails;
+  /** The work's facets, made by their models. */
+  facets: ItemFacet[];
   item: ItemRef;
   corrections: Corrections;
 }) {
   const { t } = useTranslation("item");
   const suggestions = useSuggestions(item, source);
-  const layer = d.allFacets.filter((f) => f.editable);
+  const layer = facets.filter((f) => f.editable);
   const universes = (layer.find((f) => f.facet === UNIVERSE)?.values.filter(has) ?? []).map((v) => v.key);
   const rest = layer.filter((f) => !type.universes || !FANFIC_FACETS.includes(f.facet));
   const ordered = [...rest].sort((a, b) => rank(a) - rank(b));
@@ -80,7 +83,7 @@ export function WorkForm({
         })}
       </nav>
       {d.sites.length > 1 && <p className="text-xs text-muted-foreground">{t("WorkSites.markingOfWork")}</p>}
-      {type.universes && <FanficSection type={type} source={source} details={d} corrections={corrections} />}
+      {type.universes && <FanficSection type={type} source={source} details={d} facets={facets} corrections={corrections} />}
       {ordered.length > 0 && (
         <FieldGroup title={t("WorkForm.content")}>
           {ordered.map((f) => (

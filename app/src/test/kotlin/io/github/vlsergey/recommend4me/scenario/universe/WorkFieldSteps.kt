@@ -64,12 +64,12 @@ class WorkFieldSteps(
     /** The field [facet] of the work — of every field when null — read as needed. */
     inner class Field(val work: String, val source: String, val facet: String?) {
         val id = idOf(source, work)
-        val screen by lazy { items.getItem(source, id).body!! }
-        val field by lazy { screen.allFacets.find { it.facet == facet } }
+        val facets by lazy { items.getItemFacets(source, id).body!! }
+        val field by lazy { facets.find { it.facet == facet } }
 
         /** The values the screen shows of the field: of every field when it is null. */
         val shown by lazy {
-            if (facet == null) screen.allFacets.flatMap { it.propertyValues } else field?.propertyValues.orEmpty()
+            if (facet == null) facets.flatMap { it.propertyValues } else field?.propertyValues.orEmpty()
         }
         val more by lazy { candidates.getCandidates(source, id, facet!!, null, null, null).body!! }
 

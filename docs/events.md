@@ -402,14 +402,15 @@ flowchart LR
 | `chooseUniverseEntry` | CharacterRelationChangeEvent, UniverseChangeEvent, WorkChangeEvent | — |
 | `completeFacet` | WorkFieldChangeEvent | — |
 | `correctFacet` | WorkFieldChangeEvent | — |
-| `correctField` | SiteItemTextVectorChangeEvent, WorkChangeEvent | fitGradeModels |
+| `correctField` | WorkChangeEvent | fitGradeModels |
 | `createTagAbove` | TagChangeEvent, WorkChangeEvent | nameTags |
 | `fitFandomLikeness` | — | fitFandomLikeness |
 | `fitPairModels` | — | fitDuplicateModel |
 | `fitSearch` | — | fitSearchWeights |
 | `getExplanation` | — | fitHeldOutModel |
 | `getHeldOut` | — | fitHeldOutModel |
-| `getItem` | SiteItemTextVectorChangeEvent | — |
+| `getItemFacets` | SiteItemTextVectorChangeEvent | — |
+| `getItemPrediction` | SiteItemTextVectorChangeEvent | — |
 | `getPage` | SiteItemTextVectorChangeEvent | — |
 | `getPicture` | SiteFandomParentChangeEvent, SiteFandomSynonymChangeEvent, SiteItemChapterChangeEvent, SiteItemPictureListEvent, SiteItemRemoveEvent, SiteItemWriteEvent, SiteSeriesPageChangeEvent, SiteTagParentChangeEvent, SiteTagSynonymChangeEvent, TagChangeEvent, WorkGroupChangeEvent, WorkSeriesChangeEvent | removeSiteItems |
 | `giveMatchFeedback` | SiteItemMarkChangeEvent | — |
@@ -418,7 +419,7 @@ flowchart LR
 | `judgeTagEntryTooGeneral` | — | nameTags |
 | `keepOutTag` | — | keepOutWorks |
 | `letGoSiteFandom` | UniverseChangeEvent | renameFandoms |
-| `linkItem` | SiteItemTextVectorChangeEvent, WorkChangeEvent, WorkGradeChangeEvent, WorkInterestChangeEvent | fitGradeModels |
+| `linkItem` | WorkChangeEvent, WorkGradeChangeEvent, WorkInterestChangeEvent | fitGradeModels |
 | `listHierarchyOffers` | — | nameTags |
 | `listItems` | — | fitFullTextCentre |
 | `listJobs` | SiteFandomParentChangeEvent, SiteFandomSynonymChangeEvent, SiteItemChapterChangeEvent, SiteItemPictureListEvent, SiteItemRemoveEvent, SiteItemWriteEvent, SiteSeriesPageChangeEvent, SiteTagParentChangeEvent, SiteTagSynonymChangeEvent, TagChangeEvent, WorkGroupChangeEvent, WorkSeriesChangeEvent | removeSiteItems |
@@ -434,7 +435,7 @@ flowchart LR
 | `nameUniverseEntry` | UniverseChangeEvent | — |
 | `placeTagsInUniverse` | TagChangeEvent | — |
 | `rateItem` | WorkGradeChangeEvent | — |
-| `refreshItem` | SiteFandomParentChangeEvent, SiteFandomSynonymChangeEvent, SiteItemChapterChangeEvent, SiteItemPictureListEvent, SiteItemRemoveEvent, SiteItemTextVectorChangeEvent, SiteItemWriteEvent, SiteSeriesPageChangeEvent, SiteTagParentChangeEvent, SiteTagSynonymChangeEvent, TagChangeEvent, WorkGroupChangeEvent, WorkSeriesChangeEvent | removeSiteItems |
+| `refreshItem` | SiteFandomParentChangeEvent, SiteFandomSynonymChangeEvent, SiteItemChapterChangeEvent, SiteItemPictureListEvent, SiteItemRemoveEvent, SiteItemWriteEvent, SiteSeriesPageChangeEvent, SiteTagParentChangeEvent, SiteTagSynonymChangeEvent, TagChangeEvent, WorkGroupChangeEvent, WorkSeriesChangeEvent | removeSiteItems |
 | `refreshTagEntries` | TagChangeEvent, WorkChangeEvent | nameTags |
 | `refreshUniverse` | CharacterRelationChangeEvent, UniverseChangeEvent, WorkChangeEvent | — |
 | `relateTags` | TagChangeEvent, WorkChangeEvent | nameTags |
@@ -465,9 +466,9 @@ flowchart LR
 | `unanswerUniverse` | WorkFieldChangeEvent | — |
 | `uncompleteFacet` | WorkFieldChangeEvent | — |
 | `uncorrectFacet` | WorkFieldChangeEvent | — |
-| `uncorrectField` | SiteItemTextVectorChangeEvent, WorkChangeEvent | fitGradeModels |
+| `uncorrectField` | WorkChangeEvent | fitGradeModels |
 | `undoDuplicateWord` | WorkGradeChangeEvent, WorkGroupChangeEvent, WorkInterestChangeEvent, WorkRelationChangeEvent | fitDuplicateModel |
-| `unlinkItem` | SiteItemTextVectorChangeEvent, WorkChangeEvent | fitGradeModels |
+| `unlinkItem` | WorkChangeEvent | fitGradeModels |
 | `unmarkInterest` | WorkInterestChangeEvent | — |
 | `unmarkPicture` | SiteItemMarkChangeEvent | — |
 | `unmarkReview` | SiteItemMarkChangeEvent | — |

@@ -55,6 +55,7 @@ export type FacetValueInfo = Schemas["FacetValueInfo"];
 export type CharacterMark = Schemas["CharacterMark"];
 export type ItemSummary = Schemas["ItemSummary"];
 export type ItemDetails = Schemas["ItemDetails"];
+export type ItemPrediction = Schemas["ItemPrediction"];
 export type ItemPage = Schemas["ItemPage"];
 export type ItemRefs = Schemas["ItemRefs"];
 export type CardFacets = Schemas["CardFacets"];

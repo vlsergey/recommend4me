@@ -82,7 +82,7 @@ class MannerSteps(
     @Then("the explanation of the work {string} of {string} tells what its manner and its authors' move it by")
     fun explained(work: String, source: String) {
         val id = stores.source(source)?.items?.idOf(work) ?: error("$source has no work $work")
-        val features = items.getItem(source, id).body!!.explanation.flatMap { it.features }
+        val features = items.getItemPrediction(source, id).body!!.explanation.flatMap { it.features }
         listOf(TypeManners.WORK, TypeManners.AUTHOR).forEach { manner ->
             val feature =
                 features.singleOrNull { it.feature == manner } ?: error("$manner among ${features.map { it.feature }}")

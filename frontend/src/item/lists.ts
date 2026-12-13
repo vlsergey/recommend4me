@@ -1,11 +1,21 @@
 import type { InfiniteData, QueryClient, QueryKey } from "@tanstack/react-query";
-import { sameItem, type ItemDetails, type ItemPage, type ItemRef, type ItemSummary } from "@/api/client";
+import { sameItem, type ItemDetails, type ItemPage, type ItemPrediction, type ItemRef, type ItemSummary } from "@/api/client";
 
 /** The cache key of a page list: ["items", type, view, …the rest of the query]. */
 export const ITEMS = "items";
 
 export function itemKey(ref: ItemRef): QueryKey {
   return ["item", ref.source, ref.item];
+}
+
+/** The key of the facets of the work, made by their models apart from it: under its key, read anew whenever it is. */
+export function facetsKey(ref: ItemRef): QueryKey {
+  return [...itemKey(ref), "facets"];
+}
+
+/** The key of what the model of the grades makes of the work, apart from it: under its key, read anew whenever it is. */
+export function predictionKey(ref: ItemRef): QueryKey {
+  return [...itemKey(ref), "prediction"];
 }
 
 type Lists = InfiniteData<ItemPage>;
@@ -89,9 +99,37 @@ export function keptOnWork(queryClient: QueryClient, item: ItemRef, change: (d: 
   queryClient.setQueryData<ItemDetails>(itemKey(item), (d) => d && change(d));
 }
 
-/** New details of an item from a correction or a download: the dialog and the lists get them at once. */
+/** A word kept on what the model of the grades made of a work shown — a mark, a verdict on a match — put into it so. */
+export function keptOnPrediction(queryClient: QueryClient, item: ItemRef, change: (made: ItemPrediction) => ItemPrediction) {
+  queryClient.setQueryData<ItemPrediction>(predictionKey(item), (made) => made && change(made));
+}
+
+/** The card [summary] with the prediction [made] now of its work, over the one the list keeps. */
+function withMade(summary: ItemSummary, made: ItemPrediction | undefined): ItemSummary {
+  return made ? { ...summary, prediction: made.prediction, interestChance: made.interestChance } : summary;
+}
+
+/** The prediction made now of the work [item]: on its screen and on its card in every loaded list. */
+export function applyPrediction(queryClient: QueryClient, item: ItemRef, made: ItemPrediction) {
+  queryClient.setQueryData<ItemDetails>(itemKey(item), (d) => d && { ...d, summary: withMade(d.summary, made) });
+  eachList(queryClient, (data) => ({
+    ...data,
+    pages: data.pages.map((page) => ({ ...page, items: page.items.map((s) => (sameItem(s, item) ? withMade(s, made) : s)) })),
+  }));
+}
+
+/**
+ * New details of an item from a correction or a download: the dialog and the lists get them at once — the card with
+ * the prediction made last of the work, not the one the list keeps —, and what the models make of the work is read
+ * anew, its facets and its prediction.
+ */
 export function applyDetails(queryClient: QueryClient, details: ItemDetails, asked: ItemRef) {
-  queryClient.setQueryData(itemKey(asked), details);
-  if (!sameItem(asked, details.summary)) queryClient.setQueryData(itemKey(details.summary), details);
-  replaceInLists(queryClient, details.summary);
+  const shown = { ...details, summary: withMade(details.summary, queryClient.getQueryData<ItemPrediction>(predictionKey(asked))) };
+  queryClient.setQueryData(itemKey(asked), shown);
+  if (!sameItem(asked, details.summary)) queryClient.setQueryData(itemKey(details.summary), shown);
+  replaceInLists(queryClient, shown.summary);
+  for (const item of [asked, details.summary]) {
+    queryClient.invalidateQueries({ queryKey: facetsKey(item) });
+    queryClient.invalidateQueries({ queryKey: predictionKey(item) });
+  }
 }

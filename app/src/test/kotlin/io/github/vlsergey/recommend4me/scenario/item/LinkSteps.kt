@@ -52,7 +52,7 @@ class LinkSteps(
     /** No value of any field of the work's screen marked by an answer of the user's. */
     @Then("the work {string} of {string} shows no answer of the user's")
     fun unanswered(work: String, source: String) {
-        val facets = items.getItem(source, idOf(source, work)).body!!.allFacets
+        val facets = items.getItemFacets(source, idOf(source, work)).body!!
         assertTrue(facets.none { f -> f.propertyValues.any { it.corrected != null } }, "answers $facets")
     }
 
@@ -62,8 +62,7 @@ class LinkSteps(
      */
     @Then("above the {word} of the work {string} of {string} the sites say:")
     fun said(field: String, work: String, source: String, rows: DataTable) {
-        val said =
-            items.getItem(source, idOf(source, work)).body!!.allFacets.single { it.facet == field }.said.orEmpty()
+        val said = items.getItemFacets(source, idOf(source, work)).body!!.single { it.facet == field }.said.orEmpty()
         assertEquals<Map<String, String>>(
             rows.asLists().associate { (site, words) -> site.orEmpty() to words.orEmpty() },
             said.associate { s -> s.source to s.words.joinToString(", ") { it.name } },

@@ -49,8 +49,8 @@ class TagWorkSteps(
      */
     @Then("the user's words on the tags of the work {string} of {string} are:")
     fun words(work: String, source: String, rows: DataTable) {
-        val screen = items.getItem(source, stores.workOf(source, work)).body!!
-        val shown = screen.allFacets.single { it.facet == TAGS }.propertyValues
+        val facets = items.getItemFacets(source, stores.workOf(source, work)).body!!
+        val shown = facets.single { it.facet == TAGS }.propertyValues
         fun key(ref: String) =
             ref.removePrefix(NAMED)
                 .takeIf { ref.startsWith(NAMED) }
@@ -116,7 +116,7 @@ class TagWorkSteps(
     @Then("the expectation of the work {string} of {string} is explained by its tag {string}: {word}")
     fun explained(work: String, source: String, name: String, read: String) {
         val feature = "facet:$TAGS:${stores.tagOf(source, name)}"
-        val explanation = items.getItem(source, stores.workOf(source, work)).body!!.explanation
+        val explanation = items.getItemPrediction(source, stores.workOf(source, work)).body!!.explanation
         val features = explanation.flatMap { it.features }
         assertEquals(read == "yes", features.any { it.feature == feature && it.present }, "$explanation")
     }

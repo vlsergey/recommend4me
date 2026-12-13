@@ -2,7 +2,9 @@ package io.github.vlsergey.recommend4me.item
 
 import io.github.vlsergey.recommend4me.api.ItemsApi
 import io.github.vlsergey.recommend4me.api.model.ItemDetails
+import io.github.vlsergey.recommend4me.api.model.ItemFacet
 import io.github.vlsergey.recommend4me.api.model.ItemPage
+import io.github.vlsergey.recommend4me.api.model.ItemPrediction
 import io.github.vlsergey.recommend4me.api.model.ItemQuery
 import io.github.vlsergey.recommend4me.api.model.PageRefinement
 import io.github.vlsergey.recommend4me.api.model.PartText
@@ -56,6 +58,7 @@ class ItemsController(
     private val list: ItemList,
     private val filters: ListFilters,
     private val details: ItemDetailsReader,
+    private val models: ItemModelsReader,
     private val pictures: PictureService,
     private val contexts: SourceContexts,
     private val removal: ItemRemoval,
@@ -135,6 +138,14 @@ class ItemsController(
 
     override fun getItem(source: String, item: Long): ResponseEntity<ItemDetails> =
         details.read(ItemKey(source, item))?.let { ResponseEntity.ok(it) }
+            ?: Refusal.NO_SUCH_ITEM.notFound("No item $item of $source")
+
+    override fun getItemFacets(source: String, item: Long): ResponseEntity<List<ItemFacet>> =
+        models.facets(ItemKey(source, item))?.let { ResponseEntity.ok(it) }
+            ?: Refusal.NO_SUCH_ITEM.notFound("No item $item of $source")
+
+    override fun getItemPrediction(source: String, item: Long): ResponseEntity<ItemPrediction> =
+        models.prediction(ItemKey(source, item))?.let { ResponseEntity.ok(it) }
             ?: Refusal.NO_SUCH_ITEM.notFound("No item $item of $source")
 
     override fun refreshItem(source: String, item: Long): ResponseEntity<ItemDetails> =

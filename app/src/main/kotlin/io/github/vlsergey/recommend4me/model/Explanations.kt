@@ -54,6 +54,16 @@ class Explanations(
         return if (model == null || input == null) emptyList() else explain(model, input, type)
     }
 
+    /**
+     * What the screen of the work [key] shows of its reviews before its model is asked: the newest, none with what it
+     * moves the work by.
+     */
+    fun unexplained(key: ItemKey): Details = newest(stores.source(key.source)!!.reviews.ofItem(key.id))
+
+    /** The newest of the [reviews], none with what it moves the work by, and nothing else of the model. */
+    private fun newest(reviews: List<StoredReview>) =
+        Details(emptyList(), reviews.take(REVIEWS_SHOWN).map { it to null }, emptyMap(), emptyList(), emptyList())
+
     fun details(key: ItemKey, read: ReadWork?): Details {
         val type = stores.typeOf(key.source)
         val store = type.source(key.source)!!
@@ -62,14 +72,7 @@ class Explanations(
         val reviews = store.reviews.ofItem(key.id)
         val input = model?.let { scoring.inputOf(type, key, stored, it.meta.languages(), read) }
         return when {
-            model == null ->
-                Details(
-                    emptyList(),
-                    reviews.take(REVIEWS_SHOWN).map { it to null },
-                    emptyMap(),
-                    emptyList(),
-                    emptyList(),
-                )
+            model == null -> newest(reviews)
             input == null -> Details(emptyList(), emptyList(), emptyMap(), emptyList(), emptyList())
             else ->
                 Details(

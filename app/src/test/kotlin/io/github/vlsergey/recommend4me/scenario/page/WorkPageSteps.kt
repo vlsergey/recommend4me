@@ -96,19 +96,17 @@ class WorkPageSteps(
     fun judged(work: String, source: String) {
         val onPage = worked(opened!!.item!!.facets)
         assertTrue(onPage.single { it.facet == "tags" }.propertyValues.all { it.chance != null }, "judged $onPage")
-        val details = items.getItem(source, idOf(source, work))
-        assertEquals(HttpStatus.OK, details.statusCode)
-        assertTrue(
-            worked(details.body!!.allFacets).single { it.facet == "tags" }.propertyValues.all { it.chance != null }
-        )
+        val facets = items.getItemFacets(source, idOf(source, work))
+        assertEquals(HttpStatus.OK, facets.statusCode)
+        assertTrue(worked(facets.body!!).single { it.facet == "tags" }.propertyValues.all { it.chance != null })
     }
 
     /** Of a model of the grades kept, the work's expectation made by it as it is opened, the model untouched. */
     @Then("the screen of the work {string} of {string} shows its expectation of the model kept, the model untouched")
     fun expected(work: String, source: String) {
         assertNotNull(fittedBefore, "the model of the grades kept")
-        val summary = items.getItem(source, idOf(source, work)).body!!.summary
-        assertTrue(summary.prediction != null, "the work's expectation made as it is opened")
+        val made = items.getItemPrediction(source, idOf(source, work)).body!!
+        assertTrue(made.prediction != null, "the work's expectation made as it is opened")
         assertEquals(fittedBefore, gradesFitted(source), "the model of the grades untouched")
     }
 }

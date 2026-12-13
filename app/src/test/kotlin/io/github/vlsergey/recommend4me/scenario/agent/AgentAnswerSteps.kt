@@ -138,7 +138,7 @@ class AgentAnswerSteps(
 
     private fun shown(source: String, work: String): List<Pair<String, List<ItemFacet>>> {
         val store = stores.source(source)!!
-        val screen = items.getItem(source, stores.workOf(source, work)).body!!.allFacets
+        val screen = items.getItemFacets(source, stores.workOf(source, work)).body!!
         val page = pages.getPage(store.source.itemUrl(work)).body!!.item!!.facets
         return listOf("the screen" to screen, "the site's page" to page)
     }

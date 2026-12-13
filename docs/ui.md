@@ -63,7 +63,8 @@ what is on the screen changes. The list is not read again because of it — with
   `useTagsChanged`, the tag the application kept shown at once in every list of the tags).
 
 A word kept on a work shown — a mark of a picture or a review, a verdict on a match — is put into the
-work as it is shown (`item/lists.ts` `keptOnWork`), the work not read again for it.
+work as it is shown (`item/lists.ts` `keptOnWork`, and into what its prediction shows, `keptOnPrediction`), the work
+not read again for it.
 
 A grade and a mark of interest given on a card of a list are told by a toast offering to undo them, and a card graded in
 the list of the ungraded leaves it at once. On the screen of a work, and in the extension, they are taken back by
@@ -224,3 +225,23 @@ alone — the panel its prediction, grade and way to the application, a facet's 
 once, nothing read nor drawn anew. The choice is kept for the site, in the page's own localStorage (`page-fold.js`): a
 box folded stays folded on every page of the site. A facet answered on the site's own elements of its values is no
 box, and does not fold. The web interface has no site's page, and nothing of it folds so.
+
+## 19. A screen shows each part as it comes, every part of its own source read apart
+
+A screen whose data come of several sources — databases, plugins, models — reads each of them by a request of its
+own, and shows each part as it comes, the rest meanwhile marked as coming (owner, 2026-12-13: "split the loading of
+the card into logical entities belonging, for example, to different databases, plugins, models"). The screen of a
+work reads three, side by side (`item/workRead.ts`):
+
+- the work as its sites and the user say it, of the databases alone, no model run (`GET /api/items/{source}/{item}`) —
+  the head, the texts, the numbers, the chapters, the reviews, the pictures, the series, the sites: shown at once, the
+  card's prediction and facets as the list keeps them;
+- its facets, their chances made now by the chain of the facets' models (`…/facets`) — the form of the answers, and
+  what the head and the left page show of the facets;
+- what the model of the grades makes of it now (`…/prediction`) — the prediction, put on the card wherever it is shown,
+  what moves it, what each review, picture and chapter moves it by, the marks of other works alike.
+
+Their keys are under the work's own (`item/lists.ts` `facetsKey`, `predictionKey`): whatever reads the work anew reads
+its parts anew. An answer is shown in the facets (section 4) and a read of them it came during is stale as the
+work's (`readFresh`).
+

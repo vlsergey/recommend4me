@@ -43,17 +43,20 @@ export function FanficSection({
   type,
   source,
   details: d,
+  facets,
   corrections,
 }: {
   type: ContentTypeInfo;
   source: SourceInfo;
   details: ItemDetails;
+  /** The work's facets, made by their models. */
+  facets: ItemFacet[];
   corrections: Corrections;
 }) {
   const { t } = useTranslation("universe");
   const ref = { source: d.summary.source, item: d.summary.item };
   const suggestions = useSuggestions(ref, source);
-  const facetOf = (key: string) => d.allFacets.find((f) => f.facet === key);
+  const facetOf = (key: string) => facets.find((f) => f.facet === key);
   const valuesOf = (key: string) => facetOf(key)?.values ?? [];
   const suggestedOf = (key: string) => suggestions.data?.find((s) => s.facet === key)?.suggested ?? [];
   const labelOf = (key: string, fallback: string) => {

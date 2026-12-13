@@ -18,7 +18,7 @@ const w = (key: string, params?: Record<string, unknown>) => label(`ai-notes:${k
  * (docs/ui.md, section 16) —, each with its quote and the chapter it rests on; the work told chapter by chapter; the
  * decisions the agents made of its statements. Read as the tab opens: the agents alone write them.
  */
-export function NotesTab({ item, details: d }: WorkTabProps) {
+export function NotesTab({ item, details: d, facets }: WorkTabProps) {
   const path = { params: { path: { source: item.source, item: item.item } } };
   const statements = useQuery({
     queryKey: ["ai-notes", "statements", item.source, item.item],
@@ -39,7 +39,7 @@ export function NotesTab({ item, details: d }: WorkTabProps) {
   if (said.length === 0 && told.length === 0 && decided.length === 0) return <p className="text-sm text-muted-foreground">{w("Notes.none")}</p>;
   const fields = [...new Set(said.map((s) => s.facet))];
   const fieldName = (facet: string) => {
-    const f = d.allFacets.find((x) => x.facet === facet);
+    const f = facets?.find((x) => x.facet === facet);
     return f ? label(f.labelKey) : facet;
   };
   const partName = (digest: WorkDigest, part: string) => (sameItem(digest, item) ? (d.parts.find((p) => p.partId === part)?.title ?? part) : part);

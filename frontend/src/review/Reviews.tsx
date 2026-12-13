@@ -5,7 +5,7 @@ import { useTranslation } from "react-i18next";
 import { api, ensureOk, type ItemRef, type ReviewInfo, type ReviewMatch } from "@/api/client";
 import { Button } from "@/components/ui/button";
 import { formatDate, score } from "@/i18n/format";
-import { keptOnWork } from "@/item/lists";
+import { keptOnPrediction, keptOnWork } from "@/item/lists";
 import { InfluenceBadge, MarkButtons, MatchVerdict, StrengthBadge } from "@/mark/MarkButtons";
 import { cn } from "@/lib/utils";
 
@@ -72,10 +72,12 @@ function ReviewCard({ item, review }: { item: ItemRef; review: ReviewInfo }) {
         ? await api.DELETE("/api/items/{source}/{item}/reviews/{reviewId}/mark", { params })
         : await api.PUT("/api/items/{source}/{item}/reviews/{reviewId}/mark", { params, body: { mark: value } }),
     );
-    keptOnWork(queryClient, item, (d) => ({
+    const marked = <T extends { reviews: ReviewInfo[] }>(d: T): T => ({
       ...d,
       reviews: d.reviews.map((r) => (r.reviewId === review.reviewId ? { ...r, mark: value ?? undefined } : r)),
-    }));
+    });
+    keptOnWork(queryClient, item, marked);
+    keptOnPrediction(queryClient, item, marked);
   };
   const long = review.content.length > 400;
   const influence = review.influence;

@@ -135,7 +135,7 @@ class WorkScreenSteps(private val stores: Stores, private val items: ItemsContro
 
     /** The field's values as the work's screen shows them, each with its marks. */
     fun shown(work: String, source: String, field: String): List<Pair<String, List<String>>> {
-        val facet = items.getItem(source, idOf(source, work)).body!!.allFacets.find { it.facet == field }
+        val facet = items.getItemFacets(source, idOf(source, work)).body!!.find { it.facet == field }
         return facet?.propertyValues.orEmpty().map { (it.name.ifBlank { it.nameKey.orEmpty() }) to marks(it) }
     }
 

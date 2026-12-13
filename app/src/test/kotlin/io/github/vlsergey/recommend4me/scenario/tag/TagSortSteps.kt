@@ -100,7 +100,7 @@ class TagSortSteps(
     @Then("the tags of {string} are shown of their groups and universes on the work {string}:")
     fun shown(source: String, work: String, rows: DataTable) {
         val id = stores.workOf(source, work)
-        val field = items.getItem(source, id).body!!.allFacets.first { it.facet == TAGS }.propertyValues
+        val field = items.getItemFacets(source, id).body!!.first { it.facet == TAGS }.propertyValues
         val more = suggestions.getCandidates(source, id, TAGS, null, null, null).body!!
         rows.asMaps().forEach { row ->
             val name = row.getValue("tag")!!

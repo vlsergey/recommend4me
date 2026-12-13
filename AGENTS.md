@@ -94,9 +94,10 @@ never inside it.
 
 ## A work's card reads that work alone
 
-The card of a work — the extension's page (`PagesController.item`) and the screen of a work
-(`ItemDetailsReader.read`) — reads the work's own items, their facets and the values of their own ids, runs them
-through the chain of the models, and reads the names of the candidates it gives by their ids (owner, 2026-11-19: "an
+The card of a work — the extension's page (`PagesController.item`) and the screen of a work (the work itself of the
+databases alone, `ItemDetailsReader.read`; its facets and its prediction each by a request of its own,
+`ItemModelsReader`, docs/ui.md section 19) — reads the work's own items, their facets and the values of their own ids,
+runs them through the chain of the models, and reads the names of the candidates it gives by their ids (owner, 2026-11-19: "an
 attempt to load ALL the values of any dictionary while loading the card of one work must fail"). A card is given no
 `WholeReads`: a reading of a whole dictionary or of every binding there — of the fandoms, the universes' characters, the
 tags' bindings, a facet's every value or name, every work of several items — takes one, and does not compile there. A

@@ -49,7 +49,7 @@ class TagOfferSteps(
 
     /** The work's tags as its screen shows them. */
     private fun onScreen(source: String, work: String) =
-        items.getItem(source, idOf(source, work)).body!!.allFacets.single { it.facet == TAGS }.propertyValues
+        items.getItemFacets(source, idOf(source, work)).body!!.single { it.facet == TAGS }.propertyValues
 
     /**
      * What the work's page or screen ("on its") shows of its tags, a row a claim: of a tag by its name — "said", "taken
@@ -141,7 +141,7 @@ class TagOfferSteps(
 
     /** The site's word: its own field, shown as it is, not to answer on; the tags the work's field to answer on. */
     private fun siteOwn(source: String, work: String, claim: String) {
-        val facets = items.getItem(source, idOf(source, work)).body!!.allFacets
+        val facets = items.getItemFacets(source, idOf(source, work)).body!!
         val tag = facets.single { it.facet == "tag" }
         val keys = claim.removeSuffix(", not to answer on").split(", ").toSet()
         assertEquals(keys to false, tag.propertyValues.map { it.key }.toSet() to tag.editable)

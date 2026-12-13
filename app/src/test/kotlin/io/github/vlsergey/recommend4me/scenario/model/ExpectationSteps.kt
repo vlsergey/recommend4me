@@ -40,9 +40,9 @@ class ExpectationSteps(
         facts.forEach { (fact, expected) ->
             val told =
                 when {
-                    fact == "grade expected" -> some(items.getItem(source, id).body!!.summary.prediction != null)
+                    fact == "grade expected" -> some(items.getItemPrediction(source, id).body!!.prediction != null)
                     fact == "chance of interest" ->
-                        some(items.getItem(source, id).body!!.summary.interestChance != null)
+                        some(items.getItemPrediction(source, id).body!!.interestChance != null)
                     fact == "explained" -> explained(source, id)
                     fact.startsWith(PART) -> part(source, id, fact.removePrefix(PART))
                     fact == "on its site's page" -> onPage(source, id)
@@ -54,7 +54,7 @@ class ExpectationSteps(
     }
 
     private fun explained(source: String, id: Long): String {
-        val explained = items.getItem(source, id).body!!.explanation
+        val explained = items.getItemPrediction(source, id).body!!.explanation
         val keyed = explained.all { g -> ':' in g.labelKey && g.features.all { ':' in it.labelKey } }
         val strongestFirst = explained.zipWithNext().all { (a, b) -> abs(a.contribution) >= abs(b.contribution) }
         return when {
@@ -66,7 +66,7 @@ class ExpectationSteps(
 
     /** A part of the explanation: its features, the first of the part's own label, a value as the data names it. */
     private fun part(source: String, id: Long, label: String): String {
-        val part = items.getItem(source, id).body!!.explanation.singleOrNull { it.labelKey == label }
+        val part = items.getItemPrediction(source, id).body!!.explanation.singleOrNull { it.labelKey == label }
         val first = part?.features?.firstOrNull()
         return when {
             part == null -> "none"

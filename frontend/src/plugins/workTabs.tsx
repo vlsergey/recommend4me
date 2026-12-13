@@ -1,12 +1,12 @@
 import type { ComponentType } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { api, unwrap, type ItemDetails, type ItemRef } from "@/api/client";
+import { api, unwrap, type ItemDetails, type ItemFacet, type ItemRef } from "@/api/client";
 import { TabsTrigger } from "@/components/ui/tabs";
 import { label } from "@/i18n/label";
 import { usePluginNamespaces } from "@/i18n/usePluginNamespaces";
 
-/** What a plugin's tab of the screen of a work is given: the item shown and the work's details. */
-export type WorkTabProps = { item: ItemRef; details: ItemDetails };
+/** What a plugin's tab of the screen of a work is given: the item shown, the work's details and its facets once made. */
+export type WorkTabProps = { item: ItemRef; details: ItemDetails; facets: ItemFacet[] | undefined };
 
 /**
  * A MODULE OF A PLUGIN in the web interface, `plugins/<id>/index.ts` — the id the plugin's (`GET /api/plugins`): its

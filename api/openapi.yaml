@@ -483,6 +483,65 @@ paths:
               schema:
                 $ref: '#/components/schemas/Problem'
 
+  /api/items/{source}/{item}/facets:
+    get:
+      tags: [items]
+      operationId: getItemFacets
+      summary: The facets of the work opened, as its screen shows them, its chances made now
+      description: |
+        Every facet of the work, the user's answers on it included, those the user can answer on with no value too:
+        the sites' values, what every site says of each field, the model's chances made now of every item of the
+        work by the chain of the facets' models, its texts' vectors made first where there are none. Read apart from
+        the work (getItem): the screen shows the work while its facets are made
+      parameters:
+        - $ref: '#/components/parameters/Source'
+        - $ref: '#/components/parameters/Item'
+      responses:
+        default:
+          $ref: '#/components/responses/Problem'
+        '200':
+          description: The facets
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ItemFacet'
+        '404':
+          description: No such item
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+
+  /api/items/{source}/{item}/prediction:
+    get:
+      tags: [items]
+      operationId: getItemPrediction
+      summary: What the model of the grades makes of the work opened, made now
+      description: |
+        The prediction of the work, what moves it part by part, what each of its reviews, pictures and parts moves
+        it by, and the user's marks on other works its pictures and reviews are alike - of its texts' vectors and its
+        facets' chances made now. Read apart from the work (getItem) and its facets (getItemFacets)
+      parameters:
+        - $ref: '#/components/parameters/Source'
+        - $ref: '#/components/parameters/Item'
+      responses:
+        default:
+          $ref: '#/components/responses/Problem'
+        '200':
+          description: The prediction and what moves it
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ItemPrediction'
+        '404':
+          description: No such item
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+
   /api/items/{source}/{item}/explanation:
     get:
       tags: [explanation]
@@ -6280,17 +6339,17 @@ components:
 
     ItemDetails:
       type: object
-      required: [summary, allFacets, texts, allNumbers, explanation, ratings, pictures, reviews, parts, pictureMatches, reviewMatches, titleCorrected, canRefresh, related, sites, relations]
+      description: |
+        The work as its sites and the user say it, read of the databases alone, no model run: what its models make of
+        it is read apart - its facets (getItemFacets), its prediction (getItemPrediction) - so that the screen shows
+        the work at once and each part as it comes
+      required: [summary, texts, allNumbers, ratings, pictures, reviews, parts, titleCorrected, canRefresh, related, sites, relations]
       properties:
         summary:
           $ref: '#/components/schemas/ItemSummary'
+          description: The card as the list shows it - the prediction the list keeps, the facets of the card the list keeps given
         titleCorrected:
           type: boolean
-        allFacets:
-          type: array
-          description: Every facet of the item, corrections included, those the user can answer on with no value too
-          items:
-            $ref: '#/components/schemas/ItemFacet'
         texts:
           type: array
           items:
@@ -6299,11 +6358,6 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/NumberValue'
-        explanation:
-          type: array
-          description: What moves the prediction, part by part - a facet, the pictures, a text - strongest first, each with every feature in it
-          items:
-            $ref: '#/components/schemas/ContributionGroup'
         ratings:
           type: array
           description: The grades of every item of the work, newest first
@@ -6311,27 +6365,21 @@ components:
             $ref: '#/components/schemas/RatingRecord'
         reviews:
           type: array
-          description: The reviews that move the work most either way, strongest first; or the newest
+          description: The newest reviews, none with what it moves the work by - that is of its prediction
           items:
             $ref: '#/components/schemas/ReviewInfo'
         reviewCount:
           type: integer
         pictures:
           type: array
+          description: The pictures, none with what it moves the work by - that is of its prediction
           items:
             $ref: '#/components/schemas/PictureInfo'
         parts:
           type: array
+          description: The parts, none with what its text moves the work by - that is of its prediction
           items:
             $ref: '#/components/schemas/PartInfo'
-        pictureMatches:
-          type: array
-          items:
-            $ref: '#/components/schemas/PictureMatch'
-        reviewMatches:
-          type: array
-          items:
-            $ref: '#/components/schemas/ReviewMatch'
         canRefresh:
           type: boolean
           description: The source can download the item's page again
@@ -6352,6 +6400,49 @@ components:
           description: The works the user said to be related to this one - a translation, a part
           items:
             $ref: '#/components/schemas/WorkRelation'
+
+    ItemPrediction:
+      type: object
+      description: |
+        What the model of the grades makes of the work opened, its texts' vectors and its facets' chances made now:
+        the prediction, what moves it, and the user's marks on other works its own pictures and reviews are alike
+      required: [explanation, reviews, pictures, parts, pictureMatches, reviewMatches]
+      properties:
+        prediction:
+          $ref: '#/components/schemas/Prediction'
+          description: The prediction made now; none without a model
+        interestChance:
+          type: number
+          format: double
+          description: The chance, 0..1, the model of interest gives the user finds the work interesting; none without the model
+        explanation:
+          type: array
+          description: What moves the prediction, part by part - a facet, the pictures, a text - strongest first, each with every feature in it
+          items:
+            $ref: '#/components/schemas/ContributionGroup'
+        reviews:
+          type: array
+          description: The reviews that move the work most either way, strongest first; or the newest
+          items:
+            $ref: '#/components/schemas/ReviewInfo'
+        pictures:
+          type: array
+          description: The pictures, each with what it moves the work by
+          items:
+            $ref: '#/components/schemas/PictureInfo'
+        parts:
+          type: array
+          description: The parts, each with what its text moves the work by
+          items:
+            $ref: '#/components/schemas/PartInfo'
+        pictureMatches:
+          type: array
+          items:
+            $ref: '#/components/schemas/PictureMatch'
+        reviewMatches:
+          type: array
+          items:
+            $ref: '#/components/schemas/ReviewMatch'
 
     WorkRelation:
       type: object

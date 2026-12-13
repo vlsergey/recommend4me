@@ -162,7 +162,7 @@ class AnswerSteps(
      */
     private fun shownOrFound(source: String, id: Long, field: String, value: String): String? {
         // The values the screen shows of the field, a scale's steps among them: (key, name)
-        val facet = items.getItem(source, id).body!!.allFacets.find { it.facet == field }
+        val facet = items.getItemFacets(source, id).body!!.find { it.facet == field }
         val shown =
             facet?.propertyValues.orEmpty().map { it.key to it.name } + facet?.steps.orEmpty().map { it.key to it.name }
         // A universe is named by its name in a scenario: its number is the application's

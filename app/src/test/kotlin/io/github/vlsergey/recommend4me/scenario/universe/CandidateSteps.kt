@@ -116,7 +116,7 @@ class CandidateSteps(
     fun toChoose(work: String, source: String, ref: String, names: String) {
         val characters = names.split(", ").toSet()
         val universe = refs.valueOf(ref)
-        val screen = items.getItem(source, idOf(source, work)).body!!.allFacets
+        val screen = items.getItemFacets(source, idOf(source, work)).body!!
         val page = pages.getPage("https://$source.example/work/$work").body!!.item!!.facets
         listOf("the screen" to screen, "the page" to page).forEach { (where, facets) ->
             val given = facets.single { it.facet == UniverseFacets.UNIVERSE }.propertyValues
@@ -150,8 +150,7 @@ class CandidateSteps(
     @Then("the search of the {word} of the work {string} of {string} offers, here and there:")
     fun searched(facet: String, work: String, source: String, rows: DataTable) {
         val id = idOf(source, work)
-        val given =
-            items.getItem(source, id).body!!.allFacets.single { it.facet == UniverseFacets.UNIVERSE }.propertyValues
+        val given = items.getItemFacets(source, id).body!!.single { it.facet == UniverseFacets.UNIVERSE }.propertyValues
         val linked = given.filter { it.corrected in USERS }.map { it.key }.toSet()
         val screen =
             universes

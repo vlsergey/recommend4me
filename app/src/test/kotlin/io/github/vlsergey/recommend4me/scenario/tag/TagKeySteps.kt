@@ -77,7 +77,7 @@ class TagKeySteps(
     @Then("every tag the work {string} of {string} is shown or offered is a tag of the dictionary")
     fun ofDictionary(work: String, source: String) {
         val id = stores.workOf(source, work)
-        val screen = items.getItem(source, id).body!!.allFacets.filter { it.facet == TAGS }
+        val screen = items.getItemFacets(source, id).body!!.filter { it.facet == TAGS }
         val page = pages.getPage("https://$source.example/work/$work").body!!.item!!.facets.filter { it.facet == TAGS }
         val more = suggestions.getCandidates(source, id, TAGS, ALL, null, null).body.orEmpty().map { it.key }
         val keys = (screen + page).flatMap { f -> f.propertyValues.map { it.key } } + more

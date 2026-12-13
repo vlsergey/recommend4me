@@ -47,7 +47,7 @@ class SizeSteps(
     @Then("the explanation of the work {string} of {string} tells what its {word} move it by")
     fun explained(work: String, source: String, what: String) {
         val number = FeatureNames.number(what)
-        val explanation = items.getItem(source, idOf(source, work)).body!!.explanation
+        val explanation = items.getItemPrediction(source, idOf(source, work)).body!!.explanation
         val feature =
             explanation.flatMap { it.features }.singleOrNull { it.feature == number }
                 ?: error("$number among ${explanation.flatMap { g -> g.features.map { it.feature } }}")

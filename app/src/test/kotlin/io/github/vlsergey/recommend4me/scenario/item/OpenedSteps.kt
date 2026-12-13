@@ -3,6 +3,7 @@ package io.github.vlsergey.recommend4me.scenario.item
 import io.cucumber.java.en.Then
 import io.cucumber.java.en.When
 import io.github.vlsergey.recommend4me.api.model.ItemDetails
+import io.github.vlsergey.recommend4me.api.model.ItemPrediction
 import io.github.vlsergey.recommend4me.api.model.QueuedTask
 import io.github.vlsergey.recommend4me.item.ItemsController
 import io.github.vlsergey.recommend4me.source.Stores
@@ -19,6 +20,9 @@ class OpenedSteps(private val stores: Stores, private val items: ItemsController
     /** The card the user opened last. */
     private var card: ItemDetails? = null
 
+    /** What the model of the grades made of the work the user opened last. */
+    private var made: ItemPrediction? = null
+
     /** What the page of the background works showed to come before the card was opened. */
     private var coming: List<String> = emptyList()
 
@@ -26,12 +30,16 @@ class OpenedSteps(private val stores: Stores, private val items: ItemsController
     fun opened(work: String, source: String) {
         coming = coming()
         val id = stores.source(source)?.items?.idOf(work) ?: error("$source has no work $work")
+        // The screen reads the work, its facets and its prediction, each apart
         card = items.getItem(source, id).body!!
+        items.getItemFacets(source, id)
+        made = items.getItemPrediction(source, id).body!!
     }
 
     @Then("its card shows the prediction made on the spot, the opening planning nothing")
     fun predicted() {
-        assertNotNull(card!!.summary.prediction, "the card's prediction made on the spot")
+        assertNotNull(card, "the card read")
+        assertNotNull(made!!.prediction, "the card's prediction made on the spot")
         assertEquals(coming, coming(), "the opening planned nothing")
     }
 
