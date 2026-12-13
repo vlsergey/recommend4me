@@ -230,8 +230,9 @@ box, and does not fold. The web interface has no site's page, and nothing of it 
 
 A screen whose data come of several sources — databases, plugins, models — reads each of them by a request of its
 own, and shows each part as it comes, the rest meanwhile marked as coming (owner, 2026-12-13: "split the loading of
-the card into logical entities belonging, for example, to different databases, plugins, models"). The screen of a
-work reads three, side by side (`item/workRead.ts`):
+the card into logical entities belonging, for example, to different databases, plugins, models"). What is shown first
+is asked first, the rest once it is in: asked beside it, the parts of the models held its reads back seconds. The
+screen of a work reads three (`item/workRead.ts`), the work first, then its facets and its prediction side by side:
 
 - the work as its sites and the user say it, of the databases alone, no model run (`GET /api/items/{source}/{item}`) —
   the head, the texts, the numbers, the chapters, the reviews, the pictures, the series, the sites: shown at once, the

@@ -100,13 +100,15 @@ export function WorkScreen({
   const [read, setRead] = useState<ItemRef>(ref);
   // Read so that an answer given meanwhile is never shown undone ([readWork])
   const details = useQuery(workQuery(queryClient, ref));
-  // What the models make of the work, each read apart from it and shown as it comes: the work is shown at once
-  const facetsRead = useQuery(facetsQuery(queryClient, ref));
-  const made = useQuery(predictionQuery(queryClient, ref));
+  // What the models make of the work, each read apart from it and shown as it comes, asked once the work is read:
+  // asked beside it, they held the work's own reads back seconds, and the work is what is shown first
+  const facetsRead = useQuery({ ...facetsQuery(queryClient, ref), enabled: details.data !== undefined });
+  const made = useQuery({ ...predictionQuery(queryClient, ref), enabled: details.data !== undefined });
   const same = sameItem(read, ref);
   const other = useQuery({ ...workQuery(queryClient, read), enabled: !same, placeholderData: keepPreviousData });
-  const otherFacets = useQuery({ ...facetsQuery(queryClient, read), enabled: !same, placeholderData: keepPreviousData });
-  const otherMade = useQuery({ ...predictionQuery(queryClient, read), enabled: !same, placeholderData: keepPreviousData });
+  const otherRead = !same && other.data !== undefined;
+  const otherFacets = useQuery({ ...facetsQuery(queryClient, read), enabled: otherRead, placeholderData: keepPreviousData });
+  const otherMade = useQuery({ ...predictionQuery(queryClient, read), enabled: otherRead, placeholderData: keepPreviousData });
   const corrections = useCorrections(ref, type.id);
   // A phone opens on the work while it is to be read, on the answers once graded
   const [page, setPage] = useState<"answers" | "work">(summary.grade ? "answers" : "work");
@@ -300,15 +302,15 @@ export function WorkScreen({
           )}
         </section>
         <section className={cn("min-h-0 min-w-0 overflow-y-auto p-3", page === "answers" ? "block" : "hidden min-[56rem]:block")}>
-          {details.isLoading || facetsRead.isLoading ? (
-            <Loading />
-          ) : d && all ? (
+          {d && all ? (
             <Part title={t("ItemDialog.facets")}>
               <WorkForm type={type} source={source} details={d} facets={all} item={ref} corrections={corrections} />
             </Part>
           ) : facetsRead.isError ? (
             <div className="p-4 text-destructive">{t("ItemDialog.detailsFailed")}</div>
-          ) : null}
+          ) : details.isError ? null : (
+            <Loading />
+          )}
         </section>
       </div>
     </ValueActions.Provider>
