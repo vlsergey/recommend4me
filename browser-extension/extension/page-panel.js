@@ -8,7 +8,8 @@
   window.__recommend4mePage = window.__recommend4mePage || {};
   const r4m = window.__recommend4mePage;
   if (r4m.started) return;
-  const { api, apiAnswer, enc, said, el, keyOf, render, ownButton, withFailures, facetBlock, openByText, foldButton } = r4m;
+  const { api, apiAnswer, enc, said, el, keyOf, render, apart, saving, ownButton, withFailure, withFailures, facetBlock, openByText, foldButton } =
+    r4m;
 
   /**
    * What moves the work's prediction ({ of: "source/item", parts }), read apart from the page: of
@@ -84,6 +85,44 @@
     return badge;
   }
 
+  /** The work's whole text: what the button is busy with, and its failure, kept as the answers' are. */
+  const WHOLE_TEXT = "wholeText";
+
+  /**
+   * Of a site giving a work's whole text as one file (the page's wholeText): a button with how many of the work's
+   * chapters have their text, asking the site with the user's login and sending the text to the application, which
+   * splits it into the chapters; busy while its own press is, the work read anew after. A text whose chapters are not
+   * the table of contents the site shows writes none, and says so.
+   */
+  function wholeTextButton() {
+    const whole = r4m.view?.wholeText;
+    if (!whole) return null;
+    // Every chapter with its text: shown all the same, quiet — the text is loaded again after the author's edits
+    const complete = whole.parts > 0 && whole.withText === whole.parts;
+    const label = whole.parts
+      ? t(complete ? "wholeText.buttonWhole" : "wholeText.button", { withText: whole.withText, parts: whole.parts })
+      : t("wholeText.buttonUnknown");
+    const b = el("button", complete ? "r4m-button r4m-muted" : "r4m-button", label);
+    b.type = "button";
+    b.title = whole.parts
+      ? t("wholeText.hint", { withText: whole.withText, parts: whole.parts })
+      : t("wholeText.hintUnknown");
+    if (saving.has(WHOLE_TEXT)) {
+      b.classList.add("r4m-saving");
+      b.disabled = true;
+    }
+    b.addEventListener("click", (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      apart(async () => {
+        const answer = await browser.runtime.sendMessage({ type: "whole-text", url: whole.url });
+        if (answer?.error) throw new Error(answer.error);
+        if (!answer?.parts?.length) throw new Error(t("wholeText.unmatched"));
+      }, WHOLE_TEXT);
+    });
+    return withFailure(b, WHOLE_TEXT);
+  }
+
   function panel(item, placed) {
     const root = el("r4m-panel");
     const head = el("r4m-head");
@@ -110,6 +149,9 @@
       });
       head.appendChild(byTextButton);
     }
+    // Of a work the application keeps: the text is split by the chapters its page gave
+    const whole = item && wholeTextButton();
+    if (whole) head.appendChild(whole);
     if (item) {
       const open = el("a", "r4m-link", t("panel.open"));
       open.href = `${r4m.server}/#item=${enc(item.summary.source)}/${item.summary.item}`;

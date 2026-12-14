@@ -84,3 +84,43 @@ function watchPage(late = []) {
   window.__recommend4meWatch = watch;
   observer.observe(document.documentElement, { childList: true, subtree: true, characterData: true });
 }
+
+/**
+ * The whole text of a work as the site gives it at [url] (the application's PageView.wholeText): asked by the page's
+ * own fetch — the user's login on the site —, a zip opened and its first file taken, decoded by the encoding an XML
+ * declaration names (UTF-8 else). Answers {text} or {error}: the HTTP status, or what failed.
+ */
+// biome-ignore lint/correctness/noUnusedVariables: called by background.js (put into the page after this file) and by userscript.js
+async function wholeTextOf(url) {
+  try {
+    const response = await fetch(url, { credentials: "include" });
+    if (!response.ok) return { error: `HTTP ${response.status}` };
+    let bytes = new Uint8Array(await response.arrayBuffer());
+    // A zip: "PK", its first file's local header
+    if (bytes[0] === 0x50 && bytes[1] === 0x4b) bytes = await firstOfZip(bytes);
+    const head = new TextDecoder("latin1").decode(bytes.subarray(0, 200));
+    const encoding = /<\?xml[^>]*encoding=["']([\w-]+)["']/i.exec(head)?.[1] || "utf-8";
+    return { text: new TextDecoder(encoding).decode(bytes) };
+  } catch (e) {
+    return { error: String(e.message || e) };
+  }
+}
+
+/** The first file of the zip [zip], stored or deflated; its size read of the central directory when the header has none. */
+async function firstOfZip(zip) {
+  const view = new DataView(zip.buffer, zip.byteOffset, zip.byteLength);
+  const flags = view.getUint16(6, true);
+  const method = view.getUint16(8, true);
+  let size = view.getUint32(18, true);
+  const start = 30 + view.getUint16(26, true) + view.getUint16(28, true);
+  // Bit 3: the sizes follow the data; the central directory's first entry has them
+  if (flags & 8) {
+    let end = zip.byteLength - 22;
+    while (end > 0 && view.getUint32(end, true) !== 0x06054b50) end--;
+    size = view.getUint32(view.getUint32(end + 16, true) + 20, true);
+  }
+  const data = zip.subarray(start, start + size);
+  if (method === 0) return data;
+  const stream = new Blob([data]).stream().pipeThrough(new DecompressionStream("deflate-raw"));
+  return new Uint8Array(await new Response(stream).arrayBuffer());
+}

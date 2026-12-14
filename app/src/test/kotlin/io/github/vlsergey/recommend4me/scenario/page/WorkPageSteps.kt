@@ -6,6 +6,7 @@ import io.github.vlsergey.recommend4me.api.model.CardsRequest
 import io.github.vlsergey.recommend4me.api.model.ItemFacet
 import io.github.vlsergey.recommend4me.api.model.ModelState
 import io.github.vlsergey.recommend4me.api.model.PageView
+import io.github.vlsergey.recommend4me.api.model.WholeText
 import io.github.vlsergey.recommend4me.item.ItemsController
 import io.github.vlsergey.recommend4me.item.SearchController
 import io.github.vlsergey.recommend4me.model.ModelsController
@@ -77,6 +78,14 @@ class WorkPageSteps(
 
     @Then("the page {string} is of no site")
     fun noSite(url: String) = assertNotFound(Refusal.NO_SOURCE_OF_PAGE) { pages.getPage(url) }
+
+    /** The extension's button of the whole text: where it asks, and the chapters with their text it tells beside it. */
+    @Then("the page {string} offers the whole text at {string}, {int} of its {int} chapters with text")
+    fun wholeText(url: String, at: String, withText: Int, parts: Int) =
+        assertEquals(WholeText(at, parts, withText), pages.getPage(url).body!!.wholeText)
+
+    @Then("the page {string} offers no whole text")
+    fun noWholeText(url: String) = assertNull(pages.getPage(url).body!!.wholeText)
 
     /** When the model of the grades of the content type of [source] was fitted, as the page of the models shows it. */
     private fun gradesFitted(source: String) =

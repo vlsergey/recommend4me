@@ -102,6 +102,10 @@ class AuthorToday : Source {
     /** A chapter in the reader, by the id of its address. */
     override fun partUrl(itemId: String, partId: String) = "$BASE/reader/$itemId/$partId"
 
+    /** The book of the work in fb2, zipped, its pictures left out: split into its chapters as it is read. */
+    override fun wholeTextUrl(siteId: String) =
+        "$BASE${AuthorTodayDownload.PATH}?id=$siteId&type=fb2&trial=False&withoutImages=True"
+
     /** An author's own page, by their login. */
     /** An author's page, and a series' page. */
     override fun valueUrl(facet: String, key: String, name: String) =

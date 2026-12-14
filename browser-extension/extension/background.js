@@ -265,6 +265,7 @@ browser.runtime.onMessage.addListener((message, sender) => {
   if (message.type === "recent") return Promise.resolve(recent);
   if (message.type === "status") return status();
   if (message.type === "send-now") return sendNow(message.tabId);
+  if (message.type === "whole-text" && sender.id === browser.runtime.id && sender.tab) return wholeText(sender.tab.id, message.url);
   if (message.type === "patterns-changed") {
     patternsAt = 0;
     return Promise.resolve(true);
@@ -283,6 +284,24 @@ async function status() {
   } catch (e) {
     return { server, enabled, ok: false, error: String(e.message || e) };
   }
+}
+
+/**
+ * The whole text of a work asked from the tab of its page ([wholeTextOf], in the page's own world: the site lets the
+ * user's login in) and sent as the page of its address; the source splits it into the work's chapters. Answers
+ * {parts} — the chapters whose text it gave — or {error}.
+ */
+async function wholeText(tabId, url) {
+  await browser.scripting.executeScript({ target: { tabId }, world: "MAIN", files: ["watch.js"] });
+  const [{ result }] = await browser.scripting.executeScript({
+    target: { tabId },
+    world: "MAIN",
+    args: [url],
+    func: (asked) => wholeTextOf(asked),
+  });
+  if (!result?.text) return { error: result?.error || "no answer" };
+  const sent = await capture(url, result.text);
+  return sent.error ? { error: sent.error } : { parts: sent.parts };
 }
 
 /** The page of a tab sent now, by the popup's button, whatever the patterns say. */

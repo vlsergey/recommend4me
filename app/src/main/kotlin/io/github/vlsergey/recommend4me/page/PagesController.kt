@@ -11,6 +11,7 @@ import io.github.vlsergey.recommend4me.api.model.PageItem
 import io.github.vlsergey.recommend4me.api.model.PagePicture
 import io.github.vlsergey.recommend4me.api.model.PageView
 import io.github.vlsergey.recommend4me.api.model.ReviewDecorInfo
+import io.github.vlsergey.recommend4me.api.model.WholeText
 import io.github.vlsergey.recommend4me.author.SiteAuthorRef
 import io.github.vlsergey.recommend4me.item.ItemCards
 import io.github.vlsergey.recommend4me.item.ItemDetailsReader
@@ -65,7 +66,8 @@ class PagesController(
         val store = sourceOf(url) ?: Refusal.NO_SOURCE_OF_PAGE.notFound("No source reads $url")
         val decor = store.source.pageDecor
         // The site names the work of its page by its id; the application, by its own number of it
-        val itemId = runCatching { store.source.siteIdOf(url) }.getOrNull()?.let(store.items::idOf)
+        val siteId = runCatching { store.source.siteIdOf(url) }.getOrNull()
+        val itemId = siteId?.let(store.items::idOf)
         val item = itemId?.let { item(store, it, decor) }
         return ResponseEntity.ok(
             PageView(
@@ -74,9 +76,20 @@ class PagesController(
                 decor = decor?.toApi() ?: PageDecorInfo(emptyList()),
                 itemId = itemId,
                 item = item,
+                wholeText = siteId?.let { wholeText(store, it, itemId) },
                 authorCounts = authorCounts(store, url, decor),
             )
         )
+    }
+
+    /**
+     * Where the site gives the whole text of the work it names [siteId], and how many of the chapters on the site the
+     * source keeps the text of: none of a site giving none.
+     */
+    private fun wholeText(store: SourceStore, siteId: String, itemId: Long?): WholeText? {
+        val url = store.source.wholeTextUrl(siteId) ?: return null
+        val parts = itemId?.let(store.parts::ofItem).orEmpty().filter { it.takenOffAt == null }
+        return WholeText(url, parts.size, parts.count { it.hasText })
     }
 
     /**
