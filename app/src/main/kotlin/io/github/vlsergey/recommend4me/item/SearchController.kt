@@ -7,7 +7,6 @@ import io.github.vlsergey.recommend4me.api.model.LinkedItem
 import io.github.vlsergey.recommend4me.api.model.SearchJudgment
 import io.github.vlsergey.recommend4me.api.model.SearchQuality
 import io.github.vlsergey.recommend4me.api.model.TagGroupKey
-import io.github.vlsergey.recommend4me.correction.Corrected
 import io.github.vlsergey.recommend4me.correction.FacetValues
 import io.github.vlsergey.recommend4me.refusal.Refusal
 import io.github.vlsergey.recommend4me.search.SearchFit
@@ -183,7 +182,7 @@ class SearchController(
             val site = runCatching { s.source.siteIdOf(address) }.getOrNull() ?: return@mapNotNull null
             val id = s.items.idOf(site) ?: return@mapNotNull null
             val head = s.items.find(id) ?: return@mapNotNull null
-            LinkedItem(s.id, id, Corrected.title(head.title, s.corrections.fieldsOf(id)), head.url)
+            LinkedItem(s.id, id, head.title, head.url)
         }
 
     private companion object {

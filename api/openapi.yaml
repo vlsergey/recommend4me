@@ -2506,47 +2506,6 @@ paths:
         '204':
           description: Taken back; nothing read back
 
-  /api/items/{source}/{item}/corrections/fields/{field}:
-    put:
-      tags: [corrections]
-      operationId: correctField
-      summary: Overrides a field of the item ("title", "text:<key>", "number:<key>")
-      parameters:
-        - $ref: '#/components/parameters/Source'
-        - $ref: '#/components/parameters/Item'
-        - $ref: '#/components/parameters/Field'
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/FieldCorrection'
-      responses:
-        default:
-          $ref: '#/components/responses/Problem'
-        '200':
-          description: The item after the correction
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ItemDetails'
-    delete:
-      tags: [corrections]
-      operationId: uncorrectField
-      parameters:
-        - $ref: '#/components/parameters/Source'
-        - $ref: '#/components/parameters/Item'
-        - $ref: '#/components/parameters/Field'
-      responses:
-        default:
-          $ref: '#/components/responses/Problem'
-        '200':
-          description: The item with the site's value of the field again
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ItemDetails'
-
   /api/items/{source}/{item}/links:
     post:
       tags: [corrections]
@@ -5128,13 +5087,6 @@ components:
       required: true
       schema:
         type: string
-    Field:
-      name: field
-      in: path
-      required: true
-      schema:
-        type: string
-
   schemas:
     Problem:
       type: object
@@ -6260,7 +6212,7 @@ components:
 
     TextValue:
       type: object
-      required: [key, labelKey, content, spoiler, corrected]
+      required: [key, labelKey, content, spoiler]
       properties:
         key:
           type: string
@@ -6270,15 +6222,10 @@ components:
           type: string
         spoiler:
           type: boolean
-        corrected:
-          type: boolean
-        siteContent:
-          type: string
-          description: The text as the site has it, the user's correction left aside; none of a text only the user gave
 
     NumberValue:
       type: object
-      required: [key, labelKey, value, corrected, yesNo]
+      required: [key, labelKey, value, yesNo]
       properties:
         key:
           type: string
@@ -6287,17 +6234,11 @@ components:
         value:
           type: number
           format: double
-        corrected:
-          type: boolean
         yesNo:
           type: boolean
           description: >-
             The number is a yes (1) or a no (0) - whether the author closed the comments -, of a work 1 where every site
             says yes, 0 where none, between where some: shown so, never as a number
-        siteValue:
-          type: number
-          format: double
-          description: In what a site says of a work, the number as the site has it, the user's correction left aside
 
     PartInfo:
       type: object
@@ -6343,13 +6284,11 @@ components:
         The work as its sites and the user say it, read of the databases alone, no model run: what its models make of
         it is read apart - its facets (getItemFacets), its prediction (getItemPrediction) - so that the screen shows
         the work at once and each part as it comes
-      required: [summary, texts, allNumbers, ratings, pictures, reviews, parts, titleCorrected, canRefresh, related, sites, relations]
+      required: [summary, texts, allNumbers, ratings, pictures, reviews, parts, canRefresh, related, sites, relations]
       properties:
         summary:
           $ref: '#/components/schemas/ItemSummary'
           description: The card as the list shows it - the prediction the list keeps, the facets of the card the list keeps given
-        titleCorrected:
-          type: boolean
         texts:
           type: array
           items:
@@ -6463,7 +6402,7 @@ components:
 
     WorkSite:
       type: object
-      required: [source, item, title, titleCorrected, siteTitle, url, authors, facets, texts, numbers, reviewCount, pictureCount, partCount, canRefresh]
+      required: [source, item, title, url, authors, facets, texts, numbers, reviewCount, pictureCount, partCount, canRefresh]
       properties:
         canRefresh:
           type: boolean
@@ -6475,11 +6414,6 @@ components:
           format: int64
         title:
           type: string
-        titleCorrected:
-          type: boolean
-        siteTitle:
-          type: string
-          description: The title as the site has it, the user's correction left aside
         url:
           type: string
         authors:
@@ -6488,12 +6422,12 @@ components:
             type: string
         texts:
           type: array
-          description: Its texts, the user's corrections included; a facet's own line is not among them
+          description: Its texts as its site gives them; a facet's own line is not among them
           items:
             $ref: '#/components/schemas/TextValue'
         numbers:
           type: array
-          description: Its numbers, the user's corrections included
+          description: Its numbers as its site gives them
           items:
             $ref: '#/components/schemas/NumberValue'
         reviewCount:
@@ -6567,7 +6501,7 @@ components:
           format: int64
         title:
           type: string
-          description: The title as the user corrected it
+          description: The title as the site gives it
         grade:
           type: integer
           description: The user's grade of its current version
@@ -6999,13 +6933,6 @@ components:
         nameKey:
           type: string
           description: The key of the name of a value of the application's own
-
-    FieldCorrection:
-      type: object
-      required: [content]
-      properties:
-        content:
-          type: string
 
     JobRequest:
       type: object
@@ -9283,7 +9210,7 @@ components:
             $ref: '#/components/schemas/LinkedItem'
         description:
           type: string
-          description: The work's description, as the user corrected it
+          description: The work's description, as its site gives it
         lines:
           type: array
           description: >
@@ -9313,7 +9240,7 @@ components:
           format: int64
         line:
           type: string
-          description: The site's line of the work's pairings and characters, as the site writes it and the user corrected it
+          description: The site's line of the work's pairings and characters, as the site writes it
     MarkingOrder:
       type: string
       enum: [SCORE, INTEREST, GRADE, UPDATED, ADDED]

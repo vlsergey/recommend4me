@@ -54,7 +54,6 @@ characters to choose from, the characters give the pairs.
 | Age rating | the rating of each site | model by tags | | the user chose a step |
 | Languages | the language of each site | | | "No other" |
 | Description language | no site can speak of it: no sources | | | the user answered |
-| Title, texts, numbers (folded) | each site's own | | | never asked for |
 
 A facet of a site that speaks of no field (status, size, form, engine, OS, censored, voiced, original author, original
 language) is no source of a field: it stands with the facts on the left page.
@@ -170,7 +169,7 @@ the page) keeps its own: the two are not seen together.
 
 ## 6. The rest of the screen
 
-**Head:** what the work is and the verdict, as before. The ✎ of the title goes: the title is a field, at the end of the form.
+**Head:** what the work is and the verdict, as before. The title is the site's, as it is.
 
 **A press on a grade stays on the work** (C). The keys 1..5 go on grading and moving on; the work's own grade pressed
 again, by its button or its key, is taken back, the screen staying on it — no toast offers to undo on this screen, as
@@ -184,7 +183,7 @@ these changes:
 
 - The choice of a site moves here, over the views: **it is the choice of what to read.** The form's read stays; the left page
   reads the chosen item apart, only when it is another.
-- Work: the facts of the site's own facets that are no field's source; texts and numbers to read, the ✎ gone to the form.
+- Work: the facts of the site's own facets that are no field's source; texts and numbers to read, as the site gives them.
 - Sites: **"is this really the same work?"** (K): a table of everything each site says of the work (owner, 2026-12-01): its
   title, every facet of the site's own — authors, co-authors apart, betas, gammas, fandoms, tags, pairings… —, the series,
   every text, the numbers, the counts of reviews, pictures, parts; ≠ where they differ; open, refresh, not this work;
@@ -193,9 +192,10 @@ these changes:
   answered there as on the screen of the duplicates; under them the same work by the address of its page, pasted from the
   site, for what the search did not offer — never by a piece of the title, which read every item of a source.
 
-**Title, texts, numbers** at the end of the form, folded, each a field of the pattern: the rows of each site, then the value, ✎, ↺.
-Every text a site's schema declares (notes, dedication) and a value an item lacks can be given here, as `ItemTexts` and
-`ItemNumbers` did.
+**The title, the texts and the numbers are no fields of the form**: they are the site's work as it is, read on the left page
+and in the table of the sites; the user corrects none of them (owner, 2026-12-14: "the user cannot correct anything; we need
+no correcting of the site's titles or descriptions, or tags: there is the original work of the site, as is, and the
+normalized work").
 
 **A short or narrow screen:** one page at a time, as before; the form is a column and stays one. The verdict folds.
 
@@ -265,7 +265,7 @@ data).
 4. `ItemCards.ofWork` gives what a site says of the whole work: `fromSite` by each member's own bindings, the steps a site lets, so a
    value's marks are one whichever item is read. A check: the form of each of the 38 works read through each of its items is the same.
 5. `FacetValueInfo.sites`: the sites giving a value. `draftedFrom` stays as it is.
-6. `WorkSite.texts` in place of `description`: every text of the item, the corrected and the site's own; `read`.
+6. `WorkSite.texts` in place of `description`: every text of the item as the site gives it; `read`.
 7. The search of a value of a facet (`/api/sources/{source}/facets/{facet}/values`) stays of the source the work is read through; a field's
    search is of the form's item, so it does not change with the left page either.
 8. `ItemFacet.original` goes, replaced by `said`; `PagesController` gives `said` to the extension. `site-pages-and-tags.feature` and the extension's `page-site-words.js` follow.

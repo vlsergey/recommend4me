@@ -3,7 +3,6 @@ package io.github.vlsergey.recommend4me.history
 import io.github.vlsergey.recommend4me.api.HistoryApi
 import io.github.vlsergey.recommend4me.api.model.HistoryEntry
 import io.github.vlsergey.recommend4me.api.model.HistoryPage
-import io.github.vlsergey.recommend4me.correction.Corrected
 import io.github.vlsergey.recommend4me.database.Databases
 import io.github.vlsergey.recommend4me.item.ItemKey
 import io.github.vlsergey.recommend4me.source.Stores
@@ -78,10 +77,7 @@ class HistoryController(private val stores: Stores, databases: Databases) : Hist
             .flatMap { (source, ids) ->
                 val s = stores.source(source) ?: return@flatMap emptyList()
                 val heads = s.items.heads(ids)
-                val fields = s.corrections.fieldsOf(ids)
-                ids.mapNotNull { id ->
-                    heads[id]?.let { ItemKey(source, id) to Corrected.title(it.title, fields[id].orEmpty()) }
-                }
+                ids.mapNotNull { id -> heads[id]?.let { ItemKey(source, id) to it.title } }
             }
             .toMap()
 }

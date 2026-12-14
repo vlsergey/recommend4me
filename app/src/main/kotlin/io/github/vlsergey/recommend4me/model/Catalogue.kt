@@ -1,6 +1,5 @@
 package io.github.vlsergey.recommend4me.model
 
-import io.github.vlsergey.recommend4me.correction.Corrected
 import io.github.vlsergey.recommend4me.interest.InterestMark
 import io.github.vlsergey.recommend4me.item.EveryItemFacets
 import io.github.vlsergey.recommend4me.item.ItemKey
@@ -278,10 +277,9 @@ class CatalogueReader(
         val numberDefs = s.schema.numbers.filter { it.feature }.associateBy { it.key }
         val numbers = s.items.numbersOf(ids).mapValues { (_, own) -> own.filterKeys { it in numberDefs } }
         laps.lap("numbers", numbers.size)
-        val fields = s.corrections.fieldsOf(ids)
         // A tag under another gives the work the other too; a tag the user said it has not, none under it
         val hierarchies = s.hierarchies()
-        laps.lap("fields and tag trees")
+        laps.lap("tag trees")
         // Every feature's name one string of the reading, made once however many works have it
         val names = HashMap<String, HashMap<String, String>>()
         fun feature(facetId: String, key: String) =
@@ -296,7 +294,7 @@ class CatalogueReader(
             val categorical = categoricalOf(corrected, facetIds, ::feature)
             if (severalSources) categorical += source
             categorical += listOfNotNull(series[ItemKey(s.id, k.id)]).map(FeatureNames::series)
-            val numeric = numericOf(s, numberDefs, numbers[k.id].orEmpty(), fields[k.id].orEmpty())
+            val numeric = numericOf(s, numberDefs, numbers[k.id].orEmpty())
             CatalogueItem(ItemKey(s.id, k.id), k.version, k.updatedAt, categorical, numeric)
         }
         laps.lap("items", made.size)
@@ -322,7 +320,7 @@ class CatalogueReader(
             if (type.sources.size > 1) categorical += "source:${s.id}"
             ItemSeries.of(type, listOf(key))[key]?.let { categorical += FeatureNames.series(it) }
             val numberDefs = s.schema.numbers.filter { it.feature }.associateBy { it.key }
-            val numeric = numericOf(s, numberDefs, s.items.numbers(key.id), s.corrections.fieldsOf(key.id))
+            val numeric = numericOf(s, numberDefs, s.items.numbers(key.id))
             CatalogueItem(key, head.version, head.updatedAt, categorical, numeric)
         }
     }
@@ -471,16 +469,15 @@ private fun categoricalOf(
 }
 
 /**
- * The numeric features of an item of the source [s]: its [numbers] with the user's [fields] over them, of the numbers
- * of the model ([numberDefs]), each on its scale.
+ * The numeric features of an item of the source [s]: its [numbers] as the site states them, of the numbers of the model
+ * ([numberDefs]), each on its scale.
  */
 private fun numericOf(
     s: SourceStore,
     numberDefs: Map<String, NumberDef>,
     numbers: Map<String, Double>,
-    fields: Map<String, String>,
 ): Map<String, Float> =
-    Corrected.numbers(numbers, fields)
+    numbers
         .mapNotNull { (key, value) ->
             val def = numberDefs[key] ?: return@mapNotNull null
             FeatureNames.number(FeatureNames.numberId(s.source, def)) to CatalogueReader.transform(def.scale, value)

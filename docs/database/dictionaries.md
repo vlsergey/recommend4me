@@ -40,7 +40,6 @@
 | `work_interest` | the user's word on whether a work is interesting at all |
 | `work_facet_correction` | the user's word on a value of a facet of a work: added (true) or taken away (false), and who gave it (`said_by`: none of the owner, else an AI agent's name, [tagging](../tagging.md) section 2a); a tag, a universe, a character by its number (`value_key`), a pairing by the numbers of its two characters, the lesser first (`3\|4`) |
 | `work_character_mark` | a mark of a character answered on a work (`work`, `facet`, `value_key` — its answer): a tag of the group `characters` saying how the character is in this work, who set it (`said_by`, none of the owner) |
-| `work_field_correction` | a field of a work as the user wrote it: the title, a text, a number |
 | `work_facet_complete` | a work's values of a facet said all named, with who said it (`said_by`: none of the owner, else the AI agent's name; an agent's never over the owner's, [tagging](../tagging.md), section 2a) |
 | `work_facet_unknown` | the user's word that whether a work has a value is not clear of it (a pairing): asked so no more, nothing learnt |
 | `fandom` | a universe — a normalized fandom: the name the user gave it, whether the characters of its entries are read and given to its works (`characters`), the name of its sites' fandom of the most works (`calculated_name`, worked out), the name it is shown by (`shown_name`, worked out in the queue: the user's, else its first entry's in the user's languages, else the calculated one — a page of the list names its universes by their ids alone; `changed_at` when what names it last changed, a name worked out of what was read before not kept over it); a work's value of the facet "universe" is its id |
@@ -420,12 +419,6 @@ erDiagram
         VARCHAR value_key PK
         TIMESTAMPTZ said_at
     }
-    work_field_correction {
-        BIGINT work PK, FK
-        VARCHAR field PK
-        CLOB content
-        TIMESTAMPTZ corrected_at
-    }
     work_interest {
         BIGINT work PK, FK
         BOOLEAN interesting
@@ -485,7 +478,6 @@ erDiagram
     normalized_work ||--o{ work_facet_complete : "work"
     normalized_work ||--o{ work_facet_correction : "work"
     normalized_work ||--o{ work_facet_unknown : "work"
-    normalized_work ||--o{ work_field_correction : "work"
     normalized_work ||--o{ work_interest : "work"
     normalized_work ||--o{ work_rating : "work"
     series_group ||--o{ series_group_work : "series"

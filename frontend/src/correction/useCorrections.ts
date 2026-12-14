@@ -22,11 +22,6 @@ import { candidatesKey, suggestionsKey } from "@/suggestion/useSuggestions";
 import { useTagsChanged } from "@/tag/tagQueries";
 import { UNIVERSES } from "@/universe/universeQueries";
 
-/** The fields a correction overrides: the title, a text, a number. */
-export const titleField = "title";
-export const textField = (key: string) => `text:${key}`;
-export const numberField = (key: string) => `number:${key}`;
-
 /** The quiet after the last answer on a work after which it is read anew: answers given one after another wait for no reading. */
 const SETTLE_MS = 2000;
 
@@ -206,12 +201,6 @@ export function useCorrections(item: ItemRef, typeId: string) {
   };
 
   return {
-    setField: (field: string, content: string) =>
-      changed(async () => unwrap(await api.PUT("/api/items/{source}/{item}/corrections/fields/{field}", { params: { path: { ...path, field } }, body: { content } }))),
-
-    resetField: (field: string) =>
-      changed(async () => unwrap(await api.DELETE("/api/items/{source}/{item}/corrections/fields/{field}", { params: { path: { ...path, field } } }))),
-
     /**
      * Adds a value of a facet ([added]) or takes away one the site gives. A value is named by its
      * key, or by its name alone: the backend finds it among the facet's values or makes it up. Not of a facet of tags,

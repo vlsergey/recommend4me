@@ -21,7 +21,7 @@ internal class SeriesItemFacts(type: TypeStore, items: Collection<ItemKey>, size
             .forEach { (source, keys) ->
                 val s = type.source(source) ?: return@forEach
                 val ids = keys.map { it.id }
-                sizes.ofItems(type, s, ids, s.items.numbersOf(ids), s.corrections.fieldsOf(ids)).forEach { (id, size) ->
+                sizes.ofItems(type, s, ids, s.items.numbersOf(ids)).forEach { (id, size) ->
                     this.sizes[ItemKey(source, id)] = size
                 }
                 s.parts.firstPublished(ids).forEach { (id, at) -> firstPublished[ItemKey(source, id)] = at }

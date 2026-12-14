@@ -68,7 +68,7 @@ centre they were made by kept with the part (`part.full_text`) and with the text
    field; the whole line in a naming field (title, author) a bonus.
 4. **The reranker** (`SearchReranking`): bge-reranker-v2-m3 reads every work found together with the line — a work
    with windows among the first `SearchReranking.WINDOWS` (1 000) of the 8 000 nearest by meaning by those windows,
-   each apart, the work's score the best of them (their texts of the store of the parts and the corrected texts,
+   each apart, the work's score the best of them (their texts of the store of the parts and the site's own texts,
    `WindowTexts`, no document made, the chapters of every work of a source read by one MultiGet in the order of the
    store's keys); any other work by its document, its title and passage nearest first. The windows are read a portion
    at a time, the nearest first (`SearchReranking.PORTIONS`: the first 100, to 300, to 1 000), the documents with the

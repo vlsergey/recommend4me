@@ -141,10 +141,9 @@ internal object ListRows {
         val marks = s.interest.ofItems(ids)
         val corrections = s.corrections.facetsOf(ids)
         val facets = facetsOf(s, ids, model, corrections)
-        val fields = s.corrections.fieldsOf(ids)
-        val numbers = numbersOf(s, ids, fields)
-        val titles = heads.mapValues { (id, h) -> Corrected.title(h.title, fields[id].orEmpty()) }
-        val texts = textsOf(s, ids, fields)
+        val numbers = numbersOf(s, ids)
+        val titles = heads.mapValues { (_, h) -> h.title }
+        val texts = textsOf(s, ids)
         // When every outer kind of data of each changed last: of its item, and of the user's word on its work
         val itemDates = s.changes.of(ids)
         val workDates = s.works.changes.ofItems(s.id, ids)
@@ -177,22 +176,16 @@ internal object ListRows {
         }
     }
 
-    /** The texts held whole ([ListTexts.textKeys]) of the items [ids] as the user corrected them ([fields]). */
-    private fun textsOf(
-        s: SourceStore,
-        ids: Collection<Long>,
-        fields: Map<Long, Map<String, String>>,
-    ): Map<Long, Map<String, String>> {
+    /** The texts held whole ([ListTexts.textKeys]) of the items [ids] as their site gives them. */
+    private fun textsOf(s: SourceStore, ids: Collection<Long>): Map<Long, Map<String, String>> {
         val keys = ListTexts.textKeys(s.schema)
         if (keys.isEmpty()) return emptyMap()
         val site = s.items.textsOf(ids, keys, TextForm.ORIGINAL)
         val wanted = keys.toSet()
         val out = HashMap<Long, Map<String, String>>()
-        (site.keys + fields.keys).forEach { id ->
-            val own = fields[id].orEmpty()
-            val corrected =
-                Corrected.texts(site[id].orEmpty(), own).filterKeys { it in wanted }.filterValues { it.isNotBlank() }
-            if (corrected.isNotEmpty()) out[id] = corrected
+        site.forEach { (id, texts) ->
+            val kept = texts.filterKeys { it in wanted }.filterValues { it.isNotBlank() }
+            if (kept.isNotEmpty()) out[id] = kept
         }
         return out
     }
@@ -289,15 +282,10 @@ internal object ListRows {
     }
 
     /**
-     * Every number of the items [ids] by the number's id, the user's word on top; and the words and the characters of
-     * an item's kept texts ([PartCounts.WORDS_ID], [PartCounts.CHARS_ID]), as they lie. The user's word of the [fields]
-     * read of the items alone.
+     * Every number of the items [ids] by the number's id, as their site gives it; and the words and the characters of
+     * an item's kept texts ([PartCounts.WORDS_ID], [PartCounts.CHARS_ID]), as they lie.
      */
-    private fun numbersOf(
-        s: SourceStore,
-        ids: Collection<Long>,
-        fields: Map<Long, Map<String, String>>,
-    ): Map<Long, Map<String, Double>> {
+    private fun numbersOf(s: SourceStore, ids: Collection<Long>): Map<Long, Map<String, Double>> {
         val defs = s.schema.numbers.associateBy { it.key }
         val out = textSizesOf(s, ids)
         if (defs.isEmpty()) return out
@@ -306,9 +294,6 @@ internal object ListRows {
             out.getOrPut(id) { HashMap() }[FeatureNames.numberId(s.source, def)] = value
         }
         s.items.numbersOf(ids).forEach { (id, numbers) -> numbers.forEach { (key, value) -> put(id, key, value) } }
-        fields.forEach { (id, own) ->
-            defs.keys.forEach { key -> own[Corrected.numberField(key)]?.toDoubleOrNull()?.let { put(id, key, it) } }
-        }
         return out
     }
 

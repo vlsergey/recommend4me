@@ -60,53 +60,28 @@ fun ContributionGroup.toApi(withFeatures: Boolean = true) =
     )
 
 /**
- * The texts of an item of the [store] as shown, as the user corrected them, each with the site's own of [siteTexts]: a
- * facet's own line as the site writes it is shown with the facet, not among the texts.
+ * The texts of an item of the [store] as shown, as its site gives them ([texts]): a facet's own line as the site writes
+ * it is shown with the facet, not among the texts.
  */
-private fun textValues(
-    store: SourceStore,
-    siteTexts: Map<String, String>,
-    fields: Map<String, String>,
-): List<TextValue> {
-    val texts = Corrected.texts(siteTexts, fields)
+private fun textValues(store: SourceStore, texts: Map<String, String>): List<TextValue> {
     val originals = store.schema.facets.mapNotNull { it.original }.toSet()
     return store.schema.texts
         .filter { it.key !in originals }
         .mapNotNull { def ->
             texts[def.key]?.let {
-                TextValue(
-                    def.key,
-                    I18nKeys.textLabel(store.id, def.key),
-                    it,
-                    def.spoiler,
-                    Corrected.textField(def.key) in fields,
-                    siteTexts[def.key],
-                )
+                TextValue(def.key, I18nKeys.textLabel(store.id, def.key), it, def.spoiler)
             }
         }
 }
 
 /**
- * The numbers of an item of the [store] as shown, as the user corrected them; [withSite], each with the site's own of
- * [siteNumbers] too. A number its sites join by their agreement is a yes or a no ([NumberJoin.AGREEMENT]), told so.
+ * The numbers of an item of the [store] as shown, as its site gives them ([numbers]). A number its sites join by their
+ * agreement is a yes or a no ([NumberJoin.AGREEMENT]), told so.
  */
-private fun numberValues(
-    store: SourceStore,
-    siteNumbers: Map<String, Double>,
-    fields: Map<String, String>,
-    withSite: Boolean,
-): List<NumberValue> {
-    val numbers = Corrected.numbers(siteNumbers, fields)
+private fun numberValues(store: SourceStore, numbers: Map<String, Double>): List<NumberValue> {
     return store.schema.numbers.mapNotNull { def ->
         numbers[def.key]?.let {
-            NumberValue(
-                def.key,
-                I18nKeys.numberLabel(store.id, def),
-                it,
-                Corrected.numberField(def.key) in fields,
-                def.join == NumberJoin.AGREEMENT,
-                siteNumbers[def.key]?.takeIf { withSite },
-            )
+            NumberValue(def.key, I18nKeys.numberLabel(store.id, def), it, def.join == NumberJoin.AGREEMENT)
         }
     }
 }
@@ -160,7 +135,6 @@ class ItemDetailsReader(
         summary: ItemSummary,
         clusters: WorkClusters,
     ): ItemDetails {
-        val fields = store.corrections.fieldsOf(key.id)
         // The item's own values with the user's word on them: whose works the other works of its authors are
         val authors =
             Corrected.facets(store.kinds.keysOf(store.items.facets(key.id)), store.corrections.facetsOf(key.id))
@@ -168,9 +142,8 @@ class ItemDetailsReader(
         val ownSeries = series.ofWork(type, clusters.members(key))
         return ItemDetails(
             summary = summary,
-            titleCorrected = Corrected.TITLE in fields,
-            texts = textValues(store, store.items.texts(key.id, TextForm.ORIGINAL), fields),
-            allNumbers = numberValues(store, store.items.numbers(key.id), fields, withSite = false),
+            texts = textValues(store, store.items.texts(key.id, TextForm.ORIGINAL)),
+            allNumbers = numberValues(store, store.items.numbers(key.id)),
             ratings = ratings(type, key),
             reviews = reviewsShown(store, key, newest),
             reviewCount = store.reviews.countOf(key.id),
@@ -194,7 +167,6 @@ class ItemDetailsReader(
         return members.mapNotNull { m ->
             val s = type.source(m.source) ?: return@mapNotNull null
             val head = s.items.find(m.id) ?: return@mapNotNull null
-            val fields = s.corrections.fieldsOf(m.id)
             val had = s.items.facets(m.id)
             val authors =
                 s.schema.facets
@@ -215,14 +187,12 @@ class ItemDetailsReader(
             WorkSite(
                 source = m.source,
                 item = m.id,
-                title = Corrected.title(head.title, fields),
-                titleCorrected = Corrected.TITLE in fields,
-                siteTitle = head.title,
+                title = head.title,
                 url = head.url,
                 authors = authors,
                 facets = siteFacets(s, had),
-                texts = textValues(s, s.items.texts(m.id, TextForm.ORIGINAL), fields),
-                numbers = numberValues(s, s.items.numbers(m.id), fields, withSite = true),
+                texts = textValues(s, s.items.texts(m.id, TextForm.ORIGINAL)),
+                numbers = numberValues(s, s.items.numbers(m.id)),
                 reviewCount = s.reviews.countOf(m.id),
                 pictureCount = s.pictures.ofItem(m.id, encoder).size,
                 // The chapters the site has now: those taken off it are not counted
@@ -261,7 +231,7 @@ class ItemDetailsReader(
                 WorkRelation(
                     other.source,
                     other.id,
-                    Corrected.title(head.title, s.corrections.fieldsOf(other.id)),
+                    head.title,
                     head.url,
                     WorkRelation.Kind.valueOf(kind),
                 )

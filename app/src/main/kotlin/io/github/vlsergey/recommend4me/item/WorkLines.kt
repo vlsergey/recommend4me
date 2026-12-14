@@ -2,7 +2,6 @@ package io.github.vlsergey.recommend4me.item
 
 import io.github.vlsergey.recommend4me.api.model.Prediction
 import io.github.vlsergey.recommend4me.api.model.RelatedWork
-import io.github.vlsergey.recommend4me.correction.Corrected
 import io.github.vlsergey.recommend4me.source.SourceStore
 import io.github.vlsergey.recommend4me.source.TypeStore
 import org.springframework.stereotype.Component
@@ -18,7 +17,6 @@ class WorkLines(private val cards: ItemCards) {
     fun of(type: TypeStore, store: SourceStore, ids: List<Long>): Map<Long, RelatedWork> {
         if (ids.isEmpty()) return emptyMap()
         val heads = store.items.heads(ids)
-        val fields = store.corrections.fieldsOf(ids)
         val graded = cards.graded(store.ratings.ofItems(ids), heads.mapValues { it.value.version })
         val predicted = cards.predictions(type, store.id, ids)
         return ids.mapNotNull { id ->
@@ -27,7 +25,7 @@ class WorkLines(private val cards: ItemCards) {
                         RelatedWork(
                             source = store.id,
                             item = id,
-                            title = Corrected.title(head.title, fields[id].orEmpty()),
+                            title = head.title,
                             grade = graded[id]?.grade,
                             prediction = predicted[id]?.let { Prediction(it.score) },
                         )

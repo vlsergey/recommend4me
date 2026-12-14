@@ -6,7 +6,6 @@ import io.github.vlsergey.recommend4me.api.model.DuplicateValue
 import io.github.vlsergey.recommend4me.api.model.DuplicateWork
 import io.github.vlsergey.recommend4me.author.AuthorKin as KinOfAuthors
 import io.github.vlsergey.recommend4me.contenttype.StandardTags
-import io.github.vlsergey.recommend4me.correction.Corrected
 import io.github.vlsergey.recommend4me.i18n.I18nKeys
 import io.github.vlsergey.recommend4me.item.ItemKey
 import io.github.vlsergey.recommend4me.series.SeriesDifferences
@@ -105,7 +104,6 @@ private class ShownWorks(
     lists: ListIndexes,
 ) {
     private val heads = s.items.heads(ids)
-    private val fields = s.corrections.fieldsOf(ids)
     private val description = s.schema.texts.firstOrNull { it.role == TextRole.DESCRIPTION }?.key
 
     // The site's own line of the characters and pairings, shown after the description, folded with it
@@ -168,7 +166,7 @@ private class ShownWorks(
     private val valueNames = namedBy.mapValues { (family, def) ->
         s.names(def.key, byFamily.values.flatMap { it[family].orEmpty() }.distinct())
     }
-    private val itemSizes = sizes.ofItems(type, s, ids, s.items.numbersOf(ids), fields)
+    private val itemSizes = sizes.ofItems(type, s, ids, s.items.numbersOf(ids))
 
     // The normalized work of every item: a word on a pair is on the two works, the screen settles every pair of them
     private val works = s.works.ofItems(s.id, ids)
@@ -184,15 +182,14 @@ private class ShownWorks(
     /** The work [id] as a pair shows it; null when it is no longer there. */
     fun described(id: Long): Described? {
         val head = heads[id] ?: return null
-        val written = fields[id].orEmpty()
         val authors = authorFacet?.let { f -> facets[id]?.get(f) }.orEmpty()
-        val shown = Corrected.texts(texts[id].orEmpty(), written)
+        val shown = texts[id].orEmpty()
         return Described(
             DuplicateWork(
                 source = s.id,
                 item = id,
                 work = works[id],
-                title = Corrected.title(head.title, written),
+                title = head.title,
                 url = head.url,
             ),
             authors.mapNotNull { normalized[it] }.toSet(),

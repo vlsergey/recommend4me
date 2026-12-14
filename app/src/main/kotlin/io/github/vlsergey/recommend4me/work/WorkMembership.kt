@@ -7,7 +7,6 @@ import io.github.vlsergey.recommend4me.database.dictionaries.tables.references.N
 import io.github.vlsergey.recommend4me.database.dictionaries.tables.references.SITE_WORK
 import io.github.vlsergey.recommend4me.database.dictionaries.tables.references.WORK_FACET_CORRECTION
 import io.github.vlsergey.recommend4me.database.dictionaries.tables.references.WORK_FACET_UNKNOWN
-import io.github.vlsergey.recommend4me.database.dictionaries.tables.references.WORK_FIELD_CORRECTION
 import io.github.vlsergey.recommend4me.database.dictionaries.tables.references.WORK_INTEREST
 import io.github.vlsergey.recommend4me.database.dictionaries.tables.references.WORK_RATING
 import io.github.vlsergey.recommend4me.database.oneOf
@@ -90,9 +89,9 @@ class WorkMembership(
     }
 
     /**
-     * The corrections of the work [from] given to [to], besides its own. Of a value or a field both have the answer
-     * given [from] stands unless, [newestOnly], the one of [to] is the newer; the facets all named and the values not
-     * clear are all kept.
+     * The corrections of the work [from] given to [to], besides its own. Of a value both have the answer given [from]
+     * stands unless, [newestOnly], the one of [to] is the newer; the facets all named and the values not clear are all
+     * kept.
      */
     private fun giveWord(tx: DSLContext, from: Long, to: Long, newestOnly: Boolean) {
         val f = WORK_FACET_CORRECTION
@@ -120,20 +119,6 @@ class WorkMembership(
                 .execute()
         }
         CharacterMarks.give(tx, from, to)
-        val d = WORK_FIELD_CORRECTION
-        tx.selectFrom(d).where(d.WORK.eq(from)).fetch().forEach {
-            val kept = tx.select(d.CORRECTED_AT).from(d).where(d.WORK.eq(to), d.FIELD.eq(it.field)).fetchOne()?.value1()
-            if (kept != null && newestOnly && !kept.isBefore(it.correctedAt)) return@forEach
-            tx.insertInto(d)
-                .set(d.WORK, to)
-                .set(d.FIELD, it.field)
-                .set(d.CONTENT, it.content)
-                .set(d.CORRECTED_AT, it.correctedAt)
-                .onDuplicateKeyUpdate()
-                .set(d.CONTENT, it.content)
-                .set(d.CORRECTED_AT, it.correctedAt)
-                .execute()
-        }
         WorkCompleteFacets.give(tx, from, to)
         val u = WORK_FACET_UNKNOWN
         tx.selectFrom(u).where(u.WORK.eq(from)).fetch().forEach {

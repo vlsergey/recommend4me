@@ -35,20 +35,17 @@ data class FacetCorrection(
 /**
  * The user's corrections of the normalized works (in the dictionaries), as the items of one source see them — every
  * item of a work has them alike: facet values added and taken away here; facets whose values are all named
- * ([CompleteFacets]) and fields overridden ([FieldCorrections]) each of its own. An answer on a facet of the tags or of
- * the universes is of a tag or a universe, written by its number ([setNormative]); a row is read as a value of its
- * facet's kind ([kinds]), one whose key is no value of it — of a facet of tags or of the universes, no number — no
- * answer, skipped (owner, 2026-12-10: "an attempt to read a non-number of the database as a tag's line is simply
- * ignored").
+ * ([CompleteFacets]) of its own. An answer on a facet of the tags or of the universes is of a tag or a universe,
+ * written by its number ([setNormative]); a row is read as a value of its facet's kind ([kinds]), one whose key is no
+ * value of it — of a facet of tags or of the universes, no number — no answer, skipped (owner, 2026-12-10: "an attempt
+ * to read a non-number of the database as a tag's line is simply ignored").
  */
 class CorrectionRepository(
     private val db: DSLContext,
     private val source: String,
     private val works: WorkRepository,
     private val kinds: ValueKinds,
-) :
-    FieldCorrections by WorkFieldCorrections(db, source, works),
-    CompleteFacets by WorkCompleteFacets(db, source, works) {
+) : CompleteFacets by WorkCompleteFacets(db, source, works) {
 
     private fun workOf(itemId: Long, now: Instant = Instant.now()) = works.of(ItemKey(source, itemId), now)
 

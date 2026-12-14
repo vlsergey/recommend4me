@@ -10,7 +10,6 @@ import io.github.vlsergey.recommend4me.api.model.MarkingRow
 import io.github.vlsergey.recommend4me.api.model.SiteLine
 import io.github.vlsergey.recommend4me.character.CharacterMains
 import io.github.vlsergey.recommend4me.correction.Answering
-import io.github.vlsergey.recommend4me.correction.Corrected
 import io.github.vlsergey.recommend4me.item.ItemKey
 import io.github.vlsergey.recommend4me.item.ItemOrder
 import io.github.vlsergey.recommend4me.item.filterId
@@ -184,7 +183,6 @@ class Marking(
             .forEach { (s, own) ->
                 val ids = own.map { it.id }
                 val heads = s.items.heads(ids)
-                val fields = s.corrections.fieldsOf(ids)
                 val description = s.schema.texts.firstOrNull { it.role == TextRole.DESCRIPTION }?.key
                 val line = s.schema.universeLine
                 val texts = s.items.textsOf(ids, listOfNotNull(description, line), TextForm.ORIGINAL)
@@ -195,14 +193,13 @@ class Marking(
                     siteTags?.let { f -> s.names(f, facets.values.flatMap { it[f].orEmpty() }.distinct()) }.orEmpty()
                 own.forEach { r ->
                     val head = heads[r.id] ?: return@forEach
-                    val written = fields[r.id].orEmpty()
-                    val shown = Corrected.texts(texts[r.id].orEmpty(), written)
+                    val shown = texts[r.id].orEmpty()
                     val sites = others[s.id to r.id].orEmpty().mapNotNull { linked[it] }
                     out[s.id to r.id] =
                         MarkedWork(
                             source = s.id,
                             item = r.id,
-                            title = Corrected.title(head.title, written),
+                            title = head.title,
                             url = head.url,
                             linked = sites.map { it.item },
                             lines =
@@ -239,15 +236,13 @@ class Marking(
         val out = HashMap<ItemKey, Linked>()
         keys.groupBy({ it.source }, { it.id }).forEach { (source, ids) ->
             val s = stores.source(source) ?: return@forEach
-            val fields = s.corrections.fieldsOf(ids)
             val line = s.schema.universeLine
             val texts = if (line == null) emptyMap() else s.items.textsOf(ids, listOf(line), TextForm.ORIGINAL)
             s.items.heads(ids).forEach { (id, head) ->
-                val written = fields[id].orEmpty()
-                val said = line?.let { Corrected.texts(texts[id].orEmpty(), written)[it] }?.takeIf { it.isNotBlank() }
+                val said = line?.let { texts[id].orEmpty()[it] }?.takeIf { it.isNotBlank() }
                 out[ItemKey(source, id)] =
                     Linked(
-                        LinkedItem(source, id, Corrected.title(head.title, written), head.url),
+                        LinkedItem(source, id, head.title, head.url),
                         said?.let { SiteLine(source, id, it) },
                     )
             }

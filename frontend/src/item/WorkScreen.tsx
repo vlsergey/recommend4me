@@ -23,7 +23,6 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { gradeLabel, useSource } from "@/contenttype/types";
 import { SiteFacet } from "@/correction/FacetCorrections";
-import { CorrectedMark } from "@/correction/FieldEditor";
 import { LinkSearch } from "@/correction/Links";
 import { useCorrections, type Corrections } from "@/correction/useCorrections";
 import { chipKey, ValueActions, type AskedValue } from "@/correction/valueActions";
@@ -216,7 +215,6 @@ export function WorkScreen({
           <div className="min-w-0 flex-1 basis-64">
             <div className="flex items-center gap-1">
               <DialogTitle className="text-lg leading-tight font-semibold break-words">{shown.title}</DialogTitle>
-              {d?.titleCorrected && <CorrectedMark />}
             </div>
             <DialogDescription render={<div />} className="flex flex-wrap items-center gap-x-3 text-xs text-muted-foreground [@media(max-height:40rem)]:sr-only">
               <Byline source={source} facets={facets} />
@@ -495,7 +493,7 @@ function LeftPage({
             </Part>
           )}
           <Part title={t("ItemDialog.texts")}>
-            <ItemTexts texts={d.texts} source={source} corrections={corrections} />
+            <ItemTexts texts={d.texts} source={source} />
           </Part>
           {facts.length > 0 && (
             <Part title={t("WorkScreen.facts")}>
@@ -507,7 +505,7 @@ function LeftPage({
             </Part>
           )}
           <Part title={t("ItemDialog.numbers")}>
-            <ItemNumbers numbers={d.allNumbers} source={source} />
+            <ItemNumbers numbers={d.allNumbers} />
           </Part>
           <Part title={t("ItemDialog.seriesAndAuthor")}>
             {d.series && <WorkSeries type={type} series={d.series} current={ref} />}

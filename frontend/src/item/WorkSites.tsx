@@ -40,7 +40,7 @@ export function SitesTable({
   const texts = [...new Map(sites.flatMap((s) => s.texts).map((x) => [x.key, x.labelKey])).entries()];
   const numbers = [...new Map(sites.flatMap((s) => s.numbers).map((n) => [n.key, n.labelKey])).entries()];
   const rows: { label: string; plain: (s: WorkSite) => string | undefined; cell?: (s: WorkSite) => ReactNode }[] = [
-    { label: t("WorkSites.title"), plain: (s) => s.siteTitle },
+    { label: t("WorkSites.title"), plain: (s) => s.title },
     ...facets.map(([key, labelKey]) => ({
       label: label(labelKey),
       plain: (s: WorkSite) => s.facets.find((f) => f.key === key)?.names.join(", "),
@@ -64,8 +64,7 @@ export function SitesTable({
     },
     ...texts.map(([key, labelKey]) => {
       const of = (s: WorkSite) => {
-        const text = s.texts.find((x) => x.key === key);
-        return text?.siteContent ?? text?.content;
+        return s.texts.find((x) => x.key === key)?.content;
       };
       return {
         label: label(labelKey),
@@ -76,8 +75,7 @@ export function SitesTable({
     ...numbers.map(([key, labelKey]) => {
       const of = (s: WorkSite) => {
         const n = s.numbers.find((x) => x.key === key);
-        const said = n?.siteValue ?? undefined;
-        return n === undefined || said === undefined ? undefined : numberShown(said, n.yesNo);
+        return n === undefined ? undefined : numberShown(n.value, n.yesNo);
       };
       return { label: label(labelKey), plain: of };
     }),

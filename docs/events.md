@@ -402,7 +402,6 @@ flowchart LR
 | `chooseUniverseEntry` | CharacterRelationChangeEvent, UniverseChangeEvent, WorkChangeEvent | — |
 | `completeFacet` | WorkFieldChangeEvent | — |
 | `correctFacet` | WorkFieldChangeEvent | — |
-| `correctField` | WorkChangeEvent | fitGradeModels |
 | `createTagAbove` | TagChangeEvent, WorkChangeEvent | nameTags |
 | `fitFandomLikeness` | — | fitFandomLikeness |
 | `fitPairModels` | — | fitDuplicateModel |
@@ -466,7 +465,6 @@ flowchart LR
 | `unanswerUniverse` | WorkFieldChangeEvent | — |
 | `uncompleteFacet` | WorkFieldChangeEvent | — |
 | `uncorrectFacet` | WorkFieldChangeEvent | — |
-| `uncorrectField` | WorkChangeEvent | fitGradeModels |
 | `undoDuplicateWord` | WorkGradeChangeEvent, WorkGroupChangeEvent, WorkInterestChangeEvent, WorkRelationChangeEvent | fitDuplicateModel |
 | `unlinkItem` | WorkChangeEvent | fitGradeModels |
 | `unmarkInterest` | WorkInterestChangeEvent | — |

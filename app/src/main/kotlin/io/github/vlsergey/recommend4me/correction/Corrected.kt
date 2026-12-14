@@ -3,16 +3,10 @@ package io.github.vlsergey.recommend4me.correction
 import io.github.vlsergey.recommend4me.value.ValueKey
 
 /**
- * A source's data with the user's corrections on top: what the interface shows, the search finds and the model learns
- * from.
+ * A source's values with the user's answers on them: what the interface shows, the search finds and the model learns
+ * from. Its title, texts and numbers are the site's as they are.
  */
 object Corrected {
-
-    const val TITLE = "title"
-
-    fun textField(key: String) = "text:$key"
-
-    fun numberField(key: String) = "number:$key"
 
     /**
      * The facets of an item ([site], facet to keys) with the values the user added and without those taken away; of a
@@ -34,23 +28,5 @@ object Corrected {
             } else list.remove(c.key)
         }
         return out.filterValues { it.isNotEmpty() }
-    }
-
-    fun title(site: String, fields: Map<String, String>): String = fields[TITLE] ?: site
-
-    fun texts(site: Map<String, String>, fields: Map<String, String>): Map<String, String> {
-        val overridden = fields.filterKeys { it.startsWith("text:") }.mapKeys { it.key.removePrefix("text:") }
-        return if (overridden.isEmpty()) site else (site + overridden).filterValues { it.isNotBlank() }
-    }
-
-    fun numbers(site: Map<String, Double>, fields: Map<String, String>): Map<String, Double> {
-        val overridden =
-            fields
-                .filterKeys { it.startsWith("number:") }
-                .mapNotNull { (k, v) ->
-                    v.trim().replace(',', '.').toDoubleOrNull()?.let { k.removePrefix("number:") to it }
-                }
-                .toMap()
-        return if (overridden.isEmpty()) site else site + overridden
     }
 }

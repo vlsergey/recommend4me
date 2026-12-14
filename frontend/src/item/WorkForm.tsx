@@ -10,7 +10,6 @@ import { cn } from "@/lib/utils";
 import { useSuggestions } from "@/suggestion/useSuggestions";
 import { FANFIC_FACETS, FanficSection, FieldGroup, NAMED_FACETS } from "@/universe/FanficSection";
 import { has, UNIVERSE, universeless } from "@/universe/fanficFields";
-import { WorkFields } from "./WorkFields";
 
 /** The facets the user closes by "No other …": others are done when nothing is left to answer. */
 const closing = (f: ItemFacet) => f.completable === true || NAMED_FACETS.includes(f.facet);
@@ -100,7 +99,6 @@ export function WorkForm({
           ))}
         </FieldGroup>
       )}
-      <WorkFields type={type} details={d} corrections={corrections} />
     </div>
   );
 }

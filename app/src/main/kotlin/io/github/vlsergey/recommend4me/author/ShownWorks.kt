@@ -2,7 +2,6 @@ package io.github.vlsergey.recommend4me.author
 
 import io.github.vlsergey.recommend4me.api.model.AuthorWork
 import io.github.vlsergey.recommend4me.api.model.WorkAuthor
-import io.github.vlsergey.recommend4me.correction.Corrected
 import io.github.vlsergey.recommend4me.item.ItemKey
 import io.github.vlsergey.recommend4me.source.TypeStore
 
@@ -65,10 +64,7 @@ internal class ShownWorks(private val type: TypeStore, library: AuthorLibrary, k
                     val s = type.source(source) ?: return@forEach
                     val ids = own.map { it.id }
                     val heads = s.items.heads(ids)
-                    val fields = s.corrections.fieldsOf(ids)
-                    ids.forEach { id ->
-                        heads[id]?.let { out[ItemKey(source, id)] = Corrected.title(it.title, fields[id].orEmpty()) }
-                    }
+                    ids.forEach { id -> heads[id]?.let { out[ItemKey(source, id)] = it.title } }
                 }
             return out
         }

@@ -96,7 +96,7 @@ class WorkScreenSteps(private val stores: Stores, private val items: ItemsContro
                         else -> "some"
                     }
             } +
-            site.texts.associate { it.key to (it.siteContent ?: it.content) }
+            site.texts.associate { it.key to it.content }
     }
 
     /**

@@ -1,7 +1,6 @@
 package io.github.vlsergey.recommend4me.search
 
 import io.github.vlsergey.recommend4me.contenttype.StandardLanguages
-import io.github.vlsergey.recommend4me.correction.Corrected
 import io.github.vlsergey.recommend4me.item.ItemKey
 import io.github.vlsergey.recommend4me.source.FacetDef
 import io.github.vlsergey.recommend4me.source.SourceSchema
@@ -105,7 +104,6 @@ class SearchDocuments(private val suggestions: FacetSuggestions, private val lis
             }
 
         private val facetCorrections = s.corrections.facetsOf(ids)
-        private val fields = s.corrections.fieldsOf(ids)
         // The texts of a document are cut into words by the index: in their normalized form, as the chapters
         private val texts = s.items.textsOf(ids, null, TextForm.NORMALIZED)
 
@@ -153,13 +151,12 @@ class SearchDocuments(private val suggestions: FacetSuggestions, private val lis
          * language its description is written in.
          */
         private fun ownFields(id: Long, head: StoredItem): Pair<List<SearchField>, String?> {
-            val own = fields[id].orEmpty()
             val itemFacets = corrected[id].orEmpty()
-            val itemTexts = Corrected.texts(texts[id].orEmpty(), own)
+            val itemTexts = texts[id].orEmpty()
             val docFields = ArrayList<SearchField>()
             // The fields' names are what the reranker reads them as, plain words; where a match is the
             // interface is told by the field's key ([Search.places])
-            docFields += SearchField(TITLE, TITLE, 1.0f, listOf(Corrected.title(head.title, own)), naming = true)
+            docFields += SearchField(TITLE, TITLE, 1.0f, listOf(head.title), naming = true)
             schema.facets.forEach { def -> docFields += facetFields(id, def, itemFacets[def.key].orEmpty()) }
             val language = descriptionLanguage(schema, itemFacets)
             schema.texts.forEach { def ->

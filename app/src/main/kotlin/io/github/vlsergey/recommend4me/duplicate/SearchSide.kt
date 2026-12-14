@@ -2,7 +2,6 @@ package io.github.vlsergey.recommend4me.duplicate
 
 import io.github.vlsergey.recommend4me.author.AuthorKin
 import io.github.vlsergey.recommend4me.contenttype.StandardNumbers
-import io.github.vlsergey.recommend4me.correction.Corrected
 import io.github.vlsergey.recommend4me.manner.TextCounts
 import io.github.vlsergey.recommend4me.matrix.Rows
 import io.github.vlsergey.recommend4me.model.FeatureNames
@@ -219,8 +218,7 @@ internal class SearchSide(
             val heads = s.items.heads(ids)
             val own = ids.filter { it in heads }.distinct().sorted()
             if (own.isEmpty()) return null
-            val fields = s.corrections.fieldsOf(own)
-            val titled = own.map { Corrected.title(heads.getValue(it).title, fields[it].orEmpty()) }
+            val titled = own.map { heads.getValue(it).title }
             val (titles, titleLengths) = Letters.rows(titled)
             val numbers = sizeNumbers(s)
             val compared = ComparedValues(s, index).of(own, numbers.keys)

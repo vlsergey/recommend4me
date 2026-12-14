@@ -2,7 +2,6 @@ package io.github.vlsergey.recommend4me.item
 
 import io.github.vlsergey.recommend4me.api.model.PictureMatch
 import io.github.vlsergey.recommend4me.api.model.ReviewMatch
-import io.github.vlsergey.recommend4me.correction.Corrected
 import io.github.vlsergey.recommend4me.likeness.MarkLikeness
 import io.github.vlsergey.recommend4me.likeness.Marked
 import io.github.vlsergey.recommend4me.mark.MarkKind
@@ -72,9 +71,6 @@ internal class ItemMatches(private val stores: Stores, type: TypeStore, private 
             }
             ?.verdict
 
-    /** The title of the work [k] as the user corrected it; its key when it is not known. */
-    private fun titleOf(k: ItemKey): String =
-        stores.source(k.source)?.let { s ->
-            s.items.find(k.id)?.let { Corrected.title(it.title, s.corrections.fieldsOf(k.id)) }
-        } ?: k.toString()
+    /** The title of the work [k] as its site gives it; its key when it is not known. */
+    private fun titleOf(k: ItemKey): String = stores.source(k.source)?.items?.find(k.id)?.title ?: k.toString()
 }

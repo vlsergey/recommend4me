@@ -9,7 +9,6 @@ import io.github.vlsergey.recommend4me.api.model.Prediction
 import io.github.vlsergey.recommend4me.api.model.SearchFit as ApiSearchFit
 import io.github.vlsergey.recommend4me.api.model.SearchMatch
 import io.github.vlsergey.recommend4me.api.model.TextRange
-import io.github.vlsergey.recommend4me.correction.Corrected
 import io.github.vlsergey.recommend4me.model.FeatureNames
 import io.github.vlsergey.recommend4me.model.Predicted
 import io.github.vlsergey.recommend4me.rating.Rating
@@ -206,7 +205,7 @@ class ItemCards(
             .flatMap { (source, list) ->
                 val store = stores.source(source) ?: return@flatMap emptyList()
                 store.items.heads(list.map { it.id }).map { (id, head) ->
-                    ItemKey(source, id) to (head to Corrected.title(head.title, store.corrections.fieldsOf(id)))
+                    ItemKey(source, id) to (head to head.title)
                 }
             }
             .toMap()
@@ -296,7 +295,6 @@ class ItemCards(
         private val read: CardsRead,
     ) {
         private val type = read.type
-        private val fields = store.corrections.fieldsOf(ids)
         private val numbers = store.items.numbersOf(ids)
         // The numbers the source declares alone, as the index of the list keeps them: one it does not has no name to
         // be shown by
@@ -334,7 +332,7 @@ class ItemCards(
                 version = head.version,
                 url = head.url,
                 updatedAt = head.updatedAt.atOffset(ZoneOffset.UTC),
-                numbers = Corrected.numbers(numbers[id].orEmpty(), fields[id].orEmpty()).filterKeys { it in declared },
+                numbers = numbers[id].orEmpty().filterKeys { it in declared },
                 cover =
                     clusters
                         .members(key)

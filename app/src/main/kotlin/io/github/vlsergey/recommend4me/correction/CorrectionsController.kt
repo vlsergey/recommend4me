@@ -4,7 +4,6 @@ import io.github.vlsergey.recommend4me.api.CorrectionsApi
 import io.github.vlsergey.recommend4me.api.model.CharacterMarkRequest
 import io.github.vlsergey.recommend4me.api.model.FacetAnswer
 import io.github.vlsergey.recommend4me.api.model.FacetCorrection as ApiFacetCorrection
-import io.github.vlsergey.recommend4me.api.model.FieldCorrection
 import io.github.vlsergey.recommend4me.api.model.ItemDetails
 import io.github.vlsergey.recommend4me.api.model.ItemRef
 import io.github.vlsergey.recommend4me.i18n.I18nKeys
@@ -19,7 +18,6 @@ import io.github.vlsergey.recommend4me.source.Stores
 import io.github.vlsergey.recommend4me.suggestion.FacetSuggestions
 import io.github.vlsergey.recommend4me.value.ValueKind
 import io.github.vlsergey.recommend4me.work.WorkEvents
-import io.github.vlsergey.recommend4me.worklist.WorkDatum
 import java.time.Instant
 import org.springframework.context.ApplicationEventPublisher
 import org.springframework.http.HttpStatus
@@ -69,26 +67,6 @@ internal fun refuseNormativeField(store: SourceStore, facet: String) {
 }
 
 /**
- * The [field] of the [item] of the [store] the user gave a content of their own or took it back [at]: of its title or a
- * text, the item's texts dated so — what the vectors of its texts are encoded by ([WorkDatum.ITEM_TEXT_FIELDS]); of a
- * number, the item told changed as after every field corrected is enough.
- */
-private fun textsCorrected(store: SourceStore, item: Long, field: String, at: Instant) {
-    if (field == Corrected.TITLE || field.startsWith("text:")) {
-        store.changes.changed(listOf(item), WorkDatum.ITEM_TEXT_FIELDS, at)
-    }
-}
-
-/** "title", "text:<a text of the source>", "number:<a number of the source>". */
-private fun knownField(store: SourceStore, field: String): Boolean =
-    when {
-        field == Corrected.TITLE -> true
-        field.startsWith("text:") -> store.schema.text(field.removePrefix("text:")) != null
-        field.startsWith("number:") -> store.schema.number(field.removePrefix("number:")) != null
-        else -> false
-    }
-
-/**
  * The work [other] of a source is joined with the work [item] of the [store]: refused of two content types, and of a
  * work with itself.
  */
@@ -105,12 +83,12 @@ private fun refuseJoin(store: SourceStore, item: Long, other: SourceStore, other
 }
 
 /**
- * The user's corrections of an item. Every correction of its fields and links is a change of the item's searchable data
- * — its texts are encoded again and it is indexed again — and of what the model reads. An answer on a facet is written,
- * and nothing else — nothing of the work read back: a second answer right after the first waits for no reading. It
- * answers with what the answers make of the facets it touched, read of the answers alone ([AnsweredFacets]): the page
- * shows the answer whole once it is kept, and reads the work anew once the answers have settled; its chances are made
- * of the answer when it is read ([FacetSuggestions.chances]).
+ * The user's corrections of an item. Every change of its links is a change of the item's searchable data — it is
+ * indexed again — and of what the model reads. An answer on a facet is written, and nothing else — nothing of the work
+ * read back: a second answer right after the first waits for no reading. It answers with what the answers make of the
+ * facets it touched, read of the answers alone ([AnsweredFacets]): the page shows the answer whole once it is kept, and
+ * reads the work anew once the answers have settled; its chances are made of the answer when it is read
+ * ([FacetSuggestions.chances]).
  */
 @RestController
 class CorrectionsController(
@@ -217,27 +195,6 @@ class CorrectionsController(
             store.corrections.setComplete(item, facet, complete, Instant.now(), saidBy)
         }
         return ResponseEntity.noContent().build()
-    }
-
-    override fun correctField(
-        source: String,
-        item: Long,
-        field: String,
-        fieldCorrection: FieldCorrection,
-    ): ResponseEntity<ItemDetails> {
-        val store = stores.withItem(source, item) ?: Refusal.NO_SUCH_ITEM.notFound("No item $item of $source")
-        if (!knownField(store, field)) throw noField(store, field)
-        val now = Instant.now()
-        store.corrections.setField(item, field, fieldCorrection.content, now)
-        textsCorrected(store, item, field, now)
-        return corrected(store, item)
-    }
-
-    override fun uncorrectField(source: String, item: Long, field: String): ResponseEntity<ItemDetails> {
-        val store = stores.withItem(source, item) ?: Refusal.NO_SUCH_ITEM.notFound("No item $item of $source")
-        store.corrections.unsetField(item, field)
-        textsCorrected(store, item, field, Instant.now())
-        return corrected(store, item)
     }
 
     override fun linkItem(source: String, item: Long, itemRef: ItemRef): ResponseEntity<ItemDetails> {

@@ -1,6 +1,5 @@
 package io.github.vlsergey.recommend4me.search
 
-import io.github.vlsergey.recommend4me.correction.Corrected
 import io.github.vlsergey.recommend4me.fulltext.NearWindow
 import io.github.vlsergey.recommend4me.part.PieceRepository
 import io.github.vlsergey.recommend4me.source.SourceStore
@@ -36,14 +35,12 @@ class WindowTexts(private val stores: Stores) {
         return out
     }
 
-    /** The whole text of every window of a text of the items of [s]: the site's, as the user corrected it. */
+    /** The whole text of every window of a text of the items of [s]: the site's. */
     private fun textsOf(s: SourceStore, windows: List<NearWindow>): Map<NearWindow, String> {
         if (windows.isEmpty()) return emptyMap()
         val ids = windows.map { it.key.id }.distinct()
         val keys = windows.map { it.text.removePrefix(TEXT) }.distinct()
-        val site = s.items.textsOf(ids, keys, TextForm.ORIGINAL)
-        val own = s.corrections.fieldsOf(ids)
-        val texts = ids.associateWith { Corrected.texts(site[it].orEmpty(), own[it].orEmpty()) }
+        val texts = s.items.textsOf(ids, keys, TextForm.ORIGINAL)
         return windows.mapNotNull { w -> texts[w.key.id]?.get(w.text.removePrefix(TEXT))?.let { w to it } }.toMap()
     }
 

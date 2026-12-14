@@ -1,6 +1,5 @@
 package io.github.vlsergey.recommend4me.textvector
 
-import io.github.vlsergey.recommend4me.correction.Corrected
 import io.github.vlsergey.recommend4me.source.SourceStore
 import io.github.vlsergey.recommend4me.text.TextForm
 import io.github.vlsergey.recommend4me.vector.Vectors
@@ -24,9 +23,9 @@ class TextToEncode(
 /**
  * THE TEXTS OF A SOURCE'S ITEMS AS THEY ARE NOW, held against the vectors kept by [encoder], and of the texts searched
  * by meaning the pieces kept by the projection [pieces] and the full-text vectors by the centre [fullText] (none of
- * none): of the items [only] — every text the models read or the search reads by meaning, as the user corrected them,
- * read by their keys. A text new or changed is to be encoded ([todo]); a text kept that is no more is gone ([gone]). Of
- * one pass, kept nowhere.
+ * none): of the items [only] — every text the models read or the search reads by meaning, as the site gives it, read by
+ * their keys. A text new or changed is to be encoded ([todo]); a text kept that is no more is gone ([gone]). Of one
+ * pass, kept nowhere.
  */
 class TextScan(
     private val store: SourceStore,
@@ -40,7 +39,6 @@ class TextScan(
 
     /** Every text kept of the items, to the hash of its vector by the encoder: one read. */
     private val stored = store.textVectors.kept(encoder, only, pieces, fullText)
-    private val fields = store.corrections.fieldsOf(only)
 
     /** The texts new or changed since their vectors were made. */
     val todo = ArrayList<TextToEncode>()
@@ -53,10 +51,8 @@ class TextScan(
         only.forEach { id -> consider(id, all[id].orEmpty()) }
     }
 
-    /** The texts of the item [itemId], the site's [site] as the user corrected them, held against those kept. */
-    private fun consider(itemId: Long, site: Map<String, String>) {
-        val own = fields[itemId].orEmpty()
-        val texts = Corrected.texts(site, own)
+    /** The texts of the item [itemId] as its site gives them, held against those kept. */
+    private fun consider(itemId: Long, texts: Map<String, String>) {
         keys.forEach { key ->
             val text = texts[key]?.takeIf { it.isNotBlank() } ?: return@forEach
             present += itemId to key

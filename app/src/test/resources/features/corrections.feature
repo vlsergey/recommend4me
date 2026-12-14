@@ -1,38 +1,9 @@
 Feature: The user's word on a work's fields
-  The user corrects a field of a work — its title, a text, a number its site keeps — over the site's word, which stays as
-  it was, and takes the correction back. A field the site does not keep is refused. A value of a field is added by its
+  The user answers on the values of a work's fields; its title, texts and numbers are its site's as they are, the user
+  correcting none of them (owner, 2026-12-14: "the user cannot correct anything"). A value of a field is added by its
   name or picked of those found by a piece of it: a name the dictionary has not is a value of its own, but of a field of
   the dictionary's entries alone. A universe is answered on by its number or found by its name, never as a value of
   any field (owner, 2026-12-10: "the universes are numbers, normative"). Of the content type of two sites ("penned").
-
-  Scenario: A title the user corrects is the work's title till taken back, a field of no site refused
-    Given the extension sends the works of "penneda":
-      | work |
-      | fc1  |
-    When the user corrects the work "fc1" of "penneda":
-      | title | The tale told right |
-    Then the fields of the work "fc1" of "penneda" show:
-      | field | value               | said by  |
-      | title | The tale told right | the user |
-    When the user corrects the work "fc1" of "penneda":
-      | title | taken back |
-    Then the fields of the work "fc1" of "penneda" show:
-      | field | value         | said by  |
-      | title | A tale of fc1 | the site |
-    And correcting the work "fc1" of "penneda" is refused:
-      | number:nothing |
-
-  Scenario: A text the user corrects is shown as the user's word, the site's text kept beside it
-    Given the extension sends the works of "penneda":
-      | work | annotation |
-      | fc2  | A tale     |
-    When the user corrects the work "fc2" of "penneda":
-      | text:annotation | A tale told right |
-    Then the fields of the work "fc2" of "penneda" show:
-      | field           | value             | said by  | site's |
-      | text:annotation | A tale told right | the user | A tale |
-    And correcting the work "fc2" of "penneda" is refused:
-      | text:nothing |
 
   Scenario: A character the dictionary has not is added by its name, found by a piece of it, and paired with another
     Given the extension sends the works of "penneda":
