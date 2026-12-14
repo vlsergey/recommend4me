@@ -8,6 +8,7 @@ import io.github.vlsergey.recommend4me.api.model.TaskKind
 import io.github.vlsergey.recommend4me.background.HeldBackground
 import io.github.vlsergey.recommend4me.suggestion.CountingSuggester
 import io.github.vlsergey.recommend4me.task.TasksController
+import java.time.temporal.ChronoUnit
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
@@ -106,8 +107,12 @@ class TaskSteps(
             (row["to"] == null || row["to"] == stopped(work)) &&
             (row["current"] == null || row["current"] == AS_OF_ITS_RUN && currentSinceBegun(work))
 
-    /** Whether the values of the stage of a work over the works are current as of no earlier than it began. */
-    private fun currentSinceBegun(work: QueuedTask) = work.currentAsOf?.let { !it.isBefore(work.since) } == true
+    /**
+     * Whether the values of the stage of a work over the works are current as of no earlier than it began: in
+     * milliseconds, as the stage keeps its dates.
+     */
+    private fun currentSinceBegun(work: QueuedTask) =
+        work.currentAsOf?.let { !it.isBefore(work.since.truncatedTo(ChronoUnit.MILLIS)) } == true
 
     /**
      * Where a work over the works stopped, as a row of the page tells it: the end of the works it was to do, or the

@@ -48,10 +48,24 @@ class MannerSteps(
     private fun letters(n: Int): String = n.toString().map { 'а' + (it - '0') }.joinToString("")
 
     /**
-     * The work [work] of the site by the [author], of no language known — none said, none the model gave —, of [text].
+     * The work [work] of the site by the [author], of no language known — none said, none the model gave —, of [text]:
+     * a language the model of the languages, fitted on the works of the site's languages, gives it the user says it is
+     * not in, as the user would.
      */
     @Given("the work {string} by the author {string} of no language known, its text:")
-    fun unknownLanguage(work: String, author: String, text: String) = written(work, listOf(author), null, text)
+    fun unknownLanguage(work: String, author: String, text: String) {
+        written(work, listOf(author), null, text)
+        val id = key(work).id
+        val given = items.getItemFacets(SITE, id).body!!.find { it.facet == StandardLanguages.KEY }
+        given?.propertyValues.orEmpty().forEach {
+            corrections.correctFacet(
+                SITE,
+                id,
+                FacetCorrection(facet = StandardLanguages.KEY, added = false, key = it.key),
+            )
+        }
+        background.run()
+    }
 
     /**
      * The work [work] of the site by the [authors], in the [language] as the user says, of the chapters [text]: its
