@@ -58,7 +58,7 @@ class WorkMembership(
                 giveWord(tx, from, into, newestOnly = true)
                 keepOneOfSingle(tx, into, single)
                 SeriesGroups.merged(tx, from, into)
-                WorkChanges.changed(tx, listOf(into), WorkDatum.MEMBERS, now)
+                WorkChanges.changed(tx, listOf(into), WorkDatum.WORK_ITEMS, now)
                 // Given to [into]: the answers they stand on go with [from]
                 CharacterMarks.dropOfWork(tx, from)
                 tx.deleteFrom(NORMALIZED_WORK).where(NORMALIZED_WORK.ID.eq(from)).execute()
@@ -204,7 +204,7 @@ class WorkMembership(
                 }
                 if (mark != null) putInterest(tx, id, mark.interesting!!, mark.markedAt!!)
                 giveWord(tx, old, id, newestOnly = false)
-                WorkChanges.changed(tx, listOf(old, id), WorkDatum.MEMBERS, now)
+                WorkChanges.changed(tx, listOf(old, id), WorkDatum.WORK_ITEMS, now)
                 id
             }
             .also { events?.publishEvent(WorkItemTakeOutEvent(key, it)) }
@@ -234,7 +234,7 @@ class WorkMembership(
                 tx.deleteFrom(NORMALIZED_WORK).where(NORMALIZED_WORK.ID.eq(work)).execute()
             } else {
                 if (current != null) giveGrade(tx, work, left, current)
-                WorkChanges.changed(tx, listOf(work), WorkDatum.MEMBERS, Instant.now())
+                WorkChanges.changed(tx, listOf(work), WorkDatum.WORK_ITEMS, Instant.now())
             }
             left == null
         }

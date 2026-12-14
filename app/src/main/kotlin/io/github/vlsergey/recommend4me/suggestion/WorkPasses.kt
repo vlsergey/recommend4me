@@ -98,14 +98,14 @@ internal class WorkPasses(
     }
 
     private companion object {
-        /** What the site says of a work, and its chapters. */
-        private val OWN = listOf(WorkDatum.DATA, WorkDatum.CHAPTERS)
+        /** What the site says of a work — its texts and its other fields —, and its chapters. */
+        private val OWN = listOf(WorkDatum.ITEM_TEXT_FIELDS, WorkDatum.ITEM_OTHER_FIELDS, WorkDatum.ITEM_CHAPTER_TEXTS)
 
         /** The user's word on a work, and which items are one work. */
-        private val WORDS = listOf(WorkDatum.ANSWERS, WorkDatum.MEMBERS)
+        private val WORDS = listOf(WorkDatum.USER_VALUE_ANSWERS, WorkDatum.WORK_ITEMS)
 
         /** What the stages make of a work: the vectors of its texts, the windows of its chapters. */
-        private val MADE = listOf(WorkDatum.VECTORS, WorkDatum.WINDOWS)
+        private val MADE = listOf(WorkDatum.TEXT_FIELD_VECTORS, WorkDatum.CHAPTER_WINDOW_VECTORS)
     }
 
     /**

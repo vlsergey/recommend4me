@@ -10,7 +10,7 @@ internal class SourceItemReviews(private val store: SourceStore) : ItemReviewSto
         store.writing.withLock {
             // Dated as they change: what the sets of the reviews are made of
             if (store.reviews.save(itemId, reviews)) {
-                store.changes.changed(listOf(itemId), WorkDatum.REVIEWS, Instant.now())
+                store.changes.changed(listOf(itemId), WorkDatum.ITEM_REVIEWS, Instant.now())
             }
         }
     }

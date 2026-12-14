@@ -28,7 +28,7 @@ internal object WorkManners {
      * read by the top of one of its items ([ItemTops.ofWorks]).
      */
     fun made(type: TypeStore, index: ListIndex, works: List<TakenWork>): Set<ItemKey> {
-        val own = works.associate { it.key to (WorkDatum.CHAPTERS in it.changed) }
+        val own = works.associate { it.key to (WorkDatum.ITEM_CHAPTER_TEXTS in it.changed) }
         val kept = type.mannerTops.items.of(own.keys)
         val languages = languagesOf(type, index, own.keys)
         val counted = HashMap<ItemKey, WordTop?>()

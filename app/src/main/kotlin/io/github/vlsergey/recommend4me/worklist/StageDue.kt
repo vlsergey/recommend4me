@@ -53,7 +53,7 @@ private constructor(
             val after = range.field(AFTER, Long::class.java)!!
             val upTo = range.field(UP_TO, Long::class.java)!!
             // Of a source of a mark at nought, everything it reads is to be done
-            val changed = stage.reads.associateWith { after.isNull.or(it.column.gt(after).and(it.column.le(upTo))) }
+            val changed = stage.reads.associateWith { after.isNull.or(it.due.gt(after).and(it.due.le(upTo))) }
             return StageDue(
                 ITEM.join(range).on(ITEM.SOURCE.eq(range.field(SOURCE, String::class.java))),
                 DSL.or(changed.values).and(notDone(stage.column, began)),

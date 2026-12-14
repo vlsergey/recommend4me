@@ -40,7 +40,7 @@ internal class ListIndexEvents(
     /** What the site says of items, or what is drafted of them, changed. */
     @EventListener
     fun itemsChanged(event: WorkChangeEvent) =
-        indexing.itemsChanged(source(event.source), event.ids, WorkDatum.DATA, "items")
+        indexing.itemsChanged(source(event.source), event.ids, WorkDatum.ITEM_OTHER_FIELDS, "items")
 
     /**
      * The texts of the works' chapters written: what their windows and the search read; the words and the characters of
@@ -49,7 +49,7 @@ internal class ListIndexEvents(
      */
     @EventListener
     fun chaptersWritten(event: SiteItemChapterChangeEvent) =
-        indexing.itemsChanged(source(event.source), event.ids, WorkDatum.CHAPTERS, "parts")
+        indexing.itemsChanged(source(event.source), event.ids, WorkDatum.ITEM_CHAPTER_TEXTS, "parts")
 
     /**
      * The dictionary of the universes changed — of its characters, one merged into another or parted from it, too: the
@@ -64,14 +64,14 @@ internal class ListIndexEvents(
     /** The works' pictures analysed: what their fields, expectations and sets read. */
     @EventListener
     fun picturesAnalysed(event: SiteItemPictureAnalysisEvent) =
-        indexing.itemsChanged(source(event.source), event.ids, WorkDatum.PICTURES, "pictures")
+        indexing.itemsChanged(source(event.source), event.ids, WorkDatum.ITEM_PICTURE_ANALYSES, "pictures")
 
     @EventListener
     fun answered(event: WorkFieldChangeEvent) =
         indexing.worksChanged(
             stores.type(event.type)!!,
             event.itemIds.map { ItemKey(event.source, it) },
-            WorkDatum.ANSWERS,
+            WorkDatum.USER_VALUE_ANSWERS,
             "answer",
         )
 
@@ -80,7 +80,7 @@ internal class ListIndexEvents(
         indexing.worksChanged(
             stores.type(event.type)!!,
             listOf(ItemKey(event.source, event.itemId)),
-            WorkDatum.GRADES,
+            WorkDatum.USER_GRADES_AND_INTEREST,
             if (event.merged) "regrouped" else "grade",
         )
 
@@ -89,7 +89,7 @@ internal class ListIndexEvents(
         indexing.worksChanged(
             stores.type(event.type)!!,
             listOf(ItemKey(event.source, event.itemId)),
-            WorkDatum.GRADES,
+            WorkDatum.USER_GRADES_AND_INTEREST,
             if (event.merged) "regrouped" else "interest",
         )
 

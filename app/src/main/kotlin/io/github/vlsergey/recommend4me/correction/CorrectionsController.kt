@@ -19,6 +19,7 @@ import io.github.vlsergey.recommend4me.source.Stores
 import io.github.vlsergey.recommend4me.suggestion.FacetSuggestions
 import io.github.vlsergey.recommend4me.value.ValueKind
 import io.github.vlsergey.recommend4me.work.WorkEvents
+import io.github.vlsergey.recommend4me.worklist.WorkDatum
 import java.time.Instant
 import org.springframework.context.ApplicationEventPublisher
 import org.springframework.http.HttpStatus
@@ -65,6 +66,17 @@ internal fun refuseNormativeField(store: SourceStore, facet: String) {
             ValueKind.WORD -> return
         }
     throw refusal.refuse(HttpStatus.BAD_REQUEST, "The $what of ${store.id} are answered by numbers")
+}
+
+/**
+ * The [field] of the [item] of the [store] the user gave a content of their own or took it back [at]: of its title or a
+ * text, the item's texts dated so — what the vectors of its texts are encoded by ([WorkDatum.ITEM_TEXT_FIELDS]); of a
+ * number, the item told changed as after every field corrected is enough.
+ */
+private fun textsCorrected(store: SourceStore, item: Long, field: String, at: Instant) {
+    if (field == Corrected.TITLE || field.startsWith("text:")) {
+        store.changes.changed(listOf(item), WorkDatum.ITEM_TEXT_FIELDS, at)
+    }
 }
 
 /** "title", "text:<a text of the source>", "number:<a number of the source>". */
@@ -215,13 +227,16 @@ class CorrectionsController(
     ): ResponseEntity<ItemDetails> {
         val store = stores.withItem(source, item) ?: Refusal.NO_SUCH_ITEM.notFound("No item $item of $source")
         if (!knownField(store, field)) throw noField(store, field)
-        store.corrections.setField(item, field, fieldCorrection.content, Instant.now())
+        val now = Instant.now()
+        store.corrections.setField(item, field, fieldCorrection.content, now)
+        textsCorrected(store, item, field, now)
         return corrected(store, item)
     }
 
     override fun uncorrectField(source: String, item: Long, field: String): ResponseEntity<ItemDetails> {
         val store = stores.withItem(source, item) ?: Refusal.NO_SUCH_ITEM.notFound("No item $item of $source")
         store.corrections.unsetField(item, field)
+        textsCorrected(store, item, field, Instant.now())
         return corrected(store, item)
     }
 

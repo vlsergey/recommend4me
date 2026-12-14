@@ -48,11 +48,11 @@ data class WorkTextVectorFillEvent(val type: String, val scope: WorkScope)
  * models read ([TextDef.block][io.github.vlsergey.recommend4me.source.TextDef.block]) and those searched by meaning —
  * not the title, whose vector would be larger than the title itself (owner, 2026-12-07) —, of the text as the user
  * corrected it, kept with its hash and the encoder that made them — a text is encoded again when it or the encoder
- * changed. THE STAGE [WorkStage.TEXT_FIELD_ENCODING] ([StageSweeps]): of the works whose data or answers changed past
- * its mark, of every work by an encoder of the index never seen ([start]); a task of the marked and rated works, and
- * one of the others after every other task, a [PORTION] of them a turn ([turn]) — the highest expected first, from
- * where the last turn left —: the texts new or changed encoded, those gone dropped, every one marked done, the works
- * whose vectors changed dated so: the stages reading them see them.
+ * changed. THE STAGE [WorkStage.TEXT_FIELD_ENCODING] ([StageSweeps]): of the works whose text fields changed past its
+ * mark, of every work by an encoder of the index never seen ([start]); a task of the marked and rated works, and one of
+ * the others after every other task, a [PORTION] of them a turn ([turn]) — the highest expected first, from where the
+ * last turn left —: the texts new or changed encoded, those gone dropped, every one marked done, the works whose
+ * vectors changed dated so: the stages reading them see them.
  *
  * A WORK THE USER OPENS — its card or its page — has its texts encoded on the spot ([encodeOwn]).
  */

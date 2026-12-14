@@ -37,11 +37,11 @@ data class WorkDocumentWriteEvent(val type: String, val stages: Set<WorkStage>)
  * with every item of their works ([ListChanges]), a portion a turn, read and compared with their documents as written:
  * those not alike made anew ([sameAs]) with their stages and the dates of what they made as written — a stage takes the
  * work again by the date of what it reads ([StageSweeps]); a document other than written with its dates alike by what
- * is drafted of it — a dictionary its values are drafted by — dated so ([WorkDatum.DATA]). Where the writing stands
- * moves with every portion, kept with the commit ([ListCursors]); of an index current as of nought, every item is taken
- * from the first. A dictionary changed names no item: what is drafted of it anew tells the works it changed. The
- * documents of the items removed from the library taken out by their keys, kept in the queue as they went ([removed]);
- * the passes over the works told what changed ([WorkDocumentWriteEvent]).
+ * is drafted of it — a dictionary its values are drafted by — dated so ([WorkDatum.ITEM_OTHER_FIELDS]). Where the
+ * writing stands moves with every portion, kept with the commit ([ListCursors]); of an index current as of nought,
+ * every item is taken from the first. A dictionary changed names no item: what is drafted of it anew tells the works it
+ * changed. The documents of the items removed from the library taken out by their keys, kept in the queue as they went
+ * ([removed]); the passes over the works told what changed ([WorkDocumentWriteEvent]).
  *
  * Nothing else is named in the queue: what changed is read of the databases when the work runs, and a stop loses
  * nothing.
@@ -192,8 +192,8 @@ class ListIndexing(
      * again by the date of what it reads ([StageSweeps]) —, those of the items gone removed: the values the models gave
      * them and their predictions as the index kept them; the kinds of data whose dates changed kept in [changed]. A
      * document other than written with every outer date alike: of what is drafted of it changed — a dictionary its
-     * values are drafted by —, its item dated so ([WorkDatum.DATA]); of what the documents held not before alone,
-     * written as it is, nothing to be done again of it. How many were written.
+     * values are drafted by —, its item dated so ([WorkDatum.ITEM_OTHER_FIELDS]); of what the documents held not before
+     * alone, written as it is, nothing to be done again of it. How many were written.
      */
     private fun writeNamed(
         s: SourceStore,
@@ -227,11 +227,11 @@ class ListIndexing(
         // Other than written with every date the databases keep alike: of what is drafted of it, its item dated so
         val now = Instant.now()
         if (drafted.isNotEmpty()) {
-            s.changes.changed(drafted, WorkDatum.DATA, now)
-            changed += WorkDatum.DATA
+            s.changes.changed(drafted, WorkDatum.ITEM_OTHER_FIELDS, now)
+            changed += WorkDatum.ITEM_OTHER_FIELDS
         }
         index.replace(
-            other.map { if (it.key.id in drafted) it.dated(WorkDatum.DATA, now.toEpochMilli()) else it },
+            other.map { if (it.key.id in drafted) it.dated(WorkDatum.ITEM_OTHER_FIELDS, now.toEpochMilli()) else it },
             ids.filter { it !in found }.map { ItemKey(s.id, it) },
         )
         return other.size

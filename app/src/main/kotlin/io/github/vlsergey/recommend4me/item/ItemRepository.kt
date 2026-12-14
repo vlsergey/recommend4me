@@ -30,12 +30,14 @@ internal const val NAME_LENGTH = 1000
  * the dictionary of the facets' values — each held by its own part ([ItemFacets], [FacetDictionary],
  * [FacetValueRelations], [ItemValueKeys], [ItemNumbers], [ItemTexts], [ItemKeyList]), this one by the items' heads; the
  * facets the site gives one value of at most in columns of the items' rows ([ItemFacetColumns]). [changed] is told of
- * every item whose searchable data was written, the item's date ([ItemChanges]) set as it is.
+ * every item whose searchable data was written, the item's date ([ItemChanges]) set as it is; [textsChanged] of every
+ * item whose title or texts were, dated as texts ([WorkDatum.ITEM_TEXT_FIELDS]), not as its other fields.
  */
 class ItemRepository
 private constructor(
     private val db: DSLContext,
     private val changed: (Collection<Long>) -> Unit,
+    private val textsChanged: (Collection<Long>) -> Unit,
     dictionary: FacetDictionary,
     texts: Collection<String>,
     columns: ItemFacetColumns,
@@ -47,7 +49,7 @@ private constructor(
     ItemValueKeys by ItemValueKeyRepository(db, changed, columns),
     ItemNumbers by ItemNumberRepository(db, changed),
     ItemKeyList by ItemKeyRepository(db),
-    ItemTexts by ItemTextRepository(db, changed, texts),
+    ItemTexts by ItemTextRepository(db, textsChanged, texts),
     ItemSiteIds by ItemSiteIdRepository(db),
     ItemMeasures by ItemMeasureRepository(db, texts, columns) {
 
@@ -65,7 +67,11 @@ private constructor(
     ) : this(
         db,
         { ids ->
-            ItemChanges(db).changed(ids, WorkDatum.DATA, Instant.now())
+            ItemChanges(db).changed(ids, WorkDatum.ITEM_OTHER_FIELDS, Instant.now())
+            changed(ids)
+        },
+        { ids ->
+            ItemChanges(db).changed(ids, WorkDatum.ITEM_TEXT_FIELDS, Instant.now())
             changed(ids)
         },
         FacetDictionaryRepository(db),
@@ -129,8 +135,8 @@ private constructor(
                 }
                 Triple(newVersion, known == null || known.value2() != item.title, number)
             }
-        // Told once it is kept: a reader of the change finds it
-        if (retitled) changed(listOf(id))
+        // Told once it is kept: a reader of the change finds it. The title is a text of the item's: of a new item too
+        if (retitled) textsChanged(listOf(id))
         return Upserted(id, changedVersion)
     }
 

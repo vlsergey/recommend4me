@@ -22,3 +22,17 @@ Feature: The stages of the tasks over the works do again what changed of the dat
     And the search of "books" by "quinces" finds the work "ws1" of "site": not by its words
     # Of the encoder of the tests, words of the same first five letters are alike by meaning: of no word of the text
     And the search of "books" by "brigantzzz" finds the work "ws1" of "site": by meaning
+
+  Scenario: A work's annotation the user corrected is found by meaning by the user's words
+    Given the interface is in English
+    And the site "site" has 50 works of each of:
+      | work | title      | tags  | annotation                         |
+      | wsu# | A heron #  | space | Herons wade along the reedy shore |
+    And the site "site" has the works:
+      | work | title              | tags  | annotation                             |
+      | ws2  | The second lantern | space | A keeper of quinces counts the harvest |
+    When the user corrects the work "ws2" of "site":
+      | text:annotation | A sailor of brigantines crosses the ocean |
+    And the background has run
+    # Of the encoder of the tests, words of the same first five letters are alike by meaning
+    Then the search of "books" by "brigantzzz" finds the work "ws2" of "site": by meaning

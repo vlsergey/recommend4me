@@ -183,7 +183,7 @@ class WorkFields(
                     // A document whose data changed since it was written is the writing's of the index, which tells
                     // the stages reading that data: written here, its change was in it and told to none
                     val kept = written[r.key.id]?.takeIf { !r.datedOtherThan(it) } ?: return@mapNotNull null
-                    r.over(kept).dated(WorkDatum.FIELDS, sweeps.dateOf(STAGE, s.type, scope, r.key))
+                    r.over(kept).dated(WorkDatum.MODEL_FIELD_VALUES, sweeps.dateOf(STAGE, s.type, scope, r.key))
                 }
             )
         }

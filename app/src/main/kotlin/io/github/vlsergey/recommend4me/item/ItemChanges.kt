@@ -85,10 +85,11 @@ class ItemChanges(private val db: DSLContext) {
         /** The column of the date of every outer kind of an item's own data. */
         val COLUMNS: Map<WorkDatum, Field<Instant?>> =
             mapOf(
-                WorkDatum.DATA to ITEM.DATA_AT,
-                WorkDatum.CHAPTERS to ITEM.CHAPTERS_AT,
-                WorkDatum.REVIEWS to ITEM.REVIEWS_AT,
-                WorkDatum.PICTURES to ITEM.PICTURES_AT,
+                WorkDatum.ITEM_TEXT_FIELDS to ITEM.TEXT_FIELDS_AT,
+                WorkDatum.ITEM_OTHER_FIELDS to ITEM.DATA_AT,
+                WorkDatum.ITEM_CHAPTER_TEXTS to ITEM.CHAPTERS_AT,
+                WorkDatum.ITEM_REVIEWS to ITEM.REVIEWS_AT,
+                WorkDatum.ITEM_PICTURE_ANALYSES to ITEM.PICTURES_AT,
             )
 
         fun columnOf(datum: WorkDatum): Field<Instant?> =

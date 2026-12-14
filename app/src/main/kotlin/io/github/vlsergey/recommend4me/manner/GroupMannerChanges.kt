@@ -25,8 +25,9 @@ private val log = LoggerFactory.getLogger(GroupMannerChanges::class.java)
  * (`normalized_author.works_at`: a work naming them or not any more, an author bound, merged or taken apart, a work of
  * theirs removed) and of the normalized series (`normalized_series.works_at`) — taking them in the order of those dates
  * and their numbers from where it stands, a [PORTION] of each a turn, their tops made anew of what they hold now
- * ([MannerGroups]) and the works of those that changed dated so ([WorkDatum.GROUPS]): the expectations read them. Where
- * it stands is kept with the marks of the index of the list of the type, of the authors and of the series apart.
+ * ([MannerGroups]) and the works of those that changed dated so ([WorkDatum.WORK_AUTHORS_AND_SERIES]): the expectations
+ * read them. Where it stands is kept with the marks of the index of the list of the type, of the authors and of the
+ * series apart.
  */
 @Component
 class GroupMannerChanges(
@@ -85,7 +86,7 @@ class GroupMannerChanges(
             authors.map { GroupRef(MannerGroup.AUTHOR, it.id) } + series.map { GroupRef(MannerGroup.SERIES, it.id) }
         val made = MannerGroups.refresh(type, groups.toSet())
         val dated = made.dated
-        if (dated.isNotEmpty()) type.works.changed(dated, WorkDatum.GROUPS, Instant.now())
+        if (dated.isNotEmpty()) type.works.changed(dated, WorkDatum.WORK_AUTHORS_AND_SERIES, Instant.now())
         if (made.authors > 0) events.publishEvent(AuthorMannerChangeEvent(typeId, made.authors))
         // Of the works the models of the grades learn of alone: the manners of the others train them nothing
         val learnt = markedAmong(index, dated)

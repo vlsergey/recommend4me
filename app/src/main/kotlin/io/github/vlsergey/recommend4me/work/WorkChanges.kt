@@ -106,10 +106,10 @@ class WorkChanges(private val db: DSLContext) {
         /** The column of the date of every kind of the user's word on a work. */
         private val COLUMNS: Map<WorkDatum, Field<Instant?>> =
             mapOf(
-                WorkDatum.ANSWERS to NORMALIZED_WORK.ANSWERS_AT,
-                WorkDatum.GRADES to NORMALIZED_WORK.GRADES_AT,
-                WorkDatum.MEMBERS to NORMALIZED_WORK.MEMBERS_AT,
-                WorkDatum.GROUPS to NORMALIZED_WORK.GROUPS_AT,
+                WorkDatum.USER_VALUE_ANSWERS to NORMALIZED_WORK.ANSWERS_AT,
+                WorkDatum.USER_GRADES_AND_INTEREST to NORMALIZED_WORK.GRADES_AT,
+                WorkDatum.WORK_ITEMS to NORMALIZED_WORK.MEMBERS_AT,
+                WorkDatum.WORK_AUTHORS_AND_SERIES to NORMALIZED_WORK.GROUPS_AT,
             )
 
         /** The [datum] of the [works] changed [at], within the transaction [tx]. */

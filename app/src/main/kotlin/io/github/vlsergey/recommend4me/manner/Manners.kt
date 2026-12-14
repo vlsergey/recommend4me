@@ -154,7 +154,7 @@ class Manners(
         // The authors and the series of the works whose tops changed: theirs made anew, their works dated so
         val groups = MannerGroups.refresh(type, MannerGroups.ofItems(type, items))
         val dated = groups.dated - items
-        if (dated.isNotEmpty()) type.works.changed(dated, WorkDatum.GROUPS, Instant.now())
+        if (dated.isNotEmpty()) type.works.changed(dated, WorkDatum.WORK_AUTHORS_AND_SERIES, Instant.now())
         if (groups.authors > 0) events.publishEvent(AuthorMannerChangeEvent(type.id, groups.authors))
         // Of the works the models of the grades learn of alone: the manners of the others train them nothing
         val learnt = markedAmong(index, items + dated)

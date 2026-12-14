@@ -59,7 +59,29 @@ class ListIndexes(
                     "PREDICTED" to WorkStage.WORK_PREDICTING,
                     "TEXTS" to WorkStage.CONTENT_FULL_TEXT_INDEXING,
                 )
-                .map { (old, stage) -> stageRenamed(old, stage.name) }
+                .map { (old, stage) -> stageRenamed(old, stage.name) } +
+                // The kinds of data of a work named by whose they are and what of it (owner, 2026-12-14: "more normal
+                // names, not of one word"): the column of the date of each, `<name>_at`; the date of the texts, apart
+                // since then, is added empty ([WorkDatum.due])
+                mapOf(
+                        "DATA" to WorkDatum.ITEM_OTHER_FIELDS,
+                        "CHAPTERS" to WorkDatum.ITEM_CHAPTER_TEXTS,
+                        "REVIEWS" to WorkDatum.ITEM_REVIEWS,
+                        "PICTURES" to WorkDatum.ITEM_PICTURE_ANALYSES,
+                        "ANSWERS" to WorkDatum.USER_VALUE_ANSWERS,
+                        "GRADES" to WorkDatum.USER_GRADES_AND_INTEREST,
+                        "MEMBERS" to WorkDatum.WORK_ITEMS,
+                        "GROUPS" to WorkDatum.WORK_AUTHORS_AND_SERIES,
+                        "VECTORS" to WorkDatum.TEXT_FIELD_VECTORS,
+                        "WINDOWS" to WorkDatum.CHAPTER_WINDOW_VECTORS,
+                        "CAST" to WorkDatum.CAST_NAME_VECTORS,
+                        "SETS" to WorkDatum.SET_VECTORS,
+                        "FIELDS" to WorkDatum.MODEL_FIELD_VALUES,
+                        "MANNERS" to WorkDatum.TEXT_MANNERS,
+                    )
+                    .map { (old, datum) ->
+                        DuckRename("item", "${old.lowercase()}_at", "${datum.name.lowercase()}_at", emptyList())
+                    }
 
         /** The stage named [old] before, [now] now: its column of the items' sweeps and its marks. */
         private fun stageRenamed(old: String, now: String): DuckRename {
