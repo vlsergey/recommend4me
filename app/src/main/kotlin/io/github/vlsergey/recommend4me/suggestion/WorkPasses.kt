@@ -81,9 +81,12 @@ internal class WorkPasses(
 
     /**
      * Of the works of the items [ids] of the [store], when what their chances are made of last changed, milliseconds:
-     * what the site says of them and their chapters (the source's dates), the user's word on them and which items are
-     * one work (the dictionaries'), the vectors of their texts and the windows of their chapters (the index of the
-     * list's) — the latest of them; none of a work never dated.
+     * their texts and their chapters as the site gives them (the source's dates), the user's word on them and which
+     * items are one work (the dictionaries'), the vectors of their texts and the windows of their chapters (the index
+     * of the list's) — the latest of them; none of a work never dated. Not the date of the site's other fields: it
+     * moves with what no model reads — the site's counts of comments and bookmarks — and with what the application
+     * itself changes of the work's values — a tag merged, an entry bound —, every facet of the source fitted again for
+     * it; the values of those fields are in the print themselves ([WorkBases.facets]), each facet's by its own.
      */
     private fun changedOf(store: SourceStore, ids: List<Long>): Map<Long, Long> {
         val out = HashMap<Long, Long>()
@@ -98,8 +101,8 @@ internal class WorkPasses(
     }
 
     private companion object {
-        /** What the site says of a work — its texts and its other fields —, and its chapters. */
-        private val OWN = listOf(WorkDatum.ITEM_TEXT_FIELDS, WorkDatum.ITEM_OTHER_FIELDS, WorkDatum.ITEM_CHAPTER_TEXTS)
+        /** What the site says of a work in words: its texts and its chapters. */
+        private val OWN = listOf(WorkDatum.ITEM_TEXT_FIELDS, WorkDatum.ITEM_CHAPTER_TEXTS)
 
         /** The user's word on a work, and which items are one work. */
         private val WORDS = listOf(WorkDatum.USER_VALUE_ANSWERS, WorkDatum.WORK_ITEMS)

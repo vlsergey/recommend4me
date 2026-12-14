@@ -4,8 +4,8 @@ import io.github.vlsergey.recommend4me.tag.WholeLinks
 import io.github.vlsergey.recommend4me.vector.Vectors
 
 /**
- * THE BASIS OF A FACET'S MODEL: the fingerprint of everything it learns from, of every work's ([fingerprint]) and of
- * the facet's whole ([of]). A model fitted on another basis is fitted again.
+ * THE BASIS OF A FACET'S MODEL: the fingerprint of everything it learns from, of every work's ([WorkBases.prints]) and
+ * of the facet's whole ([of]). A model fitted on another basis is fitted again.
  */
 internal object FacetBasis {
     /**
@@ -49,12 +49,12 @@ internal object FacetBasis {
 
 /**
  * THE FINGERPRINTS OF EVERY WORK OF A PASS OVER A FACET ([FacetBasis.of]), given a portion after another in the order
- * of the works' ids ([add]) and never held: every work's own ([FacetBasis.fingerprint]) and its other facets' values as
- * the site and the user give them — one of them changed is learnt from again. NOT WHAT THE MODEL GAVE of the other
- * facets: each refit of one changes what the next reads, the circle never settles, and every start would fit every
- * facet again for nothing new. The values the facet learns from besides the site's (the examples, the drafts) are of
- * the facet itself, left out of the others: they are the site's and the user's alone. The same whatever the portions:
- * the works one after another as if read at once.
+ * of the works' ids ([add]) and never held: every work's own ([WorkBases.prints]) with the facet's own values as the
+ * site and the user give them, and its other facets' values so — one of them changed is learnt from again. NOT WHAT THE
+ * MODEL GAVE of the other facets: each refit of one changes what the next reads, the circle never settles, and every
+ * start would fit every facet again for nothing new. The values the facet learns from besides the site's (the examples,
+ * the drafts) are of the facet itself, left out of the others: they are the site's and the user's alone. The same
+ * whatever the portions: the works one after another as if read at once.
  */
 internal class WorksPrint(private val facet: String) {
     private val works = Vectors.keyHash()
@@ -73,7 +73,8 @@ internal class WorksPrint(private val facet: String) {
                 others.update(SEPARATOR)
             }
             first = false
-            works.update("${ids[i]}:${prints[i]}".toByteArray())
+            val own = facets[i].firstOrNull { it.first == facet }?.second.orEmpty()
+            works.update("${ids[i]}:${prints[i]}:$own".toByteArray())
             others.update(
                 (ids[i].toString() + ":" + facets[i].filter { it.first != facet }.joinToString(";") { it.second })
                     .toByteArray()
