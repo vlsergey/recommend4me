@@ -17,7 +17,7 @@ import io.github.vlsergey.recommend4me.task.Tasks
 import io.github.vlsergey.recommend4me.worklist.ListIndex
 import io.github.vlsergey.recommend4me.worklist.ListIndexes
 import io.github.vlsergey.recommend4me.worklist.NextWorks
-import io.github.vlsergey.recommend4me.worklist.StageSweeps
+import io.github.vlsergey.recommend4me.worklist.StagePortions
 import io.github.vlsergey.recommend4me.worklist.StageWork
 import io.github.vlsergey.recommend4me.worklist.WorkDocumentWriteEvent
 import io.github.vlsergey.recommend4me.worklist.WorkStage
@@ -42,10 +42,10 @@ data class WorkChapterWindowFillEvent(val type: String, val scope: WorkScope)
  * rated and the rest? let us split"): the text of every part of every work read, encoded window by window: a vector for
  * every few hundred words, so a chapter is a set of vectors and one scene unlike the rest is not averaged away — what
  * the search by meaning finds a passage by, and the tags by the work's own text too. A part read again with another
- * text is encoded again. The works are taken as every stage takes them, by the dates of their chapters past its mark
- * ([WorkStage.CHAPTER_WINDOW_ENCODING]), every work of an encoder not told before; their parts read by their keys; a
- * task of the marked and rated works of a type, and one of the others after every other task, a [PORTION_WORKS] of them
- * a turn ([turn]) — the highest expected first, from where the last turn left.
+ * text is encoded again. The works are taken as every stage takes them, by the dates of their chapters since it did
+ * them ([WorkStage.CHAPTER_WINDOW_ENCODING]), every work of an encoder not told before; their parts read by their keys;
+ * a task of the marked and rated works of a type, and one of the others after every other task, a [PORTION_WORKS] of
+ * them a turn ([turn]) — the highest expected first, from where the last turn left.
  */
 @Service
 class PartVectors(
@@ -54,7 +54,7 @@ class PartVectors(
     private val events: ApplicationEventPublisher,
     private val tasks: Tasks,
     private val lists: ListIndexes,
-    private val sweeps: StageSweeps,
+    private val portions: StagePortions,
     private val projections: PieceProjections,
     private val centres: FullTextCentres,
 ) : StageWork {
@@ -120,7 +120,7 @@ class PartVectors(
         val now = System.currentTimeMillis()
         index.stages.changed(WINDOWS_SINCE, now)
         index.stages.changed(windowsBy(encoder), now)
-        sweeps.reset(STAGE, type.id, type.sources.map { it.id })
+        portions.require(STAGE, type.id, type.sources.map { it.id })
     }
 
     /** The chapters of the works of the [scope] of the [typeId] planned, for the [reason]. */
@@ -148,20 +148,19 @@ class PartVectors(
         madeBy(type, encoder)
         // The works of the chapters changed past the stage's mark, the parts of each read by its key: no work's parts
         // are read to find what waits (owner, 2026-11-25: every turn of 50 works read the 4.6 million parts of ficbook)
-        val items = sweeps.next(STAGE, typeId, type.sources.map { it.id }, scope, PORTION_WORKS)
+        val taken = portions.next(STAGE, typeId, type.sources.map { it.id }, scope, PORTION_WORKS)
         var gaveWay = false
-        if (items.isNotEmpty()) {
+        if (taken.works.isNotEmpty()) {
             val encoded = HashSet<ItemKey>()
-            gaveWay = encodeAll(items.groupBy({ it.key.source }, { it.key.id }), encoder, encoded)
+            gaveWay = encodeAll(taken.works.groupBy({ it.key.source }, { it.key.id }), encoder, encoded)
             // The works whose windows were encoded dated so: what the sets and the search read of them changed
-            if (!gaveWay) sweeps.done(STAGE, typeId, scope, items.map { it.key })
-            sweeps.made(STAGE, typeId, scope, encoded)
+            if (!gaveWay) portions.done(STAGE, typeId, taken, taken.keys)
+            portions.made(STAGE, typeId, encoded, taken.at)
             lists.of(typeId).commit()
+            // None waiting any more: every change of the chapters done
+            if (!gaveWay && !taken.more) events.publishEvent(WorkChapterWindowFillEvent(typeId, scope))
         }
-        // None waiting any more: every change of the chapters done up to the sweep's horizon
-        if (!gaveWay && items.size < PORTION_WORKS && sweeps.complete(STAGE, typeId, scope))
-            events.publishEvent(WorkChapterWindowFillEvent(typeId, scope))
-        return gaveWay || items.size == PORTION_WORKS
+        return gaveWay || taken.more
     }
 
     /**

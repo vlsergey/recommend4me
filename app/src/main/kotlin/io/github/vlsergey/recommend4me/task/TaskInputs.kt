@@ -11,8 +11,8 @@ import io.github.vlsergey.recommend4me.database.WholeReads
  */
 enum class TaskInput {
     /**
-     * A stage of the tasks over the works: the works whose dated data changed past its mark
-     * ([io.github.vlsergey.recommend4me.worklist.StageSweeps]).
+     * A stage of the tasks over the works: the works whose dated data changed since it did them
+     * ([io.github.vlsergey.recommend4me.worklist.StagePortions]).
      */
     STAGE,
 

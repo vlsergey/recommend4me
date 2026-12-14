@@ -219,7 +219,7 @@ and pictures — stays out of the queue.
 that has inputs remembers the date of the inputs it was run for, and the works — the next portion — are chosen by that
 date"; "fix it at the level of the framework of the tasks"). **The rule is in the types** (owner, 2026-11-28: "not
 only that it cannot be run wrong, but that the code cannot even be written wrong"): every kind of work is a value of
-`KeyedKind` — a stage over the works by its marks, a consumer of the changes by the date and the key from where it
+`KeyedKind` — a stage over the works by the dates of its works, a consumer of the changes by the date and the key from where it
 stands, the keys kept with it, what lacks chosen in the database by a condition of its own rows (`MISSING`: the tags of
 no vector, the universes of no name shown) — or of `WholeKind` — a model fitted on everything it learns of, what the user asked of
 everything —, made in `task/TaskInputs.kt` alone, a `TaskKind` of none failing the tests. A `Task` is of its kind, and
@@ -249,11 +249,15 @@ never in the memory alone: a work resumed does what was asked, not everything be
 the databases date is not named at all:** a row changed keeps the date of its change, set by the write that changes it
 (`item.changed_at`, `normalized_work.changed_at`), and a work over it reads what changed since its own last run, whose
 date it keeps with what it wrote (the index of the list, `ListIndexing`; owner, 2026-11-21: "why name them and keep
-the names at all?"). **A stage of the tasks over the works keeps the date up to which it did every change it reads**
-(`StageSweeps`; owner, 2026-11-21: "every consumer has a variable of time — up to which date every element is
-processed"): it takes the works by the dates of the kinds of data it declares it reads (`WorkStage.reads`,
-`WorkDatum`), up to the marks of the stages it waits for (`after`) — no stage resets another's work, a stage to be
-done of every work again is marked at nought. The predictions of the works are kept in the index of the list alone
+the names at all?"). **A stage of the tasks over the works keeps no pass, no horizon, no mark** (`StagePortions`; owner,
+2026-12-14: "there must be no notion of a pass, of its horizon and the rest"): of every work the date the stage last
+did it — when its portion was taken, before it read its models and the sites' data —, and of every source the date a
+trigger requires every work done after (`StagePortions.require`: its models fitted anew, an encoder of another). A work
+is due when the stage did it before that date, or before a kind of its own data it declares it reads changed
+(`WorkStage.reads`, `WorkDatum`) — two columns of one row —, and while the stages it waits for (`after`) have nothing to
+do of it; a task takes one portion of them, the one done longest ago first, marks them done, dates what came out other
+than it was by the same moment, and plans itself again while more are due — no other parameter: those done no longer
+pass. No stage resets another's work. The predictions of the works are kept in the index of the list alone
 (`ListPredictions`), written in place where they change as it keeps them, three digits. A start plans a work only of
 what the data say — an index of another format or not brought to every work (`SearchProvider.current`), a type never
 searched — never every work again in case something changed while the application was down: what changes then is a

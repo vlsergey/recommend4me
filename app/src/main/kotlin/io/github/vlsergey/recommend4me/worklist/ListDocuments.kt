@@ -14,9 +14,9 @@ import org.duckdb.DuckDBConnection
  * AN ITEM AS THE ROWS OF THE INDEX OF THE LIST ([ListIndex], worklist/store.sql): its row of the items — its key and
  * source, the work it is of and its rank among the work's items, whether the work is of several, its dates, what
  * changes of its work without it to its [DIGITS], its title, the dates of what its work is made of ([WorkDatum]) and
- * the sweeps of the stages that did it ([WorkStage]) —; and of the tables beside, a row of every value of a filter
- * facet, of every number, of every value a model gives it and of every text held whole: appended, in the order of the
- * columns of the script.
+ * when the stages did it ([WorkStage]) —; and of the tables beside, a row of every value of a filter facet, of every
+ * number, of every value a model gives it and of every text held whole: appended, in the order of the columns of the
+ * script.
  */
 object ListDocuments {
 

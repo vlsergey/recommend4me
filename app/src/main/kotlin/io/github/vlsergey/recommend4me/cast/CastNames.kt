@@ -11,7 +11,7 @@ import io.github.vlsergey.recommend4me.task.Tasks
 import io.github.vlsergey.recommend4me.textvector.PhraseVectors
 import io.github.vlsergey.recommend4me.worklist.ListIndexes
 import io.github.vlsergey.recommend4me.worklist.NextWorks
-import io.github.vlsergey.recommend4me.worklist.StageSweeps
+import io.github.vlsergey.recommend4me.worklist.StagePortions
 import io.github.vlsergey.recommend4me.worklist.StageWork
 import io.github.vlsergey.recommend4me.worklist.WorkDocumentWriteEvent
 import io.github.vlsergey.recommend4me.worklist.WorkStage
@@ -33,8 +33,8 @@ data class WorkCastNameFillEvent(val type: String, val scope: WorkScope)
 
 /**
  * THE TEXTS OF THE SAID CASTS ENCODED — THE STAGE [WorkStage.CAST_NAME_ENCODING] OF THE TASKS OVER THE WORKS
- * ([StageSweeps]): of the works whose data changed past its mark, the texts every way of reading the casts asks for
- * ([CastReader.encoded]) — the names, the pairings written so — encoded and kept as the short texts are
+ * ([StagePortions]): of the works whose data changed since it did them, the texts every way of reading the casts asks
+ * for ([CastReader.encoded]) — the names, the pairings written so — encoded and kept as the short texts are
  * ([PhraseVectors]), a text once; a task of the marked and rated works, and one of the others after every other task, a
  * [PORTION] of them a turn ([turn]) — the highest expected first, from where the last turn left —; every work marked
  * done, those of texts encoded anew dated so: the fields read them ([CastReading]). In the queue of the computations
@@ -47,7 +47,7 @@ class CastNames(
     private val phrases: PhraseVectors,
     private val tasks: Tasks,
     private val lists: ListIndexes,
-    private val sweeps: StageSweeps,
+    private val portions: StagePortions,
     private val events: ApplicationEventPublisher,
 ) : StageWork {
     override val stage
@@ -92,22 +92,21 @@ class CastNames(
      */
     internal fun turn(typeId: String, scope: WorkScope, portion: Int = PORTION): Boolean {
         val type = stores.type(typeId) ?: return false
-        val items = sweeps.next(STAGE, typeId, type.sources.map { it.id }, scope, portion)
-        if (items.isNotEmpty()) {
+        val taken = portions.next(STAGE, typeId, type.sources.map { it.id }, scope, portion)
+        if (taken.works.isNotEmpty()) {
             val made =
-                items.groupBy({ it.key.source }, { it.key.id }).flatMap { (source, ids) ->
+                taken.works.groupBy({ it.key.source }, { it.key.id }).flatMap { (source, ids) ->
                     val s = stores.source(source)?.takeIf(::encodes) ?: return@flatMap emptyList()
                     encode(s, ids)
                         .also { if (it.isNotEmpty()) events.publishEvent(SiteItemCastEncodeEvent(source, it)) }
                         .map { ItemKey(source, it) }
                 }
-            sweeps.done(STAGE, typeId, scope, items.map { it.key })
-            sweeps.made(STAGE, typeId, scope, made)
+            portions.done(STAGE, typeId, taken, taken.keys)
+            portions.made(STAGE, typeId, made, taken.at)
             lists.of(typeId).commit()
+            if (!taken.more) events.publishEvent(WorkCastNameFillEvent(typeId, scope))
         }
-        if (items.size < portion && sweeps.complete(STAGE, typeId, scope))
-            events.publishEvent(WorkCastNameFillEvent(typeId, scope))
-        return items.size == portion
+        return taken.more
     }
 
     /** Whether a way of reading asks for texts of the source's casts at all: it has a line, and a way is installed. */

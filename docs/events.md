@@ -313,6 +313,7 @@ flowchart LR
     e_WorkFieldChangeEvent --> w_fitGradeModels
     e_WorkFieldChangeEvent --> w_measureWorkSizes
     e_WorkFieldChangeEvent --> w_writeListIndex
+    e_WorkFieldFillEvent --> w_makeWorkManners
     e_WorkFieldFillEvent --> w_predictWorks
     e_WorkGradeChangeEvent --> w_fitGradeModels
     e_WorkGradeChangeEvent --> w_nameTags

@@ -129,6 +129,13 @@ function WorkRow({ w, paused }: { w: QueuedTask; paused: boolean }) {
       <span className="font-medium">{t(`What.${w.what}`)}</span>
       {of.length > 0 && <span className="text-muted-foreground">{of.join(" · ")}</span>}
       {where && <span className="text-muted-foreground">{where}</span>}
+      {w.currentAsOf && (
+        // Of a task over the works, as of when its stage's values of every work of its scope are current: nearer to
+        // now with every portion
+        <span className="text-muted-foreground" title={t("TaskQueue.currentAsOf.hint")}>
+          {t("TaskQueue.currentAsOf", { time: formatTime(w.currentAsOf) })}
+        </span>
+      )}
       {w.reasons.length > 0 && (
         <span className="text-muted-foreground">
           {t("TaskQueue.because")} {w.reasons.map((r) => `${t(`Reason.${r.key}`)}${r.count > 1 ? ` ×${number(r.count)}` : ""}`).join(", ")}

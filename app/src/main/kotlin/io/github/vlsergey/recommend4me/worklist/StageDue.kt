@@ -1,6 +1,5 @@
 package io.github.vlsergey.recommend4me.worklist
 
-import io.github.vlsergey.recommend4me.api.model.WorkScope
 import io.github.vlsergey.recommend4me.database.worklist.tables.references.ITEM
 import org.jooq.Condition
 import org.jooq.Field
@@ -9,72 +8,74 @@ import org.jooq.impl.DSL
 import org.jooq.impl.SQLDataType
 
 /**
- * THE ITEMS A SWEEP OF A STAGE IS TO DO ([StageSweeps]): of every source, those with a date of what the stage reads
- * ([WorkStage.reads]) past its mark and up to the sweep's horizon — every one of a mark at nought — not done by the
- * sweep yet. Ranges of the dates of the items' rows, no item compared with another.
+ * THE ITEMS A STAGE IS TO DO ([StagePortions]): those it never did, or did before the date its source requires
+ * ([StagePortions.require]), or before a kind of their own data it reads changed ([WorkStage.reads]) — two columns of
+ * one row compared, no item with another. And of a stage waiting for others ([WorkStage.after]), only the items those
+ * have nothing to do of — what they make of an item is made before the stage reads it —, or never did.
  *
- * The ranges are a table of their own, a row a source, joined to the items by their source ([items]), the dates of an
- * item held against those of its source's row ([condition]): a condition of every source apart, an alternative a
- * source, took DuckDB 9 ms to plan of the 17 sources of the tests' books and their 5 dates, joined 3 ms (2026-12-07:
- * the sweeps' statements were a sixth of the tests' time).
+ * The dates the sources require are a table of their own, a row a source, joined to the items by their source
+ * ([items]): a condition of every source apart, an alternative a source, took DuckDB 9 ms to plan of the 17 sources of
+ * the tests' books, joined 3 ms (2026-12-07).
  */
 class StageDue
 private constructor(
-    /** The items with the range of their source beside them: of the sweep's sources alone. */
+    /** The items with the dates their source requires beside them: of the stage's sources alone. */
     val items: Table<*>,
-    /** Of an item of [items], whether the sweep is to do it. */
+    /** Of an item of [items], whether the stage is to do it. */
     val condition: Condition,
-    /**
-     * The column of an item's row of the sweep of the stage that last did it ([WorkStage.column]): what it is taken by.
-     */
+    /** The column of an item's row of when the stage last did it ([WorkStage.column]): what it is taken by. */
     val done: Field<Long?>,
-    /** Of every kind of data the stage reads, whether the item's changed in the range of its source. */
+    /** Of every kind of data the stage reads, whether the item's changed since the stage did it. */
     val changed: Map<WorkDatum, Condition> = emptyMap(),
 ) {
     companion object {
         /** Every item, whatever is to be done of it: the order the [stage] takes the works in. */
         fun every(stage: WorkStage) = StageDue(ITEM, DSL.trueCondition(), stage.column)
 
-        /** The items the [stage]'s sweep of the [scope] begun [began] is to do, of the [sources]. */
-        fun of(
-            index: ListIndex,
-            stage: WorkStage,
-            scope: WorkScope,
-            sources: Collection<String>,
-            began: Long,
-        ): StageDue {
-            val ranges = sources.mapNotNull { source ->
-                val from = StageMarks.mark(index, stage, scope, source)
-                val to = StageMarks.horizon(index, stage, scope, source) ?: return@mapNotNull null
-                when {
-                    from <= 0L -> DSL.row(DSL.`val`(source), DSL.`val`(null, SQLDataType.BIGINT), DSL.`val`(to))
-                    from >= to -> null
-                    else -> DSL.row(DSL.`val`(source), DSL.`val`(from), DSL.`val`(to))
-                }
+        /** The items the [stage] is to do, of the [sources]. */
+        fun of(index: ListIndex, stage: WorkStage, sources: Collection<String>): StageDue {
+            if (sources.isEmpty()) return StageDue(ITEM, DSL.falseCondition(), stage.column)
+            val stages = listOf(stage) + stage.after
+            val rows = sources.map { source ->
+                DSL.row(
+                    listOf(DSL.`val`(source)) +
+                        stages.map { DSL.`val`(index.stages.since(requiredKey(it, source)) ?: 0L, SQLDataType.BIGINT) }
+                )
             }
-            if (ranges.isEmpty()) return StageDue(ITEM, DSL.falseCondition(), stage.column)
-            val range = DSL.values(*ranges.toTypedArray()).`as`(RANGE, SOURCE, AFTER, UP_TO)
-            val after = range.field(AFTER, Long::class.java)!!
-            val upTo = range.field(UP_TO, Long::class.java)!!
-            // Of a source of a mark at nought, everything it reads is to be done
-            val changed = stage.reads.associateWith { after.isNull.or(it.due.gt(after).and(it.due.le(upTo))) }
+            val names = listOf(SOURCE) + stages.indices.map { "$REQUIRED$it" }
+            val dates = DSL.values(*rows.toTypedArray()).`as`(DATES, *names.toTypedArray())
+            @Suppress("UNCHECKED_CAST")
+            val required = stages.indices.map { dates.field("$REQUIRED$it") as Field<Long?> }
+            val changed = stage.reads.associateWith { changedSince(it, stage.column) }
+            val own = stage.column.isNull.or(stage.column.lt(required[0])).or(DSL.or(changed.values))
+            val waited = stage.after.mapIndexed { i, before -> settled(before, required[i + 1]) }
             return StageDue(
-                ITEM.join(range).on(ITEM.SOURCE.eq(range.field(SOURCE, String::class.java))),
-                DSL.or(changed.values).and(notDone(stage.column, began)),
+                ITEM.join(dates).on(ITEM.SOURCE.eq(dates.field(SOURCE, String::class.java))),
+                DSL.and(listOf(own) + waited),
                 stage.column,
                 changed,
             )
         }
 
-        /** The items not done by the sweep begun [began] — an item done by it holds its beginning in [done]. */
-        private fun notDone(done: Field<Long?>, began: Long): Condition = done.isNull.or(done.lt(began))
+        /** The key the date the [source] requires the [stage] done after is kept by among the index's dates. */
+        fun requiredKey(stage: WorkStage, source: String) = "required:${stage.name}:$source"
+
+        /** Whether the [datum] of an item changed after the stage of the column [done] did it, or it never did. */
+        private fun changedSince(datum: WorkDatum, done: Field<Long?>): Condition = done.isNull.or(datum.due.gt(done))
 
         /**
-         * The table of the ranges of the sources, and its columns: a source, the mark — none of nought —, the horizon.
+         * Whether the [stage] has nothing to do of an item: done after the date its source [required] and after its own
+         * data it reads changed — or never done: a stage a source has nothing of (the fields of a site of no model of
+         * them) never does its works, and holds back none of them.
          */
-        private const val RANGE = "stage_range"
+        private fun settled(stage: WorkStage, required: Field<Long?>): Condition =
+            stage.column.isNull.or(
+                stage.column.ge(required).and(DSL.and(stage.reads.map { it.due.isNull.or(it.due.le(stage.column)) }))
+            )
+
+        /** The table of the dates the sources require, and its columns: a source, a date of every stage. */
+        private const val DATES = "stage_required"
         private const val SOURCE = "source"
-        private const val AFTER = "after"
-        private const val UP_TO = "up_to"
+        private const val REQUIRED = "required"
     }
 }

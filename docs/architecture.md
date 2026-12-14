@@ -185,7 +185,7 @@ of every source the items changed after where its writing stands, in the order o
 databases keep with the rows (`item.changed_at`, `normalized_work.changed_at`), ten thousand a turn,
 where it stands kept with the index's commit (`ListCursors`, the rows of `list_mark`): nothing is named in the queue. Every row holds the date
 every kind of data of its work last changed (`WorkDatum`), and the stages of the tasks over the works take
-the works by them, each by the kinds it reads, up to its own mark (`StageSweeps`, docs/computations.md, c).
+the works by them, each by the kinds it reads changed since it did the work (`StagePortions`, docs/computations.md, c).
 The predictions of the works are kept in the index alone (`ListPredictions`), written in place by what
 makes them where they change as the index keeps them, to three digits. The index has no format: one
 current as of nought takes every item from the first, a row of what it holds anew alone written
@@ -280,7 +280,7 @@ type's folder (`MannerTops`, `types/<type>/manners`) by the item's source and nu
 family of their own, every word's count over the tops of a language's items, changed by RocksDB's
 own addition as an item's top is, nothing read, and the language's own top made of them by the
 queue (`LanguageTops`, `makeLanguageTops`). A top is counted again in the stage of the manners when
-the item's chapters are dated as changed in the range the sweep does (`TakenWork.changed`), and kept
+the item's chapters are dated as changed since the stage did it (`TakenWork.changed`), and kept
 with the work's language now (`Manners`, `WorkManners`): what is made anew is told by dates, never
 by a hash of what it was made of (owner, 2026-12-09). A work is read by the top of the
 first of its items in the order it is shown by them that has one (`ItemTops.ofWorks`). A word is a
@@ -416,7 +416,7 @@ VALUES GO IN STAGES, BY TASKS OVER THE WORKS (owner, 2026-11-19, `docs/computati
 a source's facets fits their models alone (and a calibrated facet's cutoff) and tells it
 (`FieldModelFitEvent`); then three tasks over the works, each of the marked and rated works ahead of
 the others' after every other task, a thousand works a turn, those the stage did longest ago first — those it never did before
-every other —, nothing kept of where a sweep stands but the works it did (`NextWorks`): the fields the models give (`WorkFields`, the task
+every other —, nothing kept of where a stage stands but when it did each work (`NextWorks`): the fields the models give (`WorkFields`, the task
 `fillWorkFields`) — made (`WorkModelValues`), compared with those the documents keep, the documents
 whose values changed made anew —, after the vectors of the site's text fields (`TextVectors`,
 `encodeSiteItemTexts`; of a work the user waits on, at once), the expected grade and interest (`WorkPredictions`, `predictWorks`)

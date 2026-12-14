@@ -15,6 +15,16 @@ private val log = LoggerFactory.getLogger(DuckRenames::class.java)
 class DuckRename(val table: String, val column: String, val to: String, val then: List<String>)
 
 /**
+ * A CONVERSION OF WHAT A DUCKDB FILE OF A VERSION BEFORE KEEPS INTO WHAT THIS ONE KEEPS, run as the file is opened,
+ * after its renames ([DuckRenames]): it finds itself whether the file is of before, and does nothing of one that is
+ * not. Its code is in the package of the migrations (`db.<kind>`), and it tells the log what it did.
+ */
+fun interface DuckMigration {
+    /** The file of the [connection], named [name] where it is listed, brought to what this version keeps. */
+    fun migrate(connection: DuckDBConnection, name: String)
+}
+
+/**
  * THE COLUMNS OF A DUCKDB FILE NAMED ANEW AS IT IS OPENED ([DuckDatabase]), before it is compared with its script: of
  * every rename whose old column the file has and whose new one it has not, the column renamed and its statements run,
  * in one transaction — a rename failed leaves the file as it was.

@@ -65,10 +65,10 @@ class RowValues(
  * its dates, its [values], the values of every filter facet of its source as the user sees them ([facets], by the
  * facet's filter id — the site's, the model's kept, the user's word on top), every number with the user's word on top
  * ([numbers], by the number's id), its [title] as the user corrected it, of every facet the source works out the values
- * the models give it beyond the site's own ([model], by the facet's key): kept in the index alone; the sweeps of the
- * tasks over the works that last did it ([stages]); when every kind of data of its work last changed ([dates],
+ * the models give it beyond the site's own ([model], by the facet's key): kept in the index alone; when the stages of
+ * the tasks over the works last did it ([stages]); when every kind of data of its work last changed ([dates],
  * [WorkDatum]) — of the outer ones as the databases date them, of the others as the stages that make them did: what the
- * stages take it by ([StageSweeps]); its texts held whole as the user corrected them ([texts], by their keys:
+ * stages take it by ([StagePortions]); its texts held whole as the user corrected them ([texts], by their keys:
  * [ListTexts]).
  */
 class ListRow(

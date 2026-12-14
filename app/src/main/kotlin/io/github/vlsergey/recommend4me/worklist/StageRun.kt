@@ -21,10 +21,10 @@ private val log = LoggerFactory.getLogger(StageRun::class.java)
  * application off"): the application started with `recommend4me.stage-run` naming stages ([WorkStage], in the order
  * asked) does each of them of every work of every type and scope, one stage after another, and ends. Each is done by
  * its owner's own work of the queue ([StageWork]) — every work marked done and dated in the index of the list as the
- * queue's stage does it, its sweeps complete — and the queue admits its kind alone meanwhile ([Tasks.admitted]): no
- * other computation takes a turn between its portions. What the start resumes and what the stage plans of the stages
- * after it stay in the queue, for the next start of the application. The time of every stage told in the log, its
- * progress as its sweeps tell theirs.
+ * queue's stage does it — and the queue admits its kind alone meanwhile ([Tasks.admitted]): no other computation takes
+ * a turn between its portions. What the start resumes and what the stage plans of the stages after it stay in the
+ * queue, for the next start of the application. The time of every stage told in the log, its progress as its portions
+ * tell it.
  *
  * The run ends the process when its last stage is done: it is what no test can run ([NotForTests]).
  */

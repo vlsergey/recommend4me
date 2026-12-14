@@ -37,6 +37,8 @@ class DuckDatabase(
     private val refused: Boolean = true,
     /** The columns named anew since a version before, renamed in a file of it as it is opened ([DuckRenames]). */
     private val renames: List<DuckRename> = emptyList(),
+    /** What a file of a version before keeps brought to what this one keeps, after the renames ([DuckMigration]). */
+    private val migrations: List<DuckMigration> = emptyList(),
     /** Opened as a connection is first asked of it, not at once: the files of the tests' content types. */
     whenAsked: Boolean = false,
 ) : AutoCloseable {
@@ -111,6 +113,7 @@ class DuckDatabase(
             val renamed = DuckRenames.done(connection, renames, name)
             if (renamed.isNotEmpty())
                 log.info("{}: the columns of {} named anew, their rows kept: {}", name, file, renamed)
+            migrations.forEach { it.migrate(connection, name) }
         }
         if (!empty && DuckTables.of(connection) != wanted) {
             val reshaped = DuckReshaping.reshaped(connection, sql)

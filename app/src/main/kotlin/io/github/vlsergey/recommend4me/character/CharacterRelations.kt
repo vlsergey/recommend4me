@@ -80,9 +80,10 @@ class CharacterRelations(
                 CharacterMerging(t).split(character)
                     ?: Refusal.NO_SUCH_CHARACTER.notFound("No character $character merged into another")
             changedUniverses(t, listOf(character, main))
-            CharacterAnswersMerge.related(t, listOf(character)).also {
-                log.info("The character {} parted from {}", character, main)
-            }
+            // The universes are those of the main one: a character merged has no row of its own while it is
+            val answered = CharacterAnswersMerge.related(t, listOf(character))
+            log.info("The character {} parted from {}", character, main)
+            CharacterRelated(listOf(character, main), answered.items)
         }
         val decided = dictionary.sameness.versionsSaid(character, null).flatMap(dictionary.sameness::decide)
         merges.told(listOf(related) + decided)

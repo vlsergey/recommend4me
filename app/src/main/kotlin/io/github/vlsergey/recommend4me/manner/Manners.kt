@@ -11,11 +11,12 @@ import io.github.vlsergey.recommend4me.task.Tasks
 import io.github.vlsergey.recommend4me.task.WholeKind
 import io.github.vlsergey.recommend4me.worklist.ListIndexes
 import io.github.vlsergey.recommend4me.worklist.NextWorks
-import io.github.vlsergey.recommend4me.worklist.StageSweeps
+import io.github.vlsergey.recommend4me.worklist.StagePortions
 import io.github.vlsergey.recommend4me.worklist.StageWork
-import io.github.vlsergey.recommend4me.worklist.TakenWork
+import io.github.vlsergey.recommend4me.worklist.TakenPortion
 import io.github.vlsergey.recommend4me.worklist.WorkDatum
 import io.github.vlsergey.recommend4me.worklist.WorkDocumentWriteEvent
+import io.github.vlsergey.recommend4me.worklist.WorkFieldFillEvent
 import io.github.vlsergey.recommend4me.worklist.WorkStage
 import io.github.vlsergey.recommend4me.worklist.markedAmong
 import java.time.Instant
@@ -44,21 +45,21 @@ data class AuthorMannerChangeEvent(val type: String, private val authors: Int)
 data class WorkMannerFillEvent(val type: String, val scope: WorkScope)
 
 /**
- * THE MANNERS OF THE TEXTS — THE STAGE [WorkStage.WORK_MANNER_MAKING] OF THE TASKS OVER THE WORKS ([StageSweeps]): of
- * the works whose chapters, data, items or language changed past its mark, the top of the words of every item's text
- * made where its text or language changed ([WorkManners]), the counts of its language with it, and the tops of their
- * authors and series made anew of their works' ([MannerGroups]) —; a task of the marked and rated works, and one of the
- * others after every other task, a [PORTION] of them a turn, the highest expected first; every work marked done, those
- * whose tops changed dated so, of every item of their works: the expectations read them. The tops of the languages made
- * of their counts by a task of their own after a quiet ([planLanguages]). No word fitted on every text of the type:
- * every work's top is its own (owner, 2026-12-01).
+ * THE MANNERS OF THE TEXTS — THE STAGE [WorkStage.WORK_MANNER_MAKING] OF THE TASKS OVER THE WORKS ([StagePortions]): of
+ * the works whose chapters, data, items or language changed since it did them, the top of the words of every item's
+ * text made where its text or language changed ([WorkManners]), the counts of its language with it, and the tops of
+ * their authors and series made anew of their works' ([MannerGroups]) —; a task of the marked and rated works, and one
+ * of the others after every other task, a [PORTION] of them a turn, the highest expected first; every work marked done,
+ * those whose tops changed dated so, of every item of their works: the expectations read them. The tops of the
+ * languages made of their counts by a task of their own after a quiet ([planLanguages]). No word fitted on every text
+ * of the type: every work's top is its own (owner, 2026-12-01).
  */
 @Component
 class Manners(
     private val stores: Stores,
     private val tasks: Tasks,
     private val lists: ListIndexes,
-    private val sweeps: StageSweeps,
+    private val portions: StagePortions,
     private val events: ApplicationEventPublisher,
 ) : StageWork {
     override val stage
@@ -84,6 +85,12 @@ class Manners(
         val type = stores.type(event.type) ?: return
         if (type.mannerTops.languages.unmade()) planLanguages(type.id, "start")
     }
+
+    /**
+     * The fields of the works of a scope filled — the language of a work among them —: the manners of the works the
+     * fields got past made.
+     */
+    @EventListener fun fieldsFilled(event: WorkFieldFillEvent) = plan(event.type, event.scope, "fields")
 
     /** The documents of works written anew, of what their manners are made of changed: their manners made. */
     @EventListener
@@ -128,26 +135,24 @@ class Manners(
      */
     internal fun turn(typeId: String, scope: WorkScope, portion: Int = PORTION): Boolean {
         val type = stores.type(typeId) ?: return false
-        val taken = sweeps.next(STAGE, typeId, type.sources.map { it.id }, scope, portion)
-        if (taken.isNotEmpty()) {
-            val keys = taken.map { it.key }
-            made(type, scope, taken)
-            sweeps.done(STAGE, typeId, scope, keys)
+        val taken = portions.next(STAGE, typeId, type.sources.map { it.id }, scope, portion)
+        if (taken.works.isNotEmpty()) {
+            made(type, taken)
+            portions.done(STAGE, typeId, taken, taken.keys)
             lists.of(typeId).commit()
+            if (!taken.more) events.publishEvent(WorkMannerFillEvent(typeId, scope))
         }
-        if (taken.size < portion && sweeps.complete(STAGE, typeId, scope))
-            events.publishEvent(WorkMannerFillEvent(typeId, scope))
-        return taken.size == portion
+        return taken.more
     }
 
     /**
      * The tops of the works of the items [taken] made, and those changed dated with their authors' and series' works.
      */
-    private fun made(type: TypeStore, scope: WorkScope, taken: List<TakenWork>) {
+    private fun made(type: TypeStore, taken: TakenPortion) {
         val started = System.currentTimeMillis()
         val index = lists.of(type.id)
-        val items = WorkManners.made(type, index, taken)
-        sweeps.made(STAGE, type.id, scope, items)
+        val items = WorkManners.made(type, index, taken.works)
+        portions.made(STAGE, type.id, items, taken.at)
         if (items.isEmpty()) return
         // The authors and the series of the works whose tops changed: theirs made anew, their works dated so
         val groups = MannerGroups.refresh(type, MannerGroups.ofItems(type, items))
@@ -161,7 +166,7 @@ class Manners(
         log.info(
             "{}: of {} works the tops of {} items and of {} authors and series made or taken away, in {} ms",
             type.id,
-            taken.size,
+            taken.works.size,
             items.size,
             groups.groups,
             System.currentTimeMillis() - started,

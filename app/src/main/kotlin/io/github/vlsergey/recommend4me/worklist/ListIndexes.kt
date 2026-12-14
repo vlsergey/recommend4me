@@ -1,5 +1,6 @@
 package io.github.vlsergey.recommend4me.worklist
 
+import db.worklist.StageMarksRequired
 import io.github.vlsergey.recommend4me.database.DuckDatabase
 import io.github.vlsergey.recommend4me.database.DuckRename
 import io.github.vlsergey.recommend4me.folder.DataFolder
@@ -29,7 +30,15 @@ class ListIndexes(
         open.computeIfAbsent(typeId) {
             // Read by the computations of the facets too, as the index of Lucene was: no database of theirs
             val store =
-                DuckDatabase("$it/list", folder.type(it).resolve(FILE), SCRIPT, memory, refused = false, RENAMES)
+                DuckDatabase(
+                    "$it/list",
+                    folder.type(it).resolve(FILE),
+                    SCRIPT,
+                    memory,
+                    refused = false,
+                    RENAMES,
+                    listOf(StageMarksRequired),
+                )
             store to ListIndex(store)
         }
 
@@ -45,8 +54,8 @@ class ListIndexes(
         /**
          * The columns named anew: the stages of the tasks over the works named by what they do (owner, 2026-12-11:
          * "TEXTS is what? the indexing of the texts? Then more logical or technical words must be given"; "the others
-         * too"), the sweep of every item and the marks of each named with it — of a stage, `<name>_done` and
-         * `mark|sweep|horizon:<name>:…` ([StageMarks]).
+         * too"), the column of when it did every item and the marks of each named with it — of a stage, `<name>_done`
+         * and `mark|sweep|horizon:<name>:…`, of before [db.worklist.StageMarksRequired].
          */
         val RENAMES =
             mapOf(

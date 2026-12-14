@@ -25,9 +25,10 @@ class TaskSteps(
      * The page of the background works, a row a work: what it does ("work", the key the interface words it by), what it
      * is "of" (a content type) or of which "site", its "state" — planned, waiting, running or done —, a reason it was
      * planned "for", its "progress" ("told" of a share it told), the "step" it is at, and of a work over the works done
-     * where it stopped ("to": "the end", or "the next run" it left the rest to). A work is told so to a screen waiting
-     * on it, asked by what it is; one not done yet is listed so on the page, with when it is due and why. Every work
-     * the page lists planned is listed with when it is due, every one done with when it ended. /
+     * where it stopped ("to": "the end", or "the next run" it left the rest to) and as of when the values of its stage
+     * are current ("current": "as of its run" — no earlier than it began). A work is told so to a screen waiting on it,
+     * asked by what it is; one not done yet is listed so on the page, with when it is due and why. Every work the page
+     * lists planned is listed with when it is due, every one done with when it ended. /
      */
     @Then("the page of the background works shows:")
     fun shows(rows: DataTable) {
@@ -102,7 +103,11 @@ class TaskSteps(
         (row["for"] == null || work.reasons.any { it.key.value == row["for"] }) &&
             (row["progress"] == null || row["progress"] == TOLD && work.progress != null) &&
             (row["step"] == null || row["step"] == "${work.step?.value} of ${work.stepOf}") &&
-            (row["to"] == null || row["to"] == stopped(work))
+            (row["to"] == null || row["to"] == stopped(work)) &&
+            (row["current"] == null || row["current"] == AS_OF_ITS_RUN && currentSinceBegun(work))
+
+    /** Whether the values of the stage of a work over the works are current as of no earlier than it began. */
+    private fun currentSinceBegun(work: QueuedTask) = work.currentAsOf?.let { !it.isBefore(work.since) } == true
 
     /**
      * Where a work over the works stopped, as a row of the page tells it: the end of the works it was to do, or the
@@ -117,6 +122,9 @@ class TaskSteps(
         /** Where a work over the works stopped, as a row of the page words it. */
         const val THE_END = "the end"
         const val WENT_ON = "the next run"
+
+        /** The values of a work over the works current as of its run, as a row of the page words it. */
+        const val AS_OF_ITS_RUN = "as of its run"
 
         /** The states of a work to be done. */
         val TO_BE_DONE = setOf(QueuedTask.State.PLANNED, QueuedTask.State.WAITING)

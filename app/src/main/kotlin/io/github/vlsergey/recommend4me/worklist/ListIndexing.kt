@@ -23,8 +23,8 @@ import org.springframework.stereotype.Component
 private val log = LoggerFactory.getLogger(ListIndexing::class.java)
 
 /**
- * The documents of works of the [type] written anew: the [stages] of what changed, or behind, look again
- * ([StageSweeps.written]).
+ * The documents of works of the [type] written anew: the [stages] of what changed, or of a source none did any work of
+ * yet, look again ([StagePortions.written]).
  */
 data class WorkDocumentWriteEvent(val type: String, val stages: Set<WorkStage>)
 
@@ -36,12 +36,12 @@ data class WorkDocumentWriteEvent(val type: String, val stages: Set<WorkStage>)
  * works the user's word changed likewise — an answer, a grade, a mark of interest, two works merged or taken apart —,
  * with every item of their works ([ListChanges]), a portion a turn, read and compared with their documents as written:
  * those not alike made anew ([sameAs]) with their stages and the dates of what they made as written — a stage takes the
- * work again by the date of what it reads ([StageSweeps]); a document other than written with its dates alike by what
+ * work again by the date of what it reads ([StagePortions]); a document other than written with its dates alike by what
  * is drafted of it — a dictionary its values are drafted by — dated so ([WorkDatum.ITEM_OTHER_FIELDS]). Where the
  * writing stands moves with every portion, kept with the commit ([ListCursors]); of an index current as of nought,
  * every item is taken from the first. A dictionary changed names no item: what is drafted of it anew tells the works it
  * changed. The documents of the items removed from the library taken out by their keys, kept in the queue as they went
- * ([removed]); the passes over the works told what changed ([WorkDocumentWriteEvent]).
+ * ([removed]); the stages over the works told what changed ([WorkDocumentWriteEvent]).
  *
  * Nothing else is named in the queue: what changed is read of the databases when the work runs, and a stop loses
  * nothing.
@@ -52,7 +52,7 @@ class ListIndexing(
     private val works: Works,
     private val tasks: Tasks,
     private val indexes: ListIndexes,
-    private val sweeps: StageSweeps,
+    private val portions: StagePortions,
     private val events: ApplicationEventPublisher,
 ) {
     /**
@@ -121,7 +121,8 @@ class ListIndexing(
         val index = indexes.of(typeId)
         index.keepSources(type.sources.mapTo(HashSet()) { it.id })
         val cursors = ListCursors(index)
-        val before = type.sources.associate { it.id to cursors.held(it.id) }
+        // A source written after none: none of the stages did any of its works yet
+        val fresh = type.sources.any { cursors.held(it.id) == 0L }
         // A writing is many turns of the queue, a portion each: its progress told of them all, from its first portion,
         // what is left of it counted only as it goes past its first portion — most writings are done in one
         val progress =
@@ -156,8 +157,7 @@ class ListIndexing(
         portion.written.forEach { (source, at) -> cursors.written(source, at) }
         portion.works?.let(cursors::setWorks)
         cursors.worksWritten(portion.worksWritten)
-        val after = type.sources.associate { it.id to cursors.held(it.id) }
-        val due = sweeps.written(typeId, before, after, changed)
+        val due = portions.written(changed, fresh)
         index.commit()
         tasks.keys.done(work(typeId), removed)
         val committed = System.currentTimeMillis()
@@ -189,9 +189,9 @@ class ListIndexing(
     /**
      * The documents of the items [ids] of the source [s] made anew where they are not alike as written ([sameAs]), with
      * the stages of the tasks over their works and the dates of what they made as written — a stage takes the work
-     * again by the date of what it reads ([StageSweeps]) —, those of the items gone removed: the values the models gave
-     * them and their predictions as the index kept them; the kinds of data whose dates changed kept in [changed]. A
-     * document other than written with every outer date alike: of what is drafted of it changed — a dictionary its
+     * again by the date of what it reads ([StagePortions]) —, those of the items gone removed: the values the models
+     * gave them and their predictions as the index kept them; the kinds of data whose dates changed kept in [changed].
+     * A document other than written with every outer date alike: of what is drafted of it changed — a dictionary its
      * values are drafted by —, its item dated so ([WorkDatum.ITEM_OTHER_FIELDS]); of what the documents held not before
      * alone, written as it is, nothing to be done again of it. How many were written.
      */

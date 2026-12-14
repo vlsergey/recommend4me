@@ -9,7 +9,10 @@ import io.github.vlsergey.recommend4me.api.model.TaskReason
 import io.github.vlsergey.recommend4me.api.model.TaskReasonKey
 import io.github.vlsergey.recommend4me.i18n.I18nKeys
 import io.github.vlsergey.recommend4me.source.Stores
+import io.github.vlsergey.recommend4me.worklist.StagePortions
+import io.github.vlsergey.recommend4me.worklist.StageWork
 import java.time.Instant
+import java.time.OffsetDateTime
 import java.time.ZoneOffset
 import org.springframework.http.ResponseEntity
 import org.springframework.web.bind.annotation.RestController
@@ -25,7 +28,11 @@ class TasksController(
     private val records: TaskRecords,
     private val stores: Stores,
     private val pause: BackgroundPause,
+    private val portions: StagePortions,
+    owners: List<StageWork>,
 ) : TasksApi {
+    /** The stage every kind of the tasks over the works does. */
+    private val stages = owners.associate { it.kind to it.stage }
 
     override fun listTasks(): ResponseEntity<TaskQueue> {
         val finished = records.runs().map { it.toApi() }
@@ -100,7 +107,20 @@ class TasksController(
             works = work.works,
             since = since.atOffset(ZoneOffset.UTC),
             expectedMillis = if (state == QueuedTask.State.FINISHED) null else records.expected(work),
+            currentAsOf = currentAsOf(work),
             reasons = reasons.map { (key, count) -> TaskReason(TaskReasonKey.forValue(key), count) },
         )
+    }
+
+    /**
+     * Of a task over the works, the date the values of its stage of every work of its scope are current as of
+     * ([StagePortions.currentAsOf]); none of another work, or of a stage of a work never done.
+     */
+    private fun currentAsOf(work: Task<*>): OffsetDateTime? {
+        val stage = stages[work.kind]
+        val type = work.type
+        val scope = work.works
+        val at = if (stage == null || type == null || scope == null) null else portions.currentAsOf(stage, type, scope)
+        return at?.takeIf { it > 0 }?.let { Instant.ofEpochMilli(it).atOffset(ZoneOffset.UTC) }
     }
 }

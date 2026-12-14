@@ -21,8 +21,9 @@ import io.github.vlsergey.recommend4me.task.Tasks
 import io.github.vlsergey.recommend4me.worklist.ListIndex
 import io.github.vlsergey.recommend4me.worklist.ListIndexes
 import io.github.vlsergey.recommend4me.worklist.NextWorks
-import io.github.vlsergey.recommend4me.worklist.StageSweeps
+import io.github.vlsergey.recommend4me.worklist.StagePortions
 import io.github.vlsergey.recommend4me.worklist.StageWork
+import io.github.vlsergey.recommend4me.worklist.TakenPortion
 import io.github.vlsergey.recommend4me.worklist.WorkDocumentWriteEvent
 import io.github.vlsergey.recommend4me.worklist.WorkStage
 import org.slf4j.LoggerFactory
@@ -47,11 +48,11 @@ data class WorkTextVectorFillEvent(val type: String, val scope: WorkScope)
  * models read ([TextDef.block][io.github.vlsergey.recommend4me.source.TextDef.block]) and those searched by meaning —
  * not the title, whose vector would be larger than the title itself (owner, 2026-12-07) —, of the text as the user
  * corrected it, kept with its hash and the encoder that made them — a text is encoded again when it or the encoder
- * changed. THE STAGE [WorkStage.TEXT_FIELD_ENCODING] ([StageSweeps]): of the works whose text fields changed past its
- * mark, of every work by an encoder of the index never seen ([start]); a task of the marked and rated works, and one of
- * the others after every other task, a [PORTION] of them a turn ([turn]) — the highest expected first, from where the
- * last turn left —: the texts new or changed encoded, those gone dropped, every one marked done, the works whose
- * vectors changed dated so: the stages reading them see them.
+ * changed. THE STAGE [WorkStage.TEXT_FIELD_ENCODING] ([StagePortions]): of the works whose text fields changed since it
+ * did them, of every work by an encoder of the index never seen ([start]); a task of the marked and rated works, and
+ * one of the others after every other task, a [PORTION] of them a turn ([turn]) — the highest expected first, from
+ * where the last turn left —: the texts new or changed encoded, those gone dropped, every one marked done, the works
+ * whose vectors changed dated so: the stages reading them see them.
  *
  * A WORK THE USER OPENS — its card or its page — has its texts encoded on the spot ([encodeOwn]).
  */
@@ -63,7 +64,7 @@ class TextVectors(
     private val tasks: Tasks,
     private val searched: SearchedTexts,
     private val lists: ListIndexes,
-    private val sweeps: StageSweeps,
+    private val portions: StagePortions,
     private val projections: PieceProjections,
     private val centres: FullTextCentres,
 ) : StageWork {
@@ -143,11 +144,11 @@ class TextVectors(
         if (type == null || encoder == null) return false
         val with = Encoding(encoder, TextEncoding.of(type, projections, centres))
         madeBy(type, with.key)
-        val items = sweeps.next(STAGE, typeId, type.sources.map { it.id }, scope, portion)
-        val gaveWay = items.isNotEmpty() && !done(type, scope, with, items.map { it.key })
-        if (!gaveWay && items.size < portion && sweeps.complete(STAGE, typeId, scope))
+        val taken = portions.next(STAGE, typeId, type.sources.map { it.id }, scope, portion)
+        val gaveWay = taken.works.isNotEmpty() && !done(type, with, taken)
+        if (taken.works.isNotEmpty() && !gaveWay && !taken.more)
             events.publishEvent(WorkTextVectorFillEvent(typeId, scope))
-        return gaveWay || items.size == portion
+        return gaveWay || taken.more
     }
 
     /**
@@ -161,16 +162,17 @@ class TextVectors(
         val now = System.currentTimeMillis()
         index.stages.changed(VECTORS_SINCE, now)
         index.stages.changed(vectorsBy(key), now)
-        sweeps.reset(STAGE, type.id, type.sources.map { it.id })
+        portions.require(STAGE, type.id, type.sources.map { it.id })
     }
 
     /**
      * Of the items [keys] of the [scope] of the [type], the texts new or changed encoded by the [encoder], those gone
-     * dropped, every item marked done, those whose vectors changed dated so ([StageSweeps.made]); committed. False,
+     * dropped, every item marked done, those whose vectors changed dated so ([StagePortions.made]); committed. False,
      * nothing marked done, of a turn that gave way to a work the user asked for ([Tasks.outranked]).
      */
-    private fun done(type: TypeStore, scope: WorkScope, encoder: Encoding, keys: List<ItemKey>): Boolean {
+    private fun done(type: TypeStore, encoder: Encoding, taken: TakenPortion): Boolean {
         val started = System.currentTimeMillis()
+        val keys = taken.keys
         busy = true
         val changed =
             try {
@@ -183,8 +185,8 @@ class TextVectors(
         // Of a turn that gave way, the works not marked done — met again, their texts found encoded — but those encoded
         // anew dated all the same: the next turn finds them unchanged
         val gaveWay = tasks.outranked
-        if (!gaveWay) sweeps.done(STAGE, type.id, scope, keys)
-        sweeps.made(STAGE, type.id, scope, changed)
+        if (!gaveWay) portions.done(STAGE, type.id, taken, keys)
+        portions.made(STAGE, type.id, changed, taken.at)
         lists.of(type.id).commit()
         log.info(
             "{}: the texts of {} works held, of {} encoded anew, in {} ms{}",

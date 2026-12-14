@@ -1,0 +1,138 @@
+package io.github.vlsergey.recommend4me.worklist
+
+import io.github.vlsergey.recommend4me.api.model.WorkScope
+import io.github.vlsergey.recommend4me.item.ItemKey
+import io.github.vlsergey.recommend4me.progress.LoggedProgress
+import java.util.concurrent.ConcurrentHashMap
+import org.slf4j.LoggerFactory
+import org.springframework.stereotype.Component
+
+private val log = LoggerFactory.getLogger(StagePortions::class.java)
+
+/**
+ * A portion of works a stage took ([StagePortions.next]) of the [scope]: the [works], when they were taken ([at] —
+ * before the stage read anything of them, its models or the sites' data: what every work it did is marked done by and
+ * what it made is dated by), and whether more works were due beyond them ([more]: the task plans itself again).
+ */
+class TakenPortion(val scope: WorkScope, val works: List<TakenWork>, val at: Long, val more: Boolean) {
+    /** The keys of the works. */
+    val keys: List<ItemKey>
+        get() = works.map { it.key }
+
+    /**
+     * Once the portion is done, the date the stage's values of every work of the [scope] are current as of (owner,
+     * 2026-12-14: "after a portion is processed we can write that the values are current as of the latest old date of
+     * computing among the portion; so with every portion this time comes nearer and nearer to the present"): the works
+     * due are taken the one done longest ago first, so those left were done no earlier than the latest of the portion —
+     * of none left, as of when it was taken; nought while a work of it was never done.
+     */
+    val current: Long
+        get() = if (more) works.maxOf { it.done ?: 0L } else at
+}
+
+/**
+ * THE PORTIONS OF THE STAGES OF THE TASKS OVER THE WORKS (owner, 2026-12-14: "there must be no notion of a pass, of its
+ * horizon and the rest"): of every item the date the stage last did it ([WorkStage.column]) — the moment the portion
+ * was taken, before the stage read its models and the sites' data —, and of every stage and source the date of the last
+ * change that asks every work of it done anew ([require]: its models fitted anew, an encoder of another, a dictionary
+ * changed), kept with the commits of the index of the list. A work is due ([StageDue]) when the stage did it before
+ * that date, or before a kind of its own data the stage reads last changed ([WorkStage.reads]); a task takes one
+ * portion of them, the one done longest ago first ([NextWorks]), marks them done ([done]), dates what came out other
+ * than it was ([made]), and plans itself again while more are due — no other parameter: those done no longer pass.
+ */
+@Component
+class StagePortions(private val lists: ListIndexes) {
+    /**
+     * The progress of every stage's works told in the log (owner, 2026-12-01), by its type, stage and scope, from its
+     * first portion to the one after which none is due: what the stage itself tells as it goes, never read to answer a
+     * request.
+     */
+    private val progresses = ConcurrentHashMap<String, LoggedProgress>()
+
+    /**
+     * The next [portion] works of the [scope] of the [typeId] the [stage] is to do, of the [sources], the one it did
+     * longest ago first; taken now.
+     */
+    fun next(
+        stage: WorkStage,
+        typeId: String,
+        sources: Collection<String>,
+        scope: WorkScope,
+        portion: Int,
+    ): TakenPortion {
+        val at = System.currentTimeMillis()
+        val index = lists.of(typeId)
+        val due = StageDue.of(index, stage, sources)
+        val key = "$typeId/$stage/$scope"
+        // One more than the portion: whether any is left beyond it
+        val taken = NextWorks.next(index, scope, due, portion + 1)
+        val works = taken.take(portion)
+        if (works.isEmpty()) {
+            progresses.remove(key)?.endedIfLong()
+            // Nothing due: every work current as of now, kept with the index's next commit
+            index.stages.changed(currentKey(stage, scope), at)
+        } else {
+            // What is left counted only as the stage goes past its first portion: most are done in one
+            val progress =
+                progresses.computeIfAbsent(key) {
+                    LoggedProgress(log, "$typeId: the stage $stage of the $scope works") {
+                        NextWorks.left(index, scope, due)
+                    }
+                }
+            progress.advance(works.size.toLong())
+        }
+        return TakenPortion(scope, works, at, taken.size > portion)
+    }
+
+    /**
+     * The [keys] done of the [stage] by the portion [taken], in place, and the date its values are current as of
+     * ([TakenPortion.current]) kept beside, to be committed with them.
+     */
+    fun done(stage: WorkStage, typeId: String, taken: TakenPortion, keys: Collection<ItemKey>) {
+        val index = lists.of(typeId)
+        stage.done(index, keys, taken.at)
+        index.stages.changed(currentKey(stage, taken.scope), taken.current)
+    }
+
+    /**
+     * The date the values of the [stage] of every work of the [scope] of the [typeId] are current as of
+     * ([TakenPortion.current]): what the page of the background works shows of its task; none before any portion was
+     * done, and nought while a work of it was never done.
+     */
+    fun currentAsOf(stage: WorkStage, typeId: String, scope: WorkScope): Long? =
+        lists.of(typeId).stages.since(currentKey(stage, scope))
+
+    /**
+     * What the [stage] made of the [keys] came out other than it was: dated, in place, by when its portion was taken
+     * [at] — the stages reading it find it newer than they did it.
+     */
+    fun made(stage: WorkStage, typeId: String, keys: Collection<ItemKey>, at: Long) {
+        val output = stage.output ?: return
+        lists.of(typeId).set(output.column, keys.associateWith { at })
+    }
+
+    /**
+     * Every work of the [sources] of the [typeId] to be done of the [stage] again — its models fitted anew, an encoder
+     * of another, what it reads of a dictionary changed —: done before now, of every scope; committed.
+     */
+    fun require(stage: WorkStage, typeId: String, sources: Collection<String>) {
+        val index = lists.of(typeId)
+        val now = System.currentTimeMillis()
+        sources.forEach { source ->
+            val key = StageDue.requiredKey(stage, source)
+            if ((index.stages.since(key) ?: 0L) < now) index.stages.changed(key, now)
+        }
+        index.commit()
+    }
+
+    /**
+     * The documents of the index of the [typeId] written, of the kinds of data [changed], of a source [fresh] — whose
+     * works none of the stages did yet — or not: the stages to look again, those reading what changed and those reading
+     * what those make; every one of a fresh source.
+     */
+    fun written(changed: Collection<WorkDatum>, fresh: Boolean): Set<WorkStage> =
+        if (fresh) WorkStage.entries.toSet() else WorkStage.reached(changed)
+
+    /** The key the date the values of the [stage] of the [scope] are current as of is kept by. */
+    private fun currentKey(stage: WorkStage, scope: WorkScope) = "current:${stage.name}:${scope.value}"
+}

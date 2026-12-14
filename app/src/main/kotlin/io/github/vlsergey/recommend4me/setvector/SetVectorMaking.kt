@@ -12,9 +12,9 @@ import io.github.vlsergey.recommend4me.task.Task
 import io.github.vlsergey.recommend4me.task.Tasks
 import io.github.vlsergey.recommend4me.worklist.ListIndexes
 import io.github.vlsergey.recommend4me.worklist.NextWorks
-import io.github.vlsergey.recommend4me.worklist.StageSweeps
+import io.github.vlsergey.recommend4me.worklist.StagePortions
 import io.github.vlsergey.recommend4me.worklist.StageWork
-import io.github.vlsergey.recommend4me.worklist.TakenWork
+import io.github.vlsergey.recommend4me.worklist.TakenPortion
 import io.github.vlsergey.recommend4me.worklist.WorkDocumentWriteEvent
 import io.github.vlsergey.recommend4me.worklist.WorkStage
 import org.slf4j.LoggerFactory
@@ -32,12 +32,12 @@ data class WorkSetVectorFillEvent(val type: String, val scope: WorkScope)
 
 /**
  * THE MAKING OF THE SETS' VECTORS ([SetVectors]) — THE STAGE [WorkStage.SET_VECTOR_MAKING] OF THE TASKS OVER THE WORKS
- * ([StageSweeps]; owner, 2026-11-21: "a self-evident decomposition of dependencies"): of the works whose chapters'
- * windows, reviews or pictures changed past its mark — the windows done of them first —, of every work of a type whose
- * directions are of another encoder than the one in use ([start]); a task of the marked and rated works, and one of the
- * others after every other task, a [PORTION] of them a turn ([turn]) — the highest expected first, from where the last
- * turn left —: of every kind of set, each work's set made of its members now and kept, every work marked done, those
- * whose set was made dated so: the fields and the expectations read them.
+ * ([StagePortions]; owner, 2026-11-21: "a self-evident decomposition of dependencies"): of the works whose chapters'
+ * windows, reviews or pictures changed since it did them — the windows done of them first —, of every work of a type
+ * whose directions are of another encoder than the one in use ([start]); a task of the marked and rated works, and one
+ * of the others after every other task, a [PORTION] of them a turn ([turn]) — the highest expected first, from where
+ * the last turn left —: of every kind of set, each work's set made of its members now and kept, every work marked done,
+ * those whose set was made dated so: the fields and the expectations read them.
  *
  * THE DIRECTIONS ARE FITTED ONCE per content type, on a sample of its catalogue, and kept ([SetDirections]); the
  * members of the sets are read by [SetMembers].
@@ -50,7 +50,7 @@ class SetVectorMaking(
     private val events: ApplicationEventPublisher,
     private val tasks: Tasks,
     private val lists: ListIndexes,
-    private val sweeps: StageSweeps,
+    private val portions: StagePortions,
 ) : StageWork {
     override val stage
         get() = STAGE
@@ -97,7 +97,7 @@ class SetVectorMaking(
                 encoder != null && kept != null && kept != encoder
             }
         if (!other) return
-        sweeps.reset(STAGE, type.id, type.sources.map { it.id })
+        portions.require(STAGE, type.id, type.sources.map { it.id })
         WorkScope.entries.forEach { plan(type.id, it, "setsGrew") }
     }
 
@@ -113,16 +113,18 @@ class SetVectorMaking(
      */
     internal fun turn(typeId: String, scope: WorkScope, portion: Int = PORTION): Boolean {
         val type = stores.type(typeId) ?: return false
-        val items = sweeps.next(STAGE, typeId, type.sources.map { it.id }, scope, portion)
-        if (items.isNotEmpty()) made(type, scope, items)
-        if (items.size < portion && sweeps.complete(STAGE, typeId, scope))
-            events.publishEvent(WorkSetVectorFillEvent(typeId, scope))
-        return items.size == portion
+        val taken = portions.next(STAGE, typeId, type.sources.map { it.id }, scope, portion)
+        if (taken.works.isNotEmpty()) {
+            made(type, scope, taken)
+            if (!taken.more) events.publishEvent(WorkSetVectorFillEvent(typeId, scope))
+        }
+        return taken.more
     }
 
     /** The sets of every kind of the [items] of the [scope] of the [type] made and kept, dated so; committed, told. */
-    private fun made(type: TypeStore, scope: WorkScope, items: List<TakenWork>) {
+    private fun made(type: TypeStore, scope: WorkScope, taken: TakenPortion) {
         val started = System.currentTimeMillis()
+        val items = taken.works
         val made = HashSet<ItemKey>()
         val asked = items.groupBy({ it.key.source }, { it.key.id })
         SetKind.entries.forEach { kind ->
@@ -133,8 +135,8 @@ class SetVectorMaking(
                 asked[s.id]?.let { ids -> made += made(s, kind, embedding, sets.sizesOf(s, kind, encoder, ids), ids) }
             }
         }
-        sweeps.done(STAGE, type.id, scope, items.map { it.key })
-        sweeps.made(STAGE, type.id, scope, made)
+        portions.done(STAGE, type.id, taken, taken.keys)
+        portions.made(STAGE, type.id, made, taken.at)
         lists.of(type.id).commit()
         // The model learns the new vectors as they come, a portion at a time
         if (made.isNotEmpty()) events.publishEvent(SiteItemSetVectorChangeEvent(type.id, made.size))

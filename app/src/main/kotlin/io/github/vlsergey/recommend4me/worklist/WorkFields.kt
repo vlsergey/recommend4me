@@ -37,12 +37,12 @@ data class RatedWorkValueFillEvent(val type: String)
 
 /**
  * THE FIELDS THE MODELS COMPUTE, WRITTEN INTO THE INDEX OF THE LIST — THE STAGE [WorkStage.WORK_FIELD_FILLING]
- * ([StageSweeps]; owner, 2026-11-19: "the listener of the event of a change of the fields' models creates the task of
+ * ([StagePortions]; owner, 2026-11-19: "the listener of the event of a change of the fields' models creates the task of
  * computing the fields… in two copies: for the marked and/or rated works and for the other works";
- * docs/computations.md, 9 and 10): of the works whose data, answers, vectors, pictures, sets or cast changed past its
- * mark — the stages making them done of them first —, of every work of a source whose fields' models were fitted anew
- * ([fitted]); a task of the marked and rated works, and one of the others after every other task, a [PORTION] of them a
- * turn ([turn]) — the highest expected first, from where the last turn left —: the values the models give each made now
+ * docs/computations.md, 9 and 10): of the works whose data, answers, vectors, pictures, sets or cast changed since it
+ * did them — the stages making them done of them first —, of every work of a source whose fields' models were fitted
+ * anew ([fitted]); a task of the marked and rated works, and one of the others after every other task, a [PORTION] of
+ * them a turn ([turn]) — those it did longest ago first —: the values the models give each made now
  * ([WorkModelValues]), the documents of those other than kept made anew and dated so, every one marked done. The marked
  * and rated all done, the models of the grades are made of them ([RatedWorkValueFillEvent]).
  */
@@ -53,7 +53,7 @@ class WorkFields(
     private val tasks: Tasks,
     private val indexes: ListIndexes,
     private val modelValues: WorkModelValues,
-    private val sweeps: StageSweeps,
+    private val portions: StagePortions,
     private val events: ApplicationEventPublisher,
 ) : StageWork {
     override val stage
@@ -79,7 +79,7 @@ class WorkFields(
     @EventListener
     fun fitted(event: FieldModelFitEvent) {
         val type = stores.typeOf(event.source)
-        sweeps.reset(STAGE, type.id, listOf(event.source))
+        portions.require(STAGE, type.id, listOf(event.source))
         WorkScope.entries.forEach { plan(type.id, it, "chances") }
     }
 
@@ -120,28 +120,30 @@ class WorkFields(
         val type = stores.type(typeId) ?: return false
         // Of the sources whose models work out a field
         val sources = type.sources.filter { s -> s.schema.facets.any { it.infer } }.map { it.id }
-        val items = sweeps.next(STAGE, typeId, sources, scope, portion)
-        if (items.isNotEmpty()) filled(type, indexes.of(typeId), scope, items)
-        val more = items.size == portion
-        // The marked and rated all done: the models of the grades made of them
-        if (!more && sweeps.complete(STAGE, typeId, scope)) {
-            events.publishEvent(WorkFieldFillEvent(typeId, scope))
-            if (scope == WorkScope.MARKED) events.publishEvent(RatedWorkValueFillEvent(typeId))
+        val taken = portions.next(STAGE, typeId, sources, scope, portion)
+        if (taken.works.isNotEmpty()) {
+            filled(type, indexes.of(typeId), scope, taken)
+            // The marked and rated all done: the models of the grades made of them
+            if (!taken.more) {
+                events.publishEvent(WorkFieldFillEvent(typeId, scope))
+                if (scope == WorkScope.MARKED) events.publishEvent(RatedWorkValueFillEvent(typeId))
+            }
         }
-        return more
+        return taken.more
     }
 
-    /** The fields of the [items] of the [scope] of the [type] computed, written where they changed, told. */
-    private fun filled(type: TypeStore, index: ListIndex, scope: WorkScope, items: List<TakenWork>) {
+    /** The fields of the works [taken] of the [scope] of the [type] computed, written where they changed, told. */
+    private fun filled(type: TypeStore, index: ListIndex, scope: WorkScope, taken: TakenPortion) {
         val started = System.currentTimeMillis()
+        val items = taken.works
         val clusters = works.ofKeys(type, items.map { it.key })
         val changed =
             items.groupBy({ it.key.source }, { it.key.id }).entries.sumOf { (source, ids) ->
                 val s = type.source(source) ?: return@sumOf 0
                 val known = EveryItemFacets(s.items.facetsOf(ids), s.corrections.facetsOf(ids))
-                write(s, index, scope, clusters, modelValues.of(s, ids, known), ids)
+                write(s, index, taken.at, clusters, modelValues.of(s, ids, known), ids)
             }
-        sweeps.done(STAGE, type.id, scope, items.map { it.key })
+        portions.done(STAGE, type.id, taken, taken.keys)
         index.commit()
         log.info(
             "{}: the fields of {} {} works computed in {} ms, {} of them other than kept",
@@ -155,15 +157,15 @@ class WorkFields(
 
     /**
      * Of the items [ids] of the source [s], the documents of those whose values [fresh] are not those the [index] keeps
-     * made anew, with their stages and dates as written, what the models gave them dated by the stage's horizon
-     * ([StageSweeps.dateOf]): the expectation and whatever reads the fields see them — but of a document whose data the
-     * databases date otherwise than it was written: the writing of the index makes it anew, telling the stages reading
-     * that data, and this stage does it again after it. How many.
+     * made anew, with their stages and dates as written, what the models gave them dated by when the portion was taken
+     * [at]: the expectation and whatever reads the fields see them — but of a document whose data the databases date
+     * otherwise than it was written: the writing of the index makes it anew, telling the stages reading that data, and
+     * this stage does it again after it. How many.
      */
     private fun write(
         s: SourceStore,
         index: ListIndex,
-        scope: WorkScope,
+        at: Long,
         clusters: WorkClusters,
         fresh: Map<Long, Map<String, List<ValueKey>>>,
         ids: List<Long>,
@@ -178,7 +180,7 @@ class WorkFields(
                     // A document whose data changed since it was written is the writing's of the index, which tells
                     // the stages reading that data: written here, its change was in it and told to none
                     val kept = written[r.key.id]?.takeIf { !r.datedOtherThan(it) } ?: return@mapNotNull null
-                    r.over(kept).dated(WorkDatum.MODEL_FIELD_VALUES, sweeps.dateOf(STAGE, s.type, scope, r.key))
+                    r.over(kept).dated(WorkDatum.MODEL_FIELD_VALUES, at)
                 }
             )
         }

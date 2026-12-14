@@ -73,9 +73,9 @@ enum class WorkDatum(val outer: Boolean) {
 
 /**
  * A STAGE OF THE TASKS OVER THE WORKS (docs/computations.md, 9–11): what it [reads], the stages it waits for ([after] —
- * none of its works is taken before they did every change it reads up to the same date), what it makes ([output]), and
- * the column of an item's row telling the sweep that last did it ([column]: what a sweep passes over once done). Each
- * stage keeps of every source and scope the date it did every change up to ([StageSweeps]).
+ * none of its works is taken while they have something to do of it), what it makes ([output]), and the column of an
+ * item's row telling when it last did the item ([column]). Of every source it keeps the date every work is to be done
+ * after ([StagePortions.require]).
  */
 enum class WorkStage(
     val reads: List<WorkDatum>,
@@ -135,7 +135,7 @@ enum class WorkStage(
             WorkDatum.USER_VALUE_ANSWERS,
             WorkDatum.MODEL_FIELD_VALUES,
         ),
-        emptyList(),
+        listOf(WORK_FIELD_FILLING),
         WorkDatum.TEXT_MANNERS,
         "manner",
     ),
@@ -171,7 +171,7 @@ enum class WorkStage(
         "texts",
     );
 
-    /** The column of the row of an item of the sweep of the stage that last did it, milliseconds; none of never. */
+    /** The column of the row of an item of when the stage last did it — its portion taken —; none of never. */
     val column: Field<Long?> = ITEM.columnOf("${name.lowercase()}_done")
 
     companion object {
@@ -194,11 +194,11 @@ enum class WorkStage(
 }
 
 /**
- * Of an item, the sweep of every stage that last did it ([WorkStage.column]: the date the sweep began, milliseconds;
- * none of never): what a sweep passes over once done of it, carried as the item's row is written anew.
+ * Of an item, when every stage last did it ([WorkStage.column]: when its portion was taken, milliseconds; none of
+ * never), carried as the item's row is written anew.
  */
 class WorkStages(private val at: Map<WorkStage, Long>) {
-    /** The sweep of the [stage] that last did the item; nought of none. */
+    /** When the [stage] last did the item; nought of never. */
     operator fun get(stage: WorkStage): Long = at[stage] ?: 0L
 
     companion object {
@@ -223,7 +223,7 @@ fun markedAmong(index: ListIndex, keys: Collection<ItemKey>): Set<ItemKey> =
                 .toSet()
         }
 
-/** The items [keys] of the [index] done of the [stage] by the sweep begun [at] — in place, an item of no row left. */
+/** The items [keys] of the [index] done of the [stage] by the portion taken [at] — in place, an item of no row left. */
 fun WorkStage.done(index: ListIndex, keys: Collection<ItemKey>, at: Long) = index.set(column, keys.associateWith { at })
 
 /** The column of the table of the items of the [name]: of the script of the store, else no column of it at all. */

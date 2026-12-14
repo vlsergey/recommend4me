@@ -12,9 +12,9 @@ import io.github.vlsergey.recommend4me.work.Works
 import io.github.vlsergey.recommend4me.worklist.ListIndex
 import io.github.vlsergey.recommend4me.worklist.ListIndexes
 import io.github.vlsergey.recommend4me.worklist.NextWorks
-import io.github.vlsergey.recommend4me.worklist.StageSweeps
+import io.github.vlsergey.recommend4me.worklist.StagePortions
 import io.github.vlsergey.recommend4me.worklist.StageWork
-import io.github.vlsergey.recommend4me.worklist.TakenWork
+import io.github.vlsergey.recommend4me.worklist.TakenPortion
 import io.github.vlsergey.recommend4me.worklist.WorkStage
 import java.time.Duration
 import java.time.Instant
@@ -24,12 +24,12 @@ import org.springframework.stereotype.Component
 private val log = LoggerFactory.getLogger(WorkPredictions::class.java)
 
 /**
- * THE EXPECTED GRADE AND INTEREST OF THE WORKS — THE STAGE [WorkStage.WORK_PREDICTING] ([StageSweeps]; owner,
+ * THE EXPECTED GRADE AND INTEREST OF THE WORKS — THE STAGE [WorkStage.WORK_PREDICTING] ([StagePortions]; owner,
  * 2026-11-19: "its work (writing the computed fields) leads to planning the task 'set the grade and the interest'";
  * docs/computations.md, 9 and 10): of the works whose data, answers, grades, items, fields, vectors, pictures or sets
- * changed past its mark — the fields done of them first —, of every work by a new model of the grades ([begin]); a task
- * of the marked and rated works, and one of the others after every other task, a [PORTION] of them a turn ([turn]) —
- * the highest expected first, from where the last turn left —: each scored by the models kept of the fields the index
+ * changed since it did them — the fields done of them first —, of every work by a new model of the grades ([begin]); a
+ * task of the marked and rated works, and one of the others after every other task, a [PORTION] of them a turn ([turn])
+ * — the highest expected first, from where the last turn left —: each scored by the models kept of the fields the index
  * of the list keeps ([EveryWork.ofKeys]), their predictions written where they changed ([Scoring.score]), every one
  * marked done. Of no model of the grades, none scored. Planned by what the expectations read ([PredictionTriggers]).
  *
@@ -49,7 +49,7 @@ class WorkPredictions(
     private val tasks: Tasks,
     private val works: Works,
     private val lists: ListIndexes,
-    private val sweeps: StageSweeps,
+    private val portions: StagePortions,
 ) : StageWork {
     override val stage
         get() = STAGE
@@ -73,7 +73,7 @@ class WorkPredictions(
      * anew.
      */
     fun begin(type: TypeStore, reason: String) {
-        sweeps.reset(STAGE, type.id, type.sources.map { it.id })
+        portions.require(STAGE, type.id, type.sources.map { it.id })
         type.sweep.save(SweepState(trainedAt(type), AverageWork.basis(plugins, type), Instant.now(), 0, 0, null))
         WorkScope.entries.forEach { plan(type.id, it, reason) }
     }
@@ -98,14 +98,10 @@ class WorkPredictions(
         val index = lists.of(typeId)
         // Of no model of the grades, no expectation to make
         val model = kept.load(type) ?: return false
-        val items = sweeps.next(STAGE, typeId, type.sources.map { it.id }, scope, portion)
-        if (items.isNotEmpty()) scored(type, index, model, scope, items)
-        val more = items.size == portion
-        if (!more) {
-            sweeps.complete(STAGE, typeId, scope)
-            if (scope == WorkScope.OTHER) finish(type)
-        }
-        return more
+        val taken = portions.next(STAGE, typeId, type.sources.map { it.id }, scope, portion)
+        if (taken.works.isNotEmpty()) scored(type, index, model, scope, taken)
+        if (!taken.more && scope == WorkScope.OTHER) finish(type)
+        return taken.more
     }
 
     /**
@@ -117,9 +113,10 @@ class WorkPredictions(
         index: ListIndex,
         model: TrainedModel,
         scope: WorkScope,
-        items: List<TakenWork>,
+        taken: TakenPortion,
     ) {
         val started = System.currentTimeMillis()
+        val items = taken.works
         val basis = AverageWork.basis(plugins, type)
         val state =
             type.sweep.load()?.takeIf { it.model.toEpochMilli() == model.meta.trainedAtMillis && it.basis == basis }
@@ -138,7 +135,7 @@ class WorkPredictions(
             changed += made.changed
             read.catalogue.items.forEach { done += clusters.members(it.key) }
         }
-        sweeps.done(STAGE, type.id, scope, done)
+        portions.done(STAGE, type.id, taken, done)
         index.commit()
         if (state != null && count != null)
             type.sweep.save(

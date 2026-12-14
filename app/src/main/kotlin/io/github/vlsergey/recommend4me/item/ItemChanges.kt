@@ -17,7 +17,7 @@ import org.jooq.impl.DSL
  * chapters' texts, its reviews, its pictures analysed — the date its write gave it, and of any of them the date the
  * index of the list writes it anew by ([ITEM.CHANGED_AT]). The index of the list brings the dates into the documents,
  * and the stages of the tasks over the works take the works by the kinds they read
- * ([io.github.vlsergey.recommend4me.worklist.StageSweeps]).
+ * ([io.github.vlsergey.recommend4me.worklist.StagePortions]).
  */
 class ItemChanges(private val db: DSLContext) {
     /** The [datum] of the items [ids] changed [at]. */

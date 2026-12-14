@@ -12,9 +12,9 @@ import io.github.vlsergey.recommend4me.task.Tasks
 import io.github.vlsergey.recommend4me.worklist.ListIndex
 import io.github.vlsergey.recommend4me.worklist.ListIndexes
 import io.github.vlsergey.recommend4me.worklist.NextWorks
-import io.github.vlsergey.recommend4me.worklist.StageSweeps
+import io.github.vlsergey.recommend4me.worklist.StagePortions
 import io.github.vlsergey.recommend4me.worklist.StageWork
-import io.github.vlsergey.recommend4me.worklist.TakenWork
+import io.github.vlsergey.recommend4me.worklist.TakenPortion
 import io.github.vlsergey.recommend4me.worklist.WorkDocumentWriteEvent
 import io.github.vlsergey.recommend4me.worklist.WorkStage
 import org.slf4j.LoggerFactory
@@ -24,8 +24,8 @@ import org.springframework.stereotype.Component
 private val log = LoggerFactory.getLogger(WorkTexts::class.java)
 
 /**
- * THE DOCUMENTS OF THE SEARCH OF THE WORKS — THE STAGE [WorkStage.CONTENT_FULL_TEXT_INDEXING] ([StageSweeps];
- * docs/computations.md, 9 and 10): of the works whose data, answers or chapters changed past its mark — what is
+ * THE DOCUMENTS OF THE SEARCH OF THE WORKS — THE STAGE [WorkStage.CONTENT_FULL_TEXT_INDEXING] ([StagePortions];
+ * docs/computations.md, 9 and 10): of the works whose data, answers or chapters changed since it did them — what is
  * searched by meaning, the full-text vectors of the windows, is not in the documents, and waited for by none —; a task
  * of the marked and rated works, and one of the others after every other task, a [PORTION] of them a turn ([turn]) —
  * the highest expected first, from where the last turn left —: their documents brought into the search plugin's index
@@ -40,7 +40,7 @@ class WorkTexts(
     private val documents: SearchDocuments,
     private val tasks: Tasks,
     private val lists: ListIndexes,
-    private val sweeps: StageSweeps,
+    private val portions: StagePortions,
     background: Background,
 ) : StageWork {
     override val stage
@@ -101,13 +101,12 @@ class WorkTexts(
         if (!provider.current(typeId)) {
             // Made anew empty: every work's document written again — the stage marked at nought first, so a stop
             // between the two leaves it to be done of every work
-            sweeps.reset(STAGE, typeId, type.sources.map { it.id })
+            portions.require(STAGE, typeId, type.sources.map { it.id })
             provider.rebuild(typeId, emptySequence())
         }
-        val items = sweeps.next(STAGE, typeId, type.sources.map { it.id }, scope, portion)
-        if (items.isNotEmpty()) written(provider, type, index, scope, items)
-        if (items.size < portion) sweeps.complete(STAGE, typeId, scope)
-        return items.size == portion
+        val taken = portions.next(STAGE, typeId, type.sources.map { it.id }, scope, portion)
+        if (taken.works.isNotEmpty()) written(provider, type, index, scope, taken)
+        return taken.more
     }
 
     /** The documents of the [items] of the [scope] of the [type] brought into the index of the search. */
@@ -116,11 +115,12 @@ class WorkTexts(
         type: TypeStore,
         index: ListIndex,
         scope: WorkScope,
-        items: List<TakenWork>,
+        taken: TakenPortion,
     ) {
+        val items = taken.works
         val started = System.currentTimeMillis()
         val written = sources.written(provider, type, items.map { it.key })
-        sweeps.done(STAGE, type.id, scope, items.map { it.key })
+        portions.done(STAGE, type.id, taken, taken.keys)
         index.commit()
         log.info(
             "{}: the documents of the search of {} {} works brought in in {} ms, {} of them written again",
