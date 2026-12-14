@@ -23,7 +23,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { gradeLabel, useSource } from "@/contenttype/types";
 import { SiteFacet } from "@/correction/FacetCorrections";
-import { LinkSearch } from "@/correction/Links";
+import { WorkSearch } from "@/correction/Links";
 import { useCorrections, type Corrections } from "@/correction/useCorrections";
 import { chipKey, ValueActions, type AskedValue } from "@/correction/valueActions";
 import { WorkDuplicates, WorkRelations } from "@/duplicate/WorkDuplicates";
@@ -539,8 +539,9 @@ function LeftPage({
         </>
       )}
       {view === "why" && <WhyView type={type} details={d} made={made} leadTo={leadTo} />}
-      {/* The same work elsewhere as the search of the duplicates offers it, the rest by the address of its page
-          (owner, 2026-11-30: "a subtab of possible duplicates, after the sites") */}
+      {/* The same work elsewhere as the search of the duplicates offers it, the rest found by hand — by words as the
+          list searches, or by the address of its page (owner, 2026-11-30: "a subtab of possible duplicates, after the
+          sites"; 2026-12-14: a field searching the works, the address's part gone as its double) */}
       {view === "duplicates" && (
         <>
           <Part title={t("WorkScreen.duplicates")}>
@@ -549,10 +550,10 @@ function LeftPage({
               <WorkDuplicates type={type} item={ref} sites={sites} corrections={corrections} />
             </section>
           </Part>
-          <Part title={t("WorkScreen.byAddress")}>
+          <Part title={t("WorkScreen.findSame")}>
             <section className="flex flex-col gap-1">
-              <h4 className="text-sm font-semibold">{t("WorkScreen.byAddress")}</h4>
-              <LinkSearch type={type} summary={d.summary} corrections={corrections} />
+              <h4 className="text-sm font-semibold">{t("WorkScreen.findSame")}</h4>
+              <WorkSearch type={type} summary={d.summary} corrections={corrections} />
             </section>
           </Part>
         </>
