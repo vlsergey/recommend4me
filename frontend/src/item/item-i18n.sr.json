@@ -55,7 +55,7 @@
   "WorkScreen.answers_other": "Odgovori {{count, number}}",
   "WorkScreen.duplicates": "Pronašla pretraga duplikata",
   "WorkScreen.possibleDuplicates": "Mogući duplikati",
-  "WorkScreen.byAddress": "Isto delo po adresi stranice",
+  "WorkScreen.findSame": "Pronađi isto delo",
   "WorkScreen.heldOut": "bez vaše ocene: {{score}}",
   "WorkScreen.noEstimate": "još nema procene",
   "WorkScreen.relations": "Povezana dela",

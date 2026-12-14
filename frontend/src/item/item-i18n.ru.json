@@ -56,7 +56,7 @@
   "WorkScreen.answers_other": "Ответы {{count, number}}",
   "WorkScreen.duplicates": "Нашёл поиск дубликатов",
   "WorkScreen.possibleDuplicates": "Возможные дубликаты",
-  "WorkScreen.byAddress": "Та же работа по адресу страницы",
+  "WorkScreen.findSame": "Найти ту же работу",
   "WorkScreen.heldOut": "без вашей оценки: {{score}}",
   "WorkScreen.noEstimate": "оценки пока нет",
   "WorkScreen.relations": "Связанные работы",
