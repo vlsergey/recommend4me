@@ -8209,6 +8209,8 @@ components:
           description: The work the page is of, when it is a work's page - known to the application or not yet
         item:
           $ref: '#/components/schemas/PageItem'
+        wholeText:
+          $ref: '#/components/schemas/WholeText'
         authorCounts:
           type: array
           description: |
@@ -8217,6 +8219,23 @@ components:
             of works seen)
           items:
             $ref: '#/components/schemas/AuthorCount'
+
+    WholeText:
+      type: object
+      required: [url, parts, withText]
+      description: |
+        Of a work's page of a site giving a work's whole text as one file (the plugin API's Source.wholeTextUrl): where,
+        and how many of the work's chapters on the site the source keeps, how many of them with their text. The
+        extension's press asks the address from the page's own tab and sends the answer as the page of that address
+      properties:
+        url:
+          type: string
+        parts:
+          type: integer
+          description: The work's chapters on the site, as its table of contents read last names them
+        withText:
+          type: integer
+          description: Those of them whose text the source keeps
 
     AuthorCount:
       type: object

@@ -21,6 +21,7 @@ Feature: Author.Today read of the pages the extension sends
 
   Scenario: A work downloaded whole gives each chapter of its table of contents its text, a book of other chapters none
     Given the extension sends the page "https://author.today/work/216859" saved as "source-author-today/pages/work-216859.html"
+    Then the page "https://author.today/work/216859" offers the whole text at "https://author.today/work/download?id=216859&type=fb2&trial=False&withoutImages=True", 0 of its 11 chapters with text
     When the extension sends the page "https://author.today/work/download?id=216859&type=fb2&trial=False&withoutImages=False" saved as "source-author-today/pages/download-216859-other.fb2"
     Then the work "216859" of "author.today" has the texts of its chapters:
       | 1943429 | no |
@@ -29,6 +30,7 @@ Feature: Author.Today read of the pages the extension sends
     Then the work "216859" of "author.today" has the texts of its chapters:
       | 1943429 | yes |
       | 1960857 | yes |
+    And the page "https://author.today/work/216859" offers the whole text at "https://author.today/work/download?id=216859&type=fb2&trial=False&withoutImages=True", 11 of its 11 chapters with text
 
   Scenario: A list's cards tell whether the full text of a work is paid for
     When the extension sends the page "https://author.today/work/genre/fantasy" saved as "source-author-today/pages/genre-fantasy.html"

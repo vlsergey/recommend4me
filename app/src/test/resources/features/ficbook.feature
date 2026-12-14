@@ -9,6 +9,8 @@ Feature: Ficbook read of the pages the extension sends
       | chapters      | 2                                                                |
       | first chapter | 1. Печенье и лекарства                                           |
     And the works of "books" found for the link "https://ficbook.net/readfic/019fc2ac-ce89-7afa-aab8-b51d74fc50f7" are the work "019fc2ac-ce89-7afa-aab8-b51d74fc50f7" of "ficbook"
+    # The site lets the owner's account download no work: the extension offers no whole text
+    And the page "https://ficbook.net/readfic/019fc2ac-ce89-7afa-aab8-b51d74fc50f7" offers no whole text
 
   Scenario: A work's direction, age rating and status are one each, kept in the work's row and found as any value of a facet
     When the extension sends the page "https://ficbook.net/readfic/019fc2ac-ce89-7afa-aab8-b51d74fc50f7" saved as "source-ficbook/pages/readfic.html"

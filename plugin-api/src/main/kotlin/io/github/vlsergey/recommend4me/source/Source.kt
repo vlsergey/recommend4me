@@ -157,6 +157,14 @@ interface Source : BrowserTracking, SitePictures {
     fun partUrl(siteId: String, partId: String): String = itemUrl(siteId)
 
     /**
+     * Where the site gives the whole text of the item it names [siteId] as one file — none of a site that gives none.
+     * The extension offers it on the item's page: a press has the user's browser ask the address with the user's login
+     * — a zip opened, its first file taken — and send the answer as the page of that address, which the source splits
+     * into the item's parts ([BrowserTracking.capture]).
+     */
+    fun wholeTextUrl(siteId: String): String? = null
+
+    /**
      * The page of a value of the source's [facet] on the site, [key] and [name] as the source wrote them
      * ([FacetValue]): of an author, the author's own page, else the site's search of the works by them; of a series,
      * the series' own page; null when the site has none.

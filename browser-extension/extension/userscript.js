@@ -110,6 +110,13 @@ const browser = {
         if (sent.ok && sent.data?.wanted?.length) fetchWanted(sent.data.wanted);
         return sent;
       }
+      // The whole text of a work, asked by the page's own fetch, sent as the page of its address
+      if (message.type === "whole-text") {
+        const got = await wholeTextOf(message.url);
+        if (!got.text) return { error: got.error };
+        const sent = await request("POST", "/api/capture", { url: message.url, html: got.text });
+        return sent.ok ? { parts: sent.data?.parts || [] } : { error: sent.error };
+      }
       return undefined;
     },
     onMessage: { addListener: (listener) => listeners.push(listener) },
