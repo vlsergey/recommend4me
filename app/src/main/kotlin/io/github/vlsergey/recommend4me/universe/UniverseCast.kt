@@ -3,7 +3,6 @@ package io.github.vlsergey.recommend4me.universe
 import io.github.vlsergey.recommend4me.character.CharacterEntries
 import io.github.vlsergey.recommend4me.character.CharacterUniverses
 import io.github.vlsergey.recommend4me.database.Which
-import io.github.vlsergey.recommend4me.progress.LoggedProgress
 import org.jooq.DSLContext
 import org.slf4j.LoggerFactory
 
@@ -50,21 +49,6 @@ internal constructor(
     fun remakeOfNamed(catalogue: String, id: String) {
         remakeOfEntry(UniverseKey(catalogue, id))
         remakeOfCharacters(CharacterEntries(db).of(catalogue, listOf(id)).values)
-    }
-
-    /**
-     * The universes whose characters are read and that have no row made — of a database made before they were kept —
-     * made, a [PORTION] at a time, how far told in the log.
-     */
-    fun remakeUnmade() {
-        val unmade = CharacterUniverses(db).unmade()
-        if (unmade.isEmpty()) return
-        val progress = LoggedProgress(log, "the characters of the universes made", unmade.size.toLong())
-        unmade.chunked(PORTION).forEach {
-            remake(it)
-            progress.advance(it.size.toLong())
-        }
-        log.info("The characters of {} universes made", unmade.size)
     }
 
     /** Of each of the universes [ids], the entries whose characters it reads, as the dictionary keeps them. */

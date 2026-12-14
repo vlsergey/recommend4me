@@ -1,6 +1,5 @@
 package io.github.vlsergey.recommend4me.character
 
-import io.github.vlsergey.recommend4me.database.dictionaries.tables.references.FANDOM
 import io.github.vlsergey.recommend4me.database.dictionaries.tables.references.NORMALIZED_CHARACTER
 import io.github.vlsergey.recommend4me.database.dictionaries.tables.references.NORMALIZED_CHARACTER_UNIVERSE
 import io.github.vlsergey.recommend4me.database.oneOf
@@ -140,18 +139,6 @@ class CharacterUniverses(private val db: DSLContext) {
     fun dropUniverse(gone: Long) {
         val u = NORMALIZED_CHARACTER_UNIVERSE
         db.deleteFrom(u).where(u.UNIVERSE.eq(gone)).execute()
-    }
-
-    /**
-     * The universes whose characters are read and that have no row: of a database made before the rows were kept, or of
-     * a universe of no character.
-     */
-    fun unmade(): List<Long> {
-        val u = NORMALIZED_CHARACTER_UNIVERSE
-        return db.select(FANDOM.ID)
-            .from(FANDOM)
-            .where(FANDOM.CHARACTERS.isTrue, DSL.notExists(DSL.selectOne().from(u).where(u.UNIVERSE.eq(FANDOM.ID))))
-            .fetch { it.value1()!! }
     }
 
     private companion object {

@@ -25,6 +25,7 @@ import db.dictionaries.V89__character_versions_parted
 import db.dictionaries.V92__work_languages_told
 import db.dictionaries.V93__work_languages_told_again
 import db.dictionaries.V94__work_languages_told_of_prose
+import db.dictionaries.V98__normalized_character_universes_made
 import db.plugin.PluginCodeMigration
 import db.source.V19__parts_out_of_database
 import db.source.V26__item_text_size_filled
@@ -89,6 +90,8 @@ class Databases(
      * start: the tests' (owner, 2026-12-12), of 35 sites and a dozen types of which a scenario reads one or two.
      */
     @Value("\${recommend4me.databases.when-asked:false}") whenAsked: Boolean,
+    /** The user's languages, their first first: the names of the universes' characters made by a migration in them. */
+    @Value("\${recommend4me.languages:ru,en}") languages: List<String>,
 ) : DisposableBean, PluginDatabases {
 
     /**
@@ -190,6 +193,9 @@ class Databases(
                     // The language of every work told of its prose, the answers told before of no prose told again,
                     // read of the sources' files and the indexes of the lists
                     V94__work_languages_told_of_prose(languageSources),
+                    // The normalized characters of every universe whose characters are read made, and their names, in
+                    // the user's languages, the names the user gave them read of the preferences
+                    V98__normalized_character_universes_made(preferences.dsl, languages),
                 ),
         ) { db ->
             RenamesBeforeV6.copy(db, preferences.dsl)
