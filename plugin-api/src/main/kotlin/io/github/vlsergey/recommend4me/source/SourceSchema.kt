@@ -44,10 +44,6 @@ class SourceSchema(
     val picturesTell: Boolean = false,
 ) {
     fun facet(key: String): FacetDef? = facets.firstOrNull { it.key == key }
-
-    fun number(key: String): NumberDef? = numbers.firstOrNull { it.key == key }
-
-    fun text(key: String): TextDef? = texts.firstOrNull { it.key == key }
 }
 
 /**
