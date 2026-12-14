@@ -188,11 +188,12 @@ these changes:
   title, every facet of the site's own — authors, co-authors apart, betas, gammas, fandoms, tags, pairings… —, the series,
   every text, the numbers, the counts of reviews, pictures, parts; ≠ where they differ; open, refresh, not this work;
   relations; removing the site's item.
-- Possible duplicates, after the sites (owner, 2026-11-30): the works the search of the duplicates found alike this one,
-  answered there as on the screen of the duplicates; under them one field finding the same work by hand, for what the
-  search did not offer (owner, 2026-12-14): words searched as the list searches them, by words and by meaning, every work
-  of the type, the versions of the search shown calmly as they come; or the address of its page pasted from a site, the
-  items there. A work found is linked as one work by a press.
+- Possible duplicates, after the sites (owner, 2026-11-30): one list under a search field (owner, 2026-12-14: "the
+  search above the list, replacing what it holds"; "one list is enough — the upper one, with the buttons"). Of an empty
+  field, the works the search of the duplicates found alike this one; of a line typed, the works it finds, searched as
+  the list searches (by words and by meaning, every work of the type), the versions of the search shown calmly as they
+  come — an address of a page pasted finds the items there, unsaid. Every row is a pair with this work, compared and
+  answered as on the screen of the duplicates.
 
 **The title, the texts and the numbers are no fields of the form**: they are the site's work as it is, read on the left page
 and in the table of the sites; the user corrects none of them (owner, 2026-12-14: "the user cannot correct anything; we need

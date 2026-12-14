@@ -124,6 +124,8 @@
   "PairRow.unanswer": "Povuci odgovor",
   "PairRow.unanswerHint": "Povuci odgovor: veza, „različita”, „prevod” ili „delimično” se uklanja, par se vraća među one bez odgovora",
   "WorkDuplicates.more": "Još ({{shown, number}} od {{total, number}})",
+  "WorkDuplicates.nothingFound": "Ništa nije pronađeno",
+  "WorkDuplicates.search": "Reči iz dela ili njegovog naslova",
   "WorkSide.chars_few": "{{value}} znaka",
   "WorkSide.chars_one": "{{value}} znak",
   "WorkSide.chars_other": "{{value}} znakova",
