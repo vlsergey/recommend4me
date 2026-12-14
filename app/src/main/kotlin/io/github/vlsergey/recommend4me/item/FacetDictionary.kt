@@ -6,6 +6,7 @@ import io.github.vlsergey.recommend4me.database.scanned
 import io.github.vlsergey.recommend4me.database.source.tables.references.FACET_VALUE
 import io.github.vlsergey.recommend4me.database.source.tables.references.FACET_VALUE_DESCRIPTION
 import java.sql.ResultSet
+import java.time.Instant
 import org.jooq.DSLContext
 
 /**
@@ -64,14 +65,17 @@ internal class FacetDictionaryRepository(private val db: DSLContext) : FacetDict
         names
             .filter { (key, name) -> known[key] != name }
             .forEach { (key, name) ->
+                val now = Instant.now()
                 db.insertInto(FACET_VALUE)
                     .set(FACET_VALUE.FACET, facet)
                     .set(FACET_VALUE.VALUE_KEY, key.take(VALUE_KEY_LENGTH))
                     .set(FACET_VALUE.NAME, name.take(NAME_LENGTH))
                     .set(FACET_VALUE.NAME_KEY, NameKey.of(name).take(NAME_LENGTH))
+                    .set(FACET_VALUE.CHANGED_AT, now)
                     .onDuplicateKeyUpdate()
                     .set(FACET_VALUE.NAME, name.take(NAME_LENGTH))
                     .set(FACET_VALUE.NAME_KEY, NameKey.of(name).take(NAME_LENGTH))
+                    .set(FACET_VALUE.CHANGED_AT, now)
                     .execute()
             }
     }
@@ -150,12 +154,15 @@ internal class FacetDictionaryRepository(private val db: DSLContext) : FacetDict
         descriptions
             .filter { (key, text) -> known[key] != text }
             .forEach { (key, text) ->
+                val now = Instant.now()
                 db.insertInto(d)
                     .set(d.FACET, facet)
                     .set(d.VALUE_KEY, key.take(VALUE_KEY_LENGTH))
                     .set(d.DESCRIPTION, text.take(DESCRIPTION_LENGTH))
+                    .set(d.CHANGED_AT, now)
                     .onDuplicateKeyUpdate()
                     .set(d.DESCRIPTION, text.take(DESCRIPTION_LENGTH))
+                    .set(d.CHANGED_AT, now)
                     .execute()
             }
     }

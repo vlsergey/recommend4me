@@ -255,6 +255,7 @@ flowchart LR
     e_SiteItemWriteEvent --> e_WorkGroupChangeEvent
     e_SiteItemWriteEvent --> e_WorkSeriesChangeEvent
     e_SiteItemWriteEvent --> w_countFandomWorks
+    e_SiteItemWriteEvent --> w_encodeFandomNames
     e_SiteItemWriteEvent --> w_keyNamedValues
     e_SiteItemWriteEvent --> w_letGoUnusedFandoms
     e_SiteItemWriteEvent --> w_makeGroupManners
@@ -263,8 +264,10 @@ flowchart LR
     e_SiteSeriesPageChangeEvent --> e_WorkSeriesChangeEvent
     e_SiteStoreOpenEvent --> w_analyseSiteItemPictures
     e_SiteStoreOpenEvent --> w_dropOtherEncoderVectors
+    e_SiteStoreOpenEvent --> w_encodeFandomNames
     e_SiteTagBindingChangeEvent --> w_relateTagsBySites
     e_SiteTagParentChangeEvent --> w_relateTagsBySites
+    e_SiteTagSynonymChangeEvent --> w_encodeFandomNames
     e_SiteTagSynonymChangeEvent --> w_encodeTagNames
     e_SiteTagSynonymChangeEvent --> w_nameTags
     e_SiteTagSynonymChangeEvent --> w_relateTagsBySites
@@ -291,7 +294,6 @@ flowchart LR
     e_UniverseChangeEvent --> w_nameFandoms
     e_UniverseChangeEvent --> w_writeListIndex
     e_WorkCastNameFillEvent --> w_fillWorkFields
-    e_WorkChangeEvent --> w_encodeFandomNames
     e_WorkChangeEvent --> w_encodeTagNames
     e_WorkChangeEvent --> w_fitFieldModels
     e_WorkChangeEvent --> w_nameFandoms

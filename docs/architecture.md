@@ -621,7 +621,8 @@ both), takes a site's fandom out to a universe of its own — or puts it down, t
 under the one it leaves (a part of a franchise) — puts one under another — a work of the
 child is of the parent too — tells two apart, names one. The screen of the universes offers the
 universes alike one by the meaning of their sites' fandoms' names (the names encoded as the search
-encodes short texts, kept by their sources, made in the background: `FandomVectors`) and those bound
+encodes short texts, kept by their sources, made in the background: `FandomVectors`, of the names and descriptions
+written since it last read, by `facet_value.changed_at` and `facet_value_description.changed_at`) and those bound
 to the same entry; it merges nothing by itself. The likeness of two names is learnt of the user's
 word on the universes (`FandomLikeness`, `fandom_likeness`): a weight of every dimension of the
 names' vectors, so that two names of one universe — the sites' fandoms the user bound together —

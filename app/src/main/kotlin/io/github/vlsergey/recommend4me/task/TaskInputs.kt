@@ -88,6 +88,7 @@ class KeyedKind private constructor(what: TaskKind, input: TaskInput) : QueueKin
         @JvmField val MAKE_WORK_MANNERS = stage(TaskKind.MAKE_WORK_MANNERS)
         @JvmField val WRITE_LIST_INDEX = changes(TaskKind.WRITE_LIST_INDEX)
         @JvmField val MAKE_GROUP_MANNERS = changes(TaskKind.MAKE_GROUP_MANNERS)
+        @JvmField val ENCODE_FANDOM_NAMES = changes(TaskKind.ENCODE_FANDOM_NAMES)
         @JvmField val COUNT_FANDOM_WORKS = keys(TaskKind.COUNT_FANDOM_WORKS)
         @JvmField val ANALYSE_SITE_ITEM_PICTURES = keys(TaskKind.ANALYSE_SITE_ITEM_PICTURES)
         @JvmField val REMOVE_SITE_ITEMS = keys(TaskKind.REMOVE_SITE_ITEMS)
@@ -145,8 +146,6 @@ class WholeKind private constructor(what: TaskKind, input: TaskInput) : QueueKin
         @JvmField val SEARCH_DUPLICATES = asked(TaskKind.SEARCH_DUPLICATES)
         @JvmField val SEARCH_AUTHOR_DUPLICATES = asked(TaskKind.SEARCH_AUTHOR_DUPLICATES)
         @JvmField val LET_GO_UNUSED_FANDOMS = whole(TaskKind.LET_GO_UNUSED_FANDOMS)
-
-        @JvmField val ENCODE_FANDOM_NAMES = whole(TaskKind.ENCODE_FANDOM_NAMES)
 
         @JvmField val NAME_TAGS = whole(TaskKind.NAME_TAGS)
         @JvmField val COUNT_TAGS = whole(TaskKind.COUNT_TAGS)

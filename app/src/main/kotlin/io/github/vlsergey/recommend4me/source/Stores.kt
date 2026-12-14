@@ -24,6 +24,7 @@ import io.github.vlsergey.recommend4me.folder.DataFolder
 import io.github.vlsergey.recommend4me.fulltext.FullTextCentreRepository
 import io.github.vlsergey.recommend4me.i18n.I18nKeys
 import io.github.vlsergey.recommend4me.interest.InterestRepository
+import io.github.vlsergey.recommend4me.item.FacetValueWrites
 import io.github.vlsergey.recommend4me.item.ItemChanges
 import io.github.vlsergey.recommend4me.item.ItemRepository
 import io.github.vlsergey.recommend4me.item.SingleFacets
@@ -156,6 +157,9 @@ class SourceStore(
     /** The requests of the site the source wants the browser to make for it. */
     val wanted = WantedPageRepository(dbs.source.dsl)
     val valueNames = ValueNameRepository(dbs.source.dsl)
+
+    /** The site's names and descriptions of its values in the order of their writing. */
+    val valueWrites = FacetValueWrites(dbs.source.dsl)
 
     /** The normalized works: the items of every site bound to them. */
     val works = WorkRepository(databases.dictionaries.dsl)
