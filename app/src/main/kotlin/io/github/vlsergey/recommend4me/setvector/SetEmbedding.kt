@@ -8,12 +8,12 @@ import kotlin.math.sqrt
 import kotlin.random.Random
 
 /**
- * A set of vectors of any size — a work's screenshots, its reviews, the windows of its text — as one vector of fixed
- * length, without averaging away the single unusual one: a sliced-Wasserstein embedding (Naderializadeh et al.,
- * "Pooling by Sliced-Wasserstein Embedding", NeurIPS 2021). The set is a sample of a distribution; it is projected on a
- * few directions, and along each the quantiles of the projections are taken — the 5th percentile, the quartiles, the
- * 95th. A few pictures or lines unlike the rest move an outer quantile of some direction instead of a hundredth of a
- * mean; one vector and thirty give the same length.
+ * A set of vectors of any size — a work's screenshots, its reviews — as one vector of fixed length, without averaging
+ * away the single unusual one: a sliced-Wasserstein embedding (Naderializadeh et al., "Pooling by Sliced-Wasserstein
+ * Embedding", NeurIPS 2021). The set is a sample of a distribution; it is projected on a few directions, and along each
+ * the quantiles of the projections are taken — the 5th percentile, the quartiles, the 95th. A few pictures or lines
+ * unlike the rest move an outer quantile of some direction instead of a hundredth of a mean; one vector and thirty give
+ * the same length.
  *
  * THE DIRECTIONS ARE NOT LEARNT FROM THE RATINGS, of which there are a hundred and fifty, but from the whole catalogue:
  * they are its principal components ([fit] on a sample of all instances), and a projection is counted in standard

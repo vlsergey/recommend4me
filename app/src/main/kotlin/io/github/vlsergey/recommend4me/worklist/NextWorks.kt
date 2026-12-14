@@ -9,9 +9,10 @@ import org.jooq.impl.DSL
 
 /**
  * An item a task over the works takes, of the kinds of data its stage reads those that changed since the stage last did
- * it ([StageDue.changed]), and when it last did it ([done]: none of never).
+ * it ([StageDue.changed]), whether it did it before the date its source requires ([StageDue.required]: everything of it
+ * to be made again), and when it last did it ([done]: none of never).
  */
-class TakenWork(val key: ItemKey, val changed: Set<WorkDatum>, val done: Long?)
+class TakenWork(val key: ItemKey, val changed: Set<WorkDatum>, val required: Boolean, val done: Long?)
 
 /**
  * THE WORKS A TASK OVER THE WORKS TAKES NEXT, of the index of the list (owner, 2026-11-19: "by 1000 books"): the items
@@ -40,7 +41,8 @@ object NextWorks {
     private fun next(db: DSLContext, scope: WorkScope, due: StageDue, n: Int): List<TakenWork> {
         val data = due.changed.keys.toList()
         val changed = data.map { DSL.field(due.changed.getValue(it)) }
-        return db.select(listOf(ITEM.ITEM_KEY, due.done) + changed)
+        val required = DSL.field(due.required)
+        return db.select(listOf(ITEM.ITEM_KEY, due.done, required) + changed)
             .from(due.items)
             .where(ITEM.MARKED.eq(scope == WorkScope.MARKED), due.condition)
             .orderBy(due.done.asc().nullsFirst(), ITEM.ITEM_KEY.asc())
@@ -49,6 +51,7 @@ object NextWorks {
                 TakenWork(
                     ItemKey.parse(r[ITEM.ITEM_KEY]!!),
                     data.filterIndexedTo(HashSet()) { i, _ -> r[changed[i]] == true },
+                    r[required] == true,
                     r[due.done],
                 )
             }

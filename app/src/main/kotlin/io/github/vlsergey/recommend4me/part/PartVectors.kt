@@ -32,12 +32,6 @@ private val log = LoggerFactory.getLogger(PartVectors::class.java)
 data class SiteItemChapterVectorChangeEvent(val source: String, val ids: List<Long>)
 
 /**
- * Every change of the chapters of the works of the [scope] of the [type] encoded ([WorkStage.CHAPTER_WINDOW_ENCODING]):
- * the stages reading their windows, or waiting for them, look again.
- */
-data class WorkChapterWindowFillEvent(val type: String, val scope: WorkScope)
-
-/**
  * THE VECTORS OF THE CHAPTERS OF THE WORKS — A TASK OVER THE WORKS (owner, 2026-11-19: "why is this not split into the
  * rated and the rest? let us split"): the text of every part of every work read, encoded window by window: a vector for
  * every few hundred words, so a chapter is a set of vectors and one scene unlike the rest is not averaged away — what
@@ -157,8 +151,6 @@ class PartVectors(
             if (!gaveWay) portions.done(STAGE, typeId, taken, taken.keys)
             portions.made(STAGE, typeId, encoded, taken.at)
             lists.of(typeId).commit()
-            // None waiting any more: every change of the chapters done
-            if (!gaveWay && !taken.more) events.publishEvent(WorkChapterWindowFillEvent(typeId, scope))
         }
         return gaveWay || taken.more
     }

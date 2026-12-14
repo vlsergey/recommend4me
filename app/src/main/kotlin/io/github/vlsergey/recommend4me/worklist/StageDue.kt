@@ -27,6 +27,8 @@ private constructor(
     val done: Field<Long?>,
     /** Of every kind of data the stage reads, whether the item's changed since the stage did it. */
     val changed: Map<WorkDatum, Condition> = emptyMap(),
+    /** Of an item, whether the stage did it before the date its source requires ([StagePortions.require]). */
+    val required: Condition = DSL.falseCondition(),
 ) {
     companion object {
         /** Every item, whatever is to be done of it: the order the [stage] takes the works in. */
@@ -47,13 +49,15 @@ private constructor(
             @Suppress("UNCHECKED_CAST")
             val required = stages.indices.map { dates.field("$REQUIRED$it") as Field<Long?> }
             val changed = stage.reads.associateWith { changedSince(it, stage.column) }
-            val own = stage.column.isNull.or(stage.column.lt(required[0])).or(DSL.or(changed.values))
+            val before = stage.column.lt(required[0])
+            val own = stage.column.isNull.or(before).or(DSL.or(changed.values))
             val waited = stage.after.mapIndexed { i, before -> settled(before, required[i + 1]) }
             return StageDue(
                 ITEM.join(dates).on(ITEM.SOURCE.eq(dates.field(SOURCE, String::class.java))),
                 DSL.and(listOf(own) + waited),
                 stage.column,
                 changed,
+                before,
             )
         }
 

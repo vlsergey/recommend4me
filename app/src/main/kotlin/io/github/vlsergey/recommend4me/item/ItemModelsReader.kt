@@ -57,9 +57,9 @@ class ItemModelsReader(
 
     /**
      * The prediction of the work of [key] made now, of its facets' chances made now, and what moves it: part by part,
-     * each of its reviews, pictures and parts; and the user's marks on other works its pictures and reviews are alike.
-     * Null of no such item. Of a graded work, what a model that had not seen it says is read apart ([HeldOutModels]):
-     * it is fitted for the asking.
+     * each of its reviews and pictures; and the user's marks on other works its pictures and reviews are alike. Null of
+     * no such item. Of a graded work, what a model that had not seen it says is read apart ([HeldOutModels]): it is
+     * fitted for the asking.
      */
     fun prediction(key: ItemKey): ItemPrediction? {
         val store = stores.source(key.source)?.takeIf { it.items.find(key.id) != null } ?: return null
@@ -77,7 +77,6 @@ class ItemModelsReader(
             explanation = model.explanation.map { it.toApi() },
             reviews = reviewsShown(store, key, model),
             pictures = picturesShown(store, key, model, plugins.imageEncoder()?.id),
-            parts = partsShown(store, key, model),
             pictureMatches = matches.pictures(model.pictureMatches),
             reviewMatches = matches.reviews(model.reviewMatches),
         )

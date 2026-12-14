@@ -148,7 +148,7 @@ class ItemDetailsReader(
             reviews = reviewsShown(store, key, newest),
             reviewCount = store.reviews.countOf(key.id),
             pictures = picturesShown(store, key, newest, plugins.imageEncoder()?.id),
-            parts = partsShown(store, key, newest),
+            parts = partsShown(store, key),
             canRefresh = store.source.downloadsPages,
             related = related(type, store, key, authors, ownSeries),
             series = ownSeries,
@@ -348,8 +348,8 @@ internal fun picturesShown(store: SourceStore, key: ItemKey, model: Details, enc
     }
 }
 
-/** The parts of the item [key], each with what its text moves the [model] by. */
-internal fun partsShown(store: SourceStore, key: ItemKey, model: Details): List<PartInfo> =
+/** The parts of the item [key]. */
+internal fun partsShown(store: SourceStore, key: ItemKey): List<PartInfo> =
     store.parts.ofItem(key.id).map {
         PartInfo(
             it.partId,
@@ -357,7 +357,6 @@ internal fun partsShown(store: SourceStore, key: ItemKey, model: Details): List<
             it.hasText,
             it.title,
             it.publishedAt?.atOffset(ZoneOffset.UTC),
-            model.parts[it.partId],
             it.takenOffAt?.atOffset(ZoneOffset.UTC),
         )
     }

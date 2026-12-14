@@ -50,8 +50,8 @@ internal class WorkInputs(val blocks: List<InputBlock>, val encoded: BooleanArra
 
 /**
  * Every input of the [ids], as the model of the grades reads them: a block of every text that has vectors (the title,
- * the description, the notes, the site's lines), of every picture block, of every set (the reviews, the windows of the
- * chapters, the screenshots), read by their keys.
+ * the description, the notes, the site's lines), of every picture block, of every set (the reviews, the screenshots),
+ * read by their keys.
  *
  * A BLOCK OF THE WORKS THAT HAVE IT ALONE ([InputBlock]): every vector written as it is read into the rows of its
  * block, a chunk of them after another ([Gathered]), laid out whole once every vector is read; then, given the [card],

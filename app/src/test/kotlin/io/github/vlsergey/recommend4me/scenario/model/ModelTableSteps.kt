@@ -70,7 +70,7 @@ class ModelTableSteps(
      * Every model of the rows, of the columns the row has: "fitted" (yes, no), "fitted by" its method, "setting" and
      * "settings tried" (some, none), "methods" it may learn with, when it was "fitted at" ("noted" noting it, "as
      * noted", "later than noted"), "to be fitted" by the queue (yes, no), the "changes counted" beside it (a number,
-     * "noted", "as before"), whether "the change of the sets' vectors" was counted or fitted it again ("counted, or
+     * "noted", "as before"), whether "the change of the work's inputs" was counted or fitted it again ("counted, or
      * fitted again").
      */
     @Then("the models of {string} are:")
@@ -94,7 +94,7 @@ class ModelTableSteps(
             "fitted at" -> fittedAt(model, listed(type, model).fittedAt)
             "to be fitted" -> yes(toBeFitted(type, model))
             "changes counted" -> counted(model, listed(type, model), expected.toIntOrNull() != null)
-            "the change of the sets' vectors" -> setChange(model, listed(type, model))
+            "the change of the work's inputs" -> inputChange(model, listed(type, model))
             else -> error("no column \"$column\" of a model")
         }
 
@@ -150,10 +150,11 @@ class ModelTableSteps(
     }
 
     /**
-     * Of a model whose fitting and changes counted were noted: the vectors of the sets made anew of a work it learnt of
-     * counted beside it, or — of a model they came to a hundredth of the works of — fitted it again.
+     * Of a model whose fitting and changes counted were noted: an input made anew of a work it learnt of — its sets'
+     * vectors, its manner — counted beside it, or — of a model they came to a hundredth of the works of — fitted it
+     * again.
      */
-    private fun setChange(model: String, m: ModelState): String {
+    private fun inputChange(model: String, m: ModelState): String {
         val counted = (m.autoChanges ?: 0) > assertNotNull(countedShown[model], "the changes of $model noted")
         assertTrue(model in fittedNoted, "the fitting of $model noted")
         val fitted = m.fittedAt != null && m.fittedAt != fittedNoted[model]

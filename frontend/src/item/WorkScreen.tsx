@@ -447,7 +447,6 @@ function LeftPage({
   // Each with what it moves the prediction by once the model told it
   const pictures = made?.pictures ?? d.pictures;
   const reviews = made?.reviews ?? d.reviews;
-  const parts = made?.parts ?? d.parts;
   return (
     <div className="flex flex-col gap-3 p-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -515,7 +514,7 @@ function LeftPage({
       )}
       {view === "chapters" && (
         <Part title={partsLabel}>
-          <Parts item={ref} label={partsLabel} parts={parts} unfolded />
+          <Parts item={ref} label={partsLabel} parts={d.parts} unfolded />
         </Part>
       )}
       {view === "reviews" && (

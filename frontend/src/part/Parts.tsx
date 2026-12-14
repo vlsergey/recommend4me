@@ -1,20 +1,20 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { BookOpenTextIcon, ChevronDownIcon, Loader2Icon } from "lucide-react";
-import { Trans, useTranslation } from "react-i18next";
+import { useTranslation } from "react-i18next";
 import { api, unwrap, type ItemRef, type PartInfo } from "@/api/client";
 import { Button } from "@/components/ui/button";
 import { formatDate, formatDay } from "@/i18n/format";
-import { InfluenceBadge } from "@/mark/MarkButtons";
 import { cn } from "@/lib/utils";
 
 const FIRST_SHOWN = 20;
 
 /**
  * The parts of the work — chapters — as one line: how many, from when to when, how many of them
- * read (their text kept), how many of those raise the prediction and how many lower it, how many the
- * site took off; opened, the list in order, each read part with the points it moves the work by,
- * opening its text in place — a part taken off crossed out, its text kept and still opened.
+ * read (their text kept), how many the site took off; opened, the list in order, a read part opening
+ * its text in place — a part taken off crossed out, its text kept and still opened. What a chapter's
+ * text moves the prediction by is not shown: the model of the grades reads no vectors of the
+ * chapters' text (owner, 2026-12-14).
  */
 export function Parts({ item, label, parts, unfolded = false }: { item: ItemRef; label: string; parts: PartInfo[]; /** Open from the start: a page of its own. */ unfolded?: boolean }) {
   const { t } = useTranslation("part");
@@ -29,9 +29,6 @@ export function Parts({ item, label, parts, unfolded = false }: { item: ItemRef;
   const onSite = parts.filter((p) => p.takenOffAt == null);
   const takenOff = parts.length - onSite.length;
   const read = onSite.filter((p) => p.hasText).length;
-  // What the chapters read do to the prediction, each by itself
-  const up = parts.filter((p) => p.influence != null && p.influence > 0).length;
-  const down = parts.filter((p) => p.influence != null && p.influence < 0).length;
   return (
     <section>
       <button type="button" className="inline-flex flex-wrap items-center gap-x-1 text-left text-sm hover:underline" onClick={() => setListed(!listed)} aria-expanded={listed}>
@@ -42,17 +39,6 @@ export function Parts({ item, label, parts, unfolded = false }: { item: ItemRef;
           {takenOff > 0 && ` · ${t("Parts.takenOffCount", { n: takenOff })}`}
           {dates.length > 0 && ` · ${formatDay(dates[0])} — ${formatDay(dates[dates.length - 1])}`}
           {` · ${t("Parts.withText", { n: read })}`}
-          {up + down > 0 && (
-            <span title={t("Parts.upDownHint")}>
-              {" · "}
-              <Trans
-                t={t}
-                i18nKey="Parts.upDown"
-                values={{ up, down }}
-                components={{ up: <span className="text-yes" />, down: <span className="text-no" /> }}
-              />
-            </span>
-          )}
         </span>
       </button>
       {listed && (
@@ -74,13 +60,6 @@ export function Parts({ item, label, parts, unfolded = false }: { item: ItemRef;
                 <span className="shrink-0 text-xs text-muted-foreground" title={t("Parts.takenOffHint")}>
                   {t("Parts.takenOff", { date: formatDay(p.takenOffAt) })}
                 </span>
-              )}
-              {p.influence != null && (
-                <InfluenceBadge
-                  influence={p.influence}
-                  className="shrink-0 shadow-none"
-                  title={t("Parts.influence")}
-                />
               )}
               {p.publishedAt && <span className="shrink-0 text-xs text-muted-foreground">{formatDate(p.publishedAt)}</span>}
               {p.hasText && <ChevronDownIcon className={cn("size-4 shrink-0 text-muted-foreground", open !== p.partId && "-rotate-90")} />}

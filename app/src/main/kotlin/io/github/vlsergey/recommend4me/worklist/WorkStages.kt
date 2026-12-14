@@ -105,8 +105,8 @@ enum class WorkStage(
         "castNames",
     ),
     SET_VECTOR_MAKING(
-        listOf(WorkDatum.CHAPTER_WINDOW_VECTORS, WorkDatum.ITEM_REVIEWS, WorkDatum.ITEM_PICTURE_ANALYSES),
-        listOf(CHAPTER_WINDOW_ENCODING),
+        listOf(WorkDatum.ITEM_REVIEWS, WorkDatum.ITEM_PICTURE_ANALYSES),
+        emptyList(),
         WorkDatum.SET_VECTORS,
         "setVectors",
     ),

@@ -72,7 +72,6 @@ flowchart LR
     e_UniverseChangeEvent["UniverseChangeEvent"]
     e_WorkCastNameFillEvent["WorkCastNameFillEvent"]
     e_WorkChangeEvent["WorkChangeEvent"]
-    e_WorkChapterWindowFillEvent["WorkChapterWindowFillEvent"]
     e_WorkDocumentWriteEvent["WorkDocumentWriteEvent"]
     e_WorkFieldChangeEvent["WorkFieldChangeEvent"]
     e_WorkFieldFillEvent["WorkFieldFillEvent"]
@@ -298,7 +297,6 @@ flowchart LR
     e_WorkChangeEvent --> w_nameFandoms
     e_WorkChangeEvent --> w_nameTags
     e_WorkChangeEvent --> w_writeListIndex
-    e_WorkChapterWindowFillEvent --> w_makeSiteItemSetVectors
     e_WorkDocumentWriteEvent --> w_encodeSiteItemCasts
     e_WorkDocumentWriteEvent --> w_encodeSiteItemChapters
     e_WorkDocumentWriteEvent --> w_encodeSiteItemTexts
@@ -338,7 +336,6 @@ flowchart LR
     w_encodeSiteItemCasts --> e_SiteItemCastEncodeEvent
     w_encodeSiteItemCasts --> e_WorkCastNameFillEvent
     w_encodeSiteItemChapters --> e_SiteItemChapterVectorChangeEvent
-    w_encodeSiteItemChapters --> e_WorkChapterWindowFillEvent
     w_encodeSiteItemTexts --> e_SiteItemTextVectorChangeEvent
     w_encodeSiteItemTexts --> e_WorkTextVectorFillEvent
     w_fillWorkFields --> e_RatedWorkValueFillEvent

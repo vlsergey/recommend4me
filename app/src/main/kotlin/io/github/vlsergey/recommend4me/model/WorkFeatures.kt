@@ -9,9 +9,9 @@ import io.github.vlsergey.recommend4me.source.ValueJoin
  * WHAT THE MODEL READS OF A NORMALIZED WORK OF SEVERAL ITEMS, made of what it reads of each of them: every categorical
  * feature any of them has, or of a facet joined otherwise the way it says ([ValueJoin]) — of the status the greatest;
  * of a number or a vector several have — a title, a description, the pictures taken as one — their mean, or of a number
- * joined otherwise the way it says ([NumberJoin]) — of the size the greatest. The sets (the reviews, the screenshots,
- * the windows of the text) are made anew of the members of all the items
- * ([io.github.vlsergey.recommend4me.setvector.SetVectors.ofWork]), where that can be read.
+ * joined otherwise the way it says ([NumberJoin]) — of the size the greatest. The sets (the reviews, the screenshots)
+ * are made anew of the members of all the items ([io.github.vlsergey.recommend4me.setvector.SetVectors.ofWork]), where
+ * that can be read.
  */
 object WorkFeatures {
 

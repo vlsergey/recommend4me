@@ -129,7 +129,6 @@ object FeatureNames {
             PictureRepository.SCREENS to model("screens"),
             SetKind.SCREENS.key to model("screensOneByOne"),
             SetKind.REVIEWS.key to model("reviewsOneByOne"),
-            SetKind.PARTS.key to model("textFragments"),
             TypeManners.WORK to model("mannerWork"),
             TypeManners.AUTHOR to model("mannerAuthor"),
             TypeManners.SERIES to model("mannerSeries"),

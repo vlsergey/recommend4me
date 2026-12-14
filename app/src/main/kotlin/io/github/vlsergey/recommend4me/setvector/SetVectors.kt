@@ -5,9 +5,9 @@ import io.github.vlsergey.recommend4me.source.TypeStore
 import org.springframework.stereotype.Service
 
 /**
- * The sets of every item as vectors of fixed length ([SetEmbedding]): its screenshots (picture vectors), its reviews (a
- * vector of every review, read whole) and the windows of its text, as the models read them — kept in the source
- * database, made as the sets grow ([SetVectorMaking]); of a normalized work of several items, made of all of them.
+ * The sets of every item as vectors of fixed length ([SetEmbedding]): its screenshots (picture vectors) and its reviews
+ * (a vector of every review, read whole), as the models read them — kept in the source database, made as the sets grow
+ * ([SetVectorMaking]); of a normalized work of several items, made of all of them.
  */
 @Service
 class SetVectors(private val sets: SetMembers) {

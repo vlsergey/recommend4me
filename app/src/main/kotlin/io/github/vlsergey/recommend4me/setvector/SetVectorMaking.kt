@@ -2,7 +2,6 @@ package io.github.vlsergey.recommend4me.setvector
 
 import io.github.vlsergey.recommend4me.api.model.WorkScope
 import io.github.vlsergey.recommend4me.item.ItemKey
-import io.github.vlsergey.recommend4me.part.WorkChapterWindowFillEvent
 import io.github.vlsergey.recommend4me.source.SourceStore
 import io.github.vlsergey.recommend4me.source.Stores
 import io.github.vlsergey.recommend4me.source.TypeStore
@@ -80,9 +79,6 @@ class SetVectorMaking(
             }
     }
 
-    /** The chapters' windows the sets wait for done: the sets of the works they got past made. */
-    @EventListener fun windowsFilled(event: WorkChapterWindowFillEvent) = plan(event.type, event.scope, "parts")
-
     /**
      * Of a type opened whose sets' directions were fitted by another encoder than the one in use — a model of the
      * pictures or the texts chosen since — every set made again: what the data say, nothing for the start itself.
@@ -121,16 +117,21 @@ class SetVectorMaking(
         return taken.more
     }
 
-    /** The sets of every kind of the [items] of the [scope] of the [type] made and kept, dated so; committed, told. */
+    /**
+     * The sets of the [taken] works of the [scope] of the [type] made and kept, dated so; committed, told. A work's set
+     * of a kind is made again when what it is made of changed ([SetKind.datum]) — of a work never done, everything —,
+     * or when the stage is required of it ([TakenWork.required]), not when only another kind's data did.
+     */
     private fun made(type: TypeStore, scope: WorkScope, taken: TakenPortion) {
         val started = System.currentTimeMillis()
         val items = taken.works
         val made = HashSet<ItemKey>()
-        val asked = items.groupBy({ it.key.source }, { it.key.id })
         SetKind.entries.forEach { kind ->
             val encoder = sets.encoderOf(kind) ?: return@forEach
             // The members of every source counted for the directions; the sizes of the works taken read by their keys
             val embedding = directions.inUse(type, kind, encoder) ?: return@forEach
+            val asked =
+                items.filter { it.required || kind.datum in it.changed }.groupBy({ it.key.source }, { it.key.id })
             type.sources.forEach { s ->
                 asked[s.id]?.let { ids -> made += made(s, kind, embedding, sets.sizesOf(s, kind, encoder, ids), ids) }
             }

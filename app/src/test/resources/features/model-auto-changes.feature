@@ -1,7 +1,7 @@
 @ci
 Feature: The models fitted again of what changes by no word of the user's, at a hundredth of what they learnt of
   What changes the models of the fields and of the grades learn from by no word of the user's — a chapter of a work the
-  user rated, its texts' or its sets' vectors — is counted beside the model, and the model fitted again once the
+  user rated, its texts' or its sets' vectors, its manner — is counted beside the model, and the model fitted again once the
   changes are a hundredth of the works it learnt of, the count let go then (owner, 2026-11-24: a chapter of a rated
   work read fitted every model again, and every work's fields and expectation were made anew from the first); the
   user's word fits them at once. The page of the models tells every model's count and the count that fits it again.
@@ -31,7 +31,7 @@ Feature: The models fitted again of what changes by no word of the user's, at a 
       | model              | changes counted |
       | the fields of site | 0               |
 
-  Scenario: The vectors of the sets of a rated work's chapter are counted beside the model of the grades
+  Scenario: A rated work's chapter changes its manner, counted beside the model of the grades, the text of its chapters moving its grade in no way
     Given the site "site" has the works:
       | work | title            | tags  |
       | ac3  | The salt road    | space |
@@ -47,8 +47,9 @@ Feature: The models fitted again of what changes by no word of the user's, at a 
     When by no word of the user's the chapters of the work "ac3" of "site" change 1 time
     And the background has run
     Then the models of "books" are:
-      | model  | the change of the sets' vectors |
+      | model  | the change of the work's inputs |
       | grades | counted, or fitted again        |
+    And the expectation of the work "ac3" of "site" is moved by nothing of the text of its chapters
 
   Scenario: The user's answer fits the models of the fields and of the grades at once
     Given the site "site" has the works:

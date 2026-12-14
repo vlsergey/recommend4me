@@ -326,8 +326,10 @@ any chance, seen at once by the model, the filters and the search.
 
 The work is the `FacetSuggester` plugin's (`suggester-bilinear`). It is handed every item of the
 source — every input the model of the grades reads, each a block of its own (the title, the
-description, the notes, the site's lines, the reviews and the windows of the chapters as sets,
-the pictures), its values with the user's corrections, the values of its other facets, the site's
+description, the notes, the site's lines, the reviews as a set, the pictures), and the windows of
+the chapters as a set, which the model of the grades does not read (owner, 2026-12-14: "the vectors
+of the texts of the work's chapters must IN NO WAY influence the grade"; `SetKind.graded`) — its
+manners do —, its values with the user's corrections, the values of its other facets, the site's
 own among them — and every value with the vector of its name as a query. One model scores every
 pair of a work and a value: σ((xA)·(zB + e) + b + w·p) — the work's inputs and the value's name
 and groups carried to a few coordinates where they meet, the value's own coordinates and bias,
@@ -852,7 +854,7 @@ The keys of the standard namespace the server sends:
   chapter without a title, `{{n}}` its number;
 - `model.previous` (the grade of the previous version), `model.source`, `model.pictures`,
   `model.reviews`, `model.cover`, `model.screens`, `model.screensOneByOne`,
-  `model.reviewsOneByOne`, `model.textFragments`, `model.likePictures`, `model.likeReviews` — the
+  `model.reviewsOneByOne`, `model.likePictures`, `model.likeReviews` — the
   parts and blocks of the model's input;
 - `error.<code>` — a request refused, its `params` named in the words: `noField` (field),
   `siteField` (field — the key of its label), `noValue`, `noSuchWork`, `joinTypes`, `joinSelf`,

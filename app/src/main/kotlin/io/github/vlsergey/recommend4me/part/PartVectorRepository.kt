@@ -118,16 +118,6 @@ class PartVectorRepository(private val db: DSLContext, private val store: PartSt
         return out
     }
 
-    /** Every window vector by [encoder] of the items. */
-    fun windows(itemIds: List<Long>, encoder: String): Map<Long, List<FloatArray>> {
-        val out = HashMap<Long, List<FloatArray>>()
-        encodedParts(itemIds, encoder).forEach { (item, parts) ->
-            val windows = store.windows(item.toString(), parts)
-            parts.flatMap { windows[it].orEmpty() }.takeIf { it.isNotEmpty() }?.let { out[item] = it }
-        }
-        return out
-    }
-
     /**
      * The texts of [n] parts of the source drawn at random, in the [form] asked: what the projection of the pieces is
      * learnt of.
@@ -140,36 +130,6 @@ class PartVectorRepository(private val db: DSLContext, private val store: PartSt
             .limit(n)
             .fetch()
             .mapNotNull { r -> store.text(r.value1()!!.toString(), r.value2()!!, form) }
-
-    /** [n] window vectors of the catalogue drawn at random: a window of each of [n] parts drawn at random. */
-    fun sample(n: Int, encoder: String): List<FloatArray> =
-        db.select(PART.ITEM_ID, PART.PART_ID)
-            .from(PART)
-            .where(PART.ENCODER.eq(encoder), PART.WINDOWS.gt(0), onSite)
-            .orderBy(DSL.rand())
-            .limit(n)
-            .fetch()
-            .mapNotNull { r ->
-                store.windows(r.value1()!!.toString(), listOf(r.value2()!!))[r.value2()!!]?.randomOrNull()
-            }
-
-    /** The parts of the items [ids] with windows by [encoder], in their order: item to its parts. */
-    private fun encodedParts(ids: Collection<Long>, encoder: String): Map<Long, List<String>> {
-        val out = HashMap<Long, MutableList<String>>()
-        ids.distinct().chunked(BATCH).forEach { chunk ->
-            db.select(PART.ITEM_ID, PART.PART_ID)
-                .from(PART)
-                .where(
-                    PART.ITEM_ID.oneOf(chunk),
-                    PART.ENCODER.eq(encoder),
-                    PART.WINDOWS.gt(0),
-                    onSite,
-                )
-                .orderBy(PART.ITEM_ID, PART.POSITION)
-                .fetch { out.getOrPut(it.value1()!!) { ArrayList() } += it.value2()!! }
-        }
-        return out
-    }
 
     private companion object {
         /** The items read by one statement: the length of a query's list, not a meaning. */

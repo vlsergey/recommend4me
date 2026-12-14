@@ -7,20 +7,16 @@ import org.springframework.stereotype.Component
 
 /**
  * THE MEMBERS OF THE SETS of every kind, as their vectors: the screenshots by the picture encoder, the reviews one by
- * one and the windows of the text by the text encoder.
+ * one by the text encoder.
  */
 @Component
 class SetMembers(private val plugins: Plugins, private val reviewVectors: ReviewVectors) {
 
-    /**
-     * What the members of a kind of sets are encoded by: the image encoder, the text encoder, and of the chapters its
-     * windows ([io.github.vlsergey.recommend4me.encoder.TextEncoder.windowsId]) — cut otherwise, made again.
-     */
+    /** What the members of a kind of sets are encoded by: the image encoder, the text encoder — another, made again. */
     fun encoderOf(kind: SetKind): String? =
         when (kind) {
             SetKind.SCREENS -> plugins.imageEncoder()?.id
             SetKind.REVIEWS -> plugins.textEncoder()?.id
-            SetKind.PARTS -> plugins.textEncoder()?.windowsId
         }
 
     /** How many members the sets of [kind] of the items [ids] have now: item to it, of those of any. */
@@ -28,7 +24,6 @@ class SetMembers(private val plugins: Plugins, private val reviewVectors: Review
         when (kind) {
             SetKind.SCREENS -> s.pictures.analysed.screenshotCountsOf(ids, encoder)
             SetKind.REVIEWS -> s.reviews.countsOf(ids)
-            SetKind.PARTS -> s.parts.windows.windowCountsOf(ids, encoder)
         }
 
     /** How many members the sets of [kind] of every item of the source have in all: counted, no row read. */
@@ -36,7 +31,6 @@ class SetMembers(private val plugins: Plugins, private val reviewVectors: Review
         when (kind) {
             SetKind.SCREENS -> s.pictures.analysed.screenshotTotal(encoder)
             SetKind.REVIEWS -> s.reviews.total()
-            SetKind.PARTS -> s.parts.windows.windowTotal(encoder)
         }
 
     /** The members of the sets of [kind] of the items [ids], as vectors by [encoder]. */
@@ -49,7 +43,6 @@ class SetMembers(private val plugins: Plugins, private val reviewVectors: Review
                 val encoded = reviewVectors.of(s, reviews.values.flatten())
                 reviews.mapValues { (_, list) -> list.mapNotNull { encoded[it] } }
             }
-            SetKind.PARTS -> s.parts.windows.windows(ids, encoder)
         }
 
     /** [n] members of the sets of [kind] of the source drawn at random, as vectors by [encoder]. */
@@ -57,6 +50,5 @@ class SetMembers(private val plugins: Plugins, private val reviewVectors: Review
         when (kind) {
             SetKind.SCREENS -> s.pictures.analysed.sample(n, encoder)
             SetKind.REVIEWS -> reviewVectors.of(s, s.reviews.sample(n).distinctBy { it.text }).values.toList()
-            SetKind.PARTS -> s.parts.windows.sample(n, encoder)
         }
 }

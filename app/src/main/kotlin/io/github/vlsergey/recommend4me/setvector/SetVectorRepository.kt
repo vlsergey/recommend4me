@@ -3,18 +3,21 @@ package io.github.vlsergey.recommend4me.setvector
 import io.github.vlsergey.recommend4me.database.oneOf
 import io.github.vlsergey.recommend4me.database.source.tables.references.SET_VECTOR
 import io.github.vlsergey.recommend4me.vector.Vectors
+import io.github.vlsergey.recommend4me.worklist.WorkDatum
 import org.jooq.DSLContext
 
-/** The kinds of sets an item has, with the key of their block in the model's input. */
-enum class SetKind(val key: String) {
+/**
+ * The kinds of sets an item has, with the key of their block in the models' input and the kind of the work's data it is
+ * made of ([datum]). The windows of the chapters' text are no set: no model reads their vectors, nothing that moves a
+ * grade, directly or not (owner, 2026-12-14: "the vectors of the texts of the work's chapters must IN NO WAY influence
+ * the grade"; "no one influencing the grade directly or indirectly must read the vectors of the text's windows").
+ */
+enum class SetKind(val key: String, val datum: WorkDatum) {
     /** The screenshots one by one. */
-    SCREENS("set:screens"),
+    SCREENS("set:screens", WorkDatum.ITEM_PICTURE_ANALYSES),
 
     /** What other people write, opinion by opinion, each read whole. */
-    REVIEWS("set:reviews"),
-
-    /** The text of the work, window by window. */
-    PARTS("set:parts"),
+    REVIEWS("set:reviews", WorkDatum.ITEM_REVIEWS),
 }
 
 /**

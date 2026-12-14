@@ -23,14 +23,12 @@ class Details(
     val pictures: Map<Int, Double>,
     val pictureMatches: List<MarkLikeness.Match>,
     val reviewMatches: List<MarkLikeness.Match>,
-    /** What every part whose text is kept moves the work by, in points: part to points. */
-    val parts: Map<String, Double> = emptyMap(),
 )
 
 /**
  * WHAT MOVES THE PREDICTION OF A WORK, as the user is shown it: the parts of its input switched off one by one; its
- * pictures, its reviews and the parts of its text left out one at a time; the things the user marked on other works its
- * own are alike.
+ * pictures and its reviews left out one at a time; the things the user marked on other works its own are alike. Not its
+ * chapters: no model reads the vectors of their text ([SetKind]).
  */
 @Component
 class Explanations(
@@ -82,7 +80,6 @@ class Explanations(
                     pictureInfluence(type, key, model, input, stored),
                     pictureMatches(type, key, stored),
                     reviewMatches(type, key, stored, reviews),
-                    partInfluence(type, key, model, input),
                 )
         }
     }
@@ -261,42 +258,6 @@ class Explanations(
             .map { i -> list[i] to (full - model.scale.score(raw[i + 1].toDouble())) as Double? }
             .sortedByDescending { abs(it.second ?: 0.0) }
             .take(REVIEWS_SHOWN)
-    }
-
-    /**
-     * What every part of the work — a chapter whose text is kept — moves it by, in points: the score as it is minus the
-     * score with that part's windows left out of the set of the text's windows. None when the model reads no text of
-     * parts.
-     */
-    private fun partInfluence(
-        type: TypeStore,
-        key: ItemKey,
-        model: TrainedModel,
-        input: ItemInput,
-    ): Map<String, Double> {
-        val encoder = plugins.textEncoder()?.takeIf { model.layout.offsetOf(SetKind.PARTS.key) != null }
-        val embedding = encoder?.let { e ->
-            type.embeddings.find(SetKind.PARTS)?.takeIf { it.encoder == e.windowsId }?.embedding
-        }
-        val byPart =
-            if (embedding == null) emptyMap()
-            else type.source(key.source)!!.parts.workWindows.byPart(key.id, encoder.windowsId)
-        if (embedding == null || byPart.isEmpty()) return emptyMap()
-        val parts = byPart.keys.toList()
-        val windows = parts.flatMap { byPart.getValue(it) }
-        val owners = parts.flatMap { id -> List(byPart.getValue(id).size) { id } }
-        val projections = embedding.project(windows)
-        val others = input.vectors - SetKind.PARTS.key
-        fun inputWith(set: FloatArray?) =
-            input.withVectors(others + listOfNotNull(set?.let { SetKind.PARTS.key to it }))
-        val inputs =
-            listOf(inputWith(embedding.quantiles(projections, null))) +
-                parts.map { id ->
-                    inputWith(embedding.quantiles(projections, BooleanArray(windows.size) { owners[it] != id }))
-                }
-        val raw = model.scores(model.layout.matrix(inputs))
-        val full = model.scale.score(raw[0].toDouble())
-        return parts.withIndex().associate { (i, id) -> id to full - model.scale.score(raw[i + 1].toDouble()) }
     }
 
     /** The pictures of other works marked by the user that the work's pictures are most alike, strongest first. */

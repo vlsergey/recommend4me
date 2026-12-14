@@ -6255,11 +6255,6 @@ components:
         publishedAt:
           type: string
           format: date-time
-        influence:
-          type: number
-          format: double
-          nullable: true
-          description: Points of the user's scale the part's text moves the work by - the prediction as it is minus without this part; none when its text is not kept or the model reads no text of parts
         takenOffAt:
           type: string
           format: date-time
@@ -6345,7 +6340,7 @@ components:
       description: |
         What the model of the grades makes of the work opened, its texts' vectors and its facets' chances made now:
         the prediction, what moves it, and the user's marks on other works its own pictures and reviews are alike
-      required: [explanation, reviews, pictures, parts, pictureMatches, reviewMatches]
+      required: [explanation, reviews, pictures, pictureMatches, reviewMatches]
       properties:
         prediction:
           $ref: '#/components/schemas/Prediction'
@@ -6369,11 +6364,6 @@ components:
           description: The pictures, each with what it moves the work by
           items:
             $ref: '#/components/schemas/PictureInfo'
-        parts:
-          type: array
-          description: The parts, each with what its text moves the work by
-          items:
-            $ref: '#/components/schemas/PartInfo'
         pictureMatches:
           type: array
           items:
