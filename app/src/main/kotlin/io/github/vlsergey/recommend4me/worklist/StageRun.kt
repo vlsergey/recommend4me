@@ -6,7 +6,6 @@ import io.github.vlsergey.recommend4me.card.ApplicationEnd
 import io.github.vlsergey.recommend4me.launcher.NotForTests
 import io.github.vlsergey.recommend4me.source.Stores
 import io.github.vlsergey.recommend4me.task.Task
-import io.github.vlsergey.recommend4me.task.TaskCursor
 import io.github.vlsergey.recommend4me.task.Tasks
 import java.time.Duration
 import org.slf4j.LoggerFactory
@@ -86,7 +85,7 @@ class StageRun(
                 WorkScope.entries.map { scope -> Task(owner.kind, type = type.id, works = scope) }
             }
         tasks.admitted = setOf(owner.kind)
-        works.forEach { owner.plan(it.type!!, it.works!!, REASON, TaskCursor.FIRST) }
+        works.forEach { owner.plan(it.type!!, it.works!!, REASON) }
         while (works.any { tasks.due(it) }) {
             if (tasks.stopping) return false
             Thread.sleep(LOOK.toMillis())

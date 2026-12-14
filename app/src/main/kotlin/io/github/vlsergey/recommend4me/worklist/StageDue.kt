@@ -24,12 +24,16 @@ private constructor(
     val items: Table<*>,
     /** Of an item of [items], whether the sweep is to do it. */
     val condition: Condition,
+    /**
+     * The column of an item's row of the sweep of the stage that last did it ([WorkStage.column]): what it is taken by.
+     */
+    val done: Field<Long?>,
     /** Of every kind of data the stage reads, whether the item's changed in the range of its source. */
     val changed: Map<WorkDatum, Condition> = emptyMap(),
 ) {
     companion object {
-        /** Every item, of no stage: the order the works are taken in, whatever is to be done of them. */
-        val every = StageDue(ITEM, DSL.trueCondition())
+        /** Every item, whatever is to be done of it: the order the [stage] takes the works in. */
+        fun every(stage: WorkStage) = StageDue(ITEM, DSL.trueCondition(), stage.column)
 
         /** The items the [stage]'s sweep of the [scope] begun [began] is to do, of the [sources]. */
         fun of(
@@ -48,7 +52,7 @@ private constructor(
                     else -> DSL.row(DSL.`val`(source), DSL.`val`(from), DSL.`val`(to))
                 }
             }
-            if (ranges.isEmpty()) return StageDue(ITEM, DSL.falseCondition())
+            if (ranges.isEmpty()) return StageDue(ITEM, DSL.falseCondition(), stage.column)
             val range = DSL.values(*ranges.toTypedArray()).`as`(RANGE, SOURCE, AFTER, UP_TO)
             val after = range.field(AFTER, Long::class.java)!!
             val upTo = range.field(UP_TO, Long::class.java)!!
@@ -57,6 +61,7 @@ private constructor(
             return StageDue(
                 ITEM.join(range).on(ITEM.SOURCE.eq(range.field(SOURCE, String::class.java))),
                 DSL.or(changed.values).and(notDone(stage.column, began)),
+                stage.column,
                 changed,
             )
         }

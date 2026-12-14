@@ -9,7 +9,6 @@ import io.github.vlsergey.recommend4me.source.TypeStore
 import io.github.vlsergey.recommend4me.source.TypeStoreOpenEvent
 import io.github.vlsergey.recommend4me.task.KeyedKind
 import io.github.vlsergey.recommend4me.task.Task
-import io.github.vlsergey.recommend4me.task.TaskCursor
 import io.github.vlsergey.recommend4me.task.Tasks
 import io.github.vlsergey.recommend4me.worklist.ListIndexes
 import io.github.vlsergey.recommend4me.worklist.NextWorks
@@ -68,7 +67,7 @@ class SetVectorMaking(
         tasks.resumption.resumes(KIND) { left, reason ->
             val type = left.work.type ?: return@resumes
             val scopes = left.work.works?.let(::listOf) ?: WorkScope.entries
-            scopes.forEach { plan(type, it, reason, left.cursor ?: TaskCursor.FIRST) }
+            scopes.forEach { plan(type, it, reason) }
         }
     }
 
@@ -77,13 +76,12 @@ class SetVectorMaking(
     fun documentsWritten(event: WorkDocumentWriteEvent) {
         if (STAGE in event.stages)
             WorkScope.entries.forEach {
-                plan(event.type, it, "items", TaskCursor.FIRST)
+                plan(event.type, it, "items")
             }
     }
 
     /** The chapters' windows the sets wait for done: the sets of the works they got past made. */
-    @EventListener
-    fun windowsFilled(event: WorkChapterWindowFillEvent) = plan(event.type, event.scope, "parts", TaskCursor.FIRST)
+    @EventListener fun windowsFilled(event: WorkChapterWindowFillEvent) = plan(event.type, event.scope, "parts")
 
     /**
      * Of a type opened whose sets' directions were fitted by another encoder than the one in use — a model of the
@@ -100,26 +98,26 @@ class SetVectorMaking(
             }
         if (!other) return
         sweeps.reset(STAGE, type.id, type.sources.map { it.id })
-        WorkScope.entries.forEach { plan(type.id, it, "setsGrew", TaskCursor.FIRST) }
+        WorkScope.entries.forEach { plan(type.id, it, "setsGrew") }
     }
 
-    /** The sets of the works of the [scope] of the [typeId] planned, for the [reason], from the [cursor] on. */
-    override fun plan(typeId: String, scope: WorkScope, reason: String, cursor: TaskCursor) =
-        tasks.plan(task(typeId, scope), null, reason, priority = NextWorks.priority(scope), cursor = cursor) {
-            turn(typeId, scope, tasks.running?.cursor ?: TaskCursor.FIRST)?.let { tasks.again("sweep", cursor = it) }
+    /** The sets of the works of the [scope] of the [typeId] planned, for the [reason]. */
+    override fun plan(typeId: String, scope: WorkScope, reason: String) =
+        tasks.plan(task(typeId, scope), null, reason, priority = NextWorks.priority(scope)) {
+            if (turn(typeId, scope)) tasks.again("sweep")
         }
 
     /**
-     * ONE TURN: the next [portion] works of the [scope] of the [typeId] whose sets are to be made, from the [cursor]
-     * on, made; where the next turn goes on from — none when none is left.
+     * ONE TURN: the next [portion] works of the [scope] of the [typeId] whose sets are to be made, made; whether more
+     * is left.
      */
-    internal fun turn(typeId: String, scope: WorkScope, cursor: TaskCursor, portion: Int = PORTION): TaskCursor? {
-        val type = stores.type(typeId) ?: return null
-        val items = sweeps.next(STAGE, typeId, type.sources.map { it.id }, scope, cursor, portion)
+    internal fun turn(typeId: String, scope: WorkScope, portion: Int = PORTION): Boolean {
+        val type = stores.type(typeId) ?: return false
+        val items = sweeps.next(STAGE, typeId, type.sources.map { it.id }, scope, portion)
         if (items.isNotEmpty()) made(type, scope, items)
         if (items.size < portion && sweeps.complete(STAGE, typeId, scope))
             events.publishEvent(WorkSetVectorFillEvent(typeId, scope))
-        return items.lastOrNull()?.cursor()?.takeIf { items.size == portion }
+        return items.size == portion
     }
 
     /** The sets of every kind of the [items] of the [scope] of the [type] made and kept, dated so; committed, told. */

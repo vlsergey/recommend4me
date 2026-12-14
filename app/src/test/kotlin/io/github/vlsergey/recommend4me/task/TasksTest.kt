@@ -394,30 +394,16 @@ class TasksTest {
     }
 
     @Test
-    fun `a task over the works goes on from where it left, of its priority`() {
+    fun `a task over the works that left a tail goes on, of its priority`() {
         val tasks = tasks()
         val scores = Task(KeyedKind.PREDICT_WORKS, type = "books", works = WorkScope.OTHER)
-        val seen = java.util.Collections.synchronizedList(ArrayList<Pair<TaskCursor?, TaskPriority>>())
-        tasks.plan(scores, null, "sweep", priority = TaskPriority.OTHER_WORKS, cursor = TaskCursor.FIRST) {
-            val running = tasks.running!!
-            seen += running.cursor to running.priority
-            if (seen.size == 1) tasks.again("sweep", cursor = TaskCursor(4.0, "w9"))
+        val seen = java.util.Collections.synchronizedList(ArrayList<TaskPriority>())
+        tasks.plan(scores, null, "sweep", priority = TaskPriority.OTHER_WORKS) {
+            seen += tasks.running!!.priority
+            if (seen.size == 1) tasks.again("sweep")
         }
         background.run()
-        assertEquals(
-            listOf(TaskCursor.FIRST to TaskPriority.OTHER_WORKS, TaskCursor(4.0, "w9") to TaskPriority.OTHER_WORKS),
-            seen,
-        )
-    }
-
-    @Test
-    fun `of two cursors the earlier is the one of the higher grade, of one grade the smaller key`() {
-        assertEquals(TaskCursor(4.5, "b"), TaskCursor.earlier(TaskCursor(4.0, "a"), TaskCursor(4.5, "b")))
-        assertEquals(TaskCursor(4.0, "a"), TaskCursor.earlier(TaskCursor(4.0, "b"), TaskCursor(4.0, "a")))
-        assertEquals(TaskCursor.FIRST, TaskCursor.earlier(TaskCursor(9.0, "a"), TaskCursor.FIRST))
-        val none = TaskCursor(Double.NEGATIVE_INFINITY, "a")
-        assertEquals(TaskCursor(1.0, "z"), TaskCursor.earlier(none, TaskCursor(1.0, "z")))
-        assertEquals(none, TaskCursor.earlier(none, null))
+        assertEquals(listOf(TaskPriority.OTHER_WORKS, TaskPriority.OTHER_WORKS), seen)
     }
 
     @Test

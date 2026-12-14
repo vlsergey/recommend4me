@@ -73,7 +73,6 @@ class ComparisonSteps(
             now,
             mapOf("asked" to 1),
             TaskPriority.ASKED,
-            null,
         )
         stopped = now
     }

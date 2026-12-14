@@ -7,7 +7,6 @@ import io.github.vlsergey.recommend4me.source.Stores
 import io.github.vlsergey.recommend4me.source.TypeStore
 import io.github.vlsergey.recommend4me.task.KeyedKind
 import io.github.vlsergey.recommend4me.task.Task
-import io.github.vlsergey.recommend4me.task.TaskCursor
 import io.github.vlsergey.recommend4me.task.Tasks
 import io.github.vlsergey.recommend4me.work.Works
 import io.github.vlsergey.recommend4me.worklist.ListIndex
@@ -64,7 +63,7 @@ class WorkPredictions(
         tasks.resumption.resumes(KIND) { left, reason ->
             val type = left.work.type ?: return@resumes
             val scope = left.work.works ?: return@resumes
-            plan(type, scope, reason, left.cursor ?: TaskCursor.FIRST)
+            plan(type, scope, reason)
         }
     }
 
@@ -76,38 +75,37 @@ class WorkPredictions(
     fun begin(type: TypeStore, reason: String) {
         sweeps.reset(STAGE, type.id, type.sources.map { it.id })
         type.sweep.save(SweepState(trainedAt(type), AverageWork.basis(plugins, type), Instant.now(), 0, 0, null))
-        WorkScope.entries.forEach { plan(type.id, it, reason, TaskCursor.FIRST) }
+        WorkScope.entries.forEach { plan(type.id, it, reason) }
     }
 
-    /** The expectations of the works of the [scope] of the [typeId] planned, for the [reason], from the [cursor] on. */
-    override fun plan(typeId: String, scope: WorkScope, reason: String, cursor: TaskCursor) =
+    /** The expectations of the works of the [scope] of the [typeId] planned, for the [reason]. */
+    override fun plan(typeId: String, scope: WorkScope, reason: String) =
         tasks.plan(
             Task(KIND, type = typeId, works = scope),
             null,
             reason,
             priority = NextWorks.priority(scope),
-            cursor = cursor,
         ) {
-            turn(typeId, scope, tasks.running?.cursor ?: TaskCursor.FIRST)?.let { tasks.again("sweep", cursor = it) }
+            if (turn(typeId, scope)) tasks.again("sweep")
         }
 
     /**
-     * ONE TURN: the next [portion] works of the [scope] of the [typeId] whose expectation is to be made, from the
-     * [cursor] on, scored; where the next turn goes on from — none when none is left.
+     * ONE TURN: the next [portion] works of the [scope] of the [typeId] whose expectation is to be made, scored;
+     * whether more is left. /
      */
-    internal fun turn(typeId: String, scope: WorkScope, cursor: TaskCursor, portion: Int = PORTION): TaskCursor? {
+    internal fun turn(typeId: String, scope: WorkScope, portion: Int = PORTION): Boolean {
         val type = stores.contentType(typeId)
         val index = lists.of(typeId)
         // Of no model of the grades, no expectation to make
-        val model = kept.load(type) ?: return null
-        val items = sweeps.next(STAGE, typeId, type.sources.map { it.id }, scope, cursor, portion)
+        val model = kept.load(type) ?: return false
+        val items = sweeps.next(STAGE, typeId, type.sources.map { it.id }, scope, portion)
         if (items.isNotEmpty()) scored(type, index, model, scope, items)
-        val next = items.lastOrNull()?.cursor()?.takeIf { items.size == portion }
-        if (next == null) {
+        val more = items.size == portion
+        if (!more) {
             sweeps.complete(STAGE, typeId, scope)
             if (scope == WorkScope.OTHER) finish(type)
         }
-        return next
+        return more
     }
 
     /**

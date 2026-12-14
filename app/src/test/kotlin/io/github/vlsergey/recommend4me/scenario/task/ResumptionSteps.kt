@@ -29,7 +29,7 @@ class ResumptionSteps(private val tasks: Tasks, private val records: QueuedTasks
         kinds.forEach { what ->
             val left = Task(QueueKind.of(what), TagOfferSteps.TYPE, TagOfferSteps.SITE, "tags", null, WorkScope.MARKED)
             // Of a run before this one: of a number of plan below this run's first
-            records.planned(left, 0, now, now, mapOf("start" to 1), TaskPriority.BACKGROUND, null)
+            records.planned(left, 0, now, now, mapOf("start" to 1), TaskPriority.BACKGROUND)
         }
     }
 

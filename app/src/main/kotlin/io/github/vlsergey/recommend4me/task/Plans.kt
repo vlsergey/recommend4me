@@ -38,7 +38,6 @@ internal class Plans(private val turns: Turns, private val background: Backgroun
         val since: Instant,
         val reasons: Map<String, Int>,
         val priority: TaskPriority,
-        val cursor: TaskCursor?,
         val task: (Waiter) -> Unit,
     ) {
         @Volatile var timer: Later? = null
@@ -46,18 +45,16 @@ internal class Plans(private val turns: Turns, private val background: Backgroun
 
     /**
      * The [work] planned for [due] — when null, as planned before, else at once — for the [reasons], of the [priority]
-     * (the higher of it and the one planned before), going on from the [cursor] (the earlier); it does [task] when its
-     * turn comes.
+     * (the higher of it and the one planned before); it does [task] when its turn comes.
      */
     fun plan(
         work: Task<*>,
         due: Instant?,
         reasons: Map<String, Int>,
         priority: TaskPriority,
-        cursor: TaskCursor?,
         task: (Waiter) -> Unit,
     ) {
-        if (turns.joined(work, reasons, priority, cursor)) return
+        if (turns.joined(work, reasons, priority)) return
         synchronized(planned) {
             val old = planned.remove(work)
             old?.timer?.cancel()
@@ -70,11 +67,10 @@ internal class Plans(private val turns: Turns, private val background: Backgroun
                     old?.since ?: now,
                     Turns.merged(old?.reasons.orEmpty(), reasons),
                     old?.priority?.let { minOf(it, priority) } ?: priority,
-                    TaskCursor.earlier(old?.cursor, cursor),
                     task,
                 )
             planned[work] = plan
-            records.planned(work, plan.no, plan.due, plan.since, plan.reasons, plan.priority, plan.cursor)
+            records.planned(work, plan.no, plan.due, plan.since, plan.reasons, plan.priority)
             val delay = Duration.between(now, plan.due).toMillis().coerceAtLeast(0)
             plan.timer = background.later("tasks: $work", Duration.ofMillis(delay)) { begin(plan) }
         }
@@ -95,7 +91,7 @@ internal class Plans(private val turns: Turns, private val background: Backgroun
     fun list(): List<PlannedTask> =
         synchronized(planned) { planned.values.toList() }
             .sortedBy { it.due }
-            .map { PlannedTask(it.work, it.due, it.since, it.reasons, it.priority, it.cursor) }
+            .map { PlannedTask(it.work, it.due, it.since, it.reasons, it.priority) }
 
     /**
      * The works paused by the user let go on, or other kinds admitted ([Turns.admitted]): every plan begun anew when it
@@ -125,7 +121,7 @@ internal class Plans(private val turns: Turns, private val background: Backgroun
             synchronized(planned) {
                 if (planned[plan.work] !== plan || turns.paused || !turns.admits(plan.work)) return
                 planned.remove(plan.work)
-                turns.enter(plan.work, plan.reasons, joinAlike = true, plan.priority, plan.cursor)
+                turns.enter(plan.work, plan.reasons, joinAlike = true, plan.priority)
             }
         if (own) run(plan, entry)
     }

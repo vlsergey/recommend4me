@@ -38,15 +38,13 @@ data class Task<out K : QueueKind>(
 
 /**
  * A work waiting or running: since when, and why — the changes that asked for it, by the key the interface words as
- * "tasks.reason.<key>", each with how many times it came — its [priority], and of a task over the works where it goes
- * on from ([cursor]).
+ * "tasks.reason.<key>", each with how many times it came — and its [priority].
  */
 class RunningTask(
     val work: Task<*>,
     val since: Instant,
     val reasons: Map<String, Int>,
     val priority: TaskPriority,
-    val cursor: TaskCursor?,
 ) {
     /** Of a work that tells it ([Tasks.progress]), how much of it is done: a share; none of one that does not. */
     @Volatile var progress: Double? = null
@@ -54,16 +52,16 @@ class RunningTask(
     /** Of a work of several steps, the step it is at, and the key of the words of what the step is of. */
     @Volatile var step: Pair<TaskStep, String?>? = null
 
-    /** Of a work that left a tail ([Tasks.again]): why it goes on, how many times, from where. */
+    /** Of a work that left a tail ([Tasks.again]): why it goes on, how many times. */
     @Volatile internal var again: Again? = null
 }
 
-/** A tail a work left ([Tasks.again]): planned again for the [reason], [count] times, going on from the [cursor]. */
-internal class Again(val reason: String, val count: Int, val cursor: TaskCursor?)
+/** A tail a work left ([Tasks.again]): planned again for the [reason], [count] times. */
+internal class Again(val reason: String, val count: Int)
 
 /**
- * A work planned for later: when it is due (it may be put off by newer changes), since when it is planned, why, its
- * priority, and where it goes on from.
+ * A work planned for later: when it is due (it may be put off by newer changes), since when it is planned, why, and its
+ * priority.
  */
 class PlannedTask(
     val work: Task<*>,
@@ -71,14 +69,12 @@ class PlannedTask(
     val since: Instant,
     val reasons: Map<String, Int>,
     val priority: TaskPriority,
-    val cursor: TaskCursor?,
 )
 
 /**
  * A work done: when it began and ended, why it ran, whether it failed — or was [givenUp]: newer data came while it ran,
- * and it is done again on them (a [CancellationException]), no failure. And where it went: of a task over the works,
- * the place it went on [from] — none, the first work — and whether it [wentOn], leaving the rest to the run planned
- * again ([Tasks.again]) from the place [to]; one that did not went to the end of its works.
+ * and it is done again on them (a [CancellationException]), no failure. And whether it [wentOn], leaving the rest to
+ * the run planned again ([Tasks.again]); one that did not went to the end of its works. /
  */
 class FinishedTask(
     val work: Task<*>,
@@ -87,9 +83,7 @@ class FinishedTask(
     val reasons: Map<String, Int>,
     val failed: Boolean,
     val givenUp: Boolean,
-    val from: TaskCursor?,
     val wentOn: Boolean,
-    val to: TaskCursor?,
 )
 
 /**
@@ -216,7 +210,7 @@ class Tasks(background: Background, private val records: TaskRecords) {
         if (turns.heldHere()) return body()
         val plan = if (reasons == null) plans.take(work) else null
         val ranked = InheritedPriority.of(priority ?: plan?.priority)
-        val (entry, own) = turns.enter(work, reasons ?: plan?.reasons.orEmpty(), joinAlike, ranked, plan?.cursor)
+        val (entry, own) = turns.enter(work, reasons ?: plan?.reasons.orEmpty(), joinAlike, ranked)
         return try {
             if (own) InheritedPriority.under(entry.priority) { runOwn(entry, body, null) } else entry.answer()
         } finally {
@@ -234,7 +228,7 @@ class Tasks(background: Background, private val records: TaskRecords) {
         try {
             val waited = Duration.between(entry.since, Instant.now())
             if (waited > NOTED) log.info("{} waited {} s for the works before it", entry.work, waited.toSeconds())
-            val running = RunningTask(entry.work, Instant.now(), entry.reasons, entry.priority, entry.cursor)
+            val running = RunningTask(entry.work, Instant.now(), entry.reasons, entry.priority)
             current = running
             var failed = true
             var givenUp = false
@@ -260,7 +254,6 @@ class Tasks(background: Background, private val records: TaskRecords) {
                 entry.result.completeExceptionally(e)
                 throw e
             } finally {
-                val again = running.again
                 records.ran(
                     FinishedTask(
                         running.work,
@@ -269,9 +262,7 @@ class Tasks(background: Background, private val records: TaskRecords) {
                         running.reasons,
                         failed,
                         givenUp,
-                        from = running.cursor,
-                        wentOn = again != null,
-                        to = again?.cursor,
+                        wentOn = running.again != null,
                     )
                 )
             }
@@ -292,12 +283,11 @@ class Tasks(background: Background, private val records: TaskRecords) {
 
     /**
      * The [work] planned for [due] — later than planned before, if put off; when null, as planned before, else at once
-     * — for one more [reason], [count] times; of its [priority], when null the inherited ([InheritedPriority]); of a
-     * task over the works going on from the [cursor], the earlier of it and the one planned before. When its turn
-     * comes, [body] runs, and [after] of what it answers once the turn is given back: what is told of it — an event
-     * whose listeners may do works of their own — is told out of the queue; both of the work's priority, inherited by
-     * what they plan. Planned again before it begins, the newer [body] is the one run. A failure of either is told in
-     * the log.
+     * — for one more [reason], [count] times; of its [priority], when null the inherited ([InheritedPriority]). When
+     * its turn comes, [body] runs, and [after] of what it answers once the turn is given back: what is told of it — an
+     * event whose listeners may do works of their own — is told out of the queue; both of the work's priority,
+     * inherited by what they plan. Planned again before it begins, the newer [body] is the one run. A failure of either
+     * is told in the log. /
      */
     fun <T> plan(
         work: Task<KeyedKind>,
@@ -305,10 +295,9 @@ class Tasks(background: Background, private val records: TaskRecords) {
         reason: String,
         count: Int = 1,
         priority: TaskPriority? = null,
-        cursor: TaskCursor? = null,
         after: (T) -> Unit = {},
         body: () -> T,
-    ) = planOf(work, due, reason, count, priority, cursor, after) { byKeys(body) }
+    ) = planOf(work, due, reason, count, priority, after) { byKeys(body) }
 
     /** A work reading everything planned as [plan] plans one, its [body] given what reads whole ([WholeReads]). */
     fun <T> plan(
@@ -317,10 +306,9 @@ class Tasks(background: Background, private val records: TaskRecords) {
         reason: String,
         count: Int = 1,
         priority: TaskPriority? = null,
-        cursor: TaskCursor? = null,
         after: (T) -> Unit = {},
         body: (WholeReads) -> T,
-    ) = planOf(work, due, reason, count, priority, cursor, after) { whole(body) }
+    ) = planOf(work, due, reason, count, priority, after) { whole(body) }
 
     private fun <T> planOf(
         work: Task<*>,
@@ -328,18 +316,17 @@ class Tasks(background: Background, private val records: TaskRecords) {
         reason: String,
         count: Int,
         priority: TaskPriority?,
-        cursor: TaskCursor?,
         after: (T) -> Unit,
         body: () -> T,
     ) {
         val reasons = mapOf(TaskReasonKey.forValue(reason).value to count)
-        plans.plan(work, due, reasons, InheritedPriority.of(priority), cursor) { entry ->
+        plans.plan(work, due, reasons, InheritedPriority.of(priority)) { entry ->
             InheritedPriority.under(entry.priority) {
                 // A tail left: the same work planned again, of the same body and priority, after it — at the end of
                 // the works of its priority; a continuation, not a new cause
                 val answer =
                     runOwn(entry, body) { a ->
-                        planOf(work, null, a.reason, a.count, entry.priority, a.cursor, after, body)
+                        planOf(work, null, a.reason, a.count, entry.priority, after, body)
                     }
                 after(answer)
             }
@@ -349,12 +336,11 @@ class Tasks(background: Background, private val records: TaskRecords) {
     /**
      * The work running now leaves a tail — a portion done, more left (owner, 2026-11-19: "if a work sees it has a tail,
      * it plans itself again, telling the bound to go on from"): once it ends, it is planned again as it was planned,
-     * its body and priority the same, for the [reason], [count] times; going on from the [cursor], or from a bound its
-     * owner keeps (the queue's keys, its state). Of a work run, not planned ([run]), nothing: its caller goes on
-     * itself.
+     * its body and priority the same, for the [reason], [count] times; going on from what its owner keeps (the queue's
+     * keys, its state, the works a sweep did). Of a work run, not planned ([run]), nothing: its caller goes on itself.
      */
-    fun again(reason: String, count: Int = 1, cursor: TaskCursor? = null) {
-        current?.again = Again(TaskReasonKey.forValue(reason).value, count, cursor)
+    fun again(reason: String, count: Int = 1) {
+        current?.again = Again(TaskReasonKey.forValue(reason).value, count)
     }
 
     /**
@@ -381,9 +367,9 @@ class Tasks(background: Background, private val records: TaskRecords) {
      * Whether the work running now is to give way (owner, 2026-11-20: "if a work can stop, and is not of the highest
      * priority, and a work of the highest priority queued below it, ask it to stop"): a work the user asked for waits
      * ([TaskPriority.ASKED]), the one running of a lower priority. A long work that can go on from where it stopped — a
-     * task over the works, from its cursor — asks it between its steps, and stops: planned again ([again]) for the
-     * reason "yielded", after the work it gave way to. And whatever its priority, of the works [paused] by the user:
-     * planned again, it waits till they go on.
+     * task over the works, of what it did not do yet — asks it between its steps, and stops: planned again ([again])
+     * for the reason "yielded", after the work it gave way to. And whatever its priority, of the works [paused] by the
+     * user: planned again, it waits till they go on. /
      */
     val outranked: Boolean
         get() =

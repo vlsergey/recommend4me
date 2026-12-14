@@ -63,7 +63,7 @@ class RemovalSteps(
     fun cutShort(siteId: String, source: String, how: String) {
         val now = Instant.now()
         // Of a run before this one: of a number of plan below this run's first
-        records.planned(removing(source), 0, now, now, mapOf("removal" to 1), TaskPriority.USER, null)
+        records.planned(removing(source), 0, now, now, mapOf("removal" to 1), TaskPriority.USER)
         queue.keys.want(removing(source), listOf("$source\t${idOf(source, siteId)}"))
         when (how) {
             "before anything of it went" -> Unit

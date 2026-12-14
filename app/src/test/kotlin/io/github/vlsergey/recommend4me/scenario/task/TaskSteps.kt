@@ -24,11 +24,10 @@ class TaskSteps(
     /**
      * The page of the background works, a row a work: what it does ("work", the key the interface words it by), what it
      * is "of" (a content type) or of which "site", its "state" — planned, waiting, running or done —, a reason it was
-     * planned "for", its "progress" ("told" of a share it told), the "step" it is at, and of a work over the works
-     * where it began ("from": "the first work", or "#<work> of <grade>") and where it stopped ("to": "the end", or a
-     * place it left to the run planned again). A work is told so to a screen waiting on it, asked by what it is; one
-     * not done yet is listed so on the page, with when it is due and why. Every work the page lists planned is listed
-     * with when it is due, every one done with when it ended.
+     * planned "for", its "progress" ("told" of a share it told), the "step" it is at, and of a work over the works done
+     * where it stopped ("to": "the end", or "the next run" it left the rest to). A work is told so to a screen waiting
+     * on it, asked by what it is; one not done yet is listed so on the page, with when it is due and why. Every work
+     * the page lists planned is listed with when it is due, every one done with when it ended. /
      */
     @Then("the page of the background works shows:")
     fun shows(rows: DataTable) {
@@ -103,29 +102,21 @@ class TaskSteps(
         (row["for"] == null || work.reasons.any { it.key.value == row["for"] }) &&
             (row["progress"] == null || row["progress"] == TOLD && work.progress != null) &&
             (row["step"] == null || row["step"] == "${work.step?.value} of ${work.stepOf}") &&
-            (row["from"] == null || row["from"] == began(work)) &&
             (row["to"] == null || row["to"] == stopped(work))
-
-    /** Where a work over the works began, as a row tells it: the first work of all, or a work of a grade. */
-    private fun began(work: QueuedTask) = place(work.fromGrade, work.fromWork)
 
     /**
      * Where a work over the works stopped, as a row of the page tells it: the end of the works it was to do, or the
-     * place it left to the run planned again.
+     * rest left to the run planned again.
      */
-    private fun stopped(work: QueuedTask) = if (work.wentOn != true) THE_END else place(work.toGrade, work.toWork)
-
-    /** A place of the works as a row tells it: the first work of all, or the work it goes on after. */
-    private fun place(grade: Double?, work: String?) =
-        if (grade == null && work == null) THE_FIRST else "#$work of $grade"
+    private fun stopped(work: QueuedTask) = if (work.wentOn != true) THE_END else WENT_ON
 
     private companion object {
         /** The share of a work done, told as it runs: whatever it is. */
         const val TOLD = "told"
 
-        /** The places of a work over the works, as a row of the page words them. */
-        const val THE_FIRST = "the first work"
+        /** Where a work over the works stopped, as a row of the page words it. */
         const val THE_END = "the end"
+        const val WENT_ON = "the next run"
 
         /** The states of a work to be done. */
         val TO_BE_DONE = setOf(QueuedTask.State.PLANNED, QueuedTask.State.WAITING)

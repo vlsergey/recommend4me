@@ -41,7 +41,6 @@ class QueuedTasks(app: AppDatabase) : TaskRecords, TaskRuns by TaskRunRepository
         since: Instant,
         reasons: Map<String, Int>,
         priority: TaskPriority,
-        cursor: TaskCursor?,
     ) {
         db.insertInto(QUEUED_TASK)
             .set(QUEUED_TASK.TASK_KEY, key(work))
@@ -56,16 +55,12 @@ class QueuedTasks(app: AppDatabase) : TaskRecords, TaskRuns by TaskRunRepository
             .set(QUEUED_TASK.SINCE, since)
             .set(QUEUED_TASK.REASONS, told(reasons))
             .set(QUEUED_TASK.PRIORITY, priority.value)
-            .set(QUEUED_TASK.CURSOR_GRADE, cursor?.grade)
-            .set(QUEUED_TASK.CURSOR_WORK, cursor?.work)
             .onDuplicateKeyUpdate()
             .set(QUEUED_TASK.PLAN_NO, planNo)
             .set(QUEUED_TASK.DUE, due)
             .set(QUEUED_TASK.SINCE, since)
             .set(QUEUED_TASK.REASONS, told(reasons))
             .set(QUEUED_TASK.PRIORITY, priority.value)
-            .set(QUEUED_TASK.CURSOR_GRADE, cursor?.grade)
-            .set(QUEUED_TASK.CURSOR_WORK, cursor?.work)
             .execute()
     }
 
@@ -85,7 +80,6 @@ class QueuedTasks(app: AppDatabase) : TaskRecords, TaskRuns by TaskRunRepository
                 Task(QueueKind.of(what), r.typeId, r.sourceId, r.facet, r.item, scopeOf(r.works)),
                 parsed(r.reasons!!),
                 TaskPriority.entries.firstOrNull { it.value == r.priority } ?: TaskPriority.BACKGROUND,
-                r.cursorGrade?.let { TaskCursor(it, r.cursorWork) } ?: r.cursorWork?.let { TaskCursor(null, it) },
             )
         }
     }

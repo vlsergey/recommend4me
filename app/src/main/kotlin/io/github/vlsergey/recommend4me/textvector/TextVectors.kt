@@ -17,7 +17,6 @@ import io.github.vlsergey.recommend4me.source.TypeStore
 import io.github.vlsergey.recommend4me.source.TypeStoreOpenEvent
 import io.github.vlsergey.recommend4me.task.KeyedKind
 import io.github.vlsergey.recommend4me.task.Task
-import io.github.vlsergey.recommend4me.task.TaskCursor
 import io.github.vlsergey.recommend4me.task.Tasks
 import io.github.vlsergey.recommend4me.worklist.ListIndex
 import io.github.vlsergey.recommend4me.worklist.ListIndexes
@@ -85,7 +84,7 @@ class TextVectors(
     init {
         tasks.resumption.resumes(KIND) { left, reason ->
             val type = left.work.type ?: return@resumes
-            plan(type, left.work.works ?: return@resumes, reason, left.cursor ?: TaskCursor.FIRST)
+            plan(type, left.work.works ?: return@resumes, reason)
         }
     }
 
@@ -98,7 +97,7 @@ class TextVectors(
         val encoder = plugins.textEncoder() ?: return
         val type = stores.type(event.type) ?: return
         if (!madeBy(lists.of(type.id), Encoding(encoder, TextEncoding.of(type, projections, centres)).key))
-            WorkScope.entries.forEach { plan(type.id, it, "encoder", TaskCursor.FIRST) }
+            WorkScope.entries.forEach { plan(type.id, it, "encoder") }
     }
 
     /**
@@ -106,54 +105,49 @@ class TextVectors(
      * full-text vectors.
      */
     @EventListener
-    fun centreFitted(event: FullTextCentreFitEvent) =
-        WorkScope.entries.forEach { plan(event.type, it, "encoder", TaskCursor.FIRST) }
+    fun centreFitted(event: FullTextCentreFitEvent) = WorkScope.entries.forEach { plan(event.type, it, "encoder") }
 
     /** The projection of the pieces of a type learnt anew: every text of it to be encoded again for its pieces. */
     @EventListener
-    fun projectionFitted(event: PieceProjectionFitEvent) =
-        WorkScope.entries.forEach { plan(event.type, it, "encoder", TaskCursor.FIRST) }
+    fun projectionFitted(event: PieceProjectionFitEvent) = WorkScope.entries.forEach { plan(event.type, it, "encoder") }
 
     /** The documents of works written anew, of what the texts are made of changed: the works of it encoded. */
     @EventListener
     fun documentsWritten(event: WorkDocumentWriteEvent) {
         if (STAGE in event.stages)
             WorkScope.entries.forEach {
-                plan(event.type, it, "items", TaskCursor.FIRST)
+                plan(event.type, it, "items")
             }
     }
 
-    /** The texts of the works of the [scope] of the [typeId] planned, for the [reason], from the [cursor] on. */
-    override fun plan(typeId: String, scope: WorkScope, reason: String, cursor: TaskCursor) =
+    /** The texts of the works of the [scope] of the [typeId] planned, for the [reason]. */
+    override fun plan(typeId: String, scope: WorkScope, reason: String) =
         tasks.plan(
             Task(KIND, type = typeId, works = scope),
             null,
             reason,
             priority = NextWorks.priority(scope),
-            cursor = cursor,
         ) {
-            turn(typeId, scope, tasks.running?.cursor ?: TaskCursor.FIRST)?.let {
-                tasks.again(if (tasks.outranked) "yielded" else "sweep", cursor = it)
-            }
+            if (turn(typeId, scope)) tasks.again(if (tasks.outranked) "yielded" else "sweep")
         }
 
     /**
-     * ONE TURN: the next [portion] works of the [scope] of the [typeId] whose texts are to be encoded, from the
-     * [cursor] on, encoded; where the next turn goes on from — none when none is left. Of no encoder, none: the next
-     * task told alike. Stopped between its batches for a work the user asked for ([Tasks.outranked]), none of its works
-     * marked done: it goes on from the [cursor] again, the texts it encoded found encoded.
+     * ONE TURN: the next [portion] works of the [scope] of the [typeId] whose texts are to be encoded, encoded; whether
+     * more is left. Of no encoder, none: the next task told alike. Stopped between its batches for a work the user
+     * asked for ([Tasks.outranked]), none of its works marked done: the next turn takes them again, the texts it
+     * encoded found encoded. /
      */
-    internal fun turn(typeId: String, scope: WorkScope, cursor: TaskCursor, portion: Int = PORTION): TaskCursor? {
+    internal fun turn(typeId: String, scope: WorkScope, portion: Int = PORTION): Boolean {
         val type = stores.type(typeId)
         val encoder = plugins.textEncoder()
-        if (type == null || encoder == null) return null
+        if (type == null || encoder == null) return false
         val with = Encoding(encoder, TextEncoding.of(type, projections, centres))
         madeBy(type, with.key)
-        val items = sweeps.next(STAGE, typeId, type.sources.map { it.id }, scope, cursor, portion)
+        val items = sweeps.next(STAGE, typeId, type.sources.map { it.id }, scope, portion)
         val gaveWay = items.isNotEmpty() && !done(type, scope, with, items.map { it.key })
         if (!gaveWay && items.size < portion && sweeps.complete(STAGE, typeId, scope))
             events.publishEvent(WorkTextVectorFillEvent(typeId, scope))
-        return if (gaveWay) cursor else items.lastOrNull()?.cursor()?.takeIf { items.size == portion }
+        return gaveWay || items.size == portion
     }
 
     /**

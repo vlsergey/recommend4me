@@ -200,9 +200,9 @@ models, a field's model searched anew) or opened the page of a graded work (owne
 `user` — of a change of the user's the user does not wait to see learnt (an answer, a tag: named so by
 the task's owner — a request's thread is no sign, the pages a site's reading sends are requests too);
 `background`; `markedWorks` and `otherWorks` — the tasks over the works, the marked
-and rated ones apart from the rest (`Task.works`), going a thousand at a time in the order of the
-expected grade, from the cursor where they left (`TaskCursor`, `Tasks.again`), the other works after
-every other task. A task planned by a running one, or by what it told, inherits its priority
+and rated ones apart from the rest (`Task.works`), going a thousand at a time, those their stage did
+longest ago first (`NextWorks`; owner, 2026-12-14: "a restart goes on from the works of the oldest date, not from
+those done lately"), planned again while some are left (`Tasks.again`), the other works after every other task. A task planned by a running one, or by what it told, inherits its priority
 (`InheritedPriority`, a `ScopedValue`) unless it names one; planned again, a task goes after those of
 its priority planned before. The tasks wait by their priorities alone, however long a task of a
 lower one waits (owner, 2026-11-19: no two minutes). A task running is never stopped, but one that can go on from where it

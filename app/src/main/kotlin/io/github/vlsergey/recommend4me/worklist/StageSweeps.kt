@@ -3,7 +3,6 @@ package io.github.vlsergey.recommend4me.worklist
 import io.github.vlsergey.recommend4me.api.model.WorkScope
 import io.github.vlsergey.recommend4me.item.ItemKey
 import io.github.vlsergey.recommend4me.progress.LoggedProgress
-import io.github.vlsergey.recommend4me.task.TaskCursor
 import java.util.concurrent.ConcurrentHashMap
 import org.slf4j.LoggerFactory
 import org.springframework.stereotype.Component
@@ -15,13 +14,13 @@ private val log = LoggerFactory.getLogger(StageSweeps::class.java)
  * to which date every element is processed"): of every stage, scope and source the date up to which it did every change
  * it reads ([StageMarks.mark]), kept with the commits of the index of the list. A SWEEP of a stage takes the documents
  * of the scope with a date of what it reads past its mark and up to its horizon — the earlier of the index's writing
- * and the marks of the stages it waits for ([WorkStage.after]) —, the highest expected first, a portion a turn ([next],
- * [StageDue]); a document done is marked by the sweep ([done]), not taken again by it; what it made other than it was
- * dated by the horizon ([made]): the stages reading it see it. The documents all done, the mark is the horizon
- * ([complete]): the stage tells the stages after it, each by an event of its own. A stage to be done of every work
- * again — its models fitted anew, an encoder of another — is marked at nought ([reset]): every document of its sources
- * is taken; so is a stage or a source of no mark yet — none of its works done. No date compares a document with
- * another: a range of dates the stage reads, and a mark.
+ * and the marks of the stages it waits for ([WorkStage.after]) —, the one it did longest ago first, a portion a turn
+ * ([next], [StageDue], [NextWorks]); a document done is marked by the sweep ([done]), not taken again by it; what it
+ * made other than it was dated by the horizon ([made]): the stages reading it see it. The documents all done, the mark
+ * is the horizon ([complete]): the stage tells the stages after it, each by an event of its own. A stage to be done of
+ * every work again — its models fitted anew, an encoder of another — is marked at nought ([reset]): every document of
+ * its sources is taken; so is a stage or a source of no mark yet — none of its works done. No date compares a document
+ * with another: a range of dates the stage reads, and a mark. /
  */
 @Component
 class StageSweeps(private val lists: ListIndexes) {
@@ -32,15 +31,14 @@ class StageSweeps(private val lists: ListIndexes) {
     private val progresses = ConcurrentHashMap<String, LoggedProgress>()
 
     /**
-     * The next [portion] works of the [scope] of the [typeId] the [stage] is to do, of the [sources], from the [cursor]
-     * on, the highest expected first: of the sweep under way, or of one begun now.
+     * The next [portion] works of the [scope] of the [typeId] the [stage] is to do, of the [sources], the one it did
+     * longest ago first: of the sweep under way, or of one begun now.
      */
     fun next(
         stage: WorkStage,
         typeId: String,
         sources: Collection<String>,
         scope: WorkScope,
-        cursor: TaskCursor,
         portion: Int,
     ): List<TakenWork> {
         val index = lists.of(typeId)
@@ -52,10 +50,10 @@ class StageSweeps(private val lists: ListIndexes) {
         val progress =
             progresses.computeIfAbsent(sweepOf(stage, typeId, scope)) {
                 LoggedProgress(log, "$typeId: the stage $stage of the $scope works") {
-                    NextWorks.left(index, scope, due, cursor)
+                    NextWorks.left(index, scope, due)
                 }
             }
-        return NextWorks.next(index, scope, due, cursor, portion).also { progress.advance(it.size.toLong()) }
+        return NextWorks.next(index, scope, due, portion).also { progress.advance(it.size.toLong()) }
     }
 
     /**

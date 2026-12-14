@@ -7,7 +7,6 @@ import io.github.vlsergey.recommend4me.source.TypeStore
 import io.github.vlsergey.recommend4me.source.TypeStoreOpenEvent
 import io.github.vlsergey.recommend4me.task.KeyedKind
 import io.github.vlsergey.recommend4me.task.Task
-import io.github.vlsergey.recommend4me.task.TaskCursor
 import io.github.vlsergey.recommend4me.task.Tasks
 import io.github.vlsergey.recommend4me.task.WholeKind
 import io.github.vlsergey.recommend4me.worklist.ListIndexes
@@ -74,7 +73,7 @@ class Manners(
         tasks.resumption.resumes(MAKING) { left, reason ->
             val type = left.work.type ?: return@resumes
             val scopes = left.work.works?.let(::listOf) ?: WorkScope.entries
-            scopes.forEach { plan(type, it, reason, left.cursor ?: TaskCursor.FIRST) }
+            scopes.forEach { plan(type, it, reason) }
         }
         tasks.resumption.resumes(LANGUAGES) { left, reason -> left.work.type?.let { planLanguages(it, reason) } }
     }
@@ -89,19 +88,18 @@ class Manners(
     /** The documents of works written anew, of what their manners are made of changed: their manners made. */
     @EventListener
     fun documentsWritten(event: WorkDocumentWriteEvent) {
-        if (STAGE in event.stages) WorkScope.entries.forEach { plan(event.type, it, "items", TaskCursor.FIRST) }
+        if (STAGE in event.stages) WorkScope.entries.forEach { plan(event.type, it, "items") }
     }
 
-    /** The manners of the works of the [scope] of the [typeId] planned, for the [reason], from the [cursor]. */
-    override fun plan(typeId: String, scope: WorkScope, reason: String, cursor: TaskCursor) =
+    /** The manners of the works of the [scope] of the [typeId] planned, for the [reason]. */
+    override fun plan(typeId: String, scope: WorkScope, reason: String) =
         tasks.plan(
             Task(MAKING, type = typeId, works = scope),
             null,
             reason,
             priority = NextWorks.priority(scope),
-            cursor = cursor,
         ) {
-            turn(typeId, scope, tasks.running?.cursor ?: TaskCursor.FIRST)?.let { tasks.again("sweep", cursor = it) }
+            if (turn(typeId, scope)) tasks.again("sweep")
         }
 
     /** The tops of the languages of the [typeId] made anew of their counts, after a quiet, for the [reason]. */
@@ -125,12 +123,12 @@ class Manners(
         }
 
     /**
-     * ONE TURN: the next [portion] works of the [scope] of the [typeId] whose manners are to be made, from the [cursor]
-     * on, made; where the next turn goes on from — none when none is left.
+     * ONE TURN: the next [portion] works of the [scope] of the [typeId] whose manners are to be made, made; whether
+     * more is left.
      */
-    internal fun turn(typeId: String, scope: WorkScope, cursor: TaskCursor, portion: Int = PORTION): TaskCursor? {
-        val type = stores.type(typeId) ?: return null
-        val taken = sweeps.next(STAGE, typeId, type.sources.map { it.id }, scope, cursor, portion)
+    internal fun turn(typeId: String, scope: WorkScope, portion: Int = PORTION): Boolean {
+        val type = stores.type(typeId) ?: return false
+        val taken = sweeps.next(STAGE, typeId, type.sources.map { it.id }, scope, portion)
         if (taken.isNotEmpty()) {
             val keys = taken.map { it.key }
             made(type, scope, taken)
@@ -139,7 +137,7 @@ class Manners(
         }
         if (taken.size < portion && sweeps.complete(STAGE, typeId, scope))
             events.publishEvent(WorkMannerFillEvent(typeId, scope))
-        return taken.lastOrNull()?.cursor()?.takeIf { taken.size == portion }
+        return taken.size == portion
     }
 
     /**

@@ -11,7 +11,6 @@ import io.github.vlsergey.recommend4me.suggestion.FieldModelFitEvent
 import io.github.vlsergey.recommend4me.suggestion.WorkModelValues
 import io.github.vlsergey.recommend4me.task.KeyedKind
 import io.github.vlsergey.recommend4me.task.Task
-import io.github.vlsergey.recommend4me.task.TaskCursor
 import io.github.vlsergey.recommend4me.task.Tasks
 import io.github.vlsergey.recommend4me.textvector.WorkTextVectorFillEvent
 import io.github.vlsergey.recommend4me.value.ValueKey
@@ -69,7 +68,7 @@ class WorkFields(
         tasks.resumption.resumes(KIND) { left, reason ->
             val type = left.work.type ?: return@resumes
             val scope = left.work.works ?: return@resumes
-            plan(type, scope, reason, left.cursor ?: TaskCursor.FIRST)
+            plan(type, scope, reason)
         }
     }
 
@@ -81,7 +80,7 @@ class WorkFields(
     fun fitted(event: FieldModelFitEvent) {
         val type = stores.typeOf(event.source)
         sweeps.reset(STAGE, type.id, listOf(event.source))
-        WorkScope.entries.forEach { plan(type.id, it, "chances", TaskCursor.FIRST) }
+        WorkScope.entries.forEach { plan(type.id, it, "chances") }
     }
 
     /** The documents of works written anew, of what the fields are made of changed: their fields computed. */
@@ -89,51 +88,47 @@ class WorkFields(
     fun documentsWritten(event: WorkDocumentWriteEvent) {
         if (STAGE in event.stages)
             WorkScope.entries.forEach {
-                plan(event.type, it, "items", TaskCursor.FIRST)
+                plan(event.type, it, "items")
             }
     }
 
     /** The vectors of the texts the fields wait for done: the fields of the works they got past computed. */
-    @EventListener
-    fun vectorsFilled(event: WorkTextVectorFillEvent) = plan(event.type, event.scope, "texts", TaskCursor.FIRST)
+    @EventListener fun vectorsFilled(event: WorkTextVectorFillEvent) = plan(event.type, event.scope, "texts")
 
     /** The names of the casts the fields wait for done: the fields of the works they got past computed. */
-    @EventListener
-    fun castNamesFilled(event: WorkCastNameFillEvent) = plan(event.type, event.scope, "castNames", TaskCursor.FIRST)
+    @EventListener fun castNamesFilled(event: WorkCastNameFillEvent) = plan(event.type, event.scope, "castNames")
 
     /** The sets the fields wait for done: the fields of the works they got past computed. */
-    @EventListener
-    fun setsFilled(event: WorkSetVectorFillEvent) = plan(event.type, event.scope, "setVectors", TaskCursor.FIRST)
+    @EventListener fun setsFilled(event: WorkSetVectorFillEvent) = plan(event.type, event.scope, "setVectors")
 
-    /** The fields of the works of the [scope] of the [typeId] planned, for the [reason], from the [cursor] on. */
-    override fun plan(typeId: String, scope: WorkScope, reason: String, cursor: TaskCursor) =
+    /** The fields of the works of the [scope] of the [typeId] planned, for the [reason]. */
+    override fun plan(typeId: String, scope: WorkScope, reason: String) =
         tasks.plan(
             Task(KIND, type = typeId, works = scope),
             null,
             reason,
             priority = NextWorks.priority(scope),
-            cursor = cursor,
         ) {
-            turn(typeId, scope, tasks.running?.cursor ?: TaskCursor.FIRST)?.let { tasks.again("sweep", cursor = it) }
+            if (turn(typeId, scope)) tasks.again("sweep")
         }
 
     /**
-     * ONE TURN: the next [portion] works of the [scope] of the [typeId] whose fields are to be computed, from the
-     * [cursor] on, done; where the next turn goes on from — none when none is left.
+     * ONE TURN: the next [portion] works of the [scope] of the [typeId] whose fields are to be computed, done; whether
+     * more is left. /
      */
-    internal fun turn(typeId: String, scope: WorkScope, cursor: TaskCursor, portion: Int = PORTION): TaskCursor? {
-        val type = stores.type(typeId) ?: return null
+    internal fun turn(typeId: String, scope: WorkScope, portion: Int = PORTION): Boolean {
+        val type = stores.type(typeId) ?: return false
         // Of the sources whose models work out a field
         val sources = type.sources.filter { s -> s.schema.facets.any { it.infer } }.map { it.id }
-        val items = sweeps.next(STAGE, typeId, sources, scope, cursor, portion)
+        val items = sweeps.next(STAGE, typeId, sources, scope, portion)
         if (items.isNotEmpty()) filled(type, indexes.of(typeId), scope, items)
-        val next = items.lastOrNull()?.cursor()?.takeIf { items.size == portion }
+        val more = items.size == portion
         // The marked and rated all done: the models of the grades made of them
-        if (next == null && sweeps.complete(STAGE, typeId, scope)) {
+        if (!more && sweeps.complete(STAGE, typeId, scope)) {
             events.publishEvent(WorkFieldFillEvent(typeId, scope))
             if (scope == WorkScope.MARKED) events.publishEvent(RatedWorkValueFillEvent(typeId))
         }
-        return next
+        return more
     }
 
     /** The fields of the [items] of the [scope] of the [type] computed, written where they changed, told. */

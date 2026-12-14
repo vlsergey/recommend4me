@@ -7,7 +7,6 @@ import io.github.vlsergey.recommend4me.source.SourceStore
 import io.github.vlsergey.recommend4me.source.Stores
 import io.github.vlsergey.recommend4me.task.KeyedKind
 import io.github.vlsergey.recommend4me.task.Task
-import io.github.vlsergey.recommend4me.task.TaskCursor
 import io.github.vlsergey.recommend4me.task.Tasks
 import io.github.vlsergey.recommend4me.textvector.PhraseVectors
 import io.github.vlsergey.recommend4me.worklist.ListIndexes
@@ -63,7 +62,7 @@ class CastNames(
         tasks.resumption.resumes(KIND) { left, reason ->
             val type = left.work.type ?: return@resumes
             val scopes = left.work.works?.let(::listOf) ?: WorkScope.entries
-            scopes.forEach { plan(type, it, reason, left.cursor ?: TaskCursor.FIRST) }
+            scopes.forEach { plan(type, it, reason) }
         }
     }
 
@@ -72,31 +71,28 @@ class CastNames(
     fun documentsWritten(event: WorkDocumentWriteEvent) {
         if (STAGE in event.stages)
             WorkScope.entries.forEach {
-                plan(event.type, it, "items", TaskCursor.FIRST)
+                plan(event.type, it, "items")
             }
     }
 
-    /**
-     * The texts of the casts of the works of the [scope] of the [typeId] planned, for the [reason], from the [cursor].
-     */
-    override fun plan(typeId: String, scope: WorkScope, reason: String, cursor: TaskCursor) =
+    /** The texts of the casts of the works of the [scope] of the [typeId] planned, for the [reason]. */
+    override fun plan(typeId: String, scope: WorkScope, reason: String) =
         tasks.plan(
             Task(KIND, type = typeId, works = scope),
             null,
             reason,
             priority = NextWorks.priority(scope),
-            cursor = cursor,
         ) {
-            turn(typeId, scope, tasks.running?.cursor ?: TaskCursor.FIRST)?.let { tasks.again("sweep", cursor = it) }
+            if (turn(typeId, scope)) tasks.again("sweep")
         }
 
     /**
-     * ONE TURN: the next [portion] works of the [scope] of the [typeId] whose casts' texts are to be encoded, from the
-     * [cursor] on, encoded; where the next turn goes on from — none when none is left.
+     * ONE TURN: the next [portion] works of the [scope] of the [typeId] whose casts' texts are to be encoded, encoded;
+     * whether more is left. /
      */
-    internal fun turn(typeId: String, scope: WorkScope, cursor: TaskCursor, portion: Int = PORTION): TaskCursor? {
-        val type = stores.type(typeId) ?: return null
-        val items = sweeps.next(STAGE, typeId, type.sources.map { it.id }, scope, cursor, portion)
+    internal fun turn(typeId: String, scope: WorkScope, portion: Int = PORTION): Boolean {
+        val type = stores.type(typeId) ?: return false
+        val items = sweeps.next(STAGE, typeId, type.sources.map { it.id }, scope, portion)
         if (items.isNotEmpty()) {
             val made =
                 items.groupBy({ it.key.source }, { it.key.id }).flatMap { (source, ids) ->
@@ -111,7 +107,7 @@ class CastNames(
         }
         if (items.size < portion && sweeps.complete(STAGE, typeId, scope))
             events.publishEvent(WorkCastNameFillEvent(typeId, scope))
-        return items.lastOrNull()?.cursor()?.takeIf { items.size == portion }
+        return items.size == portion
     }
 
     /** Whether a way of reading asks for texts of the source's casts at all: it has a line, and a way is installed. */

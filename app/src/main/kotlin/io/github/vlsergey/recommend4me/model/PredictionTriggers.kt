@@ -3,7 +3,6 @@ package io.github.vlsergey.recommend4me.model
 import io.github.vlsergey.recommend4me.api.model.WorkScope
 import io.github.vlsergey.recommend4me.manner.WorkMannerFillEvent
 import io.github.vlsergey.recommend4me.setvector.WorkSetVectorFillEvent
-import io.github.vlsergey.recommend4me.task.TaskCursor
 import io.github.vlsergey.recommend4me.textvector.WorkTextVectorFillEvent
 import io.github.vlsergey.recommend4me.worklist.WorkDocumentWriteEvent
 import io.github.vlsergey.recommend4me.worklist.WorkFieldFillEvent
@@ -23,25 +22,20 @@ class PredictionTriggers(private val predictions: WorkPredictions) {
     @EventListener
     fun documentsWritten(event: WorkDocumentWriteEvent) {
         if (WorkStage.WORK_PREDICTING in event.stages)
-            WorkScope.entries.forEach { predictions.plan(event.type, it, "items", TaskCursor.FIRST) }
+            WorkScope.entries.forEach { predictions.plan(event.type, it, "items") }
     }
 
     /** The fields the expectations wait for done: the expectations of the works they got past made. */
-    @EventListener
-    fun fieldsFilled(event: WorkFieldFillEvent) = predictions.plan(event.type, event.scope, "fields", TaskCursor.FIRST)
+    @EventListener fun fieldsFilled(event: WorkFieldFillEvent) = predictions.plan(event.type, event.scope, "fields")
 
     /** The vectors of the texts the expectations read done: of the works whose vectors changed, made. */
     @EventListener
-    fun vectorsFilled(event: WorkTextVectorFillEvent) =
-        predictions.plan(event.type, event.scope, "texts", TaskCursor.FIRST)
+    fun vectorsFilled(event: WorkTextVectorFillEvent) = predictions.plan(event.type, event.scope, "texts")
 
     /** The sets the expectations read done: of the works whose sets changed, made. */
     @EventListener
-    fun setsFilled(event: WorkSetVectorFillEvent) =
-        predictions.plan(event.type, event.scope, "setVectors", TaskCursor.FIRST)
+    fun setsFilled(event: WorkSetVectorFillEvent) = predictions.plan(event.type, event.scope, "setVectors")
 
     /** The manners the expectations wait for done: the expectations of the works they got past made. */
-    @EventListener
-    fun mannersFilled(event: WorkMannerFillEvent) =
-        predictions.plan(event.type, event.scope, "manner", TaskCursor.FIRST)
+    @EventListener fun mannersFilled(event: WorkMannerFillEvent) = predictions.plan(event.type, event.scope, "manner")
 }

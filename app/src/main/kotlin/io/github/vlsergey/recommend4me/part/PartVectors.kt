@@ -13,7 +13,6 @@ import io.github.vlsergey.recommend4me.source.TypeStore
 import io.github.vlsergey.recommend4me.source.TypeStoreOpenEvent
 import io.github.vlsergey.recommend4me.task.KeyedKind
 import io.github.vlsergey.recommend4me.task.Task
-import io.github.vlsergey.recommend4me.task.TaskCursor
 import io.github.vlsergey.recommend4me.task.Tasks
 import io.github.vlsergey.recommend4me.worklist.ListIndex
 import io.github.vlsergey.recommend4me.worklist.ListIndexes
@@ -74,7 +73,7 @@ class PartVectors(
     fun documentsWritten(event: WorkDocumentWriteEvent) {
         if (STAGE in event.stages)
             WorkScope.entries.forEach {
-                plan(event.type, it, "parts", TaskCursor.FIRST)
+                plan(event.type, it, "parts")
             }
     }
 
@@ -84,7 +83,7 @@ class PartVectors(
         tasks.resumption.resumes(KeyedKind.ENCODE_SITE_ITEM_CHAPTERS) { left, reason ->
             val scopes = left.work.works?.let(::listOf) ?: WorkScope.entries
             val types = left.work.type?.let(::listOf) ?: stores.types.map { it.id }
-            types.forEach { type -> scopes.forEach { plan(type, it, reason, left.cursor ?: TaskCursor.FIRST) } }
+            types.forEach { type -> scopes.forEach { plan(type, it, reason) } }
         }
     }
 
@@ -97,20 +96,18 @@ class PartVectors(
         val encoder = plugins.textEncoder() ?: return
         val type = stores.type(event.type) ?: return
         if (!madeBy(lists.of(type.id), Encoding(encoder, projections.of(type), centres.of(type))))
-            WorkScope.entries.forEach { plan(type.id, it, "encoder", TaskCursor.FIRST) }
+            WorkScope.entries.forEach { plan(type.id, it, "encoder") }
     }
 
     /** The projection of the pieces of a type learnt anew: every chapter of it to be read again for its pieces. */
     @EventListener
-    fun projectionFitted(event: PieceProjectionFitEvent) =
-        WorkScope.entries.forEach { plan(event.type, it, "encoder", TaskCursor.FIRST) }
+    fun projectionFitted(event: PieceProjectionFitEvent) = WorkScope.entries.forEach { plan(event.type, it, "encoder") }
 
     /**
      * The centre of the windows of a type learnt anew: every chapter of it to be read again for its full-text vectors.
      */
     @EventListener
-    fun centreFitted(event: FullTextCentreFitEvent) =
-        WorkScope.entries.forEach { plan(event.type, it, "encoder", TaskCursor.FIRST) }
+    fun centreFitted(event: FullTextCentreFitEvent) = WorkScope.entries.forEach { plan(event.type, it, "encoder") }
 
     /**
      * The chapters of the [type] by the [encoder]: of an encoder other than the one they were made by last — never
@@ -126,35 +123,32 @@ class PartVectors(
         sweeps.reset(STAGE, type.id, type.sources.map { it.id })
     }
 
-    /** The chapters of the works of the [scope] of the [typeId] planned, for the [reason], from the [cursor] on. */
-    override fun plan(typeId: String, scope: WorkScope, reason: String, cursor: TaskCursor) =
+    /** The chapters of the works of the [scope] of the [typeId] planned, for the [reason]. */
+    override fun plan(typeId: String, scope: WorkScope, reason: String) =
         tasks.plan(
             Task(KeyedKind.ENCODE_SITE_ITEM_CHAPTERS, type = typeId, works = scope),
             null,
             reason,
             priority = NextWorks.priority(scope),
-            cursor = cursor,
         ) {
-            turn(typeId, scope, tasks.running?.cursor ?: TaskCursor.FIRST)?.let {
-                tasks.again(if (tasks.outranked) "yielded" else "sweep", cursor = it)
-            }
+            if (turn(typeId, scope)) tasks.again(if (tasks.outranked) "yielded" else "sweep")
         }
 
     /**
      * ONE TURN: of the works of the [scope] of the [typeId] whose parts wait to be encoded, the next [PORTION_WORKS]
-     * from the [cursor] on encoded; where the next turn goes on from — none when none is left. Stopped between its
-     * batches for a work the user asked for ([Tasks.outranked]), it goes on from the [cursor] again: the works it
-     * encoded wait no more, and are passed over.
+     * encoded; whether more is left. Stopped between its batches for a work the user asked for ([Tasks.outranked]),
+     * none of its works marked done: the next turn takes them again, the windows it encoded wait no more and are passed
+     * over. /
      */
-    private fun turn(typeId: String, scope: WorkScope, cursor: TaskCursor): TaskCursor? {
+    private fun turn(typeId: String, scope: WorkScope): Boolean {
         val type = stores.type(typeId)
         val textEncoder = plugins.textEncoder()
-        if (type == null || textEncoder == null) return null
+        if (type == null || textEncoder == null) return false
         val encoder = Encoding(textEncoder, projections.of(type), centres.of(type))
         madeBy(type, encoder)
         // The works of the chapters changed past the stage's mark, the parts of each read by its key: no work's parts
         // are read to find what waits (owner, 2026-11-25: every turn of 50 works read the 4.6 million parts of ficbook)
-        val items = sweeps.next(STAGE, typeId, type.sources.map { it.id }, scope, cursor, PORTION_WORKS)
+        val items = sweeps.next(STAGE, typeId, type.sources.map { it.id }, scope, PORTION_WORKS)
         var gaveWay = false
         if (items.isNotEmpty()) {
             val encoded = HashSet<ItemKey>()
@@ -167,7 +161,7 @@ class PartVectors(
         // None waiting any more: every change of the chapters done up to the sweep's horizon
         if (!gaveWay && items.size < PORTION_WORKS && sweeps.complete(STAGE, typeId, scope))
             events.publishEvent(WorkChapterWindowFillEvent(typeId, scope))
-        return if (gaveWay) cursor else items.lastOrNull()?.cursor()?.takeIf { items.size == PORTION_WORKS }
+        return gaveWay || items.size == PORTION_WORKS
     }
 
     /**
