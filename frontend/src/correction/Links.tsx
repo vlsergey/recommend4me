@@ -57,7 +57,19 @@ export function WorkSearch({ type, summary, corrections }: { type: ContentTypeIn
   const page = byWords.data ?? (early?.line === search ? early.page : undefined);
   const found = address ? byAddress : byWords;
   const items: Found[] | undefined = address ? byAddress.data : search === "" ? undefined : page?.items;
-  const candidates = items?.filter((s) => s.work !== summary.work && !sameItem(s, summary)).slice(0, FOUND);
+  const fromIndex = items?.filter((s) => s.work !== summary.work && !sameItem(s, summary)).slice(0, FOUND);
+  // The addresses of the works the search ended with: a card of the index has none, its sites' databases tell it
+  const ended = address ? undefined : byWords.data?.items && fromIndex;
+  const addresses = useQuery({
+    queryKey: ["work-search-cards", type.id, ended?.map(refKey)],
+    enabled: !!ended?.length,
+    queryFn: async () => {
+      const items = (ended ?? []).map((s) => ({ source: s.source, item: s.item }));
+      const cards = unwrap(await api.POST("/api/types/{type}/items/cards", { params: { path: { type: type.id } }, body: { items } }));
+      return new Map(cards.map((c) => [refKey(c), c.url]));
+    },
+  });
+  const candidates = fromIndex?.map((s) => (s.url || !addresses.data?.get(refKey(s)) ? s : { ...s, url: addresses.data.get(refKey(s)) }));
   const calm = useCalmUpdates<Found>(candidates, refKey, sameRow);
   const shown = calm.shown ?? [];
   const refining = !address && found.isFetching;
