@@ -103,6 +103,7 @@ class CharacterEntries(private val db: DSLContext) {
             if (name != null)
                 db.update(n).set(n.NAME, name).set(n.NAMED_AT, at).where(n.ID.eq(into), n.NAME.isNull).execute()
         }
+        CharacterUniverses(db).moveCharacter(from, into)
         db.deleteFrom(n).where(n.ID.eq(from)).execute()
     }
 
@@ -132,6 +133,7 @@ class CharacterEntries(private val db: DSLContext) {
             db.deleteFrom(e).where(WholeKeys.of(e.SOURCE, e.ENTRY, source, chunk)).execute()
         }
         CharacterMerging(db).released(gone)
+        CharacterUniverses(db).dropCharacters(gone)
         gone.chunked(BATCH).forEach { chunk ->
             db.deleteFrom(NORMALIZED_CHARACTER).where(NORMALIZED_CHARACTER.ID.oneOf(chunk)).execute()
         }

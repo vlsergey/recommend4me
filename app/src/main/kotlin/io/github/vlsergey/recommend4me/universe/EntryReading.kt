@@ -98,6 +98,7 @@ class EntryReading(
         val read = catalogue.characters(key.id, languages, properties)
         val classes = catalogue.classes(read.flatMap { it.classes }.toSet(), languages)
         merges.told(universes.save(key.catalogue, entry, read, classes, properties, Instant.now()))
+        universes.cast.remakeOfEntry(key)
         val stored = universes.findEntry(key.catalogue, key.id)!!
         log.info(
             "The entry {} ({}) has {} entries of {} classes, {} of them kept as characters",

@@ -43,9 +43,8 @@ internal class UniverseVocabularies(private val stores: Stores) {
             UniverseFacets.UNIVERSE -> universes(store, ids, answers, site)
             // The main characters and the secondary ones alike, each without what the other has
             UniverseFacets.CHARACTERS,
-            UniverseFacets.SECONDARY_CHARACTERS ->
-                CharacterVocabulary.of(type, facet.key, ids, made, characters, answers)
-            UniverseFacets.PAIRINGS -> PairingVocabulary.of(store, type, made, characters, answers)
+            UniverseFacets.SECONDARY_CHARACTERS -> CharacterVocabulary.of(facet.key, ids, made, characters, answers)
+            UniverseFacets.PAIRINGS -> PairingVocabulary.of(store, made, characters, answers)
             else -> null
         }
     }

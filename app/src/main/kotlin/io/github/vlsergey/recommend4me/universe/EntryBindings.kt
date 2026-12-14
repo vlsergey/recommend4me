@@ -48,6 +48,7 @@ class EntryBindings(
             unbind(dictionary, fandom, key, confirmed)
             (dictionary.fandoms.entries.of(fandom) + key).forEach { merges.told(dictionary.sameness.decide(it)) }
         }
+        dictionary.cast.remake((dictionary.fandoms.entries.fandomsOf(key) + fandom).distinct())
         log.info("The universe {} {} the entry {}", fandom, if (bound) "bound to" else "no more bound to", key.value)
         // The dictionary is what the model chooses from: what reads it is worked out again
         events.publishEvent(UniverseChangeEvent)

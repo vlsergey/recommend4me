@@ -75,6 +75,8 @@ class FandomEditing(
      * the model of the universes, offered with no name (owner, 2026-12-04, of 4131).
      */
     private fun merged(from: Long, into: Long) {
+        // Its entries are [into]'s: their characters of [into] at once
+        dictionary().cast.remake(listOf(into))
         // What the plugins keep of it by its number is of [into]: no key across the databases moves it
         events.publishEvent(UniverseMergeEvent(from, into))
         val gone = ValueKey.Universe(from)

@@ -376,7 +376,12 @@ the pairings, the tags, the languages — are worked out IN A CHAIN, in the orde
 reads as its context the values the site and the user give of every other facet, and the values
 the model gives of the facets before it — made in the same reading, of a pass over every work by
 the models just fitted before it (`FacetChain.before`). A work's characters are those of
-the universes given before them, its pairings pairs of the characters given before them. The
+the universes given before them, its pairings pairs of the characters given before them. What the
+models read of a universe's characters is the normalized characters alone (owner, 2026-12-14: "the model knows nothing
+of the catalogue; it knows the normalized characters"): the universe's rows of `normalized_character_universe` not
+ignored and every name of each in `normalized_character.names`, read by the universes' keys, every universe once for a
+task (`CharactersRead.castOf`) — made at once by every write changing what a universe's characters are, its classes
+and entries chosen, characters merged, names given (`UniverseCast`). The
 fitting and the reading follow the same chain, so a facet is judged on what it was fitted on.
 
 THE MODEL OF EACH FACET IS KEPT, in the model database: its fitted state, the values it chooses

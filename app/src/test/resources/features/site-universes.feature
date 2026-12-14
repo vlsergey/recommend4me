@@ -78,6 +78,23 @@ Feature: The universes of a site's works: an entry of a catalogue, the site's fa
       | universe | U1 of fake | yes    |
     Then the work "u1" of "universesite" shows among its universe:
       | Space opera |
+    # Its characters offered of those kept, at once as a class is kept or left out: the station, a place, of none
+    Then the work "u1" of "universesite" offers more of its characters:
+      | value   | offered |
+      | fake:C1 | yes     |
+      | fake:S1 | no      |
+    When the user answers on the entry "U1" of "fake":
+      | class | character | answer |
+      | K2    |           | keep   |
+    Then the work "u1" of "universesite" offers more of its characters:
+      | value   | offered |
+      | fake:S1 | yes     |
+    When the user answers on the entry "U1" of "fake":
+      | class | character | answer     |
+      | K2    |           | taken back |
+    Then the work "u1" of "universesite" offers more of its characters:
+      | value   | offered |
+      | fake:S1 | no      |
     # Its characters no more read: none kept is given to its works; read again, they are
     When the user turns the characters of the universe "U1 of fake" off
     Then the universe "U1 of fake" shows:

@@ -1,5 +1,6 @@
 package io.github.vlsergey.recommend4me.universe
 
+import io.github.vlsergey.recommend4me.character.NamedCharacter
 import io.github.vlsergey.recommend4me.database.Which
 import io.github.vlsergey.recommend4me.database.WholeReads
 
@@ -17,6 +18,9 @@ class CharactersRead(private val universes: UniverseRepository) {
 
     /** The universes read so far; guarded by itself. */
     private val read = HashMap<UniverseKey, List<KeptEntry>>()
+
+    /** The characters of the normalized universes read so far ([castOf]); guarded by itself. */
+    private val cast = HashMap<Long, List<NamedCharacter>>()
 
     /** Whether every universe of the dictionary is read: one not among them has no entry. */
     private var whole = false
@@ -46,21 +50,23 @@ class CharactersRead(private val universes: UniverseRepository) {
         }
 
     /**
-     * Of the universes read so far, the characters [values] (the numbers of their normalized characters) kept among
-     * them: what the values a work may have are told by, of its universes read already — no universe read again, none
-     * read whole.
+     * Of each of the normalized [universes], its characters not ignored with every name each goes by
+     * ([CharacterUniverses]): what the models read of the characters, of nothing of the catalogues. Every universe read
+     * at its first need and once for the operation (owner, 2026-12-14: "caching for the run of one background task is
+     * ok; cache per universe").
      */
-    fun ofValues(values: Set<String>): Map<String, UniverseCharacter> =
-        synchronized(read) {
-            val out = HashMap<String, UniverseCharacter>()
-            read.values.forEach { entries ->
-                entries.forEach { e ->
-                    val value = e.value
-                    if (e.shown && value != null && value in values) out[value] = e.character
-                }
+    fun castOf(universes: Collection<Long>): Map<Long, List<NamedCharacter>> =
+        synchronized(cast) {
+            val missing = universes.filter { it !in cast }.distinct()
+            if (missing.isNotEmpty()) {
+                val found = this.universes.characters.charactersOf(missing)
+                missing.forEach { cast[it] = found[it].orEmpty() }
             }
-            out
+            universes.associateWith { cast.getValue(it) }
         }
+
+    /** The names of the characters [numbers] that have any, read by their keys. */
+    fun namesOf(numbers: Collection<Long>): Map<Long, List<String>> = universes.characters.namesOf(numbers)
 
     /**
      * The sex the catalogue says of every one of the characters [values] (their numbers) that it says one of, of the

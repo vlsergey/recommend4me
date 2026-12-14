@@ -1,5 +1,6 @@
 package io.github.vlsergey.recommend4me.universe
 
+import io.github.vlsergey.recommend4me.character.CharacterUniverses
 import io.github.vlsergey.recommend4me.database.WholeReads
 import io.github.vlsergey.recommend4me.database.dictionaries.tables.references.FANDOM
 import io.github.vlsergey.recommend4me.database.dictionaries.tables.references.FANDOM_ENTRY
@@ -135,6 +136,7 @@ class FandomRepository(private val db: DSLContext) {
         // Its tags are of [into]: a tag of a universe is never of one that is no more
         TagHandUniverses(db).universeMerged(from, into)
         db.deleteFrom(FANDOM_ENTRY).where(FANDOM_ENTRY.FANDOM.eq(from)).execute()
+        CharacterUniverses(db).dropUniverse(from)
         db.deleteFrom(FANDOM).where(FANDOM.ID.eq(from)).execute()
         // The works of either drafted otherwise: of [from] by [into], of [into] by what it took of [from] above it
         DictionaryChanges(db).values(DictionaryKind.UNIVERSE, listOf(value(from), value(into)), now)
@@ -143,6 +145,7 @@ class FandomRepository(private val db: DSLContext) {
     /** The fandom [id] gone, with whatever entries of a catalogue it had; its sites' fandoms are let go of before. */
     fun drop(id: Long) {
         db.deleteFrom(FANDOM_ENTRY).where(FANDOM_ENTRY.FANDOM.eq(id)).execute()
+        CharacterUniverses(db).dropUniverse(id)
         db.deleteFrom(FANDOM).where(FANDOM.ID.eq(id)).execute()
     }
 

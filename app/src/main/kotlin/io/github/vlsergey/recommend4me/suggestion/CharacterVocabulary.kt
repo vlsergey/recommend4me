@@ -1,10 +1,8 @@
 package io.github.vlsergey.recommend4me.suggestion
 
-import io.github.vlsergey.recommend4me.source.TypeStore
 import io.github.vlsergey.recommend4me.universe.CharacterSex
 import io.github.vlsergey.recommend4me.universe.CharactersRead
 import io.github.vlsergey.recommend4me.universe.UniverseFacet
-import io.github.vlsergey.recommend4me.universe.UniverseKey
 import java.util.concurrent.ConcurrentHashMap
 
 /**
@@ -14,23 +12,16 @@ import java.util.concurrent.ConcurrentHashMap
  */
 internal object CharacterVocabulary {
     /**
-     * The characters of the universes of the dictionary read: each universe's characters ([ofUniverse]), every
-     * character's name shown ([values]), the names it goes by ([names]) and its sex ([sexes]) — the original characters
-     * among them.
+     * The characters of the universes of the works read, as the models read them ([CharactersRead.castOf]): each
+     * universe's characters by their values ([ofUniverse]), the names every one goes by ([names]).
      */
-    private class Characters(
-        val ofUniverse: Map<Long, Set<String>>,
-        val values: Map<String, String>,
-        val names: Map<String, List<String>>,
-        val sexes: Map<String, CharacterSex>,
-    )
+    private class Characters(val ofUniverse: Map<Long, Set<String>>, val names: Map<String, List<String>>)
 
     /**
      * The vocabulary of the [facet] of characters of the works [ids]: what scoring the works by the scoring kept needs
      * alone — the characters each may have, those it may not, their names looked for.
      */
     fun of(
-        type: TypeStore,
         facet: String,
         ids: Collection<Long>,
         made: WorkChances,
@@ -38,7 +29,7 @@ internal object CharacterVocabulary {
         answers: Answers,
     ): Vocabulary {
         val universes = WorkUniverses.universesOf(answers, made)
-        val dictionary = readOf(type, ids, universes, characters)
+        val dictionary = readOf(ids, universes, characters)
         val out = WorkUniverses.leftOut(answers, facet, made)
         val named = namedBy(universes, dictionary, out)
         val mayOf = mayHave(universes, dictionary.ofUniverse)
@@ -49,26 +40,19 @@ internal object CharacterVocabulary {
     }
 
     /**
-     * The value side of the characters [values] alone, of the universes the operation read already ([CharactersRead]):
-     * their names and their sexes. Of a pass over every work, the characters its works were named with: no character of
-     * the dictionary no work was named with is guessed, nor are the names a character goes by learnt from (owner,
-     * 2026-12-01: "remove it of the characters too, it works rather badly by the results").
+     * The value side of the characters [values] alone, read by their keys: their names ([CharactersRead.namesOf]) and
+     * their sexes. Of a pass over every work, the characters its works were named with: no character of the dictionary
+     * no work was named with is guessed, nor are the names a character goes by learnt from (owner, 2026-12-01: "remove
+     * it of the characters too, it works rather badly by the results").
      */
     fun sideOf(characters: CharactersRead, values: Set<String>): Vocabulary {
-        val found = characters.ofValues(values)
-        val names = found.mapValues { it.value.names }
-        val sexes = HashMap<String, CharacterSex>(UniverseFacet.ORIGINAL_SEXES)
-        found.forEach { (v, c) -> c.sex?.let { sexes[v] = it } }
+        val names = characters.namesOf(values.mapNotNull { it.toLongOrNull() }).mapKeys { it.key.toString() }
+        val sexes = characters.sexesOf(values)
         val shown =
             UniverseFacet.ORIGINAL_CHARACTERS.filterKeys { it in values } +
                 names.mapValues { it.value.joinToString(" / ") }
-        return valueSideOf(Characters(emptyMap(), shown, names, sexes))
-    }
-
-    /** The values of the [dictionary] read with their names shown, grouped by their sexes. */
-    private fun valueSideOf(dictionary: Characters): Vocabulary =
-        Vocabulary(
-            dictionary.values,
+        return Vocabulary(
+            shown,
             allowed = null,
             // A work's tags tell the sex of its main characters
             groupings = { list ->
@@ -76,48 +60,23 @@ internal object CharacterVocabulary {
                     ValueGrouping(
                         "sex",
                         CharacterSex.entries.map { it.name },
-                        list.map { c -> dictionary.sexes[c]?.let { intArrayOf(it.ordinal) } ?: IntArray(0) },
+                        list.map { c -> sexes[c]?.let { intArrayOf(it.ordinal) } ?: IntArray(0) },
                     )
                 )
             },
         )
+    }
 
-    /**
-     * The characters of the universes of the works [ids], their entries read at once: the universes by their keys
-     * alone, their characters read of those wanted. Their sexes of the same reading: a universe's characters read once.
-     */
+    /** The characters of the universes of the works [ids], every universe read once for the operation. */
     private fun readOf(
-        type: TypeStore,
         ids: Collection<Long>,
         universes: Map<Long, List<Long>>,
         characters: CharactersRead,
     ): Characters {
-        // The entries of the works' universes whose characters are read, of their ids alone
-        val own = ids.flatMap { universes[it].orEmpty() }.toSet()
-        val dictionary = type.universes.dictionaryOf(own)
-        val read = own.associateWith(dictionary::characterEntries).filterValues { it.isNotEmpty() }
-        characters.read(read.values.flatten().distinct())
-        return charactersOf(read, characters)
-    }
-
-    /** The characters of the universes' entries [read], as [characters] read them: by the universe, named, of a sex. */
-    private fun charactersOf(read: Map<Long, List<UniverseKey>>, characters: CharactersRead): Characters {
-        val ofUniverse = HashMap<Long, Set<String>>()
-        val values = HashMap<String, String>(UniverseFacet.ORIGINAL_CHARACTERS)
+        val cast = characters.castOf(ids.flatMap { universes[it].orEmpty() }.toSet())
         val names = HashMap<String, List<String>>()
-        val sexes = HashMap<String, CharacterSex>(UniverseFacet.ORIGINAL_SEXES)
-        read.forEach { (u, entries) ->
-            val own = entries.flatMap { characters.of(it) }
-            ofUniverse[u] = own.mapTo(HashSet()) { it.value!! }
-            own.forEach { e ->
-                val value = e.value!!
-                val c = e.character
-                values[value] = c.names.joinToString(" / ")
-                names[value] = c.names
-                c.sex?.let { sexes[value] = it }
-            }
-        }
-        return Characters(ofUniverse, values, names, sexes)
+        cast.values.flatten().forEach { names[it.number.toString()] = it.names }
+        return Characters(cast.mapValues { (_, own) -> own.mapTo(HashSet()) { it.number.toString() } }, names)
     }
 
     /**

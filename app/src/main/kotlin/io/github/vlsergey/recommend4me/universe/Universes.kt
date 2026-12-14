@@ -53,6 +53,7 @@ class Universes(
         val now = Instant.now()
         val made =
             scope.fandoms.transaction { f -> f.create(now, characters = true).also { f.entries.bind(it, key, now) } }
+        scope.universes.cast.remake(listOf(made))
         log.info("The entry {} made the universe {}, its characters read", key.value, made)
         dictionaryChanged()
         return made
@@ -67,6 +68,7 @@ class Universes(
         scope.fandoms.rowsOf(listOf(fandom))[fandom] ?: throw NoSuchElementException("No universe $fandom")
         scope.fandoms.characters(fandom, read)
         log.info("The characters of the universe {} {}", fandom, if (read) "read" else "no more read")
+        scope.universes.cast.remake(listOf(fandom))
         if (read) readOf(fandom) else dictionaryChanged()
     }
 
@@ -89,6 +91,7 @@ class Universes(
         val scope = scope()
         scope.universes.names.setLocalName(catalogueId, id, name, Instant.now())
         scope.fandoms.entries.entryRenamed(UniverseKey(catalogueId, id))
+        scope.universes.cast.remakeOfNamed(catalogueId, id)
         log.info(
             "{} named {}",
             UniverseFacet.valueOf(catalogueId, id),
@@ -103,6 +106,7 @@ class Universes(
         scope.universes.findEntry(catalogueId, id) ?: throw NoSuchElementException("No entry $catalogueId:$id")
         scope.universes.entries.chooseClass(catalogueId, id, cls, included)
         merges.told(scope.universes.sameness.decide(UniverseKey(catalogueId, id)))
+        scope.universes.cast.remakeOfEntry(UniverseKey(catalogueId, id))
         dictionaryChanged()
     }
 
@@ -112,6 +116,7 @@ class Universes(
         scope.universes.findEntry(catalogueId, id) ?: throw NoSuchElementException("No entry $catalogueId:$id")
         scope.universes.entries.chooseEntry(catalogueId, id, character, included)
         merges.told(scope.universes.sameness.decide(UniverseKey(catalogueId, id)))
+        scope.universes.cast.remakeOfEntry(UniverseKey(catalogueId, id))
         dictionaryChanged()
     }
 
@@ -123,6 +128,7 @@ class Universes(
         val scope = scope()
         scope.universes.findEntry(catalogueId, id) ?: throw NoSuchElementException("No entry $catalogueId:$id")
         merges.told(scope.universes.sameness.choose(UniverseKey(catalogueId, id), character, main))
+        scope.universes.cast.remakeOfEntry(UniverseKey(catalogueId, id))
         log.info("{}: {} said {}", UniverseKey(catalogueId, id).value, character, main?.let { "one with $it" } ?: "two")
         dictionaryChanged()
     }
@@ -132,6 +138,7 @@ class Universes(
         val scope = scope()
         scope.universes.findEntry(catalogueId, id) ?: throw NoSuchElementException("No entry $catalogueId:$id")
         merges.told(scope.universes.sameness.reset(UniverseKey(catalogueId, id), character))
+        scope.universes.cast.remakeOfEntry(UniverseKey(catalogueId, id))
         dictionaryChanged()
     }
 
@@ -143,6 +150,7 @@ class Universes(
         val scope = scope()
         scope.universes.findEntry(catalogueId, id) ?: throw NoSuchElementException("No entry $catalogueId:$id")
         merges.told(scope.universes.sameness.chooseVersion(UniverseKey(catalogueId, id), character, one))
+        scope.universes.cast.remakeOfEntry(UniverseKey(catalogueId, id))
         log.info(
             "{}: the version {} said {}",
             UniverseKey(catalogueId, id).value,

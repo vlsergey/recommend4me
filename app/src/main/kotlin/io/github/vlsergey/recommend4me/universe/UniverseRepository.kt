@@ -1,6 +1,7 @@
 package io.github.vlsergey.recommend4me.universe
 
 import io.github.vlsergey.recommend4me.character.CharacterChange
+import io.github.vlsergey.recommend4me.character.CharacterUniverses
 import io.github.vlsergey.recommend4me.database.Which
 import io.github.vlsergey.recommend4me.database.WholeKeys
 import io.github.vlsergey.recommend4me.database.WholeReads
@@ -141,6 +142,12 @@ class UniverseRepository(
 
     /** The universes: the normalized fandoms, the sites' fandoms and the entries bound to them. */
     val fandoms = FandomRepository(db)
+
+    /** The normalized characters of every universe and their names, as the models read them. */
+    val characters = CharacterUniverses(db)
+
+    /** The characters of the universes made anew of their entries as these change. */
+    val cast = UniverseCast(db, entries, fandoms)
 
     /** An entry of a catalogue taken out of the dictionary: what it takes counted, then deleted. */
     val removal = EntryRemoval(db, names)

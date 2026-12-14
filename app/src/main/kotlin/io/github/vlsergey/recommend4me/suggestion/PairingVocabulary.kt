@@ -19,7 +19,6 @@ internal object PairingVocabulary {
      */
     fun of(
         store: SourceStore,
-        type: TypeStore,
         made: WorkChances,
         characters: CharactersRead,
         answers: Answers,
@@ -29,7 +28,7 @@ internal object PairingVocabulary {
         // The names of the characters of the works' universes, looked for in their words: two named in one
         // paragraph. The original characters have no names to count; one map for every work of the same
         // characters
-        val named = pairedNames(store, type, answers, made, characters, linkedCharacters)
+        val named = pairedNames(store, characters, linkedCharacters)
         val own = { id: Long -> pairs[id].orEmpty() }
         // The pairs the model was not made of scored by their names and groups, their characters of those read
         val beyond = BeyondModel(own) { pairings -> sideOf(store, characters, pairings) }
@@ -51,14 +50,12 @@ internal object PairingVocabulary {
     ): Vocabulary = sideOf(store, pairings, UniverseFacet.sexes(reads, type.universes, characters))
 
     /**
-     * The value side of the [pairings] alone, their characters of the universes the operation read already
-     * ([CharactersRead]): what the values a model was not made of are scored by ([BeyondModel]).
+     * The value side of the [pairings] alone, the sexes of their characters read by their keys
+     * ([CharactersRead.sexesOf]): what the values a model was not made of are scored by ([BeyondModel]).
      */
     private fun sideOf(store: SourceStore, characters: CharactersRead, pairings: Set<String>): Vocabulary {
         val members = pairings.flatMap { p -> UniverseFacet.members(p)?.toList().orEmpty() }.toSet()
-        val sexes = HashMap<String, CharacterSex>(UniverseFacet.ORIGINAL_SEXES)
-        characters.ofValues(members).forEach { (v, c) -> c.sex?.let { sexes[v] = it } }
-        return sideOf(store, pairings, sexes)
+        return sideOf(store, pairings, UniverseFacet.ORIGINAL_SEXES + characters.sexesOf(members))
     }
 
     /** The value side of the [pairings], their characters of the [sexes]. */
@@ -159,28 +156,18 @@ internal object PairingVocabulary {
     }
 
     /**
-     * The names of every work's characters [characters] — of the universes of the works, every work — a map for every
-     * work of two characters and more besides the original ones, one map for every work of the same: what two of them
-     * named in one paragraph are looked for by.
+     * The names of every work's characters [characters] — each read by its key ([CharactersRead.namesOf]), of one of no
+     * name kept the site's — a map for every work of two characters and more besides the original ones, one map for
+     * every work of the same: what two of them named in one paragraph are looked for by.
      */
     private fun pairedNames(
         store: SourceStore,
-        type: TypeStore,
-        answers: Answers,
-        made: WorkChances,
         read: CharactersRead,
         characters: Map<Long, List<String>>,
     ): (Long) -> Named? {
-        val universes = WorkUniverses.universesOf(answers, made)
-        val own = universes.values.flatten().toSet()
-        val known = HashMap<String, List<String>>()
-        val dictionary = type.universes.dictionaryOf(own)
-        val wanted = own.flatMap(dictionary::characterEntries).distinct()
-        read.read(wanted)
-        wanted.forEach { u -> read.of(u).forEach { known[it.value!!] = it.character.names } }
-        val missing =
-            characters.values.flatten().toSet().filter { it !in known && it !in UniverseFacet.ORIGINAL_CHARACTERS }
-        val shown = store.names(UniverseFacets.CHARACTERS, missing)
+        val all = characters.values.flatten().toSet() - UniverseFacet.ORIGINAL_CHARACTERS.keys
+        val known = read.namesOf(all.mapNotNull { it.toLongOrNull() }).mapKeys { it.key.toString() }
+        val shown = store.names(UniverseFacets.CHARACTERS, all.filter { it !in known })
         val sets = HashMap<Set<String>, Named>()
         return { id ->
             val named = characters[id].orEmpty().toSet() - UniverseFacet.ORIGINAL_CHARACTERS.keys
