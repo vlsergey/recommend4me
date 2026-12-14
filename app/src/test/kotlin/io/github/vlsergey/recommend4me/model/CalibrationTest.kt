@@ -1,6 +1,5 @@
 package io.github.vlsergey.recommend4me.model
 
-import io.github.vlsergey.recommend4me.interest.Interest
 import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -33,13 +32,5 @@ class CalibrationTest {
     @Test
     fun `one kind alone is nothing to calibrate on`() {
         assertNull(Calibration.fit(doubleArrayOf(0.0, 1.0), booleanArrayOf(true, true)))
-    }
-
-    @Test
-    fun `the user's mark decides the chance of interest, the model only without it, a grade never`() {
-        assertEquals(0.0, Interest.chance(false, 0.9))
-        assertEquals(1.0, Interest.chance(true, 0.1))
-        assertEquals(0.3, Interest.chance(null, 0.3))
-        assertNull(Interest.chance(null, null))
     }
 }

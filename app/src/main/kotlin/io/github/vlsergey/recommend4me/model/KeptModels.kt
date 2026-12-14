@@ -25,9 +25,9 @@ class TrainedModel(val meta: ModelMeta, private val scorer: FittedScorer) {
 class TrainedInterest(val meta: InterestMeta, private val scorer: FittedScorer) {
     private val layout = meta.layout()
 
-    /** The chance of interest of every one of [inputs], 0..1. */
-    fun chances(inputs: List<ItemInput>): List<Double> =
-        scorer.scores(layout.matrix(inputs)).map { meta.chance(it.toDouble()) }
+    /** The interest of every one of [inputs], 0..1 ([InterestMeta.interest]). */
+    fun interests(inputs: List<ItemInput>): List<Double> =
+        scorer.scores(layout.matrix(inputs)).map { meta.interest(it.toDouble()) }
 }
 
 /**

@@ -153,11 +153,17 @@
   "type.books.grade.3": "В целом понравилась",
   "type.books.grade.4": "Очень хорошая",
   "type.books.grade.5": "Хочу ещё",
+  "type.books.interestHint.1": "Неинтересно читать, даже если прогноз высок",
+  "type.books.interestHint.2": "Ни тянет читать, ни отталкивает",
+  "type.books.interestHint.3": "Интересно читать",
   "type.books.title": "Книги",
   "type.games.grade.1": "Не нравится",
   "type.games.grade.2": "Можно поиграть",
   "type.games.grade.3": "В целом понравилась",
   "type.games.grade.4": "Очень хорошая",
   "type.games.grade.5": "Хочу ещё",
+  "type.games.interestHint.1": "Неинтересно играть, даже если прогноз высок",
+  "type.games.interestHint.2": "Ни тянет поиграть, ни отталкивает",
+  "type.games.interestHint.3": "Интересно поиграть",
   "type.games.title": "Игры"
 }

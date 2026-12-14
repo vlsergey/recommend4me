@@ -65,12 +65,7 @@ class WorkScreenSteps(private val stores: Stores, private val items: ItemsContro
             "title" to summary.title,
             "link" to (summary.url ?: NONE),
             "grade" to (summary.grade?.toString() ?: NONE),
-            "interest" to
-                when (summary.interest) {
-                    true -> "yes"
-                    false -> "no"
-                    null -> NONE
-                },
+            "interest" to InterestWords.wordOf(summary.interest, NONE),
             "cover" to
                 (summary.cover?.let { "${stores.source(it.source)!!.items.find(it.item)!!.siteId} of ${it.source}" }
                     ?: NONE),

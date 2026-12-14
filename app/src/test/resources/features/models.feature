@@ -42,8 +42,8 @@ Feature: The models of the grades, fitted by the scorer the user chooses
       | knn-cosine            |
 
   Scenario: Of too few grades a type has no model, and a work graded and marked stands among the graded as marked
-    Every prediction of a type of too few grades to learn of is forgotten; the chance of interest of a work the user
-    marked is left as the mark says it, the work among the graded. Of the content type of two sites ("penned"), whose
+    Every prediction of a type of too few grades to learn of is forgotten; the interest of a work the user marked is
+    left as the mark says it, the work among the graded. Of the content type of two sites ("penned"), whose
     works are graded 4 alone.
     Given the extension sends the works of "penneda":
       | work |

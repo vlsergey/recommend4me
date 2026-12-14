@@ -32,7 +32,9 @@ export function InterestRow({ type, m }: { type: ContentTypeInfo; m: ModelState 
       title={t("ModelsScreen.interest")}
       about={t("ModelsScreen.interestHint")}
       learnt={
-        m.items !== undefined ? t("ModelsScreen.marks", { count: m.items, interesting: m.positives ?? 0, dull: m.items - (m.positives ?? 0) }) : undefined
+        m.items !== undefined
+          ? t("ModelsScreen.marks", { count: m.items, interesting: m.answers?.["3"] ?? 0, neutral: m.answers?.["2"] ?? 0, dull: m.answers?.["1"] ?? 0 })
+          : undefined
       }
       choice={
         <MethodChoice

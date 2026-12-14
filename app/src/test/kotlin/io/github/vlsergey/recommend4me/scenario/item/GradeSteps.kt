@@ -62,12 +62,12 @@ class GradeSteps(
 
     @When("the user marks the work {string} of {string} interesting")
     fun interesting(work: String, source: String) {
-        grades.markInterest(source, idOf(source, work), InterestRequest(true))
+        grades.markInterest(source, idOf(source, work), InterestRequest(InterestWords.levelOf("interesting")))
     }
 
     /**
-     * The graded works of the list of the [type] by their chance of interest begin with the work, interesting for sure
-     * as its mark says, of no prediction — of no model, nor its chance of interest.
+     * The graded works of the list of the [type] by their interest begin with the work, interesting for sure as its
+     * mark says, of no prediction — of no model, nor its interest by the model.
      */
     @Then("the graded works of {string} by interest begin with the work {string} of {string}, of no prediction")
     fun firstByInterest(type: String, work: String, source: String) {
@@ -75,8 +75,23 @@ class GradeSteps(
         val first = assertNotNull(page.items.firstOrNull(), "a graded work listed")
         assertEquals(
             listOf<Any?>(source, idOf(source, work), null, null),
-            listOf(first.source, first.item, first.prediction, first.interestChance),
+            listOf(first.source, first.item, first.prediction, first.modelInterest),
         )
+    }
+
+    /**
+     * The graded works of the [source] in the list of the [type] by their interest, each named by the user's mark of it
+     * on its screen, the marks alike one after another told once: the order of the levels as the interest the list
+     * sorts by places them.
+     */
+    @Then("the graded works of {string} of {string} by interest stand by their marks: {string}")
+    fun byInterest(type: String, source: String, marks: String) {
+        val query = ItemQuery(view = ItemView.RATED, sort = ItemSort.INTEREST, sources = listOf(source), limit = LISTED)
+        val page = items.page(type, query)
+        // The list's cards are of the index alone: the user's mark of each as the screen of the work shows it
+        val shown =
+            page.items.map { InterestWords.wordOf(items.getItem(it.source, it.item).body!!.summary.interest, "none") }
+        assertEquals(marks, shown.filterIndexed { i, w -> i == 0 || shown[i - 1] != w }.joinToString(", "))
     }
 
     private companion object {

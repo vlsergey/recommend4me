@@ -19,7 +19,7 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { AsyncButton } from "@/components/AsyncButton";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
-import { ALL_GRADES, gradeLabel, typeIcon } from "@/contenttype/types";
+import { ALL_GRADES, gradeLabel, interestHint, typeIcon } from "@/contenttype/types";
 import { shownChance, unlikely } from "@/facet/FacetValueMarks";
 import { compact, numberShown, percent, score } from "@/i18n/format";
 import { label, sourceShort, sourceTitle, valueName } from "@/i18n/label";
@@ -130,91 +130,82 @@ export function RatingButtons({
   );
 }
 
+/** The levels of interest as the buttons stand: interesting, neutral in the middle, not interesting. */
+const INTEREST_SHOWN = [
+  { level: 3, face: "🤔", word: "interesting", tone: "emerald-600" },
+  { level: 2, face: "😐", word: "neutral", tone: "slate-500" },
+  { level: 1, face: "🥱", word: "dull", tone: "grade-1" },
+] as const;
+
+/** The classes of a button of interest by its tone, pressed or not: whole names, for Tailwind to find them. */
+const INTEREST_TONE: Record<(typeof INTEREST_SHOWN)[number]["tone"], { pressed: string; free: string }> = {
+  "emerald-600": { pressed: "border-emerald-600! bg-emerald-600! text-white! hover:bg-emerald-600/90!", free: "hover:border-emerald-600 hover:text-emerald-600" },
+  "slate-500": { pressed: "border-slate-500! bg-slate-500! text-white! hover:bg-slate-500/90!", free: "hover:border-slate-500 hover:text-slate-500" },
+  "grade-1": { pressed: "border-grade-1! bg-grade-1! text-white! hover:bg-grade-1/90!", free: "hover:border-grade-1 hover:text-grade-1" },
+};
+
 /**
- * Whether the work is interesting to read at all — beside how good it is: the user's mark, pressed
- * again to take it back; without one the model's chance. A grade says nothing of it (owner,
- * 2026-11-29: what a grade said of interest was a one-time filling of the data). The list sorted
- * by the formula multiplies the prediction by the chance.
+ * Whether the work is interesting at all — beside how good it is: the user's level, of three (owner, 2026-12-14),
+ * pressed again to take it back; without one where the model places the work, 0 not interesting, 1 interesting. A
+ * grade says nothing of it (owner, 2026-11-29). Its hints worded by the content type: a book is read, a game played.
  */
 export function InterestButtons({
+  type,
   summary,
   onMark,
   size = "sm",
   labels = false,
   className,
 }: {
+  /** The content type's id, whose words the hints are. */
+  type: string;
   summary: ItemSummary;
   /**
-   * The user's mark given — null taken back —, by what shows the work ([useMarkInterest], one for every card of a
+   * The user's level given — null taken back —, by what shows the work ([useMarkInterest], one for every card of a
    * list); settled as it is kept, a failure told by it.
    */
-  onMark: (interesting: boolean | null) => Promise<unknown>;
+  onMark: (level: number | null) => Promise<unknown>;
   size?: "sm" | "default" | "lg";
   /** The words beside the faces, where there is room. */
   labels?: boolean;
   className?: string;
 }) {
   const { t } = useTranslation("item");
-  const chance = summary.interest == null ? summary.interestChance : undefined;
+  const modelled = summary.interest == null ? summary.modelInterest : undefined;
   // The user's mark not read yet: nothing to show, nothing to take back
   const unread = summary.partial === "SITES";
   // At work while its own press is: the face gives way to a spinner
-  const press = (value: boolean) => () => onMark(summary.interest === value ? null : value);
+  const press = (level: number) => () => onMark(summary.interest === level ? null : level);
   return (
     <div className={cn("flex items-center gap-1", className)}>
-      <Tooltip>
-        <TooltipTrigger
-          render={
-            <AsyncButton
-              variant="outline"
-              size={size}
-              aria-pressed={summary.interest === true}
-              aria-label={t("InterestButtons.interesting")}
-              disabled={unread}
-              className={cn(
-                "min-w-0 px-2",
-                summary.interest === true ? "border-emerald-600! bg-emerald-600! text-white! hover:bg-emerald-600/90!" : "hover:border-emerald-600 hover:text-emerald-600",
-              )}
-              onClick={press(true)}
-              icon={<span>🤔</span>}
-            />
-          }
-        >
-          {/* Not a thumb: a thumb says liked or not, and interest is another thing */}
-          {labels && <span>{t("InterestButtons.interesting")}</span>}
-        </TooltipTrigger>
-        <TooltipContent>
-          {summary.interest === true ? t("InterestButtons.takeBackInteresting") : t("InterestButtons.interestingHint")}
-        </TooltipContent>
-      </Tooltip>
-      <Tooltip>
-        <TooltipTrigger
-          render={
-            <AsyncButton
-              variant="outline"
-              size={size}
-              aria-pressed={summary.interest === false}
-              aria-label={t("InterestButtons.dull")}
-              disabled={unread}
-              className={cn(
-                "min-w-0 px-2",
-                summary.interest === false ? "border-grade-1! bg-grade-1! text-white! hover:bg-grade-1/90!" : "hover:border-grade-1 hover:text-grade-1",
-              )}
-              onClick={press(false)}
-              icon={<span>🥱</span>}
-            />
-          }
-        >
-          {labels && <span>{t("InterestButtons.dull")}</span>}
-        </TooltipTrigger>
-        <TooltipContent>
-          {summary.interest === false ? t("InterestButtons.takeBackDull") : t("InterestButtons.dullHint")}
-        </TooltipContent>
-      </Tooltip>
-      {chance != null && (
+      {INTEREST_SHOWN.map(({ level, face, word, tone }) => (
+        <Tooltip key={level}>
+          <TooltipTrigger
+            render={
+              <AsyncButton
+                variant="outline"
+                size={size}
+                aria-pressed={summary.interest === level}
+                aria-label={t(`InterestButtons.${word}`)}
+                disabled={unread}
+                className={cn("min-w-0 px-2", summary.interest === level ? INTEREST_TONE[tone].pressed : INTEREST_TONE[tone].free)}
+                onClick={press(level)}
+                icon={<span>{face}</span>}
+              />
+            }
+          >
+            {/* Not a thumb: a thumb says liked or not, and interest is another thing */}
+            {labels && <span>{t(`InterestButtons.${word}`)}</span>}
+          </TooltipTrigger>
+          <TooltipContent>
+            {summary.interest === level ? t("InterestButtons.takeBack", { level: t(`InterestButtons.${word}`) }) : interestHint(type, level)}
+          </TooltipContent>
+        </Tooltip>
+      ))}
+      {modelled != null && (
         <Tooltip>
-          <TooltipTrigger render={<span className="text-xs text-muted-foreground tabular-nums" />}>{percent(chance)}</TooltipTrigger>
-          <TooltipContent>{t("InterestButtons.chance", { chance: percent(chance) })}</TooltipContent>
+          <TooltipTrigger render={<span className="text-xs text-muted-foreground tabular-nums" />}>{percent(modelled)}</TooltipTrigger>
+          <TooltipContent>{t("InterestButtons.model", { interest: percent(modelled) })}</TooltipContent>
         </Tooltip>
       )}
     </div>

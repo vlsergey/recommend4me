@@ -21,10 +21,10 @@ import java.time.Instant
 
 /**
  * WHAT CHANGES OF A ROW OF THE LIST WITHOUT ITS ITEM CHANGING — of its work: whether it is graded, its prediction, its
- * chance of interest and the two multiplied, the order of the list by the formula ([Interest.expected]); null of none.
+ * interest of 0..1 and the two multiplied, the order of the list by the formula ([Interest.expected]); null of none.
  * And whether the user [marked] the work — graded it, marked it of interest, answered on a value of it: the tasks over
- * the works go over the marked apart from the rest (docs/computations.md, 9). Of the chance of interest, the model's
- * own too ([modelInterest]): what stands when the user's mark is taken back.
+ * the works go over the marked apart from the rest (docs/computations.md, 9). Of the interest, the model's own too
+ * ([modelInterest]): what stands when the user's mark is taken back.
  */
 class RowValues(
     val graded: Boolean,
@@ -36,22 +36,23 @@ class RowValues(
 ) {
     companion object {
         /**
-         * The values of an item of the [ratings] given at its [version], [predicted] so, [mark]ed of interest so,
-         * [answered] on a value or not.
+         * The values of an item of the [ratings] given at its [version], [predicted] so, [mark]ed of interest so — the
+         * neutral of interest the model of interest places at [neutral] —, [answered] on a value or not.
          */
         fun of(
             version: String,
             ratings: List<Rating>?,
             predicted: Predicted?,
             mark: InterestMark?,
+            neutral: Double?,
             answered: Boolean,
         ): RowValues {
-            val chance = Interest.chance(mark?.interesting, predicted?.interest)
+            val interest = Interest.of(mark?.level, predicted?.interest, neutral)
             return RowValues(
                 graded = ratings.orEmpty().any { it.version == version },
                 prediction = predicted?.score,
-                interest = chance,
-                expected = predicted?.let { Interest.expected(it.score, chance) },
+                interest = interest,
+                expected = predicted?.let { Interest.expected(it.score, interest) },
                 marked = !ratings.isNullOrEmpty() || mark != null || answered,
                 modelInterest = predicted?.interest,
             )
@@ -133,6 +134,7 @@ internal object ListRows {
         clusters: WorkClusters,
         model: Map<Long, Map<String, List<ValueKey>>>,
         predicted: Map<Long, Predicted>,
+        neutral: Double?,
         stages: (Long) -> WorkStages = { WorkStages.NONE },
     ): List<ListRow> {
         val heads = s.items.heads(ids)
@@ -163,6 +165,7 @@ internal object ListRows {
                         ratings[id],
                         predicted[id],
                         marks[id],
+                        neutral,
                         !corrections[id].isNullOrEmpty(),
                     ),
                 facets = facets.mapValues { (_, byItem) -> byItem[id].orEmpty() },
@@ -196,19 +199,23 @@ internal object ListRows {
 
     /**
      * The values of the items of the source that change without the item — the grade, prediction and interest —, of
-     * each of them [predicted] so.
+     * each of them [predicted] so, [marks]ed of interest so, the neutral of interest placed at [neutral].
      */
-    fun valuesOf(s: SourceStore, predicted: Map<Long, Predicted>): Map<Long, RowValues> {
+    fun valuesOf(
+        s: SourceStore,
+        predicted: Map<Long, Predicted>,
+        marks: Map<Long, InterestMark>,
+        neutral: Double?,
+    ): Map<Long, RowValues> {
         val ids = predicted.keys
         // Of many — the predictions of a training — their versions by their keys a batch at a time, never every item
         val versions =
             if (ids.size > MANY) s.items.keysOf(ids).associate { it.id to it.version }
             else s.items.heads(ids).mapValues { it.value.version }
         val ratings = s.ratings.ofItems(ids).groupBy { it.itemId }
-        val marks = s.interest.ofItems(ids)
         val answered = s.corrections.facetsOf(ids).filterValues { it.isNotEmpty() }.keys
         return versions.mapValues { (id, version) ->
-            RowValues.of(version, ratings[id], predicted[id], marks[id], id in answered)
+            RowValues.of(version, ratings[id], predicted[id], marks[id], neutral, id in answered)
         }
     }
 

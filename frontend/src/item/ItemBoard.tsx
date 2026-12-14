@@ -292,7 +292,7 @@ export const ItemBoard = memo(function ItemBoard({ type, view, sort, search, fac
   );
   const markAsync = interest.mutateAsync;
   const onInterest = useCallback(
-    (summary: ItemSummary, interesting: boolean | null) => markAsync({ summary, interesting, undo: true }).catch(() => undefined),
+    (summary: ItemSummary, level: number | null) => markAsync({ summary, level, undo: true }).catch(() => undefined),
     [markAsync],
   );
 

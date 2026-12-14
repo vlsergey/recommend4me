@@ -3,6 +3,7 @@ package io.github.vlsergey.recommend4me.worklist
 import io.github.vlsergey.recommend4me.api.model.WorkScope
 import io.github.vlsergey.recommend4me.cast.WorkCastNameFillEvent
 import io.github.vlsergey.recommend4me.item.EveryItemFacets
+import io.github.vlsergey.recommend4me.model.KeptModels
 import io.github.vlsergey.recommend4me.setvector.WorkSetVectorFillEvent
 import io.github.vlsergey.recommend4me.source.SourceStore
 import io.github.vlsergey.recommend4me.source.Stores
@@ -55,6 +56,7 @@ class WorkFields(
     private val modelValues: WorkModelValues,
     private val portions: StagePortions,
     private val events: ApplicationEventPublisher,
+    private val kept: KeptModels,
 ) : StageWork {
     override val stage
         get() = STAGE
@@ -137,11 +139,13 @@ class WorkFields(
         val started = System.currentTimeMillis()
         val items = taken.works
         val clusters = works.ofKeys(type, items.map { it.key })
+        // Where the model of interest places the neutral, read once for the portion
+        val neutral = kept.loadInterest(type)?.meta?.neutral()
         val changed =
             items.groupBy({ it.key.source }, { it.key.id }).entries.sumOf { (source, ids) ->
                 val s = type.source(source) ?: return@sumOf 0
                 val known = EveryItemFacets(s.items.facetsOf(ids), s.corrections.facetsOf(ids))
-                write(s, index, taken.at, clusters, modelValues.of(s, ids, known), ids)
+                write(s, index, taken.at, clusters, modelValues.of(s, ids, known), ids, neutral)
             }
         portions.done(STAGE, type.id, taken, taken.keys)
         index.commit()
@@ -169,6 +173,7 @@ class WorkFields(
         clusters: WorkClusters,
         fresh: Map<Long, Map<String, List<ValueKey>>>,
         ids: List<Long>,
+        neutral: Double?,
     ): Int {
         val kept = index.written { ListModelValues.of(it, s, ids) }
         val other = ids.filter { id -> asSets(fresh[id]) != asSets(kept[id]) }
@@ -176,7 +181,7 @@ class WorkFields(
             val (predicted, written) =
                 index.written { ListPredictions.of(it, s.id, other) to ListKeptRows.of(it, s.id, other) }
             index.replace(
-                ListRows.read(s, other, clusters, fresh, predicted).mapNotNull { r ->
+                ListRows.read(s, other, clusters, fresh, predicted, neutral).mapNotNull { r ->
                     // A document whose data changed since it was written is the writing's of the index, which tells
                     // the stages reading that data: written here, its change was in it and told to none
                     val kept = written[r.key.id]?.takeIf { !r.datedOtherThan(it) } ?: return@mapNotNull null

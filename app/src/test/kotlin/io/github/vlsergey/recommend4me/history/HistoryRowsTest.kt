@@ -3,6 +3,7 @@ package io.github.vlsergey.recommend4me.history
 import io.github.vlsergey.recommend4me.database.Database
 import io.github.vlsergey.recommend4me.database.dictionaries.tables.references.WORK_INTEREST
 import io.github.vlsergey.recommend4me.database.dictionaries.tables.references.WORK_RATING
+import io.github.vlsergey.recommend4me.interest.Interest
 import io.github.vlsergey.recommend4me.item.ItemKey
 import io.github.vlsergey.recommend4me.work.WorkRepository
 import java.nio.file.Path
@@ -39,7 +40,7 @@ class HistoryRowsTest {
                 db.dsl
                     .insertInto(WORK_INTEREST)
                     .set(WORK_INTEREST.WORK, work)
-                    .set(WORK_INTEREST.INTERESTING, true)
+                    .set(WORK_INTEREST.LEVEL, Interest.INTERESTING.toShort())
                     .set(WORK_INTEREST.MARKED_AT, at)
                     .execute()
             // Of one moment, to its last digit: two grades and a mark

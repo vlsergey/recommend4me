@@ -58,7 +58,7 @@ export const ItemRow = memo(
         {onJudge && summary.searchMatch && <SearchJudge value={summary.searchFit} onJudge={(fit) => onJudge(summary, fit)} />}
       </div>
       <ScoreBadge scale={scale} summary={summary} />
-      <InterestButtons summary={summary} onMark={(interesting) => onInterest(summary, interesting)} className="shrink-0" />
+      <InterestButtons type={type.id} summary={summary} onMark={(level) => onInterest(summary, level)} className="shrink-0" />
       <RatingButtons
         type={type}
         scale={scale}

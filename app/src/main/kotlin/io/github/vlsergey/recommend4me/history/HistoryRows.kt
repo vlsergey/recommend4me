@@ -10,13 +10,13 @@ import org.jooq.impl.DSL
 
 /**
  * A grade or a mark of interest of the user's history: when; of a grade, the item it was given through, its version and
- * the grade; of a mark, whether interesting.
+ * the grade; of a mark, its level of interest ([io.github.vlsergey.recommend4me.interest.Interest.LEVELS]).
  */
 data class HistoryRow(
     val at: Instant,
     val work: Long,
     val grade: Graded? = null,
-    val interesting: Boolean? = null,
+    val interest: Int? = null,
 ) {
     /** A grade: the item it was given through, the version of it, the grade. */
     data class Graded(val source: String, val item: Long, val version: String, val grade: Int)
@@ -123,12 +123,12 @@ class HistoryRows(private val db: DSLContext) {
                 after.kind == INTEREST -> DSL.row(m.MARKED_AT, m.WORK).lt(after.at, after.work)
                 else -> m.MARKED_AT.lt(after.at)
             }
-        return db.select(m.MARKED_AT, m.WORK, m.INTERESTING)
+        return db.select(m.MARKED_AT, m.WORK, m.LEVEL)
             .from(m)
             .where(past)
             .orderBy(m.MARKED_AT.desc(), m.WORK.desc())
             .limit(limit)
-            .fetch { HistoryRow(it.value1()!!, it.value2()!!, interesting = it.value3()!!) }
+            .fetch { HistoryRow(it.value1()!!, it.value2()!!, interest = it.value3()!!.toInt()) }
     }
 
     private companion object {

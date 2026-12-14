@@ -153,11 +153,17 @@
   "type.books.grade.3": "Uglavnom mi se svidela",
   "type.books.grade.4": "Veoma dobra",
   "type.books.grade.5": "Hoću još",
+  "type.books.interestHint.1": "Nije zanimljivo za čitanje, čak i ako je predviđanje visoko",
+  "type.books.interestHint.2": "Niti me privlači da čitam, niti me odbija",
+  "type.books.interestHint.3": "Zanimljivo za čitanje",
   "type.books.title": "Knjige",
   "type.games.grade.1": "Ne sviđa mi se",
   "type.games.grade.2": "Može da se igra",
   "type.games.grade.3": "Uglavnom mi se svidela",
   "type.games.grade.4": "Veoma dobra",
   "type.games.grade.5": "Hoću još",
+  "type.games.interestHint.1": "Nije zanimljivo za igranje, čak i ako je predviđanje visoko",
+  "type.games.interestHint.2": "Niti me privlači da igram, niti me odbija",
+  "type.games.interestHint.3": "Zanimljivo za igranje",
   "type.games.title": "Igre"
 }

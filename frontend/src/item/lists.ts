@@ -106,7 +106,7 @@ export function keptOnPrediction(queryClient: QueryClient, item: ItemRef, change
 
 /** The card [summary] with the prediction [made] now of its work, over the one the list keeps. */
 function withMade(summary: ItemSummary, made: ItemPrediction | undefined): ItemSummary {
-  return made ? { ...summary, prediction: made.prediction, interestChance: made.interestChance } : summary;
+  return made ? { ...summary, prediction: made.prediction, modelInterest: made.modelInterest } : summary;
 }
 
 /** The prediction made now of the work [item]: on its screen and on its card in every loaded list. */

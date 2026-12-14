@@ -45,7 +45,7 @@ class HistoryController(private val stores: Stores, databases: Databases) : Hist
                     title,
                     HistoryEntry.Kind.INTEREST,
                     at,
-                    interesting = row.interesting,
+                    interest = row.interest,
                 )
         }
         val next = if (page.size > wanted) shown.lastOrNull()?.cursor?.toString() else null

@@ -4,6 +4,7 @@ import io.github.vlsergey.recommend4me.api.model.TaskPriority
 import io.github.vlsergey.recommend4me.database.worklist.tables.references.ITEM
 import io.github.vlsergey.recommend4me.item.ItemKey
 import io.github.vlsergey.recommend4me.item.SiteItemRemoveEvent
+import io.github.vlsergey.recommend4me.model.KeptModels
 import io.github.vlsergey.recommend4me.progress.LoggedProgress
 import io.github.vlsergey.recommend4me.source.SourceStore
 import io.github.vlsergey.recommend4me.source.Stores
@@ -54,6 +55,7 @@ class ListIndexing(
     private val indexes: ListIndexes,
     private val portions: StagePortions,
     private val events: ApplicationEventPublisher,
+    private val kept: KeptModels,
 ) {
     /**
      * The progress of the writing under way of every content type told in the log (owner, 2026-12-01): what the writing
@@ -143,9 +145,11 @@ class ListIndexing(
         val gathered = System.currentTimeMillis()
         val changed = HashSet<WorkDatum>()
         var written = 0
+        // Where the model of interest places the neutral, read once for the portion
+        val neutral = kept.loadInterest(type)?.meta?.neutral()
         named.forEach { (sourceId, ids) ->
             type.source(sourceId)?.let { s ->
-                ids.chunked(PORTION).forEach { written += writeNamed(s, it.toSet(), index, clusters, changed) }
+                ids.chunked(PORTION).forEach { written += writeNamed(s, it.toSet(), index, clusters, neutral, changed) }
             }
         }
         // The documents of the items removed, kept in the queue by their keys as they went
@@ -200,6 +204,7 @@ class ListIndexing(
         ids: Set<Long>,
         index: ListIndex,
         clusters: WorkClusters,
+        neutral: Double?,
         changed: MutableSet<WorkDatum>,
     ): Int {
         val (predicted, written) = index.written { ListPredictions.of(it, s.id, ids) to ListKeptRows.of(it, s.id, ids) }
@@ -210,6 +215,7 @@ class ListIndexing(
                 clusters,
                 index.written { ListModelValues.of(it, s, ids) },
                 predicted,
+                neutral,
             )
         val found = rows.mapTo(HashSet()) { it.key.id }
         val filters = ListRows.filterIds(s)

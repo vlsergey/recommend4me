@@ -1,6 +1,7 @@
 Feature: The page of the models, press by press
-  The works graded and marked interesting or not, the models of the grades and of interest trained — a work marked by
-  nothing shows the chance of its interest —; the scorers compared, of the grades and of interest; the groups weighed
+  The works graded and marked of three levels of interest, the models of the grades and of interest trained — a work
+  marked by nothing shows where the model places its interest, the neutral placed by the model between the not
+  interesting and the interesting —; the scorers compared, of the grades and of interest; the groups weighed
   and the parts' worth measured, each in the queue and told once done; a scorer chosen, of the grades and of interest,
   an unknown one refused, as the model of an unknown type; a facet's method chosen and its model searched anew, an
   unknown method refused.
@@ -11,9 +12,9 @@ Feature: The page of the models, press by press
       | mpl# | Page l# | land,farms | Farms #        |
       | mps# | Page s# | sea,ships  | Ships at sea # |
     And the user grades the works of "alpha":
-      | work                               | grade | interesting |
-      | mpl1, mpl2, mpl3, mpl4, mpl5, mpl6 | 2     | no          |
-      | mps1, mps2, mps3, mps4, mps5, mps6 | 5     | yes         |
+      | work                               | grade | interest        |
+      | mpl1, mpl2, mpl3, mpl4, mpl5, mpl6 | 2     | not interesting |
+      | mps1, mps2, mps3, mps4, mps5, mps6 | 5     | interesting     |
     And the site "alpha" has the works:
       | work | title    | tags      |
       | mpx  | Unmarked | sea,ships |
@@ -23,8 +24,8 @@ Feature: The page of the models, press by press
       | trained | yes                                                                                |
       | scorers | boosted-trees, factorization-machine, kernel-arccos, knn-cosine, pairwise-logistic |
     And the expectation of the work "mpx" of "alpha" shows:
-      | grade expected     | some |
-      | chance of interest | some |
+      | grade expected        | some |
+      | interest by the model | some |
     And the list of the works of "books" has works:
       | sorted by surprise        |
       | of the age ratings g to r |
@@ -77,5 +78,25 @@ Feature: The page of the models, press by press
       | choose the method     | tags of alpha   | nope  | 404    | standard:error.noScorer     |
       | search the model anew | tags of nowhere |       | 404    | standard:error.noSuchSource |
     And the user grades the works of "alpha":
-      | work                                                                   | grade      | interesting |
-      | mpl1, mpl2, mpl3, mpl4, mpl5, mpl6, mps1, mps2, mps3, mps4, mps5, mps6 | taken back | taken back  |
+      | work                                                                   | grade      | interest   |
+      | mpl1, mpl2, mpl3, mpl4, mpl5, mpl6, mps1, mps2, mps3, mps4, mps5, mps6 | taken back | taken back |
+
+  Scenario: The model of interest learns of three levels by pairs, and places the neutral between the other two
+    The not interesting are at 0, the interesting at 1, and where the neutral stand the model learns of the works
+    marked so (owner, 2026-12-14). The grades go against the marks of interest, so that a neutral placed at either end
+    would stand by its prediction among the works of that end.
+    Given the site "alpha" has 6 works of each of:
+      | work | title    | tags         | annotation     |
+      | mih# | Hills h# | hills,goats  | Goats on a hill #  |
+      | mir# | River r# | rivers,boats | Boats on a river # |
+      | mic# | Cave c#  | caves,bats   | Bats in a cave #   |
+    And the user grades the works of "alpha":
+      | work                               | grade | interest        |
+      | mih1, mih2, mih3, mih4, mih5, mih6 | 5     | not interesting |
+      | mir1, mir2, mir3, mir4, mir5, mir6 | 4     | neutral         |
+      | mic1, mic2, mic3, mic4, mic5, mic6 | 3     | interesting     |
+    When the user has the model of the grades of "books" fitted
+    Then the graded works of "books" of "alpha" by interest stand by their marks: "interesting, neutral, not interesting"
+    And the user grades the works of "alpha":
+      | work                                                                                       | grade      | interest   |
+      | mih1, mih2, mih3, mih4, mih5, mih6, mir1, mir2, mir3, mir4, mir5, mir6, mic1, mic2, mic3, mic4, mic5, mic6 | taken back | taken back |

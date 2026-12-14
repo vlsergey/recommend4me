@@ -40,8 +40,11 @@ class LinkSteps(
     @When("the user marks the work {string} of {string} not interesting")
     fun notInterestingMarked(work: String, source: String) =
         assertEquals(
-            false,
-            grades.markInterest(source, idOf(source, work), InterestRequest(false)).body!!.interest,
+            InterestWords.levelOf("not interesting"),
+            grades
+                .markInterest(source, idOf(source, work), InterestRequest(InterestWords.levelOf("not interesting")))
+                .body!!
+                .interest,
         )
 
     @When("the user takes back the mark of interest of the work {string} of {string}")

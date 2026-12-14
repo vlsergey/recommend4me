@@ -2,6 +2,7 @@ package io.github.vlsergey.recommend4me.model
 
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties
 import io.github.vlsergey.recommend4me.database.StoredAsJson
+import io.github.vlsergey.recommend4me.interest.Interest
 import io.github.vlsergey.recommend4me.manner.LanguageSnapshot
 import io.github.vlsergey.recommend4me.matrix.Matrix
 import io.github.vlsergey.recommend4me.scorer.RankingTask
@@ -122,8 +123,9 @@ data class ModelMeta(
 }
 
 /**
- * The model of interest — whether the user finds a work interesting at all — but its scorer's state; kept as JSON
- * beside it. Its scores are standardised as on its training rows and made a chance by the [calibration].
+ * The model of interest — how interesting the user finds a work at all — but its scorer's state; kept as JSON beside
+ * it. Its scores are standardised as on its training rows and placed on the interest of 0..1 by the [ladder] of its
+ * levels ([Interest.LEVELS]), as the grades' on 0..10: the lowest level's centre 0, the highest's 1 ([interest]).
  */
 @StoredAsJson
 data class InterestMeta(
@@ -135,12 +137,12 @@ data class InterestMeta(
     val numbers: Map<String, NumberSpread>,
     val scoreMean: Double,
     val scoreSd: Double,
-    val calibration: Calibration,
+    /** Where every level of interest lies on the standardised line, of the works marked so out of fold. */
+    val ladder: Map<Int, Double>,
     val trainedAtMillis: Long,
-    /** How many works it learnt as interesting, and as not. */
-    val interesting: Int,
-    val notInteresting: Int,
-    /** Out-of-fold; the concordance of two kinds is the ROC AUC. */
+    /** How many works it learnt of every level of interest. */
+    val levels: Map<Int, Int>,
+    /** Out-of-fold. */
     val metrics: RankingMetrics?,
     /**
      * Every value of the scorer's parameter measured, as of the grade model ([ModelMeta.candidates]); none of a model
@@ -159,7 +161,11 @@ data class InterestMeta(
             numbers,
         )
 
-    fun chance(raw: Double): Double = calibration.chance((raw - scoreMean) / scoreSd)
+    /** Where the model places the neutral level on the interest of 0..1; none of a model that learnt no neutral. */
+    fun neutral(): Double? = Scale(scoreMean, scoreSd, ladder, 1.0).grades()[Interest.NEUTRAL]
+
+    /** The interest of 0..1 of the score [raw] of a work: within it, a work past the extreme levels at their place. */
+    fun interest(raw: Double): Double = Scale(scoreMean, scoreSd, ladder, 1.0).score(raw).coerceIn(0.0, 1.0)
 }
 
 /** What the interface shows about the model of a content type. */

@@ -240,7 +240,10 @@ For every content type:
 2. the active scorer (`recommend4me.scorer.<type>` setting, the first available by default) is
    measured on 5-fold cross-validation over works for each of its candidate parameters and the
    one-standard-error choice is made;
-3. the grades are placed on 0..10 from the out-of-fold scores (the ladder);
+3. the grades are placed on 0..10 from the out-of-fold scores (the ladder); the model of interest
+   learns the user's three levels of interest by pairs as well, the items of one work held equal,
+   and places its scores on 0..1 by its own ladder: not interesting 0, interesting 1, the neutral
+   where its works stand (owner, 2026-12-14);
 4. every item is scored by the sweep of the scores that the training begins; the explanation
    switches feature groups off one at a time.
 

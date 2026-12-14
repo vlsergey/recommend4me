@@ -6,21 +6,23 @@ import i18n from "@/i18n/i18n";
 import { applyInterest, itemKey } from "./lists";
 
 /** [undo]: a mark given on a card of a list, a toast offering to undo it; on the screen of a work a press again does. */
-type Mark = { summary: ItemSummary; interesting: boolean | null; undo: boolean };
+type Mark = { summary: ItemSummary; level: number | null; undo: boolean };
 
-async function send(ref: ItemRef, interesting: boolean | null): Promise<ItemSummary> {
+async function send(ref: ItemRef, level: number | null): Promise<ItemSummary> {
   const path = { source: ref.source, item: ref.item };
-  return interesting === null
+  return level === null
     ? unwrap(await api.DELETE("/api/items/{source}/{item}/interest", { params: { path } }))
-    : unwrap(await api.PUT("/api/items/{source}/{item}/interest", { params: { path }, body: { interesting } }));
+    : unwrap(await api.PUT("/api/items/{source}/{item}/interest", { params: { path }, body: { level } }));
 }
 
-export function interestLabel(interesting: boolean | null | undefined): string {
-  return i18n.t(interesting === true ? "MarkInterest.interesting" : interesting === false ? "MarkInterest.dull" : "MarkInterest.cleared", { ns: "item" });
+/** The words of a level of interest — 1 not interesting, 2 neutral, 3 interesting —, of none its taking back. */
+export function interestLabel(level: number | null | undefined): string {
+  const word = level === 3 ? "interesting" : level === 2 ? "neutral" : level === 1 ? "dull" : "cleared";
+  return i18n.t(`MarkInterest.${word}`, { ns: "item" });
 }
 
 /**
- * Marking a work interesting to read or not. Every cached list has the card replaced in place —
+ * Marking a work of one of three levels of interest. Every cached list has the card replaced in place —
  * its order is the model's after the next training. A mark given on a card of a list is told by a toast offering to undo
  * it; on the screen of a work it is taken back by pressing it again (owner, 2026-12-05).
  */
@@ -36,7 +38,7 @@ export function useMarkInterest() {
   };
 
   return useMutation({
-    mutationFn: ({ summary, interesting }: Mark) => send(summary, interesting),
+    mutationFn: ({ summary, level }: Mark) => send(summary, level),
     onSuccess: (updated, { summary, undo }) => {
       apply(updated);
       if (!undo) return;

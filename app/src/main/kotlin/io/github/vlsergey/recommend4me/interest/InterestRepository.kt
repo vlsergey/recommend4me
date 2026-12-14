@@ -10,8 +10,8 @@ import org.jooq.Condition
 import org.jooq.DSLContext
 import org.jooq.impl.DSL
 
-/** The user's word on whether a work is interesting to read at all, and when it was said. */
-data class InterestMark(val itemId: Long, val interesting: Boolean, val markedAt: Instant)
+/** The user's word on how interesting a work is at all — its [level] of [Interest.LEVELS] —, and when it was said. */
+data class InterestMark(val itemId: Long, val level: Int, val markedAt: Instant)
 
 /**
  * The interest marks of the normalized works (in the dictionaries), one a work, as the items of one source see them.
@@ -20,14 +20,15 @@ class InterestRepository(private val db: DSLContext, private val source: String,
 
     private fun workOf(itemId: Long, now: Instant) = works.of(ItemKey(source, itemId), now)
 
-    fun mark(itemId: Long, interesting: Boolean, now: Instant) {
+    fun mark(itemId: Long, level: Int, now: Instant) {
+        require(level in Interest.LEVELS) { "no level of interest $level" }
         val i = WORK_INTEREST
         db.insertInto(i)
             .set(i.WORK, workOf(itemId, now))
-            .set(i.INTERESTING, interesting)
+            .set(i.LEVEL, level.toShort())
             .set(i.MARKED_AT, now)
             .onDuplicateKeyUpdate()
-            .set(i.INTERESTING, interesting)
+            .set(i.LEVEL, level.toShort())
             .set(i.MARKED_AT, now)
             .execute()
     }
@@ -50,12 +51,12 @@ class InterestRepository(private val db: DSLContext, private val source: String,
     /** The marks of the source's items [items] picks — the condition on the source among it —; of all when null. */
     private fun seenOf(items: Condition?): List<InterestMark> {
         val i = WORK_INTEREST
-        return db.select(SITE_WORK.ITEM, i.INTERESTING, i.MARKED_AT)
+        return db.select(SITE_WORK.ITEM, i.LEVEL, i.MARKED_AT)
             .from(SITE_WORK)
             .join(i)
             .on(i.WORK.eq(SITE_WORK.NORMALIZED))
             .where(items ?: everyMarked())
-            .fetch { InterestMark(it.value1()!!, it.value2()!!, it.value3()!!) }
+            .fetch { InterestMark(it.value1()!!, it.value2()!!.toInt(), it.value3()!!) }
     }
 
     /**

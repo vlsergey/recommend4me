@@ -27,11 +27,11 @@ const withFacets = (card: ItemSummary, facets: ItemFacet[]): ItemSummary => ({ .
 /**
  * The card [fresh] of a page as the screen shows it already, [shown]: what is read of its sites not read again (owner,
  * 2026-11-30: "or does not request it, if it already sees these cards on the current screen"), what the page tells
- * anew taken — the prediction, the chance of interest, what the search found.
+ * anew taken — the prediction, the model's interest, what the search found.
  */
 export function asShown(fresh: ItemSummary, shown: ItemSummary | undefined): ItemSummary {
   if (!shown || (unsited(shown) && unfaceted(shown))) return fresh;
-  return { ...shown, prediction: fresh.prediction, interestChance: fresh.interestChance, searchMatch: fresh.searchMatch, searchFit: fresh.searchFit };
+  return { ...shown, prediction: fresh.prediction, modelInterest: fresh.modelInterest, searchMatch: fresh.searchMatch, searchFit: fresh.searchFit };
 }
 
 /** A change of the cards of a list: every card by its key, those [changed] as their function makes them. */

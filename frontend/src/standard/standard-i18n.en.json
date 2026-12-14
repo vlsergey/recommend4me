@@ -153,11 +153,17 @@
   "type.books.grade.3": "Liked it overall",
   "type.books.grade.4": "Very good",
   "type.books.grade.5": "Want more",
+  "type.books.interestHint.1": "Not interesting to read, even if the prediction is high",
+  "type.books.interestHint.2": "Neither drawn to read it nor put off",
+  "type.books.interestHint.3": "Interesting to read",
   "type.books.title": "Books",
   "type.games.grade.1": "Dislike",
   "type.games.grade.2": "Worth a play",
   "type.games.grade.3": "Liked it overall",
   "type.games.grade.4": "Very good",
   "type.games.grade.5": "Want more",
+  "type.games.interestHint.1": "Not interesting to play, even if the prediction is high",
+  "type.games.interestHint.2": "Neither drawn to play it nor put off",
+  "type.games.interestHint.3": "Interesting to play",
   "type.games.title": "Games"
 }

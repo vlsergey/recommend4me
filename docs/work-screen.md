@@ -249,9 +249,11 @@ text keeps its `RefreshSelect`. Nothing else reads by itself.
 
 The grade words stand on the buttons; the prediction beside them as a number, not as a pin on the grade line: a pin on the
 control the model learns from would anchor the grade. After a grade: "no estimate yet", then the held-out number. A grade
-of an earlier version shows as an outline with "new version". Interest is the user's mark alone, the model's chance of
-none: a grade says nothing of it (owner, 2026-11-29: what a grade said of interest was a one-time filling of the
-data).
+of an earlier version shows as an outline with "new version". Interest is the user's mark alone, of three levels —
+interesting, neutral in the middle, not interesting (owner, 2026-12-14) —, its hints worded by the content type (a book
+is read, a game played); of none, where the model places the work, 0 not interesting, 1 interesting, the neutral where
+the model learnt it: a grade says nothing of it (owner, 2026-11-29: what a grade said of interest was a one-time
+filling of the data).
 
 ## 11. What the server gives
 

@@ -5323,9 +5323,9 @@ components:
     ItemSort:
       type: string
       description: |
-        SCORE - by the formula: the prediction times the chance of interest (ItemSummary.interestChance; the
-        prediction alone without one), then by prediction; INTEREST - by the chance of interest, then by
-        prediction; GRADE - by prediction, then by the chance of interest; UPDATED - newest update first; ADDED - the
+        SCORE - by the formula: the prediction times the interest (ItemSummary.interest's place, else ItemSummary.modelInterest; the
+        prediction alone without one), then by prediction; INTEREST - by the interest, then by
+        prediction; GRADE - by prediction, then by the interest; UPDATED - newest update first; ADDED - the
         newest in the application first (first seen); NUMBER - by a number, the largest
         first; SURPRISE - the graded works the model that had not seen them (ItemSummary.heldOut)
         puts furthest from where the user's grade stands, first - below the lowest grade's place a
@@ -5633,8 +5633,11 @@ components:
           type: integer
         version:
           type: string
-        interesting:
-          type: boolean
+        interest:
+          type: integer
+          minimum: 1
+          maximum: 3
+          description: Of a mark of interest, its level - 1 not interesting, 2 neutral, 3 interesting
         at:
           type: string
           format: date-time
@@ -5728,18 +5731,19 @@ components:
             Of a graded work: the prediction of a model that had not seen it (the cross-validation's,
             from the fold it was left out of) - how the model would grade it not knowing the user's grade
         interest:
-          type: boolean
+          type: integer
+          minimum: 1
+          maximum: 3
           description: |
-            The user's mark: interesting to read or not; none when not marked. Without a mark, a grade of 4
-            or 5 (of the current version, else of the latest earlier one) says the work was interesting, a
-            grade of 1 that it was not
-        interestChance:
+            The user's mark of interest, its level - 1 not interesting, 2 neutral, 3 interesting, worded by the
+            content type ("standard:type.<id>.interest.<level>"); none when not marked. A grade says nothing of it
+        modelInterest:
           type: number
           format: double
           description: |
-            The chance, 0..1, the model of interest gives the user finds the work interesting; none without
-            the model. The list sorted by the prediction puts the works by the prediction times the chance —
-            1 or 0 for what the user said (the mark, or a grade of 4 or 5, or of 1)
+            Where the model of interest places the work, 0..1 - the not interesting at 0, the interesting at 1, the
+            neutral where the model learnt it; none without the model. The list sorted by the prediction puts the
+            works by the prediction times the interest - 0 or 1 of what the user marked, the neutral at its place
         searchMatch:
           $ref: '#/components/schemas/SearchMatch'
         searchFit:
@@ -6345,10 +6349,10 @@ components:
         prediction:
           $ref: '#/components/schemas/Prediction'
           description: The prediction made now; none without a model
-        interestChance:
+        modelInterest:
           type: number
           format: double
-          description: The chance, 0..1, the model of interest gives the user finds the work interesting; none without the model
+          description: Where the model of interest places the work, 0..1 (ItemSummary.modelInterest); none without the model
         explanation:
           type: array
           description: What moves the prediction, part by part - a facet, the pictures, a text - strongest first, each with every feature in it
@@ -6704,10 +6708,13 @@ components:
 
     InterestRequest:
       type: object
-      required: [interesting]
+      required: [level]
       properties:
-        interesting:
-          type: boolean
+        level:
+          type: integer
+          minimum: 1
+          maximum: 3
+          description: 1 not interesting, 2 neutral, 3 interesting
 
     FacetCorrection:
       type: object
@@ -7451,12 +7458,9 @@ components:
         values:
           type: integer
           description: Of a facet's model, how many values it learnt
-        positives:
-          type: integer
-          description: Of the model of interest, the works marked interesting; the rest of items not
         answers:
           type: object
-          description: Of the models of the pairs, the pairs answered on that they learn from, by the word (SAME, DIFFERENT, TRANSLATION, PARTIAL, SERIES); items is all of them
+          description: Of the models of the pairs, the pairs answered on that they learn from, by the word (SAME, DIFFERENT, TRANSLATION, PARTIAL, SERIES); of the model of interest, the works marked, by the level (1, 2, 3); items is all of them
           additionalProperties:
             type: integer
         tried:
@@ -7491,7 +7495,7 @@ components:
       type: object
       description: >
         What the model's held-out folds say of it - CONCORDANCE: of the pairs of graded works, the share put in the
-        user's order, the higher the better; AUC: of the pairs of a work marked interesting and one not, the same;
+        user's order, the higher the better; AUC: of the pairs of works marked of different levels of interest, the same;
         LOSS: the held-out loss of a facet's values, the lower the better; NDCG: of the lines judged, how well the
         first works found are ordered by what the user said of them, each line by what is learnt of the others, the
         higher the better
@@ -8287,12 +8291,12 @@ components:
           type: number
           format: double
         interest:
-          type: boolean
-          description: The user's mark of interest (ItemSummary.interest)
-        interestChance:
+          type: integer
+          description: The user's level of interest (ItemSummary.interest)
+        modelInterest:
           type: number
           format: double
-          description: The chance of interest by the model (ItemSummary.interestChance)
+          description: Where the model of interest places the work (ItemSummary.modelInterest)
 
     TagsByText:
       type: object
@@ -8960,7 +8964,7 @@ components:
       description: >
         What the chance a pair is one work is multiplied by, of the work the pair was found for (of both, the larger):
         FORMULA - its score by the formula of the list, the predicted grade (not below nought) times the chance of
-        interest; INTEREST - the chance of interest alone; GRADE - the predicted grade alone; CHANCE - nothing, the
+        interest; INTEREST - the interest alone; GRADE - the predicted grade alone; CHANCE - nothing, the
         likeliest pairs first. SIZE - of the pair, not of one work: the mean size of its two works in words, stated by
         their sites or worked out of their characters (of one known, its own; of neither, nought). SERIES - no such
         product: the chance the pair is two works of one series alone, the likeliest first. SERIES_SIZE - the chance
@@ -9242,8 +9246,8 @@ components:
       default: SCORE
       description: >
         The order of the works to confirm a value on, by what the index of the list holds of each, as the list of the
-        works is sorted (ItemSort): SCORE - the prediction times the chance of interest, then the prediction; INTEREST -
-        the chance of interest, then the prediction; GRADE - the prediction, then the chance of interest; UPDATED - the
+        works is sorted (ItemSort): SCORE - the prediction times the interest, then the prediction; INTEREST -
+        the interest, then the prediction; GRADE - the prediction, then the interest; UPDATED - the
         newest update first; ADDED - the newest in the application first
     MarkedWorks:
       type: object

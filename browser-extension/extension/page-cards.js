@@ -8,7 +8,7 @@
   window.__recommend4mePage = window.__recommend4mePage || {};
   const r4m = window.__recommend4mePage;
   if (r4m.started) return;
-  const { api, enc, el, saving, failed, act, scoreBadge } = r4m;
+  const { api, enc, el, saving, failed, act, scoreBadge, INTEREST_LEVELS } = r4m;
 
   let cardsTimer = null;
 
@@ -99,10 +99,9 @@
       grade.title = t("card.grade");
       badge.appendChild(grade);
     }
-    badge.appendChild(cardInterest(badge, k, true, "🤔"));
-    badge.appendChild(cardInterest(badge, k, false, "🥱"));
+    for (const [level, face, word] of INTEREST_LEVELS) badge.appendChild(cardInterest(badge, k, level, face, word));
     // A mark that could not be saved: why, in the badge's title
-    const error = [true, false].map((value) => failed.get(`card|${k.source}/${k.item}|${value}`)).find(Boolean);
+    const error = INTEREST_LEVELS.map(([level]) => failed.get(`card|${k.source}/${k.item}|${level}`)).find(Boolean);
     badge.title = error ? t("card.notSaved", { error }) : "";
     badge.classList.toggle("r4m-pending", waiting);
     badge.classList.remove("r4m-unsaved");
@@ -114,25 +113,25 @@
    * change as any other ([act]): the button busy while its press is at work, the mark shown once the
    * application has kept it, the error in the badge's title.
    */
-  function cardInterest(badge, k, value, icon) {
-    const current = k.interest === value;
-    const word = t(value ? "interest.yesTitle" : "interest.noTitle");
-    const on = `card|${k.source}/${k.item}|${value}`;
+  function cardInterest(badge, k, level, icon, key) {
+    const current = k.interest === level;
+    const word = t(`interest.${key}Title`);
+    const on = `card|${k.source}/${k.item}|${level}`;
     const busy = saving.has(on);
     const b = el("button", `r4m-interest-mark${current ? " r4m-current" : ""}${busy ? " r4m-saving" : ""}`, icon);
     b.type = "button";
     b.disabled = busy;
-    const chance = k.interest == null && k.interestChance != null
-      ? ` ${t("card.interestChance", { percent: Math.round(k.interestChance * 100) })}`
+    const modelled = k.interest == null && k.modelInterest != null
+      ? ` ${t("card.modelInterest", { percent: Math.round(k.modelInterest * 100) })}`
       : "";
-    b.title = current ? t("common.pressAgain", { what: word }) : `${word}${chance}`;
+    b.title = current ? t("common.pressAgain", { what: word }) : `${word}${modelled}`;
     b.addEventListener("click", (e) => {
       e.preventDefault();
       e.stopPropagation();
       const path = `/api/items/${enc(k.source)}/${enc(k.item)}/interest`;
       act(async () => {
-        const s = current ? await api("DELETE", path) : await api("PUT", path, { interesting: value });
-        Object.assign(k, { interest: s.interest, interestChance: s.interestChance });
+        const s = current ? await api("DELETE", path) : await api("PUT", path, { level });
+        Object.assign(k, { interest: s.interest, modelInterest: s.modelInterest });
       }, null, on).then(() => fillBadge(badge, k));
       fillBadge(badge, k);
     });

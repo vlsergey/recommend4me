@@ -49,7 +49,7 @@ class GradesController(
         interestRequest: InterestRequest,
     ): ResponseEntity<ItemSummary> =
         stores.answerOn(source, item) { store, _ ->
-            store.interest.mark(item, interestRequest.interesting, Instant.now())
+            store.interest.mark(item, interestRequest.level, Instant.now())
             workEvents.interestChanged(ItemKey(source, item))
             card(ItemKey(source, item))
         }

@@ -45,25 +45,36 @@ object ListPredictions {
 
     /**
      * The [predicted] of a portion of the items of the [type] set in place in the [index] where they changed as it
-     * keeps them — their grade, their chance of interest, to their digits —, with the other values of their works as
-     * the databases say them ([ListRows.valuesOf]); not committed. Answers the items whose prediction was written.
+     * keeps them — their grade, their interest, to their digits —, with the other values of their works as the
+     * databases say them ([ListRows.valuesOf]); not committed. The works the user marked neutral of interest are
+     * written whatever their prediction, the model placing the neutral at [neutral] — its place moves as it learns.
+     * Answers the items whose prediction was written.
      */
-    fun write(index: ListIndex, type: TypeStore, predicted: List<Pair<ItemKey, Predicted>>): List<ItemKey> {
+    fun write(
+        index: ListIndex,
+        type: TypeStore,
+        predicted: List<Pair<ItemKey, Predicted>>,
+        neutral: Double?,
+    ): List<ItemKey> {
         val changed = ArrayList<ItemKey>()
         predicted.groupBy({ it.first.source }, { it.first.id to it.second }).forEach { (source, made) ->
             val s = type.source(source) ?: return@forEach
             val kept = index.written { of(it, source, made.map { m -> m.first }) }
-            val other = made.filter { (id, p) -> kept[id]?.let(::kept) != kept(p) }.toMap()
+            val marks = s.interest.ofItems(made.map { it.first })
+            val other =
+                made
+                    .filter { (id, p) -> kept[id]?.let(::kept) != kept(p) || marks[id]?.level == Interest.NEUTRAL }
+                    .toMap()
             if (other.isEmpty()) return@forEach
-            index.setValues(ListRows.valuesOf(s, other).mapKeys { (id, _) -> ItemKey(source, id) })
+            index.setValues(ListRows.valuesOf(s, other, marks, neutral).mapKeys { (id, _) -> ItemKey(source, id) })
             other.keys.forEach { changed += ItemKey(source, it) }
         }
         return changed
     }
 
     /**
-     * Every prediction of the [type] gone from the [index] — of no model of the grades any more —, the chance of
-     * interest of a work the user marked left as the mark says it; not committed.
+     * Every prediction of the [type] gone from the [index] — of no model of the grades any more —, the interest of a
+     * work the user marked left as the mark says it, a neutral of none with no model; not committed.
      */
     fun forget(index: ListIndex, type: TypeStore) {
         type.sources.forEach { s ->
@@ -77,7 +88,7 @@ object ListPredictions {
                         RowValues(
                             graded = id in graded,
                             prediction = null,
-                            interest = Interest.chance(mark.interesting, null),
+                            interest = Interest.of(mark.level, null, null),
                             expected = null,
                             marked = true,
                         )
@@ -98,7 +109,7 @@ object ListPredictions {
         out[ItemKey.parse(r.value1()!!).id] = Predicted(r.value2()!!, r.value3())
     }
 
-    /** The prediction as the index keeps it: its grade and its chance of interest, to their digits. */
+    /** The prediction as the index keeps it: its grade and its interest, to their digits. */
     private fun kept(p: Predicted) = ListDocuments.kept(p.score) to ListDocuments.kept(p.interest)
 
     /** The rows streamed at a time: memory, not meaning. */

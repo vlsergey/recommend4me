@@ -73,7 +73,7 @@ class ItemModelsReader(
         val matches = ItemMatches(stores, type, key)
         return ItemPrediction(
             prediction = predicted?.let { Prediction(it.score) },
-            interestChance = predicted?.interest,
+            modelInterest = predicted?.interest,
             explanation = model.explanation.map { it.toApi() },
             reviews = reviewsShown(store, key, model),
             pictures = picturesShown(store, key, model, plugins.imageEncoder()?.id),

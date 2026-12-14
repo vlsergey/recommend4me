@@ -249,20 +249,26 @@ object CrossValidation {
 }
 
 /**
- * A scorer's score of a work on 0..10: standardised as on the training rows ([mean], [sd]), then placed by the [ladder]
- * — the lowest grade's centre is 0, the highest's 10. Works beyond the extreme grades go beyond 0..10: the order among
- * the very best is kept, and a work past 10 is one the model is surer of than of a typical work of the highest grade.
+ * A scorer's score of a work on 0..[top] — the grades' 0..10, the interest's 0..1: standardised as on the training rows
+ * ([mean], [sd]), then placed by the [ladder] — the lowest step's centre is 0, the highest's [top]. Works beyond the
+ * extreme steps go beyond 0..[top]: the order among the very best is kept, and a work past [top] is one the model is
+ * surer of than of a typical work of the highest step.
  */
-class Scale(val mean: Double, val sd: Double, val ladder: Map<Int, Double>) {
+class Scale(
+    val mean: Double,
+    val sd: Double,
+    val ladder: Map<Int, Double>,
+    private val top: Double = Grades.MAX_SCORE,
+) {
     private val low = ladder.values.minOrNull() ?: -1.0
     private val high = ladder.values.maxOrNull() ?: 1.0
     private val span = if (high > low) high - low else 1.0
 
     fun score(raw: Double): Double = ofStandard((raw - mean) / sd)
 
-    /** A score already standardised — as the cross-validation gives a fold's works — on 0..10. */
-    fun ofStandard(z: Double): Double = Grades.MAX_SCORE * (z - low) / span
+    /** A score already standardised — as the cross-validation gives a fold's works — on 0..[top]. */
+    fun ofStandard(z: Double): Double = top * (z - low) / span
 
-    /** Where every grade stands on 0..10. */
-    fun grades(): Map<Int, Double> = ladder.mapValues { Grades.MAX_SCORE * (it.value - low) / span }
+    /** Where every step stands on 0..[top]. */
+    fun grades(): Map<Int, Double> = ladder.mapValues { top * (it.value - low) / span }
 }

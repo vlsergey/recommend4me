@@ -4,6 +4,7 @@ import io.cucumber.datatable.DataTable
 import io.cucumber.java.en.Then
 import io.github.vlsergey.recommend4me.api.model.HistoryEntry
 import io.github.vlsergey.recommend4me.history.HistoryController
+import io.github.vlsergey.recommend4me.scenario.item.InterestWords
 import io.github.vlsergey.recommend4me.source.Stores
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
@@ -37,7 +38,7 @@ class HistorySteps(private val stores: Stores, private val history: HistoryContr
 
     private fun markOf(entry: HistoryEntry) =
         when (entry.kind) {
-            HistoryEntry.Kind.INTEREST -> if (entry.interesting == true) "interesting" else "not interesting"
+            HistoryEntry.Kind.INTEREST -> InterestWords.wordOf(entry.interest, "none")
             HistoryEntry.Kind.GRADE -> "graded ${entry.grade}"
         }
 }

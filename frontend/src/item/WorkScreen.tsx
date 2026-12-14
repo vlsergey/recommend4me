@@ -235,9 +235,10 @@ export function WorkScreen({
           {/* Keyed by the work: a press at work on one is not shown on the next the screen moves to */}
           <InterestButtons
             key={`interest:${summary.source}/${summary.item}`}
+            type={type.id}
             summary={{ ...shown, grade: graded.grade, previousGrade: graded.previousGrade }}
-            onMark={(interesting) =>
-              interest.mutateAsync({ summary: { ...shown, grade: graded.grade, previousGrade: graded.previousGrade }, interesting, undo: false }).catch(() => undefined)
+            onMark={(level) =>
+              interest.mutateAsync({ summary: { ...shown, grade: graded.grade, previousGrade: graded.previousGrade }, level, undo: false }).catch(() => undefined)
             }
             labels
           />

@@ -32,7 +32,7 @@ export type ItemViewProps = {
   onOpen: (index: number) => void;
   onSelect: (index: number) => void;
   onRate: (summary: ItemSummary, grade: Grade | null) => unknown;
-  onInterest: (summary: ItemSummary, interesting: boolean | null) => Promise<unknown>;
+  onInterest: (summary: ItemSummary, level: number | null) => Promise<unknown>;
   /** Found by a search: the user's word on whether it answers the line. */
   onJudge?: (summary: ItemSummary, fit: SearchFit | null) => Promise<unknown>;
 };
@@ -80,7 +80,7 @@ export const ItemCard = memo(
         {/* Of a card whose facets are not read yet ([CardPart]), none yet */}
         <FacetBadges facets={cardFacets(type, summary)} limit={SHOWN_FACET_VALUES} />
 
-        <InterestButtons summary={summary} onMark={(interesting) => onInterest(summary, interesting)} className="mt-auto" />
+        <InterestButtons type={type.id} summary={summary} onMark={(level) => onInterest(summary, level)} className="mt-auto" />
         <RatingButtons
           type={type}
           scale={scale}

@@ -42,10 +42,6 @@ internal class Prepared(
     companion object {
         private const val MIN_RATINGS = 3
 
-        /** A work of interest and one not, as grades of the model of interest: only their order matters. */
-        const val INTERESTING = 2
-        private const val NOT_INTERESTING = 1
-
         /**
          * The rows of the user's grades, a row a grade, each with the grade of an earlier version before it; null when
          * there are too few grades to train on.
@@ -76,15 +72,15 @@ internal class Prepared(
                 TypedRating(
                     item.key,
                     item.version,
-                    if (mark.interesting) INTERESTING else NOT_INTERESTING,
+                    mark.level,
                     mark.markedAt,
                 )
             }
 
         /**
-         * The rows of [used] — the user's grades, or the works labelled interesting or not as grades [INTERESTING] and
-         * [NOT_INTERESTING] — each with the grade of an earlier version [previousOf] gives it. A work is one row
-         * however many sites have it ([Catalogue]).
+         * The rows of [used] — the user's grades, or the works' levels of interest as grades of the model of interest,
+         * only their order mattering — each with the grade of an earlier version [previousOf] gives it. A work is one
+         * row however many sites have it ([Catalogue]).
          */
         private fun of(
             catalogue: Catalogue,

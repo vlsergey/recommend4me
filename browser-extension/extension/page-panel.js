@@ -265,34 +265,44 @@
   }
 
   /**
-   * Whether the work is interesting to read at all, beside how good it is: the user's mark; without
-   * one, the chance the model gives it. A grade says nothing of it, as in the application.
+   * The levels of interest as they stand, the application's numbers: interesting, neutral in the
+   * middle, not interesting — each with its face and the key of its words.
+   */
+  const INTEREST_LEVELS = [[3, "🤔", "interesting"], [2, "😐", "neutral"], [1, "🥱", "dull"]];
+
+  /**
+   * Whether the work is interesting at all, beside how good it is: the user's level of three —
+   * interesting, neutral in the middle, not interesting —, its hint worded by the content type (a book
+   * is read, a game played); without one, where the model places the work, 0 not interesting, 1
+   * interesting. A grade says nothing of it, as in the application.
    */
   function interest(item) {
     const s = item.summary;
     const line = el("r4m-line", "r4m-interest");
     line.appendChild(el("span", null, `${t("interest.title")} `));
     // Not thumbs: a thumb says liked or not, and interest is another thing
-    [[true, `🤔 ${t("interest.yes")}`], [false, `🥱 ${t("interest.no")}`]].forEach(([value, label]) => {
-      const current = s.interest === value;
-      line.appendChild(ownButton(
-        label,
+    INTEREST_LEVELS.forEach(([level, face, word]) => {
+      const current = s.interest === level;
+      const button = ownButton(
+        `${face} ${t(`interest.${word}`)}`,
         current ? t("common.pressAgainAlone") : null,
         () => current
           ? api("DELETE", `/api/items/${enc(s.source)}/${enc(s.item)}/interest`)
-          : api("PUT", `/api/items/${enc(s.source)}/${enc(s.item)}/interest`, { interesting: value }),
+          : api("PUT", `/api/items/${enc(s.source)}/${enc(s.item)}/interest`, { level }),
         `r4m-mark${current ? " r4m-current" : ""}`,
         (shown) => {
-          shown.summary.interest = current ? null : value;
+          shown.summary.interest = current ? null : level;
         },
-        `interest|${value}`,
-      ));
+        `interest|${level}`,
+      );
+      if (!current) button.title = said(`standard:type.${r4m.view.type}.interestHint.${level}`);
+      line.appendChild(button);
     });
-    if (s.interest == null && s.interestChance != null) {
-      line.appendChild(el("span", "r4m-muted", ` ${t("interest.byModel", { percent: Math.round(s.interestChance * 100) })}`));
+    if (s.interest == null && s.modelInterest != null) {
+      line.appendChild(el("span", "r4m-muted", ` ${t("interest.byModel", { percent: Math.round(s.modelInterest * 100) })}`));
     }
-    return withFailures(line, ["interest|true", "interest|false"]);
+    return withFailures(line, INTEREST_LEVELS.map(([level]) => `interest|${level}`));
   }
 
-  Object.assign(r4m, { readExplanation, explainNew, scoreClass, shownScore, scoreBadge, panel });
+  Object.assign(r4m, { readExplanation, explainNew, scoreClass, shownScore, scoreBadge, panel, INTEREST_LEVELS });
 })();

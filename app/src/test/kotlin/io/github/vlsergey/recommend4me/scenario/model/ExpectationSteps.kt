@@ -41,8 +41,8 @@ class ExpectationSteps(
             val told =
                 when {
                     fact == "grade expected" -> some(items.getItemPrediction(source, id).body!!.prediction != null)
-                    fact == "chance of interest" ->
-                        some(items.getItemPrediction(source, id).body!!.interestChance != null)
+                    fact == "interest by the model" ->
+                        some(items.getItemPrediction(source, id).body!!.modelInterest != null)
                     fact == "explained" -> explained(source, id)
                     fact.startsWith(PART) -> part(source, id, fact.removePrefix(PART))
                     fact == "on its site's page" -> onPage(source, id)

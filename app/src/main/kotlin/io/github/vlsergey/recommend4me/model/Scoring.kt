@@ -12,7 +12,7 @@ import io.github.vlsergey.recommend4me.worklist.ListPredictions
 import org.springframework.stereotype.Component
 
 /**
- * THE SCORE OF EVERY ITEM BY THE CURRENT MODELS — of 0..10 by the model of the grades, the chance of interest by the
+ * THE SCORE OF EVERY ITEM BY THE CURRENT MODELS — of 0..10 by the model of the grades, the interest of 0..1 by the
  * model of interest — of a work, written to every item of it; and the input of one work as the model reads it now.
  */
 @Component
@@ -32,7 +32,8 @@ class Scoring(
      */
     fun score(catalogue: Catalogue, model: TrainedModel, interest: TrainedInterest?): PortionScored {
         val predicted = scored(catalogue, model, interest)
-        val written = ListPredictions.write(indexes.of(catalogue.type.id), catalogue.type, predicted)
+        val written =
+            ListPredictions.write(indexes.of(catalogue.type.id), catalogue.type, predicted, interest?.meta?.neutral())
         return PortionScored(predicted.size, written.size)
     }
 
@@ -53,11 +54,11 @@ class Scoring(
                     CatalogueReader.inputOf(it, vectors.getValue(it.key), previousForCurrent[it.key])
                 }
                 val raw = model.scores(model.layout.matrix(inputs))
-                val chances = interest?.chances(inputs)
+                val interests = interest?.interests(inputs)
                 // Of a work, every item of it: each shows the work's
                 chunk.indices
                     .flatMap { i ->
-                        val prediction = Predicted(model.scale.score(raw[i].toDouble()), chances?.get(i))
+                        val prediction = Predicted(model.scale.score(raw[i].toDouble()), interests?.get(i))
                         catalogue.works.members(chunk[i].key).map { it to prediction }
                     }
                     .stream()
@@ -78,7 +79,7 @@ class Scoring(
         val model = kept.load(type)
         val input =
             model?.let { inputOf(type, key, likenesses.stored(type), it.meta.languages(), read) } ?: return emptyMap()
-        val prediction = Predicted(model.score(input), kept.loadInterest(type)?.chances(listOf(input))?.single())
+        val prediction = Predicted(model.score(input), kept.loadInterest(type)?.interests(listOf(input))?.single())
         val members = read?.members ?: works.ofKeys(type, listOf(key)).members(key)
         return members.associateWith { prediction }
     }

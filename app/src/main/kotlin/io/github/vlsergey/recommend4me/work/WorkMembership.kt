@@ -53,7 +53,7 @@ class WorkMembership(
                 val marks = tx.selectFrom(i).where(i.WORK.`in`(from, into)).fetch()
                 marks
                     .maxByOrNull { it.markedAt!! }
-                    ?.let { newest -> putInterest(tx, into, newest.interesting!!, newest.markedAt!!) }
+                    ?.let { newest -> putInterest(tx, into, newest.level!!, newest.markedAt!!) }
                 giveWord(tx, from, into, newestOnly = true)
                 keepOneOfSingle(tx, into, single)
                 SeriesGroups.merged(tx, from, into)
@@ -187,7 +187,7 @@ class WorkMembership(
                     giveGrade(tx, id, key, current)
                     members(tx, old).firstOrNull()?.let { giveGrade(tx, old, it, current) }
                 }
-                if (mark != null) putInterest(tx, id, mark.interesting!!, mark.markedAt!!)
+                if (mark != null) putInterest(tx, id, mark.level!!, mark.markedAt!!)
                 giveWord(tx, old, id, newestOnly = false)
                 WorkChanges.changed(tx, listOf(old, id), WorkDatum.WORK_ITEMS, now)
                 id
@@ -289,14 +289,14 @@ class WorkMembership(
         }
     }
 
-    private fun putInterest(tx: DSLContext, work: Long, interesting: Boolean, at: Instant) {
+    private fun putInterest(tx: DSLContext, work: Long, level: Short, at: Instant) {
         val i = WORK_INTEREST
         tx.insertInto(i)
             .set(i.WORK, work)
-            .set(i.INTERESTING, interesting)
+            .set(i.LEVEL, level)
             .set(i.MARKED_AT, at)
             .onDuplicateKeyUpdate()
-            .set(i.INTERESTING, interesting)
+            .set(i.LEVEL, level)
             .set(i.MARKED_AT, at)
             .execute()
     }

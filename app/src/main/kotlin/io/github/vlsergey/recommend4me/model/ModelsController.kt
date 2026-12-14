@@ -106,8 +106,8 @@ class ModelsController(
                 quality =
                     meta?.metrics?.let { ModelQuality(ModelQuality.Measure.AUC, it.concordance, it.concordanceSe) },
                 settings = meta?.let { mapOf(PARAMETER to it.parameter.toString()) }.orEmpty(),
-                items = meta?.let { it.interesting + it.notInteresting },
-                positives = meta?.interesting,
+                items = meta?.levels?.values?.sum(),
+                answers = meta?.levels.orEmpty().mapKeys { it.key.toString() },
                 tried = meta?.candidates.orEmpty().map(::trial),
                 running = summary.training,
                 autoChanges = counted?.changes ?: 0,

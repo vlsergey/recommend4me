@@ -136,7 +136,7 @@ class ItemCards(
                 updatedAt = glance.updated.atOffset(ZoneOffset.UTC),
                 numbers = glance.numbers.mapNotNull { (id, value) -> byId[id]?.let { it to value } }.toMap(),
                 prediction = glance.prediction?.let(::Prediction),
-                interestChance = glance.interest,
+                modelInterest = glance.interest,
                 searchMatch = matches[key]?.let { searchMatch(it, places[key] ?: TextPlace()) },
                 searchFit = judged[key]?.let { ApiSearchFit.valueOf(it.name) },
                 partial = CardPart.SITES,
@@ -348,8 +348,8 @@ class ItemCards(
                 previousGradeVersion = g?.previousVersion,
                 prediction = predicted[id]?.let { Prediction(it.score) },
                 heldOut = heldOut[id]?.let { Prediction(it) },
-                interest = interest[id]?.interesting,
-                interestChance = predicted[id]?.interest,
+                interest = interest[id]?.level,
+                modelInterest = predicted[id]?.interest,
                 signals = signals[id]?.takeIf { it.isNotEmpty() },
             )
         }

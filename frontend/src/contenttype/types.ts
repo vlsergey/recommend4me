@@ -40,6 +40,11 @@ export function gradeLabel(typeId: string, grade: Grade): string {
   return label(`standard:type.${typeId}.grade.${grade}`);
 }
 
+/** What a level of interest says, as the content type words it: a book is read, a game played. */
+export function interestHint(typeId: string, level: number): string {
+  return label(`standard:type.${typeId}.interestHint.${level}`);
+}
+
 /**
  * The namespaces of the plugins whose words the content types are shown with: their sources', and
  * the catalogue of universes of a type that has them.

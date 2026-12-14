@@ -245,7 +245,7 @@ class PagesController(
                         previousGrade = s.previousGrade,
                         prediction = s.prediction?.score,
                         interest = s.interest,
-                        interestChance = s.interestChance,
+                        modelInterest = s.modelInterest,
                     )
                 }
             }

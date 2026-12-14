@@ -132,10 +132,10 @@ Feature: A site's pages captured become its works, graded, answered on, filtered
     And the user marks the work "w3" of "test" interesting
     And the user links the work "w2" of "test" to the work "w3" of "test"
     Then the work "w2" of "test" shows:
-      | interest | yes |
+      | interest | interesting |
     When the user marks the work "w2" of "test" not interesting
     Then the work "w3" of "test" shows:
-      | interest | no |
+      | interest | not interesting |
     When the user takes back the mark of interest of the work "w3" of "test"
     Then the work "w2" of "test" shows:
       | interest | none |

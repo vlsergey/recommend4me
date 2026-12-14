@@ -125,10 +125,12 @@ class ModelFitting(
         )
 
     /**
-     * THE MODEL OF INTEREST: the type's scorer learns to put the works the user found interesting above the ones not,
-     * on the same features as the grades, its parameter chosen by the same cross-validation over works; Platt's scaling
-     * of the out-of-fold scores makes its score a chance. None — and no chances — while there are too few works of
-     * either kind for folds.
+     * THE MODEL OF INTEREST: the type's scorer learns of pairs to put the works the user marked of a higher level of
+     * interest above those of a lower one, as the model of the grades does of the grades (owner, 2026-12-14: "the
+     * comparison, as of the grade, made by comparing pairs"), the items of one work held equal; on the same features as
+     * the grades, its parameter chosen by the same cross-validation over works. The out-of-fold scores of every level
+     * place the scores on the interest of 0..1 ([InterestMeta.ladder]). None — and no interest — while there are too
+     * few works for folds.
      */
     fun interest(catalogue: Catalogue): TrainedInterest? {
         val began = System.currentTimeMillis()
@@ -140,18 +142,16 @@ class ModelFitting(
                 ?.let { CrossValidation.measureAll(it.task, scorer, it.xFor) }
                 .orEmpty()
         val chosen = CrossValidation.choose(measured)
-        val positive = p?.let { BooleanArray(it.grades.size) { i -> it.grades[i] == Prepared.INTERESTING } }
-        val calibration = chosen?.let { Calibration.fit(it.scores, positive!!) }
-        return if (p == null || chosen == null || calibration == null) {
-            log.info("{}: too few works marked of interest for folds: no chances of interest", type.id)
+        return if (p == null || chosen == null) {
+            log.info("{}: too few works marked of interest for folds: no interest by the model", type.id)
             type.models.forgetInterest()
             null
-        } else interest(catalogue, scorer, p, chosen, measured, calibration, positive!!, began)
+        } else interest(catalogue, scorer, p, chosen, measured, began)
     }
 
     /**
      * The model of interest fitted by [scorer] on the rows [p] with the [chosen] parameter of those [measured], its
-     * score made a chance by the [calibration]; kept.
+     * scores placed by the ladder of the levels of the [chosen]'s out-of-fold scores; kept.
      */
     private fun interest(
         catalogue: Catalogue,
@@ -159,13 +159,12 @@ class ModelFitting(
         p: Prepared,
         chosen: RankingCandidate,
         measured: List<RankingCandidate>,
-        calibration: Calibration,
-        positive: BooleanArray,
         began: Long,
     ): TrainedInterest {
         val type = catalogue.type
         val fitted = scorer.fit(p.task, p.everyRow, chosen.parameter)
         val (mean, sd) = CrossValidation.standardisation(fitted.scores(p.x, p.grades.size).map { it.toDouble() })
+        val levels = p.grades.groupBy { it }.mapValues { it.value.size }.toSortedMap()
         val meta =
             InterestMeta(
                 scorer = scorer.id,
@@ -176,20 +175,18 @@ class ModelFitting(
                 numbers = p.numbers,
                 scoreMean = mean,
                 scoreSd = sd,
-                calibration = calibration,
+                ladder = CrossValidation.ladder(p.grades, chosen.scores),
                 trainedAtMillis = System.currentTimeMillis(),
-                interesting = positive.count { it },
-                notInteresting = positive.count { !it },
+                levels = levels,
                 metrics = chosen.metrics,
                 candidates = measured.map { it.result() },
                 trainMillis = System.currentTimeMillis() - began,
                 languageTops = catalogue.languages.packed(),
             )
         log.info(
-            "{}: the model of interest learnt {} interesting and {} not, out-of-fold AUC {}, parameter {}",
+            "{}: the model of interest learnt the levels {}, out-of-fold concordance {}, parameter {}",
             type.id,
-            meta.interesting,
-            meta.notInteresting,
+            levels,
             "%.3f".format(chosen.metrics.concordance),
             chosen.parameter,
         )

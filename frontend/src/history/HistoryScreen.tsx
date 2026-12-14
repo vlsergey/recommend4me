@@ -68,7 +68,8 @@ function What({ entry: e }: { entry: HistoryEntry }) {
       </span>
     );
   }
-  return <span className="w-40 shrink-0">{e.interesting ? `🤔 ${t("History.interesting")}` : `🥱 ${t("History.dull")}`}</span>;
+  const shown = e.interest === 3 ? `🤔 ${t("History.interesting")}` : e.interest === 2 ? `😐 ${t("History.neutral")}` : `🥱 ${t("History.dull")}`;
+  return <span className="w-40 shrink-0">{shown}</span>;
 }
 
 /** The type and the site of the work. */
