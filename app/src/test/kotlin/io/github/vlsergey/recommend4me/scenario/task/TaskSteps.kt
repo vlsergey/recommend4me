@@ -56,6 +56,20 @@ class TaskSteps(
         rows.asMaps().forEach { listed(listed, it) }
     }
 
+    /**
+     * The graph of the kinds on the page of the background works tells the [kind] done for the content [type], with how
+     * long its last run of it worked: when it began and when it ended, the end not before the beginning.
+     */
+    @Then("the graph of the background works tells {string} of {string} done, with how long it worked")
+    fun graphTellsDone(kind: String, type: String) {
+        val what = TaskKind.forValue(kind)
+        val last = tasks.listTasks().body!!.lastRuns.filter { it.what == what && it.type == type }
+        assertEquals(1, last.size, "$last")
+        val run = last.single()
+        assertEquals(QueuedTask.State.FINISHED, run.state, "$run")
+        assertTrue(run.ended?.isBefore(run.since) == false, "$run")
+    }
+
     /** No work of the [kind] of the [type] listed by the page as one to be done — planned or waiting —: done. */
     @Then("the page of the background works lists no work {string} of {string} to be done")
     fun noneToBeDone(kind: String, type: String) {

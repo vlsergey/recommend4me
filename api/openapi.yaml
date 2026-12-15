@@ -7126,7 +7126,7 @@ components:
     TaskQueue:
       type: object
       description: The queue of the background works, and whether the user paused them
-      required: [paused, works]
+      required: [paused, works, lastRuns]
       properties:
         paused:
           type: boolean
@@ -7138,6 +7138,13 @@ components:
           description: >
             The works as a timeline: done, the oldest first; then running, waiting in their order, planned by when
             they are due
+          items:
+            $ref: '#/components/schemas/QueuedTask'
+        lastRuns:
+          type: array
+          description: >
+            Of every kind of work, its last run for every content type and site it ran for: how long it last worked
+            of each, as the graph of the kinds tells it
           items:
             $ref: '#/components/schemas/QueuedTask'
     TaskPause:

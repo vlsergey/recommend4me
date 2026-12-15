@@ -39,7 +39,8 @@ class TasksController(
         val running = listOfNotNull(tasks.running).map { it.toApi(QueuedTask.State.RUNNING) }
         val waiting = tasks.waiting.map { it.toApi(QueuedTask.State.WAITING) }
         val planned = tasks.planned.map { it.toApi() }
-        return ResponseEntity.ok(TaskQueue(pause.paused, finished + running + waiting + planned))
+        val last = records.lastOfEach().map { it.toApi() }
+        return ResponseEntity.ok(TaskQueue(pause.paused, finished + running + waiting + planned, last))
     }
 
     override fun pauseTasks(taskPause: TaskPause): ResponseEntity<TaskPause> {

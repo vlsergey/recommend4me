@@ -47,7 +47,8 @@ export function formatTimeShort(iso: string | undefined): string {
   const at = new Date(iso);
   if (at.toDateString() === new Date().toDateString())
     return at.toLocaleTimeString(intlTag(), { hour: "2-digit", minute: "2-digit", second: "2-digit" });
-  return at.toLocaleString(intlTag(), { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
+  const day = at.toLocaleDateString(intlTag(), { day: "2-digit", month: "2-digit" });
+  return `${day} ${at.toLocaleTimeString(intlTag(), { hour: "2-digit", minute: "2-digit" })}`;
 }
 
 /** How long ago something happened: "3 hours ago", "yesterday". */

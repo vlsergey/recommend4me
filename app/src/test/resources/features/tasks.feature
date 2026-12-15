@@ -15,6 +15,7 @@ Feature: The queue of the background works
     Then the page of the background works shows:
       | work           | of     | state |
       | writeListIndex | penned | done  |
+    And the graph of the background works tells "writeListIndex" of "penned" done, with how long it worked
 
   Scenario: The search learnt anew at the user's asking is planned at once, then done
     When the user has the search of "penned" learn anew

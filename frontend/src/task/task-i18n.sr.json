@@ -65,6 +65,8 @@
   "TaskGraph.alone": "Nisu povezana s drugima",
   "TaskGraph.done": "sve urađeno",
   "TaskGraph.hint": "Svako računanje je pravougaonik, strelica — računanja koja može da pokrene, po kodu aplikacije; strelica koju ponavlja duži put se ne crta. Pravougaonici stoje u mestu dok se red osvežava, pa se vidi kako vreme ažurnosti raste. Pun naziv, stanje i sve što računanje može da pokrene su u opisu pri prelasku mišem.",
+  "TaskGraph.lastRun": "poslednje pokretanje radilo je {{span}}, završeno {{time}}",
+  "TaskGraph.lastRunFailed": "poslednje pokretanje radilo je {{span}} i završilo se greškom {{time}}",
   "TaskGraph.leadsTo": "može da pokrene: {{kinds}}",
   "TaskGraph.running": "računa se {{span}}",
   "TaskGraph.title": "Veze računanja",

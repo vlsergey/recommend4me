@@ -23,6 +23,12 @@ interface TaskRuns {
     /** The last run of the [work], read by its own keys; none of a work never run, or of a kind no longer done. */
     fun lastRun(work: Task<*>): FinishedTask?
 
+    /**
+     * Of every kind of work, its last run for every content type and site it ran for — of any facet or item of them —:
+     * what the graph of the kinds tells of each; a kind never run, or no longer done, of none.
+     */
+    fun lastOfEach(): List<FinishedTask>
+
     /** How long a work of the [work]'s kind is expected to take: the mean of its last runs not given up; or none. */
     fun expected(work: Task<*>): Long?
 }
@@ -71,6 +77,21 @@ internal class TaskRunRepository(private val db: DSLContext) : TaskRuns {
             .limit(1)
             .fetchOne()
             ?.let(::finished)
+
+    override fun lastOfEach(): List<FinishedTask> {
+        // Of a kind, a type and a site, the run no other of them ended after: the table holds the last runs alone
+        val newer = TASK_RUN.`as`("newer")
+        val later = newer.ENDED.gt(TASK_RUN.ENDED).or(newer.ENDED.eq(TASK_RUN.ENDED).and(newer.ID.gt(TASK_RUN.ID)))
+        val same =
+            newer.WHAT.eq(TASK_RUN.WHAT)
+                .and(newer.TYPE_ID.isNotDistinctFrom(TASK_RUN.TYPE_ID))
+                .and(newer.SOURCE_ID.isNotDistinctFrom(TASK_RUN.SOURCE_ID))
+        return db.selectFrom(TASK_RUN)
+            .whereNotExists(db.selectOne().from(newer).where(same, later))
+            .orderBy(TASK_RUN.WHAT, TASK_RUN.TYPE_ID, TASK_RUN.SOURCE_ID)
+            .fetch()
+            .mapNotNull(::finished)
+    }
 
     override fun expected(work: Task<*>): Long? {
         val last =

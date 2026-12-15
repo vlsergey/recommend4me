@@ -65,6 +65,8 @@
   "TaskGraph.alone": "Joined to no other",
   "TaskGraph.done": "all done",
   "TaskGraph.hint": "Every computation is a box, an arrow the computations it may start, as the application's code makes them; an arrow a longer way repeats is not drawn. The boxes stand still while the queue is read again, so a time of being current is seen growing. The whole name, the state and everything a computation may start are in the hint on hover.",
+  "TaskGraph.lastRun": "the last run worked {{span}}, ended {{time}}",
+  "TaskGraph.lastRunFailed": "the last run worked {{span}} and failed {{time}}",
   "TaskGraph.leadsTo": "may start: {{kinds}}",
   "TaskGraph.running": "running {{span}}",
   "TaskGraph.title": "How the computations lead to one another",

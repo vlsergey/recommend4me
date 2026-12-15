@@ -260,6 +260,10 @@ The page of the background works draws every kind of computation as a box and wh
 (`task/TaskGraph.tsx`; owner, 2026-12-15): the graph is of the code (`task-graph.json`, `TaskGraphTest`), laid out of
 its arrows alone (`task/taskGraphLayout.ts`) — a kind's column by the way of arrows into it, its row by its
 neighbours —, never of the queue's data, so a box stays where it stands as the queue is read again and a time of being
-current is seen growing in it. The boxes are of one size: a name cut to two lines, the state, the time short
-(`formatTimeShort`); the whole name, the state and every kind a box may start in its hint. An arrow a longer way repeats
-is not drawn.
+current is seen growing in it. A box is as wide as every other: its name cut to two lines, then of every content
+type the kind runs for, by the type's mark, its state — running and how long, waiting, done and how long its last run
+worked — and as of when it is current, the time short (`formatTimeShort`); of every site of a type a line of its own
+where the sites differ (owner, 2026-12-15: "for different types show their own time … if the time differs for
+different sources, show that too"). A box is as high as its lines, known of the data and never measured, its row as its
+highest box, the arrows drawn by those heights. The whole name, every run and every kind a box may start in its hint.
+An arrow a longer way repeats is not drawn.
