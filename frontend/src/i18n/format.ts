@@ -38,6 +38,18 @@ export function formatTime(iso: string | undefined): string {
   return at.toDateString() === new Date().toDateString() ? time : `${formatDay(iso)} ${time}`;
 }
 
+/**
+ * A moment in short, for a place of a few letters: the time of day to the second, of another day than today its day
+ * and month and the time to the minute — 20:41:05, 14.12 20:41.
+ */
+export function formatTimeShort(iso: string | undefined): string {
+  if (!iso) return "";
+  const at = new Date(iso);
+  if (at.toDateString() === new Date().toDateString())
+    return at.toLocaleTimeString(intlTag(), { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+  return at.toLocaleString(intlTag(), { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
+}
+
 /** How long ago something happened: "3 hours ago", "yesterday". */
 export function ago(iso: string): string {
   const relative = new Intl.RelativeTimeFormat(intlTag(), { numeric: "auto" });

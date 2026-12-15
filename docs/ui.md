@@ -253,3 +253,13 @@ A moment shown by its time of day alone is read as today's: one of yesterday loo
 2026-12-15, of "current as of" on the page of the background works). A time of another day than today is written with
 its date before it (`i18n/format.ts` `formatTime`) — wherever a moment is shown so: when a work of the background began
 and ended, as of when a stage is current, when the card was lost.
+
+## 21. The graph of the computations stands still
+
+The page of the background works draws every kind of computation as a box and what it may start as arrows
+(`task/TaskGraph.tsx`; owner, 2026-12-15): the graph is of the code (`task-graph.json`, `TaskGraphTest`), laid out of
+its arrows alone (`task/taskGraphLayout.ts`) — a kind's column by the way of arrows into it, its row by its
+neighbours —, never of the queue's data, so a box stays where it stands as the queue is read again and a time of being
+current is seen growing in it. The boxes are of one size: a name cut to two lines, the state, the time short
+(`formatTimeShort`); the whole name, the state and every kind a box may start in its hint. An arrow a longer way repeats
+is not drawn.

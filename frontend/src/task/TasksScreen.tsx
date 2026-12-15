@@ -1,3 +1,4 @@
+import { TaskGraph } from "./TaskGraph";
 import { TaskQueue } from "./TaskQueue";
 
 /**
@@ -9,6 +10,7 @@ import { TaskQueue } from "./TaskQueue";
 export function TasksScreen() {
   return (
     <main className="mx-auto flex max-w-6xl flex-col gap-6 px-4 py-6">
+      <TaskGraph />
       <TaskQueue />
     </main>
   );

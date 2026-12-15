@@ -272,7 +272,10 @@ procedure that generates the diagram by the code of the service: which outer eve
 inner events, and to the planning of which background works"). `EventFlowDocsTest` reads the compiled
 application and the plugins' API (`flow/CodeRead`, `flow/EventFlow`) and writes the document anew
 when the flow changed — commit it with the change: a new arrow is a change of behaviour, seen in the
-diff. The code is written so the flow can be read of it:
+diff. Of the same flow `TaskGraphTest` writes the graph of the kinds of the works the page of the background works
+draws (`frontend/src/task/task-graph.json`: what every kind may lead to, through any events; owner, 2026-12-15: "build
+it of the code") and fails by a kind leading back to itself — commit it with the change too. The code is written so the
+flow can be read of it:
 - an event is an object of a class some `@EventListener` listens to, made where it is told;
 - a work is planned by `Tasks.plan` or run by `Tasks.run`, its `TaskKind` named in the method
   that plans it — directly, in a field of a `Task` or a `TaskKind`, or by a method giving one — its

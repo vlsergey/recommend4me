@@ -22,6 +22,15 @@ export function useTasksRefresh(): [number, (ms: number) => void] {
   return useRefresh("tasks.refresh", EVERY_MS);
 }
 
+/** The queue of the computations, read again as often as the user chose: of the list and of the graph of its kinds alike. */
+export function useTaskQueue(every: number) {
+  return useQuery({
+    queryKey: ["tasks"],
+    queryFn: async () => unwrap(await api.GET("/api/tasks")),
+    refetchInterval: every || false,
+  });
+}
+
 /**
  * THE QUEUE OF THE COMPUTATIONS, as a timeline: the last works done with how long each took, the one
  * computing now with when it began and when it is expected to end, those waiting their turn and
@@ -33,11 +42,7 @@ export function TaskQueue() {
   const { t } = useTranslation("task");
   const queryClient = useQueryClient();
   const [every, setEvery] = useTasksRefresh();
-  const queue = useQuery({
-    queryKey: ["tasks"],
-    queryFn: async () => unwrap(await api.GET("/api/tasks")),
-    refetchInterval: every || false,
-  });
+  const queue = useTaskQueue(every);
   const works = queue.data?.works ?? [];
   const paused = queue.data?.paused ?? false;
   // A work ended: the models it may have fitted read anew, not after their own long pause
@@ -192,7 +197,7 @@ function Times({ w, paused }: { w: QueuedTask; paused: boolean }) {
 }
 
 /** A span to the second — "12 s", "3 min 05 s" — an hour or more as the coarse duration. */
-function span(millis: number, t: (key: "Span.seconds" | "Span.minutesSeconds", options: Record<string, unknown>) => string): string {
+export function span(millis: number, t: (key: "Span.seconds" | "Span.minutesSeconds", options: Record<string, unknown>) => string): string {
   const seconds = Math.max(0, millis) / 1000;
   if (seconds < 60) return t("Span.seconds", { value: number(Number(seconds.toPrecision(seconds < 10 ? 2 : 3))) });
   if (seconds < 3600) return t("Span.minutesSeconds", { minutes: Math.floor(seconds / 60), seconds: String(Math.round(seconds % 60)).padStart(2, "0") });
