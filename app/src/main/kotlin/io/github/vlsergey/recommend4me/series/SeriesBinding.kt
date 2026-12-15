@@ -18,16 +18,37 @@ import org.springframework.stereotype.Component
  * it, of a work removed — their series now and those they were of read by keys, joined as [SeriesJoin] joins them, and
  * written: of a join, the number of the series that kept the most of its works, a series new numbered anew; a series
  * none of whose works is left taken away. The list of a series' works changed is dated (`normalized_series.works_at`);
- * a work moved to another series — its series a feature of the models — dated so ([WorkDatum.WORK_AUTHORS_AND_SERIES])
- * and told ([WorkSeriesChangeEvent]). One at a time: two at once would number one series twice.
+ * a work moved to another series — its series a feature of the models — dated so ([WorkDatum.WORK_AUTHORS_AND_SERIES]).
+ * Works brought together into one series — of series apart before, or of none — are told ([WorkSeriesJoinEvent]); an
+ * item removed only takes works apart ([afterRemoval]), and tells nothing. One at a time: two at once would number one
+ * series twice.
  */
 @Component
 class SeriesBinding(private val stores: Stores, private val events: ApplicationEventPublisher) {
 
-    /** The series of the [works] of the [type] and of the series they were of made anew, [now]. */
+    /**
+     * The series of the [works] of the [type] and of the series they were of made anew; the works brought together
+     * told.
+     */
     @Synchronized
-    fun refresh(type: TypeStore, works: Collection<Long>, now: Instant = Instant.now()) {
-        if (works.isEmpty()) return
+    fun refresh(type: TypeStore, works: Collection<Long>) {
+        val joined = made(type, works)
+        if (joined.isNotEmpty()) events.publishEvent(WorkSeriesJoinEvent(type.id, joined))
+    }
+
+    /**
+     * The series of the [works] of the [type] and of the series they were of made anew after an item of theirs was
+     * removed: a removal takes works apart, never brings them together, and tells nothing.
+     */
+    @Synchronized
+    fun afterRemoval(type: TypeStore, works: Collection<Long>) {
+        made(type, works)
+    }
+
+    /** The series around the [works] made anew; the works of a series now that were of series apart, or of none. */
+    private fun made(type: TypeStore, works: Collection<Long>): List<Long> {
+        if (works.isEmpty()) return emptyList()
+        val now = Instant.now()
         val repository = type.series
         // Around the works and every work of a series any of them was of, till no series of them is new
         val seen = HashSet<Long>()
@@ -64,9 +85,10 @@ class SeriesBinding(private val stores: Stores, private val events: ApplicationE
         val inSeries = made.flatMapTo(HashSet()) { it.works }
         val moved =
             made.zip(ids).flatMap { (m, id) -> m.works.filter { was[it] != id } } + was.keys.filter { it !in inSeries }
-        if (moved.isEmpty()) return
-        type.works.worksChanged(moved, WorkDatum.WORK_AUTHORS_AND_SERIES, now)
-        events.publishEvent(WorkSeriesChangeEvent(type.id, moved.distinct()))
+        if (moved.isNotEmpty()) type.works.worksChanged(moved, WorkDatum.WORK_AUTHORS_AND_SERIES, now)
+        // A series whose works were not all of one series before — a lone work of none a series of its own —: of none
+        // when no work moved
+        return made.filter { m -> m.works.map { was[it] ?: -it }.distinct().size > 1 }.flatMap { it.works }.distinct()
     }
 
     /** Items of a source with series written: their works' series made anew, before anything reads them. */

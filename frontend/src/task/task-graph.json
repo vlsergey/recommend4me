@@ -43,7 +43,6 @@
     "nameFandoms",
     "nameTags",
     "predictWorks",
-    "readScorerInput",
     "relateTagsBySites",
     "relistChangedWorks",
     "removeSiteItemTexts",
@@ -58,8 +57,6 @@
   "leadsTo": {
     "analyseSiteItemPictures": ["fitGradeModels", "writeListIndex"],
     "applyDictionaryChanges": ["writeListIndex"],
-    "compareGradeScorers": ["readScorerInput"],
-    "compareInterestScorers": ["readScorerInput"],
     "encodeFandomNames": ["fitFandomLikeness"],
     "encodeSiteItemCasts": ["fillWorkFields", "fitFieldModels"],
     "encodeSiteItemTexts": ["dropOtherEncoderVectors", "fillWorkFields", "fitFieldModels", "predictWorks"],
@@ -69,7 +66,7 @@
     "fitGradeModels": ["predictWorks"],
     "fitPieceProjection": ["encodeSiteItemChapters", "encodeSiteItemTexts", "encodeTagNames"],
     "fitSearchWeights": ["fitFullTextCentre"],
-    "keepOutWorks": ["eraseDifferentInSeries", "fitFieldModels", "fitGradeModels", "makeAuthorManners", "makeSeriesManners", "nameTags", "removeSiteItemTexts", "removeSiteItems", "writeListIndex"],
+    "keepOutWorks": ["fitFieldModels", "fitGradeModels", "makeAuthorManners", "makeSeriesManners", "nameTags", "removeSiteItemTexts", "removeSiteItems", "writeListIndex"],
     "makeAuthorManners": ["fitGradeModels", "measureWorkSizes"],
     "makeSeriesManners": ["fitGradeModels", "measureWorkSizes"],
     "makeSiteItemSetVectors": ["fillWorkFields", "fitGradeModels", "fitSetDirections", "predictWorks"],
@@ -77,7 +74,7 @@
     "nameTags": ["countTags"],
     "relateTagsBySites": ["applyDictionaryChanges", "encodeTagNames", "fitFieldModels", "fitGradeModels", "measureWorkSizes", "nameTags", "writeListIndex"],
     "relistChangedWorks": ["writeListIndex"],
-    "removeSiteItems": ["eraseDifferentInSeries", "fitFieldModels", "fitGradeModels", "makeAuthorManners", "makeSeriesManners", "nameTags", "removeSiteItemTexts", "writeListIndex"],
+    "removeSiteItems": ["fitFieldModels", "fitGradeModels", "makeAuthorManners", "makeSeriesManners", "nameTags", "removeSiteItemTexts", "writeListIndex"],
     "searchFieldModelAnew": ["fillWorkFields", "fitFieldModels"],
     "writeListIndex": ["encodeSiteItemCasts", "encodeSiteItemTexts", "fillWorkFields", "fitFullTextCentre", "indexWorkTexts", "makeSiteItemSetVectors", "makeWorkManners", "measureWorkSizes", "predictWorks"]
   }

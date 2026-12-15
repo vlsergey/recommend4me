@@ -80,7 +80,7 @@ flowchart LR
     e_WorkMannerChangeEvent["WorkMannerChangeEvent"]
     e_WorkMannerFillEvent["WorkMannerFillEvent"]
     e_WorkRelationChangeEvent["WorkRelationChangeEvent"]
-    e_WorkSeriesChangeEvent["WorkSeriesChangeEvent"]
+    e_WorkSeriesJoinEvent["WorkSeriesJoinEvent"]
     e_WorkSetVectorFillEvent["WorkSetVectorFillEvent"]
     e_WorkTextVectorFillEvent["WorkTextVectorFillEvent"]
     w_analyseSiteItemPictures{{"analyseSiteItemPictures"}}
@@ -125,7 +125,6 @@ flowchart LR
     w_nameFandoms{{"nameFandoms"}}
     w_nameTags{{"nameTags"}}
     w_predictWorks{{"predictWorks"}}
-    w_readScorerInput{{"readScorerInput"}}
     w_relateTagsBySites{{"relateTagsBySites"}}
     w_relistChangedWorks{{"relistChangedWorks"}}
     w_removeSiteItemTexts{{"removeSiteItemTexts"}}
@@ -149,7 +148,6 @@ flowchart LR
     o_job__ --> e_SiteTagSynonymChangeEvent
     o_job__ --> e_TagChangeEvent
     o_job__ --> e_WorkGroupChangeEvent
-    o_job__ --> e_WorkSeriesChangeEvent
     o_job__ --> w_fitGradeModels
     o_job__ --> w_removeSiteItems
     o_pictures --> e_SiteFandomParentChangeEvent
@@ -164,7 +162,6 @@ flowchart LR
     o_pictures --> e_SiteTagSynonymChangeEvent
     o_pictures --> e_TagChangeEvent
     o_pictures --> e_WorkGroupChangeEvent
-    o_pictures --> e_WorkSeriesChangeEvent
     o_pictures --> w_removeSiteItems
     o_reparse --> e_SiteFandomParentChangeEvent
     o_reparse --> e_SiteFandomSynonymChangeEvent
@@ -177,7 +174,6 @@ flowchart LR
     o_reparse --> e_SiteTagSynonymChangeEvent
     o_reparse --> e_TagChangeEvent
     o_reparse --> e_WorkGroupChangeEvent
-    o_reparse --> e_WorkSeriesChangeEvent
     o_reparse --> w_removeSiteItems
     o_stage_run --> w_encodeSiteItemCasts
     o_stage_run --> w_encodeSiteItemTexts
@@ -199,7 +195,6 @@ flowchart LR
     o_start --> e_TagChangeEvent
     o_start --> e_TypeStoreOpenEvent
     o_start --> e_WorkGroupChangeEvent
-    o_start --> e_WorkSeriesChangeEvent
     o_start --> w_countFandomWorks
     o_start --> w_eraseDifferentInSeries
     o_start --> w_keepOutWorks
@@ -259,7 +254,7 @@ flowchart LR
     e_SiteItemWriteEvent --> e_WorkChangeEvent
     e_SiteItemWriteEvent --> e_WorkFieldChangeEvent
     e_SiteItemWriteEvent --> e_WorkGroupChangeEvent
-    e_SiteItemWriteEvent --> e_WorkSeriesChangeEvent
+    e_SiteItemWriteEvent --> e_WorkSeriesJoinEvent
     e_SiteItemWriteEvent --> w_countFandomWorks
     e_SiteItemWriteEvent --> w_encodeFandomNames
     e_SiteItemWriteEvent --> w_keyNamedValues
@@ -267,7 +262,7 @@ flowchart LR
     e_SiteItemWriteEvent --> w_makeAuthorManners
     e_SiteItemWriteEvent --> w_makeSeriesManners
     e_SiteItemWriteEvent --> w_renameFandoms
-    e_SiteSeriesPageChangeEvent --> e_WorkSeriesChangeEvent
+    e_SiteSeriesPageChangeEvent --> e_WorkSeriesJoinEvent
     e_SiteStoreOpenEvent --> w_analyseSiteItemPictures
     e_SiteStoreOpenEvent --> w_dropOtherEncoderVectors
     e_SiteStoreOpenEvent --> w_encodeFandomNames
@@ -326,7 +321,7 @@ flowchart LR
     e_WorkGradeChangeEvent --> w_fitGradeModels
     e_WorkGradeChangeEvent --> w_nameTags
     e_WorkGradeChangeEvent --> w_relistChangedWorks
-    e_WorkGroupChangeEvent --> e_WorkSeriesChangeEvent
+    e_WorkGroupChangeEvent --> e_WorkSeriesJoinEvent
     e_WorkGroupChangeEvent --> w_makeAuthorManners
     e_WorkGroupChangeEvent --> w_makeSeriesManners
     e_WorkGroupChangeEvent --> w_relistChangedWorks
@@ -335,15 +330,13 @@ flowchart LR
     e_WorkMannerChangeEvent --> w_fitGradeModels
     e_WorkMannerFillEvent --> w_predictWorks
     e_WorkRelationChangeEvent --> w_eraseDifferentInSeries
-    e_WorkSeriesChangeEvent --> w_eraseDifferentInSeries
+    e_WorkSeriesJoinEvent --> w_eraseDifferentInSeries
     e_WorkSetVectorFillEvent --> w_fillWorkFields
     e_WorkSetVectorFillEvent --> w_predictWorks
     e_WorkTextVectorFillEvent --> w_fillWorkFields
     e_WorkTextVectorFillEvent --> w_predictWorks
     w_analyseSiteItemPictures --> e_SiteItemPictureAnalysisEvent
     w_applyDictionaryChanges --> w_writeListIndex
-    w_compareGradeScorers --> w_readScorerInput
-    w_compareInterestScorers --> w_readScorerInput
     w_encodeFandomNames --> e_FandomVectorChangeEvent
     w_encodeSiteItemCasts --> e_SiteItemCastEncodeEvent
     w_encodeSiteItemCasts --> e_WorkCastNameFillEvent
@@ -357,7 +350,6 @@ flowchart LR
     w_fitPieceProjection --> e_PieceProjectionFitEvent
     w_fitSearchWeights --> w_fitFullTextCentre
     w_keepOutWorks --> e_SiteItemRemoveEvent
-    w_keepOutWorks --> e_WorkSeriesChangeEvent
     w_keepOutWorks --> w_removeSiteItems
     w_makeAuthorManners --> e_AuthorMannerChangeEvent
     w_makeAuthorManners --> e_WorkMannerChangeEvent
@@ -376,7 +368,6 @@ flowchart LR
     w_relateTagsBySites --> w_nameTags
     w_relistChangedWorks --> w_writeListIndex
     w_removeSiteItems --> e_SiteItemRemoveEvent
-    w_removeSiteItems --> e_WorkSeriesChangeEvent
     w_searchFieldModelAnew --> e_FieldModelFitEvent
     w_searchFieldModelAnew --> w_fitFieldModels
     w_writeListIndex --> e_WorkDocumentWriteEvent
@@ -399,8 +390,8 @@ flowchart LR
 | `bindSiteTag` | TagChangeEvent, WorkChangeEvent | nameTags |
 | `bindTagEntry` | TagChangeEvent, WorkChangeEvent | nameTags |
 | `bindUniverseEntry` | CharacterRelationChangeEvent, UniverseChangeEvent, WorkChangeEvent | — |
-| `cancelJob` | SiteFandomParentChangeEvent, SiteFandomSynonymChangeEvent, SiteItemChapterChangeEvent, SiteItemPictureListEvent, SiteItemRemoveEvent, SiteItemWriteEvent, SiteSeriesPageChangeEvent, SiteTagParentChangeEvent, SiteTagSynonymChangeEvent, TagChangeEvent, WorkGroupChangeEvent, WorkSeriesChangeEvent | removeSiteItems |
-| `capturePage` | SiteFandomParentChangeEvent, SiteFandomSynonymChangeEvent, SiteItemChapterChangeEvent, SiteItemPictureListEvent, SiteItemRemoveEvent, SiteItemWriteEvent, SiteSeriesPageChangeEvent, SiteTagParentChangeEvent, SiteTagSynonymChangeEvent, TagChangeEvent, WorkGroupChangeEvent, WorkSeriesChangeEvent | removeSiteItems |
+| `cancelJob` | SiteFandomParentChangeEvent, SiteFandomSynonymChangeEvent, SiteItemChapterChangeEvent, SiteItemPictureListEvent, SiteItemRemoveEvent, SiteItemWriteEvent, SiteSeriesPageChangeEvent, SiteTagParentChangeEvent, SiteTagSynonymChangeEvent, TagChangeEvent, WorkGroupChangeEvent | removeSiteItems |
+| `capturePage` | SiteFandomParentChangeEvent, SiteFandomSynonymChangeEvent, SiteItemChapterChangeEvent, SiteItemPictureListEvent, SiteItemRemoveEvent, SiteItemWriteEvent, SiteSeriesPageChangeEvent, SiteTagParentChangeEvent, SiteTagSynonymChangeEvent, TagChangeEvent, WorkGroupChangeEvent | removeSiteItems |
 | `chooseAuthorPairMethod` | — | searchAuthorDuplicates |
 | `chooseCharacterOriginal` | CharacterRelationChangeEvent, UniverseChangeEvent, WorkChangeEvent | — |
 | `chooseFacetCast` | — | fitFieldModels, searchFieldModelAnew |
@@ -423,7 +414,7 @@ flowchart LR
 | `getItemFacets` | SiteItemTextVectorChangeEvent | — |
 | `getItemPrediction` | SiteItemTextVectorChangeEvent | — |
 | `getPage` | SiteItemTextVectorChangeEvent | — |
-| `getPicture` | SiteFandomParentChangeEvent, SiteFandomSynonymChangeEvent, SiteItemChapterChangeEvent, SiteItemPictureListEvent, SiteItemRemoveEvent, SiteItemWriteEvent, SiteSeriesPageChangeEvent, SiteTagParentChangeEvent, SiteTagSynonymChangeEvent, TagChangeEvent, WorkGroupChangeEvent, WorkSeriesChangeEvent | removeSiteItems |
+| `getPicture` | SiteFandomParentChangeEvent, SiteFandomSynonymChangeEvent, SiteItemChapterChangeEvent, SiteItemPictureListEvent, SiteItemRemoveEvent, SiteItemWriteEvent, SiteSeriesPageChangeEvent, SiteTagParentChangeEvent, SiteTagSynonymChangeEvent, TagChangeEvent, WorkGroupChangeEvent | removeSiteItems |
 | `giveMatchFeedback` | SiteItemMarkChangeEvent | — |
 | `ignoreTag` | TagChangeEvent | — |
 | `judgeSearch` | SearchJudgmentEvent | — |
@@ -433,7 +424,7 @@ flowchart LR
 | `linkItem` | WorkChangeEvent, WorkGradeChangeEvent, WorkInterestChangeEvent | fitGradeModels |
 | `listHierarchyOffers` | — | nameTags |
 | `listItems` | — | fitFullTextCentre |
-| `listJobs` | SiteFandomParentChangeEvent, SiteFandomSynonymChangeEvent, SiteItemChapterChangeEvent, SiteItemPictureListEvent, SiteItemRemoveEvent, SiteItemWriteEvent, SiteSeriesPageChangeEvent, SiteTagParentChangeEvent, SiteTagSynonymChangeEvent, TagChangeEvent, WorkGroupChangeEvent, WorkSeriesChangeEvent | removeSiteItems |
+| `listJobs` | SiteFandomParentChangeEvent, SiteFandomSynonymChangeEvent, SiteItemChapterChangeEvent, SiteItemPictureListEvent, SiteItemRemoveEvent, SiteItemWriteEvent, SiteSeriesPageChangeEvent, SiteTagParentChangeEvent, SiteTagSynonymChangeEvent, TagChangeEvent, WorkGroupChangeEvent | removeSiteItems |
 | `markCharacter` | WorkFieldChangeEvent | — |
 | `markInterest` | WorkInterestChangeEvent | — |
 | `markPicture` | SiteItemMarkChangeEvent | — |
@@ -446,12 +437,12 @@ flowchart LR
 | `nameUniverseEntry` | UniverseChangeEvent | — |
 | `placeTagsInUniverse` | TagChangeEvent | — |
 | `rateItem` | WorkGradeChangeEvent | — |
-| `refreshItem` | SiteFandomParentChangeEvent, SiteFandomSynonymChangeEvent, SiteItemChapterChangeEvent, SiteItemPictureListEvent, SiteItemRemoveEvent, SiteItemWriteEvent, SiteSeriesPageChangeEvent, SiteTagParentChangeEvent, SiteTagSynonymChangeEvent, TagChangeEvent, WorkGroupChangeEvent, WorkSeriesChangeEvent | removeSiteItems |
+| `refreshItem` | SiteFandomParentChangeEvent, SiteFandomSynonymChangeEvent, SiteItemChapterChangeEvent, SiteItemPictureListEvent, SiteItemRemoveEvent, SiteItemWriteEvent, SiteSeriesPageChangeEvent, SiteTagParentChangeEvent, SiteTagSynonymChangeEvent, TagChangeEvent, WorkGroupChangeEvent | removeSiteItems |
 | `refreshTagEntries` | TagChangeEvent, WorkChangeEvent | nameTags |
 | `refreshUniverse` | CharacterRelationChangeEvent, UniverseChangeEvent, WorkChangeEvent | — |
 | `relateTags` | TagChangeEvent, WorkChangeEvent | nameTags |
 | `relateUniverses` | FandomRelationChangeEvent, UniverseChangeEvent, WorkChangeEvent | renameFandoms |
-| `removeItem` | SiteItemRemoveEvent, WorkSeriesChangeEvent | removeSiteItems |
+| `removeItem` | SiteItemRemoveEvent | removeSiteItems |
 | `resetCharacterOriginal` | CharacterRelationChangeEvent, UniverseChangeEvent, WorkChangeEvent | — |
 | `resetSameCharacter` | CharacterRelationChangeEvent, UniverseChangeEvent, WorkChangeEvent | — |
 | `resetUniverseClass` | CharacterRelationChangeEvent, UniverseChangeEvent, WorkChangeEvent | — |
@@ -463,7 +454,7 @@ flowchart LR
 | `startAuthorPairComparison` | — | compareAuthorPairMethods |
 | `startFacetComparison` | — | compareFieldMethods |
 | `startFandomWayComparison` | — | compareFandomWays |
-| `startJob` | SiteFandomParentChangeEvent, SiteFandomSynonymChangeEvent, SiteItemChapterChangeEvent, SiteItemPictureListEvent, SiteItemRemoveEvent, SiteItemWriteEvent, SiteSeriesPageChangeEvent, SiteTagParentChangeEvent, SiteTagSynonymChangeEvent, TagChangeEvent, WorkGroupChangeEvent, WorkSeriesChangeEvent | removeSiteItems |
+| `startJob` | SiteFandomParentChangeEvent, SiteFandomSynonymChangeEvent, SiteItemChapterChangeEvent, SiteItemPictureListEvent, SiteItemRemoveEvent, SiteItemWriteEvent, SiteSeriesPageChangeEvent, SiteTagParentChangeEvent, SiteTagSynonymChangeEvent, TagChangeEvent, WorkGroupChangeEvent | removeSiteItems |
 | `startPairComparison` | — | comparePairMethods |
 | `startScorerComparison` | — | compareGradeScorers, compareInterestScorers |
 | `takeOutOfSeries` | WorkGroupChangeEvent | — |

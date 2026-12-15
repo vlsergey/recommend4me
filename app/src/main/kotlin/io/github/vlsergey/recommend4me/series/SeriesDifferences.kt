@@ -21,8 +21,9 @@ private val log = LoggerFactory.getLogger(SeriesDifferences::class.java)
  * hand-made 'not a series'"), and two works can be no pair of different works and of one series at once, nor teach the
  * models both. Taken back in the journal, told apart there from a word the user took back. Done in the queue, of every
  * type at once: a word "different" keeps when it was last checked against the series of its works (owner, 2026-12-15:
- * "task arguments are not allowed"), and waits once said, and once a work of the two is of another normalized series
- * ([WorkSeriesChangeEvent] — whatever made it: a site's series written, a third work joining two, the user's groups).
+ * "task arguments are not allowed"), and waits once said, and once a work of the two is brought together with others
+ * into one normalized series ([WorkSeriesJoinEvent] — whatever made it: a site's series written, a third work joining
+ * two, the user's groups); works only taken apart bring no two works into one series, and nothing is checked of them.
  * Till then the word is not heeded: of two works of one series it is read as "one series"
  * ([io.github.vlsergey.recommend4me.duplicate.PairAnswers]).
  */
@@ -40,9 +41,9 @@ class SeriesDifferences(private val stores: Stores, private val tasks: Tasks) {
         if (stores.workRelations.seriesCheckWaits(1).isNotEmpty()) plan("start")
     }
 
-    /** Works of another series now, or of none: the words "different" on them checked again. */
+    /** Works brought together into one series: the words "different" on them checked again. */
     @EventListener
-    fun seriesChanged(event: WorkSeriesChangeEvent) {
+    fun seriesJoined(event: WorkSeriesJoinEvent) {
         if (event.works.isEmpty()) return
         stores.workRelations.seriesChanged(event.works)
         plan("regrouped")

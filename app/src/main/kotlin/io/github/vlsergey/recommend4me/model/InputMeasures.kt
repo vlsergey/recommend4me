@@ -32,20 +32,13 @@ class InputMeasures(
 
     /**
      * What every scorer is measured on: the rows of the current grades — of the marks of interest, of the model of
-     * [interest] — read under the type's lock; the measuring itself needs no lock — it reads nothing more. Null when
-     * there are too few.
+     * [interest] —, read by the comparison of the scorers as its first step. Null when there are too few.
      */
-    fun measuringInput(typeId: String, interest: Boolean): MeasuringInput? =
-        tasks.run(
-            Task(WholeKind.READ_SCORER_INPUT, type = typeId),
-            mapOf("asked" to 1),
-            priority = TaskPriority.ASKED,
-            joinAlike = false,
-        ) {
-            val catalogue = everyWork.training(stores.contentType(typeId))
-            val p = (if (interest) Prepared.interest(catalogue) else Prepared.grades(catalogue)) ?: return@run null
-            MeasuringInput(p.task, p.xFor, p.grades.size)
-        }
+    fun measuringInput(typeId: String, interest: Boolean): MeasuringInput? {
+        val catalogue = everyWork.training(stores.contentType(typeId))
+        val p = (if (interest) Prepared.interest(catalogue) else Prepared.grades(catalogue)) ?: return null
+        return MeasuringInput(p.task, p.xFor, p.grades.size)
+    }
 
     /**
      * WHAT EVERY PART OF THE INPUT IS WORTH TO THE RANKING — the annotation, the cover, a facet with all its values, a

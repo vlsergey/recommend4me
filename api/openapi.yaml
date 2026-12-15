@@ -7253,7 +7253,6 @@ components:
           - nameFandoms
           - nameTags
           - predictWorks
-          - readScorerInput
           - relateTagsBySites
           - relistChangedWorks
           - removeSiteItems

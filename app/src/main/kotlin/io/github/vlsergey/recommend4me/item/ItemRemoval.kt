@@ -107,7 +107,10 @@ class ItemRemoval(
         store.files.delete(store.pictures.sync(key.id, emptyList()).orphans)
         store.items.remove(key.id)
         store.removedItems.gone(key.id, Instant.now())
-        seriesBinding.refresh(type, type.series.worksOf(series).values.flatten() + type.works.worksOf(remaining).values)
+        seriesBinding.afterRemoval(
+            type,
+            type.series.worksOf(series).values.flatten() + type.works.worksOf(remaining).values,
+        )
         store.authors.works.changed(authors, Instant.now())
         log.info("{}: {} removed from the library, with everything of it", key.source, key.id)
         events.publishEvent(SiteItemRemoveEvent(type.id, key.source, key.id, remaining, graded))

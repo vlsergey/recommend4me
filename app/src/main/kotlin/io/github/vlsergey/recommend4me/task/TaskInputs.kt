@@ -125,7 +125,6 @@ class WholeKind private constructor(what: TaskKind, input: TaskInput) : QueueKin
         @JvmField val FIT_HELD_OUT_MODEL = fit(TaskKind.FIT_HELD_OUT_MODEL)
         @JvmField val MAKE_LANGUAGE_TOPS = fit(TaskKind.MAKE_LANGUAGE_TOPS)
         @JvmField val MEASURE_WORK_SIZES = fit(TaskKind.MEASURE_WORK_SIZES)
-        @JvmField val READ_SCORER_INPUT = fit(TaskKind.READ_SCORER_INPUT)
         @JvmField val MEASURE_PART_WORTH = fit(TaskKind.MEASURE_PART_WORTH)
         @JvmField val WEIGH_PARTS = fit(TaskKind.WEIGH_PARTS)
         @JvmField val SEARCH_FIELD_MODEL_ANEW = asked(TaskKind.SEARCH_FIELD_MODEL_ANEW)
