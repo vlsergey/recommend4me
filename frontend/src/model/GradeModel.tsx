@@ -11,7 +11,8 @@ import { cn } from "@/lib/utils";
 import { FeatureBars } from "./FeatureBars";
 import { MethodChoice, ModelRow } from "./ModelRow";
 import { ScorerComparisonDialog } from "./ScorerComparisonDialog";
-import { useModel, useModelsChanged } from "./useModel";
+import { useRefreshOf } from "@/components/Refreshed";
+import { MODELS_AREA, useModel, useModelsChanged } from "./useModel";
 
 /** The model's state as an entry of the menu shows it: training or not, how well it orders, whether it is stale. */
 export function ModelLabel({ type }: { type: ContentTypeInfo }) {
@@ -172,12 +173,12 @@ function Candidates({ candidates, chosen }: { candidates: ModelCandidate[]; chos
  * installed and compared, fitted again on asking — the row following the fitting it pressed for till it ends —; its
  * details the grades, the scale, the quality by every measure and what raises and lowers a work.
  */
-export function GradeRow({ type, m, every }: { type: ContentTypeInfo; m: ModelState; /** How often the page reads itself again. */ every: number }) {
+export function GradeRow({ type, m }: { type: ContentTypeInfo; m: ModelState }) {
   const { t } = useTranslation("model");
   const changed = useModelsChanged(type.id, { lists: true });
   // A training pressed for here: followed till it ends
   const [pressed, setPressed] = useState(false);
-  const model = useModel(type.id, { every, pressed });
+  const model = useModel(type.id, { every: useRefreshOf(MODELS_AREA), pressed });
   const train = async () => {
     unwrap(await api.POST("/api/types/{type}/model/train", { params: { path: { type: type.id } } }));
     setPressed(true);

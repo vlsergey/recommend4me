@@ -1,35 +1,31 @@
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { type UseQueryResult, useQueryClient } from "@tanstack/react-query";
 import { CheckIcon, ClockIcon, ListOrderedIcon, Loader2Icon, PauseIcon, PlayIcon, RotateCcwIcon, XIcon, ZapIcon } from "lucide-react";
 import { useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import { api, unwrap, type QueuedTask, type Queue } from "@/api/client";
 import { AsyncButton } from "@/components/AsyncButton";
-import { RefreshSelect } from "@/components/RefreshSelect";
+import { type Reading, type RefreshArea, Refreshed, useRefreshOf } from "@/components/Refreshed";
 import { typeTitle } from "@/contenttype/types";
 import { ago, duration, formatTime, number } from "@/i18n/format";
 import { label, sourceTitle } from "@/i18n/label";
-import { useRefresh } from "@/lib/useRefresh";
 import { cn } from "@/lib/utils";
 
-/** How often the queue is asked for again till the user chooses ([RefreshSelect]). */
-const EVERY_MS = 2000;
+/** How often the queue is read again, kept in the browser ([Refreshed]): every 2 s till the user chooses. */
+export const TASKS_AREA: RefreshArea = { key: "tasks.refresh", fallback: 2000 };
 
 /**
  * How often the queue of the computations is read again, as the user chose in its heading: the
  * background work in the header ([WorkProgress]), which has no heading of its own, reads as often.
  */
-export function useTasksRefresh(): [number, (ms: number) => void] {
-  return useRefresh("tasks.refresh", EVERY_MS);
+export function useTasksRefresh(): number {
+  return useRefreshOf(TASKS_AREA);
 }
 
-/** The queue of the computations, read again as often as the user chose: of the list and of the graph of its kinds alike. */
-export function useTaskQueue(every: number) {
-  return useQuery({
-    queryKey: ["tasks"],
-    queryFn: async () => unwrap(await api.GET("/api/tasks")),
-    refetchInterval: every || false,
-  });
-}
+/** The reading of the queue of the computations: of the list and of the graph of its kinds alike. */
+export const TASKS_READING: Reading<Queue> = {
+  queryKey: ["tasks"],
+  queryFn: async () => unwrap(await api.GET("/api/tasks")),
+};
 
 /**
  * THE QUEUE OF THE COMPUTATIONS, as a timeline: the last works done with how long each took, the one
@@ -40,9 +36,35 @@ export function useTaskQueue(every: number) {
  */
 export function TaskQueue() {
   const { t } = useTranslation("task");
+  return (
+    <section className="flex flex-col gap-2 rounded-lg border bg-card p-4">
+      <Refreshed
+        area={TASKS_AREA}
+        read={TASKS_READING}
+        controls="ml-0"
+        heading={(controls, queue) => (
+          <>
+            <h2 className="flex items-center gap-2 font-semibold">
+              <ListOrderedIcon className="size-4" /> {t("TaskQueue.title")}
+              <span className="ml-auto flex items-center gap-2">
+                {queue.data && <PauseButton paused={queue.data.paused} />}
+                {controls}
+              </span>
+            </h2>
+            <p className="text-xs text-muted-foreground">{t("TaskQueue.hint")}</p>
+          </>
+        )}
+      >
+        {(queue) => <QueueTimeline queue={queue} />}
+      </Refreshed>
+    </section>
+  );
+}
+
+/** The queue as read: paused or not, failed to read, empty, or its works as a timeline. */
+function QueueTimeline({ queue }: { queue: UseQueryResult<Queue> }) {
+  const { t } = useTranslation("task");
   const queryClient = useQueryClient();
-  const [every, setEvery] = useTasksRefresh();
-  const queue = useTaskQueue(every);
   const works = queue.data?.works ?? [];
   const paused = queue.data?.paused ?? false;
   // A work ended: the models it may have fitted read anew, not after their own long pause
@@ -53,13 +75,7 @@ export function TaskQueue() {
     void queryClient.invalidateQueries({ queryKey: ["model"] });
   }, [lastEnded, queryClient]);
   return (
-    <section className="flex flex-col gap-2 rounded-lg border bg-card p-4">
-      <h2 className="flex items-center gap-2 font-semibold">
-        <ListOrderedIcon className="size-4" /> {t("TaskQueue.title")}
-        {queue.data && <PauseButton paused={paused} className="ml-auto" />}
-        <RefreshSelect every={every} onChange={setEvery} className={queue.data ? undefined : "ml-auto"} />
-      </h2>
-      <p className="text-xs text-muted-foreground">{t("TaskQueue.hint")}</p>
+    <>
       {paused && (
         <p className="flex items-start gap-2 rounded-md bg-maybe/15 px-3 py-2 text-sm text-maybe">
           <PauseIcon className="mt-0.5 size-4 shrink-0" />
@@ -76,7 +92,7 @@ export function TaskQueue() {
           ))}
         </ul>
       )}
-    </section>
+    </>
   );
 }
 

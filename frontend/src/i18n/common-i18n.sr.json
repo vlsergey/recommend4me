@@ -49,6 +49,7 @@
   "Language.title": "Jezik",
   "Refresh.label": "Osvežavaj",
   "Refresh.minutes": "{{value}} min",
+  "Refresh.now": "Osveži sada",
   "Refresh.off": "ručno",
   "Refresh.seconds": "{{value}} s",
   "Refresh.title": "Koliko često ovaj deo ponovo čita svoje podatke; pamti se u ovom pregledaču",

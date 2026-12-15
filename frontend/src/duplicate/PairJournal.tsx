@@ -1,20 +1,22 @@
 import { useState } from "react";
-import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-query";
+import { keepPreviousData, useQueryClient } from "@tanstack/react-query";
 import { ExternalLinkIcon, Loader2Icon, Undo2Icon } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { api, ensureOk, type ContentTypeInfo, type DuplicateWork, type WorkPairJournalEntry, type WorkPairJournalPage, failure } from "@/api/client";
 import { AsyncButton } from "@/components/AsyncButton";
-import { RefreshSelect } from "@/components/RefreshSelect";
+import { RefreshControls, type RefreshArea, useRefreshedQuery } from "@/components/Refreshed";
 import { ago, formatDate } from "@/i18n/format";
 import { sourceShort, sourceTitle } from "@/i18n/label";
 import { itemHref } from "@/item/itemHash";
 import { ITEMS, itemKey } from "@/item/lists";
 import { useCalmUpdates } from "@/lib/useCalmUpdates";
-import { useRefresh } from "@/lib/useRefresh";
 import { cn } from "@/lib/utils";
 
 /** How many words a page shows, and how many more each "more" adds. */
 const PAGE = 50;
+
+/** How often the journal is read again, kept in the browser ([RefreshControls]): never till the user chooses. */
+const JOURNAL_AREA: RefreshArea = { key: "duplicates.journal.refresh", fallback: 0 };
 
 /** A word on a pair, as the buttons of the pairs name it: none — taken back. */
 type Word = WorkPairJournalEntry["answer"];
@@ -38,7 +40,6 @@ const WORDS = {
 export function PairJournal({ type }: { type: ContentTypeInfo }) {
   const { t } = useTranslation("duplicate");
   const [limit, setLimit] = useState(PAGE);
-  const [every, setEvery] = useRefresh("duplicates.journal.refresh", 0);
   const [undone, setUndone] = useState<Set<number>>(new Set());
   const queryClient = useQueryClient();
   const listOf = (count: number) => ({
@@ -50,7 +51,7 @@ export function PairJournal({ type }: { type: ContentTypeInfo }) {
     },
   });
   // The rows shown stay while more of them are read
-  const journal = useQuery({ ...listOf(limit), placeholderData: keepPreviousData, refetchInterval: every || false });
+  const journal = useRefreshedQuery(JOURNAL_AREA, { ...listOf(limit), placeholderData: keepPreviousData });
   const data = journal.data;
   const calm = useCalmUpdates(data?.words, (w) => String(w.id), (a, b) => JSON.stringify(a) === JSON.stringify(b));
   const words = calm.shown ?? [];
@@ -70,7 +71,7 @@ export function PairJournal({ type }: { type: ContentTypeInfo }) {
         {data && <span className="text-sm text-muted-foreground tabular-nums">{t("PairJournal.total", { count: data.total })}</span>}
         {calm.locked && <Loader2Icon className="size-4 animate-spin text-muted-foreground" />}
         <div className="ml-auto">
-          <RefreshSelect every={every} onChange={setEvery} />
+          <RefreshControls area={JOURNAL_AREA} reads={[["duplicates", type.id, "journal"]]} />
         </div>
       </div>
       {journal.isLoading && <p className="text-sm text-muted-foreground">{t("PairJournal.loading")}</p>}

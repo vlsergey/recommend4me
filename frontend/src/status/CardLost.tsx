@@ -14,7 +14,7 @@ import { useTasksRefresh } from "@/task/TaskQueue";
  */
 export function CardLost() {
   const { t } = useTranslation("status");
-  const [every] = useTasksRefresh();
+  const every = useTasksRefresh();
   const status = useQuery({
     queryKey: ["status"],
     queryFn: async () => unwrap(await api.GET("/api/status")),

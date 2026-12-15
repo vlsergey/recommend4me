@@ -1,16 +1,15 @@
 import { Fragment, useState } from "react";
-import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-query";
+import { keepPreviousData, useQueryClient } from "@tanstack/react-query";
 import { EyeOffIcon, HistoryIcon, LibraryIcon, Loader2Icon } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { api, unwrap, type ContentTypeInfo } from "@/api/client";
 import { AsyncButton } from "@/components/AsyncButton";
-import { RefreshSelect } from "@/components/RefreshSelect";
+import { RefreshControls, type RefreshArea, useRefreshedQuery } from "@/components/Refreshed";
 import { Input } from "@/components/ui/input";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { sourceShort, sourceTitle } from "@/i18n/label";
 import { useCalmUpdates } from "@/lib/useCalmUpdates";
 import { usePref } from "@/lib/usePref";
-import { useRefresh } from "@/lib/useRefresh";
 import { useSettled } from "@/lib/useSettled";
 import { cn } from "@/lib/utils";
 import { seriesHref, seriesListKey } from "./seriesHash";
@@ -18,8 +17,8 @@ import { seriesHref, seriesListKey } from "./seriesHash";
 /** How many series a page shows, and how many more each "more" adds. */
 const PAGE = 50;
 
-/** How often the list is read again till the user chooses ([RefreshSelect]): never — it changes as pages come. */
-const EVERY_MS = 0;
+/** How often the list is read again, kept in the browser ([RefreshControls]): never till the user chooses — it changes as pages come. */
+const SERIES_AREA: RefreshArea = { key: "series.refresh", fallback: 0 };
 
 /** Of a filter of a site or of the user's word: whatever, with it, without it. */
 type Has = "any" | "yes" | "no";
@@ -55,7 +54,6 @@ const OWN: Record<string, readonly ["SeriesScreen.said" | "SeriesScreen.toVisit"
  */
 export function SeriesScreen({ type }: { type: ContentTypeInfo }) {
   const { t } = useTranslation("series");
-  const [every, setEvery] = useRefresh("series.refresh", EVERY_MS);
   const [typed, setTyped] = useState("");
   const search = useSettled(typed.trim());
   const [limit, setLimit] = useState(PAGE);
@@ -93,7 +91,7 @@ export function SeriesScreen({ type }: { type: ContentTypeInfo }) {
       ),
   });
   // The rows shown stay while more of them are read
-  const list = useQuery({ ...listOf(limit), placeholderData: keepPreviousData, refetchInterval: every || false });
+  const list = useRefreshedQuery(SERIES_AREA, { ...listOf(limit), placeholderData: keepPreviousData });
   const data = list.data;
   const calm = useCalmUpdates(data?.series, (s) => String(s.id), (a, b) => JSON.stringify(a) === JSON.stringify(b));
   const rows = calm.shown ?? [];
@@ -109,7 +107,7 @@ export function SeriesScreen({ type }: { type: ContentTypeInfo }) {
         <Input value={typed} onChange={(e) => setTyped(e.target.value)} placeholder={t("SeriesScreen.search")} aria-label={t("SeriesScreen.search")} className="max-w-xs" />
         {data && <span className="text-sm text-muted-foreground tabular-nums">{t("SeriesScreen.total", { count: data.total })}</span>}
         {calm.locked && <Loader2Icon className="size-4 animate-spin text-muted-foreground" />}
-        <RefreshSelect every={every} onChange={setEvery} className="ml-auto" />
+        <RefreshControls area={SERIES_AREA} reads={[seriesListKey(type.id)]} />
       </div>
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
         {[...sites, SAID, TO_VISIT].map((key) => (

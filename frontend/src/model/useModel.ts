@@ -1,6 +1,7 @@
 import { useMemo } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { api, unwrap, type Grade } from "@/api/client";
+import { api, unwrap, type Grade, type ModelState } from "@/api/client";
+import type { Reading, RefreshArea } from "@/components/Refreshed";
 import { ITEMS } from "@/item/lists";
 
 /** How often a training the user pressed for is asked about till it ends: a wait for what was asked, not a refresh. */
@@ -40,14 +41,18 @@ export function useModelScale(type: string): ModelScale {
 /** The key of the models of [type] as the page of the models reads them. */
 export const modelsKey = (type: string) => ["models", type];
 
-/** Every model of [type], how it was last fitted: read as often as the page chose ([every], docs/ui.md section 5). */
-export function useModels(type: string, every: number) {
-  return useQuery({
-    queryKey: modelsKey(type),
-    queryFn: async () => unwrap(await api.GET("/api/types/{type}/models", { params: { path: { type } } })),
-    refetchInterval: every || false,
-  });
-}
+/**
+ * How often the page of the models reads them again, kept in the browser (docs/ui.md section 5): every 5 s till the user
+ * chooses; a work of the queue ended, seen on the screen of the works in the background, reads them at once besides
+ * ([TaskQueue][@/task/TaskQueue]).
+ */
+export const MODELS_AREA: RefreshArea = { key: "models.refresh", fallback: 5000 };
+
+/** The reading of every model of [type], how it was last fitted. */
+export const modelsReading = (type: string): Reading<ModelState[]> => ({
+  queryKey: modelsKey(type),
+  queryFn: async () => unwrap(await api.GET("/api/types/{type}/models", { params: { path: { type } } })),
+});
 
 /**
  * The models of [type] asked for again — and, of [lists], the model of the grades and the lists its scores sort —: after

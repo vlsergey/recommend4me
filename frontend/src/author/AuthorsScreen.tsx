@@ -1,16 +1,15 @@
 import { useState } from "react";
-import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-query";
+import { keepPreviousData, useQueryClient } from "@tanstack/react-query";
 import { Loader2Icon, UsersIcon } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { api, unwrap, type AuthorKind, type ContentTypeInfo } from "@/api/client";
 import { AsyncButton } from "@/components/AsyncButton";
-import { RefreshSelect } from "@/components/RefreshSelect";
+import { RefreshControls, type RefreshArea, useRefreshedQuery } from "@/components/Refreshed";
 import { Input } from "@/components/ui/input";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { sourceShort, sourceTitle } from "@/i18n/label";
 import { useCalmUpdates } from "@/lib/useCalmUpdates";
 import { usePref } from "@/lib/usePref";
-import { useRefresh } from "@/lib/useRefresh";
 import { useSettled } from "@/lib/useSettled";
 import { cn } from "@/lib/utils";
 import { AuthorCard } from "./AuthorCard";
@@ -20,8 +19,8 @@ import { Accounts, authorName, authorsKey, EntryLinks } from "./pieces";
 /** How many authors a page shows, and how many more each "more" adds. */
 const PAGE = 50;
 
-/** How often the lists are read again till the user chooses ([RefreshSelect]): never — they change by the user's answers. */
-const EVERY_MS = 0;
+/** How often the lists are read again, kept in the browser ([RefreshControls]): never till the user chooses — they change by the user's answers. */
+const AUTHORS_AREA: RefreshArea = { key: "authors.refresh", fallback: 0 };
 
 /** Which list the screen shows: the pairs offered, every author, the pairs said to be partly one, those told apart. */
 type Shown = "offers" | "all" | "partial" | "different";
@@ -41,7 +40,6 @@ const HAS: Has[] = ["any", "yes", "no"];
 export function AuthorsScreen({ type }: { type: ContentTypeInfo }) {
   const { t } = useTranslation("author");
   const [shown, setShown] = useState<Shown>("offers");
-  const [every, setEvery] = useRefresh("authors.refresh", EVERY_MS);
   const [opened, setOpened] = useState<number | null>(null);
   // Of every site of authors: whether one of the two of a pair has an account there, kept for the type
   const [has, setHas] = usePref<Record<string, Has>>(`authors.has.${type.id}`, {});
@@ -63,7 +61,7 @@ export function AuthorsScreen({ type }: { type: ContentTypeInfo }) {
             <TabsTrigger value="different">{t("AuthorsScreen.different")}</TabsTrigger>
           </TabsList>
         </Tabs>
-        <RefreshSelect every={every} onChange={setEvery} className="ml-auto" />
+        <RefreshControls area={AUTHORS_AREA} reads={[authorsKey(type.id)]} />
       </div>
       {shown !== "all" && sites.length > 1 && (
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm">
@@ -87,9 +85,9 @@ export function AuthorsScreen({ type }: { type: ContentTypeInfo }) {
         </div>
       )}
       {shown === "all" ? (
-        <AllAuthors type={type} every={every} onOpen={setOpened} />
+        <AllAuthors type={type} onOpen={setOpened} />
       ) : (
-        <Offers key={shown} type={type} said={shown === "offers" ? "OFFERED" : shown === "partial" ? "PARTIAL" : "DIFFERENT"} has={has} every={every} onOpen={setOpened} />
+        <Offers key={shown} type={type} said={shown === "offers" ? "OFFERED" : shown === "partial" ? "PARTIAL" : "DIFFERENT"} has={has} area={AUTHORS_AREA} onOpen={setOpened} />
       )}
       {opened !== null && <AuthorCard key={opened} type={type} id={opened} onOpen={setOpened} onClose={() => setOpened(null)} />}
     </div>
@@ -97,7 +95,7 @@ export function AuthorsScreen({ type }: { type: ContentTypeInfo }) {
 }
 
 /** Every author with works, the most works first: found by a name, narrowed to the merged or those of an entry. */
-function AllAuthors({ type, every, onOpen }: { type: ContentTypeInfo; every: number; onOpen: (id: number) => void }) {
+function AllAuthors({ type, onOpen }: { type: ContentTypeInfo; onOpen: (id: number) => void }) {
   const { t } = useTranslation("author");
   const [kind, setKind] = useState<AuthorKind>("ALL");
   const [typed, setTyped] = useState("");
@@ -116,7 +114,7 @@ function AllAuthors({ type, every, onOpen }: { type: ContentTypeInfo; every: num
       unwrap(await api.GET("/api/types/{type}/authors", { params: { path: { type: type.id }, query: { kind, search: search || undefined, offset: 0, limit: count } } })),
   });
   // The rows shown stay while more of them are read
-  const list = useQuery({ ...listOf(limit), placeholderData: keepPreviousData, refetchInterval: every || false });
+  const list = useRefreshedQuery(AUTHORS_AREA, { ...listOf(limit), placeholderData: keepPreviousData });
   const data = list.data;
   const calm = useCalmUpdates(data?.authors, (a) => String(a.id), (a, b) => JSON.stringify(a) === JSON.stringify(b));
   const authors = calm.shown ?? [];

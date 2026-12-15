@@ -1,10 +1,10 @@
 import { useEffect, useState } from "react";
-import { keepPreviousData, useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
+import { keepPreviousData, useQueries, useQueryClient } from "@tanstack/react-query";
 import { CheckIcon, HelpCircleIcon, Loader2Icon, Undo2Icon, XIcon } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { api, ensureOk, unwrap, type MarkedWork, type MarkingOrder, type MarkingRow, type MarkVerdict } from "@/api/client";
 import { AsyncButton } from "@/components/AsyncButton";
-import { RefreshSelect } from "@/components/RefreshSelect";
+import { RefreshControls, type RefreshArea, useRefreshedQuery } from "@/components/Refreshed";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { percent } from "@/i18n/format";
 import { sourceShort, sourceTitle } from "@/i18n/label";
@@ -14,14 +14,13 @@ import { ITEMS, itemKey } from "@/item/lists";
 import { useCalmUpdates } from "@/lib/useCalmUpdates";
 import { pressKeys } from "@/lib/pressKeys";
 import { usePref } from "@/lib/usePref";
-import { useRefresh } from "@/lib/useRefresh";
 import { cn } from "@/lib/utils";
 
 /** How many works a page shows, and how many more each "more" adds. */
 const PAGE = 50;
 
-/** How often the table is read again till the user chooses ([RefreshSelect]): never. */
-const EVERY_MS = 0;
+/** How often the table is read again, kept in the browser ([RefreshControls]): never till the user chooses. */
+const MARKING_AREA: RefreshArea = { key: "marking.refresh", fallback: 0 };
 
 export const markingKey = (facet: string, value: string) => ["marking", facet, value];
 
@@ -135,14 +134,13 @@ export function MarkingTable({
   const [kept, setOrder] = usePref<MarkingOrder>(`marking.order.${tab}`, "SCORE");
   const order = ORDERS.includes(kept) ? kept : "SCORE";
   const [limit, setLimit] = useState(PAGE);
-  const [every, setEvery] = useRefresh("marking.refresh", EVERY_MS);
   const queryClient = useQueryClient();
   const listOf = (count: number) => ({
     queryKey: [...markingKey(facet, value), answered, order, count],
     queryFn: async () => unwrap(await api.GET("/api/marking/works", { params: { query: { facet, value, answered, order, offset: 0, limit: count } } })),
   });
   // The rows shown stay while more of them are read
-  const list = useQuery({ ...listOf(limit), placeholderData: keepPreviousData, refetchInterval: every || false });
+  const list = useRefreshedQuery(MARKING_AREA, { ...listOf(limit), placeholderData: keepPreviousData });
   const data = list.data;
   const calm = useCalmUpdates(data?.works, rowOf, sameRow);
   const shown = calm.shown ?? [];
@@ -208,7 +206,7 @@ export function MarkingTable({
             ))}
           </select>
         </label>
-        <RefreshSelect every={every} onChange={setEvery} className="ml-auto" />
+        <RefreshControls area={MARKING_AREA} reads={[markingKey(facet, value)]} />
       </div>
       {list.isLoading && <p className="text-sm text-muted-foreground">{t("MarkingTable.loading")}</p>}
       {list.isError && <p className="text-sm text-destructive">{t("MarkingTable.failed", { error: list.error.message })}</p>}

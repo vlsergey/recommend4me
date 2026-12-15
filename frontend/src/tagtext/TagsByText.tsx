@@ -1,16 +1,14 @@
 import { useEffect, useState } from "react";
-import { useQuery } from "@tanstack/react-query";
 import { BanIcon, CheckIcon, FileTextIcon, Loader2Icon, MinusIcon, Trash2Icon, XIcon } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { api, unwrap, type ItemRef, type TagByText, type TagByTextVerdict } from "@/api/client";
 import { AsyncButton } from "@/components/AsyncButton";
-import { RefreshSelect } from "@/components/RefreshSelect";
+import { RefreshControls, type RefreshArea, useRefreshedQuery } from "@/components/Refreshed";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import type { Corrections } from "@/correction/useCorrections";
 import { percent } from "@/i18n/format";
 import { useCalmUpdates } from "@/lib/useCalmUpdates";
-import { useRefresh } from "@/lib/useRefresh";
 import { cn } from "@/lib/utils";
 import { TagNameLink } from "@/tag/TagNameLink";
 
@@ -19,8 +17,8 @@ const tagsByTextKey = (item: ItemRef) => ["tagsByText", item.source, item.item];
 /** How often the list is asked for again while some chapters are still being encoded: a wait for what was asked, not a refresh. */
 const PENDING_POLL_MS = 3000;
 
-/** How often the list is read again till the user chooses ([RefreshSelect]): the model is fitted anew as the answers pause. */
-const EVERY_MS = 10_000;
+/** How often the list is read again, kept in the browser ([RefreshControls]): every 10 s till the user chooses — the model is fitted anew as the answers pause. */
+const TAGTEXT_AREA: RefreshArea = { key: "tagtext.refresh", fallback: 10_000 };
 
 /** A row of the list: a tag and its passage. */
 const rowOf = (tag: TagByText) => `${tag.key}:${tag.part}:${tag.from}`;
@@ -54,7 +52,6 @@ export function TagsByText({
 }) {
   const { t } = useTranslation("tagtext");
   const [open, setOpen] = useState(false);
-  const [every, setEvery] = useRefresh("tagtext.refresh", EVERY_MS);
   // The list's rows moving: its heading shows it (docs/ui.md, section 2)
   const [locked, setLocked] = useState(false);
   return (
@@ -70,11 +67,11 @@ export function TagsByText({
               {t("TagsByText.title")}
               {locked && <Loader2Icon className="size-4 animate-spin text-muted-foreground" />}
               {/* Beside the closing cross */}
-              <RefreshSelect every={every} onChange={setEvery} className="mr-8 ml-auto" />
+              <RefreshControls area={TAGTEXT_AREA} reads={[tagsByTextKey(item)]} className="mr-8" />
             </DialogTitle>
             <DialogDescription>{t("TagsByText.toggleHint")}</DialogDescription>
           </DialogHeader>
-          {open && <TagsByTextList item={item} facet={facet} corrections={corrections} every={every} onLocked={setLocked} />}
+          {open && <TagsByTextList item={item} facet={facet} corrections={corrections} onLocked={setLocked} />}
         </DialogContent>
       </Dialog>
     </div>
@@ -90,23 +87,24 @@ function TagsByTextList({
   item,
   facet,
   corrections,
-  every,
   onLocked,
 }: {
   item: ItemRef;
   facet: string;
   corrections: Corrections;
-  every: number;
   /** Told whether the rows are moving, the list locked. */
   onLocked: (locked: boolean) => void;
 }) {
   const { t } = useTranslation("tagtext");
-  const list = useQuery({
-    queryKey: tagsByTextKey(item),
-    queryFn: async () =>
-      unwrap(await api.GET("/api/items/{source}/{item}/tags/by-text", { params: { path: { source: item.source, item: item.item } } })),
-    refetchInterval: (q) => (q.state.data?.pending ? PENDING_POLL_MS : every || false),
-  });
+  const list = useRefreshedQuery(
+    TAGTEXT_AREA,
+    {
+      queryKey: tagsByTextKey(item),
+      queryFn: async () =>
+        unwrap(await api.GET("/api/items/{source}/{item}/tags/by-text", { params: { path: { source: item.source, item: item.item } } })),
+    },
+    (every, data) => (data?.pending ? PENDING_POLL_MS : every || false),
+  );
   const data = list.data;
   const calm = useCalmUpdates(data?.tags, rowOf, sameRow);
   const shown = calm.shown ?? [];

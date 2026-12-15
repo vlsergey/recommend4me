@@ -2,14 +2,14 @@ import { CheckIcon, ClockIcon, Loader2Icon, WorkflowIcon, XIcon } from "lucide-r
 import type { TFunction } from "i18next";
 import type { CSSProperties } from "react";
 import { useTranslation } from "react-i18next";
-import type { QueuedTask } from "@/api/client";
-import { RefreshSelect } from "@/components/RefreshSelect";
+import type { Queue, QueuedTask } from "@/api/client";
+import { Refreshed } from "@/components/Refreshed";
 import { typeIcon, typeTitle } from "@/contenttype/types";
 import { formatTime, formatTimeShort } from "@/i18n/format";
 import { sourceTitle } from "@/i18n/label";
 import { cn } from "@/lib/utils";
 import { type KindRun, linesOf, type RunLine, runsOf } from "./kindRuns";
-import { span, useTaskQueue, useTasksRefresh } from "./TaskQueue";
+import { span, TASKS_AREA, TASKS_READING } from "./TaskQueue";
 import graph from "./task-graph.json";
 import { type Cell, layOut } from "./taskGraphLayout";
 
@@ -45,9 +45,31 @@ const boxHeight = (lines: number) => FRAME + NAME + LINE * Math.max(1, lines);
  */
 export function TaskGraph() {
   const { t } = useTranslation("task");
-  const [every, setEvery] = useTasksRefresh();
-  const queue = useTaskQueue(every);
-  const runs = runsOf(queue.data?.works ?? [], queue.data?.lastRuns ?? []);
+  return (
+    <section className="flex flex-col gap-2 rounded-lg border bg-card p-4">
+      <Refreshed
+        area={TASKS_AREA}
+        read={TASKS_READING}
+        heading={(controls) => (
+          <>
+            <h2 className="flex items-center gap-2 font-semibold">
+              <WorkflowIcon className="size-4" /> {t("TaskGraph.title")}
+              {controls}
+            </h2>
+            <p className="text-xs text-muted-foreground">{t("TaskGraph.hint")}</p>
+          </>
+        )}
+      >
+        {(queue) => <KindsGraph queue={queue.data} />}
+      </Refreshed>
+    </section>
+  );
+}
+
+/** The boxes of the kinds as the queue read tells them, and the arrows between them; the kinds of no arrow apart. */
+function KindsGraph({ queue }: { queue?: Queue }) {
+  const { t } = useTranslation("task");
+  const runs = runsOf(queue?.works ?? [], queue?.lastRuns ?? []);
   const lines = new Map(graph.kinds.map((k) => [k, linesOf(runs.get(k) ?? [], (r) => told(r, t))]));
   const heights = rowHeights(lines);
   const tops = heights.map((_, i) => heights.slice(0, i).reduce((s, h) => s + h, 0));
@@ -55,12 +77,7 @@ export function TaskGraph() {
   const middle = (c: Cell) => tops[c.row] + heights[c.row] / 2;
   const columns: CSSProperties = { gridTemplateColumns: `repeat(${LAYOUT.layers}, minmax(0, 1fr))` };
   return (
-    <section className="flex flex-col gap-2 rounded-lg border bg-card p-4">
-      <h2 className="flex items-center gap-2 font-semibold">
-        <WorkflowIcon className="size-4" /> {t("TaskGraph.title")}
-        <RefreshSelect every={every} onChange={setEvery} className="ml-auto" />
-      </h2>
-      <p className="text-xs text-muted-foreground">{t("TaskGraph.hint")}</p>
+    <>
       <div className="relative" style={{ height: total }}>
         <svg aria-hidden className="absolute inset-0 size-full text-muted-foreground/50" viewBox={`0 0 ${LAYOUT.layers * 100} ${total}`} preserveAspectRatio="none">
           {LAYOUT.routes.map((r) => (
@@ -86,7 +103,7 @@ export function TaskGraph() {
           </div>
         </>
       )}
-    </section>
+    </>
   );
 }
 

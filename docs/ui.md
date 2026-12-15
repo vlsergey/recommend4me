@@ -76,9 +76,16 @@ for on that screen, or on a screen with nothing on it yet.
 ## 5. An area that reads itself again lets the user choose how often
 
 Every part of the web interface that reads its data again by itself has, in its heading, the choice
-of how often: `components/RefreshSelect.tsx` with `lib/useRefresh.ts` (off, 1 s … 1 min). The choice
-is kept in the browser's localStorage under the area's own key (`<area>.refresh`), and the query
-reads `refetchInterval: every || false`. A new area that reads itself again gets one too.
+of how often (off, 1 s … 1 min) and after it a button reading it now — an icon alone, busy while its
+own reading is under way, its failure told. Both are made by one component, `components/Refreshed.tsx`
+(owner, 2026-12-15): an area is a `RefreshArea` — the key its choice is kept under in the browser's
+localStorage (`<area>.refresh`) and how often it reads till the user chooses —; `Refreshed` is given the
+area and its reading (the query's key and method), decides when to read it again, hands the controls to
+the heading it is given and what it read to its child. Where the heading stands above the part reading
+(a screen's bar over its tabs' lists), the heading takes `RefreshControls` with the keys it reads anew
+and the part reads by `useRefreshedQuery` of the same area; a choice made in one place is taken
+wherever the same area is read on the page. No area reads itself again otherwise, and a new area that
+reads itself again is one of these.
 
 ## 6. A wait of a moment marks nothing
 

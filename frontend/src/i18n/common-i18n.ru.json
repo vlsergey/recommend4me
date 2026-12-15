@@ -49,6 +49,7 @@
   "Language.title": "Язык",
   "Refresh.label": "Обновлять",
   "Refresh.minutes": "{{value}} мин",
+  "Refresh.now": "Обновить сейчас",
   "Refresh.off": "вручную",
   "Refresh.seconds": "{{value}} с",
   "Refresh.title": "Как часто эта часть перечитывает свои данные; запоминается в этом браузере",

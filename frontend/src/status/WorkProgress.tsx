@@ -19,7 +19,7 @@ const ICON: Record<string, LucideIcon> = {
  * again as often as the queue of the computations, as the user chose there: it has no heading of its own.
  */
 export function WorkProgress() {
-  const [every] = useTasksRefresh();
+  const every = useTasksRefresh();
   const status = useQuery({
     queryKey: ["status"],
     queryFn: async () => unwrap(await api.GET("/api/status")),

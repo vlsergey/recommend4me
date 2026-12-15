@@ -1,10 +1,10 @@
 import { BrainCircuitIcon, Loader2Icon } from "lucide-react";
 import { useTranslation } from "react-i18next";
-import type { ContentTypeInfo } from "@/api/client";
-import { RefreshSelect } from "@/components/RefreshSelect";
+import type { UseQueryResult } from "@tanstack/react-query";
+import type { ContentTypeInfo, ModelState } from "@/api/client";
+import { Refreshed } from "@/components/Refreshed";
 import { typeTitle } from "@/contenttype/types";
 import { usePluginNamespaces } from "@/i18n/usePluginNamespaces";
-import { useRefresh } from "@/lib/useRefresh";
 import { cn } from "@/lib/utils";
 import { SearchModelRow } from "@/search/SearchModel";
 import { FandomLikenessRow } from "./FandomLikeness";
@@ -13,13 +13,7 @@ import { GradeRow } from "./GradeModel";
 import { InterestRow } from "./InterestModel";
 import { MODEL_ROWS } from "./ModelRow";
 import { AuthorPairsRow, PairsRow } from "./PairModels";
-import { useModels } from "./useModel";
-
-/**
- * How often the models are asked for again till the user chooses ([RefreshSelect]); a work of the queue ended, seen on
- * the screen of the works in the background, reads them at once besides ([TaskQueue][@/task/TaskQueue]).
- */
-const EVERY_MS = 5000;
+import { MODELS_AREA, modelsReading } from "./useModel";
 
 /**
  * THE MODELS OF A CONTENT TYPE (docs/models-screen.md), in two parts. The models of the user's answers — the grades,
@@ -31,8 +25,31 @@ const EVERY_MS = 5000;
  */
 export function ModelsScreen({ type }: { type: ContentTypeInfo }) {
   const { t } = useTranslation("model");
-  const [every, setEvery] = useRefresh("models.refresh", EVERY_MS);
-  const models = useModels(type.id, every);
+  return (
+    <main className="mx-auto flex max-w-6xl flex-col gap-6 px-4 py-6">
+      <Refreshed
+        area={MODELS_AREA}
+        read={modelsReading(type.id)}
+        also={[["model", type.id]]}
+        heading={(controls) => (
+          <header className="flex flex-col gap-1">
+            <h1 className="flex items-center gap-2 text-xl font-semibold">
+              <BrainCircuitIcon className="size-5" /> {t("ModelsScreen.title", { type: typeTitle(type.id).toLowerCase() })}
+              {controls}
+            </h1>
+            <p className="text-sm text-muted-foreground">{t("ModelsScreen.description")}</p>
+          </header>
+        )}
+      >
+        {(models) => <Models type={type} models={models} />}
+      </Refreshed>
+    </main>
+  );
+}
+
+/** The models as read: the rows of the models of the user's answers, then the table of the fields' models. */
+function Models({ type, models }: { type: ContentTypeInfo; models: UseQueryResult<ModelState[]> }) {
+  const { t } = useTranslation("model");
   const list = models.data ?? [];
   // The methods', the ways of reading the casts' and the sources' titles are their own words: drawn anew once read
   usePluginNamespaces([
@@ -48,21 +65,14 @@ export function ModelsScreen({ type }: { type: ContentTypeInfo }) {
   const fields = list.filter(isFieldModel);
 
   return (
-    <main className="mx-auto flex max-w-6xl flex-col gap-6 px-4 py-6">
-      <header className="flex flex-col gap-1">
-        <h1 className="flex items-center gap-2 text-xl font-semibold">
-          <BrainCircuitIcon className="size-5" /> {t("ModelsScreen.title", { type: typeTitle(type.id).toLowerCase() })}
-          <RefreshSelect every={every} onChange={setEvery} className="ml-auto" />
-        </h1>
-        <p className="text-sm text-muted-foreground">{t("ModelsScreen.description")}</p>
-      </header>
+    <>
       {models.isLoading && <Loader2Icon className="size-5 animate-spin text-muted-foreground" />}
       {models.isError && <p className="text-sm text-destructive">{t("ModelsScreen.loadError", { error: models.error.message })}</p>}
       {(grade || interest || pairs || authorPairs || fandoms || search) && (
         <section className="flex flex-col gap-2">
           <h2 className="text-base font-semibold">{t("ModelsScreen.answerModels")}</h2>
           <div className={cn(MODEL_ROWS, "rounded-lg border bg-card")}>
-            {grade && <GradeRow type={type} m={grade} every={every} />}
+            {grade && <GradeRow type={type} m={grade} />}
             {interest && <InterestRow type={type} m={interest} />}
             {pairs && <PairsRow type={type} m={pairs} />}
             {authorPairs && <AuthorPairsRow type={type} m={authorPairs} />}
@@ -73,7 +83,7 @@ export function ModelsScreen({ type }: { type: ContentTypeInfo }) {
         </section>
       )}
       {fields.length > 0 && <FieldModels type={type} models={fields} />}
-    </main>
+    </>
   );
 }
 

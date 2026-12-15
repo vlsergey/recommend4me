@@ -2,15 +2,14 @@ import { useState, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { CheckIcon, CopyIcon, ExternalLinkIcon, Loader2Icon, RadarIcon } from "lucide-react";
 import { Trans, useTranslation } from "react-i18next";
-import { api, unwrap, type ItemRef } from "@/api/client";
-import { RefreshSelect } from "@/components/RefreshSelect";
+import { api, unwrap, type CapturedPageInfo, type ItemRef } from "@/api/client";
+import { type Reading, type RefreshArea, Refreshed } from "@/components/Refreshed";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { findSource, useTypes } from "@/contenttype/types";
 import { ago, formatDate } from "@/i18n/format";
 import { sourceShort, sourceTitle } from "@/i18n/label";
 import { ItemRefDialog } from "@/item/ItemRefDialog";
-import { useRefresh } from "@/lib/useRefresh";
 
 const DEFAULT_ADDRESS = "http://127.0.0.1:8095";
 
@@ -39,13 +38,18 @@ export function CaptureDialog({ open, onOpenChange: setOpen }: { open: boolean; 
   );
 }
 
-/** How often the pages sent are asked for again till the user chooses ([RefreshSelect]). */
-const RECENT_EVERY_MS = 2000;
+/** How often the pages sent are read again while the dialog is open, kept in the browser: every 2 s till chosen. */
+const RECENT_AREA: RefreshArea = { key: "capture.refresh", fallback: 2000 };
+
+/** The pages sent lately: they come in as the user browses. */
+const RECENT_READING: Reading<CapturedPageInfo[]> = {
+  queryKey: ["capture", "recent"],
+  queryFn: async () => unwrap(await api.GET("/api/capture/recent")),
+};
 
 function CaptureDetails({ onOpenItem }: { onOpenItem: (ref: ItemRef) => void }) {
   const { t } = useTranslation("capture");
   const types = useTypes();
-  const [every, setEvery] = useRefresh("capture.refresh", RECENT_EVERY_MS);
   const patterns = useQuery({
     queryKey: ["capture", "patterns"],
     queryFn: async () => unwrap(await api.GET("/api/capture/patterns")),
@@ -53,12 +57,6 @@ function CaptureDetails({ onOpenItem }: { onOpenItem: (ref: ItemRef) => void }) 
   const extension = useQuery({
     queryKey: ["capture", "extension"],
     queryFn: async () => unwrap(await api.GET("/api/capture/extension")),
-  });
-  const recent = useQuery({
-    queryKey: ["capture", "recent"],
-    queryFn: async () => unwrap(await api.GET("/api/capture/recent")),
-    // While the dialog is open the pages come in as the user browses
-    refetchInterval: every || false,
   });
   const homepageOf = (source: string) => findSource(types.data, source)?.source.homepage;
   const tracked = (patterns.data ?? []).filter((p) => p.patterns.length > 0);
@@ -120,43 +118,54 @@ function CaptureDetails({ onOpenItem }: { onOpenItem: (ref: ItemRef) => void }) 
       </section>
 
       <section className="flex flex-col gap-2 text-sm">
-        <h4 className="flex items-center gap-2 font-semibold">
-          {t("CaptureDetails.recentHeading")}
-          {recent.isFetching && <Loader2Icon className="size-3.5 animate-spin text-muted-foreground" />}
-          <RefreshSelect every={every} onChange={setEvery} className="ml-auto" />
-        </h4>
-        {recent.data && recent.data.length === 0 && <p className="text-muted-foreground">{t("CaptureDetails.recentNone")}</p>}
-        {recent.isError && <p className="text-destructive">{t("CaptureDetails.recentFailed")}</p>}
-        <ul className="flex flex-col divide-y rounded-lg border">
-          {(recent.data ?? []).map(({ item, ...p }) => (
-            <li key={`${p.url}-${p.capturedAt}`} className="flex items-center gap-2 px-3 py-1.5">
-              <span className="w-24 shrink-0 text-xs text-muted-foreground" title={formatDate(p.capturedAt)}>
-                {ago(p.capturedAt)}
-              </span>
-              <span className="shrink-0 text-xs text-muted-foreground" title={sourceTitle(p.source)}>
-                {sourceShort(p.source)}
-              </span>
-              {item ? (
-                <button
-                  type="button"
-                  className="min-w-0 flex-1 truncate text-left underline-offset-2 hover:underline"
-                  onClick={() => onOpenItem({ source: p.source, item })}
-                  title={t("CaptureDetails.openWork")}
-                >
-                  {p.title ?? item}
-                </button>
-              ) : (
-                <span className="min-w-0 flex-1 truncate text-muted-foreground" title={p.url}>
-                  {p.url}
-                </span>
-              )}
-              {!p.read && <span className="shrink-0 text-xs text-destructive">{t("CaptureDetails.unread")}</span>}
-              <a href={p.url} target="_blank" rel="noreferrer" className="shrink-0 text-muted-foreground hover:text-foreground" title={t("CaptureDetails.sitePage")}>
-                <ExternalLinkIcon className="size-3.5" />
-              </a>
-            </li>
-          ))}
-        </ul>
+        <Refreshed
+          area={RECENT_AREA}
+          read={RECENT_READING}
+          heading={(controls, recent) => (
+            <h4 className="flex items-center gap-2 font-semibold">
+              {t("CaptureDetails.recentHeading")}
+              {recent.isFetching && <Loader2Icon className="size-3.5 animate-spin text-muted-foreground" />}
+              {controls}
+            </h4>
+          )}
+        >
+          {(recent) => (
+            <>
+            {recent.data && recent.data.length === 0 && <p className="text-muted-foreground">{t("CaptureDetails.recentNone")}</p>}
+            {recent.isError && <p className="text-destructive">{t("CaptureDetails.recentFailed")}</p>}
+            <ul className="flex flex-col divide-y rounded-lg border">
+              {(recent.data ?? []).map(({ item, ...p }) => (
+                <li key={`${p.url}-${p.capturedAt}`} className="flex items-center gap-2 px-3 py-1.5">
+                  <span className="w-24 shrink-0 text-xs text-muted-foreground" title={formatDate(p.capturedAt)}>
+                    {ago(p.capturedAt)}
+                  </span>
+                  <span className="shrink-0 text-xs text-muted-foreground" title={sourceTitle(p.source)}>
+                    {sourceShort(p.source)}
+                  </span>
+                  {item ? (
+                    <button
+                      type="button"
+                      className="min-w-0 flex-1 truncate text-left underline-offset-2 hover:underline"
+                      onClick={() => onOpenItem({ source: p.source, item })}
+                      title={t("CaptureDetails.openWork")}
+                    >
+                      {p.title ?? item}
+                    </button>
+                  ) : (
+                    <span className="min-w-0 flex-1 truncate text-muted-foreground" title={p.url}>
+                      {p.url}
+                    </span>
+                  )}
+                  {!p.read && <span className="shrink-0 text-xs text-destructive">{t("CaptureDetails.unread")}</span>}
+                  <a href={p.url} target="_blank" rel="noreferrer" className="shrink-0 text-muted-foreground hover:text-foreground" title={t("CaptureDetails.sitePage")}>
+                    <ExternalLinkIcon className="size-3.5" />
+                  </a>
+                </li>
+              ))}
+            </ul>
+            </>
+          )}
+        </Refreshed>
       </section>
     </>
   );

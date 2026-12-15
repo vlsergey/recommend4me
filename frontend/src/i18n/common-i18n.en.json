@@ -49,6 +49,7 @@
   "Language.title": "Language",
   "Refresh.label": "Refresh",
   "Refresh.minutes": "{{value}} min",
+  "Refresh.now": "Refresh now",
   "Refresh.off": "off",
   "Refresh.seconds": "{{value}} s",
   "Refresh.title": "How often this part reads its data again; kept in this browser",

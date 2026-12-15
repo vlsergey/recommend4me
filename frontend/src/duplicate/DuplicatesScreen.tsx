@@ -1,10 +1,10 @@
 import { useRef, useState } from "react";
-import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-query";
+import { keepPreviousData, useQueryClient } from "@tanstack/react-query";
 import { CopyIcon, Loader2Icon, RefreshCwIcon } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { api, ensureOk, type ContentTypeInfo, type DuplicatePage, type DuplicatePair, type DuplicateSort, failure } from "@/api/client";
 import { AsyncButton } from "@/components/AsyncButton";
-import { RefreshSelect } from "@/components/RefreshSelect";
+import { RefreshControls, type RefreshArea, useRefreshedQuery } from "@/components/Refreshed";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ago, formatDate } from "@/i18n/format";
 import { ITEMS, itemKey } from "@/item/lists";
@@ -16,15 +16,14 @@ import { PairAnswers } from "./PairAnswers";
 import { PairJournal } from "./PairJournal";
 import { afterWord, sharing } from "./pairWorks";
 import { RELATED, VERDICTS, type Verdict } from "./verdicts";
-import { useRefresh } from "@/lib/useRefresh";
 import { useTask } from "@/task/useTask";
 import { cn } from "@/lib/utils";
 
 /** How many pairs a page shows, and how many more each "more" adds. */
 const PAGE = 30;
 
-/** How often the pairs are read again till the user chooses ([RefreshSelect]): never — they change by the user's answers and searches. */
-const EVERY_MS = 0;
+/** How often the pairs are read again, kept in the browser ([RefreshControls]): never till the user chooses — they change by the user's answers and searches. */
+const DUPLICATES_AREA: RefreshArea = { key: "duplicates.refresh", fallback: 0 };
 
 
 const duplicatesKey = (type: string) => ["duplicates", type];
@@ -94,7 +93,6 @@ export function DuplicatesScreen({ type }: { type: ContentTypeInfo }) {
   const { t } = useTranslation("duplicate");
   const [tab, setTab] = useState<"pairs" | "journal">("pairs");
   const [limit, setLimit] = useState(PAGE);
-  const [every, setEvery] = useRefresh("duplicates.refresh", EVERY_MS);
   const [sort, setSort] = usePref<DuplicateSort>("duplicates.sort", "FORMULA");
   // The answers the pairs shown are chosen by: the pairs not answered on at first
   const [chosen, setChosen] = usePref<Shown[]>("duplicates.shown", ["NONE"]);
@@ -128,7 +126,7 @@ export function DuplicatesScreen({ type }: { type: ContentTypeInfo }) {
     },
   });
   // The rows shown stay while more of them are read
-  const list = useQuery({ ...listOf(limit), enabled: tab !== "journal", placeholderData: keepPreviousData, refetchInterval: every || false });
+  const list = useRefreshedQuery(DUPLICATES_AREA, { ...listOf(limit), enabled: tab !== "journal", placeholderData: keepPreviousData });
   const data = list.data;
   const calm = useCalmUpdates(data?.pairs, rowOf, sameRow);
   const shown = calm.shown ?? [];
@@ -144,7 +142,7 @@ export function DuplicatesScreen({ type }: { type: ContentTypeInfo }) {
    * The word [verdict] on [p] (none: taken back) kept, shown in the pairs read before. A word is on the two
    * works, so every pair of them shown takes it at once ([afterWord]): an answer the list is chosen by
    * ([chosen]), every such row shows it where it stands; another, every such row leaves, the works of the rest as the word left them. Nothing read again for it: the
-   * pairs are read as often as chosen ([RefreshSelect]) — a list read after every answer moved the rows,
+   * pairs are read as often as chosen ([RefreshControls]) — a list read after every answer moved the rows,
    * locking them, between two presses of the user (user, 2026-10-30).
    */
   const settle = (p: DuplicatePair, verdict: Verdict | undefined) => {
@@ -272,7 +270,7 @@ export function DuplicatesScreen({ type }: { type: ContentTypeInfo }) {
               <AsyncButton size="sm" variant="outline" icon={<RefreshCwIcon />} disabled={searching} title={t("DuplicatesScreen.searchHint")} onClick={searchAnew}>
                 {t("DuplicatesScreen.search")}
               </AsyncButton>
-              <RefreshSelect every={every} onChange={setEvery} />
+              <RefreshControls area={DUPLICATES_AREA} reads={[duplicatesKey(type.id)]} />
             </div>
           </>
         )}

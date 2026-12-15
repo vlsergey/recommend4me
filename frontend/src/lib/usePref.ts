@@ -1,4 +1,7 @@
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
+
+/** The event a preference chosen is told by to every other place of the page holding the same key. */
+const CHANGED = "pref-changed";
 
 /** The preference kept under [key], or [fallback] of none or of no storage to read. */
 function read<T>(key: string, fallback: T): T {
@@ -24,6 +27,17 @@ export function usePref<T>(key: string, fallback: T): [T, (v: T) => void] {
     setHeld(current);
   }
 
+  // Of the same key chosen elsewhere on the page — the queue and the graph of the background works share how often they
+  // read —: that choice taken here too
+  useEffect(() => {
+    const told = (e: Event) => {
+      const { detail } = e as CustomEvent<{ key: string; value: T }>;
+      if (detail.key === key) setHeld({ key, value: detail.value });
+    };
+    window.addEventListener(CHANGED, told);
+    return () => window.removeEventListener(CHANGED, told);
+  }, [key]);
+
   const put = useCallback(
     (v: T) => {
       setHeld({ key, value: v });
@@ -32,6 +46,7 @@ export function usePref<T>(key: string, fallback: T): [T, (v: T) => void] {
       } catch {
         // Nowhere to keep it: the preference lives until the reload
       }
+      window.dispatchEvent(new CustomEvent(CHANGED, { detail: { key, value: v } }));
     },
     [key],
   );

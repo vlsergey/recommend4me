@@ -19,6 +19,7 @@ export type Problem = Schemas["Problem"];
 export type ContentTypeInfo = Schemas["ContentTypeInfo"];
 export type SourceInfo = Schemas["SourceInfo"];
 export type SourceMode = Schemas["SourceMode"];
+export type CapturedPageInfo = Schemas["CapturedPageInfo"];
 export type TagsByText = Schemas["TagsByText"];
 export type TagByText = Schemas["TagByText"];
 export type TagByTextVerdict = Schemas["TagByTextAnswer"]["verdict"];

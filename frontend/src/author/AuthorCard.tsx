@@ -35,7 +35,7 @@ export function AuthorCard({ type, id, onOpen, onClose }: { type: ContentTypeInf
             <Entries type={type} author={a} />
             <section className="flex flex-col gap-1.5">
               <h2 className="font-semibold">{t("Card.pairs")}</h2>
-              <Offers type={type} said="ALL" author={id} every={0} onOpen={onOpen} onMerged={onClose} />
+              <Offers type={type} said="ALL" author={id} onOpen={onOpen} onMerged={onClose} />
             </section>
             <section className="flex flex-col gap-1.5">
               <h2 className="font-semibold">{t("Card.allWorks")}</h2>
