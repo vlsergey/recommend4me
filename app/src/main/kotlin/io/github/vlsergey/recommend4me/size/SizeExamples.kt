@@ -346,8 +346,6 @@ internal class GivenExamples(private val text: Int, private val both: Int, priva
     val any: Boolean
         get() = text + both + linked > 0
 
-    override fun toString() = "a kept text $text, both numbers stated $both, one of a work of several items $linked"
-
     companion object {
         fun of(type: TypeStore, keys: Collection<ItemKey>): GivenExamples {
             val linked = type.links.groupsOf(keys).flatten().toSet()

@@ -33,7 +33,7 @@ class SeriesBinding(private val stores: Stores, private val events: ApplicationE
     @Synchronized
     fun refresh(type: TypeStore, works: Collection<Long>) {
         val joined = made(type, works)
-        if (joined.isNotEmpty()) events.publishEvent(WorkSeriesJoinEvent(type.id, joined))
+        if (joined.isNotEmpty()) events.publishEvent(WorkSeriesJoinEvent(joined))
     }
 
     /**

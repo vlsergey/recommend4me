@@ -64,7 +64,7 @@
     "fitFullTextCentre": ["encodeSiteItemChapters", "encodeSiteItemTexts"],
     "fitGradeModels": ["predictWorks"],
     "fitSearchWeights": ["fitFullTextCentre"],
-    "keepOutWorks": ["fitFieldModels", "fitGradeModels", "makeAuthorManners", "makeSeriesManners", "nameTags", "removeSiteItemTexts", "removeSiteItems", "writeListIndex"],
+    "keepOutWorks": ["removeSiteItems"],
     "makeAuthorManners": ["fitGradeModels", "measureWorkSizes"],
     "makeSeriesManners": ["fitGradeModels", "measureWorkSizes"],
     "makeSiteItemSetVectors": ["fillWorkFields", "fitGradeModels", "fitSetDirections", "predictWorks"],

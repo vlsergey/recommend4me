@@ -2,6 +2,7 @@ package io.github.vlsergey.recommend4me.item
 
 import io.github.vlsergey.recommend4me.author.authorFacetOf
 import io.github.vlsergey.recommend4me.series.SeriesBinding
+import io.github.vlsergey.recommend4me.source.SiteStoreOpenEvent
 import io.github.vlsergey.recommend4me.source.SourceStore
 import io.github.vlsergey.recommend4me.source.Stores
 import io.github.vlsergey.recommend4me.source.TypeStore
@@ -10,9 +11,9 @@ import io.github.vlsergey.recommend4me.task.Task
 import io.github.vlsergey.recommend4me.task.Tasks
 import io.github.vlsergey.recommend4me.work.Works
 import java.time.Instant
-import java.util.concurrent.ConcurrentHashMap
 import org.slf4j.LoggerFactory
 import org.springframework.context.ApplicationEventPublisher
+import org.springframework.context.event.EventListener
 import org.springframework.stereotype.Component
 
 private val log = LoggerFactory.getLogger(ItemRemoval::class.java)
@@ -24,12 +25,13 @@ private val log = LoggerFactory.getLogger(ItemRemoval::class.java)
  * (predictions, chances, likeness). Nothing is kept to tell it was there: seen on the site again — removed by mistake —
  * it is made anew, as a work never seen.
  *
- * The databases are several, and no transaction spans them (#41): the removal is journaled in the site's file as it is
- * begun and as the item goes ([RemovedItems]); what a stop or a failure cut short is finished by the queue
- * ([finishLeft]), a work of the source, at the next start of one the stop left. The rows of the other databases go
- * first and the source's item last, each removal of them done again of what is no more as of nothing: a removal cut
- * short finds the item still there and is done again whole. The documents of the item in the index of the list and of
- * the search are taken out by the journal too.
+ * The databases are several, and no transaction spans them (#41; owner, 2026-12-15: "removals through journals, or soft
+ * deletes followed by the deletion of the rows"): a removal asked is only journaled in the site's file
+ * ([RemovedItems.begun]), and the work of the queue of the source removes what the journal says waits, the rows of the
+ * other databases first and the source's item last, marking each gone as its item goes ([removeWaiting]) — the one way
+ * a work is removed. A stop in the middle leaves the journal as it was: the work, resumed, removes what is left of it,
+ * each removal done again of what is no more as of nothing. The documents of the item in the index of the list and of
+ * the search are taken out by the journal too, once it is gone.
  *
  * What is learnt of all the works together — the model, the directions of the sets — is made again without it: the
  * change is told as any other.
@@ -42,51 +44,44 @@ class ItemRemoval(
     private val events: ApplicationEventPublisher,
     private val tasks: Tasks,
 ) {
-    /** The works being removed now, on the threads removing them: the queue leaves them to those. */
-    private val underWay = ConcurrentHashMap.newKeySet<ItemKey>()
-
-    // What a stop left: finished by the queue as it starts again
+    // What the last run of the application left undone of it planned again by the queue
     init {
-        tasks.resumption.resumes(KIND) { left, reason -> left.work.source?.let { plan(it, Instant.now(), reason) } }
+        tasks.resumption.resumes(KIND) { left, reason -> left.work.source?.let { plan(it, reason) } }
     }
 
     /** False when there is no such work. */
     fun remove(key: ItemKey): Boolean {
         val store = stores.source(key.source)?.takeIf { it.items.exists(key.id) } ?: return false
-        val type = stores.typeOf(key.source)
-        underWay += key
-        try {
-            store.removedItems.begun(key.id, Instant.now())
-            // Of a removal done, nothing is left to it by then
-            plan(key.source, Instant.now().plusMillis(LATER_MS), "removal")
-            removeFrom(store, type, key)
-        } finally {
-            underWay -= key
-        }
+        store.removedItems.begun(key.id, Instant.now())
+        plan(key.source, "removal")
         return true
     }
 
-    private fun plan(source: String, due: Instant, reason: String) =
-        tasks.plan(Task(KIND, source = source), due, reason) { finishLeft(source) }
+    /** A site's file opened whose journal holds removals not done — begun as the application stopped —: done. */
+    @EventListener
+    fun opened(event: SiteStoreOpenEvent) {
+        if (stores.source(event.source)?.removedItems?.removing(1)?.isNotEmpty() == true) plan(event.source, "start")
+    }
 
-    /**
-     * The removals of works of the [source] a stop or a failure cut short ([RemovedItems.removing]), finished; those
-     * under way now left to their threads.
-     */
-    private fun finishLeft(source: String) {
+    private fun plan(source: String, reason: String) =
+        tasks.plan(Task(KIND, source = source), Instant.now(), reason) { removeWaiting(source) }
+
+    /** The works of the [source] the journal says wait to be removed ([RemovedItems.removing]), a portion of them. */
+    private fun removeWaiting(source: String) {
         // A source whose plugin is gone: nothing of it is read any more to remove by
         val store = stores.source(source) ?: return
         val of = stores.typeOf(source)
-        val left = store.removedItems.removing().map { ItemKey(source, it) }.filter { it !in underWay }
-        if (left.isEmpty()) return
-        left.forEach { key ->
-            if (store.items.exists(key.id)) removeFrom(store, of, key)
+        val waiting = store.removedItems.removing(PORTION)
+        waiting.forEach { id ->
+            val key = ItemKey(source, id)
+            if (store.items.exists(id)) removeFrom(store, of, key)
             else {
                 forgetElsewhere(store, of, key)
-                store.removedItems.gone(key.id, Instant.now())
+                store.removedItems.gone(id, Instant.now())
             }
         }
-        log.info("{}: {} removals of works a stop cut short finished", source, left.size)
+        if (waiting.isNotEmpty()) log.info("{}: {} works removed from the library", source, waiting.size)
+        if (waiting.size == PORTION) tasks.again("portion")
     }
 
     /** The work [key] of the [store] removed, with everything of it in every database. */
@@ -112,7 +107,6 @@ class ItemRemoval(
             type.series.worksOf(series).values.flatten() + type.works.worksOf(remaining).values,
         )
         store.authors.works.changed(authors, Instant.now())
-        log.info("{}: {} removed from the library, with everything of it", key.source, key.id)
         events.publishEvent(SiteItemRemoveEvent(type.id, key.source, key.id, remaining, graded))
     }
 
@@ -136,9 +130,9 @@ class ItemRemoval(
     }
 
     private companion object {
-        val KIND = KeyedKind.REMOVE_SITE_ITEMS
+        private val KIND = KeyedKind.REMOVE_SITE_ITEMS
 
-        /** How long the queue waits before it looks for removals cut short: one done by then is not one. */
-        const val LATER_MS = 60_000L
+        /** The works removed a run at most. */
+        const val PORTION = 100
     }
 }

@@ -114,7 +114,7 @@ class KeptOutWorks(
                 val found = keptOfTag(scope, t)
                 found.forEach { (s, ids) -> ids.forEach { removal.getObject().remove(ItemKey(s.id, it)) } }
                 scope.tags.keepOut.worksRemoved(t, at)
-                log.info("The tag {} keeps its works out: {} works removed", t, found.values.sumOf { it.size })
+                log.info("The tag {} keeps its works out: {} works to be removed", t, found.values.sumOf { it.size })
             }
         }
     }

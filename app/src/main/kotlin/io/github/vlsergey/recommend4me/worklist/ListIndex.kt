@@ -46,7 +46,9 @@ class ListIndex(private val store: DuckDatabase) : AutoCloseable {
     /** Since when each stage of the tasks over the works holds, kept with the commits ([StageTimes]). */
     val stages =
         StageTimes(
-            store.dsl.select(LIST_MARK.NAME, LIST_MARK.DATED, LIST_MARK.CONTENT).from(LIST_MARK).fetch {
+            store.dsl.select(LIST_MARK.NAME, LIST_MARK.DATED, LIST_MARK.CONTENT).from(LIST_MARK).fetch().mapTo(
+                ArrayList()
+            ) {
                 StageTimes.Mark(it.value1()!!, it.value2(), it.value3())
             }
         )

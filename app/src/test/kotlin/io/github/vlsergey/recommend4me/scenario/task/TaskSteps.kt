@@ -83,19 +83,31 @@ class TaskSteps(
     /**
      * The page of the background works as the user asks it while a work of the background runs: the models of the
      * fields of the [source] fitted — of an answer of the user's, the fields the suggester of counts learns —, the page
-     * asked as each of them is fitted, the work telling the step it is at: every row so on one of the pages asked.
+     * asked as each of them is fitted, the work telling the step it is at: every row so on one of the pages asked, and
+     * the work told in its state to a screen waiting on it, asked by what it is, at the same moments.
      */
     @Then("the page of the background works, asked as the models of the fields of {string} are fitted, shows:")
     fun showsWhileFitting(source: String, rows: DataTable) {
         val asked = ArrayList<List<TaskRow>>()
-        CountingSuggester.fitting = { asked += tasks.listTasks().body!!.rows }
+        val told = ArrayList<QueuedTask?>()
+        CountingSuggester.fitting = {
+            asked += tasks.listTasks().body!!.rows
+            rows.asMaps().forEach { row ->
+                told += tasks.getTask(TaskKind.forValue(row.getValue("work")!!), row["of"], row["site"]).body
+            }
+        }
         try {
             background.run()
         } finally {
             CountingSuggester.fitting = null
         }
         assertTrue(asked.isNotEmpty(), "no field of $source fitted by the suggester of counts")
-        rows.asMaps().forEach { row -> assertTrue(asked.any { found(it, row) != null }, "$row among $asked") }
+        rows.asMaps().forEach { row ->
+            assertTrue(asked.any { found(it, row) != null }, "$row among $asked")
+            val kind = TaskKind.forValue(row.getValue("work")!!)
+            val state = STATES.getValue(row.getValue("state")!!)
+            assertTrue(told.any { it?.what == kind && it.state == state }, "$row told $told")
+        }
     }
 
     /** The work of the [row] among those [listed], its facts as the row tells them. */

@@ -30,7 +30,7 @@ class WorkEvents(private val stores: Stores, private val works: Works, private v
     /** The user said the works of the items [a] and [b] different works. */
     fun saidDifferent(a: ItemKey, b: ItemKey) {
         val type = stores.typeOf(a.source)
-        events.publishEvent(WorkRelationChangeEvent(type.id, type.works.worksOf(listOf(a, b)).values.distinct()))
+        events.publishEvent(WorkRelationChangeEvent(type.works.worksOf(listOf(a, b)).values.distinct()))
     }
 
     /**

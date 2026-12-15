@@ -63,7 +63,7 @@ class SearchIndex(
     }
 
     private companion object {
-        val KIND = KeyedKind.REMOVE_SITE_ITEM_TEXTS
+        private val KIND = KeyedKind.REMOVE_SITE_ITEM_TEXTS
 
         /** The documents taken out a run at most. */
         const val PORTION = 1000

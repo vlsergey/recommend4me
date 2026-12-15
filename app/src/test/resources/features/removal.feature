@@ -1,8 +1,8 @@
 Feature: A work removed from the library, with everything of it in every database
-  The databases are several, and no transaction spans them: the work is kept in the queue as its removal begins and
-  done there once removed, the rows of the other databases going first and the site's item last. A removal a stop cut
-  short is finished as the application starts again: one that found the item still there is done again whole, one
-  whose item went has the rest of it removed. Of the content type of two sites ("penned"), and a work of author.today
+  The databases are several, and no transaction spans them: a removal asked is journaled in the site's file, and the
+  work of the queue removes what the journal says waits, the rows of the other databases going first and the site's
+  item last. A removal a stop cut short is done as the application starts again: one that found the item still there
+  is done again whole, one whose item went has the rest of it removed. Of the content type of two sites ("penned"), and a work of author.today
   with its reviews.
 
   Scenario: A work removed is gone with its work, nothing of it left to the queue

@@ -8,13 +8,13 @@ import org.jooq.Field
 
 /**
  * THE JOURNAL OF THE WORKS REMOVED FROM THE LIBRARY, in the site's file ([ItemRemoval]; owner, 2026-12-15: "removals -
- * through journals"): of every item, when its removal was begun and when the item went, and when its document was taken
+ * through journals"): of every item, when its removal was asked and when the item went, and when its document was taken
  * out of the index of the list and out of the index of the search — each waiting between the two —; its row goes once
  * both are.
  */
 class RemovedItems(private val db: DSLContext) {
 
-    /** The removal of the item [id] begun [at]: what a stop cuts short of it is finished by the queue. */
+    /** The removal of the item [id] asked [at]: the item waits to be removed by the queue, a soft delete. */
     fun begun(id: Long, at: Instant) {
         db.insertInto(REMOVED_ITEM)
             .set(REMOVED_ITEM.ITEM_ID, id)
@@ -32,13 +32,8 @@ class RemovedItems(private val db: DSLContext) {
         db.update(REMOVED_ITEM).set(REMOVED_ITEM.GONE_AT, at).where(REMOVED_ITEM.ITEM_ID.eq(id)).execute()
     }
 
-    /** The items whose removals a stop cut short. */
-    fun removing(): List<Long> =
-        db.select(REMOVED_ITEM.ITEM_ID)
-            .from(REMOVED_ITEM)
-            .where(REMOVED_ITEM.REMOVING_WAITS.isNotNull)
-            .orderBy(REMOVED_ITEM.REMOVING_WAITS.asc())
-            .fetch { it.value1()!! }
+    /** The items waiting to be removed, the one asked longest ago first; [limit]. */
+    fun removing(limit: Int): List<Long> = waiting(REMOVED_ITEM.REMOVING_WAITS, limit)
 
     /** The items gone whose documents of the list wait to be taken out, the one gone longest ago first; [limit]. */
     fun unlisting(limit: Int): List<Long> = waiting(REMOVED_ITEM.UNLISTING_WAITS, limit)

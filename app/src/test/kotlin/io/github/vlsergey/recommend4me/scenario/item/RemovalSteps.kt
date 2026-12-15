@@ -53,9 +53,9 @@ class RemovalSteps(
     }
 
     /**
-     * An outer cause: the removal begun as the request begins it — journaled in the site's file — and the application
-     * stopped then, "before anything of it went", or "once its item went", the site's item gone, the rest of the work's
-     * rows left. As a stop leaves them, so written here.
+     * An outer cause: the removal asked — journaled in the site's file, its work planned — and the application stopped
+     * as the work removed it, "before anything of it went", or "once its item went", the site's item gone, the rest of
+     * the work's rows left. As a stop leaves them, so written here.
      */
     @Given("the application stopped while removing the work {string} of {string}, {}")
     fun cutShort(siteId: String, source: String, how: String) {

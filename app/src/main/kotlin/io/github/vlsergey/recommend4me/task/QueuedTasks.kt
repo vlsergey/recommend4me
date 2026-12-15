@@ -132,7 +132,7 @@ class QueuedTasks(app: AppDatabase, private val sources: List<Source>) : TaskRec
         if (rest.isNotEmpty()) {
             log.warn(
                 "works the last run left that nobody does again: {}",
-                rest.map { listOfNotNull(it.value1(), it.value2(), it.value3()).joinToString("/") },
+                rest.mapTo(ArrayList()) { listOfNotNull(it.value1(), it.value2(), it.value3()).joinToString("/") },
             )
             letGo(leftBehind)
         }
