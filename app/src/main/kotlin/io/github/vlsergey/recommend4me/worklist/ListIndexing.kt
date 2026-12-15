@@ -75,7 +75,7 @@ class ListIndexing(
         // An index never made — an empty list — goes ahead of the background's works; else of the priority of what
         // planned it, the user's of the user's word ([ListRelisting])
         tasks.plan(
-            work(typeId, sourceId),
+            Task(WORK, source = sourceId),
             Instant.now().plusSeconds(QUIET_SECONDS),
             reason,
             priority = TaskPriority.USER.takeIf { never(typeId) },
@@ -83,8 +83,6 @@ class ListIndexing(
             if (write(sourceId)) tasks.again(MORE)
         }
     }
-
-    private fun work(typeId: String, sourceId: String) = Task(WORK, type = typeId, source = sourceId)
 
     /** Whether the list of the content type [typeId] is empty: its index holds no row, never written or made anew. */
     private fun never(typeId: String): Boolean = !indexes.of(typeId).searching { it.fetchExists(ITEM) }

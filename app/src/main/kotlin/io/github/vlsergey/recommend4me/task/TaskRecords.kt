@@ -10,13 +10,26 @@ import java.time.Instant
 data class LeftTask(val work: Task<*>, val reasons: Map<String, Int>, val priority: TaskPriority)
 
 /**
- * WHERE THE QUEUE OF THE [Tasks] IS KEPT: every work not done yet, a row from its plan to its end, and the last runs of
- * every kind of work — so a stop or a crash leaves the works undone to the next start, and what a work is expected to
- * take outlives the process (user, 2026-11-18: "why not just use the database as the store of the queue?"; "the
- * expected timings there too, the last three runs to take their mean"). What runs, its code and its timer, is the
- * process's own: a work of the last run is planned again by its owner ([left]).
+ * The row the queue keeps of a kind of work and of what it is of: the content type it is of ([type], a source's work of
+ * the type of its source), when its next run is anchored ([nextAnchor]: since when it is planned), its last run, and
+ * how long its last runs not given up took ([durations], in milliseconds, the last first).
  */
-interface TaskRecords : TaskRuns {
+class KeptTask(
+    val work: Task<*>,
+    val type: String?,
+    val nextAnchor: Instant?,
+    val last: FinishedTask?,
+    val durations: List<Long>,
+)
+
+/**
+ * WHERE THE QUEUE OF THE [Tasks] IS KEPT: one row of every kind of work and of what it is of — common, of a content
+ * type, of a source — its status, its plan, its last run and how long its last runs took (owner, 2026-12-15: "one table
+ * describing the task: not a queue of tasks with arguments, but a queue of the possible kinds of tasks"), so a stop or
+ * a crash leaves the works undone to the next start, and what a work takes outlives the process. What runs, its code
+ * and its timer, is the process's own: a work of the last run is planned again by its owner ([left]).
+ */
+interface TaskRecords {
     /** The first plan's number of this run of the application: those of the runs before are below. */
     val firstPlan: Long
 
@@ -30,11 +43,26 @@ interface TaskRecords : TaskRuns {
         priority: TaskPriority,
     )
 
-    /** The [work] of the plan [planNo] ended — done, failed or given up: its row gone, not a newer plan's. */
+    /** The [work] begun: running. */
+    fun began(work: Task<*>)
+
+    /** A run of a work ended — done, failed or given up —, kept as its last, its time among the last ones. */
+    fun ran(run: FinishedTask)
+
+    /** The [work] of the plan [planNo] ended — done, failed or given up: done, unless a newer plan came meanwhile. */
     fun ended(work: Task<*>, planNo: Long)
 
     /** The works of the kind [what] the last run of the application left undone: taken, kept no more. */
     fun left(what: TaskKind): List<LeftTask>
+
+    /** Every row kept, of the kinds still done. */
+    fun rows(): List<KeptTask>
+
+    /** The last runs, the oldest first. */
+    fun runs(): List<FinishedTask>
+
+    /** The last run of the [work]; none of a work never run. */
+    fun lastRun(work: Task<*>): FinishedTask?
 
     /** Whether the user paused the background works: kept, so a start leaves them paused. */
     var paused: Boolean

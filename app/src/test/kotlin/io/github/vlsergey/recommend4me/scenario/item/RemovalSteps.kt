@@ -82,7 +82,7 @@ class RemovalSteps(
         val listed = items.page(store.type, ItemQuery(sources = listOf(source), limit = WHOLE_SITE)).items
         assertTrue(listed.none { it.source == source && it.item == id }, "the work on the list of $source")
         assertNull(pages.getPage(store.source.itemUrl(siteId)).body!!.item, "the site's page of the work")
-        val removal = tasks.getTask(TaskKind.REMOVE_SITE_ITEMS, store.type, source, null, null).body
+        val removal = tasks.getTask(TaskKind.REMOVE_SITE_ITEMS, store.type, source).body
         assertTrue(removal == null || removal.state == QueuedTask.State.FINISHED, "the removal ${removal?.state}")
     }
 

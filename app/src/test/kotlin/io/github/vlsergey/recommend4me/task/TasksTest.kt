@@ -2,6 +2,7 @@ package io.github.vlsergey.recommend4me.task
 
 import io.github.vlsergey.recommend4me.api.model.TaskKind
 import io.github.vlsergey.recommend4me.api.model.TaskPriority
+import io.github.vlsergey.recommend4me.api.model.TaskResultKey
 import io.github.vlsergey.recommend4me.background.HeldBackground
 import io.github.vlsergey.recommend4me.database.AppDatabase
 import io.github.vlsergey.recommend4me.folder.DataFolder
@@ -41,7 +42,7 @@ class TasksTest {
     /** A queue kept in a database of its own, of the test's folder, its planned works held. */
     private fun tasks(): Tasks {
         val app = AppDatabase(DataFolder(folder.resolve("run${opened.size}").toString())).also { opened += it }
-        records = QueuedTasks(app)
+        records = QueuedTasks(app, emptyList())
         background = HeldBackground()
         return Tasks(background, records)
     }
@@ -136,7 +137,7 @@ class TasksTest {
         try {
             val refused =
                 assertFailsWith<IllegalStateException> {
-                    tasks.run(Task(WholeKind.FIT_HELD_OUT_MODEL, source = "s", item = 1), emptyMap()) {
+                    tasks.run(Task(WholeKind.FIT_HELD_OUT_MODEL, type = "t"), emptyMap()) {
                         ran.incrementAndGet()
                     }
                 }
@@ -146,7 +147,7 @@ class TasksTest {
             assertTrue(tasks.waiting.isEmpty())
             // The request's attributes are not passed to a thread it starts: the background runs it
             inBackground {
-                tasks.run(Task(WholeKind.FIT_HELD_OUT_MODEL, source = "s", item = 1), emptyMap()) {
+                tasks.run(Task(WholeKind.FIT_HELD_OUT_MODEL, type = "t"), emptyMap()) {
                     ran.incrementAndGet()
                 }
             }
@@ -154,7 +155,7 @@ class TasksTest {
         } finally {
             RequestContextHolder.resetRequestAttributes()
         }
-        tasks.run(Task(WholeKind.FIT_HELD_OUT_MODEL, source = "s", item = 1), emptyMap()) { ran.incrementAndGet() }
+        tasks.run(Task(WholeKind.FIT_HELD_OUT_MODEL, type = "t"), emptyMap()) { ran.incrementAndGet() }
         assertEquals(2, ran.get())
     }
 
@@ -171,33 +172,45 @@ class TasksTest {
     }
 
     @Test
-    fun `a work given up for newer data is no failure, and leaves the estimate of its kind as it was`() {
+    fun `a work given up for newer data is no failure, and leaves how long its runs took as it was`() {
         val tasks = tasks()
-        val suggester = Task(WholeKind.FIT_FIELD_MODELS, source = "s", facet = "universe")
+        val suggester = Task(WholeKind.FIT_FIELD_MODELS, type = "t")
         tasks.run(suggester, emptyMap()) { Thread.sleep(30) }
-        val estimate = records.expected(suggester)
+        val took = durations(suggester)
         assertFailsWith<CancellationException> {
             tasks.run(suggester, emptyMap()) { throw CancellationException("newer changes") }
         }
         val last = records.runs().last()
         assertEquals(false to true, last.failed to last.givenUp)
-        assertEquals(estimate, records.expected(suggester))
+        assertEquals(took, durations(suggester))
     }
 
     @Test
-    fun `a work is expected to take as long as the last run of its kind, of any item`() {
+    fun `the row of a work keeps how long its last five runs took, the last first, and what its last run made`() {
         val tasks = tasks()
-        assertNull(records.expected(Task(WholeKind.FIT_HELD_OUT_MODEL, source = "s", item = 1)))
-        tasks.run(Task(WholeKind.FIT_HELD_OUT_MODEL, source = "s", item = 1), emptyMap()) { Thread.sleep(30) }
-        val expected = records.expected(Task(WholeKind.FIT_HELD_OUT_MODEL, source = "s", item = 2))!!
-        assertTrue(expected >= 30, "expected $expected ms")
-        assertNull(records.expected(Task(WholeKind.FIT_HELD_OUT_MODEL, source = "other", item = 2)))
+        val work = Task(WholeKind.FIT_HELD_OUT_MODEL, type = "t")
+        repeat(6) { i ->
+            tasks.run(work, emptyMap()) {
+                Thread.sleep(10L * i)
+                tasks.running!!.result(TaskResultKey.WORKS, i.toLong())
+                tasks.running!!.result(TaskResultKey.WORKS, 1)
+            }
+        }
+        val took = durations(work)
+        assertEquals(5, took.size)
+        assertTrue(took.first() >= 50 && took.zipWithNext().all { (later, before) -> later >= before }, "$took")
+        assertEquals(mapOf(TaskResultKey.WORKS.value to 6L), records.lastRun(work)!!.results)
+        assertEquals(emptyList(), durations(Task(WholeKind.FIT_HELD_OUT_MODEL, type = "other")))
     }
+
+    /** How long the last runs of the [work] took, as its row keeps them; none of a work never run. */
+    private fun durations(work: Task<*>): List<Long> =
+        records.rows().firstOrNull { it.work == work }?.durations.orEmpty()
 
     @Test
     fun `works alike asked while one waits are that one, its reasons summed`() {
         val tasks = tasks()
-        val held = Task(KeyedKind.ENCODE_TAG_NAMES, item = 1)
+        val held = Task(KeyedKind.ENCODE_TAG_NAMES)
         val release = CountDownLatch(1)
         val started = CountDownLatch(1)
         val blocker = thread {

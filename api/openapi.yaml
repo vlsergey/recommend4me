@@ -4122,15 +4122,6 @@ paths:
           in: query
           schema:
             type: string
-        - name: facet
-          in: query
-          schema:
-            type: string
-        - name: item
-          in: query
-          schema:
-            type: integer
-            format: int64
       responses:
         default:
           $ref: '#/components/responses/Problem'
@@ -7126,8 +7117,15 @@ components:
     TaskQueue:
       type: object
       description: The queue of the background works, and whether the user paused them
-      required: [paused, works, lastRuns]
+      required: [paused, rows, works, lastRuns]
       properties:
+        rows:
+          type: array
+          description: >
+            One row of every kind of work and of what it is of - common, of a content type, of a source - as the queue
+            keeps it: planned or waiting, running, its last run, how long its last runs took, the anchor of its next run
+          items:
+            $ref: '#/components/schemas/TaskRow'
         paused:
           type: boolean
           description: >
@@ -7137,14 +7135,14 @@ components:
           type: array
           description: >
             The works as a timeline: done, the oldest first; then running, waiting in their order, planned by when
-            they are due
+            they are due. Told of the rows too, and goes once the page reads them
           items:
             $ref: '#/components/schemas/QueuedTask'
         lastRuns:
           type: array
           description: >
             Of every kind of work, its last run for every content type and site it ran for: how long it last worked
-            of each, as the graph of the kinds tells it
+            of each, as the graph of the kinds tells it. Told of the rows too, and goes once the page reads them
           items:
             $ref: '#/components/schemas/QueuedTask'
     TaskPause:
@@ -7173,16 +7171,6 @@ components:
         source:
           type: string
           description: The source it is of
-        facet:
-          type: string
-          description: The facet, or the kind of sets, it is of
-        labelKey:
-          type: string
-          description: The key of the facet's label, when it is a facet of the source
-        item:
-          type: integer
-          format: int64
-          description: The work it is of, within the source
         since:
           type: string
           format: date-time
@@ -7224,8 +7212,8 @@ components:
           type: integer
           format: int64
           description: >
-            Of a work not done, how long it is expected to take: as long as the last run of its kind took (of any
-            work alike but for the item); left out when none ran since the application started
+            Of a work not done, how long it is expected to take: the mean of its last three runs not given up; left
+            out of one never run
         progress:
           type: number
           format: double
@@ -7385,6 +7373,132 @@ components:
           - uncounted
           - universes
           - yielded
+
+    TaskRow:
+      type: object
+      description: >
+        A kind of work of the queue and what it is of - common to every work and site, of a content type, of a source
+        (its type told with it) -, the one row the queue keeps of it (owner, 2026-12-15: "one table describing the task:
+        not a queue of tasks with arguments, but a queue of the possible kinds of tasks")
+      required: [what, durations, inPortions]
+      properties:
+        what:
+          $ref: '#/components/schemas/TaskKind'
+        type:
+          type: string
+          description: The content type it is of, or of the source it is of; left out of a work common to every one
+        source:
+          type: string
+          description: The source it is of; left out of a work of a content type or common
+        planned:
+          $ref: '#/components/schemas/TaskPlanned'
+        running:
+          $ref: '#/components/schemas/TaskRunning'
+        last:
+          $ref: '#/components/schemas/TaskLastRun'
+        durations:
+          type: array
+          description: How long its last runs not given up took, in milliseconds, the last first; five at most
+          items:
+            type: integer
+            format: int64
+        nextAnchor:
+          type: string
+          format: date-time
+          description: >
+            What its next run goes on from: of a task over the works, the date the values of its stage of every work
+            are current as of - those done longest ago are taken first -; of another, since when it is planned. Left out
+            of a work neither planned nor over the works, or over the works never done
+        inPortions:
+          type: boolean
+          description: >
+            Whether it is a task over the works, going over them a portion at a time, those done longest ago first
+
+    TaskPlanned:
+      type: object
+      description: A work to be done - planned for later, or due and waiting its turn
+      required: [since, priority, reasons]
+      properties:
+        since:
+          type: string
+          format: date-time
+          description: Since when it is planned
+        due:
+          type: string
+          format: date-time
+          description: Of a work planned for later, when it is due; put off by newer changes. Left out of one waiting its turn
+        priority:
+          $ref: '#/components/schemas/TaskPriority'
+        reasons:
+          type: array
+          items:
+            $ref: '#/components/schemas/TaskReason'
+        turn:
+          type: integer
+          format: int32
+          description: Of a work waiting its turn, its place among those waiting, the next 1; left out of one planned
+
+    TaskRunning:
+      type: object
+      description: The work running now - the one computation at a time
+      required: [since]
+      properties:
+        since:
+          type: string
+          format: date-time
+        step:
+          $ref: '#/components/schemas/TaskStep'
+        stepOf:
+          type: string
+          description: What the step is of, when it tells it - a key of words the interface words (the label of a facet)
+        progress:
+          type: number
+          format: double
+          description: Of a work that tells it, how much of it is done, a share from 0 to 1
+
+    TaskLastRun:
+      type: object
+      description: The last run of a work
+      required: [began, ended, outcome, wentOn, results]
+      properties:
+        began:
+          type: string
+          format: date-time
+        ended:
+          type: string
+          format: date-time
+        outcome:
+          type: string
+          enum: [done, failed, givenUp]
+          description: >
+            done; failed - ended with an error; givenUp - newer data came while it ran, and it is done again on them, or
+            the application stopped under it; no error
+        wentOn:
+          type: boolean
+          description: Whether it left the rest of its works to a run planned again
+        results:
+          type: array
+          description: What it told it made, by a key the interface words
+          items:
+            $ref: '#/components/schemas/TaskResult'
+
+    TaskResult:
+      type: object
+      required: [key, value]
+      properties:
+        key:
+          $ref: '#/components/schemas/TaskResultKey'
+        value:
+          type: integer
+          format: int64
+
+    TaskResultKey:
+      type: string
+      description: >
+        What a run of a work tells it made, a key the interface words ("task:Result.<key>"): works - of a task over the
+        works, how many works its portion did
+      enum:
+        - works
 
     TaskReason:
       type: object

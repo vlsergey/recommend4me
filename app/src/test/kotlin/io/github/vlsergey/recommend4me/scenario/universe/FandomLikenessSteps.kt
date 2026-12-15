@@ -102,7 +102,7 @@ class FandomLikenessSteps(
 
     /** Whether the learning of the likeness is to come, as the page of the background works tells it. */
     private fun toCome(): Boolean {
-        val work = tasks.getTask(TaskKind.FIT_FANDOM_LIKENESS, null, null, null, null).body
+        val work = tasks.getTask(TaskKind.FIT_FANDOM_LIKENESS, null, null).body
         return work != null && work.state != QueuedTask.State.FINISHED
     }
 

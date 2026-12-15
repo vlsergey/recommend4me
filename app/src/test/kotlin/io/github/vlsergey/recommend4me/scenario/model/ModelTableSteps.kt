@@ -120,7 +120,7 @@ class ModelTableSteps(
                 model.startsWith(FIELDS) -> TaskKind.FIT_FIELD_MODELS
                 else -> error("no fitting of the model \"$model\"")
             }
-        val state = tasks.getTask(kind, type, null, null, null).body?.state
+        val state = tasks.getTask(kind, type, null).body?.state
         return state == QueuedTask.State.PLANNED || state == QueuedTask.State.WAITING
     }
 

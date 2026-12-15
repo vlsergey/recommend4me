@@ -1,7 +1,9 @@
 package io.github.vlsergey.recommend4me.worklist
 
+import io.github.vlsergey.recommend4me.api.model.TaskResultKey
 import io.github.vlsergey.recommend4me.item.ItemKey
 import io.github.vlsergey.recommend4me.progress.LoggedProgress
+import io.github.vlsergey.recommend4me.task.Tasks
 import java.time.Instant
 import java.util.concurrent.ConcurrentHashMap
 import org.slf4j.LoggerFactory
@@ -41,7 +43,7 @@ class TakenPortion(val works: List<TakenWork>, val at: Instant, val more: Boolea
  * than it was ([made]), and plans itself again while more are due — no other parameter: those done no longer pass.
  */
 @Component
-class StagePortions(private val lists: ListIndexes) {
+class StagePortions(private val lists: ListIndexes, private val tasks: Tasks) {
     /**
      * The progress of every stage's works told in the log (owner, 2026-12-01), by its type and stage, from its first
      * portion to the one after which none is due: what the stage itself tells as it goes, never read to answer a
@@ -87,9 +89,10 @@ class StagePortions(private val lists: ListIndexes) {
 
     /**
      * The [keys] done of the [stage] by the portion [taken], in place, and the date its values are current as of
-     * ([TakenPortion.current]) kept beside, to be committed with them.
+     * ([TakenPortion.current]) kept beside, to be committed with them; how many told the run of its task.
      */
     fun done(stage: WorkStage, typeId: String, taken: TakenPortion, keys: Collection<ItemKey>) {
+        tasks.running?.result(TaskResultKey.WORKS, keys.size.toLong())
         val index = lists.of(typeId)
         stage.done(index, keys, taken.at)
         index.stages.changed(currentKey(stage), taken.current)

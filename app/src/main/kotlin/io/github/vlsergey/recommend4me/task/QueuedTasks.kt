@@ -3,10 +3,13 @@ package io.github.vlsergey.recommend4me.task
 import io.github.vlsergey.recommend4me.api.model.TaskKind
 import io.github.vlsergey.recommend4me.api.model.TaskPriority
 import io.github.vlsergey.recommend4me.database.AppDatabase
-import io.github.vlsergey.recommend4me.database.app.tables.references.QUEUED_TASK
-import io.github.vlsergey.recommend4me.database.oneOf
+import io.github.vlsergey.recommend4me.database.app.tables.records.TaskRecord
+import io.github.vlsergey.recommend4me.database.app.tables.references.TASK
 import io.github.vlsergey.recommend4me.settings.Settings
+import io.github.vlsergey.recommend4me.source.Source
+import java.time.Duration
 import java.time.Instant
+import org.jooq.Condition
 import org.slf4j.LoggerFactory
 import org.springframework.boot.context.event.ApplicationReadyEvent
 import org.springframework.context.event.EventListener
@@ -17,19 +20,25 @@ import org.springframework.stereotype.Component
 private val log = LoggerFactory.getLogger(QueuedTasks::class.java)
 
 /**
- * THE QUEUE OF THE COMPUTATIONS IN THE APPLICATION'S DATABASE ([TaskRecords]): a row of every work not done yet, and of
- * every kind of work its last runs ([TaskRunRepository]). The rows of the last run of the application are told apart
- * from this one's by their plans' numbers, below [firstPlan]: taken by their owners at the start ([left]), the rest
- * told in the log and dropped once every owner took its own ([forget]).
+ * THE QUEUE OF THE COMPUTATIONS IN THE APPLICATION'S DATABASE ([TaskRecords]): a row of every kind of work and of what
+ * it is of (`task`), keyed by the three — a work of a source of the content type of the source ([sources]). The plans
+ * of the last run of the application are told apart from this one's by their numbers, below [firstPlan]: taken by their
+ * owners at the start ([left]), the rest told in the log and let go once every owner took its own ([forget]).
  */
 @Component
-class QueuedTasks(app: AppDatabase) : TaskRecords, TaskRuns by TaskRunRepository(app.dsl) {
+class QueuedTasks(app: AppDatabase, private val sources: List<Source>) : TaskRecords {
     private val db = app.dsl
+
+    override val firstPlan: Long = System.currentTimeMillis() * PLANS_A_MILLI
 
     /** The application's settings, the pause of the works kept among them. */
     private val settings = Settings(app)
 
-    override val firstPlan: Long = System.currentTimeMillis() * PLANS_A_MILLI
+    /** The row of a work by its key. */
+    private val keys = TaskRowKeys(sources)
+
+    /** The plans of the runs of the application before this one. */
+    private val leftBehind: Condition = TASK.PLAN_NO.lt(firstPlan)
 
     override fun planned(
         work: Task<*>,
@@ -39,97 +48,198 @@ class QueuedTasks(app: AppDatabase) : TaskRecords, TaskRuns by TaskRunRepository
         reasons: Map<String, Int>,
         priority: TaskPriority,
     ) {
-        db.insertInto(QUEUED_TASK)
-            .set(QUEUED_TASK.TASK_KEY, key(work))
-            .set(QUEUED_TASK.WHAT, work.what.value)
-            .set(QUEUED_TASK.TYPE_ID, work.type)
-            .set(QUEUED_TASK.SOURCE_ID, work.source)
-            .set(QUEUED_TASK.FACET, work.facet)
-            .set(QUEUED_TASK.ITEM, work.item)
-            .set(QUEUED_TASK.PLAN_NO, planNo)
-            .set(QUEUED_TASK.DUE, due)
-            .set(QUEUED_TASK.SINCE, since)
-            .set(QUEUED_TASK.REASONS, told(reasons))
-            .set(QUEUED_TASK.PRIORITY, priority.value)
-            .onDuplicateKeyUpdate()
-            .set(QUEUED_TASK.PLAN_NO, planNo)
-            .set(QUEUED_TASK.DUE, due)
-            .set(QUEUED_TASK.SINCE, since)
-            .set(QUEUED_TASK.REASONS, told(reasons))
-            .set(QUEUED_TASK.PRIORITY, priority.value)
+        kept(work)
+        db.update(TASK)
+            .set(TASK.STATUS, SCHEDULED)
+            .set(TASK.PLAN_NO, planNo)
+            .set(TASK.DUE, due)
+            .set(TASK.NEXT_ANCHOR, since)
+            .set(TASK.REASONS, told(reasons))
+            .set(TASK.PRIORITY, priority.value)
+            .where(keys.of(work))
+            .execute()
+    }
+
+    override fun began(work: Task<*>) {
+        kept(work)
+        db.update(TASK).set(TASK.STATUS, RUNNING).where(keys.of(work)).execute()
+    }
+
+    override fun ran(run: FinishedTask) {
+        kept(run.work)
+        val row = db.selectFrom(TASK).where(keys.of(run.work)).fetchSingle()
+        val durations =
+            if (run.givenUp) row.durations.orEmpty().toList()
+            else (listOf(Duration.between(run.began, run.ended).toMillis()) + row.durations.orEmpty()).take(KEPT_RUNS)
+        db.update(TASK)
+            .set(TASK.LAST_ANCHOR, run.anchor)
+            .set(TASK.LAST_BEGAN, run.began)
+            .set(TASK.LAST_ENDED, run.ended)
+            .set(TASK.LAST_OUTCOME, outcomeOf(run))
+            .set(TASK.LAST_WENT_ON, run.wentOn)
+            .set(TASK.LAST_REASONS, told(run.reasons))
+            .set(TASK.LAST_RESULTS, told(run.results))
+            .set(TASK.DURATIONS, durations.toTypedArray<Long?>())
+            // A work run of no plan is done; one of a plan is done as its plan ends ([ended])
+            .set(TASK.STATUS, if (row.planNo == null) DONE else row.status)
+            .where(keys.of(run.work))
             .execute()
     }
 
     override fun ended(work: Task<*>, planNo: Long) {
-        db.deleteFrom(QUEUED_TASK).where(QUEUED_TASK.TASK_KEY.eq(key(work)), QUEUED_TASK.PLAN_NO.eq(planNo)).execute()
+        db.update(TASK)
+            .set(TASK.STATUS, DONE)
+            .setNull(TASK.PLAN_NO)
+            .setNull(TASK.DUE)
+            .setNull(TASK.NEXT_ANCHOR)
+            .setNull(TASK.REASONS)
+            .setNull(TASK.PRIORITY)
+            .where(keys.of(work), TASK.PLAN_NO.eq(planNo))
+            .execute()
     }
 
     override fun left(what: TaskKind): List<LeftTask> {
-        val rows =
-            db.selectFrom(QUEUED_TASK).where(QUEUED_TASK.WHAT.eq(what.value), QUEUED_TASK.PLAN_NO.lt(firstPlan)).fetch()
+        val rows = db.selectFrom(TASK).where(TASK.WHAT.eq(what.value), leftBehind).fetch()
         if (rows.isEmpty()) return emptyList()
-        db.deleteFrom(QUEUED_TASK)
-            .where(QUEUED_TASK.TASK_KEY.oneOf(rows.map { it.taskKey }), QUEUED_TASK.PLAN_NO.lt(firstPlan))
-            .execute()
+        letGo(TASK.WHAT.eq(what.value).and(leftBehind))
         return rows.map { r ->
             LeftTask(
-                Task(QueueKind.of(what), r.typeId, r.sourceId, r.facet, r.item),
-                parsed(r.reasons!!),
+                workOf(r, what),
+                parsed(r.reasons.orEmpty()),
                 TaskPriority.entries.firstOrNull { it.value == r.priority } ?: TaskPriority.BACKGROUND,
             )
         }
     }
 
+    override fun rows(): List<KeptTask> =
+        db.selectFrom(TASK).orderBy(TASK.WHAT, TASK.TYPE_ID, TASK.SOURCE_ID).fetch().mapNotNull { r ->
+            val what = kindOf(r.what!!) ?: return@mapNotNull null
+            KeptTask(workOf(r, what), r.typeId, r.nextAnchor, finished(r), r.durations.orEmpty().filterNotNull())
+        }
+
+    override fun runs(): List<FinishedTask> =
+        db.selectFrom(TASK)
+            .where(TASK.LAST_ENDED.isNotNull)
+            .orderBy(TASK.LAST_ENDED.desc())
+            .limit(TOLD_RUNS)
+            .fetch()
+            .mapNotNull(::finished)
+            .reversed()
+
+    override fun lastRun(work: Task<*>): FinishedTask? =
+        db.selectFrom(TASK).where(keys.of(work)).fetchOne()?.let(::finished)
+
     override var paused: Boolean
         get() = settings.get(PAUSED) == true.toString()
         set(value) = settings.set(PAUSED, value.takeIf { it }?.toString())
 
-    /** Once every owner took its works at the start: those of the last run nobody took, told and dropped. */
+    /** Once every owner took its works at the start: those of the last run nobody took, told and let go. */
     @Order(Ordered.LOWEST_PRECEDENCE)
     @EventListener(ApplicationReadyEvent::class)
     fun forget() {
-        val rest =
-            db.select(QUEUED_TASK.TASK_KEY)
-                .from(QUEUED_TASK)
-                .where(QUEUED_TASK.PLAN_NO.lt(firstPlan))
-                .fetch(QUEUED_TASK.TASK_KEY)
+        val rest = db.select(TASK.WHAT, TASK.TYPE_ID, TASK.SOURCE_ID).from(TASK).where(leftBehind).fetch()
         if (rest.isNotEmpty()) {
-            log.warn("works the last run left that nobody does again: {}", rest.map { it?.replace('\t', '/') })
-            db.deleteFrom(QUEUED_TASK).where(QUEUED_TASK.PLAN_NO.lt(firstPlan)).execute()
+            log.warn(
+                "works the last run left that nobody does again: {}",
+                rest.map { listOfNotNull(it.value1(), it.value2(), it.value3()).joinToString("/") },
+            )
+            letGo(leftBehind)
         }
+        // A work run of no plan the last run of the application stopped under: not running
+        db.update(TASK).set(TASK.STATUS, DONE).where(TASK.STATUS.eq(RUNNING), TASK.PLAN_NO.isNull).execute()
+    }
+
+    /** The row of the [work] made, of no plan nor run, unless it is kept. */
+    private fun kept(work: Task<*>) {
+        val type = keys.typeOf(work)
+        db.mergeInto(TASK)
+            .using(db.selectOne())
+            .on(keys.of(work))
+            .whenNotMatchedThenInsert(TASK.WHAT, TASK.SCOPE, TASK.TYPE_ID, TASK.SOURCE_ID, TASK.STATUS)
+            .values(work.what.value, TaskRowKeys.scopeOf(work), type, work.source, DONE)
+            .execute()
+    }
+
+    /** The plans of the rows [of] let go: done, planned no more. */
+    private fun letGo(of: Condition) {
+        db.update(TASK)
+            .set(TASK.STATUS, DONE)
+            .setNull(TASK.PLAN_NO)
+            .setNull(TASK.DUE)
+            .setNull(TASK.NEXT_ANCHOR)
+            .setNull(TASK.REASONS)
+            .setNull(TASK.PRIORITY)
+            .where(of)
+            .execute()
     }
 
     companion object {
         /** The setting of the pause of the background works, kept while they are paused. */
         private const val PAUSED = "tasks.paused"
 
-        /** The keys written or removed by one statement: the length of its list, not a meaning. */
-        private const val BATCH = 1000
-
         /** The plans of a millisecond a run of the application may make before its numbers reach the next one's. */
         private const val PLANS_A_MILLI = 1000L
 
-        /**
-         * The key of a [work]: what, type, source, facet and item, tab-separated — as a migration writing a work of the
-         * queue keys it too.
-         */
-        fun key(work: Task<*>): String =
-            listOf(work.what.value, work.type, work.source, work.facet, work.item?.toString()).joinToString("\t") {
-                it.orEmpty()
+        /** The runs whose times a row keeps. */
+        private const val KEPT_RUNS = 5
+
+        /** The last runs the interface is told of. */
+        private const val TOLD_RUNS = 5
+
+        private const val SCHEDULED = "scheduled"
+        private const val RUNNING = "running"
+        private const val DONE = "done"
+        private const val FAILED = "failed"
+        private const val GIVEN_UP = "givenUp"
+
+        /** The last run a row keeps; none of a row never run. */
+        private fun finished(r: TaskRecord): FinishedTask? {
+            val what = kindOf(r.what!!)
+            val began = r.lastBegan
+            return if (what == null || began == null) null
+            else
+                FinishedTask(
+                    workOf(r, what),
+                    r.lastAnchor ?: began,
+                    began,
+                    r.lastEnded!!,
+                    parsed(r.lastReasons.orEmpty()),
+                    results(r.lastResults.orEmpty()),
+                    failed = r.lastOutcome == FAILED,
+                    givenUp = r.lastOutcome == GIVEN_UP,
+                    wentOn = r.lastWentOn == true,
+                )
+        }
+
+        /** The outcome of a [run] as a row keeps it. */
+        private fun outcomeOf(run: FinishedTask): String =
+            when {
+                run.givenUp -> GIVEN_UP
+                run.failed -> FAILED
+                else -> DONE
             }
 
+        /** The work of a row, of the kind [what]: a source's named by its source alone, as the code names it. */
+        private fun workOf(r: TaskRecord, what: TaskKind): Task<*> =
+            Task(QueueKind.of(what), r.typeId.takeIf { r.sourceId == null }, r.sourceId)
+
         /** The kind of a work kept by its value; none of a kind no longer done. */
-        internal fun kindOf(value: String): TaskKind? = TaskKind.entries.firstOrNull { it.value == value }
+        private fun kindOf(value: String): TaskKind? = TaskKind.entries.firstOrNull { it.value == value }
 
-        internal fun told(reasons: Map<String, Int>): String =
-            reasons.entries.joinToString(",") { "${it.key}=${it.value}" }
+        private fun <V> told(values: Map<String, V>): String =
+            values.entries.joinToString(",") { "${it.key}=${it.value}" }
 
-        internal fun parsed(text: String): Map<String, Int> =
+        /** What a run told it made, as a row keeps it: "key=value" by commas. */
+        private fun results(text: String): Map<String, Long> =
             text
                 .split(',')
                 .filter { it.isNotEmpty() }
-                .associate {
-                    it.substringBefore('=') to (it.substringAfter('=').toIntOrNull() ?: 1)
-                }
+                .associate { it.substringBefore('=') to (it.substringAfter('=').toLongOrNull() ?: 0) }
+
+        private fun parsed(text: String): Map<String, Int> =
+            text
+                .split(',')
+                .filter { it.isNotEmpty() }
+                .associate { it.substringBefore('=') to (it.substringAfter('=').toIntOrNull() ?: 1) }
     }
 }

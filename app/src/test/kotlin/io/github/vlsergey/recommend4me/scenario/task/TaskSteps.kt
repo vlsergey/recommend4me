@@ -5,6 +5,7 @@ import io.cucumber.java.en.Then
 import io.cucumber.java.en.When
 import io.github.vlsergey.recommend4me.api.model.QueuedTask
 import io.github.vlsergey.recommend4me.api.model.TaskKind
+import io.github.vlsergey.recommend4me.api.model.TaskLastRun
 import io.github.vlsergey.recommend4me.background.HeldBackground
 import io.github.vlsergey.recommend4me.suggestion.CountingSuggester
 import io.github.vlsergey.recommend4me.task.TasksController
@@ -39,7 +40,7 @@ class TaskSteps(
             if (it.state == QueuedTask.State.FINISHED) assertNotNull(it.ended, "$it")
         }
         rows.asMaps().forEach { row ->
-            val told = tasks.getTask(TaskKind.forValue(row.getValue("work")!!), row["of"], row["site"], null, null).body
+            val told = tasks.getTask(TaskKind.forValue(row.getValue("work")!!), row["of"], row["site"]).body
             assertEquals(STATES.getValue(row.getValue("state")!!), told?.state, "$row: $told")
             assertTrue(fits(told!!, row), "$row: $told")
             if (told.state == QueuedTask.State.FINISHED) assertNotNull(told.ended, "$told") else listed(listed, row)
@@ -57,18 +58,19 @@ class TaskSteps(
     }
 
     /**
-     * The graph of the kinds on the page of the background works tells the [kind] done for the [site] of the content
-     * [type], with how long its last run of it worked: when it began and when it ended, the end not before the
-     * beginning.
+     * The row of the [kind] of the [site] of the content [type] on the page of the background works tells it done, with
+     * how long its last run worked: done, when it began and when it ended, the end not before the beginning, and how
+     * long it took among its last runs.
      */
     @Then("the graph of the background works tells {string} of {string} of {string} done, with how long it worked")
     fun graphTellsDone(kind: String, type: String, site: String) {
         val what = TaskKind.forValue(kind)
-        val last = tasks.listTasks().body!!.lastRuns.filter { it.what == what && it.type == type && it.source == site }
-        assertEquals(1, last.size, "$last")
-        val run = last.single()
-        assertEquals(QueuedTask.State.FINISHED, run.state, "$run")
-        assertTrue(run.ended?.isBefore(run.since) == false, "$run")
+        val rows = tasks.listTasks().body!!.rows.filter { it.what == what && it.type == type && it.source == site }
+        assertEquals(1, rows.size, "$rows")
+        val row = rows.single()
+        val run = assertNotNull(row.last, "$row")
+        assertEquals(TaskLastRun.Outcome.DONE, run.outcome, "$row")
+        assertTrue(!run.ended.isBefore(run.began) && row.durations.isNotEmpty(), "$row")
     }
 
     /** No work of the [kind] of the [type] listed by the page as one to be done — planned or waiting —: done. */

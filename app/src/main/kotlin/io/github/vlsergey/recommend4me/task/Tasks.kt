@@ -3,6 +3,7 @@ package io.github.vlsergey.recommend4me.task
 import io.github.vlsergey.recommend4me.api.model.TaskKind
 import io.github.vlsergey.recommend4me.api.model.TaskPriority
 import io.github.vlsergey.recommend4me.api.model.TaskReasonKey
+import io.github.vlsergey.recommend4me.api.model.TaskResultKey
 import io.github.vlsergey.recommend4me.api.model.TaskStep
 import io.github.vlsergey.recommend4me.background.Background
 import io.github.vlsergey.recommend4me.database.WholeReads
@@ -15,21 +16,21 @@ import org.springframework.stereotype.Component
 private val log = LoggerFactory.getLogger(Tasks::class.java)
 
 /**
- * What a work does — [what], a key the interface words as "tasks.<what>" — and of what: a content type, a source, a
- * facet, a work. Two works alike are the same work: planned twice, it is planned once.
+ * What a work does — [what], a key the interface words as "tasks.<what>" — and of what: common to every work and site,
+ * a content type, or a source, named by itself (owner, 2026-12-15: "the key is the code, the type of the source and the
+ * key of the source"; "task arguments are not allowed; only an anchor, and it must be a date"). Two works alike are the
+ * same work: planned twice, it is planned once.
  */
-data class Task<out K : QueueKind>(
-    val kind: K,
-    val type: String? = null,
-    val source: String? = null,
-    val facet: String? = null,
-    val item: Long? = null,
-) {
+data class Task<out K : QueueKind>(val kind: K, val type: String? = null, val source: String? = null) {
+    init {
+        require(type == null || source == null) { "A work of a source is named by the source alone: $type/$source" }
+    }
+
     /** The kind of the work as the interface and the records name it. */
     val what: TaskKind
         get() = kind.what
 
-    override fun toString() = listOfNotNull(type, source, facet, item).joinToString("/").ifEmpty { "all" } + ": " + kind
+    override fun toString() = listOfNotNull(type, source).joinToString("/").ifEmpty { "all" } + ": " + kind
 }
 
 /**
@@ -42,6 +43,18 @@ class RunningTask(
     val reasons: Map<String, Int>,
     val priority: TaskPriority,
 ) {
+    /** What it told it made so far ([result]): by a key the interface words, its value. */
+    internal val results = java.util.concurrent.ConcurrentHashMap<String, Long>()
+
+    /**
+     * What the work made, told by it as it goes: [value] added to what it told of the [key] — kept with its run, shown
+     * on the page of the background works (owner, 2026-12-15: "the anchor, the dates and the results — the statistics —
+     * of the previous run").
+     */
+    fun result(key: TaskResultKey, value: Long) {
+        results.merge(key.value, value, Long::plus)
+    }
+
     /** Of a work that tells it ([Tasks.progress]), how much of it is done: a share; none of one that does not. */
     @Volatile var progress: Double? = null
 
@@ -68,15 +81,18 @@ class PlannedTask(
 )
 
 /**
- * A work done: when it began and ended, why it ran, whether it failed — or was [givenUp]: newer data came while it ran,
- * and it is done again on them (a [CancellationException]), no failure. And whether it [wentOn], leaving the rest to
- * the run planned again ([Tasks.again]); one that did not went to the end of its works. /
+ * A work done: what it went on from ([anchor]: since when it was planned, or when it began of no plan), when it began
+ * and ended, why it ran, what it told it made ([results]), whether it failed — or was [givenUp]: newer data came while
+ * it ran, and it is done again on them (a [CancellationException]), no failure. And whether it [wentOn], leaving the
+ * rest to the run planned again ([Tasks.again]); one that did not went to the end of its works. /
  */
 class FinishedTask(
     val work: Task<*>,
+    val anchor: Instant,
     val began: Instant,
     val ended: Instant,
     val reasons: Map<String, Int>,
+    val results: Map<String, Long>,
     val failed: Boolean,
     val givenUp: Boolean,
     val wentOn: Boolean,
@@ -106,8 +122,7 @@ class FinishedTask(
  * ([plan]) — a grade, an answer, a tag — are planned here with their reasons and what they do, begun here when due
  * ([Plans]); planned again before they begin, they are done once. What a work is, when it is due, since when and why is
  * kept in the [records] from its plan to its end: a work a stop or a crash left undone is planned again at the next
- * start by its owner, of its kind ([left]). The runs of the works are kept there too ([TaskRecords.runs],
- * [TaskRecords.expected]).
+ * start by its owner, of its kind ([left]). The last run of every work is kept there too ([TaskRecords.ran]).
  */
 @Component
 class Tasks(background: Background, private val records: TaskRecords) {
@@ -208,7 +223,8 @@ class Tasks(background: Background, private val records: TaskRecords) {
         val ranked = InheritedPriority.of(priority ?: plan?.priority)
         val (entry, own) = turns.enter(work, reasons ?: plan?.reasons.orEmpty(), joinAlike, ranked)
         return try {
-            if (own) InheritedPriority.under(entry.priority) { runOwn(entry, body, null) } else entry.answer()
+            if (own) InheritedPriority.under(entry.priority) { runOwn(entry, plan?.since, body, null) }
+            else entry.answer()
         } finally {
             plan?.let(plans::ended)
         }
@@ -216,16 +232,19 @@ class Tasks(background: Background, private val records: TaskRecords) {
 
     /**
      * Runs [body] as the work [entry], the caller's own, once its turn comes: what it answers, or its failure, handed
-     * to the callers joined to it as well; the run kept among the works done, and the turn given back after it.
+     * to the callers joined to it as well; the run kept as the work's last, going on from [anchor] (since when it was
+     * planned; of no plan, as it begins), and the turn given back after it.
      */
     @Suppress("TooGenericExceptionCaught")
-    private fun <T> runOwn(entry: Waiter, body: () -> T, goesOn: ((Again) -> Unit)?): T {
+    private fun <T> runOwn(entry: Waiter, anchor: Instant?, body: () -> T, goesOn: ((Again) -> Unit)?): T {
         turns.take(entry)
         try {
             val waited = Duration.between(entry.since, Instant.now())
             if (waited > NOTED) log.info("{} waited {} s for the works before it", entry.work, waited.toSeconds())
-            val running = RunningTask(entry.work, Instant.now(), entry.reasons, entry.priority)
+            val began = Instant.now()
+            val running = RunningTask(entry.work, began, entry.reasons, entry.priority)
             current = running
+            records.began(entry.work)
             var failed = true
             var givenUp = false
             try {
@@ -253,9 +272,11 @@ class Tasks(background: Background, private val records: TaskRecords) {
                 records.ran(
                     FinishedTask(
                         running.work,
+                        anchor ?: began,
                         running.since,
                         Instant.now(),
                         running.reasons,
+                        running.results.toMap(),
                         failed,
                         givenUp,
                         wentOn = running.again != null,
@@ -310,12 +331,12 @@ class Tasks(background: Background, private val records: TaskRecords) {
         body: () -> T,
     ) {
         val reasons = mapOf(TaskReasonKey.forValue(reason).value to count)
-        plans.plan(work, due, reasons, InheritedPriority.of(priority)) { entry ->
+        plans.plan(work, due, reasons, InheritedPriority.of(priority)) { entry, since ->
             InheritedPriority.under(entry.priority) {
                 // A tail left: the same work planned again, of the same body and priority, after it — at the end of
                 // the works of its priority; a continuation, not a new cause
                 val answer =
-                    runOwn(entry, body) { a ->
+                    runOwn(entry, since, body) { a ->
                         planOf(work, null, a.reason, a.count, entry.priority, after, body)
                     }
                 after(answer)

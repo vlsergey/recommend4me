@@ -44,7 +44,7 @@ class CentreSteps(
                 "the background has run" -> background.run()
                 else -> error("Nothing befalls a centre as \"$befalls\"")
             }
-            val work = tasks.getTask(TaskKind.FIT_FULL_TEXT_CENTRE, type, null, null, null).body
+            val work = tasks.getTask(TaskKind.FIT_FULL_TEXT_CENTRE, type, null).body
             val planned = work?.state == QueuedTask.State.PLANNED || work?.state == QueuedTask.State.WAITING
             when (val centre = row.getValue("the centre")!!) {
                 "stays" -> assertEquals(false, planned, "$centre: $work")

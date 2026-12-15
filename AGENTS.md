@@ -241,9 +241,12 @@ that still reads everything to find what changed is told so (`TaskInput.WHOLE`) 
 another.
 
 **The queue is kept in the application's database, and a start plans nothing "just in case"** (user, 2026-11-18):
-every work planned is a row of `queued_task` till it ends, so a stop or a crash leaves it to the next start, where its
-owner takes it (`Tasks.resumption`) and plans it again; the last runs of every kind are kept in `task_run`, what a
-work to come is expected to take. **A work has no arguments: what it is to be done of is told by the rows themselves**
+the queue is one row of every kind of work and of what it is of (`task`; owner, 2026-12-15: "one table describing the
+task: not a queue of tasks with arguments, but a queue of the possible kinds of tasks"), keyed by its code, its content
+type and its source — common, of a type, of a source and its type —: its status (scheduled, running, done), the
+anchor of its next run and its plan, so a stop or a crash leaves it to the next start, where its owner takes it
+(`Tasks.resumption`) and plans it again; the anchor, the dates, the outcome and the results of its last run
+(`RunningTask.result`), and how long its last five runs took. **A work has no arguments: what it is to be done of is told by the rows themselves**
 (owner, 2026-12-15: "task arguments are not allowed, only an anchor, and it must be a date") — a row keeps when what
 the work reads of it changed and when the work did it, and waits between the two (a generated column, its index the
 order the work takes the rows in: `fandom.naming_waits`, `normalized_tag.removal_waits`, `facet_value_synonym.

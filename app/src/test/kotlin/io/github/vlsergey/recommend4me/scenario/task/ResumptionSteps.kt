@@ -26,9 +26,13 @@ class ResumptionSteps(private val tasks: Tasks, private val records: QueuedTasks
         assertTrue(kinds.isNotEmpty())
         val now = Instant.now()
         kinds.forEach { what ->
-            val left = Task(QueueKind.of(what), TagOfferSteps.TYPE, TagOfferSteps.SITE, "tags", null)
-            // Of a run before this one: of a number of plan below this run's first
-            records.planned(left, 0, now, now, mapOf("start" to 1), TaskPriority.BACKGROUND)
+            // Of the content type and of a site of it, the owner taking the one it plans of; of a run before this one:
+            // of a number of plan below this run's first
+            listOf(
+                    Task(QueueKind.of(what), type = TagOfferSteps.TYPE),
+                    Task(QueueKind.of(what), source = TagOfferSteps.SITE),
+                )
+                .forEach { left -> records.planned(left, 0, now, now, mapOf("start" to 1), TaskPriority.BACKGROUND) }
         }
     }
 

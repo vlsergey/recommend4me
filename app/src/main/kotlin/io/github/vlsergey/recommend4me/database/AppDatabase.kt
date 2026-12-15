@@ -2,6 +2,7 @@ package io.github.vlsergey.recommend4me.database
 
 import db.app.NamedFacetFile
 import db.app.V12__named_values_left
+import db.app.V22__task_rows_filled
 import io.github.vlsergey.recommend4me.folder.DataFolder
 import io.github.vlsergey.recommend4me.source.FacetRole
 import io.github.vlsergey.recommend4me.source.Source
@@ -36,7 +37,9 @@ class AppDatabase(folder: DataFolder, sources: List<Source> = emptyList()) : Dis
                                     }
                                 }
                         }
-                    )
+                    ),
+                    // The rows of the tasks made of the queue and the runs kept before: a source's work of its type
+                    V22__task_rows_filled(sources.associate { it.id to it.contentType }),
                 ),
         )
 

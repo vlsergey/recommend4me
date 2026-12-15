@@ -38,21 +38,22 @@ internal class Plans(private val turns: Turns, private val background: Backgroun
         val since: Instant,
         val reasons: Map<String, Int>,
         val priority: TaskPriority,
-        val task: (Waiter) -> Unit,
+        val task: (Waiter, Instant) -> Unit,
     ) {
         @Volatile var timer: Later? = null
     }
 
     /**
      * The [work] planned for [due] — when null, as planned before, else at once — for the [reasons], of the [priority]
-     * (the higher of it and the one planned before); it does [task] when its turn comes.
+     * (the higher of it and the one planned before); it does [task] when its turn comes, given since when it is
+     * planned.
      */
     fun plan(
         work: Task<*>,
         due: Instant?,
         reasons: Map<String, Int>,
         priority: TaskPriority,
-        task: (Waiter) -> Unit,
+        task: (Waiter, Instant) -> Unit,
     ) {
         if (turns.joined(work, reasons, priority)) return
         synchronized(planned) {
@@ -133,7 +134,7 @@ internal class Plans(private val turns: Turns, private val background: Backgroun
     @Suppress("TooGenericExceptionCaught")
     private fun run(plan: Plan, entry: Waiter) {
         try {
-            plan.task(entry)
+            plan.task(entry, plan.since)
         } catch (e: CancellationException) {
             log.info("{} given up for newer data, done again after them: {}", plan.work, e.message)
         } catch (e: Exception) {

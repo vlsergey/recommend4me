@@ -4,7 +4,7 @@ import { api, failure } from "@/api/client";
 import type { components } from "@/api/schema";
 
 /** A work of the queue by its name, as the queue names it: what it does, and what it is of. */
-export type TaskName = { what: components["schemas"]["TaskKind"]; type?: string; source?: string; facet?: string; item?: number };
+export type TaskName = { what: components["schemas"]["TaskKind"]; type?: string; source?: string };
 
 /** How often the state of a work not done is asked for again: a few bytes. */
 const EVERY_MS = 3000;
@@ -20,7 +20,7 @@ export function useTask(work: TaskName, onEnd: () => void) {
   // (between planned and waiting the work may stand nowhere for a moment); null — nothing asked
   const [awaited, setAwaited] = useState<string | undefined | null>(null);
   const state = useQuery({
-    queryKey: ["work", work.what, work.type, work.source, work.facet, work.item],
+    queryKey: ["work", work.what, work.type, work.source],
     queryFn: async () => {
       const result = await api.GET("/api/tasks/task", { params: { query: work } });
       if (result.response.status === 204) return null;

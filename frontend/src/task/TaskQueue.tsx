@@ -69,7 +69,7 @@ function QueueTimeline({ queue }: { queue: UseQueryResult<Queue> }) {
         <ul className="flex flex-col divide-y text-sm">
           {works.map((w, i) => (
             // biome-ignore lint/suspicious/noArrayIndexKey: a work of the queue has no id, and two alike in every field can stand in it: the place tells them apart
-            <WorkRow key={`${w.state}:${w.what}:${w.type}:${w.source}:${w.facet}:${w.item}:${w.since}:${i}`} w={w} paused={paused} />
+            <WorkRow key={`${w.state}:${w.what}:${w.type}:${w.source}:${w.since}:${i}`} w={w} paused={paused} />
           ))}
         </ul>
       )}
@@ -108,8 +108,6 @@ function WorkRow({ w, paused }: { w: QueuedTask; paused: boolean }) {
   const of = [
     w.type && typeTitle(w.type),
     w.source && sourceTitle(w.source),
-    w.facet && (w.labelKey ? label(w.labelKey) : w.facet),
-    w.item && `#${w.item}`,
     // A task over the works goes over them a portion at a time; one of the works the user waits for, at once
     w.inPortions && t("TaskQueue.inPortions"),
   ].filter(Boolean);
