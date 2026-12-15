@@ -5,7 +5,6 @@ import io.github.vlsergey.recommend4me.database.app.tables.references.TASK_RUN
 import io.github.vlsergey.recommend4me.task.QueuedTasks.Companion.key
 import io.github.vlsergey.recommend4me.task.QueuedTasks.Companion.kindOf
 import io.github.vlsergey.recommend4me.task.QueuedTasks.Companion.parsed
-import io.github.vlsergey.recommend4me.task.QueuedTasks.Companion.scopeOf
 import io.github.vlsergey.recommend4me.task.QueuedTasks.Companion.told
 import java.time.Duration
 import org.jooq.DSLContext
@@ -39,7 +38,6 @@ internal class TaskRunRepository(private val db: DSLContext) : TaskRuns {
             .set(TASK_RUN.SOURCE_ID, run.work.source)
             .set(TASK_RUN.FACET, run.work.facet)
             .set(TASK_RUN.ITEM, run.work.item)
-            .set(TASK_RUN.WORKS, run.work.works?.value)
             .set(TASK_RUN.BEGAN, run.began)
             .set(TASK_RUN.ENDED, run.ended)
             .set(TASK_RUN.REASONS, told(run.reasons))
@@ -90,7 +88,7 @@ internal class TaskRunRepository(private val db: DSLContext) : TaskRuns {
     private fun finished(r: TaskRunRecord): FinishedTask? {
         val what = kindOf(r.what!!) ?: return null
         return FinishedTask(
-            Task(QueueKind.of(what), r.typeId, r.sourceId, r.facet, r.item, scopeOf(r.works)),
+            Task(QueueKind.of(what), r.typeId, r.sourceId, r.facet, r.item),
             r.began!!,
             r.ended!!,
             parsed(r.reasons!!),

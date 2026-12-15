@@ -3,10 +3,8 @@
   "Priority.asked.hint": "Po vašoj radnji, njen ishod je potreban ekranu odmah: ide pre svih drugih izračunavanja, ali ne prekida ono koje radi",
   "Priority.background": "pozadinsko",
   "Priority.background.hint": "Po izmeni podataka: posle vaših izmena",
-  "Priority.markedWorks": "označena dela",
-  "Priority.markedWorks.hint": "Po delima koja ste označili ili ocenili, po hiljadu odjednom: posle pozadinskih",
-  "Priority.otherWorks": "ostala dela",
-  "Priority.otherWorks.hint": "Po svim ostalim delima, po hiljadu odjednom redom očekivane ocene: posle svih drugih izračunavanja, koliko god čekalo",
+  "Priority.works": "sva dela",
+  "Priority.works.hint": "Po svim delima, po delovima, najpre ona obrađena najdavnije: posle svih drugih izračunavanja, koliko god čekalo",
   "Priority.user": "po vašoj izmeni",
   "Priority.user.hint": "Po vašoj izmeni čiji ishod ne čekate: posle onoga što čekate, pre pozadinskih",
   "Reason.answer": "odgovor o vrednostima dela",
@@ -152,7 +150,5 @@
   "What.searchFieldModelAnew": "Ponovni izbor modela polja",
   "What.textWindows": "Prozori tekstova",
   "What.weighParts": "Težine delova",
-  "What.writeListIndex": "Indeks liste dela",
-  "Works.marked": "označena i ocenjena dela",
-  "Works.other": "ostala dela"
+  "What.writeListIndex": "Indeks liste dela"
 }

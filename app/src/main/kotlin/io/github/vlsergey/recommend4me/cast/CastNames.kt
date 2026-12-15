@@ -1,6 +1,6 @@
 package io.github.vlsergey.recommend4me.cast
 
-import io.github.vlsergey.recommend4me.api.model.WorkScope
+import io.github.vlsergey.recommend4me.api.model.TaskPriority
 import io.github.vlsergey.recommend4me.item.ItemKey
 import io.github.vlsergey.recommend4me.plugin.Plugins
 import io.github.vlsergey.recommend4me.source.SourceStore
@@ -10,7 +10,6 @@ import io.github.vlsergey.recommend4me.task.Task
 import io.github.vlsergey.recommend4me.task.Tasks
 import io.github.vlsergey.recommend4me.textvector.PhraseVectors
 import io.github.vlsergey.recommend4me.worklist.ListIndexes
-import io.github.vlsergey.recommend4me.worklist.NextWorks
 import io.github.vlsergey.recommend4me.worklist.StagePortions
 import io.github.vlsergey.recommend4me.worklist.StageWork
 import io.github.vlsergey.recommend4me.worklist.WorkDocumentWriteEvent
@@ -26,19 +25,18 @@ private val log = LoggerFactory.getLogger(CastNames::class.java)
 data class SiteItemCastEncodeEvent(val source: String, val ids: List<Long>)
 
 /**
- * Every change of the casts of the works of the [scope] of the [type] encoded ([WorkStage.CAST_NAME_ENCODING]): the
- * stages reading their names, or waiting for them, look again.
+ * Every change of the casts of the works of the [type] encoded ([WorkStage.CAST_NAME_ENCODING]): the stages reading
+ * their names, or waiting for them, look again.
  */
-data class WorkCastNameFillEvent(val type: String, val scope: WorkScope)
+data class WorkCastNameFillEvent(val type: String)
 
 /**
  * THE TEXTS OF THE SAID CASTS ENCODED — THE STAGE [WorkStage.CAST_NAME_ENCODING] OF THE TASKS OVER THE WORKS
  * ([StagePortions]): of the works whose data changed since it did them, the texts every way of reading the casts asks
  * for ([CastReader.encoded]) — the names, the pairings written so — encoded and kept as the short texts are
- * ([PhraseVectors]), a text once; a task of the marked and rated works, and one of the others after every other task, a
- * [PORTION] of them a turn ([turn]) — the highest expected first, from where the last turn left —; every work marked
- * done, those of texts encoded anew dated so: the fields read them ([CastReading]). In the queue of the computations
- * ([Tasks]), never on the thread of a request.
+ * ([PhraseVectors]), a text once; one task of a type over every work after every other task, a [PORTION] of them a turn
+ * ([turn]) — those it did longest ago first —; every work marked done, those of texts encoded anew dated so: the fields
+ * read them ([CastReading]). In the queue of the computations ([Tasks]), never on the thread of a request.
  */
 @Component
 class CastNames(
@@ -61,38 +59,34 @@ class CastNames(
     init {
         tasks.resumption.resumes(KIND) { left, reason ->
             val type = left.work.type ?: return@resumes
-            val scopes = left.work.works?.let(::listOf) ?: WorkScope.entries
-            scopes.forEach { plan(type, it, reason) }
+            plan(type, reason)
         }
     }
 
     /** The documents of works written anew, of their data changed: the texts of their casts encoded. */
     @EventListener
     fun documentsWritten(event: WorkDocumentWriteEvent) {
-        if (STAGE in event.stages)
-            WorkScope.entries.forEach {
-                plan(event.type, it, "items")
-            }
+        if (STAGE in event.stages) plan(event.type, "items")
     }
 
-    /** The texts of the casts of the works of the [scope] of the [typeId] planned, for the [reason]. */
-    override fun plan(typeId: String, scope: WorkScope, reason: String) =
+    /** The texts of the casts of the works of the [typeId] planned, for the [reason]. */
+    override fun plan(typeId: String, reason: String) =
         tasks.plan(
-            Task(KIND, type = typeId, works = scope),
+            Task(KIND, type = typeId),
             null,
             reason,
-            priority = NextWorks.priority(scope),
+            priority = TaskPriority.WORKS,
         ) {
-            if (turn(typeId, scope)) tasks.again("sweep")
+            if (turn(typeId)) tasks.again("sweep")
         }
 
     /**
-     * ONE TURN: the next [portion] works of the [scope] of the [typeId] whose casts' texts are to be encoded, encoded;
-     * whether more is left. /
+     * ONE TURN: the next [portion] works of the [typeId] whose casts' texts are to be encoded, encoded; whether more is
+     * left. /
      */
-    internal fun turn(typeId: String, scope: WorkScope, portion: Int = PORTION): Boolean {
+    internal fun turn(typeId: String, portion: Int = PORTION): Boolean {
         val type = stores.type(typeId) ?: return false
-        val taken = portions.next(STAGE, typeId, type.sources.map { it.id }, scope, portion)
+        val taken = portions.next(STAGE, typeId, type.sources.map { it.id }, portion)
         if (taken.works.isNotEmpty()) {
             val made =
                 taken.works.groupBy({ it.key.source }, { it.key.id }).flatMap { (source, ids) ->
@@ -104,7 +98,7 @@ class CastNames(
             portions.done(STAGE, typeId, taken, taken.keys)
             portions.made(STAGE, typeId, made, taken.at)
             lists.of(typeId).commit()
-            if (!taken.more) events.publishEvent(WorkCastNameFillEvent(typeId, scope))
+            if (!taken.more) events.publishEvent(WorkCastNameFillEvent(typeId))
         }
         return taken.more
     }

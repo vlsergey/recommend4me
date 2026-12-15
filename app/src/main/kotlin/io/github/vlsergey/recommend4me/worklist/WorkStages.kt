@@ -1,6 +1,5 @@
 package io.github.vlsergey.recommend4me.worklist
 
-import io.github.vlsergey.recommend4me.api.model.WorkScope
 import io.github.vlsergey.recommend4me.database.worklist.tables.references.ITEM
 import io.github.vlsergey.recommend4me.item.ItemKey
 import org.jooq.Field
@@ -200,7 +199,7 @@ class WorkStages(private val at: Map<WorkStage, Long>) {
 }
 
 /**
- * Of the items [keys] of the [index], those the user marked their works of or rated ([WorkScope.MARKED]): what the
+ * Of the items [keys] of the [index], those the user marked their works of or rated ([ListDocuments.MARKED]): what the
  * models of the grades learn of — a feature of another work changed trains them nothing.
  */
 fun markedAmong(index: ListIndex, keys: Collection<ItemKey>): Set<ItemKey> =

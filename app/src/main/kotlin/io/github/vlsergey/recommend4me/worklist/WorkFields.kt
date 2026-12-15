@@ -1,6 +1,6 @@
 package io.github.vlsergey.recommend4me.worklist
 
-import io.github.vlsergey.recommend4me.api.model.WorkScope
+import io.github.vlsergey.recommend4me.api.model.TaskPriority
 import io.github.vlsergey.recommend4me.cast.WorkCastNameFillEvent
 import io.github.vlsergey.recommend4me.item.EveryItemFacets
 import io.github.vlsergey.recommend4me.model.KeptModels
@@ -25,10 +25,10 @@ import org.springframework.stereotype.Component
 private val log = LoggerFactory.getLogger(WorkFields::class.java)
 
 /**
- * Every change the fields read of the works of the [scope] of the [type] done ([WorkStage.WORK_FIELD_FILLING]): the
- * stages reading them, or waiting for them, look again.
+ * Every change the fields read of the works of the [type] done ([WorkStage.WORK_FIELD_FILLING]): the stages reading
+ * them, or waiting for them, look again.
  */
-data class WorkFieldFillEvent(val type: String, val scope: WorkScope)
+data class WorkFieldFillEvent(val type: String)
 
 /**
  * The fields of every marked and rated work of the [type] computed by the models as they are now: the models of the
@@ -39,13 +39,13 @@ data class RatedWorkValueFillEvent(val type: String)
 /**
  * THE FIELDS THE MODELS COMPUTE, WRITTEN INTO THE INDEX OF THE LIST — THE STAGE [WorkStage.WORK_FIELD_FILLING]
  * ([StagePortions]; owner, 2026-11-19: "the listener of the event of a change of the fields' models creates the task of
- * computing the fields… in two copies: for the marked and/or rated works and for the other works";
- * docs/computations.md, 9 and 10): of the works whose data, answers, vectors, pictures, sets or cast changed since it
- * did them — the stages making them done of them first —, of every work of a source whose fields' models were fitted
- * anew ([fitted]); a task of the marked and rated works, and one of the others after every other task, a [PORTION] of
- * them a turn ([turn]) — those it did longest ago first —: the values the models give each made now
- * ([WorkModelValues]), the documents of those other than kept made anew and dated so, every one marked done. The marked
- * and rated all done, the models of the grades are made of them ([RatedWorkValueFillEvent]).
+ * computing the fields"; docs/computations.md, 9 and 10): of the works whose data, answers, vectors, pictures, sets or
+ * cast changed since it did them — the stages making them done of them first —, of every work of a source whose fields'
+ * models were fitted anew ([fitted]); one task of a type after every other task, the marked and rated works not told
+ * apart from the others (owner, 2026-12-15), a [PORTION] of them a turn ([turn]) — those it did longest ago first —:
+ * the values the models give each made now ([WorkModelValues]), the documents of those other than kept made anew and
+ * dated so, every one marked done. The last of the marked and rated done, the models of the grades are made of them
+ * ([RatedWorkValueFillEvent]).
  */
 @Component
 class WorkFields(
@@ -69,73 +69,66 @@ class WorkFields(
     init {
         tasks.resumption.resumes(KIND) { left, reason ->
             val type = left.work.type ?: return@resumes
-            val scope = left.work.works ?: return@resumes
-            plan(type, scope, reason)
+            plan(type, reason)
         }
     }
 
-    /**
-     * The models of a source's fields fitted anew: every work of it is to be done again, the marked and rated and the
-     * others from the first.
-     */
+    /** The models of a source's fields fitted anew: every work of it is to be done again. */
     @EventListener
     fun fitted(event: FieldModelFitEvent) {
         val type = stores.typeOf(event.source)
         portions.require(STAGE, type.id, listOf(event.source))
-        WorkScope.entries.forEach { plan(type.id, it, "chances") }
+        plan(type.id, "chances")
     }
 
     /** The documents of works written anew, of what the fields are made of changed: their fields computed. */
     @EventListener
     fun documentsWritten(event: WorkDocumentWriteEvent) {
-        if (STAGE in event.stages)
-            WorkScope.entries.forEach {
-                plan(event.type, it, "items")
-            }
+        if (STAGE in event.stages) plan(event.type, "items")
     }
 
     /** The vectors of the texts the fields wait for done: the fields of the works they got past computed. */
-    @EventListener fun vectorsFilled(event: WorkTextVectorFillEvent) = plan(event.type, event.scope, "texts")
+    @EventListener fun vectorsFilled(event: WorkTextVectorFillEvent) = plan(event.type, "texts")
 
     /** The names of the casts the fields wait for done: the fields of the works they got past computed. */
-    @EventListener fun castNamesFilled(event: WorkCastNameFillEvent) = plan(event.type, event.scope, "castNames")
+    @EventListener fun castNamesFilled(event: WorkCastNameFillEvent) = plan(event.type, "castNames")
 
     /** The sets the fields wait for done: the fields of the works they got past computed. */
-    @EventListener fun setsFilled(event: WorkSetVectorFillEvent) = plan(event.type, event.scope, "setVectors")
+    @EventListener fun setsFilled(event: WorkSetVectorFillEvent) = plan(event.type, "setVectors")
 
-    /** The fields of the works of the [scope] of the [typeId] planned, for the [reason]. */
-    override fun plan(typeId: String, scope: WorkScope, reason: String) =
+    /** The fields of the works of the [typeId] planned, for the [reason]. */
+    override fun plan(typeId: String, reason: String) =
         tasks.plan(
-            Task(KIND, type = typeId, works = scope),
+            Task(KIND, type = typeId),
             null,
             reason,
-            priority = NextWorks.priority(scope),
+            priority = TaskPriority.WORKS,
         ) {
-            if (turn(typeId, scope)) tasks.again("sweep")
+            if (turn(typeId)) tasks.again("sweep")
         }
 
     /**
-     * ONE TURN: the next [portion] works of the [scope] of the [typeId] whose fields are to be computed, done; whether
-     * more is left. /
+     * ONE TURN: the next [portion] works of the [typeId] whose fields are to be computed, done; whether more is left. /
      */
-    internal fun turn(typeId: String, scope: WorkScope, portion: Int = PORTION): Boolean {
+    internal fun turn(typeId: String, portion: Int = PORTION): Boolean {
         val type = stores.type(typeId) ?: return false
         // Of the sources whose models work out a field
         val sources = type.sources.filter { s -> s.schema.facets.any { it.infer } }.map { it.id }
-        val taken = portions.next(STAGE, typeId, sources, scope, portion)
+        val taken = portions.next(STAGE, typeId, sources, portion)
         if (taken.works.isNotEmpty()) {
-            filled(type, indexes.of(typeId), scope, taken)
-            // The marked and rated all done: the models of the grades made of them
-            if (!taken.more) {
-                events.publishEvent(WorkFieldFillEvent(typeId, scope))
-                if (scope == WorkScope.MARKED) events.publishEvent(RatedWorkValueFillEvent(typeId))
-            }
+            val index = indexes.of(typeId)
+            val marked = markedAmong(index, taken.keys).isNotEmpty()
+            filled(type, index, taken)
+            if (!taken.more) events.publishEvent(WorkFieldFillEvent(typeId))
+            // The last of the marked and rated done: the models of the grades made of them
+            if (marked && !portions.anyMarkedDue(STAGE, typeId, sources))
+                events.publishEvent(RatedWorkValueFillEvent(typeId))
         }
         return taken.more
     }
 
-    /** The fields of the works [taken] of the [scope] of the [type] computed, written where they changed, told. */
-    private fun filled(type: TypeStore, index: ListIndex, scope: WorkScope, taken: TakenPortion) {
+    /** The fields of the works [taken] of the [type] computed, written where they changed, told. */
+    private fun filled(type: TypeStore, index: ListIndex, taken: TakenPortion) {
         val started = System.currentTimeMillis()
         val items = taken.works
         val clusters = works.ofKeys(type, items.map { it.key })
@@ -150,10 +143,9 @@ class WorkFields(
         portions.done(STAGE, type.id, taken, taken.keys)
         index.commit()
         log.info(
-            "{}: the fields of {} {} works computed in {} ms, {} of them other than kept",
+            "{}: the fields of {} works computed in {} ms, {} of them other than kept",
             type.id,
             items.size,
-            scope.value,
             System.currentTimeMillis() - started,
             changed,
         )

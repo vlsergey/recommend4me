@@ -89,14 +89,14 @@ its name to the normalized fandom of the same name anyway, its key of no works l
 (`UnusedFandoms`).
 
 A MILLION WORKS ARE ENCODED A PORTION AT A TIME, THE LIKELIEST FIRST (user, 2026-11-17; owner, 2026-11-19):
-the texts of the works are a task over the works (`TextVectors`: a thousand works a turn), of the
-marked and rated works ahead of the others, the others after every other task, each turn planning
-the next from where it left, so a grade or a training goes between them; the works in the order of
-their expected grade (`NextWorks`), those not predicted last. The chapters are a task over the
+the texts of the works are a task over the works (`TextVectors`: a thousand works a turn), one of a
+type over every work after every other task, each turn planning the next, so a grade or a training
+goes between them; the works those done longest ago first (`NextWorks`), the marked and rated told
+apart from no others (owner, 2026-12-15). The chapters are a task over the
 chapters of a source (`PartVectors`, owner, 2026-12-15): 200 chapters a turn, after every other
 task, those whose texts changed after their vectors were written — the one waiting longest first —
 and those encoded before the encoding of now was required, by the dates of the chapters themselves
-(`part.text_changed_at`, `part.encoded_at`), the marked works told apart from no others. A work whose page the user waits on has its texts encoded ahead of everything.
+(`part.text_changed_at`, `part.encoded_at`). A work whose page the user waits on has its texts encoded ahead of everything.
 Archive of Our Own has browser tracking and single pages, one request at a time, five seconds
 apart, with "bot" in the user agent, as the site asks of anything automated.
 
@@ -257,14 +257,12 @@ the graded works alone and takes seconds; the average work it centres the vector
 by is kept in the model database (`average_work`, `AverageWorkRepository`) — counted by a pass over
 every work only when none is kept, or the encoders or the directions of the sets changed since
 (`AverageWork.basis`). Its end begins the pass of the expectations (`WorkPredictions`, the tasks
-`predictWorks` of the marked and rated works and of the others, never asked): every work done before
-the model is to be done again, a thousand at a time, the highest predicted first, from where the turn
-before left; scored by the model kept of the fields the index of the list keeps, the predictions that
+`predictWorks` of every work of a type, never asked): every work done before the model is to be done
+again, a thousand at a time, those done longest ago first; scored by the model kept of the fields the index of the list keeps, the predictions that
 changed as the index keeps them written into it in place (`ListPredictions`), and the average work counted along — every
 vector of an item as the scoring reads it, every work's features (`AverageCount`). Where the counting
 stands — the model, the sums counted so far — is kept in the model database (`score_sweep`), so a
-restart of the application goes on with it. At the end of the pass of the other works the
-average work counted is kept for the next
+restart of the application goes on with it. At the end of the pass the average work counted is kept for the next
 training.
 
 Scorers implement `Scorer`; anything that maps a row of features to a number fits.
@@ -422,8 +420,8 @@ THE VALUES A WORK IS GIVEN ARE KEPT FOR THE FILTERS (user, 2026-11-17) — IN TH
 ALONE, NEVER IN A DATABASE (user, 2026-11-18): a filter of the list runs no model. THE MODELS AND THE
 VALUES GO IN STAGES, BY TASKS OVER THE WORKS (owner, 2026-11-19, `docs/computations.md`): the pass of
 a source's facets fits their models alone (and a calibrated facet's cutoff) and tells it
-(`FieldModelFitEvent`); then three tasks over the works, each of the marked and rated works ahead of
-the others' after every other task, a thousand works a turn, those the stage did longest ago first — those it never did before
+(`FieldModelFitEvent`); then three tasks over the works, each one of a type over every work after every
+other task, the marked and rated told apart from no others (owner, 2026-12-15), a thousand works a turn, those the stage did longest ago first — those it never did before
 every other —, nothing kept of where a stage stands but when it did each work (`NextWorks`): the fields the models give (`WorkFields`, the task
 `fillWorkFields`) — made (`WorkModelValues`), compared with those the documents keep, the documents
 whose values changed made anew —, after the vectors of the site's text fields (`TextVectors`,
@@ -432,7 +430,7 @@ and the documents of the search (`WorkTexts`, `indexWorkTexts`), each planning t
 it did (`WorkFieldFillEvent`, `WorkPredictionFillEvent`). When each stage was last done of an item is
 kept in its document (`WorkStages`); a stage is done again of the documents done before what it
 depends on changed. A document made anew of a changed work keeps its fields of before, every stage
-of it to be done again, the vectors first (`WorkDocumentWriteEvent`). The fields of the marked and rated works all computed, the models of the grade
+of it to be done again, the vectors first (`WorkDocumentWriteEvent`). The fields of the last of the marked and rated works computed, the models of the grade
 and of interest are made of them (`RatedWorkValueFillEvent`), their values read of the index of the
 list, no chain run (`CatalogueReader.gradedWorks`).
 The vectors of the site's text fields — of the texts the models read (`TextDef.block`), and those searched by meaning,

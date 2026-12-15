@@ -105,7 +105,7 @@ class PartVectors(
             Task(KeyedKind.ENCODE_SITE_ITEM_CHAPTERS, source = source),
             null,
             reason,
-            priority = TaskPriority.OTHER_WORKS,
+            priority = TaskPriority.WORKS,
         ) {
             if (turn(source)) tasks.again(if (tasks.outranked) "yielded" else "sweep")
         }

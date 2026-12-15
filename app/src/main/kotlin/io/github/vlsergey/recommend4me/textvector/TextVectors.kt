@@ -1,6 +1,6 @@
 package io.github.vlsergey.recommend4me.textvector
 
-import io.github.vlsergey.recommend4me.api.model.WorkScope
+import io.github.vlsergey.recommend4me.api.model.TaskPriority
 import io.github.vlsergey.recommend4me.encoder.TextEncoder
 import io.github.vlsergey.recommend4me.fulltext.FullTextCentreFitEvent
 import io.github.vlsergey.recommend4me.fulltext.FullTextCentres
@@ -20,7 +20,6 @@ import io.github.vlsergey.recommend4me.task.Task
 import io.github.vlsergey.recommend4me.task.Tasks
 import io.github.vlsergey.recommend4me.worklist.ListIndex
 import io.github.vlsergey.recommend4me.worklist.ListIndexes
-import io.github.vlsergey.recommend4me.worklist.NextWorks
 import io.github.vlsergey.recommend4me.worklist.StagePortions
 import io.github.vlsergey.recommend4me.worklist.StageWork
 import io.github.vlsergey.recommend4me.worklist.TakenPortion
@@ -37,22 +36,21 @@ private val log = LoggerFactory.getLogger(TextVectors::class.java)
 data class SiteItemTextVectorChangeEvent(val source: String, val ids: List<Long>)
 
 /**
- * Every change the vectors of the site's text fields read of the works of the [scope] of the [type] done
+ * Every change the vectors of the site's text fields read of the works of the [type] done
  * ([WorkStage.TEXT_FIELD_ENCODING]): the stages reading them, or waiting for them, look again.
  */
-data class WorkTextVectorFillEvent(val type: String, val scope: WorkScope)
+data class WorkTextVectorFillEvent(val type: String)
 
 /**
- * THE VECTORS OF THE SITE'S TEXT FIELDS OF THE WORKS — THE FIRST OF THE TASKS OVER THE WORKS (owner, 2026-11-19: "we
- * split the vectors into the marked works and the other works"; docs/computations.md, 9 and 10): of every text the
- * models read ([TextDef.block][io.github.vlsergey.recommend4me.source.TextDef.block]) and those searched by meaning —
- * not the title, whose vector would be larger than the title itself (owner, 2026-12-07) —, of the text as the user
- * corrected it, kept with its hash and the encoder that made them — a text is encoded again when it or the encoder
- * changed. THE STAGE [WorkStage.TEXT_FIELD_ENCODING] ([StagePortions]): of the works whose text fields changed since it
- * did them, of every work by an encoder of the index never seen ([start]); a task of the marked and rated works, and
- * one of the others after every other task, a [PORTION] of them a turn ([turn]) — the highest expected first, from
- * where the last turn left —: the texts new or changed encoded, those gone dropped, every one marked done, the works
- * whose vectors changed dated so: the stages reading them see them.
+ * THE VECTORS OF THE SITE'S TEXT FIELDS OF THE WORKS — THE FIRST OF THE TASKS OVER THE WORKS (docs/computations.md, 9
+ * and 10): of every text the models read ([TextDef.block][io.github.vlsergey.recommend4me.source.TextDef.block]) and
+ * those searched by meaning — not the title, whose vector would be larger than the title itself (owner, 2026-12-07) —,
+ * of the text as the user corrected it, kept with its hash and the encoder that made them — a text is encoded again
+ * when it or the encoder changed. THE STAGE [WorkStage.TEXT_FIELD_ENCODING] ([StagePortions]): of the works whose text
+ * fields changed since it did them, of every work by an encoder of the index never seen ([start]); one task of a type
+ * over every work after every other task, a [PORTION] of them a turn ([turn]) — those it did longest ago first —: the
+ * texts new or changed encoded, those gone dropped, every one marked done, the works whose vectors changed dated so:
+ * the stages reading them see them.
  *
  * A WORK THE USER OPENS — its card or its page — has its texts encoded on the spot ([encodeOwn]).
  */
@@ -85,7 +83,7 @@ class TextVectors(
     init {
         tasks.resumption.resumes(KIND) { left, reason ->
             val type = left.work.type ?: return@resumes
-            plan(type, left.work.works ?: return@resumes, reason)
+            plan(type, reason)
         }
     }
 
@@ -98,56 +96,50 @@ class TextVectors(
         val encoder = plugins.textEncoder() ?: return
         val type = stores.type(event.type) ?: return
         if (!madeBy(lists.of(type.id), Encoding(encoder, TextEncoding.of(type, projections, centres)).key))
-            WorkScope.entries.forEach { plan(type.id, it, "encoder") }
+            plan(type.id, "encoder")
     }
 
     /**
      * The centre of the windows of a type learnt anew: every text of it searched by meaning read again for its
      * full-text vectors.
      */
-    @EventListener
-    fun centreFitted(event: FullTextCentreFitEvent) = WorkScope.entries.forEach { plan(event.type, it, "encoder") }
+    @EventListener fun centreFitted(event: FullTextCentreFitEvent) = plan(event.type, "encoder")
 
     /** The projection of the pieces of a type learnt anew: every text of it to be encoded again for its pieces. */
-    @EventListener
-    fun projectionFitted(event: PieceProjectionFitEvent) = WorkScope.entries.forEach { plan(event.type, it, "encoder") }
+    @EventListener fun projectionFitted(event: PieceProjectionFitEvent) = plan(event.type, "encoder")
 
     /** The documents of works written anew, of what the texts are made of changed: the works of it encoded. */
     @EventListener
     fun documentsWritten(event: WorkDocumentWriteEvent) {
-        if (STAGE in event.stages)
-            WorkScope.entries.forEach {
-                plan(event.type, it, "items")
-            }
+        if (STAGE in event.stages) plan(event.type, "items")
     }
 
-    /** The texts of the works of the [scope] of the [typeId] planned, for the [reason]. */
-    override fun plan(typeId: String, scope: WorkScope, reason: String) =
+    /** The texts of the works of the [typeId] planned, for the [reason]. */
+    override fun plan(typeId: String, reason: String) =
         tasks.plan(
-            Task(KIND, type = typeId, works = scope),
+            Task(KIND, type = typeId),
             null,
             reason,
-            priority = NextWorks.priority(scope),
+            priority = TaskPriority.WORKS,
         ) {
-            if (turn(typeId, scope)) tasks.again(if (tasks.outranked) "yielded" else "sweep")
+            if (turn(typeId)) tasks.again(if (tasks.outranked) "yielded" else "sweep")
         }
 
     /**
-     * ONE TURN: the next [portion] works of the [scope] of the [typeId] whose texts are to be encoded, encoded; whether
-     * more is left. Of no encoder, none: the next task told alike. Stopped between its batches for a work the user
-     * asked for ([Tasks.outranked]), none of its works marked done: the next turn takes them again, the texts it
-     * encoded found encoded. /
+     * ONE TURN: the next [portion] works of the [typeId] whose texts are to be encoded, encoded; whether more is left.
+     * Of no encoder, none: the next task told alike. Stopped between its batches for a work the user asked for
+     * ([Tasks.outranked]), none of its works marked done: the next turn takes them again, the texts it encoded found
+     * encoded. /
      */
-    internal fun turn(typeId: String, scope: WorkScope, portion: Int = PORTION): Boolean {
+    internal fun turn(typeId: String, portion: Int = PORTION): Boolean {
         val type = stores.type(typeId)
         val encoder = plugins.textEncoder()
         if (type == null || encoder == null) return false
         val with = Encoding(encoder, TextEncoding.of(type, projections, centres))
         madeBy(type, with.key)
-        val taken = portions.next(STAGE, typeId, type.sources.map { it.id }, scope, portion)
+        val taken = portions.next(STAGE, typeId, type.sources.map { it.id }, portion)
         val gaveWay = taken.works.isNotEmpty() && !done(type, with, taken)
-        if (taken.works.isNotEmpty() && !gaveWay && !taken.more)
-            events.publishEvent(WorkTextVectorFillEvent(typeId, scope))
+        if (taken.works.isNotEmpty() && !gaveWay && !taken.more) events.publishEvent(WorkTextVectorFillEvent(typeId))
         return gaveWay || taken.more
     }
 
@@ -166,9 +158,9 @@ class TextVectors(
     }
 
     /**
-     * Of the items [keys] of the [scope] of the [type], the texts new or changed encoded by the [encoder], those gone
-     * dropped, every item marked done, those whose vectors changed dated so ([StagePortions.made]); committed. False,
-     * nothing marked done, of a turn that gave way to a work the user asked for ([Tasks.outranked]).
+     * Of the items [keys] of the [type], the texts new or changed encoded by the [encoder], those gone dropped, every
+     * item marked done, those whose vectors changed dated so ([StagePortions.made]); committed. False, nothing marked
+     * done, of a turn that gave way to a work the user asked for ([Tasks.outranked]).
      */
     private fun done(type: TypeStore, encoder: Encoding, taken: TakenPortion): Boolean {
         val started = System.currentTimeMillis()

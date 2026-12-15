@@ -2,7 +2,6 @@ package io.github.vlsergey.recommend4me.task
 
 import io.github.vlsergey.recommend4me.api.model.TaskKind
 import io.github.vlsergey.recommend4me.api.model.TaskPriority
-import io.github.vlsergey.recommend4me.api.model.WorkScope
 import io.github.vlsergey.recommend4me.database.AppDatabase
 import io.github.vlsergey.recommend4me.database.WholeKeys
 import io.github.vlsergey.recommend4me.database.app.tables.references.QUEUED_KEY
@@ -49,7 +48,6 @@ class QueuedTasks(app: AppDatabase) : TaskRecords, TaskRuns by TaskRunRepository
             .set(QUEUED_TASK.SOURCE_ID, work.source)
             .set(QUEUED_TASK.FACET, work.facet)
             .set(QUEUED_TASK.ITEM, work.item)
-            .set(QUEUED_TASK.WORKS, work.works?.value)
             .set(QUEUED_TASK.PLAN_NO, planNo)
             .set(QUEUED_TASK.DUE, due)
             .set(QUEUED_TASK.SINCE, since)
@@ -77,7 +75,7 @@ class QueuedTasks(app: AppDatabase) : TaskRecords, TaskRuns by TaskRunRepository
             .execute()
         return rows.map { r ->
             LeftTask(
-                Task(QueueKind.of(what), r.typeId, r.sourceId, r.facet, r.item, scopeOf(r.works)),
+                Task(QueueKind.of(what), r.typeId, r.sourceId, r.facet, r.item),
                 parsed(r.reasons!!),
                 TaskPriority.entries.firstOrNull { it.value == r.priority } ?: TaskPriority.BACKGROUND,
             )
@@ -154,19 +152,16 @@ class QueuedTasks(app: AppDatabase) : TaskRecords, TaskRuns by TaskRunRepository
         private const val PLANS_A_MILLI = 1000L
 
         /**
-         * The key of a [work]: what, type, source, facet and item, tab-separated; and of a task over works, which — as
-         * a migration writing a work of the queue keys it too.
+         * The key of a [work]: what, type, source, facet and item, tab-separated — as a migration writing a work of the
+         * queue keys it too.
          */
         fun key(work: Task<*>): String =
-            (listOf(work.what.value, work.type, work.source, work.facet, work.item?.toString()).map { it.orEmpty() } +
-                    listOfNotNull(work.works?.value))
-                .joinToString("\t")
+            listOf(work.what.value, work.type, work.source, work.facet, work.item?.toString()).joinToString("\t") {
+                it.orEmpty()
+            }
 
         /** The kind of a work kept by its value; none of a kind no longer done. */
         internal fun kindOf(value: String): TaskKind? = TaskKind.entries.firstOrNull { it.value == value }
-
-        /** The works a task is of, kept by their value. */
-        internal fun scopeOf(value: String?): WorkScope? = WorkScope.entries.firstOrNull { it.value == value }
 
         internal fun told(reasons: Map<String, Int>): String =
             reasons.entries.joinToString(",") { "${it.key}=${it.value}" }

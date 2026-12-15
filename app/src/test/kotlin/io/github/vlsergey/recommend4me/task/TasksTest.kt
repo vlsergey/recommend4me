@@ -2,7 +2,6 @@ package io.github.vlsergey.recommend4me.task
 
 import io.github.vlsergey.recommend4me.api.model.TaskKind
 import io.github.vlsergey.recommend4me.api.model.TaskPriority
-import io.github.vlsergey.recommend4me.api.model.WorkScope
 import io.github.vlsergey.recommend4me.background.HeldBackground
 import io.github.vlsergey.recommend4me.database.AppDatabase
 import io.github.vlsergey.recommend4me.folder.DataFolder
@@ -359,16 +358,15 @@ class TasksTest {
     @Test
     fun `the tasks go by their priorities alone, however long one of a lower one waited`() {
         val now = Instant.now()
-        fun waiter(what: QueueKind, waited: Long, priority: TaskPriority, works: WorkScope? = null) =
-            Waiter(Task(what, works = works), now.minusSeconds(waited), emptyMap(), true, priority)
-        val other = waiter(KeyedKind.PREDICT_WORKS, HOUR, TaskPriority.OTHER_WORKS, WorkScope.OTHER)
-        val marked = waiter(KeyedKind.PREDICT_WORKS, 4, TaskPriority.MARKED_WORKS, WorkScope.MARKED)
+        fun waiter(what: QueueKind, waited: Long, priority: TaskPriority) =
+            Waiter(Task(what), now.minusSeconds(waited), emptyMap(), true, priority)
+        val works = waiter(KeyedKind.PREDICT_WORKS, HOUR, TaskPriority.WORKS)
         val background = waiter(KeyedKind.ENCODE_TAG_NAMES, HOUR, TaskPriority.BACKGROUND)
         val user = waiter(KeyedKind.WRITE_LIST_INDEX, 2, TaskPriority.USER)
         val asked = waiter(WholeKind.FIT_GRADE_MODELS, 1, TaskPriority.ASKED)
         assertEquals(
-            listOf(asked, user, background, marked, other),
-            listOf(other, marked, background, user, asked).sortedWith(Turns.ORDER),
+            listOf(asked, user, background, works),
+            listOf(works, background, user, asked).sortedWith(Turns.ORDER),
         )
     }
 
@@ -378,7 +376,7 @@ class TasksTest {
         val later = Instant.now().plusSeconds(60)
         tasks.plan(Task(WholeKind.MEASURE_WORK_SIZES), null, "start", priority = TaskPriority.USER) {
             tasks.plan(Task(KeyedKind.MAKE_WORK_MANNERS), later, "items") {}
-            tasks.plan(Task(KeyedKind.ENCODE_TAG_NAMES), later, "tags", priority = TaskPriority.OTHER_WORKS) {}
+            tasks.plan(Task(KeyedKind.ENCODE_TAG_NAMES), later, "tags", priority = TaskPriority.WORKS) {}
         }
         // The first alone run: the ones it planned held, to be read as planned
         background.runFirst()
@@ -386,7 +384,7 @@ class TasksTest {
         assertEquals(
             mapOf(
                 TaskKind.MAKE_WORK_MANNERS to TaskPriority.USER,
-                TaskKind.ENCODE_TAG_NAMES to TaskPriority.OTHER_WORKS,
+                TaskKind.ENCODE_TAG_NAMES to TaskPriority.WORKS,
                 TaskKind.COUNT_TAGS to TaskPriority.BACKGROUND,
             ),
             tasks.planned.associate { it.work.what to it.priority },
@@ -396,14 +394,14 @@ class TasksTest {
     @Test
     fun `a task over the works that left a tail goes on, of its priority`() {
         val tasks = tasks()
-        val scores = Task(KeyedKind.PREDICT_WORKS, type = "books", works = WorkScope.OTHER)
+        val scores = Task(KeyedKind.PREDICT_WORKS, type = "books")
         val seen = java.util.Collections.synchronizedList(ArrayList<TaskPriority>())
-        tasks.plan(scores, null, "sweep", priority = TaskPriority.OTHER_WORKS) {
+        tasks.plan(scores, null, "sweep", priority = TaskPriority.WORKS) {
             seen += tasks.running!!.priority
             if (seen.size == 1) tasks.again("sweep")
         }
         background.run()
-        assertEquals(listOf(TaskPriority.OTHER_WORKS, TaskPriority.OTHER_WORKS), seen)
+        assertEquals(listOf(TaskPriority.WORKS, TaskPriority.WORKS), seen)
     }
 
     @Test

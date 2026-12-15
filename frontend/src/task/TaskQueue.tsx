@@ -108,16 +108,15 @@ function WorkRow({ w, paused }: { w: QueuedTask; paused: boolean }) {
     w.source && sourceTitle(w.source),
     w.facet && (w.labelKey ? label(w.labelKey) : w.facet),
     w.item && `#${w.item}`,
-    w.works && t(`Works.${w.works}`),
-    // A task over a scope of works goes over them a portion at a time; one of the works the user waits for, at once
-    w.works && t("TaskQueue.inPortions"),
+    // A task over the works goes over them a portion at a time; one of the works the user waits for, at once
+    w.inPortions && t("TaskQueue.inPortions"),
   ].filter(Boolean);
   // Of a task over the works done, whether it left the rest to the run planned again or went to the end of its works
-  const where = w.works && w.state === "FINISHED" ? t(w.wentOn ? "TaskQueue.wentOn" : "TaskQueue.toTheEnd", {}) : undefined;
+  const where = w.inPortions && w.state === "FINISHED" ? t(w.wentOn ? "TaskQueue.wentOn" : "TaskQueue.toTheEnd", {}) : undefined;
   return (
     <li className={cn("flex flex-wrap items-baseline gap-x-3 gap-y-1 py-1.5", w.state === "FINISHED" && "opacity-70")}>
       <State w={w} />
-      {w.priority && !w.works && (
+      {w.priority && (
         // Where it waits: the user's first, the background after; of a task over a scope of works its scope tells it
         <span
           className={cn("flex items-center gap-1 text-xs", w.priority === "asked" ? "text-foreground" : "text-muted-foreground")}

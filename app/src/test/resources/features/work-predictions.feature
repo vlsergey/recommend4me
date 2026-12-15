@@ -1,8 +1,9 @@
 Feature: The expectations of the works
   A training of the model of the grades reads the graded works; the expectations of every work are made after it in
-  turns of the queue — the marked and rated, then the others —, and made anew by every new model. The list shows a
-  work's expectation as soon as the background has made it, and the page of the background works as of when the
-  expectations of every work are current. The works of a site of their own ("predictsite"), of the books.
+  turns of the queue — those made longest ago first, the marked and rated told apart from no others —, and made anew by
+  every new model. The list shows a work's expectation as soon as the background has made it, and the page of the
+  background works as of when the expectations of every work are current. The works of a site of their own
+  ("predictsite"), of the books.
 
   Scenario: The model of the grades fitted, every work shows its expectation, made anew by the next model, the page of the background works telling as of when the expectations are current
     Given the site "predictsite" has 6 works of each of:

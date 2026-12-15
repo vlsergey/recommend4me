@@ -1,6 +1,5 @@
 package io.github.vlsergey.recommend4me.worklist
 
-import io.github.vlsergey.recommend4me.api.model.WorkScope
 import io.github.vlsergey.recommend4me.background.Background
 import io.github.vlsergey.recommend4me.card.ApplicationEnd
 import io.github.vlsergey.recommend4me.launcher.NotForTests
@@ -19,12 +18,11 @@ private val log = LoggerFactory.getLogger(StageRun::class.java)
 /**
  * A RUN OF SOME STAGES ALONE (owner, 2026-12-11: "scripts that go through some stages whole, as fast as can be, the
  * application off"): the application started with `recommend4me.stage-run` naming stages ([WorkStage], in the order
- * asked) does each of them of every work of every type and scope, one stage after another, and ends. Each is done by
- * its owner's own work of the queue ([StageWork]) — every work marked done and dated in the index of the list as the
- * queue's stage does it — and the queue admits its kind alone meanwhile ([Tasks.admitted]): no other computation takes
- * a turn between its portions. What the start resumes and what the stage plans of the stages after it stay in the
- * queue, for the next start of the application. The time of every stage told in the log, its progress as its portions
- * tell it.
+ * asked) does each of them of every work of every type, one stage after another, and ends. Each is done by its owner's
+ * own work of the queue ([StageWork]) — every work marked done and dated in the index of the list as the queue's stage
+ * does it — and the queue admits its kind alone meanwhile ([Tasks.admitted]): no other computation takes a turn between
+ * its portions. What the start resumes and what the stage plans of the stages after it stay in the queue, for the next
+ * start of the application. The time of every stage told in the log, its progress as its portions tell it.
  *
  * The run ends the process when its last stage is done: it is what no test can run ([NotForTests]).
  */
@@ -75,17 +73,14 @@ class StageRun(
     }
 
     /**
-     * The stage of the [owner] done of every work: its kind alone admitted, its works of every type and scope planned
-     * from their first work, waited for till none is due. Whether it ended so — not of the application stopping.
+     * The stage of the [owner] done of every work: its kind alone admitted, its works of every type planned from their
+     * first work, waited for till none is due. Whether it ended so — not of the application stopping.
      */
     private fun done(owner: StageWork): Boolean {
         val started = System.currentTimeMillis()
-        val works =
-            stores.types.flatMap { type ->
-                WorkScope.entries.map { scope -> Task(owner.kind, type = type.id, works = scope) }
-            }
+        val works = stores.types.map { type -> Task(owner.kind, type = type.id) }
         tasks.admitted = setOf(owner.kind)
-        works.forEach { owner.plan(it.type!!, it.works!!, REASON) }
+        works.forEach { owner.plan(it.type!!, REASON) }
         while (works.any { tasks.due(it) }) {
             if (tasks.stopping) return false
             Thread.sleep(LOOK.toMillis())

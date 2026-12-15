@@ -199,10 +199,10 @@ owner, 2026-11-19), the first first: `asked` — the user pressed for it (find t
 models, a field's model searched anew) or opened the page of a graded work (owner, 2026-11-19: no other);
 `user` — of a change of the user's the user does not wait to see learnt (an answer, a tag: named so by
 the task's owner — a request's thread is no sign, the pages a site's reading sends are requests too);
-`background`; `markedWorks` and `otherWorks` — the tasks over the works, the marked
-and rated ones apart from the rest (`Task.works`), going a thousand at a time, those their stage did
+`background`; `works` — the tasks over the works, one of a stage of a type over every work, the marked and rated
+told apart from no others (owner, 2026-12-15), going a thousand at a time, those their stage did
 longest ago first (`NextWorks`; owner, 2026-12-14: "a restart goes on from the works of the oldest date, not from
-those done lately"), planned again while some are left (`Tasks.again`), the other works after every other task. A task planned by a running one, or by what it told, inherits its priority
+those done lately"), planned again while some are left (`Tasks.again`), after every other task. A task planned by a running one, or by what it told, inherits its priority
 (`InheritedPriority`, a `ScopedValue`) unless it names one; planned again, a task goes after those of
 its priority planned before. The tasks wait by their priorities alone, however long a task of a
 lower one waits (owner, 2026-11-19: no two minutes). A task running is never stopped, but one that can go on from where it

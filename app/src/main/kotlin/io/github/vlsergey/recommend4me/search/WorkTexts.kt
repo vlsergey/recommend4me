@@ -1,6 +1,6 @@
 package io.github.vlsergey.recommend4me.search
 
-import io.github.vlsergey.recommend4me.api.model.WorkScope
+import io.github.vlsergey.recommend4me.api.model.TaskPriority
 import io.github.vlsergey.recommend4me.background.Background
 import io.github.vlsergey.recommend4me.plugin.Plugins
 import io.github.vlsergey.recommend4me.source.Stores
@@ -11,7 +11,6 @@ import io.github.vlsergey.recommend4me.task.Task
 import io.github.vlsergey.recommend4me.task.Tasks
 import io.github.vlsergey.recommend4me.worklist.ListIndex
 import io.github.vlsergey.recommend4me.worklist.ListIndexes
-import io.github.vlsergey.recommend4me.worklist.NextWorks
 import io.github.vlsergey.recommend4me.worklist.StagePortions
 import io.github.vlsergey.recommend4me.worklist.StageWork
 import io.github.vlsergey.recommend4me.worklist.TakenPortion
@@ -26,12 +25,12 @@ private val log = LoggerFactory.getLogger(WorkTexts::class.java)
 /**
  * THE DOCUMENTS OF THE SEARCH OF THE WORKS — THE STAGE [WorkStage.CONTENT_FULL_TEXT_INDEXING] ([StagePortions];
  * docs/computations.md, 9 and 10): of the works whose data, answers or chapters changed since it did them — what is
- * searched by meaning, the full-text vectors of the windows, is not in the documents, and waited for by none —; a task
- * of the marked and rated works, and one of the others after every other task, a [PORTION] of them a turn ([turn]) —
- * the highest expected first, from where the last turn left —: their documents brought into the search plugin's index
- * ([SourceCatchUp]: of the site's and the user's values alone, every work taken written again), every one marked done.
- * An index of the plugin not of its format, or never brought to every work ([SearchProvider.current]), is made anew
- * empty as the task begins, and every work's document written again since.
+ * searched by meaning, the full-text vectors of the windows, is not in the documents, and waited for by none —; one
+ * task of a type over every work after every other task, a [PORTION] of them a turn ([turn]) — those it did longest ago
+ * first —: their documents brought into the search plugin's index ([SourceCatchUp]: of the site's and the user's values
+ * alone, every work taken written again), every one marked done. An index of the plugin not of its format, or never
+ * brought to every work ([SearchProvider.current]), is made anew empty as the task begins, and every work's document
+ * written again since.
  */
 @Component
 class WorkTexts(
@@ -56,8 +55,7 @@ class WorkTexts(
     init {
         tasks.resumption.resumes(KIND) { left, reason ->
             val type = left.work.type ?: return@resumes
-            val scope = left.work.works ?: return@resumes
-            plan(type, scope, reason)
+            plan(type, reason)
         }
     }
 
@@ -69,31 +67,31 @@ class WorkTexts(
     fun opened(event: TypeStoreOpenEvent) {
         val provider = plugins.search ?: return
         if (provider.current(event.type)) return
-        WorkScope.entries.forEach { plan(event.type, it, "searchFormat") }
+        plan(event.type, "searchFormat")
     }
 
     /** The documents of works written anew, of what the search reads changed: their documents of the search written. */
     @EventListener
     fun documentsWritten(event: WorkDocumentWriteEvent) {
-        if (STAGE in event.stages) WorkScope.entries.forEach { plan(event.type, it, "items") }
+        if (STAGE in event.stages) plan(event.type, "items")
     }
 
-    /** The documents of the works of the [scope] of the [typeId] planned, for the [reason]. */
-    override fun plan(typeId: String, scope: WorkScope, reason: String) =
+    /** The documents of the works of the [typeId] planned, for the [reason]. */
+    override fun plan(typeId: String, reason: String) =
         tasks.plan(
-            Task(KIND, type = typeId, works = scope),
+            Task(KIND, type = typeId),
             null,
             reason,
-            priority = NextWorks.priority(scope),
+            priority = TaskPriority.WORKS,
         ) {
-            if (turn(typeId, scope)) tasks.again("sweep")
+            if (turn(typeId)) tasks.again("sweep")
         }
 
     /**
-     * ONE TURN: the next [portion] works of the [scope] of the [typeId] whose documents are to be written, written;
-     * whether more is left. /
+     * ONE TURN: the next [portion] works of the [typeId] whose documents are to be written, written; whether more is
+     * left. /
      */
-    internal fun turn(typeId: String, scope: WorkScope, portion: Int = PORTION): Boolean {
+    internal fun turn(typeId: String, portion: Int = PORTION): Boolean {
         val provider = plugins.search
         val type = stores.type(typeId)
         if (provider == null || type == null) return false
@@ -104,17 +102,16 @@ class WorkTexts(
             portions.require(STAGE, typeId, type.sources.map { it.id })
             provider.rebuild(typeId, emptySequence())
         }
-        val taken = portions.next(STAGE, typeId, type.sources.map { it.id }, scope, portion)
-        if (taken.works.isNotEmpty()) written(provider, type, index, scope, taken)
+        val taken = portions.next(STAGE, typeId, type.sources.map { it.id }, portion)
+        if (taken.works.isNotEmpty()) written(provider, type, index, taken)
         return taken.more
     }
 
-    /** The documents of the [items] of the [scope] of the [type] brought into the index of the search. */
+    /** The documents of the [items] of the [type] brought into the index of the search. */
     private fun written(
         provider: SearchProvider,
         type: TypeStore,
         index: ListIndex,
-        scope: WorkScope,
         taken: TakenPortion,
     ) {
         val items = taken.works
@@ -123,10 +120,9 @@ class WorkTexts(
         portions.done(STAGE, type.id, taken, taken.keys)
         index.commit()
         log.info(
-            "{}: the documents of the search of {} {} works brought in in {} ms, {} of them written again",
+            "{}: the documents of the search of {} works brought in in {} ms, {} of them written again",
             type.id,
             items.size,
-            scope.value,
             System.currentTimeMillis() - started,
             written,
         )

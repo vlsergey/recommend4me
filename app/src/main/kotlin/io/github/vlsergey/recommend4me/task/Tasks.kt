@@ -4,7 +4,6 @@ import io.github.vlsergey.recommend4me.api.model.TaskKind
 import io.github.vlsergey.recommend4me.api.model.TaskPriority
 import io.github.vlsergey.recommend4me.api.model.TaskReasonKey
 import io.github.vlsergey.recommend4me.api.model.TaskStep
-import io.github.vlsergey.recommend4me.api.model.WorkScope
 import io.github.vlsergey.recommend4me.background.Background
 import io.github.vlsergey.recommend4me.database.WholeReads
 import java.time.Duration
@@ -17,8 +16,7 @@ private val log = LoggerFactory.getLogger(Tasks::class.java)
 
 /**
  * What a work does — [what], a key the interface words as "tasks.<what>" — and of what: a content type, a source, a
- * facet, a work; of a task over the works, which of them ([works]: two tasks of one kind, the marked and rated works
- * apart from the rest). Two works alike are the same work: planned twice, it is planned once.
+ * facet, a work. Two works alike are the same work: planned twice, it is planned once.
  */
 data class Task<out K : QueueKind>(
     val kind: K,
@@ -26,14 +24,12 @@ data class Task<out K : QueueKind>(
     val source: String? = null,
     val facet: String? = null,
     val item: Long? = null,
-    val works: WorkScope? = null,
 ) {
     /** The kind of the work as the interface and the records name it. */
     val what: TaskKind
         get() = kind.what
 
-    override fun toString() =
-        listOfNotNull(type, source, facet, item, works?.value).joinToString("/").ifEmpty { "all" } + ": " + kind
+    override fun toString() = listOfNotNull(type, source, facet, item).joinToString("/").ifEmpty { "all" } + ": " + kind
 }
 
 /**

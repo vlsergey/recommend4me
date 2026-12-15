@@ -1,6 +1,5 @@
 package io.github.vlsergey.recommend4me.worklist
 
-import io.github.vlsergey.recommend4me.api.model.WorkScope
 import io.github.vlsergey.recommend4me.item.ItemKey
 import java.time.Instant
 import kotlin.test.Test
@@ -25,8 +24,7 @@ class NextWorksTest {
             title = "$id",
         )
 
-    private fun ListIndex.next(n: Int = 10) =
-        NextWorks.next(this, WorkScope.OTHER, StageDue.every(STAGE), n).map { it.key.id }
+    private fun ListIndex.next(n: Int = 10) = NextWorks.next(this, StageDue.every(STAGE), n).map { it.key.id }
 
     @Test
     fun `the works taken the ones the stage did longest ago first, those it never did before every other`() {

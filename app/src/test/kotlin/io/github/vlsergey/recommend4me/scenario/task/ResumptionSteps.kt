@@ -4,7 +4,6 @@ import io.cucumber.java.en.Given
 import io.cucumber.java.en.Then
 import io.github.vlsergey.recommend4me.api.model.QueuedTask
 import io.github.vlsergey.recommend4me.api.model.TaskPriority
-import io.github.vlsergey.recommend4me.api.model.WorkScope
 import io.github.vlsergey.recommend4me.scenario.suggestion.TagOfferSteps
 import io.github.vlsergey.recommend4me.task.QueueKind
 import io.github.vlsergey.recommend4me.task.QueuedTasks
@@ -27,7 +26,7 @@ class ResumptionSteps(private val tasks: Tasks, private val records: QueuedTasks
         assertTrue(kinds.isNotEmpty())
         val now = Instant.now()
         kinds.forEach { what ->
-            val left = Task(QueueKind.of(what), TagOfferSteps.TYPE, TagOfferSteps.SITE, "tags", null, WorkScope.MARKED)
+            val left = Task(QueueKind.of(what), TagOfferSteps.TYPE, TagOfferSteps.SITE, "tags", null)
             // Of a run before this one: of a number of plan below this run's first
             records.planned(left, 0, now, now, mapOf("start" to 1), TaskPriority.BACKGROUND)
         }

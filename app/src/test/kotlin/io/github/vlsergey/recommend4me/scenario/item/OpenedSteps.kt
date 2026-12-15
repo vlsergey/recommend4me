@@ -50,5 +50,5 @@ class OpenedSteps(private val stores: Stores, private val items: ItemsController
             .body!!
             .works
             .filter { it.state == QueuedTask.State.WAITING || it.state == QueuedTask.State.PLANNED }
-            .map { "${it.what} ${it.type} ${it.source} ${it.facet} ${it.item} ${it.works}" }
+            .map { "${it.what} ${it.type} ${it.source} ${it.facet} ${it.item}" }
 }

@@ -104,7 +104,7 @@ class TasksController(
             facet = work.facet,
             labelKey = def?.let { I18nKeys.facetLabel(source!!.id, it) },
             item = work.item,
-            works = work.works,
+            inPortions = stages[work.kind] != null,
             since = since.atOffset(ZoneOffset.UTC),
             expectedMillis = if (state == QueuedTask.State.FINISHED) null else records.expected(work),
             currentAsOf = currentAsOf(work),
@@ -113,14 +113,13 @@ class TasksController(
     }
 
     /**
-     * Of a task over the works, the date the values of its stage of every work of its scope are current as of
+     * Of a task over the works, the date the values of its stage of every work are current as of
      * ([StagePortions.currentAsOf]); none of another work, or of a stage of a work never done.
      */
     private fun currentAsOf(work: Task<*>): OffsetDateTime? {
         val stage = stages[work.kind]
         val type = work.type
-        val scope = work.works
-        val at = if (stage == null || type == null || scope == null) null else portions.currentAsOf(stage, type, scope)
+        val at = if (stage == null || type == null) null else portions.currentAsOf(stage, type)
         return at?.takeIf { it > 0 }?.let { Instant.ofEpochMilli(it).atOffset(ZoneOffset.UTC) }
     }
 }

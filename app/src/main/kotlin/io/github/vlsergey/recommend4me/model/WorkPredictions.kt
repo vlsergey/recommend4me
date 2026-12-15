@@ -1,6 +1,6 @@
 package io.github.vlsergey.recommend4me.model
 
-import io.github.vlsergey.recommend4me.api.model.WorkScope
+import io.github.vlsergey.recommend4me.api.model.TaskPriority
 import io.github.vlsergey.recommend4me.likeness.Likenesses
 import io.github.vlsergey.recommend4me.plugin.Plugins
 import io.github.vlsergey.recommend4me.source.Stores
@@ -11,7 +11,6 @@ import io.github.vlsergey.recommend4me.task.Tasks
 import io.github.vlsergey.recommend4me.work.Works
 import io.github.vlsergey.recommend4me.worklist.ListIndex
 import io.github.vlsergey.recommend4me.worklist.ListIndexes
-import io.github.vlsergey.recommend4me.worklist.NextWorks
 import io.github.vlsergey.recommend4me.worklist.StagePortions
 import io.github.vlsergey.recommend4me.worklist.StageWork
 import io.github.vlsergey.recommend4me.worklist.TakenPortion
@@ -27,16 +26,16 @@ private val log = LoggerFactory.getLogger(WorkPredictions::class.java)
  * THE EXPECTED GRADE AND INTEREST OF THE WORKS — THE STAGE [WorkStage.WORK_PREDICTING] ([StagePortions]; owner,
  * 2026-11-19: "its work (writing the computed fields) leads to planning the task 'set the grade and the interest'";
  * docs/computations.md, 9 and 10): of the works whose data, answers, grades, items, fields, vectors, pictures or sets
- * changed since it did them — the fields done of them first —, of every work by a new model of the grades ([begin]); a
- * task of the marked and rated works, and one of the others after every other task, a [PORTION] of them a turn ([turn])
- * — the highest expected first, from where the last turn left —: each scored by the models kept of the fields the index
- * of the list keeps ([EveryWork.ofKeys]), their predictions written where they changed ([Scoring.score]), every one
- * marked done. Of no model of the grades, none scored. Planned by what the expectations read ([PredictionTriggers]).
+ * changed since it did them — the fields done of them first —, of every work by a new model of the grades ([begin]);
+ * one task of a type over every work after every other task, a [PORTION] of them a turn ([turn]) — those it did longest
+ * ago first —: each scored by the models kept of the fields the index of the list keeps ([EveryWork.ofKeys]), their
+ * predictions written where they changed ([Scoring.score]), every one marked done. Of no model of the grades, none
+ * scored. Planned by what the expectations read ([PredictionTriggers]).
  *
  * THE AVERAGE WORK of a new model counted along its pass ([AverageCount]) — every work's features and vectors as they
- * are scored — kept at the end of the pass of the other works, the last, for the next training
- * ([AverageWorkRepository]); where it stands kept in the model database ([ScoreSweepRepository]), never in the memory.
- * A work done again in the pass, changed meanwhile, is counted again.
+ * are scored — kept at the end of the pass, for the next training ([AverageWorkRepository]); where it stands kept in
+ * the model database ([ScoreSweepRepository]), never in the memory. A work done again in the pass, changed meanwhile,
+ * is counted again.
  */
 @Component
 class WorkPredictions(
@@ -62,57 +61,54 @@ class WorkPredictions(
     init {
         tasks.resumption.resumes(KIND) { left, reason ->
             val type = left.work.type ?: return@resumes
-            val scope = left.work.works ?: return@resumes
-            plan(type, scope, reason)
+            plan(type, reason)
         }
     }
 
     /**
      * A new model of the grades of the [type]: every work's expectation made anew — done before now, it is to be done
-     * again —, the marked and rated and the others from the first, for the [reason]; the average work counted along
-     * anew.
+     * again —, for the [reason]; the average work counted along anew.
      */
     fun begin(type: TypeStore, reason: String) {
         portions.require(STAGE, type.id, type.sources.map { it.id })
         type.sweep.save(SweepState(trainedAt(type), AverageWork.basis(plugins, type), Instant.now(), 0, 0, null))
-        WorkScope.entries.forEach { plan(type.id, it, reason) }
+        plan(type.id, reason)
     }
 
-    /** The expectations of the works of the [scope] of the [typeId] planned, for the [reason]. */
-    override fun plan(typeId: String, scope: WorkScope, reason: String) =
+    /** The expectations of the works of the [typeId] planned, for the [reason]. */
+    override fun plan(typeId: String, reason: String) =
         tasks.plan(
-            Task(KIND, type = typeId, works = scope),
+            Task(KIND, type = typeId),
             null,
             reason,
-            priority = NextWorks.priority(scope),
+            priority = TaskPriority.WORKS,
         ) {
-            if (turn(typeId, scope)) tasks.again("sweep")
+            if (turn(typeId)) tasks.again("sweep")
         }
 
     /**
-     * ONE TURN: the next [portion] works of the [scope] of the [typeId] whose expectation is to be made, scored;
-     * whether more is left. /
+     * ONE TURN: the next [portion] works of the [typeId] whose expectation is to be made, scored; whether more is left.
+     * /
      */
-    internal fun turn(typeId: String, scope: WorkScope, portion: Int = PORTION): Boolean {
+    internal fun turn(typeId: String, portion: Int = PORTION): Boolean {
         val type = stores.contentType(typeId)
         val index = lists.of(typeId)
         // Of no model of the grades, no expectation to make
         val model = kept.load(type) ?: return false
-        val taken = portions.next(STAGE, typeId, type.sources.map { it.id }, scope, portion)
-        if (taken.works.isNotEmpty()) scored(type, index, model, scope, taken)
-        if (!taken.more && scope == WorkScope.OTHER) finish(type)
+        val taken = portions.next(STAGE, typeId, type.sources.map { it.id }, portion)
+        if (taken.works.isNotEmpty()) scored(type, index, model, taken)
+        if (!taken.more) finish(type)
         return taken.more
     }
 
     /**
-     * The [items] of the [scope] of the [type] scored by the [model], their predictions written where they changed, the
-     * average work of the pass under way counted along; told.
+     * The [items] of the [type] scored by the [model], their predictions written where they changed, the average work
+     * of the pass under way counted along; told.
      */
     private fun scored(
         type: TypeStore,
         index: ListIndex,
         model: TrainedModel,
-        scope: WorkScope,
         taken: TakenPortion,
     ) {
         val started = System.currentTimeMillis()
@@ -149,10 +145,9 @@ class WorkPredictions(
                 )
             )
         log.info(
-            "{}: the expectations of {} {} works made in {} ms, {} of {} predictions changed",
+            "{}: the expectations of {} works made in {} ms, {} of {} predictions changed",
             type.id,
             items.size,
-            scope.value,
             System.currentTimeMillis() - started,
             changed,
             scored,
@@ -166,8 +161,8 @@ class WorkPredictions(
         }
 
     /**
-     * The other works all expected, the last: of a pass by a new model, the average work counted kept for the next
-     * training, the pass forgotten. Nothing of no pass under way.
+     * Every work expected: of a pass by a new model, the average work counted kept for the next training, the pass
+     * forgotten. Nothing of no pass under way.
      */
     private fun finish(type: TypeStore) {
         val state = type.sweep.load() ?: return
