@@ -2,6 +2,7 @@
   "made": "of the compiled code by TaskGraphTest: written anew as the flow changes",
   "kinds": [
     "analyseSiteItemPictures",
+    "applyDictionaryChanges",
     "compareAuthorPairMethods",
     "compareFandomWays",
     "compareFieldMethods",
@@ -43,6 +44,7 @@
     "predictWorks",
     "readScorerInput",
     "relateTagsBySites",
+    "relistChangedWorks",
     "removeSiteItemTexts",
     "removeSiteItems",
     "renameFandoms",
@@ -54,6 +56,7 @@
   ],
   "leadsTo": {
     "analyseSiteItemPictures": ["fitGradeModels", "writeListIndex"],
+    "applyDictionaryChanges": ["writeListIndex"],
     "compareGradeScorers": ["readScorerInput"],
     "compareInterestScorers": ["readScorerInput"],
     "encodeFandomNames": ["fitFandomLikeness"],
@@ -70,7 +73,8 @@
     "makeSiteItemSetVectors": ["fillWorkFields", "fitGradeModels", "fitSetDirections", "predictWorks"],
     "makeWorkManners": ["fitGradeModels", "makeLanguageTops", "measureWorkSizes", "predictWorks"],
     "nameTags": ["countTags"],
-    "relateTagsBySites": ["encodeTagNames", "fitFieldModels", "fitGradeModels", "measureWorkSizes", "nameTags", "writeListIndex"],
+    "relateTagsBySites": ["applyDictionaryChanges", "encodeTagNames", "fitFieldModels", "fitGradeModels", "measureWorkSizes", "nameTags", "writeListIndex"],
+    "relistChangedWorks": ["writeListIndex"],
     "removeSiteItems": ["eraseDifferentInSeries", "fitFieldModels", "fitGradeModels", "makeGroupManners", "nameTags", "removeSiteItemTexts", "writeListIndex"],
     "searchFieldModelAnew": ["fillWorkFields", "fitFieldModels"],
     "writeListIndex": ["encodeSiteItemCasts", "encodeSiteItemTexts", "fillWorkFields", "fitFullTextCentre", "indexWorkTexts", "makeSiteItemSetVectors", "makeWorkManners", "predictWorks"]

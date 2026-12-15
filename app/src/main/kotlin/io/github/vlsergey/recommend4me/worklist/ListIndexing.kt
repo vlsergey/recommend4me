@@ -8,7 +8,6 @@ import io.github.vlsergey.recommend4me.model.KeptModels
 import io.github.vlsergey.recommend4me.progress.LoggedProgress
 import io.github.vlsergey.recommend4me.source.SourceStore
 import io.github.vlsergey.recommend4me.source.Stores
-import io.github.vlsergey.recommend4me.source.TypeStore
 import io.github.vlsergey.recommend4me.task.KeyedKind
 import io.github.vlsergey.recommend4me.task.Task
 import io.github.vlsergey.recommend4me.task.Tasks
@@ -24,28 +23,23 @@ import org.springframework.stereotype.Component
 private val log = LoggerFactory.getLogger(ListIndexing::class.java)
 
 /**
- * The documents of works of the [type] written anew: the [stages] of what changed, or of a source none did any work of
- * yet, look again ([StagePortions.written]).
+ * The documents of works of the [type] written anew: the [stages] of what changed look again ([StagePortions.written]).
  */
 data class WorkDocumentWriteEvent(val type: String, val stages: Set<WorkStage>)
 
 /**
  * THE INDEX OF THE LIST KEPT IN STEP WITH THE DATABASES ([ListIndex]), in the queue of the computations — a work of
- * every content type, after a quiet — a consumer of the changes as the stages are (owner, 2026-11-22: "it picks of the
- * database every document changed after the mark, sorted, and puts them into the index in portions, moving its
- * watermark"): of every source the items changed after where its writing stands, in the order of their changes, and the
- * works the user's word changed likewise — an answer, a grade, a mark of interest, two works merged or taken apart —,
- * with every item of their works ([ListChanges]), a portion a turn, read and compared with their documents as written:
- * those not alike made anew ([sameAs]) with their stages and the dates of what they made as written — a stage takes the
- * work again by the date of what it reads ([StagePortions]); a document other than written with its dates alike by what
- * is drafted of it — a dictionary its values are drafted by — dated so ([WorkDatum.ITEM_OTHER_FIELDS]). Where the
- * writing stands moves with every portion, kept with the commit ([ListCursors]); of an index current as of nought,
- * every item is taken from the first. A dictionary changed names no item: what is drafted of it anew tells the works it
- * changed. The documents of the items removed from the library taken out by their keys, kept in the queue as they went
- * ([removed]); the stages over the works told what changed ([WorkDocumentWriteEvent]).
- *
- * Nothing else is named in the queue: what changed is read of the databases when the work runs, and a stop loses
- * nothing.
+ * every source, after a quiet — by the dates of the items themselves (owner, 2026-12-15: "there must be no tasks of
+ * several anchors; make it dates by the model of the data too"): of a source the items waiting to be written — changed
+ * after it wrote them, never written, or asked to be written anew of what their works or the dictionaries changed
+ * ([ListRelisting]) —, the one waiting longest first, with every item of their works ([ListChanges]), a portion a turn,
+ * read and compared with their documents as written: those not alike made anew ([sameAs]) with their stages and the
+ * dates of what they made as written — a stage takes the work again by the date of what it reads ([StagePortions]); a
+ * document other than written with its dates alike by what is drafted of it — a dictionary its values are drafted by —
+ * dated so ([WorkDatum.ITEM_OTHER_FIELDS]). The items taken are dated written of what they were as the portion was
+ * read, once it is committed: a change of them meanwhile makes them wait again, and a stop between the two writes the
+ * portion again. The documents of the items removed from the library taken out by their keys, kept in the queue as they
+ * went ([removed]); the stages over the works told what changed ([WorkDocumentWriteEvent]).
  */
 @Component
 class ListIndexing(
@@ -58,7 +52,7 @@ class ListIndexing(
     private val kept: KeptModels,
 ) {
     /**
-     * The progress of the writing under way of every content type told in the log (owner, 2026-12-01): what the writing
+     * The progress of the writing under way of every source told in the log (owner, 2026-12-01): what the writing
      * itself tells as it goes, never read to answer a request.
      */
     private val progresses = ConcurrentHashMap<String, LoggedProgress>()
@@ -70,124 +64,100 @@ class ListIndexing(
     fun itemsChanged(s: SourceStore, ids: Collection<Long>, datum: WorkDatum, reason: String) {
         if (ids.isEmpty()) return
         s.changes.changed(ids, datum, Instant.now())
-        plan(s.type, reason)
+        plan(s.id, reason)
     }
 
-    /**
-     * The [datum] of the works of the [items] of the content type [type] changed by the user's word: dated
-     * ([io.github.vlsergey.recommend4me.work.WorkChanges]), the writing planned for the [reason].
-     */
-    fun worksChanged(type: TypeStore, items: Collection<ItemKey>, datum: WorkDatum, reason: String) {
-        type.works.changed(items, datum, Instant.now())
-        plan(type.id, reason)
-    }
-
-    /** The writing of what changed of the content type [typeId] planned, for the [reason]. */
-    fun plan(typeId: String, reason: String) {
-        // The user's own action the list is looked at for, and an index never made — an empty list — go ahead of the
-        // background's works: of the user's change, first only of a press (owner, 2026-11-19: first only "the button
-        // 'find the duplicates anew' and the choice of the model; the button 'train'; a page of a graded work opened;
-        // the buttons of the page of the models; a field's model searched anew")
-        val users = reason in USERS || never(typeId)
+    /** The writing of what waits of the source [sourceId] planned, for the [reason]. */
+    fun plan(sourceId: String, reason: String) {
+        val typeId = stores.typeOf(sourceId).id
+        // An index never made — an empty list — goes ahead of the background's works; else of the priority of what
+        // planned it, the user's of the user's word ([ListRelisting])
         tasks.plan(
-            work(typeId),
+            work(typeId, sourceId),
             Instant.now().plusSeconds(QUIET_SECONDS),
             reason,
-            priority = TaskPriority.USER.takeIf { users },
+            priority = TaskPriority.USER.takeIf { never(typeId) },
         ) {
-            if (write(typeId)) tasks.again(MORE)
+            if (write(sourceId)) tasks.again(MORE)
         }
     }
 
-    private fun work(typeId: String) = Task(WORK, type = typeId)
+    private fun work(typeId: String, sourceId: String) = Task(WORK, type = typeId, source = sourceId)
 
     /** Whether the list of the content type [typeId] is empty: its index holds no row, never written or made anew. */
     private fun never(typeId: String): Boolean = !indexes.of(typeId).searching { it.fetchExists(ITEM) }
 
     // What the last run of the application left undone of it: planned again by the queue at its start
     init {
-        tasks.resumption.resumes(WORK) { left, reason -> left.work.type?.let { plan(it, reason) } }
+        tasks.resumption.resumes(WORK) { left, reason -> left.work.source?.let { plan(it, reason) } }
     }
 
-    /** Whether anything of the [type] changed after where its index stands: what a start plans its writing of. */
-    fun pending(type: TypeStore): Boolean =
-        indexes.of(type.id).let { ListChanges.any(type, ListCursors(it)) || ListDictionary.any(type, it) }
-
     /**
-     * The next portion of what changed of the content type [typeId] after where its index stands written to it, where
-     * it stands moved after them, committed: whether more is left.
+     * The next portion of what waits of the source [sourceId] written to the index of the list of its type, committed,
+     * the items taken dated written: whether more is left.
      */
-    private fun write(typeId: String): Boolean {
-        val type = stores.type(typeId) ?: return false
+    private fun write(sourceId: String): Boolean {
+        val s = stores.source(sourceId) ?: return false
+        val type = stores.typeOf(sourceId)
         val started = Instant.now()
-        val index = indexes.of(typeId)
+        val index = indexes.of(type.id)
         index.keepSources(type.sources.mapTo(HashSet()) { it.id })
-        val cursors = ListCursors(index)
-        // A source written after none: none of the stages did any of its works yet
-        val fresh = type.sources.any { cursors.held(it.id) == 0L }
         // A writing is many turns of the queue, a portion each: its progress told of them all, from its first portion,
         // what is left of it counted only as it goes past its first portion — most writings are done in one
         val progress =
-            progresses.computeIfAbsent(typeId) {
-                LoggedProgress(log, "$typeId: the changes written to the index of the list") {
-                    ListChanges.left(type, cursors)
+            progresses.computeIfAbsent(sourceId) {
+                LoggedProgress(log, "$sourceId: the items written to the index of the list") {
+                    s.changes.waitingCount()
                 }
             }
         // The works of several items of the portion's items alone, by their keys: not every work of several of the type
         // grouped of every binding, a second of every portion however few its items (2026-11-23)
-        val portion = ListChanges.next(type, { works.ofKeys(type, it) }, cursors, PORTION, started.toEpochMilli())
-        // The documents a change of the dictionaries reaches, compared with what their drafts make now
-        val dictionary = ListDictionary.next(type, index, PORTION)
-        val named = HashMap<String, Set<Long>>(portion.named)
-        dictionary.named.forEach { (source, ids) -> named.merge(source, ids) { a, b -> a + b } }
+        val portion = ListChanges.next(s, { works.ofKeys(type, it) }, PORTION)
+        val named = portion.named
         val clusters = works.ofKeys(type, named.flatMap { (source, ids) -> ids.map { ItemKey(source, it) } })
-        val more = portion.more || dictionary.more
         val gathered = System.currentTimeMillis()
         val changed = HashSet<WorkDatum>()
         var written = 0
         // Where the model of interest places the neutral, read once for the portion
         val neutral = kept.loadInterest(type)?.meta?.neutral()
-        named.forEach { (sourceId, ids) ->
-            type.source(sourceId)?.let { s ->
-                ids.chunked(PORTION).forEach { written += writeNamed(s, it.toSet(), index, clusters, neutral, changed) }
+        named.forEach { (namedSource, ids) ->
+            type.source(namedSource)?.let { n ->
+                ids.chunked(PORTION).forEach { written += writeNamed(n, it.toSet(), index, clusters, neutral, changed) }
             }
         }
         // The documents of the items removed, kept in the queue by their keys as they went
-        val removed = tasks.keys.wanted(work(typeId))
+        val removed = tasks.keys.wanted(work(type.id, sourceId))
         val gone = removed.map { ItemKey.parse(it) }
         if (gone.isNotEmpty()) index.replace(emptyList(), gone)
         val replaced = System.currentTimeMillis()
-        portion.items.forEach { (source, at) -> cursors.set(source, at) }
-        portion.written.forEach { (source, at) -> cursors.written(source, at) }
-        portion.works?.let(cursors::setWorks)
-        cursors.worksWritten(portion.worksWritten)
-        val due = portions.written(changed, fresh)
+        val due = portions.written(changed)
         index.commit()
-        tasks.keys.done(work(typeId), removed)
+        s.changes.listed(portion.taken, started)
+        tasks.keys.done(work(type.id, sourceId), removed)
         val committed = System.currentTimeMillis()
-        if (due.isNotEmpty()) events.publishEvent(WorkDocumentWriteEvent(typeId, due))
+        if (due.isNotEmpty()) events.publishEvent(WorkDocumentWriteEvent(type.id, due))
         log.info(
-            "{}: the index of the list written in {} ms: {} items made anew, {} gone{} — the changes read {}, read " +
-                "and replaced {}, committed {}",
-            typeId,
+            "{}: the index of the list written in {} ms: {} items made anew, {} gone{} — read {}, read and replaced " +
+                "{}, committed {}",
+            sourceId,
             committed - started.toEpochMilli(),
             written,
             gone,
-            if (more) ", more left" else "",
+            if (portion.more) ", more left" else "",
             gathered - started.toEpochMilli(),
             replaced - gathered,
             committed - replaced,
         )
-        progress.advance(portion.taken.toLong())
-        if (!more) progresses.remove(typeId)?.endedIfLong()
-        return more
+        progress.advance(portion.taken.size.toLong())
+        if (!portion.more) progresses.remove(sourceId)?.endedIfLong()
+        return portion.more
     }
 
     /** A site's item removed from the library: its document taken out of the list, by its key kept in the queue. */
     @EventListener
     fun removed(event: SiteItemRemoveEvent) {
-        tasks.keys.want(work(event.type), listOf(ItemKey(event.source, event.itemId).toString()))
-        plan(event.type, "removal")
+        tasks.keys.want(work(event.type, event.source), listOf(ItemKey(event.source, event.itemId).toString()))
+        plan(event.source, "removal")
     }
 
     /**
@@ -244,7 +214,7 @@ class ListIndexing(
     }
 
     companion object {
-        /** The work of the queue writing the index of a content type's list. */
+        /** The work of the queue writing a source's items to the index of its type's list. */
         private val WORK = KeyedKind.WRITE_LIST_INDEX
 
         /** The documents a writing reads and replaces at a time: the memory of a writing of many, not a meaning. */
@@ -255,8 +225,5 @@ class ListIndexing(
 
         /** The quiet after a change before the index is written: the changes of a moment written at once. */
         private const val QUIET_SECONDS = 1L
-
-        /** The reasons that are the user's own actions: their writing goes ahead of the background's works. */
-        private val USERS = setOf("answer", "grade", "interest")
     }
 }

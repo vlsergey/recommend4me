@@ -181,12 +181,16 @@ models give it — kept here alone (`item_model`, `ListModelValues`) —, every 
 count and the page are one SQL query of it; only the cards of the page are read of the databases,
 by their keys. It is written through one connection whose transaction stays open till a commit,
 and read by the requests as last committed. The
-databases stay the truth: the index is written in the queue of the computations (`ListIndexing`)
-a second after something it holds changed — an item's data, an answer, the values the model gives, a
-grade, a mark of interest, a regrouping of the works — a consumer of the changes as the stages are:
-of every source the items changed after where its writing stands, in the order of the dates the
-databases keep with the rows (`item.changed_at`, `normalized_work.changed_at`), ten thousand a turn,
-where it stands kept with the index's commit (`ListCursors`, the rows of `list_mark`): nothing is named in the queue. Every row holds the date
+databases stay the truth: the index is written in the queue of the computations (`ListIndexing`),
+a work of every source, a second after something it holds changed, by the dates of the rows themselves
+(owner, 2026-12-15: "there must be no tasks of several anchors"): an item keeps when its document was
+written (`item.listed_at`) and waits since its change after it (`item.listing_waits`), ten thousand a
+turn, the one waiting longest first, dated written once the index is committed. What is not the item's
+own data asks its items to be written anew (`ListRelisting`): the user's word on a work — an answer, a
+grade, a mark of interest, a regrouping — by the work's own dates (`normalized_work.listed_at`), a work
+of every type; a change of the dictionaries by the journal of them (`dictionary_change.applied_at`),
+a work of every type at once, the changes applied a week before gone. Nothing is named in the queue
+but the items removed. Every row holds the date
 every kind of data of its work last changed (`WorkDatum`), and the stages of the tasks over the works take
 the works by them, each by the kinds it reads changed since it did the work (`StagePortions`, docs/computations.md, c).
 The predictions of the works are kept in the index alone (`ListPredictions`), written in place by what
@@ -791,9 +795,10 @@ the models' pass, the writing of its document of the list — the dictionary rea
 have and the statements the source asks, never whole (`WorkDrafts`, `DraftDictionary`); the index of
 the list holds what they made. A write that changes what a universe or a tag means to its works — a
 binding, a merge, a universe put under another, an entry read anew — or binds a site's value anew
-dates it (`dictionary_change`, `DictionaryChanges`), naming no work; the writing of the index takes the
-changes after the last it took and writes anew the documents holding one of the values — found in the
-index itself — those whose drafts made otherwise dated so for the stages after it (`ListDictionary`).
+dates it in a journal (`dictionary_change`, `DictionaryChanges`), naming no work; a work of the queue
+applies the changes waiting, the one waiting longest first, asking the documents holding one of their
+values — found in the index itself (`ListDictionary`) — to be written anew, and the writing of the index
+dates those whose drafts made otherwise so for the stages after it (`ListRelisting`).
 A draft is a value the work has (`Chance.draftedFrom`): shown with
 the site's value it came from instead of a chance, found by the search, read by the model as a
 value of the work. The user's answers come first — a draft taken away stays taken away, whatever

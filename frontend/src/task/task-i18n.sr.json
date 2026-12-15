@@ -159,5 +159,8 @@
   "What.searchFieldModelAnew": "Ponovni izbor modela polja",
   "What.textWindows": "Prozori tekstova",
   "What.weighParts": "Težine delova",
-  "What.writeListIndex": "Indeks liste dela"
+  "What.writeListIndex": "Indeks liste dela sajta",
+  "Reason.relisted": "delo ili rečnik su promenjeni: njegovi dokumenti se pišu ponovo",
+  "What.applyDictionaryChanges": "Primena promena rečnika na listu",
+  "What.relistChangedWorks": "Primena dela koja je korisnik promenio na listu"
 }

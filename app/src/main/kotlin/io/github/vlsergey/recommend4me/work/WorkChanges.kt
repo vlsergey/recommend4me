@@ -5,7 +5,6 @@ import io.github.vlsergey.recommend4me.database.dictionaries.tables.references.N
 import io.github.vlsergey.recommend4me.database.dictionaries.tables.references.SITE_WORK
 import io.github.vlsergey.recommend4me.database.oneOf
 import io.github.vlsergey.recommend4me.item.ItemKey
-import io.github.vlsergey.recommend4me.worklist.WorkCursor
 import io.github.vlsergey.recommend4me.worklist.WorkDatum
 import java.time.Instant
 import org.jooq.Condition
@@ -40,40 +39,34 @@ class WorkChanges(private val db: DSLContext) {
         works.distinct().chunked(BATCH).forEach { changed(db, it, datum, at) }
 
     /**
-     * The next [limit] normalized works of items of the [sources] the user's word changed, after the [cursor] — of
-     * none, from the first — in the order of their changes: by the date, then by the id; each as the cursor after it.
+     * The next [limit] normalized works of items of the [sources] whose items wait to be asked to be written to the
+     * index of the list anew, the user's word on them changed after it was last asked, the one waiting longest first:
+     * by the index of their waiting.
      */
-    fun after(sources: Collection<String>, cursor: WorkCursor?, limit: Int): List<WorkCursor> =
-        db.select(NORMALIZED_WORK.ID, NORMALIZED_WORK.CHANGED_AT)
+    fun waiting(sources: Collection<String>, limit: Int): List<Long> =
+        db.select(NORMALIZED_WORK.ID)
             .from(NORMALIZED_WORK)
-            .where(afterCursor(sources, cursor))
-            .orderBy(NORMALIZED_WORK.CHANGED_AT.asc(), NORMALIZED_WORK.ID.asc())
+            .where(NORMALIZED_WORK.LISTING_WAITS.isNotNull, ofSources(sources))
+            .orderBy(NORMALIZED_WORK.LISTING_WAITS.asc())
             .limit(limit)
-            .fetch { WorkCursor(it.value2()!!, it.value1()!!) }
+            .fetch { it.value1()!! }
 
-    /**
-     * How many normalized works of items of the [sources] are after the [cursor] in the order of their changes: what a
-     * writing of the index of the list has left, counted once as it begins, the total its progress is told by.
-     */
-    fun left(sources: Collection<String>, cursor: WorkCursor?): Long =
-        db.fetchCount(NORMALIZED_WORK, afterCursor(sources, cursor)).toLong()
+    /** The documents of the items of the normalized [works] asked to be written anew, of what the works were [at]. */
+    fun listed(works: Collection<Long>, at: Instant) =
+        works.distinct().chunked(BATCH).forEach { chunk ->
+            db.update(NORMALIZED_WORK)
+                .set(NORMALIZED_WORK.LISTED_AT, at)
+                .where(NORMALIZED_WORK.ID.oneOf(chunk))
+                .execute()
+        }
 
-    /** The works of items of the [sources] after the [cursor] in the order of their changes. */
-    private fun afterCursor(sources: Collection<String>, cursor: WorkCursor?): Condition {
-        val at = NORMALIZED_WORK.CHANGED_AT
-        // A range of the index of the dates the reading begins at, not a condition it reads every work by (2026-11-23:
-        // "is not null", "after or at the same date" took a pass of every work, nine of a hundred of a writing's time)
-        val after =
-            if (cursor == null) at.ge(Instant.EPOCH)
-            else at.ge(cursor.at).and(at.gt(cursor.at).or(NORMALIZED_WORK.ID.gt(cursor.id)))
-        return after.and(
-            DSL.exists(
-                DSL.selectOne()
-                    .from(SITE_WORK)
-                    .where(SITE_WORK.NORMALIZED.eq(NORMALIZED_WORK.ID), SITE_WORK.SOURCE.oneOf(sources))
-            )
+    /** The works having an item of one of the [sources]. */
+    private fun ofSources(sources: Collection<String>): Condition =
+        DSL.exists(
+            DSL.selectOne()
+                .from(SITE_WORK)
+                .where(SITE_WORK.NORMALIZED.eq(NORMALIZED_WORK.ID), SITE_WORK.SOURCE.oneOf(sources))
         )
-    }
 
     /**
      * Of the items [ids] of the [source] — of every item of it when null — the date every kind of the user's word on

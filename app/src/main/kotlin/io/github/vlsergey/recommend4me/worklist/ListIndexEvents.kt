@@ -26,15 +26,19 @@ import org.springframework.stereotype.Component
 internal class ListIndexEvents(
     private val stores: Stores,
     private val indexing: ListIndexing,
+    private val relisting: ListRelisting,
 ) {
     /**
-     * Of a type opened, what changed since its index was last written — of an index of no date of writing, every item
-     * read and compared ([ListIndexing.pending]). What the data say, nothing for the start itself.
+     * Of a type opened, what waits of it by the dates of its rows: the items of a source to be written, the works whose
+     * items are to be asked anew, the changes of the dictionaries to be applied. What the data say, nothing for the
+     * start itself.
      */
     @EventListener
     fun opened(event: TypeStoreOpenEvent) {
         val type = stores.type(event.type) ?: return
-        if (indexing.pending(type)) indexing.plan(type.id, "start")
+        type.sources.filter { it.changes.waiting(1).isNotEmpty() }.forEach { indexing.plan(it.id, "start") }
+        if (relisting.worksWait(type)) relisting.planWorks(type.id, "start")
+        if (relisting.dictionariesWait()) relisting.planDictionaries("start")
     }
 
     /** What the site says of items, or what is drafted of them, changed. */
@@ -53,13 +57,13 @@ internal class ListIndexEvents(
 
     /**
      * The dictionary of the universes changed — of its characters, one merged into another or parted from it, too: the
-     * documents it reaches written anew by what their drafts make now ([ListDictionary]), of every type with universes.
+     * documents its changes reach written anew by what their drafts make now ([ListRelisting]).
      */
     @EventListener(UniverseChangeEvent::class, CharacterRelationChangeEvent::class)
-    fun universesChanged() = stores.types.filter { it.type.universes }.forEach { indexing.plan(it.id, "universes") }
+    fun universesChanged() = relisting.planDictionaries("universes")
 
-    /** The tags of the [event]'s type changed: the documents their changes reach written anew ([ListDictionary]). */
-    @EventListener fun tagsChanged(event: TagChangeEvent) = indexing.plan(event.type, "tags")
+    /** The tags changed: the documents their changes reach written anew ([ListRelisting]). */
+    @EventListener(TagChangeEvent::class) fun tagsChanged() = relisting.planDictionaries("tags")
 
     /** The works' pictures analysed: what their fields, expectations and sets read. */
     @EventListener
@@ -68,7 +72,7 @@ internal class ListIndexEvents(
 
     @EventListener
     fun answered(event: WorkFieldChangeEvent) =
-        indexing.worksChanged(
+        relisting.worksChanged(
             stores.type(event.type)!!,
             event.itemIds.map { ItemKey(event.source, it) },
             WorkDatum.USER_VALUE_ANSWERS,
@@ -77,7 +81,7 @@ internal class ListIndexEvents(
 
     @EventListener
     fun gradesChanged(event: WorkGradeChangeEvent) =
-        indexing.worksChanged(
+        relisting.worksChanged(
             stores.type(event.type)!!,
             listOf(ItemKey(event.source, event.itemId)),
             WorkDatum.USER_GRADES_AND_INTEREST,
@@ -86,7 +90,7 @@ internal class ListIndexEvents(
 
     @EventListener
     fun interestChanged(event: WorkInterestChangeEvent) =
-        indexing.worksChanged(
+        relisting.worksChanged(
             stores.type(event.type)!!,
             listOf(ItemKey(event.source, event.itemId)),
             WorkDatum.USER_GRADES_AND_INTEREST,
@@ -97,7 +101,7 @@ internal class ListIndexEvents(
      * Works put together or apart: two works merged or an item taken out dated by it
      * ([io.github.vlsergey.recommend4me.work.WorkMembership]); of works put in a series, of authors, nothing to write.
      */
-    @EventListener fun regrouped(event: WorkGroupChangeEvent) = indexing.plan(event.type, "regrouped")
+    @EventListener fun regrouped(event: WorkGroupChangeEvent) = relisting.planWorks(event.type, "regrouped")
 
     private fun source(id: String) = stores.source(id)!!
 }

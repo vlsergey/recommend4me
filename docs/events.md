@@ -84,6 +84,7 @@ flowchart LR
     e_WorkSetVectorFillEvent["WorkSetVectorFillEvent"]
     e_WorkTextVectorFillEvent["WorkTextVectorFillEvent"]
     w_analyseSiteItemPictures{{"analyseSiteItemPictures"}}
+    w_applyDictionaryChanges{{"applyDictionaryChanges"}}
     w_compareAuthorPairMethods{{"compareAuthorPairMethods"}}
     w_compareFandomWays{{"compareFandomWays"}}
     w_compareFieldMethods{{"compareFieldMethods"}}
@@ -125,6 +126,7 @@ flowchart LR
     w_predictWorks{{"predictWorks"}}
     w_readScorerInput{{"readScorerInput"}}
     w_relateTagsBySites{{"relateTagsBySites"}}
+    w_relistChangedWorks{{"relistChangedWorks"}}
     w_removeSiteItemTexts{{"removeSiteItemTexts"}}
     w_removeSiteItems{{"removeSiteItems"}}
     w_renameFandoms{{"renameFandoms"}}
@@ -204,8 +206,8 @@ flowchart LR
     o_universes_languages --> e_UniverseChangeEvent
     o_universes_languages --> e_WorkChangeEvent
     e_AuthorMannerChangeEvent --> w_measureWorkSizes
+    e_CharacterRelationChangeEvent --> w_applyDictionaryChanges
     e_CharacterRelationChangeEvent --> w_fitFieldModels
-    e_CharacterRelationChangeEvent --> w_writeListIndex
     e_FandomRelationChangeEvent --> w_fitFandomLikeness
     e_FandomVectorChangeEvent --> w_fitFandomLikeness
     e_FieldModelFitEvent --> w_fillWorkFields
@@ -274,12 +276,13 @@ flowchart LR
     e_SiteTagSynonymChangeEvent --> w_encodeTagNames
     e_SiteTagSynonymChangeEvent --> w_nameTags
     e_SiteTagSynonymChangeEvent --> w_relateTagsBySites
+    e_TagChangeEvent --> w_applyDictionaryChanges
     e_TagChangeEvent --> w_encodeTagNames
     e_TagChangeEvent --> w_fitFieldModels
     e_TagChangeEvent --> w_fitGradeModels
     e_TagChangeEvent --> w_measureWorkSizes
-    e_TagChangeEvent --> w_writeListIndex
     e_TagTextAnswerEvent --> w_fitTagTextModel
+    e_TypeStoreOpenEvent --> w_applyDictionaryChanges
     e_TypeStoreOpenEvent --> w_encodeSiteItemChapters
     e_TypeStoreOpenEvent --> w_encodeSiteItemTexts
     e_TypeStoreOpenEvent --> w_fitFullTextCentre
@@ -290,12 +293,13 @@ flowchart LR
     e_TypeStoreOpenEvent --> w_makeLanguageTops
     e_TypeStoreOpenEvent --> w_makeSiteItemSetVectors
     e_TypeStoreOpenEvent --> w_measureWorkSizes
+    e_TypeStoreOpenEvent --> w_relistChangedWorks
     e_TypeStoreOpenEvent --> w_searchAuthorDuplicates
     e_TypeStoreOpenEvent --> w_searchDuplicates
     e_TypeStoreOpenEvent --> w_writeListIndex
+    e_UniverseChangeEvent --> w_applyDictionaryChanges
     e_UniverseChangeEvent --> w_fitFieldModels
     e_UniverseChangeEvent --> w_nameFandoms
-    e_UniverseChangeEvent --> w_writeListIndex
     e_WorkCastNameFillEvent --> w_fillWorkFields
     e_WorkChangeEvent --> w_fitFieldModels
     e_WorkChangeEvent --> w_nameTags
@@ -311,17 +315,17 @@ flowchart LR
     e_WorkFieldChangeEvent --> w_fitFieldModels
     e_WorkFieldChangeEvent --> w_fitGradeModels
     e_WorkFieldChangeEvent --> w_measureWorkSizes
-    e_WorkFieldChangeEvent --> w_writeListIndex
+    e_WorkFieldChangeEvent --> w_relistChangedWorks
     e_WorkFieldFillEvent --> w_makeWorkManners
     e_WorkFieldFillEvent --> w_predictWorks
     e_WorkGradeChangeEvent --> w_fitGradeModels
     e_WorkGradeChangeEvent --> w_nameTags
-    e_WorkGradeChangeEvent --> w_writeListIndex
+    e_WorkGradeChangeEvent --> w_relistChangedWorks
     e_WorkGroupChangeEvent --> e_WorkSeriesChangeEvent
     e_WorkGroupChangeEvent --> w_makeGroupManners
-    e_WorkGroupChangeEvent --> w_writeListIndex
+    e_WorkGroupChangeEvent --> w_relistChangedWorks
     e_WorkInterestChangeEvent --> w_fitGradeModels
-    e_WorkInterestChangeEvent --> w_writeListIndex
+    e_WorkInterestChangeEvent --> w_relistChangedWorks
     e_WorkMannerChangeEvent --> w_fitGradeModels
     e_WorkMannerFillEvent --> w_predictWorks
     e_WorkRelationChangeEvent --> w_eraseDifferentInSeries
@@ -331,6 +335,7 @@ flowchart LR
     e_WorkTextVectorFillEvent --> w_fillWorkFields
     e_WorkTextVectorFillEvent --> w_predictWorks
     w_analyseSiteItemPictures --> e_SiteItemPictureAnalysisEvent
+    w_applyDictionaryChanges --> w_writeListIndex
     w_compareGradeScorers --> w_readScorerInput
     w_compareInterestScorers --> w_readScorerInput
     w_encodeFandomNames --> e_FandomVectorChangeEvent
@@ -361,6 +366,7 @@ flowchart LR
     w_relateTagsBySites --> e_TagChangeEvent
     w_relateTagsBySites --> e_WorkChangeEvent
     w_relateTagsBySites --> w_nameTags
+    w_relistChangedWorks --> w_writeListIndex
     w_removeSiteItems --> e_SiteItemRemoveEvent
     w_removeSiteItems --> e_WorkSeriesChangeEvent
     w_searchFieldModelAnew --> e_FieldModelFitEvent

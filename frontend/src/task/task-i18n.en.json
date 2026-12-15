@@ -159,5 +159,8 @@
   "What.searchFieldModelAnew": "A field's model searched anew",
   "What.textWindows": "Windows of texts",
   "What.weighParts": "Weights of the parts",
-  "What.writeListIndex": "The index of the list of works"
+  "What.writeListIndex": "The index of the list of works of a site",
+  "Reason.relisted": "the work's items asked to be written anew: the work or a dictionary changed",
+  "What.applyDictionaryChanges": "Changes of the dictionaries applied to the list",
+  "What.relistChangedWorks": "Works changed by the user's word applied to the list"
 }

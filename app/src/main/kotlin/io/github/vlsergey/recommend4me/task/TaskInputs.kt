@@ -18,8 +18,7 @@ enum class TaskInput {
 
     /**
      * A consumer of the changes in their order: what changed after where it stands, by the date and the key, a portion
-     * at a time ([io.github.vlsergey.recommend4me.worklist.ListIndexing],
-     * [io.github.vlsergey.recommend4me.manner.GroupMannerChanges]).
+     * at a time ([io.github.vlsergey.recommend4me.manner.GroupMannerChanges]).
      */
     CHANGES,
 
@@ -28,7 +27,8 @@ enum class TaskInput {
 
     /**
      * What lacks, chosen in the database by a condition of the rows themselves — the tags of no vector, the universes
-     * of no name shown, the chapters encoded before their texts changed — never every row read to find it.
+     * of no name shown, the chapters encoded before their texts changed, the items written to the list before they
+     * changed — never every row read to find it.
      */
     MISSING,
 
@@ -85,7 +85,6 @@ class KeyedKind private constructor(what: TaskKind, input: TaskInput) : QueueKin
         @JvmField val PREDICT_WORKS = stage(TaskKind.PREDICT_WORKS)
         @JvmField val INDEX_WORK_TEXTS = stage(TaskKind.INDEX_WORK_TEXTS)
         @JvmField val MAKE_WORK_MANNERS = stage(TaskKind.MAKE_WORK_MANNERS)
-        @JvmField val WRITE_LIST_INDEX = changes(TaskKind.WRITE_LIST_INDEX)
         @JvmField val MAKE_GROUP_MANNERS = changes(TaskKind.MAKE_GROUP_MANNERS)
         @JvmField val ENCODE_FANDOM_NAMES = changes(TaskKind.ENCODE_FANDOM_NAMES)
         @JvmField val COUNT_FANDOM_WORKS = keys(TaskKind.COUNT_FANDOM_WORKS)
@@ -101,6 +100,9 @@ class KeyedKind private constructor(what: TaskKind, input: TaskInput) : QueueKin
         @JvmField val ENCODE_TAG_NAMES = missing(TaskKind.ENCODE_TAG_NAMES)
         @JvmField val DROP_OTHER_ENCODER_VECTORS = missing(TaskKind.DROP_OTHER_ENCODER_VECTORS)
         @JvmField val ENCODE_SITE_ITEM_CHAPTERS = missing(TaskKind.ENCODE_SITE_ITEM_CHAPTERS)
+        @JvmField val WRITE_LIST_INDEX = missing(TaskKind.WRITE_LIST_INDEX)
+        @JvmField val RELIST_CHANGED_WORKS = missing(TaskKind.RELIST_CHANGED_WORKS)
+        @JvmField val APPLY_DICTIONARY_CHANGES = missing(TaskKind.APPLY_DICTIONARY_CHANGES)
 
         val every: List<KeyedKind>
             get() = made

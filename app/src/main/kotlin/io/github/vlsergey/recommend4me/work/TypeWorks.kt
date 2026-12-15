@@ -2,7 +2,6 @@ package io.github.vlsergey.recommend4me.work
 
 import io.github.vlsergey.recommend4me.correction.TypeLinkRepository.Companion.DIFFERENT
 import io.github.vlsergey.recommend4me.item.ItemKey
-import io.github.vlsergey.recommend4me.worklist.WorkCursor
 import io.github.vlsergey.recommend4me.worklist.WorkDatum
 import java.time.Instant
 
@@ -25,11 +24,14 @@ class TypeWorks(private val works: WorkRepository, private val sources: Collecti
     fun worksChanged(works: Collection<Long>, datum: WorkDatum, at: Instant) =
         this.works.changes.worksChanged(works, datum, at)
 
-    /** The next [limit] works of the type the user's word changed after the [cursor], in the order of their changes. */
-    fun after(cursor: WorkCursor?, limit: Int): List<WorkCursor> = works.changes.after(sources, cursor, limit)
+    /**
+     * The next [limit] works of the type whose items wait to be asked to be written to the index of the list anew, the
+     * one waiting longest first ([WorkChanges.waiting]).
+     */
+    fun waiting(limit: Int): List<Long> = works.changes.waiting(sources, limit)
 
-    /** How many works of the type the user's word changed after the [cursor] ([WorkChanges.left]). */
-    fun left(cursor: WorkCursor?): Long = works.changes.left(sources, cursor)
+    /** The documents of the items of the [works] asked to be written anew, of what the works were [at]. */
+    fun listed(works: Collection<Long>, at: Instant) = this.works.changes.listed(works, at)
 
     /** The item [key] removed from the library: of no work. */
     fun forget(key: ItemKey) = works.membership.forget(key)

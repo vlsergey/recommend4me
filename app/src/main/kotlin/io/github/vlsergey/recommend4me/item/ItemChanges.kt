@@ -2,7 +2,6 @@ package io.github.vlsergey.recommend4me.item
 
 import io.github.vlsergey.recommend4me.database.oneOf
 import io.github.vlsergey.recommend4me.database.source.tables.references.ITEM
-import io.github.vlsergey.recommend4me.worklist.ItemCursor
 import io.github.vlsergey.recommend4me.worklist.WorkDatum
 import java.time.Instant
 import org.jooq.Condition
@@ -50,33 +49,37 @@ class ItemChanges(private val db: DSLContext) {
     }
 
     /**
-     * The next [limit] items after the [cursor] — of none, from the first — in the order of their changes: by the date,
-     * the items of none first, then by the key; each as the cursor after it. By the index of the dates and the keys.
+     * The next [limit] items waiting to be written to the index of the list — changed after it wrote them, never
+     * written, or asked to be written anew ([relist]) —, the one waiting longest first: by the index of their waiting.
      */
-    fun after(cursor: ItemCursor?, limit: Int): List<ItemCursor> =
-        db.select(ITEM.INTERNAL_ID, ITEM.CHANGED_AT)
+    fun waiting(limit: Int): List<Long> =
+        db.select(ITEM.INTERNAL_ID)
             .from(ITEM)
-            .where(afterCursor(cursor))
-            .orderBy(ITEM.CHANGED_AT.asc().nullsFirst(), ITEM.INTERNAL_ID.asc())
+            .where(ITEM.LISTING_WAITS.isNotNull)
+            .orderBy(ITEM.LISTING_WAITS.asc())
             .limit(limit)
-            .fetch { ItemCursor(it.value2(), it.value1()!!) }
+            .fetch { it.value1()!! }
 
     /**
-     * How many items are after the [cursor] in the order of their changes: what a writing of the index of the list has
-     * left, counted once as it begins, the total its progress is told by.
+     * How many items wait to be written to the index of the list: what a writing has left, counted once as it begins,
+     * the total its progress is told by.
      */
-    fun left(cursor: ItemCursor?): Long = db.fetchCount(ITEM, afterCursor(cursor)).toLong()
+    fun waitingCount(): Long = db.fetchCount(ITEM, ITEM.LISTING_WAITS.isNotNull).toLong()
 
-    /** The items after the [cursor] in the order of their changes: of none, every item. */
-    private fun afterCursor(cursor: ItemCursor?): Condition {
-        val at = ITEM.CHANGED_AT
-        return when {
-            cursor == null -> DSL.noCondition()
-            cursor.at == null -> at.isNull.and(ITEM.INTERNAL_ID.gt(cursor.id)).or(at.isNotNull)
-            // A range of the index of the dates the reading begins at, not a pass of every item before the cursor
-            else -> at.ge(cursor.at).and(at.gt(cursor.at).or(ITEM.INTERNAL_ID.gt(cursor.id)))
+    /** The documents of the items [ids] written to the index of the list of what they were [at]. */
+    fun listed(ids: Collection<Long>, at: Instant) =
+        ids.distinct().chunked(BATCH).forEach { chunk ->
+            db.update(ITEM).set(ITEM.LISTED_AT, at).where(ITEM.INTERNAL_ID.oneOf(chunk)).execute()
         }
-    }
+
+    /**
+     * The documents of the items [ids] to be written to the index of the list anew, whatever their own dates: what
+     * their works or the dictionaries they are drafted by changed — waiting since their change, as never written.
+     */
+    fun relist(ids: Collection<Long>) =
+        ids.distinct().chunked(BATCH).forEach { chunk ->
+            db.update(ITEM).setNull(ITEM.LISTED_AT).where(ITEM.INTERNAL_ID.oneOf(chunk)).execute()
+        }
 
     private companion object {
         /** The items written by one statement: its length, not a meaning. */

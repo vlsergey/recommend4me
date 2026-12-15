@@ -125,12 +125,10 @@ class StagePortions(private val lists: ListIndexes) {
     }
 
     /**
-     * The documents of the index of the [typeId] written, of the kinds of data [changed], of a source [fresh] — whose
-     * works none of the stages did yet — or not: the stages to look again, those reading what changed and those reading
-     * what those make; every one of a fresh source.
+     * The documents of an index written, of the kinds of data [changed] — every kind a new document is dated of —: the
+     * stages to look again, those reading what changed and those reading what those make.
      */
-    fun written(changed: Collection<WorkDatum>, fresh: Boolean): Set<WorkStage> =
-        if (fresh) WorkStage.entries.toSet() else WorkStage.reached(changed)
+    fun written(changed: Collection<WorkDatum>): Set<WorkStage> = WorkStage.reached(changed)
 
     /** The key the date the values of the [stage] are current as of is kept by. */
     private fun currentKey(stage: WorkStage) = "current:${stage.name}"

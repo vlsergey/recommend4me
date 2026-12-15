@@ -392,9 +392,6 @@ class TypeStore(
     val searchJudgments = SearchJudgmentRepository(databases.preferences.dsl, sources.map { it.id })
     val tags = TagRepository(databases.dictionaries.dsl)
 
-    /** The changes of the dictionaries the works are drafted by, as they are written. */
-    val dictionaryChanges = DictionaryChanges(databases.dictionaries.dsl)
-
     val authors =
         AuthorRepository(databases.dictionaries.dsl) { gone ->
             events.publishEvent(WorkGroupChangeEvent(type.id, goneAuthors = listOfNotNull(gone)))
@@ -473,6 +470,9 @@ class Stores(
     fun type(id: String): TypeStore? = types.firstOrNull { it.id == id }
 
     fun typeOf(sourceId: String): TypeStore = types.first { t -> t.sources.any { it.id == sourceId } }
+
+    /** The journal of the changes of the dictionaries the works are drafted by, of every type. */
+    val dictionaryChanges = DictionaryChanges(databases.dictionaries.dsl)
 }
 
 /** One tree of tags for every one of the facets of tags [tagFacets]; none when no tag is under another. */

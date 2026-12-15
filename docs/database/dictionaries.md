@@ -4,7 +4,7 @@
 
 | Table | What it holds |
 |---|---|
-| `dictionary_change` | a change of a dictionary the works are drafted by, as it was written: a universe or a tag whose meaning to its works changed, or a site's fandom or tag bound anew (`source`, its key on the site); the index of the list writes anew the documents having it, from the last change it took |
+| `dictionary_change` | a change of a dictionary the works are drafted by, as it was written: a universe or a tag whose meaning to its works changed, or a site's fandom or tag bound anew (`source`, its key on the site), when it was applied — the documents of the list having it asked to be written anew (`applied_at`; none: it waits) —, gone a week after |
 | `normalized_tag` | a tag of the user's: its id, the name the user gave it, whether it is ignored, whether it keeps its works out of the library (`keeps_out`: a work any site tags with it, or with a tag under it, is not kept), its group (`tag_group`, "misc" till sorted), the AI agent that made it (`said_by`, "ai-notes/<model>"; none of the owner's or a site's, the owner's word on it clearing it) |
 | `normalized_tag_universe` | a universe a tag is bound to by hand, a row each, with who bound it (`said_by`: none of the owner, else the AI agent's name; an agent changes only the links of agents): a tag of universes is offered to the works of those universes alone ([tagging](../tagging.md), section 3); those the sites say are read of `site_tag_fandom`, never copied here |
 | `tag_group` | the groups of the tags, one list for the whole application, seeded by the migrations (V70, and `form` and `situations` by V82): the key the interface words, its place in the order shown, whether a work not graded hides its tags of a universe behind an eye (`spoiler`) |
@@ -27,7 +27,7 @@
 | `site_author_place` | the places on the web a site's author's page lists as theirs ("Места в сети" of fanfics.me), as it showed them last: the address, and of one that is an author's page of another source, that author (`place_source`, `place_author`) — the same person, merged with them |
 | `normalized_author_distinct` | two authors the user told apart, or said are partly one (`partly`: a part of the works of one is the other's): never offered as one again; the model that said it when it was not the user by hand (`said_by`, none — the user) |
 | `normalized_author_entry` | an entry of a catalogue (Wikidata) an author is bound to |
-| `normalized_work` | a work of the user's, whatever sites have it; when the user's word on it, or its items, last changed (`changed_at`): the documents of its items in the index of the list written anew by the next writing of it; when every kind of it last changed — its answers (`answers_at`), its grade and mark of interest (`grades_at`), its items (`members_at`), the authors and series it is of and what they hold (`groups_at`) —: what the stages of the tasks over the works take it by |
+| `normalized_work` | a work of the user's, whatever sites have it; when the user's word on it, or its items, last changed (`changed_at`), and when the documents of its items in the index of the list were last asked to be written anew of it (`listed_at`; `listing_waits` since when it waits again, by which the works are taken); when every kind of it last changed — its answers (`answers_at`), its grade and mark of interest (`grades_at`), its items (`members_at`), the authors and series it is of and what they hold (`groups_at`) —: what the stages of the tasks over the works take it by |
 | `site_work` | an item of a site bound to a normalized work: at first of its own, merged when the user says two are one work; several of one site may be one. How much the item says of the work (`fullness`: the characters of its texts, then the values of its facets), and whether the site gives it a value the work is shown by first (`shown_first`: a finished book), measured as it changes: the work is shown with those so shown first, then the one saying the most |
 | `normalized_work_relation` | the user's word on two works that stay two: different, one the translation of the other, one a part of the other |
 | `series_group` | a group of works the user said to be one series ("one series" of two works) |
@@ -74,6 +74,8 @@ erDiagram
         VARCHAR source "null"
         VARCHAR value_key
         TIMESTAMPTZ changed_at
+        TIMESTAMPTZ applied_at "null"
+        TIMESTAMPTZ applying_waits "null"
     }
     fandom {
         BIGINT id PK
@@ -198,6 +200,8 @@ erDiagram
         TIMESTAMPTZ grades_at "null"
         TIMESTAMPTZ members_at "null"
         TIMESTAMPTZ groups_at "null"
+        TIMESTAMPTZ listed_at "null"
+        TIMESTAMPTZ listing_waits "null"
     }
     normalized_work_relation {
         BIGINT first_work PK, FK

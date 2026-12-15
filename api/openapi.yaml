@@ -7252,6 +7252,7 @@ components:
         words checked as the interface is built
       enum:
           - analyseSiteItemPictures
+          - applyDictionaryChanges
           - compareAuthorPairMethods
           - compareFandomWays
           - compareFieldMethods
@@ -7293,6 +7294,7 @@ components:
           - predictWorks
           - readScorerInput
           - relateTagsBySites
+          - relistChangedWorks
           - removeSiteItems
           - removeSiteItemTexts
           - renameFandoms
@@ -7364,6 +7366,7 @@ components:
           - portion
           - predicted
           - regrouped
+          - relisted
           - removal
           - searchFormat
           - searchJudged

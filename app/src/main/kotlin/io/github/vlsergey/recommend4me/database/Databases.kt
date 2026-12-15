@@ -2,11 +2,13 @@ package io.github.vlsergey.recommend4me.database
 
 import db.dictionaries.FandomSourceFile
 import db.dictionaries.LanguageSourceFile
+import db.dictionaries.ListedType
 import db.dictionaries.RenamesBeforeV6
 import db.dictionaries.SeriesSourceFile
 import db.dictionaries.SourceFile
 import db.dictionaries.SourceTexts
 import db.dictionaries.TypeTexts
+import db.dictionaries.V101__works_listed_dated
 import db.dictionaries.V34__different_in_series_taken_back
 import db.dictionaries.V45__normalized_series_made
 import db.dictionaries.V51__work_word_tops_made
@@ -35,6 +37,7 @@ import db.source.V58__reviews_out_of_database
 import db.source.V60__reviews_into_parts
 import db.source.V61__pages_out_of_database
 import db.source.V65__title_vectors_dropped
+import db.source.V76__items_listed_dated
 import io.github.vlsergey.recommend4me.folder.DataFolder
 import io.github.vlsergey.recommend4me.item.SiteTexts
 import io.github.vlsergey.recommend4me.manner.MannerTops
@@ -196,6 +199,17 @@ class Databases(
                     // The normalized characters of every universe whose characters are read made, and their names, in
                     // the user's languages, the names the user gave them read of the preferences
                     V98__normalized_character_universes_made(preferences.dsl, languages),
+                    // The works dated as the index of the list of their type wrote them, and the changes of the
+                    // dictionaries it took gone, where its writing stood read of the indexes of the lists
+                    V101__works_listed_dated(
+                        plugins.types.map { t ->
+                            ListedType(
+                                t.id,
+                                plugins.sources.filter { it.contentType == t.id }.map { it.id },
+                                folder.type(t.id).resolve(LIST_INDEX),
+                            )
+                        }
+                    ),
                 ),
         ) { db ->
             RenamesBeforeV6.copy(db, preferences.dsl)
@@ -264,6 +278,9 @@ class Databases(
                                     V60__reviews_into_parts(lazy { parts.reviews }, dir),
                                     V61__pages_out_of_database(lazy { parts.pages }),
                                     V65__title_vectors_dropped(parts, TextVectors.blocks(s.id, s.schema).keys),
+                                    // The items dated as the index of the list of their type wrote them, where its
+                                    // writing stood read of it
+                                    V76__items_listed_dated(folder.type(s.contentType).resolve(LIST_INDEX), s.id),
                                 ),
                             whenAsked = whenAsked,
                             opening = { siteOpened(s.id) },
@@ -364,6 +381,9 @@ class Databases(
     }
 
     private companion object {
+        /** The file of a content type's index of the list, in its folder: what the migrations read where it stood. */
+        const val LIST_INDEX = "list.duckdb"
+
         /**
          * The pages of a source's file H2 keeps read, in megabytes ([Database.cacheMegabytes]): of fanfics.me the
          * vectors of its texts alone are 416 MB; used only as pages are read.

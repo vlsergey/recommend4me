@@ -159,5 +159,8 @@
   "What.searchFieldModelAnew": "Подбор модели поля заново",
   "What.textWindows": "Окна текстов",
   "What.weighParts": "Веса частей",
-  "What.writeListIndex": "Индекс списка работ"
+  "What.writeListIndex": "Индекс списка работ сайта",
+  "Reason.relisted": "работа или словарь изменились: её документы перепишутся",
+  "What.applyDictionaryChanges": "Применение изменений словарей к списку",
+  "What.relistChangedWorks": "Применение изменённых пользователем работ к списку"
 }
