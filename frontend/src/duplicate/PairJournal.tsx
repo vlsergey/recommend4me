@@ -1,10 +1,10 @@
-import { useState } from "react";
-import { keepPreviousData, useQueryClient } from "@tanstack/react-query";
+import { type ReactNode, useState } from "react";
+import { keepPreviousData, type UseQueryResult, useQueryClient } from "@tanstack/react-query";
 import { ExternalLinkIcon, Loader2Icon, Undo2Icon } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { api, ensureOk, type ContentTypeInfo, type DuplicateWork, type WorkPairJournalEntry, type WorkPairJournalPage, failure } from "@/api/client";
 import { AsyncButton } from "@/components/AsyncButton";
-import { RefreshControls, useRefreshable } from "@/components/Refreshable";
+import { Refreshable } from "@/components/Refreshable";
 import { ago, formatDate } from "@/i18n/format";
 import { sourceShort, sourceTitle } from "@/i18n/label";
 import { itemHref } from "@/item/itemHash";
@@ -35,9 +35,7 @@ const WORDS = {
  * chosen, shown calmly ([useCalmUpdates]); an undoing reads nothing — the word is marked undone where it stands.
  */
 export function PairJournal({ type }: { type: ContentTypeInfo }) {
-  const { t } = useTranslation("duplicate");
   const [limit, setLimit] = useState(PAGE);
-  const [undone, setUndone] = useState<Set<number>>(new Set());
   const queryClient = useQueryClient();
   const listOf = (count: number) => ({
     queryKey: ["duplicates", type.id, "journal", count],
@@ -48,7 +46,39 @@ export function PairJournal({ type }: { type: ContentTypeInfo }) {
     },
   });
   // The rows shown stay while more of them are read
-  const journal = useRefreshable("duplicates.journal", { ...listOf(limit), placeholderData: keepPreviousData });
+  return (
+    <Refreshable id="duplicates.journal" read={{ ...listOf(limit), placeholderData: keepPreviousData }}>
+      {(journal, controls) => (
+        <Journal
+          type={type}
+          journal={journal}
+          controls={controls}
+          more={async () => {
+            // Read by its own press: busy while it is, the list shown once it is there
+            await queryClient.fetchQuery(listOf(limit + PAGE));
+            setLimit(limit + PAGE);
+          }}
+        />
+      )}
+    </Refreshable>
+  );
+}
+
+/** The journal as read, its controls of reading again in its bar; [more] reads a page more. */
+function Journal({
+  type,
+  journal,
+  controls,
+  more,
+}: {
+  type: ContentTypeInfo;
+  journal: UseQueryResult<WorkPairJournalPage>;
+  controls: ReactNode;
+  more: () => Promise<void>;
+}) {
+  const { t } = useTranslation("duplicate");
+  const [undone, setUndone] = useState<Set<number>>(new Set());
+  const queryClient = useQueryClient();
   const data = journal.data;
   const calm = useCalmUpdates(data?.words, (w) => String(w.id), (a, b) => JSON.stringify(a) === JSON.stringify(b));
   const words = calm.shown ?? [];
@@ -67,9 +97,7 @@ export function PairJournal({ type }: { type: ContentTypeInfo }) {
         <p className="text-sm text-muted-foreground">{t("PairJournal.description")}</p>
         {data && <span className="text-sm text-muted-foreground tabular-nums">{t("PairJournal.total", { count: data.total })}</span>}
         {calm.locked && <Loader2Icon className="size-4 animate-spin text-muted-foreground" />}
-        <div className="ml-auto">
-          <RefreshControls id="duplicates.journal" reads={[["duplicates", type.id, "journal"]]} />
-        </div>
+        <div className="ml-auto">{controls}</div>
       </div>
       {journal.isLoading && <p className="text-sm text-muted-foreground">{t("PairJournal.loading")}</p>}
       {journal.isError && <p className="text-sm text-destructive">{t("PairJournal.failed", { error: journal.error.message })}</p>}
@@ -87,11 +115,7 @@ export function PairJournal({ type }: { type: ContentTypeInfo }) {
           size="sm"
           className="self-start"
           disabled={calm.locked}
-          onClick={async () => {
-            // Read by its own press: busy while it is, the list shown once it is there
-            await queryClient.fetchQuery(listOf(limit + PAGE));
-            setLimit(limit + PAGE);
-          }}
+          onClick={more}
         >
           {t("PairJournal.more", { count: Math.min(PAGE, data.total - words.length) })}
         </AsyncButton>

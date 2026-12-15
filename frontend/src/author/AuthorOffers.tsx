@@ -1,10 +1,10 @@
-import { useEffect, useState } from "react";
-import { keepPreviousData, type QueryClient, useQueries, useQueryClient } from "@tanstack/react-query";
+import { type ReactNode, useEffect, useState } from "react";
+import { keepPreviousData, type QueryClient, type UseQueryResult, useQueries, useQueryClient } from "@tanstack/react-query";
 import { CheckIcon, Loader2Icon, PercentIcon, RefreshCwIcon, SplitIcon, Undo2Icon } from "lucide-react";
 import { useTranslation } from "react-i18next";
-import { api, ensureOk, unwrap, type AuthorOffer, type AuthorOfferRow, type AuthorSaid, type AuthorWork, type ContentTypeInfo } from "@/api/client";
+import { api, ensureOk, unwrap, type AuthorOffer, type AuthorOfferPage, type AuthorOfferRow, type AuthorSaid, type AuthorWork, type ContentTypeInfo } from "@/api/client";
 import { AsyncButton } from "@/components/AsyncButton";
-import { useRefreshable } from "@/components/Refreshable";
+import { Refreshable } from "@/components/Refreshable";
 import { WorkPairDialog } from "@/duplicate/WorkPairDialog";
 import { Button } from "@/components/ui/button";
 import { ago, formatDate, percent } from "@/i18n/format";
@@ -131,25 +131,23 @@ const noneWord = { OFFERED: "Offers.none", DIFFERENT: "Offers.noneDifferent", PA
  * word, shown in its place, the other lists read when shown next; [onMerged] is told of a merge — the author the
  * card is of may be no more — and the lists of the authors are read anew.
  */
-export function Offers({
-  type,
-  said,
-  author,
-  has = {},
-  area,
-  onOpen,
-  onMerged,
-}: {
+type OffersProps = {
   type: ContentTypeInfo;
   said: AuthorSaid;
   author?: number;
   has?: Record<string, Has>;
-  /** The area reading the list again as often as the user chose; of none — the list in an author's card — never by itself. */
-  area?: string;
   onOpen: (id: number) => void;
   onMerged?: () => void;
+};
+
+export function Offers({
+  area,
+  ...props
+}: OffersProps & {
+  /** The area reading the list again as often as the user chose; of none — the list in an author's card — never by itself. */
+  area?: string;
 }) {
-  const { t } = useTranslation("author");
+  const { type, said, author, has = {} } = props;
   const queryClient = useQueryClient();
   const [limit, setLimit] = useState(PAGE);
   const onSite = sitesOf(has, "yes");
@@ -169,7 +167,37 @@ export function Offers({
       ),
   });
   // The rows shown stay while more of them are read
-  const list = useRefreshable(area, { ...listOf(limit), placeholderData: keepPreviousData });
+  return (
+    <Refreshable id={area} read={{ ...listOf(limit), placeholderData: keepPreviousData }}>
+      {(list, controls) => (
+        <OffersView
+          {...props}
+          list={list}
+          controls={controls}
+          more={async () => {
+            // Read by its own press: busy while it is, the list shown once it is there
+            await queryClient.fetchQuery(listOf(limit + PAGE));
+            setLimit(limit + PAGE);
+          }}
+        />
+      )}
+    </Refreshable>
+  );
+}
+
+/** The pairs as read: their bar with the controls of reading them again, their rows, a page more on asking. */
+function OffersView({
+  type,
+  said,
+  author,
+  onOpen,
+  onMerged,
+  list,
+  controls,
+  more,
+}: OffersProps & { list: UseQueryResult<AuthorOfferPage>; controls: ReactNode; more: () => Promise<void> }) {
+  const { t } = useTranslation("author");
+  const queryClient = useQueryClient();
   const data = list.data;
   // The search of the authors' duplicates, a work of the queue as the works' is: by the user's pressing, its state read
   // again while it is to come, the pairs read once it has ended
@@ -229,6 +257,7 @@ export function Offers({
             </AsyncButton>
           </div>
         )}
+        <span className={cn(author !== undefined && "ml-auto")}>{controls}</span>
       </div>
       {list.isLoading && <p className="text-sm text-muted-foreground">{t("Offers.loading")}</p>}
       {list.isError && <p className="text-sm text-destructive">{t("Offers.failed", { error: list.error.message })}</p>}
@@ -261,11 +290,7 @@ export function Offers({
           size="sm"
           className="self-start"
           disabled={calm.locked}
-          onClick={async () => {
-            // Read by its own press: busy while it is, the list shown once it is there
-            await queryClient.fetchQuery(listOf(limit + PAGE));
-            setLimit(limit + PAGE);
-          }}
+          onClick={more}
         >
           {t("Offers.more", { count: Math.min(PAGE, data.total - offers.length) })}
         </AsyncButton>

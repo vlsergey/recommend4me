@@ -27,39 +27,34 @@ export function JobDialog({ source, job, onOpenChange, onNeedSettings }: Props) 
     <Dialog open={source !== null} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-xl">
         {source && (
-          <Refreshable
-            id="jobs"
-            read={JOBS_READING}
-            pending={jobRuns}
-            controls="mr-8"
-            heading={(controls) => (
-              <DialogHeader>
-                <DialogTitle className="flex items-center gap-2">
-                  <DatabaseIcon className="size-5" /> {t("JobDialog.title", { source: sourceTitle(source.id) })}
-                  {/* Beside the closing cross */}
-                  {controls}
-                </DialogTitle>
-                <DialogDescription>
-                  <Trans
-                    t={t}
-                    i18nKey="JobDialog.description"
-                    values={{ source: sourceTitle(source.id) }}
-                    components={{
-                      // biome-ignore lint/a11y/useAnchorContent: Trans fills the link with the description's own words
-                      link: <a href={source.homepage} target="_blank" rel="noreferrer" className="underline underline-offset-2" />,
-                    }}
-                  />
-                </DialogDescription>
-              </DialogHeader>
-            )}
-          >
-            {(jobs) => (
-              <JobBody
-                source={source}
-                job={jobs.data?.find((j) => j.source === source.id) ?? job}
-                onOpenChange={onOpenChange}
-                onNeedSettings={onNeedSettings}
-              />
+          <Refreshable id="jobs" read={JOBS_READING} pending={jobRuns}>
+            {(jobs, controls) => (
+              <>
+                <DialogHeader>
+                  <DialogTitle className="flex items-center gap-2">
+                    <DatabaseIcon className="size-5" /> {t("JobDialog.title", { source: sourceTitle(source.id) })}
+                    {/* Beside the closing cross */}
+                    <span className="mr-8 ml-auto">{controls}</span>
+                  </DialogTitle>
+                  <DialogDescription>
+                    <Trans
+                      t={t}
+                      i18nKey="JobDialog.description"
+                      values={{ source: sourceTitle(source.id) }}
+                      components={{
+                        // biome-ignore lint/a11y/useAnchorContent: Trans fills the link with the description's own words
+                        link: <a href={source.homepage} target="_blank" rel="noreferrer" className="underline underline-offset-2" />,
+                      }}
+                    />
+                  </DialogDescription>
+                </DialogHeader>
+                <JobBody
+                  source={source}
+                  job={jobs.data?.find((j) => j.source === source.id) ?? job}
+                  onOpenChange={onOpenChange}
+                  onNeedSettings={onNeedSettings}
+                />
+              </>
             )}
           </Refreshable>
         )}

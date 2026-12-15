@@ -1,4 +1,4 @@
-import { partialMatchKey, type QueryKey, type UseQueryOptions, type UseQueryResult, useIsFetching, useQuery, useQueryClient } from "@tanstack/react-query";
+import { type QueryKey, type UseQueryOptions, type UseQueryResult, useIsFetching, useQuery, useQueryClient } from "@tanstack/react-query";
 import { RefreshCwIcon } from "lucide-react";
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
@@ -21,83 +21,111 @@ export type Reading<T> = Omit<UseQueryOptions<T, Error, T, QueryKey>, "refetchIn
 /** Whether what was read is under way, so read again soon. */
 export type Pending<T> = (data: T | undefined) => boolean;
 
-/**
- * How often the area [id] reads itself again, and the choice of it: kept in the browser's localStorage under
- * `<id>.refresh`, the same wherever on the page the area is read (usePref tells every place of a choice made).
- */
-function useEvery(id: string | undefined): [number, (ms: number) => void] {
-  const [kept, keep] = usePref<number>(`${id ?? "none"}.refresh`, UNCHOSEN);
-  return [id && EVERY.includes(kept) ? kept : UNCHOSEN, keep];
-}
-
-/**
- * The data of the area [id] read by [read] as often as the user chose for it, and while what it read is [pending] every
- * 1.5 s: the reading of a part of an area whose choice and button ([RefreshControls]) stand in a heading above it, or
- * that has no heading of its own (the header's status reads as the queue's area does). Of no [id] — a list in a card
- * of another area — never by itself.
- */
-export function useRefreshable<T>(id: string | undefined, read: Reading<T>, pending?: Pending<T>): UseQueryResult<T> {
-  const [every] = useEvery(id);
-  return useQuery({ ...read, refetchInterval: (q) => (pending?.(q.state.data) ? PENDING_MS : every || false) });
-}
+type Props<T> = {
+  /**
+   * The area: how often it reads is kept in the browser's localStorage under `<id>.refresh`, the same wherever on the
+   * page the area is read. Of none — a list in a card of another area — it reads by itself never, and has no controls.
+   */
+  id?: string;
+  /** The key of its query and the method of its data. */
+  read: Reading<T>;
+  /** Whether what was read is under way: read again every 1.5 s then, whatever the choice. */
+  pending?: Pending<T>;
+  /** What else the area shows read anew at the button's press: the parts reading their own data as often. */
+  also?: QueryKey[];
+};
 
 /**
  * AN AREA THAT READS ITS DATA AGAIN (docs/ui.md, section 5; owner, 2026-12-15: "a common component of the refreshed
  * section: it holds the select box and the buttons, decides itself when to call the refresh, the method handed to it,
- * its result going to the child"): of its [id] it keeps how often the user chose it to read itself, reads by [read] —
- * the query's key and method — as [useRefreshable] says, hands the choice and the button reading it now
- * ([RefreshControls]) to [heading] to stand where the area's heading puts them, and what it read to [children] and to
- * the heading too.
+ * its result going to the child"): it keeps how often the user chose it to read itself, reads by [read] as often, and
+ * hands its child what it read and the controls — the choice and the button reading it now —, which the child puts
+ * where its heading has them.
  */
 export function Refreshable<T>({
   id,
   read,
   pending,
   also = [],
-  controls,
-  heading,
   children,
-}: {
-  id: string;
-  read: Reading<T>;
-  pending?: Pending<T>;
-  /** What else the area shows read anew at the button's press: the parts reading their own data as often. */
-  also?: QueryKey[];
-  /** The classes of the controls where the heading needs them so: room for a dialog's ✕. */
-  controls?: string;
-  heading: (controls: ReactNode, read: UseQueryResult<T>) => ReactNode;
+}: Props<T> & { children: (read: UseQueryResult<T>, controls: ReactNode) => ReactNode }) {
+  const [every, choose] = useEvery(id);
+  const query = useRead(every, read, pending);
+  const controls = id && <RefreshControls every={every} onChoose={choose} reads={[read.queryKey, ...also]} />;
+  return children(query, controls);
+}
+
+/**
+ * The reading of a part that shows no controls of its own — the header's status, the jobs in the header, the model of
+ * the grades in its row — read as often as the area [id] it belongs to is chosen to read where that area shows them.
+ */
+export function useRefreshable<T>(id: string, read: Reading<T>, pending?: Pending<T>): UseQueryResult<T> {
+  return useRead(useEvery(id)[0], read, pending);
+}
+
+/** How often the area [id] reads, as kept in the browser, and the choice of it; of no area, never by itself. */
+function useEvery(id: string | undefined): [number, (ms: number) => void] {
+  const [kept, keep] = usePref<number>(`${id ?? "none"}.refresh`, UNCHOSEN);
+  return [id && EVERY.includes(kept) ? kept : UNCHOSEN, keep];
+}
+
+/** The query of [read], read again every [every] ms, and while what it read is [pending] every 1.5 s. */
+function useRead<T>(every: number, read: Reading<T>, pending?: Pending<T>): UseQueryResult<T> {
+  return useQuery({ ...read, refetchInterval: (q) => (pending?.(q.state.data) ? PENDING_MS : every || false) });
+}
+
+/**
+ * A SECTION THAT READS ITS DATA AGAIN, as a card: its heading — its [title], the [actions] of what was read, then the
+ * controls of the area put in by the section itself —, its [hint] under it, and what was read given to [children].
+ */
+export function RefreshableSection<T>({
+  title,
+  actions,
+  hint,
+  children,
+  ...area
+}: Props<T> & {
+  title: ReactNode;
+  actions?: (read: UseQueryResult<T>) => ReactNode;
+  hint?: ReactNode;
   children: (read: UseQueryResult<T>) => ReactNode;
 }) {
-  const query = useRefreshable(id, read, pending);
   return (
-    <>
-      {heading(<RefreshControls id={id} reads={[read.queryKey, ...also]} className={controls} />, query)}
-      {children(query)}
-    </>
+    <section className="flex flex-col gap-2 rounded-lg border bg-card p-4">
+      <Refreshable {...area}>
+        {(read, controls) => (
+          <>
+            <h2 className="flex items-center gap-2 font-semibold">
+              {title}
+              <span className="ml-auto flex items-center gap-2">
+                {actions?.(read)}
+                {controls}
+              </span>
+            </h2>
+            {hint && <p className="text-xs text-muted-foreground">{hint}</p>}
+            {children(read)}
+          </>
+        )}
+      </Refreshable>
+    </section>
   );
 }
 
 /**
- * The choice of how often the area [id] reads itself again, and after it the button reading it now — an icon alone:
- * while any of the area's readings [reads] (each a key or the beginning of keys) is under way, by itself or pressed,
- * it turns and takes no press.
+ * The choice of how often an area reads itself again, and after it the button reading it now — an icon alone: while
+ * any of the area's readings [reads] is under way, by itself or pressed, it turns and takes no press.
  */
-export function RefreshControls({ id, reads, className }: { id: string; reads: QueryKey[]; className?: string }) {
+function RefreshControls({ every, onChoose, reads }: { every: number; onChoose: (ms: number) => void; reads: QueryKey[] }) {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
-  const [every, setEvery] = useEvery(id);
-  const fetching = useIsFetching({ predicate: (q) => reads.some((key) => partialMatchKey(q.queryKey, key)) }) > 0;
+  const fetching = useIsFetching({ predicate: (q) => reads.some((key) => JSON.stringify(q.queryKey) === JSON.stringify(key)) }) > 0;
   const word = (ms: number) =>
     ms === 0 ? t("Refresh.off") : ms < 60_000 ? t("Refresh.seconds", { value: ms / 1000 }) : t("Refresh.minutes", { value: ms / 60_000 });
   return (
-    <span className={cn("ml-auto flex items-center gap-1", className)}>
+    <span className="flex items-center gap-1">
       <label className="flex items-center gap-1.5 text-xs font-normal text-muted-foreground" title={t("Refresh.title")}>
         {t("Refresh.label")}
-        <select
-          value={every}
-          onChange={(e) => setEvery(Number(e.currentTarget.value))}
-          className="h-7 rounded-md border bg-background px-1.5 text-foreground"
-        >
+        <select value={every} onChange={(e) => onChoose(Number(e.currentTarget.value))} className="h-7 rounded-md border bg-background px-1.5 text-foreground">
           {EVERY.map((ms) => (
             <option key={ms} value={ms}>
               {word(ms)}
@@ -111,7 +139,7 @@ export function RefreshControls({ id, reads, className }: { id: string; reads: Q
         disabled={fetching}
         title={t("Refresh.now")}
         aria-label={t("Refresh.now")}
-        onClick={() => reads.forEach((queryKey) => void queryClient.refetchQueries({ queryKey, type: "active" }))}
+        onClick={() => reads.forEach((queryKey) => void queryClient.refetchQueries({ queryKey, exact: true, type: "active" }))}
       >
         <RefreshCwIcon className={cn(fetching && "animate-spin")} aria-hidden />
       </Button>

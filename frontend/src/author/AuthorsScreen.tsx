@@ -1,10 +1,10 @@
 import { useState } from "react";
-import { keepPreviousData, useQueryClient } from "@tanstack/react-query";
+import { keepPreviousData, type UseQueryResult, useQueryClient } from "@tanstack/react-query";
 import { Loader2Icon, UsersIcon } from "lucide-react";
 import { useTranslation } from "react-i18next";
-import { api, unwrap, type AuthorKind, type ContentTypeInfo } from "@/api/client";
+import { api, unwrap, type AuthorKind, type AuthorPage, type ContentTypeInfo } from "@/api/client";
 import { AsyncButton } from "@/components/AsyncButton";
-import { RefreshControls, useRefreshable } from "@/components/Refreshable";
+import { Refreshable } from "@/components/Refreshable";
 import { Input } from "@/components/ui/input";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { sourceShort, sourceTitle } from "@/i18n/label";
@@ -59,7 +59,6 @@ export function AuthorsScreen({ type }: { type: ContentTypeInfo }) {
             <TabsTrigger value="different">{t("AuthorsScreen.different")}</TabsTrigger>
           </TabsList>
         </Tabs>
-        <RefreshControls id="authors" reads={[authorsKey(type.id)]} />
       </div>
       {shown !== "all" && sites.length > 1 && (
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm">
@@ -112,32 +111,54 @@ function AllAuthors({ type, onOpen }: { type: ContentTypeInfo; onOpen: (id: numb
       unwrap(await api.GET("/api/types/{type}/authors", { params: { path: { type: type.id }, query: { kind, search: search || undefined, offset: 0, limit: count } } })),
   });
   // The rows shown stay while more of them are read
-  const list = useRefreshable("authors", { ...listOf(limit), placeholderData: keepPreviousData });
+  return (
+    <Refreshable id="authors" read={{ ...listOf(limit), placeholderData: keepPreviousData }}>
+      {(list, controls) => (
+        <div className="flex flex-col gap-3">
+          <div className="flex flex-wrap items-center gap-2">
+            <Input value={typed} onChange={(e) => setTyped(e.target.value)} placeholder={t("All.search")} aria-label={t("All.search")} className="max-w-xs" />
+            <Tabs
+              value={kind}
+              onValueChange={(v) => {
+                setKind(v as AuthorKind);
+                setLimit(PAGE);
+              }}
+            >
+              <TabsList>
+                {KINDS.map((k) => (
+                  <TabsTrigger key={k} value={k}>
+                    {t(`All.kind.${k}`)}
+                  </TabsTrigger>
+                ))}
+              </TabsList>
+            </Tabs>
+            {list.data && <span className="text-sm text-muted-foreground tabular-nums">{t("All.total", { count: list.data.total })}</span>}
+            <span className="ml-auto">{controls}</span>
+          </div>
+          <AuthorRows
+            list={list}
+            onOpen={onOpen}
+            more={async () => {
+              // Read by its own press: busy while it is, the list shown once it is there
+              await queryClient.fetchQuery(listOf(limit + PAGE));
+              setLimit(limit + PAGE);
+            }}
+          />
+        </div>
+      )}
+    </Refreshable>
+  );
+}
+
+/** The authors as read, shown calmly ([useCalmUpdates]), a page more on asking. */
+function AuthorRows({ list, onOpen, more }: { list: UseQueryResult<AuthorPage>; onOpen: (id: number) => void; more: () => Promise<void> }) {
+  const { t } = useTranslation("author");
   const data = list.data;
   const calm = useCalmUpdates(data?.authors, (a) => String(a.id), (a, b) => JSON.stringify(a) === JSON.stringify(b));
   const authors = calm.shown ?? [];
   return (
-    <div className="flex flex-col gap-3">
-      <div className="flex flex-wrap items-center gap-2">
-        <Input value={typed} onChange={(e) => setTyped(e.target.value)} placeholder={t("All.search")} aria-label={t("All.search")} className="max-w-xs" />
-        <Tabs
-          value={kind}
-          onValueChange={(v) => {
-            setKind(v as AuthorKind);
-            setLimit(PAGE);
-          }}
-        >
-          <TabsList>
-            {KINDS.map((k) => (
-              <TabsTrigger key={k} value={k}>
-                {t(`All.kind.${k}`)}
-              </TabsTrigger>
-            ))}
-          </TabsList>
-        </Tabs>
-        {data && <span className="text-sm text-muted-foreground tabular-nums">{t("All.total", { count: data.total })}</span>}
-        {calm.locked && <Loader2Icon className="size-4 animate-spin text-muted-foreground" />}
-      </div>
+    <>
+      {calm.locked && <Loader2Icon className="size-4 animate-spin text-muted-foreground" />}
       {list.isLoading && <p className="text-sm text-muted-foreground">{t("Offers.loading")}</p>}
       {list.isError && <p className="text-sm text-destructive">{t("Offers.failed", { error: list.error.message })}</p>}
       {data && authors.length === 0 && <p className="text-sm text-muted-foreground">{t("All.none")}</p>}
@@ -161,15 +182,11 @@ function AllAuthors({ type, onOpen }: { type: ContentTypeInfo; onOpen: (id: numb
           size="sm"
           className="self-start"
           disabled={calm.locked}
-          onClick={async () => {
-            // Read by its own press: busy while it is, the list shown once it is there
-            await queryClient.fetchQuery(listOf(limit + PAGE));
-            setLimit(limit + PAGE);
-          }}
+          onClick={more}
         >
           {t("Offers.more", { count: Math.min(PAGE, data.total - authors.length) })}
         </AsyncButton>
       )}
-    </div>
+    </>
   );
 }

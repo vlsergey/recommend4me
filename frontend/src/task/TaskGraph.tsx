@@ -3,7 +3,7 @@ import type { TFunction } from "i18next";
 import type { CSSProperties } from "react";
 import { useTranslation } from "react-i18next";
 import type { Queue, QueuedTask } from "@/api/client";
-import { Refreshable } from "@/components/Refreshable";
+import { RefreshableSection } from "@/components/Refreshable";
 import { typeIcon, typeTitle } from "@/contenttype/types";
 import { formatTime, formatTimeShort } from "@/i18n/format";
 import { sourceShort, sourceTitle } from "@/i18n/label";
@@ -53,23 +53,18 @@ const boxHeight = (lines: number) => FRAME + NAME + LINE * Math.max(1, lines);
 export function TaskGraph() {
   const { t } = useTranslation("task");
   return (
-    <section className="flex flex-col gap-2 rounded-lg border bg-card p-4">
-      <Refreshable
-        id="tasks"
-        read={TASKS_READING}
-        heading={(controls) => (
-          <>
-            <h2 className="flex items-center gap-2 font-semibold">
-              <WorkflowIcon className="size-4" /> {t("TaskGraph.title")}
-              {controls}
-            </h2>
-            <p className="text-xs text-muted-foreground">{t("TaskGraph.hint")}</p>
-          </>
-        )}
-      >
-        {(queue) => <KindsGraph queue={queue.data} />}
-      </Refreshable>
-    </section>
+    <RefreshableSection
+      id="tasks"
+      read={TASKS_READING}
+      title={
+        <>
+          <WorkflowIcon className="size-4" /> {t("TaskGraph.title")}
+        </>
+      }
+      hint={t("TaskGraph.hint")}
+    >
+      {(queue) => <KindsGraph queue={queue.data} />}
+    </RefreshableSection>
   );
 }
 

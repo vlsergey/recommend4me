@@ -1,10 +1,10 @@
 import { Fragment, useState } from "react";
-import { keepPreviousData, useQueryClient } from "@tanstack/react-query";
+import { keepPreviousData, type UseQueryResult, useQueryClient } from "@tanstack/react-query";
 import { EyeOffIcon, HistoryIcon, LibraryIcon, Loader2Icon } from "lucide-react";
 import { useTranslation } from "react-i18next";
-import { api, unwrap, type ContentTypeInfo } from "@/api/client";
+import { api, unwrap, type ContentTypeInfo, type SeriesPage } from "@/api/client";
 import { AsyncButton } from "@/components/AsyncButton";
-import { RefreshControls, useRefreshable } from "@/components/Refreshable";
+import { Refreshable } from "@/components/Refreshable";
 import { Input } from "@/components/ui/input";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { sourceShort, sourceTitle } from "@/i18n/label";
@@ -89,73 +89,94 @@ export function SeriesScreen({ type }: { type: ContentTypeInfo }) {
       ),
   });
   // The rows shown stay while more of them are read
-  const list = useRefreshable("series", { ...listOf(limit), placeholderData: keepPreviousData });
+  return (
+    <Refreshable id="series" read={{ ...listOf(limit), placeholderData: keepPreviousData }}>
+      {(list, controls) => (
+        <div className="mx-auto flex max-w-6xl flex-col gap-4 px-4 py-4">
+          <header className="flex flex-col gap-1">
+            <h1 className="flex items-center gap-2 text-xl font-semibold">
+              <LibraryIcon className="size-5" /> {t("SeriesScreen.title")}
+            </h1>
+            <p className="text-sm text-muted-foreground">{t("SeriesScreen.description")}</p>
+          </header>
+          <div className="flex flex-wrap items-center gap-2">
+            <Input value={typed} onChange={(e) => setTyped(e.target.value)} placeholder={t("SeriesScreen.search")} aria-label={t("SeriesScreen.search")} className="max-w-xs" />
+            {list.data && <span className="text-sm text-muted-foreground tabular-nums">{t("SeriesScreen.total", { count: list.data.total })}</span>}
+            <span className="ml-auto">{controls}</span>
+          </div>
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+            {[...sites, SAID, TO_VISIT].map((key) => (
+              <div key={key} className="flex items-center gap-1.5 text-sm">
+                <span className="text-muted-foreground" title={OWN[key] ? t(OWN[key][1]) : sourceTitle(key)}>
+                  {OWN[key] ? t(OWN[key][0]) : sourceShort(key)}
+                </span>
+                <Tabs
+                  value={of(key)}
+                  onValueChange={(v) => {
+                    setHas({ ...has, [key]: v as Has });
+                    setLimit(PAGE);
+                  }}
+                >
+                  <TabsList>
+                    {HAS.map((h) => (
+                      <TabsTrigger key={h} value={h}>
+                        {t(`SeriesScreen.has.${h}`)}
+                      </TabsTrigger>
+                    ))}
+                  </TabsList>
+                </Tabs>
+              </div>
+            ))}
+            {MIN_OF.map(({ key, name, hint }) => {
+              const [value, set] = mins[key];
+              return (
+                <div key={key} className="flex items-center gap-1.5 text-sm">
+                  <span className="text-muted-foreground" title={t(hint)}>
+                    {t(name)}
+                  </span>
+                  <Tabs
+                    value={String(value)}
+                    onValueChange={(v) => {
+                      set(Number(v));
+                      setLimit(PAGE);
+                    }}
+                  >
+                    <TabsList>
+                      {MIN_SITES.map((n) => (
+                        <TabsTrigger key={n} value={String(n)}>
+                          {n}+
+                        </TabsTrigger>
+                      ))}
+                    </TabsList>
+                  </Tabs>
+                </div>
+              );
+            })}
+          </div>
+          <SeriesRows
+            type={type}
+            list={list}
+            more={async () => {
+              // Read by its own press: busy while it is, the list shown once it is there
+              await queryClient.fetchQuery(listOf(limit + PAGE));
+              setLimit(limit + PAGE);
+            }}
+          />
+        </div>
+      )}
+    </Refreshable>
+  );
+}
+
+/** The series as read, shown calmly ([useCalmUpdates]), a page more on asking. */
+function SeriesRows({ type, list, more }: { type: ContentTypeInfo; list: UseQueryResult<SeriesPage>; more: () => Promise<void> }) {
+  const { t } = useTranslation("series");
   const data = list.data;
   const calm = useCalmUpdates(data?.series, (s) => String(s.id), (a, b) => JSON.stringify(a) === JSON.stringify(b));
   const rows = calm.shown ?? [];
   return (
-    <div className="mx-auto flex max-w-6xl flex-col gap-4 px-4 py-4">
-      <header className="flex flex-col gap-1">
-        <h1 className="flex items-center gap-2 text-xl font-semibold">
-          <LibraryIcon className="size-5" /> {t("SeriesScreen.title")}
-        </h1>
-        <p className="text-sm text-muted-foreground">{t("SeriesScreen.description")}</p>
-      </header>
-      <div className="flex flex-wrap items-center gap-2">
-        <Input value={typed} onChange={(e) => setTyped(e.target.value)} placeholder={t("SeriesScreen.search")} aria-label={t("SeriesScreen.search")} className="max-w-xs" />
-        {data && <span className="text-sm text-muted-foreground tabular-nums">{t("SeriesScreen.total", { count: data.total })}</span>}
-        {calm.locked && <Loader2Icon className="size-4 animate-spin text-muted-foreground" />}
-        <RefreshControls id="series" reads={[seriesListKey(type.id)]} />
-      </div>
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-        {[...sites, SAID, TO_VISIT].map((key) => (
-          <div key={key} className="flex items-center gap-1.5 text-sm">
-            <span className="text-muted-foreground" title={OWN[key] ? t(OWN[key][1]) : sourceTitle(key)}>
-              {OWN[key] ? t(OWN[key][0]) : sourceShort(key)}
-            </span>
-            <Tabs
-              value={of(key)}
-              onValueChange={(v) => {
-                setHas({ ...has, [key]: v as Has });
-                setLimit(PAGE);
-              }}
-            >
-              <TabsList>
-                {HAS.map((h) => (
-                  <TabsTrigger key={h} value={h}>
-                    {t(`SeriesScreen.has.${h}`)}
-                  </TabsTrigger>
-                ))}
-              </TabsList>
-            </Tabs>
-          </div>
-        ))}
-        {MIN_OF.map(({ key, name, hint }) => {
-          const [value, set] = mins[key];
-          return (
-            <div key={key} className="flex items-center gap-1.5 text-sm">
-              <span className="text-muted-foreground" title={t(hint)}>
-                {t(name)}
-              </span>
-              <Tabs
-                value={String(value)}
-                onValueChange={(v) => {
-                  set(Number(v));
-                  setLimit(PAGE);
-                }}
-              >
-                <TabsList>
-                  {MIN_SITES.map((n) => (
-                    <TabsTrigger key={n} value={String(n)}>
-                      {n}+
-                    </TabsTrigger>
-                  ))}
-                </TabsList>
-              </Tabs>
-            </div>
-          );
-        })}
-      </div>
+    <>
+      {calm.locked && <Loader2Icon className="size-4 animate-spin text-muted-foreground" />}
       {list.isLoading && <p className="text-sm text-muted-foreground">{t("SeriesScreen.loading")}</p>}
       {list.isError && <p className="text-sm text-destructive">{t("SeriesScreen.failed", { error: list.error.message })}</p>}
       {data && rows.length === 0 && <p className="text-sm text-muted-foreground">{t("SeriesScreen.none")}</p>}
@@ -215,15 +236,11 @@ export function SeriesScreen({ type }: { type: ContentTypeInfo }) {
           size="sm"
           className="self-start"
           disabled={calm.locked}
-          onClick={async () => {
-            // Read by its own press: busy while it is, the list shown once it is there
-            await queryClient.fetchQuery(listOf(limit + PAGE));
-            setLimit(limit + PAGE);
-          }}
+          onClick={more}
         >
           {t("SeriesScreen.more", { count: Math.min(PAGE, data.total - rows.length) })}
         </AsyncButton>
       )}
-    </div>
+    </>
   );
 }

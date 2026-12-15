@@ -80,14 +80,15 @@ of how often (off, 1 s … 1 min) and after it a button reading it now — an ic
 reading is under way, by itself or pressed, the icon turns and the button takes no press. All of it is
 one component, `components/Refreshable.tsx` (owner, 2026-12-15: "to minimise the duplicated code and be
 rid of the errors"): an area is named by its id alone; the component keeps the choice in the browser's
-localStorage (`<id>.refresh`), off till the user chooses, the same wherever the area is read on the page;
-`Refreshable` is given the id and the reading (the query's key and method), decides when to read again,
-hands the controls to the heading it is given and what it read to its child. Where the heading stands
-above the part reading (a screen's bar over its tabs' lists), the heading takes `RefreshControls` with
-the keys it reads anew and the part reads by `useRefreshable` of the same id. What is under way — a job
-running, a computation the user asked for — is read again every 1.5 s whatever the choice
-(`pending`). Nothing outside the component tells how often an area reads, and no area reads itself
-again otherwise.
+localStorage (`<id>.refresh`), off till the user chooses, the same wherever the area is read on the page,
+and reads by the reading it is given (the query's key and method) as often. `Refreshable` hands its child
+what it read and the controls, which the child puts where its heading has them — a screen whose bar
+stands over its rows is the child, the rows a component of their own given what was read;
+`RefreshableSection` is a card whose heading takes the controls by itself, its child given what was read
+alone. What is under way — a job running, a computation the user asked for — is read again every 1.5 s
+whatever the choice (`pending`). A part with no controls of its own (the header's status, the jobs in
+the header, the model of the grades in its row) reads as its area by `useRefreshable`. Nothing outside the
+component tells how often an area reads, and no area reads itself again otherwise.
 
 ## 6. A wait of a moment marks nothing
 

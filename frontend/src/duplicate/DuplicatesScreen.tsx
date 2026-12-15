@@ -1,10 +1,10 @@
-import { useRef, useState } from "react";
-import { keepPreviousData, useQueryClient } from "@tanstack/react-query";
+import { type ReactNode, type RefObject, useRef, useState } from "react";
+import { keepPreviousData, type UseQueryResult, useQueryClient } from "@tanstack/react-query";
 import { CopyIcon, Loader2Icon, RefreshCwIcon } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { api, ensureOk, type ContentTypeInfo, type DuplicatePage, type DuplicatePair, type DuplicateSort, failure } from "@/api/client";
 import { AsyncButton } from "@/components/AsyncButton";
-import { RefreshControls, useRefreshable } from "@/components/Refreshable";
+import { type Reading, Refreshable } from "@/components/Refreshable";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ago, formatDate } from "@/i18n/format";
 import { ITEMS, itemKey } from "@/item/lists";
@@ -88,7 +88,6 @@ const refs = (p: DuplicatePair) => ({ first: { source: p.first.source, item: p.f
  * the background, on the first start and when asked anew here.
  */
 export function DuplicatesScreen({ type }: { type: ContentTypeInfo }) {
-  const { t } = useTranslation("duplicate");
   const [tab, setTab] = useState<"pairs" | "journal">("pairs");
   const [limit, setLimit] = useState(PAGE);
   const [sort, setSort] = usePref<DuplicateSort>("duplicates.sort", "FORMULA");
@@ -102,11 +101,6 @@ export function DuplicatesScreen({ type }: { type: ContentTypeInfo }) {
     { ...WHOLLY[0], on: sameAuthors, set: setSameAuthors },
     { ...WHOLLY[1], on: sameTitle, set: setSameTitle },
   ];
-  const queryClient = useQueryClient();
-  // The search, a work of the queue: its state read again while it is to come, the pairs read once it has ended —
-  // never while it runs (user, 2026-11-07)
-  const search = useTask({ what: "searchDuplicates", type: type.id }, () => queryClient.invalidateQueries({ queryKey: duplicatesKey(type.id) }));
-  const searching = search.busy;
   /** When the last word was kept ([settle]): a list read that began before it may not have it. */
   const wordKept = useRef(0);
   const listOf = (count: number) => ({
@@ -123,8 +117,42 @@ export function DuplicatesScreen({ type }: { type: ContentTypeInfo }) {
       }
     },
   });
+  const screen = { tab, setTab, limit, setLimit, sort, setSort, chosen, setChosen, wholly, wordKept, listOf };
   // The rows shown stay while more of them are read
-  const list = useRefreshable("duplicates", { ...listOf(limit), enabled: tab !== "journal", placeholderData: keepPreviousData });
+  return (
+    <Refreshable id="duplicates" read={{ ...listOf(limit), enabled: tab !== "journal", placeholderData: keepPreviousData }}>
+      {(list, controls) => <DuplicatesView type={type} list={list} controls={controls} screen={screen} />}
+    </Refreshable>
+  );
+}
+
+/** What the screen of the duplicates chose — its tab, its page, its order and filters — and how to choose anew. */
+type Screen = {
+  tab: "pairs" | "journal";
+  setTab: (tab: "pairs" | "journal") => void;
+  limit: number;
+  setLimit: (limit: number) => void;
+  sort: DuplicateSort;
+  setSort: (sort: DuplicateSort) => void;
+  chosen: Shown[];
+  setChosen: (chosen: Shown[]) => void;
+  wholly: ((typeof WHOLLY)[number] & { on: boolean; set: (on: boolean) => void })[];
+  /** When the last word was kept: a list read that began before it may not have it. */
+  wordKept: RefObject<number>;
+  listOf: (count: number) => Reading<DuplicatePage>;
+};
+
+/** The screen of the duplicates as read: its bar with the controls of reading it again, its pairs or its journal. */
+function DuplicatesView({ type, list, controls, screen }: { type: ContentTypeInfo; list: UseQueryResult<DuplicatePage>; controls: ReactNode; screen: Screen }) {
+  const { t } = useTranslation("duplicate");
+  const { tab, setTab, limit, setLimit, sort, setSort, chosen, setChosen, wholly, wordKept, listOf } = screen;
+  const open = chosen.includes("NONE");
+  const [sameAuthors, sameTitle] = wholly.map((w) => w.on);
+  const queryClient = useQueryClient();
+  // The search, a work of the queue: its state read again while it is to come, the pairs read once it has ended —
+  // never while it runs (user, 2026-11-07)
+  const search = useTask({ what: "searchDuplicates", type: type.id }, () => queryClient.invalidateQueries({ queryKey: duplicatesKey(type.id) }));
+  const searching = search.busy;
   const data = list.data;
   const calm = useCalmUpdates(data?.pairs, rowOf, sameRow);
   const shown = calm.shown ?? [];
@@ -140,7 +168,7 @@ export function DuplicatesScreen({ type }: { type: ContentTypeInfo }) {
    * The word [verdict] on [p] (none: taken back) kept, shown in the pairs read before. A word is on the two
    * works, so every pair of them shown takes it at once ([afterWord]): an answer the list is chosen by
    * ([chosen]), every such row shows it where it stands; another, every such row leaves, the works of the rest as the word left them. Nothing read again for it: the
-   * pairs are read as often as chosen ([RefreshControls]) — a list read after every answer moved the rows,
+   * pairs are read as often as chosen ([Refreshable]) — a list read after every answer moved the rows,
    * locking them, between two presses of the user (user, 2026-10-30).
    */
   const settle = (p: DuplicatePair, verdict: Verdict | undefined) => {
@@ -268,7 +296,7 @@ export function DuplicatesScreen({ type }: { type: ContentTypeInfo }) {
               <AsyncButton size="sm" variant="outline" icon={<RefreshCwIcon />} disabled={searching} title={t("DuplicatesScreen.searchHint")} onClick={searchAnew}>
                 {t("DuplicatesScreen.search")}
               </AsyncButton>
-              <RefreshControls id="duplicates" reads={[duplicatesKey(type.id)]} />
+              {controls}
             </div>
           </>
         )}

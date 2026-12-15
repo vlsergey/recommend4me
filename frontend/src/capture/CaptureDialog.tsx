@@ -115,51 +115,45 @@ function CaptureDetails({ onOpenItem }: { onOpenItem: (ref: ItemRef) => void }) 
       </section>
 
       <section className="flex flex-col gap-2 text-sm">
-        <Refreshable
-          id="capture"
-          read={RECENT_READING}
-          heading={(controls, recent) => (
-            <h4 className="flex items-center gap-2 font-semibold">
-              {t("CaptureDetails.recentHeading")}
-              {recent.isFetching && <Loader2Icon className="size-3.5 animate-spin text-muted-foreground" />}
-              {controls}
-            </h4>
-          )}
-        >
-          {(recent) => (
+        <Refreshable id="capture" read={RECENT_READING}>
+          {(recent, controls) => (
             <>
-            {recent.data && recent.data.length === 0 && <p className="text-muted-foreground">{t("CaptureDetails.recentNone")}</p>}
-            {recent.isError && <p className="text-destructive">{t("CaptureDetails.recentFailed")}</p>}
-            <ul className="flex flex-col divide-y rounded-lg border">
-              {(recent.data ?? []).map(({ item, ...p }) => (
-                <li key={`${p.url}-${p.capturedAt}`} className="flex items-center gap-2 px-3 py-1.5">
-                  <span className="w-24 shrink-0 text-xs text-muted-foreground" title={formatDate(p.capturedAt)}>
-                    {ago(p.capturedAt)}
-                  </span>
-                  <span className="shrink-0 text-xs text-muted-foreground" title={sourceTitle(p.source)}>
-                    {sourceShort(p.source)}
-                  </span>
-                  {item ? (
-                    <button
-                      type="button"
-                      className="min-w-0 flex-1 truncate text-left underline-offset-2 hover:underline"
-                      onClick={() => onOpenItem({ source: p.source, item })}
-                      title={t("CaptureDetails.openWork")}
-                    >
-                      {p.title ?? item}
-                    </button>
-                  ) : (
-                    <span className="min-w-0 flex-1 truncate text-muted-foreground" title={p.url}>
-                      {p.url}
+              <h4 className="flex items-center gap-2 font-semibold">
+                {t("CaptureDetails.recentHeading")}
+                <span className="ml-auto">{controls}</span>
+              </h4>
+              {recent.data && recent.data.length === 0 && <p className="text-muted-foreground">{t("CaptureDetails.recentNone")}</p>}
+              {recent.isError && <p className="text-destructive">{t("CaptureDetails.recentFailed")}</p>}
+              <ul className="flex flex-col divide-y rounded-lg border">
+                {(recent.data ?? []).map(({ item, ...p }) => (
+                  <li key={`${p.url}-${p.capturedAt}`} className="flex items-center gap-2 px-3 py-1.5">
+                    <span className="w-24 shrink-0 text-xs text-muted-foreground" title={formatDate(p.capturedAt)}>
+                      {ago(p.capturedAt)}
                     </span>
-                  )}
-                  {!p.read && <span className="shrink-0 text-xs text-destructive">{t("CaptureDetails.unread")}</span>}
-                  <a href={p.url} target="_blank" rel="noreferrer" className="shrink-0 text-muted-foreground hover:text-foreground" title={t("CaptureDetails.sitePage")}>
-                    <ExternalLinkIcon className="size-3.5" />
-                  </a>
-                </li>
-              ))}
-            </ul>
+                    <span className="shrink-0 text-xs text-muted-foreground" title={sourceTitle(p.source)}>
+                      {sourceShort(p.source)}
+                    </span>
+                    {item ? (
+                      <button
+                        type="button"
+                        className="min-w-0 flex-1 truncate text-left underline-offset-2 hover:underline"
+                        onClick={() => onOpenItem({ source: p.source, item })}
+                        title={t("CaptureDetails.openWork")}
+                      >
+                        {p.title ?? item}
+                      </button>
+                    ) : (
+                      <span className="min-w-0 flex-1 truncate text-muted-foreground" title={p.url}>
+                        {p.url}
+                      </span>
+                    )}
+                    {!p.read && <span className="shrink-0 text-xs text-destructive">{t("CaptureDetails.unread")}</span>}
+                    <a href={p.url} target="_blank" rel="noreferrer" className="shrink-0 text-muted-foreground hover:text-foreground" title={t("CaptureDetails.sitePage")}>
+                      <ExternalLinkIcon className="size-3.5" />
+                    </a>
+                  </li>
+                ))}
+              </ul>
             </>
           )}
         </Refreshable>

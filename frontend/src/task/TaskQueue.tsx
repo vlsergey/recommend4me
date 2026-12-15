@@ -4,7 +4,7 @@ import { useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import { api, unwrap, type QueuedTask, type Queue } from "@/api/client";
 import { AsyncButton } from "@/components/AsyncButton";
-import { type Reading, Refreshable } from "@/components/Refreshable";
+import { type Reading, RefreshableSection } from "@/components/Refreshable";
 import { typeTitle } from "@/contenttype/types";
 import { ago, duration, formatTime, number } from "@/i18n/format";
 import { label, sourceTitle } from "@/i18n/label";
@@ -26,27 +26,19 @@ export const TASKS_READING: Reading<Queue> = {
 export function TaskQueue() {
   const { t } = useTranslation("task");
   return (
-    <section className="flex flex-col gap-2 rounded-lg border bg-card p-4">
-      <Refreshable
-        id="tasks"
-        read={TASKS_READING}
-        controls="ml-0"
-        heading={(controls, queue) => (
-          <>
-            <h2 className="flex items-center gap-2 font-semibold">
-              <ListOrderedIcon className="size-4" /> {t("TaskQueue.title")}
-              <span className="ml-auto flex items-center gap-2">
-                {queue.data && <PauseButton paused={queue.data.paused} />}
-                {controls}
-              </span>
-            </h2>
-            <p className="text-xs text-muted-foreground">{t("TaskQueue.hint")}</p>
-          </>
-        )}
-      >
-        {(queue) => <QueueTimeline queue={queue} />}
-      </Refreshable>
-    </section>
+    <RefreshableSection
+      id="tasks"
+      read={TASKS_READING}
+      title={
+        <>
+          <ListOrderedIcon className="size-4" /> {t("TaskQueue.title")}
+        </>
+      }
+      actions={(queue) => queue.data && <PauseButton paused={queue.data.paused} />}
+      hint={t("TaskQueue.hint")}
+    >
+      {(queue) => <QueueTimeline queue={queue} />}
+    </RefreshableSection>
   );
 }
 

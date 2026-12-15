@@ -1,10 +1,10 @@
-import { useEffect, useState } from "react";
-import { keepPreviousData, useQueries, useQueryClient } from "@tanstack/react-query";
+import { type ReactNode, useEffect, useState } from "react";
+import { keepPreviousData, type UseQueryResult, useQueries, useQueryClient } from "@tanstack/react-query";
 import { CheckIcon, HelpCircleIcon, Loader2Icon, Undo2Icon, XIcon } from "lucide-react";
 import { useTranslation } from "react-i18next";
-import { api, ensureOk, unwrap, type MarkedWork, type MarkingOrder, type MarkingRow, type MarkVerdict } from "@/api/client";
+import { api, ensureOk, unwrap, type MarkedWork, type MarkedWorks, type MarkingOrder, type MarkingRow, type MarkVerdict } from "@/api/client";
 import { AsyncButton } from "@/components/AsyncButton";
-import { RefreshControls, useRefreshable } from "@/components/Refreshable";
+import { Refreshable } from "@/components/Refreshable";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { percent } from "@/i18n/format";
 import { sourceShort, sourceTitle } from "@/i18n/label";
@@ -125,8 +125,6 @@ export function MarkingTable({
   onAnswered?: () => void;
   className?: string;
 }) {
-  const { t } = useTranslation("marking");
-  const { t: common } = useTranslation();
   const [answered, setAnswered] = useState(false);
   const tab = answered ? "answered" : "open";
   const [kept, setOrder] = usePref<MarkingOrder>(`marking.order.${tab}`, "SCORE");
@@ -138,7 +136,70 @@ export function MarkingTable({
     queryFn: async () => unwrap(await api.GET("/api/marking/works", { params: { query: { facet, value, answered, order, offset: 0, limit: count } } })),
   });
   // The rows shown stay while more of them are read
-  const list = useRefreshable("marking", { ...listOf(limit), placeholderData: keepPreviousData });
+  return (
+    <Refreshable id="marking" read={{ ...listOf(limit), placeholderData: keepPreviousData }}>
+      {(list, controls) => (
+        <MarkingList
+          facet={facet}
+          value={value}
+          onAnswered={onAnswered}
+          className={className}
+          list={list}
+          controls={controls}
+          answered={answered}
+          onTabChange={(a) => {
+            setAnswered(a);
+            setLimit(PAGE);
+          }}
+          order={order}
+          onOrder={(o) => {
+            setOrder(o);
+            setLimit(PAGE);
+          }}
+          more={async () => {
+            // Read by its own press: busy while it is, the list shown once it is there
+            await queryClient.fetchQuery(listOf(limit + PAGE));
+            setLimit(limit + PAGE);
+          }}
+        />
+      )}
+    </Refreshable>
+  );
+}
+
+/**
+ * The table as read: its tabs, its count, its order and the controls of reading it again in its bar, its rows, a page
+ * more on asking.
+ */
+function MarkingList({
+  facet,
+  value,
+  onAnswered,
+  className,
+  list,
+  controls,
+  answered,
+  onTabChange,
+  order,
+  onOrder,
+  more,
+}: {
+  facet: string;
+  value: string;
+  onAnswered?: () => void;
+  className?: string;
+  list: UseQueryResult<MarkedWorks>;
+  controls: ReactNode;
+  answered: boolean;
+  onTabChange: (answered: boolean) => void;
+  order: MarkingOrder;
+  onOrder: (order: MarkingOrder) => void;
+  more: () => Promise<void>;
+}) {
+  const { t } = useTranslation("marking");
+  const { t: common } = useTranslation();
+  const tab = answered ? "answered" : "open";
+  const queryClient = useQueryClient();
   const data = list.data;
   const calm = useCalmUpdates(data?.works, rowOf, sameRow);
   const shown = calm.shown ?? [];
@@ -175,10 +236,7 @@ export function MarkingTable({
       <div className="flex flex-wrap items-center gap-2">
         <Tabs
           value={tab}
-          onValueChange={(v) => {
-            setAnswered(v === "answered");
-            setLimit(PAGE);
-          }}
+          onValueChange={(v) => onTabChange(v === "answered")}
         >
           <TabsList>
             <TabsTrigger value="open">{t("MarkingTable.open")}</TabsTrigger>
@@ -191,10 +249,7 @@ export function MarkingTable({
           {t("MarkingTable.order")}
           <select
             value={order}
-            onChange={(e) => {
-              setOrder(e.target.value as MarkingOrder);
-              setLimit(PAGE);
-            }}
+            onChange={(e) => onOrder(e.target.value as MarkingOrder)}
             className="h-8 rounded-md border border-input bg-transparent px-1.5 text-sm text-foreground outline-none focus-visible:border-ring dark:bg-input/30"
           >
             {ORDERS.map((o) => (
@@ -204,7 +259,7 @@ export function MarkingTable({
             ))}
           </select>
         </label>
-        <RefreshControls id="marking" reads={[markingKey(facet, value)]} />
+        <span className="ml-auto">{controls}</span>
       </div>
       {list.isLoading && <p className="text-sm text-muted-foreground">{t("MarkingTable.loading")}</p>}
       {list.isError && <p className="text-sm text-destructive">{t("MarkingTable.failed", { error: list.error.message })}</p>}
@@ -231,11 +286,7 @@ export function MarkingTable({
           size="sm"
           className="self-start"
           disabled={calm.locked}
-          onClick={async () => {
-            // Read by its own press: busy while it is, the list shown once it is there
-            await queryClient.fetchQuery(listOf(limit + PAGE));
-            setLimit(limit + PAGE);
-          }}
+          onClick={more}
         >
           {t("MarkingTable.more", { count: Math.min(PAGE, data.total - shown.length) })}
         </AsyncButton>

@@ -31,17 +31,19 @@ export function ModelsScreen({ type }: { type: ContentTypeInfo }) {
         id="models"
         read={modelsReading(type.id)}
         also={[["model", type.id]]}
-        heading={(controls) => (
-          <header className="flex flex-col gap-1">
-            <h1 className="flex items-center gap-2 text-xl font-semibold">
-              <BrainCircuitIcon className="size-5" /> {t("ModelsScreen.title", { type: typeTitle(type.id).toLowerCase() })}
-              {controls}
-            </h1>
-            <p className="text-sm text-muted-foreground">{t("ModelsScreen.description")}</p>
-          </header>
-        )}
       >
-        {(models) => <Models type={type} models={models} />}
+        {(models, controls) => (
+          <>
+            <header className="flex flex-col gap-1">
+              <h1 className="flex items-center gap-2 text-xl font-semibold">
+                <BrainCircuitIcon className="size-5" /> {t("ModelsScreen.title", { type: typeTitle(type.id).toLowerCase() })}
+                <span className="ml-auto">{controls}</span>
+              </h1>
+              <p className="text-sm text-muted-foreground">{t("ModelsScreen.description")}</p>
+            </header>
+            <Models type={type} models={models} />
+          </>
+        )}
       </Refreshable>
     </main>
   );

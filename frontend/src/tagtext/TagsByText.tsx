@@ -1,9 +1,10 @@
+import type { UseQueryResult } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { BanIcon, CheckIcon, FileTextIcon, Loader2Icon, MinusIcon, Trash2Icon, XIcon } from "lucide-react";
 import { useTranslation } from "react-i18next";
-import { api, unwrap, type ItemRef, type TagByText, type TagByTextVerdict } from "@/api/client";
+import { api, unwrap, type ItemRef, type TagByText, type TagByTextVerdict, type TagsByText as TagsByTextData } from "@/api/client";
 import { AsyncButton } from "@/components/AsyncButton";
-import { RefreshControls, useRefreshable } from "@/components/Refreshable";
+import { type Reading, Refreshable } from "@/components/Refreshable";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import type { Corrections } from "@/correction/useCorrections";
@@ -57,21 +58,36 @@ export function TagsByText({
       </Button>
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent className="flex max-h-[90vh] max-w-4xl flex-col overflow-hidden">
-          <DialogHeader>
-            <DialogTitle className="flex items-center gap-2">
-              {t("TagsByText.title")}
-              {locked && <Loader2Icon className="size-4 animate-spin text-muted-foreground" />}
-              {/* Beside the closing cross */}
-              <RefreshControls id="tagtext" reads={[tagsByTextKey(item)]} className="mr-8" />
-            </DialogTitle>
-            <DialogDescription>{t("TagsByText.toggleHint")}</DialogDescription>
-          </DialogHeader>
-          {open && <TagsByTextList item={item} facet={facet} corrections={corrections} onLocked={setLocked} />}
+          {/* Read while the window is open, and while the tags are being computed */}
+          {open && (
+            <Refreshable id="tagtext" read={tagsByTextOf(item)} pending={(data) => !!data?.pending}>
+              {(list, controls) => (
+                <>
+                  <DialogHeader>
+                    <DialogTitle className="flex items-center gap-2">
+                      {t("TagsByText.title")}
+                      {locked && <Loader2Icon className="size-4 animate-spin text-muted-foreground" />}
+                      {/* Beside the closing cross */}
+                      <span className="mr-8 ml-auto">{controls}</span>
+                    </DialogTitle>
+                    <DialogDescription>{t("TagsByText.toggleHint")}</DialogDescription>
+                  </DialogHeader>
+                  <TagsByTextList list={list} facet={facet} corrections={corrections} onLocked={setLocked} />
+                </>
+              )}
+            </Refreshable>
+          )}
         </DialogContent>
       </Dialog>
     </div>
   );
 }
+
+/** The reading of the tags by the text of [item]. */
+const tagsByTextOf = (item: ItemRef): Reading<TagsByTextData> => ({
+  queryKey: tagsByTextKey(item),
+  queryFn: async () => unwrap(await api.GET("/api/items/{source}/{item}/tags/by-text", { params: { path: { source: item.source, item: item.item } } })),
+});
 
 /**
  * The list of the window, read while it is open — as often as chosen, an answer reading nothing —
@@ -79,27 +95,18 @@ export function TagsByText({
  * meanwhile; a row answered on fades and the rows after it move up into its place.
  */
 function TagsByTextList({
-  item,
+  list,
   facet,
   corrections,
   onLocked,
 }: {
-  item: ItemRef;
+  list: UseQueryResult<TagsByTextData>;
   facet: string;
   corrections: Corrections;
   /** Told whether the rows are moving, the list locked. */
   onLocked: (locked: boolean) => void;
 }) {
   const { t } = useTranslation("tagtext");
-  const list = useRefreshable(
-    "tagtext",
-    {
-      queryKey: tagsByTextKey(item),
-      queryFn: async () =>
-        unwrap(await api.GET("/api/items/{source}/{item}/tags/by-text", { params: { path: { source: item.source, item: item.item } } })),
-    },
-    (data) => !!data?.pending,
-  );
   const data = list.data;
   const calm = useCalmUpdates(data?.tags, rowOf, sameRow);
   const shown = calm.shown ?? [];
