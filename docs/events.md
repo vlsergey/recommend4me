@@ -219,6 +219,7 @@ flowchart LR
     e_SiteFandomBindingChangeEvent --> e_FandomRelationChangeEvent
     e_SiteFandomBindingChangeEvent --> e_UniverseChangeEvent
     e_SiteFandomBindingChangeEvent --> e_WorkChangeEvent
+    e_SiteFandomBindingChangeEvent --> w_nameFandoms
     e_SiteFandomBindingChangeEvent --> w_renameFandoms
     e_SiteFandomParentChangeEvent --> e_FandomRelationChangeEvent
     e_SiteFandomParentChangeEvent --> e_UniverseChangeEvent
@@ -266,6 +267,7 @@ flowchart LR
     e_SiteStoreOpenEvent --> w_dropOtherEncoderVectors
     e_SiteStoreOpenEvent --> w_encodeFandomNames
     e_SiteStoreOpenEvent --> w_encodeSiteItemChapters
+    e_SiteTagBindingChangeEvent --> w_encodeTagNames
     e_SiteTagBindingChangeEvent --> w_relateTagsBySites
     e_SiteTagParentChangeEvent --> w_relateTagsBySites
     e_SiteTagSynonymChangeEvent --> w_encodeFandomNames
@@ -295,9 +297,7 @@ flowchart LR
     e_UniverseChangeEvent --> w_nameFandoms
     e_UniverseChangeEvent --> w_writeListIndex
     e_WorkCastNameFillEvent --> w_fillWorkFields
-    e_WorkChangeEvent --> w_encodeTagNames
     e_WorkChangeEvent --> w_fitFieldModels
-    e_WorkChangeEvent --> w_nameFandoms
     e_WorkChangeEvent --> w_nameTags
     e_WorkChangeEvent --> w_writeListIndex
     e_WorkDocumentWriteEvent --> w_encodeSiteItemCasts

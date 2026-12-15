@@ -1,6 +1,5 @@
 package io.github.vlsergey.recommend4me.universe
 
-import io.github.vlsergey.recommend4me.item.WorkChangeEvent
 import io.github.vlsergey.recommend4me.source.Stores
 import io.github.vlsergey.recommend4me.task.KeyedKind
 import io.github.vlsergey.recommend4me.task.Task
@@ -28,7 +27,12 @@ class FandomShownNames(private val stores: Stores, private val tasks: Tasks) {
         tasks.resumption.resumes(WORK.kind) { _, reason -> plan(reason) }
     }
 
-    @EventListener(WorkChangeEvent::class) fun itemsChanged() = plan("items")
+    /**
+     * Works came with sites' fandoms not bound yet, bound now ([FandomNormalization]): new universes among them, or
+     * universes whose names are worked out again. A work changed or removed otherwise binds no fandom (owner,
+     * 2026-12-15).
+     */
+    @EventListener(SiteFandomBindingChangeEvent::class) fun fandomsBound() = plan("items")
 
     @EventListener(UniverseChangeEvent::class) fun universesChanged() = plan("universes")
 

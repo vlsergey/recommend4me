@@ -65,13 +65,13 @@
     "fitGradeModels": ["predictWorks"],
     "fitPieceProjection": ["encodeSiteItemChapters", "encodeSiteItemTexts", "encodeTagNames"],
     "fitSearchWeights": ["fitFullTextCentre"],
-    "keepOutWorks": ["encodeTagNames", "eraseDifferentInSeries", "fitFieldModels", "fitGradeModels", "makeGroupManners", "nameFandoms", "nameTags", "removeSiteItemTexts", "removeSiteItems", "writeListIndex"],
+    "keepOutWorks": ["eraseDifferentInSeries", "fitFieldModels", "fitGradeModels", "makeGroupManners", "nameTags", "removeSiteItemTexts", "removeSiteItems", "writeListIndex"],
     "makeGroupManners": ["fitGradeModels", "measureWorkSizes"],
     "makeSiteItemSetVectors": ["fillWorkFields", "fitGradeModels", "fitSetDirections", "predictWorks"],
     "makeWorkManners": ["fitGradeModels", "makeLanguageTops", "measureWorkSizes", "predictWorks"],
     "nameTags": ["countTags"],
-    "relateTagsBySites": ["encodeTagNames", "fitFieldModels", "fitGradeModels", "measureWorkSizes", "nameFandoms", "nameTags", "writeListIndex"],
-    "removeSiteItems": ["encodeTagNames", "eraseDifferentInSeries", "fitFieldModels", "fitGradeModels", "makeGroupManners", "nameFandoms", "nameTags", "removeSiteItemTexts", "writeListIndex"],
+    "relateTagsBySites": ["encodeTagNames", "fitFieldModels", "fitGradeModels", "measureWorkSizes", "nameTags", "writeListIndex"],
+    "removeSiteItems": ["eraseDifferentInSeries", "fitFieldModels", "fitGradeModels", "makeGroupManners", "nameTags", "removeSiteItemTexts", "writeListIndex"],
     "searchFieldModelAnew": ["fillWorkFields", "fitFieldModels"],
     "writeListIndex": ["encodeSiteItemCasts", "encodeSiteItemTexts", "fillWorkFields", "fitFullTextCentre", "indexWorkTexts", "makeSiteItemSetVectors", "makeWorkManners", "predictWorks"]
   }

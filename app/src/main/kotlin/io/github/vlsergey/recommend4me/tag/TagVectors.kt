@@ -2,7 +2,6 @@ package io.github.vlsergey.recommend4me.tag
 
 import io.github.vlsergey.recommend4me.encoder.TextEncoder
 import io.github.vlsergey.recommend4me.item.SiteTagSynonymChangeEvent
-import io.github.vlsergey.recommend4me.item.WorkChangeEvent
 import io.github.vlsergey.recommend4me.piece.PieceProjectionFitEvent
 import io.github.vlsergey.recommend4me.piece.PieceProjections
 import io.github.vlsergey.recommend4me.plugin.Plugins
@@ -30,9 +29,9 @@ private val log = LoggerFactory.getLogger(TagVectors::class.java)
  * ([TagVectorRepository.piecesModel]): what the tags by a work's text find the place of a tag in its chapters by — a
  * projection learnt anew ([PieceProjectionFitEvent]), every tag's pieces made again by it.
  *
- * Made after any change of the tags — the user's word on them, the sites' tags bound as works come — once the changes
- * have paused, and five minutes after the start. The screen of the tags reads the vectors kept; a tag without one yet
- * is alike nothing for a while.
+ * Made after any change of the tags — the user's word on them, the sites' tags bound anew as works come — once the
+ * changes have paused, and five minutes after the start. The screen of the tags reads the vectors kept; a tag without
+ * one yet is alike nothing for a while.
  */
 @Component
 class TagVectors(
@@ -50,8 +49,12 @@ class TagVectors(
 
     @EventListener(TagChangeEvent::class) fun tagsChanged() = schedule(QUIET_SECONDS, "tags")
 
-    /** Works came or changed: their sites' tags bound to tags ([TagNormalization]), maybe new ones. */
-    @EventListener(WorkChangeEvent::class) fun itemsChanged() = schedule(QUIET_SECONDS, "items")
+    /**
+     * Works came with sites' tags not bound yet, bound now ([TagNormalization]): new tags among them, or a name more of
+     * a tag. A work changed or removed otherwise makes no tag nor name (owner, 2026-12-15: "why does a removal of works
+     * touch the vectors of the tags?").
+     */
+    @EventListener(SiteTagBindingChangeEvent::class) fun tagsBound() = schedule(QUIET_SECONDS, "items")
 
     /**
      * A site named the synonyms of its tags: bound to their tags at once ([TagNormalization]), each a name more of its
