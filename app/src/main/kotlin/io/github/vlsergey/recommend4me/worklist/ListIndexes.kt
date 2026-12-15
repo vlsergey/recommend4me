@@ -60,7 +60,6 @@ class ListIndexes(
         val RENAMES =
             mapOf(
                     "VECTORS" to WorkStage.TEXT_FIELD_ENCODING,
-                    "WINDOWS" to WorkStage.CHAPTER_WINDOW_ENCODING,
                     "CAST" to WorkStage.CAST_NAME_ENCODING,
                     "SETS" to WorkStage.SET_VECTOR_MAKING,
                     "FIELDS" to WorkStage.WORK_FIELD_FILLING,
@@ -82,7 +81,6 @@ class ListIndexes(
                         "MEMBERS" to WorkDatum.WORK_ITEMS,
                         "GROUPS" to WorkDatum.WORK_AUTHORS_AND_SERIES,
                         "VECTORS" to WorkDatum.TEXT_FIELD_VECTORS,
-                        "WINDOWS" to WorkDatum.CHAPTER_WINDOW_VECTORS,
                         "CAST" to WorkDatum.CAST_NAME_VECTORS,
                         "SETS" to WorkDatum.SET_VECTORS,
                         "FIELDS" to WorkDatum.MODEL_FIELD_VALUES,

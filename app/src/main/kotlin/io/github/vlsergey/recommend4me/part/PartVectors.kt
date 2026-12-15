@@ -1,219 +1,214 @@
 package io.github.vlsergey.recommend4me.part
 
-import io.github.vlsergey.recommend4me.api.model.WorkScope
+import io.github.vlsergey.recommend4me.api.model.TaskPriority
+import io.github.vlsergey.recommend4me.encoder.TextEncoder
 import io.github.vlsergey.recommend4me.fulltext.FullTextCentreFitEvent
 import io.github.vlsergey.recommend4me.fulltext.FullTextCentres
-import io.github.vlsergey.recommend4me.item.ItemKey
 import io.github.vlsergey.recommend4me.piece.PieceProjectionFitEvent
 import io.github.vlsergey.recommend4me.piece.PieceProjections
 import io.github.vlsergey.recommend4me.plugin.Plugins
 import io.github.vlsergey.recommend4me.progress.LoggedProgress
+import io.github.vlsergey.recommend4me.source.SiteStoreOpenEvent
+import io.github.vlsergey.recommend4me.source.SourceStore
 import io.github.vlsergey.recommend4me.source.Stores
-import io.github.vlsergey.recommend4me.source.TypeStore
 import io.github.vlsergey.recommend4me.source.TypeStoreOpenEvent
 import io.github.vlsergey.recommend4me.task.KeyedKind
 import io.github.vlsergey.recommend4me.task.Task
 import io.github.vlsergey.recommend4me.task.Tasks
 import io.github.vlsergey.recommend4me.worklist.ListIndex
 import io.github.vlsergey.recommend4me.worklist.ListIndexes
-import io.github.vlsergey.recommend4me.worklist.NextWorks
-import io.github.vlsergey.recommend4me.worklist.StagePortions
-import io.github.vlsergey.recommend4me.worklist.StageWork
-import io.github.vlsergey.recommend4me.worklist.WorkDocumentWriteEvent
-import io.github.vlsergey.recommend4me.worklist.WorkStage
+import java.time.Instant
 import org.slf4j.LoggerFactory
-import org.springframework.context.ApplicationEventPublisher
 import org.springframework.context.event.EventListener
 import org.springframework.stereotype.Service
 
 private val log = LoggerFactory.getLogger(PartVectors::class.java)
 
-/** The vectors of the windows of the chapters of these items of a source were written. */
-data class SiteItemChapterVectorChangeEvent(val source: String, val ids: List<Long>)
-
 /**
- * THE VECTORS OF THE CHAPTERS OF THE WORKS — A TASK OVER THE WORKS (owner, 2026-11-19: "why is this not split into the
- * rated and the rest? let us split"): the text of every part of every work read, encoded window by window: a vector for
- * every few hundred words, so a chapter is a set of vectors and one scene unlike the rest is not averaged away — what
- * the search by meaning finds a passage by, and the tags by the work's own text too. A part read again with another
- * text is encoded again. The works are taken as every stage takes them, by the dates of their chapters since it did
- * them ([WorkStage.CHAPTER_WINDOW_ENCODING]), every work of an encoder not told before; their parts read by their keys;
- * a task of the marked and rated works of a type, and one of the others after every other task, a [PORTION_WORKS] of
- * them a turn ([turn]) — the highest expected first, from where the last turn left.
+ * THE VECTORS OF THE CHAPTERS — A TASK OVER THE CHAPTERS OF A SOURCE (owner, 2026-12-15: "move the work of the
+ * vectorization of the chapters from the works to the chapters"; "the marked and the unmarked no longer told apart, the
+ * rule as of the other works: chosen by the times, ordered by the times"): the text of every part encoded window by
+ * window — a vector for every few hundred words, so a chapter is a set of vectors and one scene unlike the rest is not
+ * averaged away —, what the search by meaning finds a passage by, and the tags by the work's own text too. A part is
+ * due when its text changed after its vectors were written ([PartVectorRepository.due]: the one waiting longest first),
+ * or when they were written before the date the encoding of now is required after — another encoder, another projection
+ * of the pieces, another centre of the full-text vectors ([madeBy]); a [PORTION] of them a turn, planned again while
+ * more are due, after every other work of the queue. Written, a part is dated encoded as its text was read.
  */
 @Service
 class PartVectors(
     private val stores: Stores,
     private val plugins: Plugins,
-    private val events: ApplicationEventPublisher,
     private val tasks: Tasks,
     private val lists: ListIndexes,
-    private val portions: StagePortions,
     private val projections: PieceProjections,
     private val centres: FullTextCentres,
-) : StageWork {
-    override val stage
-        get() = STAGE
-
-    override val kind
-        get() = KeyedKind.ENCODE_SITE_ITEM_CHAPTERS
-
+) {
     @Volatile private var busy = false
 
     fun running(): Boolean = busy
 
-    /** The documents of works written anew, of their chapters changed: their parts encoded. */
-    @EventListener
-    fun documentsWritten(event: WorkDocumentWriteEvent) {
-        if (STAGE in event.stages)
-            WorkScope.entries.forEach {
-                plan(event.type, it, "parts")
-            }
-    }
+    /** The texts of the chapters of items written: their parts encoded. */
+    @EventListener fun chaptersWritten(event: SiteItemChapterChangeEvent) = plan(event.source, "parts")
 
-    // What the last run of the application left undone of it: planned again by the queue at its start, from where it
-    // was to go on — one of no type, of every type
+    // What the last run of the application left undone of it: planned again by the queue at its start — one of no
+    // source, of every source of its type, or of every source
     init {
         tasks.resumption.resumes(KeyedKind.ENCODE_SITE_ITEM_CHAPTERS) { left, reason ->
-            val scopes = left.work.works?.let(::listOf) ?: WorkScope.entries
-            val types = left.work.type?.let(::listOf) ?: stores.types.map { it.id }
-            types.forEach { type -> scopes.forEach { plan(type, it, reason) } }
+            val sources =
+                left.work.source?.let(::listOf)
+                    ?: (left.work.type?.let(stores::type)?.let(::listOf) ?: stores.types).flatMap { type ->
+                        type.sources.map { it.id }
+                    }
+            sources.forEach { plan(it, reason) }
         }
     }
 
+    /** A site opened with parts waiting to be encoded since their texts changed: planned — what the data say. */
+    @EventListener
+    fun siteOpened(event: SiteStoreOpenEvent) {
+        if (stores.source(event.source)?.parts?.windows?.anyWaiting() == true) plan(event.source, "start")
+    }
+
     /**
-     * Of a type opened whose chapters were encoded by another encoder than the one of now — or never told by which —,
-     * every work's chapters encoded again: what the data say, nothing for the start itself.
+     * Of a type opened whose chapters were encoded by another encoding than the one of now — or never told by which —,
+     * every chapter of it due again: what the data say, nothing for the start itself.
      */
     @EventListener
     fun opened(event: TypeStoreOpenEvent) {
         val encoder = plugins.textEncoder() ?: return
         val type = stores.type(event.type) ?: return
-        if (!madeBy(lists.of(type.id), Encoding(encoder, projections.of(type), centres.of(type))))
-            WorkScope.entries.forEach { plan(type.id, it, "encoder") }
+        val encoding = Encoding(encoder, projections.of(type), centres.of(type))
+        if (!madeBy(lists.of(type.id), encoding)) planAll(type.id)
     }
 
     /** The projection of the pieces of a type learnt anew: every chapter of it to be read again for its pieces. */
-    @EventListener
-    fun projectionFitted(event: PieceProjectionFitEvent) = WorkScope.entries.forEach { plan(event.type, it, "encoder") }
+    @EventListener fun projectionFitted(event: PieceProjectionFitEvent) = planAll(event.type)
 
     /**
      * The centre of the windows of a type learnt anew: every chapter of it to be read again for its full-text vectors.
      */
-    @EventListener
-    fun centreFitted(event: FullTextCentreFitEvent) = WorkScope.entries.forEach { plan(event.type, it, "encoder") }
+    @EventListener fun centreFitted(event: FullTextCentreFitEvent) = planAll(event.type)
+
+    /** Every source of the type [typeId] planned, of a new encoding. */
+    private fun planAll(typeId: String) = stores.type(typeId)?.sources?.forEach { plan(it.id, "encoder") }
 
     /**
-     * The chapters of the [type] by the [encoder]: of an encoder other than the one they were made by last — never
-     * told, or told before another —, told so, and the stage to be done of every work again: the chapters of every work
-     * are read by its key as its turn comes, those encoded already passed over.
+     * Since when the windows of the chapters of the type [typeId] are of the [encoder] of now: what the tags by a
+     * work's text hold the windows it has against.
      */
-    private fun madeBy(type: TypeStore, encoder: Encoding) {
-        val index = lists.of(type.id)
-        if (madeBy(index, encoder)) return
-        val now = System.currentTimeMillis()
-        index.stages.changed(WINDOWS_SINCE, now)
-        index.stages.changed(windowsBy(encoder), now)
-        portions.require(STAGE, type.id, type.sources.map { it.id })
-    }
+    fun windowsSince(typeId: String, encoder: TextEncoder): Instant = windowsSince(lists.of(typeId), encoder.windowsId)
 
-    /** The chapters of the works of the [scope] of the [typeId] planned, for the [reason]. */
-    override fun plan(typeId: String, scope: WorkScope, reason: String) =
+    /** The chapters of the [source] planned, for the [reason]: after every other work of the queue. */
+    private fun plan(source: String, reason: String) =
         tasks.plan(
-            Task(KeyedKind.ENCODE_SITE_ITEM_CHAPTERS, type = typeId, works = scope),
+            Task(KeyedKind.ENCODE_SITE_ITEM_CHAPTERS, source = source),
             null,
             reason,
-            priority = NextWorks.priority(scope),
+            priority = TaskPriority.OTHER_WORKS,
         ) {
-            if (turn(typeId, scope)) tasks.again(if (tasks.outranked) "yielded" else "sweep")
+            if (turn(source)) tasks.again(if (tasks.outranked) "yielded" else "sweep")
         }
 
     /**
-     * ONE TURN: of the works of the [scope] of the [typeId] whose parts wait to be encoded, the next [PORTION_WORKS]
-     * encoded; whether more is left. Stopped between its batches for a work the user asked for ([Tasks.outranked]),
-     * none of its works marked done: the next turn takes them again, the windows it encoded wait no more and are passed
-     * over. /
+     * ONE TURN: of the parts of the [source] due, the next [PORTION] encoded; whether more is left. Stopped between its
+     * batches for a work the user asked for ([Tasks.outranked]): the parts it did not reach are due still, and the next
+     * turn takes them.
      */
-    private fun turn(typeId: String, scope: WorkScope): Boolean {
-        val type = stores.type(typeId)
+    private fun turn(source: String): Boolean {
+        val s = stores.source(source)
+        val type = s?.let { stores.type(it.type) }
         val textEncoder = plugins.textEncoder()
-        if (type == null || textEncoder == null) return false
-        val encoder = Encoding(textEncoder, projections.of(type), centres.of(type))
-        madeBy(type, encoder)
-        // The works of the chapters changed past the stage's mark, the parts of each read by its key: no work's parts
-        // are read to find what waits (owner, 2026-11-25: every turn of 50 works read the 4.6 million parts of ficbook)
-        val taken = portions.next(STAGE, typeId, type.sources.map { it.id }, scope, PORTION_WORKS)
-        var gaveWay = false
-        if (taken.works.isNotEmpty()) {
-            val encoded = HashSet<ItemKey>()
-            gaveWay = encodeAll(taken.works.groupBy({ it.key.source }, { it.key.id }), encoder, encoded)
-            // The works whose windows were encoded dated so: what the sets and the search read of them changed
-            if (!gaveWay) portions.done(STAGE, typeId, taken, taken.keys)
-            portions.made(STAGE, typeId, encoded, taken.at)
-            lists.of(typeId).commit()
-        }
-        return gaveWay || taken.more
+        if (s == null || type == null || textEncoder == null) return false
+        val encoding = Encoding(textEncoder, projections.of(type), centres.of(type))
+        val due = s.parts.windows.due(PORTION, encodingOf(lists.of(type.id), encoding))
+        // Of what it is to be already: dated so, nothing made
+        s.parts.windows.encoded(due.filter { !it.waits }.map { Triple(it.itemId, it.partId, it.hash) }, Instant.now())
+        return due.isNotEmpty() && (encodeAll(s, due.filter { it.waits }, encoding) || due.size >= PORTION)
     }
 
     /**
-     * Every part of the [works] waiting encoded, a batch after another, the works of windows kept in [encoded]; whether
-     * it gave way to a work the user asked for ([Tasks.outranked]) before the end — stopped between its batches as the
-     * application stops too.
+     * Every part of the [waiting] of the [s] encoded, a batch after another; whether it gave way to a work the user
+     * asked for ([Tasks.outranked]) before the end — stopped between its batches as the application stops too.
      */
-    private fun encodeAll(
-        works: Map<String, List<Long>>,
-        encoder: Encoding,
-        encoded: MutableSet<ItemKey>,
-    ): Boolean {
+    private fun encodeAll(s: SourceStore, waiting: List<PartWaiting>, encoder: Encoding): Boolean {
         var gaveWay = false
-        val encoding = ChapterEncoding(encoder, events)
+        val encoding = ChapterEncoding(encoder)
         try {
-            val batches = works.flatMap { (source, ids) ->
-                stores.source(source)?.let { encoding.batchesOf(it, ids) }.orEmpty()
-            }
-            val progress =
-                LoggedProgress(
-                    log,
-                    "the batches of chapters of ${works.values.sumOf { it.size }} works encoded",
-                    batches.size.toLong(),
-                )
+            val batches = encoding.batchesOf(s, waiting)
+            val progress = LoggedProgress(log, "the batches of chapters of ${s.id} encoded", batches.size.toLong())
             val each = batches.iterator()
             while (!tasks.stopping && !gaveWay && each.hasNext()) {
                 busy = true
-                encoding.encode(each.next(), encoded)
+                encoding.encode(each.next())
                 progress.advance()
                 gaveWay = tasks.outranked
             }
             progress.endedIfLong()
-            log.info("the chapters of {} works encoded, in ms: {}", works.values.sumOf { it.size }, encoding.told())
+            log.info("{}: the chapters encoded, in ms: {}", s.id, encoding.told())
         } finally {
             busy = false
         }
         return gaveWay
     }
 
-    companion object {
+    private companion object {
         /**
-         * The works whose parts a turn encodes: a work is tens of chapters, and a turn of a thousand would hold the
-         * queue for hours — minutes, not days (user, 2026-11-17).
+         * The parts a turn encodes: a turn of seconds, the queue held minutes at most (user, 2026-11-17), a part of a
+         * work being a few thousand words.
          */
-        private const val PORTION_WORKS = 50
-
-        /** The stage of the tasks over the works it is. */
-        private val STAGE = WorkStage.CHAPTER_WINDOW_ENCODING
+        const val PORTION = 200
     }
+}
+
+/**
+ * What the chapters of the [index] are encoded by now, by the [encoding]: told it, of one other than told before — the
+ * chapters encoded before due again.
+ */
+private fun encodingOf(index: ListIndex, encoding: Encoding): PartEncoding {
+    if (!madeBy(index, encoding)) {
+        val now = System.currentTimeMillis()
+        index.stages.changed(WINDOWS_SINCE, now)
+        index.stages.changed(windowsBy(encoding), now)
+        index.commit()
+    }
+    return PartEncoding(
+        windowsSince(index, encoding.encoder.windowsId),
+        encoding.pieces?.projection?.key,
+        encoding.centre?.key,
+        Instant.ofEpochMilli(index.stages.since(WINDOWS_SINCE) ?: 0L),
+    )
 }
 
 /** Whether the chapters of the [index] are encoded by the [encoder] of now since it was last told to make them. */
 private fun madeBy(index: ListIndex, encoder: Encoding): Boolean =
     index.stages.since(windowsBy(encoder)).let { it != null && it == index.stages.since(WINDOWS_SINCE) }
 
-/** What the index of the list tells of since when the chapters are to be encoded by the encoder of now. */
+/** What the index of the list tells of since when every chapter is to be encoded by the encoding of now. */
 private const val WINDOWS_SINCE = "windows"
+
+/** What the index of the list tells of since when the chapters were encoded by an encoding: the key of it after. */
+private const val WINDOWS_BY = "windowsBy:"
 
 /**
  * What the index of the list tells of since when the chapters were encoded by the [encoder], when last told: its
  * windows, the projection of its pieces and the centre of its full-text vectors — a new one of any of them makes every
  * chapter again.
  */
-private fun windowsBy(encoder: Encoding) = "windowsBy:${encoder.key}"
+private fun windowsBy(encoder: Encoding) = WINDOWS_BY + encoder.key
+
+/**
+ * Since when the windows of the chapters of the [index] are by the encoder of the windows [id]: the earliest of the
+ * encodings told of it ([windowsBy]) after the last told of another — a part encoded before was encoded by another; of
+ * none told, now.
+ */
+private fun windowsSince(index: ListIndex, id: String): Instant {
+    val told = index.stages.sinceOf(WINDOWS_BY)
+    val own = { key: String ->
+        val encoding = key.removePrefix(WINDOWS_BY)
+        encoding == id || encoding.startsWith("$id|pieces:") || encoding.startsWith("$id|fullText:")
+    }
+    val other = told.filterKeys { !own(it) }.values.maxOrNull() ?: 0L
+    val since = told.filter { (key, at) -> own(key) && at > other }.values.minOrNull()
+    return Instant.ofEpochMilli(since ?: System.currentTimeMillis())
+}

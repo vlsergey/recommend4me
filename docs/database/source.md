@@ -19,7 +19,7 @@
 | `item_picture_vector` | the cover's vector and the mean direction of the screenshots |
 | `series` | a series of the site — a cycle of works — as its own page, or a list of an author's series, said it last: its page, title, description, status and dates |
 | `series_place` | the number of a work in a series of the site, as the site tells it; that the work is of the series is its facet of the series |
-| `part` | a part of a work's text — a chapter: what it has, its text and its vectors kept outside the database, in the source's store of parts (`sources/<source>/parts/`, `PartStore`, RocksDB): the hash of its text (a part has a text when it is written), its characters and words counted as its text is written; of its windows' vectors — overlapping by half, what the models read of it, what the tags by the work's text are held against and what the full-text vectors the search finds a scene of a chapter by are made of — the encoder, the text's hash and how many (`windows`); of its pieces' codes — what the search finds the place of a line in it by — the key of the projection they were made by (`pieces`); of the full-text vectors of its windows — what the search finds it by meaning by — the key of the centre they were made by (`full_text`); when a whole table of contents of its site no longer named it (`taken_off_at`), its text kept but nothing of the work made of it |
+| `part` | a part of a work's text — a chapter: what it has, its text and its vectors kept outside the database, in the source's store of parts (`sources/<source>/parts/`, `PartStore`, RocksDB): the hash of its text (a part has a text when it is written), its characters and words counted as its text is written, and when its text last changed (`text_changed_at`); of its windows' vectors — overlapping by half, what the tags by the work's text are held against and what the full-text vectors the search finds a scene of a chapter by are made of — how many (`windows`); when its vectors were written of its text, as it was read for them (`encoded_at`, since V72), and, computed of these, since when it waits to be encoded — a text kept, on the site, encoded never or before it changed (`encoding_waits`) —, what the encoding of the chapters takes them by, the one waiting longest first, and by when they were encoded those encoded before the encoding of now was required; of its pieces' codes — what the search finds the place of a line in it by — the key of the projection they were made by (`pieces`); of the full-text vectors of its windows — what the search finds it by meaning by — the key of the centre they were made by (`full_text`); when a whole table of contents of its site no longer named it (`taken_off_at`), its text kept but nothing of the work made of it |
 | `set_vector` | a work's set — screenshots, reviews, windows of its text — as one vector of fixed length |
 | `captured_page` | a page kept, to be read again when it is unread: its address, its work, when it came and when its source read it — none of a page the source failed on, or one marked to be read again by a query as the source came to read its pages otherwise (owner, 2026-12-09: no versions of the way of reading) — its HTML outside the database, in the store of the parts (`CapturedHtml`, since V61) |
 | `wanted_page` | a request of the site the source wants the browser to make for it — what a tag means — asked once, done when the answer came |
@@ -121,8 +121,6 @@ erDiagram
         INTEGER position
         VARCHAR title "null"
         TIMESTAMPTZ published_at "null"
-        VARCHAR encoded_hash "null"
-        VARCHAR encoder "null"
         INTEGER chars "null"
         INTEGER words "null"
         VARCHAR content_hash "null"
@@ -130,6 +128,9 @@ erDiagram
         TIMESTAMPTZ taken_off_at "null"
         VARCHAR pieces "null"
         VARCHAR full_text "null"
+        TIMESTAMPTZ text_changed_at
+        TIMESTAMPTZ encoded_at "null"
+        TIMESTAMPTZ encoding_waits "null"
     }
     phrase_vector {
         BIGINT text_key PK

@@ -2,6 +2,7 @@ package io.github.vlsergey.recommend4me.piece
 
 import io.github.vlsergey.recommend4me.encoder.PieceEncoder
 import io.github.vlsergey.recommend4me.encoder.PieceProjection
+import io.github.vlsergey.recommend4me.part.SiteItemChapterChangeEvent
 import io.github.vlsergey.recommend4me.plugin.Plugins
 import io.github.vlsergey.recommend4me.source.Stores
 import io.github.vlsergey.recommend4me.source.TypeStore
@@ -10,8 +11,6 @@ import io.github.vlsergey.recommend4me.task.Task
 import io.github.vlsergey.recommend4me.task.Tasks
 import io.github.vlsergey.recommend4me.task.WholeKind
 import io.github.vlsergey.recommend4me.text.TextForm
-import io.github.vlsergey.recommend4me.worklist.WorkDocumentWriteEvent
-import io.github.vlsergey.recommend4me.worklist.WorkStage
 import java.time.Instant
 import kotlin.random.Random
 import org.slf4j.LoggerFactory
@@ -59,15 +58,14 @@ class PieceProjections(
     }
 
     /**
-     * The chapters of works of a type written, of a type with no projection: one learnt of its chapters — of a type of
+     * The chapters of a source's items written, of a type with no projection: one learnt of its chapters — of a type of
      * too few, nothing.
      */
     @EventListener
-    fun chaptersWritten(event: WorkDocumentWriteEvent) {
-        val type = stores.type(event.type)
+    fun chaptersWritten(event: SiteItemChapterChangeEvent) {
+        val type = stores.source(event.source)?.let { stores.type(it.type) }
         val encoder = encoder()
-        if (WorkStage.CHAPTER_WINDOW_ENCODING in event.stages && type != null && encoder != null)
-            if (type.pieceProjections.of(encoder.id) == null) plan(type.id, "parts")
+        if (type != null && encoder != null && type.pieceProjections.of(encoder.id) == null) plan(type.id, "parts")
     }
 
     private fun plan(typeId: String, reason: String) =

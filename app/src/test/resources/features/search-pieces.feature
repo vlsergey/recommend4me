@@ -1,10 +1,10 @@
 @ci
 Feature: The pieces of the texts and the search by meaning
   The centre of the windows and the projection of the pieces are learnt of the type's chapters; the chapters'
-  full-text vectors and pieces are made by the stage of the chapters as it is set at nought by them; a search finds
+  full-text vectors and pieces are made by the task of the chapters as either requires every chapter anew; a search finds
   the works by the full-text vectors and reads their pieces: the work whose chapter says the line's words together
   above the one that says them apart, the place of them found (docs/search.md). The type "pieces" and its site
-  "piecesite" are the scenario's own: the projection learnt sets every stage of every work of its type at nought.
+  "piecesite" are the scenario's own: the projection learnt requires every chapter of its type encoded anew.
 
   Scenario: The pieces of the chapters made by the projection learnt, the place of a line found by them, the centre learnt anew
     Given the site "piecesite" has 5 works "spc" of 12 chapters, the third of the first saying "маяки рифов бухта" together four times and of the second apart

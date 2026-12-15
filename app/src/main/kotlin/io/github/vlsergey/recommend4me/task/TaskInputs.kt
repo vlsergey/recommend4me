@@ -28,7 +28,7 @@ enum class TaskInput {
 
     /**
      * What lacks, chosen in the database by a condition of the rows themselves — the tags of no vector, the universes
-     * of no name shown — never every row read to find it.
+     * of no name shown, the chapters encoded before their texts changed — never every row read to find it.
      */
     MISSING,
 
@@ -79,7 +79,6 @@ class KeyedKind private constructor(what: TaskKind, input: TaskInput) : QueueKin
         private fun missing(what: TaskKind) = KeyedKind(what, TaskInput.MISSING).also(made::add)
 
         @JvmField val ENCODE_SITE_ITEM_TEXTS = stage(TaskKind.ENCODE_SITE_ITEM_TEXTS)
-        @JvmField val ENCODE_SITE_ITEM_CHAPTERS = stage(TaskKind.ENCODE_SITE_ITEM_CHAPTERS)
         @JvmField val ENCODE_SITE_ITEM_CASTS = stage(TaskKind.ENCODE_SITE_ITEM_CASTS)
         @JvmField val MAKE_SITE_ITEM_SET_VECTORS = stage(TaskKind.MAKE_SITE_ITEM_SET_VECTORS)
         @JvmField val FILL_WORK_FIELDS = stage(TaskKind.FILL_WORK_FIELDS)
@@ -101,6 +100,7 @@ class KeyedKind private constructor(what: TaskKind, input: TaskInput) : QueueKin
         @JvmField val NAME_FANDOMS = missing(TaskKind.NAME_FANDOMS)
         @JvmField val ENCODE_TAG_NAMES = missing(TaskKind.ENCODE_TAG_NAMES)
         @JvmField val DROP_OTHER_ENCODER_VECTORS = missing(TaskKind.DROP_OTHER_ENCODER_VECTORS)
+        @JvmField val ENCODE_SITE_ITEM_CHAPTERS = missing(TaskKind.ENCODE_SITE_ITEM_CHAPTERS)
 
         val every: List<KeyedKind>
             get() = made

@@ -11,6 +11,7 @@ import io.github.vlsergey.recommend4me.text.TextForm
 import io.github.vlsergey.recommend4me.vector.Vectors
 import java.net.URLEncoder
 import java.nio.charset.StandardCharsets
+import java.time.Instant
 
 /**
  * A tag offered by the text: its key, closeness, chance when the model is fitted, the place of the part quoted — its
@@ -30,12 +31,16 @@ class TextTag(
     val url: String,
 )
 
-/** What the pieces of a work and of the tags' names are read with: the text's encoder, the pieces', the projection. */
+/**
+ * What the pieces of a work and of the tags' names are read with: the text's encoder, the pieces', the projection; the
+ * windows of the chapters by the encoder those encoded since [windowsSince].
+ */
 internal class PieceReading(
     val encoder: TextEncoder,
     val pieces: PieceEncoder,
     val fitted: FittedPieces,
     val plugin: String,
+    val windowsSince: Instant,
 ) {
     /** What the pieces of the tags' names are kept by ([TagVectorRepository.piecesModel]). */
     val model: String
@@ -93,7 +98,7 @@ internal class TagPlaces(
      * to [windowsHeld].
      */
     fun found(vectors: Map<String, List<FloatArray>>, model: TagTextModel?, windowsHeld: (Int) -> Unit): List<TextTag> {
-        val windows = store.parts.workWindows.byPart(itemId, reading.encoder.windowsId)
+        val windows = store.parts.workWindows.byPart(itemId, reading.windowsSince)
         val passages = windows.flatMap { (part, own) -> own.mapIndexed { i, v -> Passage(part, i, v) } }
         windowsHeld(passages.size)
         if (passages.isEmpty() || vectors.isEmpty()) return emptyList()

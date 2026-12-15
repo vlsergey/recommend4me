@@ -64,7 +64,7 @@ class PartsOutOfDatabaseTest {
                 // The works kept by their numbers since (V37-V42); the store of the parts named so by the tool of
                 // that move, not run here
                 val w1 = db.dsl.fetchValue("SELECT internal_id FROM item WHERE site_id = 'w1'") as Long
-                assertEquals(2, repository.windows.windowCountsOf(listOf(w1), "enc")[w1])
+                assertEquals(2, repository.windows.windowCountsOf(listOf(w1))[w1])
                 // The columns and the tables of the texts and the vectors gone from the file
                 val tables = db.dsl.meta().tables.map { it.name.lowercase() }
                 assertEquals(false, "part_vector" in tables || "part_paragraph_vector" in tables)

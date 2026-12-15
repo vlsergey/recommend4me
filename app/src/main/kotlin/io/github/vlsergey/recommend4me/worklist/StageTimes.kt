@@ -13,6 +13,15 @@ class StageTimes internal constructor(kept: Map<String, String>) {
     /** The time of [what]; none when never told. */
     fun since(what: String): Long? = synchronized(times) { times[what]?.toLongOrNull() }
 
+    /** The times of the keys beginning with [prefix], by their keys; a key of no time left out. */
+    fun sinceOf(prefix: String): Map<String, Long> =
+        synchronized(times) {
+            times.entries
+                .filter { it.key.startsWith(prefix) }
+                .mapNotNull { (key, value) -> value.toLongOrNull()?.let { key to it } }
+                .toMap()
+        }
+
     /** The time of [what] is [at] ([since]), kept with the next commit of the index. */
     fun changed(what: String, at: Long) = synchronized(times) { times[what] = at.toString() }
 

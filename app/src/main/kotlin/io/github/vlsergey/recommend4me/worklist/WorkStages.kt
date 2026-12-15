@@ -47,8 +47,6 @@ enum class WorkDatum(val outer: Boolean) {
     WORK_AUTHORS_AND_SERIES(true),
     /** The vectors of the item's text fields. */
     TEXT_FIELD_VECTORS(false),
-    /** The vectors of the windows of its chapters. */
-    CHAPTER_WINDOW_VECTORS(false),
     /** The vectors of the names of its cast. */
     CAST_NAME_VECTORS(false),
     /** The vectors of its sets: its chapters', reviews', screenshots'. */
@@ -90,12 +88,6 @@ enum class WorkStage(
         emptyList(),
         WorkDatum.TEXT_FIELD_VECTORS,
         "texts",
-    ),
-    CHAPTER_WINDOW_ENCODING(
-        listOf(WorkDatum.ITEM_CHAPTER_TEXTS),
-        emptyList(),
-        WorkDatum.CHAPTER_WINDOW_VECTORS,
-        "parts",
     ),
     // The names of the cast: of its values, and of the line of its characters among its texts
     CAST_NAME_ENCODING(

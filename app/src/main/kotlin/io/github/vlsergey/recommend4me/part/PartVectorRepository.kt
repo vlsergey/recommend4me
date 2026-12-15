@@ -3,13 +3,19 @@ package io.github.vlsergey.recommend4me.part
 import io.github.vlsergey.recommend4me.database.oneOf
 import io.github.vlsergey.recommend4me.database.source.tables.references.PART
 import io.github.vlsergey.recommend4me.text.TextForm
+import java.time.Instant
 import org.jooq.DSLContext
+import org.jooq.Record
 import org.jooq.impl.DSL
 
 /** A part whose text is to be encoded: its text and the hash it will be kept with. */
 class PartToEncode(val itemId: Long, val partId: String, val content: String, val hash: String)
 
-/** A part of a work whose text waits to be encoded: its [windows], its [pieces], its [fullText] vectors, or several. */
+/**
+ * A part of a work due to be encoded: its text of the [hash], and what of it waits — its [windows], its [pieces], its
+ * [fullText] vectors, several, or none: a part due by a date its encoding is required after, whose vectors are as they
+ * are to be, is only dated encoded.
+ */
 class PartWaiting(
     val itemId: Long,
     val partId: String,
@@ -24,49 +30,67 @@ class PartWaiting(
 }
 
 /**
- * The vector of every window of every part of one source's works, by an encoder: a long text is a set of vectors rather
- * than their average. The vectors are kept in the [store], outside the database; the database says by what encoder, of
- * what text, and how many ([PART.WINDOWS]).
+ * What the vectors of the parts of the type are encoded by now: the windows by an encoder whose windows are of every
+ * part encoded since [windowsSince], their pieces by the projection [pieces] and their full-text vectors by the centre
+ * [fullText] when there are any; every part encoded before [required] encoded again.
+ */
+class PartEncoding(val windowsSince: Instant, val pieces: String?, val fullText: String?, val required: Instant)
+
+/**
+ * The vector of every window of every part of one source's works: a long text is a set of vectors rather than their
+ * average. The vectors are kept in the [store], outside the database; the database says how many ([PART.WINDOWS]) and
+ * when they were written of the part's text ([PART.ENCODED_AT]).
  */
 class PartVectorRepository(private val db: DSLContext, private val store: PartStore) {
 
     /**
-     * The parts of the works [items] whose text waits to be encoded — its windows by [windows], its pieces by the
-     * projection [pieces] and its full-text vectors by the centre [fullText] when there are any — in the order of the
-     * table's key: read work by work, by the key. A list of keys bound as parameters is no index to H2, nor a bound of
-     * (item, part) past the last part given: it walked the parts of 1.4 million works to the end of the table for every
-     * batch of eight (owner, 2026-11-24: a turn of 50 works took 47 s).
+     * The next [n] parts due to be encoded by the [encoding]: those waiting since their texts changed — kept, on the
+     * site, encoded never or before — the one waiting longest first ([PART.ENCODING_WAITS]), then those encoded before
+     * the date the encoding of now is [PartEncoding.required] after, the one encoded longest ago first: both found by
+     * their indexes, no part walked to find them (owner, 2026-12-15: "the encoding of the chapters taken by the times,
+     * as every other work").
      */
-    fun waitingOf(
-        items: Collection<Long>,
-        windows: String,
-        pieces: String?,
-        fullText: String?,
-    ): List<PartWaiting> =
-        items.distinct().sorted().flatMap { item ->
-            db.select(
-                    PART.PART_ID,
-                    PART.CONTENT_HASH,
-                    PART.ENCODER,
-                    PART.PIECES,
-                    PART.FULL_TEXT,
-                )
+    fun due(n: Int, encoding: PartEncoding): List<PartWaiting> {
+        val changed =
+            db.select(FIELDS)
                 .from(PART)
-                .where(PART.ITEM_ID.eq(item), PART.CONTENT_HASH.isNotNull, onSite)
-                .orderBy(PART.PART_ID)
+                .where(PART.ENCODING_WAITS.gt(Instant.EPOCH))
+                .orderBy(PART.ENCODING_WAITS)
+                .limit(n)
                 .fetch()
-                .mapNotNull { r ->
-                    PartWaiting(
-                            item,
-                            r.value1()!!,
-                            r.value2()!!,
-                            windows = r.value3() != windows,
-                            pieces = pieces != null && r.value4() != pieces,
-                            fullText = fullText != null && r.value5() != fullText,
-                        )
-                        .takeIf { it.waits }
-                }
-        }
+        val keys = changed.map { it[PART.ITEM_ID] to it[PART.PART_ID] }.toSet()
+        val older =
+            if (changed.size >= n) emptyList()
+            else
+                db.select(FIELDS)
+                    .from(PART)
+                    .where(PART.ENCODED_AT.lt(encoding.required), PART.CONTENT_HASH.isNotNull, onSite)
+                    .orderBy(PART.ENCODED_AT)
+                    .limit(n - changed.size)
+                    .fetch()
+                    .filter { (it[PART.ITEM_ID] to it[PART.PART_ID]) !in keys }
+        return (changed + older).map { waitingOf(it, encoding) }
+    }
+
+    /** Whether some part of the source waits to be encoded since its text changed. */
+    fun anyWaiting(): Boolean = db.fetchExists(PART, PART.ENCODING_WAITS.gt(Instant.EPOCH))
+
+    /** What of the part of the row [r] waits to be encoded by the [encoding]. */
+    private fun waitingOf(r: Record, encoding: PartEncoding): PartWaiting {
+        val encoded = r[PART.ENCODED_AT]
+        return PartWaiting(
+            r[PART.ITEM_ID]!!,
+            r[PART.PART_ID]!!,
+            r[PART.CONTENT_HASH]!!,
+            windows =
+                encoded == null ||
+                    encoded < r[PART.TEXT_CHANGED_AT]!! ||
+                    encoded < encoding.windowsSince ||
+                    r[PART.WINDOWS] == null,
+            pieces = encoding.pieces != null && r[PART.PIECES] != encoding.pieces,
+            fullText = encoding.fullText != null && r[PART.FULL_TEXT] != encoding.fullText,
+        )
+    }
 
     /** The vectors of the windows kept of the [parts] — item and part —, by part; a part of none left out. */
     fun windowsOfParts(parts: List<Pair<Long, String>>): Map<Pair<Long, String>, List<FloatArray>> =
@@ -80,38 +104,41 @@ class PartVectorRepository(private val db: DSLContext, private val store: PartSt
         store.text(p.itemId.toString(), p.partId, form)?.let { PartToEncode(p.itemId, p.partId, it, p.hash) }
     }
 
-    /** Replaces the vectors of the windows of a part, made by [encoder] of the text of [hash]: kept, then told. */
-    fun saveVectors(itemId: Long, partId: String, encoder: String, hash: String, windows: List<FloatArray>) {
+    /**
+     * Replaces the vectors of the windows of a part, made of its text of the [hash]: kept, then told — of a part whose
+     * text changed meanwhile, kept and not told: its text of now waits to be encoded.
+     */
+    fun saveVectors(itemId: Long, partId: String, hash: String, windows: List<FloatArray>) {
         store.putWindows(itemId.toString(), partId, windows)
         db.update(PART)
-            .set(PART.ENCODER, encoder)
-            .set(PART.ENCODED_HASH, hash)
             .set(PART.WINDOWS, windows.size)
-            .where(PART.ITEM_ID.eq(itemId), PART.PART_ID.eq(partId))
+            .where(PART.ITEM_ID.eq(itemId), PART.PART_ID.eq(partId), PART.CONTENT_HASH.eq(hash))
             .execute()
     }
 
-    /** How many window vectors by [encoder] the source's items have in all: counted by the database, no row read. */
-    fun windowTotal(encoder: String): Long =
-        db.select(DSL.sum(PART.WINDOWS))
-            .from(PART)
-            .where(PART.ENCODER.eq(encoder), PART.WINDOWS.gt(0), onSite)
-            .fetchOne()
-            ?.value1()
-            ?.toLong() ?: 0L
+    /**
+     * The [parts] — item, part and the hash of the text they were encoded of — encoded of their texts read [at], their
+     * vectors all written: dated so, what waited of them done; a part whose text changed since, not.
+     */
+    fun encoded(parts: Collection<Triple<Long, String, String>>, at: Instant) = parts.forEach { (item, part, hash) ->
+        db.update(PART)
+            .set(PART.ENCODED_AT, at)
+            .where(PART.ITEM_ID.eq(item), PART.PART_ID.eq(part), PART.CONTENT_HASH.eq(hash))
+            .execute()
+    }
 
-    /** How many window vectors by [encoder] each of the items [ids] has, a batch a query: of a portion of a pass. */
-    fun windowCountsOf(ids: Collection<Long>, encoder: String): Map<Long, Int> {
+    /** How many window vectors the source's items have in all: counted by the database, no row read. */
+    fun windowTotal(): Long =
+        db.select(DSL.sum(PART.WINDOWS)).from(PART).where(PART.WINDOWS.gt(0), onSite).fetchOne()?.value1()?.toLong()
+            ?: 0L
+
+    /** How many window vectors each of the items [ids] has, a batch a query. */
+    fun windowCountsOf(ids: Collection<Long>): Map<Long, Int> {
         val out = HashMap<Long, Int>()
         ids.distinct().chunked(BATCH).forEach { chunk ->
             db.select(PART.ITEM_ID, DSL.sum(PART.WINDOWS))
                 .from(PART)
-                .where(
-                    PART.ITEM_ID.oneOf(chunk),
-                    PART.ENCODER.eq(encoder),
-                    PART.WINDOWS.gt(0),
-                    onSite,
-                )
+                .where(PART.ITEM_ID.oneOf(chunk), PART.WINDOWS.gt(0), onSite)
                 .groupBy(PART.ITEM_ID)
                 .fetch { out[it.value1()!!] = it.value2()!!.toInt() }
         }
@@ -134,5 +161,18 @@ class PartVectorRepository(private val db: DSLContext, private val store: PartSt
     private companion object {
         /** The items read by one statement: the length of a query's list, not a meaning. */
         const val BATCH = 500
+
+        /** What a part due is read with: what of it waits told of them. */
+        val FIELDS =
+            listOf(
+                PART.ITEM_ID,
+                PART.PART_ID,
+                PART.CONTENT_HASH,
+                PART.TEXT_CHANGED_AT,
+                PART.ENCODED_AT,
+                PART.WINDOWS,
+                PART.PIECES,
+                PART.FULL_TEXT,
+            )
     }
 }

@@ -2,6 +2,7 @@ package io.github.vlsergey.recommend4me.tagtext
 
 import io.github.vlsergey.recommend4me.correction.WorkFieldChangeEvent
 import io.github.vlsergey.recommend4me.database.Databases
+import io.github.vlsergey.recommend4me.part.PartVectors
 import io.github.vlsergey.recommend4me.piece.PieceProjections
 import io.github.vlsergey.recommend4me.plugin.Plugins
 import io.github.vlsergey.recommend4me.source.SourceStore
@@ -58,6 +59,7 @@ class TextTags(
     private val tasks: Tasks,
     private val projections: PieceProjections,
     private val universes: WorkTagUniverses,
+    private val chapters: PartVectors,
 ) {
     private val models = TagTextModelRepository(databases.dictionaries.dsl)
 
@@ -85,7 +87,7 @@ class TextTags(
             TagPlaces(store, itemId, reading, store.tagTextAnswers.ofItem(itemId)).found(vectors, model) {
                 windows = it
             }
-        val waiting = store.parts.workWindows.pending(itemId, reading.encoder.windowsId, reading.fitted.projection.key)
+        val waiting = store.parts.workWindows.pending(itemId, reading.windowsSince, reading.fitted.projection.key)
         log.info(
             "{}: {} tags held against {} windows of {}, their places by the pieces, in {} ms",
             store.id,
@@ -106,7 +108,8 @@ class TextTags(
         val pieces = projections.encoder()
         val fitted = stores.type(store.type)?.let(projections::of)
         return if (encoder == null || pieces == null || fitted == null) null
-        else PieceReading(encoder, pieces, fitted, plugins.pluginOf(encoder))
+        else
+            PieceReading(encoder, pieces, fitted, plugins.pluginOf(encoder), chapters.windowsSince(store.type, encoder))
     }
 
     /**

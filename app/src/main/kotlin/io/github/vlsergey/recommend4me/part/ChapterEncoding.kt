@@ -4,11 +4,10 @@ import io.github.vlsergey.recommend4me.encoder.TextEncoder
 import io.github.vlsergey.recommend4me.fulltext.FullTextCentre
 import io.github.vlsergey.recommend4me.fulltext.FullTextVectors
 import io.github.vlsergey.recommend4me.fulltext.TextWindow
-import io.github.vlsergey.recommend4me.item.ItemKey
 import io.github.vlsergey.recommend4me.piece.FittedPieces
 import io.github.vlsergey.recommend4me.source.SourceStore
 import io.github.vlsergey.recommend4me.text.TextForm
-import org.springframework.context.ApplicationEventPublisher
+import java.time.Instant
 
 /**
  * The encoder of the texts, and what the pieces and the full-text vectors of the windows of the type are made with:
@@ -42,9 +41,9 @@ internal class Batch(val source: SourceStore, val parts: List<PartWaiting>, val 
  * the encoder — of a type with a projection of the pieces, the pieces by the same run, the windows' vectors of it — and
  * the full-text vectors of the windows; of a part whose windows and pieces are made and whose full-text vectors wait,
  * the full-text vectors of the windows' kept vectors, no model run. A part whose windows are made, of its pieces or
- * full-text vectors alone, has its windows as they were: nothing the models read is told of as changed.
+ * full-text vectors alone, has its windows as they were.
  */
-internal class ChapterEncoding(private val with: Encoding, private val events: ApplicationEventPublisher) {
+internal class ChapterEncoding(private val with: Encoding) {
     private val encoder = with.encoder
 
     /**
@@ -52,6 +51,7 @@ internal class ChapterEncoding(private val with: Encoding, private val events: A
      */
     private val took = LinkedHashMap<String, Long>()
     private var parts = 0
+    private var lost = 0
     private var chars = 0L
 
     /** The [block] of the step [step], its time added to the step's. */
@@ -66,39 +66,42 @@ internal class ChapterEncoding(private val with: Encoding, private val events: A
 
     /** What the batches encoded took, of every step, as the log tells it. */
     fun told(): String =
-        "$parts parts of $chars characters: " + took.entries.joinToString(", ") { (step, ms) -> "$step $ms" }
+        "$parts parts of $chars characters, $lost of their texts lost: " +
+            took.entries.joinToString(", ") { (step, ms) -> "$step $ms" }
 
     /**
-     * The batches of the parts of the items [ids] of the source [s] waiting to be encoded, [BATCH] parts each: their
-     * windows, or their full-text vectors alone — the parts read once, by their works.
+     * The batches of the parts [waiting] of the source [s], [BATCH] parts each: their windows, their full-text vectors
+     * alone, or nothing but the date they are encoded as they are.
      */
-    fun batchesOf(s: SourceStore, ids: List<Long>): List<Batch> {
-        val waiting =
-            s.parts.windows.waitingOf(
-                ids,
-                encoder.windowsId,
-                with.pieces?.projection?.key,
-                with.centre?.key,
-            )
+    fun batchesOf(s: SourceStore, waiting: List<PartWaiting>): List<Batch> {
         val model = waiting.filter { it.windows || it.pieces }
+        val fullText = waiting.filter { !it.windows && !it.pieces && it.fullText }
         return model.chunked(BATCH).map { Batch(s, it, BatchKind.WINDOWS) } +
-            (waiting - model.toSet()).filter { it.fullText }.chunked(BATCH).map { Batch(s, it, BatchKind.FULL_TEXT) }
+            fullText.chunked(BATCH).map { Batch(s, it, BatchKind.FULL_TEXT) }
     }
 
-    /** The parts of the [batch] encoded, the works of windows changed kept in [encoded]. */
-    fun encode(batch: Batch, encoded: MutableSet<ItemKey>) {
+    /**
+     * The parts of the [batch] encoded and dated encoded as their texts were read — a part whose text the store lost
+     * dated too, as of no vectors: nothing of it waits.
+     */
+    fun encode(batch: Batch) {
+        val at = Instant.now()
         val todo = timed("texts read") { batch.source.parts.windows.texts(batch.parts, TextForm.ORIGINAL) }
-        if (todo.isEmpty()) return
+        lost += batch.parts.size - todo.size
         parts += todo.size
         chars += todo.sumOf { it.content.length.toLong() }
-        when (batch.kind) {
-            BatchKind.WINDOWS -> windows(batch, todo, encoded)
-            BatchKind.FULL_TEXT -> fullTextOf(batch.source, todo)
+        if (todo.isNotEmpty())
+            when (batch.kind) {
+                BatchKind.WINDOWS -> windows(batch, todo)
+                BatchKind.FULL_TEXT -> fullTextOf(batch.source, todo)
+            }
+        timed("dated") {
+            batch.source.parts.windows.encoded(batch.parts.map { Triple(it.itemId, it.partId, it.hash) }, at)
         }
     }
 
     /** The windows of the parts [todo] of the [batch], their pieces by the same run, their full-text vectors. */
-    private fun windows(batch: Batch, todo: List<PartToEncode>, encoded: MutableSet<ItemKey>) {
+    private fun windows(batch: Batch, todo: List<PartToEncode>) {
         val s = batch.source
         // The pieces made by the run of the windows: the windows' vectors of it, the pieces' codes kept beside
         val fitted = with.pieces
@@ -109,11 +112,10 @@ internal class ChapterEncoding(private val with: Encoding, private val events: A
         val windows =
             pieces?.map { it.windows } ?: timed("windows encoded") { encoder.encodeWindows(todo.map { it.content }) }
         val ofWindows = batch.parts.filter { it.windows }.map { it.itemId to it.partId }.toSet()
-        val changed = todo.filter { (it.itemId to it.partId) in ofWindows }
         todo.forEachIndexed { i, part ->
             if ((part.itemId to part.partId) in ofWindows)
                 timed("windows kept") {
-                    s.parts.windows.saveVectors(part.itemId, part.partId, encoder.windowsId, part.hash, windows[i])
+                    s.parts.windows.saveVectors(part.itemId, part.partId, part.hash, windows[i])
                 }
             if (fitted != null && pieces != null) {
                 val codes = timed("pieces coded") { fitted.codebook.codes(pieces[i].pieces) }
@@ -121,10 +123,6 @@ internal class ChapterEncoding(private val with: Encoding, private val events: A
             }
             timed("full text") { saveFullText(s, part, windows[i], pieces?.get(i)?.spans) }
         }
-        // What the models learnt of these works read: told, the models fitted of them fitted again
-        if (changed.isNotEmpty())
-            events.publishEvent(SiteItemChapterVectorChangeEvent(s.id, changed.map { it.itemId }.distinct()))
-        changed.forEach { encoded += ItemKey(s.id, it.itemId) }
     }
 
     /** The full-text vectors of the parts [todo] of the source [s], of the vectors of their windows kept. */

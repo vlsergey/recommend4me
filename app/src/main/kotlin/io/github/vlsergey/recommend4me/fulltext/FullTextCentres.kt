@@ -1,5 +1,6 @@
 package io.github.vlsergey.recommend4me.fulltext
 
+import io.github.vlsergey.recommend4me.part.SiteItemChapterChangeEvent
 import io.github.vlsergey.recommend4me.plugin.Plugins
 import io.github.vlsergey.recommend4me.source.Stores
 import io.github.vlsergey.recommend4me.source.TypeStore
@@ -62,14 +63,21 @@ class FullTextCentres(
         if (type.fullTextCentres.of(windows) == null) plan(type.id, "encoder")
     }
 
-    /** The texts or the chapters of works of a type written, of a type with no centre: one learnt of them. */
+    /** The texts of works of a type encoded, of a type with no centre: one learnt of them. */
     @EventListener
     fun textsWritten(event: WorkDocumentWriteEvent) {
         val type = stores.type(event.type)
         val windows = windows()
-        val texts = WorkStage.TEXT_FIELD_ENCODING in event.stages || WorkStage.CHAPTER_WINDOW_ENCODING in event.stages
-        if (texts && type != null && windows != null)
-            if (type.fullTextCentres.of(windows) == null) plan(type.id, "parts")
+        if (WorkStage.TEXT_FIELD_ENCODING in event.stages && type != null && windows != null)
+            if (type.fullTextCentres.of(windows) == null) plan(type.id, "texts")
+    }
+
+    /** The chapters of a source's items written, of a type with no centre: one learnt of them. */
+    @EventListener
+    fun chaptersWritten(event: SiteItemChapterChangeEvent) {
+        val type = stores.source(event.source)?.let { stores.type(it.type) }
+        val windows = windows()
+        if (type != null && windows != null && type.fullTextCentres.of(windows) == null) plan(type.id, "parts")
     }
 
     /**
@@ -106,7 +114,7 @@ class FullTextCentres(
         // What the type has now: its windows kept — of a type whose windows are not made yet, those learnt of
         val kept =
             type.sources.sumOf { s ->
-                s.parts.windows.windowTotal(encoder.windowsId) +
+                s.parts.windows.windowTotal() +
                     s.schema.texts.filter { it.searchByMeaning }.sumOf { s.textVectors.itemsWith(it.key).size.toLong() }
             }
         val now = Instant.now()

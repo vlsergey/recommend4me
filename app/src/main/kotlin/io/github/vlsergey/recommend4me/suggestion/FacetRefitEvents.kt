@@ -5,7 +5,6 @@ import io.github.vlsergey.recommend4me.character.CharacterRelationChangeEvent
 import io.github.vlsergey.recommend4me.correction.WorkFieldChangeEvent
 import io.github.vlsergey.recommend4me.item.WorkChangeEvent
 import io.github.vlsergey.recommend4me.part.SiteItemChapterChangeEvent
-import io.github.vlsergey.recommend4me.part.SiteItemChapterVectorChangeEvent
 import io.github.vlsergey.recommend4me.source.Stores
 import io.github.vlsergey.recommend4me.tag.TagChangeEvent
 import io.github.vlsergey.recommend4me.textvector.SiteItemTextVectorChangeEvent
@@ -38,9 +37,6 @@ internal class FacetRefitEvents(private val refits: FacetRefits, private val sto
 
     @EventListener
     fun textVectorsChanged(event: SiteItemTextVectorChangeEvent) = ofLearnt(event.source, event.ids, "texts")
-
-    @EventListener
-    fun chapterVectorsChanged(event: SiteItemChapterVectorChangeEvent) = ofLearnt(event.source, event.ids, "parts")
 
     @EventListener fun partsSaved(event: SiteItemChapterChangeEvent) = ofLearnt(event.source, event.ids, "parts")
 

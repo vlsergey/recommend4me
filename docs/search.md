@@ -123,7 +123,7 @@ the windows' nearest 300 passages read again by their pieces; among the first te
   in order (`PieceRepository`); the key of the projection they were made by kept with the part
   (`part.pieces`) and with the text's vector (`text_vector.pieces`). Where every piece lies in the text is not kept:
   the text is read with them and cut into pieces again (the tokenizer, milliseconds).
-- **Made by the stages that make the windows**: the chapters' by the stage of the chapters (`PartVectors`,
+- **Made by the works that make the windows**: the chapters' by the task of a source's chapters (`PartVectors`,
   `ChapterEncoding`, `encodeSiteItemChapters`), the texts' searched by meaning by the stage of the texts (`TextVectors`,
   `SearchedTexts`, `encodeSiteItemTexts`), a text read whole in one pass that makes its vector and its pieces together
   (`PieceEncoder.encodeWhole`) — a text whose vector is made and whose pieces are not has its pieces made alone, nothing

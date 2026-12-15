@@ -3,6 +3,7 @@ package io.github.vlsergey.recommend4me.part
 import io.github.vlsergey.recommend4me.database.Database
 import io.github.vlsergey.recommend4me.source.PartData
 import io.github.vlsergey.recommend4me.text.TextForm
+import io.github.vlsergey.recommend4me.vector.Vectors
 import java.nio.file.Files
 import java.time.Instant
 import kotlin.test.Test
@@ -37,7 +38,7 @@ class PartTakenOffTest {
                 assertFalse(parts.save(w1, both))
                 assertTrue(parts.save(w1, listOf(PartData("c1", 0, "One", "раз два три"))))
                 assertTrue(parts.save(w1, listOf(PartData("c1", 0, "One", "раз два"))))
-                parts.windows.saveVectors(w1, "c2", "enc", "h", listOf(floatArrayOf(1f, 2f)))
+                parts.windows.saveVectors(w1, "c2", Vectors.hash("три"), listOf(floatArrayOf(1f, 2f)))
                 // A page that names one chapter and is no table of contents takes nothing off
                 assertFalse(parts.save(w1, listOf(PartData("c1", -1, null, null))))
                 assertEquals(3.0, parts.counts.counted(listOf(w1)).getValue(w1).first)
@@ -50,14 +51,14 @@ class PartTakenOffTest {
                 assertEquals("три", parts.text(w1, "c2", TextForm.ORIGINAL)!!.second)
                 assertEquals(2.0, parts.counts.counted(listOf(w1)).getValue(w1).first)
                 assertEquals(listOf("c1"), parts.titlesOf(listOf(w1)).getValue(w1).map { it.first })
-                assertNull(parts.windows.windowCountsOf(listOf(w1), "enc")[w1])
+                assertNull(parts.windows.windowCountsOf(listOf(w1))[w1])
                 // The same table read again changes nothing
                 assertFalse(parts.save(w1, listOf(PartData("c1", 0, "One", null)), whole = true))
 
                 assertTrue(parts.save(w1, listOf(PartData("c1", 0, null, null), PartData("c2", 1, null, null))))
                 assertNull(parts.ofItem(w1).single { it.partId == "c2" }.takenOffAt)
                 assertEquals(3.0, parts.counts.counted(listOf(w1)).getValue(w1).first)
-                assertNotNull(parts.windows.windowCountsOf(listOf(w1), "enc")[w1])
+                assertNotNull(parts.windows.windowCountsOf(listOf(w1))[w1])
             }
         }
     }

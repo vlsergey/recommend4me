@@ -72,7 +72,7 @@ class PartRepository(private val db: DSLContext, private val store: PartStore) {
                 written = true
             }
             if (known == null) {
-                insert(itemId, id, p, hash, words)
+                insert(itemId, id, p, hash, words, now)
                 return@forEach
             }
             var update = db.update(PART).set(PART.ITEM_ID, itemId)
@@ -83,8 +83,8 @@ class PartRepository(private val db: DSLContext, private val store: PartStore) {
                 update =
                     update
                         .set(PART.CONTENT_HASH, hash)
-                        .setNull(PART.ENCODER)
-                        .setNull(PART.ENCODED_HASH)
+                        // Its encoding due from now: its vectors encoded before it ([PART.ENCODED_AT])
+                        .set(PART.TEXT_CHANGED_AT, now)
                         .setNull(PART.WINDOWS)
                         .setNull(PART.PIECES)
                         .setNull(PART.FULL_TEXT)
@@ -112,8 +112,10 @@ class PartRepository(private val db: DSLContext, private val store: PartStore) {
         return changed
     }
 
-    /** The part [p] of the item [itemId], new, kept as [id], its text of the [hash] and of [words] words. */
-    private fun insert(itemId: Long, id: String, p: PartData, hash: String?, words: Int?) {
+    /**
+     * The part [p] of the item [itemId], new, kept as [id], its text of the [hash] and of [words] words, written [now].
+     */
+    private fun insert(itemId: Long, id: String, p: PartData, hash: String?, words: Int?, now: Instant) {
         db.insertInto(PART)
             .set(PART.ITEM_ID, itemId)
             .set(PART.PART_ID, id)
@@ -124,6 +126,7 @@ class PartRepository(private val db: DSLContext, private val store: PartStore) {
             .set(PART.PUBLISHED_AT, p.publishedAt)
             .set(PART.CHARS, p.content?.length)
             .set(PART.WORDS, words)
+            .set(PART.TEXT_CHANGED_AT, now)
             .execute()
     }
 

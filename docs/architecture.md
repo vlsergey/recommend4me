@@ -89,11 +89,14 @@ its name to the normalized fandom of the same name anyway, its key of no works l
 (`UnusedFandoms`).
 
 A MILLION WORKS ARE ENCODED A PORTION AT A TIME, THE LIKELIEST FIRST (user, 2026-11-17; owner, 2026-11-19):
-the texts of the works and the chapters are tasks over the works (`TextVectors`: a thousand works a turn,
-`PartVectors`: the chapters of 50 works), of the marked and rated works ahead of the others, the
-others after every other task, each turn planning the next from where it left, so a grade or a
-training goes between them; the works in the order of their expected grade (`NextWorks`), those not
-predicted last. A work whose page the user waits on has its texts encoded ahead of everything.
+the texts of the works are a task over the works (`TextVectors`: a thousand works a turn), of the
+marked and rated works ahead of the others, the others after every other task, each turn planning
+the next from where it left, so a grade or a training goes between them; the works in the order of
+their expected grade (`NextWorks`), those not predicted last. The chapters are a task over the
+chapters of a source (`PartVectors`, owner, 2026-12-15): 200 chapters a turn, after every other
+task, those whose texts changed after their vectors were written — the one waiting longest first —
+and those encoded before the encoding of now was required, by the dates of the chapters themselves
+(`part.text_changed_at`, `part.encoded_at`), the marked works told apart from no others. A work whose page the user waits on has its texts encoded ahead of everything.
 Archive of Our Own has browser tracking and single pages, one request at a time, five seconds
 apart, with "bot" in the user agent, as the site asks of anything automated.
 

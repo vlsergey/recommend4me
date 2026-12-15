@@ -52,7 +52,6 @@ flowchart LR
     e_SiteFandomSynonymChangeEvent["SiteFandomSynonymChangeEvent"]
     e_SiteItemCastEncodeEvent["SiteItemCastEncodeEvent"]
     e_SiteItemChapterChangeEvent["SiteItemChapterChangeEvent"]
-    e_SiteItemChapterVectorChangeEvent["SiteItemChapterVectorChangeEvent"]
     e_SiteItemMarkChangeEvent["SiteItemMarkChangeEvent"]
     e_SiteItemPictureAnalysisEvent["SiteItemPictureAnalysisEvent"]
     e_SiteItemPictureDownloadEvent["SiteItemPictureDownloadEvent"]
@@ -178,7 +177,6 @@ flowchart LR
     o_reparse --> e_WorkSeriesChangeEvent
     o_reparse --> w_removeSiteItems
     o_stage_run --> w_encodeSiteItemCasts
-    o_stage_run --> w_encodeSiteItemChapters
     o_stage_run --> w_encodeSiteItemTexts
     o_stage_run --> w_fillWorkFields
     o_stage_run --> w_indexWorkTexts
@@ -232,10 +230,12 @@ flowchart LR
     e_SiteFandomSynonymChangeEvent --> w_renameFandoms
     e_SiteItemCastEncodeEvent --> w_fitFieldModels
     e_SiteItemChapterChangeEvent --> e_WorkFieldChangeEvent
+    e_SiteItemChapterChangeEvent --> w_encodeSiteItemChapters
     e_SiteItemChapterChangeEvent --> w_fitFieldModels
+    e_SiteItemChapterChangeEvent --> w_fitFullTextCentre
+    e_SiteItemChapterChangeEvent --> w_fitPieceProjection
     e_SiteItemChapterChangeEvent --> w_measureWorkSizes
     e_SiteItemChapterChangeEvent --> w_writeListIndex
-    e_SiteItemChapterVectorChangeEvent --> w_fitFieldModels
     e_SiteItemMarkChangeEvent --> w_fitGradeModels
     e_SiteItemPictureAnalysisEvent --> w_fitGradeModels
     e_SiteItemPictureAnalysisEvent --> w_writeListIndex
@@ -265,6 +265,7 @@ flowchart LR
     e_SiteStoreOpenEvent --> w_analyseSiteItemPictures
     e_SiteStoreOpenEvent --> w_dropOtherEncoderVectors
     e_SiteStoreOpenEvent --> w_encodeFandomNames
+    e_SiteStoreOpenEvent --> w_encodeSiteItemChapters
     e_SiteTagBindingChangeEvent --> w_relateTagsBySites
     e_SiteTagParentChangeEvent --> w_relateTagsBySites
     e_SiteTagSynonymChangeEvent --> w_encodeFandomNames
@@ -300,11 +301,9 @@ flowchart LR
     e_WorkChangeEvent --> w_nameTags
     e_WorkChangeEvent --> w_writeListIndex
     e_WorkDocumentWriteEvent --> w_encodeSiteItemCasts
-    e_WorkDocumentWriteEvent --> w_encodeSiteItemChapters
     e_WorkDocumentWriteEvent --> w_encodeSiteItemTexts
     e_WorkDocumentWriteEvent --> w_fillWorkFields
     e_WorkDocumentWriteEvent --> w_fitFullTextCentre
-    e_WorkDocumentWriteEvent --> w_fitPieceProjection
     e_WorkDocumentWriteEvent --> w_indexWorkTexts
     e_WorkDocumentWriteEvent --> w_makeSiteItemSetVectors
     e_WorkDocumentWriteEvent --> w_makeWorkManners
@@ -337,7 +336,6 @@ flowchart LR
     w_encodeFandomNames --> e_FandomVectorChangeEvent
     w_encodeSiteItemCasts --> e_SiteItemCastEncodeEvent
     w_encodeSiteItemCasts --> e_WorkCastNameFillEvent
-    w_encodeSiteItemChapters --> e_SiteItemChapterVectorChangeEvent
     w_encodeSiteItemTexts --> e_SiteItemTextVectorChangeEvent
     w_encodeSiteItemTexts --> e_WorkTextVectorFillEvent
     w_fillWorkFields --> e_RatedWorkValueFillEvent
