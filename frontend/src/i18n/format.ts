@@ -27,10 +27,15 @@ export function formatDay(iso: string | undefined): string {
   return new Date(iso).toLocaleDateString(intlTag(), { day: "2-digit", month: "2-digit", year: "numeric" });
 }
 
-/** The time of day to the second: 20:41:05, 8:41:05 PM. */
+/**
+ * The time of day to the second — 20:41:05, 8:41:05 PM —, of another day than today with its date before it:
+ * a time alone is read as today's, and one of yesterday looks like one to come (owner, 2026-12-15).
+ */
 export function formatTime(iso: string | undefined): string {
   if (!iso) return "";
-  return new Date(iso).toLocaleTimeString(intlTag(), { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+  const at = new Date(iso);
+  const time = at.toLocaleTimeString(intlTag(), { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+  return at.toDateString() === new Date().toDateString() ? time : `${formatDay(iso)} ${time}`;
 }
 
 /** How long ago something happened: "3 hours ago", "yesterday". */

@@ -246,3 +246,10 @@ Their keys are under the work's own (`item/lists.ts` `facetsKey`, `predictionKey
 its parts anew. An answer is shown in the facets (section 4) and a read of them it came during is stale as the
 work's (`readFresh`).
 
+
+## 20. A time of another day is shown with its date
+
+A moment shown by its time of day alone is read as today's: one of yesterday looks like one to come (owner,
+2026-12-15, of "current as of" on the page of the background works). A time of another day than today is written with
+its date before it (`i18n/format.ts` `formatTime`) — wherever a moment is shown so: when a work of the background began
+and ended, as of when a stage is current, when the card was lost.
