@@ -44,6 +44,12 @@ class ListDatesTypedTest {
             assertEquals("e5|x" to null, marks["enc"])
             ListDatesTyped.migrate(c, "test")
             assertEquals(marks, marks(c), "a file of dates typed left as it is")
+            // The migrations before it run on every opening too, on a file of dates typed as well
+            c.createStatement().use {
+                it.execute("INSERT INTO list_mark (name, content) VALUES ('fandomVectors:s:names', 'e5|1')")
+            }
+            listOf(StageMarksRequired, ListPlacesGone, ConsumerPlacesGone).forEach { it.migrate(c, "test") }
+            assertEquals("e5" to null, marks(c)["fandomNames:s:encoder"])
         }
     }
 

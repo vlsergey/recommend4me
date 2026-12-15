@@ -22,7 +22,8 @@ object ConsumerPlacesGone : DuckMigration {
         val kept =
             connection.createStatement().use {
                 it.executeUpdate(
-                    "INSERT INTO list_mark SELECT 'fandomNames:' || regexp_extract(name, '$NAMES', 1) || ':encoder', " +
+                    "INSERT INTO list_mark (name, content) " +
+                        "SELECT 'fandomNames:' || regexp_extract(name, '$NAMES', 1) || ':encoder', " +
                         "split_part(content, '|', 1) FROM list_mark WHERE regexp_matches(name, '$NAMES') " +
                         "ON CONFLICT DO NOTHING"
                 )
