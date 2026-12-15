@@ -20,7 +20,7 @@ internal class WorkBases(
      * Every work's own print: the encoder its vectors are of, and when what its chances are made of last changed
      * ([WorksRead.changed]; owner, 2026-12-01: "why hashes? we moved to dates") — in the order of the works of [read].
      */
-    val prints: List<String> by lazy { read.ids.map { "${encoder.id}@${read.changed[it] ?: 0}" } }
+    val prints: List<String> by lazy { read.ids.map { "${encoder.id}@${read.changed[it]?.toEpochMilli() ?: 0}" } }
 
     /**
      * Of every work, its facets as the site and the user give them — the tags with those above and under them — in the

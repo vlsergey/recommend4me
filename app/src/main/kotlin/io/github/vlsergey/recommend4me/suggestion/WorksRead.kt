@@ -17,6 +17,7 @@ import io.github.vlsergey.recommend4me.tag.TagHierarchy
 import io.github.vlsergey.recommend4me.universe.CharacterSex
 import io.github.vlsergey.recommend4me.universe.CharactersRead
 import io.github.vlsergey.recommend4me.value.ValueKey
+import java.time.Instant
 import java.util.stream.IntStream
 import org.slf4j.LoggerFactory
 
@@ -54,7 +55,7 @@ internal class WorksRead(
     /** The site's values and the user's answers of the works, read already by the reading this serves; null: read. */
     known: EveryItemFacets?,
     /** Of the works [ids], when what their chances are made of last changed, milliseconds; read as asked. */
-    private val changedOf: (List<Long>) -> Map<Long, Long>,
+    private val changedOf: (List<Long>) -> Map<Long, Instant>,
 ) : AutoCloseable {
     /**
      * Of every part read of the database as the reading begins, in how long, milliseconds: told of a portion ([told]).
@@ -180,8 +181,8 @@ internal class WorksRead(
      */
     val bases: WorkBases by lazy { WorkBases(store, encoder, this) }
 
-    /** Of the works, when what their chances are made of last changed, milliseconds; read as first asked. */
-    val changed: Map<Long, Long> by lazy { changedOf(this.ids) }
+    /** Of the works, when what their chances are made of last changed; read as first asked. */
+    val changed: Map<Long, Instant> by lazy { changedOf(this.ids) }
 
     /** What the line of each work says, by the source's facet of its entries: read at the first facet that reads it. */
     private val saidCasts = HashMap<String, List<SaidCast>>()

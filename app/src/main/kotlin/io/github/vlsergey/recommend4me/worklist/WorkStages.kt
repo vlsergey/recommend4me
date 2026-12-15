@@ -2,6 +2,7 @@ package io.github.vlsergey.recommend4me.worklist
 
 import io.github.vlsergey.recommend4me.database.worklist.tables.references.ITEM
 import io.github.vlsergey.recommend4me.item.ItemKey
+import java.time.Instant
 import org.jooq.Field
 import org.jooq.impl.DSL
 
@@ -55,8 +56,8 @@ enum class WorkDatum(val outer: Boolean) {
     /** The manners of the texts of its work, of its authors' and of its series' works. */
     TEXT_MANNERS(false);
 
-    /** The column of the row of an item of the date the data last changed, milliseconds. */
-    val column: Field<Long?> = ITEM.columnOf("${name.lowercase()}_at")
+    /** The column of the row of an item of the date the data last changed. */
+    val column: Field<Instant?> = ITEM.columnOf("${name.lowercase()}_at")
 
     /**
      * The date the stages take an item by: its [column] — of the texts of a row the index wrote before it kept their
@@ -64,7 +65,7 @@ enum class WorkDatum(val outer: Boolean) {
      * in its database ([io.github.vlsergey.recommend4me.item.ItemChanges]), and the row is written with it as the item
      * next changes.
      */
-    val due: Field<Long?>
+    val due: Field<Instant?>
         get() = if (this == ITEM_TEXT_FIELDS) DSL.coalesce(column, ITEM_OTHER_FIELDS.column) else column
 }
 
@@ -163,7 +164,7 @@ enum class WorkStage(
     );
 
     /** The column of the row of an item of when the stage last did it — its portion taken —; none of never. */
-    val column: Field<Long?> = ITEM.columnOf("${name.lowercase()}_done")
+    val column: Field<Instant?> = ITEM.columnOf("${name.lowercase()}_done")
 
     companion object {
         /**
@@ -185,12 +186,12 @@ enum class WorkStage(
 }
 
 /**
- * Of an item, when every stage last did it ([WorkStage.column]: when its portion was taken, milliseconds; none of
- * never), carried as the item's row is written anew.
+ * Of an item, when every stage last did it ([WorkStage.column]: when its portion was taken; none of never), carried as
+ * the item's row is written anew.
  */
-class WorkStages(private val at: Map<WorkStage, Long>) {
-    /** When the [stage] last did the item; nought of never. */
-    operator fun get(stage: WorkStage): Long = at[stage] ?: 0L
+class WorkStages(private val at: Map<WorkStage, Instant>) {
+    /** When the [stage] last did the item; none of never. */
+    operator fun get(stage: WorkStage): Instant? = at[stage]
 
     companion object {
         /** Of no stage done. */
@@ -215,9 +216,10 @@ fun markedAmong(index: ListIndex, keys: Collection<ItemKey>): Set<ItemKey> =
         }
 
 /** The items [keys] of the [index] done of the [stage] by the portion taken [at] — in place, an item of no row left. */
-fun WorkStage.done(index: ListIndex, keys: Collection<ItemKey>, at: Long) = index.set(column, keys.associateWith { at })
+fun WorkStage.done(index: ListIndex, keys: Collection<ItemKey>, at: Instant) =
+    index.set(column, keys.associateWith { at })
 
 /** The column of the table of the items of the [name]: of the script of the store, else no column of it at all. */
-private fun io.github.vlsergey.recommend4me.database.worklist.tables.Item.columnOf(name: String): Field<Long?> =
-    @Suppress("UNCHECKED_CAST") (field(name.uppercase()) as Field<Long?>?)
+private fun io.github.vlsergey.recommend4me.database.worklist.tables.Item.columnOf(name: String): Field<Instant?> =
+    @Suppress("UNCHECKED_CAST") (field(name.uppercase()) as Field<Instant?>?)
         ?: error("No column $name of the list's items")

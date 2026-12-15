@@ -31,17 +31,15 @@ class ItemChanges(private val db: DSLContext) {
      * Of the items [ids] — of every item when null — the date every outer kind of their data last changed,
      * milliseconds; a kind never dated left out.
      */
-    fun of(ids: Collection<Long>?): Map<Long, Map<WorkDatum, Long>> {
-        val out = HashMap<Long, Map<WorkDatum, Long>>()
+    fun of(ids: Collection<Long>?): Map<Long, Map<WorkDatum, Instant>> {
+        val out = HashMap<Long, Map<WorkDatum, Instant>>()
         fun read(condition: Condition) =
             db.select(listOf(ITEM.INTERNAL_ID) + COLUMNS.values)
                 .from(ITEM)
                 .where(condition, ITEM.CHANGED_AT.isNotNull)
                 .fetch { r ->
                     out[r.get(ITEM.INTERNAL_ID)!!] =
-                        COLUMNS.entries
-                            .mapNotNull { (datum, column) -> r.get(column)?.let { datum to it.toEpochMilli() } }
-                            .toMap()
+                        COLUMNS.entries.mapNotNull { (datum, column) -> r.get(column)?.let { datum to it } }.toMap()
                 }
         if (ids == null) read(DSL.noCondition())
         else ids.distinct().chunked(BATCH).forEach { read(ITEM.INTERNAL_ID.oneOf(it)) }

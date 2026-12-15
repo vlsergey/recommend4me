@@ -85,19 +85,19 @@ class ListRow(
     val title: String,
     val model: Map<String, List<String>> = emptyMap(),
     val stages: WorkStages = WorkStages.NONE,
-    val dates: Map<WorkDatum, Long> = emptyMap(),
+    val dates: Map<WorkDatum, Instant> = emptyMap(),
     val texts: Map<String, String> = emptyMap(),
 ) {
     /**
      * The row with the [stages] of the tasks over its work and the dates of what they made of it ([kept], of the data
      * not outer — the outer ones as the databases date them now): as its document kept them.
      */
-    fun with(stages: WorkStages, kept: Map<WorkDatum, Long>) = of(stages, dates + kept.filterKeys { !it.outer })
+    fun with(stages: WorkStages, kept: Map<WorkDatum, Instant>) = of(stages, dates + kept.filterKeys { !it.outer })
 
     /** The row with the [datum] dated [at]. */
-    fun dated(datum: WorkDatum, at: Long) = of(stages, dates + (datum to at))
+    fun dated(datum: WorkDatum, at: Instant) = of(stages, dates + (datum to at))
 
-    private fun of(stages: WorkStages, dates: Map<WorkDatum, Long>) =
+    private fun of(stages: WorkStages, dates: Map<WorkDatum, Instant>) =
         ListRow(
             key,
             work,

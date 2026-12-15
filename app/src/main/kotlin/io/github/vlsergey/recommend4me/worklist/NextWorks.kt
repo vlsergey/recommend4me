@@ -2,6 +2,7 @@ package io.github.vlsergey.recommend4me.worklist
 
 import io.github.vlsergey.recommend4me.database.worklist.tables.references.ITEM
 import io.github.vlsergey.recommend4me.item.ItemKey
+import java.time.Instant
 import org.jooq.DSLContext
 import org.jooq.impl.DSL
 
@@ -10,7 +11,7 @@ import org.jooq.impl.DSL
  * it ([StageDue.changed]), whether it did it before the date its source requires ([StageDue.required]: everything of it
  * to be made again), and when it last did it ([done]: none of never).
  */
-class TakenWork(val key: ItemKey, val changed: Set<WorkDatum>, val required: Boolean, val done: Long?)
+class TakenWork(val key: ItemKey, val changed: Set<WorkDatum>, val required: Boolean, val done: Instant?)
 
 /**
  * THE WORKS A TASK OVER THE WORKS TAKES NEXT, of the index of the list (owner, 2026-11-19: "by 1000 books"): the items

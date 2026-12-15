@@ -1,6 +1,7 @@
 package io.github.vlsergey.recommend4me.worklist
 
 import db.worklist.ConsumerPlacesGone
+import db.worklist.ListDatesTyped
 import db.worklist.ListPlacesGone
 import db.worklist.StageMarksRequired
 import io.github.vlsergey.recommend4me.database.DuckDatabase
@@ -39,7 +40,7 @@ class ListIndexes(
                     memory,
                     refused = false,
                     RENAMES,
-                    listOf(StageMarksRequired, ListPlacesGone, ConsumerPlacesGone),
+                    listOf(StageMarksRequired, ListPlacesGone, ConsumerPlacesGone, ListDatesTyped),
                 )
             store to ListIndex(store)
         }

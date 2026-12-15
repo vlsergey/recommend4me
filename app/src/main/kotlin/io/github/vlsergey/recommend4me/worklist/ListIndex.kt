@@ -10,6 +10,7 @@ import io.github.vlsergey.recommend4me.database.worklist.tables.references.LIST_
 import io.github.vlsergey.recommend4me.database.worklist.tables.references.PENDING_DATE
 import io.github.vlsergey.recommend4me.database.worklist.tables.references.PENDING_VALUES
 import io.github.vlsergey.recommend4me.item.ItemKey
+import java.time.Instant
 import java.util.concurrent.locks.ReentrantLock
 import kotlin.concurrent.withLock
 import org.duckdb.DuckDBConnection
@@ -45,8 +46,8 @@ class ListIndex(private val store: DuckDatabase) : AutoCloseable {
     /** Since when each stage of the tasks over the works holds, kept with the commits ([StageTimes]). */
     val stages =
         StageTimes(
-            store.dsl.select(LIST_MARK.NAME, LIST_MARK.CONTENT).from(LIST_MARK).fetch().associate {
-                it.value1()!! to it.value2()!!
+            store.dsl.select(LIST_MARK.NAME, LIST_MARK.DATED, LIST_MARK.CONTENT).from(LIST_MARK).fetch {
+                StageTimes.Mark(it.value1()!!, it.value2(), it.value3())
             }
         )
 
@@ -91,13 +92,13 @@ class ListIndex(private val store: DuckDatabase) : AutoCloseable {
     /**
      * Of every item of [values], the [column] of its row set — a sweep of a stage, a date —; an item of no row left.
      */
-    fun set(column: Field<Long?>, values: Map<ItemKey, Long>) = lock.withLock {
+    fun set(column: Field<Instant?>, values: Map<ItemKey, Instant>) = lock.withLock {
         if (values.isEmpty()) return@withLock
         writer.createAppender(DuckDBConnection.DEFAULT_SCHEMA, PENDING_DATE.name.lowercase()).use { a ->
             values.forEach { (key, at) ->
                 a.beginRow()
                 a.append(key.toString())
-                a.append(at)
+                ListDocuments.appendDate(a, at)
                 a.endRow()
             }
         }
@@ -157,10 +158,11 @@ class ListIndex(private val store: DuckDatabase) : AutoCloseable {
         val marks = stages.data()
         if (marks.isNotEmpty()) {
             writer.createAppender(DuckDBConnection.DEFAULT_SCHEMA, LIST_MARK.name.lowercase()).use { a ->
-                marks.forEach { (name, value) ->
+                marks.forEach { m ->
                     a.beginRow()
-                    a.append(name)
-                    a.append(value)
+                    a.append(m.name)
+                    if (m.text == null) a.appendNull() else a.append(m.text)
+                    ListDocuments.appendDate(a, m.dated)
                     a.endRow()
                 }
             }

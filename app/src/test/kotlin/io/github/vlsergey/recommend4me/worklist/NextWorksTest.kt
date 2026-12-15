@@ -30,9 +30,9 @@ class NextWorksTest {
     fun `the works taken the ones the stage did longest ago first, those it never did before every other`() {
         temporaryIndex { index ->
             index.replace((1L..5L).map(::row))
-            STAGE.done(index, listOf(ItemKey("site", 1L)), 300L)
-            STAGE.done(index, listOf(ItemKey("site", 3L)), 100L)
-            STAGE.done(index, listOf(ItemKey("site", 5L)), 200L)
+            STAGE.done(index, listOf(ItemKey("site", 1L)), Instant.ofEpochSecond(300L))
+            STAGE.done(index, listOf(ItemKey("site", 3L)), Instant.ofEpochSecond(100L))
+            STAGE.done(index, listOf(ItemKey("site", 5L)), Instant.ofEpochSecond(200L))
             index.commit()
             assertEquals(listOf(2L, 4L, 3L, 5L, 1L), index.next())
             // A portion at a time

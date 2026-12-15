@@ -25,6 +25,7 @@ import io.github.vlsergey.recommend4me.worklist.StageWork
 import io.github.vlsergey.recommend4me.worklist.TakenPortion
 import io.github.vlsergey.recommend4me.worklist.WorkDocumentWriteEvent
 import io.github.vlsergey.recommend4me.worklist.WorkStage
+import java.time.Instant
 import org.slf4j.LoggerFactory
 import org.springframework.context.ApplicationEventPublisher
 import org.springframework.context.event.EventListener
@@ -151,7 +152,7 @@ class TextVectors(
     private fun madeBy(type: TypeStore, key: String) {
         val index = lists.of(type.id)
         if (madeBy(index, key)) return
-        val now = System.currentTimeMillis()
+        val now = Instant.now()
         index.stages.changed(VECTORS_SINCE, now)
         index.stages.changed(vectorsBy(key), now)
         portions.require(STAGE, type.id, type.sources.map { it.id })

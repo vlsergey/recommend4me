@@ -18,6 +18,7 @@ import io.github.vlsergey.recommend4me.textvector.WorkTextVectorFillEvent
 import io.github.vlsergey.recommend4me.value.ValueKey
 import io.github.vlsergey.recommend4me.work.WorkClusters
 import io.github.vlsergey.recommend4me.work.Works
+import java.time.Instant
 import org.slf4j.LoggerFactory
 import org.springframework.context.ApplicationEventPublisher
 import org.springframework.context.event.EventListener
@@ -165,7 +166,7 @@ class WorkFields(
     private fun write(
         s: SourceStore,
         index: ListIndex,
-        at: Long,
+        at: Instant,
         clusters: WorkClusters,
         fresh: Map<Long, Map<String, List<ValueKey>>>,
         ids: List<Long>,

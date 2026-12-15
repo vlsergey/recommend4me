@@ -2,6 +2,7 @@ package io.github.vlsergey.recommend4me.worklist
 
 import io.github.vlsergey.recommend4me.item.ItemKey
 import io.github.vlsergey.recommend4me.progress.LoggedProgress
+import java.time.Instant
 import java.util.concurrent.ConcurrentHashMap
 import org.slf4j.LoggerFactory
 import org.springframework.stereotype.Component
@@ -13,7 +14,7 @@ private val log = LoggerFactory.getLogger(StagePortions::class.java)
  * read anything of them, its models or the sites' data: what every work it did is marked done by and what it made is
  * dated by), and whether more works were due beyond them ([more]: the task plans itself again).
  */
-class TakenPortion(val works: List<TakenWork>, val at: Long, val more: Boolean) {
+class TakenPortion(val works: List<TakenWork>, val at: Instant, val more: Boolean) {
     /** The keys of the works. */
     val keys: List<ItemKey>
         get() = works.map { it.key }
@@ -23,10 +24,10 @@ class TakenPortion(val works: List<TakenWork>, val at: Long, val more: Boolean) 
      * a portion is processed we can write that the values are current as of the latest old date of computing among the
      * portion; so with every portion this time comes nearer and nearer to the present"): the works due are taken the
      * one done longest ago first, so those left were done no earlier than the latest of the portion — of none left, as
-     * of when it was taken; nought while a work of it was never done.
+     * of when it was taken; the beginning of the epoch while a work of it was never done.
      */
-    val current: Long
-        get() = if (more) works.maxOf { it.done ?: 0L } else at
+    val current: Instant
+        get() = if (more) works.maxOf { it.done ?: Instant.EPOCH } else at
 }
 
 /**
@@ -53,7 +54,7 @@ class StagePortions(private val lists: ListIndexes) {
      * first; taken now.
      */
     fun next(stage: WorkStage, typeId: String, sources: Collection<String>, portion: Int): TakenPortion {
-        val at = System.currentTimeMillis()
+        val at = Instant.now()
         val index = lists.of(typeId)
         val due = StageDue.of(index, stage, sources)
         val key = "$typeId/$stage"
@@ -96,16 +97,16 @@ class StagePortions(private val lists: ListIndexes) {
 
     /**
      * The date the values of the [stage] of every work of the [typeId] are current as of ([TakenPortion.current]): what
-     * the page of the background works shows of its task; none before any portion was done, and nought while a work of
-     * it was never done.
+     * the page of the background works shows of its task; none before any portion was done, and the beginning of the
+     * epoch while a work of it was never done.
      */
-    fun currentAsOf(stage: WorkStage, typeId: String): Long? = lists.of(typeId).stages.since(currentKey(stage))
+    fun currentAsOf(stage: WorkStage, typeId: String): Instant? = lists.of(typeId).stages.since(currentKey(stage))
 
     /**
      * What the [stage] made of the [keys] came out other than it was: dated, in place, by when its portion was taken
      * [at] — the stages reading it find it newer than they did it.
      */
-    fun made(stage: WorkStage, typeId: String, keys: Collection<ItemKey>, at: Long) {
+    fun made(stage: WorkStage, typeId: String, keys: Collection<ItemKey>, at: Instant) {
         val output = stage.output ?: return
         lists.of(typeId).set(output.column, keys.associateWith { at })
     }
@@ -116,10 +117,10 @@ class StagePortions(private val lists: ListIndexes) {
      */
     fun require(stage: WorkStage, typeId: String, sources: Collection<String>) {
         val index = lists.of(typeId)
-        val now = System.currentTimeMillis()
+        val now = Instant.now()
         sources.forEach { source ->
             val key = StageDue.requiredKey(stage, source)
-            if ((index.stages.since(key) ?: 0L) < now) index.stages.changed(key, now)
+            if ((index.stages.since(key) ?: Instant.EPOCH) < now) index.stages.changed(key, now)
         }
         index.commit()
     }

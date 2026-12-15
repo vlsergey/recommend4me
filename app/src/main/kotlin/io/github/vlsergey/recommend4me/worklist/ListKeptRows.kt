@@ -5,6 +5,7 @@ import io.github.vlsergey.recommend4me.database.worklist.tables.references.ITEM_
 import io.github.vlsergey.recommend4me.database.worklist.tables.references.ITEM_TEXT
 import io.github.vlsergey.recommend4me.database.worklist.tables.references.ITEM_VALUE
 import io.github.vlsergey.recommend4me.item.ItemKey
+import java.time.Instant
 import org.jooq.DSLContext
 
 /**
@@ -18,15 +19,15 @@ class KeptRow(
     val work: String,
     val rank: Long,
     val linked: Boolean,
-    val updated: Long,
-    val added: Long,
+    val updated: Instant,
+    val added: Instant,
     val graded: Long,
     val marked: Long,
     val title: String,
     val facets: Map<String, List<String>>,
     val numbers: Map<String, Double>,
     /** When every kind of data of the work last changed, as written ([WorkDatum]); a kind of none left out. */
-    val dates: Map<WorkDatum, Long>,
+    val dates: Map<WorkDatum, Instant>,
     /** The stages of the tasks over its work, as written: not compared, kept of a document made anew. */
     val stages: WorkStages,
     /** Its texts held whole, by their keys ([ListTexts]). */
@@ -38,8 +39,8 @@ fun ListRow.sameAs(kept: KeptRow): Boolean =
     work.toString() == kept.work &&
         rank.toLong() == kept.rank &&
         linked == kept.linked &&
-        updatedAt.toEpochMilli() == kept.updated &&
-        firstSeenAt.toEpochMilli() == kept.added &&
+        updatedAt == kept.updated &&
+        firstSeenAt == kept.added &&
         (if (values.graded) 1L else 0L) == kept.graded &&
         (if (values.marked) 1L else 0L) == kept.marked &&
         title == kept.title &&
@@ -107,7 +108,10 @@ object ListKeptRows {
                         facets = facets[key].orEmpty(),
                         numbers = numbers[key].orEmpty(),
                         dates = WorkDatum.entries.mapNotNull { d -> r.get(d.column)?.let { d to it } }.toMap(),
-                        stages = WorkStages(WorkStage.entries.associateWith { st -> r.get(st.column) ?: 0L }),
+                        stages =
+                            WorkStages(
+                                WorkStage.entries.mapNotNull { st -> r.get(st.column)?.let { st to it } }.toMap()
+                            ),
                         texts = texts[key].orEmpty(),
                     )
             }

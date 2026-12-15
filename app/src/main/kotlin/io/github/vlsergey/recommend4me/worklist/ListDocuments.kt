@@ -7,6 +7,7 @@ import io.github.vlsergey.recommend4me.database.worklist.tables.references.ITEM_
 import io.github.vlsergey.recommend4me.database.worklist.tables.references.ITEM_VALUE
 import java.math.BigDecimal
 import java.math.MathContext
+import java.time.Instant
 import org.duckdb.DuckDBAppender
 import org.duckdb.DuckDBConnection
 
@@ -68,12 +69,12 @@ object ListDocuments {
         a.append(row.work.toString())
         a.append(row.rank)
         a.append(row.linked)
-        a.append(row.updatedAt.toEpochMilli())
-        a.append(row.firstSeenAt.toEpochMilli())
+        appendDate(a, row.updatedAt)
+        appendDate(a, row.firstSeenAt)
         appendValues(a, row.values)
         a.append(row.title)
-        WorkDatum.entries.forEach { a.add(row.dates[it]) }
-        WorkStage.entries.forEach { stage -> a.add(row.stages[stage].takeIf { it > 0 }) }
+        WorkDatum.entries.forEach { appendDate(a, row.dates[it]) }
+        WorkStage.entries.forEach { stage -> appendDate(a, row.stages[stage]) }
         a.endRow()
     }
 
@@ -106,7 +107,10 @@ object ListDocuments {
 
     private fun DuckDBAppender.add(v: Double?) = if (v == null) appendNull() else append(v)
 
-    private fun DuckDBAppender.add(v: Long?) = if (v == null) appendNull() else append(v)
+    /** A date of a column of dates, to its microsecond as DuckDB keeps it; none, a null. */
+    fun appendDate(a: DuckDBAppender, at: Instant?) {
+        if (at == null) a.appendNull() else a.appendEpochMicros(at.epochSecond * MICROS + at.nano / NANOS_PER_MICRO)
+    }
 
     /**
      * A prediction, a chance, an expectation as the index keeps it: to its first [DIGITS] (owner, 2026-11-21: "the
@@ -119,4 +123,10 @@ object ListDocuments {
 
     /** The digits a value of the list is kept to. */
     const val DIGITS = 3
+
+    /** The microseconds of a second, as DuckDB counts a date. */
+    private const val MICROS = 1_000_000L
+
+    /** The nanoseconds of a microsecond. */
+    private const val NANOS_PER_MICRO = 1_000
 }

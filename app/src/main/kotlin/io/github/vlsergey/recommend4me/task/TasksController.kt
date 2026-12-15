@@ -121,6 +121,6 @@ class TasksController(
         val stage = stages[work.kind]
         val type = work.type
         val at = if (stage == null || type == null) null else portions.currentAsOf(stage, type)
-        return at?.takeIf { it > 0 }?.let { Instant.ofEpochMilli(it).atOffset(ZoneOffset.UTC) }
+        return at?.takeIf { it > Instant.EPOCH }?.atOffset(ZoneOffset.UTC)
     }
 }

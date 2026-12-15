@@ -14,6 +14,7 @@ import io.github.vlsergey.recommend4me.task.Tasks
 import io.github.vlsergey.recommend4me.work.WorkClusters
 import io.github.vlsergey.recommend4me.work.Works
 import java.time.Instant
+import java.time.temporal.ChronoUnit
 import java.util.concurrent.ConcurrentHashMap
 import org.slf4j.LoggerFactory
 import org.springframework.context.ApplicationEventPublisher
@@ -203,13 +204,14 @@ class ListIndexing(
             }
         }
         // Other than written with every date the databases keep alike: of what is drafted of it, its item dated so
-        val now = Instant.now()
+        // To the microsecond both databases keep: the date written to each is the same, and compared alike
+        val now = Instant.now().truncatedTo(ChronoUnit.MICROS)
         if (drafted.isNotEmpty()) {
             s.changes.changed(drafted, WorkDatum.ITEM_OTHER_FIELDS, now)
             changed += WorkDatum.ITEM_OTHER_FIELDS
         }
         index.replace(
-            other.map { if (it.key.id in drafted) it.dated(WorkDatum.ITEM_OTHER_FIELDS, now.toEpochMilli()) else it },
+            other.map { if (it.key.id in drafted) it.dated(WorkDatum.ITEM_OTHER_FIELDS, now) else it },
             ids.filter { it !in found }.map { ItemKey(s.id, it) },
         )
         other.mapTo(made) { it.key }

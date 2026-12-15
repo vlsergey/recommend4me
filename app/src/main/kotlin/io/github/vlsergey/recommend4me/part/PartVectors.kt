@@ -167,7 +167,7 @@ class PartVectors(
  */
 private fun encodingOf(index: ListIndex, encoding: Encoding): PartEncoding {
     if (!madeBy(index, encoding)) {
-        val now = System.currentTimeMillis()
+        val now = Instant.now()
         index.stages.changed(WINDOWS_SINCE, now)
         index.stages.changed(windowsBy(encoding), now)
         index.commit()
@@ -176,7 +176,7 @@ private fun encodingOf(index: ListIndex, encoding: Encoding): PartEncoding {
         windowsSince(index, encoding.encoder.windowsId),
         encoding.pieces?.projection?.key,
         encoding.centre?.key,
-        Instant.ofEpochMilli(index.stages.since(WINDOWS_SINCE) ?: 0L),
+        index.stages.since(WINDOWS_SINCE) ?: Instant.EPOCH,
     )
 }
 
@@ -208,7 +208,7 @@ private fun windowsSince(index: ListIndex, id: String): Instant {
         val encoding = key.removePrefix(WINDOWS_BY)
         encoding == id || encoding.startsWith("$id|pieces:") || encoding.startsWith("$id|fullText:")
     }
-    val other = told.filterKeys { !own(it) }.values.maxOrNull() ?: 0L
+    val other = told.filterKeys { !own(it) }.values.maxOrNull() ?: Instant.EPOCH
     val since = told.filter { (key, at) -> own(key) && at > other }.values.minOrNull()
-    return Instant.ofEpochMilli(since ?: System.currentTimeMillis())
+    return since ?: Instant.now()
 }

@@ -42,7 +42,7 @@ object ListGlances {
                         key to
                             ListGlance(
                                 r.value2()!!,
-                                Instant.ofEpochMilli(r.value3()!!),
+                                r.value3()!!,
                                 r.value4(),
                                 r.value5(),
                                 numbers[key].orEmpty(),

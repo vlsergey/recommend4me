@@ -1,6 +1,7 @@
 package io.github.vlsergey.recommend4me.worklist
 
 import io.github.vlsergey.recommend4me.database.worklist.tables.references.ITEM
+import java.time.Instant
 import org.jooq.Condition
 import org.jooq.Field
 import org.jooq.Table
@@ -24,7 +25,7 @@ private constructor(
     /** Of an item of [items], whether the stage is to do it. */
     val condition: Condition,
     /** The column of an item's row of when the stage last did it ([WorkStage.column]): what it is taken by. */
-    val done: Field<Long?>,
+    val done: Field<Instant?>,
     /** Of every kind of data the stage reads, whether the item's changed since the stage did it. */
     val changed: Map<WorkDatum, Condition> = emptyMap(),
     /** Of an item, whether the stage did it before the date its source requires ([StagePortions.require]). */
@@ -41,13 +42,15 @@ private constructor(
             val rows = sources.map { source ->
                 DSL.row(
                     listOf(DSL.`val`(source)) +
-                        stages.map { DSL.`val`(index.stages.since(requiredKey(it, source)) ?: 0L, SQLDataType.BIGINT) }
+                        stages.map {
+                            DSL.`val`(index.stages.since(requiredKey(it, source)) ?: Instant.EPOCH, SQLDataType.INSTANT)
+                        }
                 )
             }
             val names = listOf(SOURCE) + stages.indices.map { "$REQUIRED$it" }
             val dates = DSL.values(*rows.toTypedArray()).`as`(DATES, *names.toTypedArray())
             @Suppress("UNCHECKED_CAST")
-            val required = stages.indices.map { dates.field("$REQUIRED$it") as Field<Long?> }
+            val required = stages.indices.map { dates.field("$REQUIRED$it") as Field<Instant?> }
             val changed = stage.reads.associateWith { changedSince(it, stage.column) }
             val before = stage.column.lt(required[0])
             val own = stage.column.isNull.or(before).or(DSL.or(changed.values))
@@ -65,14 +68,15 @@ private constructor(
         fun requiredKey(stage: WorkStage, source: String) = "required:${stage.name}:$source"
 
         /** Whether the [datum] of an item changed after the stage of the column [done] did it, or it never did. */
-        private fun changedSince(datum: WorkDatum, done: Field<Long?>): Condition = done.isNull.or(datum.due.gt(done))
+        private fun changedSince(datum: WorkDatum, done: Field<Instant?>): Condition =
+            done.isNull.or(datum.due.gt(done))
 
         /**
          * Whether the [stage] has nothing to do of an item: done after the date its source [required] and after its own
          * data it reads changed — or never done: a stage a source has nothing of (the fields of a site of no model of
          * them) never does its works, and holds back none of them.
          */
-        private fun settled(stage: WorkStage, required: Field<Long?>): Condition =
+        private fun settled(stage: WorkStage, required: Field<Instant?>): Condition =
             stage.column.isNull.or(
                 stage.column.ge(required).and(DSL.and(stage.reads.map { it.due.isNull.or(it.due.le(stage.column)) }))
             )

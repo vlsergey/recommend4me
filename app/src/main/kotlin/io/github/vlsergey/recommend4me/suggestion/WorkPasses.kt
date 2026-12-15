@@ -10,6 +10,7 @@ import io.github.vlsergey.recommend4me.universe.CharactersRead
 import io.github.vlsergey.recommend4me.worklist.ListIndexes
 import io.github.vlsergey.recommend4me.worklist.ListWorkDates
 import io.github.vlsergey.recommend4me.worklist.WorkDatum
+import java.time.Instant
 import org.springframework.beans.factory.ObjectProvider
 import org.springframework.stereotype.Component
 
@@ -88,9 +89,9 @@ internal class WorkPasses(
      * a tag merged, an entry bound —, every facet of the source fitted again for it; the values of those fields are in
      * the print themselves ([WorkBases.facets]), each facet's by its own.
      */
-    private fun changedOf(store: SourceStore, ids: List<Long>): Map<Long, Long> {
-        val out = HashMap<Long, Long>()
-        fun at(id: Long, date: Long?) {
+    private fun changedOf(store: SourceStore, ids: List<Long>): Map<Long, Instant> {
+        val out = HashMap<Long, Instant>()
+        fun at(id: Long, date: Instant?) {
             if (date != null) out.merge(id, date, ::maxOf)
         }
         store.changes.of(ids).forEach { (id, dates) -> OWN.forEach { at(id, dates[it]) } }
