@@ -3,6 +3,7 @@ package io.github.vlsergey.recommend4me.source
 import io.github.vlsergey.recommend4me.author.AuthorCandidateRepository
 import io.github.vlsergey.recommend4me.author.AuthorListingRepository
 import io.github.vlsergey.recommend4me.author.AuthorRepository
+import io.github.vlsergey.recommend4me.author.AuthorWorkDates
 import io.github.vlsergey.recommend4me.capture.CapturedPageRepository
 import io.github.vlsergey.recommend4me.capture.WantedPageRepository
 import io.github.vlsergey.recommend4me.character.CharacterEntries
@@ -473,6 +474,9 @@ class Stores(
 
     /** The journal of the changes of the dictionaries the works are drafted by, of every type. */
     val dictionaryChanges = DictionaryChanges(databases.dictionaries.dsl)
+
+    /** When the lists of the normalized authors' works changed and their manners were made, of every type. */
+    val authorWorks = AuthorWorkDates(databases.dictionaries.dsl)
 }
 
 /** One tree of tags for every one of the facets of tags [tagFacets]; none when no tag is under another. */

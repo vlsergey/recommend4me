@@ -16,19 +16,14 @@ enum class TaskInput {
      */
     STAGE,
 
-    /**
-     * A consumer of the changes in their order: what changed after where it stands, by the date and the key, a portion
-     * at a time ([io.github.vlsergey.recommend4me.manner.GroupMannerChanges]).
-     */
-    CHANGES,
-
     /** The keys kept with it as it was planned ([Tasks.keys]), or the one item or source its task names. */
     KEYS,
 
     /**
      * What lacks, chosen in the database by a condition of the rows themselves — the tags of no vector, the universes
      * of no name shown, the chapters encoded before their texts changed, the items written to the list before they
-     * changed — never every row read to find it.
+     * changed, the authors' and the series' manners made before their works changed, the fandoms' names encoded before
+     * they changed — never every row read to find it.
      */
     MISSING,
 
@@ -72,8 +67,6 @@ class KeyedKind private constructor(what: TaskKind, input: TaskInput) : QueueKin
 
         private fun stage(what: TaskKind) = KeyedKind(what, TaskInput.STAGE).also(made::add)
 
-        private fun changes(what: TaskKind) = KeyedKind(what, TaskInput.CHANGES).also(made::add)
-
         private fun keys(what: TaskKind) = KeyedKind(what, TaskInput.KEYS).also(made::add)
 
         private fun missing(what: TaskKind) = KeyedKind(what, TaskInput.MISSING).also(made::add)
@@ -85,8 +78,6 @@ class KeyedKind private constructor(what: TaskKind, input: TaskInput) : QueueKin
         @JvmField val PREDICT_WORKS = stage(TaskKind.PREDICT_WORKS)
         @JvmField val INDEX_WORK_TEXTS = stage(TaskKind.INDEX_WORK_TEXTS)
         @JvmField val MAKE_WORK_MANNERS = stage(TaskKind.MAKE_WORK_MANNERS)
-        @JvmField val MAKE_GROUP_MANNERS = changes(TaskKind.MAKE_GROUP_MANNERS)
-        @JvmField val ENCODE_FANDOM_NAMES = changes(TaskKind.ENCODE_FANDOM_NAMES)
         @JvmField val COUNT_FANDOM_WORKS = keys(TaskKind.COUNT_FANDOM_WORKS)
         @JvmField val ANALYSE_SITE_ITEM_PICTURES = keys(TaskKind.ANALYSE_SITE_ITEM_PICTURES)
         @JvmField val REMOVE_SITE_ITEMS = keys(TaskKind.REMOVE_SITE_ITEMS)
@@ -103,6 +94,9 @@ class KeyedKind private constructor(what: TaskKind, input: TaskInput) : QueueKin
         @JvmField val WRITE_LIST_INDEX = missing(TaskKind.WRITE_LIST_INDEX)
         @JvmField val RELIST_CHANGED_WORKS = missing(TaskKind.RELIST_CHANGED_WORKS)
         @JvmField val APPLY_DICTIONARY_CHANGES = missing(TaskKind.APPLY_DICTIONARY_CHANGES)
+        @JvmField val MAKE_AUTHOR_MANNERS = missing(TaskKind.MAKE_AUTHOR_MANNERS)
+        @JvmField val MAKE_SERIES_MANNERS = missing(TaskKind.MAKE_SERIES_MANNERS)
+        @JvmField val ENCODE_FANDOM_NAMES = missing(TaskKind.ENCODE_FANDOM_NAMES)
 
         val every: List<KeyedKind>
             get() = made

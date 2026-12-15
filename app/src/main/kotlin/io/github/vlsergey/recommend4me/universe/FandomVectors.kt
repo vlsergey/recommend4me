@@ -1,8 +1,8 @@
 package io.github.vlsergey.recommend4me.universe
 
+import io.github.vlsergey.recommend4me.item.FacetValueWrites
 import io.github.vlsergey.recommend4me.item.SiteItemWriteEvent
 import io.github.vlsergey.recommend4me.item.SiteTagSynonymChangeEvent
-import io.github.vlsergey.recommend4me.item.ValueChange
 import io.github.vlsergey.recommend4me.source.SiteStoreOpenEvent
 import io.github.vlsergey.recommend4me.source.SourceStore
 import io.github.vlsergey.recommend4me.source.Stores
@@ -20,14 +20,14 @@ import org.springframework.stereotype.Component
 private val log = LoggerFactory.getLogger(FandomVectors::class.java)
 
 /**
- * THE VECTORS OF THE NAMES OF A SITE'S FANDOMS AND OF THEIR DESCRIPTIONS, MADE IN THE BACKGROUND: a consumer of the
- * dates the site's names and descriptions of its fandoms were written ([ValueChange]; owner, 2026-12-14: no hash, the
- * dates), taking them in their order from where it stands, a [PORTION] a turn, each text not encoded yet by the text
- * encoder in use encoded and kept by its source as any short text ([PhraseVectors]) — what the universes alike one are
- * told by ([UniverseViews.similar]), which reads only what is kept. Where it stands is kept with the marks of the index
- * of the list of the site's type, with the encoder it read for: of another encoder, the reading begins again from the
- * first. Planned as a site's pages are written, once they have paused, and as its file is opened when something is
- * left.
+ * THE VECTORS OF THE NAMES OF A SITE'S FANDOMS AND OF THEIR DESCRIPTIONS, MADE IN THE BACKGROUND: of the names and the
+ * descriptions waiting since their change after they were last encoded (owner, 2026-12-15: "there must be no tasks of
+ * several anchors; make it dates by the model of the data too"; [FacetValueWrites]), the one waiting longest first, a
+ * [PORTION] a turn, each text not encoded yet by the text encoder in use encoded and kept by its source as any short
+ * text ([PhraseVectors]) — what the universes alike one are told by ([UniverseViews.similar]), which reads only what is
+ * kept — and every one dated encoded as it was when the portion was read. The encoder the site's were encoded by is
+ * kept with the marks of the index of the list of the site's type: of another, every name and description waits again.
+ * Planned as a site's pages are written, once they have paused, and as its file is opened when something waits.
  */
 @Component
 class FandomVectors(
@@ -44,12 +44,18 @@ class FandomVectors(
         }
     }
 
-    /** A site's file opened: of one with names or descriptions of fandoms written after where the reading stands. */
+    /**
+     * A site's file opened: of one with names or descriptions of fandoms waiting — every one, of an encoder other than
+     * the one they were encoded by —, their vectors planned.
+     */
     @EventListener
     fun opened(event: SiteStoreOpenEvent) {
         val site = site(event.source) ?: return
-        val (names, descriptions) = changed(site, 1)
-        if (names.isNotEmpty() || descriptions.isNotEmpty()) plan(event.source, START_DELAY_SECONDS, "start")
+        val encoder = phrases.encoder()?.id ?: return
+        encodedBy(site, encoder)
+        val writes = site.store.valueWrites
+        if (writes.namesWaiting(site.facet, 1).isNotEmpty() || writes.descriptionsWaiting(site.facet, 1).isNotEmpty())
+            plan(event.source, START_DELAY_SECONDS, "start")
     }
 
     /** A site's pages written: its fandoms named, maybe new ones, or said anew. */
@@ -84,23 +90,25 @@ class FandomVectors(
     }
 
     /**
-     * ONE TURN: the next [PORTION] names and descriptions of the site's fandoms written after where the reading stands,
-     * those not encoded yet encoded and kept; how many, and whether more are left.
+     * ONE TURN: the next [PORTION] names and descriptions of the site's fandoms waiting, those not encoded yet encoded
+     * and kept, every one dated encoded; how many, and whether more are left.
      */
     private fun turn(site: Site): Turn {
+        val encoder = phrases.encoder()?.id ?: return Turn(0, false)
+        encodedBy(site, encoder)
         val started = System.currentTimeMillis()
-        val (names, descriptions) = changed(site, PORTION)
-        val texts = (names + descriptions).map { it.second.trim() }.filter { it.isNotEmpty() }.distinct()
+        val at = Instant.now()
+        val writes = site.store.valueWrites
+        val names = writes.namesWaiting(site.facet, PORTION)
+        val descriptions = writes.descriptionsWaiting(site.facet, PORTION)
+        val texts = (names.values + descriptions.values).map { it.trim() }.filter { it.isNotEmpty() }.distinct()
         val missing = phrases.missing(site.store, texts)
         if (missing.isNotEmpty()) phrases.of(site.store, missing)
-        val index = lists.of(stores.typeOf(site.store.id).id)
-        val encoder = phrases.encoder()?.id ?: return Turn(0, false)
-        names.lastOrNull()?.let { index.stages.changed(site.key(NAMES), Cursor(encoder, it.first).toString()) }
-        descriptions.lastOrNull()?.let { index.stages.changed(site.key(SAID), Cursor(encoder, it.first).toString()) }
-        if (names.isNotEmpty() || descriptions.isNotEmpty()) index.commit()
+        writes.namesEncoded(site.facet, names.keys, at)
+        writes.descriptionsEncoded(site.facet, descriptions.keys, at)
         if (missing.isNotEmpty())
             log.info(
-                "{}: of {} names and {} descriptions of fandoms written, {} texts encoded in {} ms",
+                "{}: of {} names and {} descriptions of fandoms waiting, {} texts encoded in {} ms",
                 site.store.id,
                 names.size,
                 descriptions.size,
@@ -111,49 +119,23 @@ class FandomVectors(
     }
 
     /**
-     * The site's names and descriptions of its fandoms written after where the reading of each stands, [limit] of each:
-     * of where it stands for another encoder than the one in use, from the first.
+     * The site's names and descriptions of its fandoms of the [encoder] in use: of another than the one they were
+     * encoded by, every one waiting again, and this one kept.
      */
-    private fun changed(
-        site: Site,
-        limit: Int,
-    ): Pair<List<Pair<ValueChange, String>>, List<Pair<ValueChange, String>>> {
-        val encoder = phrases.encoder()?.id ?: return emptyList<Pair<ValueChange, String>>() to emptyList()
+    private fun encodedBy(site: Site, encoder: String) {
         val index = lists.of(stores.typeOf(site.store.id).id)
-        fun from(what: String) = Cursor.parse(index.stages.text(site.key(what)))?.takeIf { it.encoder == encoder }?.at
-        return site.store.valueWrites.namesChangedAfter(site.facet, from(NAMES), limit) to
-            site.store.valueWrites.descriptionsChangedAfter(site.facet, from(SAID), limit)
+        val key = "fandomNames:${site.store.id}:encoder"
+        if (index.stages.text(key) == encoder) return
+        site.store.valueWrites.encodedAnew(site.facet)
+        index.stages.changed(key, encoder)
+        index.commit()
     }
 
     /** A site of fandoms: its store and the facet of its fandoms. */
-    private class Site(val store: SourceStore, val facet: String) {
-        /** The key of where the reading of [what] of the site stands, among the marks of the index of the list. */
-        fun key(what: String) = "fandomVectors:${store.id}:$what"
-    }
+    private class Site(val store: SourceStore, val facet: String)
 
     /** What a turn did: the texts encoded, and whether more are left. */
     private class Turn(val made: Int, val left: Boolean)
-
-    /** Where a reading stands, for the [encoder] it read for. */
-    private data class Cursor(val encoder: String, val at: ValueChange) {
-        /**
-         * As kept among the marks of the index of the list: the date whole, as the database keeps it, or "-" of none.
-         */
-        override fun toString() = "$encoder|${at.at ?: "-"}|${at.key}"
-
-        companion object {
-            /** The encoder, the date and the key. */
-            private const val PARTS = 3
-
-            fun parse(text: String?): Cursor? =
-                text
-                    ?.split('|', limit = PARTS)
-                    ?.takeIf { it.size == PARTS }
-                    ?.let { (encoder, at, key) ->
-                        Cursor(encoder, ValueChange(if (at == "-") null else Instant.parse(at), key))
-                    }
-        }
-    }
 
     private companion object {
         private val KIND = KeyedKind.ENCODE_FANDOM_NAMES
@@ -166,9 +148,5 @@ class FandomVectors(
 
         /** The quiet after a change: a page is sent several times as it grows. */
         const val QUIET_SECONDS = 10L
-
-        /** What of a site's fandoms a reading is of: their names, what the site says of them. */
-        const val NAMES = "names"
-        const val SAID = "descriptions"
     }
 }

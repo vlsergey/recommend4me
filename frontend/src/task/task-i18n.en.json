@@ -140,7 +140,6 @@
   "What.keepOutWorks": "Works kept out by excluding tags",
   "What.keyNamedValues": "The values given by their names keyed as the site keys them",
   "What.letGoUnusedFandoms": "The sites' fandoms of no work let go of",
-  "What.makeGroupManners": "The manners of the authors and series whose works changed",
   "What.makeLanguageTops": "The tops of the words of the languages",
   "What.makeSiteItemSetVectors": "Vectors of sets",
   "What.makeWorkManners": "The manner of the texts by word frequencies",
@@ -162,5 +161,7 @@
   "What.writeListIndex": "The index of the list of works of a site",
   "Reason.relisted": "the work's items asked to be written anew: the work or a dictionary changed",
   "What.applyDictionaryChanges": "Changes of the dictionaries applied to the list",
-  "What.relistChangedWorks": "Works changed by the user's word applied to the list"
+  "What.relistChangedWorks": "Works changed by the user's word applied to the list",
+  "What.makeAuthorManners": "The manners of the authors",
+  "What.makeSeriesManners": "The manners of the series"
 }

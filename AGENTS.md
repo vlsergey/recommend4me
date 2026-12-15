@@ -219,9 +219,10 @@ and pictures — stays out of the queue.
 that has inputs remembers the date of the inputs it was run for, and the works — the next portion — are chosen by that
 date"; "fix it at the level of the framework of the tasks"). **The rule is in the types** (owner, 2026-11-28: "not
 only that it cannot be run wrong, but that the code cannot even be written wrong"): every kind of work is a value of
-`KeyedKind` — a stage over the works by the dates of its works, a consumer of the changes by the date and the key from where it
-stands, the keys kept with it, what lacks chosen in the database by a condition of its own rows (`MISSING`: the tags of
-no vector, the universes of no name shown) — or of `WholeKind` — a model fitted on everything it learns of, what the user asked of
+`KeyedKind` — a stage over the works by the dates of its works, the keys kept with it, what lacks or waits chosen in the
+database by a condition of its own rows (`MISSING`: the tags of no vector, the universes of no name shown, the items
+changed after their document was written — owner, 2026-12-15: "there must be no tasks of several anchors"; a row keeps
+when it was done, never a place among the changes kept apart) — or of `WholeKind` — a model fitted on everything it learns of, what the user asked of
 everything —, made in `task/TaskInputs.kt` alone, a `TaskKind` of none failing the tests. A `Task` is of its kind, and
 `Tasks.plan` and `Tasks.run` of a `WholeKind` alone give the body `WholeReads`, the argument every reading of a whole
 table takes: a stage, a consumer, a work of keys, a request, a card, a listener have none, and such a reading does not

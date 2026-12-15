@@ -304,7 +304,9 @@ series is a property of each (`normalized_author.word_top`, `normalized_series.w
 `GroupTopRepository`, `MannerGroups`), made again of what it holds now — when an item's top came
 out other than it was, an item written (its authors, its series), the user's word that puts works,
 series or authors together or apart (`WorkGroupChangeEvent`) — and written where it comes out other
-than it was.
+than it was. An author and a series keep when their list of works last changed (`works_at`) and when
+their top was last made of it (`manner_at`), and wait between the two: `makeAuthorManners`, of every
+type at once, and `makeSeriesManners`, of a type, take those waiting longest first (`GroupMannerChanges`).
 
 The model reads three blocks of it (`TypeManners`), of the first hundred words of the top of the
 work's language, in its order: the shift of the work's own top from the language's
@@ -627,7 +629,7 @@ under the one it leaves (a part of a franchise) — puts one under another — a
 child is of the parent too — tells two apart, names one. The screen of the universes offers the
 universes alike one by the meaning of their sites' fandoms' names (the names encoded as the search
 encodes short texts, kept by their sources, made in the background: `FandomVectors`, of the names and descriptions
-written since it last read, by `facet_value.changed_at` and `facet_value_description.changed_at`) and those bound
+changed after they were last encoded, `facet_value.name_encoding_waits` and `facet_value_description.encoding_waits`) and those bound
 to the same entry; it merges nothing by itself. The likeness of two names is learnt of the user's
 word on the universes (`FandomLikeness`, `fandom_likeness`): a weight of every dimension of the
 names' vectors, so that two names of one universe — the sites' fandoms the user bound together —

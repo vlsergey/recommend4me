@@ -140,7 +140,6 @@
   "What.keepOutWorks": "Skrivanje dela po isključujućim tagovima",
   "What.keyNamedValues": "Ključevi sajta vrednostima zapisanim po imenima",
   "What.letGoUnusedFandoms": "Uklanjanje fandoma sajtova bez dela",
-  "What.makeGroupManners": "Manir autora i serijala čija su se dela promenila",
   "What.makeLanguageTops": "Najčešće reči jezika",
   "What.makeSiteItemSetVectors": "Vektori skupova",
   "What.makeWorkManners": "Manir tekstova po učestalosti reči",
@@ -162,5 +161,7 @@
   "What.writeListIndex": "Indeks liste dela sajta",
   "Reason.relisted": "delo ili rečnik su promenjeni: njegovi dokumenti se pišu ponovo",
   "What.applyDictionaryChanges": "Primena promena rečnika na listu",
-  "What.relistChangedWorks": "Primena dela koja je korisnik promenio na listu"
+  "What.relistChangedWorks": "Primena dela koja je korisnik promenio na listu",
+  "What.makeAuthorManners": "Maniri autora",
+  "What.makeSeriesManners": "Maniri ciklusa"
 }

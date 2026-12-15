@@ -2,15 +2,14 @@ package io.github.vlsergey.recommend4me.author
 
 import io.github.vlsergey.recommend4me.database.dictionaries.tables.references.NORMALIZED_AUTHOR
 import io.github.vlsergey.recommend4me.database.oneOf
-import io.github.vlsergey.recommend4me.manner.GroupCursor
 import java.time.Instant
 import org.jooq.DSLContext
 
 /**
  * WHEN THE LISTS OF THE NORMALIZED AUTHORS' WORKS LAST CHANGED (`normalized_author.works_at`), in the dictionaries: a
  * work naming them or not any more, an author bound, merged or taken apart, a work of theirs removed — what their
- * manners are made anew by ([io.github.vlsergey.recommend4me.manner.GroupMannerChanges]), read in the order of the
- * dates and the numbers from where a reading stands.
+ * manners are made anew by ([io.github.vlsergey.recommend4me.manner.GroupMannerChanges]), an author waiting since the
+ * change after its manner was last made (`manner_at`).
  */
 class AuthorWorkDates(private val db: DSLContext) {
 
@@ -18,21 +17,25 @@ class AuthorWorkDates(private val db: DSLContext) {
     fun changed(ids: Collection<Long>, now: Instant) = changed(db, ids, now)
 
     /**
-     * The next [limit] normalized authors after the [cursor] — of none, from the first — in the order of the changes of
-     * their works' lists: by the date, then by the number; each as the cursor after it. Of no change dated, none.
+     * The next [limit] normalized authors whose manner waits to be made — their list of works changed after it was last
+     * made —, the one waiting longest first: by the index of their waiting.
      */
-    fun changedAfter(cursor: GroupCursor?, limit: Int): List<GroupCursor> {
-        val n = NORMALIZED_AUTHOR
-        val after =
-            if (cursor == null) n.WORKS_AT.ge(Instant.EPOCH)
-            else n.WORKS_AT.ge(cursor.at).and(n.WORKS_AT.gt(cursor.at).or(n.ID.gt(cursor.id)))
-        return db.select(n.ID, n.WORKS_AT)
-            .from(n)
-            .where(after)
-            .orderBy(n.WORKS_AT.asc(), n.ID.asc())
+    fun mannerWaiting(limit: Int): List<Long> =
+        db.select(NORMALIZED_AUTHOR.ID)
+            .from(NORMALIZED_AUTHOR)
+            .where(NORMALIZED_AUTHOR.MANNER_WAITS.isNotNull)
+            .orderBy(NORMALIZED_AUTHOR.MANNER_WAITS.asc())
             .limit(limit)
-            .fetch { GroupCursor(it.value2()!!, it.value1()!!) }
-    }
+            .fetch { it.value1()!! }
+
+    /** The manners of the authors [ids] made of their lists of works as they were [at]. */
+    fun mannerMade(ids: Collection<Long>, at: Instant) =
+        ids.chunked(BATCH).forEach { chunk ->
+            db.update(NORMALIZED_AUTHOR)
+                .set(NORMALIZED_AUTHOR.MANNER_AT, at)
+                .where(NORMALIZED_AUTHOR.ID.oneOf(chunk))
+                .execute()
+        }
 
     companion object {
         /** The authors written by one statement: the length of a query's list, not a meaning. */

@@ -115,8 +115,9 @@ flowchart LR
     w_keepOutWorks{{"keepOutWorks"}}
     w_keyNamedValues{{"keyNamedValues"}}
     w_letGoUnusedFandoms{{"letGoUnusedFandoms"}}
-    w_makeGroupManners{{"makeGroupManners"}}
+    w_makeAuthorManners{{"makeAuthorManners"}}
     w_makeLanguageTops{{"makeLanguageTops"}}
+    w_makeSeriesManners{{"makeSeriesManners"}}
     w_makeSiteItemSetVectors{{"makeSiteItemSetVectors"}}
     w_makeWorkManners{{"makeWorkManners"}}
     w_measurePartWorth{{"measurePartWorth"}}
@@ -245,7 +246,8 @@ flowchart LR
     e_SiteItemPictureDownloadEvent --> w_analyseSiteItemPictures
     e_SiteItemRemoveEvent --> e_WorkChangeEvent
     e_SiteItemRemoveEvent --> w_fitGradeModels
-    e_SiteItemRemoveEvent --> w_makeGroupManners
+    e_SiteItemRemoveEvent --> w_makeAuthorManners
+    e_SiteItemRemoveEvent --> w_makeSeriesManners
     e_SiteItemRemoveEvent --> w_removeSiteItemTexts
     e_SiteItemRemoveEvent --> w_writeListIndex
     e_SiteItemSetVectorChangeEvent --> w_fitGradeModels
@@ -261,7 +263,8 @@ flowchart LR
     e_SiteItemWriteEvent --> w_encodeFandomNames
     e_SiteItemWriteEvent --> w_keyNamedValues
     e_SiteItemWriteEvent --> w_letGoUnusedFandoms
-    e_SiteItemWriteEvent --> w_makeGroupManners
+    e_SiteItemWriteEvent --> w_makeAuthorManners
+    e_SiteItemWriteEvent --> w_makeSeriesManners
     e_SiteItemWriteEvent --> w_measureWorkSizes
     e_SiteItemWriteEvent --> w_renameFandoms
     e_SiteSeriesPageChangeEvent --> e_WorkSeriesChangeEvent
@@ -289,8 +292,9 @@ flowchart LR
     e_TypeStoreOpenEvent --> w_fitGradeModels
     e_TypeStoreOpenEvent --> w_fitPieceProjection
     e_TypeStoreOpenEvent --> w_indexWorkTexts
-    e_TypeStoreOpenEvent --> w_makeGroupManners
+    e_TypeStoreOpenEvent --> w_makeAuthorManners
     e_TypeStoreOpenEvent --> w_makeLanguageTops
+    e_TypeStoreOpenEvent --> w_makeSeriesManners
     e_TypeStoreOpenEvent --> w_makeSiteItemSetVectors
     e_TypeStoreOpenEvent --> w_measureWorkSizes
     e_TypeStoreOpenEvent --> w_relistChangedWorks
@@ -322,7 +326,8 @@ flowchart LR
     e_WorkGradeChangeEvent --> w_nameTags
     e_WorkGradeChangeEvent --> w_relistChangedWorks
     e_WorkGroupChangeEvent --> e_WorkSeriesChangeEvent
-    e_WorkGroupChangeEvent --> w_makeGroupManners
+    e_WorkGroupChangeEvent --> w_makeAuthorManners
+    e_WorkGroupChangeEvent --> w_makeSeriesManners
     e_WorkGroupChangeEvent --> w_relistChangedWorks
     e_WorkInterestChangeEvent --> w_fitGradeModels
     e_WorkInterestChangeEvent --> w_relistChangedWorks
@@ -353,8 +358,10 @@ flowchart LR
     w_keepOutWorks --> e_SiteItemRemoveEvent
     w_keepOutWorks --> e_WorkSeriesChangeEvent
     w_keepOutWorks --> w_removeSiteItems
-    w_makeGroupManners --> e_AuthorMannerChangeEvent
-    w_makeGroupManners --> e_WorkMannerChangeEvent
+    w_makeAuthorManners --> e_AuthorMannerChangeEvent
+    w_makeAuthorManners --> e_WorkMannerChangeEvent
+    w_makeSeriesManners --> e_AuthorMannerChangeEvent
+    w_makeSeriesManners --> e_WorkMannerChangeEvent
     w_makeSiteItemSetVectors --> e_SiteItemSetVectorChangeEvent
     w_makeSiteItemSetVectors --> e_WorkSetVectorFillEvent
     w_makeSiteItemSetVectors --> w_fitSetDirections

@@ -140,7 +140,6 @@
   "What.keepOutWorks": "Скрытие работ по исключающим тегам",
   "What.keyNamedValues": "Ключи сайта значениям, записанным по именам",
   "What.letGoUnusedFandoms": "Уборка фандомов сайтов, у которых не осталось работ",
-  "What.makeGroupManners": "Манера авторов и циклов, у которых изменились работы",
   "What.makeLanguageTops": "Топы слов языков",
   "What.makeSiteItemSetVectors": "Векторы наборов",
   "What.makeWorkManners": "Манера текстов по частотам слов",
@@ -162,5 +161,7 @@
   "What.writeListIndex": "Индекс списка работ сайта",
   "Reason.relisted": "работа или словарь изменились: её документы перепишутся",
   "What.applyDictionaryChanges": "Применение изменений словарей к списку",
-  "What.relistChangedWorks": "Применение изменённых пользователем работ к списку"
+  "What.relistChangedWorks": "Применение изменённых пользователем работ к списку",
+  "What.makeAuthorManners": "Манеры авторов",
+  "What.makeSeriesManners": "Манеры циклов"
 }

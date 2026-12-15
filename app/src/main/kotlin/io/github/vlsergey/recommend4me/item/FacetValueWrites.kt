@@ -1,5 +1,6 @@
 package io.github.vlsergey.recommend4me.item
 
+import io.github.vlsergey.recommend4me.database.oneOf
 import io.github.vlsergey.recommend4me.database.source.tables.references.FACET_VALUE
 import io.github.vlsergey.recommend4me.database.source.tables.references.FACET_VALUE_DESCRIPTION
 import java.time.Instant
@@ -9,69 +10,77 @@ import org.jooq.Field
 import org.jooq.Table
 
 /**
- * Where a reading of a facet's names or descriptions in the order of their writing stands: after the value [key]
- * written [at] — of none, written before the dates were kept (V71), the first of all.
- */
-data class ValueChange(val at: Instant?, val key: String)
-
-/**
- * THE SITE'S NAMES AND DESCRIPTIONS OF ITS VALUES IN THE ORDER OF THEIR WRITING, as the source database dates them
- * ([FacetDictionary] writes the date with what it changes): what a reader of the changes takes from where it stands,
- * never every name read to find what changed.
+ * THE SITE'S NAMES AND DESCRIPTIONS OF ITS VALUES WAITING TO BE ENCODED (owner, 2026-12-15: "there must be no tasks of
+ * several anchors; make it dates by the model of the data too"): a value's name and its description keep when they were
+ * encoded (`facet_value.name_encoded_at`, `facet_value_description.encoded_at`), and wait since their change after it
+ * ([FacetDictionary] dates what it changes) — those of no date, written before the dates were kept (V71), as of the
+ * first of all.
  */
 class FacetValueWrites(private val db: DSLContext) {
     /**
-     * The names of the facet's values written after [after], in the order of their writing ([ValueChange]), [limit] at
-     * most: where each stands, and the name.
+     * The names of the facet's values waiting to be encoded, the one waiting longest first, [limit] at most: by key.
      */
-    fun namesChangedAfter(facet: String, after: ValueChange?, limit: Int) =
-        changedAfter(
-            FACET_VALUE,
-            FACET_VALUE.FACET.eq(facet),
-            FACET_VALUE.CHANGED_AT,
-            FACET_VALUE.VALUE_KEY,
-            FACET_VALUE.NAME,
-            after,
-            limit,
-        )
+    fun namesWaiting(facet: String, limit: Int): Map<String, String> =
+        waiting(FACET_VALUE, FACET_VALUE.FACET.eq(facet), FACET_VALUE.NAME_ENCODING_WAITS, FACET_VALUE.NAME, limit)
 
-    /** What the site says the facet's values mean, written after [after], as [namesChangedAfter] reads the names. */
-    fun descriptionsChangedAfter(
-        facet: String,
-        after: ValueChange?,
-        limit: Int,
-    ): List<Pair<ValueChange, String>> {
+    /** The descriptions of the facet's values waiting to be encoded, as [namesWaiting] reads the names. */
+    fun descriptionsWaiting(facet: String, limit: Int): Map<String, String> {
         val d = FACET_VALUE_DESCRIPTION
-        return changedAfter(d, d.FACET.eq(facet), d.CHANGED_AT, d.VALUE_KEY, d.DESCRIPTION, after, limit)
+        return waiting(d, d.FACET.eq(facet), d.ENCODING_WAITS, d.DESCRIPTION, limit)
+    }
+
+    /** The names of the facet's values [keys] encoded as they were [at]. */
+    fun namesEncoded(facet: String, keys: Collection<String>, at: Instant) =
+        keys.chunked(BATCH).forEach { chunk ->
+            db.update(FACET_VALUE)
+                .set(FACET_VALUE.NAME_ENCODED_AT, at)
+                .where(FACET_VALUE.FACET.eq(facet), FACET_VALUE.VALUE_KEY.oneOf(chunk))
+                .execute()
+        }
+
+    /** The descriptions of the facet's values [keys] encoded as they were [at]. */
+    fun descriptionsEncoded(facet: String, keys: Collection<String>, at: Instant) =
+        keys.chunked(BATCH).forEach { chunk ->
+            db.update(FACET_VALUE_DESCRIPTION)
+                .set(FACET_VALUE_DESCRIPTION.ENCODED_AT, at)
+                .where(FACET_VALUE_DESCRIPTION.FACET.eq(facet), FACET_VALUE_DESCRIPTION.VALUE_KEY.oneOf(chunk))
+                .execute()
+        }
+
+    /** Every name and description of the facet to be encoded anew, as never encoded: of another encoder. */
+    fun encodedAnew(facet: String) {
+        db.update(FACET_VALUE)
+            .setNull(FACET_VALUE.NAME_ENCODED_AT)
+            .where(FACET_VALUE.FACET.eq(facet), FACET_VALUE.NAME_ENCODED_AT.isNotNull)
+            .execute()
+        db.update(FACET_VALUE_DESCRIPTION)
+            .setNull(FACET_VALUE_DESCRIPTION.ENCODED_AT)
+            .where(FACET_VALUE_DESCRIPTION.FACET.eq(facet), FACET_VALUE_DESCRIPTION.ENCODED_AT.isNotNull)
+            .execute()
     }
 
     /**
-     * The rows of the [table] of a facet ([ofFacet]) written after [after], [limit] at most, each where it stands and
-     * its [text]: those of no date first, by their keys, then by their dates and keys — each a range of the index of
-     * the facet, the date and the key, never one condition of either H2 walks the facet's every row for.
+     * The rows of the [table] of a facet ([ofFacet]) whose [waits] is set, the one waiting longest first, [limit] at
+     * most: their keys and their [text] — a range of the index of the facet and the waiting.
      */
-    @Suppress("LongParameterList")
-    private fun changedAfter(
+    private fun waiting(
         table: Table<*>,
         ofFacet: Condition,
-        at: Field<Instant?>,
-        key: Field<String?>,
+        waits: Field<Instant?>,
         text: Field<String?>,
-        after: ValueChange?,
         limit: Int,
-    ): List<Pair<ValueChange, String>> {
-        fun read(where: Condition, count: Int) =
-            db.select(at, key, text)
-                .from(table)
-                .where(ofFacet.and(where))
-                .orderBy(at.asc(), key.asc())
-                .limit(count)
-                .fetch {
-                    ValueChange(it.value1(), it.value2()!!) to it.value3()!!
-                }
-        val since = after?.at
-        if (since != null) return read(at.ge(since).and(at.gt(since).or(key.gt(after.key))), limit)
-        val undated = read(if (after == null) at.isNull else at.isNull.and(key.gt(after.key)), limit)
-        return if (undated.size == limit) undated else undated + read(at.isNotNull, limit - undated.size)
+    ): Map<String, String> {
+        val key = table.field("VALUE_KEY", String::class.java)!!
+        return db.select(key, text)
+            .from(table)
+            .where(ofFacet, waits.isNotNull)
+            .orderBy(waits.asc())
+            .limit(limit)
+            .fetchMap({ it.value1()!! }, { it.value2()!! })
+    }
+
+    private companion object {
+        /** The keys written by one statement: the length of a query's list, not a meaning. */
+        const val BATCH = 1000
     }
 }

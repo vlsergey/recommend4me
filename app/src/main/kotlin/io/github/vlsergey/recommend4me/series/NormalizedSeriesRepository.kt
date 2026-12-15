@@ -5,7 +5,6 @@ import io.github.vlsergey.recommend4me.database.dictionaries.tables.references.N
 import io.github.vlsergey.recommend4me.database.dictionaries.tables.references.NORMALIZED_SERIES_WORK
 import io.github.vlsergey.recommend4me.database.dictionaries.tables.references.SITE_SERIES
 import io.github.vlsergey.recommend4me.database.oneOf
-import io.github.vlsergey.recommend4me.manner.GroupCursor
 import java.time.Instant
 import org.jooq.DSLContext
 
@@ -96,21 +95,25 @@ class NormalizedSeriesRepository(private val db: DSLContext, private val type: S
     }
 
     /**
-     * The next [limit] series of the type after the [cursor] — of none, from the first — in the order of the changes of
-     * their works' lists: by the date, then by the number; each as the cursor after it.
+     * The next [limit] series of the type whose manner waits to be made — their list of works changed after it was last
+     * made —, the one waiting longest first: by the index of their waiting.
      */
-    fun worksChangedAfter(cursor: GroupCursor?, limit: Int): List<GroupCursor> {
-        val n = NORMALIZED_SERIES
-        val after =
-            if (cursor == null) n.WORKS_AT.ge(Instant.EPOCH)
-            else n.WORKS_AT.ge(cursor.at).and(n.WORKS_AT.gt(cursor.at).or(n.ID.gt(cursor.id)))
-        return db.select(n.ID, n.WORKS_AT)
-            .from(n)
-            .where(n.CONTENT_TYPE.eq(type), after)
-            .orderBy(n.WORKS_AT.asc(), n.ID.asc())
+    fun mannerWaiting(limit: Int): List<Long> =
+        db.select(NORMALIZED_SERIES.ID)
+            .from(NORMALIZED_SERIES)
+            .where(NORMALIZED_SERIES.CONTENT_TYPE.eq(type), NORMALIZED_SERIES.MANNER_WAITS.isNotNull)
+            .orderBy(NORMALIZED_SERIES.MANNER_WAITS.asc())
             .limit(limit)
-            .fetch { GroupCursor(it.value2()!!, it.value1()!!) }
-    }
+            .fetch { it.value1()!! }
+
+    /** The manners of the series [ids] made of their lists of works as they were [at]. */
+    fun mannerMade(ids: Collection<Long>, at: Instant) =
+        ids.chunked(BATCH).forEach { chunk ->
+            db.update(NORMALIZED_SERIES)
+                .set(NORMALIZED_SERIES.MANNER_AT, at)
+                .where(NORMALIZED_SERIES.ID.oneOf(chunk))
+                .execute()
+        }
 
     /** Every series of the type with its works, a series at a time, in the order of their numbers: streamed. */
     fun forEachSeries(action: (series: Long, works: List<Long>) -> Unit) {

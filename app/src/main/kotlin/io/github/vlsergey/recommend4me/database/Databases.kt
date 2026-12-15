@@ -9,6 +9,7 @@ import db.dictionaries.SourceFile
 import db.dictionaries.SourceTexts
 import db.dictionaries.TypeTexts
 import db.dictionaries.V101__works_listed_dated
+import db.dictionaries.V104__group_manners_dated
 import db.dictionaries.V34__different_in_series_taken_back
 import db.dictionaries.V45__normalized_series_made
 import db.dictionaries.V51__work_word_tops_made
@@ -38,6 +39,7 @@ import db.source.V60__reviews_into_parts
 import db.source.V61__pages_out_of_database
 import db.source.V65__title_vectors_dropped
 import db.source.V76__items_listed_dated
+import db.source.V79__value_encoding_dated
 import io.github.vlsergey.recommend4me.folder.DataFolder
 import io.github.vlsergey.recommend4me.item.SiteTexts
 import io.github.vlsergey.recommend4me.manner.MannerTops
@@ -107,6 +109,16 @@ class Databases(
      * The user's dictionaries, common to every content type: the tags of every site as the user merges and names them,
      * the universes, and the normalized works with what the user said of them.
      */
+    /** Every content type, its sources and the index of its list, as the migrations of the list's places read them. */
+    private val listedTypes =
+        plugins.types.map { t ->
+            ListedType(
+                t.id,
+                plugins.sources.filter { it.contentType == t.id }.map { it.id },
+                folder.type(t.id).resolve(LIST_INDEX),
+            )
+        }
+
     /** Every content type's sources and their files of texts, as the migration counting the tops reads them. */
     private val typeTexts =
         plugins.types.map { t ->
@@ -201,15 +213,10 @@ class Databases(
                     V98__normalized_character_universes_made(preferences.dsl, languages),
                     // The works dated as the index of the list of their type wrote them, and the changes of the
                     // dictionaries it took gone, where its writing stood read of the indexes of the lists
-                    V101__works_listed_dated(
-                        plugins.types.map { t ->
-                            ListedType(
-                                t.id,
-                                plugins.sources.filter { it.contentType == t.id }.map { it.id },
-                                folder.type(t.id).resolve(LIST_INDEX),
-                            )
-                        }
-                    ),
+                    V101__works_listed_dated(listedTypes),
+                    // The authors and the series dated as their manners were made, where the making stood read of the
+                    // indexes of the lists
+                    V104__group_manners_dated(listedTypes),
                 ),
         ) { db ->
             RenamesBeforeV6.copy(db, preferences.dsl)
@@ -281,6 +288,15 @@ class Databases(
                                     // The items dated as the index of the list of their type wrote them, where its
                                     // writing stood read of it
                                     V76__items_listed_dated(folder.type(s.contentType).resolve(LIST_INDEX), s.id),
+                                    // The names and descriptions of its fandoms dated as the encoding of before stood,
+                                    // read of the index of the list of its type
+                                    V79__value_encoding_dated(
+                                        folder.type(s.contentType).resolve(LIST_INDEX),
+                                        s.id,
+                                        s.schema.facets
+                                            .firstOrNull { it.standard === UniverseFacets.FANDOM_FACET }
+                                            ?.key,
+                                    ),
                                 ),
                             whenAsked = whenAsked,
                             opening = { siteOpened(s.id) },
