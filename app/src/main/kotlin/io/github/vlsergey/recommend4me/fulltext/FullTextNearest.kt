@@ -2,7 +2,7 @@ package io.github.vlsergey.recommend4me.fulltext
 
 import io.github.vlsergey.recommend4me.database.WholeReads
 import io.github.vlsergey.recommend4me.item.ItemKey
-import io.github.vlsergey.recommend4me.part.PieceRepository
+import io.github.vlsergey.recommend4me.part.FullTextVectorRepository
 import io.github.vlsergey.recommend4me.search.SearchDocuments
 import io.github.vlsergey.recommend4me.search.SearchNearest
 import io.github.vlsergey.recommend4me.search.SearchPassage
@@ -74,7 +74,8 @@ class FullTextNearest(private val centres: FullTextCentres) {
 
         /** The field of a document of the text [text] of the store: a text field by its key, a chapter by its part. */
         fun fieldOf(text: String): String =
-            if (text.startsWith(PieceRepository.textKey(""))) text.removePrefix(PieceRepository.textKey(""))
+            if (text.startsWith(FullTextVectorRepository.textKey("")))
+                text.removePrefix(FullTextVectorRepository.textKey(""))
             else SearchDocuments.PART + text
     }
 }
@@ -84,7 +85,7 @@ class FullTextFound(val items: Map<ItemKey, SearchNearest>, val windows: List<Ne
 
 /**
  * A window found near a line: its item, the text of the store it is of ([text]: a chapter by its part, a text by
- * [PieceRepository.textKey]), its characters in that text, its score.
+ * [FullTextVectorRepository.textKey]), its characters in that text, its score.
  */
 class NearWindow(val key: ItemKey, val text: String, val from: Int, val to: Int, val score: Float) {
     /** The window as a passage of the item's document. */

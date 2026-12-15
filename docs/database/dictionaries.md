@@ -11,7 +11,7 @@
 | `site_tag` | a site's tag bound to a normalized tag, with its name and works as last counted |
 | `site_tag_fandom` | the site's own fandoms of its tag, as the site says them (AO3's "Parent tags"), by the site's keys, every one: a tag is of the universes the fandoms of its sites' tags are bound to (`fandom_site`), said by the site |
 | `tag_stat` | a tag's works, graded and liked among them, as last counted (its sites are those of its bindings, `site_tag`); the name worked out of its entry or its sites' tags (`calculated_name`) and the rule it was worked out by |
-| `tag_vector` | the vectors of every name of a tag by a text encoder's plugin and model; of the model `pieces:<projection>`, of every name the vectors of its pieces one after another, by the projection of the pieces of a type — what the tags by a work's text find their places by |
+| `tag_vector` | the vectors of every name of a tag by a text encoder's plugin and model — what the tags by a work's text find the windows closest to a tag by (the pieces of the names, which their places are found by, made as they are asked and kept nowhere since V110) |
 | `normalized_tag_parent` | a tag under another |
 | `normalized_tag_distinct` | two tags the user told apart |
 | `normalized_tag_merge` | a tag merged into another whose answers are still to be moved |

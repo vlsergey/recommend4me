@@ -10,17 +10,17 @@ import org.jooq.DSLContext
 import org.jooq.impl.DSL
 
 /**
- * A text's vector kept: the hash of its text, null of a vector by another encoder; whether its pieces and its full-text
- * vector are made.
+ * A text's vector kept: the hash of its text, null of a vector by another encoder; whether its full-text vector is
+ * made.
  */
-class KeptText(val hash: String?, val pieces: Boolean, val fullText: Boolean)
+class KeptText(val hash: String?, val fullText: Boolean)
 
 /**
  * The vectors of the texts of one source's items, a text's one vector of the text read whole, kept with the hash of the
  * text and the encoder that made them: a text is encoded again when it or the encoder changed, and vectors of another
  * encoder are never read. What is held of a text's vector to know it made — its encoder, its text's hash, whether its
- * pieces and its full-text vector are made — is read of an index of those alone (`text_vector_kept`), not of the rows
- * of the vectors, a seek of the disk a work (V45). The vectors of short texts — reviews, phrases — by [phrases].
+ * full-text vector is made — is read of an index of those alone (`text_vector_kept`), not of the rows of the vectors, a
+ * seek of the disk a work (V45). The vectors of short texts — reviews, phrases — by [phrases].
  */
 class TextVectorRepository(private val db: DSLContext) {
 
@@ -36,15 +36,10 @@ class TextVectorRepository(private val db: DSLContext) {
 
     /**
      * Every stored text of the items [ids], of any encoder, a [BATCH] of them a read: (item, text key) to the hash of
-     * its vector by [encoder] — null of a vector of another —, and whether its pieces are made by the projection
-     * [pieces] (of none, they are).
+     * its vector by [encoder] — null of a vector of another —, and whether its full-text vector is made by the centre
+     * [fullText] (of none, it is).
      */
-    fun kept(
-        encoder: String,
-        ids: Collection<Long>,
-        pieces: String?,
-        fullText: String?,
-    ): Map<Pair<Long, String>, KeptText> {
+    fun kept(encoder: String, ids: Collection<Long>, fullText: String?): Map<Pair<Long, String>, KeptText> {
         val out = HashMap<Pair<Long, String>, KeptText>()
         ids.distinct().chunked(BATCH).forEach { only ->
             db.select(
@@ -52,7 +47,6 @@ class TextVectorRepository(private val db: DSLContext) {
                     TEXT_VECTOR.TEXT_KEY,
                     TEXT_VECTOR.ENCODER,
                     TEXT_VECTOR.TEXT_HASH,
-                    TEXT_VECTOR.PIECES,
                     TEXT_VECTOR.FULL_TEXT,
                 )
                 .from(TEXT_VECTOR)
@@ -61,8 +55,7 @@ class TextVectorRepository(private val db: DSLContext) {
                     out[it.value1()!! to it.value2()!!] =
                         KeptText(
                             it.value4().takeIf { _ -> it.value3() == encoder },
-                            pieces == null || it.value5() == pieces,
-                            fullText == null || it.value6() == fullText,
+                            fullText == null || it.value5() == fullText,
                         )
                 }
         }
@@ -78,8 +71,8 @@ class TextVectorRepository(private val db: DSLContext) {
             .sorted()
 
     /**
-     * The text's vector; the pieces and the full-text vector made of the text it had before are of another text, and
-     * are told not made ([io.github.vlsergey.recommend4me.textvector.SearchedTexts] makes them anew).
+     * The text's vector; the full-text vector made of the text it had before is of another text, and is told not made
+     * ([io.github.vlsergey.recommend4me.textvector.SearchedTexts] makes them anew).
      */
     fun save(itemId: Long, textKey: String, encoder: String, hash: String, vector: FloatArray) {
         val packed = ByteVectors.pack(vector)
@@ -94,7 +87,6 @@ class TextVectorRepository(private val db: DSLContext) {
                 .set(TEXT_VECTOR.ENCODER, encoder)
                 .set(TEXT_VECTOR.TEXT_HASH, hash)
                 .set(TEXT_VECTOR.VEC, packed)
-                .setNull(TEXT_VECTOR.PIECES)
                 .setNull(TEXT_VECTOR.FULL_TEXT)
                 .execute()
         }

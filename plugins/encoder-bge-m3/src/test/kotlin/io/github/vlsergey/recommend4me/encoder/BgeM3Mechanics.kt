@@ -15,7 +15,7 @@ import org.junit.jupiter.api.Assumptions.assumeTrue
 /**
  * THE ENCODER'S OWN WORK, of whatever model it is given ([onnx]): a long text cut into scenes overlapping by half, or
  * read whole in one pass; the first piece's hidden state the window's vector; the pieces the ColBERT head of every
- * hidden state, projected as asked. Of the real model where its files are ([BgeM3EncoderTest]), of a model of a few
+ * hidden state, of the windows asked. Of the real model where its files are ([BgeM3EncoderTest]), of a model of a few
  * words in every build ([BgeM3TinyModelTest]).
  */
 abstract class BgeM3Mechanics {
@@ -54,24 +54,15 @@ abstract class BgeM3Mechanics {
     }
 
     @Test
-    fun `a long text is read whole in one pass, its pieces of the same pass, the longest beside the shortest`() {
-        val pieces = encoder.pieces
-        assumeTrue(pieces.ready(), "the ColBERT head of bge-m3 is not in the models folder")
+    fun `a long text is read whole in one pass, not as the mean of its windows`() {
+        assumeTrue(encoder.ready(), "bge-m3 files are not in the models folder")
         // Of some three thousand pieces: twelve windows, read as one
         val long = (1..400).joinToString(" ") { "Глава $it: герой идёт дальше." }
-        val short = "Дракон спит под холмом."
-        val (vector, shortVector, blank) = encoder.encode(listOf(long, short, " "))
+        val (vector, blank) = encoder.encode(listOf(long, " "))
         assertNull(blank)
-        val (whole, shortWhole) = pieces.encodeWhole(listOf(long, short), null)
-        assertEquals(1, whole.windows.size, "one vector of the whole text")
-        assertTrue(cos(vector!!, whole.windows.single()) > 0.9999, "the vector of the text, of the same pass")
-        assertTrue(cos(shortVector!!, shortWhole.windows.single()) > 0.9999)
-        assertEquals(listOf(0 until long.length), whole.spans, "the one span of the whole text")
-        assertEquals(encoder.cutOf(listOf(long)).single().ids.size, whole.pieces.size, "every piece read")
-        // Not the mean of its windows: a vector of its own
         val windows = encoder.encodeWindows(listOf(long)).single()
         assertTrue(windows.size > 2)
-        assertTrue(windows.all { cos(it, vector) < 0.9999 })
+        assertTrue(windows.all { cos(it, vector!!) < 0.9999 })
     }
 
     @Test
@@ -101,21 +92,14 @@ abstract class BgeM3Mechanics {
     }
 
     @Test
-    fun `the pieces are the ColBERT head of the model's every hidden state, projected as asked`() {
+    fun `the pieces are the ColBERT head of the model's every hidden state, of the windows asked`() {
         val pieces = encoder.pieces
         assumeTrue(pieces.ready(), "the ColBERT head of bge-m3 is not in the models folder")
         val text = "Шерлок Холмс расследует загадочное убийство в Лондоне."
-        val (got, blank) = pieces.encode(listOf(text, "  "), null)
-        assertTrue(blank.pieces.isEmpty() && blank.windows.isEmpty())
-        val windows = encoder.encodeWindows(listOf(text)).single()
-        assertEquals(windows.size, got.windows.size)
-        assertTrue(cos(windows.single(), got.windows.single()) > 0.9999, "the window's vector as before")
-        assertEquals(encoder.windowSpans(text), got.spans, "the windows where the text cut alone puts them")
-        assertTrue(blank.spans.isEmpty())
-        val long = List(60) { text }.joinToString(" ")
-        val spans = pieces.encode(listOf(long), null).single().spans
-        assertTrue(spans.size > 2)
-        assertEquals(encoder.windowSpans(long), spans, "the windows of a long text where the text cut alone puts them")
+        val (got, blank, none) =
+            pieces.encode(listOf(PiecesAsked(text, 0..0), PiecesAsked("  ", 0..0), PiecesAsked(text, 1..3)))
+        assertTrue(blank.pieces.isEmpty() && none.pieces.isEmpty(), "none of a blank text, nor of windows it has not")
+        assertEquals(0, got.first)
 
         // The model's own hidden states, and the head of its file applied to them
         val tokenizer =
@@ -140,22 +124,25 @@ abstract class BgeM3Mechanics {
                 }
             )
         assertEquals(ids.size - 2, got.pieces.size, "a vector of every piece, none of the special ones")
-        got.pieces.forEachIndexed { t, v -> assertTrue(cos(headOf(hidden[t + 1]), v) > 0.999, "piece $t") }
-
-        // A projection of two rows: the head's first two numbers, of unit length
-        val two =
-            PieceProjection(
-                "two",
-                listOf(FloatArray(DIM) { if (it == 0) 1f else 0f }, FloatArray(DIM) { if (it == 1) 1f else 0f }),
-            )
-        val projected = pieces.encode(listOf(text), two).single().pieces
-        val line = pieces.query(text, two)
-        projected.forEachIndexed { t, v ->
-            val whole = headOf(hidden[t + 1])
-            assertTrue(cos(unit(floatArrayOf(whole[0], whole[1])), v) > 0.999, "piece $t projected")
+        val line =
+            pieces.query(listOf(text, " ")).let { (line, blankLine) ->
+                assertTrue(blankLine.isEmpty())
+                line
+            }
+        got.pieces.forEachIndexed { t, v ->
+            assertTrue(cos(headOf(hidden[t + 1]), v) > 0.999, "piece $t")
             assertTrue(cos(v, line[t]) > 0.999, "a line read as a text")
         }
         assertEquals(text.length, pieces.pieceSpans(text).last()!!.last + 1)
+
+        // Of a long text, the windows asked alone: their pieces from the first one's on, as the whole text numbers them
+        val long = List(60) { text }.joinToString(" ")
+        val spans = encoder.windowSpans(long)
+        assertTrue(spans.size >= 3, "windows of the long text: ${spans.size}")
+        val (middle) = pieces.encode(listOf(PiecesAsked(long, 1..2)))
+        val at = pieces.pieceSpans(long)
+        assertEquals(spans[1].first, at[middle.first]!!.first, "the first piece the first window asked begins with")
+        assertEquals(spans[2].last, at[middle.first + middle.pieces.size - 1]!!.last, "the last the last one ends")
     }
 
     private fun unit(v: FloatArray): FloatArray {

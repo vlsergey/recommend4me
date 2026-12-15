@@ -8,8 +8,8 @@ import org.jooq.DSLContext
 /**
  * THE FULL-TEXT VECTORS OF THE WINDOWS OF THE TEXTS OF ONE SOURCE'S ITEMS
  * ([io.github.vlsergey.recommend4me.fulltext.FullTextVectors]): of every chapter by its part's id, of every text
- * searched by meaning by [PieceRepository.textKey] of its key — kept in the store of the parts, read whole by a search;
- * the key of the centre they were made by kept with the chapter ([PART.FULL_TEXT]) and with the text's vector
+ * searched by meaning by [textKey] of its key — kept in the store of the parts, read whole by a search; the key of the
+ * centre they were made by kept with the chapter ([PART.FULL_TEXT]) and with the text's vector
  * ([TEXT_VECTOR.FULL_TEXT]).
  */
 class FullTextVectorRepository(private val db: DSLContext, private val store: PartStore) {
@@ -22,17 +22,16 @@ class FullTextVectorRepository(private val db: DSLContext, private val store: Pa
 
     /** The full-text vectors of the text field [field] of the item, made by the centre [key]. */
     fun saveText(itemId: Long, field: String, key: String, vectors: ByteArray) {
-        store.fullText.put(itemId.toString(), PieceRepository.textKey(field), vectors)
+        store.fullText.put(itemId.toString(), textKey(field), vectors)
         db.update(TEXT_VECTOR)
             .set(TEXT_VECTOR.FULL_TEXT, key)
             .where(TEXT_VECTOR.ITEM_ID.eq(itemId), TEXT_VECTOR.TEXT_KEY.eq(field))
             .execute()
     }
 
-    /** The full-text vectors and the pieces of the text field [field] of the item gone with its vector. */
+    /** The full-text vectors of the text field [field] of the item gone with its vector. */
     fun forgetText(itemId: Long, field: String) {
-        store.fullText.delete(itemId.toString(), PieceRepository.textKey(field))
-        store.pieces.delete(itemId.toString(), PieceRepository.textKey(field))
+        store.fullText.delete(itemId.toString(), textKey(field))
     }
 
     /**
@@ -43,4 +42,9 @@ class FullTextVectorRepository(private val db: DSLContext, private val store: Pa
         reads.reading("every full-text vector") {
             store.fullText.forEach { item, text, vectors -> action(item.toLong(), text, vectors) }
         }
+
+    companion object {
+        /** A text field's key among the parts' ids of its item: no part's id begins so. */
+        fun textKey(field: String) = "text:$field"
+    }
 }

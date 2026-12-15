@@ -8,9 +8,9 @@ import java.util.Random
 
 /**
  * The works of the scenario of the pieces of the texts (docs/search.md) as their site gives them: their chapters, of
- * which the background learns the projection of the pieces of the type and makes the chapters' pieces, and a text
- * searched by meaning. Of a content type and a site of their own ([TYPE], [SITE]): the projection learnt sets every
- * stage of every work of its type at nought, which no other scenario's works may see.
+ * which the background learns the centre of the windows of the type and makes the chapters' full-text vectors, and a
+ * text searched by meaning. Of a content type and a site of their own ([TYPE], [SITE]): the centre learnt sets every
+ * chapter of its type to be encoded anew, which no other scenario's works may see.
  */
 class PieceSteps(
     private val siteWorks: SiteWorkSteps,

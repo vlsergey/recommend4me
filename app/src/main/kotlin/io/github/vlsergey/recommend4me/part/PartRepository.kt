@@ -41,8 +41,6 @@ class PartRepository(private val db: DSLContext, private val store: PartStore) {
     /** The windows of the chapters of one work, as its card and its screen read them. */
     val workWindows = WorkWindows(db, store)
 
-    /** The codes of the pieces of the chapters and of the text fields. */
-    val pieces = PieceRepository(db, store)
     val fullText = FullTextVectorRepository(db, store)
 
     /** The characters and the words of the items' texts, as they lie. */
@@ -86,7 +84,6 @@ class PartRepository(private val db: DSLContext, private val store: PartStore) {
                         // Its encoding due from now: its vectors encoded before it ([PART.ENCODED_AT])
                         .set(PART.TEXT_CHANGED_AT, now)
                         .setNull(PART.WINDOWS)
-                        .setNull(PART.PIECES)
                         .setNull(PART.FULL_TEXT)
                         .set(PART.CHARS, content?.length)
                         .set(PART.WORDS, words)

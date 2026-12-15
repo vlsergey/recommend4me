@@ -1,5 +1,5 @@
 import { forwardRef, memo } from "react";
-import type { ContentTypeInfo, Grade, ItemSummary, SearchFit } from "@/api/client";
+import type { ContentTypeInfo, Grade, ItemSummary, SearchFit, SearchMatch } from "@/api/client";
 import { ago } from "@/i18n/format";
 import type { ModelScale } from "@/model/useModel";
 import { SearchJudge } from "@/search/SearchJudge";
@@ -25,6 +25,8 @@ import {
 export type ItemViewProps = {
   type: ContentTypeInfo;
   summary: ItemSummary;
+  /** Where the line searched for is said in the work, shown in place of its passage once found ([useSearchPlaces]). */
+  place?: SearchMatch;
   /** The work's place in the list, told to [onOpen] and [onSelect]. */
   index: number;
   /** The scale of the model, read once by the board. */
@@ -41,7 +43,7 @@ const SHOWN_FACET_VALUES = 8;
 
 /** A work in the grid: the cover first, as the sites show their banners, with the answer under it. */
 export const ItemCard = memo(
-  forwardRef<HTMLElement, ItemViewProps>(function ItemCard({ type, summary, index, scale, onOpen, onSelect, onRate, onInterest, onJudge }, ref) {
+  forwardRef<HTMLElement, ItemViewProps>(function ItemCard({ type, summary, place, index, scale, onOpen, onSelect, onRate, onInterest, onJudge }, ref) {
   return (
     // biome-ignore lint/a11y/useKeyWithClickEvents: the board's own keys open the selected work, Enter or Space (ItemBoard)
     <article
@@ -73,7 +75,7 @@ export const ItemCard = memo(
           <SignalBadges source={type.sources.find((s) => s.id === summary.source)} signals={summary.signals} />
         </div>
 
-        {summary.searchMatch && <SearchMatchLine match={summary.searchMatch} className="line-clamp-3" />}
+        {summary.searchMatch && <SearchMatchLine match={place ?? summary.searchMatch} className="line-clamp-3" />}
         {/* Judged by what it was found by: not without it */}
         {onJudge && summary.searchMatch && <SearchJudge value={summary.searchFit} onJudge={(fit) => onJudge(summary, fit)} />}
 

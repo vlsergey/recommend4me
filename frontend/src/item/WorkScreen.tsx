@@ -15,6 +15,7 @@ import {
   type ItemRef,
   type ItemSummary,
   type SearchFit,
+  type SearchMatch,
   type SourceInfo,
 } from "@/api/client";
 import { Button } from "@/components/ui/button";
@@ -77,6 +78,7 @@ export function WorkScreen({
   onIndex,
   onRate,
   onJudge,
+  place,
 }: {
   type: ContentTypeInfo;
   source: SourceInfo;
@@ -88,6 +90,8 @@ export function WorkScreen({
   onRate: (grade: Grade | null) => unknown;
   /** Found by a search: the user's word on whether it answers the line. */
   onJudge?: (fit: SearchFit | null) => Promise<unknown>;
+  /** Where the line searched for is said in the work, shown in place of its passage once found. */
+  place?: SearchMatch;
 }) {
   const { t } = useTranslation("item");
   const queryClient = useQueryClient();
@@ -294,6 +298,7 @@ export function WorkScreen({
               }}
               leadTo={leadTo}
               onJudge={onJudge}
+              place={place}
             />
           ) : (
             <div className="p-4 text-destructive">{t("ItemDialog.detailsFailed")}</div>
@@ -411,6 +416,7 @@ function LeftPage({
   onLeave,
   leadTo,
   onJudge,
+  place,
 }: {
   type: ContentTypeInfo;
   source: SourceInfo;
@@ -434,6 +440,8 @@ function LeftPage({
   onLeave: () => void;
   leadTo: (feature: FeatureContribution) => (() => void) | undefined;
   onJudge?: (fit: SearchFit | null) => Promise<unknown>;
+  /** Where the line searched for is said in the work, shown in place of its passage once found. */
+  place?: SearchMatch;
 }) {
   const { t } = useTranslation("item");
   const ref = { source: d.summary.source, item: d.summary.item };
@@ -479,7 +487,7 @@ function LeftPage({
           {nothing && d.canRefresh && <NotFetched item={ref} />}
           {listed.searchMatch && (
             <div className="flex flex-col gap-1">
-              <SearchMatchLine match={listed.searchMatch} />
+              <SearchMatchLine match={place ?? listed.searchMatch} />
               {onJudge && <SearchJudge value={listed.searchFit} onJudge={onJudge} />}
             </div>
           )}

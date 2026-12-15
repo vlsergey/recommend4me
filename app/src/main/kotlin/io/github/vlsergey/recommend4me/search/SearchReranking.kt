@@ -145,7 +145,7 @@ class SearchReranking(
             val features = keys.associateWith { key ->
                 found.features[key].orEmpty() + best[key]?.let { mapOf(RERANKER to it.toDouble()) }.orEmpty()
             }
-            return SearchResult(found.line, order, found.state, found.nearest, found.written, features, found.places)
+            return SearchResult(found.line, order, found.state, found.nearest, found.written, features)
         }
 
         fun logged() =

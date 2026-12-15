@@ -51,55 +51,41 @@ interface TextEncoder {
 }
 
 /**
- * A PROJECTION OF THE PIECES' VECTORS, learnt by the application of its own texts: its rows the directions — of the
- * width of the head's vectors ([PieceEncoder.width]) — a piece's vector is read along; [key] names it, kept with the
- * vectors it made.
+ * The windows of a [text] whose pieces are asked for: by their numbers among those the encoder cuts the text into
+ * ([TextEncoder.windowSpans]), from the first of [windows] to its last — numbers past the text's windows left out.
  */
-class PieceProjection(val key: String, val rows: List<FloatArray>)
+class PiecesAsked(val text: String, val windows: IntRange)
 
 /**
- * A text encoded with its pieces: the vector of every window, as [TextEncoder.encodeWindows] gives them, and of every
- * piece; and where every window lies in the text, as [TextEncoder.windowSpans] gives them — of the same cutting of the
- * text into pieces, not cut again.
+ * The vectors of the pieces of some windows of a text, one after another from its piece [first] on — the numbers of the
+ * pieces those of the whole text ([PieceEncoder.pieceSpans]); none of a blank text or of no window asked it has.
  */
-class EncodedPieces(val windows: List<FloatArray>, val pieces: List<FloatArray>, val spans: List<IntRange>)
+class TextPieces(val first: Int, val pieces: List<FloatArray>)
 
 /**
  * THE VECTOR OF EVERY PIECE (TOKEN) OF A TEXT, of the context of the window it is read in — so a meaning is found where
- * it is said, a line's pieces each matched with the best piece of a span of the text (owner, 2026-11-25) — made by the
- * same run of the encoder as the windows' vectors.
+ * it is said, a line's pieces each matched with the best piece of a span of the text (owner, 2026-11-25). Made when a
+ * place is asked for and never kept (owner, 2026-12-15: no index larger than the text it indexes; the place of a line
+ * in a work shown is a computation of the request, docs/architecture.md).
  */
 interface PieceEncoder {
-    /** What the pieces are made by — the encoder, its head, how it cuts a text into windows; kept with them. */
-    val id: String
-
-    /** The numbers of a piece's vector as the head makes it, before a projection. */
-    val width: Int
-
     /** Whether its files are in place. */
     fun ready(): Boolean
 
     /**
-     * Of every text, the vector of every window and of every piece in order — a piece read in the window where it
-     * stands farthest from an edge, of its text on both sides —, the head's vector projected by the [projection]'s rows
-     * (as it is, of none), of unit length; a blank text has none.
+     * Of every text asked, the vectors of the pieces of the windows asked, a piece read in the window where it stands
+     * farthest from an edge, of unit length: all of them run together, in batches of the encoder's own.
      */
-    fun encode(texts: List<String>, projection: PieceProjection?): List<EncodedPieces>
+    fun encode(asked: List<PiecesAsked>): List<TextPieces>
 
     /**
-     * Of every text read whole in one pass, as [TextEncoder.encode] reads it — no windows (owner, 2026-11-27: a
-     * description is one vector) —, its vector, the one of [EncodedPieces.windows], and the vector of every piece it
-     * reads, projected as [encode] makes them; [EncodedPieces.spans] the one span of the text read. A blank text has
-     * none.
+     * Of every line searched for, the vector of every piece, of unit length as [encode] makes them; none of a blank.
      */
-    fun encodeWhole(texts: List<String>, projection: PieceProjection?): List<EncodedPieces>
-
-    /** The vector of every piece of a line searched for, projected and of unit length as [encode] makes them. */
-    fun query(line: String, projection: PieceProjection?): List<FloatArray>
+    fun query(lines: List<String>): List<List<FloatArray>>
 
     /**
-     * Where every piece [encode] makes of the text lies in it, in characters; null of a piece of no characters of its
-     * own.
+     * Where every piece of the text lies in it, in characters, by the pieces' numbers [encode] tells; null of a piece
+     * of no characters of its own.
      */
     fun pieceSpans(text: String): List<IntRange?>
 }

@@ -6,7 +6,6 @@ import io.github.vlsergey.recommend4me.fulltext.FullTextNearest
 import io.github.vlsergey.recommend4me.fulltext.NearWindow
 import io.github.vlsergey.recommend4me.i18n.I18nKeys
 import io.github.vlsergey.recommend4me.item.ItemKey
-import io.github.vlsergey.recommend4me.piece.PieceProjections
 import io.github.vlsergey.recommend4me.plugin.Plugins
 import io.github.vlsergey.recommend4me.search.SearchDocuments.Companion.FACET
 import io.github.vlsergey.recommend4me.search.SearchDocuments.Companion.PART
@@ -24,10 +23,7 @@ import org.springframework.stereotype.Service
 /** The step of a search at work after a version of what it found was told ([SearchProgress]). */
 enum class SearchStep {
     /** The works found read against the line by the reranker, a portion of their windows at a time. */
-    RERANKING,
-
-    /** The texts of the first of the works found read by their pieces ([SearchPieces]). */
-    PIECES,
+    RERANKING
 }
 
 /**
@@ -51,8 +47,6 @@ class Search(
     private val textVectors: TextVectors,
     private val documents: SearchDocuments,
     private val reranking: SearchReranking,
-    private val pieces: SearchPieces,
-    private val projections: PieceProjections,
     private val meaning: FullTextNearest,
 ) {
 
@@ -100,9 +94,8 @@ class Search(
     /**
      * The works matching [line], read as the [language] (ISO 639-1), most relevant first; null without a search plugin.
      * Found by the plugin — by meaning and by words —, then, with a reranker ([rerank]), every one of them read
-     * together with the line ([SearchReranking]), and last the texts of the first of them read by their pieces
-     * ([SearchPieces]): the reranker reorders the works, the pieces only tell where in a text the line is said, so the
-     * order the user waits for comes first. With what was learnt of the user's judgments ([learnt]) — [with], else what
+     * together with the line ([SearchReranking]); where in a text of a work shown the line is said is found apart, as
+     * the work is shown ([SearchPlaces]). With what was learnt of the user's judgments ([learnt]) — [with], else what
      * is kept ([kept]) — searched by meaning with the closeness corrected ([QueryShift]) and put in the order learnt
      * ([SearchWeights]), of every feature, at the end; of none learnt, in the order of what the reranker said.
      *
@@ -125,18 +118,13 @@ class Search(
         // The index as it is: the works written since are indexed in the background, a request never waits for it
         val context = Context(type, own?.shift)
         val found = provider.search(typeId, line, language, context)
-        val reranks = rerank && plugins.reranker() != null
-        progress?.found(found, if (reranks) SearchStep.RERANKING else SearchStep.PIECES)
         val read =
-            if (!reranks) found
-            else
-                reranking
-                    .reranked(type, found, context.windows) { progress?.found(it, SearchStep.RERANKING) }
-                    .also {
-                        progress?.found(it, SearchStep.PIECES)
-                    }
-        val pieced = pieces.read(type, read)
-        return own?.weights?.ordered(pieced) ?: pieced
+            if (!rerank || plugins.reranker() == null) found
+            else {
+                progress?.found(found, SearchStep.RERANKING)
+                reranking.reranked(type, found, context.windows) { progress?.found(it, SearchStep.RERANKING) }
+            }
+        return own?.weights?.ordered(read) ?: read
     }
 
     /** What is kept learnt of the user's judgments of the [type]: of the text encoder of now, its correction. */
@@ -148,42 +136,21 @@ class Search(
 
     /**
      * What is shown of every work of [keys] found by [result]: where its words stand together, as the plugin finds it;
-     * else the place of the line its pieces found ([SearchResult.places]), the pieces that matched the line's best
-     * marked; else what the plugin shows — the passage nearest by meaning, whole.
+     * else what the plugin shows — the passage nearest by meaning, whole, the place of the line in it found apart as
+     * the work is shown ([SearchPlaces]).
      */
     fun matches(typeId: String, result: SearchResult, keys: Collection<ItemKey>): Map<ItemKey, SearchMatch> {
         val provider = plugins.search
         val type = stores.type(typeId)
         if (provider == null || type == null) return emptyMap()
-        // The documents of the works read once, for the plugin and for the places of the pieces alike: of their
-        // chapters, those of the passage nearest and of the place of the pieces alone
+        // The documents of the works read once: of their chapters, that of the passage nearest alone
         val chapters = keys.associateWith { key ->
-            listOfNotNull(result.nearest[key]?.field, result.places[key]?.field)
+            listOfNotNull(result.nearest[key]?.field)
                 .filter { it.startsWith(PART) }
                 .mapTo(HashSet()) { it.removePrefix(PART) }
         }
         val docs = documents.shown(type, keys, chapters)
-        val found = provider.matches(typeId, result, keys, Context(type, read = docs, chapters = chapters))
-        // Of a work whose words stand together, they are shown; else its place by the pieces, when it has one
-        val placed = keys.filter { it in result.places && found[it]?.byMeaning != false }
-        return found + placesShown(result, placed, docs)
-    }
-
-    /** What is shown of the works [placed] of the places of the line their pieces found in their texts. */
-    private fun placesShown(
-        result: SearchResult,
-        placed: List<ItemKey>,
-        docs: Map<ItemKey, SearchDocument>,
-    ): Map<ItemKey, SearchMatch> {
-        val encoder = projections.encoder()
-        if (placed.isEmpty() || encoder == null) return emptyMap()
-        return placed
-            .mapNotNull { key ->
-                val place = result.places.getValue(key)
-                val text = docs[key]?.fields?.firstOrNull { it.key == place.field }?.text
-                text?.let { PlaceShown.of(place, it, encoder.pieceSpans(it)) }?.let { key to it }
-            }
-            .toMap()
+        return provider.matches(typeId, result, keys, Context(type, read = docs, chapters = chapters))
     }
 
     /**

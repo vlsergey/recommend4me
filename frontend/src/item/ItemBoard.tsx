@@ -6,6 +6,7 @@ import { api, ensureOk, refKey, type ContentTypeInfo, type Grade, type ItemPage,
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useCalmUpdates } from "@/lib/useCalmUpdates";
+import { useSearchPlaces } from "@/search/useSearchPlaces";
 import { useShownLate } from "@/lib/useShownLate";
 import { cn } from "@/lib/utils";
 import { facetQuery, isFiltered, type FacetSelection } from "@/facet/FacetFilters";
@@ -195,6 +196,8 @@ export const ItemBoard = memo(function ItemBoard({ type, view, sort, search, fac
   // read again as the board opened put its cards back as they came, over what was filled in meanwhile, and the first
   // page stayed without its covers, links and the user's grade. Those at work are not asked again
   useEffect(() => fill(rows), [rows, fill]);
+  // Where the line is said in the works shown by meaning, asked once they are shown
+  const placeOf = useSearchPlaces(type.id, search, rows);
 
   const { hasNextPage, isFetchingNextPage, fetchNextPage } = list;
   const more = useCallback(() => {
@@ -423,6 +426,7 @@ export const ItemBoard = memo(function ItemBoard({ type, view, sort, search, fac
               ref={refOf(key)}
               type={type}
               summary={summary}
+              place={placeOf(summary)}
               index={i}
               scale={scale}
               onSelect={select}
@@ -439,6 +443,7 @@ export const ItemBoard = memo(function ItemBoard({ type, view, sort, search, fac
       </div>
       <ItemDialog
         items={rows}
+        placeOf={placeOf}
         index={opened}
         total={total ?? rows.length}
         onIndex={(i) => {

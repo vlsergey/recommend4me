@@ -6,8 +6,8 @@ import io.github.vlsergey.recommend4me.vector.Vectors
 
 /**
  * A text to encode: its item, its key, the text as the user corrected it and the hash it will be kept with; of a text
- * searched by meaning ([meaningful]) its pieces and the full-text vectors of its windows too. [vector] of a text whose
- * vector is to be made, else of one whose vector is made and whose [pieces] or [fullText] are not.
+ * searched by meaning ([meaningful]) the full-text vectors of its windows too. [vector] of a text whose vector is to be
+ * made, else of one whose vector is made and whose [fullText] is not.
  */
 class TextToEncode(
     val itemId: Long,
@@ -16,29 +16,26 @@ class TextToEncode(
     val hash: String,
     val meaningful: Boolean,
     val vector: Boolean = true,
-    val pieces: Boolean = meaningful,
     private val fullText: Boolean = meaningful,
 )
 
 /**
  * THE TEXTS OF A SOURCE'S ITEMS AS THEY ARE NOW, held against the vectors kept by [encoder], and of the texts searched
- * by meaning the pieces kept by the projection [pieces] and the full-text vectors by the centre [fullText] (none of
- * none): of the items [only] — every text the models read or the search reads by meaning, as the site gives it, read by
- * their keys. A text new or changed is to be encoded ([todo]); a text kept that is no more is gone ([gone]). Of one
- * pass, kept nowhere.
+ * by meaning the full-text vectors kept by the centre [fullText] (none of none): of the items [only] — every text the
+ * models read or the search reads by meaning, as the site gives it, read by their keys. A text new or changed is to be
+ * encoded ([todo]); a text kept that is no more is gone ([gone]). Of one pass, kept nowhere.
  */
 class TextScan(
     private val store: SourceStore,
     private val only: Collection<Long>,
     encoder: String,
-    pieces: String?,
     fullText: String?,
 ) {
     private val keys = store.schema.texts.filter { it.block != null || it.searchByMeaning }.map { it.key }
     private val meaningful = store.schema.texts.filter { it.searchByMeaning }.map { it.key }.toSet()
 
     /** Every text kept of the items, to the hash of its vector by the encoder: one read. */
-    private val stored = store.textVectors.kept(encoder, only, pieces, fullText)
+    private val stored = store.textVectors.kept(encoder, only, fullText)
 
     /** The texts new or changed since their vectors were made. */
     val todo = ArrayList<TextToEncode>()
@@ -60,8 +57,8 @@ class TextScan(
             val kept = stored[itemId to key]
             val searched = key in meaningful
             if (kept?.hash != hash) todo += TextToEncode(itemId, key, text, hash, searched)
-            else if (searched && !(kept.pieces && kept.fullText))
-                todo += TextToEncode(itemId, key, text, hash, true, vector = false, !kept.pieces, !kept.fullText)
+            else if (searched && !kept.fullText)
+                todo += TextToEncode(itemId, key, text, hash, true, vector = false, fullText = true)
         }
     }
 

@@ -1,12 +1,11 @@
 package io.github.vlsergey.recommend4me.tagtext
 
 import io.github.vlsergey.recommend4me.encoder.PieceEncoder
+import io.github.vlsergey.recommend4me.encoder.PiecesAsked
 import io.github.vlsergey.recommend4me.encoder.TextEncoder
-import io.github.vlsergey.recommend4me.piece.FittedPieces
 import io.github.vlsergey.recommend4me.search.PlaceShown
 import io.github.vlsergey.recommend4me.search.SearchPlace
 import io.github.vlsergey.recommend4me.source.SourceStore
-import io.github.vlsergey.recommend4me.tag.TagVectorRepository
 import io.github.vlsergey.recommend4me.text.TextForm
 import io.github.vlsergey.recommend4me.vector.Vectors
 import java.net.URLEncoder
@@ -32,23 +31,47 @@ class TextTag(
 )
 
 /**
- * What the pieces of a work and of the tags' names are read with: the text's encoder, the pieces', the projection; the
- * windows of the chapters by the encoder those encoded since [windowsSince].
+ * What the pieces of a work and of the tags' names are read with, made as they are asked for and kept nowhere (owner,
+ * 2026-12-15: no index larger than the text it indexes): the text's encoder and its pieces'; the windows of the
+ * chapters by the encoder those encoded since [windowsSince]; every name of a tag of [names].
  */
 internal class PieceReading(
     val encoder: TextEncoder,
     val pieces: PieceEncoder,
-    val fitted: FittedPieces,
     val plugin: String,
     val windowsSince: Instant,
+    private val names: (Set<Long>) -> Map<Long, List<String>>,
 ) {
-    /** What the pieces of the tags' names are kept by ([TagVectorRepository.piecesModel]). */
-    val model: String
-        get() = TagVectorRepository.piecesModel(fitted.projection.key)
+    /** The pieces of every name of the tags [tags], by tag, the names read as a line searched for, all together. */
+    fun namesOf(tags: Collection<Long>): Map<Long, List<List<FloatArray>>> {
+        val named = names(tags.toSet())
+        val all = named.values.flatten().distinct()
+        val read = all.zip(pieces.query(all)).toMap()
+        return named
+            .mapValues { (_, own) -> own.mapNotNull { n -> read[n]?.takeIf { it.isNotEmpty() } } }
+            .filterValues { it.isNotEmpty() }
+    }
 
-    /** The pieces of the names of the tags [tags], by tag. */
-    fun namesOf(store: SourceStore, tags: Collection<Long>): Map<Long, List<List<FloatArray>>> =
-        store.tags.vectors.piecesOf(tags, plugin, model, fitted.codebook.width)
+    /**
+     * The pieces [from] until [to] of the [text] — by their numbers among the text's — read in the windows that hold
+     * them; null of pieces the text has not.
+     */
+    fun piecesOf(text: String, from: Int, to: Int): List<FloatArray>? {
+        val spans = pieces.pieceSpans(text)
+        val own =
+            if (from < 0 || to > spans.size || from >= to) emptyList() else (from until to).mapNotNull { spans[it] }
+        val windows = encoder.windowSpans(text)
+        val held =
+            own.takeIf { it.isNotEmpty() }
+                ?.let { o ->
+                    windows.indices.filter { windows[it].first <= o.last().last && windows[it].last >= o.first().first }
+                }
+                .orEmpty()
+        if (held.isEmpty()) return null
+        val read = pieces.encode(listOf(PiecesAsked(text, held.first()..held.last()))).single()
+        val at = from - read.first
+        return if (at < 0 || to - read.first > read.pieces.size) null else read.pieces.subList(at, to - read.first)
+    }
 }
 
 /**
@@ -71,11 +94,11 @@ private const val FRAGMENT_WORDS = 8
  * THE PLACES OF THE TAGS IN A WORK'S TEXT (owner, 2026-12-02: "we made a vector of every piece on purpose: find the
  * closest pieces, not a wide window"), as the search finds the place of a line: of every tag its closest windows of the
  * chapters by its names' vectors ([ClosestPassages]), the [CANDIDATES] closest tags kept; then every piece of every
- * name of each held against every piece of the parts of its windows, of the codes kept ([ClosestSpans]) — its best span
- * of [io.github.vlsergey.recommend4me.piece.PieceSpans.SPAN] times its name's pieces, the mean of the best cosine of
- * every piece of the name, its closeness. A span answered on for the tag — by the hash of its text — passed over for
- * the next. Of the [SHOWN] likeliest, the span quoted from the beginning of its first word to the end of its last, the
- * words of the pieces that matched best marked.
+ * name of each held against every piece of those windows, read now — of a part, the windows next to each other at once
+ * ([ClosestSpans]) — its best span of [io.github.vlsergey.recommend4me.piece.PieceSpans.SPAN] times its name's pieces,
+ * the mean of the best cosine of every piece of the name, its closeness. A span answered on for the tag — by the hash
+ * of its text — passed over for the next. Of the [SHOWN] likeliest, the span quoted from the beginning of its first
+ * word to the end of its last, the words of the pieces that matched best marked.
  */
 internal class TagPlaces(
     private val store: SourceStore,
@@ -109,18 +132,22 @@ internal class TagPlaces(
                 .filter { closest.at[it][0] >= 0 }
                 .sortedByDescending { t -> closest.best[t].filter { it > Double.NEGATIVE_INFINITY }.average() }
                 .take(CANDIDATES)
-        val names = reading.namesOf(store, chosen.map { tags[it].toLong() })
+        val names = reading.namesOf(chosen.map { tags[it].toLong() })
         val candidates = chosen.map { t ->
             val parts = closest.at[t].filter { it >= 0 }.map { passages[it].partId }.toSet()
             SpanCandidate(tags[t], names[tags[t].toLong()].orEmpty(), parts)
         }
-        val codes =
-            store.parts.pieces.ofParts(
-                itemId,
-                candidates.flatMap { it.parts }.distinct(),
-                reading.fitted.projection.key,
-            )
-        val spans = ClosestSpans(reading.fitted.codebook, ::allowed).of(candidates, codes)
+        // The windows closest to the tags kept, of every part those next to each other read at once
+        val held =
+            chosen
+                .flatMap { t -> closest.at[t].filter { it >= 0 }.map { passages[it] } }
+                .groupBy({ it.partId }, { it.number })
+        val asked = held.flatMap { (part, numbers) ->
+            val text = textOf(part)?.text ?: return@flatMap emptyList()
+            runsOf(numbers).map { part to PiecesAsked(text, it) }
+        }
+        val read = asked.zip(reading.pieces.encode(asked.map { it.second })) { (part, _), got -> part to got }
+        val spans = ClosestSpans(::allowed).of(candidates, read.groupBy({ it.first }, { it.second }))
         return spans.values
             .map { found -> found to model?.chance(found.key.toLong(), found.span.score) }
             .sortedByDescending { (found, chance) -> chance ?: found.span.score }
@@ -200,5 +227,15 @@ internal class TagPlaces(
 
         /** The tags offered at most. */
         const val SHOWN = 30
+
+        /** The [numbers] of windows in runs of those next to each other, in order. */
+        fun runsOf(numbers: Collection<Int>): List<IntRange> {
+            val out = ArrayList<IntRange>()
+            numbers.distinct().sorted().forEach { n ->
+                val last = out.lastOrNull()
+                if (last != null && n == last.last + 1) out[out.size - 1] = last.first..n else out += n..n
+            }
+            return out
+        }
     }
 }

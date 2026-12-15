@@ -1,8 +1,8 @@
 package io.github.vlsergey.recommend4me.tagtext
 
+import io.github.vlsergey.recommend4me.encoder.TextPieces
 import io.github.vlsergey.recommend4me.matrix.Blas
 import io.github.vlsergey.recommend4me.matrix.Floats
-import io.github.vlsergey.recommend4me.piece.PieceCodebook
 import io.github.vlsergey.recommend4me.piece.PieceSpan
 import io.github.vlsergey.recommend4me.piece.PieceSpans
 
@@ -14,40 +14,36 @@ internal class TagSpan(val key: String, val partId: String, val span: PieceSpan)
 
 /**
  * OF EVERY TAG ITS BEST SPAN OF THE PIECES OF A WORK'S CHAPTERS — the place where its name is said, as the search finds
- * a line's ([PieceSpans]): of every part, its pieces read of their codes once, held against every piece of every name
- * of every tag read in it by one product of the two matrices; of every name its best span, of a tag the best of its
- * names' in every part. A span [allowed] not — answered on for the tag — passed over for the next.
+ * a line's ([PieceSpans]): of every run of windows of a part read by their pieces, those pieces held against every
+ * piece of every name of every tag read in the part by one product of the two matrices; of every name its best span, of
+ * a tag the best of its names'. A span [allowed] not — answered on for the tag — passed over for the next. The numbers
+ * of the pieces are the part's whole text's.
  */
-internal class ClosestSpans(
-    private val codebook: PieceCodebook,
-    private val allowed: (key: String, partId: String, from: Int, to: Int) -> Boolean,
-) {
+internal class ClosestSpans(private val allowed: (key: String, partId: String, from: Int, to: Int) -> Boolean) {
 
     /**
-     * The best span of every one of the [candidates] in the parts of the [codes] it is read in; one of none left out.
+     * The best span of every one of the [candidates] in the runs of windows [read] of the parts it is read in, by part;
+     * one of none left out.
      */
-    fun of(candidates: List<SpanCandidate>, codes: Map<String, ByteArray>): Map<String, TagSpan> {
+    fun of(candidates: List<SpanCandidate>, read: Map<String, List<TextPieces>>): Map<String, TagSpan> {
         val best = HashMap<String, TagSpan>()
-        codes.forEach { (part, own) ->
+        read.forEach { (part, runs) ->
             val here = candidates.filter { part in it.parts && it.names.isNotEmpty() }
-            if (here.isNotEmpty()) inPart(part, own, here, best)
+            if (here.isNotEmpty()) runs.forEach { inRun(part, it, here, best) }
         }
         return best
     }
 
     /**
-     * The [here] tags held against the pieces of the part [part] of the [codes]: each one's best span kept in [best].
+     * The [here] tags held against the pieces of the run of windows [run] of the part [part]: each one's best span kept
+     * in [best].
      */
-    private fun inPart(part: String, codes: ByteArray, here: List<SpanCandidate>, best: MutableMap<String, TagSpan>) {
-        val w = codebook.width
-        val n = codes.size / codebook.bytes
+    private fun inRun(part: String, run: TextPieces, here: List<SpanCandidate>, best: MutableMap<String, TagSpan>) {
+        val n = run.pieces.size
         if (n == 0) return
+        val w = run.pieces[0].size
         val pieces = Floats(n * w)
-        val v = FloatArray(w)
-        for (t in 0 until n) {
-            codebook.decode(codes, t * codebook.bytes, v)
-            for (j in 0 until w) pieces[t * w + j] = v[j]
-        }
+        run.pieces.forEachIndexed { t, v -> for (j in 0 until w) pieces[t * w + j] = v[j] }
         val lines = here.flatMap { it.names }
         val q = lines.sumOf { it.size }
         val names = Floats(q * w)
@@ -58,19 +54,26 @@ internal class ClosestSpans(
                 row++
             }
         }
-        // The cosine of every piece of the part with every piece of every name
+        // The cosine of every piece of the run with every piece of every name
         val sim = Floats(n * q)
         Blas.gemm(false, true, n, q, w, pieces, 0, w, names, 0, w, sim, 0, q)
+        val first = run.first
         var column = 0
         here.forEach { tag ->
             tag.names.forEach { line ->
-                val first = column
+                val at = column
                 val span =
-                    PieceSpans.of(n, line.size, { from, to -> allowed(tag.key, part, from, to) }) { t, i ->
-                        sim[t * q + first + i]
+                    PieceSpans.of(n, line.size, { from, to -> allowed(tag.key, part, first + from, first + to) }) { t, i
+                        ->
+                        sim[t * q + at + i]
                     }
                 if (span != null && span.score > (best[tag.key]?.span?.score ?: Double.NEGATIVE_INFINITY))
-                    best[tag.key] = TagSpan(tag.key, part, span)
+                    best[tag.key] =
+                        TagSpan(
+                            tag.key,
+                            part,
+                            PieceSpan(span.score, first + span.from, first + span.to, span.marked.map { first + it }),
+                        )
                 column += line.size
             }
         }
@@ -78,24 +81,18 @@ internal class ClosestSpans(
 
     companion object {
         /**
-         * The closeness of the pieces [from] until [to] of the [codes] to the tag of the pieces of the [names], as its
-         * best span is scored: of its closest name, the mean over the name's pieces of the best cosine of a piece of
-         * the span; null of a span the codes have not.
+         * The closeness of the pieces [span] to the tag of the pieces of the [names], as its best span is scored: of
+         * its closest name, the mean over the name's pieces of the best cosine of a piece of the span; null of no piece
+         * or no name.
          */
-        fun scoreOf(
-            codebook: PieceCodebook,
-            codes: ByteArray,
-            from: Int,
-            to: Int,
-            names: List<List<FloatArray>>,
-        ): Double? {
-            if (from < 0 || to > codes.size / codebook.bytes || from >= to) return null
-            val span = (from until to).map { codebook.decode(codes, it * codebook.bytes) }
-            return names
-                .filter { it.isNotEmpty() }
-                .maxOfOrNull { line ->
-                    line.sumOf { q -> span.maxOf { p -> q.indices.sumOf { (q[it] * p[it]).toDouble() } } } / line.size
-                }
-        }
+        fun scoreOf(span: List<FloatArray>, names: List<List<FloatArray>>): Double? =
+            if (span.isEmpty()) null
+            else
+                names
+                    .filter { it.isNotEmpty() }
+                    .maxOfOrNull { line ->
+                        line.sumOf { q -> span.maxOf { p -> q.indices.sumOf { (q[it] * p[it]).toDouble() } } } /
+                            line.size
+                    }
     }
 }

@@ -1,7 +1,6 @@
 package db.source
 
 import io.github.vlsergey.recommend4me.part.PartStore
-import io.github.vlsergey.recommend4me.part.PieceRepository
 import io.github.vlsergey.recommend4me.progress.LoggedProgress
 import java.sql.Connection
 import java.sql.PreparedStatement
@@ -59,10 +58,8 @@ class V65__title_vectors_dropped(private val store: PartStore, private val encod
             d.addBatch()
         }
         d.executeBatch()
-        portion.forEach { (item, key) ->
-            store.fullText.delete(item.toString(), PieceRepository.textKey(key))
-            store.pieces.delete(item.toString(), PieceRepository.textKey(key))
-        }
+        // The codes of their pieces, kept then, go with their family (PartStore.FORMER)
+        portion.forEach { (item, key) -> store.fullText.delete(item.toString(), "text:$key") }
     }
 
     /**

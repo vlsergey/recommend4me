@@ -12,29 +12,28 @@ import org.jooq.impl.DSL
 class PartToEncode(val itemId: Long, val partId: String, val content: String, val hash: String)
 
 /**
- * A part of a work due to be encoded: its text of the [hash], and what of it waits — its [windows], its [pieces], its
- * [fullText] vectors, several, or none: a part due by a date its encoding is required after, whose vectors are as they
- * are to be, is only dated encoded.
+ * A part of a work due to be encoded: its text of the [hash], and what of it waits — its [windows], its [fullText]
+ * vectors, both, or none: a part due by a date its encoding is required after, whose vectors are as they are to be, is
+ * only dated encoded.
  */
 class PartWaiting(
     val itemId: Long,
     val partId: String,
     val hash: String,
     val windows: Boolean,
-    val pieces: Boolean,
     val fullText: Boolean,
 ) {
     /** Whether anything of the part waits. */
     val waits: Boolean
-        get() = windows || pieces || fullText
+        get() = windows || fullText
 }
 
 /**
  * What the vectors of the parts of the type are encoded by now: the windows by an encoder whose windows are of every
- * part encoded since [windowsSince], their pieces by the projection [pieces] and their full-text vectors by the centre
- * [fullText] when there are any; every part encoded before [required] encoded again.
+ * part encoded since [windowsSince] and their full-text vectors by the centre [fullText] when there is one; every part
+ * encoded before [required] encoded again.
  */
-class PartEncoding(val windowsSince: Instant, val pieces: String?, val fullText: String?, val required: Instant)
+class PartEncoding(val windowsSince: Instant, val fullText: String?, val required: Instant)
 
 /**
  * The vector of every window of every part of one source's works: a long text is a set of vectors rather than their
@@ -87,7 +86,6 @@ class PartVectorRepository(private val db: DSLContext, private val store: PartSt
                     encoded < r[PART.TEXT_CHANGED_AT]!! ||
                     encoded < encoding.windowsSince ||
                     r[PART.WINDOWS] == null,
-            pieces = encoding.pieces != null && r[PART.PIECES] != encoding.pieces,
             fullText = encoding.fullText != null && r[PART.FULL_TEXT] != encoding.fullText,
         )
     }
@@ -173,6 +171,5 @@ private val DUE_FIELDS =
         PART.TEXT_CHANGED_AT,
         PART.ENCODED_AT,
         PART.WINDOWS,
-        PART.PIECES,
         PART.FULL_TEXT,
     )

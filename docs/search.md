@@ -81,90 +81,74 @@ centre they were made by kept with the part (`part.full_text`) and with the text
    windows' vectors and 26 by the first 1 000 windows read so; among the first ten 14 and 38 (300 windows: 33; 2 000:
    40; 5 000: 43); a fusion of the two orders by their ranks is worse than the reranker's alone. Qwen3-Embedding-0.6B
    in place of bge-m3, measured alike on 791 134 windows, put the work among the first ten 28 times against bge-m3's 40.
-5. **The pieces** (below, `SearchPieces`): of the items found by meaning, the first `SearchPieces.READ` (300) by the
-   order so far — the reranker's —, the line's pieces against the pieces of the text of the passage nearest — the best
-   span of it, its score the item's feature `pieces`, the span its place (`SearchResult.places`). After the reranker:
-   the pieces reorder nothing but by the weights learnt, they tell where in a text the line is said, and the order the
-   user waits for comes first.
-6. **The order** (`SearchWeights`): a weighed sum of the features — the meaning, the words, the line in the name, the
-   pieces, the reranker's score — the weights learnt of the user's judgments, none below half its share; the first of
-   every way of finding at the top; of none learnt, the reranker's order.
-7. **What is shown** (`Search.matches`): where the words stand together; else the best span of the pieces, from the
-   beginning of the word of its first piece to the end of the word of its last, the words of the pieces that matched
-   the line's best marked (`PlaceShown`); else the passage nearest by meaning, whole. The documents of the cards are
-   read once (`SearchDocuments.shown`), the values the list keeps the model gave them among their values — no model
-   run —, of their chapters those of the passage nearest and of the place of the pieces alone, every other named; a
-   chapter named is read only where the index holds the line's words of the work in its chapters, eight at a time till
-   one has them (`WorkSnippet`, `SearchContext.texts`), and for words apart only of a work found by no passage.
-8. **In versions** (`SearchProgress`, `listItems`): the first page of a search is answered as lines of JSON,
+5. **The order** (`SearchWeights`): a weighed sum of the features — the meaning, the words, the line in the name, the
+   reranker's score — the weights learnt of the user's judgments, none below half its share; the first of every way of
+   finding at the top; of none learnt, the reranker's order.
+6. **What is shown** (`Search.matches`): where the words stand together; else the passage nearest by meaning, whole —
+   where in it, or around it, the line is said the interface asks apart (below, "The place"). The documents of the
+   cards are read once (`SearchDocuments.shown`), the values the list keeps the model gave them among their values —
+   no model run —, of their chapters that of the passage nearest alone, every other named; a chapter named is read only
+   where the index holds the line's words of the work in its chapters, eight at a time till one has them
+   (`WorkSnippet`, `SearchContext.texts`), and for words apart only of a work found by no passage. A snippet the user
+   judges is the one the card came with — the passage —, the place shown in it or around it no other snippet.
+7. **In versions** (`SearchProgress`, `listItems`): the first page of a search is answered as lines of JSON,
    a version of the page each, written on the thread of the request as a step ends — the works found by words and by
-   meaning (2), every portion of the reranker's but the last, the reranker's whole (4), and last the page with the
-   pieces read and the order learnt —, each but the last with the step at work after it (`PageRefinement`). Its cards
-   are as the index of the list holds them, with what the search found in them: what their sites say the interface
-   reads apart. The card of a work is made once a request, at the first version that shows it, made again only when
-   its place by the pieces came (`ItemList.Paging`). The one who asked gone — another line typed —, the next line
+   meaning (2), every portion of the reranker's but the last, and last the page in the order learnt —, each but the
+   last with the step at work after it (`PageRefinement`). Its cards are as the index of the list holds them, with what
+   the search found in them: what their sites say the interface reads apart. The card of a work is made once a request,
+   at the first version that shows it (`ItemList.Paging`). The one who asked gone — another line typed —, the next line
    fails to be sent and the search ends. The interface shows each as it comes (docs/ui.md 11).
 
-## The pieces
+## The place
 
 A vector of every piece (token) of a text, so a meaning is found where it is said — a phrase in a long chapter — rather
 than by one vector a window is squeezed into (owner, 2026-11-25). Measured on 85 retellings of a work's paragraphs
 among 3 002 chapters (128 200 passages): the passage of the answer first 22 times of 85 by the windows' vectors, 29 by
 the windows' nearest 300 passages read again by their pieces; among the first ten 40 and 49.
 
-- **Made with the windows**, by the same run of the encoder (`TextEncoder.pieces`): of every window the vector of its
-  first piece (the window's, as before) and of every piece bge-m3's ColBERT head (`colbert_linear`, 1024 → 1024, its
-  file beside the model's) projected to 128 numbers (`PieceProjection`), in the graph on the card — a piece of a window
-  taken of the window where it stands farthest from an edge, so it sees its text on both sides.
-- **Kept as codes** (`PieceCodebook`): of every number of the 128 its bucket of four, 2 bits — 32 bytes a piece — by
-  cuts learnt with the projection, the bucket's mean read back; nothing of a centroid, so nothing kept changes when the
-  index of the pieces does. In the store of the parts of the source (`PartStore.pieces`, the column family `pieces`,
-  blob files): of every chapter by its part's id, of every text searched by meaning by `text:<key>`, its pieces' codes
-  in order (`PieceRepository`); the key of the projection they were made by kept with the part
-  (`part.pieces`) and with the text's vector (`text_vector.pieces`). Where every piece lies in the text is not kept:
-  the text is read with them and cut into pieces again (the tokenizer, milliseconds).
-- **Made by the works that make the windows**: the chapters' by the task of a source's chapters (`PartVectors`,
-  `ChapterEncoding`, `encodeSiteItemChapters`), the texts' searched by meaning by the stage of the texts (`TextVectors`,
-  `SearchedTexts`, `encodeSiteItemTexts`), a text read whole in one pass that makes its vector and its pieces together
-  (`PieceEncoder.encodeWhole`) — a text whose vector is made and whose pieces are not has its pieces made alone, nothing
-  the models or the index read told of as changed.
-- **The projection and the cuts** (`PieceProjection`, the model database `piece_projection`) are learnt once of a sample
-  of the type's chapters — the leading 128 directions of the head's vectors of 100 000 pieces, then the quartiles of
-  every number — when the encoder has none (`fitPieceProjection`): learnt of other works they lose 0.015 of the MRR
-  against the work's own. Of every source with chapters an equal share, 600 of its chapters drawn at most; nothing is
-  learnt of fewer than 10 000 pieces. Learnt anew (`PieceProjectionFitEvent`), every text's pieces are made anew: the
-  stages of the chapters and of the texts are set at nought, the key of the projection being a part of what they tell
-  they were made by.
-- **A search reads the pieces of a few texts**: of the first `SearchPieces.READ` items found by meaning by their order
-  before, the text of the passage nearest — the store read a text a read, about 10 ms on the disk of the data, 3 s at
-  most; the line's pieces (exact, not coded) against every piece of the text: of every span of 8 × the line's pieces
-  (`PieceSpans.SPAN`), the mean over the line's pieces of the best cosine of a piece of the span (MaxSim), the best span
-  the text's. The work's feature `pieces` is that span's score; the span is what is shown, the line's pieces' best
-  matches marked.
+The pieces are made as they are asked for and kept nowhere (owner, 2026-12-15: no index may be larger than the text it
+indexes — those of ficbook's chapters, 32 bytes a piece after a projection learnt once, would take five times its
+text; "such a computation in a request is OK; search not within the window but in the whole chapter, or say ±5
+windows from where it was found"):
 
-What is not done by the pieces: finding the candidates. The full-text vectors of the windows do it (above); the centroids of the
-pieces alone were measured to lose half the answers (owner, 2026-11-25: not to be tested further).
+- **Asked as the works are shown** (`findSearchPlaces`, `SearchPlaces`), apart from the search: the interface sends the
+  line and the works of the page shown with the passage nearest by meaning, their fields and passages as their cards
+  came. Of every work the windows of the field from 5 before those of the passage to 5 after them
+  (`SearchPlaces.AROUND`), the windows of the page's works read together by the encoder on the card
+  (`PieceEncoder.encode`): of every piece bge-m3's ColBERT head (`colbert_linear`, 1024 → 1024, its file beside the
+  model's) in the graph, its own 1024 numbers, a piece of a window taken of the window where it stands farthest from an
+  edge, so it sees its text on both sides; the line's pieces alike (`PieceEncoder.query`). Of every span of 8 × the
+  line's pieces (`PieceSpans.SPAN`), the mean over the line's pieces of the best cosine of a piece of the span
+  (MaxSim), the best span the place; shown from the beginning of the word of its first piece to the end of the word of
+  its last, the words of the pieces that matched the line's best marked (`PlaceShown`). A computation of the request,
+  the owner's word (docs/architecture.md, "What a request computes"): eleven windows of a work, about 30 ms of the
+  card.
+
+What is not done by the pieces: finding the candidates, nor their order. The full-text vectors of the windows find
+them (above); the centroids of the pieces alone were measured to lose half the answers (owner, 2026-11-25: not to be
+tested further).
 
 ## What the space costs
 
 Of the ficbook dump (4.7 million chapters, 38 billion characters, about 11 billion pieces, about 85 million windows):
-the pieces 32 bytes a piece, about 350 GB; the windows' vectors 2 KB a window of 127 new pieces, about 177 GB; the
-windows' full-text vectors 136 bytes a window with its characters, about 11 GB — what every search reads. The index of
-the words: what the texts' words are, no vector.
+the windows' vectors 2 KB a window of 127 new pieces, about 177 GB — larger than the text, to go too; the windows'
+full-text vectors 136 bytes a window with its characters, about 11 GB — what every search reads. The index of the
+words: what the texts' words are, no vector. The pieces, which would be 350 GB kept, are made when asked for.
 
 ## The tags by a work's own text
 
-The place of a tag in a work's chapters is found as the place of a line searched for, of the vectors kept — no vector of
-their own: those of the paragraphs, a second run of the encoder over every chapter, 39 s of the 72 of a turn of 50 works,
-went (2026-12-02; `TagPlaces`, `TextTags`):
+The place of a tag in a work's chapters is found as the place of a line searched for — no vector of their own kept:
+those of the paragraphs, a second run of the encoder over every chapter, 39 s of the 72 of a turn of 50 works, went
+(2026-12-02; `TagPlaces`, `TextTags`):
 
 - **The candidates by the windows**: every name of every tag held against every window of the work's chapters, of a tag
   its three closest windows; the hundred tags closest kept (`ClosestPassages`).
-- **The place by the pieces**: the pieces of the names of the tags — read as a line is, of every name by the projection
-  of the pieces of every type, made in the background with the names' vectors (`TagVectors`, `tag_vector` of the model
-  `pieces:<projection>`) — against every piece of the parts of a tag's windows, a part's pieces decoded once and held
-  against every piece of every name of the tags read in it by one product of the matrices (`ClosestSpans`): of a name
-  its best span of 8 × its pieces (`PieceSpans`), the mean of the best cosine of every piece of the name, a tag's
-  closeness the best of its names'. A span answered on for the tag — by the hash of its text — passed over for the next.
+- **The place by the pieces**: the pieces of the names of the tags kept — read as a line is — and of their closest
+  windows, of a part those next to each other read at once, both made on the card as the window of the tags is asked,
+  as the place of a line searched is (`PieceReading`); the pieces of a run of windows held against every piece of every
+  name of the tags read in its part by one product of the matrices (`ClosestSpans`): of a name its best span of 8 × its
+  pieces (`PieceSpans`), the mean of the best cosine of every piece of the name, a tag's closeness the best of its
+  names'. A span answered on for the tag — by the hash of its text — passed over for the next; an answer's closeness
+  read of the pieces of the windows that hold its place.
 - **Shown**: the span from the beginning of its first word to the end of its last, the words of the pieces that
   matched best marked (`PlaceShown`), the site's chapter scrolled to its first words.

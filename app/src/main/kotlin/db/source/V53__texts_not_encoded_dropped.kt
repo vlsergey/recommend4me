@@ -1,7 +1,6 @@
 package db.source
 
 import io.github.vlsergey.recommend4me.part.PartStore
-import io.github.vlsergey.recommend4me.part.PieceRepository
 import io.github.vlsergey.recommend4me.progress.LoggedProgress
 import java.sql.Connection
 import org.flywaydb.core.api.migration.BaseJavaMigration
@@ -43,11 +42,10 @@ class V53__texts_not_encoded_dropped(private val store: PartStore, private val e
                     }
                     d.executeBatch()
                     c.commit()
-                    // Of the texts dropped in the file: the pieces of one dropped there alone are of nothing
-                    portion.forEach { (item, key) ->
-                        store.fullText.delete(item.toString(), PieceRepository.textKey(key))
-                        store.pieces.delete(item.toString(), PieceRepository.textKey(key))
-                    }
+                    // Of the texts dropped in the file: the full-text vectors of one dropped there alone are of
+                    // nothing;
+                    // the codes of their pieces, kept then, go with their family (PartStore.FORMER)
+                    portion.forEach { (item, key) -> store.fullText.delete(item.toString(), "text:$key") }
                     progress.advance(portion.size.toLong())
                 }
             }

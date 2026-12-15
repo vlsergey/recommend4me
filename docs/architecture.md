@@ -15,7 +15,7 @@ neural encoder, every way of turning vectors into scores and the search are plug
 | `libs/onnx` | ONNX Runtime sessions on the CPU or CUDA, shared by the encoder plugins. |
 | `app` | The application: storage, background work, training, the HTTP API, the web interface, the plugin loader. |
 | `frontend` | The web interface (React), built into the application's static resources. |
-| `plugins/encoder-bge-m3` | Text encoder: bge-m3, the one used when its files are there; with the file of its ColBERT head, the vector of every piece of a text too (`BgeM3Pieces`, docs/search.md). |
+| `plugins/encoder-bge-m3` | Text encoder: bge-m3, the one used when its files are there; with the file of its ColBERT head, the vector of every piece of the windows of a text asked for too (`BgeM3Pieces`, docs/search.md), made when asked and kept nowhere. |
 | `plugins/encoder-e5` | Text encoder: multilingual-e5-small, without bge-m3's files. |
 | `plugins/encoder-siglip2` | Picture encoder: SigLIP2 NaFlex. |
 | `plugins/reranker-bge` | Reranker: bge-reranker-v2-m3 reads two texts together: the line searched and every work found — a work by its windows among the first 1 000 nearest by meaning, else by its document (docs/search.md). The works found are put in the order of a weighed sum of what they were found by — the plugin's features (`SearchResult.features`) and the reranker's score — the weights learnt in the background from the user's "fits / doesn't fit" (`SearchLearning`, `SearchWeights`); the reranker's order till a line has both. Learnt of them too, the closeness of the line and a passage by meaning: q·p + (q·a)(b·p), the line's vector moved before it is searched (`QueryShift`). |
@@ -24,7 +24,7 @@ neural encoder, every way of turning vectors into scores and the search are plug
 | `plugins/scorer-fm` | Pairwise factorization machine: the line and every two features meeting through vectors of rank 8; C chosen by cross-validation. |
 | `plugins/scorer-kernel` | Pairwise kernel ranking with the arc-cosine kernel (no width to choose); C chosen by cross-validation. |
 | `plugins/scorer-boosting` | Gradient boosted trees on the pairwise logistic loss, Newton leaves; the number of trees chosen by cross-validation. |
-| `plugins/search-lucene` | Search by words over one Lucene index per content type; by meaning the application's, the full-text vectors of every window read whole (`FullTextNearest`), and the texts of the works found read again by their pieces (`SearchPieces`): how a search goes in docs/search.md. |
+| `plugins/search-lucene` | Search by words over one Lucene index per content type; by meaning the application's, the full-text vectors of every window read whole (`FullTextNearest`); where the line is said in a work shown is read of its pieces as the interface asks (`SearchPlaces`): how a search goes in docs/search.md. |
 | `plugins/catalogue-wikidata` | The universes of fan fiction and their characters, from Wikidata. |
 | `plugins/pair-logistic` | The search of the works of different sites that may be one work, or one series of works, on the card when there is one: led by a logistic model of a pair's features, one a kind, fitted on the user's answers on pairs; the chances shown are told by a scorer (`ScoredPairs`), as of the pairs of authors. |
 | `plugins/cast-reading` | The ways the sites' lines of characters and pairings — split by each site's habit into names and pairings, a half structure with no guarantee — are given to the models of the characters and the pairings: the line whole as one vector (as from the first), every name a vector and the mean of them, every name and pairing a feature, the names found in the dictionary of the universes as the site's word on its characters, or all at once; one chosen for each such facet on the page of the models. |
@@ -130,8 +130,7 @@ sources/<source>/source.mv.db      what the site says: works, facets, numbers, t
                                    text parts, what the captured pages are — and their vectors, a
                                    compressed form of the same scrape
 sources/<source>/parts/            the texts of the parts, the vectors of their windows,
-                                   the codes of the pieces and the full-text
-                                   vectors of the windows of their texts and of the items' texts searched by
+                                   the full-text vectors of the windows of their texts and of the items' texts searched by
                                    meaning (docs/search.md); the reviews and their vectors; the HTML of
                                    the captured pages; outside the database
                                    (RocksDB, the texts compressed
@@ -906,6 +905,19 @@ filter after the guard of access); one that took `recommend4me.slow-request` (50
 written to `slow-requests.log` in the data folder, and to `app.log`: its method, its address with
 the query, the status, the milliseconds, and how many other requests were being served when it
 came — those it may have waited behind.
+
+## What a request computes
+
+A request of the browser never waits for the queue of the computations, nor runs one (`AGENTS.md`, "A request never
+waits for a computation"), but for these, each the owner's word:
+
+| What | Why it is the request's | Source |
+|---|---|---|
+| The vector of the line searched for (`TextVectors.query`) and its pieces' vectors | The search is the answer: one short line through the encoder | the owner, 2026-11-19 |
+| The work the user opens, made on the spot, no model touched: its texts' vectors where there are none (`TextVectors.encodeOwn`), its chances, its expectation (`Scoring.scoreItem`) — on its screen and on the site's page alike | The user marks it at once | 2026-11-19: "when we open the page, I want to begin marking" |
+| The language a work's texts are written in, told as they are written (`WorkLanguages`: their first pieces through the detector till it is sure) | It is no hard operation | 2026-12-11: "telling the language as a new chapter is written should be no hard operation" |
+| The place of a line searched for in a work shown (`findSearchPlaces`, `SearchPlaces`): the pieces of the field of the passage nearest by meaning, of its windows from 5 before the passage to 5 after it, made by the encoder and held against the line's (docs/search.md, "The place") | No index may be larger than the text it indexes: the pieces of every chapter kept were ~350 GB of the ficbook dump, its text ~70 GB | 2026-12-15: "such a computation in a request is OK"; "search not within the window but in the whole chapter, or say ±5 windows from where it was found" |
+| The places of the tags in a work's text (`getTagsByText`, `answerTagByText`; `PieceReading`): the pieces of the tags' closest windows and of their names, made as the place of a line is | The same computation, of the same reason: the pieces of the tags' names and of the chapters were kept before | to be confirmed by the owner: of the row above, 2026-12-15 |
 
 ## The site as the interface
 

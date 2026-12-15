@@ -44,7 +44,6 @@ flowchart LR
     e_FandomVectorChangeEvent["FandomVectorChangeEvent"]
     e_FieldModelFitEvent["FieldModelFitEvent"]
     e_FullTextCentreFitEvent["FullTextCentreFitEvent"]
-    e_PieceProjectionFitEvent["PieceProjectionFitEvent"]
     e_RatedWorkValueFillEvent["RatedWorkValueFillEvent"]
     e_SearchJudgmentEvent["SearchJudgmentEvent"]
     e_SiteFandomBindingChangeEvent["SiteFandomBindingChangeEvent"]
@@ -107,7 +106,6 @@ flowchart LR
     w_fitFullTextCentre{{"fitFullTextCentre"}}
     w_fitGradeModels{{"fitGradeModels"}}
     w_fitHeldOutModel{{"fitHeldOutModel"}}
-    w_fitPieceProjection{{"fitPieceProjection"}}
     w_fitSearchWeights{{"fitSearchWeights"}}
     w_fitSetDirections{{"fitSetDirections"}}
     w_fitTagTextModel{{"fitTagTextModel"}}
@@ -211,9 +209,6 @@ flowchart LR
     e_FieldModelFitEvent --> w_fillWorkFields
     e_FullTextCentreFitEvent --> w_encodeSiteItemChapters
     e_FullTextCentreFitEvent --> w_encodeSiteItemTexts
-    e_PieceProjectionFitEvent --> w_encodeSiteItemChapters
-    e_PieceProjectionFitEvent --> w_encodeSiteItemTexts
-    e_PieceProjectionFitEvent --> w_encodeTagNames
     e_RatedWorkValueFillEvent --> w_fitGradeModels
     e_SearchJudgmentEvent --> w_fitSearchWeights
     e_SiteFandomBindingChangeEvent --> e_FandomRelationChangeEvent
@@ -234,7 +229,6 @@ flowchart LR
     e_SiteItemChapterChangeEvent --> w_encodeSiteItemChapters
     e_SiteItemChapterChangeEvent --> w_fitFieldModels
     e_SiteItemChapterChangeEvent --> w_fitFullTextCentre
-    e_SiteItemChapterChangeEvent --> w_fitPieceProjection
     e_SiteItemChapterChangeEvent --> w_writeListIndex
     e_SiteItemMarkChangeEvent --> w_fitGradeModels
     e_SiteItemPictureAnalysisEvent --> w_fitGradeModels
@@ -286,7 +280,6 @@ flowchart LR
     e_TypeStoreOpenEvent --> w_encodeSiteItemTexts
     e_TypeStoreOpenEvent --> w_fitFullTextCentre
     e_TypeStoreOpenEvent --> w_fitGradeModels
-    e_TypeStoreOpenEvent --> w_fitPieceProjection
     e_TypeStoreOpenEvent --> w_indexWorkTexts
     e_TypeStoreOpenEvent --> w_makeAuthorManners
     e_TypeStoreOpenEvent --> w_makeLanguageTops
@@ -347,7 +340,6 @@ flowchart LR
     w_fitFieldModels --> e_FieldModelFitEvent
     w_fitFullTextCentre --> e_FullTextCentreFitEvent
     w_fitGradeModels --> w_predictWorks
-    w_fitPieceProjection --> e_PieceProjectionFitEvent
     w_fitSearchWeights --> w_fitFullTextCentre
     w_keepOutWorks --> e_SiteItemRemoveEvent
     w_keepOutWorks --> w_removeSiteItems

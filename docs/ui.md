@@ -140,6 +140,12 @@ still does (`ItemBoard.refining.<step>`), and the search line shows it busy; eac
 section 1, the cards moving to their new places. The last version has no step, and the line goes. Only a
 page not shown yet is shown so: a page read again keeps what it shows till its last version.
 
+Where the line is said in a work shown by the passage nearest by meaning is asked apart, once its card is shown
+(`search/useSearchPlaces.ts`; docs/search.md, "The place"): the cards shown together, each with its passage once while
+the line is the same. What comes takes the passage's place in the card and on the screen of the work, nothing else of
+the card moving; the snippet the user judges stays the passage the card came with. A place not found leaves the
+passage, and nothing says it was asked.
+
 The server gives one list of a page, its cards as the index of the list holds them — their title,
 numbers, prediction, what the search found —, and the interface reads itself what their sites say —
 their cover, links, the user's grade and interest — and their facets, the two at once

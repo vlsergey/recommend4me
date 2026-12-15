@@ -13,25 +13,6 @@ object PieceSpans {
     /** The length of a span, in the line's pieces. */
     const val SPAN = 8
 
-    /** The best span of the text of [codes] for the line's pieces [line], read by the [codebook]; null of no piece. */
-    fun best(line: List<FloatArray>, codes: ByteArray, codebook: PieceCodebook): PieceSpan? {
-        val n = codes.size / codebook.bytes
-        val m = line.size
-        // The cosine of every piece of the text with every piece of the line
-        val sim = Array(n) { FloatArray(m) }
-        val v = FloatArray(codebook.width)
-        for (t in 0 until n) {
-            codebook.decode(codes, t * codebook.bytes, v)
-            for (i in 0 until m) {
-                var s = 0f
-                val q = line[i]
-                for (j in v.indices) s += q[j] * v[j]
-                sim[t][i] = s
-            }
-        }
-        return of(n, m) { t, i -> sim[t][i] }
-    }
-
     /**
      * The best span of a text of [n] pieces for a line of [m], of the cosine [sim] of the text's piece `t` and the
      * line's piece `i` — the best of those [allowed], of a span's first piece and the one past its last; null of no

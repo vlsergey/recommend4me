@@ -52,7 +52,6 @@ class SearchWeights(val features: Map<String, FeatureWeight>) {
             found.nearest,
             found.written,
             found.features,
-            found.places,
         )
     }
 

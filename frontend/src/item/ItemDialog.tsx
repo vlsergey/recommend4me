@@ -1,6 +1,6 @@
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { sameItem, type Grade, type ItemSummary, type SearchFit } from "@/api/client";
+import { sameItem, type Grade, type ItemSummary, type SearchFit, type SearchMatch } from "@/api/client";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { useSource } from "@/contenttype/types";
@@ -17,6 +17,8 @@ const WORK_SCREEN_CLASS = "flex h-dvh w-screen max-w-none flex-col gap-0 overflo
 
 type Props = {
   items: ItemSummary[];
+  /** Where the line searched for is said in a work, once found: shown in place of its passage. */
+  placeOf?: (summary: ItemSummary) => SearchMatch | undefined;
   index: number | null;
   total: number;
   onIndex: (index: number | null) => void;
@@ -35,7 +37,7 @@ type Props = {
  * ←/→ step back and forth without answering, o opens the site, Esc closes. No toast offers to undo here: the press
  * again does (owner, 2026-12-05); [onRate] is one that offers none.
  */
-export function ItemDialog({ items, index, total, onIndex, onRate, ratedLeaves, onJudge, opening = false }: Props) {
+export function ItemDialog({ items, placeOf, index, total, onIndex, onRate, ratedLeaves, onJudge, opening = false }: Props) {
   const { t } = useTranslation("item");
   // The work a press on a grade stays on: most works are marked after their grade, and in the list of
   // the ungraded the grade takes it from the list under the screen
@@ -132,6 +134,7 @@ export function ItemDialog({ items, index, total, onIndex, onRate, ratedLeaves, 
               onIndex={go}
               onRate={markGrade}
               onJudge={onJudge && ((fit) => onJudge(summary, fit))}
+              place={placeOf?.(summary)}
             />
             </Suspense>
           </ErrorBoundary>

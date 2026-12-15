@@ -1,7 +1,7 @@
 package io.github.vlsergey.recommend4me.search
 
 import io.github.vlsergey.recommend4me.fulltext.NearWindow
-import io.github.vlsergey.recommend4me.part.PieceRepository
+import io.github.vlsergey.recommend4me.part.FullTextVectorRepository
 import io.github.vlsergey.recommend4me.source.SourceStore
 import io.github.vlsergey.recommend4me.source.Stores
 import io.github.vlsergey.recommend4me.text.TextForm
@@ -49,6 +49,6 @@ class WindowTexts(private val stores: Stores) {
 
     private companion object {
         /** The prefix of a text of an item among the keys of the store of the parts. */
-        private val TEXT = PieceRepository.textKey("")
+        private val TEXT = FullTextVectorRepository.textKey("")
     }
 }

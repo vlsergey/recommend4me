@@ -4,29 +4,21 @@ import io.github.vlsergey.recommend4me.encoder.TextEncoder
 import io.github.vlsergey.recommend4me.fulltext.FullTextCentre
 import io.github.vlsergey.recommend4me.fulltext.FullTextVectors
 import io.github.vlsergey.recommend4me.fulltext.TextWindow
-import io.github.vlsergey.recommend4me.piece.FittedPieces
 import io.github.vlsergey.recommend4me.source.SourceStore
 import io.github.vlsergey.recommend4me.text.TextForm
 import java.time.Instant
 
-/**
- * The encoder of the texts, and what the pieces and the full-text vectors of the windows of the type are made with:
- * none of no projection of the pieces, none of no centre of the windows learnt.
- */
-internal class Encoding(val encoder: TextEncoder, val pieces: FittedPieces?, val centre: FullTextCentre?) {
+/** The encoder of the texts, and the centre the full-text vectors of the windows are made by: none of none learnt. */
+internal class Encoding(val encoder: TextEncoder, val centre: FullTextCentre?) {
     /**
      * What the parts are encoded by, as the index of the list keeps it: a change of any of it makes every part again.
      */
     val key: String
-        get() =
-            encoder.windowsId +
-                (pieces?.let { "|pieces:${it.projection.key}" } ?: "") +
-                (centre?.let { "|fullText:${it.key}" } ?: "")
+        get() = encoder.windowsId + (centre?.let { "|fullText:${it.key}" } ?: "")
 }
 
 /**
- * What a batch of parts is encoded for: its windows — with their pieces and full-text vectors —, or its full-text
- * vectors alone.
+ * What a batch of parts is encoded for: its windows — with their full-text vectors —, or its full-text vectors alone.
  */
 internal enum class BatchKind {
     WINDOWS,
@@ -37,11 +29,9 @@ internal enum class BatchKind {
 internal class Batch(val source: SourceStore, val parts: List<PartWaiting>, val kind: BatchKind)
 
 /**
- * THE PARTS OF THE WORKS ENCODED A BATCH AT A TIME, by [with]: of a part whose windows or pieces wait, the windows by
- * the encoder — of a type with a projection of the pieces, the pieces by the same run, the windows' vectors of it — and
- * the full-text vectors of the windows; of a part whose windows and pieces are made and whose full-text vectors wait,
- * the full-text vectors of the windows' kept vectors, no model run. A part whose windows are made, of its pieces or
- * full-text vectors alone, has its windows as they were.
+ * THE PARTS OF THE WORKS ENCODED A BATCH AT A TIME, by [with]: of a part whose windows wait, the windows by the encoder
+ * and the full-text vectors of the windows; of a part whose windows are made and whose full-text vectors wait, the
+ * full-text vectors of the windows' kept vectors, no model run.
  */
 internal class ChapterEncoding(private val with: Encoding) {
     private val encoder = with.encoder
@@ -74,8 +64,8 @@ internal class ChapterEncoding(private val with: Encoding) {
      * alone, or nothing but the date they are encoded as they are.
      */
     fun batchesOf(s: SourceStore, waiting: List<PartWaiting>): List<Batch> {
-        val model = waiting.filter { it.windows || it.pieces }
-        val fullText = waiting.filter { !it.windows && !it.pieces && it.fullText }
+        val model = waiting.filter { it.windows }
+        val fullText = waiting.filter { !it.windows && it.fullText }
         return model.chunked(BATCH).map { Batch(s, it, BatchKind.WINDOWS) } +
             fullText.chunked(BATCH).map { Batch(s, it, BatchKind.FULL_TEXT) }
     }
@@ -100,28 +90,13 @@ internal class ChapterEncoding(private val with: Encoding) {
         }
     }
 
-    /** The windows of the parts [todo] of the [batch], their pieces by the same run, their full-text vectors. */
+    /** The windows of the parts [todo] of the [batch] and their full-text vectors. */
     private fun windows(batch: Batch, todo: List<PartToEncode>) {
         val s = batch.source
-        // The pieces made by the run of the windows: the windows' vectors of it, the pieces' codes kept beside
-        val fitted = with.pieces
-        val pieces =
-            timed("windows and pieces encoded") {
-                fitted?.let { f -> encoder.pieces?.encode(todo.map { it.content }, f.projection) }
-            }
-        val windows =
-            pieces?.map { it.windows } ?: timed("windows encoded") { encoder.encodeWindows(todo.map { it.content }) }
-        val ofWindows = batch.parts.filter { it.windows }.map { it.itemId to it.partId }.toSet()
+        val windows = timed("windows encoded") { encoder.encodeWindows(todo.map { it.content }) }
         todo.forEachIndexed { i, part ->
-            if ((part.itemId to part.partId) in ofWindows)
-                timed("windows kept") {
-                    s.parts.windows.saveVectors(part.itemId, part.partId, part.hash, windows[i])
-                }
-            if (fitted != null && pieces != null) {
-                val codes = timed("pieces coded") { fitted.codebook.codes(pieces[i].pieces) }
-                timed("pieces kept") { s.parts.pieces.save(part.itemId, part.partId, fitted.projection.key, codes) }
-            }
-            timed("full text") { saveFullText(s, part, windows[i], pieces?.get(i)?.spans) }
+            timed("windows kept") { s.parts.windows.saveVectors(part.itemId, part.partId, part.hash, windows[i]) }
+            timed("full text") { saveFullText(s, part, windows[i]) }
         }
     }
 
@@ -133,17 +108,11 @@ internal class ChapterEncoding(private val with: Encoding) {
 
     /**
      * The full-text vectors of the [windows] of the [part], by the centre of the type, each window with its characters
-     * in the part's text — the [cut] of the run that made them, else the text cut again —; nothing of no centre, nor of
-     * windows of another text than the part's of now.
+     * in the part's text; nothing of no centre, nor of windows of another text than the part's of now.
      */
-    private fun saveFullText(
-        s: SourceStore,
-        part: PartToEncode,
-        windows: List<FloatArray>,
-        cut: List<IntRange>? = null,
-    ) {
+    private fun saveFullText(s: SourceStore, part: PartToEncode, windows: List<FloatArray>) {
         val centre = with.centre ?: return
-        val spans = cut ?: encoder.windowSpans(part.content)
+        val spans = encoder.windowSpans(part.content)
         if (spans.size != windows.size) return
         val packed = FullTextVectors.pack(spans.zip(windows) { r, v -> TextWindow(r.first, r.last + 1, v) }, centre)
         s.parts.fullText.save(part.itemId, part.partId, centre.key, packed)

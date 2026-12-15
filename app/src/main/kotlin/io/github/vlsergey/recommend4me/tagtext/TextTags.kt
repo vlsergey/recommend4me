@@ -3,16 +3,18 @@ package io.github.vlsergey.recommend4me.tagtext
 import io.github.vlsergey.recommend4me.correction.WorkFieldChangeEvent
 import io.github.vlsergey.recommend4me.database.Databases
 import io.github.vlsergey.recommend4me.part.PartVectors
-import io.github.vlsergey.recommend4me.piece.PieceProjections
 import io.github.vlsergey.recommend4me.plugin.Plugins
 import io.github.vlsergey.recommend4me.source.SourceStore
 import io.github.vlsergey.recommend4me.source.Stores
 import io.github.vlsergey.recommend4me.suggestion.WorkTagUniverses
+import io.github.vlsergey.recommend4me.tag.TagNameVectors
+import io.github.vlsergey.recommend4me.tag.TagNormalization
 import io.github.vlsergey.recommend4me.tag.TagRepository
 import io.github.vlsergey.recommend4me.task.Task
 import io.github.vlsergey.recommend4me.task.Tasks
 import io.github.vlsergey.recommend4me.task.WholeKind
 import io.github.vlsergey.recommend4me.text.TextForm
+import io.github.vlsergey.recommend4me.textvector.PhraseVectors
 import io.github.vlsergey.recommend4me.value.ValueKey
 import io.github.vlsergey.recommend4me.vector.Vectors
 import java.time.Instant
@@ -32,19 +34,20 @@ data class TagTextAnswerEvent(private val source: String)
 class TagPlace(val partId: String, val from: Int, val to: Int)
 
 /**
- * The tags offered by a work's text, whether some of its chapters' windows and pieces are still to be made, and whether
- * the model is fitted.
+ * The tags offered by a work's text, whether some of its chapters' windows are still to be made, and whether the model
+ * is fitted.
  */
 class TextTagList(val pending: Boolean, val fitted: Boolean, val tags: List<TextTag>)
 
 /**
  * THE TAGS A WORK'S OWN TEXT IS CLOSEST TO — a list apart from the model's chances, which come of a matrix of features
- * and ids (the user, 2026-10-21): every tag's place in the work's chapters found at the asking, of the vectors kept —
- * the windows' and the pieces' the chapters are encoded with for the search by meaning
- * ([io.github.vlsergey.recommend4me.part.PartVectors]), the tags' names' and their pieces' ([TagPlaces]); no vector
- * made for this alone (owner, 2026-12-02: "remove the paragraphs' vectors, replace the tags by the text by the search
- * by meaning"; "find the closest pieces, not a wide window"). Not offered: a tag the site gives the work, one answered
- * on, one ignored, and a place answered on for that tag. Of a type with no projection of the pieces, none.
+ * and ids (the user, 2026-10-21): every tag's place in the work's chapters found at the asking — of the windows'
+ * vectors the chapters are encoded with for the search by meaning ([io.github.vlsergey.recommend4me.part.PartVectors])
+ * and the tags' names', the closest windows; then the pieces of those windows and of the tags' names read on the card
+ * as they are asked, as the place of a line searched in a work shown is (docs/architecture.md, "What a request
+ * computes"), kept nowhere ([TagPlaces]) (owner, 2026-12-02: "remove the paragraphs' vectors, replace the tags by the
+ * text by the search by meaning"; "find the closest pieces, not a wide window"). Not offered: a tag the site gives the
+ * work, one answered on, one ignored, and a place answered on for that tag. Of no encoder of pieces, none.
  *
  * The user's three answers on a tag and its place ([TagTextVerdict]) teach the model of the closeness ([TagTextModel]),
  * fitted in the queue of the computations once they pause; fitted, it gives every tag its chance by the closeness of
@@ -57,7 +60,8 @@ class TextTags(
     databases: Databases,
     private val events: ApplicationEventPublisher,
     private val tasks: Tasks,
-    private val projections: PieceProjections,
+    private val normalization: TagNormalization,
+    private val phrases: PhraseVectors,
     private val universes: WorkTagUniverses,
     private val chapters: PartVectors,
 ) {
@@ -87,7 +91,7 @@ class TextTags(
             TagPlaces(store, itemId, reading, store.tagTextAnswers.ofItem(itemId)).found(vectors, model) {
                 windows = it
             }
-        val waiting = store.parts.workWindows.pending(itemId, reading.windowsSince, reading.fitted.projection.key)
+        val waiting = store.parts.workWindows.pending(itemId, reading.windowsSince)
         log.info(
             "{}: {} tags held against {} windows of {}, their places by the pieces, in {} ms",
             store.id,
@@ -101,15 +105,23 @@ class TextTags(
 
     /**
      * What the pieces of the works of the [store]'s type and of the tags' names are read with; null of no encoder of
-     * texts or of pieces, or of a type with no projection of the pieces learnt.
+     * texts or of pieces, or of no tags to name.
      */
     private fun readingOf(store: SourceStore): PieceReading? {
         val encoder = plugins.textEncoder()
-        val pieces = projections.encoder()
-        val fitted = stores.type(store.type)?.let(projections::of)
-        return if (encoder == null || pieces == null || fitted == null) null
-        else
-            PieceReading(encoder, pieces, fitted, plugins.pluginOf(encoder), chapters.windowsSince(store.type, encoder))
+        val pieces = encoder?.pieces?.takeIf { it.ready() }
+        val scope = normalization.scope()
+        return if (encoder == null || pieces == null || scope == null) null
+        else {
+            val names = TagNameVectors(scope, encoder, normalization, phrases)
+            PieceReading(
+                encoder,
+                pieces,
+                plugins.pluginOf(encoder),
+                chapters.windowsSince(store.type, encoder),
+                names::names,
+            )
+        }
     }
 
     /**
@@ -161,25 +173,17 @@ class TextTags(
     }
 
     /**
-     * The hash of the text of the [place] and its closeness to the [tag] now, by the pieces of the tag's closest name;
-     * null when the pieces are not read, the part has no such pieces or its text changed, or no name of the tag has
-     * pieces.
+     * The hash of the text of the [place] and its closeness to the [tag] now, by the pieces of the tag's closest name,
+     * the place's pieces read now in the windows that hold them; null when the pieces are not read, the part has no
+     * such pieces, or no name of the tag has pieces.
      */
     private fun heldAgainst(store: SourceStore, itemId: Long, tag: Long, place: TagPlace): Pair<String, Double>? {
         val reading = readingOf(store) ?: return null
-        val own = store.parts.pieces.ofParts(itemId, listOf(place.partId), reading.fitted.projection.key)[place.partId]
-        val text = own?.let { store.parts.text(itemId, place.partId, TextForm.ORIGINAL)?.second }
-        // The text as its pieces were made of it: as many pieces
-        val said = text?.let { t ->
-            reading.pieces
-                .pieceSpans(t)
-                .takeIf { it.size == own.size / reading.fitted.codebook.bytes }
-                ?.let {
-                    spanText(t, it, place.from, place.to)
-                }
-        }
-        val names = said?.let { reading.namesOf(store, listOf(tag))[tag] }.orEmpty()
-        val closeness = own?.let { ClosestSpans.scoreOf(reading.fitted.codebook, it, place.from, place.to, names) }
+        val text = store.parts.text(itemId, place.partId, TextForm.ORIGINAL)?.second
+        val said = text?.let { spanText(it, reading.pieces.pieceSpans(it), place.from, place.to) }
+        val span = said?.let { reading.piecesOf(text, place.from, place.to) }
+        val names = span?.let { reading.namesOf(listOf(tag))[tag] }.orEmpty()
+        val closeness = span?.let { ClosestSpans.scoreOf(it, names) }
         return if (said == null || closeness == null) null else Vectors.hash(said) to closeness
     }
 

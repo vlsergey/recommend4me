@@ -4,8 +4,6 @@ import io.github.vlsergey.recommend4me.api.model.TaskPriority
 import io.github.vlsergey.recommend4me.encoder.TextEncoder
 import io.github.vlsergey.recommend4me.fulltext.FullTextCentreFitEvent
 import io.github.vlsergey.recommend4me.fulltext.FullTextCentres
-import io.github.vlsergey.recommend4me.piece.PieceProjectionFitEvent
-import io.github.vlsergey.recommend4me.piece.PieceProjections
 import io.github.vlsergey.recommend4me.plugin.Plugins
 import io.github.vlsergey.recommend4me.progress.LoggedProgress
 import io.github.vlsergey.recommend4me.source.SiteStoreOpenEvent
@@ -31,9 +29,9 @@ private val log = LoggerFactory.getLogger(PartVectors::class.java)
  * window — a vector for every few hundred words, so a chapter is a set of vectors and one scene unlike the rest is not
  * averaged away —, what the search by meaning finds a passage by, and the tags by the work's own text too. A part is
  * due when its text changed after its vectors were written ([PartVectorRepository.due]: the one waiting longest first),
- * or when they were written before the date the encoding of now is required after — another encoder, another projection
- * of the pieces, another centre of the full-text vectors ([madeBy]); a [PORTION] of them a turn, planned again while
- * more are due, after every other work of the queue. Written, a part is dated encoded as its text was read.
+ * or when they were written before the date the encoding of now is required after — another encoder, another centre of
+ * the full-text vectors ([madeBy]); a [PORTION] of them a turn, planned again while more are due, after every other
+ * work of the queue. Written, a part is dated encoded as its text was read.
  */
 @Service
 class PartVectors(
@@ -41,7 +39,6 @@ class PartVectors(
     private val plugins: Plugins,
     private val tasks: Tasks,
     private val lists: ListIndexes,
-    private val projections: PieceProjections,
     private val centres: FullTextCentres,
 ) {
     @Volatile private var busy = false
@@ -78,12 +75,9 @@ class PartVectors(
     fun opened(event: TypeStoreOpenEvent) {
         val encoder = plugins.textEncoder() ?: return
         val type = stores.type(event.type) ?: return
-        val encoding = Encoding(encoder, projections.of(type), centres.of(type))
+        val encoding = Encoding(encoder, centres.of(type))
         if (!madeBy(lists.of(type.id), encoding)) planAll(type.id)
     }
-
-    /** The projection of the pieces of a type learnt anew: every chapter of it to be read again for its pieces. */
-    @EventListener fun projectionFitted(event: PieceProjectionFitEvent) = planAll(event.type)
 
     /**
      * The centre of the windows of a type learnt anew: every chapter of it to be read again for its full-text vectors.
@@ -120,7 +114,7 @@ class PartVectors(
         val type = s?.let { stores.type(it.type) }
         val textEncoder = plugins.textEncoder()
         if (s == null || type == null || textEncoder == null) return false
-        val encoding = Encoding(textEncoder, projections.of(type), centres.of(type))
+        val encoding = Encoding(textEncoder, centres.of(type))
         val due = s.parts.windows.due(PORTION, encodingOf(lists.of(type.id), encoding))
         // Of what it is to be already: dated so, nothing made
         s.parts.windows.encoded(due.filter { !it.waits }.map { Triple(it.itemId, it.partId, it.hash) }, Instant.now())
@@ -174,7 +168,6 @@ private fun encodingOf(index: ListIndex, encoding: Encoding): PartEncoding {
     }
     return PartEncoding(
         windowsSince(index, encoding.encoder.windowsId),
-        encoding.pieces?.projection?.key,
         encoding.centre?.key,
         index.stages.since(WINDOWS_SINCE) ?: Instant.EPOCH,
     )
@@ -192,8 +185,7 @@ private const val WINDOWS_BY = "windowsBy:"
 
 /**
  * What the index of the list tells of since when the chapters were encoded by the [encoder], when last told: its
- * windows, the projection of its pieces and the centre of its full-text vectors — a new one of any of them makes every
- * chapter again.
+ * windows and the centre of its full-text vectors — a new one of either makes every chapter again.
  */
 private fun windowsBy(encoder: Encoding) = WINDOWS_BY + encoder.key
 
@@ -206,7 +198,7 @@ private fun windowsSince(index: ListIndex, id: String): Instant {
     val told = index.stages.sinceOf(WINDOWS_BY)
     val own = { key: String ->
         val encoding = key.removePrefix(WINDOWS_BY)
-        encoding == id || encoding.startsWith("$id|pieces:") || encoding.startsWith("$id|fullText:")
+        encoding == id || encoding.startsWith("$id|fullText:")
     }
     val other = told.filterKeys { !own(it) }.values.maxOrNull() ?: Instant.EPOCH
     val since = told.filter { (key, at) -> own(key) && at > other }.values.minOrNull()

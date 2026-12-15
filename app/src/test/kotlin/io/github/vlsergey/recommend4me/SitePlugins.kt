@@ -3,12 +3,12 @@ package io.github.vlsergey.recommend4me
 import io.github.vlsergey.recommend4me.contenttype.Books
 import io.github.vlsergey.recommend4me.contenttype.ContentType
 import io.github.vlsergey.recommend4me.contenttype.StandardNumbers
-import io.github.vlsergey.recommend4me.encoder.EncodedPieces
 import io.github.vlsergey.recommend4me.encoder.ImageEncoder
 import io.github.vlsergey.recommend4me.encoder.PieceEncoder
-import io.github.vlsergey.recommend4me.encoder.PieceProjection
+import io.github.vlsergey.recommend4me.encoder.PiecesAsked
 import io.github.vlsergey.recommend4me.encoder.TextEncoder
 import io.github.vlsergey.recommend4me.encoder.TextKind
+import io.github.vlsergey.recommend4me.encoder.TextPieces
 import io.github.vlsergey.recommend4me.scenario.agent.AgentNoteSteps
 import io.github.vlsergey.recommend4me.scenario.author.AuthorSteps
 import io.github.vlsergey.recommend4me.scenario.draft.DraftSteps
@@ -541,54 +541,40 @@ class SitePlugins {
         override fun windowSpans(text: String): List<IntRange> =
             if (text.isBlank()) emptyList() else listOf(text.indices)
 
-        override val pieces: PieceEncoder = WordPieces(this)
+        override val pieces: PieceEncoder = WordPieces()
     }
 
     /**
      * The pieces of the tests: every word of a text a piece, its vector one of numbers drawn at random by the word — of
-     * a word the same wherever it stands, of two words far apart — projected as asked, of unit length.
+     * a word the same wherever it stands, of two words far apart — of unit length. A text is one window
+     * ([WordsEncoder.windowSpans]).
      */
-    class WordPieces(private val words: WordsEncoder) : PieceEncoder {
-        override val id = "words/pieces"
-        override val width = 64
-
+    class WordPieces : PieceEncoder {
         override fun ready() = true
 
         private val word = Regex("\\p{L}+")
 
-        private fun vectorOf(w: String, projection: PieceProjection?): FloatArray {
+        private fun vectorOf(w: String): FloatArray {
             val draw = java.util.Random(w.lowercase().hashCode().toLong())
-            val v = FloatArray(width) { draw.nextGaussian().toFloat() }
-            val p =
-                projection?.rows?.let { rows ->
-                    FloatArray(rows.size) { k -> rows[k].indices.sumOf { rows[k][it].toDouble() * v[it] }.toFloat() }
-                } ?: v
-            val n = sqrt(p.sumOf { it.toDouble() * it }).toFloat()
-            return if (n > 0) FloatArray(p.size) { p[it] / n } else p
+            val v = FloatArray(WIDTH) { draw.nextGaussian().toFloat() }
+            val n = sqrt(v.sumOf { it.toDouble() * it }).toFloat()
+            return FloatArray(v.size) { v[it] / n }
         }
 
-        override fun encode(texts: List<String>, projection: PieceProjection?): List<EncodedPieces> = texts.map { t ->
-            EncodedPieces(
-                words.encodeWindows(listOf(t)).first(),
-                word.findAll(t).map { vectorOf(it.value, projection) }.toList(),
-                words.windowSpans(t),
-            )
+        override fun encode(asked: List<PiecesAsked>): List<TextPieces> = asked.map { a ->
+            if (a.text.isBlank() || 0 !in a.windows) TextPieces(0, emptyList())
+            else TextPieces(0, word.findAll(a.text).map { vectorOf(it.value) }.toList())
         }
 
-        override fun encodeWhole(texts: List<String>, projection: PieceProjection?): List<EncodedPieces> =
-            texts.map { t ->
-                if (t.isBlank()) EncodedPieces(emptyList(), emptyList(), emptyList())
-                else
-                    EncodedPieces(
-                        listOfNotNull(words.encode(listOf(t)).single()),
-                        word.findAll(t).map { vectorOf(it.value, projection) }.toList(),
-                        listOf(t.indices),
-                    )
-            }
-
-        override fun query(line: String, projection: PieceProjection?): List<FloatArray> =
-            word.findAll(line).map { vectorOf(it.value, projection) }.toList()
+        override fun query(lines: List<String>): List<List<FloatArray>> = lines.map { line ->
+            word.findAll(line).map { vectorOf(it.value) }.toList()
+        }
 
         override fun pieceSpans(text: String): List<IntRange?> = word.findAll(text).map { it.range }.toList()
+
+        private companion object {
+            /** The numbers of a piece's vector. */
+            const val WIDTH = 64
+        }
     }
 }

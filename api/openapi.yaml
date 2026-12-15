@@ -215,6 +215,38 @@ paths:
         '204':
           description: Kept, or taken back
 
+  /api/types/{type}/search/places:
+    post:
+      tags: [searchPlaces]
+      operationId: findSearchPlaces
+      summary: Where the line is said in every work a page of a search shows by meaning
+      description: |
+        Asked as the works are shown, apart from the search: of every work shown with the passage nearest by
+        meaning (SearchMatch.byMeaning), the windows of its field from 5 before the passage to 5 after it read by
+        their pieces on the card as it is asked (docs/architecture.md, "What a request computes"), the works of a
+        page together, and the best span of them by the line's pieces - the pieces that matched the line's best
+        marked. A work whose field or passage is no more, or of no encoder of pieces, left out. The snippet a work
+        is judged by stays the passage it was shown with (judgeSearch).
+      parameters:
+        - $ref: '#/components/parameters/Type'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SearchPlacesAsked'
+      responses:
+        default:
+          $ref: '#/components/responses/Problem'
+        '200':
+          description: The places found, a work at most once
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/SearchPlaceFound'
+
   /api/types/{type}/search/quality:
     get:
       tags: [search]
@@ -5806,9 +5838,8 @@ components:
       type: string
       description: |
         The step of a search at work after a version of a page, which may change its works and their order:
-        RERANKING - the works found read against the line by the reranker; PIECES - the texts of the first of
-        them read by their pieces, which tells where in a text the line is said. None on the last version.
-      enum: [RERANKING, PIECES]
+        RERANKING - the works found read against the line by the reranker. None on the last version.
+      enum: [RERANKING]
 
     CardPart:
       type: string
@@ -5864,6 +5895,47 @@ components:
         fit:
           $ref: '#/components/schemas/SearchFit'
           description: How far the snippet answers the line; left out, the word is taken back
+
+    SearchPlacesAsked:
+      type: object
+      required: [query, shown]
+      properties:
+        query:
+          type: string
+        shown:
+          type: array
+          items:
+            $ref: '#/components/schemas/SearchPassageShown'
+
+    SearchPassageShown:
+      type: object
+      description: A work shown with the passage nearest by meaning, as its SearchMatch gives it
+      required: [source, item, field, text]
+      properties:
+        source:
+          type: string
+        item:
+          type: integer
+          format: int64
+        field:
+          type: string
+          description: The field of the passage (SearchMatch.field)
+        text:
+          type: string
+          description: The passage's text (SearchMatch.text)
+
+    SearchPlaceFound:
+      type: object
+      required: [source, item, match]
+      properties:
+        source:
+          type: string
+        item:
+          type: integer
+          format: int64
+        match:
+          $ref: '#/components/schemas/SearchMatch'
+          description: The place, from the beginning of its first word to the end of its last, the words matched marked
 
     SearchFit:
       type: string
@@ -7233,7 +7305,6 @@ components:
           - fitFandomLikeness
           - fitFieldModels
           - fitGradeModels
-          - fitPieceProjection
           - fitFullTextCentre
           - fitHeldOutModel
           - fitSearchWeights

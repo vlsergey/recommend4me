@@ -16,42 +16,32 @@ import kotlin.math.sqrt
 /**
  * THE VECTOR OF EVERY PIECE BY bge-m3's ColBERT HEAD (`colbert_linear`, BAAI/bge-m3, MIT): the last hidden state of
  * every piece of a window multiplied by the head's matrix and its bias added — what bge-m3 was trained to match a
- * query's pieces with a passage's by, every one with its best (MaxSim) — and by the application's projection after it,
- * in one: (P·W)·h + P·b, on the card, in the graph of the model ([OnnxSplice.withOutputs]); the window's own vector,
- * its first piece's, out of the same run. A piece is read in the window where it stands farthest from an edge.
+ * query's pieces with a passage's by, every one with its best (MaxSim) —: W·h + b, on the card, in the graph of the
+ * model ([OnnxSplice.withOutputs]). A piece is read in the window where it stands farthest from an edge.
  *
  * The head is its file beside the model's ([HEAD]), as published: a PyTorch archive whose two tensors, the weight
  * [out, in] and the bias, are read as the raw bytes they are kept as — nothing of the archive is run.
  */
 internal class BgeM3Pieces(private val onnx: Onnx, private val encoder: BgeM3Encoder) : PieceEncoder {
 
-    override val id = "${BgeM3Encoder.ENCODER}/colbert/${BgeM3Encoder.SCENE}-${BgeM3Encoder.SCENE_STEP}"
-    override val width = BgeM3Encoder.DIM
-
     override fun ready(): Boolean = encoder.ready() && onnx.has(HEAD)
 
     /** The head's weight, [out, in] row after row, and its bias. */
     private val head: Pair<FloatArray, FloatArray> by lazy { readHead(onnx.path(HEAD)) }
 
-    override fun encode(texts: List<String>, projection: PieceProjection?): List<EncodedPieces> =
-        encodeCut(texts, projection) { size -> encoder.scenesOf(size) }
-
-    override fun encodeWhole(texts: List<String>, projection: PieceProjection?): List<EncodedPieces> =
-        encodeCut(texts, projection) { size -> listOf(0 until minOf(size, BgeM3Encoder.LONGEST_ROOM)) }
-
     /**
-     * Of every text, the vector of every window [windowsOf] cuts its pieces into and of every piece, a piece read in
-     * the window where it stands farthest from an edge, with where every window lies in the text.
+     * Of every text asked, the pieces of the windows asked — of those the encoder cuts the text into —, a piece read in
+     * the window where it stands farthest from an edge: the windows of every text run together.
      */
-    private fun encodeCut(
-        texts: List<String>,
-        projection: PieceProjection?,
-        windowsOf: (Int) -> List<IntRange>,
-    ): List<EncodedPieces> {
-        val written = texts.indices.filter { texts[it].isNotBlank() }
-        val cut = encoder.cutOf(written.map { texts[it] })
-        val ids = cut.map { it.ids }
-        val chunks = ids.map { windowsOf(it.size) }
+    override fun encode(asked: List<PiecesAsked>): List<TextPieces> {
+        val written = asked.indices.filter { asked[it].text.isNotBlank() }
+        val ids = encoder.cutOf(written.map { asked[it].text }).map { it.ids }
+        // Of every text, its windows asked, as the encoder cuts it
+        val chunks = ids.mapIndexed { k, own ->
+            val all = encoder.scenesOf(own.size)
+            val range = asked[written[k]].windows
+            all.subList(range.first.coerceIn(0, all.size), (range.last + 1).coerceIn(0, all.size))
+        }
         // Every window of every text, the text it is of and where in it it begins
         val windows = ArrayList<LongArray>()
         val owner = ArrayList<Int>()
@@ -66,46 +56,45 @@ internal class BgeM3Pieces(private val onnx: Onnx, private val encoder: BgeM3Enc
                 begins += chunk.first
             }
         }
-        val (firsts, pieces) = run(windows, projection)
-        val out = ArrayList<EncodedPieces>()
+        val pieces = run(windows)
         val byText = written.withIndex().associate { (k, t) -> t to k }
-        texts.indices.forEach { t ->
+        return asked.indices.map { t ->
             val k = byText[t]
-            if (k == null) {
-                out += EncodedPieces(emptyList(), emptyList(), emptyList())
-                return@forEach
-            }
-            // The pieces the windows read: of a text read whole, as many as bge-m3 reads of one
-            val n = chunks[k].maxOf { it.last + 1 }
+            if (k == null || chunks[k].isEmpty()) return@map TextPieces(0, emptyList())
+            val first = chunks[k].first().first
+            val n = chunks[k].maxOf { it.last + 1 } - first
             val best = arrayOfNulls<FloatArray>(n)
             val margin = IntArray(n) { -1 }
-            val own = windows.indices.filter { owner[it] == k }
-            own.forEach { w ->
-                val from = begins[w]
-                val len = windows[w].size - 2
-                for (j in 0 until len) {
-                    val m = minOf(j, len - 1 - j)
-                    if (m > margin[from + j]) {
-                        margin[from + j] = m
-                        best[from + j] = pieces[w][j + 1]
+            windows.indices
+                .filter { owner[it] == k }
+                .forEach { w ->
+                    val from = begins[w] - first
+                    val len = windows[w].size - 2
+                    for (j in 0 until len) {
+                        val m = minOf(j, len - 1 - j)
+                        if (m > margin[from + j]) {
+                            margin[from + j] = m
+                            best[from + j] = pieces[w][j + 1]
+                        }
                     }
                 }
-            }
-            out +=
-                EncodedPieces(
-                    own.map { unit(firsts[it]) },
-                    best.map { unit(it!!) },
-                    encoder.spansOf(cut[k].charTokenSpans, chunks[k]),
-                )
+            TextPieces(first, best.map { unit(it!!) })
         }
-        return out
     }
 
-    override fun query(line: String, projection: PieceProjection?): List<FloatArray> {
-        val ids = encoder.piecesOf(listOf(line)).firstOrNull()?.takeIf { it.isNotEmpty() } ?: return emptyList()
-        val window = longArrayOf(encoder.bos) + ids.copyOf(minOf(ids.size, LINE)) + longArrayOf(encoder.eos)
-        val (_, pieces) = run(listOf(window), projection)
-        return (1 until window.size - 1).map { unit(pieces[0][it]) }
+    override fun query(lines: List<String>): List<List<FloatArray>> {
+        val ids = encoder.piecesOf(lines)
+        val asked = lines.indices.filter { lines[it].isNotBlank() && ids[it].isNotEmpty() }
+        val windows = asked.map {
+            val own = ids[it]
+            longArrayOf(encoder.bos) + own.copyOf(minOf(own.size, LINE)) + longArrayOf(encoder.eos)
+        }
+        val pieces = run(windows)
+        val byLine = asked.withIndex().associate { (k, line) -> line to k }
+        return lines.indices.map { line ->
+            val k = byLine[line] ?: return@map emptyList()
+            (1 until windows[k].size - 1).map { unit(pieces[k][it]) }
+        }
     }
 
     override fun pieceSpans(text: String): List<IntRange?> =
@@ -113,19 +102,15 @@ internal class BgeM3Pieces(private val onnx: Onnx, private val encoder: BgeM3Enc
         else encoder.tokenizer.encode(text, false, false).charTokenSpans.map { it?.let { s -> s.start until s.end } }
 
     /**
-     * Of every window, its first piece's vector and every piece's projected, by the graph of the [projection]: the
-     * windows sorted by length, so a batch is padded to a length near its own.
+     * Of every window, every piece's vector: the windows sorted by length, so a batch is padded to a length near its
+     * own.
      */
-    private fun run(
-        windows: List<LongArray>,
-        projection: PieceProjection?,
-    ): Pair<List<FloatArray>, List<Array<FloatArray>>> {
-        val graph = graphOf(projection)
-        val firsts = arrayOfNulls<FloatArray>(windows.size)
+    private fun run(windows: List<LongArray>): List<Array<FloatArray>> {
+        if (windows.isEmpty()) return emptyList()
         val pieces = arrayOfNulls<Array<FloatArray>>(windows.size)
         val order = windows.indices.sortedBy { windows[it].size }
         // The pieces' output besides the model's: a float of every number of every piece
-        val out = (projection?.rows?.size ?: width).toLong() * Float.SIZE_BYTES
+        val out = BgeM3Encoder.DIM.toLong() * Float.SIZE_BYTES
         val batching = with(BgeM3Encoder.BATCHING) { Batching(cardRows, cpuRows, page, memory.withOutput(out)) }
         onnx.inBatches(graph, order, { windows[it].size }, batching) { batch, run ->
             val len = batch.maxOf { windows[it].size }
@@ -143,53 +128,27 @@ internal class BgeM3Pieces(private val onnx: Onnx, private val encoder: BgeM3Enc
                     "input_ids" to OnnxTensor.createTensor(onnx.env, LongBuffer.wrap(ids), shape),
                     "attention_mask" to OnnxTensor.createTensor(onnx.env, LongBuffer.wrap(mask), shape),
                 )
-            val (first, each) = run.rowsAndPieces(inputs, BgeM3Encoder.FIRST_PIECE_OUTPUT, PIECES_OUTPUT)
-            batch.forEachIndexed { r, w ->
-                firsts[w] = first[r]
-                pieces[w] = each[r]
-            }
+            val (_, each) = run.rowsAndPieces(inputs, BgeM3Encoder.FIRST_PIECE_OUTPUT, PIECES_OUTPUT)
+            batch.forEachIndexed { r, w -> pieces[w] = each[r] }
         }
-        return firsts.map { it!! } to pieces.map { it!! }
+        return pieces.map { it!! }
     }
 
-    /**
-     * The graph of the [projection] — of none, the head's vectors as they are —, made of the model when its session is
-     * first asked for: the product of the projection and the head computed then, once, not at every run (a third of a
-     * million products of a thousand numbers each, a sixth of the time a chapter took, 2026-11-26).
-     */
-    private fun graphOf(projection: PieceProjection?): String {
-        val name = "$GRAPH-${projection?.key ?: "head"}"
-        onnx.madeOf(name, BgeM3Encoder.MODEL) {
+    /** The graph of the pieces, made of the model when it is first asked for: the head's output beside the model's. */
+    private val graph: String by lazy {
+        onnx.madeOf(GRAPH, BgeM3Encoder.MODEL) {
+            val (weight, bias) = head
+            // The head [out, in] as the graph multiplies a piece's row by it, [in, out]
+            val matrix = FloatArray(WIDTH * WIDTH)
+            for (o in 0 until WIDTH) for (i in 0 until WIDTH) matrix[i * WIDTH + o] = weight[o * WIDTH + i]
             OnnxSplice.withOutputs(
                 it,
                 BgeM3Encoder.HIDDEN_STATE,
                 BgeM3Encoder.FIRST_PIECE_OUTPUT,
-                outputOf(projection?.rows),
+                PiecesOutput(PIECES_OUTPUT, matrix, bias),
             )
         }
-        return name
-    }
-
-    /**
-     * The output of the pieces of the graph: the product of the projection's [rows] and the head, as the graph
-     * multiplies a piece's row by it, [in, out], and its shift — of no rows, the head as it is.
-     */
-    private fun outputOf(rows: List<FloatArray>?): PiecesOutput {
-        val (weight, bias) = head
-        val out = rows?.size ?: width
-        val matrix = FloatArray(width * out)
-        val shift = FloatArray(out)
-        for (o in 0 until out) {
-            val p = rows?.get(o)
-            for (i in 0 until width) {
-                var s = 0.0
-                if (p == null) s = weight[o * width + i].toDouble()
-                else for (k in 0 until width) s += p[k] * weight[k * width + i]
-                matrix[i * out + o] = s.toFloat()
-            }
-            shift[o] = if (p == null) bias[o] else (0 until width).sumOf { p[it].toDouble() * bias[it] }.toFloat()
-        }
-        return PiecesOutput(PIECES_OUTPUT, matrix, shift)
+        GRAPH
     }
 
     private fun unit(v: FloatArray): FloatArray {
@@ -203,8 +162,11 @@ internal class BgeM3Pieces(private val onnx: Onnx, private val encoder: BgeM3Enc
         /** The head's file beside the model's, as BAAI publishes it (`colbert_linear.pt`). */
         const val HEAD = "bge-m3-colbert-linear.pt"
 
-        /** The graph of the pieces, by the projection's key. */
-        private const val GRAPH = "bge-m3-pieces"
+        /** The graph of the pieces. */
+        private const val GRAPH = "bge-m3-pieces-head"
+
+        /** The numbers of a piece's vector. */
+        private const val WIDTH = BgeM3Encoder.DIM
         private const val PIECES_OUTPUT = "pieces"
 
         /** The pieces of a line searched for read at most: one window. */

@@ -10,6 +10,8 @@ Feature: A page of the list, in versions as a search makes them, its cards read 
       | work | annotation                                   |
       | v1   | A lamplighter mends the wicks of the harbour |
       | v2   | Boats wait in the harbour for the tide       |
+    # The works found shown before the reranker reads them against the line
+    And the reranker's model is in the folder of the models
     When the user searches the works of "books" for "lamplighter wicks", the page coming in versions
     Then the page of the list of "books" came:
       | versions              | several                 |

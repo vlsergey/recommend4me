@@ -12,8 +12,8 @@ private val log = LoggerFactory.getLogger(TagNameVectors::class.java)
 /**
  * THE VECTORS OF THE NAMES OF THE TAGS of [scope] by [encoder], of one making: of every name of a tag, its sites' tags'
  * — those the sources keep of short texts ([phrases]), the ones not kept encoded now — and its entries', every
- * language's, encoded here; and the names themselves ([names]), what their pieces are read of. Kept nowhere:
- * [TagVectors] keeps what it gives.
+ * language's, encoded here; and the names themselves ([names]), what their pieces are read of
+ * ([io.github.vlsergey.recommend4me.tagtext.TextTags]). Kept nowhere: [TagVectors] keeps what it gives.
  */
 class TagNameVectors(
     private val scope: TagScope,

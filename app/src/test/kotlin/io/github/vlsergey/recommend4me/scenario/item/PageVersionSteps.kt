@@ -49,8 +49,12 @@ class PageVersionSteps(
         versions = items.versions(type, query)
     }
 
+    /**
+     * The search of the [type] by the [words], of a page as long as a page is let be: the reranker of the tests orders
+     * the works by the length of what it reads of them, which no scenario's work outlasts every other scenario's in.
+     */
     @When("the user searches the works of {string} for {string}, the page coming in versions")
-    fun searched(type: String, words: String) = asked(ItemQuery(search = words), type)
+    fun searched(type: String, words: String) = asked(ItemQuery(search = words, limit = LONGEST_PAGE), type)
 
     @When("the user lists the works of {string} of the site {string}, {int} to a page")
     fun listed(type: String, source: String, limit: Int) =
@@ -103,7 +107,7 @@ class PageVersionSteps(
     private fun refining() {
         assertTrue(versions.size >= 2, "versions ${versions.map { v -> v.items.map { it.item } }}")
         versions.dropLast(1).forEach {
-            assertTrue(it.refining in setOf(PageRefinement.RERANKING, PageRefinement.PIECES), "${it.refining}")
+            assertEquals(PageRefinement.RERANKING, it.refining)
         }
         assertNull(versions.last().refining)
     }
@@ -159,5 +163,10 @@ class PageVersionSteps(
         val value = said.split('"')[1]
         val of = facets.single { ItemKey(it.source, it.item) == work }.facets
         assertTrue(of.any { f -> f.propertyValues.any { it.name == value } }, "the facets of $work hold $value: $of")
+    }
+
+    private companion object {
+        /** The longest page the list gives ([io.github.vlsergey.recommend4me.item.ItemList]). */
+        const val LONGEST_PAGE = 500
     }
 }

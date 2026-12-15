@@ -23,7 +23,6 @@
   "ItemBoard.loadFailed": "Loading failed: {{message}}",
   "ItemBoard.nothingFound": "Nothing found",
   "ItemBoard.refining.RERANKING": "Refining the search: the works found are read against the line",
-  "ItemBoard.refining.PIECES": "Refining the search: looking for where the texts say it",
   "ItemBoard.pageBroken": "The page broke off before its end",
   "ItemDialog.detailsFailed": "Failed to load the details",
   "ItemDialog.drivenBy": "What drives it",

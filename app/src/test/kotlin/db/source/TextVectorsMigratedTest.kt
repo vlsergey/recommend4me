@@ -2,7 +2,6 @@ package db.source
 
 import io.github.vlsergey.recommend4me.database.Database
 import io.github.vlsergey.recommend4me.part.PartStore
-import io.github.vlsergey.recommend4me.part.PieceRepository
 import io.github.vlsergey.recommend4me.textvector.TextVectorRepository
 import io.github.vlsergey.recommend4me.vector.Vectors
 import java.nio.file.Files
@@ -60,8 +59,8 @@ class TextVectorsMigratedTest {
             }
         PartStore(folder, whenAsked = false).use { store ->
             ids.forEach { id ->
-                store.pieces.put(id.toString(), PieceRepository.textKey("pairingsLine"), byteArrayOf(1))
-                store.pieces.put(id.toString(), PieceRepository.textKey("annotation"), byteArrayOf(2))
+                store.fullText.put(id.toString(), "text:pairingsLine", byteArrayOf(1))
+                store.fullText.put(id.toString(), "text:annotation", byteArrayOf(2))
             }
             val dropped = V53__texts_not_encoded_dropped(store, setOf("title", "annotation", "notes"))
             Database("test/source", file, "source", code = listOf(dropped)).use { db ->
@@ -88,7 +87,7 @@ class TextVectorsMigratedTest {
                 )
             }
             ids.forEach { id ->
-                val left = store.pieces.of(id.toString(), listOf("text:pairingsLine", "text:annotation"))
+                val left = store.fullText.of(id.toString(), listOf("text:pairingsLine", "text:annotation"))
                 assertEquals(setOf("text:annotation"), left.keys)
             }
         }

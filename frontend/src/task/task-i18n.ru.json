@@ -134,7 +134,6 @@
   "What.fitFullTextCentre": "Обучение центра векторов полнотекстового поиска",
   "What.fitGradeModels": "Обучение моделей оценки и интереса",
   "What.fitHeldOutModel": "Модель без оценки работы",
-  "What.fitPieceProjection": "Обучение проекции векторов токенов текстов",
   "What.fitSearchWeights": "Веса поиска по вашим оценкам найденного",
   "What.fitSetDirections": "Направления наборов",
   "What.fitTagTextModel": "Модель тегов по тексту",

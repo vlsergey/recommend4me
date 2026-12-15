@@ -6,8 +6,6 @@ import io.github.vlsergey.recommend4me.fulltext.FullTextCentreFitEvent
 import io.github.vlsergey.recommend4me.fulltext.FullTextCentres
 import io.github.vlsergey.recommend4me.i18n.I18nKeys
 import io.github.vlsergey.recommend4me.item.ItemKey
-import io.github.vlsergey.recommend4me.piece.PieceProjectionFitEvent
-import io.github.vlsergey.recommend4me.piece.PieceProjections
 import io.github.vlsergey.recommend4me.plugin.Plugins
 import io.github.vlsergey.recommend4me.progress.LoggedProgress
 import io.github.vlsergey.recommend4me.source.SourceSchema
@@ -64,7 +62,6 @@ class TextVectors(
     private val searched: SearchedTexts,
     private val lists: ListIndexes,
     private val portions: StagePortions,
-    private val projections: PieceProjections,
     private val centres: FullTextCentres,
 ) : StageWork {
     override val stage
@@ -96,8 +93,7 @@ class TextVectors(
     fun opened(event: TypeStoreOpenEvent) {
         val encoder = plugins.textEncoder() ?: return
         val type = stores.type(event.type) ?: return
-        if (!madeBy(lists.of(type.id), Encoding(encoder, TextEncoding.of(type, projections, centres)).key))
-            plan(type.id, "encoder")
+        if (!madeBy(lists.of(type.id), Encoding(encoder, TextEncoding.of(type, centres)).key)) plan(type.id, "encoder")
     }
 
     /**
@@ -105,9 +101,6 @@ class TextVectors(
      * full-text vectors.
      */
     @EventListener fun centreFitted(event: FullTextCentreFitEvent) = plan(event.type, "encoder")
-
-    /** The projection of the pieces of a type learnt anew: every text of it to be encoded again for its pieces. */
-    @EventListener fun projectionFitted(event: PieceProjectionFitEvent) = plan(event.type, "encoder")
 
     /** The documents of works written anew, of what the texts are made of changed: the works of it encoded. */
     @EventListener
@@ -136,7 +129,7 @@ class TextVectors(
         val type = stores.type(typeId)
         val encoder = plugins.textEncoder()
         if (type == null || encoder == null) return false
-        val with = Encoding(encoder, TextEncoding.of(type, projections, centres))
+        val with = Encoding(encoder, TextEncoding.of(type, centres))
         madeBy(type, with.key)
         val taken = portions.next(STAGE, typeId, type.sources.map { it.id }, portion)
         val gaveWay = taken.works.isNotEmpty() && !done(type, with, taken)
@@ -145,9 +138,9 @@ class TextVectors(
     }
 
     /**
-     * The vectors of the [type] by the encoder, the projection of the pieces and the centre of the full-text vectors of
-     * [key] ([Encoding.key]): of one other than the one they were made by last — never seen, or seen before another —,
-     * told so, and the stage to be done of every work again.
+     * The vectors of the [type] by the encoder and the centre of the full-text vectors of [key] ([Encoding.key]): of
+     * one other than the one they were made by last — never seen, or seen before another —, told so, and the stage to
+     * be done of every work again.
      */
     private fun madeBy(type: TypeStore, key: String) {
         val index = lists.of(type.id)
@@ -194,8 +187,8 @@ class TextVectors(
 
     /**
      * The texts of the items [ids] of the source [store] encoded by [with] where new or changed, each read whole, and
-     * kept with their pieces and full-text vectors ([SearchedTexts]), a batch at a time; those gone dropped. The items
-     * whose vectors changed.
+     * kept with their full-text vectors ([SearchedTexts]), a batch at a time; those gone dropped. The items whose
+     * vectors changed.
      */
     private fun encoded(
         store: SourceStore,
@@ -204,7 +197,7 @@ class TextVectors(
         giveWay: () -> Boolean = { false },
     ): List<ItemKey> {
         val encoder = with.encoder
-        val scan = TextScan(store, ids, encoder.id, with.texts.pieces?.projection?.key, with.texts.centre?.key)
+        val scan = TextScan(store, ids, encoder.id, with.texts.centre?.key)
         val gone = scan.gone()
         gone.forEach { (id, key) ->
             store.textVectors.delete(id, key)
@@ -217,17 +210,17 @@ class TextVectors(
             LoggedProgress(log, "${store.id}: the texts of ${ids.size} items encoded", scan.todo.size.toLong())
         for (batch in changed.chunked(BATCH)) {
             if (giveWay()) break
-            // The vectors kept first: a vector kept anew forgets the pieces and the full-text vector made before
-            val vectors = searched.encode(encoder, batch, with.texts)
+            // The vectors kept first: a vector kept anew forgets the full-text vector made before
+            val vectors = encoder.encode(batch.map { it.text })
             batch.forEachIndexed { i, t ->
-                vectors.vectors[i]?.let { store.textVectors.save(t.itemId, t.key, encoder.id, t.hash, it) }
+                vectors[i]?.let { store.textVectors.save(t.itemId, t.key, encoder.id, t.hash, it) }
             }
             searched.keep(store, batch, vectors, with.texts)
             events.publishEvent(SiteItemTextVectorChangeEvent(store.id, batch.map { it.itemId }.distinct()))
             progress.advance(batch.size.toLong())
         }
-        // The texts whose vectors are made and whose pieces or full-text vectors are not, of a projection or a centre
-        // learnt anew: nothing the models or the index read changed
+        // The texts whose vectors are made and whose full-text vectors are not, of a centre learnt anew: nothing the
+        // models or the index read changed
         for (batch in made.chunked(BATCH)) {
             if (giveWay()) break
             searched.keepMade(store, batch, with.texts)
@@ -253,8 +246,7 @@ class TextVectors(
                     s,
                     Encoding(
                         encoder,
-                        stores.type(s.type)?.let { TextEncoding.of(it, projections, centres) }
-                            ?: TextEncoding(null, null),
+                        stores.type(s.type)?.let { TextEncoding.of(it, centres) } ?: TextEncoding(null),
                     ),
                     ids,
                 )
@@ -305,16 +297,12 @@ class TextVectors(
 private class Encoding(val encoder: TextEncoder, val texts: TextEncoding) {
     /** What the vectors are made by: a change of any of it makes every text again. */
     val key: String
-        get() =
-            encoder.id +
-                "|$READ" +
-                (texts.pieces?.let { "|pieces:${it.projection.key}" } ?: "") +
-                (texts.centre?.let { "|fullText:${it.key}" } ?: "")
+        get() = encoder.id + "|$READ" + (texts.centre?.let { "|fullText:${it.key}" } ?: "")
 }
 
 /**
- * Whether the vectors of the [index] are made by the encoder and the projection of [key] since they were last told to
- * be made anew: told then, not before another (the encoder of the tests changed and changed back).
+ * Whether the vectors of the [index] are made by the encoder and the centre of [key] since they were last told to be
+ * made anew: told then, not before another (the encoder of the tests changed and changed back).
  */
 private fun madeBy(index: ListIndex, key: String): Boolean =
     index.stages.since(vectorsBy(key)).let { it != null && it == index.stages.since(VECTORS_SINCE) }

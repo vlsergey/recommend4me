@@ -23,7 +23,6 @@
   "ItemBoard.loadFailed": "Greška pri učitavanju: {{message}}",
   "ItemBoard.nothingFound": "Ništa nije pronađeno",
   "ItemBoard.refining.RERANKING": "Pretraga se precizira: pronađena dela se porede sa upitom",
-  "ItemBoard.refining.PIECES": "Pretraga se precizira: traže se mesta upita u tekstovima",
   "ItemBoard.pageBroken": "Stranica je prekinuta pre kraja",
   "ItemDialog.detailsFailed": "Učitavanje detalja nije uspelo",
   "ItemDialog.drivenBy": "Šta tome doprinosi",

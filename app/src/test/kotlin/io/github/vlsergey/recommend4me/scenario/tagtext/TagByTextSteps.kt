@@ -42,8 +42,8 @@ class TagByTextSteps(
         tagsByText.getTagsByText(source, idOf(source, work)).body!!.also { w -> w.tags.forEach { seen[it.name] = it } }
 
     /**
-     * Chapters enough for the projection of the pieces to be learnt of: of [words] words of no tag's name each, given
-     * by the site's page of them.
+     * Chapters enough for the centre of the windows to be learnt of: of [words] words of no tag's name each, given by
+     * the site's page of them.
      */
     @Given("the work {string} of {string} has {int} chapters of {int} words of no tag's name")
     fun fillers(work: String, source: String, count: Int, words: Int) =

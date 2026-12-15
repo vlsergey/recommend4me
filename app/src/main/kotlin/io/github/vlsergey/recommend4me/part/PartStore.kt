@@ -29,11 +29,10 @@ import org.rocksdb.RocksDB
  *   chapter compressed once;
  * - the vectors of its windows in [WINDOWS], half precision, as they are: numbers do not compress. Kept apart from
  *   their keys, in files shared by thousands of parts;
- * - the codes of the vectors of its pieces in [PIECES], 32 bytes a piece — and of the texts of the item's fields by the
- *   key `text:<field>` in the place of a part's id;
  * - the full-text vectors of its windows in [FULL_TEXT] ([io.github.vlsergey.recommend4me.fulltext.FullTextVectors]),
- *   of its text fields' too: what a search reads whole, in the order of the keys — in files of their own, not apart
- *   from their keys, the store's files of tens of megabytes read one after another;
+ *   of its text fields' too, by the key `text:<field>` in the place of a part's id: what a search reads whole, in the
+ *   order of the keys — in files of their own, not apart from their keys, the store's files of tens of megabytes read
+ *   one after another;
  * - the reviews of the source's works, their vectors and their counts ([reviews], [REVIEW], [REVIEW_VECTOR],
  *   [REVIEW_COUNT]): beside the texts and their vectors, a write to several of them one batch of the one log;
  * - the HTML of the pages the source keeps, by their addresses ([pages], [PAGE]), compressed as the texts are.
@@ -92,7 +91,6 @@ class PartStore(private val folder: Path, whenAsked: Boolean) : AutoCloseable {
                 ColumnFamilyDescriptor(RocksDB.DEFAULT_COLUMN_FAMILY, vectorOptions),
                 ColumnFamilyDescriptor(TEXT.toByteArray(), textOptions),
                 ColumnFamilyDescriptor(WINDOWS.toByteArray(), vectorOptions),
-                ColumnFamilyDescriptor(PIECES.toByteArray(), vectorOptions),
                 ColumnFamilyDescriptor(FULL_TEXT.toByteArray(), fullTextOptions),
                 // The reviews compressed as the texts are, by a dictionary of their own, trained on the family's files
                 ColumnFamilyDescriptor(REVIEW.toByteArray(), textOptions),
@@ -133,21 +131,12 @@ class PartStore(private val folder: Path, whenAsked: Boolean) : AutoCloseable {
     private val windows
         get() = family(2)
 
-    private val piecesFamily
-        get() = family(PIECES_INDEX)
-
-    /**
-     * The codes of the pieces of every text of an item — a part's id, or a text field's ([PieceRepository]) — one after
-     * another ([io.github.vlsergey.recommend4me.piece.PieceCodebook]).
-     */
-    val pieces by lazy { PartValues(db, piecesFamily) }
-
     private val fullTextFamily
         get() = family(FULL_TEXT_INDEX)
 
     /**
-     * The full-text vectors of the windows of every text of an item, by its id as [pieces]
-     * ([FullTextVectorRepository]).
+     * The full-text vectors of the windows of every text of an item — a part's id, or a text field's
+     * ([FullTextVectorRepository.textKey]).
      */
     val fullText by lazy { PartValues(db, fullTextFamily) }
 
@@ -197,7 +186,7 @@ class PartStore(private val folder: Path, whenAsked: Boolean) : AutoCloseable {
     fun forget(itemId: String) {
         val from = (itemId + SEPARATOR).toByteArray(Charsets.UTF_8)
         val to = (itemId + AFTER_SEPARATOR).toByteArray(Charsets.UTF_8)
-        listOf(texts, windows, piecesFamily, fullTextFamily).forEach { db.deleteRange(it, from, to) }
+        listOf(texts, windows, fullTextFamily).forEach { db.deleteRange(it, from, to) }
     }
 
     override fun close() {
@@ -215,16 +204,14 @@ class PartStore(private val folder: Path, whenAsked: Boolean) : AutoCloseable {
         const val FOLDER = "parts"
 
         // The places of the families among those the store is opened with
-        private const val PIECES_INDEX = 3
-        private const val FULL_TEXT_INDEX = 4
-        private const val REVIEW_INDEX = 5
-        private const val REVIEW_VECTOR_INDEX = 6
-        private const val REVIEW_COUNT_INDEX = 7
-        private const val PAGE_INDEX = 8
+        private const val FULL_TEXT_INDEX = 3
+        private const val REVIEW_INDEX = 4
+        private const val REVIEW_VECTOR_INDEX = 5
+        private const val REVIEW_COUNT_INDEX = 6
+        private const val PAGE_INDEX = 7
 
         const val TEXT = "text"
         const val WINDOWS = "windows"
-        const val PIECES = "pieces"
         const val FULL_TEXT = "fullText"
         const val REVIEW = "review"
         const val REVIEW_VECTOR = "reviewVector"
@@ -233,9 +220,10 @@ class PartStore(private val folder: Path, whenAsked: Boolean) : AutoCloseable {
 
         /**
          * The column families an older version kept and this one keeps no more: the vectors of the paragraphs, gone
-         * (2026-12-02) — the tags by a work's text are held against its windows.
+         * (2026-12-02) — the tags by a work's text are held against its windows —; the codes of the vectors of the
+         * pieces, gone (owner, 2026-12-15: no index larger than the text it indexes) — made when a place is asked for.
          */
-        private val FORMER = listOf("paragraphs")
+        private val FORMER = listOf("paragraphs", "pieces")
 
         /** The file of a RocksDB store naming its manifest: a store made has it. */
         const val CURRENT = "CURRENT"

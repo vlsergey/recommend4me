@@ -6,7 +6,6 @@ import io.github.vlsergey.recommend4me.api.model.PageRefinement
 import io.github.vlsergey.recommend4me.model.FeatureNames
 import io.github.vlsergey.recommend4me.model.Recommendations
 import io.github.vlsergey.recommend4me.search.Search
-import io.github.vlsergey.recommend4me.search.SearchPlace
 import io.github.vlsergey.recommend4me.search.SearchProgress
 import io.github.vlsergey.recommend4me.search.SearchResult
 import io.github.vlsergey.recommend4me.search.SearchSnippet
@@ -133,9 +132,8 @@ class ItemList(
      * version of what the search found, its cards as the index of the list holds them with what the search found in
      * them ([ItemCards.glances]): what their sites' databases say the interface reads apart, of the cards it does not
      * show already (owner, 2026-11-30: "the UI requests the sites' data itself after the backend returned something of
-     * the search"). The card of a work is made once for the request, at the first version that shows it: made again
-     * only when the place of the line in its text the search found changed ([SearchResult.places]), what it is shown
-     * with.
+     * the search"). The card of a work is made once for the request, at the first version that shows it; where the line
+     * is said in it the interface asks apart ([io.github.vlsergey.recommend4me.search.SearchPlaces]).
      */
     private inner class Paging(
         private val type: TypeStore,
@@ -143,21 +141,17 @@ class ItemList(
         private val limit: Int,
         private val asked: (relevance: Map<ItemKey, Int>?) -> ListAsked,
     ) {
-        private val made = HashMap<ItemKey, Pair<SearchPlace?, ItemSummary>>()
+        private val made = HashMap<ItemKey, ItemSummary>()
 
         /** The page of what the search [found], when searched. */
         fun of(found: SearchResult?): ItemPage {
             val relevance = found?.keys?.withIndex()?.associate { (i, k) -> k to i }
             val page = ListQuery.page(indexes.of(type.id), type, asked(relevance), offset, limit.coerceIn(1, MAX_PAGE))
-            val todo =
-                page.keys.filter { key ->
-                    made[key]?.let { (place, _) -> place !== found?.places?.get(key) } ?: true
-                }
+            val todo = page.keys.filter { it !in made }
             fun kept(made: List<ItemSummary>) = made.forEach { card ->
-                val key = ItemKey(card.source, card.item)
-                this.made[key] = found?.places?.get(key) to card
+                this.made[ItemKey(card.source, card.item)] = card
             }
-            fun shown() = ItemPage(total = page.total, items = page.keys.mapNotNull { made[it]?.second })
+            fun shown() = ItemPage(total = page.total, items = page.keys.mapNotNull { made[it] })
             if (todo.isNotEmpty()) {
                 val matches = found?.let { search.matches(type.id, it, todo) }.orEmpty()
                 // The user's word on the snippet every work is shown with: of another snippet of it, none

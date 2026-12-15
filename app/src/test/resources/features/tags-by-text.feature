@@ -1,11 +1,12 @@
 @ci
 Feature: The tags a work's own text says, and the user's answers on them
-  The tags a work's text says are listed each with the place that says it - its best span of the pieces of a chapter,
-  as the search finds the place of a line, the words of its name marked. The user answers on the place itself, by the
+  The tags a work's text says are listed each with the place that says it - its best span of the pieces of the windows
+  of a chapter closest to the tag, read as they are asked, as the search finds the place of a line, the words of its
+  name marked. The user answers on the place itself, by the
   hash of its text: not enough - the place offered for the tag no more, another of it offered, nothing learnt -, yes -
   the tag the work's, offered no more -, wrong; of the answers of both kinds the model is fitted. A tag above one the
   work has, or under one it has not, is never asked. Of the content type of the pieces and its site ("piecesite"): a
-  projection of the pieces learnt sets every stage of every work of its type at nought.
+  centre of the windows learnt sets every chapter of its type to be encoded anew.
 
   # First of the feature: of the model not fitted yet, the tags are listed by how close they are, not by its chances
   Scenario: A tag merged into another, the answers on the places of its text moved with it
@@ -48,7 +49,7 @@ Feature: The tags a work's own text says, and the user's answers on them
       | tt2  | Galleons    | galleons       |
       | tt3  | A tale      |                |
       | tt4  | A long road |                |
-    # Chapters enough for the projection of the pieces to be learnt of: a piece a word, 200 of a chapter read
+    # Chapters enough for the centre of the windows to be learnt of
     And the work "tt4" of "piecesite" has 55 chapters of 210 words of no tag's name
     And the work "tt3" of "piecesite" has the chapters:
       """

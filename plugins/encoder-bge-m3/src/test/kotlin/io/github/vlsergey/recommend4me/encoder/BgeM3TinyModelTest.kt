@@ -34,11 +34,10 @@ class BgeM3TinyModelTest : BgeM3Mechanics() {
             val started = context.getBean(TextEncoder::class.java)
             assertTrue(started.ready())
             assertEquals(BgeM3Encoder.ENCODER, started.id)
-            // Its windows are named by the encoder and the way it cuts a text into scenes, its pieces by its head too
+            // Its windows are named by the encoder and the way it cuts a text into scenes
             assertTrue(started.windowsId.startsWith(started.id) && started.windowsId != started.id)
             val pieces = started.pieces!!
             assertTrue(pieces.ready())
-            assertTrue(pieces.id.startsWith(started.id) && pieces.id != started.windowsId)
             assertEquals(started.dim, started.encode(listOf("дракон спит под холмом")).single()!!.size)
         }
         PluginStart.of(Files.createTempDirectory("bge-m3-none")).use { context ->

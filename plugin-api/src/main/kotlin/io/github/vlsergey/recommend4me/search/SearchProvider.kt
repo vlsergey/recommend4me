@@ -87,16 +87,7 @@ class SearchResult(
      * answers a line and what does not. An item lacking one has 0 of it.
      */
     val features: Map<ItemKey, Map<String, Double>> = emptyMap(),
-    /** Of the items whose place of the line in a text the application found by its pieces, that place. */
-    val places: Map<ItemKey, SearchPlace> = emptyMap(),
 )
-
-/**
- * Where in an item's text the application found what the line says: of the field [field] (a [SearchField.key]), the
- * pieces [from] until [to] of its text, as the application's text encoder cuts it into pieces, and of them those that
- * matched the line's best ([marked]) — what is shown of the item, unless its words stand together.
- */
-class SearchPlace(val field: String, val from: Int, val to: Int, val marked: List<Int>)
 
 /**
  * The piece of an item's text a search found it by, with the words found marked ([highlights], start until end);
@@ -122,8 +113,7 @@ interface SearchContext {
     /**
      * The documents of the items, read now: their fields alone, no passage — a passage of a text is cut by the
      * encoder's tokens, what a page of matches has no time for; the passage nearest by meaning comes with the result.
-     * Of the chapters, those of the passage nearest and of the place of the line found read with them, the others named
-     * alone ([SearchField.read]).
+     * Of the chapters, that of the passage nearest read with them, the others named alone ([SearchField.read]).
      */
     fun documents(keys: Collection<ItemKey>): Map<ItemKey, SearchDocument>
 

@@ -355,7 +355,7 @@ class ItemCards(
         }
     }
 
-    private companion object {
+    companion object {
         /** What a search found in a work, [m], and where in the work it is, [place]. */
         fun searchMatch(m: io.github.vlsergey.recommend4me.search.SearchMatch, place: TextPlace) =
             SearchMatch(

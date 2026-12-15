@@ -22,7 +22,7 @@ import {
  * phone the grades go under the work, on a line of their own; there is no room for them beside it.
  */
 export const ItemRow = memo(
-  forwardRef<HTMLElement, ItemViewProps>(function ItemRow({ type, summary, index, scale, onOpen, onSelect, onRate, onInterest, onJudge }, ref) {
+  forwardRef<HTMLElement, ItemViewProps>(function ItemRow({ type, summary, place, index, scale, onOpen, onSelect, onRate, onInterest, onJudge }, ref) {
   // Of a card whose facets are not read yet ([CardPart]), none yet
   const facetLine = cardFacets(type, summary)
     .flatMap((f) => f.values.filter((v) => v.corrected !== "REMOVED").map(valueName))
@@ -50,7 +50,7 @@ export const ItemRow = memo(
           <SignalBadges source={type.sources.find((s) => s.id === summary.source)} signals={summary.signals} />
         </div>
         {summary.searchMatch ? (
-          <SearchMatchLine match={summary.searchMatch} className="mt-1 line-clamp-2" />
+          <SearchMatchLine match={place ?? summary.searchMatch} className="mt-1 line-clamp-2" />
         ) : (
           facetLine && <div className="mt-1 hidden truncate text-xs text-muted-foreground/80 sm:block">{facetLine}</div>
         )}

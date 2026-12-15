@@ -134,7 +134,6 @@
   "What.fitFullTextCentre": "Učenje centra vektora pretrage punog teksta",
   "What.fitGradeModels": "Obučavanje modela ocene i interesovanja",
   "What.fitHeldOutModel": "Model bez ocene dela",
-  "What.fitPieceProjection": "Učenje projekcije vektora tokena tekstova",
   "What.fitSearchWeights": "Težine pretrage po vašim ocenama",
   "What.fitSetDirections": "Pravci skupova",
   "What.fitTagTextModel": "Model oznaka po tekstu",
