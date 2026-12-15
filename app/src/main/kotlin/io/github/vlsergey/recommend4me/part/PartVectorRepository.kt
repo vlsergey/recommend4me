@@ -52,7 +52,7 @@ class PartVectorRepository(private val db: DSLContext, private val store: PartSt
      */
     fun due(n: Int, encoding: PartEncoding): List<PartWaiting> {
         val changed =
-            db.select(FIELDS)
+            db.select(DUE_FIELDS)
                 .from(PART)
                 .where(PART.ENCODING_WAITS.gt(Instant.EPOCH))
                 .orderBy(PART.ENCODING_WAITS)
@@ -62,7 +62,7 @@ class PartVectorRepository(private val db: DSLContext, private val store: PartSt
         val older =
             if (changed.size >= n) emptyList()
             else
-                db.select(FIELDS)
+                db.select(DUE_FIELDS)
                     .from(PART)
                     .where(PART.ENCODED_AT.lt(encoding.required), PART.CONTENT_HASH.isNotNull, onSite)
                     .orderBy(PART.ENCODED_AT)
@@ -161,18 +161,18 @@ class PartVectorRepository(private val db: DSLContext, private val store: PartSt
     private companion object {
         /** The items read by one statement: the length of a query's list, not a meaning. */
         const val BATCH = 500
-
-        /** What a part due is read with: what of it waits told of them. */
-        val FIELDS =
-            listOf(
-                PART.ITEM_ID,
-                PART.PART_ID,
-                PART.CONTENT_HASH,
-                PART.TEXT_CHANGED_AT,
-                PART.ENCODED_AT,
-                PART.WINDOWS,
-                PART.PIECES,
-                PART.FULL_TEXT,
-            )
     }
 }
+
+/** What a part due is read with: what of it waits told of them. */
+private val DUE_FIELDS =
+    listOf(
+        PART.ITEM_ID,
+        PART.PART_ID,
+        PART.CONTENT_HASH,
+        PART.TEXT_CHANGED_AT,
+        PART.ENCODED_AT,
+        PART.WINDOWS,
+        PART.PIECES,
+        PART.FULL_TEXT,
+    )
