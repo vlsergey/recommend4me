@@ -7117,7 +7117,7 @@ components:
     TaskQueue:
       type: object
       description: The queue of the background works, and whether the user paused them
-      required: [paused, rows, works, lastRuns]
+      required: [paused, rows]
       properties:
         rows:
           type: array
@@ -7131,20 +7131,6 @@ components:
           description: >
             The user paused the background works: no work begins, the card is set aside; the works planned stay
             planned, past due, till they go on
-        works:
-          type: array
-          description: >
-            The works as a timeline: done, the oldest first; then running, waiting in their order, planned by when
-            they are due. Told of the rows too, and goes once the page reads them
-          items:
-            $ref: '#/components/schemas/QueuedTask'
-        lastRuns:
-          type: array
-          description: >
-            Of every kind of work, its last run for every content type and site it ran for: how long it last worked
-            of each, as the graph of the kinds tells it. Told of the rows too, and goes once the page reads them
-          items:
-            $ref: '#/components/schemas/QueuedTask'
     TaskPause:
       type: object
       description: Whether the background works are paused
@@ -7200,20 +7186,6 @@ components:
           description: >
             Of a work done, whether it left the rest of its works to a run planned again; false of one that went to
             the end of the works it was to do
-        currentAsOf:
-          type: string
-          format: date-time
-          description: >
-            Of a task over the works, the date the values its stage makes of every work are current as
-            of - those it did longest ago are taken first, so the works left were done no earlier than the latest of
-            the last portion; of none left, when it looked. Left out of other works, before any portion was done, and
-            while a work was never done
-        expectedMillis:
-          type: integer
-          format: int64
-          description: >
-            Of a work not done, how long it is expected to take: the mean of its last three runs not given up; left
-            out of one never run
         progress:
           type: number
           format: double

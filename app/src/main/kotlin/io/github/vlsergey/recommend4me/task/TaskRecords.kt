@@ -58,9 +58,6 @@ interface TaskRecords {
     /** Every row kept, of the kinds still done. */
     fun rows(): List<KeptTask>
 
-    /** The last runs, the oldest first. */
-    fun runs(): List<FinishedTask>
-
     /** The last run of the [work]; none of a work never run. */
     fun lastRun(work: Task<*>): FinishedTask?
 

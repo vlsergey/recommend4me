@@ -2,7 +2,6 @@ package io.github.vlsergey.recommend4me.scenario.task
 
 import io.cucumber.java.en.Given
 import io.cucumber.java.en.Then
-import io.github.vlsergey.recommend4me.api.model.QueuedTask
 import io.github.vlsergey.recommend4me.api.model.TaskPriority
 import io.github.vlsergey.recommend4me.scenario.suggestion.TagOfferSteps
 import io.github.vlsergey.recommend4me.task.QueueKind
@@ -45,11 +44,5 @@ class ResumptionSteps(private val tasks: Tasks, private val records: QueuedTasks
     fun done() = assertEquals(emptyList(), tasks.resumption.kinds.filter { it in toBeDone() })
 
     /** The kinds of the works the page lists to be done. */
-    private fun toBeDone() = page.listTasks().body!!.works.filter { it.state in TO_BE_DONE }.map { it.what }.toSet()
-
-    private companion object {
-
-        /** The states of a work to be done. */
-        val TO_BE_DONE = setOf(QueuedTask.State.PLANNED, QueuedTask.State.WAITING)
-    }
+    private fun toBeDone() = page.listTasks().body!!.rows.filter { it.planned != null }.map { it.what }.toSet()
 }

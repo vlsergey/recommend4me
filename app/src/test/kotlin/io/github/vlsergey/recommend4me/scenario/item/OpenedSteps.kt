@@ -4,7 +4,6 @@ import io.cucumber.java.en.Then
 import io.cucumber.java.en.When
 import io.github.vlsergey.recommend4me.api.model.ItemDetails
 import io.github.vlsergey.recommend4me.api.model.ItemPrediction
-import io.github.vlsergey.recommend4me.api.model.QueuedTask
 import io.github.vlsergey.recommend4me.item.ItemsController
 import io.github.vlsergey.recommend4me.source.Stores
 import io.github.vlsergey.recommend4me.task.TasksController
@@ -45,10 +44,5 @@ class OpenedSteps(private val stores: Stores, private val items: ItemsController
 
     /** The works the page of the background works shows waiting or planned. */
     private fun coming(): List<String> =
-        tasks
-            .listTasks()
-            .body!!
-            .works
-            .filter { it.state == QueuedTask.State.WAITING || it.state == QueuedTask.State.PLANNED }
-            .map { "${it.what} ${it.type} ${it.source}" }
+        tasks.listTasks().body!!.rows.filter { it.planned != null }.map { "${it.what} ${it.type} ${it.source}" }
 }

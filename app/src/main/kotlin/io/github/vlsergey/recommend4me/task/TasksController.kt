@@ -45,7 +45,6 @@ class TasksController(
         val waiting = tasks.waiting
         val planned = tasks.planned
         val kept = records.rows()
-        val durations = kept.associate { it.work to it.durations }
         val known = kept.map { it.work }.toSet()
         // A work waiting its turn of no plan is kept as it begins: its row told of what there is
         val unkept = (waiting.map { it.work } + listOfNotNull(running?.work)).distinct().filter { it !in known }
@@ -53,14 +52,7 @@ class TasksController(
             (kept + unkept.map { KeptTask(it, null, null, null, emptyList()) }).map { row ->
                 rowOf(row, running?.takeIf { it.work == row.work }, waiting, planned)
             }
-        val works =
-            records.runs().map { it.toApi() } +
-                (listOfNotNull(running).map { it.toApi(QueuedTask.State.RUNNING) } +
-                        waiting.map { it.toApi(QueuedTask.State.WAITING) } +
-                        planned.map { it.toApi() })
-                    .map { it.copy(expectedMillis = expected(durations[workOf(it)].orEmpty())) }
-        val last = kept.mapNotNull { it.last?.toApi() }
-        return ResponseEntity.ok(TaskQueue(rows, pause.paused, works, last))
+        return ResponseEntity.ok(TaskQueue(rows, pause.paused))
     }
 
     override fun pauseTasks(taskPause: TaskPause): ResponseEntity<TaskPause> {
@@ -128,10 +120,6 @@ class TasksController(
         )
     }
 
-    /** The work a [queued] one of the page names. */
-    private fun workOf(queued: QueuedTask) =
-        Task(QueueKind.of(queued.what), queued.type.takeIf { queued.source == null }, queued.source)
-
     /**
      * Of a task over the works, the date the values of its stage of every work are current as of
      * ([StagePortions.currentAsOf]); none of another work, or of a stage of a work never done.
@@ -173,20 +161,12 @@ class TasksController(
             source = work.source,
             inPortions = stages[work.kind] != null,
             since = utc(since),
-            currentAsOf = currentAsOf(work, type),
             reasons = reasonsOf(reasons),
         )
     }
 
     private companion object {
         fun utc(at: Instant): OffsetDateTime = at.atOffset(ZoneOffset.UTC)
-
-        /** The runs whose mean a work to come is expected to take. */
-        const val MEAN_OF = 3
-
-        /** How long a work is expected to take: the mean of its last runs not given up ([durations]); none of none. */
-        fun expected(durations: List<Long>): Long? =
-            durations.take(MEAN_OF).takeIf { it.isNotEmpty() }?.average()?.toLong()
 
         fun reasonsOf(reasons: Map<String, Int>) = reasons.map { (key, count) ->
             TaskReason(TaskReasonKey.forValue(key), count)

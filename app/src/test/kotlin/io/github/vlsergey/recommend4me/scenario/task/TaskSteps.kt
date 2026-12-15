@@ -6,6 +6,7 @@ import io.cucumber.java.en.When
 import io.github.vlsergey.recommend4me.api.model.QueuedTask
 import io.github.vlsergey.recommend4me.api.model.TaskKind
 import io.github.vlsergey.recommend4me.api.model.TaskLastRun
+import io.github.vlsergey.recommend4me.api.model.TaskRow
 import io.github.vlsergey.recommend4me.background.HeldBackground
 import io.github.vlsergey.recommend4me.suggestion.CountingSuggester
 import io.github.vlsergey.recommend4me.task.TasksController
@@ -34,16 +35,14 @@ class TaskSteps(
      */
     @Then("the page of the background works shows:")
     fun shows(rows: DataTable) {
-        val listed = tasks.listTasks().body!!.works
-        listed.forEach {
-            if (it.state == QueuedTask.State.PLANNED) assertTrue(it.reasons.isNotEmpty() && it.due != null, "$it")
-            if (it.state == QueuedTask.State.FINISHED) assertNotNull(it.ended, "$it")
+        val listed = tasks.listTasks().body!!.rows
+        listed.forEach { row ->
+            row.planned?.let { if (it.turn == null) assertTrue(it.reasons.isNotEmpty() && it.due != null, "$row") }
         }
         rows.asMaps().forEach { row ->
             val told = tasks.getTask(TaskKind.forValue(row.getValue("work")!!), row["of"], row["site"]).body
             assertEquals(STATES.getValue(row.getValue("state")!!), told?.state, "$row: $told")
-            assertTrue(fits(told!!, row), "$row: $told")
-            if (told.state == QueuedTask.State.FINISHED) assertNotNull(told.ended, "$told") else listed(listed, row)
+            listed(listed, row)
         }
     }
 
@@ -53,7 +52,7 @@ class TaskSteps(
      */
     @Then("the page of the background works lists:")
     fun lists(rows: DataTable) {
-        val listed = tasks.listTasks().body!!.works
+        val listed = tasks.listTasks().body!!.rows
         rows.asMaps().forEach { listed(listed, it) }
     }
 
@@ -77,8 +76,7 @@ class TaskSteps(
     @Then("the page of the background works lists no work {string} of {string} to be done")
     fun noneToBeDone(kind: String, type: String) {
         val what = TaskKind.forValue(kind)
-        val works = tasks.listTasks().body!!.works
-        val left = works.filter { it.what == what && it.type == type && it.state in TO_BE_DONE }
+        val left = tasks.listTasks().body!!.rows.filter { it.what == what && it.type == type && it.planned != null }
         assertTrue(left.isEmpty(), "$left")
     }
 
@@ -89,8 +87,8 @@ class TaskSteps(
      */
     @Then("the page of the background works, asked as the models of the fields of {string} are fitted, shows:")
     fun showsWhileFitting(source: String, rows: DataTable) {
-        val asked = ArrayList<List<QueuedTask>>()
-        CountingSuggester.fitting = { asked += tasks.listTasks().body!!.works }
+        val asked = ArrayList<List<TaskRow>>()
+        CountingSuggester.fitting = { asked += tasks.listTasks().body!!.rows }
         try {
             background.run()
         } finally {
@@ -101,41 +99,51 @@ class TaskSteps(
     }
 
     /** The work of the [row] among those [listed], its facts as the row tells them. */
-    private fun listed(listed: List<QueuedTask>, row: Map<String?, String?>) =
+    private fun listed(listed: List<TaskRow>, row: Map<String?, String?>) =
         assertNotNull(found(listed, row), "$row among $listed")
 
-    /** The work of the [row] among those [listed], its facts as the row tells them; null of none. */
-    private fun found(listed: List<QueuedTask>, row: Map<String?, String?>): QueuedTask? {
-        val state = STATES.getValue(row.getValue("state")!!)
+    /** The work of the [row] among those [listed], in the state the row names, its facts as the row tells them. */
+    private fun found(listed: List<TaskRow>, row: Map<String?, String?>): TaskRow? {
+        val state = row.getValue("state")!!
         val kind = TaskKind.forValue(row.getValue("work")!!)
         return listed.firstOrNull {
             it.what == kind &&
-                it.state == state &&
+                isIn(it, state) &&
                 (row["of"] == null || it.type == row["of"]) &&
                 (row["site"] == null || it.source == row["site"]) &&
                 fits(it, row)
         }
     }
 
-    private fun fits(work: QueuedTask, row: Map<String?, String?>) =
-        (row["for"] == null || work.reasons.any { it.key.value == row["for"] }) &&
-            (row["progress"] == null || row["progress"] == TOLD && work.progress != null) &&
-            (row["step"] == null || row["step"] == "${work.step?.value} of ${work.stepOf}") &&
+    /** Whether the [work] is in the [state] a row of the page names: planned, waiting its turn, running or done. */
+    private fun isIn(work: TaskRow, state: String) =
+        when (state) {
+            "planned" -> work.planned != null && work.planned!!.turn == null
+            "waiting" -> work.planned?.turn != null
+            "running" -> work.running != null
+            else -> work.last != null
+        }
+
+    private fun fits(work: TaskRow, row: Map<String?, String?>) =
+        (row["for"] == null || work.planned?.reasons.orEmpty().any { it.key.value == row["for"] }) &&
+            (row["progress"] == null || row["progress"] == TOLD && work.running?.progress != null) &&
+            (row["step"] == null || row["step"] == "${work.running?.step?.value} of ${work.running?.stepOf}") &&
             (row["to"] == null || row["to"] == stopped(work)) &&
             (row["current"] == null || row["current"] == AS_OF_ITS_RUN && currentSinceBegun(work))
 
     /**
-     * Whether the values of the stage of a work over the works are current as of no earlier than it began: in
+     * Whether the values of the stage of a work over the works are current as of no earlier than its last run began: in
      * milliseconds, as the stage keeps its dates.
      */
-    private fun currentSinceBegun(work: QueuedTask) =
-        work.currentAsOf?.let { !it.isBefore(work.since.truncatedTo(ChronoUnit.MILLIS)) } == true
+    private fun currentSinceBegun(work: TaskRow) =
+        work.last?.let { last -> work.nextAnchor?.let { !it.isBefore(last.began.truncatedTo(ChronoUnit.MILLIS)) } } ==
+            true
 
     /**
-     * Where a work over the works stopped, as a row of the page tells it: the end of the works it was to do, or the
-     * rest left to the run planned again.
+     * Where a work over the works stopped, as its last run on the page tells it: the end of the works it was to do, or
+     * the rest left to the run planned again.
      */
-    private fun stopped(work: QueuedTask) = if (work.wentOn != true) THE_END else WENT_ON
+    private fun stopped(work: TaskRow) = if (work.last?.wentOn != true) THE_END else WENT_ON
 
     private companion object {
         /** The share of a work done, told as it runs: whatever it is. */
@@ -147,9 +155,6 @@ class TaskSteps(
 
         /** The values of a work over the works current as of its run, as a row of the page words it. */
         const val AS_OF_ITS_RUN = "as of its run"
-
-        /** The states of a work to be done. */
-        val TO_BE_DONE = setOf(QueuedTask.State.PLANNED, QueuedTask.State.WAITING)
 
         /** The states of a work as the page words them. */
         val STATES =

@@ -66,7 +66,7 @@ class TasksTest {
         }
         assertTrue(tasks.planned.isEmpty())
         assertNull(tasks.running)
-        assertEquals(mapOf("grade" to 2, "answer" to 1), records.runs().single().reasons)
+        assertEquals(mapOf("grade" to 2, "answer" to 1), records.lastRun(train)!!.reasons)
         // Run by its caller, the plan is not run again
         background.run()
         assertEquals(0, runs.get())
@@ -85,7 +85,7 @@ class TasksTest {
         }
         background.run()
         assertEquals(listOf("body 2", "told body 2"), ran)
-        assertEquals(mapOf("items" to 3), records.runs().single().reasons)
+        assertEquals(mapOf("items" to 3), records.lastRun(sizes)!!.reasons)
     }
 
     @Test
@@ -120,11 +120,13 @@ class TasksTest {
     fun `a failure of a planned work is told, the next planned runs all the same`() {
         val tasks = tasks()
         val done = AtomicInteger()
-        tasks.plan(Task(KeyedKind.MAKE_WORK_MANNERS), null, "start") { error("no") }
-        tasks.plan(Task(WholeKind.MEASURE_WORK_SIZES), Instant.now().plusMillis(50), "start") { done.incrementAndGet() }
+        val manners = Task(KeyedKind.MAKE_WORK_MANNERS)
+        val sizes = Task(WholeKind.MEASURE_WORK_SIZES)
+        tasks.plan(manners, null, "start") { error("no") }
+        tasks.plan(sizes, Instant.now().plusMillis(50), "start") { done.incrementAndGet() }
         background.run()
         assertEquals(1, done.get())
-        assertEquals(listOf(true, false), records.runs().map { it.failed })
+        assertEquals(listOf(true, false), listOf(manners, sizes).map { records.lastRun(it)!!.failed })
     }
 
     @Test
@@ -160,15 +162,12 @@ class TasksTest {
     }
 
     @Test
-    fun `the last five works done are told, the oldest first, a failed one marked`() {
+    fun `the last run of every work is kept with its row, a failed one marked`() {
         val tasks = tasks()
-        repeat(6) { i -> tasks.run(Task(KeyedKind.PREDICT_WORKS, type = "t$i"), emptyMap()) {} }
-        assertFailsWith<IllegalStateException> {
-            tasks.run(Task(KeyedKind.PREDICT_WORKS, type = "bad"), emptyMap()) { error("no") }
-        }
-        val done = records.runs()
-        assertEquals(listOf("t2", "t3", "t4", "t5", "bad"), done.map { it.work.type })
-        assertEquals(listOf(false, false, false, false, true), done.map { it.failed })
+        val works = listOf("t0", "t1", "bad").map { Task(KeyedKind.PREDICT_WORKS, type = it) }
+        works.take(2).forEach { tasks.run(it, emptyMap()) {} }
+        assertFailsWith<IllegalStateException> { tasks.run(works.last(), emptyMap()) { error("no") } }
+        assertEquals(listOf(false, false, true), works.map { records.lastRun(it)!!.failed })
     }
 
     @Test
@@ -180,7 +179,7 @@ class TasksTest {
         assertFailsWith<CancellationException> {
             tasks.run(suggester, emptyMap()) { throw CancellationException("newer changes") }
         }
-        val last = records.runs().last()
+        val last = records.lastRun(suggester)!!
         assertEquals(false to true, last.failed to last.givenUp)
         assertEquals(took, durations(suggester))
     }
@@ -438,10 +437,9 @@ class TasksTest {
     @Test
     fun `a work inside another goes on and is not told apart`() {
         val tasks = tasks()
-        tasks.run(Task(WholeKind.FIT_GRADE_MODELS, type = "books"), emptyMap()) {
-            tasks.run(Task(KeyedKind.PREDICT_WORKS, type = "books"), emptyMap()) {}
-        }
-        assertEquals(listOf(TaskKind.FIT_GRADE_MODELS), records.runs().map { it.work.what })
+        val inner = Task(KeyedKind.PREDICT_WORKS, type = "books")
+        tasks.run(Task(WholeKind.FIT_GRADE_MODELS, type = "books"), emptyMap()) { tasks.run(inner, emptyMap()) {} }
+        assertNull(records.lastRun(inner))
     }
 
     private companion object {

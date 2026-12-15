@@ -117,15 +117,6 @@ class QueuedTasks(app: AppDatabase, private val sources: List<Source>) : TaskRec
             KeptTask(workOf(r, what), r.typeId, r.nextAnchor, finished(r), r.durations.orEmpty().filterNotNull())
         }
 
-    override fun runs(): List<FinishedTask> =
-        db.selectFrom(TASK)
-            .where(TASK.LAST_ENDED.isNotNull)
-            .orderBy(TASK.LAST_ENDED.desc())
-            .limit(TOLD_RUNS)
-            .fetch()
-            .mapNotNull(::finished)
-            .reversed()
-
     override fun lastRun(work: Task<*>): FinishedTask? =
         db.selectFrom(TASK).where(keys.of(work)).fetchOne()?.let(::finished)
 
@@ -182,9 +173,6 @@ class QueuedTasks(app: AppDatabase, private val sources: List<Source>) : TaskRec
 
         /** The runs whose times a row keeps. */
         private const val KEPT_RUNS = 5
-
-        /** The last runs the interface is told of. */
-        private const val TOLD_RUNS = 5
 
         private const val SCHEDULED = "scheduled"
         private const val RUNNING = "running"
