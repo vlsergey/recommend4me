@@ -231,7 +231,7 @@ divider. An answer is as `AGENTS.md` says: only written, shown once kept, read a
 open over the open one, with the way back. The keys stay: ← → walk the works, `1`..`5` grade, `Esc` closes.
 
 The work is read when it opens and 2 s after answers. Why of a graded work waits for its one answer. The window of By
-text keeps its choice of how often and its button reading it now (`Refreshed.tsx`). Nothing else reads by itself.
+text keeps its choice of how often and its button reading it now (`Refreshable.tsx`). Nothing else reads by itself.
 
 ## 9. The left page in detail
 

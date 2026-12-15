@@ -2,7 +2,7 @@ import { BrainCircuitIcon, Loader2Icon } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import type { UseQueryResult } from "@tanstack/react-query";
 import type { ContentTypeInfo, ModelState } from "@/api/client";
-import { Refreshed } from "@/components/Refreshed";
+import { Refreshable } from "@/components/Refreshable";
 import { typeTitle } from "@/contenttype/types";
 import { usePluginNamespaces } from "@/i18n/usePluginNamespaces";
 import { cn } from "@/lib/utils";
@@ -13,7 +13,7 @@ import { GradeRow } from "./GradeModel";
 import { InterestRow } from "./InterestModel";
 import { MODEL_ROWS } from "./ModelRow";
 import { AuthorPairsRow, PairsRow } from "./PairModels";
-import { MODELS_AREA, modelsReading } from "./useModel";
+import { modelsReading } from "./useModel";
 
 /**
  * THE MODELS OF A CONTENT TYPE (docs/models-screen.md), in two parts. The models of the user's answers — the grades,
@@ -27,8 +27,8 @@ export function ModelsScreen({ type }: { type: ContentTypeInfo }) {
   const { t } = useTranslation("model");
   return (
     <main className="mx-auto flex max-w-6xl flex-col gap-6 px-4 py-6">
-      <Refreshed
-        area={MODELS_AREA}
+      <Refreshable
+        id="models"
         read={modelsReading(type.id)}
         also={[["model", type.id]]}
         heading={(controls) => (
@@ -42,7 +42,7 @@ export function ModelsScreen({ type }: { type: ContentTypeInfo }) {
         )}
       >
         {(models) => <Models type={type} models={models} />}
-      </Refreshed>
+      </Refreshable>
     </main>
   );
 }

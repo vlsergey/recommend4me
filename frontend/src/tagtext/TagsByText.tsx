@@ -3,7 +3,7 @@ import { BanIcon, CheckIcon, FileTextIcon, Loader2Icon, MinusIcon, Trash2Icon, X
 import { useTranslation } from "react-i18next";
 import { api, unwrap, type ItemRef, type TagByText, type TagByTextVerdict } from "@/api/client";
 import { AsyncButton } from "@/components/AsyncButton";
-import { RefreshControls, type RefreshArea, useRefreshedQuery } from "@/components/Refreshed";
+import { RefreshControls, useRefreshable } from "@/components/Refreshable";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import type { Corrections } from "@/correction/useCorrections";
@@ -14,11 +14,6 @@ import { TagNameLink } from "@/tag/TagNameLink";
 
 const tagsByTextKey = (item: ItemRef) => ["tagsByText", item.source, item.item];
 
-/** How often the list is asked for again while some chapters are still being encoded: a wait for what was asked, not a refresh. */
-const PENDING_POLL_MS = 3000;
-
-/** How often the list is read again, kept in the browser ([RefreshControls]): every 10 s till the user chooses — the model is fitted anew as the answers pause. */
-const TAGTEXT_AREA: RefreshArea = { key: "tagtext.refresh", fallback: 10_000 };
 
 /** A row of the list: a tag and its passage. */
 const rowOf = (tag: TagByText) => `${tag.key}:${tag.part}:${tag.from}`;
@@ -67,7 +62,7 @@ export function TagsByText({
               {t("TagsByText.title")}
               {locked && <Loader2Icon className="size-4 animate-spin text-muted-foreground" />}
               {/* Beside the closing cross */}
-              <RefreshControls area={TAGTEXT_AREA} reads={[tagsByTextKey(item)]} className="mr-8" />
+              <RefreshControls id="tagtext" reads={[tagsByTextKey(item)]} className="mr-8" />
             </DialogTitle>
             <DialogDescription>{t("TagsByText.toggleHint")}</DialogDescription>
           </DialogHeader>
@@ -96,14 +91,14 @@ function TagsByTextList({
   onLocked: (locked: boolean) => void;
 }) {
   const { t } = useTranslation("tagtext");
-  const list = useRefreshedQuery(
-    TAGTEXT_AREA,
+  const list = useRefreshable(
+    "tagtext",
     {
       queryKey: tagsByTextKey(item),
       queryFn: async () =>
         unwrap(await api.GET("/api/items/{source}/{item}/tags/by-text", { params: { path: { source: item.source, item: item.item } } })),
     },
-    (every, data) => (data?.pending ? PENDING_POLL_MS : every || false),
+    (data) => !!data?.pending,
   );
   const data = list.data;
   const calm = useCalmUpdates(data?.tags, rowOf, sameRow);

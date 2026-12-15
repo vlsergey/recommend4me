@@ -1,6 +1,6 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { api, failure, unwrap, type JobStatus, type SourceMode } from "@/api/client";
-import { type Reading, type RefreshArea, useRefreshedQuery } from "@/components/Refreshed";
+import { type Reading, useRefreshable } from "@/components/Refreshable";
 
 export const ACTIVE = new Set<JobStatus["state"]>(["RUNNING", "CANCELLING"]);
 
@@ -17,25 +17,18 @@ export function catalogueUnfinished(job: JobStatus | undefined): boolean {
   return c ? !c.complete && c.stage !== "none" : job?.resumable === "SCRAPE_ALL";
 }
 
-/** How often the jobs are read again while one runs, kept in the browser ([Refreshed]): every second till chosen. */
-export const JOBS_AREA: RefreshArea = { key: "jobs.refresh", fallback: 1000 };
-
-/** Of the jobs none running: asked for again no oftener than this — a job is started here, or by a schedule. */
-const IDLE_MS = 30_000;
-
 /** The reading of the jobs of every scraping source. */
 export const JOBS_READING: Reading<JobStatus[]> = {
   queryKey: ["jobs"],
   queryFn: async () => unwrap(await api.GET("/api/jobs")),
 };
 
-/** As often as chosen while a job runs, otherwise now and then; never when "off". */
-export const jobsInterval = (every: number, jobs: JobStatus[] | undefined): number | false =>
-  every ? (jobs?.some(isActive) ? every : Math.max(every, IDLE_MS)) : false;
+/** Whether a job runs: read again soon then, whatever the choice. */
+export const jobRuns = (jobs: JobStatus[] | undefined) => !!jobs?.some(isActive);
 
-/** The jobs of every scraping source, read as [jobsInterval] says. */
+/** The jobs of every scraping source, read as often as chosen in a job's dialog, and while one runs. */
 export function useJobs() {
-  return useRefreshedQuery(JOBS_AREA, JOBS_READING, jobsInterval);
+  return useRefreshable("jobs", JOBS_READING, jobRuns);
 }
 
 function putJob(jobs: JobStatus[] | undefined, job: JobStatus): JobStatus[] {

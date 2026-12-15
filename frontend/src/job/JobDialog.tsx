@@ -1,14 +1,14 @@
 import { CheckCircle2Icon, DatabaseIcon, DownloadIcon, SquareIcon, TriangleAlertIcon } from "lucide-react";
 import { Trans, useTranslation } from "react-i18next";
 import type { JobStatus, SourceInfo } from "@/api/client";
-import { Refreshed } from "@/components/Refreshed";
+import { Refreshable } from "@/components/Refreshable";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Progress } from "@/components/ui/progress";
 import { compact, formatDate, timeLeft } from "@/i18n/format";
 import { sourceTitle } from "@/i18n/label";
 import { catalogueLabel, jobMessage, modeLabel, phaseLabel } from "./labels";
-import { catalogueUnfinished, isActive, JOBS_AREA, JOBS_READING, jobsInterval, useCancelJob, useStartJob } from "./useJobs";
+import { catalogueUnfinished, isActive, JOBS_READING, jobRuns, useCancelJob, useStartJob } from "./useJobs";
 
 type Props = {
   source: SourceInfo | null;
@@ -27,10 +27,10 @@ export function JobDialog({ source, job, onOpenChange, onNeedSettings }: Props) 
     <Dialog open={source !== null} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-xl">
         {source && (
-          <Refreshed
-            area={JOBS_AREA}
+          <Refreshable
+            id="jobs"
             read={JOBS_READING}
-            interval={jobsInterval}
+            pending={jobRuns}
             controls="mr-8"
             heading={(controls) => (
               <DialogHeader>
@@ -61,7 +61,7 @@ export function JobDialog({ source, job, onOpenChange, onNeedSettings }: Props) 
                 onNeedSettings={onNeedSettings}
               />
             )}
-          </Refreshed>
+          </Refreshable>
         )}
       </DialogContent>
     </Dialog>

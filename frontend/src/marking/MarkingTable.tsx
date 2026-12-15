@@ -4,7 +4,7 @@ import { CheckIcon, HelpCircleIcon, Loader2Icon, Undo2Icon, XIcon } from "lucide
 import { useTranslation } from "react-i18next";
 import { api, ensureOk, unwrap, type MarkedWork, type MarkingOrder, type MarkingRow, type MarkVerdict } from "@/api/client";
 import { AsyncButton } from "@/components/AsyncButton";
-import { RefreshControls, type RefreshArea, useRefreshedQuery } from "@/components/Refreshed";
+import { RefreshControls, useRefreshable } from "@/components/Refreshable";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { percent } from "@/i18n/format";
 import { sourceShort, sourceTitle } from "@/i18n/label";
@@ -19,8 +19,6 @@ import { cn } from "@/lib/utils";
 /** How many works a page shows, and how many more each "more" adds. */
 const PAGE = 50;
 
-/** How often the table is read again, kept in the browser ([RefreshControls]): never till the user chooses. */
-const MARKING_AREA: RefreshArea = { key: "marking.refresh", fallback: 0 };
 
 export const markingKey = (facet: string, value: string) => ["marking", facet, value];
 
@@ -140,7 +138,7 @@ export function MarkingTable({
     queryFn: async () => unwrap(await api.GET("/api/marking/works", { params: { query: { facet, value, answered, order, offset: 0, limit: count } } })),
   });
   // The rows shown stay while more of them are read
-  const list = useRefreshedQuery(MARKING_AREA, { ...listOf(limit), placeholderData: keepPreviousData });
+  const list = useRefreshable("marking", { ...listOf(limit), placeholderData: keepPreviousData });
   const data = list.data;
   const calm = useCalmUpdates(data?.works, rowOf, sameRow);
   const shown = calm.shown ?? [];
@@ -206,7 +204,7 @@ export function MarkingTable({
             ))}
           </select>
         </label>
-        <RefreshControls area={MARKING_AREA} reads={[markingKey(facet, value)]} />
+        <RefreshControls id="marking" reads={[markingKey(facet, value)]} />
       </div>
       {list.isLoading && <p className="text-sm text-muted-foreground">{t("MarkingTable.loading")}</p>}
       {list.isError && <p className="text-sm text-destructive">{t("MarkingTable.failed", { error: list.error.message })}</p>}

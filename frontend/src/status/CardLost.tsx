@@ -1,10 +1,9 @@
-import { useQuery } from "@tanstack/react-query";
 import { TriangleAlertIcon } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { api, unwrap } from "@/api/client";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { formatTime } from "@/i18n/format";
-import { useTasksRefresh } from "@/task/TaskQueue";
+import { useRefreshable } from "@/components/Refreshable";
 
 /**
  * THE CARD LOST TO THE APPLICATION, in the header on every screen: its context broken by a sticky error of CUDA, the
@@ -14,12 +13,8 @@ import { useTasksRefresh } from "@/task/TaskQueue";
  */
 export function CardLost() {
   const { t } = useTranslation("status");
-  const every = useTasksRefresh();
-  const status = useQuery({
-    queryKey: ["status"],
-    queryFn: async () => unwrap(await api.GET("/api/status")),
-    refetchInterval: every || false,
-  });
+  // As often as the queue of the computations, as the user chose there
+  const status = useRefreshable("tasks", { queryKey: ["status"], queryFn: async () => unwrap(await api.GET("/api/status")) });
   const card = status.data?.card;
   if (!card) return null;
   const words = { error: card.error, time: formatTime(card.lostAt) };

@@ -76,16 +76,18 @@ for on that screen, or on a screen with nothing on it yet.
 ## 5. An area that reads itself again lets the user choose how often
 
 Every part of the web interface that reads its data again by itself has, in its heading, the choice
-of how often (off, 1 s … 1 min) and after it a button reading it now — an icon alone, busy while its
-own reading is under way, its failure told. Both are made by one component, `components/Refreshed.tsx`
-(owner, 2026-12-15): an area is a `RefreshArea` — the key its choice is kept under in the browser's
-localStorage (`<area>.refresh`) and how often it reads till the user chooses —; `Refreshed` is given the
-area and its reading (the query's key and method), decides when to read it again, hands the controls to
-the heading it is given and what it read to its child. Where the heading stands above the part reading
-(a screen's bar over its tabs' lists), the heading takes `RefreshControls` with the keys it reads anew
-and the part reads by `useRefreshedQuery` of the same area; a choice made in one place is taken
-wherever the same area is read on the page. No area reads itself again otherwise, and a new area that
-reads itself again is one of these.
+of how often (off, 1 s … 1 min) and after it a button reading it now — an icon alone; while the area's
+reading is under way, by itself or pressed, the icon turns and the button takes no press. All of it is
+one component, `components/Refreshable.tsx` (owner, 2026-12-15: "to minimise the duplicated code and be
+rid of the errors"): an area is named by its id alone; the component keeps the choice in the browser's
+localStorage (`<id>.refresh`), off till the user chooses, the same wherever the area is read on the page;
+`Refreshable` is given the id and the reading (the query's key and method), decides when to read again,
+hands the controls to the heading it is given and what it read to its child. Where the heading stands
+above the part reading (a screen's bar over its tabs' lists), the heading takes `RefreshControls` with
+the keys it reads anew and the part reads by `useRefreshable` of the same id. What is under way — a job
+running, a computation the user asked for — is read again every 1.5 s whatever the choice
+(`pending`). Nothing outside the component tells how often an area reads, and no area reads itself
+again otherwise.
 
 ## 6. A wait of a moment marks nothing
 
@@ -267,10 +269,12 @@ The page of the background works draws every kind of computation as a box and wh
 (`task/TaskGraph.tsx`; owner, 2026-12-15): the graph is of the code (`task-graph.json`, `TaskGraphTest`), laid out of
 its arrows alone (`task/taskGraphLayout.ts`) — a kind's column by the way of arrows into it, its row by its
 neighbours —, never of the queue's data, so a box stays where it stands as the queue is read again and a time of being
-current is seen growing in it. A box is as wide as every other: its name cut to two lines, then of every content
-type the kind runs for, by the type's mark, its state — running and how long, waiting, done and how long its last run
-worked — and as of when it is current, the time short (`formatTimeShort`); of every site of a type a line of its own
-where the sites differ (owner, 2026-12-15: "for different types show their own time … if the time differs for
-different sources, show that too"). A box is as high as its lines, known of the data and never measured, its row as its
-highest box, the arrows drawn by those heights. The whole name, every run and every kind a box may start in its hint.
+current is seen growing in it. A box is as wide as every other: its name cut to two lines, then a line of every content
+type the kind runs for — of every site of a type where the sites differ (owner, 2026-12-15: "for different types show
+their own time … if the time differs for different sources, show that too") —, all of it on the one line: the type's
+mark, the site's short name, the state — running and how long, waiting, done and how long its last run worked — and as
+of when it is current, the time short (`formatTimeShort`). The boxes are as wide as the longest such line needs, counted
+of its words in characters, the graph scrolled sideways where the page is narrower; a box is as high as its lines, its
+row as its highest box, the arrows drawn by those heights — nothing measured. The whole name, every run and every kind
+a box may start in its hint.
 An arrow a longer way repeats is not drawn.

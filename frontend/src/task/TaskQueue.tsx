@@ -4,22 +4,11 @@ import { useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import { api, unwrap, type QueuedTask, type Queue } from "@/api/client";
 import { AsyncButton } from "@/components/AsyncButton";
-import { type Reading, type RefreshArea, Refreshed, useRefreshOf } from "@/components/Refreshed";
+import { type Reading, Refreshable } from "@/components/Refreshable";
 import { typeTitle } from "@/contenttype/types";
 import { ago, duration, formatTime, number } from "@/i18n/format";
 import { label, sourceTitle } from "@/i18n/label";
 import { cn } from "@/lib/utils";
-
-/** How often the queue is read again, kept in the browser ([Refreshed]): every 2 s till the user chooses. */
-export const TASKS_AREA: RefreshArea = { key: "tasks.refresh", fallback: 2000 };
-
-/**
- * How often the queue of the computations is read again, as the user chose in its heading: the
- * background work in the header ([WorkProgress]), which has no heading of its own, reads as often.
- */
-export function useTasksRefresh(): number {
-  return useRefreshOf(TASKS_AREA);
-}
 
 /** The reading of the queue of the computations: of the list and of the graph of its kinds alike. */
 export const TASKS_READING: Reading<Queue> = {
@@ -38,8 +27,8 @@ export function TaskQueue() {
   const { t } = useTranslation("task");
   return (
     <section className="flex flex-col gap-2 rounded-lg border bg-card p-4">
-      <Refreshed
-        area={TASKS_AREA}
+      <Refreshable
+        id="tasks"
         read={TASKS_READING}
         controls="ml-0"
         heading={(controls, queue) => (
@@ -56,7 +45,7 @@ export function TaskQueue() {
         )}
       >
         {(queue) => <QueueTimeline queue={queue} />}
-      </Refreshed>
+      </Refreshable>
     </section>
   );
 }

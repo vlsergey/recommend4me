@@ -3,13 +3,13 @@ import type { TFunction } from "i18next";
 import type { CSSProperties } from "react";
 import { useTranslation } from "react-i18next";
 import type { Queue, QueuedTask } from "@/api/client";
-import { Refreshed } from "@/components/Refreshed";
+import { Refreshable } from "@/components/Refreshable";
 import { typeIcon, typeTitle } from "@/contenttype/types";
 import { formatTime, formatTimeShort } from "@/i18n/format";
-import { sourceTitle } from "@/i18n/label";
+import { sourceShort, sourceTitle } from "@/i18n/label";
 import { cn } from "@/lib/utils";
 import { type KindRun, linesOf, type RunLine, runsOf } from "./kindRuns";
-import { span, TASKS_AREA, TASKS_READING } from "./TaskQueue";
+import { span, TASKS_READING } from "./TaskQueue";
 import graph from "./task-graph.json";
 import { type Cell, layOut } from "./taskGraphLayout";
 
@@ -28,6 +28,13 @@ const GAP = 12;
 /** Where an arrow leaves a box and comes into one, of the hundred units of a column: the box is 88 of them. */
 const OUT = 94;
 const IN = 6;
+const BOX = 0.88;
+
+/**
+ * The room of a run's line besides its words, in characters of its text: the type's mark and the state's, the gaps
+ * between its parts, the box's frame. A line's width is counted of its words, never measured.
+ */
+const LINE_ROOM = 7;
 
 /** The graph of the kinds laid out: of the file the code made (TaskGraphTest), the same for every reading. */
 const LAYOUT = layOut(graph.kinds, graph.leadsTo);
@@ -47,8 +54,8 @@ export function TaskGraph() {
   const { t } = useTranslation("task");
   return (
     <section className="flex flex-col gap-2 rounded-lg border bg-card p-4">
-      <Refreshed
-        area={TASKS_AREA}
+      <Refreshable
+        id="tasks"
         read={TASKS_READING}
         heading={(controls) => (
           <>
@@ -61,7 +68,7 @@ export function TaskGraph() {
         )}
       >
         {(queue) => <KindsGraph queue={queue.data} />}
-      </Refreshed>
+      </Refreshable>
     </section>
   );
 }
@@ -76,35 +83,47 @@ function KindsGraph({ queue }: { queue?: Queue }) {
   const total = heights.reduce((s, h) => s + h, 0);
   const middle = (c: Cell) => tops[c.row] + heights[c.row] / 2;
   const columns: CSSProperties = { gridTemplateColumns: `repeat(${LAYOUT.layers}, minmax(0, 1fr))` };
+  // Every column as wide as the longest line of any box needs, the graph scrolled sideways where the page is narrower
+  const widest = Math.max(0, ...[...lines.values()].flat().map((l) => lineChars(l, t)));
+  const width = `${Math.ceil((LAYOUT.layers * widest) / BOX)}ch`;
   return (
-    <>
-      <div className="relative" style={{ height: total }}>
-        <svg aria-hidden className="absolute inset-0 size-full text-muted-foreground/50" viewBox={`0 0 ${LAYOUT.layers * 100} ${total}`} preserveAspectRatio="none">
-          {LAYOUT.routes.map((r) => (
-            <g key={`${r.from}>${r.to}`}>
-              <path d={wayOf(r.cells, middle)} fill="none" stroke="currentColor" strokeWidth={1.25} vectorEffect="non-scaling-stroke" />
-              <path d={headOf(r.cells[r.cells.length - 1], middle)} fill="currentColor" />
-            </g>
-          ))}
-        </svg>
-        <div className="relative grid h-full" style={{ ...columns, gridTemplateRows: heights.map((h) => `${h}px`).join(" ") }}>
-          {[...LAYOUT.placed].map(([kind, cell]) => (
-            <KindBox key={kind} kind={kind as Kind} lines={lines.get(kind) ?? []} style={{ gridColumn: cell.layer + 1, gridRow: cell.row + 1 }} />
-          ))}
-        </div>
-      </div>
-      {LAYOUT.alone.length > 0 && (
-        <>
-          <h3 className="text-sm text-muted-foreground">{t("TaskGraph.alone")}</h3>
-          <div className="grid items-start" style={{ ...columns, rowGap: GAP }}>
-            {LAYOUT.alone.map((kind) => (
-              <KindBox key={kind} kind={kind as Kind} lines={lines.get(kind) ?? []} />
+    <div className="overflow-x-auto">
+      <div className="flex flex-col gap-2 text-xs" style={{ minWidth: width }}>
+        <div className="relative" style={{ height: total }}>
+          <svg aria-hidden className="absolute inset-0 size-full text-muted-foreground/50" viewBox={`0 0 ${LAYOUT.layers * 100} ${total}`} preserveAspectRatio="none">
+            {LAYOUT.routes.map((r) => (
+              <g key={`${r.from}>${r.to}`}>
+                <path d={wayOf(r.cells, middle)} fill="none" stroke="currentColor" strokeWidth={1.25} vectorEffect="non-scaling-stroke" />
+                <path d={headOf(r.cells[r.cells.length - 1], middle)} fill="currentColor" />
+              </g>
+            ))}
+          </svg>
+          <div className="relative grid h-full" style={{ ...columns, gridTemplateRows: heights.map((h) => `${h}px`).join(" ") }}>
+            {[...LAYOUT.placed].map(([kind, cell]) => (
+              <KindBox key={kind} kind={kind as Kind} lines={lines.get(kind) ?? []} style={{ gridColumn: cell.layer + 1, gridRow: cell.row + 1 }} />
             ))}
           </div>
-        </>
-      )}
-    </>
+        </div>
+        {LAYOUT.alone.length > 0 && (
+          <>
+            <h3 className="text-sm text-muted-foreground">{t("TaskGraph.alone")}</h3>
+            <div className="grid items-start" style={{ ...columns, rowGap: GAP }}>
+              {LAYOUT.alone.map((kind) => (
+                <KindBox key={kind} kind={kind as Kind} lines={lines.get(kind) ?? []} />
+              ))}
+            </div>
+          </>
+        )}
+      </div>
+    </div>
   );
+}
+
+/** The characters a run's line takes: the site's short name, the state's words, the time of being current, the marks. */
+function lineChars(line: RunLine, t: Translate): number {
+  const site = line.source ? sourceShort(line.source).length : 0;
+  const current = line.run.currentAsOf ? formatTimeShort(line.run.currentAsOf).length : 0;
+  return site + textOf(line.run, t).length + current + LINE_ROOM;
 }
 
 /** Of every row of the graph, its height: of its highest box and the room after it. */
@@ -116,9 +135,9 @@ function rowHeights(lines: Map<string, RunLine[]>): number[] {
   return heights;
 }
 
-/** The lines of text a box's runs take: a site's name where it is told, the state, the time of being current. */
+/** The lines of text a box's runs take: one a run. */
 function linesCount(lines: RunLine[]): number {
-  return lines.reduce((sum, l) => sum + (l.source ? 1 : 0) + 1 + (l.run.currentAsOf ? 1 : 0), 0);
+  return lines.length;
 }
 
 /** A kind's box: its name cut to two lines, a line of every run — every word whole in its hint. */
@@ -140,7 +159,7 @@ function KindBox({ kind, lines, style }: { kind: Kind; lines: RunLine[]; style?:
       title={hint}
       style={{ ...style, height: boxHeight(linesCount(lines)) }}
       className={cn(
-        "flex w-[88%] flex-col self-center justify-self-center overflow-hidden rounded-md border bg-card px-1.5 py-1.5 text-xs leading-4",
+        "flex w-[88%] flex-col self-center justify-self-center overflow-hidden rounded-md border bg-card px-1.5 py-1.5 leading-4",
         { RUNNING: "border-yes", WAITING: "border-maybe", DONE: "" }[state],
       )}
     >
@@ -153,11 +172,10 @@ function KindBox({ kind, lines, style }: { kind: Kind; lines: RunLine[]; style?:
   );
 }
 
-/** The lines of a run: the site's name where told, the type's mark with the state and its time, the time of being current. */
+/** The line of a run: the type's mark, the site's short name where told, the state and its time, the time of being current. */
 function RunLines({ line }: { line: RunLine }) {
   const { t } = useTranslation("task");
   const TypeIcon = line.type ? typeIcon(line.type) : undefined;
-  const mark = TypeIcon && <TypeIcon className="size-3 shrink-0 text-muted-foreground" />;
   const { run } = line;
   const look = {
     RUNNING: { icon: <Loader2Icon className="size-3 shrink-0 animate-spin" />, className: "text-yes" },
@@ -168,20 +186,15 @@ function RunLines({ line }: { line: RunLine }) {
     },
   }[run.state];
   return (
-    <>
-      {line.source && (
-        <span className="flex min-w-0 items-center gap-1 text-muted-foreground">
-          {mark}
-          <span className="truncate">{sourceTitle(line.source)}</span>
-        </span>
-      )}
-      <span className={cn("flex min-w-0 items-center gap-1", look.className)}>
-        {!line.source && mark}
+    <span className="flex items-center gap-1 whitespace-nowrap tabular-nums">
+      {TypeIcon && <TypeIcon className="size-3 shrink-0 text-muted-foreground" />}
+      {line.source && <span className="text-muted-foreground">{sourceShort(line.source)}</span>}
+      <span className={cn("flex items-center gap-1", look.className)}>
         {look.icon}
-        <span className="truncate tabular-nums">{textOf(run, t)}</span>
+        {textOf(run, t)}
       </span>
-      {run.currentAsOf && <span className="truncate text-muted-foreground tabular-nums">{formatTimeShort(run.currentAsOf)}</span>}
-    </>
+      {run.currentAsOf && <span className="ml-auto pl-1 text-muted-foreground">{formatTimeShort(run.currentAsOf)}</span>}
+    </span>
   );
 }
 

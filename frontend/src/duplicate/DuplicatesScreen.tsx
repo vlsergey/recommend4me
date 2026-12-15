@@ -4,7 +4,7 @@ import { CopyIcon, Loader2Icon, RefreshCwIcon } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { api, ensureOk, type ContentTypeInfo, type DuplicatePage, type DuplicatePair, type DuplicateSort, failure } from "@/api/client";
 import { AsyncButton } from "@/components/AsyncButton";
-import { RefreshControls, type RefreshArea, useRefreshedQuery } from "@/components/Refreshed";
+import { RefreshControls, useRefreshable } from "@/components/Refreshable";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ago, formatDate } from "@/i18n/format";
 import { ITEMS, itemKey } from "@/item/lists";
@@ -22,8 +22,6 @@ import { cn } from "@/lib/utils";
 /** How many pairs a page shows, and how many more each "more" adds. */
 const PAGE = 30;
 
-/** How often the pairs are read again, kept in the browser ([RefreshControls]): never till the user chooses — they change by the user's answers and searches. */
-const DUPLICATES_AREA: RefreshArea = { key: "duplicates.refresh", fallback: 0 };
 
 
 const duplicatesKey = (type: string) => ["duplicates", type];
@@ -126,7 +124,7 @@ export function DuplicatesScreen({ type }: { type: ContentTypeInfo }) {
     },
   });
   // The rows shown stay while more of them are read
-  const list = useRefreshedQuery(DUPLICATES_AREA, { ...listOf(limit), enabled: tab !== "journal", placeholderData: keepPreviousData });
+  const list = useRefreshable("duplicates", { ...listOf(limit), enabled: tab !== "journal", placeholderData: keepPreviousData });
   const data = list.data;
   const calm = useCalmUpdates(data?.pairs, rowOf, sameRow);
   const shown = calm.shown ?? [];
@@ -270,7 +268,7 @@ export function DuplicatesScreen({ type }: { type: ContentTypeInfo }) {
               <AsyncButton size="sm" variant="outline" icon={<RefreshCwIcon />} disabled={searching} title={t("DuplicatesScreen.searchHint")} onClick={searchAnew}>
                 {t("DuplicatesScreen.search")}
               </AsyncButton>
-              <RefreshControls area={DUPLICATES_AREA} reads={[duplicatesKey(type.id)]} />
+              <RefreshControls id="duplicates" reads={[duplicatesKey(type.id)]} />
             </div>
           </>
         )}

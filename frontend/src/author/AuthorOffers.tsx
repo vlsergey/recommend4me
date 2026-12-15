@@ -4,7 +4,7 @@ import { CheckIcon, Loader2Icon, PercentIcon, RefreshCwIcon, SplitIcon, Undo2Ico
 import { useTranslation } from "react-i18next";
 import { api, ensureOk, unwrap, type AuthorOffer, type AuthorOfferRow, type AuthorSaid, type AuthorWork, type ContentTypeInfo } from "@/api/client";
 import { AsyncButton } from "@/components/AsyncButton";
-import { type RefreshArea, useRefreshedQuery } from "@/components/Refreshed";
+import { useRefreshable } from "@/components/Refreshable";
 import { WorkPairDialog } from "@/duplicate/WorkPairDialog";
 import { Button } from "@/components/ui/button";
 import { ago, formatDate, percent } from "@/i18n/format";
@@ -145,7 +145,7 @@ export function Offers({
   author?: number;
   has?: Record<string, Has>;
   /** The area reading the list again as often as the user chose; of none — the list in an author's card — never by itself. */
-  area?: RefreshArea;
+  area?: string;
   onOpen: (id: number) => void;
   onMerged?: () => void;
 }) {
@@ -169,7 +169,7 @@ export function Offers({
       ),
   });
   // The rows shown stay while more of them are read
-  const list = useRefreshedQuery(area, { ...listOf(limit), placeholderData: keepPreviousData });
+  const list = useRefreshable(area, { ...listOf(limit), placeholderData: keepPreviousData });
   const data = list.data;
   // The search of the authors' duplicates, a work of the queue as the works' is: by the user's pressing, its state read
   // again while it is to come, the pairs read once it has ended

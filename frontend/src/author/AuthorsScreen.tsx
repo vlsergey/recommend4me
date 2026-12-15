@@ -4,7 +4,7 @@ import { Loader2Icon, UsersIcon } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { api, unwrap, type AuthorKind, type ContentTypeInfo } from "@/api/client";
 import { AsyncButton } from "@/components/AsyncButton";
-import { RefreshControls, type RefreshArea, useRefreshedQuery } from "@/components/Refreshed";
+import { RefreshControls, useRefreshable } from "@/components/Refreshable";
 import { Input } from "@/components/ui/input";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { sourceShort, sourceTitle } from "@/i18n/label";
@@ -19,8 +19,6 @@ import { Accounts, authorName, authorsKey, EntryLinks } from "./pieces";
 /** How many authors a page shows, and how many more each "more" adds. */
 const PAGE = 50;
 
-/** How often the lists are read again, kept in the browser ([RefreshControls]): never till the user chooses — they change by the user's answers. */
-const AUTHORS_AREA: RefreshArea = { key: "authors.refresh", fallback: 0 };
 
 /** Which list the screen shows: the pairs offered, every author, the pairs said to be partly one, those told apart. */
 type Shown = "offers" | "all" | "partial" | "different";
@@ -61,7 +59,7 @@ export function AuthorsScreen({ type }: { type: ContentTypeInfo }) {
             <TabsTrigger value="different">{t("AuthorsScreen.different")}</TabsTrigger>
           </TabsList>
         </Tabs>
-        <RefreshControls area={AUTHORS_AREA} reads={[authorsKey(type.id)]} />
+        <RefreshControls id="authors" reads={[authorsKey(type.id)]} />
       </div>
       {shown !== "all" && sites.length > 1 && (
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm">
@@ -87,7 +85,7 @@ export function AuthorsScreen({ type }: { type: ContentTypeInfo }) {
       {shown === "all" ? (
         <AllAuthors type={type} onOpen={setOpened} />
       ) : (
-        <Offers key={shown} type={type} said={shown === "offers" ? "OFFERED" : shown === "partial" ? "PARTIAL" : "DIFFERENT"} has={has} area={AUTHORS_AREA} onOpen={setOpened} />
+        <Offers key={shown} type={type} said={shown === "offers" ? "OFFERED" : shown === "partial" ? "PARTIAL" : "DIFFERENT"} has={has} area="authors" onOpen={setOpened} />
       )}
       {opened !== null && <AuthorCard key={opened} type={type} id={opened} onOpen={setOpened} onClose={() => setOpened(null)} />}
     </div>
@@ -114,7 +112,7 @@ function AllAuthors({ type, onOpen }: { type: ContentTypeInfo; onOpen: (id: numb
       unwrap(await api.GET("/api/types/{type}/authors", { params: { path: { type: type.id }, query: { kind, search: search || undefined, offset: 0, limit: count } } })),
   });
   // The rows shown stay while more of them are read
-  const list = useRefreshedQuery(AUTHORS_AREA, { ...listOf(limit), placeholderData: keepPreviousData });
+  const list = useRefreshable("authors", { ...listOf(limit), placeholderData: keepPreviousData });
   const data = list.data;
   const calm = useCalmUpdates(data?.authors, (a) => String(a.id), (a, b) => JSON.stringify(a) === JSON.stringify(b));
   const authors = calm.shown ?? [];

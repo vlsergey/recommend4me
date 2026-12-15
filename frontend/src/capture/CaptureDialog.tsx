@@ -3,7 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { CheckIcon, CopyIcon, ExternalLinkIcon, Loader2Icon, RadarIcon } from "lucide-react";
 import { Trans, useTranslation } from "react-i18next";
 import { api, unwrap, type CapturedPageInfo, type ItemRef } from "@/api/client";
-import { type Reading, type RefreshArea, Refreshed } from "@/components/Refreshed";
+import { type Reading, Refreshable } from "@/components/Refreshable";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { findSource, useTypes } from "@/contenttype/types";
@@ -37,9 +37,6 @@ export function CaptureDialog({ open, onOpenChange: setOpen }: { open: boolean; 
     </>
   );
 }
-
-/** How often the pages sent are read again while the dialog is open, kept in the browser: every 2 s till chosen. */
-const RECENT_AREA: RefreshArea = { key: "capture.refresh", fallback: 2000 };
 
 /** The pages sent lately: they come in as the user browses. */
 const RECENT_READING: Reading<CapturedPageInfo[]> = {
@@ -118,8 +115,8 @@ function CaptureDetails({ onOpenItem }: { onOpenItem: (ref: ItemRef) => void }) 
       </section>
 
       <section className="flex flex-col gap-2 text-sm">
-        <Refreshed
-          area={RECENT_AREA}
+        <Refreshable
+          id="capture"
           read={RECENT_READING}
           heading={(controls, recent) => (
             <h4 className="flex items-center gap-2 font-semibold">
@@ -165,7 +162,7 @@ function CaptureDetails({ onOpenItem }: { onOpenItem: (ref: ItemRef) => void }) 
             </ul>
             </>
           )}
-        </Refreshed>
+        </Refreshable>
       </section>
     </>
   );

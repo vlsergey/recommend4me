@@ -1,10 +1,9 @@
-import { useQuery } from "@tanstack/react-query";
 import { BookOpenTextIcon, FileTextIcon, ImageIcon, LayersIcon, Loader2Icon, type LucideIcon } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { api, unwrap, type WorkStatus } from "@/api/client";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { compact, duration, number } from "@/i18n/format";
-import { useTasksRefresh } from "@/task/TaskQueue";
+import { useRefreshable } from "@/components/Refreshable";
 import { workLabel } from "./labels";
 
 const ICON: Record<string, LucideIcon> = {
@@ -19,12 +18,8 @@ const ICON: Record<string, LucideIcon> = {
  * again as often as the queue of the computations, as the user chose there: it has no heading of its own.
  */
 export function WorkProgress() {
-  const every = useTasksRefresh();
-  const status = useQuery({
-    queryKey: ["status"],
-    queryFn: async () => unwrap(await api.GET("/api/status")),
-    refetchInterval: every || false,
-  });
+  // As often as the queue of the computations, as the user chose there
+  const status = useRefreshable("tasks", { queryKey: ["status"], queryFn: async () => unwrap(await api.GET("/api/status")) });
   const work = (status.data?.work ?? []).filter((w) => w.total > 0 || w.running);
   if (work.length === 0) return null;
   return (
