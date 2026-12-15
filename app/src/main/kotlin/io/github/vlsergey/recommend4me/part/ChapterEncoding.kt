@@ -8,13 +8,17 @@ import io.github.vlsergey.recommend4me.source.SourceStore
 import io.github.vlsergey.recommend4me.text.TextForm
 import java.time.Instant
 
-/** The encoder of the texts, and the centre the full-text vectors of the windows are made by: none of none learnt. */
-internal class Encoding(val encoder: TextEncoder, val centre: FullTextCentre?) {
+/**
+ * The encoder of the texts, and the centre of the source's chapters their full-text vectors are made by
+ * ([io.github.vlsergey.recommend4me.fulltext.FullTextCentres]).
+ */
+internal class Encoding(val encoder: TextEncoder, val centre: FullTextCentre) {
     /**
-     * What the parts are encoded by, as the index of the list keeps it: a change of any of it makes every part again.
+     * What the parts' windows are encoded by, as the index of the list keeps it: a change of it makes every part again.
+     * The centre is the source's own, told apart by the source ([PartVectors]).
      */
     val key: String
-        get() = encoder.windowsId + (centre?.let { "|fullText:${it.key}" } ?: "")
+        get() = encoder.windowsId
 }
 
 /**
@@ -107,11 +111,11 @@ internal class ChapterEncoding(private val with: Encoding) {
     }
 
     /**
-     * The full-text vectors of the [windows] of the [part], by the centre of the type, each window with its characters
-     * in the part's text; nothing of no centre, nor of windows of another text than the part's of now.
+     * The full-text vectors of the [windows] of the [part], by the centre of the source's chapters, each window with
+     * its characters in the part's text; nothing of windows of another text than the part's of now.
      */
     private fun saveFullText(s: SourceStore, part: PartToEncode, windows: List<FloatArray>) {
-        val centre = with.centre ?: return
+        val centre = with.centre
         val spans = encoder.windowSpans(part.content)
         if (spans.size != windows.size) return
         val packed = FullTextVectors.pack(spans.zip(windows) { r, v -> TextWindow(r.first, r.last + 1, v) }, centre)

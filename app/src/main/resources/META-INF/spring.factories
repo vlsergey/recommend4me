@@ -1,0 +1,2 @@
+org.springframework.boot.EnvironmentPostProcessor=\
+io.github.vlsergey.recommend4me.plugin.PluginConfiguration

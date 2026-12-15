@@ -2,7 +2,7 @@ package io.github.vlsergey.recommend4me.part
 
 import io.github.vlsergey.recommend4me.api.model.TaskPriority
 import io.github.vlsergey.recommend4me.encoder.TextEncoder
-import io.github.vlsergey.recommend4me.fulltext.FullTextCentreFitEvent
+import io.github.vlsergey.recommend4me.fulltext.FullTextCentre
 import io.github.vlsergey.recommend4me.fulltext.FullTextCentres
 import io.github.vlsergey.recommend4me.plugin.Plugins
 import io.github.vlsergey.recommend4me.progress.LoggedProgress
@@ -29,9 +29,9 @@ private val log = LoggerFactory.getLogger(PartVectors::class.java)
  * window — a vector for every few hundred words, so a chapter is a set of vectors and one scene unlike the rest is not
  * averaged away —, what the search by meaning finds a passage by, and the tags by the work's own text too. A part is
  * due when its text changed after its vectors were written ([PartVectorRepository.due]: the one waiting longest first),
- * or when they were written before the date the encoding of now is required after — another encoder, another centre of
- * the full-text vectors ([madeBy]); a [PORTION] of them a turn, planned again while more are due, after every other
- * work of the queue. Written, a part is dated encoded as its text was read.
+ * or when they were written before the date the encoding of now is required after — another encoder ([madeBy]), another
+ * centre of the source's full-text vectors ([centreSince]); a [PORTION] of them a turn, planned again while more are
+ * due, after every other work of the queue. Written, a part is dated encoded as its text was read.
  */
 @Service
 class PartVectors(
@@ -68,24 +68,20 @@ class PartVectors(
     }
 
     /**
-     * Of a type opened whose chapters were encoded by another encoding than the one of now — or never told by which —,
-     * every chapter of it due again: what the data say, nothing for the start itself.
+     * Of a type opened whose chapters were encoded by another encoder than the one of now — or never told by which —,
+     * every source of it planned, its chapters due again; of a source whose centre is another than the chapters' were
+     * made by (a new version of its plugin), that source: what the data say, nothing for the start itself.
      */
     @EventListener
     fun opened(event: TypeStoreOpenEvent) {
         val encoder = plugins.textEncoder() ?: return
         val type = stores.type(event.type) ?: return
-        val encoding = Encoding(encoder, centres.of(type))
-        if (!madeBy(lists.of(type.id), encoding)) planAll(type.id)
+        val index = lists.of(type.id)
+        type.sources.forEach { s ->
+            val encoding = Encoding(encoder, centres.of(s).chapters)
+            if (!madeBy(index, encoding) || !centreCurrent(index, s.id, encoding.centre)) plan(s.id, "encoder")
+        }
     }
-
-    /**
-     * The centre of the windows of a type learnt anew: every chapter of it to be read again for its full-text vectors.
-     */
-    @EventListener fun centreFitted(event: FullTextCentreFitEvent) = planAll(event.type)
-
-    /** Every source of the type [typeId] planned, of a new encoding. */
-    private fun planAll(typeId: String) = stores.type(typeId)?.sources?.forEach { plan(it.id, "encoder") }
 
     /**
      * Since when the windows of the chapters of the type [typeId] are of the [encoder] of now: what the tags by a
@@ -114,8 +110,8 @@ class PartVectors(
         val type = s?.let { stores.type(it.type) }
         val textEncoder = plugins.textEncoder()
         if (s == null || type == null || textEncoder == null) return false
-        val encoding = Encoding(textEncoder, centres.of(type))
-        val due = s.parts.windows.due(PORTION, encodingOf(lists.of(type.id), encoding))
+        val encoding = Encoding(textEncoder, centres.of(s).chapters)
+        val due = s.parts.windows.due(PORTION, encodingOf(lists.of(type.id), s.id, encoding))
         // Of what it is to be already: dated so, nothing made
         s.parts.windows.encoded(due.filter { !it.waits }.map { Triple(it.itemId, it.partId, it.hash) }, Instant.now())
         return due.isNotEmpty() && (encodeAll(s, due.filter { it.waits }, encoding) || due.size >= PORTION)
@@ -156,10 +152,10 @@ class PartVectors(
 }
 
 /**
- * What the chapters of the [index] are encoded by now, by the [encoding]: told it, of one other than told before — the
- * chapters encoded before due again.
+ * What the chapters of the [source] of the [index] are encoded by now, by the [encoding]: told it, of one other than
+ * told before — the chapters encoded before due again; of the source's centre other than told before, the source's.
  */
-private fun encodingOf(index: ListIndex, encoding: Encoding): PartEncoding {
+private fun encodingOf(index: ListIndex, source: String, encoding: Encoding): PartEncoding {
     if (!madeBy(index, encoding)) {
         val now = Instant.now()
         index.stages.changed(WINDOWS_SINCE, now)
@@ -168,10 +164,36 @@ private fun encodingOf(index: ListIndex, encoding: Encoding): PartEncoding {
     }
     return PartEncoding(
         windowsSince(index, encoding.encoder.windowsId),
-        encoding.centre?.key,
-        index.stages.since(WINDOWS_SINCE) ?: Instant.EPOCH,
+        encoding.centre.key,
+        maxOf(index.stages.since(WINDOWS_SINCE) ?: Instant.EPOCH, centreSince(index, source, encoding.centre)),
     )
 }
+
+/**
+ * Since when the full-text vectors of the chapters of the [source] are to be made by the [centre]: of one other than
+ * told before — a new version of the site's plugin —, now, told so.
+ */
+private fun centreSince(index: ListIndex, source: String, centre: FullTextCentre): Instant {
+    if (!centreCurrent(index, source, centre)) {
+        val now = Instant.now()
+        index.stages.changed(FULL_TEXT_SINCE + source, now)
+        index.stages.changed(fullTextBy(source, centre), now)
+        index.commit()
+    }
+    return index.stages.since(FULL_TEXT_SINCE + source) ?: Instant.EPOCH
+}
+
+/** Whether the full-text vectors of the chapters of the [source] are made by the [centre] since it was last told. */
+private fun centreCurrent(index: ListIndex, source: String, centre: FullTextCentre): Boolean =
+    index.stages.since(fullTextBy(source, centre)).let {
+        it != null && it == index.stages.since(FULL_TEXT_SINCE + source)
+    }
+
+/** What the index of the list tells of since when the chapters of a source are to be made by the centre of now. */
+private const val FULL_TEXT_SINCE = "chaptersFullText:"
+
+/** What the index of the list tells of since when the chapters of the [source] were made by the [centre]. */
+private fun fullTextBy(source: String, centre: FullTextCentre) = "chaptersFullTextBy:$source|${centre.key}"
 
 /** Whether the chapters of the [index] are encoded by the [encoder] of now since it was last told to make them. */
 private fun madeBy(index: ListIndex, encoder: Encoding): Boolean =

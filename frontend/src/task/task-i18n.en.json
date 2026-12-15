@@ -131,7 +131,6 @@
   "What.fitDuplicateModel": "The model of duplicate pairs",
   "What.fitFandomLikeness": "The likeness of the fandoms' names by your word on the universes",
   "What.fitFieldModels": "The fields' models fitted",
-  "What.fitFullTextCentre": "Centre of the full-text vectors learnt",
   "What.fitGradeModels": "Models of grade and interest trained",
   "What.fitHeldOutModel": "The model that has not seen a graded work",
   "What.fitSearchWeights": "The search's weights by your judgments",

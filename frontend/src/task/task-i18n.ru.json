@@ -131,7 +131,6 @@
   "What.fitDuplicateModel": "Модель пар дубликатов",
   "What.fitFandomLikeness": "Похожесть названий фандомов по вашим ответам о вселенных",
   "What.fitFieldModels": "Обучение моделей полей",
-  "What.fitFullTextCentre": "Обучение центра векторов полнотекстового поиска",
   "What.fitGradeModels": "Обучение моделей оценки и интереса",
   "What.fitHeldOutModel": "Модель без оценки работы",
   "What.fitSearchWeights": "Веса поиска по вашим оценкам найденного",

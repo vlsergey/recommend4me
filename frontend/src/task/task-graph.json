@@ -22,7 +22,6 @@
     "fitDuplicateModel",
     "fitFandomLikeness",
     "fitFieldModels",
-    "fitFullTextCentre",
     "fitGradeModels",
     "fitHeldOutModel",
     "fitSearchWeights",
@@ -61,9 +60,7 @@
     "encodeSiteItemTexts": ["dropOtherEncoderVectors", "fillWorkFields", "fitFieldModels", "predictWorks"],
     "fillWorkFields": ["fitGradeModels", "makeWorkManners", "predictWorks"],
     "fitFieldModels": ["fillWorkFields"],
-    "fitFullTextCentre": ["encodeSiteItemChapters", "encodeSiteItemTexts"],
     "fitGradeModels": ["predictWorks"],
-    "fitSearchWeights": ["fitFullTextCentre"],
     "keepOutWorks": ["removeSiteItems"],
     "makeAuthorManners": ["fitGradeModels", "measureWorkSizes"],
     "makeSeriesManners": ["fitGradeModels", "measureWorkSizes"],
@@ -74,6 +71,6 @@
     "relistChangedWorks": ["writeListIndex"],
     "removeSiteItems": ["fitFieldModels", "fitGradeModels", "makeAuthorManners", "makeSeriesManners", "nameTags", "removeSiteItemTexts", "writeListIndex"],
     "searchFieldModelAnew": ["fillWorkFields", "fitFieldModels"],
-    "writeListIndex": ["encodeSiteItemCasts", "encodeSiteItemTexts", "fillWorkFields", "fitFullTextCentre", "indexWorkTexts", "makeSiteItemSetVectors", "makeWorkManners", "measureWorkSizes", "predictWorks"]
+    "writeListIndex": ["encodeSiteItemCasts", "encodeSiteItemTexts", "fillWorkFields", "indexWorkTexts", "makeSiteItemSetVectors", "makeWorkManners", "measureWorkSizes", "predictWorks"]
   }
 }

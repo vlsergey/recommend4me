@@ -30,10 +30,10 @@ class PartWaiting(
 
 /**
  * What the vectors of the parts of the type are encoded by now: the windows by an encoder whose windows are of every
- * part encoded since [windowsSince] and their full-text vectors by the centre [fullText] when there is one; every part
- * encoded before [required] encoded again.
+ * part encoded since [windowsSince] and their full-text vectors by the source's centre [fullText]; every part encoded
+ * before [required] encoded again.
  */
-class PartEncoding(val windowsSince: Instant, val fullText: String?, val required: Instant)
+class PartEncoding(val windowsSince: Instant, val fullText: String, val required: Instant)
 
 /**
  * The vector of every window of every part of one source's works: a long text is a set of vectors rather than their
@@ -86,7 +86,7 @@ class PartVectorRepository(private val db: DSLContext, private val store: PartSt
                     encoded < r[PART.TEXT_CHANGED_AT]!! ||
                     encoded < encoding.windowsSince ||
                     r[PART.WINDOWS] == null,
-            fullText = encoding.fullText != null && r[PART.FULL_TEXT] != encoding.fullText,
+            fullText = r[PART.FULL_TEXT] != encoding.fullText,
         )
     }
 
@@ -125,11 +125,6 @@ class PartVectorRepository(private val db: DSLContext, private val store: PartSt
             .execute()
     }
 
-    /** How many window vectors the source's items have in all: counted by the database, no row read. */
-    fun windowTotal(): Long =
-        db.select(DSL.sum(PART.WINDOWS)).from(PART).where(PART.WINDOWS.gt(0), onSite).fetchOne()?.value1()?.toLong()
-            ?: 0L
-
     /** How many window vectors each of the items [ids] has, a batch a query. */
     fun windowCountsOf(ids: Collection<Long>): Map<Long, Int> {
         val out = HashMap<Long, Int>()
@@ -142,19 +137,6 @@ class PartVectorRepository(private val db: DSLContext, private val store: PartSt
         }
         return out
     }
-
-    /**
-     * The texts of [n] parts of the source drawn at random, in the [form] asked: what the projection of the pieces is
-     * learnt of.
-     */
-    fun sampleTexts(n: Int, form: TextForm): List<String> =
-        db.select(PART.ITEM_ID, PART.PART_ID)
-            .from(PART)
-            .where(PART.CONTENT_HASH.isNotNull, onSite)
-            .orderBy(DSL.rand())
-            .limit(n)
-            .fetch()
-            .mapNotNull { r -> store.text(r.value1()!!.toString(), r.value2()!!, form) }
 
     private companion object {
         /** The items read by one statement: the length of a query's list, not a meaning. */

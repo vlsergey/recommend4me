@@ -7305,7 +7305,6 @@ components:
           - fitFandomLikeness
           - fitFieldModels
           - fitGradeModels
-          - fitFullTextCentre
           - fitHeldOutModel
           - fitSearchWeights
           - fitSetDirections

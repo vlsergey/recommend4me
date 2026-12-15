@@ -37,9 +37,9 @@ class TextVectorRepository(private val db: DSLContext) {
     /**
      * Every stored text of the items [ids], of any encoder, a [BATCH] of them a read: (item, text key) to the hash of
      * its vector by [encoder] — null of a vector of another —, and whether its full-text vector is made by the centre
-     * [fullText] (of none, it is).
+     * of its text, as [fullText] keys it of the text's key.
      */
-    fun kept(encoder: String, ids: Collection<Long>, fullText: String?): Map<Pair<Long, String>, KeptText> {
+    fun kept(encoder: String, ids: Collection<Long>, fullText: (String) -> String): Map<Pair<Long, String>, KeptText> {
         val out = HashMap<Pair<Long, String>, KeptText>()
         ids.distinct().chunked(BATCH).forEach { only ->
             db.select(
@@ -55,20 +55,12 @@ class TextVectorRepository(private val db: DSLContext) {
                     out[it.value1()!! to it.value2()!!] =
                         KeptText(
                             it.value4().takeIf { _ -> it.value3() == encoder },
-                            fullText == null || it.value5() == fullText,
+                            it.value5() == fullText(it.value2()!!),
                         )
                 }
         }
         return out
     }
-
-    /** The items with a stored vector of the text [key], of any encoder, in the order of their ids. */
-    fun itemsWith(key: String): List<Long> =
-        db.selectDistinct(TEXT_VECTOR.ITEM_ID)
-            .from(TEXT_VECTOR)
-            .where(TEXT_VECTOR.TEXT_KEY.eq(key))
-            .fetch { it.value1()!! }
-            .sorted()
 
     /**
      * The text's vector; the full-text vector made of the text it had before is of another text, and is told not made

@@ -139,8 +139,7 @@ class SitePlugins {
 
     /**
      * The content type of the scenario of a work of more windows than the reranker reads (`search.feature`), a kind of
-     * books of its own, and its site: the centre of its windows learnt anew of that many no other scenario's search
-     * sees.
+     * books of its own, and its site: that many windows no other scenario's search sees.
      */
     @Bean
     fun chapteredType(): ContentType =

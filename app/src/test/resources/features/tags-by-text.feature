@@ -5,8 +5,7 @@ Feature: The tags a work's own text says, and the user's answers on them
   name marked. The user answers on the place itself, by the
   hash of its text: not enough - the place offered for the tag no more, another of it offered, nothing learnt -, yes -
   the tag the work's, offered no more -, wrong; of the answers of both kinds the model is fitted. A tag above one the
-  work has, or under one it has not, is never asked. Of the content type of the pieces and its site ("piecesite"): a
-  centre of the windows learnt sets every chapter of its type to be encoded anew.
+  work has, or under one it has not, is never asked. Of the content type of the pieces and its site ("piecesite").
 
   # First of the feature: of the model not fitted yet, the tags are listed by how close they are, not by its chances
   Scenario: A tag merged into another, the answers on the places of its text moved with it
@@ -49,7 +48,7 @@ Feature: The tags a work's own text says, and the user's answers on them
       | tt2  | Galleons    | galleons       |
       | tt3  | A tale      |                |
       | tt4  | A long road |                |
-    # Chapters enough for the centre of the windows to be learnt of
+    # Chapters of no tag's name beside them: windows no tag is close to
     And the work "tt4" of "piecesite" has 55 chapters of 210 words of no tag's name
     And the work "tt3" of "piecesite" has the chapters:
       """

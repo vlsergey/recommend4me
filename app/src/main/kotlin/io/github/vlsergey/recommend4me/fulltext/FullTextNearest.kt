@@ -23,17 +23,25 @@ private val log = LoggerFactory.getLogger(FullTextNearest::class.java)
 @Component
 class FullTextNearest(private val centres: FullTextCentres) {
 
-    /** The windows of the [type] nearest to the line's vector [q], and its items by them; none of no centre learnt. */
+    /**
+     * The windows of the [type] nearest to the line's vector [q], and its items by them: the line held against every
+     * site's chapters and texts by the centre of each ([FullTextCentres]), one measure of closeness of them all.
+     */
     fun nearest(reads: WholeReads, type: TypeStore, q: FloatArray): FullTextFound {
-        val centre =
-            centres.of(type)?.takeIf { it.centre.size == q.size } ?: return FullTextFound(emptyMap(), emptyList())
         val started = System.currentTimeMillis()
-        val query = FullTextVectors.query(q, centre)
         val best = PriorityQueue<NearWindow>(compareBy { it.score })
         var windows = 0L
         var unread = 0
         type.sources.forEach { s ->
+            val site = centres.of(s)
+            val chapters = FullTextVectors.query(q, site.chapters)
+            // Of every text of the site its centre: the line turned once a kind of text met
+            val texts = HashMap<String, FullTextVectors.Query>()
             s.parts.fullText.forEach(reads) { item, text, packed ->
+                val field = text.removePrefix(FullTextVectorRepository.textKey(""))
+                val query =
+                    if (field == text) chapters
+                    else texts.getOrPut(field) { FullTextVectors.query(q, site.text(field)) }
                 if (!FullTextVectors.readable(packed, query)) {
                     unread++
                     return@forEach
@@ -48,8 +56,6 @@ class FullTextNearest(private val centres: FullTextCentres) {
                 }
             }
         }
-        // Of a type grown to twice what its centre was learnt with, one learnt anew
-        centres.read(type, windows)
         val nearest = best.sortedByDescending { it.score }
         val out = LinkedHashMap<ItemKey, SearchNearest>()
         nearest.forEach { w -> out.putIfAbsent(w.key, SearchNearest(w.score.toDouble(), w.passage)) }

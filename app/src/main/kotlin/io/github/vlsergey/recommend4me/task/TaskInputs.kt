@@ -119,7 +119,6 @@ class WholeKind private constructor(what: TaskKind, input: TaskInput) : QueueKin
         @JvmField val FIT_FANDOM_LIKENESS = fit(TaskKind.FIT_FANDOM_LIKENESS)
         @JvmField val FIT_TAG_TEXT_MODEL = fit(TaskKind.FIT_TAG_TEXT_MODEL)
         @JvmField val FIT_SEARCH_WEIGHTS = fit(TaskKind.FIT_SEARCH_WEIGHTS)
-        @JvmField val FIT_FULL_TEXT_CENTRE = fit(TaskKind.FIT_FULL_TEXT_CENTRE)
         @JvmField val FIT_SET_DIRECTIONS = fit(TaskKind.FIT_SET_DIRECTIONS)
         @JvmField val FIT_HELD_OUT_MODEL = fit(TaskKind.FIT_HELD_OUT_MODEL)
         @JvmField val MAKE_LANGUAGE_TOPS = fit(TaskKind.MAKE_LANGUAGE_TOPS)

@@ -131,7 +131,6 @@
   "What.fitDuplicateModel": "Model parova duplikata",
   "What.fitFandomLikeness": "Sličnost naziva fandoma po vašim odgovorima o univerzumima",
   "What.fitFieldModels": "Obučavanje modela polja",
-  "What.fitFullTextCentre": "Učenje centra vektora pretrage punog teksta",
   "What.fitGradeModels": "Obučavanje modela ocene i interesovanja",
   "What.fitHeldOutModel": "Model bez ocene dela",
   "What.fitSearchWeights": "Težine pretrage po vašim ocenama",

@@ -135,7 +135,7 @@ class SearchSteps(
     companion object {
         /**
          * The content type of the scenario of a work of more windows than the reranker reads, and its site: its windows
-         * no other scenario's search reads, nor the centre of its windows learnt anew.
+         * no other scenario's search reads.
          */
         const val TYPE = "chaptered"
         const val SITE = "chapteredsite"

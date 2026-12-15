@@ -43,7 +43,6 @@ flowchart LR
     e_FandomRelationChangeEvent["FandomRelationChangeEvent"]
     e_FandomVectorChangeEvent["FandomVectorChangeEvent"]
     e_FieldModelFitEvent["FieldModelFitEvent"]
-    e_FullTextCentreFitEvent["FullTextCentreFitEvent"]
     e_RatedWorkValueFillEvent["RatedWorkValueFillEvent"]
     e_SearchJudgmentEvent["SearchJudgmentEvent"]
     e_SiteFandomBindingChangeEvent["SiteFandomBindingChangeEvent"]
@@ -103,7 +102,6 @@ flowchart LR
     w_fitDuplicateModel{{"fitDuplicateModel"}}
     w_fitFandomLikeness{{"fitFandomLikeness"}}
     w_fitFieldModels{{"fitFieldModels"}}
-    w_fitFullTextCentre{{"fitFullTextCentre"}}
     w_fitGradeModels{{"fitGradeModels"}}
     w_fitHeldOutModel{{"fitHeldOutModel"}}
     w_fitSearchWeights{{"fitSearchWeights"}}
@@ -203,8 +201,6 @@ flowchart LR
     e_FandomRelationChangeEvent --> w_fitFandomLikeness
     e_FandomVectorChangeEvent --> w_fitFandomLikeness
     e_FieldModelFitEvent --> w_fillWorkFields
-    e_FullTextCentreFitEvent --> w_encodeSiteItemChapters
-    e_FullTextCentreFitEvent --> w_encodeSiteItemTexts
     e_RatedWorkValueFillEvent --> w_fitGradeModels
     e_SearchJudgmentEvent --> w_fitSearchWeights
     e_SiteFandomBindingChangeEvent --> e_FandomRelationChangeEvent
@@ -224,7 +220,6 @@ flowchart LR
     e_SiteItemChapterChangeEvent --> e_WorkFieldChangeEvent
     e_SiteItemChapterChangeEvent --> w_encodeSiteItemChapters
     e_SiteItemChapterChangeEvent --> w_fitFieldModels
-    e_SiteItemChapterChangeEvent --> w_fitFullTextCentre
     e_SiteItemChapterChangeEvent --> w_writeListIndex
     e_SiteItemMarkChangeEvent --> w_fitGradeModels
     e_SiteItemPictureAnalysisEvent --> w_fitGradeModels
@@ -275,7 +270,6 @@ flowchart LR
     e_TypeStoreOpenEvent --> w_applyDictionaryChanges
     e_TypeStoreOpenEvent --> w_encodeSiteItemChapters
     e_TypeStoreOpenEvent --> w_encodeSiteItemTexts
-    e_TypeStoreOpenEvent --> w_fitFullTextCentre
     e_TypeStoreOpenEvent --> w_fitGradeModels
     e_TypeStoreOpenEvent --> w_indexWorkTexts
     e_TypeStoreOpenEvent --> w_makeAuthorManners
@@ -297,7 +291,6 @@ flowchart LR
     e_WorkDocumentWriteEvent --> w_encodeSiteItemCasts
     e_WorkDocumentWriteEvent --> w_encodeSiteItemTexts
     e_WorkDocumentWriteEvent --> w_fillWorkFields
-    e_WorkDocumentWriteEvent --> w_fitFullTextCentre
     e_WorkDocumentWriteEvent --> w_indexWorkTexts
     e_WorkDocumentWriteEvent --> w_makeSiteItemSetVectors
     e_WorkDocumentWriteEvent --> w_makeWorkManners
@@ -335,9 +328,7 @@ flowchart LR
     w_fillWorkFields --> e_RatedWorkValueFillEvent
     w_fillWorkFields --> e_WorkFieldFillEvent
     w_fitFieldModels --> e_FieldModelFitEvent
-    w_fitFullTextCentre --> e_FullTextCentreFitEvent
     w_fitGradeModels --> w_predictWorks
-    w_fitSearchWeights --> w_fitFullTextCentre
     w_keepOutWorks --> w_removeSiteItems
     w_makeAuthorManners --> e_AuthorMannerChangeEvent
     w_makeAuthorManners --> e_WorkMannerChangeEvent
@@ -411,7 +402,6 @@ flowchart LR
 | `letGoSiteFandom` | UniverseChangeEvent | renameFandoms |
 | `linkItem` | WorkChangeEvent, WorkGradeChangeEvent, WorkInterestChangeEvent | fitGradeModels |
 | `listHierarchyOffers` | — | nameTags |
-| `listItems` | — | fitFullTextCentre |
 | `listJobs` | SiteFandomParentChangeEvent, SiteFandomSynonymChangeEvent, SiteItemChapterChangeEvent, SiteItemPictureListEvent, SiteItemWriteEvent, SiteSeriesPageChangeEvent, SiteTagParentChangeEvent, SiteTagSynonymChangeEvent, TagChangeEvent, WorkGroupChangeEvent | removeSiteItems |
 | `markCharacter` | WorkFieldChangeEvent | — |
 | `markInterest` | WorkInterestChangeEvent | — |

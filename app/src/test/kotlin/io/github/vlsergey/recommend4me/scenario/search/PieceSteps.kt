@@ -8,9 +8,9 @@ import java.util.Random
 
 /**
  * The works of the scenario of the pieces of the texts (docs/search.md) as their site gives them: their chapters, of
- * which the background learns the centre of the windows of the type and makes the chapters' full-text vectors, and a
- * text searched by meaning. Of a content type and a site of their own ([TYPE], [SITE]): the centre learnt sets every
- * chapter of its type to be encoded anew, which no other scenario's works may see.
+ * which the background makes the full-text vectors by the centre of the site's chapters, and a text searched by
+ * meaning. Of a content type and a site of their own ([TYPE], [SITE]), whose centres its configuration keeps
+ * (`full-text-centre/piecesite.yml`).
  */
 class PieceSteps(
     private val siteWorks: SiteWorkSteps,
@@ -25,8 +25,8 @@ class PieceSteps(
     /**
      * The works of no annotation — found by meaning by their chapters alone —, their chapters as the site's page of
      * them gives them, everything that follows done. The [SAYING] chapter of the first says the [line]'s words together
-     * four times from its [FROM]th word: a chapter near the line beyond what a toy encoder's full-text vectors blur,
-     * whatever rotation the centre is drawn with; that of the second says them apart, at the words [APART].
+     * four times from its [FROM]th word: a chapter near the line beyond what a toy encoder's full-text vectors blur;
+     * that of the second says them apart, at the words [APART].
      */
     @Given(
         "the site {string} has {int} works {string} of {int} chapters, the third of the first saying {string} " +

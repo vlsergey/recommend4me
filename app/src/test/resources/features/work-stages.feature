@@ -5,8 +5,7 @@ Feature: The stages of the tasks over the works do again what changed of the dat
 
   Scenario: A work's annotation the site changed is found by its new words and by meaning, by its old words no more
     Given the interface is in English
-    # Works of other words beside it, enough for the centre of the type's texts to be learnt of, a search by meaning
-    # measuring the work against them, whatever else the type has
+    # Works of other words beside it, a search by meaning measuring the work against them, whatever else the type has
     And the site "site" has 50 works of each of:
       | work | title      | tags  | annotation                         |
       | wso# | An owl #   | space | Owls nest under the bridge at dusk |

@@ -1,5 +1,6 @@
 package io.github.vlsergey.recommend4me.textvector
 
+import io.github.vlsergey.recommend4me.fulltext.SiteCentres
 import io.github.vlsergey.recommend4me.source.SourceStore
 import io.github.vlsergey.recommend4me.text.TextForm
 import io.github.vlsergey.recommend4me.vector.Vectors
@@ -21,21 +22,21 @@ class TextToEncode(
 
 /**
  * THE TEXTS OF A SOURCE'S ITEMS AS THEY ARE NOW, held against the vectors kept by [encoder], and of the texts searched
- * by meaning the full-text vectors kept by the centre [fullText] (none of none): of the items [only] — every text the
- * models read or the search reads by meaning, as the site gives it, read by their keys. A text new or changed is to be
- * encoded ([todo]); a text kept that is no more is gone ([gone]). Of one pass, kept nowhere.
+ * by meaning the full-text vectors kept by the centres of the source's texts [centres]: of the items [only] — every
+ * text the models read or the search reads by meaning, as the site gives it, read by their keys. A text new or changed
+ * is to be encoded ([todo]); a text kept that is no more is gone ([gone]). Of one pass, kept nowhere.
  */
 class TextScan(
     private val store: SourceStore,
     private val only: Collection<Long>,
     encoder: String,
-    fullText: String?,
+    centres: SiteCentres,
 ) {
     private val keys = store.schema.texts.filter { it.block != null || it.searchByMeaning }.map { it.key }
     private val meaningful = store.schema.texts.filter { it.searchByMeaning }.map { it.key }.toSet()
 
     /** Every text kept of the items, to the hash of its vector by the encoder: one read. */
-    private val stored = store.textVectors.kept(encoder, only, fullText)
+    private val stored = store.textVectors.kept(encoder, only) { centres.text(it).key }
 
     /** The texts new or changed since their vectors were made. */
     val todo = ArrayList<TextToEncode>()

@@ -26,7 +26,7 @@ vectors: no passage and no vector is in it (its format 4).
 What a work is found by by meaning (`FullTextVectors`): of every window of every chapter and of every text searched by
 meaning (`TextDef.searchByMeaning`) — a window the encoder cut the text into (`TextEncoder.encodeWindows`,
 `windowSpans`), a short text one window, its vector the text's — made as RaBitQ makes its codes (Gao and Long, SIGMOD
-2024; Lucene's and Elasticsearch's BBQ): the vector less the type's centre, turned by the type's random rotation, of
+2024; Lucene's and Elasticsearch's BBQ): the vector less the centre of its site and kind, turned by the rotation, of
 every number whether it is above nought — a bit a number, 128 bytes a window of bge-m3. Kept in the store of the parts of the source
 (`PartStore.fullText`, the column family `fullText`, RocksDB's own files of tens of megabytes, not apart from the keys),
 of every text one value: the characters of the text and its one full-text vector (`FullTextVectorRepository`); the key of the
@@ -36,14 +36,24 @@ centre they were made by kept with the part (`part.full_text`) and with the text
   (`PartVectors`, `ChapterEncoding`); a text's — read whole, one window over the whole text, no windows of its own
   (owner, 2026-11-27) — by the stage of the texts (`TextVectors`, `SearchedTexts`), of its vector; of a text whose vector
   is made and whose full-text vector is not, of the vector kept, no model run.
-- **The centre and the rotation** (`FullTextCentres`, the model database `full_text_centre`): the mean of the windows
-  the encoder makes of 300 chapters and 2 000 texts searched by meaning of every source drawn at random, and a random
-  orthogonal matrix (Gram-Schmidt of numbers of a normal law) — learnt once of an encoder of
-  windows, at a start or as the texts of a type are written (`fitFullTextCentre`) — and learnt anew as a search reads
-  twice the windows the type had as it was learnt (`FullTextCentres.read`): a type begun of a few works, or a site of
-  another language added, has its windows told apart by a centre of its own. Learnt anew, every window's full-text
-  vector is made anew, of the windows' vectors kept, no model run. (The clusters to come — SPANN — are to replace the
-  one centre: a window coded by its cluster's, a cluster grown split and coded anew alone.)
+- **The centres and the rotation** (`FullTextCentres`): a constant of every site, not of the user's data (owner,
+  2026-12-16: "the site is not added out of nowhere: it is a constant of the SITE"), kept in the configuration its
+  plugin carries (`recommend4me/full-text-centres.yaml` among its resources, read with every plugin's by
+  `PluginConfiguration`, bound to `FullTextCentreSettings`) — of every encoder of
+  windows the mean of the windows of all its chapters encoded and the mean of every one of its texts searched by
+  meaning apart (an annotation, a description), with the spread of the vectors around each. Computed outside the
+  application by `tools/full-text-centres` of all the vectors of the owner's data, what they were computed of and when
+  told in the file, and not touched for a month. A site's chapters and its texts are far apart — the centres of its
+  chapters and of its annotations 0.26–0.33, where the sites' own differ by 0.09 (2026-12-16); a site or a text of none
+  computed has its vectors turned as they are. The rotation is one random orthogonal matrix of a size, drawn of one seed
+  (`FullTextRotation`), the same on every machine, kept nowhere. A site's centres of a new version of its plugin make
+  the full-text vectors of its chapters and texts anew — of the windows' vectors and the texts' kept, no model run —,
+  the sites' told apart in the index of the list (`chaptersFullTextBy:`, `textsFullTextBy:`).
+- **One measure of every centre.** A window's score is its closeness to the line as RaBitQ estimates it
+  (`FullTextVectors.Closeness`): the line's product with its centre, and the line less the centre with the window's
+  signs — twice the sum of the line at the window's bits less the sum of all — times the centre's spread over 0.798 √d,
+  the product of a turned vector's signs with itself. Of one centre it orders the windows as the sum at the bits alone
+  did; of many, the windows of every site and kind of text are held against one another.
 - **Why these vectors, and why out of Lucene** (owner, 2026-11-25): the windows' vectors in Lucene's graph (HNSW) were float
   vectors of 4 KB, read at random on the disk of the data a step of the graph — minutes a search, and the whole of
   ficbook's 85 million windows 350 GB in the index beside the store's own copy. The full-text vectors are read whole, one file after
@@ -60,9 +70,9 @@ centre they were made by kept with the part (`part.full_text`) and with the text
    stemmed so, without the function words (`Stemmers.stopWords`).
 2. **By meaning** (`FullTextNearest`, given the plugin by `SearchContext.nearest`): the line's vector (`TextVectors.query`,
    one short line on the thread of the request), moved by the correction the user's judgments of snippets taught
-   (`QueryShift`: q·p + (q·a)(b·p)), less the centre, turned, in 4 bits a number — 16 levels evenly from its least to
+   (`QueryShift`: q·p + (q·a)(b·p)), less the centre of every site's chapters and of each of its texts, turned, in 4 bits a number — 16 levels evenly from its least to
    its most —, against the full-text vector of every window of the type, read whole: of every bit of the line's levels
-   the bits it shares with the window's, counted (`popcount`) — the 8 000 windows of the best scores, an item counting with its
+   the bits it shares with the window's, counted (`popcount`), made the window's closeness to the line by its centre — the 8 000 windows of the best scores, an item counting with its
    best; its closeness (`MeaningSearch.closeness`, the plugin's) the score on the scale of the line's own nearest.
 3. **By words** (`WordSearch`): the words in any of their forms or as beginnings of words, in every field, weighed by the
    field; the whole line in a naming field (title, author) a bonus.

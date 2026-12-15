@@ -20,9 +20,6 @@ interface ItemTexts {
 
     /** The texts of the items [ids] in the [form] asked — of the [keys] alone when given: item to key to text. */
     fun textsOf(ids: Collection<Long>, keys: Collection<String>?, form: TextForm): Map<Long, Map<String, String>>
-
-    /** [n] texts of the [keys] of items drawn at random, in the [form] asked. */
-    fun sampleTexts(n: Int, keys: Collection<String>, form: TextForm): List<String>
 }
 
 /**
@@ -55,19 +52,6 @@ internal class ItemTextRepository(
 
     /** The column of every text the source's works have, by its key: read of the file as it is first used. */
     private val columns: Map<String, Field<String?>> by lazy { columnsOf(db, keys) }
-
-    override fun sampleTexts(n: Int, keys: Collection<String>, form: TextForm): List<String> {
-        val asked = fieldsOf(keys)
-        if (asked.isEmpty()) return emptyList()
-        return db.select(asked)
-            .from(ITEM)
-            .where(anyOf(asked))
-            .orderBy(DSL.rand())
-            .limit(n)
-            .fetch()
-            .flatMap { r -> asked.mapNotNull { f -> r.get(f)?.let(form::of) } }
-            .take(n)
-    }
 
     override fun setTexts(itemId: Long, texts: Map<String, String?>) {
         if (texts.isEmpty()) return
