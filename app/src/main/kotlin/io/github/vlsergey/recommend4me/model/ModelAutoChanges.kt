@@ -1,6 +1,8 @@
 package io.github.vlsergey.recommend4me.model
 
 import io.github.vlsergey.recommend4me.database.model.tables.references.MODEL_AUTO_CHANGES
+import io.github.vlsergey.recommend4me.database.oneOf
+import java.time.Instant
 import kotlin.math.ceil
 import org.jooq.DSLContext
 import org.jooq.impl.DSL
@@ -58,6 +60,34 @@ class ModelAutoChanges(private val db: DSLContext) {
             .set(MODEL_AUTO_CHANGES.LEARNT, learnt)
             .execute()
     }
+
+    /** What the [model] learns of changed [at]: it waits to be fitted again ([waiting]). */
+    fun changed(model: String, at: Instant) {
+        db.insertInto(MODEL_AUTO_CHANGES)
+            .set(MODEL_AUTO_CHANGES.MODEL, model)
+            .set(MODEL_AUTO_CHANGES.CHANGED_AT, at)
+            .onDuplicateKeyUpdate()
+            .set(MODEL_AUTO_CHANGES.CHANGED_AT, at)
+            .execute()
+    }
+
+    /** The [model] fitted of what it learns of as it was [at]: what changed after waits still. */
+    fun fitted(model: String, at: Instant) {
+        db.update(MODEL_AUTO_CHANGES)
+            .set(MODEL_AUTO_CHANGES.FITTED_AT, at)
+            .where(MODEL_AUTO_CHANGES.MODEL.eq(model))
+            .execute()
+    }
+
+    /** Of the [models], those whose inputs changed after they were last fitted ([changed], [fitted]). */
+    fun waiting(models: Collection<String>): Set<String> =
+        if (models.isEmpty()) emptySet()
+        else
+            db.select(MODEL_AUTO_CHANGES.MODEL)
+                .from(MODEL_AUTO_CHANGES)
+                .where(MODEL_AUTO_CHANGES.MODEL.oneOf(models), MODEL_AUTO_CHANGES.FITTING_WAITS.isNotNull)
+                .fetchSet(MODEL_AUTO_CHANGES.MODEL)
+                .filterNotNullTo(HashSet())
 
     /** The [changes] a fitting of the [model] read let go: those counted while it ran stay. */
     fun letGo(model: String, changes: Int) {

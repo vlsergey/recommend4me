@@ -12,7 +12,6 @@ import io.github.vlsergey.recommend4me.task.Tasks
 import io.github.vlsergey.recommend4me.task.WholeKind
 import io.github.vlsergey.recommend4me.work.Works
 import java.time.Instant
-import java.util.concurrent.ConcurrentHashMap
 import org.slf4j.LoggerFactory
 import org.springframework.stereotype.Component
 import tools.jackson.databind.json.JsonMapper
@@ -53,12 +52,6 @@ class HeldOutModels(
     private val tasks: Tasks,
 ) {
     /**
-     * Of every work whose page waits for what the model that had not seen it says, when the page last asked: no data,
-     * the pages' waiting alone, gone as the work begins.
-     */
-    private val askedAt = ConcurrentHashMap<ItemKey, Long>()
-
-    /**
      * What the model that had not seen the graded work says of it. None for a work the user has not graded, or when
      * there are too few works for folds.
      *
@@ -96,27 +89,33 @@ class HeldOutModels(
     /**
      * The model that had not seen the graded work fitted in the queue of the computations — ahead of the background's
      * works: a page the user opened asked for it — and what it says kept ([HeldOutRepository.keepExplained]); the
-     * request that asked does not wait for it. Asked again before it is worked out, it is worked out once.
+     * request that asked does not wait for it. The ask is dated in the work's row ([HeldOutRepository.asked]), and one
+     * work of the source works out every work asked, the one asked last first.
      *
-     * The page asks every second while it waits ([askedAt]); a page that stopped asking — closed, or the user went on —
-     * by the time the work's turn comes leaves it undone, ahead of the background for nobody: the next opening of the
-     * page plans it again.
+     * The page asks every second while it waits; a work no page asked for of late — closed, or the user went on — by
+     * the time its turn comes is left undone, ahead of the background for nobody: the next opening of the page asks
+     * again.
      */
     private fun planHeldOut(type: TypeStore, key: ItemKey) {
-        askedAt[key] = System.currentTimeMillis()
-        val work = Task(WholeKind.FIT_HELD_OUT_MODEL, source = key.source, item = key.id)
+        type.heldOut.asked(key, Instant.now())
+        val work = Task(WholeKind.FIT_HELD_OUT_MODEL, source = key.source)
         if (tasks.due(work)) return
-        tasks.plan(work, Instant.now(), "page", priority = TaskPriority.ASKED) {
-            val asked = askedAt.remove(key) ?: 0L
-            if (System.currentTimeMillis() - asked <= ASKED_LATELY_MS && type.heldOut.explained(key) == null) {
-                val h = fitHeldOut(key)
-                type.heldOut.keepExplained(
-                    key,
-                    h?.score,
-                    h?.gradePlace,
-                    h?.let { json.writeValueAsString(it.explanation) },
-                )
-            }
+        tasks.plan(work, Instant.now(), "page", priority = TaskPriority.ASKED) { explainWaiting(type, key.source) }
+    }
+
+    /** Of the [source], every graded work a page asked for of late worked out, the one asked last first. */
+    private fun explainWaiting(type: TypeStore, source: String) {
+        while (true) {
+            val key = type.heldOut.waiting(source, Instant.now().minusMillis(ASKED_LATELY_MS)) ?: return
+            val at = Instant.now()
+            val h = fitHeldOut(key)
+            type.heldOut.keepExplained(
+                key,
+                h?.score,
+                h?.gradePlace,
+                h?.let { json.writeValueAsString(it.explanation) },
+                at,
+            )
         }
     }
 

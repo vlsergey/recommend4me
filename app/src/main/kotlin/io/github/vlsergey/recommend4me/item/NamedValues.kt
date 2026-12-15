@@ -28,19 +28,17 @@ private val log = LoggerFactory.getLogger(NamedValues::class.java)
  * The works of a name are keyed in the queue of the computations: each is a work written anew, read again by whatever
  * listens to the items written — a third of a second a work of ficbook, minutes of an author of hundreds of works,
  * which no page sent waits for (2026-11-20: 12 s a page of a fandom of 20 works, when fandoms were keyed so). The keys
- * whose names wait are kept with the work of the queue, of the source and the facet. The names left of the items
- * written before it keyed them were asked of the queue by a migration ([db.app.V12__named_values_left]).
+ * whose names wait are dated in the site's dictionary ([NamesKeying]); one work of the source keys them, every facet of
+ * authors by name.
  */
 @Component
 class NamedValues(private val stores: Stores, private val tasks: Tasks) {
 
-    // What the last run of the application left undone of it: planned again by the queue at its start, of the keys the
-    // queue kept
+    // What the last run of the application left undone of it: planned again by the queue at its start, the keys
+    // waiting dated in the site's dictionary
     init {
         tasks.resumption.resumes(KeyedKind.KEY_NAMED_VALUES) { left, reason ->
-            val source = left.work.source
-            val facet = left.work.facet
-            if (source != null && facet != null) plan(source, facet, reason)
+            left.work.source?.let { plan(it, reason) }
         }
     }
 
@@ -51,32 +49,34 @@ class NamedValues(private val stores: Stores, private val tasks: Tasks) {
         val facets = s.schema.facets.filter { it.byName != null && it.role == FacetRole.AUTHOR }
         if (facets.isEmpty()) return
         val values = s.items.facetsOf(event.ids).values
-        facets.forEach { f ->
+        val told = facets.count { f ->
             val owners = owners(s, f.key, f.byName!!, values.flatMap { it[f.key].orEmpty() }.toSet())
-            if (owners.isNotEmpty()) {
-                tasks.keys.want(work(s.id, f.key), owners.values)
-                plan(s.id, f.key, "items")
-            }
+            s.namesKeying.told(f.key, owners.values, Instant.now())
+            owners.isNotEmpty()
         }
+        if (told > 0) plan(s.id, "items")
     }
 
-    /** The work of the queue of the source's facet. */
-    private fun work(source: String, facet: String) = Task(KeyedKind.KEY_NAMED_VALUES, source = source, facet = facet)
-
     /**
-     * The names of the keys waiting of the source's facet given those keys on every item, in the queue: [PORTION] keys
-     * a run, the rest planned again after it — a name of an author of hundreds of works takes minutes.
+     * The names of the keys waiting of the source's facets of authors by name given those keys on every item, in the
+     * queue: [PORTION] keys of a facet a run, the rest planned again after it — a name of an author of hundreds of
+     * works takes minutes.
      */
-    private fun plan(source: String, facet: String, reason: String) =
-        tasks.plan(work(source, facet), Instant.now(), reason) {
-            val work = work(source, facet)
-            val wanted = tasks.keys.wanted(work)
-            val taken = wanted.take(PORTION)
-            val s = stores.source(source)
-            val prefix = s?.schema?.facets?.firstOrNull { it.key == facet }?.byName
-            if (s != null && prefix != null) keyed(s, facet, prefix, taken.toSet())
-            tasks.keys.done(work, taken)
-            if (taken.size < wanted.size) tasks.again("portion")
+    private fun plan(source: String, reason: String) =
+        tasks.plan(Task(KeyedKind.KEY_NAMED_VALUES, source = source), Instant.now(), reason) {
+            val s = stores.source(source) ?: return@plan
+            var more = false
+            s.schema.facets
+                .filter { it.byName != null && it.role == FacetRole.AUTHOR }
+                .forEach { f ->
+                    val at = Instant.now()
+                    val taken = s.namesKeying.waiting(f.key, PORTION + 1)
+                    val portion = taken.take(PORTION)
+                    keyed(s, f.key, f.byName!!, portion.toSet())
+                    s.namesKeying.keyed(f.key, portion, at)
+                    more = more || taken.size > PORTION
+                }
+            if (more) tasks.again("portion")
         }
 
     /**

@@ -7,17 +7,12 @@ and the queue of its computations with their last runs.
 |---|---|
 | `setting` | a setting by its name ("encoder.text", "source.<id>.…", "job.<id>.running"), its value as text |
 | `queued_task` | a task of the queue not done yet — planned, waiting its turn or running — from its plan to its end: what it is, its plan's number, when it is due, since when, why, its priority; what a stop or a crash left is planned again at the next start |
-| `queued_key` | what a task of the queue is to be done of — an item, a fandom its owner names, a key a row — kept till it is done: a stop leaves them to the task planned again at the next start |
 | `task_run` | the last runs of every kind of task: when each began and ended, why, whether it failed or was given up, and of a run over the works whether it left the rest to the next — what a task to come is expected to take |
 
 The diagram is made of the migrations by `SchemaDocsTest`: change it with them.
 
 ```mermaid
 erDiagram
-    queued_key {
-        VARCHAR task_key PK
-        VARCHAR item_key PK
-    }
     queued_task {
         VARCHAR task_key PK
         VARCHAR what

@@ -4,6 +4,7 @@ import io.github.vlsergey.recommend4me.database.SourceItems
 import io.github.vlsergey.recommend4me.database.model.tables.references.HELD_OUT
 import io.github.vlsergey.recommend4me.database.model.tables.references.HELD_OUT_EXPLAINED
 import io.github.vlsergey.recommend4me.item.ItemKey
+import java.time.Instant
 import org.jooq.DSLContext
 import org.jooq.impl.DSL
 
@@ -23,24 +24,53 @@ class HeldOutRepository(private val db: DSLContext) {
     fun explained(key: ItemKey): Explained? =
         db.select(HELD_OUT_EXPLAINED.SCORE, HELD_OUT_EXPLAINED.GRADE_PLACE, HELD_OUT_EXPLAINED.EXPLANATION)
             .from(HELD_OUT_EXPLAINED)
-            .where(HELD_OUT_EXPLAINED.SOURCE.eq(key.source), HELD_OUT_EXPLAINED.ITEM_ID.eq(key.id))
+            .where(
+                HELD_OUT_EXPLAINED.SOURCE.eq(key.source),
+                HELD_OUT_EXPLAINED.ITEM_ID.eq(key.id),
+                HELD_OUT_EXPLAINED.EXPLAINED_AT.isNotNull,
+            )
             .fetchOne { Explained(it.value1(), it.value2(), it.value3()) }
 
+    /** A page asked [at] what the model that had not seen the graded work says of it: it waits to be worked out. */
+    fun asked(key: ItemKey, at: Instant) {
+        db.insertInto(HELD_OUT_EXPLAINED)
+            .set(HELD_OUT_EXPLAINED.SOURCE, key.source)
+            .set(HELD_OUT_EXPLAINED.ITEM_ID, key.id)
+            .set(HELD_OUT_EXPLAINED.ASKED_AT, at)
+            .onDuplicateKeyUpdate()
+            .set(HELD_OUT_EXPLAINED.ASKED_AT, at)
+            .execute()
+    }
+
     /**
-     * Keeps what the model that had not seen the graded work says of it: its [score], none for a work with too few
-     * works for folds.
+     * Of the [source], the graded item a page asked for since [since] and not worked out after ([asked]), the one asked
+     * last; none of none.
      */
-    fun keepExplained(key: ItemKey, score: Double?, gradePlace: Double?, explanation: String?) {
+    fun waiting(source: String, since: Instant): ItemKey? =
+        db.select(HELD_OUT_EXPLAINED.ITEM_ID)
+            .from(HELD_OUT_EXPLAINED)
+            .where(HELD_OUT_EXPLAINED.SOURCE.eq(source), HELD_OUT_EXPLAINED.EXPLAINING_WAITS.ge(since))
+            .orderBy(HELD_OUT_EXPLAINED.EXPLAINING_WAITS.desc())
+            .limit(1)
+            .fetchOne { ItemKey(source, it.value1()!!) }
+
+    /**
+     * Keeps what the model that had not seen the graded work says of it, worked out of what it is made of as it was
+     * [at]: its [score], none for a work with too few works for folds.
+     */
+    fun keepExplained(key: ItemKey, score: Double?, gradePlace: Double?, explanation: String?, at: Instant) {
         db.insertInto(HELD_OUT_EXPLAINED)
             .set(HELD_OUT_EXPLAINED.SOURCE, key.source)
             .set(HELD_OUT_EXPLAINED.ITEM_ID, key.id)
             .set(HELD_OUT_EXPLAINED.SCORE, score)
             .set(HELD_OUT_EXPLAINED.GRADE_PLACE, gradePlace)
             .set(HELD_OUT_EXPLAINED.EXPLANATION, explanation)
+            .set(HELD_OUT_EXPLAINED.EXPLAINED_AT, at)
             .onDuplicateKeyUpdate()
             .set(HELD_OUT_EXPLAINED.SCORE, score)
             .set(HELD_OUT_EXPLAINED.GRADE_PLACE, gradePlace)
             .set(HELD_OUT_EXPLAINED.EXPLANATION, explanation)
+            .set(HELD_OUT_EXPLAINED.EXPLAINED_AT, at)
             .execute()
     }
 

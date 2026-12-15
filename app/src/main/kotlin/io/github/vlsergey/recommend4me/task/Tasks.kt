@@ -268,12 +268,6 @@ class Tasks(background: Background, private val records: TaskRecords) {
         }
     }
 
-    /**
-     * What each work of the queue is to be done of — the items, the fandoms its owner names — kept with it till done
-     * ([TaskKeys]): a stop leaves them to the work planned again at the next start.
-     */
-    val keys = TaskKeys(records)
-
     /** The works the last run left undone planned again, at the start, by how their owners told ([Resumption]). */
     val resumption = Resumption(records)
 

@@ -4,7 +4,7 @@ import io.github.vlsergey.recommend4me.api.model.FacetComparison as ApiFacetComp
 import io.github.vlsergey.recommend4me.api.model.MethodQuality
 import io.github.vlsergey.recommend4me.api.model.ModelQuality
 import io.github.vlsergey.recommend4me.api.model.TaskPriority
-import io.github.vlsergey.recommend4me.comparison.KeptComparisons
+import io.github.vlsergey.recommend4me.comparison.AskedComparisons
 import io.github.vlsergey.recommend4me.database.WholeReads
 import io.github.vlsergey.recommend4me.model.MeasuringState
 import io.github.vlsergey.recommend4me.plugin.Plugins
@@ -16,6 +16,7 @@ import io.github.vlsergey.recommend4me.task.Tasks
 import io.github.vlsergey.recommend4me.task.WholeKind
 import java.time.Instant
 import java.time.ZoneOffset
+import java.time.temporal.ChronoUnit
 import org.slf4j.LoggerFactory
 import org.springframework.stereotype.Component
 
@@ -41,7 +42,7 @@ class FacetComparison(val startedAt: Instant, val methods: List<MethodMeasure>) 
 /**
  * EVERY SUGGESTER FITTED ON ONE FACET FROM SCRATCH, IN THE BACKGROUND, one after another: each judged on the same works
  * held out by the same folds ([SuggestionPairs]), so their losses compare; each one's result there as soon as it is
- * fitted. The comparison of every facet last started is kept as the page shows it ([KeptComparisons]) — the facet goes
+ * fitted. The comparison of every facet last started is kept as the page shows it ([AskedComparisons]) — the facet goes
  * on with its method till the user chooses another. A comparison under way is not started again.
  */
 @Component
@@ -50,38 +51,48 @@ class FacetComparisons(
     private val plugins: Plugins,
     private val tasks: Tasks,
     private val stores: Stores,
-    private val kept: KeptComparisons,
+    private val kept: AskedComparisons,
 ) {
-    // A comparison the last run of the application left under way: begun anew by the queue at its start
+    // A comparison the last run of the application left under way: begun anew by the queue at its start, what waits
+    // dated in the comparisons' own rows
     init {
         tasks.resumption.resumes(WholeKind.COMPARE_FIELD_METHODS) { left, _ ->
-            val store = left.work.source?.let(stores::source)
-            val facet = left.work.facet
-            if (store != null && facet != null) start(store, facet)
+            left.work.source?.let(stores::source)?.let(::plan)
         }
     }
 
     fun of(store: SourceStore, facet: String): ApiFacetComparison? =
-        kept.shown(workOf(store, facet), ApiFacetComparison::class.java)
+        kept.shown(workOf(store), facet, ApiFacetComparison::class.java)
 
-    /** The comparison of the methods of the [facet] of the [store] begun, unless one is under way. */
+    /** The comparison of the methods of the [facet] of the [store] asked for, unless one is under way. */
     @Synchronized
     fun start(store: SourceStore, facet: String): ApiFacetComparison {
-        val work = workOf(store, facet)
-        if (kept.underWay(work))
+        val work = workOf(store)
+        if (kept.underWay(work, facet))
             of(store, facet)?.let {
                 return it
             }
-        val comparison = FacetComparison(Instant.now(), plugins.suggesters.map { MethodMeasure(it.id) })
-        kept.keep(work, comparison.toApi())
-        tasks.plan(work, null, "asked", priority = TaskPriority.ASKED) { reads ->
-            run(work, reads, store, facet, comparison)
-        }
+        // To the microsecond the database keeps it to: the comparison begun is told begun as it was asked
+        val asked = Instant.now().truncatedTo(ChronoUnit.MICROS)
+        val comparison = FacetComparison(asked, plugins.suggesters.map { MethodMeasure(it.id) })
+        kept.asked(work, facet, comparison.toApi(), comparison.startedAt)
+        plan(store)
         return comparison.toApi()
     }
 
-    private fun workOf(store: SourceStore, facet: String) =
-        Task(WholeKind.COMPARE_FIELD_METHODS, source = store.id, facet = facet)
+    /** The comparisons of the facets of the [store] asked for compared, the one asked longest ago first. */
+    private fun plan(store: SourceStore) {
+        val work = workOf(store)
+        tasks.plan(work, null, "asked", priority = TaskPriority.ASKED) { reads ->
+            while (true) {
+                val (facet, asked) = kept.waiting(work) ?: break
+                run(work, reads, store, facet, FacetComparison(asked, plugins.suggesters.map { MethodMeasure(it.id) }))
+                kept.compared(work, facet, asked)
+            }
+        }
+    }
+
+    private fun workOf(store: SourceStore) = Task(WholeKind.COMPARE_FIELD_METHODS, source = store.id)
 
     /**
      * Every suggester fitted on the facet's task, one after another. A boundary of the background: whatever fails — the
@@ -107,7 +118,7 @@ class FacetComparisons(
             // The suggesters of the application's start: every method measured is one of them
             comparison.methods.forEach { measure ->
                 measure(store, facet, task, plugins.suggesters.first { it.id == measure.method }, measure)
-                kept.keep(work, comparison.toApi())
+                kept.keep(work, facet, comparison.toApi())
                 progress.advance()
             }
             progress.endedIfLong()
@@ -121,7 +132,7 @@ class FacetComparisons(
                 }
         } finally {
             comparison.finishedAt = Instant.now()
-            kept.keep(work, comparison.toApi())
+            kept.keep(work, facet, comparison.toApi())
         }
     }
 

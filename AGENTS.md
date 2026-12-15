@@ -249,7 +249,9 @@ the work reads of it changed and when the work did it, and waits between the two
 order the work takes the rows in: `fandom.naming_waits`, `normalized_tag.removal_waits`, `facet_value_synonym.
 relating_waits`), never in the memory alone: a work resumed does what the rows say, not everything because what was
 asked was lost (owner, 2026-11-19: "the queue is kept in the database: nothing is to be run at a start just because it
-is a start"). The few kinds still keyed (`queued_key`, `Tasks.keys`) are being converted. **What
+is a start"). A removal is journaled in the rows too (`removed_item`: when it was begun and when its item went, when
+its documents were taken out of each index; owner, 2026-12-15: "removals through journals, or soft deletes followed by
+the deletion of the rows"). **What
 the databases date is not named at all:** a row changed keeps the date of its change, set by the write that changes it
 (`item.changed_at`, `normalized_work.changed_at`), and a work over it reads what changed since its own last run, whose
 date it keeps with what it wrote (the index of the list, `ListIndexing`; owner, 2026-11-21: "why name them and keep

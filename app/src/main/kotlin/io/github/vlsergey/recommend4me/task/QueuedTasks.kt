@@ -3,8 +3,6 @@ package io.github.vlsergey.recommend4me.task
 import io.github.vlsergey.recommend4me.api.model.TaskKind
 import io.github.vlsergey.recommend4me.api.model.TaskPriority
 import io.github.vlsergey.recommend4me.database.AppDatabase
-import io.github.vlsergey.recommend4me.database.WholeKeys
-import io.github.vlsergey.recommend4me.database.app.tables.references.QUEUED_KEY
 import io.github.vlsergey.recommend4me.database.app.tables.references.QUEUED_TASK
 import io.github.vlsergey.recommend4me.database.oneOf
 import io.github.vlsergey.recommend4me.settings.Settings
@@ -82,40 +80,6 @@ class QueuedTasks(app: AppDatabase) : TaskRecords, TaskRuns by TaskRunRepository
         }
     }
 
-    override fun want(work: Task<*>, keys: Collection<String>) {
-        if (keys.isEmpty()) return
-        val taskKey = key(work)
-        keys.distinct().chunked(BATCH).forEach { chunk ->
-            db.batch(
-                    chunk.map { k ->
-                        db.mergeInto(QUEUED_KEY)
-                            .using(db.selectOne())
-                            .on(QUEUED_KEY.TASK_KEY.eq(taskKey), QUEUED_KEY.ITEM_KEY.eq(k))
-                            .whenNotMatchedThenInsert(QUEUED_KEY.TASK_KEY, QUEUED_KEY.ITEM_KEY)
-                            .values(taskKey, k)
-                    }
-                )
-                .execute()
-        }
-    }
-
-    override fun wanted(work: Task<*>): List<String> =
-        db.select(QUEUED_KEY.ITEM_KEY)
-            .from(QUEUED_KEY)
-            .where(QUEUED_KEY.TASK_KEY.eq(key(work)))
-            .fetch(QUEUED_KEY.ITEM_KEY)
-            .filterNotNull()
-
-    override fun done(work: Task<*>, keys: Collection<String>) {
-        val taskKey = key(work)
-        keys.distinct().chunked(BATCH).forEach { chunk ->
-            // By the key asked whole: of the task and a list of items, H2 walks every key of the task
-            db.deleteFrom(QUEUED_KEY)
-                .where(WholeKeys.of(QUEUED_KEY.TASK_KEY, QUEUED_KEY.ITEM_KEY, taskKey, chunk))
-                .execute()
-        }
-    }
-
     override var paused: Boolean
         get() = settings.get(PAUSED) == true.toString()
         set(value) = settings.set(PAUSED, value.takeIf { it }?.toString())
@@ -133,12 +97,6 @@ class QueuedTasks(app: AppDatabase) : TaskRecords, TaskRuns by TaskRunRepository
             log.warn("works the last run left that nobody does again: {}", rest.map { it?.replace('\t', '/') })
             db.deleteFrom(QUEUED_TASK).where(QUEUED_TASK.PLAN_NO.lt(firstPlan)).execute()
         }
-        // The keys of no work in the queue: of a work nobody does again, or of one that failed and is not planned
-        val orphans =
-            db.deleteFrom(QUEUED_KEY)
-                .whereNotExists(db.selectOne().from(QUEUED_TASK).where(QUEUED_TASK.TASK_KEY.eq(QUEUED_KEY.TASK_KEY)))
-                .execute()
-        if (orphans > 0) log.info("{} keys of works no longer in the queue dropped", orphans)
     }
 
     companion object {

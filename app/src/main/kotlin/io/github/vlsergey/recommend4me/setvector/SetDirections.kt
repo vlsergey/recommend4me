@@ -68,7 +68,7 @@ class SetDirections(private val members: SetMembers, private val tasks: Tasks) {
     ): StoredEmbedding {
         val embedding =
             tasks.run(
-                Task(WholeKind.FIT_SET_DIRECTIONS, type = type.id, facet = kind.key),
+                Task(WholeKind.FIT_SET_DIRECTIONS, type = type.id),
                 mapOf("catalogueGrew" to 1),
             ) {
                 SetEmbedding.fit(sample, minOf(SetEmbedding.DIRECTIONS, sample.size - 1))

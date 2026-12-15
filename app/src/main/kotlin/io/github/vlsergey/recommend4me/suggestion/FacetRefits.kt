@@ -15,7 +15,6 @@ import io.github.vlsergey.recommend4me.source.SiteStoreOpenEvent
 import io.github.vlsergey.recommend4me.source.SourceStore
 import io.github.vlsergey.recommend4me.source.Stores
 import io.github.vlsergey.recommend4me.task.Task
-import io.github.vlsergey.recommend4me.task.TaskKeys
 import io.github.vlsergey.recommend4me.task.Tasks
 import io.github.vlsergey.recommend4me.task.WholeKind
 import java.nio.file.Path
@@ -72,8 +71,8 @@ internal class FacetRefits(
         val store = stores.source(source) ?: return
         if (chain.facetsOf(store).isEmpty()) return
         val work = refreshing(store.type)
-        // The source kept waiting in the queue: of every source of the type one work, of the sources changed
-        tasks.keys.want(work, listOf(store.id))
+        // The source dated waiting beside its models: of every source of the type one work, of the sources changed
+        stores.typeOf(store.id).autoChanges.changed(ModelAutoChanges.fields(store.id), Instant.now())
         val due = if (tasks.planned.any { it.work == work }) null else Instant.now().plusSeconds(DELAY_SECONDS)
         planRefresh(store.type, due, reason)
     }
@@ -102,20 +101,20 @@ internal class FacetRefits(
     }
 
     /**
-     * The refresh of the facets of every source of the [type] the queue keeps waiting ([TaskKeys.wanted]), planned for
-     * [due] for the [reason] — ONE WORK OF THE TYPE, the models of every field of its works (owner, 2026-11-19: not a
-     * work a source), whole in the queue of the computations, the works read with it, a portion at a time.
+     * The refresh of the facets of every source of the [type] whose models wait ([ModelAutoChanges.waiting]: what they
+     * learn of changed after they were fitted), planned for [due] for the [reason] — ONE WORK OF THE TYPE, the models
+     * of every field of its works (owner, 2026-11-19: not a work a source), whole in the queue of the computations, the
+     * works read with it, a portion at a time.
      */
     private fun planRefresh(type: String, due: Instant?, reason: String) =
         tasks.plan(refreshing(type), due, reason) { reads ->
-            val work = refreshing(type)
-            val taken = tasks.keys.wanted(work)
-            val of = stores.type(type)
-            val sources = of?.sources.orEmpty().filter { it.id in taken }
+            val of = stores.type(type) ?: return@plan
+            val waiting = of.autoChanges.waiting(of.sources.map { ModelAutoChanges.fields(it.id) })
+            val sources = of.sources.filter { ModelAutoChanges.fields(it.id) in waiting }
+            if (sources.isEmpty()) return@plan
             // The type's dictionaries read once for every source of it
-            val once = of?.let { TypePassRead.of(reads, it, vocabularies) }
-            sources.forEachIndexed { i, s -> refreshed(reads, s, once!!, i, sources.size) }
-            tasks.keys.done(work, taken)
+            val once = TypePassRead.of(reads, of, vocabularies)
+            sources.forEachIndexed { i, s -> refreshed(reads, s, once, i, sources.size) }
         }
 
     // What the last run of the application left undone of it: planned again by the queue at its start
@@ -123,6 +122,10 @@ internal class FacetRefits(
         // Of a work a source of before, that source
         tasks.resumption.resumes(WholeKind.FIT_FIELD_MODELS) { left, reason ->
             left.work.source?.let { changed(it, reason) } ?: left.work.type?.let { planRefresh(it, null, reason) }
+        }
+        // Of the facets asked to be fitted anew, those still waiting by their dates
+        tasks.resumption.resumes(WholeKind.SEARCH_FIELD_MODEL_ANEW) { left, _ ->
+            left.work.source?.let(stores::source)?.let(::planAnew)
         }
     }
 
@@ -200,6 +203,7 @@ internal class FacetRefits(
             store.suggestions.suggesters().mapNotNull { it.fit?.items }.maxOrNull(),
         )
         changes.letGo(ModelAutoChanges.fields(store.id), counted)
+        changes.fitted(ModelAutoChanges.fields(store.id), inputsAt)
         // The values the models give every work filled anew only of a model other than it was
         if (changed) events.publishEvent(FieldModelFitEvent(store.id))
     }
@@ -212,20 +216,42 @@ internal class FacetRefits(
      */
     fun searchAnew(store: SourceStore, facetKey: String): Boolean {
         val facets = chain.facetsOf(store)
-        val k = facets.indexOfFirst { it.key == facetKey }
-        val encoder = plugins.textEncoder()
-        if (k < 0 || plugins.suggester(store.id, facetKey) == null || encoder == null) return false
+        val known =
+            facets.any { it.key == facetKey } &&
+                plugins.suggester(store.id, facetKey) != null &&
+                plugins.textEncoder() != null
+        if (known) {
+            if (store.facetDates.askedAnew(facetKey, Instant.now())) planAnew(store)
+            // A facet of no model kept: fitted at all by the refresh of the source, from scratch, of nothing to walk
+            // on from
+            else changed(store.id, "asked")
+        }
+        return known
+    }
+
+    /**
+     * The facets of the [store] the user asked to be fitted anew ([FacetInputDates.askedAnew]) fitted so, the one asked
+     * longest ago first.
+     */
+    private fun planAnew(store: SourceStore) {
         tasks.plan(
-            fittingAnew(store, facetKey),
+            fittingAnew(store),
             null,
             "asked",
             priority = TaskPriority.ASKED,
             // The facets after it in the chain read its values: every one of them fitted again, the values filled after
             after = { _: Unit -> changed(store.id, "chances") },
         ) { reads ->
-            fittedAnew(reads, store, facets, k, encoder)
+            while (true) {
+                val facet = store.facetDates.anewWaiting() ?: break
+                val at = Instant.now()
+                val facets = chain.facetsOf(store)
+                val k = facets.indexOfFirst { it.key == facet }
+                val encoder = plugins.textEncoder()
+                if (k >= 0 && encoder != null) fittedAnew(reads, store, facets, k, encoder)
+                store.facetDates.fittedAnew(facet, at)
+            }
         }
-        return true
     }
 
     /** The [k]-th of the [facets] fitted anew ([searchAnew]). */
@@ -249,7 +275,7 @@ internal class FacetRefits(
     }
 
     /** Whether the facet's suggester is to be fitted anew, or being fitted anew ([searchAnew]). */
-    fun searching(store: SourceStore, facetKey: String): Boolean = tasks.due(fittingAnew(store, facetKey))
+    fun searching(store: SourceStore, facetKey: String): Boolean = store.facetDates.anewWaits(facetKey)
 
     companion object {
         /** The setting of a source's facets the last start kept, by the source: "s:<suggested>,i:<inferred>,…". */
@@ -263,8 +289,7 @@ internal class FacetRefits(
         /** The refresh of the facets of the type's sources, as the queue of the works tells it planned and running. */
         private fun refreshing(type: String) = Task(WholeKind.FIT_FIELD_MODELS, type = type)
 
-        /** The fitting anew of a facet of the source ([searchAnew]), as the queue of the works tells it. */
-        private fun fittingAnew(store: SourceStore, facetKey: String) =
-            Task(WholeKind.SEARCH_FIELD_MODEL_ANEW, source = store.id, facet = facetKey)
+        /** The fitting anew of the facets of the source ([searchAnew]), as the queue of the works tells it. */
+        private fun fittingAnew(store: SourceStore) = Task(WholeKind.SEARCH_FIELD_MODEL_ANEW, source = store.id)
     }
 }

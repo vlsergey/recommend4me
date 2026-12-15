@@ -16,7 +16,6 @@ import io.github.vlsergey.recommend4me.source.Stores
 import io.github.vlsergey.recommend4me.task.KeyedKind
 import io.github.vlsergey.recommend4me.task.QueuedTasks
 import io.github.vlsergey.recommend4me.task.Task
-import io.github.vlsergey.recommend4me.task.Tasks
 import io.github.vlsergey.recommend4me.task.TasksController
 import java.time.Instant
 import kotlin.test.assertEquals
@@ -27,7 +26,6 @@ import kotlin.test.assertTrue
 class RemovalSteps(
     private val stores: Stores,
     private val items: ItemsController,
-    private val queue: Tasks,
     private val records: QueuedTasks,
     private val tasks: TasksController,
     private val pages: PagesController,
@@ -40,7 +38,7 @@ class RemovalSteps(
             stores.source(source)?.items?.idOf(siteId) ?: error("$source has no work $siteId")
         }
 
-    private fun removing(source: String) = Task(KeyedKind.REMOVE_SITE_ITEMS, type = stores.typeOf(source).id)
+    private fun removing(source: String) = Task(KeyedKind.REMOVE_SITE_ITEMS, source = source)
 
     @When("the user removes the work {string} of {string}")
     fun removes(siteId: String, source: String) =
@@ -55,7 +53,7 @@ class RemovalSteps(
     }
 
     /**
-     * An outer cause: the removal begun as the request begins it — the work kept in the queue — and the application
+     * An outer cause: the removal begun as the request begins it — journaled in the site's file — and the application
      * stopped then, "before anything of it went", or "once its item went", the site's item gone, the rest of the work's
      * rows left. As a stop leaves them, so written here.
      */
@@ -64,7 +62,7 @@ class RemovalSteps(
         val now = Instant.now()
         // Of a run before this one: of a number of plan below this run's first
         records.planned(removing(source), 0, now, now, mapOf("removal" to 1), TaskPriority.USER)
-        queue.keys.want(removing(source), listOf("$source\t${idOf(source, siteId)}"))
+        stores.source(source)!!.removedItems.begun(idOf(source, siteId), now)
         when (how) {
             "before anything of it went" -> Unit
             "once its item went" -> stores.source(source)!!.items.remove(idOf(source, siteId))
@@ -84,7 +82,7 @@ class RemovalSteps(
         val listed = items.page(store.type, ItemQuery(sources = listOf(source), limit = WHOLE_SITE)).items
         assertTrue(listed.none { it.source == source && it.item == id }, "the work on the list of $source")
         assertNull(pages.getPage(store.source.itemUrl(siteId)).body!!.item, "the site's page of the work")
-        val removal = tasks.getTask(TaskKind.REMOVE_SITE_ITEMS, store.type, null, null, null).body
+        val removal = tasks.getTask(TaskKind.REMOVE_SITE_ITEMS, store.type, source, null, null).body
         assertTrue(removal == null || removal.state == QueuedTask.State.FINISHED, "the removal ${removal?.state}")
     }
 

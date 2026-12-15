@@ -57,13 +57,14 @@ class TaskSteps(
     }
 
     /**
-     * The graph of the kinds on the page of the background works tells the [kind] done for the content [type], with how
-     * long its last run of it worked: when it began and when it ended, the end not before the beginning.
+     * The graph of the kinds on the page of the background works tells the [kind] done for the [site] of the content
+     * [type], with how long its last run of it worked: when it began and when it ended, the end not before the
+     * beginning.
      */
-    @Then("the graph of the background works tells {string} of {string} done, with how long it worked")
-    fun graphTellsDone(kind: String, type: String) {
+    @Then("the graph of the background works tells {string} of {string} of {string} done, with how long it worked")
+    fun graphTellsDone(kind: String, type: String, site: String) {
         val what = TaskKind.forValue(kind)
-        val last = tasks.listTasks().body!!.lastRuns.filter { it.what == what && it.type == type }
+        val last = tasks.listTasks().body!!.lastRuns.filter { it.what == what && it.type == type && it.source == site }
         assertEquals(1, last.size, "$last")
         val run = last.single()
         assertEquals(QueuedTask.State.FINISHED, run.state, "$run")

@@ -29,6 +29,8 @@ import io.github.vlsergey.recommend4me.item.FacetRelationsTold
 import io.github.vlsergey.recommend4me.item.FacetValueWrites
 import io.github.vlsergey.recommend4me.item.ItemChanges
 import io.github.vlsergey.recommend4me.item.ItemRepository
+import io.github.vlsergey.recommend4me.item.NamesKeying
+import io.github.vlsergey.recommend4me.item.RemovedItems
 import io.github.vlsergey.recommend4me.item.SingleFacets
 import io.github.vlsergey.recommend4me.item.SiteItemWriteEvent
 import io.github.vlsergey.recommend4me.item.SiteTexts
@@ -166,6 +168,12 @@ class SourceStore(
 
     /** What the site said of its values between them, waiting to relate them. */
     val relationsTold = FacetRelationsTold(dbs.source.dsl)
+
+    /** The site's keys whose names works still have by the name alone, waiting to be keyed. */
+    val namesKeying = NamesKeying(dbs.source.dsl)
+
+    /** The journal of the works removed from the library. */
+    val removedItems = RemovedItems(dbs.source.dsl)
 
     /** The normalized works: the items of every site bound to them. */
     val works = WorkRepository(databases.dictionaries.dsl)

@@ -7,7 +7,8 @@
 | `item` | a work of the site, kept by a number of the application's own (`internal_id`: the key H2 keeps the rows by, a row read by it one tree of the file) beside the site's id (`site_id`, unique: a site that changes its works' ids changes it alone — every other table binds a work by its number, `item_id`): its address, title, version and dates; the texts the site gives it, a column each the source's own migrations make (`site_text_<key>`, `SiteTexts.columnOf`: the description, the notes…), read with its row; the value of every facet the site gives a work one of at most, a column each the source's own migrations make (`facet_<key>`, `SingleFacets.columnOf`: ficbook's direction, age rating and status — an `ENUM` of the site's closed list of values; a site's rating in its own word, AO3's "Mature", Molwe's "16+"; a flag of the site a `BOOLEAN`, author.today's "18+" and whether a work is paid for — TRUE, FALSE, or NULL of the site's silence), not a row of `item_facet`; a facet a plugin tells of what the site says — the age ratings of a site's own word of them (`FacetDef.told`), the age rating the site states alone (`FacetDef.givenByOriginal`) — kept nowhere, read with the work's values (`ToldFacets`); the words and the characters of its kept texts, every part's summed as its parts are written (`text_words`, `text_chars`), and its characters by their classes — letters of one, two, three or more bytes in UTF-8, punctuation of one or more, spaces, breaks, the rest (`text_letters_1` … `text_other`) — what a site's count of characters is told of; when what the index of the list holds of it last changed (`changed_at`), and when its document was last written (`listed_at`; none: never written, or asked to be written anew of what its work or a dictionary changed), `listing_waits` since when it waits to be written, by which the writing takes the items; when every outer kind of its data last changed — its title and its texts as the site gives them and the user corrected them (`text_fields_at`, since V68: what the vectors of its texts are encoded by), the rest of what the site says of it (`data_at`), its chapters' texts (`chapters_at`), its reviews (`reviews_at`), its pictures analysed (`pictures_at`) —: what the stages of the tasks over the works take it by, each by the kinds it reads |
 | `item_version` | every version of a work seen |
 | `item_facet` | a work's value of a facet (tags, author, fandom…) by its stable key, in the site's order, with its name as the work's page wrote it; of a facet the site gives one value of at most, none: its column of `item` holds it |
-| `facet_value` | the name of a value the site names by key (a tag's id), and the key of the name (`name_key`, `NameKey`) it is found by when a site's tag or fandom is bound by its name; when the name was last written (`changed_at`, since V71; none of a name written before) and when it was last encoded (`name_encoded_at`), waiting since a change after it (`name_encoding_waits`, those of no date as of the first of all): the order the vectors of the names of the site's fandoms are made in |
+| `facet_value` | the name of a value the site names by key (a tag's id), and the key of the name (`name_key`, `NameKey`) it is found by when a site's tag or fandom is bound by its name; when the name was last written (`changed_at`, since V71; none of a name written before) and when it was last encoded (`name_encoded_at`), waiting since a change after it (`name_encoding_waits`, those of no date as of the first of all): the order the vectors of the names of the site's fandoms are made in; of an author's own key whose name works still have by the name alone, when an item written told it (`name_told_at`) and when the works of the name were keyed (`name_keyed_at`), waiting between the two (`name_keying_waits`) |
+| `removed_item` | the journal of the works removed from the library: when the removal of an item was begun (`removed_at`) and when its item went (`gone_at`) — a removal a stop cut short waits between the two (`removing_waits`) to be finished —, when its document was taken out of the index of the list (`unlisted_at`) and out of the index of the search (`unsearched_at`), each waiting since the item went (`unlisting_waits`, `unsearching_waits`); the row goes once both are |
 | `facet_value_description` | what the site says a value means (a tag's own page, what a fandom is of); when it was last written (`changed_at`, since V71) and encoded (`encoded_at`), waiting since a change after it (`encoding_waits`), as of the names |
 | `facet_value_synonym` | another name the site gives a value (a tag's synonym): a value of its own, bound to the tag the value is bound to; when the site told it anew (`told_at`) and when the tags were related by it (`related_at`), waiting between the two (`relating_waits`, the order `relateTagsBySites` takes them in) |
 | `facet_value_parent` | a value the site puts another under (AO3's metatags and subtags): the tag or the universe of the one put under that of the other; when the site told it anew — or a tag of the two was bound anew — (`told_at`) and when the tags were related by it (`related_at`), waiting between the two (`relating_waits`) |
@@ -44,6 +45,9 @@ erDiagram
         TIMESTAMPTZ changed_at "null"
         TIMESTAMPTZ name_encoded_at "null"
         TIMESTAMPTZ name_encoding_waits "null"
+        TIMESTAMPTZ name_told_at "null"
+        TIMESTAMPTZ name_keyed_at "null"
+        TIMESTAMPTZ name_keying_waits "null"
     }
     facet_value_description {
         VARCHAR facet PK
@@ -161,6 +165,16 @@ erDiagram
         VARCHAR error "null"
         INTEGER failures
         TIMESTAMPTZ retry_at "null"
+    }
+    removed_item {
+        BIGINT item_id PK
+        TIMESTAMPTZ removed_at
+        TIMESTAMPTZ gone_at "null"
+        TIMESTAMPTZ unlisted_at "null"
+        TIMESTAMPTZ unsearched_at "null"
+        TIMESTAMPTZ removing_waits "null"
+        TIMESTAMPTZ unlisting_waits "null"
+        TIMESTAMPTZ unsearching_waits "null"
     }
     series {
         VARCHAR series_key PK

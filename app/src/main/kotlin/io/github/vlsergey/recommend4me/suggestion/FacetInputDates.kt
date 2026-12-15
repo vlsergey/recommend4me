@@ -39,6 +39,42 @@ class FacetInputDates(private val db: DSLContext, private val source: String) {
             .execute()
     }
 
+    /**
+     * The user asked [at] for the [facet]'s model to be fitted anew ([FacetRefits.searchAnew]): it waits till it is
+     * ([fittedAnew]); false of a facet of no model kept.
+     */
+    fun askedAnew(facet: String, at: Instant): Boolean =
+        db.update(FACET_SUGGESTER)
+            .set(FACET_SUGGESTER.ANEW_ASKED_AT, at)
+            .where(FACET_SUGGESTER.SOURCE.eq(source), FACET_SUGGESTER.FACET.eq(facet))
+            .execute() > 0
+
+    /** The facet whose model waits longest to be fitted anew ([askedAnew]); none of none. */
+    fun anewWaiting(): String? =
+        db.select(FACET_SUGGESTER.FACET)
+            .from(FACET_SUGGESTER)
+            .where(FACET_SUGGESTER.SOURCE.eq(source), FACET_SUGGESTER.ANEW_WAITS.isNotNull)
+            .orderBy(FACET_SUGGESTER.ANEW_WAITS.asc())
+            .limit(1)
+            .fetchOne(FACET_SUGGESTER.FACET)
+
+    /** Whether the [facet]'s model waits to be fitted anew ([askedAnew]) or is being fitted anew. */
+    fun anewWaits(facet: String): Boolean =
+        db.fetchExists(
+            FACET_SUGGESTER,
+            FACET_SUGGESTER.SOURCE.eq(source),
+            FACET_SUGGESTER.FACET.eq(facet),
+            FACET_SUGGESTER.ANEW_WAITS.isNotNull,
+        )
+
+    /** The [facet]'s model fitted anew of what the user asked till [at]. */
+    fun fittedAnew(facet: String, at: Instant) {
+        db.update(FACET_SUGGESTER)
+            .set(FACET_SUGGESTER.ANEW_FITTED_AT, at)
+            .where(FACET_SUGGESTER.SOURCE.eq(source), FACET_SUGGESTER.FACET.eq(facet))
+            .execute()
+    }
+
     /** The models of the [facets] fitted again at the next pass, whatever their dates: their inputs held of none. */
     fun forget(facets: Collection<String>) {
         if (facets.isEmpty()) return

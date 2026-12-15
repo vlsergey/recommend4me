@@ -6,8 +6,9 @@ import io.github.vlsergey.recommend4me.database.WholeReads
 /**
  * HOW A KIND OF WORK OF THE QUEUE FINDS WHAT IT IS TO DO (owner, 2026-11-27: "every task that has inputs remembers the
  * date of the inputs it was run for, and the works — the next portion — are chosen by that date"; "do it at the level
- * of the framework of the tasks, to fix such behaviour"). Four take it by dates, by keys or by what lacks
- * ([KeyedKind]), three read everything ([WholeKind]).
+ * of the framework of the tasks, to fix such behaviour"; 2026-12-15: "task arguments are not allowed; only an anchor,
+ * and it must be a date"). Two take it by dates or by what lacks of the rows themselves ([KeyedKind]), three read
+ * everything ([WholeKind]).
  */
 enum class TaskInput {
     /**
@@ -15,9 +16,6 @@ enum class TaskInput {
      * ([io.github.vlsergey.recommend4me.worklist.StagePortions]).
      */
     STAGE,
-
-    /** The keys kept with it as it was planned ([Tasks.keys]), or the one item or source its task names. */
-    KEYS,
 
     /**
      * What lacks, chosen in the database by a condition of the rows themselves — the tags of no vector, the universes
@@ -60,14 +58,12 @@ sealed class QueueKind(val what: TaskKind, private val input: TaskInput) {
     }
 }
 
-/** A KIND OF WORK TAKING WHAT IT IS TO DO BY DATES OR BY KEYS: it reads no table whole, nothing given to it can. */
+/** A KIND OF WORK TAKING WHAT IT IS TO DO BY DATES: it reads no table whole, nothing given to it can. */
 class KeyedKind private constructor(what: TaskKind, input: TaskInput) : QueueKind(what, input) {
     companion object {
         private val made = ArrayList<KeyedKind>()
 
         private fun stage(what: TaskKind) = KeyedKind(what, TaskInput.STAGE).also(made::add)
-
-        private fun keys(what: TaskKind) = KeyedKind(what, TaskInput.KEYS).also(made::add)
 
         private fun missing(what: TaskKind) = KeyedKind(what, TaskInput.MISSING).also(made::add)
 
@@ -80,13 +76,13 @@ class KeyedKind private constructor(what: TaskKind, input: TaskInput) : QueueKin
         @JvmField val MAKE_WORK_MANNERS = stage(TaskKind.MAKE_WORK_MANNERS)
         @JvmField val COUNT_FANDOM_WORKS = missing(TaskKind.COUNT_FANDOM_WORKS)
         @JvmField val ANALYSE_SITE_ITEM_PICTURES = missing(TaskKind.ANALYSE_SITE_ITEM_PICTURES)
-        @JvmField val REMOVE_SITE_ITEMS = keys(TaskKind.REMOVE_SITE_ITEMS)
-        @JvmField val REMOVE_SITE_ITEM_TEXTS = keys(TaskKind.REMOVE_SITE_ITEM_TEXTS)
+        @JvmField val REMOVE_SITE_ITEMS = missing(TaskKind.REMOVE_SITE_ITEMS)
+        @JvmField val REMOVE_SITE_ITEM_TEXTS = missing(TaskKind.REMOVE_SITE_ITEM_TEXTS)
         @JvmField val KEEP_OUT_WORKS = missing(TaskKind.KEEP_OUT_WORKS)
         @JvmField val RENAME_FANDOMS = missing(TaskKind.RENAME_FANDOMS)
         @JvmField val RELATE_TAGS_BY_SITES = missing(TaskKind.RELATE_TAGS_BY_SITES)
         @JvmField val ERASE_DIFFERENT_IN_SERIES = missing(TaskKind.ERASE_DIFFERENT_IN_SERIES)
-        @JvmField val KEY_NAMED_VALUES = keys(TaskKind.KEY_NAMED_VALUES)
+        @JvmField val KEY_NAMED_VALUES = missing(TaskKind.KEY_NAMED_VALUES)
         @JvmField val NAME_FANDOMS = missing(TaskKind.NAME_FANDOMS)
         @JvmField val ENCODE_TAG_NAMES = missing(TaskKind.ENCODE_TAG_NAMES)
         @JvmField val DROP_OTHER_ENCODER_VECTORS = missing(TaskKind.DROP_OTHER_ENCODER_VECTORS)

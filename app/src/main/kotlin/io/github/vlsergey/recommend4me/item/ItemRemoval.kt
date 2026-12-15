@@ -24,11 +24,12 @@ private val log = LoggerFactory.getLogger(ItemRemoval::class.java)
  * (predictions, chances, likeness). Nothing is kept to tell it was there: seen on the site again — removed by mistake —
  * it is made anew, as a work never seen.
  *
- * The databases are several, and no transaction spans them (#41): the work is kept in the queue as it is begun
- * ([Tasks.keys]) and done there once removed; what a stop or a failure cut short is finished by the queue
- * ([finishLeft]), at the next start of one the stop left. The rows of the other databases go first and the source's
- * item last, each removal of them done again of what is no more as of nothing: a removal cut short finds the item still
- * there and is done again whole.
+ * The databases are several, and no transaction spans them (#41): the removal is journaled in the site's file as it is
+ * begun and as the item goes ([RemovedItems]); what a stop or a failure cut short is finished by the queue
+ * ([finishLeft]), a work of the source, at the next start of one the stop left. The rows of the other databases go
+ * first and the source's item last, each removal of them done again of what is no more as of nothing: a removal cut
+ * short finds the item still there and is done again whole. The documents of the item in the index of the list and of
+ * the search are taken out by the journal too.
  *
  * What is learnt of all the works together — the model, the directions of the sets — is made again without it: the
  * change is told as any other.
@@ -46,47 +47,46 @@ class ItemRemoval(
 
     // What a stop left: finished by the queue as it starts again
     init {
-        tasks.resumption.resumes(KIND) { left, reason -> left.work.type?.let { plan(it, Instant.now(), reason) } }
+        tasks.resumption.resumes(KIND) { left, reason -> left.work.source?.let { plan(it, Instant.now(), reason) } }
     }
 
     /** False when there is no such work. */
     fun remove(key: ItemKey): Boolean {
         val store = stores.source(key.source)?.takeIf { it.items.exists(key.id) } ?: return false
         val type = stores.typeOf(key.source)
-        val kept = listOf(keyOf(key))
         underWay += key
         try {
-            tasks.keys.want(removing(type.id), kept)
+            store.removedItems.begun(key.id, Instant.now())
             // Of a removal done, nothing is left to it by then
-            plan(type.id, Instant.now().plusMillis(LATER_MS), "removal")
+            plan(key.source, Instant.now().plusMillis(LATER_MS), "removal")
             removeFrom(store, type, key)
-            tasks.keys.done(removing(type.id), kept)
         } finally {
             underWay -= key
         }
         return true
     }
 
-    private fun plan(type: String, due: Instant, reason: String) =
-        tasks.plan(removing(type), due, reason) { finishLeft(type) }
+    private fun plan(source: String, due: Instant, reason: String) =
+        tasks.plan(Task(KIND, source = source), due, reason) { finishLeft(source) }
 
     /**
-     * The removals of works of the [type] a stop or a failure cut short, finished; those under way now left to their
-     * threads.
+     * The removals of works of the [source] a stop or a failure cut short ([RemovedItems.removing]), finished; those
+     * under way now left to their threads.
      */
-    private fun finishLeft(type: String) {
-        val work = removing(type)
-        val left = tasks.keys.wanted(work).filter { itemOf(it) !in underWay }
+    private fun finishLeft(source: String) {
+        // A source whose plugin is gone: nothing of it is read any more to remove by
+        val store = stores.source(source) ?: return
+        val of = stores.typeOf(source)
+        val left = store.removedItems.removing().map { ItemKey(source, it) }.filter { it !in underWay }
         if (left.isEmpty()) return
-        left.forEach { k ->
-            val key = itemOf(k)
-            // A source whose plugin is gone: nothing of it is read any more to remove by
-            val store = stores.source(key.source) ?: return@forEach
-            val of = stores.typeOf(key.source)
-            if (store.items.exists(key.id)) removeFrom(store, of, key) else forgetElsewhere(store, of, key)
+        left.forEach { key ->
+            if (store.items.exists(key.id)) removeFrom(store, of, key)
+            else {
+                forgetElsewhere(store, of, key)
+                store.removedItems.gone(key.id, Instant.now())
+            }
         }
-        tasks.keys.done(work, left)
-        log.info("{}: {} removals of works a stop cut short finished", type, left.size)
+        log.info("{}: {} removals of works a stop cut short finished", source, left.size)
     }
 
     /** The work [key] of the [store] removed, with everything of it in every database. */
@@ -106,6 +106,7 @@ class ItemRemoval(
         // The files of its pictures, then the item: their names are in the rows that go with it
         store.files.delete(store.pictures.sync(key.id, emptyList()).orphans)
         store.items.remove(key.id)
+        store.removedItems.gone(key.id, Instant.now())
         seriesBinding.refresh(type, type.series.worksOf(series).values.flatten() + type.works.worksOf(remaining).values)
         store.authors.works.changed(authors, Instant.now())
         log.info("{}: {} removed from the library, with everything of it", key.source, key.id)
@@ -133,15 +134,6 @@ class ItemRemoval(
 
     private companion object {
         val KIND = KeyedKind.REMOVE_SITE_ITEMS
-
-        fun removing(type: String) = Task(KIND, type = type)
-
-        /** The key of a work kept in the queue: its source and its id. */
-        const val SEP = '\t'
-
-        fun keyOf(key: ItemKey) = "${key.source}$SEP${key.id}"
-
-        fun itemOf(kept: String) = ItemKey(kept.substringBefore(SEP), kept.substringAfter(SEP).toLong())
 
         /** How long the queue waits before it looks for removals cut short: one done by then is not one. */
         const val LATER_MS = 60_000L

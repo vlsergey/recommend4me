@@ -1,11 +1,5 @@
 package db.app
 
-import io.github.vlsergey.recommend4me.api.model.TaskKind
-import io.github.vlsergey.recommend4me.database.AppDatabase
-import io.github.vlsergey.recommend4me.folder.DataFolder
-import io.github.vlsergey.recommend4me.task.KeyedKind
-import io.github.vlsergey.recommend4me.task.QueuedTasks
-import io.github.vlsergey.recommend4me.task.Task
 import java.nio.file.Path
 import java.sql.Connection
 import java.sql.DriverManager
@@ -44,15 +38,40 @@ class NamedValuesLeftTest {
                 }
         }
 
-    /** The application's database of the test's folder, given to [block] and closed after it. */
-    private fun withApp(block: (AppDatabase) -> Unit) {
-        val app = AppDatabase(DataFolder(folder.resolve("app").toString()))
-        try {
-            block(app)
-        } finally {
-            app.destroy()
+    /** The application's database of the time of the migration, of the queue alone, given to [block]. */
+    private fun withApp(block: (Connection) -> Unit) =
+        DriverManager.getConnection("jdbc:h2:mem:", "sa", "").use { c ->
+            c.createStatement().use { s ->
+                s.execute(
+                    "CREATE TABLE queued_task (task_key VARCHAR(2000) PRIMARY KEY, what VARCHAR(100) NOT NULL, " +
+                        "type_id VARCHAR(100), source_id VARCHAR(100), facet VARCHAR(300), item BIGINT, " +
+                        "plan_no BIGINT NOT NULL, due TIMESTAMP WITH TIME ZONE NOT NULL, " +
+                        "since TIMESTAMP WITH TIME ZONE NOT NULL, reasons VARCHAR(4000) NOT NULL, " +
+                        "priority VARCHAR(20) NOT NULL)"
+                )
+                s.execute(
+                    "CREATE TABLE queued_key (task_key VARCHAR(2000), item_key VARCHAR(1000), " +
+                        "PRIMARY KEY (task_key, item_key))"
+                )
+            }
+            block(c)
         }
-    }
+
+    /** The works of the queue as kept: of every one, its kind, source, facet and reasons. */
+    private fun queued(c: Connection): List<List<String?>> =
+        c.createStatement().use { s ->
+            s.executeQuery("SELECT what, source_id, facet, reasons FROM queued_task").use { r ->
+                buildList { while (r.next()) add((1..4).map(r::getString)) }
+            }
+        }
+
+    /** The keys kept with the works of the queue. */
+    private fun keys(c: Connection): Set<String> =
+        c.createStatement().use { s ->
+            s.executeQuery("SELECT item_key FROM queued_key").use { r ->
+                buildSet { while (r.next()) add(r.getString(1)) }
+            }
+        }
 
     private fun migrated(c: Connection, facets: List<NamedFacetFile>) =
         V12__named_values_left(facets)
@@ -84,23 +103,19 @@ class NamedValuesLeftTest {
                     "501" to "Eve",
                 ),
             )
-        withApp { app ->
-            app.dsl.connectionResult { migrated(it, listOf(NamedFacetFile("ficbook", "author", "name:", file))) }
-
-            val records = QueuedTasks(app)
-            val left = records.left(TaskKind.KEY_NAMED_VALUES).single()
-            assertEquals(Task(KeyedKind.KEY_NAMED_VALUES, source = "ficbook", facet = "author"), left.work)
-            assertEquals(mapOf("items" to 1), left.reasons)
-            assertEquals(setOf("101", "501"), records.wanted(left.work).toSet())
+        withApp { c ->
+            migrated(c, listOf(NamedFacetFile("ficbook", "author", "name:", file)))
+            assertEquals(listOf(listOf("keyNamedValues", "ficbook", "author", "items=1")), queued(c))
+            assertEquals(setOf("101", "501"), keys(c))
         }
     }
 
     @Test
     fun `a source of no file asks nothing`() {
-        withApp { app ->
+        withApp { c ->
             val none = NamedFacetFile("ficbook", "author", "name:", folder.resolve("none").resolve("source"))
-            app.dsl.connectionResult { migrated(it, listOf(none)) }
-            assertEquals(emptyList(), QueuedTasks(app).left(TaskKind.KEY_NAMED_VALUES))
+            migrated(c, listOf(none))
+            assertEquals(emptyList(), queued(c))
         }
     }
 }

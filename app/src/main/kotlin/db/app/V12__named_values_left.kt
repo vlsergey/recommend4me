@@ -1,9 +1,5 @@
 package db.app
 
-import io.github.vlsergey.recommend4me.api.model.TaskPriority
-import io.github.vlsergey.recommend4me.task.KeyedKind
-import io.github.vlsergey.recommend4me.task.QueuedTasks
-import io.github.vlsergey.recommend4me.task.Task
 import java.nio.file.Files
 import java.nio.file.Path
 import java.sql.Connection
@@ -77,15 +73,15 @@ class V12__named_values_left(private val facets: List<NamedFacetFile>) : BaseJav
 
     /** The work of the queue of the facet written as one left by the last run of the application, with its [keys]. */
     private fun queued(c: Connection, f: NamedFacetFile, keys: List<String>) {
-        val task = QueuedTasks.key(Task(KeyedKind.KEY_NAMED_VALUES, source = f.source, facet = f.facet))
+        // The key of the work as the queue kept it then: its kind, type, source, facet and item, tab-separated
+        val task = listOf(WHAT, "", f.source, f.facet, "").joinToString("\t")
         val now = Timestamp.from(Instant.now())
         c.prepareStatement(
                 "MERGE INTO queued_task (task_key, what, source_id, facet, plan_no, due, since, reasons, priority) " +
                     "KEY (task_key) VALUES (?, ?, ?, ?, 0, ?, ?, ?, ?)"
             )
             .use { s ->
-                val what = KeyedKind.KEY_NAMED_VALUES.what.value
-                bound(s, task, what, f.source, f.facet, now, now, "$REASON=1", TaskPriority.BACKGROUND.value)
+                bound(s, task, WHAT, f.source, f.facet, now, now, "$REASON=1", PRIORITY)
                 s.executeUpdate()
             }
         val merge = "MERGE INTO queued_key (task_key, item_key) KEY (task_key, item_key) VALUES (?, ?)"
@@ -101,6 +97,12 @@ class V12__named_values_left(private val facets: List<NamedFacetFile>) : BaseJav
     private companion object {
         /** Why the work is planned, as the interface words it: of the items written. */
         const val REASON = "items"
+
+        /** The kind of the work asked, as the queue kept it then. */
+        const val WHAT = "keyNamedValues"
+
+        /** The priority of the work asked, as the queue kept it then: of the background. */
+        const val PRIORITY = "background"
 
         /** The source's file, opened by a connection of its own. */
         fun fileOf(file: Path): Connection {

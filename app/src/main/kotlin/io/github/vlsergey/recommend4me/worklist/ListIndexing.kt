@@ -127,15 +127,15 @@ class ListIndexing(
                 ids.chunked(PORTION).forEach { writeNamed(n, it.toSet(), index, clusters, neutral, changed, made) }
             }
         }
-        // The documents of the items removed, kept in the queue by their keys as they went
-        val removed = tasks.keys.wanted(work(type.id, sourceId))
-        val gone = removed.map { ItemKey.parse(it) }
+        // The documents of the items removed, journaled as they went ([RemovedItems])
+        val removed = s.removedItems.unlisting(PORTION)
+        val gone = removed.map { ItemKey(sourceId, it) }
         if (gone.isNotEmpty()) index.replace(emptyList(), gone)
         val replaced = System.currentTimeMillis()
         val due = portions.written(changed)
         index.commit()
         s.changes.listed(portion.taken, started)
-        tasks.keys.done(work(type.id, sourceId), removed)
+        s.removedItems.unlisted(removed, started)
         val committed = System.currentTimeMillis()
         if (due.isNotEmpty() || made.isNotEmpty()) events.publishEvent(WorkDocumentWriteEvent(type.id, due, made))
         log.info(
@@ -152,15 +152,11 @@ class ListIndexing(
         )
         progress.advance(portion.taken.size.toLong())
         if (!portion.more) progresses.remove(sourceId)?.endedIfLong()
-        return portion.more
+        return portion.more || removed.size == PORTION
     }
 
-    /** A site's item removed from the library: its document taken out of the list, by its key kept in the queue. */
-    @EventListener
-    fun removed(event: SiteItemRemoveEvent) {
-        tasks.keys.want(work(event.type, event.source), listOf(ItemKey(event.source, event.itemId).toString()))
-        plan(event.source, "removal")
-    }
+    /** A site's item removed from the library: its document taken out of the list, as the removal journaled it. */
+    @EventListener fun removed(event: SiteItemRemoveEvent) = plan(event.source, "removal")
 
     /**
      * The documents of the items [ids] of the source [s] made anew where they are not alike as written ([sameAs]), with

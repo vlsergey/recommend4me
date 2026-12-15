@@ -403,8 +403,8 @@ flowchart LR
 | `capturePage` | SiteFandomParentChangeEvent, SiteFandomSynonymChangeEvent, SiteItemChapterChangeEvent, SiteItemPictureListEvent, SiteItemRemoveEvent, SiteItemWriteEvent, SiteSeriesPageChangeEvent, SiteTagParentChangeEvent, SiteTagSynonymChangeEvent, TagChangeEvent, WorkGroupChangeEvent, WorkSeriesChangeEvent | removeSiteItems |
 | `chooseAuthorPairMethod` | — | searchAuthorDuplicates |
 | `chooseCharacterOriginal` | CharacterRelationChangeEvent, UniverseChangeEvent, WorkChangeEvent | — |
-| `chooseFacetCast` | — | searchFieldModelAnew |
-| `chooseFacetMethod` | — | searchFieldModelAnew |
+| `chooseFacetCast` | — | fitFieldModels, searchFieldModelAnew |
+| `chooseFacetMethod` | — | fitFieldModels, searchFieldModelAnew |
 | `chooseInterestScorer` | — | fitGradeModels |
 | `choosePairMethod` | — | fitDuplicateModel, searchDuplicates |
 | `chooseSameCharacter` | CharacterRelationChangeEvent, UniverseChangeEvent, WorkChangeEvent | — |
@@ -458,7 +458,7 @@ flowchart LR
 | `resetUniverseEntry` | CharacterRelationChangeEvent, UniverseChangeEvent, WorkChangeEvent | — |
 | `searchAuthorDuplicates` | — | searchAuthorDuplicates |
 | `searchDuplicates` | — | searchDuplicates |
-| `searchFacetModel` | — | searchFieldModelAnew |
+| `searchFacetModel` | — | fitFieldModels, searchFieldModelAnew |
 | `splitCharacter` | CharacterRelationChangeEvent, WorkChangeEvent | — |
 | `startAuthorPairComparison` | — | compareAuthorPairMethods |
 | `startFacetComparison` | — | compareFieldMethods |
