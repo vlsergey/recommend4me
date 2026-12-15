@@ -1,19 +1,19 @@
-import { CheckIcon, ClockIcon, Loader2Icon, WorkflowIcon, XIcon } from "lucide-react";
+import { CheckIcon, ClockIcon, Loader2Icon, RotateCcwIcon, WorkflowIcon, XIcon } from "lucide-react";
 import type { TFunction } from "i18next";
 import type { CSSProperties } from "react";
 import { useTranslation } from "react-i18next";
-import type { Queue, QueuedTask } from "@/api/client";
+import type { Queue, TaskRow } from "@/api/client";
 import { RefreshableSection } from "@/components/Refreshable";
 import { typeIcon, typeTitle } from "@/contenttype/types";
-import { formatTime, formatTimeShort } from "@/i18n/format";
+import { formatTime, formatTimeShort, number } from "@/i18n/format";
 import { sourceShort, sourceTitle } from "@/i18n/label";
 import { cn } from "@/lib/utils";
-import { type KindRun, linesOf, type RunLine, runsOf } from "./kindRuns";
+import { currentAsOf, expectedOf, linesOf, type RunLine, rowsByKind, stateOf } from "./kindRuns";
 import { span, TASKS_READING } from "./TaskQueue";
 import graph from "./task-graph.json";
 import { type Cell, layOut } from "./taskGraphLayout";
 
-type Kind = QueuedTask["what"];
+type Kind = TaskRow["what"];
 type Translate = TFunction<"task">;
 
 /**
@@ -71,8 +71,8 @@ export function TaskGraph() {
 /** The boxes of the kinds as the queue read tells them, and the arrows between them; the kinds of no arrow apart. */
 function KindsGraph({ queue }: { queue?: Queue }) {
   const { t } = useTranslation("task");
-  const runs = runsOf(queue?.works ?? [], queue?.lastRuns ?? []);
-  const lines = new Map(graph.kinds.map((k) => [k, linesOf(runs.get(k) ?? [], (r) => told(r, t))]));
+  const rows = rowsByKind(queue?.rows ?? []);
+  const lines = new Map(graph.kinds.map((k) => [k, linesOf(rows.get(k) ?? [], (r) => told(r, t))]));
   const heights = rowHeights(lines);
   const tops = heights.map((_, i) => heights.slice(0, i).reduce((s, h) => s + h, 0));
   const total = heights.reduce((s, h) => s + h, 0);
@@ -117,8 +117,8 @@ function KindsGraph({ queue }: { queue?: Queue }) {
 /** The characters a run's line takes: the site's short name, the state's words, the time of being current, the marks. */
 function lineChars(line: RunLine, t: Translate): number {
   const site = line.source ? sourceShort(line.source).length : 0;
-  const current = line.run.currentAsOf ? formatTimeShort(line.run.currentAsOf).length : 0;
-  return site + textOf(line.run, t).length + current + LINE_ROOM;
+  const current = currentAsOf(line.row);
+  return site + textOf(line.row, t).length + (current ? formatTimeShort(current).length : 0) + LINE_ROOM;
 }
 
 /** Of every row of the graph, its height: of its highest box and the room after it. */
@@ -139,7 +139,8 @@ function linesCount(lines: RunLine[]): number {
 function KindBox({ kind, lines, style }: { kind: Kind; lines: RunLine[]; style?: CSSProperties }) {
   const { t } = useTranslation("task");
   const name = t(`What.${kind}`);
-  const state = lines.some((l) => l.run.state === "RUNNING") ? "RUNNING" : lines.some((l) => l.run.state === "WAITING") ? "WAITING" : "DONE";
+  const states = lines.map((l) => stateOf(l.row));
+  const state = states.includes("RUNNING") ? "RUNNING" : states.includes("WAITING") ? "WAITING" : "DONE";
   // Every kind it may start, the arrows a longer way gives too among them
   const leads = (graph.leadsTo as Record<string, string[]>)[kind] ?? [];
   const hint = [
@@ -171,55 +172,80 @@ function KindBox({ kind, lines, style }: { kind: Kind; lines: RunLine[]; style?:
 function RunLines({ line }: { line: RunLine }) {
   const { t } = useTranslation("task");
   const TypeIcon = line.type ? typeIcon(line.type) : undefined;
-  const { run } = line;
+  const { row } = line;
+  const outcome = row.last?.outcome;
   const look = {
     RUNNING: { icon: <Loader2Icon className="size-3 shrink-0 animate-spin" />, className: "text-yes" },
     WAITING: { icon: <ClockIcon className="size-3 shrink-0" />, className: "text-maybe" },
     DONE: {
-      icon: run.last?.failed ? <XIcon className="size-3 shrink-0 text-destructive" /> : <CheckIcon className="size-3 shrink-0" />,
+      icon:
+        outcome === "failed" ? (
+          <XIcon className="size-3 shrink-0 text-destructive" />
+        ) : outcome === "givenUp" ? (
+          <RotateCcwIcon className="size-3 shrink-0" />
+        ) : (
+          <CheckIcon className="size-3 shrink-0" />
+        ),
       className: "text-muted-foreground",
     },
-  }[run.state];
+  }[stateOf(row)];
+  const current = currentAsOf(row);
   return (
     <span className="flex items-center gap-1 whitespace-nowrap tabular-nums">
       {TypeIcon && <TypeIcon className="size-3 shrink-0 text-muted-foreground" />}
       {line.source && <span className="text-muted-foreground">{sourceShort(line.source)}</span>}
       <span className={cn("flex items-center gap-1", look.className)}>
         {look.icon}
-        {textOf(run, t)}
+        {textOf(row, t)}
       </span>
-      {run.currentAsOf && <span className="ml-auto pl-1 text-muted-foreground">{formatTimeShort(run.currentAsOf)}</span>}
+      {current && <span className="ml-auto pl-1 text-muted-foreground">{formatTimeShort(current)}</span>}
     </span>
   );
 }
 
-/** The short word of a run's state: how long it runs, that it waits, how long its last run worked. */
-function textOf(run: KindRun, t: Translate): string {
-  if (run.state === "RUNNING") return span(Date.now() - new Date(run.since ?? Date.now()).getTime(), t);
-  if (run.state === "WAITING") return t("TaskGraph.waiting");
-  return worked(run.last, t);
+/** The short word of a row's state: how long it runs, its turn or that it waits, how long its last run worked. */
+function textOf(row: TaskRow, t: Translate): string {
+  if (row.running) return span(Date.now() - new Date(row.running.since).getTime(), t);
+  if (row.planned) return row.planned.turn ? t("TaskGraph.turn", { turn: row.planned.turn }) : t("TaskGraph.waiting");
+  return worked(row, t);
 }
 
-/** All a box shows of a run, as one text: what tells the sites of a type alike or apart. */
-function told(run: KindRun, t: Translate): string {
-  return `${run.state}|${textOf(run, t)}|${formatTimeShort(run.currentAsOf)}`;
+/** All a box shows of a row, as one text: what tells the sites of a type alike or apart. */
+function told(row: TaskRow, t: Translate): string {
+  return `${stateOf(row)}|${textOf(row, t)}|${formatTimeShort(currentAsOf(row))}`;
 }
 
-/** A run of the hint: of which type and site, its state, its last run, as of when it is current. */
+/**
+ * A row of the hint: of which type and site, its state, its last run and what it made, how long its runs took and
+ * usually take, as of when it is current.
+ */
 function hintOf(line: RunLine, t: Translate): string {
-  const { run } = line;
+  const { row } = line;
   const of = [line.type && typeTitle(line.type), line.source && sourceTitle(line.source)].filter(Boolean).join(" · ");
-  const state = { RUNNING: t("TaskGraph.running", { span: textOf(run, t) }), WAITING: t("TaskGraph.waiting"), DONE: t("TaskGraph.done") }[run.state];
-  const last =
-    run.last?.ended &&
-    t(run.last.failed ? "TaskGraph.lastRunFailed" : "TaskGraph.lastRun", { span: worked(run.last, t), time: formatTime(run.last.ended) });
-  const current = run.currentAsOf && t("TaskQueue.currentAsOf", { time: formatTime(run.currentAsOf) });
-  return [of && `${of}:`, state, last, current].filter(Boolean).join(" ");
+  const state = {
+    RUNNING: t("TaskGraph.running", { span: textOf(row, t) }),
+    WAITING: textOf(row, t),
+    DONE: t("TaskGraph.done"),
+  }[stateOf(row)];
+  const last = row.last && t(`TaskGraph.lastRun.${row.last.outcome}`, { span: worked(row, t), time: formatTime(row.last.ended) });
+  const where = row.last && row.inPortions && t(row.last.wentOn ? "TaskQueue.wentOn" : "TaskQueue.toTheEnd");
+  const results = row.last?.results.map((r) => t(`Result.${r.key}`, { value: number(r.value) })).join(", ");
+  const expected = expectedOf(row);
+  const usually = expected !== undefined && t("TaskGraph.usually", { span: span(expected, t), spans: row.durations.map((d) => span(d, t)).join(", ") });
+  const current = currentAsOf(row);
+  return [
+    of && `${of}:`,
+    [state, last, where, results].filter(Boolean).join("; "),
+    usually && `(${usually})`,
+    current && t("TaskQueue.currentAsOf", { time: formatTime(current) }),
+  ]
+    .filter(Boolean)
+    .join(" ");
 }
 
-/** How long a run worked, from its beginning to its end; nothing of none. */
-function worked(run: QueuedTask | undefined, t: Translate): string {
-  return run?.ended ? span(new Date(run.ended).getTime() - new Date(run.since).getTime(), t) : "";
+/** How long a row's last run worked, from its beginning to its end; nothing of none. */
+function worked(row: TaskRow, t: Translate): string {
+  return row.last ? span(new Date(row.last.ended).getTime() - new Date(row.last.began).getTime(), t) : "";
 }
 
 /** An arrow's way: out of the right of its first box, through the empty cells between, into the left of its last. */

@@ -273,9 +273,13 @@ neighbours —, never of the queue's data, so a box stays where it stands as the
 current is seen growing in it. A box is as wide as every other: its name cut to two lines, then a line of every content
 type the kind runs for — of every site of a type where the sites differ (owner, 2026-12-15: "for different types show
 their own time … if the time differs for different sources, show that too") —, all of it on the one line: the type's
-mark, the site's short name, the state — running and how long, waiting, done and how long its last run worked — and as
-of when it is current, the time short (`formatTimeShort`). The boxes are as wide as the longest such line needs, counted
+mark, the site's short name, the state — running and how long, its place in the queue or planned, done and how long
+its last run worked, failed or given up — and as of when it is current, the time short (`formatTimeShort`). A line is a
+row of the queue (`TaskRow`: a kind and what it is of, #162), the sites of a type merged into one line where every one
+of them is told alike. The boxes are as wide as the longest such line needs, counted
 of its words in characters, the graph scrolled sideways where the page is narrower; a box is as high as its lines, its
-row as its highest box, the arrows drawn by those heights — nothing measured. The whole name, every run and every kind
-a box may start in its hint.
+row as its highest box, the arrows drawn by those heights — nothing measured. The whole name, every row — its last run, what it made, how long its last runs took
+and usually take (the mean of the last three) — and every kind a box may start in its hint. Below the graph the queue
+lists the same rows twice at most: what runs now, then what comes next — those waiting their turn in its order, then
+those planned by when they are due; what was done is told by the boxes alone (owner, 2026-12-15: no list of it).
 An arrow a longer way repeats is not drawn.
