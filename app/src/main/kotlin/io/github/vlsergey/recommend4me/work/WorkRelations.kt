@@ -1,9 +1,11 @@
 package io.github.vlsergey.recommend4me.work
 
+import io.github.vlsergey.recommend4me.correction.TypeLinkRepository.Companion.DIFFERENT
 import io.github.vlsergey.recommend4me.database.dictionaries.tables.references.NORMALIZED_WORK_RELATION
 import io.github.vlsergey.recommend4me.database.oneOf
 import java.time.Instant
 import org.jooq.DSLContext
+import org.jooq.impl.DSL
 
 /**
  * The user's word on two normalized works that stay two, in the dictionaries: different works, or related of a kind (a
@@ -41,22 +43,38 @@ class WorkRelations(private val db: DSLContext) {
     }
 
     /**
-     * The pairs of the [works] the user said are [kind] — of either of the two —, the smaller id first: by the index of
-     * the first works and of the other ones.
+     * The words "different" waiting to be checked against the series of their works — said after they were last
+     * checked, or never checked —, the one waiting longest first, [limit] at most: the pairs of works.
      */
-    fun saidOf(works: Collection<Long>, kind: String): List<Pair<Long, Long>> {
+    fun seriesCheckWaits(limit: Int): List<Pair<Long, Long>> {
         val r = NORMALIZED_WORK_RELATION
-        return works
-            .distinct()
-            .chunked(BATCH)
-            .flatMap { chunk ->
-                listOf(r.FIRST_WORK, r.OTHER_WORK).flatMap { by ->
-                    db.select(r.FIRST_WORK, r.OTHER_WORK).from(r).where(by.oneOf(chunk), r.KIND.eq(kind)).fetch {
-                        it.value1()!! to it.value2()!!
-                    }
-                }
+        return db.select(r.FIRST_WORK, r.OTHER_WORK)
+            .from(r)
+            .where(r.SERIES_CHECK_WAITS.isNotNull)
+            .orderBy(r.SERIES_CHECK_WAITS.asc())
+            .limit(limit)
+            .fetch { it.value1()!! to it.value2()!! }
+    }
+
+    /** The words on the [pairs] of works checked against their series as they were [at]. */
+    fun seriesChecked(pairs: Collection<Pair<Long, Long>>, at: Instant) {
+        val r = NORMALIZED_WORK_RELATION
+        pairs.chunked(BATCH).forEach { chunk ->
+            db.update(r)
+                .set(r.SERIES_CHECKED_AT, at)
+                .where(DSL.row(r.FIRST_WORK, r.OTHER_WORK).`in`(chunk.map { (a, b) -> DSL.row(a, b) }))
+                .execute()
+        }
+    }
+
+    /** The [works] of another series now: the words "different" on them to be checked again. */
+    fun seriesChanged(works: Collection<Long>) {
+        val r = NORMALIZED_WORK_RELATION
+        works.distinct().chunked(BATCH).forEach { chunk ->
+            listOf(r.FIRST_WORK, r.OTHER_WORK).forEach { by ->
+                db.update(r).setNull(r.SERIES_CHECKED_AT).where(by.oneOf(chunk), r.KIND.eq(DIFFERENT)).execute()
             }
-            .distinct()
+        }
     }
 
     fun wordsOf(pairs: Collection<Pair<Long, Long>>): Map<Pair<Long, Long>, String> {

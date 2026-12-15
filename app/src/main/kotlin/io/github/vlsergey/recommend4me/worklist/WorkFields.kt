@@ -3,6 +3,7 @@ package io.github.vlsergey.recommend4me.worklist
 import io.github.vlsergey.recommend4me.api.model.TaskPriority
 import io.github.vlsergey.recommend4me.cast.WorkCastNameFillEvent
 import io.github.vlsergey.recommend4me.item.EveryItemFacets
+import io.github.vlsergey.recommend4me.item.ItemKey
 import io.github.vlsergey.recommend4me.model.KeptModels
 import io.github.vlsergey.recommend4me.setvector.WorkSetVectorFillEvent
 import io.github.vlsergey.recommend4me.source.SourceStore
@@ -134,13 +135,16 @@ class WorkFields(
         val clusters = works.ofKeys(type, items.map { it.key })
         // Where the model of interest places the neutral, read once for the portion
         val neutral = kept.loadInterest(type)?.meta?.neutral()
-        val changed =
-            items.groupBy({ it.key.source }, { it.key.id }).entries.sumOf { (source, ids) ->
-                val s = type.source(source) ?: return@sumOf 0
+        val written =
+            items.groupBy({ it.key.source }, { it.key.id }).mapNotNull { (source, ids) ->
+                val s = type.source(source) ?: return@mapNotNull null
                 val known = EveryItemFacets(s.items.facetsOf(ids), s.corrections.facetsOf(ids))
                 write(s, index, taken.at, clusters, modelValues.of(s, ids, known), ids, neutral)
             }
-        portions.done(STAGE, type.id, taken, taken.keys)
+        val changed = written.sumOf { it.changed }
+        // A work whose document waits for the writing of the index stays due: done again once it is written anew
+        val waiting = written.flatMap { it.waiting }.toSet()
+        portions.done(STAGE, type.id, taken, taken.keys.filter { it !in waiting })
         index.commit()
         log.info(
             "{}: the fields of {} works computed in {} ms, {} of them other than kept",
@@ -156,7 +160,7 @@ class WorkFields(
      * made anew, with their stages and dates as written, what the models gave them dated by when the portion was taken
      * [at]: the expectation and whatever reads the fields see them — but of a document whose data the databases date
      * otherwise than it was written: the writing of the index makes it anew, telling the stages reading that data, and
-     * this stage does it again after it. How many.
+     * this stage does it again after it, the work left due. How many changed, and the works left so.
      */
     private fun write(
         s: SourceStore,
@@ -166,23 +170,24 @@ class WorkFields(
         fresh: Map<Long, Map<String, List<ValueKey>>>,
         ids: List<Long>,
         neutral: Double?,
-    ): Int {
+    ): Written {
         val kept = index.written { ListModelValues.of(it, s, ids) }
         val other = ids.filter { id -> asSets(fresh[id]) != asSets(kept[id]) }
-        if (other.isNotEmpty()) {
-            val (predicted, written) =
-                index.written { ListPredictions.of(it, s.id, other) to ListKeptRows.of(it, s.id, other) }
-            index.replace(
-                ListRows.read(s, other, clusters, fresh, predicted, neutral).mapNotNull { r ->
-                    // A document whose data changed since it was written is the writing's of the index, which tells
-                    // the stages reading that data: written here, its change was in it and told to none
-                    val kept = written[r.key.id]?.takeIf { !r.datedOtherThan(it) } ?: return@mapNotNull null
-                    r.over(kept).dated(WorkDatum.MODEL_FIELD_VALUES, at)
-                }
-            )
-        }
-        return other.size
+        if (other.isEmpty()) return Written(0, emptyList())
+        val (predicted, written) =
+            index.written { ListPredictions.of(it, s.id, other) to ListKeptRows.of(it, s.id, other) }
+        // A document whose data changed since it was written is the writing's of the index, which tells the stages
+        // reading that data: written here, its change was in it and told to none
+        val (alike, waiting) =
+            ListRows.read(s, other, clusters, fresh, predicted, neutral).partition { r ->
+                written[r.key.id]?.let { !r.datedOtherThan(it) } == true
+            }
+        index.replace(alike.map { r -> r.over(written.getValue(r.key.id)).dated(WorkDatum.MODEL_FIELD_VALUES, at) })
+        return Written(other.size, waiting.map { it.key })
     }
+
+    /** Of the works of one source, how many came out other than kept, and those whose documents wait to be written. */
+    private class Written(val changed: Int, val waiting: List<ItemKey>)
 
     companion object {
         /** The task of the queue computing the works' fields. */

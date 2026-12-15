@@ -31,9 +31,6 @@ class StageTimes internal constructor(kept: Map<String, String>) {
     /** What is kept of [what] is [text], kept with the next commit of the index. */
     fun changed(what: String, text: String) = synchronized(times) { times[what] = text }
 
-    /** The times of the [keys] forgotten, with the next commit of the index. */
-    fun forget(vararg keys: String) = synchronized(times) { times.keys.removeAll(keys.toSet()) }
-
     /** The times as the data of a commit. */
     internal fun data(): Map<String, String> = synchronized(times) { HashMap(times) }
 }

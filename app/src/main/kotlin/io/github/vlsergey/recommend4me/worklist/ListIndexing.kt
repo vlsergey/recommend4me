@@ -23,9 +23,10 @@ import org.springframework.stereotype.Component
 private val log = LoggerFactory.getLogger(ListIndexing::class.java)
 
 /**
- * The documents of works of the [type] written anew: the [stages] of what changed look again ([StagePortions.written]).
+ * The documents of works of the [type] written anew: the [stages] of what changed look again ([StagePortions.written]),
+ * and what reads the documents of the [items] made anew finds them there.
  */
-data class WorkDocumentWriteEvent(val type: String, val stages: Set<WorkStage>)
+data class WorkDocumentWriteEvent(val type: String, val stages: Set<WorkStage>, val items: List<ItemKey>)
 
 /**
  * THE INDEX OF THE LIST KEPT IN STEP WITH THE DATABASES ([ListIndex]), in the queue of the computations — a work of
@@ -117,12 +118,12 @@ class ListIndexing(
         val clusters = works.ofKeys(type, named.flatMap { (source, ids) -> ids.map { ItemKey(source, it) } })
         val gathered = System.currentTimeMillis()
         val changed = HashSet<WorkDatum>()
-        var written = 0
+        val made = ArrayList<ItemKey>()
         // Where the model of interest places the neutral, read once for the portion
         val neutral = kept.loadInterest(type)?.meta?.neutral()
         named.forEach { (namedSource, ids) ->
             type.source(namedSource)?.let { n ->
-                ids.chunked(PORTION).forEach { written += writeNamed(n, it.toSet(), index, clusters, neutral, changed) }
+                ids.chunked(PORTION).forEach { writeNamed(n, it.toSet(), index, clusters, neutral, changed, made) }
             }
         }
         // The documents of the items removed, kept in the queue by their keys as they went
@@ -135,13 +136,13 @@ class ListIndexing(
         s.changes.listed(portion.taken, started)
         tasks.keys.done(work(type.id, sourceId), removed)
         val committed = System.currentTimeMillis()
-        if (due.isNotEmpty()) events.publishEvent(WorkDocumentWriteEvent(type.id, due))
+        if (due.isNotEmpty() || made.isNotEmpty()) events.publishEvent(WorkDocumentWriteEvent(type.id, due, made))
         log.info(
             "{}: the index of the list written in {} ms: {} items made anew, {} gone{} — read {}, read and replaced " +
                 "{}, committed {}",
             sourceId,
             committed - started.toEpochMilli(),
-            written,
+            made.size,
             gone,
             if (portion.more) ", more left" else "",
             gathered - started.toEpochMilli(),
@@ -167,7 +168,7 @@ class ListIndexing(
      * gave them and their predictions as the index kept them; the kinds of data whose dates changed kept in [changed].
      * A document other than written with every outer date alike: of what is drafted of it changed — a dictionary its
      * values are drafted by —, its item dated so ([WorkDatum.ITEM_OTHER_FIELDS]); of what the documents held not before
-     * alone, written as it is, nothing to be done again of it. How many were written.
+     * alone, written as it is, nothing to be done again of it. Their keys added to [made].
      */
     private fun writeNamed(
         s: SourceStore,
@@ -176,7 +177,8 @@ class ListIndexing(
         clusters: WorkClusters,
         neutral: Double?,
         changed: MutableSet<WorkDatum>,
-    ): Int {
+        made: MutableList<ItemKey>,
+    ) {
         val (predicted, written) = index.written { ListPredictions.of(it, s.id, ids) to ListKeptRows.of(it, s.id, ids) }
         val rows =
             ListRows.read(
@@ -210,7 +212,7 @@ class ListIndexing(
             other.map { if (it.key.id in drafted) it.dated(WorkDatum.ITEM_OTHER_FIELDS, now.toEpochMilli()) else it },
             ids.filter { it !in found }.map { ItemKey(s.id, it) },
         )
-        return other.size
+        other.mapTo(made) { it.key }
     }
 
     companion object {

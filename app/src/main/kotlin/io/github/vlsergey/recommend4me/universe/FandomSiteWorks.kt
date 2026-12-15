@@ -5,7 +5,6 @@ import io.github.vlsergey.recommend4me.source.SourceStore
 import io.github.vlsergey.recommend4me.source.Stores
 import io.github.vlsergey.recommend4me.task.KeyedKind
 import io.github.vlsergey.recommend4me.task.Task
-import io.github.vlsergey.recommend4me.task.TaskKeys
 import io.github.vlsergey.recommend4me.task.Tasks
 import java.time.Instant
 import org.slf4j.LoggerFactory
@@ -18,9 +17,11 @@ private val log = LoggerFactory.getLogger(FandomSiteWorks::class.java)
 /**
  * THE WORKS OF EVERY SITE'S FANDOM, COUNTED IN THE QUEUE AND KEPT ([FandomSites.works]) — what the screens of the
  * universes show and sort by, read, never counted at a request (user, 2026-11-17: a universe's screen counted the
- * values of every item of every site, 5 s). Counted of the fandoms waiting, kept in the queue ([TaskKeys.want]): those
- * of the works of a site written, a quiet after; those bound and not counted yet, at the start. A work that leaves a
- * fandom leaves its count one too high till its fandom is counted again.
+ * values of every item of every site, 5 s). A site's fandom keeps when the works naming it changed and when they were
+ * counted (owner, 2026-12-15: "task arguments are not allowed"): the works of a site written date its fandoms, and the
+ * work counts those waiting — never counted since they were bound, or changed after —, the one waiting longest first, a
+ * [PORTION] a turn, a quiet after the writing. A work that leaves a fandom leaves its count one too high till its
+ * fandom is counted again.
  */
 @Component
 class FandomSiteWorks(private val stores: Stores, private val tasks: Tasks) {
@@ -31,27 +32,27 @@ class FandomSiteWorks(private val stores: Stores, private val tasks: Tasks) {
     }
 
     /**
-     * The sites' fandoms bound and not counted yet, counted — what the data say, not a counting "just in case" (owner,
-     * 2026-11-19: every universe showed 0 works, none of the sites' fandoms ever counted): kept waiting in the queue as
-     * those of the works written are.
+     * The sites' fandoms waiting to be counted — bound and never counted, or their works changed after — counted: what
+     * the data say, not a counting "just in case" (owner, 2026-11-19: every universe showed 0 works, none of the sites'
+     * fandoms ever counted).
      */
     @EventListener(ApplicationReadyEvent::class)
     fun start() {
-        val uncounted = fandoms()?.sites?.uncounted().orEmpty()
-        if (uncounted.isEmpty()) return
-        tasks.keys.want(CHANGING, uncounted.map { "${it.source}$SEP${it.key}" })
-        planChanged(UNCOUNTED)
+        if (fandoms()?.sites?.counting?.countingWaits(1).orEmpty().isNotEmpty()) planChanged(UNCOUNTED)
     }
 
     private fun planChanged(reason: String) =
-        tasks.plan(CHANGING, Instant.now().plusSeconds(QUIET_SECONDS), reason) { countWaiting() }
+        tasks.plan(CHANGING, Instant.now().plusSeconds(QUIET_SECONDS), reason) {
+            if (countWaiting()) tasks.again("portion")
+        }
 
     @EventListener
     fun itemsChanged(event: SiteItemWriteEvent) {
         val (store, facet) = sites().firstOrNull { it.first.id == event.source && event.ids.isNotEmpty() } ?: return
         val keys = store.items.facetsOf(event.ids).values.flatMap { it[facet].orEmpty() }
-        if (keys.isEmpty()) return
-        tasks.keys.want(CHANGING, keys.map { "${store.id}$SEP$it" })
+        val fandoms = fandoms()
+        if (keys.isEmpty() || fandoms == null) return
+        fandoms.sites.counting.worksChanged(keys.map { SiteFandomRef(store.id, it) }, Instant.now())
         planChanged("items")
     }
 
@@ -64,11 +65,13 @@ class FandomSiteWorks(private val stores: Stores, private val tasks: Tasks) {
 
     private fun fandoms(): FandomRepository? = stores.types.firstOrNull { it.type.universes }?.universes?.fandoms
 
-    /** The works of the sites' fandoms waiting counted again, those changed kept. */
-    private fun countWaiting() {
-        val fandoms = fandoms() ?: return
-        val taken = tasks.keys.wanted(CHANGING)
-        val asked = taken.groupBy({ it.substringBefore(SEP) }, { it.substringAfter(SEP) })
+    /** The works of the next [PORTION] sites' fandoms waiting counted again and kept; whether more are left. */
+    private fun countWaiting(): Boolean {
+        val fandoms = fandoms()
+        val at = Instant.now()
+        val taken = fandoms?.sites?.counting?.countingWaits(PORTION).orEmpty()
+        if (fandoms == null || taken.isEmpty()) return false
+        val asked = taken.groupBy({ it.source }, { it.key })
         val started = System.currentTimeMillis()
         val counted = HashMap<SiteFandomRef, Int>()
         sites().forEach { (s, facet) ->
@@ -76,18 +79,11 @@ class FandomSiteWorks(private val stores: Stores, private val tasks: Tasks) {
             val uses = s.items.valueUsesOf(facet, keys)
             keys.forEach { key -> counted[SiteFandomRef(s.id, key)] = uses[key] ?: 0 }
         }
-        keep(fandoms, counted, counted.size, started)
-        tasks.keys.done(CHANGING, taken)
-    }
-
-    private fun keep(fandoms: FandomRepository, changed: Map<SiteFandomRef, Int>, of: Int, started: Long) {
-        fandoms.sites.keepWorks(changed)
-        log.info(
-            "the works of {} sites' fandoms counted in {} ms, {} of them changed",
-            of,
-            System.currentTimeMillis() - started,
-            changed.size,
-        )
+        // Of a site no longer read, its fandoms counted as they stand: none of them waits for nothing
+        taken.filter { it !in counted }.forEach { counted[it] = 0 }
+        fandoms.sites.counting.keepWorks(counted, at)
+        log.info("the works of {} sites' fandoms counted in {} ms", counted.size, System.currentTimeMillis() - started)
+        return taken.size == PORTION
     }
 
     private companion object {
@@ -95,8 +91,8 @@ class FandomSiteWorks(private val stores: Stores, private val tasks: Tasks) {
         private val CHANGED = KeyedKind.COUNT_FANDOM_WORKS
         private val CHANGING = Task(CHANGED)
 
-        /** The key of a site's fandom waiting in the queue: its source and its key. */
-        const val SEP = '\t'
+        /** The sites' fandoms a turn counts. */
+        const val PORTION = 5000
 
         /** Why every fandom is counted at a start: one bound is not counted yet. */
         const val UNCOUNTED = "uncounted"

@@ -49,6 +49,9 @@ class FandomRepository(private val db: DSLContext) {
     /** The names the universes are shown by, as kept: worked out in the queue ([FandomShownNames]). */
     val showing = FandomShowing(db)
 
+    /** When the names of the fandoms were worked out of their sites' fandoms, and when those changed. */
+    val naming = FandomNaming(db)
+
     /**
      * The writes of one action of the user on the fandoms — every one of them, or, failed, none: the repository [block]
      * is given writes in one transaction.

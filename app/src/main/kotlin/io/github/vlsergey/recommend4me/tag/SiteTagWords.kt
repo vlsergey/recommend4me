@@ -3,6 +3,8 @@ package io.github.vlsergey.recommend4me.tag
 import io.github.vlsergey.recommend4me.database.Which
 import io.github.vlsergey.recommend4me.item.SiteTagParentChangeEvent
 import io.github.vlsergey.recommend4me.item.SiteTagSynonymChangeEvent
+import io.github.vlsergey.recommend4me.source.SiteStoreOpenEvent
+import io.github.vlsergey.recommend4me.source.SourceStore
 import io.github.vlsergey.recommend4me.task.KeyedKind
 import io.github.vlsergey.recommend4me.task.Task
 import io.github.vlsergey.recommend4me.task.Tasks
@@ -20,9 +22,10 @@ private val log = LoggerFactory.getLogger(SiteTagWords::class.java)
  * of what the site tells anew and of a site's tag bound anew alone, once: what the user says after it stands, a page
  * read again changing nothing. A synonym of no tag of its own yet is bound with its tag ([TagNormalization]).
  *
- * Done in the queue: the user's word on two tags reads their works ([TagEditing]), seconds of a large one, which the
- * reading of a page does not wait for. What is to be done is kept with the work ([Tasks.keys]): a site, a kind and the
- * two keys of its tags.
+ * Done in the queue, of every site apart: the user's word on two tags reads their works ([TagEditing]), seconds of a
+ * large one, which the reading of a page does not wait for. What is to be done is told by the site's own rows: what it
+ * said anew, dated, waits till the tags are related by it (owner, 2026-12-15: "task arguments are not allowed";
+ * [io.github.vlsergey.recommend4me.item.FacetRelationsTold]), the one waiting longest first, a [PORTION] a turn.
  */
 @Component
 class SiteTagWords(
@@ -34,42 +37,64 @@ class SiteTagWords(
 
     // What the last run of the application left undone of it: planned again by the queue at its start
     init {
-        tasks.resumption.resumes(WORK.kind) { _, reason -> plan(reason) }
+        tasks.resumption.resumes(KIND) { left, reason -> left.work.source?.let { plan(it, reason) } }
+    }
+
+    /** A site's file opened: of one whose words on its tags wait — what the data say —, relating planned. */
+    @EventListener
+    fun opened(event: SiteStoreOpenEvent) {
+        val (s, facet) = siteOf(event.source) ?: return
+        val told = s.relationsTold
+        if (told.synonymsWaiting(facet, 1).isNotEmpty() || told.parentsWaiting(facet, 1).isNotEmpty())
+            plan(event.source, "start")
     }
 
     @EventListener
-    fun synonymsTold(event: SiteTagSynonymChangeEvent) =
-        want(event.told.map { (synonym, key) -> Said(SYNONYM, event.source, synonym, key) }, "synonyms")
+    fun synonymsTold(event: SiteTagSynonymChangeEvent) = told(event.source, event.told.isNotEmpty(), "synonyms")
 
     @EventListener
-    fun parentsTold(event: SiteTagParentChangeEvent) =
-        want(event.told.map { (key, parent) -> Said(UNDER, event.source, key, parent) }, "tagParents")
+    fun parentsTold(event: SiteTagParentChangeEvent) = told(event.source, event.told.isNotEmpty(), "tagParents")
 
-    /** The sites' tags bound anew: what their site told before of the tags above and under them. */
+    /** The sites' tags bound anew: what their site told before of the tags above and under them told again. */
     @EventListener
     fun bound(event: SiteTagBindingChangeEvent) {
+        val (s, facet) = siteOf(event.source) ?: return
+        s.relationsTold.parentsToldAgain(facet, event.keys, Instant.now())
+        plan(event.source, "tags")
+    }
+
+    private fun told(source: String, any: Boolean, reason: String) {
+        if (any) plan(source, reason)
+    }
+
+    /** The site [source] of the tags' scope and its facet of tags; none of a site with no such facet. */
+    private fun siteOf(source: String): Pair<SourceStore, String>? {
         val scope = tags.scope()
-        val s = scope?.source(event.source)
-        val facet = s?.let { normalization.siteFacetOf(it, scope.facet) }
-        if (s == null || facet == null) return
-        val above = s.items.parentsOf(facet, event.keys).flatMap { (key, of) -> of.map { key to it } }
-        val below = s.items.childrenOf(facet, event.keys).flatMap { (key, of) -> of.map { it to key } }
-        want((above + below).toSet().map { (key, parent) -> Said(UNDER, event.source, key, parent) }, "tags")
+        val s = scope?.source(source) ?: return null
+        return normalization.siteFacetOf(s, scope.facet)?.let { s to it }
     }
 
-    private fun want(said: List<Said>, reason: String) {
-        if (said.isEmpty()) return
-        tasks.keys.want(WORK, said.map(Said::toString))
-        plan(reason)
-    }
+    private fun plan(source: String, reason: String) =
+        tasks.plan(Task(KIND, source = source), Instant.now(), reason) { if (turn(source)) tasks.again("portion") }
 
-    private fun plan(reason: String) =
-        tasks.plan(WORK, Instant.now(), reason) {
-            val taken = tasks.keys.wanted(WORK)
-            val scope = tags.scope()
-            if (scope != null) taken.mapNotNull(Said::parse).forEach { done(scope, it) }
-            tasks.keys.done(WORK, taken)
-        }
+    /**
+     * ONE TURN: the next [PORTION] synonyms and tags under others the site [source] said and its tags were not related
+     * by yet, related, every one dated so; whether more are left.
+     */
+    private fun turn(source: String): Boolean {
+        val scope = tags.scope()
+        val site = siteOf(source)
+        if (scope == null || site == null) return false
+        val (s, facet) = site
+        val at = Instant.now()
+        val synonyms = s.relationsTold.synonymsWaiting(facet, PORTION)
+        val parents = s.relationsTold.parentsWaiting(facet, PORTION)
+        synonyms.forEach { (synonym, key) -> done(scope, Said(SYNONYM, source, synonym, key)) }
+        parents.forEach { (key, parent) -> done(scope, Said(UNDER, source, key, parent)) }
+        s.relationsTold.synonymsRelated(facet, synonyms, at)
+        s.relationsTold.parentsRelated(facet, parents, at)
+        return synonyms.size == PORTION || parents.size == PORTION
+    }
 
     private fun done(scope: TagScope, said: Said) {
         // The two sites' tags bound by their keys, and the sites' tags of the tag by the index of the bindings
@@ -111,23 +136,14 @@ class SiteTagWords(
     }
 
     /** What a site said of its tags [key] and [other]: [key] a synonym of [other], or under it. */
-    private data class Said(val kind: String, val source: String, val key: String, val other: String) {
-        override fun toString() = listOf(kind, source, key, other).joinToString(SEPARATOR)
-
-        companion object {
-            fun parse(text: String): Said? {
-                val parts = text.split(SEPARATOR).takeIf { it.size == PARTS } ?: return null
-                val (kind, source, key) = parts
-                return Said(kind, source, key, parts.last())
-            }
-        }
-    }
+    private class Said(val kind: String, val source: String, val key: String, val other: String)
 
     private companion object {
-        private val WORK = Task(KeyedKind.RELATE_TAGS_BY_SITES)
+        private val KIND = KeyedKind.RELATE_TAGS_BY_SITES
         const val SYNONYM = "synonym"
         const val UNDER = "under"
-        const val SEPARATOR = "\t"
-        const val PARTS = 4
+
+        /** The synonyms and the tags under others a turn takes of each. */
+        const val PORTION = 1000
     }
 }

@@ -79,6 +79,6 @@
     "relistChangedWorks": ["writeListIndex"],
     "removeSiteItems": ["eraseDifferentInSeries", "fitFieldModels", "fitGradeModels", "makeAuthorManners", "makeSeriesManners", "nameTags", "removeSiteItemTexts", "writeListIndex"],
     "searchFieldModelAnew": ["fillWorkFields", "fitFieldModels"],
-    "writeListIndex": ["encodeSiteItemCasts", "encodeSiteItemTexts", "fillWorkFields", "fitFullTextCentre", "indexWorkTexts", "makeSiteItemSetVectors", "makeWorkManners", "predictWorks"]
+    "writeListIndex": ["encodeSiteItemCasts", "encodeSiteItemTexts", "fillWorkFields", "fitFullTextCentre", "indexWorkTexts", "makeSiteItemSetVectors", "makeWorkManners", "measureWorkSizes", "predictWorks"]
   }
 }

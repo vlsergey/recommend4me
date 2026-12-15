@@ -8,8 +8,11 @@ import io.github.vlsergey.recommend4me.source.SourceStore
 import io.github.vlsergey.recommend4me.task.KeyedKind
 import io.github.vlsergey.recommend4me.task.Task
 import io.github.vlsergey.recommend4me.task.Tasks
+import java.time.Instant
 import org.slf4j.LoggerFactory
 import org.springframework.beans.factory.ObjectProvider
+import org.springframework.boot.context.event.ApplicationReadyEvent
+import org.springframework.context.event.EventListener
 import org.springframework.stereotype.Component
 
 private val log = LoggerFactory.getLogger(KeptOutWorks::class.java)
@@ -36,6 +39,13 @@ class KeptOutWorks(
     // The tags a stop left whose works were to be removed: their works removed as the queue starts again
     init {
         tasks.resumption.resumes(REMOVING.kind) { _, reason -> normalization.scope()?.let { plan(it, reason) } }
+    }
+
+    /** Tags whose works kept wait to be removed — what the data say —: removed. */
+    @EventListener(ApplicationReadyEvent::class)
+    fun start() {
+        val scope = normalization.scope() ?: return
+        if (scope.tags.keepOut.removalWaits().isNotEmpty()) plan(scope, "start")
     }
 
     /**
@@ -89,25 +99,23 @@ class KeptOutWorks(
     }
 
     /**
-     * Every work kept now that the tag [tag] keeps out removed, in the background — in the queue of the computations,
-     * what the models made of the works going with them. The tag kept with the work as its key: a stop leaves it to the
+     * Every work kept now that a tag said to keep its works out keeps out removed, in the background — in the queue of
+     * the computations, what the models made of the works going with them. The tag keeps when it was said so and when
+     * its works were removed (owner, 2026-12-15: "task arguments are not allowed"): a stop leaves it waiting to the
      * next start.
      */
-    fun removeKept(scope: TagScope, tag: String) {
-        tasks.keys.want(REMOVING, listOf(tag))
-        plan(scope, "tagKeptOut")
-    }
+    fun removeKept(scope: TagScope) = plan(scope, "tagKeptOut")
 
     private fun plan(scope: TagScope, reason: String) {
         // A failure is told in the log by the queue, and the word said again removes what is left
         tasks.plan(REMOVING, null, reason) {
-            val taken = tasks.keys.wanted(REMOVING)
-            taken.forEach { t ->
+            scope.tags.keepOut.removalWaits().forEach { t ->
+                val at = Instant.now()
                 val found = keptOfTag(scope, t)
                 found.forEach { (s, ids) -> ids.forEach { removal.getObject().remove(ItemKey(s.id, it)) } }
+                scope.tags.keepOut.worksRemoved(t, at)
                 log.info("The tag {} keeps its works out: {} works removed", t, found.values.sumOf { it.size })
             }
-            tasks.keys.done(REMOVING, taken)
         }
     }
 

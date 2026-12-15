@@ -94,23 +94,25 @@ class FandomNormalization(
     /**
      * The names of the fandoms [ids] worked out again in the queue of the computations: counting the works of their
      * sites' fandoms reads every work of a large one — seconds of a fandom of a hundred thousand works — which no
-     * request waits for (user, 2026-11-17: a merging of universes took 15 s). Those gone by then are left out. The
-     * fandoms waiting kept in the queue ([io.github.vlsergey.recommend4me.task.TaskKeys]): a stop leaves them to the
-     * next start.
+     * request waits for (user, 2026-11-17: a merging of universes took 15 s). The fandoms are dated as their sites'
+     * fandoms changed, and wait to be named by that date (owner, 2026-12-15: "task arguments are not allowed").
      */
     fun renameLater(ids: Collection<Long>) {
-        tasks.keys.want(RENAME, ids.map { it.toString() })
+        fandoms()?.naming?.sitesChanged(ids, Instant.now()) ?: return
         planRename("universes")
     }
 
-    /** The names of the fandoms waiting worked out again, planned for the [reason]. */
+    /** The names of the fandoms waiting worked out again, a [PORTION] a turn, planned for the [reason]. */
     private fun planRename(reason: String) =
         tasks.plan(RENAME, Instant.now(), reason) {
-            val taken = tasks.keys.wanted(RENAME)
-            val ids = taken.mapNotNull { it.toLongOrNull() }
             val fandoms = fandoms()
-            if (fandoms != null && ids.isNotEmpty()) rename(fandoms, sites(), ids.filter(fandoms::exists))
-            tasks.keys.done(RENAME, taken)
+            if (fandoms != null) {
+                val at = Instant.now()
+                val ids = fandoms.naming.namingWaits(PORTION)
+                rename(fandoms, sites(), ids)
+                fandoms.naming.named(ids, at)
+                if (ids.size == PORTION) tasks.again("portion")
+            }
         }
 
     /**
@@ -219,5 +221,8 @@ class FandomNormalization(
 
         /** The names of fandoms worked out again ([renameLater]). */
         private val RENAME = Task(KeyedKind.RENAME_FANDOMS)
+
+        /** The fandoms a turn of the naming takes. */
+        const val PORTION = 1000
     }
 }

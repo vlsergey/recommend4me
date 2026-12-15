@@ -61,25 +61,23 @@ class PictureQueue(private val db: DSLContext, private val itemVectors: ItemPict
     fun pendingCount(encoder: String, dueBy: Instant): Long =
         db.fetchCount(PICTURE, due(dueBy), analyzedBy(encoder).not(), PICTURE.FULL_FILE.isNull).toLong()
 
-    /** The pictures of the items [itemIds] downloaded — their original on disk — and not analysed by [encoder] yet. */
-    fun downloadedOf(itemIds: Collection<Long>, encoder: String): List<Picture> =
-        itemIds.distinct().chunked(PICTURES_BATCH).flatMap { chunk ->
-            db.selectFrom(PICTURE)
-                .where(
-                    PICTURE.ITEM_ID.oneOf(chunk),
-                    PICTURE.FULL_FILE.isNotNull,
-                    analyzedBy(encoder).not(),
-                )
-                .orderBy(PICTURE.ITEM_ID, PICTURE.POSITION)
-                .fetch { pictureOf(it, encoder) }
-        }
-
-    /** The items with a picture downloaded and not analysed by [encoder] yet. */
-    fun itemsDownloaded(encoder: String): Set<Long> =
-        db.selectDistinct(PICTURE.ITEM_ID)
-            .from(PICTURE)
+    /**
+     * The pictures downloaded — their original on disk — and not analysed by [encoder] yet, [limit] at most, every
+     * picture of an item together: what a condition of their own rows tells, by the index of the originals on disk.
+     */
+    fun downloaded(encoder: String, limit: Int): List<Picture> =
+        db.selectFrom(PICTURE)
             .where(PICTURE.FULL_FILE.isNotNull, analyzedBy(encoder).not())
-            .fetchSet { it.value1()!! }
+            .orderBy(PICTURE.ITEM_ID, PICTURE.POSITION)
+            .limit(limit)
+            .fetch { pictureOf(it, encoder) }
+
+    /**
+     * How many pictures are downloaded and not analysed by [encoder] yet, as [downloaded] takes them: counted by the
+     * work of the analysis after each of its turns, what its progress tells — never for a request.
+     */
+    fun downloadedCount(encoder: String): Int =
+        db.fetchCount(PICTURE, PICTURE.FULL_FILE.isNotNull, analyzedBy(encoder).not())
 
     /** The picture downloaded: its files on disk, whatever failed before past. */
     fun saveDownloaded(itemId: Long, position: Int, previewFile: String?, fullFile: String) {

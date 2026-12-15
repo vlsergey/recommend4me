@@ -243,10 +243,13 @@ another.
 **The queue is kept in the application's database, and a start plans nothing "just in case"** (user, 2026-11-18):
 every work planned is a row of `queued_task` till it ends, so a stop or a crash leaves it to the next start, where its
 owner takes it (`Tasks.resumption`) and plans it again; the last runs of every kind are kept in `task_run`, what a
-work to come is expected to take. **What a work is to be done of — the items, the fandoms its owner names — is kept
-with it** (`queued_key`, `Tasks.keys`: `want` as the change comes, `wanted` as the work begins, `done` once written),
-never in the memory alone: a work resumed does what was asked, not everything because what was asked was lost (owner,
-2026-11-19: "the queue is kept in the database: nothing is to be run at a start just because it is a start"). **What
+work to come is expected to take. **A work has no arguments: what it is to be done of is told by the rows themselves**
+(owner, 2026-12-15: "task arguments are not allowed, only an anchor, and it must be a date") — a row keeps when what
+the work reads of it changed and when the work did it, and waits between the two (a generated column, its index the
+order the work takes the rows in: `fandom.naming_waits`, `normalized_tag.removal_waits`, `facet_value_synonym.
+relating_waits`), never in the memory alone: a work resumed does what the rows say, not everything because what was
+asked was lost (owner, 2026-11-19: "the queue is kept in the database: nothing is to be run at a start just because it
+is a start"). The few kinds still keyed (`queued_key`, `Tasks.keys`) are being converted. **What
 the databases date is not named at all:** a row changed keeps the date of its change, set by the write that changes it
 (`item.changed_at`, `normalized_work.changed_at`), and a work over it reads what changed since its own last run, whose
 date it keeps with what it wrote (the index of the list, `ListIndexing`; owner, 2026-11-21: "why name them and keep

@@ -33,7 +33,7 @@ class WordsPerCharLearning(private val indexes: ListIndexes, private val cards: 
      * The model of the type fitted of every example and kept: the ridge solved on the card when there is one with room
      * for the examples, else on the processor (owner, 2026-11-20: "on the GPU at once").
      */
-    fun fit(reads: WholeReads, type: TypeStore) {
+    fun fit(reads: WholeReads, type: TypeStore, at: Instant) {
         val laps = Laps()
         val features = SizeFeatures()
         val examples = SizeExamples.read(reads, type, indexes.of(type.id), features, laps.within("read"))
@@ -78,7 +78,7 @@ class WordsPerCharLearning(private val indexes: ListIndexes, private val cards: 
                 examples.scales.flatMap { (name, s) ->
                     listOf(WordsPerChar.centerOf(name) to s.center, WordsPerChar.spreadOf(name) to s.spread)
                 }
-        type.sizes.keep(weights, Instant.now())
+        type.sizes.keep(weights, at)
         laps.lap("kept")
         log.info(
             "{}: the steps of the words to a character — {}",

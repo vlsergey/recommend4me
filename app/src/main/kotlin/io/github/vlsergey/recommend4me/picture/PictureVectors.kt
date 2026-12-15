@@ -8,11 +8,11 @@ import io.github.vlsergey.recommend4me.source.SourceStore
 import io.github.vlsergey.recommend4me.source.Stores
 import io.github.vlsergey.recommend4me.task.KeyedKind
 import io.github.vlsergey.recommend4me.task.Task
-import io.github.vlsergey.recommend4me.task.TaskKeys
 import io.github.vlsergey.recommend4me.task.Tasks
 import java.nio.file.Files
 import java.time.Duration
 import java.time.Instant
+import java.util.concurrent.ConcurrentHashMap
 import org.slf4j.LoggerFactory
 import org.springframework.context.ApplicationEventPublisher
 import org.springframework.context.event.EventListener
@@ -22,11 +22,11 @@ private val log = LoggerFactory.getLogger(PictureVectors::class.java)
 
 /**
  * THE PICTURES DOWNLOADED ANALYSED BY THE PICTURE ENCODER, A WORK OF THE QUEUE (owner, 2026-11-19: "no loop in the
- * background"): of the works whose pictures were downloaded ([SiteItemPictureDownloadEvent]) — kept waiting in the
- * queue ([TaskKeys]) — every picture's original read from the disk, decoded, prepared and encoded, [BATCH] at a time, a
- * [PORTION] a turn, a tail planned again after it ([Tasks.again]); its vector kept, its original deleted unless its
- * work keeps it (graded [PictureService.KEEP_FROM] or more), the works told ([SiteItemPictureAnalysisEvent]). A picture
- * no reader decodes is a lasting failure.
+ * background"), of every source apart: its pictures downloaded and not analysed by the encoder in use — what their own
+ * rows tell (owner, 2026-12-15: "task arguments are not allowed") — every one's original read from the disk, decoded,
+ * prepared and encoded, [BATCH] at a time, a [PORTION] a turn, a tail planned again after it ([Tasks.again]); its
+ * vector kept, its original deleted unless its work keeps it (graded [PictureService.KEEP_FROM] or more), the works
+ * told ([SiteItemPictureAnalysisEvent]). A picture no reader decodes is a lasting failure.
  */
 @Component
 class PictureVectors(
@@ -37,11 +37,13 @@ class PictureVectors(
 ) {
     // What the last run of the application left undone of it: planned again by the queue at its start
     init {
-        tasks.resumption.resumes(KeyedKind.ANALYSE_SITE_ITEM_PICTURES) { _, reason -> plan(reason) }
+        tasks.resumption.resumes(KeyedKind.ANALYSE_SITE_ITEM_PICTURES) { left, reason ->
+            left.work.source?.let { plan(it, reason) }
+        }
     }
 
-    /** Whether pictures are to be analysed. */
-    fun running(): Boolean = tasks.due(WORK)
+    /** Whether pictures are to be analysed, of any source. */
+    fun running(): Boolean = stores.sources.any { tasks.due(work(it.id)) }
 
     /**
      * How far the analysis has got since the application started, as the work tells it at the end of every portion of
@@ -54,69 +56,53 @@ class PictureVectors(
     /** What the work told last ([progress]). */
     @Volatile private var told = AnalysisProgress(0, 0, 0, null)
 
-    @EventListener
-    fun downloaded(event: SiteItemPictureDownloadEvent) {
-        tasks.keys.want(WORK, event.ids.map { "${event.source}$SEP$it" })
-        plan("pictures", event.ids.size)
-    }
+    /** How many pictures of every source the work found waiting after its last turn of it. */
+    private val waiting = ConcurrentHashMap<String, Int>()
 
-    /** A site's pictures downloaded and not analysed by the encoder in use — what the data say: their works waiting. */
+    /** A site's pictures downloaded: analysed after a quiet. */
+    @EventListener fun downloaded(event: SiteItemPictureDownloadEvent) = plan(event.source, "pictures", event.ids.size)
+
+    /** A site's pictures downloaded and not analysed by the encoder in use — what the data say: analysed. */
     @EventListener
     fun opened(event: SiteStoreOpenEvent) {
         val encoder = plugins.imageEncoder() ?: return
         val s = stores.source(event.source) ?: return
-        val waiting = s.pictures.queue.itemsDownloaded(encoder.id).map { "${s.id}$SEP$it" }
-        if (waiting.isNotEmpty()) {
-            tasks.keys.want(WORK, waiting)
-            plan("pictures", waiting.size)
-        }
+        if (s.pictures.queue.downloaded(encoder.id, 1).isNotEmpty()) plan(s.id, "pictures")
     }
 
-    private fun plan(reason: String, count: Int = 1) =
-        tasks.plan(WORK, Instant.now().plus(QUIET), reason, count) { analysed() }
+    private fun plan(source: String, reason: String, count: Int = 1) =
+        tasks.plan(work(source), Instant.now().plus(QUIET), reason, count) { analysed(source) }
 
     /**
-     * The pictures of the works waiting analysed, a [PORTION] at most; of a tail left, the work planned again after it.
+     * The pictures of the [source] waiting analysed, a [PORTION] at most; of a tail left, the work planned again after
+     * it.
      */
-    private fun analysed() {
-        val encoder = plugins.imageEncoder() ?: return
-        val taken = tasks.keys.wanted(WORK)
-        if (taken.isEmpty()) return
-        var room = PORTION
-        val done = ArrayList<String>()
+    private fun analysed(source: String) {
+        val encoder = plugins.imageEncoder()
+        val s = stores.source(source)
+        val pictures =
+            if (encoder == null || s == null) emptyList() else s.pictures.queue.downloaded(encoder.id, PORTION)
+        if (encoder == null || s == null || pictures.isEmpty()) return
         val started = System.nanoTime()
-        var waiting = 0
         var analysed = 0
         var failed = 0
-        taken.groupBy({ it.substringBefore(SEP) }, { it.substringAfter(SEP).toLong() }).forEach { (source, ids) ->
-            val s = stores.source(source)
-            val pictures = s?.pictures?.queue?.downloadedOf(ids, encoder.id).orEmpty()
-            waiting += pictures.size
-            val now = pictures.take(room)
-            room -= now.size
-            // Of the works of the pictures analysed whole, or of none to analyse, nothing left waiting
-            val later = pictures.drop(now.size).mapTo(HashSet()) { it.itemId }
-            done += ids.filter { it !in later }.map { "$source$SEP$it" }
-            if (s != null && now.isNotEmpty()) {
-                now.chunked(BATCH).forEach { batch ->
-                    val ready = analysed(s, batch, encoder)
-                    analysed += ready
-                    failed += batch.size - ready
-                }
-                events.publishEvent(SiteItemPictureAnalysisEvent(source, now.map { it.itemId }.distinct()))
-            }
+        pictures.chunked(BATCH).forEach { batch ->
+            val ready = analysed(s, batch, encoder)
+            analysed += ready
+            failed += batch.size - ready
         }
+        events.publishEvent(SiteItemPictureAnalysisEvent(source, pictures.map { it.itemId }.distinct()))
         val minutes = (System.nanoTime() - started).toDouble() / NANOS_PER_MINUTE
+        waiting[source] = s.pictures.queue.downloadedCount(encoder.id)
         told = told.let {
             AnalysisProgress(
                 it.analysed + analysed,
                 it.failed + failed,
-                waiting - analysed - failed,
+                waiting.values.sum(),
                 (analysed + failed).takeIf { n -> n > 0 }?.let { n -> n / minutes },
             )
         }
-        tasks.keys.done(WORK, done)
-        if (done.size < taken.size) tasks.again("portion")
+        if (pictures.size == PORTION) tasks.again("portion")
     }
 
     /** The [pictures] of the source [s] decoded, prepared and encoded, their vectors kept: how many were decoded. */
@@ -173,7 +159,8 @@ class PictureVectors(
     }
 
     private companion object {
-        private val WORK = Task(KeyedKind.ANALYSE_SITE_ITEM_PICTURES)
+        /** The analysis of the pictures of the [source]. */
+        fun work(source: String) = Task(KeyedKind.ANALYSE_SITE_ITEM_PICTURES, source = source)
 
         /** Pictures per encoder run. */
         const val BATCH = 64
@@ -183,9 +170,6 @@ class PictureVectors(
 
         /** The quiet after pictures downloaded before they are analysed: a round's of every source at once. */
         private val QUIET: Duration = Duration.ofSeconds(5)
-
-        /** The key of a work waiting in the queue: its source and its id. */
-        const val SEP = '\t'
 
         /** The nanoseconds of a millisecond: a unit. */
         const val NANOS_PER_MILLI = 1_000_000
@@ -197,7 +181,7 @@ class PictureVectors(
 
 /**
  * How far the analysis of the pictures has got since the application started: [analysed] and [failed] (no reader
- * decodes them), [waiting] after its last portion — the pictures of the works in its hands then —, [perMinute] of that
+ * decodes them), [waiting] after its last portion — of every source as its last turn found them —, [perMinute] of that
  * portion; null of none yet.
  */
 class AnalysisProgress(val analysed: Int, val failed: Int, val waiting: Int, val perMinute: Double?)

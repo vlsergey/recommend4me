@@ -201,6 +201,8 @@ flowchart LR
     o_start --> e_WorkGroupChangeEvent
     o_start --> e_WorkSeriesChangeEvent
     o_start --> w_countFandomWorks
+    o_start --> w_eraseDifferentInSeries
+    o_start --> w_keepOutWorks
     o_start --> w_removeSiteItems
     o_tags_above --> w_nameTags
     o_universes_languages --> e_CharacterRelationChangeEvent
@@ -238,7 +240,6 @@ flowchart LR
     e_SiteItemChapterChangeEvent --> w_fitFieldModels
     e_SiteItemChapterChangeEvent --> w_fitFullTextCentre
     e_SiteItemChapterChangeEvent --> w_fitPieceProjection
-    e_SiteItemChapterChangeEvent --> w_measureWorkSizes
     e_SiteItemChapterChangeEvent --> w_writeListIndex
     e_SiteItemMarkChangeEvent --> w_fitGradeModels
     e_SiteItemPictureAnalysisEvent --> w_fitGradeModels
@@ -265,13 +266,13 @@ flowchart LR
     e_SiteItemWriteEvent --> w_letGoUnusedFandoms
     e_SiteItemWriteEvent --> w_makeAuthorManners
     e_SiteItemWriteEvent --> w_makeSeriesManners
-    e_SiteItemWriteEvent --> w_measureWorkSizes
     e_SiteItemWriteEvent --> w_renameFandoms
     e_SiteSeriesPageChangeEvent --> e_WorkSeriesChangeEvent
     e_SiteStoreOpenEvent --> w_analyseSiteItemPictures
     e_SiteStoreOpenEvent --> w_dropOtherEncoderVectors
     e_SiteStoreOpenEvent --> w_encodeFandomNames
     e_SiteStoreOpenEvent --> w_encodeSiteItemChapters
+    e_SiteStoreOpenEvent --> w_relateTagsBySites
     e_SiteTagBindingChangeEvent --> w_encodeTagNames
     e_SiteTagBindingChangeEvent --> w_relateTagsBySites
     e_SiteTagParentChangeEvent --> w_relateTagsBySites
@@ -315,10 +316,10 @@ flowchart LR
     e_WorkDocumentWriteEvent --> w_indexWorkTexts
     e_WorkDocumentWriteEvent --> w_makeSiteItemSetVectors
     e_WorkDocumentWriteEvent --> w_makeWorkManners
+    e_WorkDocumentWriteEvent --> w_measureWorkSizes
     e_WorkDocumentWriteEvent --> w_predictWorks
     e_WorkFieldChangeEvent --> w_fitFieldModels
     e_WorkFieldChangeEvent --> w_fitGradeModels
-    e_WorkFieldChangeEvent --> w_measureWorkSizes
     e_WorkFieldChangeEvent --> w_relistChangedWorks
     e_WorkFieldFillEvent --> w_makeWorkManners
     e_WorkFieldFillEvent --> w_predictWorks

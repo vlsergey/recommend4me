@@ -3,6 +3,7 @@ package io.github.vlsergey.recommend4me.tag
 import io.github.vlsergey.recommend4me.database.dictionaries.tables.references.NORMALIZED_TAG
 import io.github.vlsergey.recommend4me.database.dictionaries.tables.references.SITE_TAG
 import io.github.vlsergey.recommend4me.database.oneOf
+import java.time.Instant
 import org.jooq.DSLContext
 
 /**
@@ -11,9 +12,30 @@ import org.jooq.DSLContext
  */
 class TagKeepOut(private val db: DSLContext) {
 
-    /** Whether the tag [id] keeps its works out of the library. */
-    fun set(id: Long, keeps: Boolean) {
-        db.update(NORMALIZED_TAG).set(NORMALIZED_TAG.KEEPS_OUT, keeps).where(NORMALIZED_TAG.ID.eq(id)).execute()
+    /**
+     * Whether the tag [id] keeps its works out of the library; said so, dated [at]: its works kept now wait to be
+     * removed.
+     */
+    fun set(id: Long, keeps: Boolean, at: Instant) {
+        db.update(NORMALIZED_TAG)
+            .set(NORMALIZED_TAG.KEEPS_OUT, keeps)
+            .apply { if (keeps) set(NORMALIZED_TAG.KEPT_OUT_AT, at) }
+            .where(NORMALIZED_TAG.ID.eq(id))
+            .execute()
+    }
+
+    /** The keys of the tags whose works kept now wait to be removed: said to keep them out after they last were. */
+    fun removalWaits(): List<String> =
+        db.select(NORMALIZED_TAG.ID)
+            .from(NORMALIZED_TAG)
+            .where(NORMALIZED_TAG.REMOVAL_WAITS.isNotNull)
+            .orderBy(NORMALIZED_TAG.REMOVAL_WAITS.asc())
+            .fetch { TagRepository.key(it.value1()!!) }
+
+    /** The works the tag [key] keeps out removed, as they were kept [at]. */
+    fun worksRemoved(key: String, at: Instant) {
+        val id = TagRepository.idOf(key) ?: return
+        db.update(NORMALIZED_TAG).set(NORMALIZED_TAG.WORKS_REMOVED_AT, at).where(NORMALIZED_TAG.ID.eq(id)).execute()
     }
 
     /** The keys of the tags [ids] that keep their works out: of those alone, by their keys. */

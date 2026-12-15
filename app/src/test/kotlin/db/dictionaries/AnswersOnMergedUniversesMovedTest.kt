@@ -62,7 +62,10 @@ class AnswersOnMergedUniversesMovedTest {
                     s.execute("INSERT INTO fandom (id, made_at) VALUES (8066, CURRENT_TIMESTAMP)")
                     s.execute("INSERT INTO fandom (id, made_at) VALUES (8067, CURRENT_TIMESTAMP)")
                     listOf("ladybug" to 8065, "wars" to 8066, "trek" to 8067).forEach { (key, fandom) ->
-                        s.execute("INSERT INTO fandom_site VALUES ('ficbook', '$key', $fandom, CURRENT_TIMESTAMP, 1)")
+                        s.execute(
+                            "INSERT INTO fandom_site (source, site_key, fandom, bound_at, works) " +
+                                "VALUES ('ficbook', '$key', $fandom, CURRENT_TIMESTAMP, 1)"
+                        )
                     }
                     // 4131 merged into 8065 before a merge moved the answers: of the works one and two, and three of
                     // no fandom; the work two answered on 8065 since, the work one before

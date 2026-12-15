@@ -9,13 +9,13 @@
 | `item_facet` | a work's value of a facet (tags, author, fandom…) by its stable key, in the site's order, with its name as the work's page wrote it; of a facet the site gives one value of at most, none: its column of `item` holds it |
 | `facet_value` | the name of a value the site names by key (a tag's id), and the key of the name (`name_key`, `NameKey`) it is found by when a site's tag or fandom is bound by its name; when the name was last written (`changed_at`, since V71; none of a name written before) and when it was last encoded (`name_encoded_at`), waiting since a change after it (`name_encoding_waits`, those of no date as of the first of all): the order the vectors of the names of the site's fandoms are made in |
 | `facet_value_description` | what the site says a value means (a tag's own page, what a fandom is of); when it was last written (`changed_at`, since V71) and encoded (`encoded_at`), waiting since a change after it (`encoding_waits`), as of the names |
-| `facet_value_synonym` | another name the site gives a value (a tag's synonym): a value of its own, bound to the tag the value is bound to |
-| `facet_value_parent` | a value the site puts another under (AO3's metatags and subtags): the tag or the universe of the one put under that of the other |
+| `facet_value_synonym` | another name the site gives a value (a tag's synonym): a value of its own, bound to the tag the value is bound to; when the site told it anew (`told_at`) and when the tags were related by it (`related_at`), waiting between the two (`relating_waits`, the order `relateTagsBySites` takes them in) |
+| `facet_value_parent` | a value the site puts another under (AO3's metatags and subtags): the tag or the universe of the one put under that of the other; when the site told it anew — or a tag of the two was bound anew — (`told_at`) and when the tags were related by it (`related_at`), waiting between the two (`relating_waits`) |
 | `facet_value_vector` | the vector of a value's name, held against texts to tell whether the value fits them |
 | `item_number` | a work's number: words, chapters, likes… |
 | `text_vector` | the vector of a text read whole, one pass, no windows, with the hash of the text and the encoder; the key of the projection its pieces' codes were made by (`pieces`) and of the centre its full-text vector was made by (`full_text`), the codes and the full-text vector in the store of the parts under `text:<key>`; what is held of it to know it made read of an index of those columns alone (`text_vector_kept`), not of the rows of the vectors |
 | `phrase_vector` | the vector of a short text — a name of a cast, of a tag or of a fandom, a phrase of the search — by the key of the text |
-| `picture` | a work's picture: the cover first, then the screenshots |
+| `picture` | a work's picture: the cover first, then the screenshots; downloaded (`full_file`, its index what `analyseSiteItemPictures` takes the pictures not analysed by the encoder of now from) |
 | `item_picture_vector` | the cover's vector and the mean direction of the screenshots |
 | `series` | a series of the site — a cycle of works — as its own page, or a list of an author's series, said it last: its page, title, description, status and dates |
 | `series_place` | the number of a work in a series of the site, as the site tells it; that the work is of the series is its facet of the series |
@@ -57,11 +57,17 @@ erDiagram
         VARCHAR facet PK
         VARCHAR value_key PK
         VARCHAR parent_key PK
+        TIMESTAMPTZ told_at "null"
+        TIMESTAMPTZ related_at "null"
+        TIMESTAMPTZ relating_waits "null"
     }
     facet_value_synonym {
         VARCHAR facet PK
         VARCHAR synonym_key PK
         VARCHAR value_key
+        TIMESTAMPTZ told_at "null"
+        TIMESTAMPTZ related_at "null"
+        TIMESTAMPTZ relating_waits "null"
     }
     facet_value_vector {
         VARCHAR facet PK

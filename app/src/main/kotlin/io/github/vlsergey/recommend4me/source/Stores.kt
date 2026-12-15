@@ -25,6 +25,7 @@ import io.github.vlsergey.recommend4me.folder.DataFolder
 import io.github.vlsergey.recommend4me.fulltext.FullTextCentreRepository
 import io.github.vlsergey.recommend4me.i18n.I18nKeys
 import io.github.vlsergey.recommend4me.interest.InterestRepository
+import io.github.vlsergey.recommend4me.item.FacetRelationsTold
 import io.github.vlsergey.recommend4me.item.FacetValueWrites
 import io.github.vlsergey.recommend4me.item.ItemChanges
 import io.github.vlsergey.recommend4me.item.ItemRepository
@@ -78,6 +79,7 @@ import io.github.vlsergey.recommend4me.value.ValueKinds
 import io.github.vlsergey.recommend4me.work.TypeWorks
 import io.github.vlsergey.recommend4me.work.WorkGroupChangeEvent
 import io.github.vlsergey.recommend4me.work.WorkPairJournal
+import io.github.vlsergey.recommend4me.work.WorkRelations
 import io.github.vlsergey.recommend4me.work.WorkRepository
 import java.nio.file.Path
 import java.util.concurrent.locks.ReentrantLock
@@ -161,6 +163,9 @@ class SourceStore(
 
     /** The site's names and descriptions of its values in the order of their writing. */
     val valueWrites = FacetValueWrites(dbs.source.dsl)
+
+    /** What the site said of its values between them, waiting to relate them. */
+    val relationsTold = FacetRelationsTold(dbs.source.dsl)
 
     /** The normalized works: the items of every site bound to them. */
     val works = WorkRepository(databases.dictionaries.dsl)
@@ -477,6 +482,9 @@ class Stores(
 
     /** When the lists of the normalized authors' works changed and their manners were made, of every type. */
     val authorWorks = AuthorWorkDates(databases.dictionaries.dsl)
+
+    /** What the user said of two works between them, of every type: what of it waits to be checked. */
+    val workRelations = WorkRelations(databases.dictionaries.dsl)
 }
 
 /** One tree of tags for every one of the facets of tags [tagFacets]; none when no tag is under another. */

@@ -24,14 +24,32 @@ class WorkSizeRepository(private val db: DSLContext) {
         db.select(WORK_SIZE_MODEL.CONTENT).from(WORK_SIZE_MODEL).limit(1).fetchOne()?.value1()?.let(::unpack)
             ?: emptyMap()
 
-    /** The [weights] of the model fitted [now], in place of the last. */
+    /**
+     * The [weights] of the model fitted of what was there [now], in place of the last; when examples last came kept
+     * with it.
+     */
     fun keep(weights: Map<String, Double>, now: Instant) = db.transaction { c ->
+        val examples = c.dsl().select(WORK_SIZE_MODEL.EXAMPLES_AT).from(WORK_SIZE_MODEL).limit(1).fetchOne()?.value1()
         c.dsl().deleteFrom(WORK_SIZE_MODEL).execute()
         c.dsl()
             .insertInto(WORK_SIZE_MODEL)
             .set(WORK_SIZE_MODEL.FITTED_AT, now)
+            .set(WORK_SIZE_MODEL.EXAMPLES_AT, examples)
             .set(WORK_SIZE_MODEL.CONTENT, pack(weights))
             .execute()
+    }
+
+    /** Examples the model learns of came [at]: of a model kept, it waits to be fitted again. */
+    fun examplesCame(at: Instant) {
+        db.update(WORK_SIZE_MODEL).set(WORK_SIZE_MODEL.EXAMPLES_AT, at).execute()
+    }
+
+    /** Whether the model waits to be fitted: none kept, or examples came after it was. */
+    fun waits(): Boolean {
+        val row =
+            db.select(WORK_SIZE_MODEL.FITTED_AT, WORK_SIZE_MODEL.EXAMPLES_AT).from(WORK_SIZE_MODEL).limit(1).fetchOne()
+        val examples = row?.value2()
+        return row == null || examples != null && examples.isAfter(row.value1())
     }
 
     private fun pack(weights: Map<String, Double>): ByteArray {

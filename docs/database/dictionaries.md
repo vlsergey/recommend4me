@@ -5,7 +5,7 @@
 | Table | What it holds |
 |---|---|
 | `dictionary_change` | a change of a dictionary the works are drafted by, as it was written: a universe or a tag whose meaning to its works changed, or a site's fandom or tag bound anew (`source`, its key on the site), when it was applied — the documents of the list having it asked to be written anew (`applied_at`; none: it waits) —, gone a week after |
-| `normalized_tag` | a tag of the user's: its id, the name the user gave it, whether it is ignored, whether it keeps its works out of the library (`keeps_out`: a work any site tags with it, or with a tag under it, is not kept), its group (`tag_group`, "misc" till sorted), the AI agent that made it (`said_by`, "ai-notes/<model>"; none of the owner's or a site's, the owner's word on it clearing it) |
+| `normalized_tag` | a tag of the user's: its id, the name the user gave it, whether it is ignored, whether it keeps its works out of the library (`keeps_out`: a work any site tags with it, or with a tag under it, is not kept), its group (`tag_group`, "misc" till sorted), the AI agent that made it (`said_by`, "ai-notes/<model>"; none of the owner's or a site's, the owner's word on it clearing it); when it was said to keep its works out (`kept_out_at`) and when the works it keeps out were last removed (`works_removed_at`), waiting between the two (`removal_waits`, what `keepOutWorks` takes) |
 | `normalized_tag_universe` | a universe a tag is bound to by hand, a row each, with who bound it (`said_by`: none of the owner, else the AI agent's name; an agent changes only the links of agents): a tag of universes is offered to the works of those universes alone ([tagging](../tagging.md), section 3); those the sites say are read of `site_tag_fandom`, never copied here |
 | `tag_group` | the groups of the tags, one list for the whole application, seeded by the migrations (V70, and `form` and `situations` by V82): the key the interface words, its place in the order shown, whether a work not graded hides its tags of a universe behind an eye (`spoiler`) |
 | `site_tag` | a site's tag bound to a normalized tag, with its name and works as last counted |
@@ -29,7 +29,7 @@
 | `normalized_author_entry` | an entry of a catalogue (Wikidata) an author is bound to |
 | `normalized_work` | a work of the user's, whatever sites have it; when the user's word on it, or its items, last changed (`changed_at`), and when the documents of its items in the index of the list were last asked to be written anew of it (`listed_at`; `listing_waits` since when it waits again, by which the works are taken); when every kind of it last changed — its answers (`answers_at`), its grade and mark of interest (`grades_at`), its items (`members_at`), the authors and series it is of and what they hold (`groups_at`) —: what the stages of the tasks over the works take it by |
 | `site_work` | an item of a site bound to a normalized work: at first of its own, merged when the user says two are one work; several of one site may be one. How much the item says of the work (`fullness`: the characters of its texts, then the values of its facets), and whether the site gives it a value the work is shown by first (`shown_first`: a finished book), measured as it changes: the work is shown with those so shown first, then the one saying the most |
-| `normalized_work_relation` | the user's word on two works that stay two: different, one the translation of the other, one a part of the other |
+| `normalized_work_relation` | the user's word on two works that stay two: different, one the translation of the other, one a part of the other; of a word "different", when it was last checked against the series of the two (`series_checked_at`, cleared as a work of them goes into another series), waiting while said after it or never checked (`series_check_waits`, its index the order `eraseDifferentInSeries` takes them in) |
 | `series_group` | a group of works the user said to be one series ("one series" of two works) |
 | `series_group_work` | a work of a group of the user's, in one at most: with the series of the sites, every one of them sharing a work with another one normalized series |
 | `normalized_series` | a normalized series by its number, of its content type: when the list of its works last changed (`works_at`) and when its top was last made of it (`manner_at`), waiting since a change after it (`manner_waits`, by type, the order `makeSeriesManners` takes them in), and what its list is filtered and ordered by — its title, every title it is known by, its works, its sites, whether the user's word holds it, whether a page of it is to be visited, on how many sites it has works no other site has an item of (`alone_sites`) —; the top of the words of its works (`word_top`), what their texts are made of (`text_counts`); made anew around the works it changes of |
@@ -42,8 +42,8 @@
 | `work_character_mark` | a mark of a character answered on a work (`work`, `facet`, `value_key` — its answer): a tag of the group `characters` saying how the character is in this work, who set it (`said_by`, none of the owner) |
 | `work_facet_complete` | a work's values of a facet said all named, with who said it (`said_by`: none of the owner, else the AI agent's name; an agent's never over the owner's, [tagging](../tagging.md), section 2a) |
 | `work_facet_unknown` | the user's word that whether a work has a value is not clear of it (a pairing): asked so no more, nothing learnt |
-| `fandom` | a universe — a normalized fandom: the name the user gave it, whether the characters of its entries are read and given to its works (`characters`), the name of its sites' fandom of the most works (`calculated_name`, worked out), the name it is shown by (`shown_name`, worked out in the queue: the user's, else its first entry's in the user's languages, else the calculated one — a page of the list names its universes by their ids alone; `changed_at` when what names it last changed, a name worked out of what was read before not kept over it); a work's value of the facet "universe" is its id |
-| `fandom_site` | every fandom of every site — the site's own key of it — and the normalized fandom it is, at first the one of its name; its works, counted in the queue and kept (`works`): the screens of the universes read them |
+| `fandom` | a universe — a normalized fandom: the name the user gave it, whether the characters of its entries are read and given to its works (`characters`), the name of its sites' fandom of the most works (`calculated_name`, worked out), the name it is shown by (`shown_name`, worked out in the queue: the user's, else its first entry's in the user's languages, else the calculated one — a page of the list names its universes by their ids alone; `changed_at` when what names it last changed, a name worked out of what was read before not kept over it); when its sites' fandoms last changed (`sites_changed_at`) and when its name was last worked out of them (`named_at`), waiting between the two (`naming_waits`, its index the order `renameFandoms` takes them in); a work's value of the facet "universe" is its id |
+| `fandom_site` | every fandom of every site — the site's own key of it — and the normalized fandom it is, at first the one of its name; its works, counted in the queue and kept (`works`): the screens of the universes read them; when the works naming it last changed (`works_changed_at`) and when they were last counted (`works_counted_at`), waiting between the two, or since it was bound while never counted (`counting_waits`, its index the order `countFandomWorks` takes them in) |
 | `fandom_entry` | an entry of a catalogue a universe is bound to, kept in `universe` |
 | `fandom_parent` | a universe under another: a work of the child is of the parent too |
 | `fandom_distinct` | two universes the user told apart: never offered as one again |
@@ -85,6 +85,9 @@ erDiagram
         TIMESTAMPTZ made_at
         VARCHAR shown_name "null"
         TIMESTAMPTZ changed_at "null"
+        TIMESTAMPTZ sites_changed_at "null"
+        TIMESTAMPTZ named_at "null"
+        TIMESTAMPTZ naming_waits "null"
     }
     fandom_distinct {
         BIGINT first_fandom PK, FK
@@ -108,6 +111,9 @@ erDiagram
         BIGINT fandom FK
         TIMESTAMPTZ bound_at
         INTEGER works "null"
+        TIMESTAMPTZ works_changed_at "null"
+        TIMESTAMPTZ works_counted_at "null"
+        TIMESTAMPTZ counting_waits "null"
     }
     normalized_author {
         BIGINT id PK
@@ -169,6 +175,9 @@ erDiagram
         BOOLEAN keeps_out
         VARCHAR tag_group FK
         VARCHAR said_by "null"
+        TIMESTAMPTZ kept_out_at "null"
+        TIMESTAMPTZ works_removed_at "null"
+        TIMESTAMPTZ removal_waits "null"
     }
     normalized_tag_distinct {
         BIGINT first_tag PK, FK
@@ -212,6 +221,8 @@ erDiagram
         BIGINT other_work PK, FK
         VARCHAR kind
         TIMESTAMPTZ said_at
+        TIMESTAMPTZ series_checked_at "null"
+        TIMESTAMPTZ series_check_waits "null"
     }
     series_group {
         BIGINT id PK

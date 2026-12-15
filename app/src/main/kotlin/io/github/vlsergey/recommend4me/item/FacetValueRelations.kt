@@ -3,6 +3,7 @@ package io.github.vlsergey.recommend4me.item
 import io.github.vlsergey.recommend4me.database.WholeKeys
 import io.github.vlsergey.recommend4me.database.source.tables.references.FACET_VALUE_PARENT
 import io.github.vlsergey.recommend4me.database.source.tables.references.FACET_VALUE_SYNONYM
+import java.time.Instant
 import org.jooq.DSLContext
 import org.jooq.TableField
 import org.jooq.impl.DSL
@@ -72,6 +73,7 @@ internal class FacetValueRelationRepository(private val db: DSLContext, private 
             of.keys.filter { it != key }.map { it.take(VALUE_KEY_LENGTH) to key.take(VALUE_KEY_LENGTH) }
         }
         val before = synonymsOf(facet, told.map { it.first })
+        val now = Instant.now()
         db.transaction { c ->
             val tx = DSL.using(c)
             if (whole)
@@ -82,12 +84,16 @@ internal class FacetValueRelationRepository(private val db: DSLContext, private 
                 of.keys
                     .filter { it != key }
                     .forEach { synonym ->
+                        // Told anew — of no value before, or of another —, dated: the tags to be related by it
+                        val anew = before[synonym.take(VALUE_KEY_LENGTH)] != key.take(VALUE_KEY_LENGTH)
                         tx.insertInto(s)
                             .set(s.FACET, facet)
                             .set(s.SYNONYM_KEY, synonym.take(VALUE_KEY_LENGTH))
                             .set(s.VALUE_KEY, key.take(VALUE_KEY_LENGTH))
+                            .set(s.TOLD_AT, if (anew) now else null)
                             .onDuplicateKeyUpdate()
                             .set(s.VALUE_KEY, key.take(VALUE_KEY_LENGTH))
+                            .apply { if (anew) set(s.TOLD_AT, now) }
                             .execute()
                     }
             }
@@ -145,6 +151,7 @@ internal class FacetValueRelationRepository(private val db: DSLContext, private 
                 }
                 .toSet()
         val before = parentsOf(facet, parents.keys.map { it.take(VALUE_KEY_LENGTH) })
+        val now = Instant.now()
         db.transaction { c ->
             val tx = DSL.using(c)
             // The rows the values had, by their whole keys: of the facet and a list of values, H2 walks the facet's
@@ -163,7 +170,14 @@ internal class FacetValueRelationRepository(private val db: DSLContext, private 
             told
                 .filter { (key, parent) -> whole || parent !in before[key].orEmpty() }
                 .forEach { (key, parent) ->
-                    tx.insertInto(p).set(p.FACET, facet).set(p.VALUE_KEY, key).set(p.PARENT_KEY, parent).execute()
+                    // Told anew, dated: the tags to be related by it
+                    val anew = parent !in before[key].orEmpty()
+                    tx.insertInto(p)
+                        .set(p.FACET, facet)
+                        .set(p.VALUE_KEY, key)
+                        .set(p.PARENT_KEY, parent)
+                        .set(p.TOLD_AT, if (anew) now else null)
+                        .execute()
                 }
         }
         return told.filter { (key, parent) -> parent !in before[key].orEmpty() }.toSet()

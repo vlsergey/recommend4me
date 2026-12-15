@@ -9,6 +9,7 @@ import io.github.vlsergey.recommend4me.task.Tasks
 import io.github.vlsergey.recommend4me.work.WorkRelationChangeEvent
 import java.time.Instant
 import org.slf4j.LoggerFactory
+import org.springframework.boot.context.event.ApplicationReadyEvent
 import org.springframework.context.event.EventListener
 import org.springframework.stereotype.Component
 
@@ -18,54 +19,57 @@ private val log = LoggerFactory.getLogger(SeriesDifferences::class.java)
  * THE WORD "DIFFERENT" ON TWO WORKS OF ONE SERIES TAKEN BACK — of one series by the sites, or by the user's words "one
  * series" one after another —: the series is stronger than the word (owner, 2026-11-20: "the site is stronger than a
  * hand-made 'not a series'"), and two works can be no pair of different works and of one series at once, nor teach the
- * models both. Taken back in the journal, told apart there from a word the user took back. Done in the queue of the
- * works whose words are to be read, kept with the work as its keys: those of another normalized series now
- * ([WorkSeriesChangeEvent] — whatever made it: a site's series written, a third work joining two, the user's groups)
- * and the two said different ([WorkRelationChangeEvent]). Till then the word is not heeded: of two works of one series
- * it is read as "one series" ([io.github.vlsergey.recommend4me.duplicate.PairAnswers]).
+ * models both. Taken back in the journal, told apart there from a word the user took back. Done in the queue, of every
+ * type at once: a word "different" keeps when it was last checked against the series of its works (owner, 2026-12-15:
+ * "task arguments are not allowed"), and waits once said, and once a work of the two is of another normalized series
+ * ([WorkSeriesChangeEvent] — whatever made it: a site's series written, a third work joining two, the user's groups).
+ * Till then the word is not heeded: of two works of one series it is read as "one series"
+ * ([io.github.vlsergey.recommend4me.duplicate.PairAnswers]).
  */
 @Component
 class SeriesDifferences(private val stores: Stores, private val tasks: Tasks) {
 
     // What the last run of the application left undone of it planned again by the queue
     init {
-        tasks.resumption.resumes(WORK) { left, reason -> left.work.type?.let(stores::type)?.let { plan(it, reason) } }
+        tasks.resumption.resumes(WORK) { _, reason -> plan(reason) }
     }
 
-    /** Works of another series now, or of none: the words "different" on them read. */
+    /** Words "different" waiting to be checked — what the data say —: checked. */
+    @EventListener(ApplicationReadyEvent::class)
+    fun start() {
+        if (stores.workRelations.seriesCheckWaits(1).isNotEmpty()) plan("start")
+    }
+
+    /** Works of another series now, or of none: the words "different" on them checked again. */
     @EventListener
     fun seriesChanged(event: WorkSeriesChangeEvent) {
-        stores.type(event.type)?.let { plan(it, event.works, "regrouped") }
+        if (event.works.isEmpty()) return
+        stores.workRelations.seriesChanged(event.works)
+        plan("regrouped")
     }
 
     /** Two works said different: of one series all the same — joined through a third work —, the word goes. */
     @EventListener
     fun related(event: WorkRelationChangeEvent) {
-        stores.type(event.type)?.let { plan(it, event.works, "answer") }
+        if (event.works.isNotEmpty()) plan("answer")
     }
 
-    private fun plan(type: TypeStore, works: Collection<Long>, reason: String) {
-        if (works.isEmpty()) return
-        val work = Task(WORK, type = type.id)
-        tasks.keys.want(work, works.map { it.toString() })
-        plan(type, reason)
-    }
-
-    private fun plan(type: TypeStore, reason: String) {
+    private fun plan(reason: String) =
         // Due at once, no quiet: a quiet put off by every write of the sites' items never comes; planned again while it
         // waits its turn, it is that one
-        val work = Task(WORK, type = type.id)
-        tasks.plan(work, Instant.now(), reason) {
-            val taken = tasks.keys.wanted(work)
-            erase(type, taken.mapNotNull { it.toLongOrNull() })
-            tasks.keys.done(work, taken)
+        tasks.plan(Task(WORK), Instant.now(), reason) {
+            val at = Instant.now()
+            val pairs = stores.workRelations.seriesCheckWaits(PORTION)
+            if (pairs.isNotEmpty()) {
+                stores.types.forEach { erase(it, pairs) }
+                stores.workRelations.seriesChecked(pairs, at)
+                if (pairs.size == PORTION) tasks.again("portion")
+            }
         }
-    }
 
-    /** Of the two works of every word "different" on one of the [works], those of one series: the word taken back. */
-    fun erase(type: TypeStore, works: Collection<Long>) {
+    /** Of the words "different" on the [pairs] of works, those on two works of one series of the [type] taken back. */
+    fun erase(type: TypeStore, pairs: Collection<Pair<Long, Long>>) {
         val started = System.currentTimeMillis()
-        val pairs = type.works.differentWorks(works)
         if (pairs.isEmpty()) return
         val series = type.series.ofWorks(pairs.flatMap { listOf(it.first, it.second) })
         val within = pairs.filter { (x, y) -> series[x]?.let { it == series[y] } == true }
@@ -90,6 +94,9 @@ class SeriesDifferences(private val stores: Stores, private val tasks: Tasks) {
     companion object {
         /** The work of the queue taking the words back. */
         private val WORK = KeyedKind.ERASE_DIFFERENT_IN_SERIES
+
+        /** The words a turn checks. */
+        private const val PORTION = 1000
 
         /**
          * Of the [pairs] of items, those whose works are held in one series by the sites alone — whatever the user's

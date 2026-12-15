@@ -15,6 +15,9 @@ data class SiteFandomRef(val source: String, val key: String)
 /** THE SITES' FANDOMS, every one bound to exactly one normalized fandom, in the user's dictionaries ([db]). */
 class FandomSites(private val db: DSLContext) {
 
+    /** When the works of the sites' fandoms were counted, and when they changed. */
+    val counting = FandomSiteCounting(db)
+
     /** Every site's fandom and the normalized fandom it is bound to. */
     fun bindings(reads: WholeReads): Map<SiteFandomRef, Long> =
         reads
@@ -92,25 +95,6 @@ class FandomSites(private val db: DSLContext) {
             .where(FANDOM_SITE.WORKS.isNotNull)
             .fetch()
             .associate { SiteFandomRef(it.value1()!!, it.value2()!!) to it.value3()!! }
-
-    /** The sites' fandoms bound and not counted yet ([works]): none counted since they were bound. */
-    fun uncounted(): List<SiteFandomRef> =
-        db.select(FANDOM_SITE.SOURCE, FANDOM_SITE.SITE_KEY).from(FANDOM_SITE).where(FANDOM_SITE.WORKS.isNull).fetch {
-            SiteFandomRef(it.value1()!!, it.value2()!!)
-        }
-
-    /** The works of the sites' fandoms [counted] kept, by each. */
-    fun keepWorks(counted: Map<SiteFandomRef, Int>) {
-        if (counted.isEmpty()) return
-        db.batch(
-                counted.map { (site, works) ->
-                    db.update(FANDOM_SITE)
-                        .set(FANDOM_SITE.WORKS, works)
-                        .where(FANDOM_SITE.SOURCE.eq(site.source), FANDOM_SITE.SITE_KEY.eq(site.key))
-                }
-            )
-            .execute()
-    }
 
     /** [site] bound to no normalized fandom any more. */
     fun unbind(site: SiteFandomRef) {

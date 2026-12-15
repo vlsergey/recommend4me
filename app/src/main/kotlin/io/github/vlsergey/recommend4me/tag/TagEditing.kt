@@ -176,11 +176,11 @@ class TagEditing(
     fun keepOut(scope: TagScope, facet: String, tag: String, keeps: Boolean): NamedTag? {
         val id = scope.existing(tag) ?: return null
         scope.tags.transaction { t ->
-            t.keepOut.set(id, keeps)
+            t.keepOut.set(id, keeps, Instant.now())
             t.owners(listOf(id))
         }
         log.info("{}: tag {} {}", scope.id, id, if (keeps) "keeps its works out" else "keeps its works out no more")
-        if (keeps) keptOut.removeKept(scope, tag)
+        if (keeps) keptOut.removeKept(scope)
         return tags.one(scope, facet, tag)
     }
 }

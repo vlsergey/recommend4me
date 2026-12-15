@@ -9,12 +9,12 @@ Feature: The queue of the background works
       | work |
       | tq1  |
     Then the page of the background works shows:
-      | work           | of     | state   | for   |
-      | writeListIndex | penned | planned | items |
+      | work           | of     | site    | state   | for   |
+      | writeListIndex | penned | penneda | planned | items |
     When the background has run
     Then the page of the background works shows:
-      | work           | of     | state |
-      | writeListIndex | penned | done  |
+      | work           | of     | site    | state |
+      | writeListIndex | penned | penneda | done  |
     And the graph of the background works tells "writeListIndex" of "penned" done, with how long it worked
 
   Scenario: The search learnt anew at the user's asking is planned at once, then done
