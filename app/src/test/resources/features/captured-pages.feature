@@ -163,6 +163,8 @@ Feature: A site's pages captured become its works, graded, answered on, filtered
       | w1   | tags  | magic | yes    |
     And the background has run
     And the user removes the work "w1" of "test"
+    # Removed by the work of the queue, of the journal
+    And the background has run
     Then the work "w1" of "test" is gone from the library
     And the list of the works of "test" shows:
       | graded | 0      |

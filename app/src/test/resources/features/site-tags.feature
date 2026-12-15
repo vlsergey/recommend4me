@@ -536,6 +536,8 @@ Feature: The site's tags as the application's own
     Given the extension sends the works of "site":
       | work | title    | tags      | annotation      |
       | ko2  | Kept two | smugglers | Smugglers again |
+    # Its removal asked as it was written, done by the work of the queue
+    And the background has run
     Then the site "site" keeps no work "ko2"
     # A work without it is kept; taken back, its works are kept again
     Given the extension sends the works of "site":
