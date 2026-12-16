@@ -45,12 +45,15 @@ enum class WorkDatum(val outer: Boolean) {
      * or taken apart, works put in a series or out of it, a work of theirs removed.
      */
     WORK_AUTHORS_AND_SERIES(true),
-    /** The vectors of the item's text fields. */
-    TEXT_FIELD_VECTORS(false),
-    /** The vectors of the names of its cast. */
-    CAST_NAME_VECTORS(false),
-    /** The vectors of its sets: its chapters', reviews', screenshots'. */
-    SET_VECTORS(false),
+    /**
+     * The vectors of the item's text fields: made of the item alone, by the dates of its own row
+     * ([io.github.vlsergey.recommend4me.item.SiteItemStage]), outer as what the site says of it.
+     */
+    TEXT_FIELD_VECTORS(true),
+    /** The vectors of the names of its cast, made of the item alone. */
+    CAST_NAME_VECTORS(true),
+    /** The vectors of its sets — its reviews', screenshots' —, made of the item alone. */
+    SET_VECTORS(true),
     /** The values the models of the fields give it. */
     MODEL_FIELD_VALUES(false),
     /** The manners of the texts of its work, of its authors' and of its series' works. */
@@ -82,26 +85,6 @@ enum class WorkStage(
     /** The reason the stages after it are planned for as it filled its works. */
     private val reason: String,
 ) {
-    // Of the texts alone: an answer on a value, or a value of the site, changes no text it encodes
-    TEXT_FIELD_ENCODING(
-        listOf(WorkDatum.ITEM_TEXT_FIELDS),
-        emptyList(),
-        WorkDatum.TEXT_FIELD_VECTORS,
-        "texts",
-    ),
-    // The names of the cast: of its values, and of the line of its characters among its texts
-    CAST_NAME_ENCODING(
-        listOf(WorkDatum.ITEM_TEXT_FIELDS, WorkDatum.ITEM_OTHER_FIELDS),
-        emptyList(),
-        WorkDatum.CAST_NAME_VECTORS,
-        "castNames",
-    ),
-    SET_VECTOR_MAKING(
-        listOf(WorkDatum.ITEM_REVIEWS, WorkDatum.ITEM_PICTURE_ANALYSES),
-        emptyList(),
-        WorkDatum.SET_VECTORS,
-        "setVectors",
-    ),
     WORK_FIELD_FILLING(
         listOf(
             WorkDatum.ITEM_TEXT_FIELDS,
@@ -112,7 +95,7 @@ enum class WorkStage(
             WorkDatum.SET_VECTORS,
             WorkDatum.CAST_NAME_VECTORS,
         ),
-        listOf(TEXT_FIELD_ENCODING, SET_VECTOR_MAKING, CAST_NAME_ENCODING),
+        emptyList(),
         WorkDatum.MODEL_FIELD_VALUES,
         "fields",
     ),

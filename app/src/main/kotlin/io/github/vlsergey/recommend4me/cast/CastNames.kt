@@ -1,19 +1,18 @@
 package io.github.vlsergey.recommend4me.cast
 
 import io.github.vlsergey.recommend4me.api.model.TaskPriority
-import io.github.vlsergey.recommend4me.item.ItemKey
+import io.github.vlsergey.recommend4me.item.SiteItemStage
+import io.github.vlsergey.recommend4me.item.SiteItemWriteEvent
 import io.github.vlsergey.recommend4me.plugin.Plugins
+import io.github.vlsergey.recommend4me.source.SiteStoreOpenEvent
 import io.github.vlsergey.recommend4me.source.SourceStore
 import io.github.vlsergey.recommend4me.source.Stores
 import io.github.vlsergey.recommend4me.task.KeyedKind
 import io.github.vlsergey.recommend4me.task.Task
 import io.github.vlsergey.recommend4me.task.Tasks
 import io.github.vlsergey.recommend4me.textvector.PhraseVectors
-import io.github.vlsergey.recommend4me.worklist.ListIndexes
-import io.github.vlsergey.recommend4me.worklist.StagePortions
-import io.github.vlsergey.recommend4me.worklist.StageWork
-import io.github.vlsergey.recommend4me.worklist.WorkDocumentWriteEvent
-import io.github.vlsergey.recommend4me.worklist.WorkStage
+import io.github.vlsergey.recommend4me.worklist.ListIndexing
+import java.time.Instant
 import org.slf4j.LoggerFactory
 import org.springframework.context.ApplicationEventPublisher
 import org.springframework.context.event.EventListener
@@ -21,22 +20,19 @@ import org.springframework.stereotype.Component
 
 private val log = LoggerFactory.getLogger(CastNames::class.java)
 
-/** The texts of the casts of these works of a source were encoded: the models that read them read them anew. */
+/** The texts of the casts of these items of a source were encoded: the models that read them read them anew. */
 data class SiteItemCastEncodeEvent(val source: String, val ids: List<Long>)
 
 /**
- * Every change of the casts of the works of the [type] encoded ([WorkStage.CAST_NAME_ENCODING]): the stages reading
- * their names, or waiting for them, look again.
- */
-data class WorkCastNameFillEvent(val type: String)
-
-/**
- * THE TEXTS OF THE SAID CASTS ENCODED — THE STAGE [WorkStage.CAST_NAME_ENCODING] OF THE TASKS OVER THE WORKS
- * ([StagePortions]): of the works whose data changed since it did them, the texts every way of reading the casts asks
- * for ([CastReader.encoded]) — the names, the pairings written so — encoded and kept as the short texts are
- * ([PhraseVectors]), a text once; one task of a type over every work after every other task, a [PORTION] of them a turn
- * ([turn]) — those it did longest ago first —; every work marked done, those of texts encoded anew dated so: the fields
- * read them ([CastReading]). In the queue of the computations ([Tasks]), never on the thread of a request.
+ * THE TEXTS OF THE SAID CASTS ENCODED — A TASK OVER THE ITEMS OF A SOURCE (owner, 2026-12-16: what is made of a site's
+ * data listens to the change of the site's data, not to the index of the list): of the items whose data changed after
+ * it did them ([SiteItemStage.CAST_NAME_ENCODING]; the one waiting longest first), or that it never did, the texts
+ * every way of reading the casts asks for ([CastReader.encoded]) — the names, the pairings written so — encoded and
+ * kept as the short texts are ([PhraseVectors]), a text once; a [PORTION] of them a turn ([turn]), planned again while
+ * more are due, after every other work of the queue: every item dated done as its data were read, those of texts
+ * encoded anew dated so ([io.github.vlsergey.recommend4me.worklist.WorkDatum.CAST_NAME_VECTORS]) — the index of the
+ * list brings it in, and the fields read them ([CastReading]). In the queue of the computations ([Tasks]), never on the
+ * thread of a request.
  */
 @Component
 class CastNames(
@@ -44,63 +40,57 @@ class CastNames(
     private val plugins: Plugins,
     private val phrases: PhraseVectors,
     private val tasks: Tasks,
-    private val lists: ListIndexes,
-    private val portions: StagePortions,
+    private val indexing: ListIndexing,
     private val events: ApplicationEventPublisher,
-) : StageWork {
-    override val stage
-        get() = STAGE
-
-    override val kind
-        get() = KIND
-
+) {
     // What the last run of the application left undone of it: planned again by the queue at its start, from where it
     // was to go on
     init {
-        tasks.resumption.resumes(KIND) { left, reason ->
-            val type = left.work.type ?: return@resumes
-            plan(type, reason)
-        }
+        tasks.resumption.resumes(KIND) { left, reason -> left.work.source?.let { plan(it, reason) } }
     }
 
-    /** The documents of works written anew, of their data changed: the texts of their casts encoded. */
+    /** A site opened with items whose casts wait to be encoded: planned — what the data say. */
     @EventListener
-    fun documentsWritten(event: WorkDocumentWriteEvent) {
-        if (STAGE in event.stages) plan(event.type, "items")
+    fun siteOpened(event: SiteStoreOpenEvent) {
+        val s = stores.source(event.source) ?: return
+        if (s.itemStages.due(STAGE, 1, Instant.EPOCH).isNotEmpty()) plan(s.id, "start")
     }
 
-    /** The texts of the casts of the works of the [typeId] planned, for the [reason]. */
-    override fun plan(typeId: String, reason: String) =
+    /** What a site says of its items written: the texts of their casts encoded. */
+    @EventListener fun itemsWritten(event: SiteItemWriteEvent) = plan(event.source, "items")
+
+    /** The texts of the casts of the items of the [source] planned, for the [reason]. */
+    private fun plan(source: String, reason: String) =
         tasks.plan(
-            Task(KIND, type = typeId),
+            Task(KIND, source = source),
             null,
             reason,
             priority = TaskPriority.WORKS,
         ) {
-            if (turn(typeId)) tasks.again("sweep")
+            if (turn(source)) tasks.again("sweep")
         }
 
     /**
-     * ONE TURN: the next [portion] works of the [typeId] whose casts' texts are to be encoded, encoded; whether more is
-     * left. /
+     * ONE TURN: the next [PORTION] items of the [source] whose casts' texts are to be encoded, encoded; whether more is
+     * left.
      */
-    internal fun turn(typeId: String, portion: Int = PORTION): Boolean {
-        val type = stores.type(typeId) ?: return false
-        val taken = portions.next(STAGE, typeId, type.sources.map { it.id }, portion)
-        if (taken.works.isNotEmpty()) {
-            val made =
-                taken.works.groupBy({ it.key.source }, { it.key.id }).flatMap { (source, ids) ->
-                    val s = stores.source(source)?.takeIf(::encodes) ?: return@flatMap emptyList()
-                    encode(s, ids)
-                        .also { if (it.isNotEmpty()) events.publishEvent(SiteItemCastEncodeEvent(source, it)) }
-                        .map { ItemKey(source, it) }
-                }
-            portions.done(STAGE, typeId, taken, taken.keys)
-            portions.made(STAGE, typeId, made, taken.at)
-            lists.of(typeId).commit()
-            if (!taken.more) events.publishEvent(WorkCastNameFillEvent(typeId))
-        }
-        return taken.more
+    private fun turn(source: String): Boolean {
+        val s = stores.source(source) ?: return false
+        val at = Instant.now()
+        val due = s.itemStages.due(STAGE, PORTION, Instant.EPOCH).map { it.id }
+        if (due.isNotEmpty()) done(s, due, at)
+        return due.size >= PORTION
+    }
+
+    /**
+     * The casts of the items [ids] of the source [s] encoded, every one dated done of what it was [at], those of texts
+     * encoded anew dated so.
+     */
+    private fun done(s: SourceStore, ids: List<Long>, at: Instant) {
+        val made = if (encodes(s)) encode(s, ids) else emptyList()
+        if (made.isNotEmpty()) events.publishEvent(SiteItemCastEncodeEvent(s.id, made))
+        s.itemStages.done(STAGE, ids, at)
+        indexing.itemsChanged(s, made, STAGE.output, "castNames")
     }
 
     /** Whether a way of reading asks for texts of the source's casts at all: it has a line, and a way is installed. */
@@ -108,7 +98,7 @@ class CastNames(
         WorkCasts.facetOf(store) != null && plugins.castReaders.isNotEmpty()
 
     /**
-     * The texts of the casts of the works [ids] of the [store] not encoded yet, encoded now; the works that had any.
+     * The texts of the casts of the items [ids] of the [store] not encoded yet, encoded now; the items that had any.
      */
     private fun encode(store: SourceStore, ids: Collection<Long>): List<Long> {
         val facet = WorkCasts.facetOf(store) ?: return emptyList()
@@ -136,10 +126,10 @@ class CastNames(
     private companion object {
         private val KIND = KeyedKind.ENCODE_SITE_ITEM_CASTS
 
-        /** The works a turn takes (owner, 2026-11-19: "each of the tasks does at most N operations, say, 1000"). */
+        /** The items a turn takes (owner, 2026-11-19: "each of the tasks does at most N operations, say, 1000"). */
         const val PORTION = 1000
 
-        /** The stage of the tasks over the works it is. */
-        private val STAGE = WorkStage.CAST_NAME_ENCODING
+        /** What it is of a site's item, by the dates of its row. */
+        private val STAGE = SiteItemStage.CAST_NAME_ENCODING
     }
 }

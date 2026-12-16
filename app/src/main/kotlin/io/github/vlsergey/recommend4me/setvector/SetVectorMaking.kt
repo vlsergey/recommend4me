@@ -1,7 +1,11 @@
 package io.github.vlsergey.recommend4me.setvector
 
 import io.github.vlsergey.recommend4me.api.model.TaskPriority
-import io.github.vlsergey.recommend4me.item.ItemKey
+import io.github.vlsergey.recommend4me.item.DueItem
+import io.github.vlsergey.recommend4me.item.SiteItemStage
+import io.github.vlsergey.recommend4me.item.SiteItemWriteEvent
+import io.github.vlsergey.recommend4me.picture.SiteItemPictureAnalysisEvent
+import io.github.vlsergey.recommend4me.source.SiteStoreOpenEvent
 import io.github.vlsergey.recommend4me.source.SourceStore
 import io.github.vlsergey.recommend4me.source.Stores
 import io.github.vlsergey.recommend4me.source.TypeStore
@@ -10,11 +14,8 @@ import io.github.vlsergey.recommend4me.task.KeyedKind
 import io.github.vlsergey.recommend4me.task.Task
 import io.github.vlsergey.recommend4me.task.Tasks
 import io.github.vlsergey.recommend4me.worklist.ListIndexes
-import io.github.vlsergey.recommend4me.worklist.StagePortions
-import io.github.vlsergey.recommend4me.worklist.StageWork
-import io.github.vlsergey.recommend4me.worklist.TakenPortion
-import io.github.vlsergey.recommend4me.worklist.WorkDocumentWriteEvent
-import io.github.vlsergey.recommend4me.worklist.WorkStage
+import io.github.vlsergey.recommend4me.worklist.ListIndexing
+import java.time.Instant
 import org.slf4j.LoggerFactory
 import org.springframework.context.ApplicationEventPublisher
 import org.springframework.context.event.EventListener
@@ -23,19 +24,15 @@ import org.springframework.stereotype.Service
 private val log = LoggerFactory.getLogger(SetVectorMaking::class.java)
 
 /**
- * Every change the sets read of the works of the [type] done ([WorkStage.SET_VECTOR_MAKING]): the stages reading them,
- * or waiting for them, look again.
- */
-data class WorkSetVectorFillEvent(val type: String)
-
-/**
- * THE MAKING OF THE SETS' VECTORS ([SetVectors]) — THE STAGE [WorkStage.SET_VECTOR_MAKING] OF THE TASKS OVER THE WORKS
- * ([StagePortions]; owner, 2026-11-21: "a self-evident decomposition of dependencies"): of the works whose chapters'
- * windows, reviews or pictures changed since it did them — the windows done of them first —, of every work of a type
- * whose directions are of another encoder than the one in use ([start]); one task of a type over every work after every
- * other task, a [PORTION] of them a turn ([turn]) — those it did longest ago first —: of every kind of set, each work's
- * set made of its members now and kept, every work marked done, those whose set was made dated so: the fields and the
- * expectations read them.
+ * THE MAKING OF THE SETS' VECTORS ([SetVectors]) — A TASK OVER THE ITEMS OF A SOURCE (owner, 2026-11-21: "a
+ * self-evident decomposition of dependencies"; 2026-12-16: what is made of a site's data listens to the change of the
+ * site's data, not to the index of the list): of the items whose reviews or pictures changed after it did them
+ * ([SiteItemStage.SET_VECTOR_MAKING]; the one waiting longest first), that it never did, or did before the directions
+ * were of another encoder than the one in use ([opened]); a [PORTION] of them a turn ([turn]), planned again while more
+ * are due, after every other work of the queue: of every kind of set, each item's set made of its members now and kept,
+ * every item dated done as its data were read, those whose set came out other dated so
+ * ([io.github.vlsergey.recommend4me.worklist.WorkDatum.SET_VECTORS]) — the index of the list brings it in, and the
+ * fields and the expectations read them.
  *
  * THE DIRECTIONS ARE FITTED ONCE per content type, on a sample of its catalogue, and kept ([SetDirections]); the
  * members of the sets are read by [SetMembers].
@@ -48,31 +45,30 @@ class SetVectorMaking(
     private val events: ApplicationEventPublisher,
     private val tasks: Tasks,
     private val lists: ListIndexes,
-    private val portions: StagePortions,
-) : StageWork {
-    override val stage
-        get() = STAGE
-
-    override val kind
-        get() = KIND
-
-    /** Whether the vectors of some type's sets are to be made. */
-    fun running(): Boolean = stores.types.any { type -> tasks.due(task(type.id)) }
+    private val indexing: ListIndexing,
+) {
+    /** Whether the vectors of some source's sets are to be made. */
+    fun running(): Boolean = stores.types.any { type -> type.sources.any { tasks.due(task(it.id)) } }
 
     // What the last run of the application left undone of it: planned again by the queue at its start, from where it
     // was to go on
     init {
-        tasks.resumption.resumes(KIND) { left, reason ->
-            val type = left.work.type ?: return@resumes
-            plan(type, reason)
-        }
+        tasks.resumption.resumes(KIND) { left, reason -> left.work.source?.let { plan(it, reason) } }
     }
 
-    /** The documents of works written anew, of what their sets are made of changed: their sets made. */
+    /** A site opened with items whose sets wait to be made: planned — what the data say. */
     @EventListener
-    fun documentsWritten(event: WorkDocumentWriteEvent) {
-        if (STAGE in event.stages) plan(event.type, "items")
+    fun siteOpened(event: SiteStoreOpenEvent) {
+        val s = stores.source(event.source) ?: return
+        val type = stores.type(s.type) ?: return
+        if (s.itemStages.due(STAGE, 1, required(type)).isNotEmpty()) plan(s.id, "start")
     }
+
+    /** What a site says of its items written — their reviews among it —: their sets made. */
+    @EventListener fun itemsWritten(event: SiteItemWriteEvent) = plan(event.source, "items")
+
+    /** The pictures of items analysed: their sets of screenshots made. */
+    @EventListener fun picturesAnalysed(event: SiteItemPictureAnalysisEvent) = plan(event.source, "pictures")
 
     /**
      * Of a type opened whose sets' directions were fitted by another encoder than the one in use — a model of the
@@ -88,101 +84,119 @@ class SetVectorMaking(
                 encoder != null && kept != null && kept != encoder
             }
         if (!other) return
-        portions.require(STAGE, type.id, type.sources.map { it.id })
-        plan(type.id, "setsGrew")
+        val index = lists.of(type.id)
+        index.stages.changed(SETS_SINCE, Instant.now())
+        index.commit()
+        type.sources.forEach { plan(it.id, "setsGrew") }
     }
 
-    /** The sets of the works of the [typeId] planned, for the [reason]. */
-    override fun plan(typeId: String, reason: String) =
-        tasks.plan(task(typeId), null, reason, priority = TaskPriority.WORKS) {
-            if (turn(typeId)) tasks.again("sweep")
+    /** The sets of the items of the [source] planned, for the [reason]. */
+    private fun plan(source: String, reason: String) =
+        tasks.plan(task(source), null, reason, priority = TaskPriority.WORKS) {
+            if (turn(source)) tasks.again("sweep")
         }
 
-    /** ONE TURN: the next [portion] works of the [typeId] whose sets are to be made, made; whether more is left. */
-    internal fun turn(typeId: String, portion: Int = PORTION): Boolean {
-        val type = stores.type(typeId) ?: return false
-        val taken = portions.next(STAGE, typeId, type.sources.map { it.id }, portion)
-        if (taken.works.isNotEmpty()) {
-            made(type, taken)
-            if (!taken.more) events.publishEvent(WorkSetVectorFillEvent(typeId))
+    /** ONE TURN: the next [PORTION] items of the [source] whose sets are to be made, made; whether more is left. */
+    private fun turn(source: String): Boolean {
+        val s = stores.source(source)
+        val type = s?.let { stores.type(it.type) }
+        if (s == null || type == null) return false
+        val required = required(type)
+        val at = Instant.now()
+        val due = s.itemStages.due(STAGE, PORTION, required)
+        if (due.isNotEmpty()) {
+            val made = made(type, s, due, required)
+            s.itemStages.done(STAGE, due.map { it.id }, at)
+            indexing.itemsChanged(s, made, STAGE.output, "setVectors")
+            // The model learns the new vectors as they come, a portion at a time
+            if (made.isNotEmpty()) events.publishEvent(SiteItemSetVectorChangeEvent(type.id, made.size))
         }
-        return taken.more
+        return due.size >= PORTION
     }
+
+    /** The date the sets of the [type] are to be made after: since the directions are of the encoders in use. */
+    private fun required(type: TypeStore): Instant = lists.of(type.id).stages.since(SETS_SINCE) ?: Instant.EPOCH
 
     /**
-     * The sets of the [taken] works of the [type] made and kept, dated so; committed, told. A work's set of a kind is
-     * made again when what it is made of changed ([SetKind.datum]) — of a work never done, everything —, or when the
-     * stage is required of it ([TakenWork.required]), not when only another kind's data did.
+     * The sets of the [due] items of the source [s] made and kept: the items whose set came out other. An item's set of
+     * a kind is made again when what it is made of changed ([SetKind.datum]) after it was made, when it never was, or
+     * when it was made before the date [required] — not when only another kind's data did.
      */
-    private fun made(type: TypeStore, taken: TakenPortion) {
+    private fun made(type: TypeStore, s: SourceStore, due: List<DueItem>, required: Instant): List<Long> {
         val started = System.currentTimeMillis()
-        val items = taken.works
-        val made = HashSet<ItemKey>()
+        val dates = s.changes.of(due.map { it.id })
+        val made = HashSet<Long>()
         SetKind.entries.forEach { kind ->
             val encoder = sets.encoderOf(kind) ?: return@forEach
-            // The members of every source counted for the directions; the sizes of the works taken read by their keys
+            // The members of every source counted for the directions; the sizes of the items asked read by their keys
             val embedding = directions.inUse(type, kind, encoder) ?: return@forEach
             val asked =
-                items.filter { it.required || kind.datum in it.changed }.groupBy({ it.key.source }, { it.key.id })
-            type.sources.forEach { s ->
-                asked[s.id]?.let { ids -> made += made(s, kind, embedding, sets.sizesOf(s, kind, encoder, ids), ids) }
-            }
+                due.filter { d ->
+                        val done = d.done
+                        done == null || done < required || dates[d.id]?.get(kind.datum)?.let { it > done } == true
+                    }
+                    .map { it.id }
+            if (asked.isNotEmpty()) made += made(s, kind, embedding, sets.sizesOf(s, kind, encoder, asked), asked)
         }
-        portions.done(STAGE, type.id, taken, taken.keys)
-        portions.made(STAGE, type.id, made, taken.at)
-        lists.of(type.id).commit()
-        // The model learns the new vectors as they come, a portion at a time
-        if (made.isNotEmpty()) events.publishEvent(SiteItemSetVectorChangeEvent(type.id, made.size))
         log.info(
-            "{}: the sets of {} works made in {} ms, {} of them of members",
-            type.id,
-            items.size,
+            "{}: the sets of {} items made in {} ms, {} of them anew",
+            s.id,
+            due.size,
             System.currentTimeMillis() - started,
             made.size,
         )
+        return made.toList()
     }
 
-    /** Of the source [s], the vectors of the sets of [kind] of the works [ids] that have members made: those works. */
+    /**
+     * Of the source [s], the vectors of the sets of [kind] of the items [ids] that have members made: those whose
+     * vector came out other than the one kept.
+     */
     private fun made(
         s: SourceStore,
         kind: SetKind,
         embedding: StoredEmbedding,
         all: Map<Long, Int>,
         ids: List<Long>,
-    ): List<ItemKey> {
+    ): Set<Long> {
         val have = ids.mapNotNull { id -> all[id]?.takeIf { it > 0 }?.let { id to it } }.toMap()
-        have.keys.chunked(CHUNK).forEach { chunk -> save(s, kind, embedding, have, chunk) }
-        return have.keys.map { ItemKey(s.id, it) }
+        return have.keys.chunked(CHUNK).flatMapTo(HashSet()) { chunk -> save(s, kind, embedding, have, chunk) }
     }
 
-    /** The vectors of the sets of [kind] of the items [ids] made and kept, each with the size [have] of its set. */
+    /**
+     * The vectors of the sets of [kind] of the items [ids] made and kept, each with the size [have] of its set: the
+     * items whose vector came out other than the one kept.
+     */
     private fun save(
         s: SourceStore,
         kind: SetKind,
         embedding: StoredEmbedding,
         have: Map<Long, Int>,
         ids: List<Long>,
-    ) {
+    ): List<Long> {
         val made = sets.members(s, kind, embedding.encoder, ids)
-        ids.forEach { id ->
+        return ids.filter { id ->
             embedding.embedding.of(made[id].orEmpty())?.let {
                 s.setVectors.save(id, kind, embedding.id, have.getValue(id), it)
-            }
+            } == true
         }
     }
 
     companion object {
         private const val CHUNK = 200
 
-        /** The works a turn takes (owner, 2026-11-19: "each of the tasks does at most N operations, say, 1000"). */
+        /** The items a turn takes (owner, 2026-11-19: "each of the tasks does at most N operations, say, 1000"). */
         private const val PORTION = 1000
 
-        /** The task of the queue making the works' sets' vectors. */
+        /** The task of the queue making the items' sets' vectors. */
         private val KIND = KeyedKind.MAKE_SITE_ITEM_SET_VECTORS
 
-        /** The stage of the tasks over the works it is. */
-        private val STAGE = WorkStage.SET_VECTOR_MAKING
+        /** What it is of a site's item, by the dates of its row. */
+        private val STAGE = SiteItemStage.SET_VECTOR_MAKING
 
-        private fun task(type: String) = Task(KIND, type = type)
+        /** What the index of the list tells of since when the sets are to be made by the directions in use. */
+        private const val SETS_SINCE = "sets"
+
+        private fun task(source: String) = Task(KIND, source = source)
     }
 }

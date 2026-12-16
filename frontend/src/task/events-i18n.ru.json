@@ -27,7 +27,6 @@
   "TagTextAnswerEvent": "Ответ о теге по тексту",
   "TypeStoreOpenEvent": "Файлы типа открыты",
   "UniverseChangeEvent": "Вселенные изменились",
-  "WorkCastNameFillEvent": "Имена составов всех работ закодированы",
   "WorkChangeEvent": "Работы нужно перечитать",
   "WorkDocumentWriteEvent": "Документы работ записаны",
   "WorkFieldChangeEvent": "Ответ о значении поля",
@@ -38,7 +37,5 @@
   "WorkMannerChangeEvent": "Манера работ пересчитана",
   "WorkMannerFillEvent": "Манера всех работ посчитана",
   "WorkRelationChangeEvent": "Работы названы разными",
-  "WorkSeriesJoinEvent": "Работы сведены в один цикл",
-  "WorkSetVectorFillEvent": "Наборы всех работ посчитаны",
-  "WorkTextVectorFillEvent": "Векторы полей всех работ посчитаны"
+  "WorkSeriesJoinEvent": "Работы сведены в один цикл"
 }

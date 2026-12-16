@@ -25,9 +25,19 @@ enum class SetKind(val key: String, val datum: WorkDatum) {
  * content type.
  */
 class SetVectorRepository(private val db: DSLContext) {
-
-    fun save(itemId: Long, kind: SetKind, embeddingId: Long, source: Int, vector: FloatArray) {
+    /**
+     * The vector of the set of [kind] of the item kept, of [source] members by the directions [embeddingId]: whether it
+     * is other than the one kept — the same written nowhere.
+     */
+    fun save(itemId: Long, kind: SetKind, embeddingId: Long, source: Int, vector: FloatArray): Boolean {
         val packed = Vectors.pack(vector)
+        val kept =
+            db.select(SET_VECTOR.EMBEDDING_ID, SET_VECTOR.SOURCE, SET_VECTOR.VEC)
+                .from(SET_VECTOR)
+                .where(SET_VECTOR.ITEM_ID.eq(itemId), SET_VECTOR.KIND.eq(kind.name))
+                .fetchOne()
+                ?.let { Triple(it.value1(), it.value2(), it.value3()) }
+        if (kept?.let { (e, n, v) -> e == embeddingId && n == source && v contentEquals packed } == true) return false
         db.insertInto(SET_VECTOR)
             .set(SET_VECTOR.ITEM_ID, itemId)
             .set(SET_VECTOR.KIND, kind.name)
@@ -39,6 +49,7 @@ class SetVectorRepository(private val db: DSLContext) {
             .set(SET_VECTOR.SOURCE, source)
             .set(SET_VECTOR.VEC, packed)
             .execute()
+        return true
     }
 
     /**

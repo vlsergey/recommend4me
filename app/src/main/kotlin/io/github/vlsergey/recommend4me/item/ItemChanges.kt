@@ -13,10 +13,10 @@ import org.jooq.impl.DSL
  * WHEN WHAT AN ITEM IS MADE OF LAST CHANGED, in the source's database (owner, 2026-11-21: "why name them and keep the
  * names at all? the index has the date it was last built, a work the date it was last changed"; "a self-evident
  * decomposition of dependencies"): of every outer kind of its data ([WorkDatum]) — what the site says of it, its
- * chapters' texts, its reviews, its pictures analysed — the date its write gave it, and of any of them the date the
- * index of the list writes it anew by ([ITEM.CHANGED_AT]). The index of the list brings the dates into the documents,
- * and the stages of the tasks over the works take the works by the kinds they read
- * ([io.github.vlsergey.recommend4me.worklist.StagePortions]).
+ * chapters' texts, its reviews, its pictures analysed, what is made of it alone ([SiteItemStage]) — the date its write
+ * gave it, and of any of them the date the index of the list writes it anew by ([ITEM.CHANGED_AT]). The index of the
+ * list brings the dates into the documents, and the stages of the tasks over the works take the works by the kinds they
+ * read ([io.github.vlsergey.recommend4me.worklist.StagePortions]).
  */
 class ItemChanges(private val db: DSLContext) {
     /** The [datum] of the items [ids] changed [at]. */
@@ -91,6 +91,9 @@ class ItemChanges(private val db: DSLContext) {
                 WorkDatum.ITEM_CHAPTER_TEXTS to ITEM.CHAPTERS_AT,
                 WorkDatum.ITEM_REVIEWS to ITEM.REVIEWS_AT,
                 WorkDatum.ITEM_PICTURE_ANALYSES to ITEM.PICTURES_AT,
+                WorkDatum.TEXT_FIELD_VECTORS to ITEM.TEXT_FIELD_VECTORS_AT,
+                WorkDatum.CAST_NAME_VECTORS to ITEM.CAST_NAME_VECTORS_AT,
+                WorkDatum.SET_VECTORS to ITEM.SET_VECTORS_AT,
             )
 
         fun columnOf(datum: WorkDatum): Field<Instant?> =

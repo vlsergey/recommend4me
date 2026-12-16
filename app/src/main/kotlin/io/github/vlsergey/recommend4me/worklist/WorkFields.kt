@@ -1,11 +1,9 @@
 package io.github.vlsergey.recommend4me.worklist
 
 import io.github.vlsergey.recommend4me.api.model.TaskPriority
-import io.github.vlsergey.recommend4me.cast.WorkCastNameFillEvent
 import io.github.vlsergey.recommend4me.item.EveryItemFacets
 import io.github.vlsergey.recommend4me.item.ItemKey
 import io.github.vlsergey.recommend4me.model.KeptModels
-import io.github.vlsergey.recommend4me.setvector.WorkSetVectorFillEvent
 import io.github.vlsergey.recommend4me.source.SourceStore
 import io.github.vlsergey.recommend4me.source.Stores
 import io.github.vlsergey.recommend4me.source.TypeStore
@@ -14,7 +12,6 @@ import io.github.vlsergey.recommend4me.suggestion.WorkModelValues
 import io.github.vlsergey.recommend4me.task.KeyedKind
 import io.github.vlsergey.recommend4me.task.Task
 import io.github.vlsergey.recommend4me.task.Tasks
-import io.github.vlsergey.recommend4me.textvector.WorkTextVectorFillEvent
 import io.github.vlsergey.recommend4me.value.ValueKey
 import io.github.vlsergey.recommend4me.work.WorkClusters
 import io.github.vlsergey.recommend4me.work.Works
@@ -88,15 +85,6 @@ class WorkFields(
     fun documentsWritten(event: WorkDocumentWriteEvent) {
         if (STAGE in event.stages) plan(event.type, "items")
     }
-
-    /** The vectors of the texts the fields wait for done: the fields of the works they got past computed. */
-    @EventListener fun vectorsFilled(event: WorkTextVectorFillEvent) = plan(event.type, "texts")
-
-    /** The names of the casts the fields wait for done: the fields of the works they got past computed. */
-    @EventListener fun castNamesFilled(event: WorkCastNameFillEvent) = plan(event.type, "castNames")
-
-    /** The sets the fields wait for done: the fields of the works they got past computed. */
-    @EventListener fun setsFilled(event: WorkSetVectorFillEvent) = plan(event.type, "setVectors")
 
     /** The fields of the works of the [typeId] planned, for the [reason]. */
     override fun plan(typeId: String, reason: String) =

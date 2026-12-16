@@ -63,15 +63,16 @@ class ListIndexes(
          */
         val RENAMES =
             mapOf(
-                    "VECTORS" to WorkStage.TEXT_FIELD_ENCODING,
-                    "CAST" to WorkStage.CAST_NAME_ENCODING,
-                    "SETS" to WorkStage.SET_VECTOR_MAKING,
-                    "FIELDS" to WorkStage.WORK_FIELD_FILLING,
-                    "MANNERS" to WorkStage.WORK_MANNER_MAKING,
-                    "PREDICTED" to WorkStage.WORK_PREDICTING,
-                    "TEXTS" to WorkStage.CONTENT_FULL_TEXT_INDEXING,
+                    // Of the items alone since 2026-12-16, by the dates of the sites' rows: their columns taken away
+                    "VECTORS" to "TEXT_FIELD_ENCODING",
+                    "CAST" to "CAST_NAME_ENCODING",
+                    "SETS" to "SET_VECTOR_MAKING",
+                    "FIELDS" to WorkStage.WORK_FIELD_FILLING.name,
+                    "MANNERS" to WorkStage.WORK_MANNER_MAKING.name,
+                    "PREDICTED" to WorkStage.WORK_PREDICTING.name,
+                    "TEXTS" to WorkStage.CONTENT_FULL_TEXT_INDEXING.name,
                 )
-                .map { (old, stage) -> stageRenamed(old, stage.name) } +
+                .map { (old, stage) -> stageRenamed(old, stage) } +
                 // The kinds of data of a work named by whose they are and what of it (owner, 2026-12-14: "more normal
                 // names, not of one word"): the column of the date of each, `<name>_at`; the date of the texts, apart
                 // since then, is added empty ([WorkDatum.due])

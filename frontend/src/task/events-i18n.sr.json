@@ -27,7 +27,6 @@
   "TagTextAnswerEvent": "Odgovor o tagu po tekstu",
   "TypeStoreOpenEvent": "Fajlovi tipa otvoreni",
   "UniverseChangeEvent": "Univerzumi su se promenili",
-  "WorkCastNameFillEvent": "Imena postava svih radova kodirana",
   "WorkChangeEvent": "Radove treba ponovo pročitati",
   "WorkDocumentWriteEvent": "Dokumenti radova zapisani",
   "WorkFieldChangeEvent": "Odgovor o vrednosti polja",
@@ -38,7 +37,5 @@
   "WorkMannerChangeEvent": "Manir radova ponovo izračunat",
   "WorkMannerFillEvent": "Manir svih radova izračunat",
   "WorkRelationChangeEvent": "Radovi označeni kao različiti",
-  "WorkSeriesJoinEvent": "Radovi spojeni u jedan ciklus",
-  "WorkSetVectorFillEvent": "Skupovi svih radova izračunati",
-  "WorkTextVectorFillEvent": "Vektori polja svih radova izračunati"
+  "WorkSeriesJoinEvent": "Radovi spojeni u jedan ciklus"
 }

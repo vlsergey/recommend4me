@@ -27,7 +27,6 @@
   "TagTextAnswerEvent": "An answer on a tag by the text",
   "TypeStoreOpenEvent": "A type's files opened",
   "UniverseChangeEvent": "Universes changed",
-  "WorkCastNameFillEvent": "Every work's cast names encoded",
   "WorkChangeEvent": "Works to be read again",
   "WorkDocumentWriteEvent": "Works' documents written",
   "WorkFieldChangeEvent": "An answer on a field's value",
@@ -38,7 +37,5 @@
   "WorkMannerChangeEvent": "Works' manner made again",
   "WorkMannerFillEvent": "Every work's manner made",
   "WorkRelationChangeEvent": "Works said different",
-  "WorkSeriesJoinEvent": "Works joined in one series",
-  "WorkSetVectorFillEvent": "Every work's sets made",
-  "WorkTextVectorFillEvent": "Every work's field vectors made"
+  "WorkSeriesJoinEvent": "Works joined in one series"
 }

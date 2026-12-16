@@ -340,7 +340,7 @@ class TasksTest {
             val first =
                 CompletableFuture.supplyAsync(
                     {
-                        tasks.run(Task(KeyedKind.MAKE_SITE_ITEM_SET_VECTORS, type = "t"), emptyMap()) {
+                        tasks.run(Task(KeyedKind.MAKE_WORK_MANNERS, type = "t"), emptyMap()) {
                             order += "other"
                         }
                     },

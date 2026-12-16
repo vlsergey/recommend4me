@@ -19,9 +19,10 @@ enum class TaskInput {
 
     /**
      * What lacks, chosen in the database by a condition of the rows themselves — the tags of no vector, the universes
-     * of no name shown, the chapters encoded before their texts changed, the items written to the list before they
-     * changed, the authors' and the series' manners made before their works changed, the fandoms' names encoded before
-     * they changed — never every row read to find it.
+     * of no name shown, the chapters encoded before their texts changed, the texts, the casts and the sets of a site's
+     * items made before they changed, the items written to the list before they changed, the authors' and the series'
+     * manners made before their works changed, the fandoms' names encoded before they changed — never every row read to
+     * find it.
      */
     MISSING,
 
@@ -81,9 +82,9 @@ class KeyedKind private constructor(what: TaskKind, input: TaskInput, scope: Tas
         private fun missing(what: TaskKind, scope: TaskScope) =
             KeyedKind(what, TaskInput.MISSING, scope).also(made::add)
 
-        @JvmField val ENCODE_SITE_ITEM_TEXTS = stage(TaskKind.ENCODE_SITE_ITEM_TEXTS)
-        @JvmField val ENCODE_SITE_ITEM_CASTS = stage(TaskKind.ENCODE_SITE_ITEM_CASTS)
-        @JvmField val MAKE_SITE_ITEM_SET_VECTORS = stage(TaskKind.MAKE_SITE_ITEM_SET_VECTORS)
+        @JvmField val ENCODE_SITE_ITEM_TEXTS = missing(TaskKind.ENCODE_SITE_ITEM_TEXTS, TaskScope.SOURCE)
+        @JvmField val ENCODE_SITE_ITEM_CASTS = missing(TaskKind.ENCODE_SITE_ITEM_CASTS, TaskScope.SOURCE)
+        @JvmField val MAKE_SITE_ITEM_SET_VECTORS = missing(TaskKind.MAKE_SITE_ITEM_SET_VECTORS, TaskScope.SOURCE)
         @JvmField val FILL_WORK_FIELDS = stage(TaskKind.FILL_WORK_FIELDS)
         @JvmField val PREDICT_WORKS = stage(TaskKind.PREDICT_WORKS)
         @JvmField val INDEX_WORK_TEXTS = stage(TaskKind.INDEX_WORK_TEXTS)

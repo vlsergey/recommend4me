@@ -89,10 +89,10 @@ its name to the normalized fandom of the same name anyway, its key of no works l
 (`UnusedFandoms`).
 
 A MILLION WORKS ARE ENCODED A PORTION AT A TIME, THE LIKELIEST FIRST (user, 2026-11-17; owner, 2026-11-19):
-the texts of the works are a task over the works (`TextVectors`: a thousand works a turn), one of a
-type over every work after every other task, each turn planning the next, so a grade or a training
-goes between them; the works those done longest ago first (`NextWorks`), the marked and rated told
-apart from no others (owner, 2026-12-15). The chapters are a task over the
+the texts of the items are a task over the items of a source (`TextVectors`: a thousand items a
+turn, by the dates of their own rows, `SiteItemStage`; owner, 2026-12-16), after every other task,
+each turn planning the next, so a grade or a training goes between them; the items whose texts
+changed longest ago first, then those never done or done before the encoder of now. The chapters are a task over the
 chapters of a source (`PartVectors`, owner, 2026-12-15): 200 chapters a turn, after every other
 task, those whose texts changed after their vectors were written — the one waiting longest first —
 and those encoded before the encoding of now was required, by the dates of the chapters themselves
@@ -429,8 +429,8 @@ a source's facets fits their models alone (and a calibrated facet's cutoff) and 
 other task, the marked and rated told apart from no others (owner, 2026-12-15), a thousand works a turn, those the stage did longest ago first — those it never did before
 every other —, nothing kept of where a stage stands but when it did each work (`NextWorks`): the fields the models give (`WorkFields`, the task
 `fillWorkFields`) — made (`WorkModelValues`), compared with those the documents keep, the documents
-whose values changed made anew —, after the vectors of the site's text fields (`TextVectors`,
-`encodeSiteItemTexts`; of a work the user waits on, at once), the expected grade and interest (`WorkPredictions`, `predictWorks`)
+whose values changed made anew —, after the vectors of the site's text fields are dated (`TextVectors`,
+`encodeSiteItemTexts`, a task of the site's items; of a work the user waits on, at once), the expected grade and interest (`WorkPredictions`, `predictWorks`)
 and the documents of the search (`WorkTexts`, `indexWorkTexts`), each planning the next of the works
 it did (`WorkFieldFillEvent`, `WorkPredictionFillEvent`). When each stage was last done of an item is
 kept in its document (`WorkStages`); a stage is done again of the documents done before what it

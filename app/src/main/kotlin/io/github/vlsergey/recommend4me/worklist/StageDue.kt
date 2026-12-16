@@ -28,8 +28,6 @@ private constructor(
     val done: Field<Instant?>,
     /** Of every kind of data the stage reads, whether the item's changed since the stage did it. */
     val changed: Map<WorkDatum, Condition> = emptyMap(),
-    /** Of an item, whether the stage did it before the date its source requires ([StagePortions.require]). */
-    val required: Condition = DSL.falseCondition(),
 ) {
     companion object {
         /** Every item, whatever is to be done of it: the order the [stage] takes the works in. */
@@ -60,7 +58,6 @@ private constructor(
                 DSL.and(listOf(own) + waited),
                 stage.column,
                 changed,
-                before,
             )
         }
 

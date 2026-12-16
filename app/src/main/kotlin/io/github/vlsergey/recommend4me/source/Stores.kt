@@ -31,6 +31,7 @@ import io.github.vlsergey.recommend4me.item.ItemRepository
 import io.github.vlsergey.recommend4me.item.NamesKeying
 import io.github.vlsergey.recommend4me.item.RemovedItems
 import io.github.vlsergey.recommend4me.item.SingleFacets
+import io.github.vlsergey.recommend4me.item.SiteItemStages
 import io.github.vlsergey.recommend4me.item.SiteItemWriteEvent
 import io.github.vlsergey.recommend4me.item.SiteTexts
 import io.github.vlsergey.recommend4me.likeness.MarkLikenessRepository
@@ -141,6 +142,9 @@ class SourceStore(
 
     /** When what the index of the list holds of an item last changed. */
     val changes = ItemChanges(dbs.source.dsl)
+
+    /** When the works of the items alone last did each item ([io.github.vlsergey.recommend4me.item.SiteItemStage]). */
+    val itemStages = SiteItemStages(dbs.source.dsl)
     val pictures = PictureRepository(dbs.source.dsl)
     val files = PictureFiles(folder)
     // The store of the parts opened as its reviews or its pages are first read ([Databases])

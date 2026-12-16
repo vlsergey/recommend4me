@@ -67,7 +67,6 @@ flowchart LR
     e_TagTextAnswerEvent["TagTextAnswerEvent"]
     e_TypeStoreOpenEvent["TypeStoreOpenEvent"]
     e_UniverseChangeEvent["UniverseChangeEvent"]
-    e_WorkCastNameFillEvent["WorkCastNameFillEvent"]
     e_WorkChangeEvent["WorkChangeEvent"]
     e_WorkDocumentWriteEvent["WorkDocumentWriteEvent"]
     e_WorkFieldChangeEvent["WorkFieldChangeEvent"]
@@ -79,8 +78,6 @@ flowchart LR
     e_WorkMannerFillEvent["WorkMannerFillEvent"]
     e_WorkRelationChangeEvent["WorkRelationChangeEvent"]
     e_WorkSeriesJoinEvent["WorkSeriesJoinEvent"]
-    e_WorkSetVectorFillEvent["WorkSetVectorFillEvent"]
-    e_WorkTextVectorFillEvent["WorkTextVectorFillEvent"]
     w_analyseSiteItemPictures{{"analyseSiteItemPictures"}}
     w_applyDictionaryChanges{{"applyDictionaryChanges"}}
     w_compareAuthorPairMethods{{"compareAuthorPairMethods"}}
@@ -168,11 +165,8 @@ flowchart LR
     o_reparse --> e_TagChangeEvent
     o_reparse --> e_WorkGroupChangeEvent
     o_reparse --> w_removeSiteItems
-    o_stage_run --> w_encodeSiteItemCasts
-    o_stage_run --> w_encodeSiteItemTexts
     o_stage_run --> w_fillWorkFields
     o_stage_run --> w_indexWorkTexts
-    o_stage_run --> w_makeSiteItemSetVectors
     o_stage_run --> w_makeWorkManners
     o_stage_run --> w_predictWorks
     o_start --> e_SiteFandomParentChangeEvent
@@ -223,6 +217,7 @@ flowchart LR
     e_SiteItemChapterChangeEvent --> w_writeListIndex
     e_SiteItemMarkChangeEvent --> w_fitGradeModels
     e_SiteItemPictureAnalysisEvent --> w_fitGradeModels
+    e_SiteItemPictureAnalysisEvent --> w_makeSiteItemSetVectors
     e_SiteItemPictureAnalysisEvent --> w_writeListIndex
     e_SiteItemPictureDownloadEvent --> w_analyseSiteItemPictures
     e_SiteItemRemoveEvent --> e_WorkChangeEvent
@@ -242,16 +237,22 @@ flowchart LR
     e_SiteItemWriteEvent --> e_WorkSeriesJoinEvent
     e_SiteItemWriteEvent --> w_countFandomWorks
     e_SiteItemWriteEvent --> w_encodeFandomNames
+    e_SiteItemWriteEvent --> w_encodeSiteItemCasts
+    e_SiteItemWriteEvent --> w_encodeSiteItemTexts
     e_SiteItemWriteEvent --> w_keyNamedValues
     e_SiteItemWriteEvent --> w_letGoUnusedFandoms
     e_SiteItemWriteEvent --> w_makeAuthorManners
     e_SiteItemWriteEvent --> w_makeSeriesManners
+    e_SiteItemWriteEvent --> w_makeSiteItemSetVectors
     e_SiteItemWriteEvent --> w_renameFandoms
     e_SiteSeriesPageChangeEvent --> e_WorkSeriesJoinEvent
     e_SiteStoreOpenEvent --> w_analyseSiteItemPictures
     e_SiteStoreOpenEvent --> w_dropOtherEncoderVectors
     e_SiteStoreOpenEvent --> w_encodeFandomNames
+    e_SiteStoreOpenEvent --> w_encodeSiteItemCasts
     e_SiteStoreOpenEvent --> w_encodeSiteItemChapters
+    e_SiteStoreOpenEvent --> w_encodeSiteItemTexts
+    e_SiteStoreOpenEvent --> w_makeSiteItemSetVectors
     e_SiteStoreOpenEvent --> w_relateTagsBySites
     e_SiteStoreOpenEvent --> w_removeSiteItems
     e_SiteTagBindingChangeEvent --> w_encodeTagNames
@@ -284,15 +285,11 @@ flowchart LR
     e_UniverseChangeEvent --> w_applyDictionaryChanges
     e_UniverseChangeEvent --> w_fitFieldModels
     e_UniverseChangeEvent --> w_nameFandoms
-    e_WorkCastNameFillEvent --> w_fillWorkFields
     e_WorkChangeEvent --> w_fitFieldModels
     e_WorkChangeEvent --> w_nameTags
     e_WorkChangeEvent --> w_writeListIndex
-    e_WorkDocumentWriteEvent --> w_encodeSiteItemCasts
-    e_WorkDocumentWriteEvent --> w_encodeSiteItemTexts
     e_WorkDocumentWriteEvent --> w_fillWorkFields
     e_WorkDocumentWriteEvent --> w_indexWorkTexts
-    e_WorkDocumentWriteEvent --> w_makeSiteItemSetVectors
     e_WorkDocumentWriteEvent --> w_makeWorkManners
     e_WorkDocumentWriteEvent --> w_measureWorkSizes
     e_WorkDocumentWriteEvent --> w_predictWorks
@@ -314,17 +311,13 @@ flowchart LR
     e_WorkMannerFillEvent --> w_predictWorks
     e_WorkRelationChangeEvent --> w_eraseDifferentInSeries
     e_WorkSeriesJoinEvent --> w_eraseDifferentInSeries
-    e_WorkSetVectorFillEvent --> w_fillWorkFields
-    e_WorkSetVectorFillEvent --> w_predictWorks
-    e_WorkTextVectorFillEvent --> w_fillWorkFields
-    e_WorkTextVectorFillEvent --> w_predictWorks
     w_analyseSiteItemPictures --> e_SiteItemPictureAnalysisEvent
     w_applyDictionaryChanges --> w_writeListIndex
     w_encodeFandomNames --> e_FandomVectorChangeEvent
     w_encodeSiteItemCasts --> e_SiteItemCastEncodeEvent
-    w_encodeSiteItemCasts --> e_WorkCastNameFillEvent
+    w_encodeSiteItemCasts --> w_writeListIndex
     w_encodeSiteItemTexts --> e_SiteItemTextVectorChangeEvent
-    w_encodeSiteItemTexts --> e_WorkTextVectorFillEvent
+    w_encodeSiteItemTexts --> w_writeListIndex
     w_fillWorkFields --> e_RatedWorkValueFillEvent
     w_fillWorkFields --> e_WorkFieldFillEvent
     w_fitFieldModels --> e_FieldModelFitEvent
@@ -335,8 +328,8 @@ flowchart LR
     w_makeSeriesManners --> e_AuthorMannerChangeEvent
     w_makeSeriesManners --> e_WorkMannerChangeEvent
     w_makeSiteItemSetVectors --> e_SiteItemSetVectorChangeEvent
-    w_makeSiteItemSetVectors --> e_WorkSetVectorFillEvent
     w_makeSiteItemSetVectors --> w_fitSetDirections
+    w_makeSiteItemSetVectors --> w_writeListIndex
     w_makeWorkManners --> e_AuthorMannerChangeEvent
     w_makeWorkManners --> e_WorkMannerChangeEvent
     w_makeWorkManners --> e_WorkMannerFillEvent
@@ -390,9 +383,9 @@ flowchart LR
 | `fitSearch` | — | fitSearchWeights |
 | `getExplanation` | — | fitHeldOutModel |
 | `getHeldOut` | — | fitHeldOutModel |
-| `getItemFacets` | SiteItemTextVectorChangeEvent | — |
-| `getItemPrediction` | SiteItemTextVectorChangeEvent | — |
-| `getPage` | SiteItemTextVectorChangeEvent | — |
+| `getItemFacets` | SiteItemTextVectorChangeEvent | writeListIndex |
+| `getItemPrediction` | SiteItemTextVectorChangeEvent | writeListIndex |
+| `getPage` | SiteItemTextVectorChangeEvent | writeListIndex |
 | `getPicture` | SiteFandomParentChangeEvent, SiteFandomSynonymChangeEvent, SiteItemChapterChangeEvent, SiteItemPictureListEvent, SiteItemWriteEvent, SiteSeriesPageChangeEvent, SiteTagParentChangeEvent, SiteTagSynonymChangeEvent, TagChangeEvent, WorkGroupChangeEvent | removeSiteItems |
 | `giveMatchFeedback` | SiteItemMarkChangeEvent | — |
 | `ignoreTag` | TagChangeEvent | — |
