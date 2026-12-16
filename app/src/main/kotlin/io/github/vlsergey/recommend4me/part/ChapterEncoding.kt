@@ -21,21 +21,13 @@ internal class Encoding(val encoder: TextEncoder, val centre: FullTextCentre) {
         get() = encoder.windowsId
 }
 
-/**
- * What a batch of parts is encoded for: its windows — with their full-text vectors —, or its full-text vectors alone.
- */
-internal enum class BatchKind {
-    WINDOWS,
-    FULL_TEXT,
-}
-
 /** A batch of parts of one source to encode. */
-internal class Batch(val source: SourceStore, val parts: List<PartWaiting>, val kind: BatchKind)
+internal class Batch(val source: SourceStore, val parts: List<PartWaiting>)
 
 /**
- * THE PARTS OF THE WORKS ENCODED A BATCH AT A TIME, by [with]: of a part whose windows wait, the windows by the encoder
- * and the full-text vectors of the windows; of a part whose windows are made and whose full-text vectors wait, the
- * full-text vectors of the windows' kept vectors, no model run.
+ * THE PARTS OF THE WORKS ENCODED A BATCH AT A TIME, by [with]: the windows of every part by the encoder and the
+ * full-text vectors of the windows — a site's centres of a new version of the application make the full-text vectors
+ * anew by its migration, of the windows kept.
  */
 internal class ChapterEncoding(private val with: Encoding) {
     private val encoder = with.encoder
@@ -63,16 +55,8 @@ internal class ChapterEncoding(private val with: Encoding) {
         "$parts parts of $chars characters, $lost of their texts lost: " +
             took.entries.joinToString(", ") { (step, ms) -> "$step $ms" }
 
-    /**
-     * The batches of the parts [waiting] of the source [s], [BATCH] parts each: their windows, their full-text vectors
-     * alone, or nothing but the date they are encoded as they are.
-     */
-    fun batchesOf(s: SourceStore, waiting: List<PartWaiting>): List<Batch> {
-        val model = waiting.filter { it.windows }
-        val fullText = waiting.filter { !it.windows && it.fullText }
-        return model.chunked(BATCH).map { Batch(s, it, BatchKind.WINDOWS) } +
-            fullText.chunked(BATCH).map { Batch(s, it, BatchKind.FULL_TEXT) }
-    }
+    /** The batches of the parts [waiting] of the source [s], [BATCH] parts each. */
+    fun batchesOf(s: SourceStore, waiting: List<PartWaiting>): List<Batch> = waiting.chunked(BATCH).map { Batch(s, it) }
 
     /**
      * The parts of the [batch] encoded and dated encoded as their texts were read — a part whose text the store lost
@@ -84,11 +68,7 @@ internal class ChapterEncoding(private val with: Encoding) {
         lost += batch.parts.size - todo.size
         parts += todo.size
         chars += todo.sumOf { it.content.length.toLong() }
-        if (todo.isNotEmpty())
-            when (batch.kind) {
-                BatchKind.WINDOWS -> windows(batch, todo)
-                BatchKind.FULL_TEXT -> fullTextOf(batch.source, todo)
-            }
+        if (todo.isNotEmpty()) windows(batch, todo)
         timed("dated") {
             batch.source.parts.windows.encoded(batch.parts.map { Triple(it.itemId, it.partId, it.hash) }, at)
         }
@@ -102,12 +82,6 @@ internal class ChapterEncoding(private val with: Encoding) {
             timed("windows kept") { s.parts.windows.saveVectors(part.itemId, part.partId, part.hash, windows[i]) }
             timed("full text") { saveFullText(s, part, windows[i]) }
         }
-    }
-
-    /** The full-text vectors of the parts [todo] of the source [s], of the vectors of their windows kept. */
-    private fun fullTextOf(s: SourceStore, todo: List<PartToEncode>) {
-        val kept = s.parts.windows.windowsOfParts(todo.map { it.itemId to it.partId })
-        todo.forEach { part -> kept[part.itemId to part.partId]?.let { saveFullText(s, part, it) } }
     }
 
     /**

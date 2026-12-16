@@ -36,10 +36,9 @@ class TextVectorRepository(private val db: DSLContext) {
 
     /**
      * Every stored text of the items [ids], of any encoder, a [BATCH] of them a read: (item, text key) to the hash of
-     * its vector by [encoder] — null of a vector of another —, and whether its full-text vector is made by the centre
-     * of its text, as [fullText] keys it of the text's key.
+     * its vector by [encoder] — null of a vector of another —, and whether its full-text vector is made.
      */
-    fun kept(encoder: String, ids: Collection<Long>, fullText: (String) -> String): Map<Pair<Long, String>, KeptText> {
+    fun kept(encoder: String, ids: Collection<Long>): Map<Pair<Long, String>, KeptText> {
         val out = HashMap<Pair<Long, String>, KeptText>()
         ids.distinct().chunked(BATCH).forEach { only ->
             db.select(
@@ -55,7 +54,7 @@ class TextVectorRepository(private val db: DSLContext) {
                     out[it.value1()!! to it.value2()!!] =
                         KeptText(
                             it.value4().takeIf { _ -> it.value3() == encoder },
-                            it.value5() == fullText(it.value2()!!),
+                            it.value5() != null,
                         )
                 }
         }

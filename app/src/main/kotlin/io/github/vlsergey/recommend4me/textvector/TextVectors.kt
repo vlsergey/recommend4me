@@ -192,7 +192,7 @@ class TextVectors(
         giveWay: () -> Boolean = { false },
     ): List<ItemKey> {
         val encoder = with.encoder
-        val scan = TextScan(store, ids, encoder.id, with.texts.of(store.id))
+        val scan = TextScan(store, ids, encoder.id)
         val gone = scan.gone()
         gone.forEach { (id, key) ->
             store.textVectors.delete(id, key)
@@ -200,7 +200,7 @@ class TextVectors(
         }
         if (gone.isNotEmpty())
             events.publishEvent(SiteItemTextVectorChangeEvent(store.id, gone.map { it.first }.distinct()))
-        val (changed, made) = scan.todo.partition { it.vector }
+        val changed = scan.todo
         val progress =
             LoggedProgress(log, "${store.id}: the texts of ${ids.size} items encoded", scan.todo.size.toLong())
         for (batch in changed.chunked(BATCH)) {
@@ -212,13 +212,6 @@ class TextVectors(
             }
             searched.keep(store, batch, vectors, with.texts)
             events.publishEvent(SiteItemTextVectorChangeEvent(store.id, batch.map { it.itemId }.distinct()))
-            progress.advance(batch.size.toLong())
-        }
-        // The texts whose vectors are made and whose full-text vectors are not, of a centre of a new version of the
-        // site's plugin: nothing the models or the index read changed
-        for (batch in made.chunked(BATCH)) {
-            if (giveWay()) break
-            searched.keepMade(store, batch, with.texts)
             progress.advance(batch.size.toLong())
         }
         progress.endedIfLong()

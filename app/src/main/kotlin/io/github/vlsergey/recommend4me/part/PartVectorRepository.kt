@@ -5,35 +5,16 @@ import io.github.vlsergey.recommend4me.database.source.tables.references.PART
 import io.github.vlsergey.recommend4me.text.TextForm
 import java.time.Instant
 import org.jooq.DSLContext
-import org.jooq.Record
 import org.jooq.impl.DSL
 
 /** A part whose text is to be encoded: its text and the hash it will be kept with. */
 class PartToEncode(val itemId: Long, val partId: String, val content: String, val hash: String)
 
 /**
- * A part of a work due to be encoded: its text of the [hash], and what of it waits — its [windows], its [fullText]
- * vectors, both, or none: a part due by a date its encoding is required after, whose vectors are as they are to be, is
- * only dated encoded.
+ * A part of a work due to be encoded, its text of the [hash]: its windows and their full-text vectors made anew — its
+ * text changed, or its windows of another encoder.
  */
-class PartWaiting(
-    val itemId: Long,
-    val partId: String,
-    val hash: String,
-    val windows: Boolean,
-    val fullText: Boolean,
-) {
-    /** Whether anything of the part waits. */
-    val waits: Boolean
-        get() = windows || fullText
-}
-
-/**
- * What the vectors of the parts of the type are encoded by now: the windows by an encoder whose windows are of every
- * part encoded since [windowsSince] and their full-text vectors by the source's centre [fullText]; every part encoded
- * before [required] encoded again.
- */
-class PartEncoding(val windowsSince: Instant, val fullText: String, val required: Instant)
+class PartWaiting(val itemId: Long, val partId: String, val hash: String)
 
 /**
  * The vector of every window of every part of one source's works: a long text is a set of vectors rather than their
@@ -43,13 +24,13 @@ class PartEncoding(val windowsSince: Instant, val fullText: String, val required
 class PartVectorRepository(private val db: DSLContext, private val store: PartStore) {
 
     /**
-     * The next [n] parts due to be encoded by the [encoding]: those waiting since their texts changed — kept, on the
-     * site, encoded never or before — the one waiting longest first ([PART.ENCODING_WAITS]), then those encoded before
-     * the date the encoding of now is [PartEncoding.required] after, the one encoded longest ago first: both found by
-     * their indexes, no part walked to find them (owner, 2026-12-15: "the encoding of the chapters taken by the times,
-     * as every other work").
+     * The next [n] parts due to be encoded: those waiting since their texts changed — kept, on the site, encoded never
+     * or before — the one waiting longest first ([PART.ENCODING_WAITS]), then those encoded before the date the windows
+     * are [required] to be encoded after — of the encoder of now since then —, the one encoded longest ago first: both
+     * found by their indexes, no part walked to find them (owner, 2026-12-15: "the encoding of the chapters taken by
+     * the times, as every other work").
      */
-    fun due(n: Int, encoding: PartEncoding): List<PartWaiting> {
+    fun due(n: Int, required: Instant): List<PartWaiting> {
         val changed =
             db.select(DUE_FIELDS)
                 .from(PART)
@@ -63,39 +44,16 @@ class PartVectorRepository(private val db: DSLContext, private val store: PartSt
             else
                 db.select(DUE_FIELDS)
                     .from(PART)
-                    .where(PART.ENCODED_AT.lt(encoding.required), PART.CONTENT_HASH.isNotNull, onSite)
+                    .where(PART.ENCODED_AT.lt(required), PART.CONTENT_HASH.isNotNull, onSite)
                     .orderBy(PART.ENCODED_AT)
                     .limit(n - changed.size)
                     .fetch()
                     .filter { (it[PART.ITEM_ID] to it[PART.PART_ID]) !in keys }
-        return (changed + older).map { waitingOf(it, encoding) }
+        return (changed + older).map { PartWaiting(it[PART.ITEM_ID]!!, it[PART.PART_ID]!!, it[PART.CONTENT_HASH]!!) }
     }
 
     /** Whether some part of the source waits to be encoded since its text changed. */
     fun anyWaiting(): Boolean = db.fetchExists(PART, PART.ENCODING_WAITS.gt(Instant.EPOCH))
-
-    /** What of the part of the row [r] waits to be encoded by the [encoding]. */
-    private fun waitingOf(r: Record, encoding: PartEncoding): PartWaiting {
-        val encoded = r[PART.ENCODED_AT]
-        return PartWaiting(
-            r[PART.ITEM_ID]!!,
-            r[PART.PART_ID]!!,
-            r[PART.CONTENT_HASH]!!,
-            windows =
-                encoded == null ||
-                    encoded < r[PART.TEXT_CHANGED_AT]!! ||
-                    encoded < encoding.windowsSince ||
-                    r[PART.WINDOWS] == null,
-            fullText = r[PART.FULL_TEXT] != encoding.fullText,
-        )
-    }
-
-    /** The vectors of the windows kept of the [parts] — item and part —, by part; a part of none left out. */
-    fun windowsOfParts(parts: List<Pair<Long, String>>): Map<Pair<Long, String>, List<FloatArray>> =
-        parts
-            .groupBy({ it.first }, { it.second })
-            .flatMap { (item, own) -> store.windows(item.toString(), own).map { (part, w) -> (item to part) to w } }
-            .toMap()
 
     /** The texts of the [parts] in the [form] asked, of the store; a part whose text the store lost left out. */
     fun texts(parts: List<PartWaiting>, form: TextForm): List<PartToEncode> = parts.mapNotNull { p ->
@@ -144,14 +102,5 @@ class PartVectorRepository(private val db: DSLContext, private val store: PartSt
     }
 }
 
-/** What a part due is read with: what of it waits told of them. */
-private val DUE_FIELDS =
-    listOf(
-        PART.ITEM_ID,
-        PART.PART_ID,
-        PART.CONTENT_HASH,
-        PART.TEXT_CHANGED_AT,
-        PART.ENCODED_AT,
-        PART.WINDOWS,
-        PART.FULL_TEXT,
-    )
+/** What a part due is read with. */
+private val DUE_FIELDS = listOf(PART.ITEM_ID, PART.PART_ID, PART.CONTENT_HASH)

@@ -111,9 +111,7 @@ class PartVectors(
         if (s == null || type == null || textEncoder == null) return false
         val encoding = Encoding(textEncoder, centres.of(s.id).chapters)
         val due = s.parts.windows.due(PORTION, encodingOf(lists.of(type.id), encoding))
-        // Of what it is to be already: dated so, nothing made
-        s.parts.windows.encoded(due.filter { !it.waits }.map { Triple(it.itemId, it.partId, it.hash) }, Instant.now())
-        return due.isNotEmpty() && (encodeAll(s, due.filter { it.waits }, encoding) || due.size >= PORTION)
+        return due.isNotEmpty() && (encodeAll(s, due, encoding) || due.size >= PORTION)
     }
 
     /**
@@ -151,21 +149,17 @@ class PartVectors(
 }
 
 /**
- * What the chapters of the [index] are encoded by now, by the [encoding]: told it, of one other than told before — the
- * chapters encoded before due again.
+ * Since when the windows of the chapters of the [index] are of the encoder of the [encoding]: told it, of one other
+ * than told before — the chapters encoded before due again.
  */
-private fun encodingOf(index: ListIndex, encoding: Encoding): PartEncoding {
+private fun encodingOf(index: ListIndex, encoding: Encoding): Instant {
     if (!madeBy(index, encoding)) {
         val now = Instant.now()
         index.stages.changed(WINDOWS_SINCE, now)
         index.stages.changed(windowsBy(encoding), now)
         index.commit()
     }
-    return PartEncoding(
-        windowsSince(index, encoding.encoder.windowsId),
-        encoding.centre.key,
-        index.stages.since(WINDOWS_SINCE) ?: Instant.EPOCH,
-    )
+    return windowsSince(index, encoding.encoder.windowsId)
 }
 
 /** Whether the chapters of the [index] are encoded by the [encoder] of now since it was last told to make them. */
