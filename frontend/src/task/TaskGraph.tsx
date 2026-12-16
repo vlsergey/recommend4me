@@ -13,6 +13,7 @@ import { currentAsOf, expectedOf, linesOf, type RunLine, rowsByKind, stateOf } f
 import { span, TASKS_READING } from "./TaskQueue";
 import { graph } from "./task-graph";
 import { type Cell, type GraphLayout, layOut } from "./taskGraphLayout";
+import { useBoxMoves } from "./useBoxMoves";
 
 type Kind = TaskRow["what"];
 type EventName = (typeof graph.events)[number];
@@ -64,6 +65,12 @@ export function TaskGraph() {
   const { t } = useTranslation("task");
   const [stats, setStats] = usePref("tasks.graph.stats", true);
   const [events, setEvents] = usePref("tasks.graph.events", false);
+  // The boxes move to their places as the user chooses what the graph shows
+  const moves = useBoxMoves(`${stats}|${events}`);
+  const choose = (set: (on: boolean) => void) => (on: boolean) => {
+    moves.remember();
+    set(on);
+  };
   return (
     <RefreshableSection
       id="tasks"
@@ -75,13 +82,13 @@ export function TaskGraph() {
       }
       actions={() => (
         <span className="flex items-center gap-3 text-xs font-normal">
-          <Toggle on={stats} set={setStats} word={t("TaskGraph.stats")} hint={t("TaskGraph.stats.hint")} />
-          <Toggle on={events} set={setEvents} word={t("TaskGraph.events")} hint={t("TaskGraph.events.hint")} />
+          <Toggle on={stats} set={choose(setStats)} word={t("TaskGraph.stats")} hint={t("TaskGraph.stats.hint")} />
+          <Toggle on={events} set={choose(setEvents)} word={t("TaskGraph.events")} hint={t("TaskGraph.events.hint")} />
         </span>
       )}
       hint={t("TaskGraph.hint")}
     >
-      {(queue) => <KindsGraph queue={queue.data} stats={stats} events={events} />}
+      {(queue) => <KindsGraph queue={queue.data} stats={stats} events={events} moves={moves} />}
     </RefreshableSection>
   );
 }
@@ -100,7 +107,7 @@ function Toggle({ on, set, word, hint }: { on: boolean; set: (on: boolean) => vo
  * The boxes of the kinds as the queue read tells them — their lines of the rows, with [stats] — and the arrows between
  * them, with the [events] between them as boxes of their own; the kinds of no arrow apart.
  */
-function KindsGraph({ queue, stats, events }: { queue?: Queue; stats: boolean; events: boolean }) {
+function KindsGraph({ queue, stats, events, moves }: { queue?: Queue; stats: boolean; events: boolean; moves: ReturnType<typeof useBoxMoves> }) {
   const { t } = useTranslation("task");
   const layout = events ? WITH_EVENTS : KINDS;
   const rows = rowsByKind(queue?.rows ?? []);
@@ -117,7 +124,10 @@ function KindsGraph({ queue, stats, events }: { queue?: Queue; stats: boolean; e
     <div className="overflow-x-auto">
       <div className="flex flex-col gap-2 text-xs" style={{ minWidth: width }}>
         <div className="relative" style={{ height: total }}>
-          <svg aria-hidden className="absolute inset-0 size-full text-muted-foreground/50" viewBox={`0 0 ${layout.layers * 100} ${total}`} preserveAspectRatio="none">
+          <svg
+            aria-hidden
+            className={cn("absolute inset-0 size-full text-muted-foreground/50 transition-opacity duration-300", moves.moving && "opacity-0 duration-0")}
+            viewBox={`0 0 ${layout.layers * 100} ${total}`} preserveAspectRatio="none">
             {layout.routes.map((r) => (
               <g key={`${r.from}>${r.to}`}>
                 <path d={wayOf(r.cells, middle)} fill="none" stroke="currentColor" strokeWidth={1.25} vectorEffect="non-scaling-stroke" />
@@ -128,9 +138,9 @@ function KindsGraph({ queue, stats, events }: { queue?: Queue; stats: boolean; e
           <div className="relative grid h-full" style={{ ...columns, gridTemplateRows: heights.map((h) => `${h}px`).join(" ") }}>
             {[...layout.placed].map(([id, cell]) =>
               EVENTS.has(id) ? (
-                <EventBox key={id} event={id as EventName} style={{ gridColumn: cell.layer + 1, gridRow: cell.row + 1 }} />
+                <EventBox key={id} event={id as EventName} place={moves.boxRef(id)} style={{ gridColumn: cell.layer + 1, gridRow: cell.row + 1 }} />
               ) : (
-                <KindBox key={id} kind={id as Kind} lines={lines.get(id)} style={{ gridColumn: cell.layer + 1, gridRow: cell.row + 1 }} />
+                <KindBox key={id} kind={id as Kind} lines={lines.get(id)} place={moves.boxRef(id)} style={{ gridColumn: cell.layer + 1, gridRow: cell.row + 1 }} />
               ),
             )}
           </div>
@@ -140,7 +150,7 @@ function KindsGraph({ queue, stats, events }: { queue?: Queue; stats: boolean; e
             <h3 className="text-sm text-muted-foreground">{t("TaskGraph.alone")}</h3>
             <div className="grid items-start" style={{ ...columns, rowGap: GAP }}>
               {layout.alone.map((kind) => (
-                <KindBox key={kind} kind={kind as Kind} lines={lines.get(kind)} />
+                <KindBox key={kind} kind={kind as Kind} lines={lines.get(kind)} place={moves.boxRef(kind)} />
               ))}
             </div>
           </>
@@ -165,7 +175,7 @@ function rowHeights(layout: GraphLayout, lines: Map<string, RunLine[] | undefine
 }
 
 /** A kind's box: its name cut to two lines, a line of every run, if shown — every word whole in its hint. */
-function KindBox({ kind, lines, style }: { kind: Kind; lines?: RunLine[]; style?: CSSProperties }) {
+function KindBox({ kind, lines, place, style }: { kind: Kind; lines?: RunLine[]; place: (e: HTMLElement | null) => void; style?: CSSProperties }) {
   const { t } = useTranslation("task");
   const { t: named } = useTranslation("background-tasks");
   const name = named(kind);
@@ -182,6 +192,7 @@ function KindBox({ kind, lines, style }: { kind: Kind; lines?: RunLine[]; style?
     .join("\n");
   return (
     <div
+      ref={place}
       title={hint}
       style={{ ...style, height: boxHeight(lines?.length) }}
       className={cn(
@@ -202,7 +213,7 @@ function KindBox({ kind, lines, style }: { kind: Kind; lines?: RunLine[]; style?
  * An event's box, told apart from the kinds' (owner, 2026-12-16): round, its frame dashed, its name slanted; the kinds
  * it leads to, through other events, in its hint.
  */
-function EventBox({ event, style }: { event: EventName; style?: CSSProperties }) {
+function EventBox({ event, place, style }: { event: EventName; place: (e: HTMLElement | null) => void; style?: CSSProperties }) {
   const { t } = useTranslation("task");
   const { t: named } = useTranslation("background-tasks");
   const { t: told } = useTranslation("events");
@@ -216,6 +227,7 @@ function EventBox({ event, style }: { event: EventName; style?: CSSProperties })
     .join("\n");
   return (
     <div
+      ref={place}
       title={hint}
       style={{ ...style, height: boxHeight(undefined) }}
       className="flex w-[88%] items-center self-center justify-self-center overflow-hidden rounded-full border border-dashed border-muted-foreground/60 bg-muted/40 px-3 py-1.5 leading-4 text-muted-foreground italic"
