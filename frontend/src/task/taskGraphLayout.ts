@@ -13,6 +13,19 @@ export type GraphLayout = {
   alone: string[];
 };
 
+/**
+ * What a graph is drawn of, whatever lays it out: the boxes joined by arrows, the arrows drawn — of what a box leads to,
+ * those no longer way reaches too —, and the boxes of no arrow, apart.
+ */
+export type GraphShape = { nodes: string[]; edges: (readonly [string, string])[]; alone: string[] };
+
+/** The shape of the graph of [ids] and what each [leadsTo]. */
+export function shapeOf(ids: readonly string[], leadsTo: Readonly<Record<string, readonly string[]>>): GraphShape {
+  const edges = reduced(leadsTo);
+  const linked = new Set(edges.flat());
+  return { nodes: ids.filter((k) => linked.has(k)), edges, alone: ids.filter((k) => !linked.has(k)) };
+}
+
 /** How many times the order of the columns is bettered, each way: enough for a graph of a few dozen kinds. */
 const SWEEPS = 12;
 
@@ -24,11 +37,7 @@ const SWEEPS = 12;
  * leads to it where it can. The arrows have no round
  * (TaskGraphTest).
  */
-export function layOut(kinds: readonly string[], leadsTo: Readonly<Record<string, readonly string[]>>): GraphLayout {
-  const edges = reduced(leadsTo);
-  const linked = new Set(edges.flat());
-  const alone = kinds.filter((k) => !linked.has(k));
-  const nodes = kinds.filter((k) => linked.has(k));
+export function layOut({ nodes, edges, alone }: GraphShape): GraphLayout {
   const layer = layers(nodes, edges);
   // Of every column, its kinds and the empty cells arrows go through, in their order
   const columns: string[][] = [];

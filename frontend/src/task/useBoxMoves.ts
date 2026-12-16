@@ -10,7 +10,8 @@ const MOVE_MS = 600;
  * and the arrows, drawn at once where the boxes come to, stay hidden while they [moving]. Nothing of the layout is
  * measured: only where a box stood, to move it from there. No move for a user who asked the system for less motion.
  *
- * [shown] names what the graph shows: a change of it is when the boxes move. Every box is given [boxRef] of its id.
+ * [shown] names what is drawn — the way it is laid out, its boxes and their heights —: a change of it is when the boxes
+ * move. Every box is given [boxRef] of its id.
  */
 export function useBoxMoves(shown: string) {
   const boxes = useRef(new Map<string, HTMLElement>());

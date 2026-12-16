@@ -1,6 +1,6 @@
 import { CheckIcon, ClockIcon, EyeIcon, EyeOffIcon, Loader2Icon, RotateCcwIcon, WorkflowIcon, XIcon } from "lucide-react";
 import type { TFunction } from "i18next";
-import { type CSSProperties, useMemo } from "react";
+import { type CSSProperties, useLayoutEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { Queue, TaskRow } from "@/api/client";
 import { RefreshableSection } from "@/components/Refreshable";
@@ -12,7 +12,8 @@ import { cn } from "@/lib/utils";
 import { currentAsOf, expectedOf, linesOf, type RunLine, rowsByKind, stateOf } from "./kindRuns";
 import { span, TASKS_READING } from "./TaskQueue";
 import { graph } from "./task-graph";
-import { type Cell, type GraphLayout, layOut } from "./taskGraphLayout";
+import { type Drawing, drawn, GAP, STRATEGIES, type Strategy } from "./graphDrawing";
+import { type GraphShape, shapeOf } from "./taskGraphLayout";
 import { useBoxMoves } from "./useBoxMoves";
 
 type Kind = TaskRow["what"];
@@ -20,17 +21,14 @@ type EventName = (typeof graph.events)[number];
 type Translate = TFunction<"task">;
 
 /**
- * The heights a box is made of, pixels — its frame, its name of two lines, a line of text — and the room between the
- * rows: a box's height is of its lines, known of the data, never measured, so the arrows are drawn by them.
+ * The heights a box is made of, pixels — its frame, its name of two lines, a line of text: a box's height is of its
+ * lines, known of the data, never measured, so the arrows are drawn by them.
  */
 const FRAME = 14;
 const NAME = 32;
 const LINE = 16;
-const GAP = 12;
 
-/** Where an arrow leaves a box and comes into one, of the hundred units of a column: the box is 88 of them. */
-const OUT = 94;
-const IN = 6;
+/** A box's share of the width of a column of our table: a box is as wide as its longest line, the column wider. */
 const BOX = 0.88;
 
 /**
@@ -43,19 +41,19 @@ const LINE_ROOM = 7;
 const NAME_ROOM = 22;
 
 /**
- * The graph laid out, of the file the code made (TaskGraphTest), the same for every reading: of the kinds alone, what
+ * The graph's shape, of the file the code made (TaskGraphTest), the same for every reading: of the kinds alone, what
  * each leads to through any events; or with the events between them.
  */
-const KINDS = layOut(graph.kinds, graph.leadsTo);
-const WITH_EVENTS = layOut([...graph.kinds, ...graph.events], graph.flow);
+const KINDS = shapeOf(graph.kinds, graph.leadsTo);
+const WITH_EVENTS = shapeOf([...graph.kinds, ...graph.events], graph.flow);
 const EVENTS = new Set<string>(graph.events);
 const FLOW = graph.flow as Readonly<Record<string, readonly string[]>>;
 
 /**
- * The graph with the events but the [hidden] ones laid out: an arrow into a hidden event goes on to where that event
- * leads, through every hidden one after it.
+ * The graph with the events but the [hidden] ones: an arrow into a hidden event goes on to where that event leads,
+ * through every hidden one after it.
  */
-function withEventsBut(hidden: ReadonlySet<string>): GraphLayout {
+function withEventsBut(hidden: ReadonlySet<string>): GraphShape {
   if (hidden.size === 0) return WITH_EVENTS;
   const shown = [...graph.kinds, ...graph.events.filter((e) => !hidden.has(e))];
   const after = (id: string, seen: Set<string>): string[] =>
@@ -65,7 +63,7 @@ function withEventsBut(hidden: ReadonlySet<string>): GraphLayout {
       seen.add(n);
       return after(n, seen);
     });
-  return layOut(shown, Object.fromEntries(shown.map((id) => [id, [...new Set(after(id, new Set()))]])));
+  return shapeOf(shown, Object.fromEntries(shown.map((id) => [id, [...new Set(after(id, new Set()))]])));
 }
 
 /** The height of a box of [lines] lines; of its name alone, with no statistics shown or of an event. */
@@ -75,29 +73,23 @@ const boxHeight = (lines: number | undefined) => FRAME + NAME + (lines === undef
  * THE KINDS OF THE COMPUTATIONS AND WHAT LEADS TO WHAT (owner, 2026-12-15): a box of every kind — its name, cut to the
  * box, whole in its hint; of every content type it runs for, by the type's mark, and of every site of it where the sites
  * differ, whether one runs and how long, whether some wait, or all are done and how long the last run worked, and as of
- * when its values are current —, an arrow of every kind it may lead to, as the code makes them (TaskGraphTest). The
- * boxes stand in their columns and rows as the queue is read again, so a time of being current is seen growing; a box
- * is as high as its lines, its row as its highest. The kinds no arrow joins stand apart below.
+ * when its values are current —, an arrow of every kind it may lead to, as the code makes them (TaskGraphTest), laid
+ * out the way the user chose (`graphDrawing.ts`). The boxes stand where they are as the queue is read again, so a time
+ * of being current is seen growing; a box is as high as its lines. The kinds no arrow joins stand apart below.
  */
 export function TaskGraph() {
   const { t } = useTranslation("task");
   const [stats, setStats] = usePref("tasks.graph.stats", true);
   const [events, setEvents] = usePref("tasks.graph.events", false);
+  const [strategyKept, setStrategy] = usePref<string>("tasks.graph.layout", "table");
+  const strategy = STRATEGIES.find((s) => s === strategyKept) ?? "table";
   // The events the user hid, of those the graph still has
   const [hiddenKept, setHidden] = usePref<string[]>("tasks.graph.hiddenEvents", []);
   const hidden = graph.events.filter((e) => hiddenKept.includes(e));
   const hiddenKey = hidden.join(",");
   // biome-ignore lint/correctness/useExhaustiveDependencies: [hiddenKey] names the events hidden, [hidden] a new array every drawing
-  const layout = useMemo(() => (events ? withEventsBut(new Set(hidden)) : KINDS), [events, hiddenKey]);
-  // The boxes move to their places as the user chooses what the graph shows
-  const moves = useBoxMoves(`${stats}|${events}|${hiddenKey}`);
-  const choose =
-    <T,>(set: (v: T) => void) =>
-    (v: T) => {
-      moves.remember();
-      set(v);
-    };
-  const hide = (event: string) => choose(setHidden)([...hidden, event]);
+  const shape = useMemo(() => (events ? withEventsBut(new Set(hidden)) : KINDS), [events, hiddenKey]);
+  const hide = (event: string) => setHidden([...hidden, event]);
   return (
     <RefreshableSection
       id="tasks"
@@ -108,13 +100,27 @@ export function TaskGraph() {
         </>
       }
       actions={() => (
-        <span className="flex items-center gap-3 text-xs font-normal">
-          <Toggle on={stats} set={choose(setStats)} word={t("TaskGraph.stats")} hint={t("TaskGraph.stats.hint")} />
-          <Toggle on={events} set={choose(setEvents)} word={t("TaskGraph.events")} hint={t("TaskGraph.events.hint")} />
+        <span className="flex flex-wrap items-center gap-3 text-xs font-normal">
+          <label className="flex items-center gap-1" title={t("TaskGraph.layout.hint")}>
+            {t("TaskGraph.layout")}
+            <select
+              value={strategy}
+              onChange={(e) => setStrategy(e.currentTarget.value)}
+              className="h-7 rounded-md border bg-background px-1.5 text-foreground"
+            >
+              {STRATEGIES.map((s) => (
+                <option key={s} value={s}>
+                  {t(`TaskGraph.layout.${s}`)}
+                </option>
+              ))}
+            </select>
+          </label>
+          <Toggle on={stats} set={setStats} word={t("TaskGraph.stats")} hint={t("TaskGraph.stats.hint")} />
+          <Toggle on={events} set={setEvents} word={t("TaskGraph.events")} hint={t("TaskGraph.events.hint")} />
           {events && hidden.length > 0 && (
             <button
               type="button"
-              onClick={() => choose(setHidden)([])}
+              onClick={() => setHidden([])}
               title={t("TaskGraph.unhide.hint")}
               className="flex items-center gap-1 text-muted-foreground hover:text-foreground"
             >
@@ -125,7 +131,7 @@ export function TaskGraph() {
       )}
       hint={t("TaskGraph.hint")}
     >
-      {(queue) => <KindsGraph queue={queue.data} stats={stats} layout={layout} hide={hide} moves={moves} />}
+      {(queue) => <KindsGraph queue={queue.data} stats={stats} shape={shape} strategy={strategy} hide={hide} />}
     </RefreshableSection>
   );
 }
@@ -142,69 +148,77 @@ function Toggle({ on, set, word, hint }: { on: boolean; set: (on: boolean) => vo
 
 /**
  * The boxes of the kinds as the queue read tells them — their lines of the rows, with [stats] — and the arrows between
- * them as [layout] places them, with the events it holds between them as boxes of their own, each of which the user may
- * [hide]; the boxes of no arrow apart.
+ * them of [shape], laid out by [strategy], with the events it holds between them as boxes of their own, each of which the
+ * user may [hide]; the boxes of no arrow apart. A drawing a library makes comes later: the one before stands till then,
+ * and the boxes move from it to their new places (`useBoxMoves`), as they do whenever what is drawn changes.
  */
-function KindsGraph({
-  queue,
-  stats,
-  layout,
-  hide,
-  moves,
-}: {
-  queue?: Queue;
-  stats: boolean;
-  layout: GraphLayout;
-  hide: (event: string) => void;
-  moves: ReturnType<typeof useBoxMoves>;
-}) {
+function KindsGraph({ queue, stats, shape, strategy, hide }: { queue?: Queue; stats: boolean; shape: GraphShape; strategy: Strategy; hide: (event: string) => void }) {
   const { t } = useTranslation("task");
   const rows = rowsByKind(queue?.rows ?? []);
   const lines = new Map<string, RunLine[] | undefined>(graph.kinds.map((k) => [k, stats ? linesOf(rows.get(k) ?? [], (r) => told(r, t)) : undefined]));
-  const heights = rowHeights(layout, lines);
-  const tops = heights.map((_, i) => heights.slice(0, i).reduce((s, h) => s + h, 0));
-  const total = heights.reduce((s, h) => s + h, 0);
-  const middle = (c: Cell) => tops[c.row] + heights[c.row] / 2;
-  const columns: CSSProperties = { gridTemplateColumns: `repeat(${layout.layers}, minmax(0, 1fr))` };
-  // Every column as wide as the longest line of any box needs, the graph scrolled sideways where the page is narrower
+  const height = (id: string) => boxHeight(lines.get(id)?.length);
+  // What a drawing is of: the way it is laid out, its boxes and their heights; the arrows are of the boxes
+  const key = `${strategy}|${shape.nodes.map((id) => `${id}:${height(id)}`).join(",")}`;
+  const [shown, setShown] = useState<{ key: string; drawing: Drawing; failed?: string }>();
+  const moves = useBoxMoves(shown?.key ?? "");
+  // biome-ignore lint/correctness/useExhaustiveDependencies: [key] names everything the drawing is made of
+  useLayoutEffect(() => {
+    let live = true;
+    const show = (drawing: Drawing, failed?: string) => {
+      if (!live) return;
+      if (shown !== undefined) moves.remember();
+      setShown({ key, drawing, failed });
+    };
+    const made = drawn(strategy, shape, height);
+    if (made instanceof Promise) made.then(show, (e: unknown) => show(drawn("table", shape, height) as Drawing, String(e)));
+    else show(made);
+    return () => {
+      live = false;
+    };
+  }, [key]);
+  if (shown === undefined) return null;
+  const { drawing } = shown;
+  // A box as wide as the longest line of any box needs, the graph scrolled sideways where the window is narrower
   const widest = Math.max(NAME_ROOM, ...[...lines.values()].flatMap((l) => l ?? []).map((l) => lineChars(l, t)));
-  const width = `${Math.ceil((layout.layers * widest) / BOX)}ch`;
+  const width = `${Math.ceil((drawing.width * widest) / (BOX * 100))}ch`;
+  const across = (units: number) => `${(units / drawing.width) * 100}%`;
+  const placed = (id: string): CSSProperties | undefined => {
+    const b = drawing.boxes.get(id);
+    return b && { position: "absolute", left: across(b.x), width: across(b.w), top: b.y };
+  };
   return (
     <div className="overflow-x-auto">
+      {shown.failed && <p className="text-xs text-destructive">{t("TaskGraph.layout.failed", { error: shown.failed })}</p>}
       <div className="flex flex-col gap-2 text-xs" style={{ minWidth: width }}>
-        <div className="relative" style={{ height: total }}>
+        <div className="relative" style={{ height: drawing.height }}>
           <svg
             aria-hidden
             className={cn("absolute inset-0 size-full text-muted-foreground/50 transition-opacity duration-300", moves.moving && "opacity-0 duration-0")}
-            viewBox={`0 0 ${layout.layers * 100} ${total}`} preserveAspectRatio="none">
-            {layout.routes.map((r) => (
-              <g key={`${r.from}>${r.to}`}>
-                <path d={wayOf(r.cells, middle)} fill="none" stroke="currentColor" strokeWidth={1.25} vectorEffect="non-scaling-stroke" />
-                <path d={headOf(r.cells[r.cells.length - 1], middle)} fill="currentColor" />
+            viewBox={`0 0 ${drawing.width} ${drawing.height}`}
+            preserveAspectRatio="none"
+          >
+            {drawing.arrows.map((a) => (
+              <g key={a.key}>
+                <path d={a.way} fill="none" stroke="currentColor" strokeWidth={1.25} vectorEffect="non-scaling-stroke" />
+                <path d={a.head} fill="currentColor" />
               </g>
             ))}
           </svg>
-          <div className="relative grid h-full" style={{ ...columns, gridTemplateRows: heights.map((h) => `${h}px`).join(" ") }}>
-            {[...layout.placed].map(([id, cell]) =>
+          {shape.nodes
+            .filter((id) => drawing.boxes.has(id))
+            .map((id) =>
               EVENTS.has(id) ? (
-                <EventBox
-                  key={id}
-                  event={id as EventName}
-                  hide={() => hide(id)}
-                  place={moves.boxRef(id)}
-                  style={{ gridColumn: cell.layer + 1, gridRow: cell.row + 1 }}
-                />
+                <EventBox key={id} event={id as EventName} hide={() => hide(id)} place={moves.boxRef(id)} style={placed(id)} />
               ) : (
-                <KindBox key={id} kind={id as Kind} lines={lines.get(id)} place={moves.boxRef(id)} style={{ gridColumn: cell.layer + 1, gridRow: cell.row + 1 }} />
+                <KindBox key={id} kind={id as Kind} lines={lines.get(id)} place={moves.boxRef(id)} style={placed(id)} />
               ),
             )}
-          </div>
         </div>
-        {layout.alone.length > 0 && (
+        {shape.alone.length > 0 && (
           <>
             <h3 className="text-sm text-muted-foreground">{t("TaskGraph.alone")}</h3>
-            <div className="grid items-start" style={{ ...columns, rowGap: GAP }}>
-              {layout.alone.map((id) =>
+            <div className="grid items-start" style={{ gridTemplateColumns: `repeat(auto-fill, minmax(${Math.ceil(widest / BOX)}ch, 1fr))`, rowGap: GAP }}>
+              {shape.alone.map((id) =>
                 EVENTS.has(id) ? (
                   <EventBox key={id} event={id as EventName} hide={() => hide(id)} place={moves.boxRef(id)} />
                 ) : (
@@ -224,13 +238,6 @@ function lineChars(line: RunLine, t: Translate): number {
   const site = line.source ? sourceShort(line.source).length : 0;
   const current = currentAsOf(line.row);
   return site + textOf(line.row, t).length + (current ? formatTimeShort(current).length : 0) + LINE_ROOM;
-}
-
-/** Of every row of the graph [layout], its height: of its highest box and the room after it. */
-function rowHeights(layout: GraphLayout, lines: Map<string, RunLine[] | undefined>): number[] {
-  const heights = Array.from({ length: layout.rows }, () => boxHeight(undefined) + GAP);
-  for (const [id, cell] of layout.placed) heights[cell.row] = Math.max(heights[cell.row], boxHeight(lines.get(id)?.length) + GAP);
-  return heights;
 }
 
 /** A kind's box: its name cut to two lines, a line of every run, if shown — every word whole in its hint. */
@@ -394,29 +401,4 @@ function hintOf(line: RunLine, t: Translate): string {
 /** How long a row's last run worked, from its beginning to its end; nothing of none. */
 function worked(row: TaskRow, t: Translate): string {
   return row.last ? span(new Date(row.last.ended).getTime() - new Date(row.last.began).getTime(), t) : "";
-}
-
-/** An arrow's way: out of the right of its first box, through the empty cells between, into the left of its last. */
-function wayOf(cells: Cell[], middle: (c: Cell) => number): string {
-  let x = cells[0].layer * 100 + OUT;
-  let d = `M ${x} ${middle(cells[0])}`;
-  cells.slice(1).forEach((c, i) => {
-    const into = c.layer * 100 + IN;
-    const mid = (x + into) / 2;
-    d += ` C ${mid} ${middle(cells[i])} ${mid} ${middle(c)} ${into} ${middle(c)}`;
-    x = into;
-    // An empty cell is gone through to its other side
-    if (i < cells.length - 2) {
-      x = c.layer * 100 + OUT;
-      d += ` L ${x} ${middle(c)}`;
-    }
-  });
-  return d;
-}
-
-/** The head of an arrow, at the left of the box it comes into. */
-function headOf(c: Cell, middle: (c: Cell) => number): string {
-  const x = c.layer * 100 + IN;
-  const y = middle(c);
-  return `M ${x - 5} ${y - 4} L ${x} ${y} L ${x - 5} ${y + 4} Z`;
 }

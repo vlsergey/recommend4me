@@ -274,8 +274,12 @@ and ended, as of when a stage is current, when the card was lost.
 
 The page of the background works draws every kind of computation as a box and what it may start as arrows
 (`task/TaskGraph.tsx`; owner, 2026-12-15): the graph is of the code (`task-graph.ts`, `TaskGraphTest`), laid out of
-its arrows alone (`task/taskGraphLayout.ts`) — a kind's column by the way of arrows into it, its row by its
-neighbours —, never of the queue's data, so a box stays where it stands as the queue is read again and a time of being
+its arrows and its boxes' heights alone, left to right, the way chosen in its heading and kept in the browser
+(`task/graphDrawing.ts`; owner, 2026-12-16: "several strategies, the user choosing by a select box") — our own table
+(`task/taskGraphLayout.ts`: a kind's column by the way of arrows into it, its row by its neighbours), or the layered
+layouts of ELK, its arrows at right angles or curved, and of dagre, each library loaded once it is chosen, its drawing
+coming later and the one before standing till then (a library failing, the table drawn and the failure told) —, never
+of the queue's data, so a box stays where it stands as the queue is read again and a time of being
 current is seen growing in it. A box is as wide as every other: its name cut to two lines, then a line of every content
 type the kind runs for — of every site of a type where the sites differ (owner, 2026-12-15: "for different types show
 their own time … if the time differs for different sources, show that too") —, all of it on the one line: the type's
