@@ -282,8 +282,9 @@ their own time … if the time differs for different sources, show that too") �
 mark, the site's short name, the state — running and how long, its place in the queue or planned, done and how long
 its last run worked, failed or given up — and as of when it is current, the time short (`formatTimeShort`). A line is a
 row of the queue (`TaskRow`: a kind and what it is of, #162), the sites of a type merged into one line where every one
-of them is told alike. The boxes are as wide as the longest such line needs, counted
-of its words in characters, the graph scrolled sideways where the page is narrower; a box is as high as its lines, its
+of them is told alike. The graph stands the whole width of the window (owner, 2026-12-16), its columns
+spread over it, the queue below as wide as a list is read; the boxes are as wide as the longest such line needs at
+least, counted of its words in characters, the graph scrolled sideways where the window is narrower; a box is as high as its lines, its
 row as its highest box, the arrows drawn by those heights — nothing measured. The whole name, every row — its last run, what it made, how long its last runs took
 and usually take (the mean of the last three) — and every kind a box may start in its hint. Below the graph the queue
 lists the same rows twice at most: what runs now, then what comes next — those waiting their turn in its order, then
