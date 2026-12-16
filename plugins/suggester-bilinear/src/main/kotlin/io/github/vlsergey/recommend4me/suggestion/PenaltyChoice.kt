@@ -1,5 +1,9 @@
 package io.github.vlsergey.recommend4me.suggestion
 
+import kotlin.math.ln
+import kotlin.math.max
+import kotlin.math.pow
+
 /**
  * WHICH PENALTIES ([Penalty]) A FITTING OF THE BILINEAR SUGGESTER TRIES, AND WHICH IT KEEPS ([PortionFitting]): every
  * one by what its folds held out, none set by hand and none bounded.
@@ -7,11 +11,11 @@ package io.github.vlsergey.recommend4me.suggestion
  * KEPT ([kept]): by the one-standard-error rule (Breiman et al.) — of the penalties that hold out no worse than the
  * best by more than its standard error, the strongest, its two parts summed, of two alike the one of the stronger
  * shared part: the data cannot tell them apart, and the stronger guesses less where an item is unlike those it learnt
- * from. Gone on from the state fitted last, its penalty stays while it is among them: what the data cannot tell apart
- * moves nothing. Till 2026-12-04 (#152) it moved: every refit tried the last penalty and a step of ten beside it, the
- * loss flat there, the stronger step was within the error and kept, and the next refit went a step further — ficbook's
- * universes came to λ = 1e38, its characters to 1e19, every work scored alike, "Марвел" given to every work and a
- * character the site's line names exactly at 0.02.
+ * from — its error never below what a held-out loss can tell ([RESOLUTION]). Gone on from the state fitted last, its
+ * penalty stays while it is among them: what the data cannot tell apart moves nothing. Till 2026-12-04 (#152) it moved:
+ * every refit tried the last penalty and a step of ten beside it, the loss flat there, the stronger step was within the
+ * error and kept, and the next refit went a step further — ficbook's universes came to λ = 1e38, its characters to
+ * 1e19, every work scored alike, "Марвел" given to every work and a character the site's line names exactly at 0.02.
  *
  * TRIED ([first], [ownAlong], [beyond]): from scratch both parts alike along the grid, every one in one descent, then
  * the value's own along it at the shared one kept; gone on from the state fitted last, its penalty and the four a step
@@ -77,7 +81,7 @@ internal object PenaltyChoice {
      */
     fun kept(held: Map<Penalty, Bilinear.Held>, last: Penalty?): Penalty {
         val least = held.values.minBy { it.mean }
-        val within = held.filterValues { it.mean <= least.mean + least.error }.keys
+        val within = held.filterValues { it.mean <= least.mean + errorOf(least) }.keys
         return if (last != null && last in within) last else within.maxWith(STRENGTH)
     }
 
@@ -87,7 +91,26 @@ internal object PenaltyChoice {
      * more than its standard error; none when the choice is settled.
      */
     fun beyond(held: Map<Penalty, Bilinear.Held>, last: Penalty?): List<Penalty> =
-        pastTheEdge(kept(held, last), held.keys, { held.getValue(it).mean }, { held.getValue(it).error }, STEPS)
+        pastTheEdge(kept(held, last), held.keys, { held.getValue(it).mean }, { errorOf(held.getValue(it)) }, STEPS)
+
+    /**
+     * The standard error of what a penalty [held] out, never below what a held-out loss can tell ([RESOLUTION]): of
+     * losses nearer than that the data cannot tell the penalties apart, and the one-standard-error rule takes the
+     * strongest of them.
+     */
+    private fun errorOf(held: Bilinear.Held) = max(held.error, RESOLUTION)
+
+    /**
+     * The least difference of held-out losses that tells two penalties apart: the loss of a chance off certainty by the
+     * precision of half a float, 2⁻¹¹ — what a model's chances are kept to (16 bits). Nearer, two losses differ by the
+     * order their sums were taken in, not by the data: of the twelve works of a pilot and a captain, alike but for
+     * their numbers, the pairings' losses of every weak penalty held out 1e-10 apart, λᵥ = 100 kept over 10 by 4e-16,
+     * and the scenario's work was given its pairing or not by the run (2026-12-16).
+     */
+    private val RESOLUTION = -ln(1.0 - 2.0.pow(-HALF_PRECISION_BITS))
+
+    /** The bits of the precision of half a float, its 10 bits of the fraction and the one implied, rounded to. */
+    private const val HALF_PRECISION_BITS = 11
 
     /** The penalties a step of ten beside the one [kept], each part apart: the next refit's to try. */
     fun beside(kept: Penalty): List<Penalty> = APART.flatMap { listOf(kept + it, kept - it) }
