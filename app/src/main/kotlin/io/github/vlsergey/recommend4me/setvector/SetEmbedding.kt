@@ -13,7 +13,11 @@ package io.github.vlsergey.recommend4me.setvector
  * projection is counted in standard deviations of the catalogue along it. The ranking line then weighs the quantiles
  * like any other feature.
  */
-class SetEmbedding(private val center: FloatArray, val directions: List<FloatArray>, val scales: FloatArray) {
+class SetEmbedding(
+    private val center: FloatArray,
+    private val directions: List<FloatArray>,
+    private val scales: FloatArray,
+) {
 
     val dim: Int
         get() = directions.size * QUANTILES.size
@@ -62,6 +66,6 @@ class SetEmbedding(private val center: FloatArray, val directions: List<FloatArr
          * than of fifty — and would tell how many reviews a work has. The 5th and the 95th percentiles stay where they
          * are as the set grows.
          */
-        val QUANTILES = doubleArrayOf(0.05, 0.25, 0.5, 0.75, 0.95)
+        @JvmField val QUANTILES = doubleArrayOf(0.05, 0.25, 0.5, 0.75, 0.95)
     }
 }
