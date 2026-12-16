@@ -41,11 +41,6 @@ private constructor(
     /** Every series read. */
     val all: List<NormalizedSeries>
 ) {
-    private val byWork = HashMap<Long, NormalizedSeries>().apply { all.forEach { s -> s.works.forEach { put(it, s) } } }
-
-    /** The series of the work; none of a work of no series. */
-    fun ofWork(work: Long): NormalizedSeries? = byWork[work]
-
     companion object {
         /** The prefix of the key of a group of the user's. */
         const val SAID = "said-"
