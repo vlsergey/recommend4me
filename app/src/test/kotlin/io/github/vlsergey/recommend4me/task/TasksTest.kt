@@ -281,8 +281,10 @@ class TasksTest {
                             val priority = TaskPriority.ASKED.takeIf { asked }
                             val done = { order += what.what.value }
                             when (what) {
-                                is KeyedKind -> tasks.run(Task(what, type = "t"), emptyMap(), priority = priority) { done() }
-                                is WholeKind -> tasks.run(Task(what, type = "t"), emptyMap(), priority = priority) { done() }
+                                is KeyedKind ->
+                                    tasks.run(Task(what, type = "t"), emptyMap(), priority = priority) { done() }
+                                is WholeKind ->
+                                    tasks.run(Task(what, type = "t"), emptyMap(), priority = priority) { done() }
                             }
                         },
                         callers,
@@ -337,7 +339,11 @@ class TasksTest {
         try {
             val first =
                 CompletableFuture.supplyAsync(
-                    { tasks.run(Task(KeyedKind.MAKE_SITE_ITEM_SET_VECTORS, type = "t"), emptyMap()) { order += "other" } },
+                    {
+                        tasks.run(Task(KeyedKind.MAKE_SITE_ITEM_SET_VECTORS, type = "t"), emptyMap()) {
+                            order += "other"
+                        }
+                    },
                     callers,
                 )
             tasks.turns.waiting { it.isNotEmpty() }

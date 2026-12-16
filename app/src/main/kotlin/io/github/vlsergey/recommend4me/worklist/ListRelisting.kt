@@ -1,6 +1,7 @@
 package io.github.vlsergey.recommend4me.worklist
 
 import io.github.vlsergey.recommend4me.api.model.TaskPriority
+import io.github.vlsergey.recommend4me.api.model.TaskResultKey
 import io.github.vlsergey.recommend4me.item.ItemKey
 import io.github.vlsergey.recommend4me.source.Stores
 import io.github.vlsergey.recommend4me.source.TypeStore
@@ -76,6 +77,7 @@ class ListRelisting(
         val type = stores.type(typeId) ?: return false
         val at = Instant.now()
         val waiting = type.works.waiting(PORTION)
+        tasks.running?.result(TaskResultKey.WORKS, waiting.size.toLong())
         relisted(type.works.itemsOf(waiting).values.flatten())
         type.works.listed(waiting, at)
         return waiting.size >= PORTION
@@ -90,6 +92,7 @@ class ListRelisting(
         val at = Instant.now()
         val changes = journal.waiting(CHANGES)
         if (changes.isNotEmpty()) {
+            tasks.running?.result(TaskResultKey.CHANGES, changes.size.toLong())
             stores.types.forEach { type -> relisted(ListDictionary.reached(type, indexes.of(type.id), changes.values)) }
             journal.applied(changes.keys, at)
         }
@@ -97,14 +100,17 @@ class ListRelisting(
         return changes.size >= CHANGES
     }
 
-    /** The [items] asked to be written anew, the writing of their sources planned. */
+    /** The [items] asked to be written anew, told so, the writing of their sources planned. */
     private fun relisted(items: Collection<ItemKey>) =
-        items.groupBy({ it.source }, { it.id }).forEach { (sourceId, ids) ->
-            stores.source(sourceId)?.let { s ->
-                s.changes.relist(ids)
-                indexing.plan(sourceId, RELISTED)
+        items
+            .also { tasks.running?.result(TaskResultKey.ASKED, it.size.toLong()) }
+            .groupBy({ it.source }, { it.id })
+            .forEach { (sourceId, ids) ->
+                stores.source(sourceId)?.let { s ->
+                    s.changes.relist(ids)
+                    indexing.plan(sourceId, RELISTED)
+                }
             }
-        }
 
     private companion object {
         /** The work asking the items of the works the user's word changed. */

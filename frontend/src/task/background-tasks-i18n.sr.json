@@ -1,6 +1,6 @@
 {
   "analyseSiteItemPictures": "Analiza preuzetih slika",
-  "applyDictionaryChanges": "Primena promena rečnika na listu",
+  "applyDictionaryChanges": "Traženje dela na koja utiču promene rečnika, za ponovni upis u listu",
   "compareAuthorPairMethods": "Poređenje dodataka parova autora",
   "compareFandomWays": "Poređenje načina čitanja fandoma sajtova",
   "compareFieldMethods": "Poređenje metoda polja",
@@ -40,7 +40,7 @@
   "nameTags": "Nazivi i brojanje oznaka",
   "predictWorks": "Očekivana ocena i interes dela",
   "relateTagsBySites": "Povezivanje oznaka i oznaka iznad oznaka po rečima sajtova",
-  "relistChangedWorks": "Primena dela koja je korisnik promenio na listu",
+  "relistChangedWorks": "Označavanje dela koja je korisnik promenio, za ponovni upis u listu",
   "removeSiteItemTexts": "Uklanjanje uklonjenih dela iz pretrage",
   "removeSiteItems": "Uklanjanje dela iz biblioteke",
   "renameFandoms": "Preimenovanje univerzuma po nazivima fandoma",

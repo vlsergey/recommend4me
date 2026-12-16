@@ -7537,9 +7537,17 @@ components:
       type: string
       description: >
         What a run of a work tells it made, a key the interface words ("task:Result.<key>"): works - of a task over the
-        works, how many works its portion did
+        works, how many works its portion did; asked - the items asked to be written to the index of the list anew;
+        changes - the changes of the dictionaries applied; compared - the items the writing of the index compared with
+        their documents; rewritten - the documents it wrote anew; removed - the documents of the items removed it took
+        out
       enum:
         - works
+        - asked
+        - changes
+        - compared
+        - rewritten
+        - removed
 
     TaskReason:
       type: object

@@ -1,6 +1,7 @@
 package io.github.vlsergey.recommend4me.worklist
 
 import io.github.vlsergey.recommend4me.api.model.TaskPriority
+import io.github.vlsergey.recommend4me.api.model.TaskResultKey
 import io.github.vlsergey.recommend4me.database.worklist.tables.references.ITEM
 import io.github.vlsergey.recommend4me.item.ItemKey
 import io.github.vlsergey.recommend4me.item.SiteItemRemoveEvent
@@ -136,6 +137,11 @@ class ListIndexing(
         s.removedItems.unlisted(removed, started)
         val committed = System.currentTimeMillis()
         if (due.isNotEmpty() || made.isNotEmpty()) events.publishEvent(WorkDocumentWriteEvent(type.id, due, made))
+        tasks.running?.let { run ->
+            run.result(TaskResultKey.COMPARED, named.values.sumOf { it.size }.toLong())
+            run.result(TaskResultKey.REWRITTEN, made.size.toLong())
+            run.result(TaskResultKey.REMOVED, gone.size.toLong())
+        }
         log.info(
             "{}: the index of the list written in {} ms: {} items made anew, {} gone{} — read {}, read and replaced " +
                 "{}, committed {}",
