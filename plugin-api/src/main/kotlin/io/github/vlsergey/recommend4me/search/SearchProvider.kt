@@ -1,6 +1,7 @@
 package io.github.vlsergey.recommend4me.search
 
 import io.github.vlsergey.recommend4me.item.ItemKey
+import java.time.Instant
 
 /**
  * Everything searchable of an item by its words: its fields of text — the title, the facets' names, the texts, the
@@ -189,11 +190,12 @@ interface SearchProvider : NameCounting {
     fun rebuild(contentType: String, documents: Sequence<SearchDocument>)
 
     /**
-     * Whether the index of the type is kept of this provider's format and brought to every item — a [rebuild] that
-     * ended, documents written since: then the application keeps it in step by [update] alone, nothing made anew at a
-     * start. False of a provider that keeps nothing between the runs.
+     * When the index of the type was made of this provider's format — a [rebuild] that ended —: every item whose
+     * document was written before is written again by [update], the application keeping it in step so, by the dates of
+     * its items, nothing made anew at a start. None of an index of another format, and of a provider that keeps nothing
+     * between the runs: the application makes it anew ([rebuild]).
      */
-    fun current(contentType: String): Boolean
+    fun madeAt(contentType: String): Instant?
 
     /**
      * The [documents] of the items whose data changed since they were written brought into the index, every one written

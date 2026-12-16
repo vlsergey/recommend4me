@@ -51,16 +51,14 @@ internal class ListIndexEvents(
     /** The tags changed: the documents their changes reach written anew ([ListRelisting]). */
     @EventListener(TagChangeEvent::class) fun tagsChanged() = relisting.planDictionaries("tags")
 
-    /** The documents of items outdated by a change of the user's or of a dictionary: written anew. */
-    @EventListener fun listingOutdated(event: SiteItemListingOutdateEvent) = indexing.plan(event.source, "relisted")
+    /** The values of items' works changed by the user's word or a dictionary: their documents written anew. */
+    @EventListener fun valuesChanged(event: SiteItemValueChangeEvent) = indexing.plan(event.source, "relisted")
 
     /** A tag named otherwise: the documents of its works, found by its name, written anew. */
     @EventListener
     fun tagRenamed(event: TagNameChangeEvent) {
         val scope = tags.scope() ?: return
-        tags.itemsOf(scope, event.facet, listOf(event.tag)).groupBy({ it.source }, { it.id }).forEach { (source, ids) ->
-            stores.source(source)?.let { indexing.itemsChanged(it, ids, WorkDatum.ITEM_OTHER_FIELDS, "tags") }
-        }
+        relisting.relisted(tags.itemsOf(scope, event.facet, listOf(event.tag)))
     }
 
     @EventListener

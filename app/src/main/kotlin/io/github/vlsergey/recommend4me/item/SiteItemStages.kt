@@ -2,7 +2,6 @@ package io.github.vlsergey.recommend4me.item
 
 import io.github.vlsergey.recommend4me.database.oneOf
 import io.github.vlsergey.recommend4me.database.source.tables.references.ITEM
-import io.github.vlsergey.recommend4me.worklist.WorkDatum
 import java.time.Instant
 import org.jooq.DSLContext
 import org.jooq.Field
@@ -11,22 +10,23 @@ import org.jooq.Field
  * WHAT IS MADE OF A SITE'S ITEM ALONE (owner, 2026-12-16: the vectors of the text fields "should listen to the original
  * events of the change of the sites' data", not to the index of the list): a work of the queue of a source, taking the
  * items by the dates of their own rows — when it last did an item ([done]), as its data were read, and when the data it
- * reads changed after, waiting between the two ([waits], V87) —, what it made dated as an item's own data ([output]):
- * the stages over the works read it as the index of the list brings it in.
+ * reads changed after, waiting between the two ([waits], V87, V88) —, telling what it made by an event of its own.
  */
-enum class SiteItemStage(
-    internal val done: Field<Instant?>,
-    internal val waits: Field<Instant?>,
-    val output: WorkDatum,
-) {
+enum class SiteItemStage(internal val done: Field<Instant?>, internal val waits: Field<Instant?>) {
     /** The vectors of the text fields: of the texts. */
-    TEXT_FIELD_ENCODING(ITEM.TEXT_FIELDS_ENCODED_AT, ITEM.TEXT_FIELDS_ENCODING_WAITS, WorkDatum.TEXT_FIELD_VECTORS),
+    TEXT_FIELD_ENCODING(ITEM.TEXT_FIELDS_ENCODED_AT, ITEM.TEXT_FIELDS_ENCODING_WAITS),
 
     /** The vectors of the names of the cast: of its values, and of the line of its characters among its texts. */
-    CAST_NAME_ENCODING(ITEM.CAST_NAMES_ENCODED_AT, ITEM.CAST_NAMES_ENCODING_WAITS, WorkDatum.CAST_NAME_VECTORS),
+    CAST_NAME_ENCODING(ITEM.CAST_NAMES_ENCODED_AT, ITEM.CAST_NAMES_ENCODING_WAITS),
 
     /** The vectors of the sets: of the reviews and of the pictures analysed. */
-    SET_VECTOR_MAKING(ITEM.SETS_MADE_AT, ITEM.SETS_MAKING_WAITS, WorkDatum.SET_VECTORS),
+    SET_VECTOR_MAKING(ITEM.SETS_MADE_AT, ITEM.SETS_MAKING_WAITS),
+
+    /**
+     * The documents of the search by words: of the texts, the other data, the chapters, and the values its work is
+     * given by the user's word and the dictionaries ([ItemChanges.relist]).
+     */
+    SEARCH_INDEXING(ITEM.SEARCH_INDEXED_AT, ITEM.SEARCH_INDEXING_WAITS),
 }
 
 /** An item a [SiteItemStage] is to do: when it last did it, none of never. */

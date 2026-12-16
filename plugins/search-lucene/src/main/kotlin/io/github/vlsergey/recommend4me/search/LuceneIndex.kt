@@ -3,6 +3,7 @@ package io.github.vlsergey.recommend4me.search
 import io.github.vlsergey.recommend4me.item.ItemKey
 import java.nio.file.Files
 import java.nio.file.Path
+import java.time.Instant
 import java.util.concurrent.locks.ReentrantLock
 import kotlin.concurrent.withLock
 import kotlin.io.path.exists
@@ -56,14 +57,15 @@ class LuceneIndex(private val dir: Path) : AutoCloseable {
     private var building: IndexWriter? = null
 
     /**
-     * Whether the index is of this [FORMAT] and its last commit is of a [rebuild] that ended: every item's document
-     * written since by [update] — an index rebuilt empty is current, its documents written by the application's passes
-     * as they go.
+     * When the index of this [FORMAT] was made by a [rebuild] that ended — one made before the date was kept, at the
+     * beginning of time —; none of another format: every item's document written before is written again by [update],
+     * an index rebuilt empty filled by the application's works as they go.
      */
-    fun current(): Boolean = lock.withLock {
+    fun madeAt(): Instant? = lock.withLock {
         DirectoryReader.open(writer).use { reader ->
             val data = reader.indexCommit.userData
-            data[FORMAT_KEY] == FORMAT.toString() && data[WHOLE_KEY] == true.toString()
+            if (data[FORMAT_KEY] != FORMAT.toString() || data[WHOLE_KEY] != true.toString()) null
+            else data[MADE_KEY]?.toLongOrNull()?.let(Instant::ofEpochMilli) ?: Instant.EPOCH
         }
     }
 
@@ -205,14 +207,21 @@ class LuceneIndex(private val dir: Path) : AutoCloseable {
 
         private const val WHOLE_KEY = "whole"
 
+        /** When the index was made by a [rebuild] that ended, milliseconds. */
+        private const val MADE_KEY = "made"
+
         /**
          * Commits [w] with the version of the index ([FORMAT]) and whether it was brought to every item: [whole] of the
-         * end of a [rebuild]; else as the commit before it said.
+         * end of a [rebuild], made now ([MADE_KEY]); else as the commit before it said.
          */
         private fun commit(w: IndexWriter, whole: Boolean? = null) {
             val before = w.liveCommitData?.associate { it.key to it.value }.orEmpty()
             val made = whole?.toString() ?: before[WHOLE_KEY] ?: false.toString()
-            w.setLiveCommitData(mapOf(FORMAT_KEY to FORMAT.toString(), WHOLE_KEY to made).entries)
+            val at = if (whole == true) System.currentTimeMillis().toString() else before[MADE_KEY]
+            w.setLiveCommitData(
+                (mapOf(FORMAT_KEY to FORMAT.toString(), WHOLE_KEY to made) + listOfNotNull(at?.let { MADE_KEY to it }))
+                    .entries
+            )
             w.commit()
         }
 

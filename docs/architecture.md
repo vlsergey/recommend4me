@@ -430,9 +430,10 @@ other task, the marked and rated told apart from no others (owner, 2026-12-15), 
 every other —, nothing kept of where a stage stands but when it did each work (`NextWorks`): the fields the models give (`WorkFields`, the task
 `fillWorkFields`) — made (`WorkModelValues`), compared with those the documents keep, the documents
 whose values changed made anew —, after the vectors of the site's text fields are dated (`TextVectors`,
-`encodeSiteItemTexts`, a task of the site's items; of a work the user waits on, at once), the expected grade and interest (`WorkPredictions`, `predictWorks`)
-and the documents of the search (`WorkTexts`, `indexWorkTexts`), each planning the next of the works
-it did (`WorkFieldFillEvent`, `WorkPredictionFillEvent`). When each stage was last done of an item is
+`encodeSiteItemTexts`, a task of the site's items; of a work the user waits on, at once), and the expected grade and
+interest (`WorkPredictions`, `predictWorks`), each planning the next of the works it did (`WorkFieldFillEvent`). The
+documents of the search by words are a task of the site's items (`WorkTexts`, `indexWorkTexts`, of each source by the
+dates of its items' rows: their texts, data, chapters and the values their works are given, `values_at`). When each stage was last done of an item is
 kept in its document (`WorkStages`); a stage is done again of the documents done before what it
 depends on changed. A document made anew of a changed work keeps its fields of before, every stage
 of it to be done again, the vectors first (`WorkDocumentWriteEvent`). The fields of the last of the marked and rated works computed, the models of the grade

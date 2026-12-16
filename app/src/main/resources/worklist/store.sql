@@ -40,8 +40,7 @@ CREATE TABLE item (
     text_manners_at TIMESTAMP WITH TIME ZONE,
     work_field_filling_done TIMESTAMP WITH TIME ZONE,
     work_manner_making_done TIMESTAMP WITH TIME ZONE,
-    work_predicting_done TIMESTAMP WITH TIME ZONE,
-    content_full_text_indexing_done TIMESTAMP WITH TIME ZONE
+    work_predicting_done TIMESTAMP WITH TIME ZONE
 );
 
 -- The values of every filter facet of an item, of its authors and of the site's fandoms, by the facet's filter id, as

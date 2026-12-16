@@ -2,6 +2,7 @@ package io.github.vlsergey.recommend4me.search
 
 import io.github.vlsergey.recommend4me.item.ItemKey
 import java.nio.file.Path
+import java.time.Instant
 import org.apache.lucene.analysis.CharArraySet
 import org.apache.lucene.analysis.en.EnglishAnalyzer
 import org.apache.lucene.index.Term
@@ -31,7 +32,7 @@ class LuceneSearch private constructor(private val indexes: LuceneIndexes) :
         log.info("search index of {}: {} items made in {} ms", contentType, count, System.currentTimeMillis() - started)
     }
 
-    override fun current(contentType: String): Boolean = indexes.of(contentType).current()
+    override fun madeAt(contentType: String): Instant? = indexes.of(contentType).madeAt()
 
     override fun update(
         contentType: String,

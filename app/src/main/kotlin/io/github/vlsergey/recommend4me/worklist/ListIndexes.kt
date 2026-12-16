@@ -70,7 +70,8 @@ class ListIndexes(
                     "FIELDS" to WorkStage.WORK_FIELD_FILLING.name,
                     "MANNERS" to WorkStage.WORK_MANNER_MAKING.name,
                     "PREDICTED" to WorkStage.WORK_PREDICTING.name,
-                    "TEXTS" to WorkStage.CONTENT_FULL_TEXT_INDEXING.name,
+                    // Of the items alone since 2026-12-16 too: the search by words of each source
+                    "TEXTS" to "CONTENT_FULL_TEXT_INDEXING",
                 )
                 .map { (old, stage) -> stageRenamed(old, stage) } +
                 // The kinds of data of a work named by whose they are and what of it (owner, 2026-12-14: "more normal

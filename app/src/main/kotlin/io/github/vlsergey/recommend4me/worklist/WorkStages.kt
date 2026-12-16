@@ -131,19 +131,6 @@ enum class WorkStage(
         listOf(WORK_FIELD_FILLING, WORK_MANNER_MAKING),
         null,
         "predicted",
-    ),
-    // The documents of the search by words, every text of the work's content in them: what is searched by meaning, the
-    // windows' full-text vectors, is not in them
-    CONTENT_FULL_TEXT_INDEXING(
-        listOf(
-            WorkDatum.ITEM_TEXT_FIELDS,
-            WorkDatum.ITEM_OTHER_FIELDS,
-            WorkDatum.USER_VALUE_ANSWERS,
-            WorkDatum.ITEM_CHAPTER_TEXTS,
-        ),
-        emptyList(),
-        null,
-        "texts",
     );
 
     /** The column of the row of an item of when the stage last did it — its portion taken —; none of never. */

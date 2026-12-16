@@ -101,17 +101,19 @@ class ListRelisting(
         return changes.size >= CHANGES
     }
 
-    /** The [items] asked to be written anew: their documents outdated, told so of every source. */
-    private fun relisted(items: Collection<ItemKey>) =
+    /** The values of the works of the [items] changed: their documents to be written anew, told so of every source. */
+    fun relisted(items: Collection<ItemKey>) {
+        val at = Instant.now()
         items
             .also { tasks.running?.result(TaskResultKey.ASKED, it.size.toLong()) }
             .groupBy({ it.source }, { it.id })
             .forEach { (sourceId, ids) ->
                 stores.source(sourceId)?.let { s ->
-                    s.changes.relist(ids)
-                    events.publishEvent(SiteItemListingOutdateEvent(sourceId))
+                    s.changes.relist(ids, at)
+                    events.publishEvent(SiteItemValueChangeEvent(sourceId))
                 }
             }
+    }
 
     private companion object {
         /** The work asking the items of the works the user's word changed. */

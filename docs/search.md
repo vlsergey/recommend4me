@@ -15,9 +15,11 @@ chapter — of the index's documents the site's and the user's word, of a card's
 the list keeps it); of none said, a long text tells its own of its first 1 000 characters, a short one is the
 description's.
 
-The documents are brought in by the stage of the search of the tasks over the works (`WorkStage.CONTENT_FULL_TEXT_INDEXING`,
-`indexWorkTexts`): every work whose data, answers or chapters are dated past the stage's mark has its document made and
-written again (`SourceCatchUp`) — what is to be written again is told by the dates alone, never by what a document is
+The documents are brought in by a work of each source over its items (`WorkTexts`, `indexWorkTexts`,
+`SiteItemStage.SEARCH_INDEXING`), by the dates of the items' own rows, never by the index of the list (owner, 2026-12-16):
+every item whose texts, other data, chapters or values its work is given (`values_at`: the user's word, the dictionaries)
+are dated past when its document was written, never written, or written before its type's index was made
+(`SearchProvider.madeAt`), has its document made and written again (`SourceCatchUp`) — what is to be written again is told by the dates alone, never by what a document is
 made of (owner, 2026-12-09) —, and the index keeps when every document was written (`IndexKept.written`). It knows nothing of the models, nor of the
 vectors: no passage and no vector is in it (its format 4).
 

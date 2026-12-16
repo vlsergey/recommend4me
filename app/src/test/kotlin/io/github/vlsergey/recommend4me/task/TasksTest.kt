@@ -295,14 +295,13 @@ class TasksTest {
             // Works of the background waiting: the one running is not asked to give way
             assertFalse(tasks.outranked)
             val all =
-                background +
-                    listOf(ask(KeyedKind.INDEX_WORK_TEXTS, true, 3), ask(WholeKind.FIT_SET_DIRECTIONS, true, 4))
+                background + listOf(ask(KeyedKind.PREDICT_WORKS, true, 3), ask(WholeKind.FIT_SET_DIRECTIONS, true, 4))
             // A work the user asked for waiting: the one running, of the background, is asked to give way — and gives
             // it only if it can stop (owner, 2026-11-20)
             assertTrue(tasks.outranked)
             // The page of the queue tells the order they will run in, the asked ones marked
             assertEquals(
-                listOf("indexWorkTexts", "fitSetDirections", "makeWorkManners", "measureWorkSizes"),
+                listOf("predictWorks", "fitSetDirections", "makeWorkManners", "measureWorkSizes"),
                 tasks.waiting.map { it.work.what.value },
             )
             assertEquals(listOf(true, true, false, false), tasks.waiting.map { it.priority == TaskPriority.ASKED })
@@ -314,7 +313,7 @@ class TasksTest {
             all.forEach { it.get(5, TimeUnit.SECONDS) }
             blocker.join()
             assertEquals(
-                listOf("fitGradeModels", "indexWorkTexts", "fitSetDirections", "makeWorkManners", "measureWorkSizes"),
+                listOf("fitGradeModels", "predictWorks", "fitSetDirections", "makeWorkManners", "measureWorkSizes"),
                 order,
             )
         } finally {
